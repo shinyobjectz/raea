@@ -10,6 +10,7 @@ import { basename, delimiter, dirname, extname } from "node:path";
 import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
 import { wordsOf } from "./heard";
+import { edgesOf, joinsOf, levelsOfWav, type Levels } from "./joins";
 import { harness, library, show, task } from "./app";
 import { fromCwd } from "./show";
 import { clothesHost } from "./wardrobe";
@@ -98,6 +99,18 @@ function ensure(name: string): string {
   return r.status === 0 && r.stdout.trim() ? r.stdout.trim() : name;
 }
 
+/** The take's level every 10 ms (joins.ts), from its sound at 16 kHz mono; undefined when it has none to read */
+function levelsOfTake(take: string): Levels | undefined {
+  const dir = mkdtempSync(`${tmpdir()}/raea-levels-`);
+  try {
+    const wav = `${dir}/take.wav`;
+    const a = spawnSync(raea, ["media", "audio", at(take), "--rate", "16000", "--mono", "-o", wav], { encoding: "utf8" });
+    return a.status === 0 && existsSync(wav) ? levelsOfWav(new Uint8Array(readFileSync(wav))) : undefined;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 function hearTake(take: string, out: string) {
   // parakeet-mlx is Apple silicon's (MLX); elsewhere raea has no transcriber yet, so the two ways that work there
   if (process.platform !== "darwin")
@@ -130,9 +143,11 @@ function cutPlan(take: string, ws: Word[], lines: string[]): { plan: [number, nu
   let from = 0;
   const spans: [number, number][] = [];
   const notes: string[] = [];
+  // every line that can't be cut is named at once, so an agent fixes them in one go (Scarlet: errors name all that failed)
+  const misses: string[] = [];
   lines.forEach((line, k) => {
     const want = norm(line).split(/\s+/).filter(Boolean);
-    if (!want.length) throw new Error(`line ${k + 1} is empty`);
+    if (!want.length) return void misses.push(`line ${k + 1} is empty`);
     const fits = (i: number) => want.every((t, o) => toks[i + o] === t);
     const close = () => {
       const n = want.length;
@@ -151,7 +166,7 @@ function cutPlan(take: string, ws: Word[], lines: string[]): { plan: [number, nu
     const i = exact ?? close();
     if (i === undefined) {
       const near = toks.flatMap((t, n) => (t === want[0] ? [ws.slice(n, n + 10).map((w) => w.text).join(" ")] : [])).slice(0, 3);
-      throw new Error(`line ${k + 1} isn't in the transcript word for word: "${line}"; it says near there: ${near.length ? near.join(" | ") : "(no match for its first word)"}`);
+      return void misses.push(`line ${k + 1} isn't in the transcript word for word: "${line}"; it says near there: ${near.length ? near.join(" | ") : "(no match for its first word)"}`);
     }
     const j = Math.min(i + want.length - 1, toks.length - 1);
     if (exact === undefined) notes.push(`line ${k + 1} isn't said word for word; cut where the take says "${ws.slice(i, j + 1).map((w) => w.text).join(" ")}"`);
@@ -160,21 +175,13 @@ function cutPlan(take: string, ws: Word[], lines: string[]): { plan: [number, nu
     if (last && last[1] + 1 === i) last[1] = j;
     else spans.push([i, j]);
   });
-  const sf = 1 / fps;
-  const plan = spans.map(([i, j], k): [number, number, string] => {
-    const before = i > 0 ? ws[i].from - ws[i - 1].to : 0.4;
-    const after = j + 1 < ws.length ? ws[j + 1].from - ws[j].to : 0.6;
-    // transcript word ends run early: a generous tail (more on the last line), a short lead-in, both inside the pause
-    let a = ws[i].from - Math.min(before * 0.6, 0.12);
-    let b = ws[j].to + Math.min(after * 0.7, k + 1 === spans.length ? 0.35 : 0.22);
-    // a jump cut in the take near a join: start one take frame after it (or end one before), never on it, or the
-    // other shot's last frame can show
-    const ca = cuts.find((c) => Math.abs(c - a) <= 0.25 && c <= ws[i].from + 0.05);
-    if (ca !== undefined) a = Math.max(a, ca + sf);
-    const cb = cuts.find((c) => Math.abs(c - b) <= 0.25 && c >= ws[j].to - 0.05);
-    if (cb !== undefined) b = Math.min(b, cb - sf);
-    return [Math.ceil(Math.max(a, 0) * fps) / fps, Math.floor(b * fps) / fps, ws.slice(i, j + 1).map((w) => w.text).join(" ")];
-  });
+  if (misses.length) throw new Error(misses.join("\n"));
+  const edges = edgesOf(ws, spans, fps, cuts);
+  const plan = spans.map(([i, j], k): [number, number, string] => [...edges[k], ws.slice(i, j + 1).map((w) => w.text).join(" ")]);
+  // each edge with no pause beside it in the take, said (joins.ts): those joins hold most of the clipped words
+  const lv = levelsOfTake(take);
+  if (lv) notes.push(...joinsOf(ws, spans, lv, edges).notes);
+  else notes.push(`couldn't read ${take}'s sound to check that each cut sits in a pause`);
   return { plan, notes };
 }
 

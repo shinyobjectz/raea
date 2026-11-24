@@ -1,8 +1,9 @@
 // The light that bounces, per texel (docs/bake.feature BK3): paths from the texel's origin through the model's own
 // triangles (one BLAS, one TLAS) by wgpu's ray queries. What a texel keeps is the mean light its cosine-weighted rays
 // bring back, so the lightmap times a surface's albedo is the light it sends on. At each hit the surface's emission
-// is added and the path goes on weighted by its albedo (Lambert, diffuse.wgsl); a miss sees the sky; after the
-// second bounce Russian roulette ends paths by their weight, unbiased. Passes add to `accum` (rgb, samples).
+// is added and the path goes on by its BSDF (Lambert, diffuse.wgsl, under the glossy layers of glossy.wgsl); a miss sees
+// the sky; after the second bounce Russian roulette ends paths by their weight, unbiased. As Cycles does by default
+// (filter glossy 1), a lobe is no sharper than its path's least likely turn: a caustic is blurred, not a firefly. Passes add to `accum` (rgb, samples).
 
 struct Params {
     // toward the sun (w: the cosine of its half angle) and its irradiance facing it, all zero when there's none
@@ -24,11 +25,12 @@ struct Params {
     _pad2: f32,
 }
 
-// tex: 1 when textured, then the texture's first word, width and height
+// tex: 1 when textured, then the texture's first word, width and height; gloss: metallic, roughness, the dielectric's F0
 struct Surface {
     albedo: vec4<f32>,
     emission: vec4<f32>,
     tex: vec4<u32>,
+    gloss: vec4<f32>,
 }
 
 @group(0) @binding(0) var tlas: acceleration_structure;
@@ -45,8 +47,12 @@ struct Surface {
 @group(0) @binding(7) var<storage, read> vs: array<f32>;
 // the textures one after another, sRGB, 8 bits a channel
 @group(0) @binding(8) var<storage, read> images: array<u32>;
-// the panorama, top row first, its light already at its strength
+// the panorama, top row first, its light already at its strength; then glossy.rs's table
 @group(0) @binding(9) var<storage, read> sky: array<vec4<f32>>;
+
+fn raea_layers_at(k: i32) -> vec4<f32> {
+    return sky[params.sky_w * params.sky_h + u32(k)];
+}
 
 // The nearest hit. Its own function: a ray_query declared in a loop is zeroed again each turn, which naga writes for
 // Metal as an assignment Metal's intersection_query deletes.
@@ -129,8 +135,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         var n = n0;
         var weight = vec3<f32>(1.0);
         var light = vec3<f32>(0.0);
+        var d = raea_diffuse_sample(n, vec2<f32>(raea_rand(&rng), raea_rand(&rng)));
+        var likely = dot(n, d) / 3.141592654;
         for (var b = 0u; b < params.bounces; b = b + 1u) {
-            let d = raea_diffuse_sample(n, vec2<f32>(raea_rand(&rng), raea_rand(&rng)));
             let hit = nearest(o, d);
             if (hit.kind == RAY_QUERY_INTERSECTION_NONE) {
                 light = light + weight * sky_at(d);
@@ -157,7 +164,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
                 let k = 1.0 - w.x - w.y;
                 albedo = albedo * image_at(srf.tex, vec2<f32>(positions[i0].w * k + positions[i1].w * w.x + positions[i2].w * w.y, vs[i0] * k + vs[i1] * w.x + vs[i2] * w.y));
             }
-            weight = weight * albedo;
+            let x = normalize(cross(n, select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(n.x) < 0.9)));
+            let frame = mat3x3<f32>(x, cross(n, x), n);
+            var wo = -d * frame;
+            wo.z = max(wo.z, 1e-4);
+            let lobes = raea_lobes(albedo, srf.gloss.xyz, 0.5 * sqrt(max(0.0, 1.0 - likely)), wo.z);
             // the sun at the hit (never at the texel: its direct light stays live), from a point of its disk
             let toward = params.sun_dir.xyz;
             let facing = dot(n, toward);
@@ -169,11 +180,30 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
                 let st = normalize(cross(toward, sa));
                 let sd = normalize(st * (r * cos(phi)) + cross(toward, st) * (r * sin(phi)) + toward * z);
                 if (!blocked(o, sd)) {
-                    light = light + weight * params.sun.rgb * (max(dot(n, sd), 0.0) / 3.141592654);
+                    light = light + weight * params.sun.rgb * raea_lobes_eval(lobes, wo, sd * frame).rgb;
                 }
             }
+            let u = vec2<f32>(raea_rand(&rng), raea_rand(&rng));
+            if (lobes.p <= 0.0) {
+                d = raea_diffuse_sample(n, u);
+                weight = weight * lobes.diffuse;
+                likely = min(likely, dot(n, d) / 3.141592654);
+            } else {
+                if (raea_rand(&rng) < lobes.p) {
+                    d = reflect(-wo, raea_ggx_sample(wo, lobes.a, u));
+                } else {
+                    d = raea_diffuse_sample(vec3<f32>(0.0, 0.0, 1.0), u);
+                }
+                let f = raea_lobes_eval(lobes, wo, d);
+                if (f.w <= 0.0) {
+                    break;
+                }
+                weight = weight * f.rgb / f.w;
+                likely = min(likely, f.w);
+                d = normalize(frame * d);
+            }
             if (b >= 2u) {
-                let q = max(weight.r, max(weight.g, weight.b));
+                let q = min(max(weight.r, max(weight.g, weight.b)), 1.0);
                 if (raea_rand(&rng) >= q) {
                     break;
                 }

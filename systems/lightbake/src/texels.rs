@@ -28,7 +28,7 @@ pub struct Texels {
     /// rays meet back faces, left for BK4 to fill), as raea_sys_lighttrace::Starts takes them
     pub sides: Vec<[[f32; 3]; 2]>,
     pub open: Vec<u32>,
-    /// metres off the surface: 1e-5 of the model's size or of its farthest coordinate, at least 10 microns
+    /// metres off the surface: `offset` of the model's size or of its farthest coordinate
     pub offset: f32,
     /// the model's triangles in world space, for the trace (BK3)
     pub mesh: TriMesh,
@@ -47,6 +47,12 @@ impl Texels {
     }
 }
 
+/// How far off a surface a ray starts in a model of this size, metres: three times what its floats round to
+/// (a_surface_never_meets_itself), and well under the gaps things are stacked with (0.2 mm in a 15 m room).
+pub fn offset(size: f32) -> f32 {
+    (1e-6 * size).max(1e-6)
+}
+
 /// Every texel of the model's atlas in the world: its origin and whether it's inside other geometry.
 pub fn texels(glb: &[u8], req: &Value) -> Result<Texels, String> {
     let (layout, mesh) = raea_sys_atlas::laid(glb, req)?;
@@ -54,7 +60,7 @@ pub fn texels(glb: &[u8], req: &Value) -> Result<Texels, String> {
     for &v in mesh.vertices() {
         (lo, hi, far) = (lo.min(v), hi.max(v), far.max(v.abs().max_element()));
     }
-    let offset = (1e-5 * (hi - lo).length().max(far)).max(1e-5);
+    let offset = offset((hi - lo).length().max(far));
     // a texel of the atlas is a square of its density; its turn on the surface doesn't matter to its footprint
     let sides: Vec<[[f32; 3]; 2]> = layout.texels.iter().map(|t| {
         let n = Vec3::from(t.n);

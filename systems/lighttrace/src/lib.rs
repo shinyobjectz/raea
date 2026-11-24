@@ -4,14 +4,22 @@
 //! systems/rt's from a Bevy render world; the kernel's WGSL (wgsl/diffuse.wgsl) is a module rt can include as it is.
 //! A device without ray queries is refused with the reason, and the composition renders unbaked.
 
+pub mod glossy;
+#[cfg(test)]
+mod tests;
+
 use wgpu::util::DeviceExt;
 
-/// What a triangle sends on: the share of light it reflects (diffuse; times its texture's, when it has one) and the
-/// light it gives off, linear RGB.
+/// What a triangle sends on: its base colour (times its texture's, when it has one) and the light it gives off, linear RGB;
+/// how much of it is a metal, how rough its glossy layers are, and the F0 of the dielectric layer over the rest (0: none,
+/// and with no metal either it's Lambert).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Surface {
     pub albedo: [f32; 3],
     pub emission: [f32; 3],
+    pub metallic: f32,
+    pub roughness: f32,
+    pub f0: f32,
     /// its texture's place in `World::textures`
     pub texture: Option<u32>,
 }
@@ -137,20 +145,21 @@ fn dispatch(device: &wgpu::Device, queue: &wgpu::Queue, world: &World, from: &St
     let positions: Vec<[f32; 4]> = world.positions.iter().zip(&uvs).map(|(p, uv)| vec4(*p, uv[0])).collect();
     let vs: Vec<f32> = uvs.iter().map(|uv| uv[1]).collect();
     let firsts: Vec<u32> = world.textures.iter().scan(0u32, |at, t| Some(std::mem::replace(at, *at + t.rgba.len() as u32))).collect();
-    let surfaces: Vec<[u32; 12]> = world.surfaces.iter().map(|s| {
+    let surfaces: Vec<[u32; 16]> = world.surfaces.iter().map(|s| {
         let tex = s.texture.map_or([0; 4], |k| [1, firsts[k as usize], world.textures[k as usize].width, world.textures[k as usize].height]);
-        let mut row = [0u32; 12];
+        let mut row = [0u32; 16];
         for k in 0..3 {
             (row[k], row[4 + k]) = (s.albedo[k].to_bits(), s.emission[k].to_bits());
         }
-        row[8..].copy_from_slice(&tex);
+        row[8..12].copy_from_slice(&tex);
+        row[12..15].copy_from_slice(&[s.metallic, s.roughness, s.f0].map(f32::to_bits));
         row
     }).collect();
     let mut images: Vec<u32> = world.textures.iter().flat_map(|t| t.rgba.iter().copied()).collect();
     if images.is_empty() {
         images.push(0);
     }
-    let sky: Vec<[f32; 4]> = s.sky.rgb.iter().map(|c| vec4(c.map(|x| x * s.sky.strength), 0.0)).collect();
+    let sky: Vec<[f32; 4]> = s.sky.rgb.iter().map(|c| vec4(c.map(|x| x * s.sky.strength), 0.0)).chain(glossy::table()).collect();
     let texels: Vec<[f32; 4]> = (0..n).flat_map(|i| [vec4(from.origin[i], f32::from_bits(from.open[i])), vec4(from.normal[i], 0.0), vec4(from.sides[i][0], 0.0), vec4(from.sides[i][1], 0.0)]).collect();
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: bytes, usage: wgpu::BufferUsages::STORAGE | usage });
     let index: Vec<u32> = world.triangles.iter().flatten().copied().collect();
@@ -167,7 +176,7 @@ fn dispatch(device: &wgpu::Device, queue: &wgpu::Queue, world: &World, from: &St
         storage("lightbake sky", bytemuck::cast_slice(&sky), wgpu::BufferUsages::empty()),
     ];
     let params = device.create_buffer(&wgpu::BufferDescriptor { label: Some("lightbake params"), size: 80, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-    let src = format!("enable wgpu_ray_query;\n{}\n{}", include_str!("wgsl/diffuse.wgsl"), include_str!("wgsl/trace.wgsl"));
+    let src = format!("enable wgpu_ray_query;\n{}\n{}\n{}", include_str!("wgsl/diffuse.wgsl"), include_str!("wgsl/glossy.wgsl"), include_str!("wgsl/trace.wgsl"));
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("lightbake trace"), source: wgpu::ShaderSource::Wgsl(src.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some("lightbake trace"), layout: None, module: &module, entry_point: Some("main"), compilation_options: Default::default(), cache: None });
     let mut entries = vec![wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::AccelerationStructure(&tlas) }];
@@ -204,6 +213,11 @@ fn dispatch(device: &wgpu::Device, queue: &wgpu::Queue, world: &World, from: &St
     }
     let acc = read(device, queue, &bufs[4], n * 16)?;
     let acc: &[[f32; 4]] = bytemuck::cast_slice(&acc);
+    // a pass the GPU dropped, or light that isn't a number, is an error here: never kept as a dark or a broken map
+    let wrong = acc.iter().zip(from.open).filter(|(a, open)| a[3] != if **open == 0 { 0.0 } else { s.samples as f32 } || !a.iter().all(|c| c.is_finite())).count();
+    if wrong > 0 {
+        return Err(format!("the light bake's trace came back wrong on {wrong} of {n} texels (not {} samples each, or light that isn't finite)", s.samples));
+    }
     Ok(acc.iter().map(|a| if a[3] > 0.0 { [a[0] / a[3], a[1] / a[3], a[2] / a[3]] } else { [0.0; 3] }).collect())
 }
 

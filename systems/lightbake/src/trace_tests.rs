@@ -23,7 +23,7 @@ fn run(t: &crate::texels::Texels, surface: impl Fn([f32; 3]) -> Surface, s: &Set
 fn a_white_furnace_is_the_sky_at_every_texel() {
     let t = texels(&set(), &request(8.0, 1024)).unwrap();
     let s = Settings { samples: 64, bounces: 64, per_pass: 16, sky: Sky::even([1.0; 3]), ..Settings::default() };
-    let light = run(&t, |_| Surface { albedo: [1.0; 3], emission: [0.0; 3], texture: None }, &s);
+    let light = run(&t, |_| Surface { albedo: [1.0; 3], ..Surface::default() }, &s);
     let open: Vec<[f32; 3]> = light.iter().zip(&t.inside()).filter(|(_, i)| !**i).map(|(l, _)| *l).collect();
     let off = open.iter().filter(|l| l.iter().any(|c| (c - 1.0).abs() > 0.01)).count();
     println!("furnace: {off} of {} off by more than 1%", open.len());
@@ -39,7 +39,7 @@ fn a_white_furnace_is_the_sky_at_every_texel() {
 fn a_walls_shadow_on_the_floor_is_its_form_factor() {
     let set = glb(&[(cuboid([0.0, -0.1, -20.0], [6.0, 0.0, 20.0]), [0.0; 3]), (cuboid([-0.2, -0.1, -20.0], [0.0, 2.0, 20.0]), [0.0; 3])]);
     let t = texels(&set, &request(4.0, 1024)).unwrap();
-    let light = run(&t, |_| Surface { albedo: [0.0; 3], emission: [0.0; 3], texture: None }, &Settings { samples: 512, ..Settings::default() });
+    let light = run(&t, |_| Surface { albedo: [0.0; 3], ..Surface::default() }, &Settings { samples: 512, ..Settings::default() });
     for d in [0.5f32, 1.0, 2.0, 4.0] {
         let v: Vec<(f32, f32)> = t.layout.texels.iter().zip(&light).filter(|(x, _)| x.p[1].abs() < 1e-3 && x.n[1] > 0.9 && x.p[2].abs() < 4.0 && (x.p[0] - d).abs() < 0.13).map(|(x, l)| (0.5 * (1.0 + x.p[0] / (x.p[0] * x.p[0] + 4.0).sqrt()), l[0])).collect();
         let (want, got) = v.iter().fold((0.0, 0.0), |(a, b), (w, g)| (a + w / v.len() as f32, b + g / v.len() as f32));
@@ -53,7 +53,7 @@ fn a_walls_shadow_on_the_floor_is_its_form_factor() {
 fn a_glowing_box_adds_up_its_bounces() {
     let inward = cuboid([-1.0; 3], [1.0; 3]).into_iter().map(|[a, b, c]| [a, c, b]).collect();
     let t = texels(&glb(&[(inward, [0.0; 3])]), &request(8.0, 1024)).unwrap();
-    let light = run(&t, |_| Surface { albedo: [0.5; 3], emission: [1.0; 3], texture: None }, &Settings { samples: 64, bounces: 64, per_pass: 16, sky: Sky::even([0.0; 3]), ..Settings::default() });
+    let light = run(&t, |_| Surface { albedo: [0.5; 3], emission: [1.0; 3], ..Surface::default() }, &Settings { samples: 64, bounces: 64, per_pass: 16, sky: Sky::even([0.0; 3]), ..Settings::default() });
     let mean = light.iter().zip(&t.inside()).filter(|(_, i)| !**i).map(|(l, _)| l[0]).sum::<f32>() / t.inside().iter().filter(|i| !**i).count() as f32;
     println!("box: {mean:.4} for 2, {} of {} texels marked inside", t.inside().iter().filter(|i| **i).count(), t.inside().len());
     assert!((mean - 2.0).abs() < 0.01, "the glowing box's light is {mean}, not 2");
@@ -65,7 +65,7 @@ fn a_red_wall_bleeds_onto_the_floor() {
     let floor = cuboid([-1.0, -0.1, -2.0], [1.0, 0.0, 2.0]);
     let wall = cuboid([-1.0, 0.0, -2.0], [-0.9, 2.0, 2.0]);
     let t = texels(&glb(&[(floor, [0.0; 3]), (wall, [0.0; 3])]), &request(16.0, 1024)).unwrap();
-    let red = |c: [f32; 3]| Surface { albedo: if c[1] > 0.5 { [0.9, 0.0, 0.0] } else { [0.9; 3] }, emission: [0.0; 3], texture: None };
+    let red = |c: [f32; 3]| Surface { albedo: if c[1] > 0.5 { [0.9, 0.0, 0.0] } else { [0.9; 3] }, ..Surface::default() };
     let light = run(&t, red, &Settings { samples: 128, bounces: 4, per_pass: 32, sky: Sky::even([1.0; 3]), ..Settings::default() });
     // floor top texels near the wall (x -0.9..-0.7) and far (x > 0.6)
     let mean = |near: bool| {
@@ -80,7 +80,7 @@ fn a_red_wall_bleeds_onto_the_floor() {
 fn the_same_bake_gives_the_same_bytes() {
     let t = texels(&set(), &request(8.0, 1024)).unwrap();
     let s = Settings { samples: 16, per_pass: 8, ..Settings::default() };
-    let surf = |c: [f32; 3]| Surface { albedo: [0.5 + 0.1 * c[0].abs().fract(); 3], emission: [0.0; 3], texture: None };
+    let surf = |c: [f32; 3]| Surface { albedo: [0.5 + 0.1 * c[0].abs().fract(); 3], ..Surface::default() };
     let (a, b) = (run(&t, surf, &s), run(&t, surf, &s));
     assert!(a.iter().any(|l| l[0] > 0.1), "no light at all");
     assert_eq!(a, b);
@@ -185,7 +185,7 @@ fn a_textured_floor_bounces_its_texture() {
     }
     tri.extend([[0u32, 2, 1], [0, 3, 2]]);
     let image = Image { width: 2, height: 1, rgba: vec![0xff00_00bc, 0xff00_bc00] };
-    let surfaces = vec![Surface { albedo: [1.0; 3], emission: [0.0; 3], texture: Some(0) }; 2];
+    let surfaces = vec![Surface { albedo: [1.0; 3], texture: Some(0), ..Surface::default() }; 2];
     let origin: Vec<[f32; 3]> = [-10.0, 10.0].into_iter().map(|x| [x, 0.1, 0.0]).collect();
     let starts = Starts { origin: &origin, normal: &[[0.0, -1.0, 0.0]; 2], sides: &[[[0.0; 3]; 2]; 2], open: &[CENTRE; 2], offset: 1e-4 };
     let s = Settings { samples: 4096, per_pass: 64, bounces: 2, ..Settings::default() };
@@ -206,7 +206,7 @@ fn measured() {
     let samples = std::env::var("RAEA_BAKE_SAMPLES").ok().and_then(|v| v.parse().ok()).unwrap_or(512);
     let t = texels(&glb, &request(64.0, 4096)).unwrap();
     let t0 = std::time::Instant::now();
-    let light = run(&t, |_| Surface { albedo: [0.7; 3], emission: [0.0; 3], texture: None }, &Settings { samples, ..Settings::default() });
+    let light = run(&t, |_| Surface { albedo: [0.7; 3], ..Surface::default() }, &Settings { samples, ..Settings::default() });
     let lit = light.iter().zip(&t.inside()).filter(|(_, i)| !**i).map(|(l, _)| l[0]).collect::<Vec<_>>();
     println!("{} texels, {} triangles, {samples} samples, 4 bounces: {:.2} s, mean light {:.3}", light.len(), t.mesh.indices().len(), t0.elapsed().as_secs_f64(), lit.iter().sum::<f32>() / lit.len() as f32);
 }

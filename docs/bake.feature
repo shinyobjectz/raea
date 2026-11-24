@@ -148,7 +148,8 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
       And built 11-23: `raea_sys_lightbake::texels::texels(glb, request)` lays the model out (BK1's layout, raea_sys_atlas::laid; the
         light-only request is `request(texels, max_side)`, a worn model passes its wear bake's), takes
         the model's world triangles as the parry3d BVH the atlas was laid out over, moves each point
-        off its surface by 1e-5 of the model's size or farthest coordinate (at least 10 microns), and casts 16
+        off its surface by 1e-6 of the model's size or farthest coordinate (at least a micron; 1e-5 and 10 until BK3 found
+        what it costs), and casts 16
         cosine-weighted rays from each: a texel is inside when at least half its rays meet a back face and more meet
         back faces than front ones (a floor that is one plane is met from below one way and not at all the other).
         CPU and rayon for now, as weathering's own rays; BK3's GPU pass may take the test over
@@ -181,9 +182,12 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         | crate              | file                                 | lines | job                                                                 |
         | raea-sys-lightbake | systems/lightbake/src/trace_tests.rs | 240   | a white furnace, a wall's form factor, a glowing box, a red wall's bleed, the sun at a texel and at a hit, a panorama's direction, a ray straight up, a textured floor, the same bytes twice; the measured run |
         | raea-sys-lightbake | systems/lightbake/src/own.rs         | 185   | a model read on its own second UVs (a map a mesh, as lightbake.py lays them): its world triangles, base colour and textures, and each map's texels |
-        | raea-sys-lightbake | systems/lightbake/src/own/tests.rs   | 145   | its texels on a known quad; the ignored run against a Cycles bake of the same .glb |
+        | raea-sys-lightbake | systems/lightbake/src/own/tests.rs   | 150   | its texels on a known quad; the ignored run against a Cycles bake of the same .glb |
         | raea-sys-lighttrace | systems/lighttrace/src/wgsl/diffuse.wgsl | 40 | the diffuse BSDF and the paths' random numbers, a module systems/rt and LT5's path tracer can include as it is |
-        | raea-sys-lighttrace | systems/lighttrace/src/lib.rs       | 260   | the passes: dispatch per atlas, samples accumulated over passes, progress, cancel |
+        | raea-sys-lighttrace | systems/lighttrace/src/glossy.rs   | 130   | GGX on the CPU (Cycles'), and the table of a rough lobe's albedo the kernel reads |
+        | raea-sys-lighttrace | systems/lighttrace/src/wgsl/glossy.wgsl | 130 | a metal's and a dielectric's layers over Lambert: weights, evaluation, sampling |
+        | raea-sys-lighttrace | systems/lighttrace/src/tests.rs   | 130   | white surfaces keep all their light; the sun and a panel off a floor against a CPU sum |
+        | raea-sys-lighttrace | systems/lighttrace/src/lib.rs       | 265   | the passes: dispatch per atlas, samples accumulated over passes, progress, cancel |
         | raea-sys-lighttrace | systems/lighttrace/src/wgsl/trace.wgsl | 250   | per texel: cosine-weighted paths against the bake's own TLAS; the sky from the composition's <Environment>, emissives, baked lights; Russian roulette; Cycles' BSDFs from cycles-port at each bounce |
       Then each texel integrates the incoming diffuse light over its hemisphere along paths of up to `bounces`
         (default 4) through a BLAS and TLAS the bake builds itself from the meshes raea draws, by the wgpu ray queries
@@ -228,8 +232,8 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         | trace / the atelier's own bake (clamp 3)              | 0.384      | -0.319 | 0.889 | 155      | 135    |
       And what they say: on matched materials the trace's total light is within 0.6% of Cycles' and the floor, deck,
         walls and door are within 0.02 stops at the median. 14% of the light is the metals' and speculars' bounces, so
-        GGX and F82 are needed (to be swapped for cycles-port's when that is on main). The 46 "biased" meshes are not an
-        error of the trace's, except 4 of them: that count is by mean log error on smoothed maps and it drops texels
+        GGX and F82 were needed (built, below). The 46 "biased" meshes are not an
+        error of the trace's, except 5 of them (4 the footprint's, bench_strips the offset's): that count is by mean log error on smoothed maps and it drops texels
         where one side is 0. By each mesh's total light, zeros counted and no smoothing, 8 of 198 are over 1/3 stop (Cycles
         against itself, smoothed: 1, and 95% of meshes within 0.05). Time: the trace 17-25 s, 10 s at 256 samples and
         119 s at 4096, peak 1.2 GB, setup 70-200 s in a debug build; Cycles' diffuse-only bake 5m33s, 2.7 GB, the
@@ -237,12 +241,12 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
       And the 8, by the trace's light over Cycles': 4 are the footprint. The trace starts every ray at the texel's
         centre, and Cycles jitters its samples over the texel; on 30 mm texels a sheet's 6 mm ledge is all or nothing.
         Traced 8x8 points a texel and averaged, over the same texels: bench_stock 0.333 -> 0.960, bench_mat 1.333 ->
-        1.006, dt_ledge 1.291 -> 0.997, dt_rule 0.765 -> 1.068; bench_strips only 0.616 -> 0.679. Built after it:
+        1.006, dt_ledge 1.291 -> 0.997, dt_rule 0.765 -> 1.068; bench_strips only 0.616 -> 0.679 (the offset, below). Built after it:
         a texel starts from the open ones of 16 points over its footprint (on its triangle, clear of its edges, not
         inside other geometry, as BK2's rays judge them), so a partly buried texel is lit by what can be seen of it. A texel
         under a sheet's edge, three quarters of it covered, reads 0.2495 for 0.249 where its centre alone reads 0; one
         three quarters inside a block reads 0.52 from its open quarter
-      And the other 4 are the reference's: Cycles' adaptive sampling (on by default, threshold 0.01; lightbake.py doesn't turn
+      And 3 are the reference's (mug_coffee, books_5 and tower_base): Cycles' adaptive sampling (on by default, threshold 0.01; lightbake.py doesn't turn
         it off) stops a dark pocket's pixel before it has seen the light, so a cup or a shelf's back bakes too dark. With
         it off (1024 samples, the same meshes, raw floats): mug_coffee 1.94 -> 1.012, books_5 1.279 -> 1.021, meet_tea
         1.216 -> 1.030, tower_base 1.183 -> 1.040, books_0 1.199 -> 1.072. Neither the sun's subtraction nor the PNGs'
@@ -255,14 +259,47 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         | a texel's samples start from                      | over 1/3 stop | over 1/10 | total light |
         | the open part of it (what the bake does)          | 3 of 198      | 21        | 0.997       |
         | all of it, buried points too (as Cycles averages) | 1 of 198      | 10        | 0.993       |
+        | the open part, at the offset below                | 1 of 198      | 15        | 1.000       |
+        | all of it, at the offset below                    | 0 of 198      | 5         | 0.995       |
         They differ where a texel is partly buried: Cycles' average counts the dark inside, so it bakes such a texel darker
-        than what can be seen of it; the bake keeps the open part. The one left over 1/3 in both is bench_strips (0.578,
-        thin strips stacked, 9 mm), not explained; the two others in the open column are meet_sheet_0 (1.292) and
-        lamp_shade_in (1.272). Setup in release: the atelier's own .glb 12.8 s to read and lay out, 2 992 000 texels on
+        than what can be seen of it; the bake keeps the open part. Left, over the whole footprint: bench_stock 1.188,
+        site_base, site_contours, house_base and house_roof about 1.10, bench_strips 1.068; not explained
+      And the offset was bench_strips: rays started 1e-5 of the model's size off a surface, 0.15 mm in the atelier, whose
+        strips are stacked 0.2 mm apart, so a ray had 0.05 mm of each gap and the sun's first half millimetre in it was
+        lost. By offset (bench_strips, lamp_shade_in, dt_tape; whole footprint, over Cycles'): 0.15 mm 0.558, 1.376,
+        0.865; 50 microns 0.638, 1.117, 0.954; 20 1.007, 1.049, 0.980; 10 1.063, 1.022, 0.989; 2 1.059, 1.002, 0.997. It is
+        1e-6 now. No ray off a tilted plane meets it, from the texel or from a bounce, down to 3e-7 of its distance from
+        the origin (1 m to 5 km); the first do at 1e-7, on Metal. Vulkan and DX12 haven't run it. A fixed 0.1 mm under a
+        40 km floor does meet it (0.8% of the light lost)
+      And the times: setup in release, the atelier's own .glb 12.8 s to read and lay out, 2 992 000 texels on
         its own UVs, and 16.7 s to trace 1024 samples, peak 1.5 GB. On the atlas bake of BK2 (64 texels a metre): the table
         set 0.85 s with its texels, 0.84 s to trace 512 samples (1.5 M texels), and the atelier 19.9 s and 8.5 s (4.3 M texels).
         Other sessions were rendering. The bar is 60 s on the table set, all in: not yet timed with reading,
         cleaning (BK4) and writing in it. The 16-ray probe on the CPU is fast enough there, and 20 of the atelier's 28 s
+      And each bounce goes on by the surface's glossy layers over Lambert, as Cycles' Principled does: a metal (GGX, F82
+        with a white tint) and a dielectric of IOR 1.5 at Specular 0.5, what a rough lobe loses given back from a table
+        glossy.rs makes. GGX, its sampling and the Fresnels are Cycles' formulas (bsdf_microfacet.h, bsdf_util.h,
+        mapping.h at 6ea3d9bcd81a: BSD-3-Clause, in NOTICE, not Apache-2.0), written in systems/lighttrace until
+        tools/cycles-port is on main and then swapped for its functions; three cases of its oracle are copied into the
+        tests (D, G, lambda, the visible-normal sample). Filter glossy is Cycles' default 1: after a texel's diffuse turn a
+        lobe's alpha is at least 0.41. Held to a CPU sum: the sun off five surfaces within 0.03%, a panel found by the
+        paths' own turns within 0.6%, white surfaces keep 0.997-0.9998 of their light
+      And against Cycles' real materials, adaptive sampling off (unclamped, unsmoothed, 512 samples, 15m02s, peak 2.7 GB;
+        all 202 materials MULTI_GGX, IOR 1.5, Specular 0.5), the trace 1024 samples, 4 bounces, by each mesh's total light
+        | the trace                                         | over 1/3 stop | over 1/10 | total light | time   |
+        | Lambert only, the whole of a texel                | 108 of 198    | 190       | 0.858       | 20.3 s |
+        | glossy layers, the whole of a texel               | 0 of 198      | 5         | 0.997       | 22.1 s |
+        | glossy layers, its open part (what the bake does) | 1 of 198      | 16        | 1.002       | 18.1 s |
+        Off most over the whole: bench_stock 1.166 and the dim house, site and roof models 1.08-1.10, not explained; over
+        the open part: meet_sheet_0 1.325. (Other sessions' renders ran beside these.)
+      And where the energy table is read is ours: at the blurred alpha, so a blurred lobe keeps its light; Cycles reads it at
+        the material's own alpha, before the blur. Measured, the trace's light over Cycles' for ours, then Cycles' way:
+        all meshes 0.9972, 0.9952; the 36 with any metal 1.0021, 1.0002; the 17 of metallic 0.5 and over 0.9997, 0.9974.
+        Cycles' way is darker by at most 3.4% on one mesh (mug_coffee); the mean error a mesh is 0.0177 and 0.0175 stops
+      And trace() refuses a texel without the samples asked for, or light that isn't finite
+      And a picture a material reads that isn't there is refused by lightbake.py and look.py before they write (Cycles draws
+        it magenta and bounces it: a first reference made from a copy without its textures was 6 times too bright and is
+        discarded). They also have --no-adaptive, not the default. Both files are another lane's, not on main
       And the trace's own indirect clamp is gone: at 3 it kept 0.869 of Cycles' light at the same clamp where unclamped
         it keeps 0.994 (Cycles' own clamp keeps 0.963), so it was not Cycles' clamp. A bake is unclamped
       And a ray straight up gave a non-finite value on Metal (a panorama's longitude, atan2(0, 0)), one texel of the
@@ -299,7 +336,8 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         sky, the trace alone takes 0.8 s on the table set, 0.3 s on the Cornell box and 0.9 s on the window room
         (M5 Pro; linear in samples, 5.6 s at 4096). Built since: the panorama
         with its strength and rotation, the sun at later hits by shadow rays and out at the first, base colour textures.
-        Not built: baked lights, GGX and F82 at the bounces, and the albedo raea draws under procmat, wear and sdk/wear
+        Not built: baked lights, and the albedo raea draws under procmat, wear and sdk/wear; a metallic-roughness texture
+        (a material's factors only) and smooth normals at a hit (the triangle's own)
 
     @needs:BK3
     Scenario: BK4. A clean map: denoised, dilated, no seams

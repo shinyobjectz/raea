@@ -13,6 +13,12 @@ HyperFrames: https://github.com/heygen-com/hyperframes
   font rules. The ported files carry a header saying so: sdk/ui/src/html.ts and sdk/ui/src/html/compile.ts, fonts.ts
   and runtime.ts. raea renamed the format's runtime names (window.__raea, data-raea-* attributes, the "html" profile).
 
+Cycles: https://github.com/blender/cycles
+  Copyright 2009-2010 Sony Pictures Imageworks Inc., et al., and 2011-2022 Blender Foundation. BSD-3-Clause
+  (LICENSES/cycles-BSD-3-Clause.txt). systems/lighttrace's glossy layers (src/glossy.rs and src/wgsl/glossy.wgsl) are
+  written from its microfacet, Fresnel and sampling code (src/kernel/closure/bsdf_microfacet.h and bsdf_util.h,
+  src/kernel/sample/mapping.h), in part adapted from Open Shading Language.
+
 muxide: vendor/muxide, MIT OR Apache-2.0 (its LICENSE-MIT and LICENSE-APACHE).
 
 animato (MIT OR Apache-2.0), usvg and resvg (Apache-2.0 OR MIT), mediabunny (MPL-2.0, used unmodified), manifold-rust

@@ -3,12 +3,12 @@ use crate::texels::tests::{cuboid, glb};
 use raea_sys_lighttrace::{Settings, Sky, Starts, Sun, World, trace};
 
 #[test]
-fn a_model_reads_in_the_world_with_what_its_metal_leaves() {
+fn a_model_reads_in_the_world_with_its_materials() {
     let m = read(&glb(&[(cuboid([0.0; 3], [1.0; 3]), [0.0, 2.0, 0.0])]), 64).unwrap();
     assert_eq!((m.meshes.len(), m.triangles.len(), m.surfaces.len()), (1, 12, 12));
     assert!(m.positions.iter().all(|p| (2.0..=3.0).contains(&p[1])), "the node's translation");
-    // glTF's metallic is 1 when a material doesn't say: nothing left to bounce
-    assert_eq!(m.surfaces[0].albedo, [0.0; 3]);
+    // glTF's metallic and roughness are 1 when a material doesn't say; the rest under it has the dielectric's F0
+    assert_eq!(m.surfaces[0], Surface { albedo: [1.0; 3], metallic: 1.0, roughness: 1.0, f0: 0.04, ..Surface::default() });
 }
 
 #[test]
@@ -56,17 +56,20 @@ fn smooth(side: usize, map: &mut Vec<Option<[f32; 3]>>, passes: usize) {
 /// .blend held, and each map against Cycles' (compare.rs's map_stops: the mean distance in stops and the signed one,
 /// over the texels both cover, Cycles' clipped ones out). RAEA_BAKE_DIR holds set.glb, set.lightmaps.json and
 /// lightmaps/, RAEA_BAKE_SKY the panorama; _RUNS ("512x4": samples x bounces, each in turn), _STRENGTH, _ROTATION, _SMOOTH, _SUN ("x,y,z,r,g,b")
-/// _ONLY (mesh names), _WHOLE (a texel's buried part counts, as in Cycles), _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
+/// _ONLY (mesh names), _OFFSET (metres), _WHOLE (a texel's buried part counts, as in Cycles), _LAMBERT (no glossy layers, for a diffuse-only reference), _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
 /// and _OUT (each run's table, OUT-RUN.json).
 #[test]
 #[ignore]
 fn against_cycles() {
     let dir = std::path::PathBuf::from(std::env::var("RAEA_BAKE_DIR").expect("RAEA_BAKE_DIR"));
     let t0 = std::time::Instant::now();
-    let m = read(&std::fs::read(dir.join("set.glb")).unwrap(), 512).unwrap();
+    let mut m = read(&std::fs::read(dir.join("set.glb")).unwrap(), 512).unwrap();
+    if std::env::var("RAEA_BAKE_LAMBERT").is_ok() {
+        m.surfaces.iter_mut().for_each(|s| *s = Surface { albedo: s.albedo.map(|c| c * (1.0 - s.metallic)), metallic: 0.0, f0: 0.0, ..*s });
+    }
     let listed: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("set.lightmaps.json")).unwrap()).unwrap();
     let far = m.positions.iter().flatten().fold(0.0f32, |a, v| a.max(v.abs()));
-    let offset = (1e-5 * far).max(1e-5);
+    let offset = number("RAEA_BAKE_OFFSET", crate::texels::offset(far));
     let hdr = image::open(std::env::var("RAEA_BAKE_SKY").expect("RAEA_BAKE_SKY")).unwrap().to_rgb32f();
     let sky = Sky { width: hdr.width(), height: hdr.height(), rgb: hdr.pixels().map(|p| p.0).collect(), strength: number("RAEA_BAKE_STRENGTH", 1.0), rotation: number("RAEA_BAKE_ROTATION", 0.0) };
     let sun = std::env::var("RAEA_BAKE_SUN").ok().map(|s| {

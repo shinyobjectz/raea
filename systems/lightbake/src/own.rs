@@ -92,13 +92,12 @@ fn primitive(m: &mut Model, p: &gltf::Primitive, world: Mat4, blob: &[u8], image
     };
     let pbr = p.material().pbr_metallic_roughness();
     let [cr, cg, cb, _] = pbr.base_color_factor();
-    let diffuse = 1.0 - pbr.metallic_factor();
     let texture = match pbr.base_color_texture() {
         Some(t) => Some(texture(m, &t.texture().source(), blob, images, most)?),
         None => None,
     };
     let e = p.material().emissive_factor();
-    let surface = Surface { albedo: [cr * diffuse, cg * diffuse, cb * diffuse], emission: e, texture };
+    let surface = Surface { albedo: [cr, cg, cb], emission: e, metallic: pbr.metallic_factor(), roughness: pbr.roughness_factor(), f0: 0.04, texture };
     m.triangles.extend(index.chunks_exact(3).map(|t| [base + t[0], base + t[1], base + t[2]]));
     m.surfaces.resize(m.triangles.len(), surface);
     Ok(())

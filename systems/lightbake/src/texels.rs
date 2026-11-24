@@ -63,7 +63,7 @@ pub fn texels(glb: &[u8], req: &Value) -> Result<Texels, String> {
     }).collect();
     let (origin, open) = layout.texels.par_iter().zip(&sides).enumerate().map(|(i, (t, s))| {
         let tri = mesh.indices()[t.tri as usize].map(|v| mesh.vertices()[v as usize]);
-        starts(&mesh, tri, Vec3::from(t.p), Vec3::from(t.n), s.map(Vec3::from), offset, i as u32)
+        starts(&mesh, tri, Vec3::from(t.p), Vec3::from(t.n), s.map(Vec3::from), offset, i as u32, false)
     }).unzip();
     Ok(Texels { layout, origin, sides, open, offset, mesh })
 }
@@ -85,12 +85,16 @@ pub(crate) fn inside(mesh: &TriMesh, o: Vec3, n: Vec3, seed: u32) -> bool {
 
 /// Where a texel's samples start: its point off the surface, and which of the 4 x 4 points of its footprint are open
 /// (on its triangle, clear of its edges, not inside other geometry). A texel half buried keeps only its open half:
-/// what it's averaged over is what can be seen. A corner and the centre that agree stand for the rest.
-pub(crate) fn starts(mesh: &TriMesh, tri: [Vec3; 3], p: Vec3, n: Vec3, [u, v]: [Vec3; 2], offset: f32, seed: u32) -> ([f32; 3], u32) {
+/// what it's averaged over is what can be seen (`whole` takes the buried part too, as Cycles does: for comparing). A
+/// corner and the centre that agree stand for the rest.
+pub(crate) fn starts(mesh: &TriMesh, tri: [Vec3; 3], p: Vec3, n: Vec3, [u, v]: [Vec3; 2], offset: f32, seed: u32, whole: bool) -> ([f32; 3], u32) {
     let gap = 4.0 * offset;
     let centre = off_edges(tri, p, gap, 0.5 * u.length().max(v.length())) + n * offset;
     let at = |c: u32| p + u * ((c % 4) as f32 / 4.0 - 0.375) + v * ((c / 4) as f32 / 4.0 - 0.375);
     let cells: Vec<u32> = (0..16).filter(|&c| off_edges(tri, at(c), gap, f32::MAX).distance(at(c)) < 0.5 * offset).collect();
+    if whole && !cells.is_empty() {
+        return ((p + n * offset).to_array(), cells.iter().fold(0, |m, c| m | 1 << c));
+    }
     let hid = inside(mesh, centre, n, seed);
     let buried = |c: u32| inside(mesh, at(c) + n * offset, n, seed ^ (c + 1).wrapping_mul(0x9e37_79b9));
     if cells.is_empty() {

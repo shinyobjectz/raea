@@ -248,14 +248,21 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         1.216 -> 1.030, tower_base 1.183 -> 1.040, books_0 1.199 -> 1.072. Neither the sun's subtraction nor the PNGs'
         16-bit clipping (0.92-1.05 of the raw floats) nor the sheets' gaps (a fixture of sheets 0.05-5 mm apart: both
         black at 0.2 mm) explain it. BK0's own references were baked the same way
-      And against the honest reference, measured 11-23 with jittered starts: Cycles' diffuse-only atelier with adaptive
-        sampling off, unsmoothed, unclamped, 512 samples (12m49s against 3m55s with it on, the same scene), raw floats, by
-        each mesh's total light, zeros counted: 3 of 198 meshes over 1/3 stop (bench_strips 0.581, meet_sheet_0 1.292,
-        lamp_shade_in 1.272) and 21 over 1/10, total light 0.997. Cycles' own second seed (smoothed) is 1 of 198. The
-        trace 1024 samples, 4 bounces, 17.9 s, peak 1.0 GB. Known and by design: a partly buried texel is averaged over its
-        open part, where Cycles averages all of it, so bench_stock (1.247), dt_ledge (1.185) and bench_mat (1.171) sit
-        above it; averaged over the whole footprint they were 0.960, 0.997 and 1.006. Open: bench_strips, and the setup,
-        252.9 s in a debug build (70-200 before the starts): the 16-ray probe of each texel's corners
+      And against the honest reference, measured 11-23 with jittered starts, a release build: Cycles' diffuse-only atelier
+        with adaptive sampling off, unsmoothed, unclamped, 512 samples, raw floats (12m49s against 3m55s with it on, the
+        same scene), by each mesh's total light, zeros counted; the trace 1024 samples, 4 bounces. (Cycles' own second
+        seed, smoothed, is over 1/3 stop on 1 of 198.) The atelier's own bakes were made with adaptive sampling on
+        | a texel's samples start from                      | over 1/3 stop | over 1/10 | total light |
+        | the open part of it (what the bake does)          | 3 of 198      | 21        | 0.997       |
+        | all of it, buried points too (as Cycles averages) | 1 of 198      | 10        | 0.993       |
+        They differ where a texel is partly buried: Cycles' average counts the dark inside, so it bakes such a texel darker
+        than what can be seen of it; the bake keeps the open part. The one left over 1/3 in both is bench_strips (0.578,
+        thin strips stacked, 9 mm), not explained; the two others in the open column are meet_sheet_0 (1.292) and
+        lamp_shade_in (1.272). Setup in release: the atelier's own .glb 12.8 s to read and lay out, 2 992 000 texels on
+        its own UVs, and 16.7 s to trace 1024 samples, peak 1.5 GB. On the atlas bake of BK2 (64 texels a metre): the table
+        set 0.85 s with its texels, 0.84 s to trace 512 samples (1.5 M texels), and the atelier 19.9 s and 8.5 s (4.3 M texels).
+        Other sessions were rendering. The bar is 60 s on the table set, all in: not yet timed with reading,
+        cleaning (BK4) and writing in it. The 16-ray probe on the CPU is fast enough there, and 20 of the atelier's 28 s
       And the trace's own indirect clamp is gone: at 3 it kept 0.869 of Cycles' light at the same clamp where unclamped
         it keeps 0.994 (Cycles' own clamp keeps 0.963), so it was not Cycles' clamp. A bake is unclamped
       And a ray straight up gave a non-finite value on Metal (a panorama's longitude, atan2(0, 0)), one texel of the

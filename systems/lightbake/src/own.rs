@@ -121,7 +121,7 @@ fn texture(m: &mut Model, image: &gltf::Image, blob: &[u8], images: &mut HashMap
 
 /// A mesh's texels on its second UVs at `side` by `side`, each once (the first triangle over its centre); `offset` as
 /// Texels' own.
-pub fn texels(m: &Model, mesh: &Mesh, world: &TriMesh, side: u32, offset: f32) -> Vec<At> {
+pub fn texels(m: &Model, mesh: &Mesh, world: &TriMesh, side: u32, offset: f32, whole: bool) -> Vec<At> {
     let mut taken = vec![false; (side * side) as usize];
     let mut out = vec![];
     for tri in &m.triangles[mesh.triangles.clone()] {
@@ -161,7 +161,7 @@ pub fn texels(m: &Model, mesh: &Mesh, world: &TriMesh, side: u32, offset: f32) -
         }
     }
     out.into_par_iter().enumerate().map(|(k, (a, n, pos))| {
-        let (origin, open) = starts(world, pos, Vec3::from(a.origin), n, a.sides.map(Vec3::from), offset, k as u32);
+        let (origin, open) = starts(world, pos, Vec3::from(a.origin), n, a.sides.map(Vec3::from), offset, k as u32, whole);
         At { origin, open, ..a }
     }).collect()
 }

@@ -26,7 +26,7 @@ fn texels_lie_where_the_second_uvs_put_them() {
         ..Model::default()
     };
     let world = parry3d::shape::TriMesh::new(m.positions.iter().map(|p| Vec3::from(*p)).collect(), m.triangles.clone()).unwrap();
-    let t = texels(&m, &m.meshes[0], &world, 16, 1e-4);
+    let t = texels(&m, &m.meshes[0], &world, 16, 1e-4, false);
     assert_eq!(t.len(), 8 * 8, "a quarter of 16 x 16, each once");
     for a in &t {
         let want = [(a.x as f32 + 0.5) / 8.0 * 2.0, 1.0 - (a.y as f32 + 0.5 - 8.0) / 8.0];
@@ -56,7 +56,7 @@ fn smooth(side: usize, map: &mut Vec<Option<[f32; 3]>>, passes: usize) {
 /// .blend held, and each map against Cycles' (compare.rs's map_stops: the mean distance in stops and the signed one,
 /// over the texels both cover, Cycles' clipped ones out). RAEA_BAKE_DIR holds set.glb, set.lightmaps.json and
 /// lightmaps/, RAEA_BAKE_SKY the panorama; _RUNS ("512x4": samples x bounces, each in turn), _STRENGTH, _ROTATION, _SMOOTH, _SUN ("x,y,z,r,g,b")
-/// _ONLY (mesh names), _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
+/// _ONLY (mesh names), _WHOLE (a texel's buried part counts, as in Cycles), _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
 /// and _OUT (each run's table, OUT-RUN.json).
 #[test]
 #[ignore]
@@ -82,7 +82,7 @@ fn against_cycles() {
         }
         let mesh = m.meshes.iter().find(|x| x.name == name).unwrap_or_else(|| panic!("no mesh {name}"));
         let side = l["size"].as_u64().unwrap() as u32;
-        maps.push((name.to_string(), mesh, side, l["lightmap_exposure"].as_f64().unwrap() as f32 / 683.0, texels(&m, mesh, &world, side, offset)));
+        maps.push((name.to_string(), mesh, side, l["lightmap_exposure"].as_f64().unwrap() as f32 / 683.0, texels(&m, mesh, &world, side, offset, std::env::var("RAEA_BAKE_WHOLE").is_ok())));
     }
     let origin: Vec<[f32; 3]> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.origin)).collect();
     let sides: Vec<[[f32; 3]; 2]> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.sides)).collect();

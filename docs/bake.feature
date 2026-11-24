@@ -208,10 +208,16 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         from the composition's material, not from a file
       And a <ShaderExtension> a user wrote can't run in the kernel in general (its hook reads Bevy's PbrInput, the view
         and its own textures): it bounces its base colour, and `raea bake light` names each material it did that for
-      # Open, for Shane: (1) a texture-space draw of each material into the atlas would give every extension's colour,
-      # a user's shader included, with nothing shared or copied, at the price of a Bevy render in the bake; the kernel's
-      # modules are what was asked for. (2) raea/wear's weather is drawn per frame and never baked: a bounce taken
-      # from a snowy day's colour holds that day, so is the bake taken dry, or again for each weather?
+      And raea/wear's caused wear (touch, edges, cavity, run-off's stains and deposits, sun fade, soot, crumbling, age and
+        neglect) comes from the baked cause maps and the scene's settings, the same every frame, and bounces as any other
+        albedo does. Only its per-frame layer over that (wx: wet, snow, storm, ice; season: damp, dust, leaves, melt) is
+        not the surface's own, and the bake bounces it at the values the composition gives; with no weather given it
+        bakes dry (decided 11-23, with Shane; BK5's key)
+      # Considered and not taken 11-23: drawing each material into the atlas in texture space, which would give a user's
+      # shader too but needs a Bevy render in the bake.
+      # Not settled: wearShader with no weather draws day 172, so wx is all 0 but season's dust is 0.595. This file
+      # reads "dry" as wx 0 with the season as drawn, so the bounce matches the frame. A weather animated over frames
+      # would be a new key, so a new bake, each frame.
       And the sky is the composition's <Environment> panorama at its intensity and rotation; emissive surfaces light
         the set; the sun's direct light is left out at the first hit and kept at every later bounce (so a sunlit floor
         lights the ceiling), and a light marked `bake` is carried whole
@@ -258,6 +264,9 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         <Model>'s meshes), never from a re-export
       And it lights raea's own Mesh3d, solids and raea/room parts in place, as well as a <Model>'s meshes, so the
         parts stay parts: `raea scene lint`, `raea render --review` and `raea make` see each one, not one baked model
+      And the key holds each worn material's wear settings (age: years, soot, upkeep), its cause maps and its weather
+        and season values (wx, season), so each combination bakes once, when it's first used, and is kept; with no
+        weather given it bakes dry
       And a change to a static part, a material, the sky or a setting changes the key and bakes again; a change to
         anything outside <LightBake> (the camera, a moving part, the sun's direct light) doesn't
       And `raea bake light EDIT.tsx` bakes ahead of a render and says what it baked (meshes, texels, samples, time)

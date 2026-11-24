@@ -56,7 +56,7 @@ fn smooth(side: usize, map: &mut Vec<Option<[f32; 3]>>, passes: usize) {
 /// .blend held, and each map against Cycles' (compare.rs's map_stops: the mean distance in stops and the signed one,
 /// over the texels both cover, Cycles' clipped ones out). RAEA_BAKE_DIR holds set.glb, set.lightmaps.json and
 /// lightmaps/, RAEA_BAKE_SKY the panorama; _RUNS ("512x4": samples x bounces, each in turn), _STRENGTH, _ROTATION, _SMOOTH, _SUN ("x,y,z,r,g,b")
-/// _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
+/// _ONLY (mesh names), _FINE (points a side of each texel), _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
 /// and _OUT (each run's table, OUT-RUN.json).
 #[test]
 #[ignore]
@@ -73,12 +73,17 @@ fn against_cycles() {
         let v: Vec<f32> = s.split(',').map(|x| x.parse().unwrap()).collect();
         Sun { dir: [v[0], v[1], v[2]], irradiance: [v[3], v[4], v[5]], half_angle: 0.00459 }
     });
+    // each texel traced as fine x fine points of its footprint, then averaged (what Cycles' jittered samples see)
+    let fine = number("RAEA_BAKE_FINE", 1.0) as u32;
     let mut maps = vec![];
     for l in listed["meshes"].as_array().unwrap() {
         let name = l["mesh"].as_str().unwrap();
+        if std::env::var("RAEA_BAKE_ONLY").is_ok_and(|only| !only.split(',').any(|o| o == name)) {
+            continue;
+        }
         let mesh = m.meshes.iter().find(|x| x.name == name).unwrap_or_else(|| panic!("no mesh {name}"));
         let side = l["size"].as_u64().unwrap() as u32;
-        maps.push((name.to_string(), mesh, side, l["lightmap_exposure"].as_f64().unwrap() as f32 / 683.0, texels(&m, mesh, side, offset)));
+        maps.push((name.to_string(), mesh, side, l["lightmap_exposure"].as_f64().unwrap() as f32 / 683.0, texels(&m, mesh, side * fine, offset)));
     }
     let origin: Vec<[f32; 3]> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.origin)).collect();
     let normal: Vec<[f32; 3]> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.normal)).collect();
@@ -97,12 +102,20 @@ fn against_cycles() {
         println!("{run}: traced {} samples, {} bounces in {seconds:.1} s", s.samples, s.bounces);
         let passes = number("RAEA_BAKE_SMOOTH", 2.0) as usize;
         let (mut first, mut rows) = (0, vec![]);
-        let (mut abs, mut signed, mut n) = (0.0f64, 0.0f64, 0usize);
+        let (mut abs, mut signed, mut n, mut zeros) = (0.0f64, 0.0f64, 0usize, 0usize);
         for (name, mesh, side, scale, at) in &maps {
             let side = *side as usize;
             let mut mine = vec![None; side * side];
-            for (k, a) in at.iter().enumerate().filter(|(k, _)| !hid[first + k]) {
-                mine[a.y as usize * side + a.x as usize] = Some(light[first + k]);
+            let (mut got, mut open) = (vec![([0.0f32; 3], 0u32); side * side], vec![false; side * side]);
+            for (k, a) in at.iter().enumerate() {
+                let i = (a.y / fine) as usize * side + (a.x / fine) as usize;
+                // a point inside other geometry is dark, and counts: a texel half buried is half lit
+                let v = if hid[first + k] { [0.0; 3] } else { light[first + k] };
+                open[i] |= !hid[first + k];
+                got[i] = ([got[i].0[0] + v[0], got[i].0[1] + v[1], got[i].0[2] + v[2]], got[i].1 + 1);
+            }
+            for i in (0..side * side).filter(|&i| open[i]) {
+                mine[i] = Some(got[i].0.map(|c| c / got[i].1 as f32));
             }
             first += at.len();
             smooth(side, &mut mine, passes);
@@ -115,10 +128,11 @@ fn against_cycles() {
                 let q = theirs.get_pixel((i % side) as u32, (i / side) as u32).0;
                 let (Some(v), false) = (v, q.contains(&u16::MAX)) else { continue };
                 let (x, y) = (lum(*v), lum(q.map(|c| c as f32 / 65535.0 * scale)));
+                pairs.extend([x, y, i as f32]);
                 if x <= 0.0 || y <= 0.0 {
+                    zeros += 1;
                     continue;
                 }
-                pairs.extend([x, y, i as f32]);
                 let st = (x / y).log2() as f64;
                 (a, b, k) = (a + st.abs(), b + st, k + 1);
             }
@@ -130,7 +144,7 @@ fn against_cycles() {
             rows.push(serde_json::json!({ "mesh": name, "side": side, "texels": k, "mean_stops": a / k.max(1) as f64, "bias_stops": b / k.max(1) as f64, "textured": s0.texture.is_some(), "albedo": s0.albedo }));
         }
         let over = rows.iter().filter(|r| r["texels"].as_u64().unwrap() > 0 && r["mean_stops"].as_f64().unwrap() > 1.0 / 3.0).count();
-        println!("{n} texels compared: mean {:.3} stops, bias {:+.3}; {over} of {} meshes over 1/3 stop", abs / n as f64, signed / n as f64, rows.len());
+        println!("{n} texels compared ({zeros} left out, one side exactly 0): mean {:.3} stops, bias {:+.3}; {over} of {} meshes over 1/3 stop", abs / n as f64, signed / n as f64, rows.len());
         if let Ok(out) = std::env::var("RAEA_BAKE_OUT") {
             std::fs::write(format!("{out}-{run}.json"), serde_json::json!({ "samples": s.samples, "bounces": s.bounces, "trace_seconds": seconds, "mean_stops": abs / n as f64, "bias_stops": signed / n as f64, "meshes": rows }).to_string()).unwrap();
         }

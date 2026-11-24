@@ -226,11 +226,25 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         | trace / Cycles, real materials, no clamp              | 0.389      | -0.336 | 0.857 | 157      | 140    |
         | trace / the atelier's own bake (clamp 3)              | 0.384      | -0.319 | 0.889 | 155      | 135    |
       And what they say: on matched materials the trace's total light is within 0.6% of Cycles' and the floor, deck,
-        walls and door are within 0.02 stops at the median. 46 meshes are biased where Cycles against itself has 2,
-        most of them small, thin or stacked: an error in the trace or where its rays start, not yet found. 14% of the
-        light is the metals' and speculars' bounces, so GGX and F82 are needed (to be swapped for cycles-port's when
-        that is on main). Time: the trace 17-25 s, 10 s at 256 samples and 119 s at 4096, peak 1.2 GB, setup 70-200 s
-        in a debug build; Cycles' diffuse-only bake 5m33s, 2.7 GB, the atelier's own 5m36s, 3.4 GB for its whole script
+        walls and door are within 0.02 stops at the median. 14% of the light is the metals' and speculars' bounces, so
+        GGX and F82 are needed (to be swapped for cycles-port's when that is on main). The 46 "biased" meshes are not an
+        error of the trace's, except 4 of them: that count is by mean log error on smoothed maps and it drops texels
+        where one side is 0. By each mesh's total light, zeros counted and no smoothing, 8 of 198 are over 1/3 stop (Cycles
+        against itself, smoothed: 1, and 95% of meshes within 0.05). Time: the trace 17-25 s, 10 s at 256 samples and
+        119 s at 4096, peak 1.2 GB, setup 70-200 s in a debug build; Cycles' diffuse-only bake 5m33s, 2.7 GB, the
+        atelier's own 5m36s, 3.4 GB for its whole script
+      And the 8, by the trace's light over Cycles': 4 are the footprint. The trace starts every ray at the texel's
+        centre, and Cycles jitters its samples over the texel; on 30 mm texels a sheet's 6 mm ledge is all or nothing.
+        Traced 8x8 points a texel and averaged, over the same texels: bench_stock 0.333 -> 0.960, bench_mat 1.333 ->
+        1.006, dt_ledge 1.291 -> 0.997, dt_rule 0.765 -> 1.068; bench_strips only 0.616 -> 0.679. To be built: jittered
+        starts in the kernel, kept on the triangle, with the samples that start inside other geometry left out of
+        the mean (a partly buried texel is half seen)
+      And the other 4 are the reference's: Cycles' adaptive sampling (on by default, threshold 0.01; lightbake.py doesn't turn
+        it off) stops a dark pocket's pixel before it has seen the light, so a cup or a shelf's back bakes too dark. With
+        it off (1024 samples, the same meshes, raw floats): mug_coffee 1.94 -> 1.012, books_5 1.279 -> 1.021, meet_tea
+        1.216 -> 1.030, tower_base 1.183 -> 1.040, books_0 1.199 -> 1.072. Neither the sun's subtraction nor the PNGs'
+        16-bit clipping (0.92-1.05 of the raw floats) nor the sheets' gaps (a fixture of sheets 0.05-5 mm apart: both
+        black at 0.2 mm) explain it. BK0's own references were baked the same way
       And the trace's own indirect clamp is gone: at 3 it kept 0.869 of Cycles' light at the same clamp where unclamped
         it keeps 0.994 (Cycles' own clamp keeps 0.963), so it was not Cycles' clamp. A bake is unclamped
       And a ray straight up gave a non-finite value on Metal (a panorama's longitude, atan2(0, 0)), one texel of the

@@ -1,8 +1,6 @@
 use super::*;
 use crate::texels::tests::{cuboid, glb};
-use crate::texels::inside;
-use crate::trace::{Settings, Sky, Starts, Sun, World, trace};
-use rayon::prelude::*;
+use raea_sys_lighttrace::{Settings, Sky, Starts, Sun, World, trace};
 
 #[test]
 fn a_model_reads_in_the_world_with_what_its_metal_leaves() {
@@ -27,12 +25,14 @@ fn texels_lie_where_the_second_uvs_put_them() {
         meshes: vec![Mesh { name: "wall".into(), triangles: 0..2 }],
         ..Model::default()
     };
-    let t = texels(&m, &m.meshes[0], 16, 1e-4);
+    let world = parry3d::shape::TriMesh::new(m.positions.iter().map(|p| Vec3::from(*p)).collect(), m.triangles.clone()).unwrap();
+    let t = texels(&m, &m.meshes[0], &world, 16, 1e-4);
     assert_eq!(t.len(), 8 * 8, "a quarter of 16 x 16, each once");
     for a in &t {
         let want = [(a.x as f32 + 0.5) / 8.0 * 2.0, 1.0 - (a.y as f32 + 0.5 - 8.0) / 8.0];
         assert!((a.origin[0] - want[0]).abs() < 1e-2 && (a.origin[1] - want[1]).abs() < 1e-2 && (a.origin[2] - 3.0001).abs() < 1e-5, "{},{} at {:?}", a.x, a.y, a.origin);
         assert_eq!(a.normal, [0.0, 0.0, 1.0]);
+        assert_eq!(a.sides, [[0.25, 0.0, 0.0], [0.0, -0.125, 0.0]], "a texel's sides");
     }
 }
 
@@ -56,7 +56,7 @@ fn smooth(side: usize, map: &mut Vec<Option<[f32; 3]>>, passes: usize) {
 /// .blend held, and each map against Cycles' (compare.rs's map_stops: the mean distance in stops and the signed one,
 /// over the texels both cover, Cycles' clipped ones out). RAEA_BAKE_DIR holds set.glb, set.lightmaps.json and
 /// lightmaps/, RAEA_BAKE_SKY the panorama; _RUNS ("512x4": samples x bounces, each in turn), _STRENGTH, _ROTATION, _SMOOTH, _SUN ("x,y,z,r,g,b")
-/// _ONLY (mesh names), _FINE (points a side of each texel), _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
+/// _ONLY (mesh names), _DUMP (a folder: each map's luminances, raea's and Cycles', and the texel's place, as f32 threes)
 /// and _OUT (each run's table, OUT-RUN.json).
 #[test]
 #[ignore]
@@ -73,8 +73,7 @@ fn against_cycles() {
         let v: Vec<f32> = s.split(',').map(|x| x.parse().unwrap()).collect();
         Sun { dir: [v[0], v[1], v[2]], irradiance: [v[3], v[4], v[5]], half_angle: 0.00459 }
     });
-    // each texel traced as fine x fine points of its footprint, then averaged (what Cycles' jittered samples see)
-    let fine = number("RAEA_BAKE_FINE", 1.0) as u32;
+    let world = parry3d::shape::TriMesh::new(m.positions.iter().map(|p| Vec3::from(*p)).collect(), m.triangles.clone()).unwrap();
     let mut maps = vec![];
     for l in listed["meshes"].as_array().unwrap() {
         let name = l["mesh"].as_str().unwrap();
@@ -83,20 +82,20 @@ fn against_cycles() {
         }
         let mesh = m.meshes.iter().find(|x| x.name == name).unwrap_or_else(|| panic!("no mesh {name}"));
         let side = l["size"].as_u64().unwrap() as u32;
-        maps.push((name.to_string(), mesh, side, l["lightmap_exposure"].as_f64().unwrap() as f32 / 683.0, texels(&m, mesh, side * fine, offset)));
+        maps.push((name.to_string(), mesh, side, l["lightmap_exposure"].as_f64().unwrap() as f32 / 683.0, texels(&m, mesh, &world, side, offset)));
     }
     let origin: Vec<[f32; 3]> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.origin)).collect();
+    let sides: Vec<[[f32; 3]; 2]> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.sides)).collect();
+    let open: Vec<u32> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.open)).collect();
     let normal: Vec<[f32; 3]> = maps.iter().flat_map(|x| x.4.iter().map(|a| a.normal)).collect();
-    let mesh = parry3d::shape::TriMesh::new(m.positions.iter().map(|p| Vec3::from(*p)).collect(), m.triangles.clone()).unwrap();
-    let hid: Vec<bool> = (0..origin.len()).into_par_iter().map(|i| inside(&mesh, Vec3::from(origin[i]), Vec3::from(normal[i]), i as u32)).collect();
-    println!("{} meshes, {} triangles, {} texels, {} inside, {} textures; read and laid in {:.1} s", m.meshes.len(), m.triangles.len(), origin.len(), hid.iter().filter(|h| **h).count(), m.textures.len(), t0.elapsed().as_secs_f64());
+    println!("{} meshes, {} triangles, {} texels, {} inside, {} textures; read and laid in {:.1} s", m.meshes.len(), m.triangles.len(), origin.len(), open.iter().filter(|m| **m == 0).count(), m.textures.len(), t0.elapsed().as_secs_f64());
     let runs = std::env::var("RAEA_BAKE_RUNS").unwrap_or("512x4".into());
     let w = World { positions: &m.positions, triangles: &m.triangles, surfaces: &m.surfaces, uvs: &m.uvs, textures: &m.textures };
     for run in runs.split(',') {
         let [samples, bounces] = run.split('x').collect::<Vec<_>>().try_into().expect("SAMPLESxBOUNCES");
         let s = Settings { samples: samples.parse().unwrap(), bounces: bounces.parse().unwrap(), per_pass: 8, sky: sky.clone(), sun };
         let t1 = std::time::Instant::now();
-        let light = trace(&w, &Starts { origin: &origin, normal: &normal, inside: &hid, offset }, &s, &mut |_, _| {}).unwrap();
+        let light = trace(&w, &Starts { origin: &origin, normal: &normal, sides: &sides, open: &open, offset }, &s, &mut |_, _| {}).unwrap();
         let seconds = t1.elapsed().as_secs_f64();
         println!("{} values that aren't finite", light.iter().flatten().filter(|v| !v.is_finite()).count());
         println!("{run}: traced {} samples, {} bounces in {seconds:.1} s", s.samples, s.bounces);
@@ -106,16 +105,10 @@ fn against_cycles() {
         for (name, mesh, side, scale, at) in &maps {
             let side = *side as usize;
             let mut mine = vec![None; side * side];
-            let (mut got, mut open) = (vec![([0.0f32; 3], 0u32); side * side], vec![false; side * side]);
             for (k, a) in at.iter().enumerate() {
-                let i = (a.y / fine) as usize * side + (a.x / fine) as usize;
-                // a point inside other geometry is dark, and counts: a texel half buried is half lit
-                let v = if hid[first + k] { [0.0; 3] } else { light[first + k] };
-                open[i] |= !hid[first + k];
-                got[i] = ([got[i].0[0] + v[0], got[i].0[1] + v[1], got[i].0[2] + v[2]], got[i].1 + 1);
-            }
-            for i in (0..side * side).filter(|&i| open[i]) {
-                mine[i] = Some(got[i].0.map(|c| c / got[i].1 as f32));
+                if open[first + k] != 0 {
+                    mine[a.y as usize * side + a.x as usize] = Some(light[first + k]);
+                }
             }
             first += at.len();
             smooth(side, &mut mine, passes);

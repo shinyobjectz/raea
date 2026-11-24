@@ -222,6 +222,7 @@ raea-app-scene = "apps"  # raea scene lint|explain|light|stage
 raea-app-voice = "apps"  # raea voice: speech to speech on this computer, as lines of JSON
 raea-app-ask = "apps"
 raea-app-lightbake = "apps"  # raea bake light (docs/bake.feature)
+raea-sys-lighttrace = "systems"  # light paths on the GPU by wgpu ray queries: the kernel the bake, rt and the path tracer share (docs/bake.feature BK3)
 raea-sys-lightbake = "systems"  # light baked over raea/wear's atlas on raea's ray tracer (docs/bake.feature)
 raea-app-double = "apps"
 raea-app-solid = "apps"
@@ -336,3 +337,5 @@ raea-sys-damage = true
 raea-sys-glb = true
 # the atlas raea's bakes share: charts, packing, each texel's point (the cause maps and the light bake lie over it)
 raea-sys-atlas = true
+# the paths a bake traces its light along (the kernel and its Settings), which systems/rt and the path tracer may build on too
+raea-sys-lighttrace = true

@@ -32,6 +32,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
   Background:
     Given systems/rt (raea-sys-rt): BLAS per mesh from Bevy's own buffers, a TLAS of visible opaque instances,
       glass left out so sky and sun reach through windows; its traced AO, raea GI's world probes and cache (LT2, LT3)
+    And raea-sys-lighttrace, the kernel of BK3, split from the bake so systems/rt and LT5's path tracer can build on it
     And tools/cycles-port/cycles_bsdf.wgsl: GGX/Beckmann D, G2, Fresnel, F82 conductors, VNDF sampling, passing against
       Cycles on an M5 Pro; diffuse and energy-conserving Oren-Nayar next
     And <Lightmap> (sdk/render/src/bevy3d/lightmap.tsx, systems/material lightmap.rs): Bevy's lightmap on a <Model>'s
@@ -178,12 +179,12 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK3. The light that bounces, traced on raea's ray tracer
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
-        | raea-sys-lightbake | systems/lightbake/src/trace/tests.rs | 185   | a white furnace, a wall's form factor, a glowing box, a red wall's bleed, the sun at a texel and at a hit, a panorama's direction, a ray straight up, a textured floor, the same bytes twice; the measured run |
-        | raea-sys-lightbake | systems/lightbake/src/own.rs         | 165   | a model read on its own second UVs (a map a mesh, as lightbake.py lays them): its world triangles, base colour and textures, and each map's texels |
+        | raea-sys-lightbake | systems/lightbake/src/trace_tests.rs | 240   | a white furnace, a wall's form factor, a glowing box, a red wall's bleed, the sun at a texel and at a hit, a panorama's direction, a ray straight up, a textured floor, the same bytes twice; the measured run |
+        | raea-sys-lightbake | systems/lightbake/src/own.rs         | 185   | a model read on its own second UVs (a map a mesh, as lightbake.py lays them): its world triangles, base colour and textures, and each map's texels |
         | raea-sys-lightbake | systems/lightbake/src/own/tests.rs   | 145   | its texels on a known quad; the ignored run against a Cycles bake of the same .glb |
-        | raea-sys-lightbake | systems/lightbake/src/wgsl/diffuse.wgsl | 40 | the diffuse BSDF and the paths' random numbers, a module systems/rt and LT5's path tracer can include as it is |
-        | raea-sys-lightbake | systems/lightbake/src/trace.rs       | 260   | the passes: dispatch per atlas, samples accumulated over passes, progress, cancel |
-        | raea-sys-lightbake | systems/lightbake/src/wgsl/trace.wgsl | 250   | per texel: cosine-weighted paths against the bake's own TLAS; the sky from the composition's <Environment>, emissives, baked lights; Russian roulette; Cycles' BSDFs from cycles-port at each bounce |
+        | raea-sys-lighttrace | systems/lighttrace/src/wgsl/diffuse.wgsl | 40 | the diffuse BSDF and the paths' random numbers, a module systems/rt and LT5's path tracer can include as it is |
+        | raea-sys-lighttrace | systems/lighttrace/src/lib.rs       | 260   | the passes: dispatch per atlas, samples accumulated over passes, progress, cancel |
+        | raea-sys-lighttrace | systems/lighttrace/src/wgsl/trace.wgsl | 250   | per texel: cosine-weighted paths against the bake's own TLAS; the sky from the composition's <Environment>, emissives, baked lights; Russian roulette; Cycles' BSDFs from cycles-port at each bounce |
       Then each texel integrates the incoming diffuse light over its hemisphere along paths of up to `bounces`
         (default 4) through a BLAS and TLAS the bake builds itself from the meshes raea draws, by the wgpu ray queries
         systems/rt uses. (Not rt's own: a bake runs offline, before any frame, with no Bevy render world to hold them,
@@ -236,9 +237,11 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
       And the 8, by the trace's light over Cycles': 4 are the footprint. The trace starts every ray at the texel's
         centre, and Cycles jitters its samples over the texel; on 30 mm texels a sheet's 6 mm ledge is all or nothing.
         Traced 8x8 points a texel and averaged, over the same texels: bench_stock 0.333 -> 0.960, bench_mat 1.333 ->
-        1.006, dt_ledge 1.291 -> 0.997, dt_rule 0.765 -> 1.068; bench_strips only 0.616 -> 0.679. To be built: jittered
-        starts in the kernel, kept on the triangle, with the samples that start inside other geometry left out of
-        the mean (a partly buried texel is half seen)
+        1.006, dt_ledge 1.291 -> 0.997, dt_rule 0.765 -> 1.068; bench_strips only 0.616 -> 0.679. Built after it:
+        a texel starts from the open ones of 16 points over its footprint (on its triangle, clear of its edges, not
+        inside other geometry, as BK2's rays judge them), so a partly buried texel is lit by what can be seen of it. A texel
+        under a sheet's edge, three quarters of it covered, reads 0.2495 for 0.249 where its centre alone reads 0; one
+        three quarters inside a block reads 0.52 from its open quarter
       And the other 4 are the reference's: Cycles' adaptive sampling (on by default, threshold 0.01; lightbake.py doesn't turn
         it off) stops a dark pocket's pixel before it has seen the light, so a cup or a shelf's back bakes too dark. With
         it off (1024 samples, the same meshes, raw floats): mug_coffee 1.94 -> 1.012, books_5 1.279 -> 1.021, meet_tea

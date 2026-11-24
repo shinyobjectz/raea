@@ -7,5 +7,5 @@
 // each texel's ray origin and the texels inside other geometry (BK2)
 pub mod own;
 pub mod texels;
-// the light that bounces, traced on the GPU (BK3)
-pub mod trace;
+#[cfg(test)]
+mod trace_tests;

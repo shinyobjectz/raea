@@ -1,6 +1,7 @@
-use super::*;
+use raea_sys_lighttrace::*;
 use crate::texels::tests::{cuboid, glb, set};
-use crate::texels::{request, texels};
+use crate::texels::{request, starts, texels};
+use parry3d::glamx::Vec3;
 
 fn world(mesh: &parry3d::shape::TriMesh, surfaces: &[Surface]) -> (Vec<[f32; 3]>, Vec<[u32; 3]>, Vec<Surface>) {
     (mesh.vertices().iter().map(|v| v.to_array()).collect(), mesh.indices().to_vec(), surfaces.to_vec())
@@ -12,7 +13,7 @@ fn run(t: &crate::texels::Texels, surface: impl Fn([f32; 3]) -> Surface, s: &Set
     let surfaces: Vec<Surface> = t.mesh.indices().iter().map(|i| surface(std::array::from_fn(|k| i.iter().map(|&j| v[j as usize][k]).sum::<f32>() / 3.0))).collect();
     let (p, i, s2) = world(&t.mesh, &surfaces);
     let normal: Vec<[f32; 3]> = t.layout.texels.iter().map(|x| x.n).collect();
-    let starts = Starts { origin: &t.origin, normal: &normal, inside: &t.inside, offset: t.offset };
+    let starts = Starts { origin: &t.origin, normal: &normal, sides: &t.sides, open: &t.open, offset: t.offset };
     trace(&World { positions: &p, triangles: &i, surfaces: &s2, uvs: &[], textures: &[] }, &starts, s, &mut |_, _| {}).unwrap()
 }
 
@@ -23,7 +24,7 @@ fn a_white_furnace_is_the_sky_at_every_texel() {
     let t = texels(&set(), &request(8.0, 1024)).unwrap();
     let s = Settings { samples: 64, bounces: 64, per_pass: 16, sky: Sky::even([1.0; 3]), ..Settings::default() };
     let light = run(&t, |_| Surface { albedo: [1.0; 3], emission: [0.0; 3], texture: None }, &s);
-    let open: Vec<[f32; 3]> = light.iter().zip(&t.inside).filter(|(_, i)| !**i).map(|(l, _)| *l).collect();
+    let open: Vec<[f32; 3]> = light.iter().zip(&t.inside()).filter(|(_, i)| !**i).map(|(l, _)| *l).collect();
     let off = open.iter().filter(|l| l.iter().any(|c| (c - 1.0).abs() > 0.01)).count();
     println!("furnace: {off} of {} off by more than 1%", open.len());
     let worst = open.iter().flatten().fold(0.0f32, |m, c| m.max((c - 1.0).abs()));
@@ -53,8 +54,8 @@ fn a_glowing_box_adds_up_its_bounces() {
     let inward = cuboid([-1.0; 3], [1.0; 3]).into_iter().map(|[a, b, c]| [a, c, b]).collect();
     let t = texels(&glb(&[(inward, [0.0; 3])]), &request(8.0, 1024)).unwrap();
     let light = run(&t, |_| Surface { albedo: [0.5; 3], emission: [1.0; 3], texture: None }, &Settings { samples: 64, bounces: 64, per_pass: 16, sky: Sky::even([0.0; 3]), ..Settings::default() });
-    let mean = light.iter().zip(&t.inside).filter(|(_, i)| !**i).map(|(l, _)| l[0]).sum::<f32>() / t.inside.iter().filter(|i| !**i).count() as f32;
-    println!("box: {mean:.4} for 2, {} of {} texels marked inside", t.inside.iter().filter(|i| **i).count(), t.inside.len());
+    let mean = light.iter().zip(&t.inside()).filter(|(_, i)| !**i).map(|(l, _)| l[0]).sum::<f32>() / t.inside().iter().filter(|i| !**i).count() as f32;
+    println!("box: {mean:.4} for 2, {} of {} texels marked inside", t.inside().iter().filter(|i| **i).count(), t.inside().len());
     assert!((mean - 2.0).abs() < 0.01, "the glowing box's light is {mean}, not 2");
 }
 
@@ -68,7 +69,7 @@ fn a_red_wall_bleeds_onto_the_floor() {
     let light = run(&t, red, &Settings { samples: 128, bounces: 4, per_pass: 32, sky: Sky::even([1.0; 3]), ..Settings::default() });
     // floor top texels near the wall (x -0.9..-0.7) and far (x > 0.6)
     let mean = |near: bool| {
-        let v: Vec<f32> = t.layout.texels.iter().zip(&light).zip(&t.inside).filter(|((x, _), i)| !**i && x.p[1].abs() < 1e-3 && x.n[1] > 0.9 && if near { x.p[0] < -0.7 } else { x.p[0] > 0.6 }).map(|((_, l), _)| l[1] / l[0]).collect();
+        let v: Vec<f32> = t.layout.texels.iter().zip(&light).zip(&t.inside()).filter(|((x, _), i)| !**i && x.p[1].abs() < 1e-3 && x.n[1] > 0.9 && if near { x.p[0] < -0.7 } else { x.p[0] > 0.6 }).map(|((_, l), _)| l[1] / l[0]).collect();
         v.iter().sum::<f32>() / v.len() as f32
     };
     let (near, far) = (mean(true), mean(false));
@@ -87,8 +88,42 @@ fn the_same_bake_gives_the_same_bytes() {
 
 #[test]
 fn mismatched_inputs_are_refused() {
-    let starts = Starts { origin: &[[0.0; 3]], normal: &[], inside: &[], offset: 1e-4 };
+    let starts = Starts { origin: &[[0.0; 3]], normal: &[], sides: &[], open: &[], offset: 1e-4 };
     assert!(trace(&World { positions: &[], triangles: &[], surfaces: &[], uvs: &[], textures: &[] }, &starts, &Settings::default(), &mut |_, _| {}).is_err());
+}
+
+/// A floor, and something on it: the light on a texel 0.4 m a side whose centre is 0.1 m under its edge at x = 0, by
+/// its starts, and which of them are open.
+fn half_covered(on_it: &[crate::texels::tests::Tri], samples_at_centre: bool) -> (f32, u32) {
+    let floor = [[-40.0, 0.0, -40.0], [-40.0, 0.0, 80.0], [80.0, 0.0, -40.0]];
+    let mesh = parry3d::shape::TriMesh::new(std::iter::once(floor).chain(on_it.iter().copied()).flatten().map(Vec3::from).collect(), (0..on_it.len() as u32 + 1).map(|k| [3 * k, 3 * k + 1, 3 * k + 2]).collect()).unwrap();
+    let sides = [[0.4, 0.0, 0.0], [0.0, 0.0, 0.4]];
+    let (origin, open) = starts(&mesh, floor.map(Vec3::from), Vec3::new(0.1, 0.0, 0.0), Vec3::Y, sides.map(Vec3::from), 1e-4, 7);
+    let (p, i, s) = world(&mesh, &vec![Surface::default(); mesh.indices().len()]);
+    let st = Starts { origin: &[origin], normal: &[[0.0, 1.0, 0.0]], sides: &[sides], open: &[if samples_at_centre { CENTRE } else { open }], offset: 1e-4 };
+    let l = trace(&World { positions: &p, triangles: &i, surfaces: &s, uvs: &[], textures: &[] }, &st, &Settings { samples: 4096, ..Settings::default() }, &mut |_, _| {}).unwrap();
+    (l[0][0], open)
+}
+
+/// A texel with a sheet 0.2 mm over three quarters of it (a stack's ledge): a quarter of the sky, as Cycles' jittered
+/// samples see, where its centre alone sees nothing.
+#[test]
+fn a_texel_under_a_sheets_edge_sees_the_part_that_is_open() {
+    let sheet = cuboid([0.0, 0.0002, -10.0], [10.0, 0.0052, 10.0]);
+    let (centre, _) = half_covered(&sheet, true);
+    let (over, open) = half_covered(&sheet, false);
+    println!("ledge: centre {centre:.4}, over the texel {over:.4} for 0.249, open {open:#x}");
+    assert!(centre < 0.01 && (over - 0.249).abs() < 0.01 && open == 0xffff, "{centre} {over} {open:#x}");
+}
+
+/// A texel three quarters inside a block sunk in the floor: only its open quarter counts, not that quarter averaged with
+/// the dark inside.
+#[test]
+fn a_texel_half_buried_is_lit_by_its_open_part() {
+    let block = cuboid([0.0, -1.0, -10.0], [10.0, 1.0, 10.0]);
+    let (over, open) = half_covered(&block, false);
+    println!("block: {over:.4} over its open part, open {open:#x}");
+    assert!(open == 0x1111 && (0.48..0.58).contains(&over), "{over} {open:#x}");
 }
 
 /// A 40 m floor lit by the sun at 45 degrees and nothing else: a point 0.1 m over it looking down gets the sunlit
@@ -98,7 +133,7 @@ fn the_sun_lights_what_it_bounces_to_and_not_the_texel_itself() {
     let p = [[-20.0, 0.0, -20.0], [20.0, 0.0, -20.0], [20.0, 0.0, 20.0], [-20.0, 0.0, 20.0]];
     let surfaces = [Surface { albedo: [0.5; 3], ..Surface::default() }; 2];
     let world = World { positions: &p, triangles: &[[0, 2, 1], [0, 3, 2]], surfaces: &surfaces, uvs: &[], textures: &[] };
-    let starts = Starts { origin: &[[0.0, 0.1, 0.0], [8.0, 1e-4, 0.0]], normal: &[[0.0, -1.0, 0.0], [0.0, 1.0, 0.0]], inside: &[false; 2], offset: 1e-4 };
+    let starts = Starts { origin: &[[0.0, 0.1, 0.0], [8.0, 1e-4, 0.0]], normal: &[[0.0, -1.0, 0.0], [0.0, 1.0, 0.0]], sides: &[[[0.0; 3]; 2]; 2], open: &[CENTRE; 2], offset: 1e-4 };
     let sun = Sun { dir: [1.0, 1.0, 0.0], irradiance: [std::f32::consts::PI, 0.0, 0.0], half_angle: 0.0046 };
     let s = Settings { samples: 4096, per_pass: 64, bounces: 1, sky: Sky::even([0.0; 3]), sun: Some(sun), ..Settings::default() };
     let l = trace(&world, &starts, &s, &mut |_, _| {}).unwrap();
@@ -133,8 +168,8 @@ fn a_ray_straight_up_sees_the_sky() {
     let p = [[0.0, -5.0, 0.0], [1.0, -5.0, 0.0], [0.0, -5.0, 1.0]];
     let world = World { positions: &p, triangles: &[[0, 1, 2]], surfaces: &[Surface::default()], uvs: &[], textures: &[] };
     let n = 16384;
-    let (origin, normal, inside) = (vec![[0.0; 3]; n], vec![[0.0, 1.0, 0.0]; n], vec![false; n]);
-    let l = trace(&world, &Starts { origin: &origin, normal: &normal, inside: &inside, offset: 1e-4 }, &Settings { samples: 8192, per_pass: 128, ..Settings::default() }, &mut |_, _| {}).unwrap();
+    let (origin, normal, sides, open) = (vec![[0.0; 3]; n], vec![[0.0, 1.0, 0.0]; n], vec![[[0.0; 3]; 2]; n], vec![CENTRE; n]);
+    let l = trace(&world, &Starts { origin: &origin, normal: &normal, sides: &sides, open: &open, offset: 1e-4 }, &Settings { samples: 8192, per_pass: 128, ..Settings::default() }, &mut |_, _| {}).unwrap();
     assert_eq!(l.iter().flatten().filter(|v| !v.is_finite()).count(), 0, "values that aren't finite");
     assert!(l.iter().all(|c| (c[0] - 1.0).abs() < 1e-3), "not the sky: {:?}", l.iter().find(|c| (c[0] - 1.0).abs() >= 1e-3));
 }
@@ -152,7 +187,7 @@ fn a_textured_floor_bounces_its_texture() {
     let image = Image { width: 2, height: 1, rgba: vec![0xff00_00bc, 0xff00_bc00] };
     let surfaces = vec![Surface { albedo: [1.0; 3], emission: [0.0; 3], texture: Some(0) }; 2];
     let origin: Vec<[f32; 3]> = [-10.0, 10.0].into_iter().map(|x| [x, 0.1, 0.0]).collect();
-    let starts = Starts { origin: &origin, normal: &[[0.0, -1.0, 0.0]; 2], inside: &[false; 2], offset: 1e-4 };
+    let starts = Starts { origin: &origin, normal: &[[0.0, -1.0, 0.0]; 2], sides: &[[[0.0; 3]; 2]; 2], open: &[CENTRE; 2], offset: 1e-4 };
     let s = Settings { samples: 4096, per_pass: 64, bounces: 2, ..Settings::default() };
     let l = trace(&World { positions: &p, triangles: &tri, surfaces: &surfaces, uvs: &uv, textures: &[image] }, &starts, &s, &mut |_, _| {}).unwrap();
     println!("textured: {l:?}");
@@ -163,7 +198,7 @@ fn a_textured_floor_bounces_its_texture() {
 
 /// The measured run (docs/bake.feature BK3): RAEA_BAKE_GLB at 64 texels a metre, every surface 0.7 grey under a white
 /// sky, RAEA_BAKE_SAMPLES (default 512) a texel: the trace's time alone.
-/// `cargo test -p raea-sys-lightbake trace::tests::measured -- --ignored --nocapture`
+/// `cargo test -p raea-sys-lightbake trace_tests::measured -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn measured() {
@@ -172,6 +207,6 @@ fn measured() {
     let t = texels(&glb, &request(64.0, 4096)).unwrap();
     let t0 = std::time::Instant::now();
     let light = run(&t, |_| Surface { albedo: [0.7; 3], emission: [0.0; 3], texture: None }, &Settings { samples, ..Settings::default() });
-    let lit = light.iter().zip(&t.inside).filter(|(_, i)| !**i).map(|(l, _)| l[0]).collect::<Vec<_>>();
+    let lit = light.iter().zip(&t.inside()).filter(|(_, i)| !**i).map(|(l, _)| l[0]).collect::<Vec<_>>();
     println!("{} texels, {} triangles, {samples} samples, 4 bounces: {:.2} s, mean light {:.3}", light.len(), t.mesh.indices().len(), t0.elapsed().as_secs_f64(), lit.iter().sum::<f32>() / lit.len() as f32);
 }

@@ -100,7 +100,7 @@ fn a_point_on_an_edge_is_moved_off_it_and_never_far() {
 fn texels_inside_the_slab_are_marked_and_those_in_the_open_are_not() {
     let t = texels(&set(), &request(16.0, 1024)).unwrap();
     let (mut sunk, mut open, mut under) = (0, 0, 0);
-    for (x, &inside) in t.layout.texels.iter().zip(&t.inside) {
+    for (x, &inside) in t.layout.texels.iter().zip(&t.inside()) {
         let [px, py, pz] = x.p;
         if (-0.18..-0.02).contains(&py) && px.abs() < 0.26 && pz.abs() < 0.26 {
             // the block's sides within the slab's thickness, away from its faces
@@ -123,7 +123,7 @@ fn texels_inside_the_slab_are_marked_and_those_in_the_open_are_not() {
 #[test]
 fn the_same_model_gives_the_same_texels() {
     let (a, b) = (texels(&set(), &request(16.0, 1024)).unwrap(), texels(&set(), &request(16.0, 1024)).unwrap());
-    assert!(a.layout == b.layout && a.origin == b.origin && a.inside == b.inside);
+    assert!(a.layout == b.layout && a.origin == b.origin && a.open == b.open);
 }
 
 #[test]
@@ -143,11 +143,11 @@ fn measured() {
     let layout = raea_sys_atlas::layout(&glb, &request(64.0, 4096)).unwrap();
     let t1 = std::time::Instant::now();
     let t = texels(&glb, &request(64.0, 4096)).unwrap();
-    let inside = t.inside.iter().filter(|&&i| i).count();
+    let inside = t.inside().iter().filter(|&&i| i).count();
     if let Ok(out) = std::env::var("RAEA_BAKE_OUT") {
         // the atlas: grey where a texel is in the open, red where it's inside, black where there's none (a PPM)
         let mut img = vec![0u8; (layout.w * layout.h * 3) as usize];
-        for (x, &i) in t.layout.texels.iter().zip(&t.inside) {
+        for (x, &i) in t.layout.texels.iter().zip(&t.inside()) {
             let k = 3 * (x.y as usize * layout.w as usize + x.x as usize);
             img[k..k + 3].copy_from_slice(if i { &[230, 40, 30] } else { &[150, 150, 150] });
         }

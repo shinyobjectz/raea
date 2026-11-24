@@ -61,12 +61,17 @@ pub struct Sun {
     pub half_angle: f32,
 }
 
-/// What's traced from: each texel's origin (BK2, already off its surface), its normal, and whether it's inside other
-/// geometry (left at zero for BK4 to fill), and the offset each bounce leaves its surface by.
+/// A texel that starts only at its point (`Starts::open`).
+pub const CENTRE: u32 = 1 << 16;
+
+/// What's traced from: each texel's point (BK2, already off its surface) and normal; the two sides of its footprint,
+/// and which of the 4 x 4 points over it are open (a bit each, row by row; `CENTRE` alone for its point only, 0 when it's
+/// inside other geometry and left at zero for BK4 to fill); and the offset each bounce leaves its surface by.
 pub struct Starts<'a> {
     pub origin: &'a [[f32; 3]],
     pub normal: &'a [[f32; 3]],
-    pub inside: &'a [bool],
+    pub sides: &'a [[[f32; 3]; 2]],
+    pub open: &'a [u32],
     pub offset: f32,
 }
 
@@ -94,8 +99,8 @@ const CHUNK: u32 = 1 << 18;
 /// The light reaching each texel (the mean its cosine-weighted rays bring back), in `from`'s order; inside texels 0.
 pub fn trace(world: &World, from: &Starts, s: &Settings, progress: &mut dyn FnMut(u32, u32)) -> Result<Vec<[f32; 3]>, String> {
     let n = from.origin.len();
-    if from.normal.len() != n || from.inside.len() != n || world.surfaces.len() != world.triangles.len() {
-        return Err("trace: the texels' origins, normals and inside marks, and the triangles' surfaces, must match".into());
+    if from.normal.len() != n || from.open.len() != n || from.sides.len() != n || world.surfaces.len() != world.triangles.len() {
+        return Err("trace: the texels' origins, normals, sides and open starts, and the triangles' surfaces, must match".into());
     }
     if s.sky.rgb.is_empty() || s.sky.rgb.len() != (s.sky.width * s.sky.height) as usize {
         return Err("trace: the sky's picture doesn't match its size".into());
@@ -146,7 +151,7 @@ fn dispatch(device: &wgpu::Device, queue: &wgpu::Queue, world: &World, from: &St
         images.push(0);
     }
     let sky: Vec<[f32; 4]> = s.sky.rgb.iter().map(|c| vec4(c.map(|x| x * s.sky.strength), 0.0)).collect();
-    let texels: Vec<[f32; 4]> = (0..n).flat_map(|i| [vec4(from.origin[i], from.inside[i] as u32 as f32), vec4(from.normal[i], 0.0)]).collect();
+    let texels: Vec<[f32; 4]> = (0..n).flat_map(|i| [vec4(from.origin[i], f32::from_bits(from.open[i])), vec4(from.normal[i], 0.0), vec4(from.sides[i][0], 0.0), vec4(from.sides[i][1], 0.0)]).collect();
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: bytes, usage: wgpu::BufferUsages::STORAGE | usage });
     let index: Vec<u32> = world.triangles.iter().flatten().copied().collect();
     let bufs = [
@@ -182,7 +187,7 @@ fn dispatch(device: &wgpu::Device, queue: &wgpu::Queue, world: &World, from: &St
                 p[3] = sun.half_angle.cos().to_bits();
             }
             let end = (first + CHUNK).min(n as u32);
-            (p[8], p[9], p[10], p[11], p[12], p[13]) = (end, pass, per, s.bounces, from.offset.to_bits(), first);
+            (p[8], p[9], p[10], p[11], p[12], p[13]) = (end, pass * s.per_pass.max(1), per, s.bounces, from.offset.to_bits(), first);
             (p[14], p[15], p[16]) = (s.sky.width, s.sky.height, s.sky.rotation.to_bits());
             queue.write_buffer(&params, 0, bytemuck::cast_slice(&p));
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lightbake pass") });
@@ -237,6 +242,3 @@ fn read(device: &wgpu::Device, queue: &wgpu::Queue, buf: &wgpu::Buffer, size: us
     let bytes = back.slice(..).get_mapped_range().map_err(|e| format!("the light bake's readback: {e}"))?.to_vec();
     Ok(bytes)
 }
-
-#[cfg(test)]
-mod tests;

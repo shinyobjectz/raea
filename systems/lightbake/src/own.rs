@@ -7,8 +7,11 @@ use parry3d::glamx::{Mat4, Vec2, Vec3};
 use std::collections::HashMap;
 use std::ops::Range;
 
-use crate::texels::off_edges;
-use crate::trace::{Image, Surface};
+use parry3d::shape::TriMesh;
+use rayon::prelude::*;
+
+use crate::texels::starts;
+use raea_sys_lighttrace::{Image, Surface};
 
 pub struct Mesh {
     pub name: String,
@@ -16,7 +19,7 @@ pub struct Mesh {
     pub triangles: Range<usize>,
 }
 
-/// A .glb's meshes in the world, as trace::World takes them, with each vertex's second UV.
+/// A .glb's meshes in the world, as World takes them, with each vertex's second UV.
 #[derive(Default)]
 pub struct Model {
     pub positions: Vec<[f32; 3]>,
@@ -33,8 +36,10 @@ pub struct Model {
 pub struct At {
     pub x: u32,
     pub y: u32,
-    /// its ray origin, off its triangle's edges and its plane
+    /// its point off the surface, the sides of its footprint and its open starts (texels::starts)
     pub origin: [f32; 3],
+    pub sides: [[f32; 3]; 2],
+    pub open: u32,
     /// the shading normal there (the vertices', interpolated), on the plane's side
     pub normal: [f32; 3],
 }
@@ -116,7 +121,7 @@ fn texture(m: &mut Model, image: &gltf::Image, blob: &[u8], images: &mut HashMap
 
 /// A mesh's texels on its second UVs at `side` by `side`, each once (the first triangle over its centre); `offset` as
 /// Texels' own.
-pub fn texels(m: &Model, mesh: &Mesh, side: u32, offset: f32) -> Vec<At> {
+pub fn texels(m: &Model, mesh: &Mesh, world: &TriMesh, side: u32, offset: f32) -> Vec<At> {
     let mut taken = vec![false; (side * side) as usize];
     let mut out = vec![];
     for tri in &m.triangles[mesh.triangles.clone()] {
@@ -128,8 +133,9 @@ pub fn texels(m: &Model, mesh: &Mesh, side: u32, offset: f32) -> Vec<At> {
         if area.abs() < 1e-9 || plane.length_squared() < 1e-24 {
             continue;
         }
-        // half a texel, in metres on this triangle
-        let half = 0.5 * (plane.length() / area.abs()).sqrt();
+        // a texel's sides on this triangle, metres
+        let (e1, e2) = (Vec2::from(uv[1]) - Vec2::from(uv[0]), Vec2::from(uv[2]) - Vec2::from(uv[0]));
+        let sides = [((pos[1] - pos[0]) * e2.y - (pos[2] - pos[0]) * e1.y) / area, ((pos[2] - pos[0]) * e1.x - (pos[1] - pos[0]) * e2.x) / area];
         let span = |k: usize| {
             let (lo, hi) = uv.iter().fold((f32::MAX, f32::MIN), |(l, h), q| (l.min(q[k]), h.max(q[k])));
             ((lo - 0.5).ceil().max(0.0) as u32, ((hi - 0.5).floor() as i64).clamp(-1, side as i64 - 1))
@@ -150,12 +156,14 @@ pub fn texels(m: &Model, mesh: &Mesh, side: u32, offset: f32) -> Vec<At> {
                 if n.dot(shade) < 0.0 {
                     n = -n;
                 }
-                let origin = off_edges(pos, p, 4.0 * offset, half) + n * offset;
-                out.push(At { x: x as u32, y: y as u32, origin: origin.to_array(), normal: if shade == Vec3::ZERO { n } else { shade }.to_array() });
+                out.push((At { x: x as u32, y: y as u32, origin: p.to_array(), sides: sides.map(|s| s.to_array()), open: 0, normal: if shade == Vec3::ZERO { n } else { shade }.to_array() }, n, pos));
             }
         }
     }
-    out
+    out.into_par_iter().enumerate().map(|(k, (a, n, pos))| {
+        let (origin, open) = starts(world, pos, Vec3::from(a.origin), n, a.sides.map(Vec3::from), offset, k as u32);
+        At { origin, open, ..a }
+    }).collect()
 }
 
 #[cfg(test)]

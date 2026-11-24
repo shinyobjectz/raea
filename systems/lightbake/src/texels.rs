@@ -13,6 +13,7 @@ use rayon::prelude::*;
 use serde_json::{Value, json};
 
 use raea_sys_atlas::rays::{hemi, sample};
+use raea_sys_lighttrace::CENTRE;
 pub use raea_sys_atlas::{Layout, Texel};
 
 /// Rays each texel casts for the inside test: cosine-weighted, the atlas's rotated R2 sequence per texel.
@@ -23,8 +24,10 @@ pub struct Texels {
     pub layout: Layout,
     /// each texel's ray origin: its surface point, four offsets in from its triangle's edges, moved `offset` along its normal
     pub origin: Vec<[f32; 3]>,
-    /// the texels inside other geometry (their rays meet back faces), left for BK4 to fill
-    pub inside: Vec<bool>,
+    /// the two sides of each texel's footprint, and which of the points over it are open (0 inside other geometry: their
+    /// rays meet back faces, left for BK4 to fill), as raea_sys_lighttrace::Starts takes them
+    pub sides: Vec<[[f32; 3]; 2]>,
+    pub open: Vec<u32>,
     /// metres off the surface: 1e-5 of the model's size or of its farthest coordinate, at least 10 microns
     pub offset: f32,
     /// the model's triangles in world space, for the trace (BK3)
@@ -37,6 +40,13 @@ pub fn request(texels: f32, max_side: u32) -> Value {
     json!({ "env": { "density": texels, "max_side": max_side } })
 }
 
+impl Texels {
+    /// Which texels are inside other geometry, in the layout's order.
+    pub fn inside(&self) -> Vec<bool> {
+        self.open.iter().map(|&m| m == 0).collect()
+    }
+}
+
 /// Every texel of the model's atlas in the world: its origin and whether it's inside other geometry.
 pub fn texels(glb: &[u8], req: &Value) -> Result<Texels, String> {
     let (layout, mesh) = raea_sys_atlas::laid(glb, req)?;
@@ -45,13 +55,17 @@ pub fn texels(glb: &[u8], req: &Value) -> Result<Texels, String> {
         (lo, hi, far) = (lo.min(v), hi.max(v), far.max(v.abs().max_element()));
     }
     let offset = (1e-5 * (hi - lo).length().max(far)).max(1e-5);
-    let half = 0.5 / layout.density;
-    let origin: Vec<[f32; 3]> = layout.texels.iter().map(|t| {
-        let tri = mesh.indices()[t.tri as usize].map(|v| mesh.vertices()[v as usize]);
-        (off_edges(tri, Vec3::from(t.p), 4.0 * offset, half) + Vec3::from(t.n) * offset).to_array()
+    // a texel of the atlas is a square of its density; its turn on the surface doesn't matter to its footprint
+    let sides: Vec<[[f32; 3]; 2]> = layout.texels.iter().map(|t| {
+        let n = Vec3::from(t.n);
+        let u = n.any_orthonormal_vector() / layout.density;
+        [u.to_array(), n.cross(u).to_array()]
     }).collect();
-    let inside = layout.texels.par_iter().zip(&origin).enumerate().map(|(i, (t, &o))| inside(&mesh, Vec3::from(o), Vec3::from(t.n), i as u32)).collect();
-    Ok(Texels { layout, origin, inside, offset, mesh })
+    let (origin, open) = layout.texels.par_iter().zip(&sides).enumerate().map(|(i, (t, s))| {
+        let tri = mesh.indices()[t.tri as usize].map(|v| mesh.vertices()[v as usize]);
+        starts(&mesh, tri, Vec3::from(t.p), Vec3::from(t.n), s.map(Vec3::from), offset, i as u32)
+    }).unzip();
+    Ok(Texels { layout, origin, sides, open, offset, mesh })
 }
 
 /// Whether a texel is inside other geometry: of its rays that meet anything, at least half meet a back face and more
@@ -67,6 +81,25 @@ pub(crate) fn inside(mesh: &TriMesh, o: Vec3, n: Vec3, seed: u32) -> bool {
         }
     }
     back * 2 >= RAYS && back > front
+}
+
+/// Where a texel's samples start: its point off the surface, and which of the 4 x 4 points of its footprint are open
+/// (on its triangle, clear of its edges, not inside other geometry). A texel half buried keeps only its open half:
+/// what it's averaged over is what can be seen. A corner and the centre that agree stand for the rest.
+pub(crate) fn starts(mesh: &TriMesh, tri: [Vec3; 3], p: Vec3, n: Vec3, [u, v]: [Vec3; 2], offset: f32, seed: u32) -> ([f32; 3], u32) {
+    let gap = 4.0 * offset;
+    let centre = off_edges(tri, p, gap, 0.5 * u.length().max(v.length())) + n * offset;
+    let at = |c: u32| p + u * ((c % 4) as f32 / 4.0 - 0.375) + v * ((c / 4) as f32 / 4.0 - 0.375);
+    let cells: Vec<u32> = (0..16).filter(|&c| off_edges(tri, at(c), gap, f32::MAX).distance(at(c)) < 0.5 * offset).collect();
+    let hid = inside(mesh, centre, n, seed);
+    let buried = |c: u32| inside(mesh, at(c) + n * offset, n, seed ^ (c + 1).wrapping_mul(0x9e37_79b9));
+    if cells.is_empty() {
+        return (centre.to_array(), if hid { 0 } else { CENTRE });
+    }
+    let corners: Vec<u32> = cells.iter().copied().filter(|c| [0, 3, 12, 15].contains(c)).collect();
+    let mixed = corners.iter().any(|&c| buried(c) != hid) || (corners.is_empty() && cells.len() < 16);
+    let open = if !mixed { if hid { 0 } else { cells.iter().fold(0, |m, c| m | 1 << c) } } else { cells.iter().filter(|&&c| !buried(c)).fold(0, |m, c| m | 1 << c) };
+    if open == 0 { (centre.to_array(), if hid { 0 } else { CENTRE }) } else { ((p + n * offset).to_array(), open) }
 }
 
 /// p moved along its triangle until it's `gap` from each edge, or by `most` (half a texel: its own footprint; a needle

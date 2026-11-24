@@ -16360,15 +16360,22 @@ dependencies = [
 name = "raea-sys-lightbake"
 version = "0.1.0"
 dependencies = [
- "bytemuck",
  "gltf",
  "image",
  "parry3d",
- "pollster 0.4.0",
- "raea-gpu-device",
  "raea-sys-atlas",
+ "raea-sys-lighttrace",
  "rayon",
  "serde_json",
+]
+
+[[package]]
+name = "raea-sys-lighttrace"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "pollster 0.4.0",
+ "raea-gpu-device",
  "wgpu",
 ]
 

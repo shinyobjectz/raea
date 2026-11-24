@@ -9,7 +9,8 @@ struct Params {
     sun_dir: vec4<f32>,
     sun: vec4<f32>,
     count: u32,
-    pass_index: u32,
+    // the first sample of this pass (the random numbers are a sample's own)
+    base: u32,
     per_pass: u32,
     bounces: u32,
     offset: f32,
@@ -35,7 +36,8 @@ struct Surface {
 @group(0) @binding(1) var<storage, read> positions: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read> indices: array<u32>;
 @group(0) @binding(3) var<storage, read> surfaces: array<Surface>;
-// per texel: origin (w: 1 when inside other geometry), hemisphere's normal
+// per texel: its point off the surface (w: which starts are open, see `start`), the hemisphere's normal, and its
+// footprint's two sides
 @group(0) @binding(4) var<storage, read> texels: array<vec4<f32>>;
 @group(0) @binding(5) var<storage, read_write> accum: array<vec4<f32>>;
 @group(0) @binding(6) var<uniform> params: Params;
@@ -93,21 +95,37 @@ fn image_at(tex: vec4<u32>, uv: vec2<f32>) -> vec3<f32> {
     return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
 }
 
+// Where a sample starts: one of the texel's 4 x 4 points, the open ones in turn (Cycles jitters its samples over the
+// texel too: a ledge narrower than a texel is half of it, not all or nothing). Bit 16 alone is the centre.
+fn start(i: u32, at: vec3<f32>, open: u32, turn: u32) -> vec3<f32> {
+    var left = open & 0xffffu;
+    if (left == 0u) {
+        return at;
+    }
+    for (var k = turn % countOneBits(left); k > 0u; k = k - 1u) {
+        left = left & (left - 1u);
+    }
+    let c = firstTrailingBit(left);
+    let q = (vec2<f32>(f32(c % 4u), f32(c / 4u)) + 0.5) / 4.0 - 0.5;
+    return at + texels[4u * i + 2u].xyz * q.x + texels[4u * i + 3u].xyz * q.y;
+}
+
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = params.first + gid.x;
     if (i >= params.count) {
         return;
     }
-    let at = texels[2u * i];
-    if (at.w > 0.5) {
+    let at = texels[4u * i];
+    let open = bitcast<u32>(at.w);
+    if (open == 0u) {
         return;
     }
-    let n0 = texels[2u * i + 1u].xyz;
+    let n0 = texels[4u * i + 1u].xyz;
     var sum = vec3<f32>(0.0);
     for (var s = 0u; s < params.per_pass; s = s + 1u) {
-        var rng = raea_hash(i * 0x9e3779b9u ^ raea_hash(params.pass_index * params.per_pass + s));
-        var o = at.xyz;
+        var rng = raea_hash(i * 0x9e3779b9u ^ raea_hash(params.base + s));
+        var o = start(i, at.xyz, open, params.base + s + raea_hash(i));
         var n = n0;
         var weight = vec3<f32>(1.0);
         var light = vec3<f32>(0.0);

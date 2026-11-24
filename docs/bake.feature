@@ -248,6 +248,14 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         1.216 -> 1.030, tower_base 1.183 -> 1.040, books_0 1.199 -> 1.072. Neither the sun's subtraction nor the PNGs'
         16-bit clipping (0.92-1.05 of the raw floats) nor the sheets' gaps (a fixture of sheets 0.05-5 mm apart: both
         black at 0.2 mm) explain it. BK0's own references were baked the same way
+      And against the honest reference, measured 11-23 with jittered starts: Cycles' diffuse-only atelier with adaptive
+        sampling off, unsmoothed, unclamped, 512 samples (12m49s against 3m55s with it on, the same scene), raw floats, by
+        each mesh's total light, zeros counted: 3 of 198 meshes over 1/3 stop (bench_strips 0.581, meet_sheet_0 1.292,
+        lamp_shade_in 1.272) and 21 over 1/10, total light 0.997. Cycles' own second seed (smoothed) is 1 of 198. The
+        trace 1024 samples, 4 bounces, 17.9 s, peak 1.0 GB. Known and by design: a partly buried texel is averaged over its
+        open part, where Cycles averages all of it, so bench_stock (1.247), dt_ledge (1.185) and bench_mat (1.171) sit
+        above it; averaged over the whole footprint they were 0.960, 0.997 and 1.006. Open: bench_strips, and the setup,
+        252.9 s in a debug build (70-200 before the starts): the 16-ray probe of each texel's corners
       And the trace's own indirect clamp is gone: at 3 it kept 0.869 of Cycles' light at the same clamp where unclamped
         it keeps 0.994 (Cycles' own clamp keeps 0.963), so it was not Cycles' clamp. A bake is unclamped
       And a ray straight up gave a non-finite value on Metal (a panorama's longitude, atan2(0, 0)), one texel of the

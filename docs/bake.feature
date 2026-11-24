@@ -22,9 +22,9 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     2. What is baked is the light that bounces: the sky, emissive surfaces and the lights marked baked, through every
        bounce, plus the sun's bounce. The sun's direct light stays live (as lightbake.py subtracts it), so anything
        that moves still casts its shadow and is lit as before.
-    3. It runs on systems/rt: the same BLAS and TLAS the traced shadows and raea GI read, through wgpu ray queries
-       (Metal on Apple silicon's ray hardware, Vulkan, DX12). Every OS raea ships on; never Mac-only. A device without
-       ray queries is told so, with the reason, and the composition renders unbaked.
+    3. It runs on wgpu ray queries (Metal on Apple silicon's ray hardware, Vulkan, DX12), over a BLAS and TLAS the bake
+       builds from the meshes raea draws, not systems/rt's (BK3 says why). Every OS raea ships on; never Mac-only. A
+       device without ray queries is told so, with the reason, and the composition renders unbaked.
     4. Shading is Cycles', from tools/cycles-port (each function held to Cycles' own output), so the bake and the
        reference agree by construction, and LT5's path tracer (docs/realism.feature) reuses the same kernel.
     5. It lights raea's own meshes (Mesh3d, solids, raea/room) directly, as well as a <Model>'s, with no export.
@@ -192,6 +192,26 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         the cause maps (sdk/wear), so a grimy brick wall bounces grimy brick. The kernel evaluates them from one WGSL
         module shared with the raster, not a copy (Shane, 11-23); Blender's export drops these materials, so this is
         a bake Cycles' round trip can't make
+      And what a module must take as arguments to be shared, read from the three sources 11-23 (nothing built): a
+        compute kernel has no screen derivatives, no implicit-level texture reads and no eye
+        | what the raster uses                             | where                                 | what the kernel gives                                    |
+        | fwidth of the normal over the position's (edges) | procmat.wesl, worn.ts                 | the turn of the triangle's vertex normals over its edges |
+        | fwidth of the plane, fading fine threads         | procmat.wesl (fabric, brushed)        | the hit's texel size                                     |
+        | a pixel's size (cracks no thinner than one)      | sdk/wear index.ts, wear_geo's px      | the hit's texel size                                     |
+        | textureSample of the four cause maps             | sdk/wear causes.ts                    | textureSampleLevel, level 0                              |
+        | the eye, for the parallax behind lost render     | sdk/wear causes.ts, wear_geo          | the normal (no parallax: a bounce has no one eye)        |
+        | metallic, which the marks also change            | worn.ts; iron, zinc, copper, brass    | the bounce is base colour x (1 - metallic)               |
+        | u_NAME(), tex_NAME, samp_NAME, from the hook     | systems/shader's module()             | the same names over the kernel's own bindings            |
+      And systems/procmat's module is written as systems/procmat/src/drawn.wesl, not compiled or used yet; procmat.wesl
+        takes it, its own copy deleted, in the commit that builds it, with a frame before and after held to the same
+        bytes (fabric and brushed to one step of 8 bits: their scale moves outside the derivative). WearExtension and raea/wear are text made in TypeScript (worn.ts, sdk/wear), so the kernel gets theirs
+        from the composition's material, not from a file
+      And a <ShaderExtension> a user wrote can't run in the kernel in general (its hook reads Bevy's PbrInput, the view
+        and its own textures): it bounces its base colour, and `raea bake light` names each material it did that for
+      # Open, for Shane: (1) a texture-space draw of each material into the atlas would give every extension's colour,
+      # a user's shader included, with nothing shared or copied, at the price of a Bevy render in the bake; the kernel's
+      # modules are what was asked for. (2) raea/wear's weather is drawn per frame and never baked: a bounce taken
+      # from a snowy day's colour holds that day, so is the bake taken dry, or again for each weather?
       And the sky is the composition's <Environment> panorama at its intensity and rotation; emissive surfaces light
         the set; the sun's direct light is left out at the first hit and kept at every later bounce (so a sunlit floor
         lights the ceiling), and a light marked `bake` is carried whole
@@ -234,6 +254,8 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         | @raea/render       | sdk/render/src/bevy3d/lightbake.tsx  | 120   | <LightBake samples bounces texels> around the static parts it bakes; re-exported from raea/3d |
       Then `<LightBake>` around a composition's static parts bakes them on the first frame a render, a play or a
         `render --at` needs it, and every later frame and run reads the kept bake
+      And the BLAS come from the composition's own mesh data (Mesh3d, solids and room parts with their transforms, a
+        <Model>'s meshes), never from a re-export
       And it lights raea's own Mesh3d, solids and raea/room parts in place, as well as a <Model>'s meshes, so the
         parts stay parts: `raea scene lint`, `raea render --review` and `raea make` see each one, not one baked model
       And a change to a static part, a material, the sky or a setting changes the key and bakes again; a change to

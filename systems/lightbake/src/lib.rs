@@ -5,6 +5,7 @@
 //! progress). Next: a clean map (BK4), and the bake in a composition (BK5).
 
 // each texel's ray origin and the texels inside other geometry (BK2)
+pub mod own;
 pub mod texels;
 // the light that bounces, traced on the GPU (BK3)
 pub mod trace;

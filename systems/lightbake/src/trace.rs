@@ -6,18 +6,59 @@
 
 use wgpu::util::DeviceExt;
 
-/// What a triangle sends on: the share of light it reflects (diffuse) and the light it gives off, linear RGB.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// What a triangle sends on: the share of light it reflects (diffuse; times its texture's, when it has one) and the
+/// light it gives off, linear RGB.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Surface {
     pub albedo: [f32; 3],
     pub emission: [f32; 3],
+    /// its texture's place in `World::textures`
+    pub texture: Option<u32>,
 }
 
-/// The world a bake traces: triangles in world space, each with its surface.
+/// A colour texture: sRGB, 8 bits a channel (red in the low byte), top row first.
+pub struct Image {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u32>,
+}
+
+/// The world a bake traces: triangles in world space, each with its surface; a UV a vertex (or none at all).
 pub struct World<'a> {
     pub positions: &'a [[f32; 3]],
     pub triangles: &'a [[u32; 3]],
     pub surfaces: &'a [Surface],
+    pub uvs: &'a [[f32; 2]],
+    pub textures: &'a [Image],
+}
+
+/// The sky: a panorama (its middle straight ahead, -Z) at its strength, turned counter-clockwise from above.
+#[derive(Clone, Debug)]
+pub struct Sky {
+    pub width: u32,
+    pub height: u32,
+    /// linear RGB, top row first
+    pub rgb: Vec<[f32; 3]>,
+    pub strength: f32,
+    pub rotation: f32,
+}
+
+impl Sky {
+    /// One light from everywhere.
+    pub fn even(rgb: [f32; 3]) -> Sky {
+        Sky { width: 1, height: 1, rgb: vec![rgb], strength: 1.0, rotation: 0.0 }
+    }
+}
+
+/// The sun: out at the texel (it stays live), in at every bounce after.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sun {
+    /// toward it
+    pub dir: [f32; 3],
+    /// its irradiance on a surface facing it, linear RGB, in the sky's units
+    pub irradiance: [f32; 3],
+    /// half its disk's angle, radians
+    pub half_angle: f32,
 }
 
 /// What's traced from: each texel's origin (BK2, already off its surface), its normal, and whether it's inside other
@@ -29,7 +70,7 @@ pub struct Starts<'a> {
     pub offset: f32,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Settings {
     /// samples a texel
     pub samples: u32,
@@ -37,13 +78,13 @@ pub struct Settings {
     pub bounces: u32,
     /// samples a texel in each pass: a pass short enough that the machine stays responsive
     pub per_pass: u32,
-    /// the sky's light, linear RGB (the composition's <Environment> comes in BK3's next step)
-    pub sky: [f32; 3],
+    pub sky: Sky,
+    pub sun: Option<Sun>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { samples: 512, bounces: 4, per_pass: 16, sky: [1.0; 3] }
+        Self { samples: 512, bounces: 4, per_pass: 16, sky: Sky::even([1.0; 3]), sun: None }
     }
 }
 
@@ -55,6 +96,13 @@ pub fn trace(world: &World, from: &Starts, s: &Settings, progress: &mut dyn FnMu
     let n = from.origin.len();
     if from.normal.len() != n || from.inside.len() != n || world.surfaces.len() != world.triangles.len() {
         return Err("trace: the texels' origins, normals and inside marks, and the triangles' surfaces, must match".into());
+    }
+    if s.sky.rgb.is_empty() || s.sky.rgb.len() != (s.sky.width * s.sky.height) as usize {
+        return Err("trace: the sky's picture doesn't match its size".into());
+    }
+    let textured = world.surfaces.iter().any(|s| s.texture.is_some());
+    if (textured && world.uvs.len() != world.positions.len()) || world.surfaces.iter().any(|s| s.texture.is_some_and(|t| t as usize >= world.textures.len())) {
+        return Err("trace: a textured surface needs its texture and a UV on every vertex".into());
     }
     if n == 0 || world.triangles.is_empty() {
         return Ok(vec![[0.0; 3]; n]);
@@ -79,8 +127,25 @@ fn dispatch(device: &wgpu::Device, queue: &wgpu::Queue, world: &World, from: &St
     let n = from.origin.len();
     let tlas = accel(device, queue, world);
     let vec4 = |v: [f32; 3], w: f32| [v[0], v[1], v[2], w];
-    let positions: Vec<[f32; 4]> = world.positions.iter().map(|p| vec4(*p, 1.0)).collect();
-    let surfaces: Vec<[f32; 4]> = world.surfaces.iter().flat_map(|s| [vec4(s.albedo, 0.0), vec4(s.emission, 0.0)]).collect();
+    let mut uvs = world.uvs.to_vec();
+    uvs.resize(world.positions.len(), [0.0; 2]);
+    let positions: Vec<[f32; 4]> = world.positions.iter().zip(&uvs).map(|(p, uv)| vec4(*p, uv[0])).collect();
+    let vs: Vec<f32> = uvs.iter().map(|uv| uv[1]).collect();
+    let firsts: Vec<u32> = world.textures.iter().scan(0u32, |at, t| Some(std::mem::replace(at, *at + t.rgba.len() as u32))).collect();
+    let surfaces: Vec<[u32; 12]> = world.surfaces.iter().map(|s| {
+        let tex = s.texture.map_or([0; 4], |k| [1, firsts[k as usize], world.textures[k as usize].width, world.textures[k as usize].height]);
+        let mut row = [0u32; 12];
+        for k in 0..3 {
+            (row[k], row[4 + k]) = (s.albedo[k].to_bits(), s.emission[k].to_bits());
+        }
+        row[8..].copy_from_slice(&tex);
+        row
+    }).collect();
+    let mut images: Vec<u32> = world.textures.iter().flat_map(|t| t.rgba.iter().copied()).collect();
+    if images.is_empty() {
+        images.push(0);
+    }
+    let sky: Vec<[f32; 4]> = s.sky.rgb.iter().map(|c| vec4(c.map(|x| x * s.sky.strength), 0.0)).collect();
     let texels: Vec<[f32; 4]> = (0..n).flat_map(|i| [vec4(from.origin[i], from.inside[i] as u32 as f32), vec4(from.normal[i], 0.0)]).collect();
     let storage = |label: &str, bytes: &[u8], usage: wgpu::BufferUsages| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: bytes, usage: wgpu::BufferUsages::STORAGE | usage });
     let index: Vec<u32> = world.triangles.iter().flatten().copied().collect();
@@ -91,24 +156,34 @@ fn dispatch(device: &wgpu::Device, queue: &wgpu::Queue, world: &World, from: &St
         storage("lightbake texels", bytemuck::cast_slice(&texels), wgpu::BufferUsages::empty()),
         storage("lightbake accum", &vec![0u8; n * 16], wgpu::BufferUsages::COPY_SRC),
     ];
-    let params = device.create_buffer(&wgpu::BufferDescriptor { label: Some("lightbake params"), size: 48, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let more = [
+        storage("lightbake vs", bytemuck::cast_slice(&vs), wgpu::BufferUsages::empty()),
+        storage("lightbake textures", bytemuck::cast_slice(&images), wgpu::BufferUsages::empty()),
+        storage("lightbake sky", bytemuck::cast_slice(&sky), wgpu::BufferUsages::empty()),
+    ];
+    let params = device.create_buffer(&wgpu::BufferDescriptor { label: Some("lightbake params"), size: 80, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let src = format!("enable wgpu_ray_query;\n{}\n{}", include_str!("wgsl/diffuse.wgsl"), include_str!("wgsl/trace.wgsl"));
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("lightbake trace"), source: wgpu::ShaderSource::Wgsl(src.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some("lightbake trace"), layout: None, module: &module, entry_point: Some("main"), compilation_options: Default::default(), cache: None });
     let mut entries = vec![wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::AccelerationStructure(&tlas) }];
-    entries.extend(bufs.iter().enumerate().map(|(k, b)| wgpu::BindGroupEntry { binding: k as u32 + 1, resource: b.as_entire_binding() }));
-    entries.push(wgpu::BindGroupEntry { binding: 6, resource: params.as_entire_binding() });
+    let all = bufs.iter().chain(std::iter::once(&params)).chain(&more);
+    entries.extend(all.enumerate().map(|(k, b)| wgpu::BindGroupEntry { binding: k as u32 + 1, resource: b.as_entire_binding() }));
     let bind = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("lightbake trace"), layout: &pipeline.get_bind_group_layout(0), entries: &entries });
     let passes = s.samples.div_ceil(s.per_pass.max(1));
     for pass in 0..passes {
         let per = s.per_pass.max(1).min(s.samples - pass * s.per_pass.max(1));
         for first in (0..n as u32).step_by(CHUNK as usize) {
-            let mut p = [0u32; 12];
-            for (k, v) in s.sky.iter().enumerate() {
-                p[k] = v.to_bits();
+            let mut p = [0u32; 20];
+            if let Some(sun) = &s.sun {
+                let l = sun.dir.iter().map(|x| x * x).sum::<f32>().sqrt();
+                for k in 0..3 {
+                    (p[k], p[4 + k]) = ((sun.dir[k] / l).to_bits(), sun.irradiance[k].to_bits());
+                }
+                p[3] = sun.half_angle.cos().to_bits();
             }
             let end = (first + CHUNK).min(n as u32);
-            (p[4], p[5], p[6], p[7], p[8], p[9]) = (end, pass, per, s.bounces, from.offset.to_bits(), first);
+            (p[8], p[9], p[10], p[11], p[12], p[13]) = (end, pass, per, s.bounces, from.offset.to_bits(), first);
+            (p[14], p[15], p[16]) = (s.sky.width, s.sky.height, s.sky.rotation.to_bits());
             queue.write_buffer(&params, 0, bytemuck::cast_slice(&p));
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lightbake pass") });
             {

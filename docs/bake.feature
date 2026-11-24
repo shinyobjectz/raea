@@ -178,10 +178,12 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK3. The light that bounces, traced on raea's ray tracer
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
-        | raea-sys-lightbake | systems/lightbake/src/trace/tests.rs | 160   | a white furnace, a wall's form factor, a glowing box, a red wall's bleed, the same bytes twice; the measured run |
-        | raea-sys-lightbake | systems/lightbake/src/wgsl/diffuse.wgsl | 60 | the diffuse BSDF and the paths' random numbers, a module systems/rt and LT5's path tracer can include as it is |
+        | raea-sys-lightbake | systems/lightbake/src/trace/tests.rs | 185   | a white furnace, a wall's form factor, a glowing box, a red wall's bleed, the sun at a texel and at a hit, a panorama's direction, a ray straight up, a textured floor, the same bytes twice; the measured run |
+        | raea-sys-lightbake | systems/lightbake/src/own.rs         | 165   | a model read on its own second UVs (a map a mesh, as lightbake.py lays them): its world triangles, base colour and textures, and each map's texels |
+        | raea-sys-lightbake | systems/lightbake/src/own/tests.rs   | 145   | its texels on a known quad; the ignored run against a Cycles bake of the same .glb |
+        | raea-sys-lightbake | systems/lightbake/src/wgsl/diffuse.wgsl | 40 | the diffuse BSDF and the paths' random numbers, a module systems/rt and LT5's path tracer can include as it is |
         | raea-sys-lightbake | systems/lightbake/src/trace.rs       | 260   | the passes: dispatch per atlas, samples accumulated over passes, progress, cancel |
-        | raea-sys-lightbake | systems/lightbake/src/wgsl/trace.wgsl | 320   | per texel: cosine-weighted paths against the bake's own TLAS; the sky from the composition's <Environment>, emissives, baked lights; Russian roulette; Cycles' BSDFs from cycles-port at each bounce |
+        | raea-sys-lightbake | systems/lightbake/src/wgsl/trace.wgsl | 250   | per texel: cosine-weighted paths against the bake's own TLAS; the sky from the composition's <Environment>, emissives, baked lights; Russian roulette; Cycles' BSDFs from cycles-port at each bounce |
       Then each texel integrates the incoming diffuse light over its hemisphere along paths of up to `bounces`
         (default 4) through a BLAS and TLAS the bake builds itself from the meshes raea draws, by the wgpu ray queries
         systems/rt uses. (Not rt's own: a bake runs offline, before any frame, with no Bevy render world to hold them,
@@ -208,17 +210,34 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         from the composition's material, not from a file
       And the atelier's static set is traced and held to the Cycles bake its own agent made of it (lightbake.py; the
         eighth bake read 11-23: 202 meshes of one primitive, 699 902 triangles, 198 maps of 128-1024 a side), as soon as
-        the trace can: each mesh's map against Cycles' by map_stops, with its time and memory. NOT RUN: only BK1 and
-        BK2 have run on the atelier. Its light is a panorama (strength 0.25, rotation 2.449), one sun and no lamps, so
-        a run under today's constant sky would measure nothing. What it waits for:
-        | what                                               | why                                                           |
-        | texels on a model's own second UVs, a map a mesh   | raea_sys_atlas::write puts its own TEXCOORD_1 in; map_stops compares texel for texel on lightbake.py's |
-        | the panorama, at its strength and rotation         | all of the room's light but the sun                            |
-        | the sun, out at the first hit and in after         | lightbake.py subtracts the sun's direct bake, and keeps its bounce |
-        | base colour textures                               | 63 of the 202 materials                                        |
+        the trace can: each mesh's map against Cycles' by map_stops, with its time and memory. Its light is a panorama (strength
+        0.366, rotation 2.449 in the blend its bake used), one sun and no lamps
+      And measured 11-23 on the M5 Pro, in progress: own.rs reads the .glb on its own second UVs, the .glb's positions
+        and second UVs being equal in every bake compared. Cycles 512 samples, 56 texels a metre, smooth 2; the trace
+        1024 samples, 4 bounces, with no fitted gain; 2 358 922 texels of 198 meshes, the same in every row. "biased" is
+        meshes whose mean signed error is over 1/3 stop; light is total over total. Rows 1-4 and 6 bake the scene with
+        every material plain diffuse (base colour x (1 - metallic)), unclamped, in a scratch copy, so the trace and
+        Cycles differ only in the tracing
+        | compared                                              | mean stops | bias   | light | over 1/3 | biased |
+        | noise: Cycles / Cycles, another seed                  | 0.161      | -0.001 | 1.000 | 54       | 2      |
+        | Cycles' clamp 3 / no clamp                            | 0.017      | -0.017 | 0.963 | 5        | 5      |
+        | materials: Cycles diffuse-only / real, no clamp       | 0.284      | -0.272 | 0.863 | 132      | 128    |
+        | trace / Cycles, diffuse-only, no clamp                | 0.218      | -0.064 | 0.994 | 94       | 46     |
+        | trace / Cycles, real materials, no clamp              | 0.389      | -0.336 | 0.857 | 157      | 140    |
+        | trace / the atelier's own bake (clamp 3)              | 0.384      | -0.319 | 0.889 | 155      | 135    |
+      And what they say: on matched materials the trace's total light is within 0.6% of Cycles' and the floor, deck,
+        walls and door are within 0.02 stops at the median. 46 meshes are biased where Cycles against itself has 2,
+        most of them small, thin or stacked: an error in the trace or where its rays start, not yet found. 14% of the
+        light is the metals' and speculars' bounces, so GGX and F82 are needed (to be swapped for cycles-port's when
+        that is on main). Time: the trace 17-25 s, 10 s at 256 samples and 119 s at 4096, peak 1.2 GB, setup 70-200 s
+        in a debug build; Cycles' diffuse-only bake 5m33s, 2.7 GB, the atelier's own 5m36s, 3.4 GB for its whole script
+      And the trace's own indirect clamp is gone: at 3 it kept 0.869 of Cycles' light at the same clamp where unclamped
+        it keeps 0.994 (Cycles' own clamp keeps 0.963), so it was not Cycles' clamp. A bake is unclamped
+      And a ray straight up gave a non-finite value on Metal (a panorama's longitude, atan2(0, 0)), one texel of the
+        atelier at 1024 samples; a test casts 134 million of them
       And that comparison is read knowing what the reference is: Cycles' own materials as the .glb has them, not raea's
         drawn ones (the export drops uv_transform, _arm maps and tints; 39 materials are metal, which Cycles reflects
-        and Lambert here doesn't); clamped at 10, smoothed twice, its maps' light only where Cycles has some. Cycles'
+        and Lambert here doesn't); clamped at 3, smoothed twice, its maps' light only where Cycles has some. Cycles'
         map times its scale is the mean incoming light, as the trace's is, so the two are compared with no fitted gain
       And a <ShaderExtension> a user wrote can't run in the kernel in general (its hook reads Bevy's PbrInput, the view
         and its own textures): it bounces its base colour, and `raea bake light` names each material it did that for
@@ -246,8 +265,9 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         reads 2.004 for 2; breaking the cosine, the offset, the roulette, its weight, the emission or their order each
         fails one of them. Only Metal has run it. At 512 samples and 4 bounces, every surface 0.7 grey under a white
         sky, the trace alone takes 0.8 s on the table set, 0.3 s on the Cornell box and 0.9 s on the window room
-        (M5 Pro; linear in samples, 5.6 s at 4096). Not built: the <Environment> panorama, baked lights, the sun left
-        out at the first hit, textures, and the albedo raea draws under procmat, wear and sdk/wear
+        (M5 Pro; linear in samples, 5.6 s at 4096). Built since: the panorama
+        with its strength and rotation, the sun at later hits by shadow rays and out at the first, base colour textures.
+        Not built: baked lights, GGX and F82 at the bounces, and the albedo raea draws under procmat, wear and sdk/wear
 
     @needs:BK3
     Scenario: BK4. A clean map: denoised, dilated, no seams

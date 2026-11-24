@@ -5,7 +5,9 @@
 // second bounce Russian roulette ends paths by their weight, unbiased. Passes add to `accum` (rgb, samples).
 
 struct Params {
-    sky: vec4<f32>,
+    // toward the sun (w: the cosine of its half angle) and its irradiance facing it, all zero when there's none
+    sun_dir: vec4<f32>,
+    sun: vec4<f32>,
     count: u32,
     pass_index: u32,
     per_pass: u32,
@@ -13,23 +15,36 @@ struct Params {
     offset: f32,
     // the first texel of this dispatch (a bake's texels go in chunks)
     first: u32,
+    sky_w: u32,
+    sky_h: u32,
+    rotation: f32,
+    _pad0: f32,
     _pad1: f32,
     _pad2: f32,
 }
 
+// tex: 1 when textured, then the texture's first word, width and height
 struct Surface {
     albedo: vec4<f32>,
     emission: vec4<f32>,
+    tex: vec4<u32>,
 }
 
 @group(0) @binding(0) var tlas: acceleration_structure;
+// each vertex's place, and its u in w
 @group(0) @binding(1) var<storage, read> positions: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read> indices: array<u32>;
 @group(0) @binding(3) var<storage, read> surfaces: array<Surface>;
-// per texel: origin (w: 1 when inside other geometry) and normal
+// per texel: origin (w: 1 when inside other geometry), hemisphere's normal
 @group(0) @binding(4) var<storage, read> texels: array<vec4<f32>>;
 @group(0) @binding(5) var<storage, read_write> accum: array<vec4<f32>>;
 @group(0) @binding(6) var<uniform> params: Params;
+// each vertex's v
+@group(0) @binding(7) var<storage, read> vs: array<f32>;
+// the textures one after another, sRGB, 8 bits a channel
+@group(0) @binding(8) var<storage, read> images: array<u32>;
+// the panorama, top row first, its light already at its strength
+@group(0) @binding(9) var<storage, read> sky: array<vec4<f32>>;
 
 // The nearest hit. Its own function: a ray_query declared in a loop is zeroed again each turn, which naga writes for
 // Metal as an assignment Metal's intersection_query deletes.
@@ -38,6 +53,44 @@ fn nearest(o: vec3<f32>, d: vec3<f32>) -> RayIntersection {
     rayQueryInitialize(&rq, tlas, RayDesc(0u, 0xffu, 0.0, 1.0e30, o, d));
     while (rayQueryProceed(&rq)) {}
     return rayQueryGetCommittedIntersection(&rq);
+}
+
+fn blocked(o: vec3<f32>, d: vec3<f32>) -> bool {
+    var rq: ray_query;
+    rayQueryInitialize(&rq, tlas, RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, 0xffu, 0.0, 1.0e30, o, d));
+    while (rayQueryProceed(&rq)) {}
+    return rayQueryGetCommittedIntersection(&rq).kind != RAY_QUERY_INTERSECTION_NONE;
+}
+
+// The panorama as raea draws it (systems/environment): its middle straight ahead (-Z), its right half to +X, turned
+// counter-clockwise from above by `rotation`; bilinear, wrapping round.
+fn sky_at(d: vec3<f32>) -> vec3<f32> {
+    let size = vec2<f32>(f32(params.sky_w), f32(params.sky_h));
+    // straight up or down has no longitude, and atan2(0, 0) may be NaN: any will do
+    var lon = 0.0;
+    if (d.x != 0.0 || d.z != 0.0) {
+        lon = atan2(d.x, -d.z);
+    }
+    let u = fract(0.5 + (lon + params.rotation) / 6.283185307);
+    let v = acos(clamp(d.y, -1.0, 1.0)) / 3.141592654;
+    let at = vec2<f32>(u, v) * size - 0.5;
+    let f = fract(at);
+    let i = vec2<i32>(floor(at));
+    let w = i32(params.sky_w);
+    let x0 = u32((i.x + w) % w);
+    let x1 = u32((i.x + 1 + w) % w);
+    let y0 = u32(clamp(i.y, 0, i32(params.sky_h) - 1)) * params.sky_w;
+    let y1 = u32(clamp(i.y + 1, 0, i32(params.sky_h) - 1)) * params.sky_w;
+    return mix(mix(sky[y0 + x0].rgb, sky[y0 + x1].rgb, f.x), mix(sky[y1 + x0].rgb, sky[y1 + x1].rgb, f.x), f.y);
+}
+
+// A texture's colour at uv, linear, its nearest texel, repeating.
+fn image_at(tex: vec4<u32>, uv: vec2<f32>) -> vec3<f32> {
+    let q = fract(uv);
+    let x = min(u32(q.x * f32(tex.z)), tex.z - 1u);
+    let y = min(u32(q.y * f32(tex.w)), tex.w - 1u);
+    let c = unpack4x8unorm(images[tex.y + y * tex.z + x]).rgb;
+    return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
 }
 
 @compute @workgroup_size(64)
@@ -62,7 +115,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
             let d = raea_diffuse_sample(n, vec2<f32>(raea_rand(&rng), raea_rand(&rng)));
             let hit = nearest(o, d);
             if (hit.kind == RAY_QUERY_INTERSECTION_NONE) {
-                light = light + weight * params.sky.rgb;
+                light = light + weight * sky_at(d);
                 break;
             }
             let p = hit.primitive_index;
@@ -78,7 +131,29 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
             let w = hit.barycentrics;
             o = a * (1.0 - w.x - w.y) + bb * w.x + c * w.y + ng * params.offset;
             n = ng;
-            weight = weight * srf.albedo.rgb;
+            var albedo = srf.albedo.rgb;
+            if (srf.tex.x == 1u) {
+                let i0 = indices[3u * p];
+                let i1 = indices[3u * p + 1u];
+                let i2 = indices[3u * p + 2u];
+                let k = 1.0 - w.x - w.y;
+                albedo = albedo * image_at(srf.tex, vec2<f32>(positions[i0].w * k + positions[i1].w * w.x + positions[i2].w * w.y, vs[i0] * k + vs[i1] * w.x + vs[i2] * w.y));
+            }
+            weight = weight * albedo;
+            // the sun at the hit (never at the texel: its direct light stays live), from a point of its disk
+            let toward = params.sun_dir.xyz;
+            let facing = dot(n, toward);
+            if (params.sun_dir.w > 0.0 && facing > 0.0) {
+                let z = 1.0 - raea_rand(&rng) * (1.0 - params.sun_dir.w);
+                let phi = 6.283185307 * raea_rand(&rng);
+                let r = sqrt(max(0.0, 1.0 - z * z));
+                let sa = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(toward.x) < 0.9);
+                let st = normalize(cross(toward, sa));
+                let sd = normalize(st * (r * cos(phi)) + cross(toward, st) * (r * sin(phi)) + toward * z);
+                if (!blocked(o, sd)) {
+                    light = light + weight * params.sun.rgb * (max(dot(n, sd), 0.0) / 3.141592654);
+                }
+            }
             if (b >= 2u) {
                 let q = max(weight.r, max(weight.g, weight.b));
                 if (raea_rand(&rng) >= q) {

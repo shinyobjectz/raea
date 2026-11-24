@@ -57,7 +57,7 @@ pub fn texels(glb: &[u8], req: &Value) -> Result<Texels, String> {
 /// Whether a texel is inside other geometry: of its rays that meet anything, at least half meet a back face and more
 /// meet back faces than front ones. A foot inside a closed floor slab meets back faces every way; one under a floor
 /// that is a single plane meets its underside upwards and nothing downwards, and is inside too.
-fn inside(mesh: &TriMesh, o: Vec3, n: Vec3, seed: u32) -> bool {
+pub(crate) fn inside(mesh: &TriMesh, o: Vec3, n: Vec3, seed: u32) -> bool {
     let (mut back, mut front) = (0, 0);
     for j in 0..RAYS {
         let d = hemi(n, sample(seed, j));
@@ -73,7 +73,7 @@ fn inside(mesh: &TriMesh, o: Vec3, n: Vec3, seed: u32) -> bool {
 /// narrower than the gap would send it to its far end). A chart's
 /// edge band takes its texels from the edge itself, and a point on the edge of a floor is in the plane of the wall
 /// standing on it: its rays started in that wall and half of them left the room.
-fn off_edges([a, b, c]: [Vec3; 3], p: Vec3, gap: f32, most: f32) -> Vec3 {
+pub(crate) fn off_edges([a, b, c]: [Vec3; 3], p: Vec3, gap: f32, most: f32) -> Vec3 {
     let n = (b - a).cross(c - a);
     let area = n.length_squared().max(f32::MIN_POSITIVE);
     // barycentric weights, each raised to what stands `gap` from the edge opposite its corner (its height: area / edge)

@@ -416,6 +416,8 @@ const host: Host = (op, a) => {
       return library(a);
     case "show":
       return show(a);
+    case "playable":
+      return playable(a as { file: string });
     case "clothes":
       return clothesHost(raea, cwd, process.env, a);
     case "bug":
@@ -445,3 +447,15 @@ const r = await raeaHandler(host, engine)(args, { cwd, fs });
 process.stdout.write(r.stdout);
 process.stderr.write(r.stderr);
 process.exitCode = r.exitCode;
+
+/** `raea show GAME.tsx --playable` (show.ts): the game's preview page, exported by `raea playable` into a folder of its
+ *  own (the show copies it into the app's media) */
+function playable(a: { file: string }): { page: string } {
+  const out = mkdtempSync(`${tmpdir()}/raea-playable-`);
+  const r = spawnSync(raea, ["playable", a.file, "-o", out, "--networks", "preview"], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`raea playable refused ${basename(a.file)}: ${`${r.stdout ?? ""}${r.stderr ?? ""}`.trim().slice(0, 1200)}`);
+  const page = readdirSync(out).find((f) => f.endsWith("-preview.html"));
+  if (!page) throw new Error(`raea playable made no preview page for ${basename(a.file)}`);
+  return { page: `${out}/${page}` };
+}
+

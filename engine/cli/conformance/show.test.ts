@@ -148,3 +148,37 @@ describe("raea show --fyi and --group", () => {
     expect(() => run(["--question", "Which?", "--choice", "A", "--choice", "B", "--fyi"])).toThrow(/--fyi/);
   });
 });
+
+// --playable exports a game's preview (native.ts playable: raea playable --networks preview) and shows that page, which
+// the app plays in a phone (apps/app host/playable.ts, docs/playables.feature PA16)
+describe("raea show --playable", () => {
+  const run = (args: string[]) => {
+    const ops: [string, Record<string, unknown>][] = [];
+    const ask = (op: string, b: Record<string, unknown>) => {
+      ops.push([op, b]);
+      if (op === "harness") return { name: "Claude Code", pid: 7 };
+      if (op === "playable") return { page: "/tmp/raea-playable-x/acana-preview.html" };
+      return { kind: "item", id: "i-1", type: "play", title: "Acana", project: "ads", workspace: "Work", inbox: "/inbox.jsonl" };
+    };
+    showVerb(ask, args, "/work/ads", { CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "abcdef123" });
+    return { exported: ops.find(([op]) => op === "playable")?.[1], body: ops.find(([op]) => op === "show")?.[1] };
+  };
+
+  test("the game is exported, and its preview page is what's shown, titled from it", () => {
+    const { exported, body } = run(["compositions/acana.tsx", "--playable"]);
+    expect(exported).toMatchObject({ file: "/work/ads/compositions/acana.tsx" });
+    expect(body).toMatchObject({ files: ["/tmp/raea-playable-x/acana-preview.html"], title: "Acana" });
+    expect(run(["acana.tsx", "--playable", "--title", "ACANA catch"]).body?.title).toBe("ACANA catch");
+  });
+
+  test("it takes one game's .tsx and nothing else", () => {
+    expect(() => run(["a.tsx", "b.tsx", "--playable"])).toThrow(/one game's \.tsx/);
+    expect(() => run(["cut.mp4", "--playable"])).toThrow(/one game's \.tsx/);
+  });
+
+  test("without it a .tsx is shown as it is", () => {
+    const { exported, body } = run(["picker.tsx"]);
+    expect(exported).toBeUndefined();
+    expect(body?.files).toEqual(["/work/ads/picker.tsx"]);
+  });
+});

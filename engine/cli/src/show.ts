@@ -23,7 +23,9 @@ raea show [--title T] --question Q1 [--preview FILE] --choice A [--preview FILE]
   It lands in the person's feed with a notice and the window stays where they are; --open brings the window up on it
   (only when they're waiting on it).
   FILE: stills (several make a storyboard), a video, a sound, a NAME.script.ts or .md, or a .tsx (an interactive
-  artifact; one of the project's compositions opens in its editor). P: Workspace/id (ids as raea workspace --json
+  artifact; one of the project's compositions opens in its editor), or a playable ad's .html (raea playable's
+  NAME-preview.html: it plays in a phone, sandboxed). --playable takes a game's .tsx, exports its preview with
+  \`raea playable\` and shows that page. P: Workspace/id (ids as raea workspace --json
   lists them), a folder in the project, or a Copy reference from the app; a title only when it's the only one and
   this folder isn't in another project. Else the one this folder is in. Who's showing it: --as NAME [--role ROLE]
   [--inbox NAME], else your harness's.
@@ -57,7 +59,7 @@ raea show FILE... --replaces ITEM --done ID...
 `;
 
 const WITH_VALUE = new Set(["--group", "--despite", "--label", "--detail", "--labels", "--title", "--ask", "--project", "--replaces", "--as", "--role", "--inbox", "--question", "--choice", "--preview", "--on", "--working", "--done", "--note", "--sub", "--status", "--states", "--sign", "--clip", "--render"]);
-const FLAGS = new Set(["--open", "--fyi"]);
+const FLAGS = new Set(["--open", "--fyi", "--playable"]);
 
 /** The harness an agent runs in, named as the feed shows it, from the program that started this command (native.ts
  *  walks up its parents): any harness, not only the ones that mark their shells. */
@@ -155,7 +157,7 @@ export function parseShow(args: string[], cwd: string) {
   if (labels.length && args.includes("--labels")) throw new Error(`--label or --labels, not both\n${SHOW_USAGE}`);
   if (questions && files.length) throw new Error(`with several questions or previews, each file is a --preview of the question or choice it shows\n${SHOW_USAGE}`);
   if (args.includes("--fyi") && (asked.length || marking(args))) throw new Error(`--fyi shows files only to be looked at: a question, or marking comments, is answered\n${SHOW_USAGE}`);
-  return { groups, fyi: args.includes("--fyi"), labels, labelsFile: one("--labels"), files, despite, choices, questions, open: args.includes("--open"), title: one("--title"), ask: one("--ask"), asks: many("--ask"), project: one("--project"), replaces: one("--replaces"), question: questions ? undefined : one("--question"), as: one("--as"), role: one("--role"), inbox: one("--inbox"), on: one("--on"), working: many("--working"), done: many("--done"), note: one("--note"), sub: one("--sub"), status: one("--status"), states: one("--states")?.split(",").map((s) => s.trim()).filter(Boolean), sign: one("--sign"), clip: one("--clip"), render: one("--render") };
+  return { groups, fyi: args.includes("--fyi"), labels, labelsFile: one("--labels"), files, despite, choices, questions, open: args.includes("--open"), playable: args.includes("--playable"), title: one("--title"), ask: one("--ask"), asks: many("--ask"), project: one("--project"), replaces: one("--replaces"), question: questions ? undefined : one("--question"), as: one("--as"), role: one("--role"), inbox: one("--inbox"), on: one("--on"), working: many("--working"), done: many("--done"), note: one("--note"), sub: one("--sub"), status: one("--status"), states: one("--states")?.split(",").map((s) => s.trim()).filter(Boolean), sign: one("--sign"), clip: one("--clip"), render: one("--render") };
 }
 
 /** A --labels file's labels, as feed_post takes them: a list, or { "labels": [...] } (raea media sheet's OUT.labels.json). */
@@ -210,6 +212,12 @@ export function showVerb(ask: Ask, args: string[], cwd: string, env: Record<stri
   if (a.done.length && !a.replaces) throw new Error(`--done with files settles comments on the item they replace: add --replaces ITEM\n${SHOW_USAGE}`);
   if (a.labelsFile !== undefined && !listed) throw new Error(`--labels ${a.labelsFile}: its labels weren't read (raea's own handler reads the file)`);
   const labels = a.labels.length ? a.labels : listed;
+  // --playable: the game's preview exported (raea playable --networks preview) and that page shown (docs/playables.feature PA16)
+  if (a.playable) {
+    if (a.files.length !== 1 || !/\.tsx$/.test(a.files[0]) || a.question || a.questions) throw new Error(`--playable shows one game's .tsx as its playable: raea show GAME.tsx --playable\n${SHOW_USAGE}`);
+    a.files = [(ask("playable", { file: a.files[0], cwd }) as { page: string }).page];
+    a.title ??= a.files[0].replace(/^.*[\\/]/, "").replace(/-preview\.html$/, "").replace(/[-_]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  }
   const r = ask("show", { ...(labels?.length ? { labels } : {}), ...(a.fyi ? { intent: "fyi" } : {}), ...(a.groups.length ? { groups: a.groups } : {}), files: a.files, despite: a.despite, title: a.title, ask: askWith(a.ask, a.despite), question: a.question, choices: a.choices, questions: a.questions, open: a.open, project: a.project, replaces: a.replaces, cwd, by }) as
     | { opened: string[] }
     | { kind: "item" | "composition"; id: string; type: string; title: string; project: string; workspace: string; inbox: string; brought?: boolean };

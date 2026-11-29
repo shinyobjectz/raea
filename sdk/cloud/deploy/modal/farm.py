@@ -74,6 +74,17 @@ image = (
         "face_detection_yunet/face_detection_yunet_2023mar.onnx "
         "&& echo '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  /opt/yunet.onnx' | sha256sum -c"
     )
+    # /v1/scene (11-29): what's in a frame, for the boxes' text placement (farm_scene.py, server/place.ts): people as a
+    # mask, COCO's things, words in the shot, beside YuNet's faces. Three more of OpenCV's zoo, Apache-2.0, on the CPU
+    .run_commands(
+        "set -e; z=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models; "
+        "curl -fsSL -o /opt/pphumanseg.onnx $z/human_segmentation_pphumanseg/human_segmentation_pphumanseg_2023mar.onnx; "
+        "curl -fsSL -o /opt/yolox_s.onnx $z/object_detection_yolox/object_detection_yolox_2022nov.onnx; "
+        "curl -fsSL -o /opt/ppocr_det.onnx $z/text_detection_ppocr/text_detection_en_ppocrv3_2023may.onnx; "
+        "printf '%s  %s\\n' 552d8a984054e59b5d773d24b9b12022b22046ceb2bbc4c9aaeaceb36a9ddf24 /opt/pphumanseg.onnx "
+        "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063 /opt/yolox_s.onnx "
+        "03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587 /opt/ppocr_det.onnx | sha256sum -c"
+    )
     .add_local_file(os.path.join(CLOUD, "image", "nvidia_icd.json"), "/usr/share/vulkan/icd.d/nvidia_icd.json", copy=True)
     .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all", "RAEA_CLIP_CHECK": "0", "RAEA_AUDIO_MUTE": "1",
           "RAEA_MODELS": "/models/raea", "RAEA_FEED_MODELS": "/models/feed", "RAEA_LIBRARY_MODELS": "/models/library",
@@ -83,7 +94,7 @@ image = (
           "RAEA_TOKENSYNTH": "/models/tokensynth", "RAEA_TOKENSYNTH_DEVICE": "cuda", "RAEA_AUDIO_AUTOSETUP": "0",
           # Stable Audio Open small on ONNX Runtime with CUDA, as deploy/modal/sao.py installs it (CR25)
           "RAEA_SAO": "/models/sao"})
-    .add_local_python_source("farm_plan", "farm_media", "prices")
+    .add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene")
 )
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
@@ -103,6 +114,9 @@ CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VEN
 CACHES = {"__GL_SHADER_DISK_CACHE": "1", "__GL_SHADER_DISK_CACHE_PATH": f"{ROOT}/cache/nvidia", "__GL_SHADER_DISK_CACHE_SKIP_CLEANUP": "1",
           "__GL_SHADER_DISK_CACHE_SIZE": str(4 << 30), "XDG_CACHE_HOME": f"{ROOT}/cache/xdg"}
 
+
+# the scene reader's models, loaded once a container (/v1/scene)
+SCENE = None
 
 # when this container's Python started, for the job's bill (farm_plan.Bill)
 BOOTED = time.time()
@@ -185,12 +199,19 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
     os.makedirs(dest, exist_ok=True)
     if video:
         seg = f"/tmp/run-{first:05d}.mp4"
-        code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg], cwd=work)
+        # the run's own manifest (its frames, each sound cut to them): the coordinator joins the runs' into the render's
+        # (farm_plan.joined), so a cut's whole edit comes back, not frame 0's alone (11-29, Dutch)
+        man = f"/tmp/run-{first:05d}.json"
+        code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work)
         if os.path.exists(seg):
             shutil.move(seg, f"{dest}/run-{first:05d}.mp4")
         vol.commit()
         ms = re.search(r"([\d.]+) ms a frame", out)
-        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "ms": float(ms.group(1)) if ms else None, "kind": kind(), **life()}
+        try:
+            m = json.load(open(man))
+        except Exception:
+            m = None
+        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "ms": float(ms.group(1)) if ms else None, "kind": kind(), "manifest": m, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work)
     # raea names --at's stills in order (frame-00000.png is the first frame asked for), beside its manifest
@@ -430,6 +451,38 @@ def api():
             out.append({"w": w, "h": h, "faces": [[round(float(f[0]), 1), round(float(f[1]), 1), round(float(f[2]), 1), round(float(f[3]), 1), round(float(f[14]), 3)] for f in (found if found is not None else [])],
                         "seams": seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))})
         return {"model": "yunet-2023mar", "frames": out}
+
+    @web.post("/v1/scene")
+    async def scene(req: Request):
+        """what's in a video's frames, for the boxes' frames check and `raea frames place` (farm_scene.py): the body is
+        {"frames": [base64 JPEG, ...]} (at most 400), the answer each frame's size, its faces and split-screen seams
+        (as /v1/faces gives them, each face [x, y, w, h, "face", score]), a grid of where people are, and its things
+        (COCO's, and words in the shot as "text") as [x, y, w, h, label, score], in that frame's pixels"""
+        import base64
+        import cv2
+        import numpy as np
+        import farm_scene
+
+        check(req)
+        body = await req.json()
+        frames = body.get("frames") if isinstance(body, dict) else None
+        if not isinstance(frames, list) or not frames:
+            raise HTTPException(400, 'the body is {"frames": [base64 JPEG, ...]}')
+        if len(frames) > 400:
+            raise HTTPException(413, "at most 400 frames a call")
+        global SCENE
+        if SCENE is None:
+            SCENE = farm_scene.Scene()
+        out = []
+        for b64 in frames:
+            im = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
+            if im is None:
+                out.append(None)
+                continue
+            r = SCENE.read(im)
+            r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
+            out.append(r)
+        return {"model": "pphumanseg-2023mar+yolox-s-2022nov+ppocrv3-db-2023may+yunet-2023mar", "frames": out}
 
     @web.post("/v1/words")
     async def words(req: Request):

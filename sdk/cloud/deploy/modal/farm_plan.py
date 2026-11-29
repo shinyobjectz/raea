@@ -145,9 +145,10 @@ def keep(frames_dir, out, start=0):
         shutil.move(os.path.join(frames_dir, name), os.path.join(out, f"frame-{i:05d}.png"))
 
 
-def spread(fn, kind, calls, log, what, bill=None, most=None):
+def spread(fn, kind, calls, log, what, bill=None, most=None, got=None):
     """`calls` on `fn`, at most `most` GPUs at once when there are more calls than that (each GPU takes the next call
-    as it finishes one); each finished run said in the log as it lands. The first failure's code, else 0."""
+    as it finishes one); each finished run said in the log as it lands, and kept in `got` when given. The first
+    failure's code, else 0."""
     code = 0
     if most and len(calls) > most:
         fn = fn.with_options(max_containers=most)
@@ -158,6 +159,8 @@ def spread(fn, kind, calls, log, what, bill=None, most=None):
             continue
         if bill:
             bill.add(r)
+        if got is not None:
+            got.append(r)
         log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind} in {r['s']:.1f} s")
         if r["code"]:
             log(r["out"], err=True)
@@ -205,7 +208,8 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         return 3
     # a video's runs can't drop warm-up frames without encoding again, so they have none
     warm = 0 if video else opts.get("warm", 0)
-    code = spread(render, kind, [(id, rest, f, at, False, video) for f, at in runs(n0, length - 1, k * m, warm)], log, "frames", bill, k) if left else 0
+    got = [r0]
+    code = spread(render, kind, [(id, rest, f, at, False, video) for f, at in runs(n0, length - 1, k * m, warm)], log, "frames", bill, k, got) if left else 0
     if code:
         return code
     # the sound's run finished first: its open files in the job's folder refuse the reload that brings the other
@@ -219,7 +223,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         path = os.path.join(work, manifest)
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         with open(path, "w") as f:
-            json.dump(p["manifest"], f, indent=2)
+            json.dump(joined(p["manifest"], [r.get("manifest") for r in got]), f, indent=2)
     if video:
         os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
         c, o, s = join(frames, dest, sound, run)
@@ -227,6 +231,49 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         return c
     keep(frames, dest)
     return 0
+
+
+def joined(probe, parts):
+    """The render's manifest from its runs' own (each holds its frames, and each sound cut to them, a clip's `at` its
+    source time at the run's first frame): every frame, and each clip made whole again where one run's piece ends on the
+    frame the next one's starts, at the source time it should. Frame 0's (the probe's) when no run brought one.
+    11-29 (Dutch): frame 0's alone was written, so a cut's edit was lost and nothing could check its edit points."""
+    parts = [m for m in parts if m]
+    if not parts:
+        return probe
+    out = {**probe, **{k: v for k, v in parts[0].items() if k not in ("frames", "sounds", "findings")}}
+    frames = {}
+    for m in parts:
+        for f in m.get("frames") or []:
+            frames.setdefault(f.get("frame"), f)
+    out["frames"] = [frames[k] for k in sorted(frames, key=lambda x: (x is None, x))]
+    seen, found = set(), []
+    for m in [probe, *parts]:
+        for x in m.get("findings") or []:
+            key = json.dumps(x, sort_keys=True)
+            if key not in seen:
+                seen.add(key)
+                found.append(x)
+    out["findings"] = found
+    snd = [m.get("sounds") for m in parts if isinstance(m.get("sounds"), dict)]
+    if snd:
+        fps = snd[0].get("fps") or out.get("fps") or 30
+        pieces = sorted((c for s in snd for c in s.get("clips") or []), key=lambda c: (c.get("from", 0), str(c.get("key"))))
+        clips = []
+        for c in pieces:
+            prev = next((p for p in reversed(clips) if p.get("key") == c.get("key") and p.get("src") == c.get("src") and p.get("to") == c.get("from")), None)
+            if prev is not None and abs(prev.get("at", 0) + (prev["to"] - prev["from"]) / fps - c.get("at", 0)) < 1.5 / fps:
+                prev["to"] = c["to"]
+                if "fadeOut" in c:
+                    prev["fadeOut"] = c["fadeOut"]
+                continue
+            clips.append(dict(c))
+        notes, lines = [], []
+        for s in snd:
+            notes += [n for n in s.get("notes") or [] if n not in notes]
+            lines += [n for n in s.get("lines") or [] if n not in lines]
+        out["sounds"] = {**snd[0], "clips": clips, "notes": notes, "lines": lines}
+    return out
 
 
 def blender_info(blend, work, run):

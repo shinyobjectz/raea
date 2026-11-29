@@ -1,0 +1,40 @@
+// Text placement (server/place.ts) on three frames of street interviews, read by the farm's scene models
+// (deploy/modal/farm_scene.py; the fixture holds only their boxes and grids): node test/place.ts
+// 11-29 (Dutch): a caption laid over the dog the shot is about, a checklist on a woman's lap, beside a sign that is the
+// ad's own hook
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { placeReport, textOver } from "../server/place.ts"
+
+const ok = (m: string) => console.log(`ok ${m}`)
+const sc = JSON.parse(readFileSync(new URL("./fixtures/scenes-interview.json", import.meta.url), "utf8"))
+const t = (text: string, x: number, y: number, w: number, h: number) => ({ text, box: [x, y, w, h], ink: [x + 10, y + 6, w - 20, h - 12], opacity: 1, size: 48 })
+const man = (texts: unknown[]) => ({ width: 1080, height: 1920, fps: 30, frames: [{ frame: 0, text: texts }] })
+
+// c: a woman sitting with her dog; the caption on the dog, the hook over the crowd behind her
+const c = textOver(man([t("$1,000 for one vet visit?", 116, 236, 848, 112), t("He hurt his little", 290, 1335, 630, 90)]), [sc.c], 1)
+assert.equal(c.length, 1, JSON.stringify(c))
+assert.equal(c[0].level, "error")
+assert.match(c[0].says, /“He hurt his little” covers a dog/)
+const top = Number(/top (\d+) px/.exec(c[0].says)?.[1])
+assert.ok(top >= 1380, `moved below the dog, not ${top}`)
+ok("a caption over the dog is an error, moved to the clear ground under it; the hook over passers-by is fine")
+
+// a: a checklist on a woman's lap, a sign under her, a man standing behind: no clear place for a block that size
+const a = textOver(man([t("✓ 24/7 virtual vet care", 256, 1044, 568, 80), t("✓ Price-matched Rx", 280, 1130, 520, 76), t("✓ Free delivery", 336, 1214, 410, 76)]), [sc.a], 1)
+assert.equal(a.length, 1, "the checklist's three lines are one block")
+assert.match(a[0].says, /and the 2 lines under it\) covers a person in the shot/)
+assert.match(a[0].says, /no place of its size is clear/)
+ok("a checklist on a person is said once for its block, and that no place its size is clear")
+
+// the clearest places for a caption in a: never on the sign, which is the ad's hook
+const pa = placeReport("a.jpg", [sc.a], [840, 110])
+assert.ok(pa.places.length >= 2)
+assert.ok(!pa.places[0].covers.includes("words in the shot (a sign)"), JSON.stringify(pa.places[0]))
+assert.ok(pa.places[0].top < 400, JSON.stringify(pa.places[0]))
+ok("raea frames place keeps a caption off the sign in the shot")
+
+// b: a woman filling the frame; a caption over her coat is at most a warning
+const b = textOver(man([t("Did you know you", 272, 1344, 536, 88)]), [sc.b], 1)
+assert.ok(b.every((x) => x.level === "warn"), JSON.stringify(b))
+ok("a caption over a person who fills the frame is at most a warning")

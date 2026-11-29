@@ -192,6 +192,21 @@ async function main() {
       const code = await afterRender(made, say)
       if (code) process.exitCode = code
     }
+    // what its sound gets wrong (sound.ts), from the render's manifest against each take's own words and sound: an edit
+    // point inside a word or on its sound, a line too quiet to hear, an effect no one hears (11-29, Shane on Dutch)
+    if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made) && process.env.RAEA_CLOUD_SOUND !== "0") {
+      const mi = args.indexOf("--manifest")
+      const man = mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : ""
+      if (man && existsSync(man)) {
+        const { main: sound } = await import("./sound.ts")
+        say(`the sound check: ${path.basename(made)}'s edit points, line levels and effects`)
+        const code = await sound(["check", made, "--manifest", man]).catch((e) => (say(`the sound check couldn't run: ${(e as Error).message}`), 0))
+        if (code) {
+          say(`${path.basename(made)}'s sound has faults a listener hears: fix every ERROR above (move each cut to the pause or boundary it names, set the gainDb it gives), then render again`)
+          process.exitCode = code
+        }
+      }
+    }
     // what its pictures get wrong (frames.ts): faces cut by the frame or a split screen's seam, text too small to read
     // (11-25, Shane: "it cuts out faces all the time", "it makes text too small")
     if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made) && process.env.RAEA_CLOUD_FRAMES !== "0") {
@@ -200,7 +215,7 @@ async function main() {
       const mi = args.indexOf("--manifest")
       const code = await frames(["check", made, ...(mi >= 0 ? ["--manifest", path.resolve(process.cwd(), args[mi + 1] ?? "")] : [])]).catch((e) => (say(`the frames check couldn't run: ${(e as Error).message}`), 0))
       if (code) {
-        say(`${path.basename(made)} has a face cut or text too small: fix every ERROR above (reframe on the person, make the text bigger), then render again. A face at the edge that's meant goes in ${path.basename(made, path.extname(made))}.despite.txt with why`)
+        say(`${path.basename(made)} has a face cut, text too small, or text over what the shot shows: fix every ERROR above (reframe on the person, make the text bigger, move the text to the place it names; raea frames place TAKE shows a take's clear places), then render again. A face at the edge that's meant goes in ${path.basename(made, path.extname(made))}.despite.txt with why`)
         process.exitCode = code
       }
     }

@@ -45,7 +45,17 @@ class FakeGpu:
         if video:
             # the run as one H.264 video, as raea render --at FRAMES -o run.mp4 writes it
             run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=gray:s=16x16:r=30", "-frames:v", str(len(frames)), "-c:v", "libx264", "-pix_fmt", "yuv420p", f"{dest}/run-{first:05d}.mp4"])
-            return {"code": 0, "out": "", "s": 12 + 0.5 * len(frames), "frames": len(frames), "ms": 500.0}
+            # and its manifest, as raea writes one for --at's frames: those frames, and each sound cut to them (a clip's
+            # `at` is its source time at the run's first frame). One voice clip over frames 0-39, another from 40
+            a, z = frames[0], frames[-1] + 1
+            clips = []
+            if a < 40:
+                clips.append({"key": "n3", "from": a, "to": min(z, 40), "src": "/w/media/take.mov", "at": 1.0 + a / 30, "gainDb": 0.0, "bus": "voice", **({"fadeIn": 0.012} if a == 0 else {})})
+            if z > 40:
+                f = max(a, 40)
+                clips.append({"key": "n8", "from": f, "to": z, "src": "/w/media/take.mov", "at": 9.0 + (f - 40) / 30, "gainDb": -2.0, "bus": "voice", **({"fadeOut": 0.012} if z == self.length else {})})
+            man = {"width": 1920, "height": 1080, "fps": 30, "length": self.length, "frames": [{"frame": f, "videos": [], "text": [{"text": f"t{f}"}]} for f in frames], "findings": [], "sounds": {"fps": 30, "clips": clips, "notes": [], "lines": []}}
+            return {"code": 0, "out": "", "s": 12 + 0.5 * len(frames), "frames": len(frames), "ms": 500.0, "manifest": man}
         for f in frames:
             if f >= first:
                 self.png(f"{dest}/frame-{f:05d}.png")
@@ -104,6 +114,14 @@ assert code == 0, lines
 assert all("--manifest" not in a and "--quality" in a for a in m.args), m.args
 assert json.load(open(os.path.join(root, "jobs", "jm", "work", "out", "a.render.json")))["length"] == 60
 ok("a render's own --manifest isn't passed to the GPUs (the probe would lose the length), and is written at the end")
+# 11-29 (Dutch): the manifest written was frame 0's alone, so a cut's edit (every clip, where it starts in its source) was
+# lost and nothing could check its edit points. It's the runs' own manifests joined: every frame, each clip whole
+man = json.load(open(os.path.join(root, "jobs", "jm", "work", "out", "a.render.json")))
+assert [f["frame"] for f in man["frames"]] == list(range(60)), [f["frame"] for f in man["frames"]][:12]
+clips = sorted(man["sounds"]["clips"], key=lambda c: c["from"])
+assert [(c["key"], c["from"], c["to"]) for c in clips] == [("n3", 0, 40), ("n8", 40, 60)], clips
+assert abs(clips[0]["at"] - 1.0) < 1e-6 and abs(clips[1]["at"] - 9.0) < 1e-6 and clips[0].get("fadeIn") == 0.012 and clips[1].get("fadeOut") == 0.012, clips
+ok("a split render's manifest is its runs' joined: all 60 frames, and each clip whole with its source time")
 
 lines.clear()
 long = FakeGpu(root, length=1000)

@@ -9,6 +9,12 @@
 //       text: each text the render's manifest shows (raea render --manifest; a .tsx render through raea cloud writes
 //       VIDEO.render.json by itself), its font size in pixels of a 1080-wide frame: under 40 px is an error (no one
 //       reads it on a phone), under 48 px a warning (small for anything but a badge or small print).
+//       placement (11-29): each text against what's under it (the farm's POST /v1/scene: people, faces, the things a
+//       shot is about, words in the shot like a sign): text over a face, a thing or a person, where a clear place of
+//       its size exists, is said with that place (server/place.ts).
+//   raea frames place FILE [--at S[,S...]] [--box WxH] [-o REPORT.json]
+//       the clearest places in FILE (a take or an export, a picture or a video, at those seconds) for a box WxH in a
+//       1080-wide frame (a caption, 840x110, by default): read the takes with it before laying text over them.
 //   Exit 1 on any error. A face at the edge that's meant (someone walking out of shot) is said, with its reason, in
 //   VIDEO.despite.txt beside the video: its findings are then warnings.
 import { spawnSync } from "node:child_process"
@@ -16,6 +22,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
+import { placeReport, textOver, type Scene } from "./place.ts"
 
 /** frames sampled a second, and the width they're read at (a face's place is in shares of the picture) */
 const RATE = 2
@@ -27,7 +34,7 @@ export const FACE_MIN = 0.05
 export const TEXT_ERROR = 40
 export const TEXT_WARN = 48
 
-export type Finding = { level: "error" | "warn"; kind: "face-cut" | "split" | "text-small"; at: number | null; until?: number; says: string }
+export type Finding = { level: "error" | "warn"; kind: "face-cut" | "split" | "text-small" | "text-over"; at: number | null; until?: number; says: string }
 /** a line where the picture jumps across nearly the whole frame (the farm's): its axis (h, a row), where, and its share */
 export type Seam = [string, number, number]
 export type Faces = { w: number; h: number; faces: number[][]; seams?: Seam[] } | null
@@ -149,6 +156,58 @@ function ffmpeg(args: string[]) {
   if (r.status !== 0) throw new Error(`ffmpeg: ${(r.stderr ?? "").slice(-400)}`)
 }
 
+/** what the farm reads in a file's frames (`at`: those seconds, else RATE a second), from its POST /v1/scene, or from
+ *  /v1/faces alone on a farm without it (then each scene is null) */
+export async function scenes(file: string, at?: number[], f: typeof fetch = fetch): Promise<{ faces: Faces[]; scenes: Scene[] }> {
+  const url = process.env.RAEA_CLOUD_GPU_URL
+  const token = process.env.RAEA_CLOUD_GPU_TOKEN ?? ""
+  if (!url) throw new Error("the frames check needs the farm (RAEA_CLOUD_GPU_URL); this box has none set")
+  const dir = mkdtempSync(path.join(os.tmpdir(), "raea-frames-"))
+  try {
+    const scale = `scale='if(gt(iw,ih),-2,${SIDE})':'if(gt(iw,ih),${SIDE},-2)'`
+    if (/\.(png|jpe?g|webp)$/i.test(file)) ffmpeg(["-v", "error", "-y", "-i", file, "-vf", scale, "-q:v", "4", path.join(dir, "f00001.jpg")])
+    else if (at?.length) at.forEach((s, i) => ffmpeg(["-v", "error", "-y", "-ss", String(s), "-i", file, "-frames:v", "1", "-vf", scale, "-q:v", "4", path.join(dir, `f${String(i + 1).padStart(5, "0")}.jpg`)]))
+    else ffmpeg(["-v", "error", "-y", "-i", file, "-vf", `fps=${RATE},${scale}`, "-q:v", "4", path.join(dir, "f%05d.jpg")])
+    const jpgs = readdirSync(dir).filter((n) => n.endsWith(".jpg")).sort()
+    const outF: Faces[] = []
+    const outS: Scene[] = []
+    let scene = true
+    for (let i = 0; i < jpgs.length; i += 300) {
+      const body = JSON.stringify({ frames: jpgs.slice(i, i + 300).map((n) => readFileSync(path.join(dir, n)).toString("base64")) })
+      const call = async (route: string) => {
+        let r: Response | undefined
+        let why = ""
+        for (let k = 0; k < 4; k++) {
+          r = await f(`${url.replace(/\/$/, "")}${route}`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body, signal: AbortSignal.timeout(600_000) })
+          if (r.ok || r.status === 404) break
+          why = `${r.status} ${(await r.text()).slice(0, 300)}`
+          if (r.status < 500) break
+          await new Promise((ok) => setTimeout(ok, 1000 * 2 ** k))
+        }
+        return { r, why }
+      }
+      let { r, why } = scene ? await call("/v1/scene") : { r: undefined as Response | undefined, why: "" }
+      if (scene && r?.status === 404) scene = false
+      if (!scene) ({ r, why } = await call("/v1/faces"))
+      if (!r?.ok) throw new Error(`the farm couldn't look at ${path.basename(file)}: ${why || r?.status}`)
+      const got = ((await r.json()) as { frames: (Record<string, unknown> | null)[] }).frames
+      for (const g of got) {
+        if (!g) {
+          outF.push(null)
+          outS.push(null)
+          continue
+        }
+        const fs = (g.faces as unknown[][]) ?? []
+        outF.push({ w: g.w as number, h: g.h as number, faces: fs.map((x) => (typeof x[4] === "string" ? [x[0], x[1], x[2], x[3], x[5]] : x) as number[]), seams: g.seams as Seam[] | undefined })
+        outS.push(scene && g.grid ? ({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs.map((x) => (typeof x[4] === "string" ? x : [x[0], x[1], x[2], x[3], "face", x[4]])) } as Scene) : null)
+      }
+    }
+    return { faces: outF, scenes: outS }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 /** VIDEO's faces, two frames a second, by the farm */
 export async function faces(file: string, f: typeof fetch = fetch): Promise<Faces[]> {
   const url = process.env.RAEA_CLOUD_GPU_URL
@@ -187,7 +246,40 @@ function flag(args: string[], name: string): string | undefined {
 /** the manifest a render of VIDEO wrote: --manifest, or VIDEO.render.json beside it */
 export const manifestOf = (video: string) => `${video.slice(0, video.length - path.extname(video).length)}.render.json`
 
+/** `raea frames place FILE [--at S,...] [--box WxH]` */
+async function place(a: string[]): Promise<number> {
+  const file = a.find((x, i) => !x.startsWith("-") && !["--at", "--box", "-o"].includes(a[i - 1] ?? ""))
+  if (!file || !existsSync(file)) {
+    console.error("usage: raea frames place FILE [--at S[,S...]] [--box WxH] [-o REPORT.json]   (the clearest places in a take or an export for a box WxH in a 1080-wide frame; a caption, 840x110, by default)")
+    return 2
+  }
+  const box = (flag(a, "--box") ?? "840x110").split("x").map(Number) as [number, number]
+  if (box.length !== 2 || !box.every((v) => v > 0)) {
+    console.error("raea frames place: --box is WxH in a 1080-wide frame's pixels, like 840x110")
+    return 2
+  }
+  let at = flag(a, "--at")?.split(",").map(Number).filter(Number.isFinite)
+  if (!at?.length && !/\.(png|jpe?g|webp)$/i.test(file)) {
+    const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" })
+    const len = Number.parseFloat(r.stdout) || 1
+    const n = Math.min(12, Math.max(1, Math.floor(len)))
+    at = Array.from({ length: n }, (_, i) => Math.round(((i + 0.5) * len * 100) / n) / 100)
+  }
+  const { scenes: ss } = await scenes(file, at)
+  if (!ss.some(Boolean)) {
+    console.error("raea frames place: the farm has no scene reader yet (POST /v1/scene): nothing to place by")
+    return 1
+  }
+  const rep = placeReport(file, ss, box)
+  console.log(`${path.basename(file)}${at?.length ? ` at ${at.join(", ")} s` : ""}: the clearest places for a ${box[0]}x${box[1]} box in a ${rep.frame?.join("x")} frame, best first`)
+  for (const p of rep.places) console.log(`  left ${p.left} px, top ${p.top} px (${p.at})  cost ${p.cost}${p.covers.length ? `  covers ${p.covers.join(", ")}` : "  clear"}`)
+  const o = flag(a, "-o")
+  if (o) writeFileSync(o, JSON.stringify(rep, null, 1))
+  return 0
+}
+
 export async function main(args: string[]): Promise<number> {
+  if (args[0] === "place") return place(args.slice(1))
   const a = args[0] === "check" ? args.slice(1) : args
   const video = a.find((x, i) => !x.startsWith("-") && !["--manifest", "-o"].includes(a[i - 1] ?? ""))
   if (!video || !existsSync(video)) {
@@ -197,14 +289,21 @@ export async function main(args: string[]): Promise<number> {
   const m = flag(a, "--manifest") ?? manifestOf(video)
   const found: Finding[] = []
   let looked = 0
+  const man = existsSync(m) ? JSON.parse(readFileSync(m, "utf8")) : null
+  let placed: number | null = null
   try {
-    const fr = await faces(video)
-    looked = fr.length
-    found.push(...cutFaces(fr))
+    const got = await scenes(video)
+    looked = got.faces.length
+    found.push(...cutFaces(got.faces))
+    if (man && got.scenes.some(Boolean)) {
+      const over = textOver(man, got.scenes, RATE)
+      placed = over.length
+      found.push(...over)
+    }
   } catch (e) {
     console.log(`WARN  the faces check couldn't run: ${(e as Error).message}`)
   }
-  const texts = existsSync(m) ? smallText(JSON.parse(readFileSync(m, "utf8"))) : null
+  const texts = man ? smallText(man) : null
   if (texts) found.push(...texts)
   const despite = `${video.slice(0, video.length - path.extname(video).length)}.despite.txt`
   const why = existsSync(despite) ? readFileSync(despite, "utf8").trim() : ""
@@ -212,7 +311,7 @@ export async function main(args: string[]): Promise<number> {
   for (const x of out) console.log(`${x.level === "error" ? "ERROR" : "WARN "} ${x.at === null ? "" : `${x.at.toFixed(1)} s  `}${x.says}`)
   const errors = out.filter((x) => x.level === "error").length
   const report = flag(a, "-o") ?? `${video.slice(0, video.length - path.extname(video).length)}.frames-check.json`
-  writeFileSync(report, JSON.stringify({ video, looked_at: looked, text_checked: texts !== null, findings: out }, null, 1))
+  writeFileSync(report, JSON.stringify({ video, looked_at: looked, text_checked: texts !== null, placement_checked: placed !== null, findings: out }, null, 1))
   console.log(`${errors ? "FAILED" : "PASSED"}  ${path.basename(video)}: ${looked} frames looked at for faces, ${texts === null ? "no manifest for its text" : `${new Set(texts.map((t) => t.says)).size} small texts`}, ${errors} errors, ${out.length - errors} warnings; ${path.basename(report)}`)
   return errors ? 1 : 0
 }

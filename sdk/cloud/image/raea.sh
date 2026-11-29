@@ -13,5 +13,8 @@ case "${1:-}" in
   words|transcribe) exec node /opt/raea-cloud/server/words.ts "$@" ;;
   # faces cut by the frame or a seam, text too small (server/frames.ts, the farm's face detector)
   frames) exec node /opt/raea-cloud/server/frames.ts "$@" ;;
+  # edit points inside words or on sound, lines too quiet to hear, effects no one hears (server/sound.ts, against each
+  # take's own words and sound); `raea sound` alone is raea's
+  sound) if [ "${2:-}" = check ]; then exec node /opt/raea-cloud/server/sound.ts "$@"; fi ;;
 esac
 exec /opt/raea/bin/raea "$@"

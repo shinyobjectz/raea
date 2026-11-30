@@ -120,6 +120,9 @@ image = (
         "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063 /opt/yolox_s.onnx "
         "03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587 /opt/ppocr_det.onnx | sha256sum -c"
     )
+    # /v1/scene's texts (11-30): RapidOCR's PP-OCRv4 reads each line of text in a frame, for raea goal check's captions
+    # pack (what an export shows, held to what it says). Apache-2.0; its ONNX models ship in the wheel
+    .pip_install("rapidocr_onnxruntime==1.4.4")
     .add_local_file(os.path.join(CLOUD, "image", "nvidia_icd.json"), "/usr/share/vulkan/icd.d/nvidia_icd.json", copy=True)
     # RAEA_GOAL_RENDER 0: a render here ends without raea goal check's render moment, which the box that sent it runs
     # on the export it gets back (server/offload.ts), beside the project's brief.ts
@@ -485,7 +488,8 @@ def api():
         """what's in a video's frames, for raea goal check's frames and place packs and `raea make place` (farm_scene.py): the body is
         {"frames": [base64 JPEG, ...]} (at most 400), the answer each frame's size, its faces and split-screen seams
         (each face [x, y, w, h, "face", score]), a grid of where people are, and its things
-        (COCO's, and words in the shot as "text") as [x, y, w, h, label, score], in that frame's pixels"""
+        (COCO's, and words in the shot as "text") as [x, y, w, h, label, score], and each line of text read as texts
+        [x, y, w, h, "the text", score], in that frame's pixels"""
         import base64
         import cv2
         import numpy as np
@@ -510,7 +514,7 @@ def api():
             r = SCENE.read(im)
             r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
             out.append(r)
-        return {"model": "pphumanseg-2023mar+yolox-s-2022nov+ppocrv3-db-2023may+yunet-2023mar", "frames": out}
+        return {"model": "pphumanseg-2023mar+yolox-s-2022nov+ppocrv3-db-2023may+yunet-2023mar+rapidocr-ppocrv4", "frames": out}
 
     @web.post("/v1/words")
     async def words(req: Request):

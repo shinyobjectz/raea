@@ -18,7 +18,9 @@ import type { FileFacts } from "../facts.ts"
 import { RATE } from "../media.ts"
 
 /** a frame's scene, as the farm reads it (deploy/modal/farm_scene.py), in the pixels of the frame it was sent */
-export type Scene = { w: number; h: number; grid: { cols: number; rows: number; people: string[] }; things: Thing[]; faces: Thing[] } | null
+/** the scene reader's reading of a frame's text: [x, y, w, h, text, score] a line (the captions pack) */
+export type TextLine = [number, number, number, number, string, number]
+export type Scene = { w: number; h: number; grid: { cols: number; rows: number; people: string[] }; things: Thing[]; faces: Thing[]; texts?: TextLine[] } | null
 /** [x, y, w, h, label, score] */
 export type Thing = [number, number, number, number, string, number]
 /** a box in shares of the frame: x, y, w, h */

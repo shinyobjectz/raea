@@ -17,7 +17,7 @@ test("a cut holds the craft by default, surprise only when asked", () => {
   expect(packsOf(rules({ aim: "x", rules: [{ id: "t", run: "true" }, { id: "w", says: "it reads" }] }))).toEqual(["deliverables", "stills", "run", "says"])
   expect(packsOf(cut({ cut: { brief: "b.txt" }, rules: [{ id: "t", run: "true" }] }))).toContain("run")
   // no contract: the floor every made video is held to
-  expect(packsOf(null)).toEqual(["frames", "floor", "seen", "stills"])
+  expect(packsOf(null)).toEqual(["frames", "captions", "voice", "floor", "seen", "stills"])
 })
 
 test("a project's own check runs at its moments", async () => {

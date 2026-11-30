@@ -234,7 +234,8 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
         }
         const fs = (g.faces as any[][]) ?? []
         faces.push({ w: g.w, h: g.h, faces: fs.map((x) => [x[0], x[1], x[2], x[3], x[5]]), seams: g.seams })
-        scenes.push({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs } as Scene)
+        // texts: each line of text read (the farm's PP-OCRv4 since 11-30); undefined from a farm that doesn't read text
+        scenes.push({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs, ...(Array.isArray(g.texts) ? { texts: g.texts } : {}) } as Scene)
       }
     }
     return { rate: at?.length ? 0 : RATE, faces, scenes }

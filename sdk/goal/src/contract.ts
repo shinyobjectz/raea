@@ -29,6 +29,8 @@ export const PACKS = {
   words: "every word a cut's lines say is heard whole in its export, none faded under a crossfade",
   captions: "every caption on screen says exactly what's heard there: nothing added or changed, no words dropped from a captioned line",
   voice: "the dialogue on top of the mix (10 dB over what's under it) and every line as loud as the others, measured on the export",
+  hook: "the hook opens on words and picture together: no dead air before the first word",
+  airgaps: "no air between words: gaps tightened in the hook's first 3 s, no long pause after (tighten() cuts between words only)",
   reading: "every block of text that isn't a caption is up long enough to read (half a second, then 3 words a second), or is plainly texture",
   sound: "edit points in the pauses, every line within 6 dB of the others, every effect heard",
   frames: "no face cut by the frame or a split screen's seam, no text too small to read",
@@ -58,13 +60,13 @@ export type PackName = keyof typeof PACKS
 
 /** each kind's packs, on unless the brief switches them off (surprise is on only where a brief turns it on) */
 export const DEFAULTS: Record<GoalKind | "floor", PackName[]> = {
-  cut: ["words", "captions", "voice", "reading", "sound", "frames", "montage", "place", "floor", "stills", "seen", "naming", "sizes", "quotes", "count", "open", "say", "never", "cta", "shape"],
+  cut: ["words", "captions", "voice", "reading", "hook", "airgaps", "sound", "frames", "montage", "place", "floor", "stills", "seen", "naming", "sizes", "quotes", "count", "open", "say", "never", "cta", "shape"],
   rules: ["deliverables", "stills"],
   scene: ["deliverables", "record", "critic", "notes", "stills"],
   kit: ["deliverables", "record", "critic", "notes", "stills"],
   shot: ["deliverables", "record", "critic", "notes", "stills"],
   // a project with no `goal`: what any made video is held to, and any composition as it's saved
-  floor: ["frames", "captions", "voice", "reading", "floor", "seen", "stills"],
+  floor: ["frames", "captions", "voice", "reading", "hook", "airgaps", "floor", "seen", "stills"],
 }
 
 /** a `says` rule: what a fresh critic must find true of the work (`raea goal judge`) */

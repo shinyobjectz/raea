@@ -36,13 +36,26 @@ const LEVEL_WARN = 4
 const SFX_UNDER = 10
 /** music: further under than this isn't heard, closer than this fights the words */
 const MUSIC_LOST = 26
-const MUSIC_FIGHTS = 6
+const MUSIC_FIGHTS = 10
 
 export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string }
 
 const MUSIC = /music|bed|score/i
 const SFX = /sfx|fx|effect|foley|sting/i
-export const busOf = (c: Clip): "voice" | "music" | "sfx" => (c.bus && MUSIC.test(c.bus) ? "music" : c.bus && SFX.test(c.bus) ? "sfx" : c.bus === "voice" || !c.bus ? (SFX.test(path.basename(c.src)) ? "sfx" : MUSIC.test(path.basename(c.src)) ? "music" : "voice") : "voice")
+/** a sound with no bus, as raea's default mix routes it (systems/mix default_bus, 11-30): footage and voice files are the
+ *  talking, effects stay effects, any other audio file is the music, ducked DEFAULT_DUCK under the talking */
+const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv|avi|mxf)$/i
+const VOICE_NAME = /voice|narrat|dialog|speech|_vo|vo_|-vo|vo-|interview/i
+const SFX_NAME = /sfx|foley|whoosh|swoosh|sting|riser|impact|click|_fx|fx_/i
+export const busOf = (c: Clip): "voice" | "music" | "sfx" => {
+  if (c.bus) return MUSIC.test(c.bus) ? "music" : SFX.test(c.bus) ? "sfx" : "voice"
+  const name = path.basename(c.src)
+  if (VIDEO_EXT.test(name) || VOICE_NAME.test(name)) return "voice"
+  if (SFX_NAME.test(name) || SFX.test(name)) return "sfx"
+  return "music"
+}
+/** how far raea's default mix ducks a music file with no bus under the talking (dB, systems/mix DEFAULT_DUCK_DB) */
+export const DEFAULT_DUCK = -6
 
 const pct = (xs: number[], q: number) => {
   if (!xs.length) return -100
@@ -165,7 +178,8 @@ export function balance(heard: Heard[], fps: number): Finding[] {
       out.push({ level: "error", kind: "effect-unheard", at: h.clip.from / fps, says: `the effect at ${secs(h.clip.from / fps)} (${path.basename(h.clip.src)}) peaks ${(-d).toFixed(0)} dB under the voice: no one hears it. Set its gainDb to about ${((h.clip.gainDb ?? 0) - d - 4).toFixed(1)} (4 dB under the voice), or cut it` })
   }
   for (const h of heard.filter((x) => x.kind === "music")) {
-    const d = h.level - mid
+    // a music file on no bus is ducked under the talking by the default mix, so it's heard that much lower
+    const d = h.level - mid + (h.clip.bus ? 0 : DEFAULT_DUCK)
     if (d < -MUSIC_LOST) out.push({ level: "warn", kind: "music", at: h.clip.from / fps, says: `the music (${path.basename(h.clip.src)}) sits ${(-d).toFixed(0)} dB under the voice: it's barely there. A bed under speech sits 12 to 20 dB under: gainDb about ${((h.clip.gainDb ?? 0) - d - 16).toFixed(1)}` })
     else if (d > -MUSIC_FIGHTS) out.push({ level: "warn", kind: "music", at: h.clip.from / fps, says: `the music (${path.basename(h.clip.src)}) is within ${MUSIC_FIGHTS} dB of the voice: it fights the words. gainDb about ${((h.clip.gainDb ?? 0) - d - 16).toFixed(1)}` })
   }

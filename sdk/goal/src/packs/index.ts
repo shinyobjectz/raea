@@ -14,6 +14,7 @@ import place from "./place.ts"
 import sizes, { allSizes } from "./sizes.ts"
 import sound from "./sound.ts"
 import reading from "./reading.ts"
+import { airgapsPack, hookPack } from "./hook.ts"
 import voice from "./voice.ts"
 import words from "./words.ts"
 
@@ -23,6 +24,8 @@ export const PACK_CHECKS: Record<PackName, Check[]> = {
   captions: [captions],
   voice: [voice],
   reading: [reading],
+  hook: [hookPack],
+  airgaps: [airgapsPack],
   sound: [sound],
   frames: [frames],
   montage: [montage],

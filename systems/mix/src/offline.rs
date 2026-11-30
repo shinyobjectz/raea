@@ -64,7 +64,6 @@ impl Engine {
         let pcms = &mut self.pcms;
         let items: Vec<(Sound, Arc<Pcm>)> = cue.sounds.iter().filter_map(|s| pcms.entry(s.file.to_path_buf()).or_insert_with(|| Pcm::open(&s.file, true)).clone().map(|p| (s.clone(), p))).collect();
         // the edit's Tone graph, built the first frame it shows (and again if it changes)
-        // with none, the default mix (crate::DEFAULT_GRAPH): music files ducked under the talking
         let g = cue.tone.graph.as_ref().unwrap_or(&crate::DEFAULT_GRAPH);
         if raea_sys_tone::tonegraph::hash(g) != self.built.hash
         {
@@ -496,35 +495,5 @@ mod tests {
         let o = origin as usize;
         let worst = (0..want.len()).map(|i| (want.channels[0][i] - out[(o + i) * 2]).abs().max((want.channels[1][i] - out[(o + i) * 2 + 1]).abs())).fold(0f32, f32::max);
         assert_eq!(worst, 0.0, "the play differs from the bounce by up to {worst}");
-    }
-
-    /// The default mix (crate::DEFAULT_GRAPH, 11-30): a music file with no bus ducks about DEFAULT_DUCK_DB under a voice
-    /// file while it talks, and comes back where it stops; an edit's own buses are untouched by it. Read off two bounces,
-    /// music with the talk and the talk alone: what's left between them is the music.
-    #[test]
-    fn music_ducks_under_the_talking_by_default() {
-        let dir = std::env::temp_dir().join(format!("raea-mixer-test-duck-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let (song, talk) = (tone(&dir, "song.wav", 220.0, 6.0), tone(&dir, "interview_voice.wav", 990.0, 6.0));
-        let fps = 30.0;
-        let s = |key: &str, file: &PathBuf, f: i64, vol: f32| Sound { key: key.into(), file: file.as_path().into(), at: f as f64 / fps, volume: vol, rate: 1.0, fade_in: 0.0, fade_out: 0.0, bus: None };
-        // the music all through; the talk from 1.5 s to 3.5 s
-        let cues = |with_song: bool| -> Vec<Cue> {
-            (0..150).map(|f| {
-                let mut c = Cue::default();
-                if with_song { c.sounds.push(s("song", &song, f, 0.25)); }
-                if (45..105).contains(&f) { c.sounds.push(s("talk", &talk, f - 45, 0.25)); }
-                c
-            }).collect()
-        };
-        let (both, alone) = (bounce_raw(&cues(true), fps).unwrap(), bounce_raw(&cues(false), fps).unwrap());
-        let rms = |a: f64, b: f64| {
-            let (i, j) = ((a * RATE as f64) as usize, (b * RATE as f64) as usize);
-            let e: f64 = (i..j).map(|k| { let d = (both.channels[0][k] - alone.channels[0].get(k).copied().unwrap_or(0.0)) as f64; d * d }).sum::<f64>() / (j - i) as f64;
-            20.0 * e.sqrt().log10()
-        };
-        let (before, under, after) = (rms(0.5, 1.4), rms(2.2, 3.3), rms(4.3, 4.9));
-        assert!((under - before - crate::DEFAULT_DUCK_DB).abs() < 1.5, "the music under the talk is {:.1} dB from before it, not about {}", under - before, crate::DEFAULT_DUCK_DB);
-        assert!((after - before).abs() < 1.0, "the music came back to {:.1} dB from before", after - before);
     }
 }

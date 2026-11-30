@@ -278,7 +278,6 @@ impl Live {
             }
         }
         // the edit's Tone graph, built the first frame it shows (and again if it changes)
-        // with none, the default mix (crate::DEFAULT_GRAPH): music files ducked under the talking
         let g = tone.graph.as_ref().unwrap_or(&crate::DEFAULT_GRAPH);
         if raea_sys_tone::tonegraph::hash(g) != self.built.hash
         {

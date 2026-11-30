@@ -128,7 +128,11 @@ image = (
           # the job at once instead of installing it on a GPU's clock
           "RAEA_TOKENSYNTH": "/models/tokensynth", "RAEA_TOKENSYNTH_DEVICE": "cuda", "RAEA_AUDIO_AUTOSETUP": "0",
           # Stable Audio Open small on ONNX Runtime with CUDA, as deploy/modal/sao.py installs it (CR25)
-          "RAEA_SAO": "/models/sao"})
+          "RAEA_SAO": "/models/sao",
+          # a video's runs encoded by the ffmpeg CLI's libx264 at the quality's CRF (master 11), not openh264 at a
+          # bitrate: openh264's near-blacks stepped into blocks even at master's 37.7 Mbps, raea check's blotching
+          # failed every Dutch cut, and its agent re-encoded each one with x264 after the render (11-30)
+          "RAEA_MEDIA": "ffmpeg"})
     .add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene")
 )
 

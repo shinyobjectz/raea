@@ -13,6 +13,7 @@ import naming from "./naming.ts"
 import place from "./place.ts"
 import sizes from "./sizes.ts"
 import sound from "./sound.ts"
+import reading from "./reading.ts"
 import voice from "./voice.ts"
 import words from "./words.ts"
 
@@ -21,6 +22,7 @@ export const PACK_CHECKS: Record<PackName, Check[]> = {
   words: [words],
   captions: [captions],
   voice: [voice],
+  reading: [reading],
   sound: [sound],
   frames: [frames],
   montage: [montage],

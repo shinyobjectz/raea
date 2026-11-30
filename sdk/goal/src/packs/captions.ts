@@ -33,7 +33,7 @@ export const CAPTION = 0.6
 const BEFORE = 2.5
 const AFTER = 1.0
 /** least score a read line counts at */
-const LEAST = 0.6
+export const LEAST = 0.6
 
 /** a caption against what's said around it: the caption's letters aligned to the stretch of the heard letters they fit
  *  best (an edit distance with the heard text's start and end free). dist: the edits; bad: for each caption letter,
@@ -132,7 +132,7 @@ export function captionsOf(frames: Frame[], rate: number, heard: Word[]): Shown[
   return out.sort((a, b) => a.from - b.from)
 }
 
-const similar = (a: string, b: string) => {
+export const similar = (a: string, b: string) => {
   const [s, l] = a.length <= b.length ? [a, b] : [b, a]
   return fit(s, l).dist / Math.max(1, s.length) <= 0.25 && s.length / l.length >= 0.6
 }

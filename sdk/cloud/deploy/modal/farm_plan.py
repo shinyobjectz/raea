@@ -64,7 +64,11 @@ def waited(fn, log, *a, **kw):
     while True:
         try:
             return call.get(timeout=WAIT_SAY_S)
-        except timeouts:
+        except timeouts as e:
+            # Modal's FunctionTimeoutError is a TimeoutError too: the run itself ran out of time, so it goes up as
+            # .remote() raised it, not waited on again (it would answer the same at once, forever)
+            if type(e).__name__ == "FunctionTimeoutError":
+                raise
             log(f"raea farm: waiting {time.time() - t:.0f} s for a GPU run to answer (queued while the workspace's GPUs are busy, or still drawing)")
 
 

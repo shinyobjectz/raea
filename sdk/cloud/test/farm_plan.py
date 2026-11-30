@@ -174,4 +174,19 @@ assert fp.waited(SlowGpu(), log, "j4", ["render"]) == {"code": 0, "out": "drawn"
 assert sum("waiting" in l and "GPU run" in l for l in lines) == 2, lines
 ok("a GPU run that hasn't answered is said in the log every WAIT_SAY_S until it does")
 
+# a GPU run that ran out of its own time fails the job, as .remote() did, instead of being waited on forever
+class FunctionTimeoutError(TimeoutError): pass
+class TimedOutCall:
+    def get(self, timeout=None): raise FunctionTimeoutError("Function timeout")
+class TimedOutGpu:
+    def spawn(self, *a, **kw): return TimedOutCall()
+lines.clear()
+try:
+    fp.waited(TimedOutGpu(), log, "j5", ["render"])
+    raise AssertionError("waited() swallowed a function timeout")
+except FunctionTimeoutError:
+    pass
+assert not any("waiting" in l for l in lines), lines
+ok("a GPU run that timed out fails the job instead of being waited on forever")
+
 shutil.rmtree(root)

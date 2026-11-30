@@ -76,6 +76,9 @@ BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 RAEA_GPUS = os.environ.get("RAEA_FARM_RAEA_GPUS", "T4,A10,L4").split(",")
 BLENDER_GPUS = os.environ.get("RAEA_FARM_BLENDER_GPUS", "L40S,RTX-PRO-6000,L4").split(",")
 GPUS = int(os.environ.get("RAEA_FARM_GPUS", "10"))  # Modal Starter's GPU limit; Team's is 50
+# one job's GPUs unless it asks for more: a 1,150-frame cut took all 10 (each drawing 10-20 s), so every other render in
+# the workspace queued behind it with nothing said (11-30, StreetTalk's three agents); 4 lets two or three render at once
+JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "4"))
 ROOT = "/farm"
 JOBS = f"{ROOT}/jobs"
 
@@ -573,7 +576,7 @@ def api():
         if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
             raise HTTPException(400, "args must be a JSON array of strings: raea's own arguments")
         q = req.query_params
-        opts = {"gpus": min(int(q.get("gpus", GPUS)), GPUS), "gpu": q.get("gpu"), "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
+        opts = {"gpus": min(int(q.get("gpus", JOB_GPUS)), GPUS), "gpu": q.get("gpu"), "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
         id = str(uuid.uuid4())
         work = f"{JOBS}/{id}/work"
         async with gate.use():

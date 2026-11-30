@@ -44,6 +44,30 @@ def splittable(args):
     return out is not None and (out.endswith(VIDEO) or not os.path.splitext(out)[1]) and any(COMPOSITION.search(a) for a in rest[1:])
 
 
+# how often a job's log says it's still waiting on a GPU run: from outside, a run queued behind the workspace's GPU
+# limit and one still drawing look the same, and a silent wait read as a stall (11-30: StreetTalk's agents said "stalled
+# before frame 0" while another app held all 10 of the workspace's GPUs)
+WAIT_SAY_S = 30
+
+
+def waited(fn, log, *a, **kw):
+    """fn.remote(*a, **kw), saying in the log every WAIT_SAY_S that it has no answer yet."""
+    if not hasattr(fn, "spawn"):
+        return fn.remote(*a, **kw)
+    try:
+        import modal.exception as me
+        timeouts = (TimeoutError, me.TimeoutError)
+    except Exception:
+        timeouts = (TimeoutError,)
+    call = fn.spawn(*a, **kw)
+    t = time.time()
+    while True:
+        try:
+            return call.get(timeout=WAIT_SAY_S)
+        except timeouts:
+            log(f"raea farm: waiting {time.time() - t:.0f} s for a GPU run to answer (queued while the workspace's GPUs are busy, or still drawing)")
+
+
 def gpus_for(frames, frame_s, start_s, most):
     """The GPUs worth starting for `frames` frames of `frame_s` each, when each one first spends `start_s`: the most that
     keep each one's start at most SHARE of its time, never more than `most`."""
@@ -190,7 +214,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     if out.endswith(VIDEO):
         t = threading.Thread(target=lambda: run(["raea", *rest, "-o", sound], cwd=work, env=cpu_env))
         t.start()
-    p = bill.add(render.remote(id, rest, probe=True))
+    p = bill.add(waited(render, log, id, rest, probe=True))
     if p["code"] or not p["length"]:
         log(p["out"], err=True)
         if not p["code"]:
@@ -200,7 +224,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     log(f"raea farm: {length} frames at {p['w']}x{p['h']}, {fps} fps; frame 0 on a {kind} in {p['s']:.1f} s")
     video = out.endswith(VIDEO)
     n0 = min(length, FIRST)
-    r0 = bill.add(render.remote(id, rest, list(range(n0)), 0, video=video))
+    r0 = bill.add(waited(render, log, id, rest, list(range(n0)), 0, video=video))
     if r0["code"]:
         log(r0["out"], err=True)
         return r0["code"]
@@ -321,7 +345,7 @@ def blender(args, opts, work, log, render, run, reload=lambda: None, bill=None):
     if video:
         o |= {"video": True, "fps": info["fps"]}
     log(f"raea farm: {blend}, frames {first}-{last} ({info['engine']}), at {info['fps']:g} fps")
-    r0 = bill.add(render.remote(id, blend, first, first, o))
+    r0 = bill.add(waited(render, log, id, blend, first, first, o))
     if r0["code"]:
         log(r0["out"], err=True)
         return r0["code"]
@@ -366,7 +390,7 @@ def dispatch(args, opts, work, log, render, blender_render, cpu_env, run, reload
     if splittable(args):
         code = raea_render(args, opts, work, log, render, cpu_env, run, reload, bill)
     else:
-        r = bill.add(render.remote(opts["id"], args))
+        r = bill.add(waited(render, log, opts["id"], args))
         log(r["out"], err=bool(r["code"]))
         code = r["code"]
     log(bill.line())

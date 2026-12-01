@@ -30,11 +30,11 @@ const EXTS: &[&str] = &["", ".ts", ".tsx", ".mts", ".js", ".mjs", ".cjs", ".json
 /// `spec` imported from a file in `dir` (`esm`: an import, else a require), to the file it names
 pub fn resolve_file(spec: &str, dir: &Path, esm: bool) -> Result<PathBuf, String> {
     let raw = spec.strip_prefix("file://").unwrap_or(spec);
-    if raw.starts_with("./") || raw.starts_with("../") || raw.starts_with('/') || raw == "." || raw == ".." {
-        let want = if raw.starts_with('/') { PathBuf::from(raw) } else { dir.join(raw) };
+    // (a path whole on Windows too, `D:\..`: the React raea ships, found, was asked for again by its path and read as a package's name, #278)
+    if raw.starts_with("./") || raw.starts_with("../") || raw.starts_with('/') || raw == "." || raw == ".." || Path::new(raw).is_absolute() {
+        let want = if raw.starts_with('/') || Path::new(raw).is_absolute() { PathBuf::from(raw) } else { dir.join(raw) };
         return as_file(&want).ok_or_else(|| format!("Cannot find module '{spec}' from {}", dir.display()));
     }
-    // a package: its name (a scope takes two parts) and the subpath after it
     let mut parts = raw.splitn(if raw.starts_with('@') { 3 } else { 2 }, '/');
     let name = if raw.starts_with('@') { format!("{}/{}", parts.next().unwrap_or(""), parts.next().unwrap_or("")) } else { parts.next().unwrap_or("").to_string() };
     let sub = parts.next().map(|s| format!("./{s}")).unwrap_or_else(|| ".".into());

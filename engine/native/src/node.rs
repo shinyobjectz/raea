@@ -53,9 +53,13 @@ pub fn resolve_file(spec: &str, dir: &Path, esm: bool) -> Result<PathBuf, String
             return Ok(f);
         }
     }
-    // raea's own file (sdk/app, under `raea goal check`) importing a package raea ships: a release has those in the React runtime's node_modules alone (#278)
-    let (home, own) = (raea_io_home::home(), raea_io_home::home().join("sdk/react/js/node_modules").join(&name));
-    if dir.starts_with(&home) && own.is_dir() {
+    // a package raea ships (react, its runtimes), imported by a file with no node_modules of its own above it: raea's own
+    // (sdk/app, under `raea goal check`: a release has those in the React runtime's node_modules alone, #278), and a
+    // project's (brief.ts, or a scene it registers, importing its hooks from "react" as every scene does: a project has
+    // no package.json, and its render was applied and then failed its checks on "Cannot find package 'react'"). The
+    // bundler gives a scene the same React; a project's own node_modules, when it has one, was found above
+    let own = raea_io_home::home().join("sdk/react/js/node_modules").join(&name);
+    if own.is_dir() {
         return package_entry(&own, &sub, esm).ok_or_else(|| format!("Cannot find module '{spec}': {} has no {sub}", own.display()));
     }
     Err(format!("Cannot find package '{name}' imported from {}", dir.display()))

@@ -32,3 +32,18 @@ fn vp9_webm_keeps_its_alpha() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Where NVIDIA's encoder and decoder don't work (this Mac, a GPU without the driver's video libraries) the one-frame
+/// tries fail, so RAEA_NV=1 keeps libx264 and ffmpeg's own decoders instead of refusing (CR34)
+#[test]
+fn nv_falls_back_where_nvidia_isnt() {
+    if Command::new("ffmpeg").arg("-version").output().is_err() {
+        return eprintln!("skipped: no ffmpeg here");
+    }
+    if !Command::new("nvidia-smi").output().is_ok_and(|o| o.status.success()) {
+        assert!(!nv_works(true) && !nv_works(false), "no NVIDIA here, so neither is used");
+    }
+    if std::env::var_os("RAEA_NV").is_none() {
+        assert!(!nv(true) && !nv(false), "off without RAEA_NV=1");
+    }
+}

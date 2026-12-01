@@ -58,6 +58,43 @@ pub fn h264() -> Option<Vec<&'static str>> {
     Some([&["-c:v", enc][..], rate, &["-pix_fmt", "yuv420p"]].concat())
 }
 
+/// RAEA_NV=1 (the render farm sets it on a GPU's runs of a piece with 3D in it, docs/cloud-render.feature CR34): NVIDIA's
+/// encoder (`enc`, NVENC) or decoder (NVDEC, through CUDA) in place of libx264 and ffmpeg's own, each only once a
+/// one-frame try of it worked on this machine (a GPU without the driver's video libraries keeps libx264, said once).
+fn nv(enc: bool) -> bool {
+    std::env::var("RAEA_NV").as_deref() == Ok("1") && nv_works(enc)
+}
+
+/// Whether NVENC (`enc`) or NVDEC worked on this machine, tried once on one frame
+fn nv_works(enc: bool) -> bool {
+    static ENC: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    static DEC: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let tried = |args: &[&str]| cli("ffmpeg", false).ok().and_then(|mut c| c.args(["-v", "error"]).args(args).args(["-f", "null", "-"]).output().ok()).is_some_and(|o| o.status.success());
+    let (cell, what, args): (_, _, &[&str]) = if enc {
+        (&ENC, "NVENC", &["-f", "lavfi", "-i", "color=s=256x256:d=0.1", "-c:v", "h264_nvenc"])
+    } else {
+        (&DEC, "NVDEC", &["-init_hw_device", "cuda=gpu", "-f", "lavfi", "-i", "nullsrc=s=256x256:d=0.04"])
+    };
+    // the answer kept for the machine's later runs too (a farm container's runs after its first): a try starts CUDA,
+    // and on the farm it doubled the timed run's frames (8 frames, 232 to 498 ms a frame on a T4, 11-30)
+    let kept = std::env::temp_dir().join(format!("raea-{}.tried", what.to_lowercase()));
+    *cell.get_or_init(|| {
+        if let Ok(said) = std::fs::read_to_string(&kept) {
+            return said == "1";
+        }
+        let ok = tried(args);
+        let _ = std::fs::write(&kept, if ok { "1" } else { "0" });
+        if !ok {
+            eprintln!("raea: RAEA_NV=1 but {what} didn't work on this machine, so ffmpeg's own is used");
+        }
+        ok
+    })
+}
+
+/// NVENC's arguments in libx264's place: at a CRF, constant QP at its number (on 300 frames of a 1080x1920 ad on a T4,
+/// SSIM 0.9925 against libx264's 0.9924 at 11% more bytes, 11-30); else its average bitrate
+const NVENC: [&str; 14] = ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-bf", "2", "-g", "60", "-spatial-aq", "1", "-temporal-aq", "1"];
+
 /// The facts, the presentation times, whether the colour matrix is untagged, and the decoder a VP8 or VP9 stream with
 /// alpha needs (libvpx: ffmpeg's own VP9 decoder drops the alpha WebM keeps beside the picture, #113).
 fn probe(path: &Path) -> R<(Info, Vec<f64>, bool, Option<&'static str>)> {
@@ -155,7 +192,12 @@ impl Decoder {
         }
         let start = self.pts[at] - self.pts[0];
         let mut cmd = cli("ffmpeg", false)?;
-        cmd.args(["-v", "error"]).args(self.vpx.map(|c| ["-c:v", c]).into_iter().flatten()).args(["-ss", &format!("{start:.6}"), "-i"]).arg(&self.path);
+        cmd.args(["-v", "error"]).args(self.vpx.map(|c| ["-c:v", c]).into_iter().flatten());
+        // (a VP8/VP9 with alpha keeps libvpx: NVDEC drops the alpha as ffmpeg's own VP9 decoder does)
+        if self.vpx.is_none() && nv(false) {
+            cmd.args(["-hwaccel", "cuda"]);
+        }
+        cmd.args(["-ss", &format!("{start:.6}"), "-i"]).arg(&self.path);
         if self.bt709 {
             cmd.args(["-vf", "scale=in_color_matrix=bt709:in_range=tv"]);
         }
@@ -374,9 +416,10 @@ impl Backend for Ffmpeg {
                 "-i",
                 "-",
             ])
-            .args(["-c:v", "libx264", "-preset", "medium"])
+            .args(if nv(true) { &NVENC[..] } else { &["-c:v", "libx264", "-preset", "medium"][..] })
             // constant quality as CRF (0.85 -> 13, 0.95 -> 11, 0.6 -> 18), else the average bitrate
             .args(match o.quality {
+                Some(q) if nv(true) => vec!["-rc".to_string(), "constqp".to_string(), "-qp".to_string(), format!("{:.0}", 30.0 - 20.0 * q.clamp(0.0, 1.0))],
                 Some(q) => vec!["-crf".to_string(), format!("{:.0}", 30.0 - 20.0 * q.clamp(0.0, 1.0))],
                 None => vec![
                     "-b:v".to_string(),

@@ -47,3 +47,21 @@ fn nv_falls_back_where_nvidia_isnt() {
         assert!(!nv(true) && !nv(false), "off without RAEA_NV=1");
     }
 }
+
+/// libx264's arguments are what they were, and the system's encoder (macOS's here, Windows' Media Foundation the same
+/// way) takes a bitrate even when a quality is asked, and encodes with them (#279)
+#[test]
+fn a_system_encoder_takes_the_bitrate() {
+    let o = |quality| EncodeOpts { width: 256, height: 256, fps: 30.0, kbps: 900, quality, nv12: false, realtime: false };
+    assert_eq!(video_args("libx264", &o(Some(0.85))), ["-c:v", "libx264", "-preset", "medium", "-crf", "13"]);
+    assert_eq!(video_args("libx264", &o(None)), ["-c:v", "libx264", "-preset", "medium", "-b:v", "900k", "-maxrate", "1350k", "-bufsize", "1800k"]);
+    let args = video_args("h264_videotoolbox", &o(Some(0.85)));
+    assert_eq!(args, ["-c:v", "h264_videotoolbox", "-b:v", "900k", "-maxrate", "1350k", "-bufsize", "1800k"]);
+    if !lists("-encoders", "h264_videotoolbox") {
+        return eprintln!("skipped the encode: no h264_videotoolbox in this ffmpeg");
+    }
+    let out = std::env::temp_dir().join(format!("raea-ffmpeg-system-{}.mp4", std::process::id()));
+    let ok = Command::new("ffmpeg").args(["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=256x256:d=0.3"]).args(&args).args(["-pix_fmt", "yuv420p"]).arg(&out).status().is_ok_and(|s| s.success());
+    assert!(ok && std::fs::metadata(&out).is_ok_and(|m| m.len() > 500), "ffmpeg encodes with the system encoder's arguments");
+    let _ = std::fs::remove_file(&out);
+}

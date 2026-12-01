@@ -53,6 +53,11 @@ pub fn resolve_file(spec: &str, dir: &Path, esm: bool) -> Result<PathBuf, String
             return Ok(f);
         }
     }
+    // raea's own file (sdk/app, under `raea goal check`) importing a package raea ships: a release has those in the React runtime's node_modules alone (#278)
+    let (home, own) = (raea_io_home::home(), raea_io_home::home().join("sdk/react/js/node_modules").join(&name));
+    if dir.starts_with(&home) && own.is_dir() {
+        return package_entry(&own, &sub, esm).ok_or_else(|| format!("Cannot find module '{spec}': {} has no {sub}", own.display()));
+    }
     Err(format!("Cannot find package '{name}' imported from {}", dir.display()))
 }
 

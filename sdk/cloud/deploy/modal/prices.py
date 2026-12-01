@@ -40,4 +40,6 @@ def kind_of(name):
     for k in ("B300", "B200", "H200", "H100", "L40S", "A10", "L4", "T4"):
         if re.search(rf"\b{k}\b", n):
             return k
+    if re.search(r"\bA10G\b", n):  # AWS's A10 (Modal's "A10" on some hosts)
+        return "A10"
     return ""

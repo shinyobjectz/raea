@@ -79,6 +79,10 @@ GPUS = int(os.environ.get("RAEA_FARM_GPUS", "10"))  # Modal Starter's GPU limit;
 # one job's GPUs unless it asks for more: a 1,150-frame cut took all 10 (each drawing 10-20 s), so every other render in
 # the workspace queued behind it with nothing said (11-30, StreetTalk's three agents); 4 lets two or three render at once
 JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "4"))
+# the containers with no GPU a job's video with no 3D is drawn on at once (raea_cpu_run), and the farm's in all: no
+# workspace limit holds these back as it does GPUs
+JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "8"))
+CPUS = int(os.environ.get("RAEA_FARM_CPUS", "40"))
 ROOT = "/farm"
 JOBS = f"{ROOT}/jobs"
 
@@ -138,7 +142,10 @@ image = (
           # bitrate: openh264's near-blacks stepped into blocks even at master's 37.7 Mbps, raea check's blotching
           # failed every Dutch cut, and its agent re-encoded each one with x264 after the render (11-30)
           "RAEA_MEDIA": "ffmpeg"})
-    .add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene")
+    # a test farm's own raea (deploy/modal/build.py: an engine change built into the volume, timed here before a release
+    # carries it): RAEA_FARM_BUILD=NAME at the deploy. The live farm has none, and runs the release above
+    .env({"RAEA_FARM_BUILD": os.environ.get("RAEA_FARM_BUILD", "")})
+    .add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
 )
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
@@ -180,6 +187,10 @@ def run(cmd, cwd=None, env=None, timeout=6 * 3600):
     t = time.time()
     for d in (CACHES["__GL_SHADER_DISK_CACHE_PATH"], CACHES["XDG_CACHE_HOME"]):
         os.makedirs(d, exist_ok=True)
+    build = os.environ.get("RAEA_FARM_BUILD")
+    if build and cmd[0] == "raea":
+        # the build's raea, with the release's own files as its home
+        cmd, env = [f"{ROOT}/builds/{build}/raea", *cmd[1:]], {"RAEA_HOME": "/opt/raea/share/raea", **(env or {})}
     u0 = resource.getrusage(resource.RUSAGE_CHILDREN)
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env={**os.environ, "HOME": "/tmp/home", **CACHES, **(env or {})}, timeout=timeout)
     u1, s = resource.getrusage(resource.RUSAGE_CHILDREN), time.time() - t
@@ -230,24 +241,85 @@ def on(gpus, job):
     return dict(gpu=gpus, cpu=cpu, memory=gib * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=GPUS, scaledown_window=SCALEDOWN)
 
 
+def reserved(job):
+    import sys
+
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import farm_plan
+
+    return farm_plan.RESERVED[job]
+
+
+farm_cpu = reserved("cpu")
+
+
+def raea_path():
+    """The raea a job runs: a test farm's build (RAEA_FARM_BUILD), else the release in the image"""
+    build = os.environ.get("RAEA_FARM_BUILD")
+    return f"{ROOT}/builds/{build}/raea" if build else shutil.which("raea") or "/usr/local/bin/raea"
+
+
 def kind():
-    """This container's GPU by its price list name (prices.py), for the planner's estimate."""
+    """This container's GPU by its price list name (prices.py), for the planner's estimate; "CPU" with none."""
     import prices
 
-    name = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout
+    try:
+        name = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout
+    except FileNotFoundError:
+        return "CPU"
+    # a GPU whose name isn't in the price list is still a GPU ("", which the planner prices as its fallback GPU): 11-30,
+    # `or "CPU"` here priced one of a GPU job's containers as a CPU's
     return prices.kind_of(name)
 
 
+def work_ms(out):
+    """What raea's own clocks (RAEA_TIMES) say a run's frames took in all, ms: React, the page recorded and collected,
+    and raea-render's pass (the clips read, the draw, the encode). None when the run didn't say."""
+    a = re.search(r"raea times: react (\d+) ms, page recorded and submitted (\d+) ms, page collected and stored (\d+) ms", out)
+    b = re.search(r"raea times: raea-render's render[^\n]*? (\d+) ms", out)
+    return sum(map(int, a.groups())) + int(b.group(1)) if a and b else None
+
+
 @app.function(**on(RAEA_GPUS, "raea"))
-def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False) -> dict:
+def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
     """raea ARGS in the job's folder. With `frames`: those frames to the job's frames/ folder, from frame `first` on,
     as one H.264 run (frames/run-FIRST.mp4, joined by the coordinator without encoding again) when `video`, else PNGs.
     With `probe`: frame 0 and the piece's length, size and rate (its manifest). One function for all three, so the
-    container that rendered frame 0 is warm for the next run."""
+    container that rendered frame 0 is warm for the next run. With `nv` (a piece with 3D in it, which keeps its GPU):
+    NVIDIA's encoder and decoder in place of libx264 and ffmpeg's own (RAEA_NV, CR34)."""
+    return raea_frames(id, args, frames, first, probe, video, {"RAEA_NV": "1"} if nv else None)
+
+
+@app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=CPUS, scaledown_window=SCALEDOWN)
+def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
+    """raea_run on a container with no GPU (lavapipe draws), for a video with no 3D in it: the planner sends those
+    here after frame 0 (farm_plan.raea_render), and a run that fails here or has 3D in it goes back to a GPU."""
+    return raea_frames(id, args, frames, first, probe, video, CPU_ENV)
+
+
+@app.function(cpu=8, memory=8 * 1024, volumes={ROOT: vol}, timeout=3600, max_containers=CPUS, scaledown_window=SCALEDOWN)
+def raea_proxy(src: str, dest: str, w: int, h: int, matrix: str) -> dict:
+    """One clip's copy at the size a job draws it (farm_proxy.py), written beside the others and kept by hash"""
+    import farm_proxy
+
+    vol.reload()
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    part = f"{dest}.part-{uuid.uuid4().hex[:8]}{os.path.splitext(dest)[1]}"
+    code, out, s = run(farm_proxy.command(src, part, w, h, matrix))
+    if not code:
+        os.replace(part, dest)
+        vol.commit()
+    elif os.path.exists(part):
+        os.remove(part)
+    return {"code": code, "out": out[-1000:], "s": s}
+
+
+def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=None):
     vol.reload()
     work = f"{JOBS}/{id}/work"
     if probe:
-        code, out, s = run(["raea", *args, "--frame", "0", "-o", "/tmp/probe.png", "--manifest", "/tmp/probe.json"], cwd=work)
+        code, out, s = run(["raea", *args, "--frame", "0", "-o", "/tmp/probe.png", "--manifest", "/tmp/probe.json"], cwd=work, env=env)
         m = json.load(open("/tmp/probe.json")) if os.path.exists("/tmp/probe.json") else {}
         return {"code": code, "out": out[-3000:], "s": s, "length": m.get("length"), "fps": m.get("fps"), "w": m.get("width"), "h": m.get("height"), "kind": kind(), "manifest": m, **life()}
     if frames is None:
@@ -262,7 +334,7 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
         # the run's own manifest (its frames, each sound cut to them): the coordinator joins the runs' into the render's
         # (farm_plan.joined), so a cut's whole edit comes back, not frame 0's alone (11-29, Dutch)
         man = f"/tmp/run-{first:05d}.json"
-        code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work)
+        code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work, env={**(env or {}), "RAEA_TIMES": "1"})
         if os.path.exists(seg):
             shutil.move(seg, f"{dest}/run-{first:05d}.mp4")
         vol.commit()
@@ -271,9 +343,9 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
             m = json.load(open(man))
         except Exception:
             m = None
-        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "ms": float(ms.group(1)) if ms else None, "kind": kind(), "manifest": m, **life()}
+        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
-    code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work)
+    code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)
     # raea names --at's stills in order (frame-00000.png is the first frame asked for), beside its manifest
     made = sorted(n for n in os.listdir(tmp) if re.fullmatch(r"frame-\d+\.png", n)) if os.path.isdir(tmp) else []
     # a frame's time from when the stills were written (raea's stills path doesn't say it), the start excluded
@@ -284,7 +356,7 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
         if frames[i] >= first:
             shutil.move(os.path.join(tmp, name), f"{dest}/frame-{frames[i]:05d}.png")
     vol.commit()
-    return {"code": code, "out": out[-2000:], "s": s, "frames": len(made), "ms": ms, "kind": kind(), **life()}
+    return {"code": code, "out": out[-2000:], "s": s, "frames": len(made), "first": first, "ms": ms, "kind": kind(), **life()}
 
 
 BLENDER_SETUP = """
@@ -351,7 +423,14 @@ def coordinate(id: str, args: list[str], opts: dict):
     vol.commit()
     before = snapshot(work)
     try:
-        code = farm_plan.dispatch(args, {**opts, "id": id}, work, log, raea_run, blender_run, CPU_ENV, run, vol.reload)
+        # a video's frames' keys (farm_keys.py): its runs kept by them under the raea that drew them (a release's
+        # version and the build's own file, so a new engine starts a store of its own; kept=0 draws every frame), and
+        # its clips read from copies at the size they're drawn (farm_proxy.py, made on containers with no GPU)
+        exe = os.path.realpath(raea_path())
+        st = os.stat(exe)
+        opts = {**opts, "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit,
+                "proxy_make": lambda todo: raea_proxy.starmap(todo, order_outputs=False, return_exceptions=True)}
+        code = farm_plan.dispatch(args, {**opts, "id": id}, work, log, raea_run, blender_run, CPU_ENV, run, vol.reload, raea_cpu_run if opts.get("cpus") else None)
     except Exception as e:  # the job's own failure, said in its log; the farm goes on
         log(f"raea farm: {e!r}", err=True)
         code = 1
@@ -557,7 +636,7 @@ def api():
         if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
             raise HTTPException(400, "args must be a JSON array of strings: raea's own arguments")
         q = req.query_params
-        opts = {"gpus": min(int(q.get("gpus", JOB_GPUS)), GPUS), "gpu": q.get("gpu"), "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
+        opts = {"gpus": min(int(q.get("gpus", JOB_GPUS)), GPUS), "cpus": min(int(q.get("cpus", JOB_CPUS)), CPUS), "kept": q.get("kept", "1") != "0", "gpu": q.get("gpu"), "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
         id = str(uuid.uuid4())
         work = f"{JOBS}/{id}/work"
         async with gate.use():

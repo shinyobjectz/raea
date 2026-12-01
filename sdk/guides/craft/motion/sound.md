@@ -40,6 +40,20 @@
   loudness, a join into dead silence gets the room's tone, and the whole mix comes to -14 LUFS integrated with true
   peaks under -1 dBTP, which is what the floor's loudness defect asks for. Don't level lines with `gainDb` or master
   the voice outside raea. One `<Mix lufs={…} ceiling={…} />` per composition sets another target.
+- A music file under talking is ducked for you. With no Tone graph of your own, raea's default mix puts footage and
+  voice files (a video file, or vo, voice, narration, dialogue, speech, interview in the name) on a talk bus, effects
+  (sfx, foley, whoosh, sting, riser, impact in the name) on the master, and any other audio file on a music bed ducked
+  6 dB under the talking that comes back up where nobody talks, so a wordless end card keeps its music. It is slight
+  on purpose: set the bed's own level from the table below. `bus="master"` keeps a sound out of it; your own
+  `Tone.buses` are never changed by it. The check is on the export: the voice at least 10 dB above what's under it
+  between words (`raea goal check`'s voice check).
+- Air between words reads as dead air in social cuts and ads, most of all in the first 3 seconds. `tighten(words,
+  { levels })` (`import { tighten, airGaps } from "raea"`) returns the spans of a take to keep: each gap cut down to
+  about 0.15 s in the hook and 0.25 s after, only between words, 80 ms kept either side, and pulled back wherever the
+  take is still loud (a transcript often ends a word early). Run it on the source take's words (`raea words TAKE`) and
+  levels, never the mixed export, lay each span as its own `<Video startFrom endAt>`, and read the words pass after.
+  A hook opens on its first word within about 0.3 s; a board or a sign held in silence for people to read is dead
+  air, not a hook (`raea goal check`'s hook and airgaps checks).
 - Put the sounds in the tree in time order. The engine keys a sound's stretch by its place in the tree, so adding a
   sound in the middle of the list can split the ones after it.
 - Balance relative to the voice. The approved pieces, mastered to -14 LUFS, sit like this (each a `gainDb` on top of

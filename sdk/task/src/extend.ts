@@ -15,7 +15,7 @@ export interface KeywordSequence {
 }
 
 export interface PropertyDef {
-  /** as written in the drawer, upper case: SHOT, not :shot: */
+  /** as a task's props write it, upper case: SHOT, not shot */
   key: string
   about?: string
   /** what is wrong with a value, or undefined when it's fine */
@@ -51,14 +51,14 @@ export interface PlanRegistry {
   views: Map<string, PlanView<unknown, never>>
 }
 
-/** A sequence's states, Org's way when a word's state isn't given or known: before the bar, the first word is to do
+/** A sequence's states when a word's state isn't given or known: before the bar, the first word is to do
  *  and the rest are under way; after it, the first is done and the rest dropped. */
 export function sequence(name: string, open: string[], done: string[], states: Record<string, State> = {}, known?: ReadonlyMap<string, State>): KeywordSequence {
   const pick = (word: string, fallback: State): State => states[word] ?? known?.get(word) ?? fallback
   return { name, words: [...open.map((word, i) => ({ word, state: pick(word, i === 0 ? "todo" : "making") })), ...done.map((word, i) => ({ word, state: pick(word, i === 0 ? "done" : "dropped") }))] }
 }
 
-/** A sequence written the way a #+TODO: line writes it: "DRAFT CUT GRADE | DELIVERED". */
+/** A sequence written the way a plan's `keywords` write it: "DRAFT CUT GRADE | DELIVERED". */
 export function defineKeywords(def: { name: string; words: string; states?: Record<string, State> }, reg: PlanRegistry = plans): KeywordSequence {
   const words = def.words.trim().split(/\s+/)
   const bar = words.indexOf("|")
@@ -101,7 +101,7 @@ export function view<T = unknown, O = never>(plan: Plan, name: string, options?:
 /** A registry with raea's own sequence, properties and views. */
 export function createRegistry(): PlanRegistry {
   const reg: PlanRegistry = { sequences: new Map(), words: new Map(), props: new Map(), kinds: new Map(), views: new Map() }
-  // only raea's words: a plain heading such as "* NEXT steps" stays a heading unless the file's #+TODO: names NEXT
+  // only raea's words: a plain heading such as "* NEXT steps" stays a heading unless the plan's keywords name NEXT
   defineKeywords({ name: "raea", words: "TODO MAKING REVIEW | DONE DROPPED", states: { REVIEW: "review" } }, reg)
   const id = (v: string) => (/^[\w.:#@-]+$/.test(v) ? undefined : "an id is letters, digits and . _ - : # @, no spaces")
   defineProperty({ key: "ID", about: "the task's id, which never changes: everything links to a task by it", check: id }, reg)
@@ -120,29 +120,28 @@ export function createRegistry(): PlanRegistry {
 export const plans: PlanRegistry = createRegistry()
 
 export interface Diagnostic {
+  /** the task's ref, or "plan" for the plan's own fields */
   ref: string
-  /** 0-based line of the headline in the file */
-  line: number
   severity: "error" | "warning"
   message: string
 }
 
 /** What is wrong in a plan by the registry's rules: ids used twice, properties that fail their check, kinds nobody
  *  defined, a kind's missing properties, keywords outside a kind's sequence, the kinds' own checks, and its links to
- *  other trackers (trackers.ts: an entry that isn't SYSTEM:ID, one tracker item on two tasks, a #+LINK_STATES:
- *  keyword the plan doesn't know). Nothing else is required: no :ID:, no keyword on a heading, no property. */
+ *  other trackers (trackers.ts: an entry that isn't SYSTEM:ID, one tracker item on two tasks, a `trackers`
+ *  keyword the plan doesn't know). Nothing else is required: no id, no keyword on a heading, no property. */
 export function checkPlan(plan: Plan, reg: PlanRegistry = plans): Diagnostic[] {
   const out: Diagnostic[] = []
   const seen = new Map<string, Task>()
   for (const t of plan.entries) {
-    const say = (message: string, severity: Diagnostic["severity"] = "warning") => out.push({ ref: t.ref, line: t.line, severity, message })
+    const say = (message: string, severity: Diagnostic["severity"] = "warning") => out.push({ ref: t.ref, severity, message })
     if (t.id) {
-      if (seen.has(t.id)) say(`:ID: ${t.id} is also ${seen.get(t.id)!.text}'s; an id is one task's`, "error")
+      if (seen.has(t.id)) say(`id ${t.id} is also ${seen.get(t.id)!.text}'s; an id is one task's`, "error")
       else seen.set(t.id, t)
     }
     for (const [k, v] of Object.entries(t.props)) {
       const why = reg.props.get(k)?.check?.(v)
-      if (why) say(`:${k}: ${why}`)
+      if (why) say(`${k}: ${why}`)
     }
     if (!t.kind) continue
     const kind = reg.kinds.get(t.kind)
@@ -156,6 +155,6 @@ export function checkPlan(plan: Plan, reg: PlanRegistry = plans): Diagnostic[] {
     const why = kind.check?.(t, plan)
     if (why) say(why)
   }
-  for (const p of trackerProblems(plan)) out.push({ ref: p.task?.ref ?? "head", line: p.task?.line ?? p.line ?? 0, severity: "error", message: p.message })
+  for (const p of trackerProblems(plan)) out.push({ ref: p.task?.ref ?? "plan", severity: "error", message: p.message })
   return out
 }

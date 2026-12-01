@@ -5,7 +5,7 @@ use crate::cli::*;
 #[test]
 fn shell_runs() {
     // engine/cli's handler loads and answers on raea's JavaScriptCore (part list is the shell's own, no host step);
-    // `raea help` lists SHELL's verbs (help_lists_every_verb); raea component is part's new name (LY4), part still answers
+    // `raea help` lists SHELL's verbs (help_lists_every_verb); raea make component is part's new name (LY4), part still answers
     let (parts, components) = (shell(&["part".to_string(), "list".to_string()]).unwrap(), shell(&["component".to_string(), "list".to_string()]).unwrap());
     assert!(parts.contains("captions") && components.contains("into components/reel/"), "{parts}\n{components}");
 }
@@ -149,7 +149,7 @@ fn every_flag_a_verb_reads_is_in_the_help() {
 #[test]
 fn the_release_ships_every_setup_script() {
     // an installed raea finds a local model's setup.sh under share/raea/tools (raea_io_assets::setup_script):
-    // each model named there must be in what tools/release.sh archives, or <Goo>, `raea splat` and <Matchmove>
+    // each model named there must be in what tools/release.sh archives, or <Goo>, `raea make splat` and <Matchmove>
     // work in a checkout and fail installed
     let release = include_str!("../../../tools/release.sh");
     let pat = regex::Regex::new(r#"setup_script\("([a-z]+)"\)"#).unwrap();

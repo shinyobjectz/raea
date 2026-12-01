@@ -84,24 +84,24 @@ its hands, feet, gaze and seat on the scene's real things, said in the scene's c
   carry the speed through: `{ walk, speed, enter: fit.vOut, leave: next.vIn }`. CMU subject 127 is an obstacle run
   (hurdle 127_25-28, run over a box 127_33-36, duck under 127_29-32, dive and roll 127_23-24, runs, quick stops);
   49_04-05 leap a gap. `examples/character/course.tsx` is a side-scrolling course.
-- Clothes are made for SOMA's body with `raea clothes`, never modelled by hand:
-  - `raea clothes make tee --plain --set shirt.length=1.5 --colour "#e8e2d6"` sews one: a sewing pattern cut to
+- Clothes are made for SOMA's body with `raea make clothes`, never modelled by hand:
+  - `raea make clothes make tee --plain --set shirt.length=1.5 --colour "#e8e2d6"` sews one: a sewing pattern cut to
     SOMA, draped on the body and baked, for nothing, in about 20 seconds. `--plain` starts from a plain
     short-sleeved top; each `--set PATH=VALUE` changes one setting. Trousers:
     `--set meta.upper=none,meta.bottom=Pants,meta.wb=StraightWB,pants.length=0.8`. A hood:
-    `--set collar.component.style=Hood2Panels`. `raea clothes settings` lists every setting and what it may be.
-  - `raea clothes make hoodie "a hooded sweatshirt"` takes the pattern from the words instead, as a first guess.
+    `--set collar.component.style=Hood2Panels`. `raea make clothes settings` lists every setting and what it may be.
+  - `raea make clothes make hoodie "a hooded sweatshirt"` takes the pattern from the words instead, as a first guess.
     It says what it made ("made: ..."); correct it with `--set`.
   - Look at the garment's pictures in `assets/clothes/NAME/` (`NAME_front.png` ...) before you wear it.
-  - `raea clothes cover shorts --parts hips,thigh:0.5 --colour "#1f2a44"` lays one on the skin by procedure: for
+  - `raea make clothes cover shorts --parts hips,thigh:0.5 --colour "#1f2a44"` lays one on the skin by procedure: for
     what is skin-tight (leggings, a swimsuit, socks). It can't hang free.
-  - `raea clothes wear assets/characters/dressed trousers tee --body assets/characters/NAME --head HEAD_DIR` writes
+  - `raea make clothes wear assets/characters/dressed trousers tee --body assets/characters/NAME --head HEAD_DIR` writes
     a dressed body folder. Register that folder with `registerBody`, and give each garment's glb to `<Character>`
     as one of its `parts`.
-- An act no capture holds (wave at the camera, shrug, look at a watch) is made from its words with `raea motion`:
+- An act no capture holds (wave at the camera, shrug, look at a watch) is made from its words with `raea make motion`:
   Kimodo, run on the machine itself (no cloud GPU). On a Mac it runs on MLX. On Linux and Windows it runs upstream
   Kimodo on PyTorch. Both write the same clip file.
-  - `raea motion "A person waves at the camera" --keys stand.json --seconds 4 --seed 2 -o wave.clip.json` takes about
+  - `raea make motion "A person waves at the camera" --keys stand.json --seconds 4 --seed 2 -o wave.clip.json` takes about
     8 seconds on a Mac. Say who moves ("A person ..."), as Kimodo's captions do. `--keys` holds the body to poses or
     places on given frames: `bun sdk/body/tools/between.ts` writes standing keys at both ends, so the act starts and
     ends where the walks around it can join it.

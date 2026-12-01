@@ -27,7 +27,7 @@ raea render title.tsx -o title.mp4
   logged play, the same pixels.
 - 3D and an ECS world in the same tree, drawn by Bevy (`raea/3d`, `/ecs`); see the raea skill's 3D guide (skills/skills/raea/3d.md).
 - Sound made on your Mac as values: `Tone.tokensynth()` instruments for music and `sao()` foley, cached by prompt,
-  seed and settings; `raea sounds` fetches open sample libraries for a Tone.js `Sampler`.
+  seed and settings; `raea make sounds` fetches open sample libraries for a Tone.js `Sampler`.
 - The same code renders on the Mac and the iPhone.
 
 ## Layout

@@ -76,8 +76,13 @@ pub fn find(world: &World, kind: &str, id: &str) -> Option<Entity> {
 
 /// Add a row at the end; its columns become components.
 pub fn spawn(world: &mut World, t: &Tup) -> Entity {
+    spawn_with(world, t, t.vals.iter())
+}
+
+/// spawn, with only the columns given (the engine's load leaves its spawn_only ones out of the store).
+fn spawn_with<'a>(world: &mut World, t: &Tup, cols: impl Iterator<Item = (&'a String, &'a V)>) -> Entity {
     let e = world.spawn(RowKey { kind: t.kind.clone(), id: t.id.clone() }).id();
-    for (c, v) in &t.vals {
+    for (c, v) in cols {
         set(world, e, c, v.clone());
     }
     let s = schema(world);
@@ -129,6 +134,19 @@ pub fn clear(world: &mut World) {
 pub fn load(world: &mut World, rows: &[Tup]) -> Vec<Entity> {
     clear(world);
     rows.iter().map(|t| spawn(world, t)).collect()
+}
+
+/// A column the engine reads only as its row spawns, from the program's rows, never from the store or a frame: a
+/// mesh's shape (one per row: a change of shape is another row). docs/render-memory.feature RM5: halcyon's shapes were
+/// 274 MB of text, held by the program, the store and the evaluator's columns.
+pub fn spawn_only(kind: &str, col: &str) -> bool {
+    kind == "mesh" && col == "shape"
+}
+
+/// load, for an engine: the rows without their spawn_only columns (the engine spawns from the rows themselves).
+pub fn load_for_engine(world: &mut World, rows: &[Tup]) -> Vec<Entity> {
+    clear(world);
+    rows.iter().map(|t| spawn_with(world, t, t.vals.iter().filter(|(c, _)| !spawn_only(&t.kind, c)))).collect()
 }
 
 /// One value of a row's column (None: the row doesn't have it).

@@ -32,6 +32,11 @@ export interface Health {
  *  names: L4, L40S, ...), and a price over `maxUsd` (estimated from the first frames) stops it before the rest. */
 export interface Farm {
   gpus?: number
+  /** at most this many containers with no GPU at once, for a video with no 3D in it; 0 keeps the job on GPUs */
+  cpus?: number
+  /** false: every frame of a video drawn, none taken from the runs an earlier render of the piece left (kept by their
+   *  frames' keys, docs/cloud-render.feature CR30) */
+  kept?: boolean
   card?: string
   maxUsd?: number
   /** the job's media outputs stay on the farm for `media` to send to R2 (docs/cloud-render.feature CR23) */
@@ -149,6 +154,8 @@ export class RaeaCloud {
   async startJob(args: string[], folder: Uint8Array, signal?: AbortSignal, farm: Farm = {}): Promise<string> {
     const q = new URLSearchParams({ args: JSON.stringify(args) })
     if (farm.gpus !== undefined) q.set("gpus", String(farm.gpus))
+    if (farm.cpus !== undefined) q.set("cpus", String(farm.cpus))
+    if (farm.kept === false) q.set("kept", "0")
     if (farm.card) q.set("gpu", farm.card)
     if (farm.maxUsd !== undefined) q.set("max_usd", String(farm.maxUsd))
     if (farm.media) q.set("media", "1")

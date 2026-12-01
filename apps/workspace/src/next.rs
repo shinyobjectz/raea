@@ -1,4 +1,4 @@
-//! `raea next` (docs/skills.feature SK10): the two or three useful next steps for a project, read from its files: the
+//! `raea goal next` (docs/skills.feature SK10): the two or three useful next steps for a project, read from its files: the
 //! brief (what it still needs, from the raea CLI's brief doctor), the storyboard its modes want, its compositions, and
 //! from the project's record (docs/direction.feature DR3) its renders and their checks and what each found. A menu for
 //! the agent or the person to pick from; nothing runs.
@@ -97,10 +97,10 @@ pub fn steps(dir: &Path, brief: &Brief, stale: usize) -> Vec<String> {
     out
 }
 
-/// `raea next`'s text.
+/// `raea goal next`'s text.
 pub fn text(dir: &Path, brief: &Brief, stale: usize) -> String {
     let s = steps(dir, brief, stale);
-    let mut t = format!("raea next: {}\n", dir.display());
+    let mut t = format!("raea goal next: {}\n", dir.display());
     for (i, line) in s.iter().enumerate() {
         t.push_str(&format!("{}. {line}\n", i + 1));
     }

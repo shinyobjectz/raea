@@ -104,6 +104,8 @@ struct Picture {
 #[derive(Default)]
 struct State {
     solids: HashMap<u64, solid::Solid>,
+    /// each expression's one solid (solid.rs put_later)
+    solid_ids: HashMap<String, u64>,
     pictures: HashMap<u64, Picture>,
     #[cfg(target_vendor = "apple")]
     vdecs: HashMap<u64, raea_io_media::apple::packets::PacketDecoder>,

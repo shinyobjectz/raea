@@ -4,13 +4,13 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
   having a library that any project can call upon from those global folders." On naming: "just make sure it doesn't
   get confused with our other concept of libraries" (docs/libraries.feature: indexed media, `raea library`), so the
   workspace's folder is shared/ and its import prefix @shared/. Existing projects move with a command, reviewed
-  before they land; `raea part` becomes `raea component`.
+  before they land; `raea part` becomes `raea make component`.
 
   Read 11-12, before any change:
     - `raea project new` (apps/workspace/src/workspace.rs new_project) makes brief.ts, AGENTS.md, media/, brand/, out/.
       Compositions and components are loose .tsx at the project's root, told apart by `raea project scan` (PJ8).
     - Agents made parts/ by hand in stay and orientation (scene pieces); nothing scaffolds it. "Parts" is otherwise
-      raea's own sets: `raea part add reel` copies examples/parts/reel into components/reel/ (engine/cli index.ts,
+      raea's own sets: `raea make component add reel` copies examples/parts/reel into components/reel/ (engine/cli index.ts,
       registry.gen.ts from tools/pack.ts).
     - The workspace root has controllers/ (PJ2) and artifacts/; 11-07 (docs/organize.md) made controllers per project.
     - The engine's loader (engine/modules resolve) takes relative imports inside the space and prebuilt libraries by
@@ -19,7 +19,7 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
 
   Built 11-12 (lane layout): LY1 (raea project new and workspace init make the folders, .gitattributes, AGENTS.md
   and the @shared/ tsconfig), LY2 (the loader resolves @shared/, PJ8's lint takes it), LY3's scan and lint and
-  controllers over shared/controllers/, and LY4's `raea component` (`raea part` still answers). Still to do: LY3's
+  controllers over shared/controllers/, and LY4's `raea make component` (`raea part` still answers). Still to do: LY3's
   app pages (Compositions, Controllers, Source), LY4's examples/components rename and the guides and skill wording,
   LY5 (`raea project tidy`), LY6.
 
@@ -73,11 +73,11 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
     And Source's Assets tab lists assets/ (and shared/assets/), and its Artifacts tab artifacts/ (and shared/artifacts/)
     And an agent's feed_post of an artifact writes it to the project's artifacts/
 
-  Scenario: LY4. `raea component` replaces `raea part`
-    When `raea component list` or `raea component add reel [--shared]` runs
+  Scenario: LY4. `raea make component` replaces `raea part`
+    When `raea make component list` or `raea make component add reel [--shared]` runs
     Then it lists and copies raea's sets as `raea part` did, into components/<set>/ (or shared/components/<set>/)
     And examples/parts is examples/components, and registry.gen.ts is packed from it
-    And `raea part ...` still works for this release, saying once that it's `raea component` now
+    And `raea part ...` still works for this release, saying once that it's `raea make component` now
     And the guides, the raea skill and AGENTS.md say components, never parts
 
   Scenario: LY5. An existing project moves into the layout with one command

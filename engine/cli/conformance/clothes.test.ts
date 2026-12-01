@@ -1,4 +1,4 @@
-// `raea clothes`: what the command sends the host for a garment sewn from words or settings, one made by procedure,
+// `raea make clothes`: what the command sends the host for a garment sewn from words or settings, one made by procedure,
 // or garments put on a body (docs/character.feature CH45c), and what it refuses before anything is made. The host
 // (src/wardrobe.ts and sewn.ts, which run the sewing tools and Blender) is faked: this is the command's side.
 import { describe, expect, test } from "bun:test";
@@ -15,9 +15,9 @@ function run(args: string[], garments: { name: string; layer: number; vertices?:
   return { out: clothesVerb(ask, args), ops };
 }
 
-describe("raea clothes", () => {
+describe("raea make clothes", () => {
   test("alone, it lists the project's garments, and says how to make one when there are none", () => {
-    expect(run([]).out).toContain('raea clothes make NAME "what it is"');
+    expect(run([]).out).toContain('raea make clothes make NAME "what it is"');
     const { out } = run(["list"], [{ name: "shorts", layer: 0, vertices: 769 }, { name: "bomber", layer: 1, vertices: 6120, over: "shorts" }, { name: "trousers", layer: 0, sewn: "trousers, a waistband" }]);
     expect(out).toBe("shorts  layer 0, 769 of SOMA's vertices\nbomber  layer 1, 6120 of SOMA's vertices, over shorts\ntrousers  sewn: trousers, a waistband\n");
   });
@@ -46,17 +46,17 @@ describe("raea clothes", () => {
   test("what doesn't fit is said before anything is drawn", () => {
     const refused = (args: string[], says: string) => expect(() => run(args)).toThrow(says);
     refused(["make", "tee"], "say what tee is, or make it from the plain base");
-    refused(["make", "tee", "a white tee", "and more"], 'raea clothes make NAME ["WHAT IT IS"]');
+    refused(["make", "tee", "a white tee", "and more"], 'raea make clothes make NAME ["WHAT IT IS"]');
     refused(["make", "../tee", "a white tee"], "a garment's name is letters, digits, - and _");
     refused(["make", "tee", "a white tee", "--set", "sleeve length 3"], "--set sleeve length 3: a setting is PATH=VALUE");
     refused(["make", "tee", "a white tee", "--colour", "white"], "--colour white: a colour is #RRGGBB");
-    refused(["settings", "tee"], "raea clothes settings takes nothing after it");
-    refused(["cover", "tee", "--parts", "chest"], "raea clothes cover NAME --parts");
+    refused(["settings", "tee"], "raea make clothes settings takes nothing after it");
+    refused(["cover", "tee", "--parts", "chest"], "raea make clothes cover NAME --parts");
     refused(["cover", "tee", "--parts", "belly", "--colour", "#ffffff"], "--parts: no part belly");
     refused(["cover", "tee", "--parts", "shin:1.5", "--colour", "#ffffff"], "a share is how far along the limb");
     refused(["cover", "tee", "--parts", "chest", "--colour", "white"], "--colour white: a colour is #RRGGBB");
     refused(["cover", "tee", "--parts", "chest", "--colour", "#ffffff", "--stand", "200"], "--stand takes how far the cloth stands off");
-    refused(["wear", "out"], "raea clothes wear OUT_DIR GARMENT...");
-    refused(["dress"], "raea clothes make NAME");
+    refused(["wear", "out"], "raea make clothes wear OUT_DIR GARMENT...");
+    refused(["dress"], "raea make clothes make NAME");
   });
 });

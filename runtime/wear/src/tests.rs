@@ -92,6 +92,6 @@ fn the_verb_writes_its_answer() {
     assert_eq!(got.unwrap(), "out.json");
     let out: Value = serde_json::from_slice(&std::fs::read(dir.join("out.json")).unwrap()).unwrap();
     assert!(out["file"].as_str().unwrap().ends_with("model.glb"));
-    assert!(cli(&["wear".into(), "bake".into()], media).unwrap_err().contains("raea wear bake"));
+    assert!(cli(&["wear".into(), "bake".into()], media).unwrap_err().contains("raea make wear bake"));
     let _ = std::fs::remove_dir_all(&dir);
 }

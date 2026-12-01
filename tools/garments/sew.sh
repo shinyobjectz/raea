@@ -1,6 +1,6 @@
 #!/bin/bash
 # One sewn garment for SOMA (docs/character.feature CH45c): a design from words (the garment model) or from the plain
-# base, settings changed by path, cut to SOMA, draped on the GPU and baked to a skinned glb. `raea clothes make` runs it.
+# base, settings changed by path, cut to SOMA, draped on the GPU and baked to a skinned glb. `raea make clothes make` runs it.
 #   tools/garments/sew.sh OUT_DIR NAME "WORDS" [--plain] [--set PATH=VALUE]... [--colour #rrggbb] [--cloth wool|serge|cotton|felt] [--design FILE] [--panels '{"collar": "#rrggbb"}']
 # (--cloth: the cloth's weave, fuzz and sheen as maps in the cut's UVs, fabric.py; without it a plain colour. --design: a
 # saved design.yaml to start from, instead of the words or the plain base. --panels: pieces whose names hold a key in
@@ -54,7 +54,20 @@ fi
 [ -f "$d/$n.panels.json" ] || { echo "sew: FAILED the pattern can't be cut: ${said#sample: }" >&2; exit 1; }
 log=$( (cd "$T" && "$PY" -I drape_mlx.py "$SDF" "$d/$n.panels.json" "$d" 150 -0.064 "$MEAS") 2>&1 ) || { echo "sew: FAILED the drape: $(grep -vE '^\s*$' <<<"$log" | tail -1)" >&2; exit 1; }
 "$PY" -I -c 'import json,sys; r=json.load(open(sys.argv[1])); g=r["seam_gap_mm"]; print("sew: draped in %.0f s: %s" % (r["seconds"], "it stayed on and every seam closed" if r["ok"] else "FAULT " + ("it slid off" if not r["stayed"] else "a seam is open or cloth is in the skin") + " (seam gap %.0f mm at most)" % g.get("max", 0)))' "$d/$n.drape.json"
-COLOUR=$COLOUR PANELS=$PANELS "${RAEA_BIN:-raea}" blender run "$T/bake_batch.py" "$BODY" "$d" 2>&1 | grep -E '^bake|Error|Traceback' | sed 's/^bake: /sew: baked /'
+# baked in numpy (bake_np.py: no Blender, the same glb to 0.0 mm as bake_batch.py's); bake_batch.py stays for the
+# data engine's pictures (PICTURES=1)
+COLOUR=$COLOUR PANELS=$PANELS "$PY" -I "$T/bake_np.py" "$BODY" "$d" 2>&1 | grep -E '^bake|Error|Traceback' | sed 's/^bake: /sew: baked /'
 [ -f "$d/$n.glb" ] || { echo "sew: FAILED no glb was baked" >&2; exit 1; }
 if [ -n "$CLOTH" ]; then "$PY" -I "$T/fabric.py" "$d/$n.glb" "$CLOTH" | sed 's/^cloth: .*covered/sew: covered/'; fi
+# its pictures, by raea's own renderer (views.tsx.in): NAME_front, _threequarter, _side, _back.png
+v="$d/views"; rm -rf "${v:?}"; mkdir -p "$v/media" "$v/frames" && cp "$d/$n.glb" "$v/media/" \
+  && frame=$("$PY" -I -c 'import json,struct,sys,math; b=open(sys.argv[1],"rb").read(); j=json.loads(b[20:20+struct.unpack("<I",b[12:16])[0]]); a=[j["accessors"][p["attributes"]["POSITION"]] for m in j["meshes"] for p in m["primitives"]]; lo=[min(x["min"][k] for x in a) for k in range(3)]; hi=[max(x["max"][k] for x in a) for k in range(3)]; c=[(l+h)/2 for l,h in zip(lo,hi)]; r=max(h-l for l,h in zip(lo,hi)); print("s/__CX__/%.4f/g;s/__CY__/%.4f/g;s/__CZ__/%.4f/g;s/__DIST__/%.4f/g" % (*c, 0.9*r/math.tan(0.31)))' "$d/$n.glb") \
+  && sed "s/__GLB__/$n.glb/;$frame" "$T/views.tsx.in" > "$v/views.tsx"
+if (cd "$v" && "${RAEA_BIN:-raea}" render views.tsx -o frames >/dev/null 2>&1); then
+  k=0; for view in front threequarter side back; do f=$(printf '%s/frames/frame-%05d.png' "$v" "$k"); [ -f "$f" ] && mv "$f" "$d/${n}_$view.png"; k=$((k + 1)); done
+  echo "sew: its pictures, drawn by raea: ${n}_front.png, _threequarter, _side, _back"
+else
+  echo "sew: its pictures could not be drawn (raea render views.tsx in $v failed); the garment itself is made"
+fi
+rm -rf "${v:?}"
 echo "sew: made: $(cat "$d/caption.txt" 2>/dev/null || echo "$n")"

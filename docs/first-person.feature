@@ -10,7 +10,7 @@ Feature: First person: his own body's hands, what they do with the world, and cu
     distance field in a grip chosen for its shape (graspThing), take and fetch (a thing taken from where the body
     stands, or walked up to first), interact/plan/hold (beats of reach, grab, lift, carry, put, throw), hand shapes
     from SOMA-X's prior, and HG14's measured bar (tools/hands-audit) that the hands are held to.
-  - raea motion: Kimodo on MLX on this Mac (a PyTorch backend for other machines is being built), whole-body motion
+  - raea make motion: Kimodo on MLX on this Mac (a PyTorch backend for other machines is being built), whole-body motion
     from words with keys (full-body poses, hand and foot targets, a root path).
   - Games: useInput and useGameState, a pure step per frame, played live by raea play.
   Where the code lives: in the Gambit project's components/fp/ while it is made (so no uncommitted file of this

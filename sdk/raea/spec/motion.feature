@@ -263,7 +263,7 @@ Feature: raea, the behaviour of its API
         depth-tested against the meshes, through the frame's look), sorted each frame for the frame's camera alone by a
         stable sort (ties by index), every effect a closed-form function of the row's values and seed
         (conformance/splat.test.tsx; sdk/raea/bench/bevy/splat)
-      And `raea splat train CLIP|DIR -o x.ply` makes a splat from footage on this Mac (tools/splat: frames,
+      And `raea make splat train CLIP|DIR -o x.ply` makes a splat from footage on this Mac (tools/splat: frames,
         COLMAP through pycolmap, Brush on Metal), cached by the input's content, with a sidecar placing it +Y up in
         metres and listing the solved cameras
       And a render and a baked play draw the same rows (runtime/scene builds them, engine/render/src/engine/

@@ -1,4 +1,4 @@
-//! `raea solid info`: a solid measured, part by part, in scene lint's shape (docs/handoff/solids.md, Next 1; the
+//! `raea make solid info`: a solid measured, part by part, in scene lint's shape (docs/handoff/solids.md, Next 1; the
 //! 11-06 research: numbers before renders for geometry, and a prediction checked rather than a threshold judged). It
 //! takes each named part's shape expression (what a Solid knows of itself) and answers volume, area, box, centre of
 //! mass, pieces, genus and triangles for each part and for the whole; how each pair of parts meets; and `found`, each

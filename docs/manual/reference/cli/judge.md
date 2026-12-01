@@ -1,7 +1,7 @@
 ---
 title: "raea judge"
 summary: "Judge a 3D scene's review sheets blind, by a model on a frozen rubric or a fresh agent session, with the pass decided in code."
-order: 43
+order: 44
 sources: ["apps/judge/src/lib.rs", "apps/judge/src/rubric.rs", "apps/judge/src/agent.rs", "apps/judge/src/eye.rs"]
 ---
 
@@ -10,7 +10,7 @@ judged without the code or the conversation that made them: by clef-omni on a fr
 fresh Kimi or Claude session on the judge prompt. The scores come back as data, and whether the scene passes is
 decided in code from them. clef only advises until it has been calibrated against a person's or an agent's eye.
 
-`--kind scene|kit|shot` judges on that kind's own rubric, for a job [`raea make`](make.md) holds: a scene on layout,
+`--kind scene|kit|shot` judges on that kind's own rubric, for a scene, kit or shot goal ([`raea goal`](goal.md)): a scene on layout,
 props, signage, materials, light, atmosphere, plausibility and composition; a kit on cohesion, reference fidelity,
 the brief, mesh, texture, assembly, scale and labels; a shot on framing, move, focus, clearance, continuity and grade
 (read from `framing.png`, which `raea make framing` writes). Form categories (layout, props, mesh, assembly, scale) are
@@ -32,7 +32,7 @@ raea judge calibrate
 ## Usage
 
 ```sh
-raea judge DIR [--kind scene|kit|shot] [--by clef|kimi|claude] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR (CATEGORY=SCORE ... [--pass yes|no] | --by kimi|claude) | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: clef-omni on the frozen rubric, or a fresh kimi or claude session on the judge prompt; --kind asks a raea make job's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)
+raea judge DIR [--kind scene|kit|shot] [--by clef|kimi|claude] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR (CATEGORY=SCORE ... [--pass yes|no] | --by kimi|claude) | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: clef-omni on the frozen rubric, or a fresh kimi or claude session on the judge prompt; --kind asks a scene, kit or shot goal's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)
 ```
 
 Headless: it needs nothing running and opens no window. Takes any number of arguments besides its flags.

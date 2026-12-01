@@ -17,7 +17,7 @@ OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-phrases.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 bad=0
 # each case renders in a copy of its own (with words.json), so what a render makes (the parts' sounds) stays out of the tree
-# and the reel's parts as `raea part add reel` copies them (examples/parts/reel, without its tests)
+# and the reel's parts as `raea make component add reel` copies them (examples/parts/reel, without its tests)
 REEL=$(cd "$HERE/../../../../examples/parts/reel" && pwd)
 render() { mkdir -p "$OUT/p/$1/components/reel" && cp "$HERE/$1.tsx" "$HERE/words.json" "$OUT/p/$1/" && (cd "$REEL" && cp $(ls | grep -v '\.test\.') "$OUT/p/$1/components/reel/") && (cd "$OUT/p/$1" && "$BIN" render "$1.tsx" --at "$2" -o "$OUT/$1/") > "$OUT/$1.log" 2>&1; }
 # the top band's mean luma: 16 when it's empty (black, limited range), above 20 with a part's white or accent type on it

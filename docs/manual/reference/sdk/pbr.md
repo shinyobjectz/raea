@@ -511,7 +511,7 @@ The props of [`ShaderExtension`](#shaderextension), tabled there.
 | Field | Type | What it is |
 | --- | --- | --- |
 | `name` | `string` | parts are matched by name across frames: name a splat that comes and goes |
-| `src` (required) | `string` | the splat file (staticFile("x.ply")): a 3DGS.ply (spherical harmonics up to degree 3), a.splat or a.spz. A `x.ply.json` beside it (raea splat train writes one) places it: +Y up, centred, metres |
+| `src` (required) | `string` | the splat file (staticFile("x.ply")): a 3DGS.ply (spherical harmonics up to degree 3), a.splat or a.spz. A `x.ply.json` beside it (raea make splat train writes one) places it: +Y up, centred, metres |
 | `position` | `Vec3` | where it stands, metres (x, y, z) |
 | `rotation` | `Vec3` | radians, Euler XYZ |
 | `scale` | `number \| Vec3` | its scale: one number, or x, y and z |

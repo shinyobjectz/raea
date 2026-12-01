@@ -1,11 +1,11 @@
 ---
 title: "raea setup-audio"
 summary: "Install or check the local audio models: Stable Audio Open for foley and TokenSynth for instruments."
-order: 86
+order: 83
 sources: ["apps/tools/src/sound.rs"]
 ---
 
-`raea sao` and `raea tokensynth` install their models the first time they're used. `raea setup-audio` does it on
+`raea make sao` and `raea make tokensynth` install their models the first time they're used. `raea setup-audio` does it on
 purpose, ahead of time, and says where each lives and how much disk it takes. Name one model to set up only that one.
 
 ```sh

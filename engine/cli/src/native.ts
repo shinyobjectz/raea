@@ -13,6 +13,7 @@ import { wordsOf } from "./heard";
 import { harness, library, show, task } from "./app";
 import { fromCwd } from "./show";
 import { clothesHost } from "./wardrobe";
+import { componentsHost } from "./catalog";
 import { raeaHandler, type Engine, type Host } from "./index";
 
 const [raea, ...args] = process.argv.slice(2);
@@ -301,9 +302,9 @@ function frame(a: { take: string; at?: number }): string {
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const lines = [`${file} at ${t.toFixed(1)} s: ${sw}x${sh} (${aspect.toFixed(2)}:1); the edit is ${edit.width}x${edit.height}`];
   if (face)
-    lines.push(`a face at x ${pct(face.x + face.w / 2)} y ${pct(face.y + face.h / 2)}, ${pct(face.h)} of the height: a talking take. <FaceFrame src={...} /> (raea part add face-frame) finds the face and keeps it framed for the edit's shape as it moves; punchIn={1.15} to tighten on a key line`);
+    lines.push(`a face at x ${pct(face.x + face.w / 2)} y ${pct(face.y + face.h / 2)}, ${pct(face.h)} of the height: a talking take. <FaceFrame src={...} /> (raea make component add face-frame) finds the face and keeps it framed for the edit's shape as it moves; punchIn={1.15} to tighten on a key line`);
   else if (aspect > editAspect * 1.3)
-    lines.push(`no face, and wider than the edit: a cover crop keeps only the middle ${pct(editAspect / aspect)} of its width. <ScreenFit src={...} aspect={${aspect.toFixed(3)}} /> (raea part add screen-fit) shows it whole, with room above and below for a headline and captions`);
+    lines.push(`no face, and wider than the edit: a cover crop keeps only the middle ${pct(editAspect / aspect)} of its width. <ScreenFit src={...} aspect={${aspect.toFixed(3)}} /> (raea make component add screen-fit) shows it whole, with room above and below for a headline and captions`);
   else lines.push(`no face here: it fills the frame as it is (a <Video> with objectFit "cover"); try another --at if a person should be in it`);
   return lines.join("\n");
 }
@@ -406,6 +407,12 @@ const host: Host = (op, a) => {
   switch (op) {
     case "shape":
       return shape();
+    case "words": {
+      const { file, out } = a as { file: string; out?: string };
+      const dest = out ? at(out) : at(`${file.slice(0, file.length - extname(file).length)}.words.json`);
+      hearTake(file, dest);
+      return `${basename(dest)}: ${(JSON.parse(readFileSync(dest, "utf8")) as unknown[]).length} words`;
+    }
     case "frame":
       return frame(a as Parameters<typeof frame>[0]);
     case "cut":
@@ -420,6 +427,8 @@ const host: Host = (op, a) => {
       return playable(a as { file: string });
     case "clothes":
       return clothesHost(raea, cwd, process.env, a);
+    case "components":
+      return componentsHost(raea, process.env, a);
     case "bug":
       return bug(a as { report: Record<string, unknown>; dry?: boolean });
     case "harness":

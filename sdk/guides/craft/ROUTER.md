@@ -55,7 +55,7 @@ leads. raea will add modes as its work grows; `raea context` says when a brief n
 4. **Direction:** when the look or the structure is open, offer real options made with raea, and write the chosen
    one into the deliverable's brief as a section headed "Direction".
 5. **The floor:** read it right before you edit.
-6. **Make it, as components:** list the components the piece needs, look in `raea component list` and the
+6. **Make it, as components:** list the components the piece needs, look in `raea make component list` and the
    workspace's `shared/components/` first, add what exists, and write what's missing with a fixture that renders it
    alone (`raea guide components`). The composition places them and owns the camera, the look and the mix.
 7. **Evidence:** run `raea check`, look at the frames, critique against the mode's guide, fix, and look again.

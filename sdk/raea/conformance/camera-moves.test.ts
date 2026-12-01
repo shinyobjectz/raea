@@ -1,4 +1,4 @@
-// A crew's camera moves, focus and the handheld walk (docs/make.feature MK14): each move ends where its words say, a
+// A crew's camera moves, focus and the handheld walk (docs/goal.feature MK14): each move ends where its words say, a
 // pan and an orbit follow their arc, a dolly zoom holds the subject's size, a rack holds on each subject either side,
 // and the walk has nothing above 1.9 Hz.
 import { describe, expect, test } from "bun:test";

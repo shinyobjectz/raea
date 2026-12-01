@@ -6,7 +6,7 @@
 //!   raea judge eye DIR composition=6 form=5 ... [--pass yes|no]     (or --by kimi: an agent's reading as the eye)
 //!   raea judge calibrate [--kind scene|kit|shot] [--json]
 //!
-//! `--kind` asks a `raea make` job's own rubric (docs/make.feature MK5): a scene's, a kit's or a shot list's categories,
+//! `--kind` asks a `raea make` job's own rubric (docs/goal.feature MK5): a scene's, a kit's or a shot list's categories,
 //! with the bar AnyKit's critic is given; each kind is calibrated on its own rounds (MK6).
 //!
 //! DIR/judge.json is the verdict; DIR's parent's judge.log.jsonl holds every round's, so "done" (two passes in a row,
@@ -16,7 +16,7 @@ mod agent;
 mod eye;
 
 /// Whether the judge's score gates a `raea make` kind's jobs: its calibration (`raea judge calibrate --kind KIND`)
-/// agreed with the person's eye (docs/make.feature MK6).
+/// agreed with the person's eye (docs/goal.feature MK6).
 pub fn kind_gates(kind: &str) -> bool {
     eye::calibration(Some(kind)).is_some_and(|c| c["gate"] == true)
 }
@@ -30,7 +30,7 @@ use raea_core_facts::{Finding, Level, finding};
 use raea_runtime_bundle::flag;
 use serde_json::{Value, json};
 
-pub const USAGE: &str = "raea judge DIR [--kind scene|kit|shot] [--by clef|kimi|claude] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR (CATEGORY=SCORE ... [--pass yes|no] | --by kimi|claude) | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: clef-omni on the frozen rubric, or a fresh kimi or claude session on the judge prompt; --kind asks a raea make job's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)";
+pub const USAGE: &str = "raea judge DIR [--kind scene|kit|shot] [--by clef|kimi|claude] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR (CATEGORY=SCORE ... [--pass yes|no] | --by kimi|claude) | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: clef-omni on the frozen rubric, or a fresh kimi or claude session on the judge prompt; --kind asks a scene, kit or shot goal's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)";
 
 /// `--kind`, checked: one of the rubric's kinds, or none (the default rubric).
 pub fn kind_of(args: &[String]) -> Result<Option<String>, String> {

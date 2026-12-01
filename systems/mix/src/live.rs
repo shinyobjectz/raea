@@ -278,8 +278,8 @@ impl Live {
             }
         }
         // the edit's Tone graph, built the first frame it shows (and again if it changes)
-        if let Some(g) = &tone.graph
-            && raea_sys_tone::tonegraph::hash(g) != self.built.hash
+        let g = tone.graph.as_ref().unwrap_or(&crate::DEFAULT_GRAPH);
+        if raea_sys_tone::tonegraph::hash(g) != self.built.hash
         {
             self.built.tear_down(&mut self.cx, self.voices);
             match raea_sys_tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, origin, &mut |f| crate::open_whole(f)) {
@@ -294,7 +294,7 @@ impl Live {
             evs.extend(score.chunk(f, a));
         }
         if let Some(a) = &tone.speech {
-            evs.extend(score.chunk_on(f, a, self.built.bus_port.get("voice").copied().unwrap_or(0)));
+            evs.extend(score.chunk_on(f, a, self.built.bus_port.get("voice").or(self.built.bus_port.get("talk")).copied().unwrap_or(0)));
         }
         let tone_evs = score.tone(f, &self.built, &tone.evs);
         for (t, ev) in evs {

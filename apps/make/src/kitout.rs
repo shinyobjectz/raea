@@ -1,4 +1,4 @@
-//! The kit's sheets and its landing (docs/make.feature MK11, MK13): the pick sheet (each object's reference beside
+//! The kit's sheets and its landing (docs/goal.feature MK11, MK13): the pick sheet (each object's reference beside
 //! both generators' models, each in colour and in clay, drawn in raea), and the kit landed as a component set (one
 //! component per object, its model and LOD imported beside it, so it travels as one folder), a `<Lineup>` of them all
 //! with a scale bar, a thumb each, and kit.json.
@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::make::{Make, Object};
+use raea_core_brief::goal::{Goal, Object};
 use serde_json::{Value, json};
 
 use crate::kit::{gen_dir, objects, picks};
@@ -53,7 +53,7 @@ pub fn draw(model: &Path, h: f64) -> Result<(PathBuf, PathBuf), String> {
 }
 
 /// The pick sheet: a row an object, its reference, then each generator's model fitted to size, in colour and in clay.
-pub fn pick_sheet(dir: &Path, m: &Make, only: &[String]) -> Result<String, String> {
+pub fn pick_sheet(dir: &Path, m: &Goal, only: &[String]) -> Result<String, String> {
     let mut rows = Vec::new();
     for o in objects(m, only) {
         let g = gen_dir(dir, &o.id);
@@ -99,7 +99,7 @@ pub fn component_name(id: &str) -> String {
 pub fn component(o: &Object, why: &str) -> String {
     let n = component_name(&o.id);
     format!(
-        "// raea component add: {label}, {h} m, from the kit's style (raea make kit; {why})\nimport {{ Model }} from \"raea/3d\";\nimport full from \"./{id}.glb\";\nimport far from \"./{id}_lod1.glb\";\n\ntype Props = {{\n  position?: [number, number, number];\n  rotation?: [number, number, number];\n  /** the quarter-triangle model, for when it's small on screen */\n  lod?: boolean;\n}};\n\n/** {label}: fitted to its real size, its bottom at the origin, its front toward +z. */\nexport default function {n}({{ position = [0, 0, 0], rotation = [0, 0, 0], lod = false }}: Props) {{\n  return <Model src={{lod ? far : full}} position={{position}} rotation={{rotation}} />;\n}}\n",
+        "// raea make component add: {label}, {h} m, from the kit's style (raea make kit; {why})\nimport {{ Model }} from \"raea/3d\";\nimport full from \"./{id}.glb\";\nimport far from \"./{id}_lod1.glb\";\n\ntype Props = {{\n  position?: [number, number, number];\n  rotation?: [number, number, number];\n  /** the quarter-triangle model, for when it's small on screen */\n  lod?: boolean;\n}};\n\n/** {label}: fitted to its real size, its bottom at the origin, its front toward +z. */\nexport default function {n}({{ position = [0, 0, 0], rotation = [0, 0, 0], lod = false }}: Props) {{\n  return <Model src={{lod ? far : full}} position={{position}} rotation={{rotation}} />;\n}}\n",
         label = o.label,
         h = tall(o),
         id = o.id,
@@ -109,7 +109,7 @@ pub fn component(o: &Object, why: &str) -> String {
 
 /// The lineup: every component side by side in the plan's order, gaps between, a label each lying in front of the pieces and a
 /// scale bar (the longest round length the set covers), seen from a little right of centre and above.
-pub fn lineup(m: &Make, kit: &str) -> String {
+pub fn lineup(m: &Goal, kit: &str) -> String {
     let mut imports = String::new();
     let mut parts = String::new();
     let mut x = 0.0;
@@ -176,7 +176,7 @@ fn copy(a: &Path, b: &Path) -> Result<(), String> {
 
 /// The kit landed: each prepped object's model, LOD and sidecars, its component and thumb; the lineup and its cover
 /// render; kit.json. Objects not prepped yet are named, not skipped silently.
-pub fn land(dir: &Path, m: &Make, name: Option<&str>, to: Option<&str>) -> Result<String, String> {
+pub fn land(dir: &Path, m: &Goal, name: Option<&str>, to: Option<&str>) -> Result<String, String> {
     let kit = name.map(str::to_string).unwrap_or_else(|| dir.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or("kit".into()));
     let dest = kit_dir(dir, &kit, to);
     std::fs::create_dir_all(dest.join("thumbs")).map_err(|e| format!("{}: {e}", dest.display()))?;
@@ -214,10 +214,10 @@ pub fn land(dir: &Path, m: &Make, name: Option<&str>, to: Option<&str>) -> Resul
     std::fs::write(&lineup_tsx, lineup(m, &kit)).map_err(|e| e.to_string())?;
     let cover = dest.join("cover.png");
     raea(&["render".into(), lineup_tsx.display().to_string(), "-o".into(), cover.display().to_string(), "--frame".into(), "0".into()], &[])?;
-    let doc = json!({"kit": kit, "style": m.style, "references": m.references, "items": items, "lineup": "lineup.tsx", "cover": "cover.png", "landed": dest.display().to_string(), "made": {"by": "raea make kit (docs/make.feature MK13)"}});
+    let doc = json!({"kit": kit, "style": m.style, "references": m.references, "items": items, "lineup": "lineup.tsx", "cover": "cover.png", "landed": dest.display().to_string(), "made": {"by": "raea make kit (docs/goal.feature MK13)"}});
     let text = serde_json::to_string_pretty(&doc).unwrap_or_default();
     std::fs::write(dest.join("kit.json"), &text).map_err(|e| e.to_string())?;
-    // the job's own record of it, what `raea make status` counts (core/brief deliverables)
+    // the job's own record of it, what raea/goal's deliverables pack counts
     std::fs::write(dir.join("out/kit/kit.json"), &text).map_err(|e| e.to_string())?;
     copy(&cover, &dir.join("out/kit/lineup.png"))?;
     Ok(format!("landed the {kit} kit ({} pieces) in {}: components, lineup.tsx, cover.png, thumbs/, kit.json", items.len(), dest.display()))

@@ -53,9 +53,7 @@ pub(crate) struct Raw {
 
 pub(crate) const SH_C0: f32 = 0.282_094_8;
 
-pub(crate) fn sigmoid(x: f32) -> f32 {
-    1.0 / (1.0 + (-x).exp())
-}
+pub(crate) use raea_core_ease::sigmoid;
 
 pub(crate) fn read_cloud(path: &Path) -> Result<Cloud, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("splat {}: {e}", path.display()))?;
@@ -70,7 +68,7 @@ pub(crate) fn read_cloud(path: &Path) -> Result<Cloud, String> {
         _ => Err("a .ply (3D gaussian splatting), .splat or .spz file".to_string()),
     }
     .map_err(|e| format!("splat {}: {e}", path.display()))?;
-    // the sidecar's placing (raea splat train writes it): a rotation, a uniform scale and an offset
+    // the sidecar's placing (raea make splat train writes it): a rotation, a uniform scale and an offset
     let side = path.with_file_name(format!("{}.json", path.file_name().and_then(|f| f.to_str()).unwrap_or("")));
     let m = match std::fs::read_to_string(&side) {
         Ok(s) => {

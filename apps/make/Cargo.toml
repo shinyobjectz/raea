@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea make: a scene, kit or shot held to its frozen plan; what's missing and whether it's done, decided in code (docs/make.feature)"
+description = "raea make's Rust: a scene, kit or shot job's steps, and the record and critic gates raea/goal's packs read (docs/goal.feature)"
 
 [dependencies]
 # the plan: `make` on brief.ts
@@ -13,10 +13,6 @@ raea-core-brief = { path = "../../core/brief" }
 raea-core-facts = { path = "../../core/facts" }
 # the parts a render showed closer than their planned detail (MK24)
 raea-runtime-lod-plan = { path = "../../runtime/lod-plan" }
-# a cut job's gates: its client's brief as rules, held over the delivered files (MK25-MK27)
-raea-runtime-cut-plan = { path = "../../runtime/cut-plan" }
-# a goal job's gates: its commands and a fresh critic's verdict on its words (/goal)
-raea-runtime-goal-plan = { path = "../../runtime/goal-plan" }
 # the judge's rounds, passes and blocking defects, read as it keeps them
 raea-app-judge = { path = "../judge" }
 # the make questions, their calibrations and a sheet's ident, as raea ask keeps them (MK4)

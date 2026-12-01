@@ -1,44 +1,46 @@
-// React for plans (docs/plan.feature PL6): usePlan reads a plan from text or from a source that changes (the app's
-// store, a file an agent edits), and edits it by task id; the components draw a task, the outline, an agenda and
+// React for plans (docs/plan.feature PL6): usePlan reads a plan from its value or from a source that changes (the
+// app's store, a project whose brief an agent edits), and edits it by task id; the components draw a task, the outline, an agenda and
 // board lanes as plain elements with data- attributes to style, nothing else. They work in raea's own window too:
 // no portals, no dangerouslySetInnerHTML, nothing loaded later.
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react"
+import type { PlanFile } from "./doc.ts"
 import { applyEdits, toggled, type PlanEdit } from "./edit.ts"
 import { plans, view, type PlanRegistry } from "./extend.ts"
 import { isClosed, readPlan, type Plan, type State, type Task } from "./model.ts"
 import { agenda, board, outline, type OutlineNode } from "./views.ts"
 
-/** Where a plan's text lives: read it, hear when it changes, and (when it can be written) edit it. */
+/** Where a plan lives: read its value, hear when it changes, and (when it can be written) edit it. */
 export interface PlanSource {
-  read(): string | undefined
+  read(): PlanFile | undefined
   subscribe(onChange: () => void): () => void
   edit?(edits: PlanEdit[]): void
 }
 
 /** A plan kept in memory: a composition's own, or a test's. */
-export function memorySource(text = ""): PlanSource & { text: string } {
+export function memorySource(file: PlanFile = { tasks: [] }): PlanSource & { file: PlanFile } {
   const subs = new Set<() => void>()
   const src = {
-    text,
-    read: () => src.text,
+    file,
+    read: () => src.file,
     subscribe: (f: () => void) => (subs.add(f), () => void subs.delete(f)),
     edit: (edits: PlanEdit[]) => {
-      src.text = applyEdits(src.text, edits).text
+      src.file = applyEdits(src.file, edits).file
       subs.forEach((f) => f())
     },
   }
   return src
 }
 
-const fixed = (text: string | undefined): PlanSource => ({ read: () => text, subscribe: () => () => {} })
+const fixed = (file: PlanFile | undefined): PlanSource => ({ read: () => file, subscribe: () => () => {} })
+const isSource = (s: unknown): s is PlanSource => !!s && typeof (s as PlanSource).read === "function"
 
-/** The plan, read again whenever its source changes, and its edits. Text alone is read-only. */
-export function usePlan(source: string | PlanSource | undefined, registry: PlanRegistry = plans): { plan: Plan; text: string; edit: (edits: PlanEdit[]) => void } {
-  const src = useMemo(() => (source && typeof source === "object" ? source : fixed(source)), [source])
+/** The plan, read again whenever its source changes, and its edits. A value alone is read-only. */
+export function usePlan(source: PlanFile | PlanSource | undefined, registry: PlanRegistry = plans): { plan: Plan; file: PlanFile | undefined; edit: (edits: PlanEdit[]) => void } {
+  const src = useMemo(() => (isSource(source) ? source : fixed(source)), [source])
   const subscribe = useCallback((f: () => void) => src.subscribe(f), [src])
   const read = useCallback(() => src.read(), [src])
-  const text = useSyncExternalStore(subscribe, read, read) ?? ""
-  const plan = useMemo(() => readPlan(text, registry), [text, registry])
+  const file = useSyncExternalStore(subscribe, read, read)
+  const plan = useMemo(() => readPlan(file, registry), [file, registry])
   const edit = useCallback(
     (edits: PlanEdit[]) => {
       if (!src.edit) throw new Error("this plan is read-only: its source has no edit")
@@ -46,7 +48,7 @@ export function usePlan(source: string | PlanSource | undefined, registry: PlanR
     },
     [src],
   )
-  return { plan, text, edit }
+  return { plan, file, edit }
 }
 
 /** A view of the plan by name (extend.ts defineView), built again when the plan changes. */

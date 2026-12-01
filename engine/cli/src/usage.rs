@@ -17,7 +17,7 @@ pub fn is_flag(t: &str) -> bool {
     t.len() > 1 && t.starts_with('-') && t[1..].trim_start_matches('-').starts_with(|c: char| c.is_ascii_alphanumeric())
 }
 
-/// `verb`'s usage from the help: every form of it (`raea part list | raea part add NAME ...` has two, `sounds [WORDS] |
+/// `verb`'s usage from the help: every form of it (`raea make component list | raea make component add NAME ...` has two, `sounds [WORDS] |
 /// sounds get PACK/INSTRUMENT` too), the flags its lines name (an "also:" in a line's note lists the ones an agent
 /// rarely needs). None for a verb the help doesn't list, or one that passes its arguments on (ARGS: media's ffmpeg)
 pub fn usage_of(help: &str, verb: &str) -> Option<Usage> {
@@ -33,8 +33,9 @@ pub fn usage_of(help: &str, verb: &str) -> Option<Usage> {
         while i < toks.len() {
             let t = toks[i];
             if t == "raea" && i + 1 < toks.len() {
-                forms.push((toks[i + 1].to_string(), Vec::new()));
-                i += 2;
+                let (v, n) = verb_at(&toks, i);
+                forms.push((v.to_string(), Vec::new()));
+                i += n;
                 continue;
             }
             if t == "|" && depth == 0 {
@@ -135,6 +136,9 @@ pub fn usage_of(help: &str, verb: &str) -> Option<Usage> {
     Some(u)
 }
 
+pub use raea_cli_goal::{regroup, under_make};
+use raea_cli_goal::verb_at;
+
 /// Why `args` isn't something its verb takes, by its usage in the help: a flag it doesn't name, or an argument past
 /// the ones it takes. None when it is, or when the help doesn't give the verb's usage.
 pub fn stray(help: &str, args: &[String]) -> Option<String> {
@@ -174,8 +178,11 @@ pub fn verb_list(help: &str) -> Vec<String> {
             continue;
         }
         let toks: Vec<&str> = line.split("   (").next().unwrap_or("").split_whitespace().collect();
-        for w in toks.windows(2).filter(|w| w[0] == "raea") {
-            let v = w[1].trim_end_matches(':');
+        for (i, _) in toks.iter().enumerate().filter(|(_, t)| **t == "raea") {
+            if i + 1 >= toks.len() {
+                continue;
+            }
+            let v = verb_at(&toks, i).0.trim_end_matches(':');
             if v.chars().all(|c| c.is_ascii_lowercase() || c == '-') && !v.is_empty() && !out.iter().any(|o| o == v) {
                 out.push(v.to_string());
             }

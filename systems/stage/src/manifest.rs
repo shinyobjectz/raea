@@ -97,7 +97,7 @@ type Counted = HashMap<(&'static str, String, u64), i64>;
 fn counted(its: &[Item]) -> Counted {
     let mut m = Counted::new();
     for it in its {
-        *m.entry((it.kind, base_ident(it).to_string(), spawn_sig(it))).or_default() += 1;
+        *m.entry((it.kind, base_ident(it).to_string(), spawn_sig(it, false))).or_default() += 1;
     }
     m
 }

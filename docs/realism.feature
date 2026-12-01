@@ -1,5 +1,5 @@
 @spec
-Feature: raea Light: raea's own real-time realism renderer, measured against raea's own reference
+Feature: raealism: raea's own real-time realism renderer, measured against raea's own reference
   Shane, 2026-11-17, on gambit's characters in the game's own light: "how do we get UNREAL ENGINE level detail and
   quality"; then "before anything we have to figure out the shader/raytracing/ambientocclusion of the engine we want to
   use. right now we seem completely misaligned and need to centralize the strategy to get SOTA results"; then "what if
@@ -30,8 +30,8 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
   allows reading, not redistribution) raea takes three ideas: a ray hit runs the material's own surface code, every
   indirect pass corrects a cheap baseline so each lands on its own, and a dropped effect says so.
 
-  What Unreal's realism is, and what raea Light makes of it:
-    | Unreal                     | what it does                                         | raea Light                                          |
+  What Unreal's realism is, and what raealism makes of it:
+    | Unreal                     | what it does                                         | raealism                                          |
     | Lumen screen traces        | the first and cheapest ray, on the screen            | screen traces (LT8)                                 |
     | Lumen World Cache (5.9)    | a hash grid on surfaces: far and multi-bounce light  | the world cache (LT2 measures, LT3 builds)          |
     | hit lighting, cards        | what a ray sees where it hits                        | the material's own code at the hit, and cache cells |
@@ -86,7 +86,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
 
   Decisions:
     D1. The engine stays Bevy 0.20 on wgpu (docs/gpu.md): no backend of our own. Bevy's raster draws what the camera
-        sees and direct light (sun, point, spot, rect lights, shadow maps), as it does today. raea Light adds what
+        sees and direct light (sun, point, spot, rect lights, shadow maps), as it does today. raealism adds what
         raster fakes: bounce light, occlusion, reflections, and the reference.
     D2. No Solari renderer. It goes from every live, render and reference path once raea's replaces each use (LT13),
         and vendor/bevy_solari with it. Three of its parts are raea's to keep: its hash-grid world cache, its light
@@ -109,7 +109,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         raster's own vertex buffers through the instance record (vork's way), wherever a tier below isn't exact
         enough. No cards: Unreal 5.9's hardware path dropped them, and they'd need recapturing every time a season's
         snow changes.
-    D6. raea GI gathers in three stages: a screen trace, then the TLAS, ending in the world cache. The world cache is a
+    D6. raealism gathers in three stages: a screen trace, then the TLAS, ending in the world cache. The world cache is a
         hash grid of cells on the surfaces rays hit, sized by their distance from the camera, split by normal
         direction, and refined near a hit, so light doesn't leak through Berlin's thin facades (octahedral probe
         grids leak there, depth maps and all). Its updates are a ray budget a frame (LT3). Screen probes: one every 16
@@ -136,7 +136,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         Bevy's <Pathtracer> stands in for scenes it can draw (no hooks: FLOOR3, the glade).
     D12. One set of units: lux, cd/m², EV, and one exposure model for every path.
     D13. The game's budget (Shane, 11-17: "60fps 2k. 4k if possible. i think we are trying do something phenomenal
-        here"): 60 fps (16.7 ms a frame) at 2560x1440 out on this Mac's M5 Pro, with raea GI's share at most 5 ms of
+        here"): 60 fps (16.7 ms a frame) at 2560x1440 out on this Mac's M5 Pro, with raealism's share at most 5 ms of
         it, and 60 fps at 3840x2160 out as the stretch. Both are drawn inside at less and upscaled by MetalFX: 1440p
         from about 1707x960 (67%), 4K from 1920x1080 to 2560x1440 (50-67%), so the inside frame is near today's 1080p
         either way. Quality tiers (rays a frame, probe spacing, screen-probe resolution, the inside size) scale it down
@@ -146,7 +146,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
     D18. On Metal, wgpu's ray queries become `intersection_query`, the slower of Apple's two paths, and wgpu can't
         refit an acceleration structure (ALLOW_UPDATE builds as normal). Once LT2 measures the gap, the hottest trace
         kernels may be raea's own Metal (`intersector`, refit) through passthrough, as docs/gpu.md already runs
-        MetalFX, with wgpu's path kept for Windows and Linux: nothing in raea Light is Mac-only.
+        MetalFX, with wgpu's path kept for Windows and Linux: nothing in raealism is Mac-only.
     D19. A dropped effect says so. A render or play that drops or substitutes a requested light effect warns with a
         code in its report, and every render reports its exposure (clipped, near black, mean) and GPU ms per pass.
         M2's teal snow was an effect dropped in silence.
@@ -264,6 +264,16 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         builds; and the raster frame by pass, so the rest is sized from what this Mac actually costs (D13)
       And the same probe pass through an owned Metal kernel (`intersector`), so D18's gap is a number
       And Berlin is shown in raster, raster with the grid, and the cost table, before anything else rests on it
+      And what a ray costs is mostly how many instance boxes it starts in (11-24, MALL RAT): set pieces baked in world
+        space and merged by material span the mall (60-96 m boxes), so a point there sat inside 170-260 of them and a
+        shadow ray cost 1.8 ns, five times one in a store and hundreds of times one in the unit scene. Splitting long
+        triangles changed nothing, nor did D18's own Metal kernel (`intersector`, any-hit, opaque: systems/gi
+        shade.metal, the same 3.3 ms as wgpu's WGSL). systems/rt lib.rs `cells` merges every instance whose box is
+        over 12 m into 8 m cells by triangle centroid, one BLAS per cell and mask with a geometry per piece (a hit's
+        record is the cell's custom index plus its geometry index); 154 pieces became 420 cells (2.3M triangles, 60 ms
+        on the CPU, again only when a big piece changes). The shadow-ray stage went 3.3 to 0.5 ms at 1708x960, the
+        image unchanged (RAEA_RT_CELLS=0 leaves them whole). shade.metal is kept, behind RAEA_GI_NATIVE, as D18's
+        measured equal
 
     Scenario: LT3. The ray scene, and the world cache
       Then systems/rt keeps one TLAS from frame to frame, written on the GPU from an instance buffer (Solari's TLAS
@@ -350,7 +360,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         fixed seed, the same frame every time; once it converges plainly, it may reuse paths across pixels and frames
         (ReSTIR PT Enhanced, NVIDIA, I3D 2026: 2-3x faster than ReSTIR PT, 15.5 ms at 1080p on an RTX 5880 Ada, with
         Russian roulette its largest single gain), measured on FLOOR3 against plain sampling at the same time
-      And LT1's numbers are taken again on all four scenes, raster and raea GI
+      And LT1's numbers are taken again on all four scenes, raster and raealism
 
   Rule: Detail where it shows
 
@@ -394,10 +404,10 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
       And a level can leave its shadow to a coarser one (`shadow: false`), so the shadow passes draw the coarse level
       And `detail: "auto"` makes the levels itself: the mesh simplified (meshoptimizer) to an error of about a pixel at
         each level's nearest distance, cached beside its source
-      And a poster of any part (an octahedral impostor) is baked by raea's own renderer, `raea bake poster`, and drawn
+      And a poster of any part (an octahedral impostor) is baked by raea's own renderer, `raea make bake poster`, and drawn
         as one card showing the view nearest the camera's, as the part's last level
       And Instances drop each copy by distance and size on screen on the GPU, not the whole set at once
-      And a scene that doesn't move bakes what each cell of it can see (`raea bake visibility`), and draws only that
+      And a scene that doesn't move bakes what each cell of it can see (`raea make bake visibility`), and draws only that
       And the generators (the city's bake, the interiors, the foliage) emit their own levels and give their ranges,
         so raea's own levels are the fallback for what nobody made levels for
       And measured on Berlin's walk at 1440p out: triangles and draws a frame and frame time, before and after, with
@@ -453,6 +463,21 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         stand-in "bounce the renderer doesn't trace" panel can go
       And Berlin at dusk, with its gas lamps and lit windows, bounces as its reference does; stochastic direct light
         for the many lamps (MegaLights' way, or ReSTIR's direct-light reuse) is the step after
+      And so far (11-24, raealism's ReSTIR DI, systems/gi direct.wesl): each pixel keeps a reservoir (32 bytes: an
+        emitter's index, its barycentrics, W, the surface's point, normal and count). `presample` draws 128 light
+        tiles of 1024 emitters by power (32 bytes each, edges as f16s); `initial` draws 8 candidates from its
+        workgroup's tile in half the 8x8 workgroups a frame (a checkerboard of workgroups, since a SIMD group runs a
+        loop as long as any thread does), tests the chosen one with a shadow ray and merges last frame's reservoir
+        found by reprojection (count capped at 20 draws' worth); `spatial` merges 4 neighbours within 24 pixels on the
+        same plane, no ray; `shade` traces the merged sample's shadow ray and writes the pixel's light (8 bytes, f16),
+        and drops a sample it finds hidden from the reservoir (RTXDI's final visibility), which cut MALL RAT's floor
+        noise 0.0066 to 0.0058. MALL RAT's fluorescent tubes now light the floor directly with real shadows, not
+        through 16-pixel probes. At 1708x960 inside (1440p out), GPU ms by stage, start of 11-24 then now: initial
+        2.47 to 1.75, spatial 1.13 to 1.15, shade 3.3 to 0.5 (cells, LT2), reflect 2.3 to 1.1 (a ray in each 2x2
+        quad a frame, LT9), accumulate 1.4 to 0.75 (a 3x3 at twice the step in place of the 5x5): raealism 10.85 to
+        about 6.5 ms all in, against D13's 5. MALL RAT's held door shot, temporal noise (luma std over held frames)
+        whole 0.0045, door 0.0039, floor 0.0058 (Solari: 0.0062, 0.0050, 0.0053). The unit plate reads 0.018 at the
+        middle against raster's 0.0205: the 10% low bias is open
 
     Scenario: LT7. Characters posed in the ray scene
       Given RT5's trial poses CPU twins (another lane), which stays a trial: they cost the bus every frame
@@ -483,7 +508,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         (raster 1.392, -0.816, 3.392, 0.111), live 16.1 to 14.4 ms; glade 1.319 to 1.292, bias 1.074 to 1.041 (its
         reference unreliable, LT3). FLOOR3's worst tile is its ceiling: lit only by what the floor sends up, and the
         floor's cells rarely find a lens with one cosine ray (D7, LT6). Flicker is still a fifth above raster's. Live
-        at 1080p: Berlin's walk 38.9 ms gi against 39.1 raster, raea GI 1.32 ms of GPU (the cache 0.31, the screen
+        at 1080p: Berlin's walk 38.9 ms gi against 39.1 raster, raealism 1.32 ms of GPU (the cache 0.31, the screen
         probes, their pooling and the pixels 1.01); the kitchen 52.1 ms, 1.91 of it GI (no reference). Berlin's shaded
         fronts are smooth where each pixel's own cell was blotchy (fd442f2b48); posted to Shane
 
@@ -496,7 +521,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
 
     Scenario: LT10. Occlusion counted once
       Then contact occlusion comes at full resolution from the screen trace's own short rays, on indirect light only,
-        and the sun has screen-space contact shadows; Bevy's SSAO and the 128-ray traced AO are off wherever raea GI
+        and the sun has screen-space contact shadows; Bevy's SSAO and the 128-ray traced AO are off wherever raealism
         is on, and <AmbientOcclusion> means nothing extra there (D9)
       And contacts on LT1's scenes (feet on the street, the mug on the table) are as dark as the reference's
 
@@ -519,7 +544,7 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         part of the budget; on Windows and Linux a denoiser slot takes DLSS-RR or FSR's in MetalFX's place
       And the live 3D draws at a size of its own, not its composition's (11-17: `raea play --size` drew the same
         frame), so `raea light check` measures live at 1440p and 4K out, each with its inside size
-      And the game meets D13's budget, 60 fps at 1440p out on this Mac with raea GI on, measured live on Berlin,
+      And the game meets D13's budget, 60 fps at 1440p out on this Mac with raealism on, measured live on Berlin,
         FLOOR3 and the kitchen, and 4K out is measured beside it; the editor's live frame meets
         docs/realtime.feature's
       And quality tiers scale it for smaller GPUs, each tier's numbers in LT1's table, down to a tier for GPUs with
@@ -555,8 +580,8 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
 
     Scenario: LT13. Solari gone
       Given its world cache, light tiles and TLAS setup are already raea's (LT3, LT6)
-      Then every project that lights with Solari (FLOOR3, Stay, the anything films, gambit's trials) renders with raea
-        GI or LT5's film tier, each shown before and after to its owner, and vendor/bevy_solari, MetalFX's denoiser
+      Then every project that lights with Solari (FLOOR3, Stay, the anything films, gambit's trials) renders with raealism
+        or LT5's film tier, each shown before and after to its owner, and vendor/bevy_solari, MetalFX's denoiser
         path (RT4) and RAEA_LIGHT's solari path are removed
 
     Scenario: LT14. A lighting change shows its numbers
@@ -564,3 +589,40 @@ Feature: raea Light: raea's own real-time realism renderer, measured against rae
         (references and photos, held out apart, and GPU ms per pass) before and after in its message, and the owner is
         told (M6)
       And every render and play reports D19's dropped effects and its exposure, so an effect lost in silence is caught
+
+  Rule: Work where it's worth it (Shane 11-24's research directions, each measured before it stays)
+
+    Scenario: LT22. A cache that's audited
+      Given the world cache answers for light it was never checked on (Solari's blotches were a cache's confident bias)
+      Then a small budget of fresh traced estimates, at places picked independently of the cache's own confidence,
+        is set against what the cache says there each frame
+      And where they disagree beyond their noise, the cells there learn faster and lose their history
+      And a view of the measured error beside the cache's confidence shows whether confidence can be trusted
+
+    Scenario: LT23. A held frame teaches the scene
+      Given the camera holds (a take's held shot, a still, a paused game)
+      Then the time a held frame frees goes into the world cache's cells and the emitters' visibility near the view,
+        not only into the pixels, so a move away and back starts from what was learned
+      And it's measured on a fixed sequence: hold A, move to B, back to A, change one light, again; the frames after
+        each move against the same sequence with nothing kept, and a light's change clears what it touched only
+
+    Scenario: LT24. Passes compete for one budget
+      Given each tile's light, reflection and cache cells have an estimated effect on the image, an uncertainty and a
+        cost in GPU ms
+      Then the frame's budget (D13's 5 ms) goes to the work with the most expected improvement for its cost, in coarse
+        buckets, with every tile visited at least every N frames so none starves
+      And it wins only by beating fixed per-pass budgets at the same GPU time on LT1's scenes and MALL RAT
+
+    Scenario: LT25. The blocker remembered
+      Given a shadow ray that was blocked last frame by an instance (its custom index)
+      Then the same ray this frame tests that instance first (one BLAS, not the scene), and traverses the TLAS only
+        when it no longer blocks; a clear answer is never taken from memory
+      And it stays only if it saves GPU time net of its lookups: on Apple's ray hardware with any-hit shadow rays
+        (11-24: stopping at the first hit barely moved MALL RAT's 8.5 ms), it may not
+
+    Scenario: LT26. Reflections as a prediction plus a traced correction
+      Given a cheap reflection g with a known integral G (the world cache's light along the lobe, filtered)
+      Then traced lobe samples estimate f - g, and the reflection is G plus that mean (a control variate), so the rays
+        are spent on what the prediction gets wrong: occlusion, local detail, sharp features
+      And it's set against plain lobe sampling at equal GPU time, the prediction's cost counted, on a rough floor
+        under bright tubes with an occluder between (MALL RAT's court)

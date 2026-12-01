@@ -49,7 +49,7 @@ fn hex(digest: &[u8]) -> String {
     digest.iter().take(16).map(|b| format!("{b:02x}")).collect()
 }
 
-/// What a file is, cheaply, and the size an ident names (raea-core-ask, so `raea make status` reads the same).
+/// What a file is, cheaply, and the size an ident names (raea-core-ask, so `raea goal gates` reads the same).
 pub use raea_core_ask::ident::{ident, ident_len};
 
 /// One of the record's files written whole, through a temporary file, so a reader never sees half of it.

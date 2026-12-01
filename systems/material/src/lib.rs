@@ -17,7 +17,7 @@ pub mod lightmap;
 pub mod maps;
 pub use raea_sys_mesh as mesh;
 pub mod surface;
-pub mod toon;
+pub mod swapped;
 pub mod shadow_only;
 pub mod shadow_catch;
 pub mod shader_material;

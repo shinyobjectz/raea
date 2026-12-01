@@ -47,7 +47,7 @@ export function detailNode(who: string, d: Detail | undefined) {
   return <BevyComponent key="raea-detail" type="raea_sys_lod::Detail" value={value} />;
 }
 
-/** How large a part is planned to be seen, which is how much of it gets built (docs/make.feature MK21): 0 the hero
+/** How large a part is planned to be seen, which is how much of it gets built (docs/goal.feature MK21): 0 the hero
  * (half the frame or more), 1 featured (under 50%), 2 dressing (under 20%), 3 background (under 8%: a grey box
  * reads), 4 far (under 2%: a silhouette). It draws nothing differently (`detail` switches levels): it is the plan a
  * render holds the part to, saying `lod-closer` when a frame shows it finer than this, and `raea scene lod` lists

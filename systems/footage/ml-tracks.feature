@@ -1,6 +1,6 @@
 Feature: On-device models: which licences ship, and the tracks they write
   Restored 2026-10-24 from engine/html/docs/ml-tracks.feature (deleted with engine/html in f1b4a17e) because
-  perception.feature, meaning.feature and goal.feature rely on its licence rule and its track contract. Its parts about
+  perception.feature, meaning.feature and standing-goal.feature rely on its licence rule and its track contract. Its parts about
   the old HTML engine (fx.js markup, the renderer's mask-image and feImage work, the 10-09 owners) are left out; git
   history has them. The licence facts are as surveyed on 2026-10-09.
 

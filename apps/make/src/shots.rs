@@ -1,4 +1,4 @@
-//! Blocking a shot list (docs/make.feature MK15): `raea make framing` renders each shot's first, middle and last
+//! Blocking a shot list (docs/goal.feature MK15): `raea make framing` renders each shot's first, middle and last
 //! frame and puts them on one sheet, a row a shot, each stamped with its name and time, so the person, `raea ask`
 //! (make.framing.*) and the critic (`raea judge --kind shot`) see every shot's start and end at once; `raea make
 //! lenschart SHOT` renders a shot's first frame at 18, 24, 35, 50, 85 and 135 mm (RAEA_LENS, core/review) to choose its
@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::make::{Make, Shot};
+use raea_core_brief::goal::{Goal, Shot};
 
 use crate::sheet::{Tile, sheet};
 
@@ -62,7 +62,7 @@ fn composition(dir: &Path, s: &Shot) -> Result<PathBuf, String> {
 }
 
 /// The framing sheet of the plan's shots (or those named in `only`), written to `out` (OUT/framing.png).
-pub fn framing(dir: &Path, m: &Make, only: &[String], out: &Path) -> Result<String, String> {
+pub fn framing(dir: &Path, m: &Goal, only: &[String], out: &Path) -> Result<String, String> {
     let shots: Vec<&Shot> = crate::only(&m.shots, only, |s| s.name.as_str());
     if shots.is_empty() {
         return Err("raea make framing: no shots in the plan (or none named)".into());
@@ -86,7 +86,7 @@ pub fn framing(dir: &Path, m: &Make, only: &[String], out: &Path) -> Result<Stri
 }
 
 /// One shot's first frame at every lens of the chart, on one sheet (OUT/lens-SHOT.png).
-pub fn lenschart(dir: &Path, m: &Make, name: &str, out: &Path) -> Result<String, String> {
+pub fn lenschart(dir: &Path, m: &Goal, name: &str, out: &Path) -> Result<String, String> {
     let s = m.shots.iter().find(|s| s.name == name).ok_or_else(|| format!("raea make lenschart: no shot `{name}` in the plan"))?;
     let tsx = composition(dir, s)?;
     let work = out.join("lens-frames").join(name);

@@ -119,7 +119,7 @@ fn constraints_become_pytorchs_conditions() {
     assert!(err < 1e-4, "observed values {err} off (normalised units)");
 }
 
-/// `raea motion`'s chain through raea's models folder: RAEA_KIMODO_LINE (and RAEA_KIMODO_KEYS, a constraints file) to
+/// `raea make motion`'s chain through raea's models folder: RAEA_KIMODO_LINE (and RAEA_KIMODO_KEYS, a constraints file) to
 /// the clip file sdk/body/tools/fromkimodo.ts reads, at RAEA_KIMODO_CLIP. Skipped unless RAEA_KIMODO_CLIP is set.
 #[test]
 fn a_line_becomes_a_clip_file() {

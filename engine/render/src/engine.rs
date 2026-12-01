@@ -47,16 +47,9 @@ pub use aov::Aov;
 
 // a frame's rows, the edit, the clock and the row helpers every pass reads (raea-sys-frame)
 use raea_sys_frame::*;
-use raea_sys_frame::bevy_api;
 use raea_sys_environment as environment;
 use raea_runtime_scene3d as scene3d;
 use raea_sys_look::look;
-use raea_sys_post::outline;
-// composition passes: which pass drew each pixel, and the frame-wide effects held back from some
-use raea_sys_compose::compose;
-use raea_sys_fog_half as fog_half;
-use raea_sys_fog::froxel;
-use raea_sys_fog::froxel_glass;
 use raea_sys_fog::fire;
 // text in the 3D world, a glyph an entity (raea-sys-text3d)
 use raea_sys_text3d as text3d;
@@ -67,34 +60,25 @@ use raea_sys_sprite as sprite2d;
 use raea_sys_grid as grid;
 // footage behind the 3D and a camera's window on a larger view (<Matchmove>)
 use raea_sys_matchmove as matchmove;
-use raea_sys_look::paint;
 use raea_sys_material::decal;
-use raea_sys_compose::passes;
 use raea_sys_screen as screen;
 // the Engine's screens
 #[cfg(feature = "native")]
 mod screens;
-use raea_sys_volume as volume;
 // meshes that cast shadows without being drawn (<Mesh shadow="only">)
 use raea_sys_material::shadow_only;
 use raea_sys_material::shadow_catch;
 // baked simulations played back by the frame (<MeshSequence>, <Goo>) and glitches on any part (physics.tsx)
 use raea_sys_meshseq as meshseq;
 // toon (cel) surfaces and their ink outlines (<MeshToonMaterial>)
-use raea_sys_material::toon;
+use raea_sys_toon as toon;
 use raea_sys_shader as shader_ext;
-// the camera's lens: Fisheye and LensDistortion, a pass after tone mapping
-use raea_sys_post::lens;
 // the camera's motion blur (<MotionBlur>), a function of the frame
 use raea_sys_post::motion_blur;
-use raea_sys_post::cut;
-// Bevy's depth of field, patched to keep the frame's alpha (the paint look's sky)
-use raea_sys_post::dof;
-use raea_sys_post::effect_stack;
 // Bevy plugins compiled in by a crate that registers them, driven by generic rows and stepped by the frame index
 use raea_runtime_plugins as plugins;
-/// raea's modules as Bevy plugins, gathered in RaeaPlugins (docs/sdk.feature S6a)
-pub mod raea_plugins;
+/// raea's modules as Bevy plugins, gathered in RaeaPlugins (raea-render-plugins, docs/sdk.feature S6a)
+pub use raea_render_plugins as raea_plugins;
 
 pub struct Engine {
     app: App,
@@ -142,7 +126,8 @@ impl Drop for Engine {
 
 #[cfg(feature = "native")] pub(crate) use raea_io_trace::stat; #[cfg(not(feature = "native"))] pub(crate) fn stat(_: &str) -> bool { false } // a stat channel (io/trace stats.rs, nobuild NB2a); the web's build has none
 /// RAEA_MEM_MARKS: one line on stderr per start-up phase, "mem_mark <ms since the first mark> <phys_footprint MB>
-/// <phase>", to line up with a memory timeline (the footprint is the process's, as the OS counts it).
+/// <phase>", to line up with a memory timeline (the footprint is the process's, as the OS counts it). Each App's
+/// assets follow it, as raea-sys-memtally tallies them (RM0).
 pub fn mem_mark(what: &str) {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     static T0: std::sync::OnceLock<bevy::platform::time::Instant> = std::sync::OnceLock::new();
@@ -152,6 +137,7 @@ pub fn mem_mark(what: &str) {
     let t = T0.get_or_init(bevy::platform::time::Instant::now).elapsed().as_secs_f64() * 1e3;
     let mb = phys_footprint().map(|b| format!("{:.1}", b as f64 / 1048576.0)).unwrap_or_else(|| "?".into());
     eprintln!("mem_mark {t:.1} {mb} {what}");
+    raea_sys_memtally::marked();
 }
 
 /// The edit has 3D rows (a light or a mesh): its camera draws through the 3D pipeline, and the Apple encoder runs
@@ -225,6 +211,13 @@ impl Engine {
     /// `texture`), nothing read back. A live 3D scene draws through this, the same rows and code as its render.
     pub fn new_live(prog: &Program, inserted: &[Tup], dir: &Path) -> Result<Engine, String> {
         Engine::build(prog, inserted, dir, None, true)
+    }
+
+    /// The live engine in `slot` (re)opened for `prog`, with its own inserted rows: the one there is let go first, so
+    /// two 3D worlds are never held at once (docs/render-memory.feature RM2).
+    pub fn open_in<'a>(slot: &'a mut Option<Engine>, prog: &Program, dir: &Path) -> Result<&'a mut Engine, String> {
+        *slot = None;
+        Ok(slot.insert(Engine::new_live(prog, &crate::inserted_of(prog), dir)?))
     }
 
     /// The frame `draw` drew last, if any.

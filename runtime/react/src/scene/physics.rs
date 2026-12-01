@@ -1,4 +1,4 @@
-//! Physics for compositions: raea-sys-bake's bakes as native calls and `raea physics`, in the composition's folder.
+//! Physics for compositions: raea-sys-bake's bakes as native calls and `raea make physics`, in the composition's folder.
 
 use std::path::PathBuf;
 
@@ -37,9 +37,9 @@ pub(crate) fn register() {
     }
 }
 
-pub const USAGE: &str = "raea physics bake REQUEST.json [-o OUT.json] | physics goo SPEC.json | physics part SRC.glb NODE...";
+pub const USAGE: &str = "raea make physics bake REQUEST.json [-o OUT.json] | physics goo SPEC.json | physics part SRC.glb NODE...";
 
-/// `raea physics bake REQUEST.json [-o OUT.json] [--dir EDIT_DIR]`, `raea physics goo SPEC.json`
+/// `raea make physics bake REQUEST.json [-o OUT.json] [--dir EDIT_DIR]`, `raea make physics goo SPEC.json`
 pub fn cli(args: &[String]) -> R<String> {
     let usage = USAGE;
     let verb = args.get(1).map(String::as_str).ok_or(usage)?;

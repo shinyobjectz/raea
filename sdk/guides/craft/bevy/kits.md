@@ -3,12 +3,12 @@
 A kit is a set of objects that belong together (a 1970s flight desk's phone, clock, ashtray and lamp) and land as
 components any project can import. It holds together because every reference comes from the same style images and
 paragraph, every model is picked on clay from two generators, and the whole set is checked on one sheet before
-anything costs much. This is AnyKit's loop (MIT), each step on a `raea make` verb; `raea make status` holds you to it
+anything costs much. This is AnyKit's loop (MIT), each step on a `raea make` verb; `raea goal check` holds you to it
 and the Stop hook won't let you end before it says done.
 
 ## What to do
 
-1. **The plan.** `make: kit({ references: ["media/style.png"], style, objects, dials })` on brief.ts (`raea/brief`).
+1. **The plan.** `goal: kit({ references: ["media/style.png"], style, objects, dials })` on brief.ts (`raea/brief`).
    - `style` is one paragraph every reference carries: era, palette, materials, wear, and one fictional maker
      ("Aurora Instruments"). Never a real brand.
    - Each object: `id` (snake_case), `label`, one size (`h` metres tall, `dims` [w, d, h] for boxy things, `max` for
@@ -34,7 +34,7 @@ and the Stop hook won't let you end before it says done.
 7. **Review and judge.** `raea render shared/components/KIT/lineup.tsx --review review/rN`, then
    `raea judge review/rN --kind kit --by claude --brief brief.ts --json`. The kit rubric: cohesion, reference
    fidelity, the brief, mesh (clay), texture, assembly (clay), scale (clay), labels. Fix its blocking defects or
-   answer them in NOTES.md, and keep going until `raea make status` says done.
+   answer them in NOTES.md, and keep going until `raea goal check` passes.
 
 Cost: a six-piece kit is about $8-10 (references about $0.25 each, Tripo H3.1 and Meshy about $0.60-0.80 each).
 `--dry` on refs and gen says the price first; ask before going over $10.

@@ -182,16 +182,16 @@ Feature: raea/wear, weathering that has a cause
         want their own density class; no rails were found on the tile (its balconies' railings aren't modelled there)
 
     @needs:WR1 @done
-    Scenario: WR4. `wear.bake` and `raea wear bake`
+    Scenario: WR4. `wear.bake` and `raea make wear bake`
       Then a composition calls `wear.bake` (a native call, as physics.bake is) and gets the glTF and maps by file, and
-        `raea wear bake REQUEST.json [-o OUT.json]` runs the same bake from a shell
+        `raea make wear bake REQUEST.json [-o OUT.json]` runs the same bake from a shell
       And the plan
         | crate             | file                              | lines | job                                                      |
         | raea-runtime-wear | runtime/wear/src/lib.rs          | 60    | the native call in the composition's folder (registered from thread.rs as raea-runtime-shots is; raea-runtime-react is at 1,965 lines) |
         | docs               | docs/manual/reference/cli/wear.md     | 40    | the verb's reference                    |
       And as built (11-17)
         | crate             | file                              | lines | job                                                      |
-        | raea-runtime-wear | runtime/wear/src/lib.rs           | 67    | `wear.bake` and `raea wear bake`: the src found by the runtime's media rule, the bake kept in the composition's asset store, timed as made on first use |
+        | raea-runtime-wear | runtime/wear/src/lib.rs           | 67    | `wear.bake` and `raea make wear bake`: the src found by the runtime's media rule, the bake kept in the composition's asset store, timed as made on first use |
         | raea-runtime-wear | runtime/wear/src/tests.rs         | 97    | a wall and floor baked once into a project's store, a missing src, the verb's -o |
         | raea-runtime-react | src/thread.rs                    | +5    | registers it with the composition's folder and media rule (the crate needs no engine) |
         | raea-cli          | src/cli.rs, src/tests.rs          | +3    | the verb, its help line, its usage in the tests' list    |

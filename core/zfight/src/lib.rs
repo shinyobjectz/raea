@@ -1,4 +1,4 @@
-//! Faces lying in one plane over each other (docs/make.feature MK8, the clip check FLOOR3 ran in Blender): two
+//! Faces lying in one plane over each other (docs/goal.feature MK8, the clip check FLOOR3 ran in Blender): two
 //! triangles facing the same way within about a degree, their planes within 0.2 mm, overlapping by more than a
 //! millimetre. The depth buffer can't order them, so the picture flickers between them as the camera moves
 //! (z-fighting): between two parts (a rug's top in the floor's, two wall slabs overlapping in line) or inside one model
@@ -142,7 +142,13 @@ pub struct Overlaps {
     /// Between two parts, faces looking straight down in the plane both parts stand on (two boxes on one floor, one
     /// set into the other): their undersides, which the floor hides.
     pub bases: Option<(usize, f32, Vec3)>,
+    /// The fight's shared patches, largest first (at most SPOTS): each one's middle, the way its faces look, and its
+    /// area. Where a viewer could see it flicker (raea-sys-notice asks each camera).
+    pub spots: Vec<(Vec3, Vec3, f32)>,
 }
+
+/// The most shared patches a fight keeps for where it shows.
+const SPOTS: usize = 32;
 
 /// Corners this close (metres) are one corner.
 const CORNER: f32 = 0.0005;
@@ -178,10 +184,14 @@ pub fn sorted(a: &[[Vec3; 3]], b: Option<&[[Vec3; 3]]>) -> Overlaps {
     let mut out = Overlaps::default();
     // the largest patch each kind has seen, for where to point
     let mut most = [0.0f32; 3];
+    let mut spots = Vec::new();
     let mut add = |kind: usize, to: &mut Option<(usize, f32, Vec3)>, f: &Face, g: &Face| {
         let (area, mid) = shared(f, g);
         if area <= 0.0 {
             return;
+        }
+        if kind == 2 {
+            spots.push((mid, f.n, area));
         }
         let e = to.get_or_insert((0, 0.0, mid));
         e.0 += 1;
@@ -215,6 +225,9 @@ pub fn sorted(a: &[[Vec3; 3]], b: Option<&[[Vec3; 3]]>) -> Overlaps {
             }
         }
     }
+    spots.sort_by(|a, b| b.2.total_cmp(&a.2));
+    spots.truncate(SPOTS);
+    out.spots = spots;
     out
 }
 

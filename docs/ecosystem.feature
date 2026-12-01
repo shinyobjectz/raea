@@ -8,7 +8,7 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
 
   What exists (11-09):
     - The engine is extended through its SDK. TypeScript (components, parts, systems on BevyApp, npm packages through
-      `raea add`, ready parts through `raea part add`) runs on the shipped raea with no build, and a play reloads the
+      `raea add`, ready parts through `raea make component add`) runs on the shipped raea with no build, and a play reloads the
       edit on save (runtime/live, docs/bevy-ts.feature "hot reload: partial").
     - Shader files are data: a Material's or a MaterialExtension's WGSL is compiled as written (docs/control.feature
       FC2a, FC2b), so a surface ships as a file.

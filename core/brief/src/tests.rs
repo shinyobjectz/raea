@@ -99,38 +99,57 @@ fn an_older_brief_with_stages_still_reads_and_never_writes_them() {
 }
 
 #[test]
-fn a_make_plan_reads_and_its_doctor_names_what_it_lacks() {
-    let b: Brief = read("brief.ts", r#"{"title": "Flight desk kit", "make": {"kind": "kit",
+fn a_goal_reads_and_its_doctor_names_what_it_lacks() {
+    let b: Brief = read("brief.ts", r#"{"title": "Flight desk kit", "goal": {"kind": "kit",
         "dials": {"count": 2, "wear": {"value": 0.4, "source": "customer", "means": "scuffed bakelite"}, "time_of_day": "night"},
         "objects": [{"id": "phone", "label": "Rotary phone", "h": 0.12, "prompt": "a rotary desk phone", "source": "invented"},
                     {"id": "ashtray", "label": "Glass ashtray"}]}}"#).unwrap();
-    let m = b.make.as_ref().unwrap();
-    assert_eq!(m.kind, make::Kind::Kit);
-    let d = make::doctor(m);
+    let gs = b.goal.as_ref().unwrap();
+    let m = gs.all()[0];
+    assert_eq!(m.kind, goal::Kind::Kit);
+    let d = goal::doctor(m);
     assert!(d.iter().any(|x| x.contains("`time_of_day`")), "a scene's dial on a kit: {d:?}");
     assert!(d.iter().any(|x| x.contains("no `style`")), "{d:?}");
     assert!(d.iter().any(|x| x.contains("`ashtray` has no size")), "{d:?}");
     assert!(d.iter().any(|x| x.contains("`ashtray` is generated but has no prompt")), "{d:?}");
     assert!(!d.iter().any(|x| x.contains("`phone`")), "{d:?}");
-    assert!(brief::doctor(&b).iter().any(|x| x.starts_with("make: ")));
-    let want = make::deliverables(m);
+    assert!(brief::doctor(&b).iter().any(|x| x.starts_with("goal: ")));
+    let want = goal::deliverables(m);
     assert!(want.contains(&"out/kit/phone/phone_lod1.glb".to_string()) && want.contains(&"out/kit/kit.json".to_string()), "{want:?}");
 }
 
 // MK22: an object's planned detail, 0 (the hero) to 4 (far)
 #[test]
 fn an_object_plans_its_detail_and_the_doctor_holds_it_to_five_levels() {
-    let m: make::Make = read("make", r#"{"kind": "scene", "objects": [
+    let m: goal::Goal = read("goal", r#"{"kind": "scene", "objects": [
         {"id": "kiosk", "label": "Kiosk", "h": 2.4, "route": "solid", "lod": 3},
         {"id": "tower", "label": "Tower", "h": 40, "route": "picture", "lod": 7}]}"#).unwrap();
     assert_eq!(m.objects[0].lod, Some(3));
-    let d = make::doctor(&m);
+    let d = goal::doctor(&m);
     assert!(d.iter().any(|x| x.contains("`tower` has lod 7")) && !d.iter().any(|x| x.contains("`kiosk`")), "{d:?}");
 }
 
 #[test]
 fn a_shot_plan_wants_a_still_or_a_move_per_shot() {
-    let m: make::Make = read("make", r#"{"kind": "shot", "shots": [{"name": "counter_push", "move": "push_in"}, {"name": "Bad Name"}]}"#).unwrap();
-    assert_eq!(make::deliverables(&m)[0], "out/shots/counter_push.png|out/shots/counter_push.mp4");
-    assert!(make::doctor(&m).iter().any(|x| x.contains("`Bad Name`")));
+    let m: goal::Goal = read("goal", r#"{"kind": "shot", "shots": [{"name": "counter_push", "move": "push_in"}, {"name": "Bad Name"}]}"#).unwrap();
+    assert_eq!(goal::deliverables(&m)[0], "out/shots/counter_push.png|out/shots/counter_push.mp4");
+    assert!(goal::doctor(&m).iter().any(|x| x.contains("`Bad Name`")));
+}
+
+// goal.feature GL2: several goals in order are a workflow inline; names, `after` and rules on any kind are held
+#[test]
+fn several_goals_are_a_workflow_and_each_is_held_to_its_rules() {
+    let b: Brief = read("brief.ts", r#"{"title": "Spring", "goal": [
+        {"kind": "cut", "name": "cut", "step": "edit", "rules": [{"id": "tests", "run": "bun test"}]},
+        {"kind": "rules", "name": "deliver", "after": ["cut", "grade"], "rules": [{"id": "Bad", "file": "out/a.mp4", "says": "x"}]}]}"#).unwrap();
+    let gs = b.goal.as_ref().unwrap();
+    assert_eq!(gs.all().len(), 2);
+    assert_eq!(gs.all()[0].rules[0].run.as_deref(), Some("bun test"));
+    let d = goal::doctor_all(gs);
+    assert!(d.iter().any(|x| x.contains("after `grade`, which no goal is named")), "{d:?}");
+    assert!(d.iter().any(|x| x.starts_with("deliver: no `aim`")), "{d:?}");
+    assert!(d.iter().any(|x| x.starts_with("deliver: rule `Bad`: ids are")), "{d:?}");
+    assert!(d.iter().any(|x| x.contains("needs exactly one of")), "{d:?}");
+    let one: Brief = read("brief.ts", r#"{"title": "x", "goal": {"kind": "rules", "aim": "ship it", "rules": [{"id": "ok", "run": "true"}]}}"#).unwrap();
+    assert!(goal::doctor_all(one.goal.as_ref().unwrap()).is_empty());
 }

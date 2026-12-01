@@ -3,31 +3,18 @@
 //! grab's, the release's); the answer is the pose to draw and where the thing is.
 
 use glam::Quat;
-use raea_sys_body::json::{num, posed, quat, vec3};
+use raea_sys_body::json::{num, posed, quat, solid, vec3};
 use serde_json::{Value, json};
 
 use crate::trunk::stand_for;
 use crate::hand::{Grip, Hold, HoldOptions, find_holds};
 use raea_sys_body::rig::{Pose, Side, Skeleton};
-use raea_sys_body::shape::{Solid, Thing};
+use raea_sys_body::shape::Thing;
 use crate::take::{Key, Release, Take, perform};
 
 pub const TAKE_ARGS: &str = "{ joints: { name: string; parent: number; head: [number, number, number]; tail: [number, number, number] }[]; t: number; base: { t: number; root: [number, number, number]; turns: [number, number, number, number][] }[]; thing: { ball?: number; box?: [number, number, number]; capsule?: [number, number]; cylinder?: [number, number]; at: [number, number, number]; turn?: [number, number, number, number] }; start: number; grab?: number; carried?: number; carry?: [number, number, number]; hand?: \"L\" | \"R\"; lower?: number; holds?: { side: \"L\" | \"R\"; at: [number, number, number]; normal: [number, number, number]; along?: [number, number, number]; shape?: number[] }[]; path?: { t: number; carry: [number, number, number]; tilt?: [number, number, number, number] }[]; weight?: number; pass?: number; slide?: { t: number; at: [number, number, number]; turn?: [number, number, number, number] }[]; leave?: number; avoid?: { ball?: number; box?: [number, number, number]; capsule?: [number, number]; cylinder?: [number, number]; at: [number, number, number]; turn?: [number, number, number, number] }[]; put?: { at: number; down: number; place: [number, number, number] }; throw?: { at: number; velocity: [number, number, number]; floor?: number } }";
 pub const TAKE_ANSWER: &str = "{ pose: { root: [number, number, number]; turns: [number, number, number, number][] }; thing: { at: [number, number, number]; turn: [number, number, number, number] }; phase: \"Before\" | \"Reach\" | \"Lift\" | \"Carry\" | \"Release\" | \"After\"; hands: 1 | 2; miss: number; moved: number; limited: boolean; stand: { at: [number, number, number]; yaw: number }; reach: { ok: boolean; move: number } }";
 
-fn solid(v: &Value) -> Result<Solid, String> {
-    if !v["ball"].is_null() {
-        return Ok(Solid::Ball { r: num(&v["ball"], "thing.ball")? });
-    }
-    if !v["box"].is_null() {
-        return Ok(Solid::Box { half: vec3(&v["box"], "thing.box")? });
-    }
-    // a capsule or a cylinder: half its length along its own y, then its radius
-    let rod = ["capsule", "cylinder"].into_iter().find(|k| !v[*k].is_null()).ok_or("character.take: the thing needs a shape: ball, box, capsule or cylinder")?;
-    let a = v[rod].as_array().filter(|a| a.len() == 2).ok_or_else(|| format!("character.take: thing.{rod} isn't [half its length, radius]"))?;
-    let (half, r) = (num(&a[0], rod)?, num(&a[1], rod)?);
-    Ok(if rod == "capsule" { Solid::Capsule { half, r } } else { Solid::Cylinder { half, r } })
-}
 
 pub fn take_json(v: &Value) -> Result<Value, String> {
     let skel = Skeleton::from_value(v)?;

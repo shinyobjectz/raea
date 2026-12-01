@@ -230,6 +230,24 @@ pub fn box_uvs(pos: &[[f32; 3]], nor: &[[f32; 3]]) -> Vec<[f32; 2]> {
 }
 
 
+/// Triangle corners as an indexed mesh: each distinct (place, normal) once, by its exact bits, and each corner's index.
+pub fn welded(pos: &[[f32; 3]], nor: &[[f32; 3]]) -> (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<u32>) {
+    let n = pos.len().min(nor.len());
+    let mut at: std::collections::HashMap<[u32; 6], u32> = std::collections::HashMap::with_capacity(n / 3);
+    let (mut p, mut q, mut idx) = (Vec::with_capacity(n / 3), Vec::with_capacity(n / 3), Vec::with_capacity(n));
+    for i in 0..n {
+        let (a, b) = (pos[i], nor[i]);
+        let key = [a[0].to_bits(), a[1].to_bits(), a[2].to_bits(), b[0].to_bits(), b[1].to_bits(), b[2].to_bits()];
+        let k = *at.entry(key).or_insert_with(|| {
+            p.push(a);
+            q.push(b);
+            (p.len() - 1) as u32
+        });
+        idx.push(k);
+    }
+    (p, q, idx)
+}
+
 /// A mesh row's shape as a Bevy Mesh (docs/media.feature M2): a sphere alone is Bevy's Sphere::mesh() (icosphere or UV
 /// sphere), a cuboid alone its Cuboid's (UVs a face each) and a cylinder its Cylinder's, as a Bevy Mesh3d's; a <BufferMesh> ("buffer:{positions,
 /// indices, normals, uvs, colors}") its own vertex buffers; anything else Manifold's, flat-shaded. `uvs` gives it
@@ -248,13 +266,15 @@ pub fn shape_mesh(id: &str, expr: &str, uvs: bool, tangents: bool) -> Result<Mes
         }
         return Ok(m);
     }
-    if let Some(mut m) = expr.strip_prefix("buffer:").map(|b| indexed::buffer_indexed(b, uvs, vertex_colors)).transpose().map_err(|e| format!("mesh {id}: {e}"))?.flatten() {
+    // a <BufferMesh>'s JSON, its own text or the kept file it names (raea-core-shape kept_buffer, RM8)
+    let buffer = expr.strip_prefix("buffer:").map(raea_core_shape::buffer_json).transpose().map_err(|e| format!("mesh {id}: {e}"))?;
+    if let Some(mut m) = buffer.as_deref().map(|b| indexed::buffer_indexed(b, uvs, vertex_colors)).transpose().map_err(|e| format!("mesh {id}: {e}"))?.flatten() {
         if tangents {
             m.generate_tangents().map_err(|e| format!("mesh {id}: normalMap: its tangents: {e}"))?;
         }
         return Ok(m);
     }
-    let (tris, own_uvs, own_colors) = match expr.strip_prefix("buffer:") {
+    let (tris, own_uvs, own_colors) = match buffer.as_deref() {
         Some(b) => {
             let c = buffer_colors(b).map_err(|e| format!("mesh {id}: {e}"))?;
             let (t, u) = buffer_tris(b).map_err(|e| format!("mesh {id}: {e}"))?;
@@ -263,17 +283,62 @@ pub fn shape_mesh(id: &str, expr: &str, uvs: bool, tangents: bool) -> Result<Mes
         None => (raea_core_shape::cached(expr).map_err(|e| format!("mesh {id}: {e}"))?, None, None),
     };
     let mut m = Mesh::new(bevy::render::render_resource::PrimitiveTopology::TriangleList, bevy::asset::RenderAssetUsages::default());
-    m.insert_attribute(Mesh::ATTRIBUTE_POSITION, tris.positions.clone());
-    m.insert_attribute(Mesh::ATTRIBUTE_NORMAL, tris.normals.clone());
+    // Manifold's triangles welded where a corner is another's exactly (its place and its normal), as an indexed mesh
+    // (docs/render-memory.feature RM7): halcyon's shapes had 4.65 corners to each distinct vertex, so the welded mesh
+    // is about a third of the bytes on the CPU, on the GPU and in Solari's traced copy, and a third of the vertices
+    // to shade. Only a shape with nothing given per corner (a <BufferMesh>'s own UVs or colours) is welded; box UVs
+    // are a vertex's own (from its place and normal), so welded corners had the same ones. RAEA_NO_WELD=1 draws them
+    // unwelded (the A/B control).
+    let weld = own_uvs.is_none() && own_colors.is_none() && std::env::var_os("RAEA_NO_WELD").is_none();
+    let (pos, nor) = if weld {
+        let (pos, nor, idx) = welded(&tris.positions, &tris.normals);
+        m.insert_indices(bevy::mesh::Indices::U32(idx));
+        (std::borrow::Cow::Owned(pos), std::borrow::Cow::Owned(nor))
+    } else {
+        (std::borrow::Cow::Borrowed(&tris.positions), std::borrow::Cow::Borrowed(&tris.normals))
+    };
+    m.insert_attribute(Mesh::ATTRIBUTE_POSITION, pos.to_vec());
+    m.insert_attribute(Mesh::ATTRIBUTE_NORMAL, nor.to_vec());
     // a <BufferMesh colors>: per-vertex colours, which StandardMaterial multiplies its colour by
     if let Some(c) = own_colors {
         m.insert_attribute(Mesh::ATTRIBUTE_COLOR, c);
     }
     if own_uvs.is_some() || uvs {
-        m.insert_attribute(Mesh::ATTRIBUTE_UV_0, own_uvs.unwrap_or_else(|| box_uvs(&tris.positions, &tris.normals)));
+        m.insert_attribute(Mesh::ATTRIBUTE_UV_0, own_uvs.unwrap_or_else(|| box_uvs(&pos, &nor)));
         if tangents {
             m.generate_tangents().map_err(|e| format!("mesh {id}: normalMap: its tangents: {e}"))?;
         }
     }
     Ok(m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shapes_corners_weld_where_place_and_normal_are_the_same() {
+        // a square as two triangles: six corners, four vertices; the crease's other side (another normal) stays apart
+        let up = [0.0, 1.0, 0.0];
+        let pos = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]];
+        let nor = [up, up, up, up, up, up, [0.0, 0.0, -1.0], [0.0, 0.0, -1.0], [0.0, 0.0, -1.0]];
+        let (p, n, idx) = welded(&pos, &nor);
+        assert_eq!(p.len(), 7, "4 on the top, 3 on the side: {p:?}");
+        assert_eq!(n.len(), p.len());
+        assert_eq!(idx.len(), 9);
+        for (c, &i) in idx.iter().enumerate() {
+            assert_eq!((p[i as usize], n[i as usize]), (pos[c], nor[c]), "corner {c} draws where it was");
+        }
+    }
+
+    #[test]
+    fn a_welded_shape_is_indexed_and_draws_the_same_triangles() {
+        let m = shape_mesh("t", "box(1, 1, 1)", true, true).unwrap();
+        let _ = m;
+        let m = shape_mesh("t", "minus(box(2, 2, 2), cylinder(0.5, 3))", true, true).unwrap();
+        assert!(m.indices().is_some(), "a Manifold shape is indexed");
+        let t = raea_core_shape::cached("minus(box(2, 2, 2), cylinder(0.5, 3))").unwrap();
+        assert_eq!(m.indices().unwrap().len(), t.positions.len(), "every triangle kept");
+        assert!(m.count_vertices() < t.positions.len(), "fewer vertices than corners: {} of {}", m.count_vertices(), t.positions.len());
+    }
 }

@@ -1,4 +1,4 @@
-// Sewn garments for `raea clothes` (docs/character.feature CH45c): a garment is a sewing pattern (GarmentCode's
+// Sewn garments for `raea make clothes` (docs/character.feature CH45c): a garment is a sewing pattern (GarmentCode's
 // components, MIT) cut to SOMA's measurements, draped on the body by raea's own cloth on the GPU and baked to a
 // skinned glb, by tools/garments/sew.sh. Its design comes from words (the garment model, when raea's models folder
 // has one) or from the plain base, with any setting changed by path. A project's sewn garment is
@@ -73,14 +73,14 @@ function setup(raea: string, env: Env, models: string, body: string): { env: Env
 export function settings(raea: string, env: Env, models: string, body: string): { said: string } {
   const s = setup(raea, env, models, body), r = run(s.env.GARMENT_PY!, ["-I", join(tools(raea, env), "design.py"), join(s.env.GARMENTCODE!, "assets/design_params/t-shirt.yaml")]);
   if (r.status !== 0) throw new Error(tail(r));
-  return { said: [...s.made, "A sewn garment's settings, as the plain base has them (raea clothes make NAME --plain --set PATH=VALUE,...):", r.stdout.trim()].join("\n") + "\n" };
+  return { said: [...s.made, "A sewn garment's settings, as the plain base has them (raea make clothes make NAME --plain --set PATH=VALUE,...):", r.stdout.trim()].join("\n") + "\n" };
 }
 
 /** One sewn garment made in the project: assets/clothes/NAME.json and assets/clothes/NAME/ */
 export function sew(raea: string, cwd: string, env: Env, models: string, body: string, a: { name: string; words?: string; set?: string[]; plain?: boolean; colour?: string; layer?: number }): { said: string } {
   const s = setup(raea, env, models, body), clothes = join(cwd, "assets/clothes"), own = join(clothes, a.name), file = join(clothes, `${a.name}.json`);
   const plain = a.plain || !a.words;
-  if (!plain && !s.model) throw new Error(`no words model here yet (${join(models, "garments/garment-words.npz")}): make it from the plain base, raea clothes make ${a.name} --plain --set PATH=VALUE,... (raea clothes settings lists the settings)`);
+  if (!plain && !s.model) throw new Error(`no words model here yet (${join(models, "garments/garment-words.npz")}): make it from the plain base, raea make clothes make ${a.name} --plain --set PATH=VALUE,... (raea make clothes settings lists the settings)`);
   mkdirSync(clothes, { recursive: true });
   const args = [clothes, a.name, a.words ?? "", ...(plain ? ["--plain"] : []), ...(a.set ?? []).flatMap((x) => ["--set", x]), ...(a.colour ? ["--colour", a.colour] : [])];
   const r = run("bash", [join(tools(raea, env), "sew.sh"), ...args], { ...s.env, ...(s.model ? { GARMENT_MODEL: s.model } : {}) });
@@ -98,19 +98,21 @@ export function sew(raea: string, cwd: string, env: Env, models: string, body: s
   const g: Sewn = { name: a.name, kind: "sewn", layer: a.layer ?? 0, words: a.words ?? "", made, colour: bake.colour, set: a.set ?? [], plain, glb: `${a.name}/${a.name}.glb`, vertices: bake.vertices, ok: drape.ok };
   writeFileSync(file, `${JSON.stringify(g, null, 1)}\n`);
   return {
-    said: [...s.made, ...lines, `${relative(cwd, file)}, its pictures in ${relative(cwd, own)} (${a.name}_front.png ...): look at them, and change it with --set (raea clothes settings).`, `raea clothes wear assets/characters/NAME ${a.name} puts it on SOMA's body.`].join("\n") + "\n",
+    said: [...s.made, ...lines, `${relative(cwd, file)}, its pictures in ${relative(cwd, own)} (${a.name}_front.png ...): look at them, and change it with --set (raea make clothes settings).`, `raea make clothes wear assets/characters/NAME ${a.name} puts it on SOMA's body.`].join("\n") + "\n",
   };
 }
 
 /** Sewn garments put on a body folder already written at `out`: each one's glb beside the body, and the body's skin
- * wholly under them left out (tools/garments/hide_under.py); the lines said */
+ * wholly under them left out (tools/garments/hide_under_np.py); the lines said */
 export function wearSewn(raea: string, cwd: string, env: Env, out: string, files: string[]): string[] {
   const glbs = files.map((f) => {
     const g = JSON.parse(readFileSync(f, "utf8")) as Sewn, to = join(out, `${g.name}.glb`);
     copyFileSync(join(dirname(f), g.glb), to);
     return to;
   });
-  const body = join(out, "body.glb"), r = run(raea, ["blender", "run", join(tools(raea, env), "hide_under.py"), body, body, ...glbs]);
+  // in the sewing environment's Python (tools/garments/hide_under_np.py), no Blender (sheet3d plan I1)
+  const home = env.HOME ?? "", py = env.GARMENT_PY ?? join(process.platform === "win32" && env.LOCALAPPDATA ? join(env.LOCALAPPDATA, "raea", "models") : join(home, ".local/share/raea-models"), "garments/venv/bin/python");
+  const body = join(out, "body.glb"), r = run(py, ["-I", join(tools(raea, env), "hide_under_np.py"), body, body, ...glbs], env);
   const said = `${r.stdout ?? ""}${r.stderr ?? ""}`.split("\n").filter((l) => l.startsWith("hide_under: ")).map((l) => `the body under ${files.length > 1 ? "the sewn garments" : "the sewn garment"}: ${l.slice(12)}`);
   if (r.status !== 0 || !said.length) throw new Error(`couldn't leave out the skin under the sewn garments: ${tail(r)}`);
   return [...glbs.map((g) => `wore ${relative(cwd, g)}`), ...said];

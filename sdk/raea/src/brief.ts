@@ -7,14 +7,15 @@
 //
 // The types are generated from the Rust schemas (core/brief, raea-core-brief) into brief.gen.ts, so what tsc checks is
 // what raea reads: `raea context` evaluates the module and Rust validates its default export again.
-import type { Brief, Make, MakeGoal, Parts, Script, Taste } from "./brief.gen";
+import type { Brief, Parts, Script, Taste } from "./brief.gen";
 
 export type * from "./brief.gen";
 export { fingerprint } from "./fingerprint";
 export type { Applies, Axis, Fingerprint, Modality } from "./fingerprint";
 
-/** A project's brief (brief.ts): what to make, for whom, the one thing to believe and its deliverables. Its tasks are
- *  the project's plan.org (docs/plan.feature PL8a). */
+/** A project's brief (brief.ts): what to make, for whom, the one thing to believe and its deliverables; its `goal`
+ *  (one, or a workflow of several) and its `plan` (tasks, inline or a module it imports). The one registered root:
+ *  raea runs it, and every raea file in the project is reached from it (docs/goal.feature MK43). */
 export const brief = (b: Brief): Brief => b;
 /** A storyboard or a screenplay (script.ts): scenes, beats, lines, camera and cut. */
 export const script = (s: Script): Script => s;
@@ -26,18 +27,9 @@ export const taste = (t: Taste): Taste => t;
 /** An object's parts (NAME.parts.ts), written before any geometry: each by name, its level, count and material. */
 export const parts = (p: Parts): Parts => p;
 
-/** A job made to a frozen plan and held to the review loop (docs/make.feature): `make: scene({...})` on brief.ts. Every
- *  object has its real size and whether it came from the reference or was invented; `raea make status` decides when
- *  it's done, and the agent's Stop hook holds it there. */
-export const scene = (m: Omit<Make, "kind">): Make => ({ kind: "scene", ...m });
-/** A kit: props in one style at real size (`style` is the paragraph every reference carries: era, palette, materials,
- *  wear and one fictional maker). Done is a GLB, a LOD1 and a thumbnail per object, a lineup and kit.json. */
-export const kit = (m: Omit<Make, "kind">): Make => ({ kind: "kit", ...m });
-/** Shots of a built scene, each named for the file it lands as and described in a crew's words. */
-export const shot = (m: Omit<Make, "kind">): Make => ({ kind: "shot", ...m });
-/** ads cut from footage to a client's brief: `cut: {...}` is the brief as rules, each quoting it (docs/make.feature MK25) */
-export const cut = (m: Omit<Make, "kind">): Make => ({ kind: "cut", ...m });
-/** any other work held to a goal (`/goal`): the goal in the person's words and the rules that must hold before the agent
- *  stops, each a command that must pass (`run`), a file that must exist (`file`) or words a fresh critic judges
- *  (`says`, by `raea make judge`). `raea make status` holds the agent to every one. */
-export const goal = ({ goal, rules, ...m }: MakeGoal & Omit<Make, "kind" | "goal">): Make => ({ kind: "goal", goal: { goal, rules }, ...m });
+/** What the work is held to (docs/goal.feature): `goal: cut({...})`, `shot`, `kit`, `scene` or `rules`, or a list of
+ *  them in order (a workflow; `workflow()` shares one), each with its kind's packs and its own `rules`; `raea goal
+ *  check` holds each goal at every save, render, hand-over and stop. They're raea/goal's, here too so a brief imports
+ *  one module; `plan` is raea/task's. */
+export { cut, goal, kit, rules, scene, shot, workflow } from "raea/goal";
+export { plan } from "raea/task";

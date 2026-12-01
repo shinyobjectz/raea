@@ -4,7 +4,7 @@ A composition is a React component that is rendered once per frame. Every frame 
 alone, with nothing carried over between frames. The engine decodes the footage, paints the page, draws the 3D
 and mixes the sound, so your job is to say what each frame looks and sounds like.
 
-Write it in the object's own files: edit.tsx, cuts.ts (`raea cut` writes it) and components/ (`raea component add` copies
+Write it in the object's own files: edit.tsx, cuts.ts (`raea cut` writes it) and components/ (`raea make component add` copies
 parts in). AGENTS.md lists the whole API. These files say how to use it well.
 
 ## Which file to read
@@ -90,7 +90,7 @@ import { AbsoluteFill, Composition, Easing, Mix, Sequence, Audio, interpolate, r
 import * as Tone from "raea/tone";
 import { css } from "./styles.gen";
 
-// the music: a chord on the title and a two-note lift after it, on a library piano (`raea sounds get
+// the music: a chord on the title and a two-note lift after it, on a library piano (`raea make sounds get
 // salamander/piano`: roots a minor third apart, D#4 as Ds4.mp3); a sting, not a bed (motion/music)
 const ROOTS = ["C4", "D#4", "F#4", "A4", "C5", "D#5"];
 const piano = new Tone.Sampler({ urls: Object.fromEntries(ROOTS.map((n) => [n, staticFile(`sounds/salamander-piano/${n.replace("#", "s")}.mp3`)])), release: 1, volume: -10 }).connect(Tone.buses.music);

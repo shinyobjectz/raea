@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use bevy::math::{Mat4, Vec3};
 use serde_json::{json, Value};
 
-use raea_core_scene::{Item, Part, base_ident, face, feet, glows, label, parts_of, ray_tri, unparked, wall};
+use raea_core_scene::{Item, Part, base_ident, face, feet, glows, label, parts_of, unparked, wall};
 
 use super::solid_of;
 
@@ -195,52 +195,6 @@ fn rest_of(parts: &[Part], grid: &Grid, insets: &[Option<usize>], i: usize) -> R
     Rest::Air { below: nearest_below }
 }
 
-/// The closest other part within MOUNT of this one's top or sides: rays out from points on its box's faces, up and
-/// along ±x and ±z, against the parts whose boxes come within reach.
-fn touching(parts: &[Part], i: usize) -> Option<(usize, u32, f32)> {
-    let p = &parts[i];
-    let reach = CARCASS.max(2.0 * MOUNT);
-    let near: Vec<usize> = (0..parts.len())
-        .filter(|&j| j != i && !(parts[j].lo.cmpgt(p.hi + Vec3::splat(reach)).any() || p.lo.cmpgt(parts[j].hi + Vec3::splat(reach)).any()))
-        .collect();
-    if near.is_empty() {
-        return None;
-    }
-    // the points of the part nearest each face of its box, out along that face's normal
-    let dirs = [Vec3::Y, Vec3::X, -Vec3::X, Vec3::Z, -Vec3::Z];
-    let mut best: Option<(usize, u32, f32)> = None;
-    for d in dirs {
-        let extent = |q: Vec3| q.dot(d);
-        let far = p.tris.iter().flatten().map(|q| extent(*q)).fold(f32::MIN, f32::max);
-        let tol = 0.003f32.max(0.01 * (p.hi - p.lo).max_element());
-        let mut pts: Vec<Vec3> = p.tris.iter().flatten().filter(|q| extent(**q) >= far - tol).copied().collect();
-        pts.dedup_by(|a, b| (*a - *b).length() < 1e-5);
-        let step = (pts.len() / 24).max(1);
-        for o in pts.into_iter().step_by(step) {
-            for &j in &near {
-                for (k, t) in parts[j].tris.iter().enumerate() {
-                    // the ray starts a touch inside, so a face flush with it is found at ~0
-                    if let Some(s) = ray_tri(o - d * 0.0005, d, *t) {
-                        let gap = s - 0.0005;
-                        // close, or a door a reveal in front of the carcass that covers it (not a shelf off its wall)
-                        let ok = gap <= MOUNT || (gap <= CARCASS && !wall(&parts[j]) && covers(&parts[j], p, d));
-                        if ok && best.is_none_or(|(_, _, g)| gap.abs() < g.abs()) {
-                            best = Some((j, parts[j].node[k], gap));
-                        }
-                    }
-                }
-            }
-        }
-    }
-    best
-}
-
-/// Whether `back`'s box covers `front`'s across the two axes square to `d` (within a centimetre): a carcass behind its
-/// door, a ceiling over its lamp.
-fn covers(back: &Part, front: &Part, d: Vec3) -> bool {
-    (0..3).filter(|&k| d[k].abs() < 0.5).all(|k| back.lo[k] <= front.lo[k] + 0.01 && back.hi[k] >= front.hi[k] - 0.01)
-}
-
 fn named(parts: &[Part], j: usize, node: u32) -> String {
     let p = &parts[j];
     match p.nodes.get(node as usize).filter(|n| !n.is_empty() && p.nodes.len() > 1) {
@@ -271,6 +225,12 @@ fn moving(now: &[Item], other: &[Item]) -> Vec<bool> {
 /// One frame's parts, each with what it rests on, and the faults: (findings as JSON, the error count).
 /// `now` is the frame's parts, `next` the next frame's (or the one before, at the end) to see what moves.
 pub fn lint(now: &[Item], next: &[Item]) -> (Vec<Value>, usize) {
+    lint_with(now, next, true)
+}
+
+/// The lint, with or without parts passing into each other (`clips`): without, for a render's end, whose clipping
+/// check has followed those through every frame already (the pair test is most of the lint's time).
+pub fn lint_with(now: &[Item], next: &[Item], clips: bool) -> (Vec<Value>, usize) {
     let moving = moving(now, next);
     let (parts, items, mut skipped) = parts_of(now, &moving);
     let (parts, items) = unparked(parts, items, &mut skipped);
@@ -328,14 +288,23 @@ pub fn lint(now: &[Item], next: &[Item]) -> (Vec<Value>, usize) {
         // parent group moving it)
         let y = items[i].world.w_axis.y;
         match &r {
-            Rest::On { under, node, gap, .. } => {
+            Rest::On { under, node, gap, at, .. } => {
                 v["on"] = json!(named(&parts, *under, *node));
                 v["gap"] = json!((gap * 1e5).round() / 1e5);
+                v["at"] = json!([at.x, at.y, at.z]);
                 if level == "error" {
                     v["fix"] = json!({"y": ((y - gap) * 1e5).round() / 1e5, "dy": (-gap * 1e5).round() / 1e5});
                 }
             }
-            Rest::Mounted { on, node, .. } => v["on"] = json!(named(&parts, *on, *node)),
+            Rest::Mounted { on, node, below, .. } => {
+                v["on"] = json!(named(&parts, *on, *node));
+                // how far above what's under it: a table lamp lifted against a wall reads as mounted on the wall, and
+                // only what the thing is can say whether it should hang there (raea-sys-notice judges it by name)
+                if let Some((j, g)) = below {
+                    v["gap"] = json!((g * 1e5).round() / 1e5);
+                    v["under"] = json!(parts[*j].label);
+                }
+            }
             _ => {}
         }
         out.push(v);
@@ -352,9 +321,9 @@ pub fn lint(now: &[Item], next: &[Item]) -> (Vec<Value>, usize) {
     }
     // parts passing into each other, wherever (the clipping check's own test: deep for the smaller part's size, a
     // real share of it, not resting contact and not a foot seated in what's below)
-    let solids: Vec<_> = items.iter().map(|it| solid_of(it).ok()).collect();
-    for i in 0..parts.len() {
-        for j in i + 1..parts.len() {
+    let solids: Vec<_> = if clips { items.iter().map(|it| solid_of(it).ok()).collect() } else { Vec::new() };
+    for i in 0..solids.len() {
+        for j in i + 1..solids.len() {
             if parts[i].excused || parts[j].excused || parts[i].lo.cmpgt(parts[j].hi).any() || parts[j].lo.cmpgt(parts[i].hi).any() {
                 continue;
             }
@@ -379,7 +348,9 @@ pub fn lint(now: &[Item], next: &[Item]) -> (Vec<Value>, usize) {
                     fix["dy"] = json!((-gap * 1e4).round() / 1e4);
                     then = format!(" and {:+.3} m along y to rest on {}", -gap, named(&parts, under, node));
                 }
-                out.push(json!({"part": small, "into": big, "check": "clips", "level": "error", "depth": (h.depth * 1e4).round() / 1e4, "share": (h.share * 1e3).round() / 1e3, "fix": fix,
+                // where the two surfaces meet, for where a viewer would see it (raea-sys-notice)
+                let seam: Vec<[f32; 3]> = h.seam.iter().step_by((h.seam.len() / 16).max(1)).map(|p| p.to_array()).collect();
+                out.push(json!({"part": small, "into": big, "check": "clips", "level": "error", "depth": (h.depth * 1e4).round() / 1e4, "share": (h.share * 1e3).round() / 1e3, "fix": fix, "seam": seam,
                     "says": format!("{small} passes {} into {big} ({:.0}% of it inside): move it {by:+.3} m along world {axis_name}{then}", mm(h.depth), h.share * 100.0)}));
             }
         }
@@ -401,7 +372,7 @@ pub fn lint(now: &[Item], next: &[Item]) -> (Vec<Value>, usize) {
                 if level == "error" {
                     errors += 1;
                 }
-                out.push(json!({"part": parts[i].label, "into": parts[j].label, "check": "zfight", "level": level, "faces": n, "area": (area * 1e6).round() / 1e6, "at": [at.x, at.y, at.z],
+                out.push(json!({"part": parts[i].label, "into": parts[j].label, "check": "zfight", "level": level, "faces": n, "area": (area * 1e6).round() / 1e6, "at": [at.x, at.y, at.z], "spots": spots(&over.spots),
                     "says": format!("{} and {} have faces in one plane over each other ({n} pair{}, {:.1} cm² shared, most at [{:.3}, {:.3}, {:.3}]): they flicker as the camera moves; lift one by a millimetre or cut the overlap", parts[i].label, parts[j].label, if n == 1 { "" } else { "s" }, area * 1e4, at.x, at.y, at.z)}));
             }
             // the same triangles in both (a slab built into two neighbouring chunks) draw alike whichever wins, unless
@@ -411,12 +382,18 @@ pub fn lint(now: &[Item], next: &[Item]) -> (Vec<Value>, usize) {
                     "says": format!("{} and {} both hold the same {n} face{} ({:.1} cm², most at [{:.3}, {:.3}, {:.3}]): nothing to see where they look alike; take them out of one", parts[i].label, parts[j].label, if n == 1 { "" } else { "s" }, area * 1e4, at.x, at.y, at.z)}));
             }
         }
-        if let Some((n, area, at)) = raea_core_zfight::overlaps(&parts[i].tris, None) {
-            out.push(json!({"part": parts[i].label, "check": "zfight", "level": "warning", "faces": n, "area": (area * 1e6).round() / 1e6, "at": [at.x, at.y, at.z],
+        let inside = raea_core_zfight::sorted(&parts[i].tris, None);
+        if let Some((n, area, at)) = inside.fight {
+            out.push(json!({"part": parts[i].label, "check": "zfight", "level": "warning", "faces": n, "area": (area * 1e6).round() / 1e6, "at": [at.x, at.y, at.z], "spots": spots(&inside.spots),
                 "says": format!("{} has faces doubled in one plane inside it ({n} pair{}, {:.1} cm² shared): they flicker where they show; delete the doubles (raea gen check -o)", parts[i].label, if n == 1 { "" } else { "s" }, area * 1e4)}));
         }
     }
     (out, errors)
+}
+
+/// A fight's shared patches as [x, y, z, nx, ny, nz, area] rows.
+fn spots(s: &[(Vec3, Vec3, f32)]) -> Vec<[f32; 7]> {
+    s.iter().map(|(p, n, a)| [p.x, p.y, p.z, n.x, n.y, n.z, *a]).collect()
 }
 
 /// The surface a part would land on and how far it is (negative: sunk): what it rests on, or the nearest surface
@@ -441,6 +418,10 @@ fn rest_after(parts: &[Part], insets: &[Option<usize>], i: usize, v: Vec3) -> Re
     let grid = Grid::new(&moved);
     rest_of(&moved, &grid, insets, i)
 }
+
+#[path = "lint/touching.rs"]
+mod touching;
+use touching::touching;
 
 #[cfg(test)]
 #[path = "lint/tests.rs"]

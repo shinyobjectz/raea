@@ -14,7 +14,7 @@ use crate::rubric::{BAR, scores};
 pub const BY: [&str; 2] = ["kimi", "claude"];
 
 /// The judge prompt: the sheets by name, the brief's words, and the JSON to answer. A `raea make` job's kind asks its
-/// own categories and the bar (docs/make.feature MK5); none asks the rubric raea judge has always asked.
+/// own categories and the bar (docs/goal.feature MK5); none asks the rubric raea judge has always asked.
 pub fn prompt(kind: Option<&str>, dir: &Path, brief: &Value, target: Option<&Path>) -> String {
     match kind {
         None => prompt_default(dir, brief, target),

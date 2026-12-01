@@ -347,7 +347,12 @@ fn traceable(src: &Mesh, mapped: bool) -> Option<Traceable> {
     let n = pos.len();
     let normal = src.attribute(Mesh::ATTRIBUTE_NORMAL)?.clone();
     let uv = src.attribute(Mesh::ATTRIBUTE_UV_0).cloned().unwrap_or(VertexAttributeValues::Float32x2(vec![[0.0, 0.0]; n]));
-    let mut out = Mesh::new(PrimitiveTopology::TriangleList, bevy::asset::RenderAssetUsages::default());
+    // RM1 (docs/render-memory.feature): the GPU's copy alone. Solari builds its BLAS from the render world's mesh
+    // (blas.rs: RenderMesh, MeshAllocator) and nothing on the CPU reads this copy once it's made (its tangents are
+    // made below, before it's added); kept in the main world too, every traced part was held twice there
+    // (RAEA_KEEP_CPU_ASSETS=1 keeps it in the main world too: the A/B control)
+    let usage = if std::env::var_os("RAEA_KEEP_CPU_ASSETS").is_some() { bevy::asset::RenderAssetUsages::default() } else { bevy::asset::RenderAssetUsages::RENDER_WORLD };
+    let mut out = Mesh::new(PrimitiveTopology::TriangleList, usage);
     out.insert_attribute(Mesh::ATTRIBUTE_POSITION, pos);
     out.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normal);
     out.insert_attribute(Mesh::ATTRIBUTE_UV_0, uv);

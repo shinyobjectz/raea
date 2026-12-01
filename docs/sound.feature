@@ -7,7 +7,7 @@ Feature: Sound for picture: the local models on any Mac, open libraries and pack
 
   Where it stands (2026-11-19): `raea setup-audio` installs both models through tools/sao/setup.py and
   tools/tokensynth/setup.py, run by uv on a Mac, Windows or Linux with nothing installed first (no Homebrew, git
-  or FFmpeg; raea fetches uv itself when the PATH has none), and `raea sounds` reaches four libraries (sdk/raea/library/sounds/catalog.json:
+  or FFmpeg; raea fetches uv itself when the PATH has none), and `raea make sounds` reaches four libraries (sdk/raea/library/sounds/catalog.json:
   salamander, fluid, tonejs-instruments, vcsl). The guides teach deciding what each scene is heard as, spotting the
   cut and composing for it (sdk/guides/craft/motion/music.md, sound.md), and list every vetted source with its licence
   and how to fetch it (motion/sources.md). What those guides had to write down as a gap is below.
@@ -53,9 +53,9 @@ Feature: Sound for picture: the local models on any Mac, open libraries and pack
 
   Rule: Open libraries and packs are one command away
 
-    Scenario: SN4. raea sounds reaches the vetted packs
+    Scenario: SN4. raea make sounds reaches the vetted packs
       Given the packs motion/sources.md lists as fetched by hand
-      When `raea sounds get` names one, an instrument of it or a sound in it (VSCO 2 CE's celli, Kenney's impacts,
+      When `raea make sounds get` names one, an instrument of it or a sound in it (VSCO 2 CE's celli, Kenney's impacts,
         Groove MIDI's funk grooves)
       Then it downloads only that, once, into ~/.cache/raea-sounds, checked against a pinned SHA-256
       And it copies what the piece uses into media/ with its LICENCE.txt and the credit line it needs
@@ -69,7 +69,7 @@ Feature: Sound for picture: the local models on any Mac, open libraries and pack
 
     Scenario: SN5. A sampled instrument keeps its dynamics and round robins
       Given a library with several velocity layers and round robins a note (VCSL, VSCO 2 CE, Salamander V3)
-      When `raea sounds get` fetches it, or a composition loads its SFZ map
+      When `raea make sounds get` fetches it, or a composition loads its SFZ map
       Then every layer comes, and one Sampler plays the layer each note's velocity asks for and turns through the
         round robins
       And `humanize` on a Part, a Sequence or a Loop moves each note by a seeded few milliseconds, the same every render

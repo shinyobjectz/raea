@@ -1,4 +1,4 @@
-//! The contact sheets a gate looks at (docs/make.feature MK10, MK11, MK15): pictures in rows, each labelled under it,
+//! The contact sheets a gate looks at (docs/goal.feature MK10, MK11, MK15): pictures in rows, each labelled under it,
 //! a title over them, on one PNG a person, `raea ask` and the critic read at once. Labels are drawn by resvg in the
 //! system's own fonts; an SVG drawn whole (the floor plan, MK18) goes through `svg_png`.
 

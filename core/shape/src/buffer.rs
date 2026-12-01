@@ -128,6 +128,42 @@ pub fn export_tris(t: &Tris, uvs: Option<&[[f32; 2]]>, path: &str, format: &str)
     Ok(bytes.len())
 }
 
+/// A <BufferMesh>'s text from this long on is kept on disk and named by its content (kept_buffer).
+pub const KEEP_BUFFER_AT: usize = 1 << 16;
+
+/// A long BufferMesh shape (`buffer:{json}`) as `buffer:@NAME`: its JSON written once to raea's caches
+/// (buffers/NAME.json, NAME its content's BLAKE3), so what holds the shape holds 40 characters
+/// (docs/render-memory.feature RM8). halcyon's palms were 263 MB of vertex arrays as text, held by the React scene,
+/// every frame's program row, the store and the evaluator: two of them 51 MB each. None for a short one, one already
+/// kept, or when the caches folder can't be written (the text then goes as it is).
+pub fn kept_buffer(expr: &str) -> Option<String> {
+    let json = expr.strip_prefix("buffer:")?;
+    if json.len() < KEEP_BUFFER_AT || json.starts_with('@') {
+        return None;
+    }
+    let hex = blake3::hash(json.as_bytes()).to_hex();
+    let name = &hex.as_str()[..32];
+    let dir = crate::kept::caches()?.join("buffers");
+    let p = dir.join(format!("{name}.json"));
+    if !p.exists() {
+        let part = dir.join(format!(".{name}.{}.part", std::process::id()));
+        std::fs::create_dir_all(&dir).ok()?;
+        std::fs::write(&part, json).ok()?;
+        std::fs::rename(&part, &p).ok()?;
+    }
+    Some(format!("buffer:@{name}"))
+}
+
+/// A buffer shape's JSON (what follows `buffer:`): its own text, or the kept file `@NAME` names (kept_buffer).
+pub fn buffer_json(b: &str) -> Result<std::borrow::Cow<'_, str>, String> {
+    let Some(name) = b.strip_prefix('@') else { return Ok(std::borrow::Cow::Borrowed(b)) };
+    if name.len() != 32 || !name.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return Err(format!("buffer:@{name}: not a kept buffer's name"));
+    }
+    let p = crate::kept::caches().ok_or("no caches folder for a kept buffer")?.join("buffers").join(format!("{name}.json"));
+    std::fs::read_to_string(&p).map(std::borrow::Cow::Owned).map_err(|e| format!("buffer:@{name}: {}: {e}", p.display()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,5 +195,17 @@ mod tests {
         let (v, i) = crate::read_obj(&o.to_string_lossy()).unwrap();
         assert_eq!((v.len(), i.len()), (18, 6));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_long_buffer_is_kept_by_its_content_and_read_back() {
+        let pos: Vec<String> = (0..36000).map(|i| format!("{}", i % 7)).collect();
+        let expr = format!("buffer:{{\"positions\": [{}]}}", pos.join(", "));
+        assert!(expr.len() > KEEP_BUFFER_AT);
+        let Some(k) = kept_buffer(&expr) else { return }; // no caches folder here: nothing to check
+        assert!(k.starts_with("buffer:@") && k.len() == 8 + 32, "{k}");
+        assert_eq!(kept_buffer(&expr).as_deref(), Some(k.as_str()), "the same text, the same name");
+        assert_eq!(buffer_json(&k[7..]).unwrap(), &expr[7..]);
+        assert!(kept_buffer("buffer:{\"positions\": [0, 0, 0]}").is_none(), "a short one stays as it is");
     }
 }

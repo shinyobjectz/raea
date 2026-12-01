@@ -410,7 +410,7 @@ pub fn check(args: &[String], host: &Host) -> R<(String, bool)> {
         // a note's ask's finding says which ask, as two asks can run one check
         out.extend(c.found.iter().map(|f| if f.by.starts_with("note ") { format!("{}  [{}]", f.line(), f.by) } else { f.line() }));
         out.extend(c.waits.iter().map(|(r, w)| format!("waits {r}: needs {w}")));
-        // kept in its project's record (DR3), what raea findings and raea next read
+        // kept in its project's record (DR3), what raea findings and raea goal next read
         if let Some(e) = record::keep("raea check", &c.file, None, &c.found, vec![], &stamp) {
             out.push(format!("raea check: kept in the project's record as {} (raea findings reads it)", e.id));
         }

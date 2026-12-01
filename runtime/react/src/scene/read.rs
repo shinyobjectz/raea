@@ -34,21 +34,33 @@ pub(crate) fn props3d(e: Entity, text: Option<&str>) -> std::sync::Arc<Map<Strin
     })
 }
 
-/// A part's kind and shape, the shared ones from its last read when they're the same
+/// A part's kind and shape, the shared ones from its last read when they're the same. A long <BufferMesh> shape
+/// (`buffer:{json}`, raea_core_shape::KEEP_BUFFER_AT on) goes on as `buffer:@NAME`, its text kept on disk by its
+/// content (kept_buffer, docs/render-memory.feature RM8), and is known again by its length and xxh3 (about 2 ms for
+/// 51 MB), never named again while it's the same.
 pub(crate) fn names3d(e: Entity, kind: &str, shape: Option<&str>) -> (std::sync::Arc<str>, Option<std::sync::Arc<str>>) {
+    let long = shape.filter(|s| s.len() >= raea_core_shape::KEEP_BUFFER_AT && s.starts_with("buffer:{"));
+    let sig = long.map(|s| (s.len(), xxhash_rust::xxh3::xxh3_64(s.as_bytes())));
     NAMES3D.with_borrow_mut(|c| {
-        if let Some((k, s)) = c.get(&e)
+        if let Some((k, s, was)) = c.get(&e)
             && &**k == kind
-            && s.as_deref() == shape
+            && match sig {
+                Some(sig) => *was == Some(sig),
+                None => was.is_none() && s.as_deref() == shape,
+            }
         {
             return (k.clone(), s.clone());
         }
-        let v: (std::sync::Arc<str>, Option<std::sync::Arc<str>>) = (kind.into(), shape.map(Into::into));
+        let out: Option<std::sync::Arc<str>> = match long {
+            Some(text) => Some(raea_core_shape::kept_buffer(text).map(Into::into).unwrap_or_else(|| text.into())),
+            None => shape.map(Into::into),
+        };
+        let v: (std::sync::Arc<str>, Option<std::sync::Arc<str>>) = (kind.into(), out);
         // bounded well past a big scene's parts (many_cubes has 10,000; at 8,192 it was cleared every frame)
         if c.len() > 1 << 17 {
             c.clear();
         }
-        c.insert(e, v.clone());
+        c.insert(e, (v.0.clone(), v.1.clone(), sig));
         v
     })
 }

@@ -10,7 +10,7 @@ examples/3d/solari.rs and its implementation (v0.20, MIT OR Apache-2.0); JMS55's
 Water"; an ocean simulation and rendering survey; Neopallium/bevy_water and mate-h/bevy_fft; and Bevy Elements'
 water research note.
 
-The make loop (bevy/scenes section 0 and its gates, bevy/kits, bevy/shots; apps/make, docs/make.feature) follows
+The make loop (bevy/scenes section 0 and its gates, bevy/kits, bevy/shots; apps/make, docs/goal.feature) follows
 apekshik's AnyScene, AnyKit and AnyShot (MIT: github.com/apekshik/anyscene, anykit and anyshot): the plan stop and floor plan,
 the reference sheet and two-generator pick on clay, the per-kind critic rubrics and their "production base, at most
 five fixes" bar, the Stop hook that holds an agent to its deliverables, contact-point grounding, the camera rig's

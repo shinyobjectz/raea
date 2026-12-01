@@ -1,8 +1,8 @@
-//! raea-app-check-make: the Stop hook's half of `raea make` (docs/make.feature MK2): an agent working in a project whose brief.ts has a
-//! `make` job can't end its turn until `raea make status` says the job is done. Cheap when there's no job: the brief's
-//! words are read, and only a brief with `make:` is evaluated (by `raea make status`, a child process, so this crate
-//! doesn't carry the judge). A session blocked three times with the same open items goes through: it's going in
-//! circles, and the person is better told than the agent looped (PL7's keeper stops the same way).
+//! raea-app-check-make: the Stop hook's moment of the loop (docs/goal.feature MK36): an agent working in a project with a
+//! brief.ts can't end its turn until `raea goal check --at done` passes: every goal the brief holds (or, with none, the
+//! floor) and every raea file reached from the brief (`registered`). Run by `raea goal check`, a child process, so this
+//! crate carries none of the rules. A session blocked three times with the same open items goes through: it's going in
+//! circles, and the person is better told than the agent looped.
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -12,13 +12,13 @@ use serde_json::Value;
 /// How many times the same open items may block one session before the stop goes through.
 pub const SAME_BLOCKS: u32 = 3;
 
-/// The brief.ts with a job, at or above `cwd` inside its raea project.
+/// The project's brief.ts, at or above `cwd` inside its raea project: every brief is held, none is an outlier.
 pub fn brief_with_job(cwd: &Path) -> Option<PathBuf> {
     let project = raea_core_facts::record::up(cwd, ".raea/project");
     for d in dunce::canonicalize(cwd).ok()?.ancestors() {
         let p = d.join("brief.ts");
         if p.is_file() {
-            return std::fs::read_to_string(&p).is_ok_and(|t| t.contains("make:") || t.contains("make :")).then_some(p);
+            return Some(p);
         }
         if project.as_deref() == Some(d) {
             return None;
@@ -46,37 +46,42 @@ pub fn may_block(guard: &Path, items: &str) -> bool {
     next <= SAME_BLOCKS
 }
 
-/// What the agent is told when its turn may not end, or None to let it end: no job here, the job is done, the job
-/// didn't load (never block on raea's own failure), or the same items have blocked it three times already.
-/// Each turn's status also brings the job's task in plan.org up to date (`--plan`, docs/make.feature MK3).
+/// What the agent is told when its turn may not end, or None to let it end: no job here, the job passes, the runner
+/// didn't run (never block on raea's own failure), or the same items have blocked it three times already.
 pub fn stop(v: &Value) -> Option<String> {
     let cwd = PathBuf::from(v["cwd"].as_str()?);
     let brief = brief_with_job(&cwd)?;
     let exe = std::env::current_exe().ok()?;
-    let out = std::process::Command::new(exe).args(["make", "status"]).arg(brief.parent()?).args(["--json", "--plan"]).env("RAEA_RECORD", "off").output().ok()?;
-    let s: Value = serde_json::from_slice(&out.stdout).ok()?;
+    let out = std::process::Command::new(exe).args(["goal", "check", "--at", "done", "--json"]).current_dir(brief.parent()?).env("RAEA_RECORD", "off").output().ok()?;
+    let r: Value = serde_json::from_slice(&out.stdout).ok()?;
     let home = raea_io_home::user_home()?;
     let session = v["session_id"].as_str().unwrap_or("");
-    let guard = home.join(".raea/hooks/make").join(format!("{:x}", hash(&[session, &brief.display().to_string()])));
-    if s["done"] == true {
+    let guard = home.join(".raea/hooks/goal").join(format!("{:x}", hash(&[session, &brief.display().to_string()])));
+    if r["passed"] == true {
         let _ = std::fs::remove_file(&guard);
         return None;
     }
-    let items = open_items(&s);
+    let items = open_items(&r);
     if !may_block(&guard, &items) {
         return None;
     }
-    Some(format!(
-        "Not done ({} job, {}): {items}. Keep going: `raea make status` lists what's open; a defect you judge wrong is answered in NOTES.md by its name.",
-        s["kind"].as_str().unwrap_or("make"),
-        brief.display()
-    ))
+    let goals: Vec<String> = r["goals"].as_array().into_iter().flatten().filter(|g| g["passed"] != true).filter_map(|g| g["name"].as_str().map(String::from)).collect();
+    let open = if goals.is_empty() { String::new() } else { format!("goal {}, ", goals.join(", ")) };
+    Some(format!("Not done ({open}{}): {items}. Keep going: `raea goal check` lists each with its fix; review/goal.json holds them all.", brief.display()))
 }
 
-/// The open items, one line each: what's missing, then each gate that isn't clear.
-pub fn open_items(s: &Value) -> String {
-    let mut items: Vec<String> = s["missing"].as_array().into_iter().flatten().filter_map(|m| m.as_str().map(String::from)).collect();
-    items.extend(s["gates"].as_array().into_iter().flatten().filter(|g| g["clear"] != true).map(|g| format!("{}{}: {}", g["gate"].as_str().unwrap_or(""), g["of"].as_str().map(|o| format!(" {o}")).unwrap_or_default(), g["says"].as_str().unwrap_or(""))));
+/// The open items, one line each: each error-level finding (its check and file), then each check that broke.
+pub fn open_items(r: &Value) -> String {
+    let mut items: Vec<String> = r["findings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|x| x["level"] == "error")
+        .map(|x| format!("{}{}: {}", x["check"].as_str().unwrap_or(""), x["file"].as_str().map(|f| format!(" {f}")).unwrap_or_default(), x["says"].as_str().unwrap_or("")))
+        .collect();
+    for b in r["broke"].as_array().into_iter().flatten() {
+        items.push(format!("{} broke: {}", b["check"].as_str().unwrap_or(""), b["says"].as_str().unwrap_or("")));
+    }
     items.join("; ")
 }
 
@@ -86,19 +91,18 @@ mod tests {
     use serde_json::json;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("raea-make-gate-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("raea-goal-gate-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("compositions")).unwrap();
         d
     }
 
     #[test]
-    fn only_a_brief_with_a_job_is_held() {
+    fn every_brief_is_held_with_or_without_a_goal() {
         let d = tmp("job");
+        assert_eq!(brief_with_job(&d.join("compositions")), None, "no brief, nothing held");
         std::fs::write(d.join("brief.ts"), "export default brief({ title: \"x\" })").unwrap();
-        assert_eq!(brief_with_job(&d.join("compositions")), None, "a brief without make is never held");
-        std::fs::write(d.join("brief.ts"), "export default brief({ title: \"x\", make: kit({ objects: [] }) })").unwrap();
-        assert_eq!(brief_with_job(&d.join("compositions")).map(|p| p.file_name().unwrap().to_owned()), Some("brief.ts".into()));
+        assert_eq!(brief_with_job(&d.join("compositions")).map(|p| p.file_name().unwrap().to_owned()), Some("brief.ts".into()), "a brief without a goal is held to the floor and registered");
     }
 
     #[test]
@@ -110,10 +114,12 @@ mod tests {
     }
 
     #[test]
-    fn open_items_list_what_is_missing_then_the_gates_that_are_not_clear() {
-        let s = json!({"missing": ["out/kit/lineup.png"], "gates": [
-            {"gate": "checks", "of": "scene.tsx", "clear": false, "says": "never rendered"},
-            {"gate": "critic", "clear": true, "says": "ok"}]});
-        assert_eq!(open_items(&s), "out/kit/lineup.png; checks scene.tsx: never rendered");
+    fn open_items_list_each_error_then_each_broken_check() {
+        let r = json!({"findings": [
+            {"check": "deliverables", "level": "error", "file": null, "says": "missing: out/kit/lineup.png"},
+            {"check": "cta", "level": "error", "file": "out/cuts/a_9x16.mp4", "says": "no CTA in its last 8 s"},
+            {"check": "place", "level": "warn", "file": "out/cuts/a_9x16.mp4", "says": "a warning holds nothing"}],
+            "broke": [{"check": "mine", "says": "x is undefined"}]});
+        assert_eq!(open_items(&r), "deliverables: missing: out/kit/lineup.png; cta out/cuts/a_9x16.mp4: no CTA in its last 8 s; mine broke: x is undefined");
     }
 }

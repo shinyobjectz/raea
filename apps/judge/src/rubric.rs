@@ -32,7 +32,7 @@ pub const SCORES: [Score; 7] = [
     ("world", "colour", "World: one coherent real place matching the brief; nothing off-era, no real brands, nothing invented beyond the brief."),
 ];
 
-/// The job kinds with a rubric of their own (docs/make.feature MK5): `raea judge DIR --kind scene|kit|shot`.
+/// The job kinds with a rubric of their own (docs/goal.feature MK5): `raea judge DIR --kind scene|kit|shot`.
 pub const KINDS: [&str; 3] = ["scene", "kit", "shot"];
 
 /// A scene made to a plan (AnyScene's categories): judged on the six-camera sheets.
@@ -79,7 +79,7 @@ pub fn scores(kind: Option<&str>) -> &'static [Score] {
     }
 }
 
-/// What a kind's critic is told the bar is (AnyKit's own words, docs/make.feature MK5).
+/// What a kind's critic is told the bar is (AnyKit's own words, docs/goal.feature MK5).
 pub const BAR: &str = "The bar is a production base an artist then refines, judged at normal viewing distance: take no points off for choices that differ from the reference, don't nitpick, and name at most five fixes, most damaging first.";
 
 /// The sheets a kind is judged on: the six-camera colour and clay sheets, or a shot list's framing sheet alone.

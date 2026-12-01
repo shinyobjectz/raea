@@ -17,6 +17,8 @@ raea-runtime-wear = { path = "../wear" }
 raea-native = { path = "../../engine/native", default-features = false }
 raea-io-trace = { path = "../../io/trace" }
 raea-core-shape = { path = "../../core/shape" }
+# ECS worlds on Bevy's own ECS (ecs.*), a crate of their own
+raea-runtime-ecs = { path = "../ecs" }
 raea-core-place = { path = "../../core/place" }
 raea-core-scene = { path = "../../core/scene" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
@@ -26,7 +28,6 @@ raea-sys-grab = { path = "../../systems/grab" }
 raea-sys-fonts = { path = "../../systems/fonts" }
 raea-sys-ml = { path = "../../systems/ml", optional = true }
 raea-sys-speech = { path = "../../systems/speech", optional = true }
-bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
 manifold-rust = "0.16.0"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png", "hdr"] }

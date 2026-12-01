@@ -1,4 +1,4 @@
-//! Camera clearance (docs/make.feature MK16, from AnyShot's clearance pass): every frame, how near the camera passes to
+//! Camera clearance (docs/goal.feature MK16, from AnyShot's clearance pass): every frame, how near the camera passes to
 //! each solid part, and where it comes closer than a person carrying it could (0.45 m by default). A camera that
 //! grazes a door frame or pushes into a desk draws the inside of the part, or a wall filling the frame; the boxes the
 //! stage keeps say it without drawing. Only solids count: volumes, decals, footage, 2D, see-through parts (glass) and

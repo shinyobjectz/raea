@@ -191,6 +191,9 @@ impl Engine {
                 app.insert_non_send(Media { backend, decoders: HashMap::new(), dir: dir.to_path_buf() });
         }
         raea_sys_hold::install(&mut app, live); // a part held by a hand, and wireframe (docs/scene-feed.feature SF4c, SF3e)
+        if super::stat("RAEA_MEM_MARKS") {
+            raea_sys_memtally::install(&mut app); // RM0: each world's assets after a mark
+        }
         mem_mark("engine: plugins built (DefaultPlugins, the render device)");
         Ok(Opening { app, prog: prog.clone(), inserted: inserted.to_vec(), dir: dir.to_path_buf(), timeline, live })
     }

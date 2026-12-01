@@ -1,4 +1,4 @@
-//! `raea scene lod EDIT.tsx [--composition ID] [--from N] [--to N] [--json]` (docs/make.feature MK23): every part's
+//! `raea scene lod EDIT.tsx [--composition ID] [--from N] [--to N] [--json]` (docs/goal.feature MK23): every part's
 //! planned detail beside how large the frames show it. A part's plan is its own `lod` (0 the hero to 4 far), else its
 //! name's on the job's plan (`lod` on brief.ts's make objects); what a frame shows is how much of it the part's box
 //! spans (raea-runtime-lod-plan). The table lists the planned parts first, the ones seen closer than planned on top,

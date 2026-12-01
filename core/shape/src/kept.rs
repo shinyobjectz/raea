@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 /// raea's caches folder, as raea-io-home names it (this crate is below it): ~/Library/Caches/raea on macOS,
 /// %LOCALAPPDATA%\raea\cache on Windows, $XDG_CACHE_HOME/raea or ~/.cache/raea elsewhere.
-fn caches() -> Option<PathBuf> {
+pub(crate) fn caches() -> Option<PathBuf> {
     let base = PathBuf::from(std::env::var_os(if cfg!(windows) { "LOCALAPPDATA" } else { "HOME" })?);
     if base.as_os_str().is_empty() {
         return None;

@@ -33,8 +33,8 @@ command asks for it (a few minutes, once), or ahead of time with `raea setup-aud
 | `RAEA_SAO_CUDA` | SAO off a Mac: `1` installs ONNX Runtime with CUDA, `0` the CPU build; unset, an NVIDIA GPU (`nvidia-smi`) decides |
 | `RAEA_TOOLS_CACHE` | Where raea keeps the tools it fetches when they're not on the PATH (default `~/.cache/raea-tools`, each checked against its SHA-256): uv 0.12.24, which every local model's setup runs through; and on Windows FFmpeg 9.0.2 (about 210 MB), fetched the first time a video raea's own decoders can't read is opened (a phone's or a camera's: H.264 with B-frames, HEVC, VP9) |
 
-From the command line, `raea sao "PROMPT" -o hit.wav` and `raea tokensynth "TIMBRE" --notes C3,C4 -o
-notes/` make sounds through the same cache a composition's render uses, and `raea sounds` searches open sample
+From the command line, `raea make sao "PROMPT" -o hit.wav` and `raea make tokensynth "TIMBRE" --notes C3,C4 -o
+notes/` make sounds through the same cache a composition's render uses, and `raea make sounds` searches open sample
 libraries (pianos, General MIDI instruments, orchestral and percussion samples, each with its licence).
 
 ## Checks and guides (optional)

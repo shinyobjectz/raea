@@ -1,15 +1,15 @@
 # An outfit from words: the clothes in a character's description ("a long mustard-yellow oilskin coat to the knee,
 # worn open, over a navy cable-knit jumper with a roll neck; dark brown wool trousers; black rubber boots to
-# mid-calf") as the garments `raea clothes` makes, innermost first, each with how it is made.
+# mid-calf") as the garments `raea make clothes` makes, innermost first, each with how it is made.
 #
 #   python3 outfit.py "WORDS" [--prefix NAME]     ->  JSON on stdout: {"garments": [...], "unread": [...]}
 #
 # Each garment is {"name", "kind", "words", "colour" (#rrggbb), "layer", "verb"} and, by its verb:
-#   make   sewn from a pattern (CH47a): "set" holds the settings (paths as `raea clothes settings` lists them), on
+#   make   sewn from a pattern (CH47a): "set" holds the settings (paths as `raea make clothes settings` lists them), on
 #          GarmentCode's plain base. The words model (CH48c) is not asked: measured, it is a first guess ("straight
 #          trousers" came out culottes, a turtleneck brought trousers along), so a garment named here is cut from
 #          the settings its words call for, and the words are kept with it
-#   cover  laid on the skin by procedure (`raea clothes cover`): "parts" (a limb's share is how far down it from its
+#   cover  laid on the skin by procedure (`raea make clothes cover`): "parts" (a limb's share is how far down it from its
 #          top) and "stand" (mm off the skin). Footwear and socks: a shoe is not sewn
 # A clause with no garment word this knows is returned in "unread", never guessed.
 #
@@ -135,7 +135,7 @@ def garment(clause, prefix, used):
         if kind == "socks" and re.search(r"\btube\b|\bknee\b", low):
             c["parts"] = "toes,foot,shin:0.45"
         if kind in ("boots", "shoes"):
-            # footwear is a hard piece (`raea clothes cover --hard`): its own shape on a last, a sole under it; a
+            # footwear is a hard piece (`raea make clothes cover --hard`): its own shape on a last, a sole under it; a
             # chunky or platform sole is thicker, a boot's rubber or a sneaker's sole its own colour, and the panels
             # named ("with blue, yellow and red panels") a toe cap, a heel and a band in that order
             c["hard"] = True
@@ -185,7 +185,7 @@ def outfit(text, prefix=""):
             elif s.strip():
                 unread.append(s.strip())
     out.sort(key=lambda g: g["layer"])
-    # footwear laid on the skin goes over socks laid on it (`raea clothes cover --over`)
+    # footwear laid on the skin goes over socks laid on it (`raea make clothes cover --over`)
     socks = [g["name"] for g in out if g["kind"] == "socks"]
     for g in out:
         if g["verb"] == "cover" and g["kind"] in ("boots", "shoes") and socks:

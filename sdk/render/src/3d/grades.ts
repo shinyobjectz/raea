@@ -1,4 +1,4 @@
-// Grade looks for shots (docs/make.feature MK17, from AnyShot's grade presets): a few named starting points for
+// Grade looks for shots (docs/goal.feature MK17, from AnyShot's grade presets): a few named starting points for
 // <Grade>, each a plain GradeProps you can spread and change. clean: as shot, a touch of contrast. cinematic: slightly
 // warm, softer blacks, held highlights, a light vignette. gritty: cool, desaturated, hard mids, a heavy vignette.
 // vintage: warm and faded (lifted blacks, rolled highlights), less colour, fringes at the edges.

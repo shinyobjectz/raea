@@ -145,3 +145,62 @@ process.stdout.write(JSON.stringify({
     let arch = match std::env::consts::ARCH { "x86_64" => "x64", "aarch64" => "arm64", a => a };
     assert_eq!(r.stdout, format!("{platform} {arch}"));
 }
+
+/// spawnSync's `timeout`, as Node's: a program still running past it is killed, the answer's error is ETIMEDOUT and its
+/// status null, with what it printed before; one that ends first is answered as without it (`raea goal check` runs a
+/// goal's command rules this way, MK38)
+#[test]
+fn spawn_sync_stops_a_program_at_its_timeout() {
+    let d = std::env::temp_dir().join(format!("raea-node-timeout-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(
+        d.join("t.ts"),
+        r#"import { spawnSync } from "child_process";
+const slow = spawnSync("/bin/sh", ["-c", "printf started; exec sleep 30"], { timeout: 300, encoding: "utf8" });
+const quick = spawnSync("/bin/sh", ["-c", "printf done; exit 2"], { timeout: 10000, encoding: "utf8" });
+process.stdout.write(JSON.stringify([slow.error && slow.error.code, slow.status, slow.stdout, quick.status, quick.stdout]));
+"#,
+    )
+    .unwrap();
+    let t = std::time::Instant::now();
+    let r = raea_native::js::run_node(&d.join("t.ts"), &[], String::new(), Duration::from_secs(20));
+    let _ = std::fs::remove_dir_all(&d);
+    assert!(t.elapsed() < Duration::from_secs(10), "the slow program wasn't stopped: {:?}", t.elapsed());
+    let got: serde_json::Value = serde_json::from_str(&r.stdout).unwrap_or_else(|e| panic!("{e}: {} / {}", r.stdout, r.stderr));
+    assert_eq!(got, serde_json::json!(["ETIMEDOUT", null, "started", 2, "done"]));
+}
+
+/// What raea goal's runner leans on (docs/goal.feature MK32): a CommonJS package's names imported by name (React's
+/// `jsx`, as every .tsx's automatic runtime imports it), a file imported by a URL the tool makes, stdin read as fd 0,
+/// and process.exit's code from a promise's callback (`main().then((c) => process.exit(c))`)
+#[test]
+fn named_cjs_dynamic_files_stdin_and_exit_from_a_promise() {
+    let d = std::env::temp_dir().join(format!("raea-node-goal-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    let w = |p: &str, s: &str| {
+        let f = d.join(p);
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(f, s).unwrap();
+    };
+    w("node_modules/rt/package.json", r#"{ "name": "rt", "main": "index.js" }"#);
+    w("node_modules/rt/index.js", "if (process.env.NODE_ENV === 'production') {\n  module.exports = require('./cjs/rt.production.js');\n} else {\n  module.exports = require('./cjs/rt.production.js');\n}\n");
+    w("node_modules/rt/cjs/rt.production.js", "exports.jsx = (t) => 'jsx:' + t;\nexports.Fragment = 'frag';\nexports.delete = 'del';\n");
+    w("project/brief.ts", "export default { title: 'a brief' };\n");
+    w("tool.ts", r#"
+// (a reserved word is a name too, as Node's interop gives it: node.rs exports each name by alias)
+import { jsx, Fragment, delete as del } from "rt";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+async function main(): Promise<number> {
+  const brief = (await import(pathToFileURL(join(process.argv[2], "project/brief.ts")).href)).default;
+  console.log(JSON.stringify({ jsx: jsx("a"), Fragment, del, title: brief.title, stdin: readFileSync(0, "utf8") }));
+  return 3;
+}
+main().then((c) => process.exit(c));
+setTimeout(() => console.log("a timer after exit runs not"), 5);
+"#);
+    let r = raea_native::js::run_node(&d.join("tool.ts"), &[d.display().to_string()], "edits".into(), Duration::from_secs(20));
+    assert_eq!(r.exit, 3, "process.exit's code from a promise's callback: {}", r.stderr);
+    assert_eq!(r.stdout.trim(), r#"{"jsx":"jsx:a","Fragment":"frag","del":"del","title":"a brief","stdin":"edits"}"#, "{}", r.stderr);
+}

@@ -1,4 +1,4 @@
-"""Writes sdk/raea/library/sounds/catalog.json: the open sample libraries `raea sounds` searches and fetches from,
+"""Writes sdk/raea/library/sounds/catalog.json: the open sample libraries `raea make sounds` searches and fetches from,
 each instrument with the files it has, so a search works offline and a fetch knows its URLs without asking GitHub.
 Only libraries whose licence allows use in a commercial piece: CC0, CC-BY (credit the author) and public domain. Tone's
 own drum kits (tonejs.github.io/audio/drum-samples) are CC BY-NC-SA, so they're left out.
@@ -104,5 +104,5 @@ packs.append({
 
 os.makedirs(os.path.dirname(a.out), exist_ok=True)
 with open(a.out, "w") as f:
-    json.dump({"note": "written by tools/sounds/catalog.py; raea sounds reads it", "packs": packs}, f, separators=(",", ":"))
+    json.dump({"note": "written by tools/sounds/catalog.py; raea make sounds reads it", "packs": packs}, f, separators=(",", ":"))
 print(a.out, os.path.getsize(a.out), "bytes;", ", ".join(f"{p['id']} {len(p['instruments'])}" for p in packs))

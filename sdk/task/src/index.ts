@@ -1,7 +1,10 @@
-// @raea/task (docs/plan.feature): a project's plan.org as typed tasks. Org mode is the base layer, the file people,
-// raea's agents and outside agents all read and write; this package reads it without losing a byte, edits it by task
-// id, and lets a plugin add keywords, properties, kinds and views. React hooks and components are in ./react.
-export { bare, checksOf, fileSequences, headValue, linksIn, linkText, parseOrg, printOrg, readHeadline, renderHeadline, setCheck, type Check, type Link, type OrgDoc, type Planning, type Props, type Section } from "./org.ts"
+// @raea/task, also raea/task (docs/plan.feature, docs/goal.feature MK40, MK43): a project's tasks, typed: `plan({ tasks:
+// [...] })`, the brief's `plan`, written inline or in a module the brief imports, and run with it. This package reads
+// the value the brief gives, edits it by task id, writes the edit back where each task is written (source.ts), and
+// lets a plugin add keywords, properties, kinds and views. React hooks and components are in ./react; the one move
+// from an Org plan, in ./from-org.
+export { checksOf, fileSequences, linksIn, linkText, linkTo, plan, setCheck, type Check, type Link, type PlanFile, type Planning, type Props, type TaskEntry } from "./doc.ts"
+export { entrySpan, planModule, planSpan, registerPlan, writeBack, type Source } from "./source.ts"
 export { dateOf, dayName, dayOf, formatStamp, nowStamp, parseStamp, type Timestamp } from "./time.ts"
 export { find, isClosed, keywordsOf, openTasks, planOf, readPlan, shortDay, type Plan, type State, type Task } from "./model.ts"
 export { applyEdits, newId, newPlan, tagOf, toggled, type Applied, type ApplyOptions, type PlanEdit, type TaskFields } from "./edit.ts"

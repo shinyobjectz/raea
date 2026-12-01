@@ -5,8 +5,8 @@ import { isClosed, openTasks, type Plan, type Task } from "./model.ts"
 
 /** One task as a line: its id, keyword, priority, words, tags, dates, item and who has it. */
 export function taskLine(t: Task): string {
-  const bits = [t.ref, t.keyword ?? "", t.priority ? `[#${t.priority}]` : "", t.text]
-  if (t.tags.length) bits.push(`:${t.tags.join(":")}:`)
+  const bits = [t.ref, t.keyword ?? "", t.priority ? `priority ${t.priority}` : "", t.text]
+  if (t.tags.length) bits.push(t.tags.map((g) => `#${g}`).join(" "))
   if (t.deadline) bits.push(`DEADLINE ${t.deadline.date}`)
   if (t.scheduled) bits.push(`SCHEDULED ${t.scheduled.date}`)
   if (t.progress) bits.push(`[${t.progress.done}/${t.progress.total}]`)

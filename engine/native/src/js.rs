@@ -52,13 +52,14 @@ const PRELUDE: &str = r#"(function (g) {
   g.clearTimeout = g.clearInterval = (id) => { timers.delete(id); };
   g.queueMicrotask = (fn) => Promise.resolve().then(fn);
   g.__raea_timers = (t) => {
+    if (g.__raea_exited !== undefined) return -1;
     for (const [id, x] of [...timers].sort((a, b) => a[1].at - b[1].at)) { if (x.at <= t) { timers.delete(id); x.fn(); } }
     let soon = -1; for (const x of timers.values()) soon = soon < 0 ? x.at - t : Math.min(soon, x.at - t);
     return soon;
   };
   const exitToken = "__raea_exit:";
   g.process = { argv: g.__raea_argv, env: g.__raea_env, platform: g.__raea_platform, cwd: () => g.__raea_cwd,
-    exit: (c = 0) => { throw new Error(exitToken + (c | 0)); }, stdin: { text: g.__raea_stdin },
+    exit: (c = 0) => { g.__raea_exited = c | 0; throw new Error(exitToken + (c | 0)); }, stdin: { text: g.__raea_stdin },
     stdout: { write: (s) => { out(1, String(s)); return true; } }, stderr: { write: (s) => { out(2, String(s)); return true; } } };
 })(globalThis);
 "#;
@@ -103,7 +104,10 @@ fn rewrite(url: &str, js: &str) -> String {
 /// js::run_node's rewrite: a builtin to its module, anything else resolved from the importing file's folder as Node
 /// resolves an import (node.rs), each module loaded as it's named; one that doesn't resolve fails as JavaScriptCore loads it
 fn rewrite_node(url: &str, js: &str) -> String {
-    let dir = url.strip_prefix("file://").map(|p| Path::new(p).parent().map(Path::to_path_buf).unwrap_or_default()).unwrap_or_else(|| PathBuf::from("/"));
+    // the importing file's folder, with %20 and the like decoded and a query (`?v=2`) left off
+    let parsed = url::Url::parse(url).ok().filter(|u| u.scheme() == "file").and_then(|u| u.to_file_path().ok());
+    let file = parsed.or(url.strip_prefix("file://").map(PathBuf::from));
+    let dir = file.as_deref().and_then(Path::parent).unwrap_or(Path::new("/")).to_path_buf();
     raea_modules::rewrite_specifiers(url, js, |spec| {
         let refused = |e: String| format!("raea:refused/{}", url::form_urlencoded::byte_serialize(e.as_bytes()).collect::<String>());
         if let Some(name) = crate::node::builtin(spec) {
@@ -234,7 +238,18 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
             return Err(url::form_urlencoded::parse(format!("x={why}").as_bytes()).next().map(|(_, v)| v.into_owned()).unwrap_or_default());
         }
         let url = url.replace("%5B", "[").replace("%5D", "]");
-        let js = SOURCES.with(|s| s.borrow().get(&url).cloned()).ok_or_else(|| format!("{url}: not loaded"))?;
+        let js = match SOURCES.with(|s| s.borrow().get(&url).cloned()) {
+            Some(js) => js,
+            // a file a run_node tool imports by a URL it makes (`await import(pathToFileURL(brief))`: raea goal reading
+            // a project's brief.ts), loaded when it's asked for; a query (`?v=2`, to read a file again) names the same file
+            None if NODE.with(|n| n.get()) && url.starts_with("file://") => {
+                let path = url::Url::parse(&url).ok().and_then(|u| u.to_file_path().ok()).ok_or_else(|| format!("{url}: not a file"))?;
+                let src = crate::node::load(&path, false)?;
+                SOURCES.with(|s| s.borrow_mut().insert(url.clone(), src.clone()));
+                src
+            }
+            None => return Err(format!("{url}: not loaded")),
+        };
         Ok(rewrite(&url, &js))
     });
     let js = rewrite(&url.replace("%5B", "[").replace("%5D", "]"), &js);
@@ -271,7 +286,16 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
         }
     })();
     let mut exit = 0;
-    if let Err(e) = result {
+    // process.exit called where its throw can't reach the entry (a promise's callback: `main().then((c) => process.exit(c))`)
+    // still ends the run with its code: the prelude kept it, and the timers stopped
+    let _ = c.eval("globalThis.__raea_exited_code = () => globalThis.__raea_exited ?? -999999;", "exited");
+    let exited = match c.call("__raea_exited_code", &[]) {
+        Some(Ok(n)) if n != -999999.0 => Some(n as i32),
+        _ => None,
+    };
+    if let (Ok(()), Some(code)) = (&result, exited) {
+        exit = code;
+    } else if let Err(e) = result {
         if e == "__raea_timeout" || raea_runtime_jsengine::stopped(&e) {
             exit = 124;
             OUT.with(|o| o.borrow_mut().1.push_str(&format!("js-exec: stopped after {} ms\n", timeout.as_millis())));

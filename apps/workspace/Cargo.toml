@@ -14,7 +14,7 @@ raea-io-assets = { path = "../../io/assets" }
 serde_json = "1"
 # a project's compositions and components read from their source (docs/projects.feature PJ8)
 raea-app-registry = { path = "registry" }
-# the project's record of what renders and checks found, which raea next reads (docs/direction.feature DR3)
+# the project's record of what renders and checks found, which raea goal next reads (docs/direction.feature DR3)
 raea-core-facts = { path = "../../core/facts" }
 # a command's words (its arguments that aren't flags or their values), read as raea check reads them
 raea-app-check = { path = "../check" }

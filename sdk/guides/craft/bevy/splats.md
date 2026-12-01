@@ -2,7 +2,7 @@
 
 ## What to do
 
-- Make a splat from footage: `raea splat train CLIP.mp4 -o media/scene.ply` (or a folder of photos). It
+- Make a splat from footage: `raea make splat train CLIP.mp4 -o media/scene.ply` (or a folder of photos). It
   takes frames, solves the cameras (COLMAP) and trains the splat on this Mac (Brush, on Metal), and writes
   `scene.ply.json` beside it: the splat placed in raea's world (+Y up, centred, metres) and the cameras that shot it.
   The same input is trained once (cached by its content). Good footage orbits the subject slowly, sharp, with

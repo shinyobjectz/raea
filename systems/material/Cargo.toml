@@ -23,8 +23,12 @@ bevy = { version = "=0.20.0", default-features = false, features = ["std", "defa
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
 raea-io-net = { path = "../../io/net" }
-raea-core-shape = { path = "../../core/shape" }
 raea-sys-mesh = { path = "../mesh" }
+# BC7 maps (maps.rs bc7_chain, docs/render-memory.feature RM9): Intel's ISPC texture kernels, prebuilt for macOS, Linux
+# and Windows on x86_64 and arm64; content names for the encoded blocks kept in raea's caches
+intel_tex_2 = "0.5"
+blake3 = "1.8"
+raea-io-home = { path = "../../io/home" }
 # a texture given as a data:image/svg+xml URL, drawn on the CPU (the resvg raea-runtime-js draws SVG with)
 resvg = { version = "=0.48.1", default-features = false, features = ["text"], optional = true }
 

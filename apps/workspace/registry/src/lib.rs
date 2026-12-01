@@ -1,11 +1,11 @@
 //! A project's compositions and components, registered by reading its files (docs/projects.feature PJ8),
-//! so the raea app, `raea project scan`, `raea doctor` and `raea next` agree on what each file is:
+//! so the raea app, `raea project scan`, `raea doctor` and `raea goal next` agree on what each file is:
 //! - a composition is each <Composition> a registerRoot registers (its props read from the source, not rendered), or a
 //!   .tsx's default export with none that no other file imports, registered for it under its file's name (versions
 //!   NAME-vN.tsx are one composition), sized from its newest render's manifest when it has one;
 //! - a component is a .tsx a composition imports, directly or through another.
 //! What isn't connected is linted (lint.rs), each with its file and line and the fix. raea-app-workspace runs `scan`
-//! for `raea project scan`, `raea doctor`, `raea next` and `raea context`.
+//! for `raea project scan`, `raea doctor`, `raea goal next` and `raea context`.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

@@ -12,6 +12,8 @@ pub mod live;
 pub mod nodes;
 pub mod offline;
 pub mod score;
+#[cfg(test)]
+mod duck_test;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -60,6 +62,7 @@ impl ToneCue {
     }
 }
 
+pub use raea_sys_tone::defaults::{DEFAULT_DUCK_DB, DEFAULT_GRAPH, default_bus};
 /// A source a Tone graph names (a Sampler's sample, a Player's file), opened whole: it's short, and the audio thread
 /// never waits for its blocks.
 pub fn open_whole(file: &str) -> Option<std::sync::Arc<raea_io_media::pcm::Pcm>> {

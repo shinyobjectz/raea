@@ -205,7 +205,7 @@ function shotMove(m: ShotMove): CameraPath
 
 ### `walkPath`
 
-A path drawn on the floor plan (`raea make plan`'s floor-plan.png: x right, z away from the entrance, metres) as a
+A path drawn on the floor plan (`raea make blockout`'s floor-plan.png: x right, z away from the entrance, metres) as a
 camera walking it: at eye height, at an even walking pace (0.4-0.6 m/s reads as a person; 0.5 by default), easing
 only where it starts and stops, its corners rounded (`turn` metres either side) so it turns as a walker does rather
 than stopping; looking `ahead` metres along the way, or at `look` throughout. Give it to `handheld` for the step.

@@ -243,7 +243,7 @@ impl Snaps {
             if x < 0.0 || x > w || y < 0.0 || y > h {
                 continue;
             }
-            by.entry((called(it), raea_core_scene::spawn_sig(it))).or_default().push((k, r * v.focal / depth, [x, y]));
+            by.entry((called(it), raea_core_scene::spawn_sig(it, false))).or_default().push((k, r * v.focal / depth, [x, y]));
         }
         for (stem, n) in links {
             let c = chains.entry(stem).or_insert((k, n, n));

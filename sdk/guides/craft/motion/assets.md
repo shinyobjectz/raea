@@ -15,7 +15,7 @@
   and `Tone.tokensynth(timbre, notes)` for an instrument's notes in a `Tone.Sampler` (`motion/music`).
 - Recorded instruments are cast for each part from the thousands of free sampled instruments (Pianobook, Karoryfer,
   the SFZ index, Decent Samples, Versilian and more: `motion/music` "Cast the instruments", `motion/sources`). For a
-  sketch, `raea sounds WORDS` searches the four packs raea carries, and `raea sounds get PACK/INSTRUMENT` copies one
+  sketch, `raea make sounds WORDS` searches the four packs raea carries, and `raea make sounds get PACK/INSTRUMENT` copies one
   into `media/sounds/PACK-INSTRUMENT/` with a `LICENCE.txt` and prints the `staticFile` paths and the Sampler that
   plays them. How to set up SAO and TokenSynth is in `motion/sources`.
 - Show stills with `<Img src>`. The frame waits for the image to load, and a missing one fails the render, naming
@@ -44,7 +44,7 @@ foley, Pocket TTS (`<Speech>`) for narration over the picture. The sample librar
 - An `<Img>` of a file that isn't there: the render fails. Check the name against the media folder.
 - A logo redrawn as an SVG path or typed as text. Use the brand's logo file.
 - Passing a `sao()` asset to a `<Video>`. Generated assets are sound, for `<Audio>` and Tone only.
-- A sample library's file by URL. Fetch it into media with `raea sounds get` first; the render has no network.
+- A sample library's file by URL. Fetch it into media with `raea make sounds get` first; the render has no network.
 
 ## Example: footage, a logo and a sound by import and by path
 

@@ -9,12 +9,16 @@ pub(crate) struct Solid {
     pub(crate) min: Vec3,
     pub(crate) cell: f32,
     pub(crate) n: [usize; 3],
-    pub(crate) depth: Vec<u16>,
-    /// the cells at least one cell under the surface
-    pub(crate) inside: Vec<u32>,
+    /// each cell's depth, a byte (docs/render-memory.feature RM10: a depth is at most half the grid's longest side,
+    /// THIN_MOST * RES / 2 in a fine solid, and is held at 255 past it; as u16 the grids were 603 MB of halcyon r109's
+    /// sequence, every part in view the whole shot)
+    pub(crate) depth: Vec<u8>,
+    /// how many cells are at least one cell under the surface (only counted: the list of them was 368 MB in r109)
+    pub(crate) inside: usize,
     /// points on its real surface (from its triangles), SURF_GRAIN of a cell apart: what the pierce test puts in
-    /// another part
-    pub(crate) surf: Vec<Vec3>,
+    /// another part. Each kept as three u16s across lo..hi (surf_points gives them back: a 10 m part's to 0.08 mm),
+    /// with no spare capacity: as Vec3s grown point by point they were 301 MB in r109
+    pub(crate) surf: Vec<[u16; 3]>,
     /// a thin part's finer solid, the pierce test's depths in it
     pub(crate) fine: Option<Box<Solid>>,
     pub(crate) lo: Vec3,
@@ -31,7 +35,12 @@ impl Solid {
         if x >= self.n[0] || y >= self.n[1] || z >= self.n[2] {
             return 0;
         }
-        self.depth[(z * self.n[1] + y) * self.n[0] + x]
+        self.depth[(z * self.n[1] + y) * self.n[0] + x] as u16
+    }
+    /// The surface points in the part's own space.
+    pub(crate) fn surf_points(&self) -> impl Iterator<Item = Vec3> + '_ {
+        let step = (self.hi - self.lo) / 65535.0;
+        self.surf.iter().map(move |q| self.lo + Vec3::new(q[0] as f32, q[1] as f32, q[2] as f32) * step)
     }
     pub(crate) fn centre(&self, i: u32) -> Vec3 {
         let i = i as usize;
@@ -40,12 +49,12 @@ impl Solid {
     }
     /// whether it has an inside at all: at RES, or in its fine solid (a sill a cell thick at RES)
     pub(crate) fn solid(&self) -> bool {
-        !self.inside.is_empty() || self.fine.as_ref().is_some_and(|f| !f.inside.is_empty())
+        self.inside > 0 || self.fine.as_ref().is_some_and(|f| f.inside > 0)
     }
     /// its volume, from the finer of its solids
     pub(crate) fn volume(&self) -> f32 {
-        let s = self.fine.as_deref().filter(|f| !f.inside.is_empty()).unwrap_or(self);
-        s.inside.len() as f32 * s.cell.powi(3)
+        let s = self.fine.as_deref().filter(|f| f.inside > 0).unwrap_or(self);
+        s.inside as f32 * s.cell.powi(3)
     }
     /// how far under the surface a cell of this depth is, in the part's own units (the surface was thickened a cell
     /// to close pinholes)
@@ -72,11 +81,22 @@ pub(crate) fn voxelize(tris: &[[Vec3; 3]]) -> Option<Solid> {
     let cell = ext.max_element() / RES;
     let thin = (ext.min_element() / THIN).max(ext.max_element() / (RES * THIN_MOST));
     let mut solid = grid(tris, lo, hi, cell);
-    solid.surf = surface(tris, cell * SURF_GRAIN);
+    solid.surf = quantized(&surface(tris, cell * SURF_GRAIN), lo, hi);
     if thin < 0.5 * cell {
         solid.fine = Some(Box::new(grid(tris, lo, hi, thin)));
     }
     Some(solid)
+}
+
+/// Points as three u16s each across lo..hi (Solid::surf_points reads them back), exactly as many as there are.
+fn quantized(points: &[Vec3], lo: Vec3, hi: Vec3) -> Vec<[u16; 3]> {
+    let scale = Vec3::splat(65535.0) / (hi - lo).max(Vec3::splat(f32::MIN_POSITIVE));
+    let mut out = Vec::with_capacity(points.len());
+    out.extend(points.iter().map(|p| {
+        let q = ((*p - lo) * scale).round().clamp(Vec3::ZERO, Vec3::splat(65535.0));
+        [q.x as u16, q.y as u16, q.z as u16]
+    }));
+    out
 }
 
 /// Points on the triangles, one per `grain` cube they cross.
@@ -191,7 +211,8 @@ pub(crate) fn grid(tris: &[[Vec3; 3]], lo: Vec3, hi: Vec3, cell: f32) -> Solid {
             }
         }
     }
-    let inside: Vec<u32> = (0..depth.len() as u32).filter(|&i| depth[i as usize] >= 3).collect();
+    let inside = depth.iter().filter(|&&d| d >= 3).count();
+    let depth: Vec<u8> = depth.into_iter().map(|d| d.min(255) as u8).collect();
     Solid { name: String::new(), min, cell, n, depth, inside, surf: Vec::new(), fine: None, lo, hi }
 }
 

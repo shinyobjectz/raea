@@ -60,7 +60,7 @@ for t in ${*:-titles}; do
     esnaps=""
     for f in $frames; do esnaps="$esnaps --snapshot $(at $f) $OUT/$t-eplay-$f.png"; done
     RAEA_BAKE_FROM="$PWD/$edit" RAEA_AUDIO_MUTE=1 target/release/raea play "$OUT/$t-edit/edit.tsx" --baked --offscreen --seconds "$last" $esnaps > "$OUT/$t-edit.log" 2>&1 || { echo "$t: the incremental play failed (see $OUT/$t-edit.log)"; status=1; continue; }
-    inc=$(grep -o "raea bake: incremental, [0-9]* of [0-9]* frames stepped, [0-9]* ms" "$OUT/$t-edit.log" | sed "s/raea bake: incremental, //")
+    inc=$(grep -o "raea make bake: incremental, [0-9]* of [0-9]* frames stepped, [0-9]* ms" "$OUT/$t-edit.log" | sed "s/raea make bake: incremental, //")
     eworst=1
     eline=""
     for f in $frames; do

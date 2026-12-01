@@ -51,6 +51,9 @@ raea-core-alloc = { path = "../../core/alloc" }
 # a composition's TSX bundled into the script the engine runs
 raea-runtime-bundle = { path = "../../runtime/bundle" }
 raea-core-scene = { path = "../../core/scene" }
+# a long BufferMesh kept on disk by its content (read.rs names3d, docs/render-memory.feature RM8)
+raea-core-shape = { path = "../../core/shape" }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
 raea-runtime-calls = { path = "../../runtime/calls" }
 raea-runtime-shared = { path = "../../runtime/shared" }
 raea-runtime-scene = { path = "../../runtime/scene" }

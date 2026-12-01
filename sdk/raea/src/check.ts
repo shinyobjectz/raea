@@ -25,20 +25,36 @@ export type { World };
  * every frame a line is said or sung on; once, on the first frame (for what is the piece's, as its mix); or these. */
 export type Frames = "all" | "cuts" | "lines" | "once" | number[];
 
+/** When a rule runs (docs/goal.feature MK32-MK36): as a file is saved, as a render ends, as a file is handed over, and
+ * as the work is called done. */
+export type Moment = "edit" | "render" | "publish" | "done";
+export const MOMENTS: Moment[] = ["edit", "render", "publish", "done"];
+
+/** What a check reads that costs, got once a file by `raea goal check` (MK30): "render", a composition's newest
+ * render; "words", a file's transcript; "scene", what's in its frames (people, faces, things, words in the shot);
+ * "levels", its sound's short-term loudness; "sheet", its contact sheet. A need that can't be met makes the check wait,
+ * and the runner says what for. */
+export type Need = "render" | "words" | "scene" | "levels" | "sheet";
+
 export interface CheckMeta {
   /** what `raea check --only` names, and its findings' check */
   id: string;
   /** the line it holds the work to */
   text: string;
-  /** "render": it reads what only a render has (Contrast, Picture, Mix, Onset, Covers); with none, it waits for one */
-  needs?: "render";
+  /** what it reads that costs (Need): "render" for a frames check that reads what only a render has (Contrast,
+   *  Picture, Mix, Onset, Covers); a file check's own ("words", "scene", "levels", "sheet") */
+  needs?: Need | Need[];
   /** how bad what it finds is, where a finding doesn't say (error when unset) */
   level?: Level;
   /** where it runs ("all" when unset) */
   frames?: Frames;
   /** what it reads: a composition's frames (the default), a story with no frames (`raea check NAME.story.ts` runs only
-   *  these and "both", with its `after` alone), or both (docs/story.feature ST5a) */
-  over?: "frames" | "story" | "both";
+   *  these and "both", with its `after` alone), or both (docs/story.feature ST5a); a delivered file, once (`file`:
+   *  a video, still or sound with its manifest, words and frames, MK30); or the job, once (`job`: the contract and
+   *  everything it delivers, as count and quotes read it) */
+  over?: "frames" | "story" | "both" | "file" | "job";
+  /** the moments it runs at ("done" alone when unset) */
+  at?: Moment[];
 }
 
 /** A rule's values for its check (a taste line's `values`, an ask's). */
@@ -51,17 +67,26 @@ export type CheckFn = (world: World, frame: number, values: Values, memo: Memo) 
 /** Run once after the last frame, with what the frames kept: for what only the whole run can say (how long a shot
  * held, that no frame had the part an ask is about). A finding here has no frames unless it gives them. */
 export type AfterFn = (values: Values, memo: Memo) => void;
+/** A file or job check's system (`over: "file" | "job"`): what it's run on and the runner's services, which it may
+ * await (`raea goal check`, @raea/goal's run.ts, gives both). It calls `found` as a frames check does. */
+export type OnceFn<T = any> = (on: T, values: Values) => void | Promise<void>;
 export interface Check extends CheckMeta {
-  /** its system, run on each frame it ranges over */
+  /** its system, run on each frame it ranges over (a frames or story check) */
   run: CheckFn;
   /** run once past its last frame */
   after?: AfterFn;
+  /** a file or job check's system, run once */
+  once?: OnceFn;
 }
 
 /** A check: what it holds the work to, the system that finds where the work doesn't hold, and what it says once the
- * frames are run. */
-export function check(meta: CheckMeta, run: CheckFn, after?: AfterFn): Check {
-  return { ...meta, run, after };
+ * frames are run. With `over: "file"` or `"job"`, its system runs once, on a delivered file or on the job, and may
+ * await what it reads. */
+export function check<T = any>(meta: CheckMeta & { over: "file" | "job" }, once: OnceFn<T>): Check;
+export function check(meta: CheckMeta, run: CheckFn, after?: AfterFn): Check;
+export function check(meta: CheckMeta, run: CheckFn | OnceFn, after?: AfterFn): Check {
+  if (meta.over === "file" || meta.over === "job") return { ...meta, run: () => {}, once: run as OnceFn };
+  return { ...meta, run: run as CheckFn, after };
 }
 
 /** The names an entity goes by, as `named` matches them: its part's name, its model file's name (no folder, no
@@ -142,25 +167,29 @@ export interface Found {
   level?: Level;
   /** its first frame and the frame after its last (this frame alone when unset) */
   frames?: [number, number];
+  /** a file check's: its first second and the second it ends, in the file's own time (its frames from its rate) */
+  seconds?: number | [number, number];
   /** the number it turns on: its name, value and unit, and the limit it broke */
   measure?: Omit<Measure, "limit"> & { limit?: number };
   /** what to change, when there is one thing to change */
   fix?: string;
 }
 
-let running: { world: World; frame: number; check: Check; plan: Planned; out: Finding[] } | null = null;
+let running: { world: World; frame: number; check: Check; plan: Planned; out: Finding[]; fps?: number } | null = null;
 
 /** Says what the running check found. Only inside a check's system, as raea check runs it. */
 export function found(f: Found): void {
   if (!running) throw new Error("found() is for a check's system: raea check runs it on each frame");
-  const { world, frame, check: c, plan, out } = running;
+  const { world, frame, check: c, plan, out, fps } = running;
+  const sec = typeof f.seconds === "number" ? [f.seconds, f.seconds] : f.seconds;
+  const fromSeconds = sec && fps ? ([Math.floor(sec[0] * fps), Math.max(Math.floor(sec[0] * fps) + 1, Math.ceil(sec[1] * fps))] as [number, number]) : undefined;
   out.push({
     check: c.id,
     // the finding's own level, else its rule's, else the check's
     level: f.level ?? plan.level ?? c.level ?? "error",
     about: (f.about ?? []).map((id) => (typeof id === "string" ? ({ name: id } as About) : aboutOf(world, id))),
     // past the last frame (a check's `after`), none unless it says
-    frames: f.frames ?? (frame < 0 ? null : [frame, frame + 1]),
+    frames: f.frames ?? fromSeconds ?? (frame < 0 ? null : [frame, frame + 1]),
     says: f.says,
     measure: f.measure ? { ...f.measure, limit: f.measure.limit ?? null } : null,
     fix: f.fix ?? null,
@@ -216,7 +245,7 @@ export function worldOf(facts: Facts): World {
 export function declared(checks: Check[]): CheckMeta[] {
   return checks.map((c, i) => {
     if (!c || typeof c.run !== "function") throw new Error(`check ${i + 1}: its file's default export isn't a check({ id, text }, system)`);
-    return { id: c.id, text: c.text, needs: c.needs, level: c.level ?? "error", frames: c.frames ?? "all" };
+    return { id: c.id, text: c.text, needs: c.needs, level: c.level ?? "error", frames: c.frames ?? "all", over: c.over, at: c.at };
   });
 }
 
@@ -290,4 +319,43 @@ function joined(fs: Finding[]): Finding[] {
     last.set(k, f);
   }
   return out;
+}
+
+/** One run of a file or job check: what it's run on (a file's facts, the job), its rule's values and level, and the
+ * rate a finding's seconds become frames at. */
+/** a check that threw: why, and whether it only waits for something this machine hasn't (a transcriber, a scene reader) */
+export interface Threw {
+  check: string;
+  says: string;
+  waits: boolean;
+}
+
+export interface Once {
+  check: Check;
+  on: unknown;
+  values?: Values;
+  level?: Level | null;
+  by?: string;
+  fps?: number;
+}
+
+/** Every file and job check run once each, one after another (each may await what it reads, and `found` knows whose
+ * finding it is because nothing else runs meanwhile): what they found, and each check that threw, with what. */
+export async function runOnce(runs: Once[]): Promise<{ findings: Finding[]; threw: Threw[] }> {
+  const out: Finding[] = [];
+  const threw: Threw[] = [];
+  const none = createWorld({ native: false });
+  for (const r of runs) {
+    if (!r.check.once) continue;
+    running = { world: none, frame: -1, check: r.check, plan: { check: 0, frames: [], values: r.values ?? {}, level: r.level, by: r.by }, out, fps: r.fps };
+    try {
+      await r.check.once(r.on, r.values ?? {});
+    } catch (e) {
+      // a need this machine can't meet (an error named "Unmet") makes the check wait; anything else is the check's fault
+      threw.push({ check: r.check.id, says: e instanceof Error ? e.message : String(e), waits: e instanceof Error && e.name === "Unmet" });
+    } finally {
+      running = null;
+    }
+  }
+  return { findings: out, threw };
 }

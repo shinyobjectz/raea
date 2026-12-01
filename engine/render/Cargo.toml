@@ -17,8 +17,6 @@ raea-sys-hold = { path = "../../systems/hold" }
 # the passes, each a crate of its own (systems/)
 raea-sys-splat = { path = "../../systems/splat" }
 raea-sys-sprite = { path = "../../systems/sprite" }
-raea-sys-rt = { path = "../../systems/rt" }
-raea-sys-gi = { path = "../../systems/gi" }
 # soft shadows (experimental_pbr_pcss) are under the native feature with raea-runtime-scene3d/pcss: WebGPU refuses their sampling
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
@@ -38,27 +36,22 @@ raea-sys-matchmove = { path = "../../systems/matchmove" }
 raea-sys-grid = { path = "../../systems/grid" }
 # the view a camera on the Engine's target draws: the frame above its tag row, or a page's box (#130)
 raea-sys-viewbox = { path = "../../systems/viewbox" }
-raea-sys-rendermap = { path = "../../systems/rendermap" }
 raea-sys-meshseq = { path = "../../systems/meshseq" }
 raea-sys-environment = { path = "../../systems/environment" }
 raea-sys-look = { path = "../../systems/look" }
 raea-sys-compose = { path = "../../systems/compose" }
 raea-sys-material = { path = "../../systems/material" }
-raea-sys-framepass = { path = "../../systems/framepass" }
-raea-sys-compute = { path = "../../systems/compute" }
-raea-sys-phase = { path = "../../systems/phase" }
-raea-sys-sampler = { path = "../../systems/sampler" }
-raea-sys-parity = { path = "../../systems/parity" }
+raea-sys-toon = { path = "../../systems/toon" }
+# raea's modules as Bevy plugins (RaeaPlugins), a crate of their own
+raea-render-plugins = { path = "plugins" }
+raea-sys-memtally = { path = "../../systems/memtally" }
 raea-sys-shader = { path = "../../systems/shader" }
 # three.js's shaders: a ShaderMaterial's GLSL and a node material's WGSL (docs/r3f.feature R3F11)
 raea-sys-three-shader = { path = "../../systems/three-shader" }
 raea-sys-post = { path = "../../systems/post" }
 raea-sys-fog = { path = "../../systems/fog" }
-raea-sys-fog-half = { path = "../../systems/fog-half" }
-raea-sys-volume = { path = "../../systems/volume" }
 # a field of grass made in tiles by distance (<Grass>)
 raea-sys-grass = { path = "../../systems/grass" }
-raea-sys-lod = { path = "../../systems/lod" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 # the direct render's views, the 2D rows, clips' masks and the paint device (runtime/view)
 raea-runtime-view = { path = "../../runtime/view", optional = true }
@@ -104,8 +97,3 @@ network = ["native"]
 bevy-all = ["bevy/bevy_gilrs", "bevy/gamepad", "bevy/area_light_luts", "bevy/experimental_pbr_pcss", "bevy/dfg_lut", "bevy/smaa_luts", "bevy/tonemapping_luts", "bevy/bluenoise_texture", "bevy/bevy_gizmos", "bevy/bevy_gizmos_render", "bevy/bevy_dev_tools", "bevy/debug", "bevy/bevy_ui_debug", "bevy/file_watcher", "bevy/embedded_watcher", "bevy/asset_processor", "bevy/png", "bevy/jpeg", "bevy/ktx2", "bevy/zstd_rust", "bevy/basis-universal", "bevy/exr", "bevy/hdr", "bevy/webp", "bevy/dds", "bevy/tga", "bevy/bmp", "bevy/gif", "bevy/ico", "bevy/qoi", "bevy/pnm", "bevy/tiff", "bevy/picking", "bevy/bevy_picking", "bevy/mesh_picking", "bevy/sprite_picking", "bevy/ui_picking", "bevy/meshlet", "bevy/meshlet_processor", "bevy/bevy_solari", "bevy/bevy_animation", "bevy/gltf_animation", "bevy/morph", "bevy/morph_animation", "bevy/bevy_gltf", "bevy/bevy_sprite", "bevy/bevy_sprite_render", "bevy/2d_bevy_render", "bevy/3d_bevy_render", "bevy/ui_bevy_render", "bevy/bevy_ui_widgets", "bevy/bevy_feathers", "bevy/custom_cursor", "bevy/bevy_input_focus", "bevy/bevy_camera_controller", "bevy/free_camera", "bevy/pan_camera", "bevy/bevy_text", "bevy/system_font_discovery", "bevy/scene", "bevy/bevy_state", "bevy/serialize", "bevy/reflect_functions", "bevy/reflect_documentation", "bevy/sysinfo_plugin", "bevy/bevy_clipboard", "bevy/system_clipboard", "bevy/clipboard_image", "bevy/ghost_nodes", "bevy/bevy_settings", "bevy/shader_format_spirv", "bevy/bevy_debug_stepping", "bevy/bevy_world_serialization", "bevy/bevy_audio", "bevy/mp3", "bevy/flac", "bevy/vorbis", "bevy/wav", "bevy/aac", "bevy/mp4", "bevy/http", "bevy/https", "bevy/web_asset_cache", "bevy/bevy_curve", "bevy/complex_script_segmentation", "bevy/compressed_image_saver_universal", "bevy/pan_orbit_camera", "bevy/pan_orbit_gizmo", "bevy/render_dev_tools"]
 # per-system spans as a chrome trace (RUST_LOG=info, trace-*.json in the working directory)
 trace = ["bevy/trace", "bevy/trace_chrome"]
-
-[package.metadata.cargo-shear]
-# raea-core-shape is unused since a mesh row's shape went to raea_sys_material::mesh::shape_mesh. Its line sits beside
-# an unlanded branch's (scene-loop: raea-sys-procmat), so it goes, with this table, once that branch lands
-ignored = ["raea-core-shape"]

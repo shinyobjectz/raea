@@ -120,7 +120,7 @@ fn wanted() -> Option<&'static ([f64; 3], [f64; 3], Option<f64>)> {
 }
 
 /// RAEA_LENS="mm": the scene's own camera kept where it is, with that focal length's field of view on a full-frame
-/// sensor (a lens chart, docs/make.feature MK15).
+/// sensor (a lens chart, docs/goal.feature MK15).
 fn lens() -> Option<f64> {
     static LENS: OnceLock<Option<f64>> = OnceLock::new();
     *LENS.get_or_init(|| std::env::var("RAEA_LENS").ok()?.trim().parse::<f64>().ok().filter(|mm| *mm > 0.0).map(fov_of_lens))

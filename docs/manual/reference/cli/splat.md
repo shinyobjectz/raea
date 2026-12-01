@@ -1,19 +1,19 @@
 ---
-title: "raea splat"
+title: "raea make splat"
 summary: "Train footage of a real place or thing into a 3D Gaussian splat for <Splat>, on this Mac's GPU."
-order: 66
+order: 107
 sources: ["apps/tools/src/splat.rs", "io/assets/src/splat.rs"]
 ---
 
-`raea splat train` turns a video, or a folder of photos, of a real place or object into a Gaussian splat that
+`raea make splat train` turns a video, or a folder of photos, of a real place or object into a Gaussian splat that
 `<Splat src>` draws in a 3D scene. It picks frames, solves the cameras with COLMAP and trains with Brush on Metal.
-`raea splat setup` installs those tools. Like a solve, a splat is kept in the asset store by its footage and
+`raea make splat setup` installs those tools. Like a solve, a splat is kept in the asset store by its footage and
 settings, so the same footage trains once.
 
 ```sh
-raea splat setup
-raea splat train media/shoe.mp4 -o shoe.ply --matte black
-raea splat train media/room.mp4 -o room.ply --from 3 --seconds 20 --frames 300 --steps 30000
+raea make splat setup
+raea make splat train media/shoe.mp4 -o shoe.ply --matte black
+raea make splat train media/room.mp4 -o room.ply --from 3 --seconds 20 --frames 300 --steps 30000
 ```
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->
@@ -21,8 +21,8 @@ raea splat train media/room.mp4 -o room.ply --from 3 --seconds 20 --frames 300 -
 ## Usage
 
 ```sh
-raea splat train VIDEO|IMAGE_DIR -o OUT.ply [--frames 150] [--steps 20000] [--max-res 1600] [--from S] [--seconds N] [--max-splats 2000000] [--matte none|black] [--match sequential|exhaustive] [--credit TEXT] [--license TEXT] [--dir EDIT_DIR]
-raea splat setup   (footage trained into a Gaussian splat for <Splat>; setup installs its tools)
+raea make splat train VIDEO|IMAGE_DIR -o OUT.ply [--frames 150] [--steps 20000] [--max-res 1600] [--from S] [--seconds N] [--max-splats 2000000] [--matte none|black] [--match sequential|exhaustive] [--credit TEXT] [--license TEXT] [--dir EDIT_DIR]
+raea make splat setup   (footage trained into a Gaussian splat for <Splat>; setup installs its tools)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.

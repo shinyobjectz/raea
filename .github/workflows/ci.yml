@@ -68,6 +68,9 @@ jobs:
         run: bash tools/layers.sh
       - name: names
         run: bash tools/names.sh
+      - name: legacy names
+        # nothing names what raea's one loop replaced (docs/goal.feature MK41)
+        run: bash tools/legacy-names.sh
       - name: size
         run: bash tools/size.sh
       - name: one-version

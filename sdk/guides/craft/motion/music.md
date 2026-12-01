@@ -35,7 +35,7 @@ there to go use".
   Karoryfer, the SFZ index, Decent Samples, Versilian, musical-artifacts and the rest. Listen to a few candidates on
   the part's own notes before choosing. A character instrument (a prepared piano, a music box, a bowed vibraphone, an
   out-of-tune upright, a particular cello) does more for a piece than a clean generic one.
-- `raea sounds` (the Salamander grand, FluidR3's General MIDI set, tonejs-instruments, VCSL's single takes) is for a
+- `raea make sounds` (the Salamander grand, FluidR3's General MIDI set, tonejs-instruments, VCSL's single takes) is for a
   sketch, or for a part that really is that instrument. It isn't the cast. A score made only of its packs needs a
   reason in the direction.
 - "MIDI" means notes, not General MIDI sounds. A General MIDI bank (FluidR3, MuseScore General) plays a MIDI file
@@ -55,11 +55,11 @@ there to go use".
   - **A sampled instrument cast for the part** (above), first. Most come as SFZ or Decent Sampler presets: read the
     preset's map (SFZ `<region>`: `sample=`, `pitch_keycenter=`, `lokey`/`hikey`, `lovel`/`hivel`; a `.dspreset`'s
     `<sample path rootNote loNote hiNote loVel hiVel>`) into the Sampler's `urls`, one Sampler per velocity layer
-    you use. For a quick sketch, `raea sounds cello` searches the four packs raea carries (the Salamander grand;
+    you use. For a quick sketch, `raea make sounds cello` searches the four packs raea carries (the Salamander grand;
     FluidR3's 128 General MIDI instruments; tonejs-instruments' strings, brass, woodwinds and guitars; VCSL's
-    keyboards, harps, mallets, drums and percussion), and `raea sounds get tonejs-instruments/cello` copies its notes
+    keyboards, harps, mallets, drums and percussion), and `raea make sounds get tonejs-instruments/cello` copies its notes
     into `media/sounds/` and prints the `Sampler` that plays them. Drums and hits come as takes for `Tone.Player`s.
-    Everything else is fetched by hand (`motion/sources`; `raea sounds get` reaching it all is docs/sound.feature SN4).
+    Everything else is fetched by hand (`motion/sources`; `raea make sounds get` reaching it all is docs/sound.feature SN4).
   - **TokenSynth** for a timbre no library has: `Tone.tokensynth("a bowed saw, close, eerie", ["C3", "E3", "G#3",
     "C4", "E4", "G#4", "C5"], { seconds: 2 })` renders those root notes, a major third apart, once on this computer,
     and the Sampler pitches between them. Describe
@@ -89,8 +89,8 @@ there to go use".
   `Tone.vary(instrument, { pitch: 0.3, volume: 2 })` so repeats don't sound copied (the variation is seeded by the
   frame, so a replay is the same). Cap their voices with `maxPolyphony` (the oldest is stolen, faded in 5 ms).
 - In a timeline, cut on the music: `Tone.Time("1m").toFrames(fps)` is a bar in frames, and `Tone.Time("4n")` a beat.
-- To hear a sound before writing it in, `raea sao "PROMPT" --seconds 1 --dir EDIT_DIR -o EDIT_DIR/media/sfx/try.wav`
-  or `raea tokensynth "TIMBRE" --notes C3 --dir EDIT_DIR -o EDIT_DIR/media/try/` makes it now and keeps it in the
+- To hear a sound before writing it in, `raea make sao "PROMPT" --seconds 1 --dir EDIT_DIR -o EDIT_DIR/media/sfx/try.wav`
+  or `raea make tokensynth "TIMBRE" --notes C3 --dir EDIT_DIR -o EDIT_DIR/media/try/` makes it now and keeps it in the
   edit's asset store (`--dir` is the edit's folder; without it, the folder you run it from), so the edit's own call
   with the same words and settings then plays what was made instead of making it again. Another `--seed` makes
   another take; play a seed's file by its path (`staticFile("sfx/try.wav")`), since `sao()` in the edit has no seed.
@@ -135,7 +135,7 @@ Write it as a composer would, for this cut:
   are public domain in the US (2026). archive.org's 78rpm transfers give the period's own sound; play them as
   `<Audio bus="music">`, narrowed and placed as source music, ducked with the rest.
 - Synth drums (`MembraneSynth` kicks, noise "brushes") sound synthetic on anything acoustic; use a library's recorded
-  kit (`raea sounds kick`, `snare`, `hihat`).
+  kit (`raea make sounds kick`, `snare`, `hihat`).
 
 ## Instruments from TokenSynth: build a library, don't trust a take
 
@@ -195,9 +195,9 @@ remote music model, is retired: an older edit keeps the take it made, and a new 
   frames the event happens on (`useGameEvents`).
 - `new Tone.Synth()` inside a component. Make instruments at the top level.
 - A `https://` URL for a Sampler or a Player. Sources are media files or generated assets, and the render has no
-  network: `raea sounds get` puts a library's files in `media/` first.
+  network: `raea make sounds get` puts a library's files in `media/` first.
 - One root for a whole part, or one an octave. A Sampler stretched far from its root sounds chipmunked or muddy;
-  give it a root every 3 to 4 semitones over the range the part plays: a library's own roots (`raea sounds get`
+  give it a root every 3 to 4 semitones over the range the part plays: a library's own roots (`raea make sounds get`
   with no `--notes` takes them a minor third apart, or every note the library sampled if it's sparser), or as many
   TokenSynth roots.
 - Rewording a `tokensynth()` timbre on every pass: each new wording makes its notes again. Settle the timbre first.
@@ -217,16 +217,16 @@ remote music model, is retired: an older edit keeps the take it made, and a new 
 
 Spotted as one cue over nine one-bar cards: A (bars 1 to 4) piano and a pizzicato ostinato, the flute's motif from
 bar 3; B (bars 5 to 8) the ostinato drops out, bass and kit come in, the motif climbs; the button on the end card's
-cut. The instruments are `raea sounds` packs so the example runs anywhere with one command each; a real piece casts
+cut. The instruments are `raea make sounds` packs so the example runs anywhere with one command each; a real piece casts
 its own (above). Each command prints the roots it fetched (with no `--notes`, a minor third apart from C1 to C7, or
 every note the library sampled when that's sparser):
 
 ```sh
-raea sounds get salamander/piano
-raea sounds get fluid/pizzicato_strings
-raea sounds get tonejs-instruments/flute
-raea sounds get fluid/acoustic_bass
-raea sounds get vcsl/bass-drum-1 && raea sounds get vcsl/snare-drum-modern-1 && raea sounds get vcsl/hi-hat-cymbal
+raea make sounds get salamander/piano
+raea make sounds get fluid/pizzicato_strings
+raea make sounds get tonejs-instruments/flute
+raea make sounds get fluid/acoustic_bass
+raea make sounds get vcsl/bass-drum-1 && raea make sounds get vcsl/snare-drum-modern-1 && raea make sounds get vcsl/hi-hat-cymbal
 ```
 
 ```tsx
@@ -236,7 +236,7 @@ import * as Tone from "raea/tone";
 Tone.getTransport().bpm.value = 96; // first: a Part reads its times at the tempo when it's made
 const BAR = Tone.Time("1m").toFrames(30); // 75 frames
 
-// the roots each part's range needs, of those `raea sounds get` printed (D#3 is the file Ds3.mp3)
+// the roots each part's range needs, of those `raea make sounds get` printed (D#3 is the file Ds3.mp3)
 const notes = (dir: string, names: string[]) => Object.fromEntries(names.map((n) => [n, staticFile(`sounds/${dir}/${n.replace("#", "s")}.mp3`)]));
 const room = new Tone.Reverb({ decay: 1.6, wet: 0.2 }).connect(Tone.buses.music);
 const piano = new Tone.Sampler({ urls: notes("salamander-piano", ["A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4"]), release: 1, volume: -8 }).connect(room);
@@ -331,7 +331,7 @@ Tone.getTransport().bpm.value = 112;
 Tone.buses.music.duck(Tone.buses.voice, { amount: -12 });
 const thump = Tone.vary(new Tone.MembraneSynth({ octaves: 4, maxPolyphony: 4, poly: true }), { pitch: 0.5, volume: 2 }).connect(Tone.buses.sfx);
 const coin = new Tone.Sampler({ urls: { C5: Tone.sao("a bright arcade coin chime, short", { seconds: 1 }) } }).connect(Tone.buses.sfx);
-// a recorded marimba (`raea sounds get vcsl/marimba`: CC0, every note VCSL sampled, four to seven semitones apart)
+// a recorded marimba (`raea make sounds get vcsl/marimba`: CC0, every note VCSL sampled, four to seven semitones apart)
 const marimba = new Tone.Sampler({
   urls: Object.fromEntries(["F3", "C4", "G4", "B4", "F5"].map((n) => [n, staticFile(`sounds/vcsl-marimba/${n}.wav`)])),
   release: 0.4,

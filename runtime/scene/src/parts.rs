@@ -134,6 +134,7 @@ pub(crate) fn meshes_rows(tr: &Tracks, names: &[String], p: &mut Program) {
         let mat = |i: &Item| i.material.as_ref().map(|m| m.props.clone()).unwrap_or_default();
         let mats: Vec<std::sync::Arc<Map<String, Value>>> = its.iter().map(mat).collect();
         let basic = its[0].material.as_ref().is_some_and(|m| &*m.kind == "MeshBasicMaterial");
+        let swaps = raea_core_scene::swaps_maps(&its[0]);
         let colors: Vec<String> = mats.iter().map(|m| hex(m.get("color")).unwrap_or("#cccccc".into())).collect();
         row.insert("color".into(), V::S(colors[0].clone()));
         if colors.iter().any(|c| *c != colors[0]) {
@@ -171,7 +172,17 @@ pub(crate) fn meshes_rows(tr: &Tracks, names: &[String], p: &mut Program) {
         for (prop, col) in [("map", "map"), ("normalMap", "normal_map"), ("roughnessMap", "rough_map"), ("metalnessMap", "metal_map"), ("metallicRoughnessMap", "mr_map"), ("aoMap", "ao_map"), ("emissiveMap", "emissive_map"), ("depthMap", "depth_map"), ("clearcoatNormalMap", "clearcoat_normal_map")] {
             let Some(src) = m0.get(prop).and_then(Value::as_str) else { continue };
             // render images an app ping-pongs between are keyed frame by frame (R3F23c: raea-sys-rendermap); a picture is its first frame's
-            let srcs: Vec<String> = if src.starts_with("render:") { mats.iter().map(|m| match m.get(prop) { Some(Value::String(s)) => s.clone(), _ => src.to_string() }).collect() } else { vec![src_path(src)] };
+            // a swapped map (raea_core_scene::SWAPPED_MAPS on a plain standard surface: raea-sys-material's SwappedMaps,
+            // docs/render-memory.feature RM6) is keyed too: one texture whose picture the engine swaps, where each
+            // picture once cut a part of its own, all of them made at load (a pool's 96 water normal maps)
+            let swapped = swaps && raea_core_scene::SWAPPED_MAPS.iter().any(|(p, _)| *p == prop);
+            let srcs: Vec<String> = if src.starts_with("render:") {
+                mats.iter().map(|m| match m.get(prop) { Some(Value::String(s)) => s.clone(), _ => src.to_string() }).collect()
+            } else if swapped {
+                mats.iter().map(|m| src_path(m.get(prop).and_then(Value::as_str).filter(|s| !s.starts_with("render:")).unwrap_or(src))).collect()
+            } else {
+                vec![src_path(src)]
+            };
             keyed_strings(p, &mut row, &id, col, &srcs);
         }
         if let Some(Value::Array(r)) = m0.get("repeat") {

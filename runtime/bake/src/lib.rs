@@ -144,7 +144,7 @@ pub fn bake(js: &Path) -> R<Baked> {
         .iter()
         .map(|&(a, b)| {
             let js = js.to_path_buf();
-            std::thread::Builder::new().name("raea bake".into()).spawn(move || {
+            std::thread::Builder::new().name("raea make bake".into()).spawn(move || {
                 let mut app = runtime(&js);
                 raea_runtime_react::scene::settle(&mut app, Some(-1), 20.0)?;
                 take_ops(&mut app);
@@ -169,7 +169,7 @@ pub fn bake(js: &Path) -> R<Baked> {
         add(t.join().map_err(|_| "a bake worker panicked".to_string())??);
     }
     if raea_io_trace::stat("RAEA_BAKE_TRACE") {
-        eprintln!("raea bake: settings in {t_conf:.0} ms, {frames} frames in {:.0} ms on {} runtimes, {} flush waits timed out",
+        eprintln!("raea make bake: settings in {t_conf:.0} ms, {frames} frames in {:.0} ms on {} runtimes, {} flush waits timed out",
             t0.elapsed().as_secs_f64() * 1e3 - t_conf, ranges.len(), raea_runtime_react::FLUSH_TIMEOUTS.load(std::sync::atomic::Ordering::Relaxed) - timeouts0);
     }
     Ok(Baked { conf, fps, frames, w, h, init, frame_ops, keys, comps, code: code_of(js)?, has_3d })
@@ -233,7 +233,7 @@ pub fn step_frames_with(app: &mut App, a: i64, b: i64, answer: &mut raea_runtime
     if raea_io_trace::stat("RAEA_BAKE_TRACE") {
         let ms = |a: &std::sync::atomic::AtomicU64, z: u64| (ld(a) - z) as f64 / 1e6;
         eprintln!(
-            "raea bake: frames {a}..{b} in {:.1} ms: waited on React {:.1} ms, applying {:.1} ms, JS {:.1} ms (those three across every runtime), recording {:.1} ms",
+            "raea make bake: frames {a}..{b} in {:.1} ms: waited on React {:.1} ms, applying {:.1} ms, JS {:.1} ms (those three across every runtime), recording {:.1} ms",
             t0.elapsed().as_secs_f64() * 1e3,
             ms(&raea_runtime_react::FLUSH_WAIT_NS, w0),
             ms(&raea_runtime_react::APPLY_NS, a0),
@@ -295,11 +295,11 @@ pub fn bake_cached(js: &Path, build: u64) -> R<Baked> {
                 // RAEA_BAKE_CHECK=1: baked fresh too, and the two compared whole
                 if std::env::var_os("RAEA_BAKE_CHECK").is_some() {
                     let same = to_json(&bake(js)?) == to_json(&b);
-                    eprintln!("raea bake: the cached bake {} the fresh one", if same { "equals" } else { "DIFFERS FROM" });
+                    eprintln!("raea make bake: the cached bake {} the fresh one", if same { "equals" } else { "DIFFERS FROM" });
                 }
                 return Ok(b);
             }
-            Err(e) => eprintln!("raea bake: the cached bake {} is unreadable ({e}); baking again", path.display()),
+            Err(e) => eprintln!("raea make bake: the cached bake {} is unreadable ({e}); baking again", path.display()),
         }
     }
     let b = bake(js)?;
@@ -349,7 +349,7 @@ pub fn bake_incremental(old: &Baked, js: &Path) -> R<(Baked, i64)> {
     let code = code_of(js)?;
     let full = |why: &str| -> R<(Baked, i64)> {
         if raea_io_trace::stat("RAEA_BAKE_TRACE") {
-            eprintln!("raea bake: every frame again ({why})");
+            eprintln!("raea make bake: every frame again ({why})");
         }
         let b = bake(js)?;
         let n = b.frames;
@@ -372,7 +372,7 @@ pub fn bake_incremental(old: &Baked, js: &Path) -> R<(Baked, i64)> {
         }
         if !hit.contains(whole) && !old.code.funcs.get(whole).is_some_and(|c| c.iter().any(|p| hit.contains(p))) {
             if raea_io_trace::stat("RAEA_BAKE_TRACE") {
-                eprintln!("raea bake: function {whole:x} (inside {:x?}) changed; components changed {:x?}", old.code.funcs.get(whole), hit);
+                eprintln!("raea make bake: function {whole:x} (inside {:x?}) changed; components changed {:x?}", old.code.funcs.get(whole), hit);
             }
             return full("a changed function isn't a component any frame rendered");
         }
@@ -424,7 +424,7 @@ pub fn bake_incremental(old: &Baked, js: &Path) -> R<(Baked, i64)> {
         .skip(1)
         .map(|&(a, e)| {
             let js = js.to_path_buf();
-            std::thread::Builder::new().name("raea bake".into()).spawn(move || {
+            std::thread::Builder::new().name("raea make bake".into()).spawn(move || {
                 let mut app = runtime(&js);
                 raea_runtime_react::scene::settle(&mut app, Some(-1), 20.0)?;
                 take_ops(&mut app);
@@ -473,7 +473,7 @@ pub fn bake_incremental(old: &Baked, js: &Path) -> R<(Baked, i64)> {
         }
     }
     if raea_io_trace::stat("RAEA_BAKE_TRACE") {
-        eprintln!("raea bake: {} runs, {stepped} frames on {} runtimes", runs.len(), pieces.len());
+        eprintln!("raea make bake: {} runs, {stepped} frames on {} runtimes", runs.len(), pieces.len());
     }
     Ok((b, stepped))
 }

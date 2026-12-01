@@ -1,0 +1,17 @@
+{
+  "name": "@raea/goal",
+  "license": "FSL-1.1-ALv2",
+  "private": true,
+  "version": "0.1.0",
+  "description": "raea's goals (docs/goal.feature): the brief's `goal`, one or several in order (a workflow), each a cut(), shot(), kit(), scene() or rules() preset with its rules; raea's rule packs as raea/check checks; `raea goal check` at four moments (edit, render, publish, done); `raea goal tasks`, the brief's plan read and written back; and the registration rule (every raea file reached from brief.ts). Runs on raea's own engine with Node's core, and under node on a box.",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./run": "./src/run.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "bun test test"
+  }
+}

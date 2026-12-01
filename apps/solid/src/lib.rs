@@ -1,11 +1,11 @@
-//! `raea solid info FILE.ts [--json] [--set k=v,...] [--expect E.json] [--walk]`: the file's solid measured
+//! `raea make solid info FILE.ts [--json] [--set k=v,...] [--expect E.json] [--walk]`: the file's solid measured
 //! (raea-core-solidinfo). FILE.ts exports `default`: a Solid, an object of named Solids (the parts), or a function
 //! of the params returning either; and optionally `params`, each a number, a boolean, or `[low, high, default]`. The
 //! file is run by `raea run` (a wrapper that prints each part's shape expression), then measured natively. --set
 //! builds it at other params and says what moved from the defaults; --walk moves each ranged param alone to each end
 //! and says which break it (more pieces, empty) and which reach no geometry. FILE.expect.json beside it is read when
 //! --expect isn't given. Errors exit 1, as scene lint. A part's `role` comes from the file's `roles` export ({body:
-//! "contain"}), its `at` from the line that names it. `raea solid view` takes its pictures (view.rs); `raea solid export`
+//! "contain"}), its `at` from the line that names it. `raea make solid view` takes its pictures (view.rs); `raea make solid export`
 //! writes it as a .glb for a Blender step (export.rs). Its `needs` export ({textured: true}) asks for what solids can't
 //! give yet: real UVs and baked maps name bake.py (docs/blender.feature BL14).
 
@@ -18,7 +18,7 @@ use serde_json::{Map, Value, json};
 mod export;
 mod view;
 
-pub const USAGE: &str = "raea solid info FILE.ts [--json] [--set k=v,...] [--expect E.json] [--walk]   (volume, box, pieces, genus per part; joints; predictions and mutants)\n       raea solid view FILE.ts -o DIR [--set k=v,...] [--json]   (the solid's parts in colour and clay from fixed cameras)\n       raea solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]   (the solid as one .glb for a Blender step, read back and checked)";
+pub const USAGE: &str = "raea make solid info FILE.ts [--json] [--set k=v,...] [--expect E.json] [--walk]   (volume, box, pieces, genus per part; joints; predictions and mutants)\n       raea make solid view FILE.ts -o DIR [--set k=v,...] [--json]   (the solid's parts in colour and clay from fixed cameras)\n       raea make solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]   (the solid as one .glb for a Blender step, read back and checked)";
 
 thread_local! {
     /// the last run file's `roles` and `needs` exports
@@ -68,7 +68,7 @@ print("RAEA_SOLID_INFO " + JSON.stringify({{ params: p, spec, parts: exprs, role
 fn textured(out: &mut Value, file: &Path) {
     let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or("solid");
     let f = raea_core_meshcheck::blender::fix("bake.py", &format!("media/{stem}.glb media/{stem}-baked.glb --into-colour"));
-    let run = format!("raea solid export {} -o media/{stem}.glb --colour #RRGGBB && {}", file.display(), f["run"].as_str().unwrap_or(""));
+    let run = format!("raea make solid export {} -o media/{stem}.glb --colour #RRGGBB && {}", file.display(), f["run"].as_str().unwrap_or(""));
     let says = format!("its file asks for textures (needs.textured), and a solid's UVs are box projections: export it and bake real UVs and maps; fix: {run}");
     if let Some(a) = out["found"].as_array_mut() {
         a.push(json!({"check": "textures", "level": "warning", "says": says, "fix": {"blender": "bake.py", "run": run}}));
@@ -91,7 +91,7 @@ fn parse_set(s: &str) -> Result<Map<String, Value>, String> {
     Ok(m)
 }
 
-/// `raea solid ...`, `raea judge ...`, `raea make ...` (docs/make.feature) and `raea ask ...` (docs/ask.feature AK3, which prints as it goes and exits with
+/// `raea make solid ...`, `raea judge ...`, `raea make ...` (docs/goal.feature) and `raea ask ...` (docs/ask.feature AK3, which prints as it goes and exits with
 /// its own code), the verbs that build and judge a piece (engine/cli hands them over), or None for another verb.
 pub fn verb(args: &[String]) -> Option<Result<String, String>> {
     match args.first().map(String::as_str) {
@@ -134,7 +134,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
         return export::export(&file, &parts, &out, args);
     }
     if verb == "view" {
-        let dir = crate::view::out_dir(args).ok_or("raea solid view FILE.ts -o DIR: give the folder for the sheets")?;
+        let dir = crate::view::out_dir(args).ok_or("raea make solid view FILE.ts -o DIR: give the folder for the sheets")?;
         return crate::view::view(&file, &set, &out, &dir, json_out);
     }
     out["params"] = params;
@@ -179,7 +179,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     }
     // what it found as raea's one Finding (docs/direction.feature DR3), about the part, or the solid's file
     let name = file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let found = finding::ranked(out["found"].as_array().into_iter().flatten().filter_map(|v| Finding::of_value(v, "raea solid info")).map(|f| if f.about.is_empty() { f.about(&name, None) } else { f }).collect());
+    let found = finding::ranked(out["found"].as_array().into_iter().flatten().filter_map(|v| Finding::of_value(v, "raea make solid info")).map(|f| if f.about.is_empty() { f.about(&name, None) } else { f }).collect());
     let errors = found.iter().any(|f| f.level == Level::Error);
     if let Some(o) = out.as_object_mut() {
         for k in ["found", "errors", "warnings"] {
@@ -200,7 +200,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
             t.push(format!("walk     {} = {}: {}{}", w["param"].as_str().unwrap_or(""), w["value"], w["verdict"].as_str().unwrap_or(""), w["says"].as_str().map(|s| format!(" ({s})")).unwrap_or_default()));
         }
         t.push(format!("solid: {} m³, size {} m, {} pieces, genus {}, {} triangles", s["volume"], s["box"]["size"], s["pieces"], s["genus"], s["tris"]));
-        t.push(format!("raea solid info: {}", finding::count(&found)));
+        t.push(format!("raea make solid info: {}", finding::count(&found)));
         t.join("\n")
     };
     if errors {

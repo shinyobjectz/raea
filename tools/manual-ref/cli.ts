@@ -25,20 +25,22 @@ const verbs: Verb[] = JSON.parse(run(["help", "--json"])).verbs
 
 // the index's groups, in the order a reader meets them; every verb is in one
 const GROUPS: [string, string, string[]][] = [
-  ["Make", "Render, play and package what you wrote.", ["render", "play", "export-game", "playable", "export", "bundle", "app", "run"]],
-  ["Projects", "The workspace, its projects and what a project holds.", ["init", "workspace", "project", "spec", "component", "part", "add", "brand", "library", "index"]],
-  ["Check", "What's wrong before anyone watches it.", ["check", "judge", "make", "fingerprint", "findings", "scene", "light", "bench", "world", "solid", "next", "doctor", "hook", "traces"]],
-  ["Footage", "Takes, cuts and the camera, from your own media.", ["media", "cut", "frame", "track", "splat", "mezz", "neural"]],
-  ["Sound", "Music read, foley and instruments made on this machine.", ["song", "sounds", "sao", "tokensynth", "setup-audio", "voice"]],
-  ["Generate and 3D tools", "Generated media, physics, light and weathering bakes, clothes and motion for SOMA's body, Blender and Godot.", ["gen", "physics", "bake", "wear", "clothes", "motion", "blender", "godot"]],
+  ["Render", "Render, play and package what you wrote.", ["render", "play", "export-game", "playable", "export", "bundle", "app", "run"]],
+  ["Projects", "The workspace, its projects and what a project holds.", ["init", "workspace", "project", "spec", "add", "brand", "library", "index"]],
+  ["Goal and checks", "What the work is held to (brief.ts's `goal`, checked by `raea goal`), and what's wrong before anyone watches it.", ["goal", "check", "judge", "fingerprint", "findings", "scene", "light", "bench", "world", "doctor", "hook", "traces"]],
+  ["Footage", "Takes, cuts and the camera, from your own media.", ["media", "words", "cut", "frame", "track", "mezz", "neural"]],
+  ["Sound", "Music read, voices, and the audio setup.", ["song", "setup-audio", "voice"]],
+  ["raea make: the asset tools", "What a project is made from, each a `raea make TOOL`: components, solids, clothes and motion for SOMA's body, splats, physics, light and weathering bakes, foley and instruments; and generated media, Blender and Godot.", ["make", "component", "solid", "clothes", "motion", "splat", "physics", "bake", "wear", "sao", "tokensynth", "sounds", "gen", "blender", "godot"]],
   ["Agents and setup", "What an agent reads and shows the person, and the tools raea installs.", ["guide", "fix", "context", "notes", "show", "skill", "skills", "setup", "bug", "ask"]],
 ]
+/** a verb as it is typed: an asset tool is under make (`make solid`), every other verb is itself */
+const typed = (v: Verb) => (v.verb !== "make" && (v.usage[0] ?? "").startsWith(`raea make ${v.verb}`) ? `make ${v.verb}` : v.verb)
 /** A verb's page: VERB.md, but index.md is this section's own page, so raea index's is indexer.md */
 const pageOf = (verb: string) => (verb === "index" ? "indexer.md" : `${verb}.md`)
 const groupOf = new Map(GROUPS.flatMap(([g, , vs]) => vs.map((v, i) => [v, { g, i }] as const)))
 
 // a verb with its own parser lists its forms itself: that list is its usage
-const OWN_HELP: Record<string, string[]> = { media: ["media", "help"], gen: ["gen"], blender: ["blender"], godot: ["godot"], physics: ["physics"], wear: ["wear"] }
+const OWN_HELP: Record<string, string[]> = { media: ["media", "help"], gen: ["gen"], blender: ["blender"], godot: ["godot"], physics: ["make", "physics"], wear: ["make", "wear"] }
 function ownHelp(v: string): string {
   return run(OWN_HELP[v] ?? [v]).replace(/^REFUSED\s+/, "").replace(/^usage:\s*/, "").split("\n").map((l) => l.replace(/^\s{7}(raea )/, "$1").trimEnd()).join("\n")
 }
@@ -96,11 +98,11 @@ const note = (v: Verb) => (v.usage.map((u) => /\s{3}\((.*)\)\s*$/.exec(u)?.[1] ?
 function newHead(v: Verb): string {
   const s = note(v) || `What raea ${v.verb} does.`
   const sum = s.charAt(0).toUpperCase() + s.slice(1).replace(/\.?$/, ".")
-  return ["---", `title: ${JSON.stringify("raea " + v.verb)}`, `summary: ${JSON.stringify(sum)}`, `order: 0`, `sources: ${JSON.stringify(["engine/cli/src/cli.rs"])}`, "---", "", sum, "", ""].join("\n")
+  return ["---", `title: ${JSON.stringify("raea " + typed(v))}`, `summary: ${JSON.stringify(sum)}`, `order: 0`, `sources: ${JSON.stringify(["engine/cli/src/cli.rs"])}`, "---", "", sum, "", ""].join("\n")
 }
 
 const problems: string[] = []
-const rows = new Map<string, { verb: string; summary: string }[]>()
+const rows = new Map<string, { verb: string; typed: string; summary: string }[]>()
 if (mode === "gen") mkdirSync(DIR, { recursive: true })
 for (const v of verbs) {
   const at = groupOf.get(v.verb)
@@ -110,13 +112,13 @@ for (const v of verbs) {
   const desc = old?.desc ?? new Map()
   let head = old?.head ?? newHead(v)
   const order = GROUPS.findIndex(([g]) => g === at.g) * 20 + at.i + 2
-  head = head.replace(/^order: .*$/m, `order: ${order}`)
+  head = head.replace(/^order: .*$/m, `order: ${order}`).replace(/^title: .*$/m, `title: ${JSON.stringify("raea " + typed(v))}`)
   const text = (head.trimEnd() + "\n\n" + block(v, desc) + "\n" + (old?.tail ?? "").replace(/^\n*/, "\n")).replace(/\n{3,}/g, "\n\n").trimEnd() + "\n"
   for (const f of v.flags ?? []) if (!desc.get(f.flag)) problems.push(`${v.verb}: ${f.flag} has no description`)
   const now = existsSync(file) ? readFileSync(file, "utf8") : ""
   if (mode === "gen") writeFileSync(file, text)
   else if (now !== text) problems.push(`${v.verb}: ${now ? "out of date" : "no page"} (bun tools/manual-ref/cli.ts gen)`)
-  rows.set(at.g, [...(rows.get(at.g) ?? []), { verb: v.verb, summary: readPage(file)?.summary ?? old?.summary ?? "" }])
+  rows.set(at.g, [...(rows.get(at.g) ?? []), { verb: v.verb, typed: typed(v), summary: readPage(file)?.summary ?? old?.summary ?? "" }])
 }
 for (const [, , vs] of GROUPS) for (const v of vs) if (!verbs.some((x) => x.verb === v)) problems.push(`${v}: in GROUPS but raea help doesn't list it`)
 
@@ -128,7 +130,7 @@ const ihead = ib < 0 ? idx : idx.slice(0, ib), itail = ib < 0 ? "" : idx.slice(i
 const list = [BEGIN.replace("; edit only the flag descriptions", ""), ""]
 for (const [g, what, vs] of GROUPS) {
   list.push(`## ${g}`, "", what, "", "| Verb | What it does |", "| --- | --- |")
-  for (const v of vs) { const r = rows.get(g)?.find((x) => x.verb === v); if (r) list.push(`| [\`raea ${v}\`](${pageOf(v)}) | ${cell(r.summary)} |`) }
+  for (const v of vs) { const r = rows.get(g)?.find((x) => x.verb === v); if (r) list.push(`| [\`raea ${r.typed}\`](${pageOf(v)}) | ${cell(r.summary)} |`) }
   list.push("")
 }
 list.push(END)

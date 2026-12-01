@@ -1,4 +1,4 @@
-//! The levels a job's plan gives its objects (docs/make.feature MK22): `lod` on the objects of `make` in the brief.ts
+//! The levels a job's plan gives its objects (docs/goal.feature MK22): `lod` on the objects of `make` in the brief.ts
 //! at or above a composition, inside its raea project. Read only when the brief's words hold a `lod` at all, since
 //! reading it runs the module (`raea spec brief.ts --as brief`, a child process: this crate carries no TS engine);
 //! read once a brief's version a process. A brief that doesn't load plans nothing: a render never fails on it.
@@ -46,10 +46,15 @@ fn brief(dir: &Path) -> Option<PathBuf> {
     None
 }
 
-/// The levels in a brief as `raea spec --as brief` prints it: each of make's objects with a `lod`, by its id.
+/// The levels in a brief as `raea spec --as brief` prints it: each object of its goals (one, or several) with a `lod`,
+/// by its id.
 pub fn of_brief(v: &Value) -> HashMap<String, u8> {
     let b = v.get("brief").unwrap_or(v);
-    let objects = b["make"]["objects"].as_array().into_iter().flatten();
+    let goals: Vec<&Value> = match &b["goal"] {
+        Value::Array(gs) => gs.iter().collect(),
+        g => vec![g],
+    };
+    let objects = goals.into_iter().filter_map(|g| g["objects"].as_array()).flatten();
     objects.filter_map(|o| Some((o["id"].as_str()?.to_string(), o["lod"].as_u64()?.min(crate::COARSEST as u64) as u8))).collect()
 }
 
@@ -79,12 +84,12 @@ mod tests {
 
     #[test]
     fn a_briefs_objects_with_a_level_are_the_plan() {
-        let v = json!({"brief": {"make": {"kind": "scene", "objects": [{"id": "kiosk", "lod": 3}, {"id": "desk"}, {"id": "sign", "lod": 9}]}}});
+        let v = json!({"brief": {"goal": {"kind": "scene", "objects": [{"id": "kiosk", "lod": 3}, {"id": "desk"}, {"id": "sign", "lod": 9}]}}});
         let plan = of_brief(&v);
         assert_eq!((plan.len(), plan["kiosk"], plan["sign"]), (2, 3, 4));
         assert!(of_brief(&json!({"title": "no job"})).is_empty());
         // as `raea spec brief.ts --as brief` prints it: the brief itself, every field given, a level left out null
-        let printed = json!({"title": "Kiosk square", "make": {"kind": "scene", "objects": [{"id": "kiosk", "lod": 3, "hero": null}, {"id": "desk", "lod": null}]}});
+        let printed = json!({"title": "Kiosk square", "goal": {"kind": "scene", "objects": [{"id": "kiosk", "lod": 3, "hero": null}, {"id": "desk", "lod": null}]}});
         assert_eq!(of_brief(&printed), HashMap::from([("kiosk".to_string(), 3)]));
     }
 

@@ -3,7 +3,7 @@ from footage (frames read through PyAV, then COLMAP through pycolmap: BSD, then 
 a Mac, Vulkan or DX12 elsewhere) and keeps the .ply and its sidecar, cached by the input's content and the params.
 run.py is copied in beside the venv; Brush is its v0.3.0 release build for this OS, checked against its SHA-256.
 Installs into $RAEA_SPLAT (default ~/.cache/raea-splat); raea-render runs this the first time a splat is asked for, and
-`raea splat setup` runs it on purpose, on any OS (tools/local_setup.py). Size: about 360 MB (the venv, Brush's binary).
+`raea make splat setup` runs it on purpose, on any OS (tools/local_setup.py). Size: about 360 MB (the venv, Brush's binary).
 No model weights."""
 
 import platform

@@ -1,4 +1,4 @@
-"""raea motion on PyTorch, for the machines MLX doesn't run on (Linux, Windows): upstream Kimodo (nv-tlabs/kimodo, code
+"""raea make motion on PyTorch, for the machines MLX doesn't run on (Linux, Windows): upstream Kimodo (nv-tlabs/kimodo, code
 Apache-2.0) in the Python environment `raea setup motion` makes in raea's models folder (kimodo-torch), run by raea
 (systems/kimodo/src/torch.rs), which keeps this file in its binary and writes it beside the environment before each use.
 
@@ -61,7 +61,7 @@ TEXT_ON_CPU_BYTES = 17 << 30
 
 
 def say(*a):
-    print("raea motion:", *a, file=sys.stderr, flush=True)
+    print("raea make motion:", *a, file=sys.stderr, flush=True)
 
 
 def sha256(p):

@@ -1,4 +1,4 @@
-//! What Apple Vision sees in a frame, behind one trait (docs/goal.feature A3): faces, text lines, rectangles, the person
+//! What Apple Vision sees in a frame, behind one trait (docs/standing-goal.feature A3): faces, text lines, rectangles, the person
 //! mask and whether the picture is a screenshot. AppleVision runs Vision's requests through objc2 with the settings
 //! Perception.swift uses (apple_vision.rs); another implementation (raea-sys-perceive's portable models) stands in on
 //! other platforms.

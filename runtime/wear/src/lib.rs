@@ -1,5 +1,5 @@
 //! raea/wear's bake as a native call and a verb (docs/wear.feature WR4): `wear.bake` from a composition and
-//! `raea wear bake REQUEST.json [-o OUT.json]` from a shell both run raea-sys-weathering's bake of a .glb found from
+//! `raea make wear bake REQUEST.json [-o OUT.json]` from a shell both run raea-sys-weathering's bake of a .glb found from
 //! the composition's folder, and keep it in that folder's asset store under the request's content key: made once,
 //! and the same request gives the same files. The runtime hands in where the composition is and how a media path
 //! (staticFile's /media/...) resolves, so this crate needs no engine.
@@ -21,7 +21,7 @@ pub const TAKES: &str = "{ src: string; env?: { up?: [number, number, number]; n
 pub const GIVES: &str = "{ key: string; file: string; maps: { causes0: string; causes1: string; causes2: string; causes3: string }; spots: string; size: [number, number]; density: number; charts: number; tris: number; ms: Record<string, number> }";
 const ABOUT: &str = "a .glb's weathering causes baked once and kept (raea/wear): the model with a second UV set, and four maps over it (sky, sun, cavity, edge; run-off, deposit, touch; height over the ground, element, open sky; December's sun, driven snow, litter)";
 
-pub const USAGE: &str = "raea wear bake REQUEST.json [-o OUT.json]";
+pub const USAGE: &str = "raea make wear bake REQUEST.json [-o OUT.json]";
 
 pub fn register(place: Place) {
     // the registry takes a plain function, so the place is kept beside it (the first runtime's)
@@ -45,7 +45,7 @@ pub fn bake_in(dir: &Path, media: fn(&Path, &str) -> PathBuf, v: &Value) -> R<Va
     raea_sys_bake::making(|| raea_sys_weathering::bake(&store, &file, v))
 }
 
-/// `raea wear bake REQUEST.json [-o OUT.json]`: the bake from a shell, in the current folder (the composition's).
+/// `raea make wear bake REQUEST.json [-o OUT.json]`: the bake from a shell, in the current folder (the composition's).
 /// Prints the model's path, or writes the whole answer to OUT.json and prints its path.
 pub fn cli(args: &[String], media: fn(&Path, &str) -> PathBuf) -> R<String> {
     if args.get(1).map(String::as_str) != Some("bake") {

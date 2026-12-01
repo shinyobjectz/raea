@@ -308,7 +308,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     }
     if fed {
         if let Some(p) = scene {
-            cx.scene3d = Some(aov_on(raea_render::engine::Engine::new_live(&p, &raea_render::inserted_of(&p), dir)?));
+            aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?);
             raea_runtime_react::startup_mark("the 3D's engine open");
         }
         if live3d {
@@ -321,7 +321,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
         let programmed = scene.is_some();
         match scene {
             Some(p) => {
-                cx.scene3d = Some(aov_on(raea_render::engine::Engine::new_live(&p, &raea_render::inserted_of(&p), dir)?));
+                aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?);
                 raea_runtime_react::startup_mark("the 3D's engine open");
             }
             None => cx.live3d = Some(LiveScene::default()),
@@ -346,7 +346,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
             if i == 0 && programmed && raea_runtime_page::VIEW_BOX.lock().unwrap().is_some() {
                 let upto = wanted.iter().max().map_or(0, |m| m + 1);
                 if let Some(p) = scene_program_checked(js, dir, upto, Some(&wanted))? {
-                    cx.scene3d = Some(aov_on(raea_render::engine::Engine::new_live(&p, &raea_render::inserted_of(&p), dir)?));
+                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?);
                     px = bevy_over_3d(app.world_mut(), pg, &mut cx, fps)?;
                 }
             }
@@ -451,11 +451,10 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
 }
 
 /// An engine for the scene path, drawing the guide data when `--aov` asked for it.
-pub(crate) fn aov_on(mut e: raea_render::engine::Engine) -> raea_render::engine::Engine {
+pub(crate) fn aov_on(e: &mut raea_render::engine::Engine) {
     if AOV.load(std::sync::atomic::Ordering::Relaxed) {
         e.want_aov();
     }
-    e
 }
 
 /// Frame i's guide data (RT1) as mlxdlss run-sequence reads it: DIR/motion/frame-NNNNN.f32 (H x W x 2 float32) and

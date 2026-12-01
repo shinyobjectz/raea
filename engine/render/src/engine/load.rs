@@ -40,7 +40,58 @@ impl Engine {
         store::clear(world);
         world.insert_resource(raea_sys_frame::RenderImages::default()); // its render images: this load's are made as its rows spawn
         world.despawn_all::<With<Mirror>>();
-        let ents = store::load(world, inserted);
+        // RM9: maps made BC7 where this device samples BC (raea-sys-material maps.rs bc7_chain)
+        if let Some(d) = world.get_resource::<bevy::render::renderer::RenderDevice>() {
+            raea_sys_material::maps::set_block_compression(d.features().contains(bevy::render::render_resource::WgpuFeatures::TEXTURE_COMPRESSION_BC));
+        }
+        let ents = store::load_for_engine(world, inserted);
+        // RAEA_MEM_MARKS (docs/render-memory.feature RM5): the rows' text by kind and column, the biggest first. Each
+        // string is held by the program, the store and the evaluator's gathered columns, so its bytes count three times
+        if std::env::var_os("RAEA_MEM_MARKS").is_some() {
+            let mut by: std::collections::HashMap<(&str, &str), (usize, usize)> = std::collections::HashMap::new();
+            for t in inserted {
+                for (c, v) in &t.vals {
+                    if let raea_core_program::ir::V::S(s) = v {
+                        let e = by.entry((t.kind.as_str(), c.as_str())).or_default();
+                        e.0 += s.len();
+                        e.1 += 1;
+                    }
+                }
+            }
+            let mut by: Vec<_> = by.into_iter().collect();
+            by.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+            let all: usize = by.iter().map(|(_, (n, _))| n).sum();
+            eprintln!("mem_text all {:.1} MB in {} rows", all as f64 / 1e6, inserted.len());
+            for ((k, c), (n, rows)) in by.iter().take(10) {
+                eprintln!("mem_text {k}.{c} {:.1} MB over {rows} rows", *n as f64 / 1e6);
+            }
+            // the shapes by their outermost call, and how many are the same text as another's
+            let mut heads: std::collections::HashMap<&str, (usize, usize)> = std::collections::HashMap::new();
+            let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
+            let (mut dup, mut moved_inner) = (0usize, std::collections::HashSet::<&str>::new());
+            for t in inserted.iter().filter(|t| t.kind == "mesh") {
+                let Some(raea_core_program::ir::V::S(sh)) = t.vals.get("shape") else { continue };
+                let head = sh.split(|c: char| c == '(' || c == ':').next().unwrap_or("");
+                let e = heads.entry(head).or_default();
+                e.0 += sh.len();
+                e.1 += 1;
+                if !seen.insert(sh.as_str()) {
+                    dup += sh.len();
+                }
+                // a moved, turned or scaled shape: its inside, which copies placed apart share
+                if matches!(head, "move" | "rotate" | "scale" | "transform") {
+                    if let (Some(a), Some(b)) = (sh.find('('), sh.rfind(',')) {
+                        moved_inner.insert(&sh[a + 1..b.max(a + 1)]);
+                    }
+                }
+            }
+            let mut heads: Vec<_> = heads.into_iter().collect();
+            heads.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+            eprintln!("mem_text shapes: {:.1} MB the same text as another row's; by outermost call: {}", dup as f64 / 1e6, heads.iter().take(8).map(|(h, (n, c))| format!("{h} {:.1} MB/{c}", *n as f64 / 1e6)).collect::<Vec<_>>().join(", "));
+            let mut longest: Vec<usize> = inserted.iter().filter_map(|t| match t.vals.get("shape") { Some(raea_core_program::ir::V::S(s)) => Some(s.len()), _ => None }).collect();
+            longest.sort_unstable_by(|a, b| b.cmp(a));
+            eprintln!("mem_text shapes: longest {:?} chars", &longest[..longest.len().min(6)]);
+        }
         #[cfg(feature = "native")]
         let mut rows2d: Vec<(String, serde_json::Value, Entity)> = Vec::new();
         let mut camera = None;
@@ -133,7 +184,10 @@ impl Engine {
             Some(t) => t,
             None => std::sync::Arc::new(raea_core_program::timeline::Timeline::from_cols(prog, base)?),
         };
-        world.insert_resource(Edit { prog: prog.clone(), timeline, media });
+        // the edit's header only (its size, rate and length: all anything reads of it); a whole copy held every row's
+        // text a fourth time, halcyon's shapes 274 MB (docs/render-memory.feature RM5)
+        let head = Program { fps: prog.fps, width: prog.width, height: prog.height, frames: prog.frames, ..Default::default() };
+        world.insert_resource(Edit { prog: head, timeline, media });
         world.insert_resource(raea_sys_frame::tables::Cuts::of(prog));
         world.insert_resource(raea_sys_frame::shots::Shots::of(prog));
         world.insert_resource(FrameRows::new(ix));

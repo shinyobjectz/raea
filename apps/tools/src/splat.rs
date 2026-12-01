@@ -1,10 +1,10 @@
 //! Splats from footage: a video (or a folder of pictures) of a real place or thing trained into a 3D Gaussian splat for
 //! `<Splat src>` (raea_io_assets::Store::splat; tools/splat: frames, COLMAP, Brush on Metal).
 //!
-//!   raea splat train VIDEO|IMAGE_DIR -o OUT.ply [--frames N] [--steps N] [--max-res PX] [--from S]
+//!   raea make splat train VIDEO|IMAGE_DIR -o OUT.ply [--frames N] [--steps N] [--max-res PX] [--from S]
 //!                     [--seconds N] [--max-splats N] [--matte black] [--match sequential|exhaustive]
 //!                     [--credit TEXT] [--license TEXT] [--dir EDIT_DIR]
-//!   raea splat setup
+//!   raea make splat setup
 //!
 //! Goes through the asset store beside EDIT_DIR/edit.tsx (default the working folder), so the same footage and params
 //! train once; OUT.ply is a copy of the store's `<hash>.ply` and OUT.ply.json of its sidecar (with --credit and
@@ -17,7 +17,7 @@ use raea_runtime_bundle::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea splat train VIDEO|IMAGE_DIR -o OUT.ply [--frames 150] [--steps 20000] [--max-res 1600] [--from S] [--seconds N] [--max-splats 2000000] [--matte none|black] [--match sequential|exhaustive] [--credit TEXT] [--license TEXT] [--dir EDIT_DIR]\n       raea splat setup";
+pub const USAGE: &str = "raea make splat train VIDEO|IMAGE_DIR -o OUT.ply [--frames 150] [--steps 20000] [--max-res 1600] [--from S] [--seconds N] [--max-splats 2000000] [--matte none|black] [--match sequential|exhaustive] [--credit TEXT] [--license TEXT] [--dir EDIT_DIR]\n       raea make splat setup";
 const WITH_VALUE: [&str; 13] = ["--frames", "--steps", "--max-res", "--from", "--seconds", "--max-splats", "--matte", "--match", "--credit", "--license", "--dir", "-o", "--o"];
 
 /// The CLI's input and params (what Store::splat is asked), checked: (input, params JSON).
@@ -57,7 +57,7 @@ pub fn parse(args: &[String]) -> R<(PathBuf, Value)> {
     Ok((input, raea_io_assets::splat_params(&Value::Object(p))?))
 }
 
-/// `raea splat ...`
+/// `raea make splat ...`
 pub fn splat(args: &[String]) -> R<String> {
     match args.get(1).map(String::as_str) {
         Some("setup") => {

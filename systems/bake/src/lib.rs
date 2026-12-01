@@ -7,7 +7,7 @@
 //!   native: physics.part  {src, nodes, material?}            -> {file, centre, lo, hi, tris}
 //!   native: physics.bake  {fps, frames, gravity?, substeps?, bodies: [...]}  -> {file, bodies: {name: {p, q}}}
 //!   native: physics.goo   {spec}                              -> {file, stats}
-//!   raea physics bake REQUEST.json [-o OUT.json]       (the same bake from the command line)
+//!   raea make physics bake REQUEST.json [-o OUT.json]       (the same bake from the command line)
 //!
 //! Rapier (Apache-2.0) because it's a pure Rust library raea calls in process: no Bevy app, no Python. It steps the
 //! same inputs to the same bits on every run on one machine, and the same world type can step a live game frame by

@@ -45,7 +45,7 @@ That prints the person's taste (`~/.raea/taste/taste.ts`), the workspace's taste
 its look, the craft floor, and the guide for each of the brief's modes. Read all of it. A line in the person's taste
 beats any guide's default.
 
-With no request in hand, `raea next` lists the two or three useful next steps for the project. Offer them to the
+With no request in hand, `raea goal next` lists the two or three useful next steps for the project. Offer them to the
 person; don't run one unasked.
 
 Right before any edit to a composition, even a one-line change, read the craft floor:

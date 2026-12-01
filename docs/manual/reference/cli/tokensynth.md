@@ -1,20 +1,20 @@
 ---
-title: "raea tokensynth"
+title: "raea make tokensynth"
 summary: "Make an instrument's notes from a description of its timbre with TokenSynth, on this machine."
-order: 85
+order: 112
 sources: ["apps/tools/src/sound.rs", "io/assets/src/local.rs"]
 ---
 
-`raea tokensynth` plays notes on an instrument described in words, with the TokenSynth model running locally, and
-writes one file per note: a sample set for a Sampler. Like `raea sao`, it shares the asset store and defaults with
+`raea make tokensynth` plays notes on an instrument described in words, with the TokenSynth model running locally, and
+writes one file per note: a sample set for a Sampler. Like `raea make sao`, it shares the asset store and defaults with
 `Tone.tokensynth("…", notes)` in a composition.
 
 ```sh
-raea tokensynth "warm analog bass" --notes C1,C2,C3 -o media/bass/
-raea tokensynth "a bowed saw, close, eerie" --notes C3,E3,G#3,C4 --seconds 4 --velocity 80 --seed 7
+raea make tokensynth "warm analog bass" --notes C1,C2,C3 -o media/bass/
+raea make tokensynth "a bowed saw, close, eerie" --notes C3,E3,G#3,C4 --seconds 4 --velocity 80 --seed 7
 ```
 
-Use it for a timbre no recorded library has ([`raea sounds`](sounds.md) first for a piano, strings or drums). A take
+Use it for a timbre no recorded library has ([`raea make sounds`](sounds.md) first for a piano, strings or drums). A take
 can miss its pitch or come out as hiss, so make a few seeds of each root and keep the ones that pass
 (`raea guide music`, "Instruments from TokenSynth"). A note is held under 5 s.
 
@@ -23,7 +23,7 @@ can miss its pitch or come out as hiss, so make a few seeds of each root and kee
 ## Usage
 
 ```sh
-raea tokensynth "TIMBRE" [--notes C2,C3,C4] [--seconds 2] [--velocity 100] [--seed 1234] [--precision fp16] [--dir EDIT_DIR] [-o OUT_DIR]   (an instrument's notes, local)
+raea make tokensynth "TIMBRE" [--notes C2,C3,C4] [--seconds 2] [--velocity 100] [--seed 1234] [--precision fp16] [--dir EDIT_DIR] [-o OUT_DIR]   (an instrument's notes, local)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 1 argument besides its flags.

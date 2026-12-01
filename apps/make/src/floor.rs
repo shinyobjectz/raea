@@ -1,14 +1,14 @@
-//! The plan stop (docs/make.feature MK18, from AnyScene's endpoint/floorplan.py, MIT): before anything is generated,
+//! The plan stop (docs/goal.feature MK18, from AnyScene's endpoint/floorplan.py, MIT): before anything is generated,
 //! the plan drawn so a person can approve it. A floor plan from above (every object's footprint at its `at`, turned by
 //! its `rot`, labelled; invented ones dashed, so what came from the reference and what was added are told apart), a
 //! grey-box blockout of the same plan rendered from the entrance and through `raea render --review`, and the
 //! reference beside the blockout on one comparison sheet.
 //!
-//!   raea make plan [DIR]   -> review/plan/floor-plan.png, blockout.tsx, blockout.png, comparison.png, colour/clay sheets
+//!   raea make blockout [DIR]   -> review/plan/floor-plan.png, blockout.tsx, blockout.png, comparison.png, colour/clay sheets
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::make::{Make, Object, Origin};
+use raea_core_brief::goal::{Goal, Object, Origin};
 
 use crate::sheet::{Tile, esc, sheet, svg_png};
 use crate::shots::raea;
@@ -27,7 +27,7 @@ fn height(o: &Object) -> f64 {
 }
 
 /// The placed objects and the floor they span: (objects with an `at`, [x0, z0, x1, z1] with half a metre around).
-pub fn extent(m: &Make) -> (Vec<&Object>, [f64; 4]) {
+pub fn extent(m: &Goal) -> (Vec<&Object>, [f64; 4]) {
     let placed: Vec<&Object> = m.objects.iter().filter(|o| o.at.is_some()).collect();
     let mut b = [0.0f64, 0.0, 1.0, 1.0];
     for o in &placed {
@@ -40,10 +40,10 @@ pub fn extent(m: &Make) -> (Vec<&Object>, [f64; 4]) {
 }
 
 /// The floor plan as SVG: the entrance (z = 0) at the bottom, a metre grid, each footprint turned and labelled.
-pub fn floor_svg(m: &Make) -> Result<String, String> {
+pub fn floor_svg(m: &Goal) -> Result<String, String> {
     let (placed, [x0, z0, x1, z1]) = extent(m);
     if placed.is_empty() {
-        return Err("raea make plan: no object has an `at` (where it stands, in metres: x right, z away from the entrance)".into());
+        return Err("raea make blockout: no object has an `at` (where it stands, in metres: x right, z away from the entrance)".into());
     }
     let px = (1400.0 / (x1 - x0).max(z1 - z0)).min(260.0);
     let (w, h) = (((x1 - x0) * px).ceil() as u32 + 40, ((z1 - z0) * px).ceil() as u32 + 130);
@@ -93,7 +93,7 @@ pub fn floor_svg(m: &Make) -> Result<String, String> {
 }
 
 /// The blockout: a grey box for each placed object at its place and turn on a floor, seen from the entrance.
-pub fn blockout_tsx(m: &Make) -> String {
+pub fn blockout_tsx(m: &Goal) -> String {
     let (placed, [x0, z0, x1, z1]) = extent(m);
     let mut boxes = String::new();
     for o in &placed {
@@ -119,7 +119,7 @@ pub fn blockout_tsx(m: &Make) -> String {
     let (cx, cz) = ((x0 + x1) / 2.0, (z0 + z1) / 2.0);
     let (fw, fd) = ((x1 - x0) / 2.0, (z1 - z0) / 2.0);
     format!(
-        "// written by raea make plan: the plan as grey boxes, seen from the entrance (approve it before anything is made)\nimport {{ AbsoluteFill, Composition, registerRoot }} from \"raea\";\nimport {{ StandardMaterial }} from \"raea/pbr\";\nimport {{ Cuboid, Mesh3d }} from \"raea/mesh\";\nimport {{ AmbientLight, DirectionalLight }} from \"raea/light\";\nimport {{ Transform }} from \"raea/transform\";\nimport {{ Camera3d }} from \"raea/camera\";\n\nfunction Blockout() {{\n  return (\n    <AbsoluteFill style={{{{ background: \"#cfd3d6\" }}}}>\n      <Camera3d transform={{Transform.fromXyz({cx:.3}, 1.6, {ez:.3}).lookingAt([{cx:.3}, 0.9, {cz:.3}])}} projection={{{{ Perspective: {{ fov: (50 * Math.PI) / 180 }} }}}} />\n      <AmbientLight brightness={{350}} />\n      <DirectionalLight transform={{Transform.fromXyz({lx:.3}, 6, -2).lookingAt([{cx:.3}, 0, {cz:.3}])}} illuminance={{8000}} shadow_maps_enabled />\n      <Mesh3d transform={{Transform.fromXyz({cx:.3}, -0.01, {cz:.3})}}>\n        <Cuboid half_size={{[{fw:.3}, 0.01, {fd:.3}]}} />\n        <StandardMaterial base_color=\"#e6e3dc\" perceptual_roughness={{0.95}} />\n      </Mesh3d>\n{boxes}    </AbsoluteFill>\n  );\n}}\n\nregisterRoot(() => <Composition id=\"blockout\" component={{Blockout}} width={{1280}} height={{720}} fps={{30}} durationInFrames={{1}} />);\n",
+        "// written by raea make blockout: the plan as grey boxes, seen from the entrance (approve it before anything is made)\nimport {{ AbsoluteFill, Composition, registerRoot }} from \"raea\";\nimport {{ StandardMaterial }} from \"raea/pbr\";\nimport {{ Cuboid, Mesh3d }} from \"raea/mesh\";\nimport {{ AmbientLight, DirectionalLight }} from \"raea/light\";\nimport {{ Transform }} from \"raea/transform\";\nimport {{ Camera3d }} from \"raea/camera\";\n\nfunction Blockout() {{\n  return (\n    <AbsoluteFill style={{{{ background: \"#cfd3d6\" }}}}>\n      <Camera3d transform={{Transform.fromXyz({cx:.3}, 1.6, {ez:.3}).lookingAt([{cx:.3}, 0.9, {cz:.3}])}} projection={{{{ Perspective: {{ fov: (50 * Math.PI) / 180 }} }}}} />\n      <AmbientLight brightness={{350}} />\n      <DirectionalLight transform={{Transform.fromXyz({lx:.3}, 6, -2).lookingAt([{cx:.3}, 0, {cz:.3}])}} illuminance={{8000}} shadow_maps_enabled />\n      <Mesh3d transform={{Transform.fromXyz({cx:.3}, -0.01, {cz:.3})}}>\n        <Cuboid half_size={{[{fw:.3}, 0.01, {fd:.3}]}} />\n        <StandardMaterial base_color=\"#e6e3dc\" perceptual_roughness={{0.95}} />\n      </Mesh3d>\n{boxes}    </AbsoluteFill>\n  );\n}}\n\nregisterRoot(() => <Composition id=\"blockout\" component={{Blockout}} width={{1280}} height={{720}} fps={{30}} durationInFrames={{1}} />);\n",
         ez = z0 - 0.4,
         lx = cx + 2.0,
     )
@@ -130,7 +130,7 @@ pub fn plan_dir(dir: &Path) -> PathBuf {
 }
 
 /// The plan stop's pictures: floor plan, blockout (and its review sheets), and the comparison with reference 0.
-pub fn draw_plan(dir: &Path, m: &Make, review: bool) -> Result<String, String> {
+pub fn draw_plan(dir: &Path, m: &Goal, review: bool) -> Result<String, String> {
     let out = plan_dir(dir);
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let floor = out.join("floor-plan.png");

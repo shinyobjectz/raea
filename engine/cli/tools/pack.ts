@@ -1,5 +1,5 @@
-// bun tools/pack.ts: the parts `raea part add` copies in (every folder of examples/parts, a set each: brand, reel ...) and
-// the project template as strings in src/registry.gen.ts, so `raea part add` and `raea init` work inside the shell (raea's
+// bun tools/pack.ts: the parts `raea make component add` copies in (every folder of examples/parts, a set each: brand, reel ...) and
+// the project template as strings in src/registry.gen.ts, so `raea make component add` and `raea init` work inside the shell (raea's
 // V8 reads only the project folder, not this package). Run after changing either; `bun test` fails when the generated
 // file is stale. A set's tests (*.test.ts) stay behind: they check the example, not a project.
 import { readdirSync, readFileSync, writeFileSync } from "fs";

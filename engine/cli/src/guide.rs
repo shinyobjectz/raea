@@ -78,7 +78,7 @@ pub fn context(project: Option<&str>) -> R<String> {
     Ok(out)
 }
 
-/// `raea next [DIR]`: the two or three useful next steps for the project (apps/workspace next.rs).
+/// `raea goal next [DIR]`: the two or three useful next steps for the project (apps/workspace next.rs).
 pub fn next(args: &[String]) -> R<String> {
     let brief_path = brief_at(args.first().map(String::as_str).unwrap_or("."))?;
     let l = spec::load_brief_ts(&brief_path)?;

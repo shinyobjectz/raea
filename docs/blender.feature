@@ -20,8 +20,8 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
   Rule: Getting a solid out
 
     @done
-    Scenario: BL1. raea solid export writes a solid as one .glb
-      Given a solid file and `raea solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME]`
+    Scenario: BL1. raea make solid export writes a solid as one .glb
+      Given a solid file and `raea make solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME]`
       Then the solid (or the one part) is written as a .glb, metres, y up
       And an empty or non-watertight solid is refused, with solid info's findings printed
       And the .glb read back has the same volume, pieces and box as the solid, within 0.5%

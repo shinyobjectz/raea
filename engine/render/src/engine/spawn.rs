@@ -280,7 +280,8 @@ pub(crate) fn spawn_3d(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], 
             };
             let mesh = match &three {
                 Some((_, own)) => {
-                    let m = raea_sys_three_shader::fitted(world.resource::<Assets<Mesh>>().get(&mesh), &t.id, expr.strip_prefix("buffer:"), own)?;
+                    let buffer = expr.strip_prefix("buffer:").map(raea_core_shape::buffer_json).transpose().map_err(|e| format!("mesh {}: {e}", t.id))?;
+                    let m = raea_sys_three_shader::fitted(world.resource::<Assets<Mesh>>().get(&mesh), &t.id, buffer.as_deref(), own)?;
                     scene3d::shared_mesh(world, &format!("{expr}\0{uvs}\0{tangents}\0three:{}", own.join(",")), || Ok(m))?
                 }
                 None => mesh,
@@ -313,6 +314,10 @@ pub(crate) fn spawn_3d(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], 
                 world.entity_mut(e).insert((Mesh3d(mesh), MeshMaterial3d(mat), transform_of(vals)));
                 if shared {
                     world.entity_mut(e).insert(scene3d::SharedMaterial);
+                }
+                // a map whose picture a render keys frame by frame (RM6): swapped on this part's material
+                if let Some(sw) = raea_sys_material::swapped::of(t, dir)? {
+                    world.entity_mut(e).insert(sw);
                 }
             } else {
                 grid::put(world, e, mesh, mat, vals);

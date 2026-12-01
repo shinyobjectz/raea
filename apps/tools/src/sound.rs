@@ -1,12 +1,12 @@
 //! raea's sound tools from the command line: the two local models (SAO for foley, TokenSynth for an instrument's notes)
 //! and the open sample libraries a Tone.js Sampler can play.
 //!
-//!   raea sao "PROMPT" [--seconds 2] [--seed 1] [--dir EDIT_DIR] [-o OUT.wav]
-//!   raea tokensynth "TIMBRE" [--notes C2,C3,C4] [--seconds 2] [--velocity 100] [--seed 1234] [--precision fp16]
+//!   raea make sao "PROMPT" [--seconds 2] [--seed 1] [--dir EDIT_DIR] [-o OUT.wav]
+//!   raea make tokensynth "TIMBRE" [--notes C2,C3,C4] [--seconds 2] [--velocity 100] [--seed 1234] [--precision fp16]
 //!                          [--dir EDIT_DIR] [-o OUT_DIR]
 //!   raea setup-audio [--check] [sao|tokensynth]
-//!   raea sounds [WORDS...]
-//!   raea sounds get PACK/INSTRUMENT [--notes C2,C4 | --all] [--dir EDIT_DIR] [-o OUT_DIR]
+//!   raea make sounds [WORDS...]
+//!   raea make sounds get PACK/INSTRUMENT [--notes C2,C4 | --all] [--dir EDIT_DIR] [-o OUT_DIR]
 //!
 //! sao and tokensynth make through the same asset store a composition's render does (raea_io_assets::Store beside
 //! EDIT_DIR/edit.tsx, default the working folder), with the same parameters, so a sound made here is the one
@@ -126,9 +126,9 @@ fn deliver(from: &Path, to: &Path) -> R<()> {
     Ok(())
 }
 
-pub const SAO_USAGE: &str = "raea sao \"PROMPT\" [--seconds 2] [--seed 1] [--dir EDIT_DIR] [-o OUT.wav]";
+pub const SAO_USAGE: &str = "raea make sao \"PROMPT\" [--seconds 2] [--seed 1] [--dir EDIT_DIR] [-o OUT.wav]";
 
-/// `raea sao "PROMPT" [--seconds 2] [--seed 1] [--dir D] [-o OUT.wav]`: one foley sound, made once.
+/// `raea make sao "PROMPT" [--seconds 2] [--seed 1] [--dir D] [-o OUT.wav]`: one foley sound, made once.
 pub fn sao(args: &[String]) -> R<String> {
     const USAGE: &str = SAO_USAGE;
     let prompt = positional(&args[1..], &["--seconds", "--seed", "--dir", "-o"]).join(" ");
@@ -159,9 +159,9 @@ pub fn sao(args: &[String]) -> R<String> {
     Ok(format!("APPLIED  sao {prompt:?}, {} s, seed {seed} -> {at} ({how}; asset {}){reuse}", js_num(seconds), &a.hash[..12]))
 }
 
-pub const TOKENSYNTH_USAGE: &str = "raea tokensynth \"TIMBRE\" [--notes C2,C3,C4] [--seconds 2] [--velocity 100] [--seed 1234] [--precision fp16] [--dir EDIT_DIR] [-o OUT_DIR]";
+pub const TOKENSYNTH_USAGE: &str = "raea make tokensynth \"TIMBRE\" [--notes C2,C3,C4] [--seconds 2] [--velocity 100] [--seed 1234] [--precision fp16] [--dir EDIT_DIR] [-o OUT_DIR]";
 
-/// `raea tokensynth "TIMBRE" [--notes C2,C3,C4] ... [-o OUT_DIR]`: an instrument's root notes, one WAV each.
+/// `raea make tokensynth "TIMBRE" [--notes C2,C3,C4] ... [-o OUT_DIR]`: an instrument's root notes, one WAV each.
 pub fn tokensynth(args: &[String]) -> R<String> {
     const USAGE: &str = TOKENSYNTH_USAGE;
     let timbre = positional(&args[1..], &["--notes", "--seconds", "--velocity", "--seed", "--precision", "--dir", "-o"]).join(" ");

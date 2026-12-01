@@ -5,21 +5,48 @@ use serde_json::{Value, json};
 
 use super::{R, State, args, f, s, u};
 
-/// A solid by its expression, and its Manifold once something needs it. A boolean or a move only writes the
-/// expression: the renderer builds the mesh from that (raea-core-shape, which keeps it on disk), so a set made of cuts
-/// isn't cut a second time here on every open (a third of a launch-film set's script pass, 11-10). A query, a mesh,
-/// an export or an operation that works on the solid itself builds it then.
+/// A solid by its expression. A boolean or a move only writes the expression: the renderer builds the mesh from that
+/// (raea-core-shape, which keeps it on disk), so a set made of cuts isn't cut a second time here on every open (a third
+/// of a launch-film set's script pass, 11-10). A query, a mesh, an export or an operation that works on the solid
+/// itself builds its Manifold then, into BUILT.
+///
+/// docs/render-memory.feature RM5: a solid was once its expression and its Manifold for as long as the script ran. No
+/// component frees its solids (TypeScript has no finalizer to), and each render of a component makes them again, so
+/// halcyon's script held 2.4 GB of Manifolds (their colliders 1 GB) by the end of warm-up, a third of the render's
+/// heap. Now the same expression is one solid, counted (solid.free lets one holder go), and a built Manifold lives in
+/// BUILT, a bounded cache by expression: one let go is built again from its expression if it's asked for again.
 pub(crate) struct Solid {
-    m: std::cell::OnceCell<Manifold>,
     expr: String,
+    refs: u32,
+}
+
+/// Built Manifolds by expression, two generations of at most GEN_BYTES each (raea-core-shape's Generations).
+const GEN_BYTES: usize = 192 << 20;
+
+/// A Manifold's heap, roughly: its halfedges, vertices, normals and properties, and the collider a boolean builds on
+/// it (measured 11-26 on halcyon's solids: about 250 bytes a triangle in all).
+fn manifold_bytes(m: &Manifold) -> usize {
+    m.num_tri() * 250 + 4096
+}
+
+/// `m` kept in BUILT for `expr`, weighed by its heap.
+fn keep_built(expr: &str, m: std::rc::Rc<Manifold>) {
+    let weight = manifold_bytes(&m);
+    BUILT.with(|b| b.borrow_mut().hold(expr, m, weight));
+}
+
+thread_local! {
+    static BUILT: std::cell::RefCell<raea_core_shape::Generations<std::rc::Rc<Manifold>>> = std::cell::RefCell::new(raea_core_shape::Generations::new(GEN_BYTES));
 }
 
 impl Solid {
-    fn m(&self) -> R<&Manifold> {
-        if self.m.get().is_none() {
-            let _ = self.m.set(raea_core_shape::solid_or_empty(&self.expr)?);
+    fn m(&self) -> R<std::rc::Rc<Manifold>> {
+        if let Some(m) = BUILT.with(|b| b.borrow_mut().get(&self.expr)) {
+            return Ok(m);
         }
-        Ok(self.m.get().expect("just set"))
+        let m = std::rc::Rc::new(raea_core_shape::solid_or_empty(&self.expr)?);
+        keep_built(&self.expr, m.clone());
+        Ok(m)
     }
 }
 
@@ -32,18 +59,24 @@ fn arg_text(a: &Value) -> String {
 }
 
 impl State {
+    /// A solid already built: its Manifold kept in BUILT for what asks for it next.
     fn put(&mut self, m: Manifold, expr: String) -> Value {
-        self.next += 1;
-        let id = self.next;
-        self.solids.insert(id, Solid { m: std::cell::OnceCell::from(m), expr: expr.clone() });
-        json!({"id": id, "expr": expr})
+        keep_built(&expr, std::rc::Rc::new(m));
+        self.put_later(expr)
     }
 
-    /// A solid that is only its expression so far.
+    /// A solid that is only its expression so far: the one solid of that expression, counted once more.
     fn put_later(&mut self, expr: String) -> Value {
+        if let Some(&id) = self.solid_ids.get(&expr) {
+            if let Some(sd) = self.solids.get_mut(&id) {
+                sd.refs += 1;
+                return json!({"id": id, "expr": expr});
+            }
+        }
         self.next += 1;
         let id = self.next;
-        self.solids.insert(id, Solid { m: std::cell::OnceCell::new(), expr: expr.clone() });
+        self.solid_ids.insert(expr.clone(), id);
+        self.solids.insert(id, Solid { expr: expr.clone(), refs: 1 });
         json!({"id": id, "expr": expr})
     }
 
@@ -51,6 +84,16 @@ impl State {
         self.solids.get(&id).ok_or_else(|| format!("solid {id} is gone (freed?)"))
     }
 
+    /// One holder of solid `id` lets it go; the last one's going frees it.
+    fn free_solid(&mut self, id: u64) {
+        let Some(sd) = self.solids.get_mut(&id) else { return };
+        sd.refs = sd.refs.saturating_sub(1);
+        if sd.refs == 0 {
+            if let Some(sd) = self.solids.remove(&id) {
+                self.solid_ids.remove(&sd.expr);
+            }
+        }
+    }
 }
 
 /// A solid no expression describes (made from a mesh, a level set, a warp), written as OBJ under its content's hash; its
@@ -176,7 +219,7 @@ pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
                 "genus" => Ok(json!(sd.m()?.genus())),
                 "min_gap" => {
                     let o = st.solid(u(v, "other")?)?;
-                    Ok(json!(sd.m()?.min_gap(o.m()?, f(v, "z")?)))
+                    Ok(json!(sd.m()?.min_gap(&*o.m()?, f(v, "z")?)))
                 }
                 "ray" => {
                     let a: Vec<f64> = args(v).iter().filter_map(Value::as_f64).collect();
@@ -225,7 +268,7 @@ pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
                 }
                 "minkowski" | "minkowski_diff" => {
                     let o = other.ok_or_else(|| format!("{fun} takes another solid"))?;
-                    let m = if fun == "minkowski" { base.m()?.minkowski_sum(o.m()?) } else { base.m()?.minkowski_difference(o.m()?) };
+                    let m = if fun == "minkowski" { base.m()?.minkowski_sum(&*o.m()?) } else { base.m()?.minkowski_difference(&*o.m()?) };
                     (m, format!("{fun}({}, {})", base.expr, o.expr))
                 }
                 "simplify" | "refine_length" | "refine_tolerance" => {
@@ -252,7 +295,7 @@ pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
         }
         "solid.mesh" => {
             let sd = st.solid(u(v, "id")?)?;
-            let (verts, tris) = raea_core_shape::to_mesh(sd.m()?);
+            let (verts, tris) = raea_core_shape::to_mesh(&*sd.m()?);
             Ok(json!({"verts": verts, "tris": tris}))
         }
         "solid.from_mesh" => {
@@ -297,7 +340,7 @@ pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
             let sd = st.solid(u(v, "id")?)?;
             let path = s(v, "path")?;
             let format = v.get("format").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| if path.ends_with(".glb") { "glb".into() } else { "obj".into() });
-            Ok(json!({"bytes": raea_core_shape::export(sd.m()?, path, &format)?}))
+            Ok(json!({"bytes": raea_core_shape::export(&*sd.m()?, path, &format)?}))
         }
         "solid.import" => {
             let path = s(v, "path")?;
@@ -330,7 +373,7 @@ pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
             }
             let parts: Vec<&Solid> = ids.iter().map(|i| st.solid(*i)).collect::<R<_>>()?;
             let expr = if parts.len() == 1 { parts[0].expr.clone() } else { format!("union({})", parts.iter().map(|p| p.expr.as_str()).collect::<Vec<_>>().join(", ")) };
-            let m = Manifold::compose(&parts.iter().map(|p| p.m().cloned()).collect::<R<Vec<_>>>()?);
+            let m = Manifold::compose(&parts.iter().map(|p| p.m().map(|m| (*m).clone())).collect::<R<Vec<_>>>()?);
             Ok(st.put(m, expr))
         }
         // the convex hull of points
@@ -428,7 +471,7 @@ pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
             Ok(section_json(&cs))
         }
         "solid.free" => {
-            st.solids.remove(&u(v, "id")?);
+            st.free_solid(u(v, "id")?);
             Ok(Value::Null)
         }
         o => Err(format!("no native call {o}")),

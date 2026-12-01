@@ -1,5 +1,5 @@
 # Clothes laid on SOMA's own skin by procedure (raea docs/character.feature CH45b, CH45c), the making and wearing
-# behind `raea clothes cover` and `raea clothes wear`. A garment is data on SOMA's own vertices, by their numbers in
+# behind `raea make clothes cover` and `raea make clothes wear`. A garment is data on SOMA's own vertices, by their numbers in
 # SOMA's template (so it rides any SOMA body): which are covered, how far the cloth stands off each, and its
 # colour there. (Sewn garments are tools/garments; garments measured from drawn pictures were taken out on 11-15.)
 #
@@ -242,7 +242,7 @@ def wear(out_dir, garments):
         # its colour: a picture in the body's UVs, baked from the views it was measured from (the garment's own UVs
         # are the body's, spread to fill that picture); a garment made by procedure has no views and is its one colour
         if "views" in g["source"]:
-            sys.exit(f"clothes: {g['name']} was measured from drawn pictures, which raea no longer wears: sew it (raea clothes make) or lay it on the skin (raea clothes cover)")
+            sys.exit(f"clothes: {g['name']} was measured from drawn pictures, which raea no longer wears: sew it (raea make clothes make) or lay it on the skin (raea make clothes cover)")
         tex, lo, hi = np.tile(np.mean(g["colour_srgb"], axis=0).astype(np.float32), (4, 4, 1)), np.zeros(2), np.ones(2)
         if pal:                                                         # (its colours: a palette of 16 cells, make_hard's)
             tex = np.ones((4, 64, 3), np.float32)
@@ -341,16 +341,16 @@ def cover(out, spec, colour, stand_m, under=None):
     ids = sorted(set(int(c) for c in cid[covered]))
     stand = np.full(len(ids), max(stand_m, OFF))
     if under and "stand" not in under:
-        # a sewn garment (raea clothes make) isn't laid on the skin's vertices, so there's no stand to go over: it
+        # a sewn garment (raea make clothes make) isn't laid on the skin's vertices, so there's no stand to go over: it
         # crashed here (KeyError 'stand', 11-17, boots --over sewn trousers)
         raise SystemExit(f"cover: --over {under.get('name')}: it is sewn, not laid on the skin; make this one without "
-                         "--over and list it before the sewn one in `raea clothes wear`, which layers them in that order")
+                         "--over and list it before the sewn one in `raea make clothes wear`, which layers them in that order")
     if under:
         u = np.zeros(len(C)); u[under["vertices"]] = under["stand"]
         stand = np.maximum(stand, u[ids] + THICK)
     g = {"name": os.path.splitext(os.path.basename(out))[0], "topology": "SOMA template, c_skin_mid, 18056 vertices", "units": "metres", "layer": (under["layer"] + 1) if under else 0,
          **({"over": under["name"]} if under else {}),
-         "source": {"how": "raea clothes cover (tools/clothes/garment.py cover)", "parts": spec, "colour": colour},
+         "source": {"how": "raea make clothes cover (tools/clothes/garment.py cover)", "parts": spec, "colour": colour},
          "vertices": ids, "stand": [round(float(x), 5) for x in stand], "colour_srgb": [[round(x, 4) for x in rgb]] * len(ids),
          "stray": [round(float(max(0.0, x - 0.012) * 0.6), 5) for x in stand]}
     if FLAGS.get("--hard"):

@@ -33,7 +33,7 @@ pub use state::*;
 pub mod render_image;
 pub use render_image::RenderKind;
 /// a row's per-frame tables (a frame's look, the camera's post-processing), laid onto it frame by frame
-pub mod tables;
+pub use raea_core_tables as tables;
 /// the frames where another camera becomes the piece's (a cut between cameras, RR2)
 pub use raea_sys_shots as shots;
 
@@ -49,6 +49,8 @@ pub struct ModelReady;
 /// r-th row) and its media rows (for resolving sources).
 #[derive(Resource, Clone)]
 pub struct Edit {
+    /// the edit's size, rate and length; the engine's load leaves its rows and keys out (they are the store's and the
+    /// timeline's), so it doesn't hold every row a second time
     pub prog: Program,
     /// every frame, evaluated once per load from the base gathered out of the store (row r is the store's r-th row)
     pub timeline: std::sync::Arc<raea_core_program::timeline::Timeline>,

@@ -17,7 +17,7 @@ fn home() -> PathBuf {
 }
 
 /// A kind's calibration file: calibration.json for the default rubric, calibration.KIND.json for a `raea make` kind's
-/// (docs/make.feature MK6), each fitted on that kind's rounds alone.
+/// (docs/goal.feature MK6), each fitted on that kind's rounds alone.
 fn file_of(kind: Option<&str>) -> PathBuf {
     home().join(kind.map_or_else(|| "calibration.json".to_string(), |k| format!("calibration.{k}.json")))
 }

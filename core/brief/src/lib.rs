@@ -6,13 +6,13 @@
 pub mod brief;
 pub mod cut;
 pub mod goal;
-pub mod make;
 pub mod parts;
+pub mod rules;
 pub mod script;
 pub mod taste;
 
 pub use brief::Brief;
-pub use make::Make;
+pub use goal::{Goal, Goals};
 pub use parts::Parts;
 pub use script::Script;
 pub use taste::Taste;
@@ -40,9 +40,9 @@ pub fn declarations() -> String {
         script::Script, script::Scene, script::Beat, script::Line,
         taste::Taste, taste::TasteSection, taste::Rule, taste::RuleCheck, taste::RuleLevel, taste::Check,
         parts::Parts, parts::Concept, parts::Level, parts::Count, parts::Part,
-        make::Make, make::Kind, make::Source, make::DialValue, make::Dial, make::Route, make::Origin, make::Pick, make::Object, make::Shot,
+        goal::Goal, goal::Kind, goal::Source, goal::DialValue, goal::Dial, goal::Route, goal::Origin, goal::Pick, goal::Object, goal::Shot, goal::Goals,
         cut::Cut, cut::Quoted<u32>, cut::CutPlan, cut::Phrase, cut::Cta, cut::Open,
-        goal::Goal, goal::GoalRule,
+        rules::Rule,
     ));
     out.join("\n\n") + "\n"
 }

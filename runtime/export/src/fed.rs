@@ -167,9 +167,9 @@ pub fn live_scene(world: &mut World, ls: &mut LiveScene, engine: &mut Option<rae
         None => {
             let clear = scene_clear(world);
             let p = ls.open(Shot { scene: &scene, clear: clear.as_deref() }, size.0, size.1, fps);
-            let mut e = aov_on(raea_render::engine::Engine::new_live(&p, &raea_render::inserted_of(&p), dir).map_err(|e| format!("the 3D didn't open: {e}"))?);
+            let e = raea_render::engine::Engine::open_in(engine, &p, dir).map_err(|e| format!("the 3D didn't open: {e}"))?;
+            aov_on(e);
             e.set_rows(&[])?;
-            *engine = Some(e);
         }
         Some(e) => {
             // the frame's own clear, keyed as a render keys a background that changes (RR1)
@@ -268,7 +268,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             if programmed && !restepped && raea_runtime_page::VIEW_BOX.lock().unwrap().is_some() {
                 restepped = true;
                 if let Some(p) = scene_program_checked(js, &dir, total, Some(wanted))? {
-                    cx.scene3d = Some(raea_render::engine::Engine::new_live(&p, &raea_render::inserted_of(&p), &dir)?);
+                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, &dir)?);
                     if let Some(m) = cx.manifest.as_mut() {
                         m.pop();
                     }

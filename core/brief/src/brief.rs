@@ -1,5 +1,5 @@
 //! A project's brief: who it's for, the one thing they should believe and what it delivers. The facts an agent guessed
-//! are listed in `assumed`, for the person to confirm. Its tasks are in the project's plan.org, not here
+//! are listed in `assumed`, for the person to confirm. Its tasks are in the project's plan.ts, not here
 //! (docs/plan.feature PL8a).
 
 use serde::{Deserialize, Serialize};
@@ -48,7 +48,7 @@ pub struct Brief {
     #[serde(default)]
     #[ts(as = "Option<Vec<Reference>>", optional)]
     pub references: Vec<Reference>,
-    /// an older brief's tasks, read only so it still loads: they belong in plan.org (docs/plan.feature PL8a), and
+    /// an older brief's tasks, read only so it still loads: they belong in plan.ts (docs/plan.feature PL8a), and
     /// `raea doctor` says so; never written, and not in the schema an agent writes to
     #[serde(default, skip_serializing)]
     #[ts(skip)]
@@ -61,11 +61,16 @@ pub struct Brief {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(type = "unknown", optional)]
     pub story: Option<serde_json::Value>,
-    /// a scene, kit or shot made to a frozen plan and held to the review loop (docs/make.feature): `scene()`, `kit()`
-    /// or `shot()` from "raea/brief"; `raea make status` decides when it's done
+    /// the project's tasks (raea/task `plan({...})`, docs/plan.feature): written inline or imported from a module, read
+    /// from the brief's run by `raea goal tasks`; kept as written, raea/task reads it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(type = "import(\"raea/task\").PlanFile", optional)]
+    pub plan: Option<serde_json::Value>,
+    /// what the work is held to (docs/goal.feature): one goal, or several in order (a workflow inline), each a `cut()`,
+    /// `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea goal check` decides when each is done
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub make: Option<crate::make::Make>,
+    pub goal: Option<crate::goal::Goals>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -129,8 +134,8 @@ pub fn doctor(b: &Brief) -> Vec<String> {
     for a in &b.assumed {
         out.push(format!("`{a}` is assumed: confirm it with the person"));
     }
-    if let Some(m) = &b.make {
-        out.extend(crate::make::doctor(m).into_iter().map(|d| format!("make: {d}")));
+    if let Some(g) = &b.goal {
+        out.extend(crate::goal::doctor_all(g).into_iter().map(|d| format!("goal: {d}")));
     }
     out
 }

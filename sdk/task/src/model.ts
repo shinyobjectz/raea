@@ -1,8 +1,8 @@
-// A plan as values (docs/plan.feature PL2): every headline of the plan.org as an entry, the ones with a TODO keyword
-// as tasks, each with its state, priority, tags, dates, properties, checkboxes, progress and links. Read-only: edits
-// go through edit.ts, by task id, and come back as text.
+// A plan as values (docs/plan.feature PL2): every task and heading of the brief's plan as an entry, the ones with a
+// keyword as tasks, each with its state, priority, tags, dates, properties, checkboxes, progress and links. Read-only:
+// edits go through edit.ts, by task id, and come back as the plan's new value.
+import { checksOf, docOf, fileSequences, linksIn, linkText, newDoc, type Check, type Link, type PlanDoc, type PlanFile } from "./doc.ts"
 import { plans, sequence, type PlanRegistry } from "./extend.ts"
-import { bare, checksOf, COOKIE, fileSequences, headValue, linksIn, linkText, parseOrg, printSection, type Check, type Link, type OrgDoc } from "./org.ts"
 import type { Timestamp } from "./time.ts"
 
 /** Where a task stands, whatever its keyword is called: the board's lanes, and done or dropped for closed. */
@@ -15,21 +15,19 @@ export interface Task {
   /** how an edit names it: its :ID:, or #N (its place among the headlines) for one that has none yet */
   ref: string
   id?: string
-  /** its place among the plan's headlines */
+  /** its place among the plan's entries */
   index: number
-  /** 0-based line of its headline in the file */
-  line: number
   level: number
   keyword?: string
   /** undefined for a heading that only groups tasks */
   state?: State
   priority?: string
-  /** the headline as written: links and a progress cookie included */
+  /** its words as written: links included */
   title: string
-  /** the headline as a reader sees it: each link as its words, no cookie */
+  /** its words as a reader sees them: each link as its words */
   text: string
   tags: string[]
-  /** tags from the headings above it and #+FILETAGS (Org's tag inheritance) */
+  /** tags from the headings above it and the plan's own `tags` */
   inherited: string[]
   scheduled?: Timestamp
   deadline?: Timestamp
@@ -52,46 +50,51 @@ export interface Task {
   /** its tasks under it, done of all; or, with none, its checkboxes */
   progress?: { done: number; total: number }
   links: Link[]
-  /** the text under it after its planning line and drawer, as written */
+  /** its notes, a line each */
   body: string
 }
 
 export interface Plan {
   title?: string
   filetags: string[]
-  /** every headline in file order: the tasks and the headings that group them */
+  /** every entry in order: the tasks and the headings that group them */
   entries: Task[]
   /** the entries with a keyword */
   tasks: Task[]
-  /** the keywords this plan knows, each with its state: the registry's and its own #+TODO: lines' */
+  /** the keywords this plan knows, each with its state: the registry's and its own `keywords` */
   words: Map<string, State>
-  doc: OrgDoc
+  doc: PlanDoc
+  /** why the value isn't a plan, when it isn't: the plan is empty then */
+  problem?: string
 }
 
-/** The keywords a plan's head and the registry know, with their states (the registry's win). */
-export function keywordsOf(head: readonly string[], reg: PlanRegistry = plans): Map<string, State> {
+/** The keywords a plan's own sequences and the registry know, with their states (the registry's win). */
+export function keywordsOf(keywords: readonly string[], reg: PlanRegistry = plans): Map<string, State> {
   const words = new Map(reg.words)
-  for (const s of fileSequences(head)) for (const w of sequence("file", s.open, s.done, {}, reg.words).words) if (!words.has(w.word)) words.set(w.word, w.state)
+  for (const s of fileSequences(keywords)) for (const w of sequence("file", s.open, s.done, {}, reg.words).words) if (!words.has(w.word)) words.set(w.word, w.state)
   return words
 }
 
-/** Reads a plan.org. Never throws: anything it doesn't read is kept as text. */
-export function readPlan(text: string, reg: PlanRegistry = plans): Plan {
-  const lines = text.split("\n")
-  const first = lines.findIndex((l) => /^\*+[ \t]/.test(bare(l)))
-  const words = keywordsOf(first < 0 ? lines : lines.slice(0, first), reg)
-  return planOf(parseOrg(text, new Set(words.keys())), words)
+/** Reads a plan's value (the brief's `plan`). Never throws: a value that isn't a plan reads as an empty one, with its
+ *  `problem`; none at all is an empty plan. */
+export function readPlan(file: PlanFile | undefined | null, reg: PlanRegistry = plans): Plan {
+  let doc: PlanDoc
+  try {
+    doc = docOf(file)
+  } catch (e) {
+    return { ...planOf(newDoc(""), keywordsOf([], reg)), problem: (e as Error).message }
+  }
+  return planOf(doc, keywordsOf(doc.keywords, reg))
 }
 
 const split = (v: string | undefined) => (v ? v.split(/[\s,]+/).filter(Boolean) : [])
-const shown = (title: string) => linkText(title).replace(COOKIE, "").replace(/\s+/g, " ").trim()
+const shown = (title: string) => linkText(title).replace(/\s+/g, " ").trim()
 
-/** The plan of an Org document already read. */
-export function planOf(doc: OrgDoc, words: Map<string, State>): Plan {
-  const filetags = split(headValue(doc.head, "FILETAGS")?.replace(/:/g, " "))
+/** The plan of a document already read. */
+export function planOf(doc: PlanDoc, words: Map<string, State>): Plan {
+  const filetags = doc.filetags
   const entries: Task[] = []
   const stack: Task[] = []
-  let line = doc.head.length
   doc.sections.forEach((s, index) => {
     const props: Record<string, string> = {}
     for (const [k, v] of s.props ?? []) props[k.toUpperCase()] = v
@@ -103,7 +106,6 @@ export function planOf(doc: OrgDoc, words: Map<string, State>): Plan {
       ref: id ?? `#${index}`,
       ...(id && { id }),
       index,
-      line,
       level: s.level,
       ...(s.keyword && { keyword: s.keyword, state: words.get(s.keyword) }),
       ...(s.priority && { priority: s.priority }),
@@ -125,12 +127,11 @@ export function planOf(doc: OrgDoc, words: Map<string, State>): Plan {
       stage: heading?.text ?? "",
       checks: checksOf(s.body),
       links: linksIn([s.title, ...s.body].join("\n")),
-      body: s.body.map(bare).join("\n"),
+      body: s.body.join("\n"),
     }
     parent?.children.push(t.ref)
     stack.push(t)
     entries.push(t)
-    line += printSection(s, doc.cr).length
   })
   const byRef = new Map(entries.map((t) => [t.ref, t]))
   for (const t of entries) {
@@ -142,7 +143,7 @@ export function planOf(doc: OrgDoc, words: Map<string, State>): Plan {
       t.progress = { done: own.filter((c) => c.done).length, total: own.length }
     }
   }
-  return { title: headValue(doc.head, "TITLE"), filetags, entries, tasks: entries.filter((t) => t.state), words, doc }
+  return { title: doc.title, filetags, entries, tasks: entries.filter((t) => t.state), words, doc }
 }
 
 /** An entry by its ref: its :ID:, or #N. */

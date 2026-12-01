@@ -272,7 +272,7 @@ impl Vision for AppleVision {
     }
 }
 
-/// Every line of text Apple Vision reads accurately in a frame (docs/goal.feature J1), with its confidence and its box (0..1
+/// Every line of text Apple Vision reads accurately in a frame (docs/standing-goal.feature J1), with its confidence and its box (0..1
 /// of the frame, from the top left, unrounded): no language correction (captions aren't prose), lines at least 1.5% of
 /// the frame high.
 pub fn text_lines(rgba: &[u8], w: usize, h: usize) -> Result<Vec<(String, f32, [f64; 4])>, String> {

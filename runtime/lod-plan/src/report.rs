@@ -1,4 +1,4 @@
-//! What is said of planned detail once the frames are read: the parts a job is held at (`raea make status`'s lod gate,
+//! What is said of planned detail once the frames are read: the parts a job is held at (`raea goal gates`' lod gate,
 //! MK24) and the table `raea scene lod` prints (MK23).
 
 use raea_core_facts::Finding;

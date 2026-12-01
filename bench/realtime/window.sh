@@ -42,7 +42,7 @@ run() {
   frames=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$out" 2>/dev/null)
   secs=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out" 2>/dev/null)
   local bake
-  bake=$(grep -m1 '^raea bake:' "$log" | sed 's/^raea bake: //')
+  bake=$(grep -m1 '^raea make bake:' "$log" | sed 's/^raea make bake: //')
   printf '%s\texit %s\t%.2f s\t%s ms a frame\t%s frames, %s s of video\tbake: %s\tstartup: %s\n' "$tag" "$rc" "$(echo "$t1 - $t0" | bc)" "${per:-?}" "${frames:-?}" "${secs:-?}" "${bake:-none}" "$marks"
 }
 while IFS=$'\t' read -r path comp from to scale sign; do

@@ -8491,6 +8491,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "intel_tex_2"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7980d359170e7da4bc2421aa74c49d338a3153313e006d732a3430f1af375a60"
+dependencies = [
+ "ispc_rt",
+]
+
+[[package]]
 name = "interpolate_name"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8572,6 +8581,16 @@ name = "is_terminal_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
+
+[[package]]
+name = "ispc_rt"
+version = "2.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a396f76fd253fab9945bb4c6080f515d0c4036bc30219462d199b58886fd37b4"
+dependencies = [
+ "libc",
+ "num_cpus",
+]
 
 [[package]]
 name = "itertools"
@@ -13894,8 +13913,6 @@ dependencies = [
  "raea-core-facts",
  "raea-core-review",
  "raea-io-home",
- "raea-runtime-cut-plan",
- "raea-runtime-goal-plan",
  "raea-runtime-lod-plan",
  "resvg 0.48.1",
  "serde_json",
@@ -13986,13 +14003,17 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "dunce",
+ "image",
  "raea-core-facts",
  "raea-core-scene",
  "raea-runtime-bundle",
  "raea-runtime-export",
  "raea-runtime-lod-plan",
+ "raea-sys-body",
  "raea-sys-contact",
  "raea-sys-light-meter",
+ "raea-sys-motionfaults",
+ "raea-sys-notice",
  "raea-sys-stage",
  "serde_json",
 ]
@@ -14315,6 +14336,8 @@ dependencies = [
  "raea-app-voice",
  "raea-app-workspace",
  "raea-bevy-plugins",
+ "raea-cli-goal",
+ "raea-cli-refused",
  "raea-core-alloc",
  "raea-core-animate",
  "raea-core-brief",
@@ -14341,6 +14364,26 @@ dependencies = [
  "serde",
  "serde_json",
  "wsx",
+]
+
+[[package]]
+name = "raea-cli-goal"
+version = "0.1.0"
+dependencies = [
+ "raea-app-make",
+ "raea-core-brief",
+ "raea-io-home",
+ "raea-native",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-cli-refused"
+version = "0.1.0"
+dependencies = [
+ "dunce",
+ "raea-io-home",
+ "serde_json",
 ]
 
 [[package]]
@@ -14470,6 +14513,7 @@ version = "0.1.0"
 name = "raea-core-shape"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "manifold-rust",
  "raea-core-fonts",
  "raea-core-grow",
@@ -14485,6 +14529,15 @@ dependencies = [
  "manifold-rust",
  "raea-core-place",
  "raea-core-shape",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-core-tables"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "raea-core-program",
  "serde_json",
 ]
 
@@ -15029,14 +15082,50 @@ dependencies = [
  "raea-gpu-device",
  "raea-io-media",
  "raea-io-trace",
+ "raea-render-plugins",
  "raea-render-raytrace",
  "raea-runtime-gpuframe",
  "raea-runtime-plugins",
  "raea-runtime-scene3d",
  "raea-runtime-view",
  "raea-sys-compose",
- "raea-sys-compute",
  "raea-sys-engine-shaders",
+ "raea-sys-environment",
+ "raea-sys-fog",
+ "raea-sys-frame",
+ "raea-sys-grass",
+ "raea-sys-grid",
+ "raea-sys-hold",
+ "raea-sys-look",
+ "raea-sys-matchmove",
+ "raea-sys-material",
+ "raea-sys-memtally",
+ "raea-sys-meshseq",
+ "raea-sys-page",
+ "raea-sys-post",
+ "raea-sys-procmat",
+ "raea-sys-screen",
+ "raea-sys-shader",
+ "raea-sys-splat",
+ "raea-sys-sprite",
+ "raea-sys-text3d",
+ "raea-sys-three-shader",
+ "raea-sys-toon",
+ "raea-sys-viewbox",
+ "serde_json",
+ "wgpu",
+]
+
+[[package]]
+name = "raea-render-plugins"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "raea-core-program",
+ "raea-runtime-plugins",
+ "raea-runtime-scene3d",
+ "raea-sys-compose",
+ "raea-sys-compute",
  "raea-sys-environment",
  "raea-sys-fog",
  "raea-sys-fog-half",
@@ -15045,13 +15134,10 @@ dependencies = [
  "raea-sys-gi",
  "raea-sys-grass",
  "raea-sys-grid",
- "raea-sys-hold",
  "raea-sys-lod",
  "raea-sys-look",
- "raea-sys-matchmove",
  "raea-sys-material",
  "raea-sys-meshseq",
- "raea-sys-page",
  "raea-sys-parity",
  "raea-sys-phase",
  "raea-sys-post",
@@ -15065,10 +15151,8 @@ dependencies = [
  "raea-sys-sprite",
  "raea-sys-text3d",
  "raea-sys-three-shader",
- "raea-sys-viewbox",
+ "raea-sys-toon",
  "raea-sys-volume",
- "serde_json",
- "wgpu",
 ]
 
 [[package]]
@@ -15270,7 +15354,6 @@ name = "raea-runtime-calls"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "bevy",
  "image",
  "manifold-rust",
  "parley",
@@ -15281,6 +15364,7 @@ dependencies = [
  "raea-io-net",
  "raea-io-trace",
  "raea-native",
+ "raea-runtime-ecs",
  "raea-runtime-plugins",
  "raea-runtime-wear",
  "raea-sys-fonts",
@@ -15308,15 +15392,6 @@ version = "0.1.0"
 dependencies = [
  "raea-core-scene",
  "raea-io-home",
-]
-
-[[package]]
-name = "raea-runtime-cut-plan"
-version = "0.1.0"
-dependencies = [
- "raea-core-brief",
- "raea-io-soft",
- "serde_json",
 ]
 
 [[package]]
@@ -15353,6 +15428,14 @@ dependencies = [
  "raea-sys-page",
  "serde_json",
  "vello",
+]
+
+[[package]]
+name = "raea-runtime-ecs"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "serde_json",
 ]
 
 [[package]]
@@ -15396,6 +15479,7 @@ dependencies = [
  "raea-core-scene",
  "raea-runtime-lod-plan",
  "raea-sys-contact",
+ "raea-sys-notice",
  "raea-sys-stage",
  "serde_json",
 ]
@@ -15440,14 +15524,6 @@ dependencies = [
  "raea-sys-stage",
  "serde_json",
  "wgpu",
-]
-
-[[package]]
-name = "raea-runtime-goal-plan"
-version = "0.1.0"
-dependencies = [
- "raea-core-brief",
- "serde_json",
 ]
 
 [[package]]
@@ -15514,6 +15590,17 @@ dependencies = [
  "raea-io-home",
  "raea-io-trace",
  "rquickjs",
+]
+
+[[package]]
+name = "raea-runtime-kinds"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "raea-core-program",
+ "raea-core-scene",
+ "raea-runtime-look",
+ "serde_json",
 ]
 
 [[package]]
@@ -15636,6 +15723,7 @@ dependencies = [
  "raea-core-alloc",
  "raea-core-animate",
  "raea-core-scene",
+ "raea-core-shape",
  "raea-core-wire",
  "raea-io-assets",
  "raea-io-media",
@@ -15660,6 +15748,7 @@ dependencies = [
  "raea-sys-light-meter",
  "raea-sys-page",
  "serde_json",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -15681,6 +15770,7 @@ dependencies = [
  "raea-core-program",
  "raea-core-review",
  "raea-core-scene",
+ "raea-runtime-kinds",
  "raea-runtime-look",
  "raea-runtime-scene2d",
  "raea-sys-frame",
@@ -15719,6 +15809,7 @@ dependencies = [
  "raea-sys-sampler",
  "raea-sys-shader",
  "raea-sys-share",
+ "raea-sys-toon",
  "serde_json",
 ]
 
@@ -16206,6 +16297,7 @@ dependencies = [
  "bevy",
  "raea-core-program",
  "raea-core-scene",
+ "raea-core-tables",
  "raea-io-media",
  "raea-sys-layers",
  "raea-sys-shots",
@@ -16427,9 +16519,11 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "bevy",
+ "blake3",
  "image",
+ "intel_tex_2",
  "raea-core-program",
- "raea-core-shape",
+ "raea-io-home",
  "raea-io-net",
  "raea-io-trace",
  "raea-sys-frame",
@@ -16442,6 +16536,13 @@ dependencies = [
 [[package]]
 name = "raea-sys-measure"
 version = "0.1.0"
+
+[[package]]
+name = "raea-sys-memtally"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+]
 
 [[package]]
 name = "raea-sys-mesh"
@@ -16514,6 +16615,27 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "mlx-rs",
+]
+
+[[package]]
+name = "raea-sys-motionfaults"
+version = "0.1.0"
+dependencies = [
+ "glam 0.33.12",
+ "raea-core-ease",
+ "raea-sys-body",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-sys-notice"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "raea-core-ease",
+ "raea-core-scene",
+ "raea-io-home",
+ "serde_json",
 ]
 
 [[package]]
@@ -16736,6 +16858,7 @@ name = "raea-sys-splat"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "raea-core-ease",
  "raea-core-program",
  "raea-sys-frame",
  "serde_json",
@@ -16798,6 +16921,17 @@ version = "0.1.0"
 dependencies = [
  "firewheel",
  "raea-io-media",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-sys-toon"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "raea-core-program",
+ "raea-core-shape",
+ "raea-sys-frame",
  "serde_json",
 ]
 

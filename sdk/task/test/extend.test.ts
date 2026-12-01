@@ -1,19 +1,23 @@
 // PL6: a plugin's keywords, properties, kinds and views (src/extend.ts, src/views.ts).
 import { describe, expect, test } from "vitest"
-import { applyEdits, checkPlan, createRegistry, defineKeywords, definePlanKind, defineProperty, defineView, readPlan, view, type Task } from "../src"
+import { checkPlan, createRegistry, defineKeywords, definePlanKind, defineProperty, defineView, view, type Task } from "../src"
+import { applyEdits, readPlan } from "./text"
+
+/** a plan.ts of these tasks */
+const P = (tasks: string) => `export default plan({ tasks: [${tasks}] })`
 
 describe("PL6: extending plans", () => {
   test("a keyword sequence a plugin defines is read in any plan, with the states it gives", () => {
     const reg = createRegistry()
     defineKeywords({ name: "film", words: "SHOOT CUT GRADE | DELIVERED", states: { GRADE: "review" } }, reg)
-    const p = readPlan("* SHOOT the steps\n* GRADE the steps\n* DELIVERED the trailer\n", reg)
+    const p = readPlan(P(`{ keyword: "SHOOT", title: "the steps" }, { keyword: "GRADE", title: "the steps" }, { keyword: "DELIVERED", title: "the trailer" }`), reg)
     expect(p.tasks.map((t) => [t.keyword, t.state])).toEqual([
       ["SHOOT", "todo"],
       ["GRADE", "review"],
       ["DELIVERED", "done"],
     ])
-    // the default registry doesn't know them: a plain heading
-    expect(readPlan("* SHOOT the steps\n").tasks).toEqual([])
+    // the default registry doesn't know them: a heading
+    expect(readPlan(P(`{ keyword: "SHOOT", title: "the steps" }`)).tasks).toEqual([])
     expect(() => defineKeywords({ name: "bad", words: "to do | done" }, reg)).toThrow(/capitals/)
   })
 
@@ -27,16 +31,17 @@ describe("PL6: extending plans", () => {
     // with no state, a task of a kind starts at its sequence's first word
     const first = reg.sequences.get("film")!.words[0].word
     expect(applyEdits("", [{ op: "add", title: "Another", kind: "shot" }], { registry: reg }).plan.tasks[0].keyword).toBe(first)
-    expect(checkPlan(r.plan, reg).map((d) => `${d.ref}: ${d.message}`)).toEqual(["s1: :SHOT: a shot is a number", "s1: a shot needs a deadline", "s2: no kind nope is defined (shot)"])
-    const dup = readPlan("* TODO a\n:PROPERTIES:\n:ID: x\n:END:\n* TODO b\n:PROPERTIES:\n:ID: x\n:END:\n", reg)
-    expect(checkPlan(dup, reg)).toMatchObject([{ ref: "x", severity: "error", line: 4 }])
+    expect(checkPlan(r.plan, reg).map((d) => `${d.ref}: ${d.message}`)).toEqual(["s1: SHOT: a shot is a number", "s1: a shot needs a deadline", "s2: no kind nope is defined (shot)"])
+    const dup = readPlan(P(`{ id: "x", keyword: "TODO", title: "a" }, { id: "x", keyword: "TODO", title: "b" }`), reg)
+    expect(checkPlan(dup, reg)).toMatchObject([{ ref: "x", severity: "error" }])
     expect(() => definePlanKind({ name: "take", keywords: "nope" }, reg)).toThrow(/defineKeywords it first/)
   })
 
   test("views: raea's board and agenda, and one a plugin adds", () => {
     const reg = createRegistry()
     const p = readPlan(
-      "* TODO a\nDEADLINE: <2026-11-13 Fri>\n* MAKING b\nSCHEDULED: <2026-11-15 Sun>\n* REVIEW c\n* DONE d\nDEADLINE: <2026-11-14 Sat>\n* DROPPED e\n* TODO f :x:\n:PROPERTIES:\n:AGENT: a-grade\n:END:\n",
+      P(`{ keyword: "TODO", title: "a", deadline: "2026-11-13" }, { keyword: "MAKING", title: "b", scheduled: "2026-11-15" }, { keyword: "REVIEW", title: "c" },
+        { keyword: "DONE", title: "d", deadline: "2026-11-14" }, { keyword: "DROPPED", title: "e" }, { keyword: "TODO", title: "f", tags: ["x"], props: { AGENT: "a-grade" } }`),
       reg,
     )
     const lanes = view<{ state: string; tasks: Task[] }[]>(p, "board", undefined, reg)

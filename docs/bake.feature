@@ -47,17 +47,17 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK0. The bake's test set, its references and its numbers
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
-        | raea-app-lightbake | apps/lightbake/src/lib.rs            | 220   | `raea bake light EDIT.tsx [--composition ID] [--samples N] [--compare DIR]`: bake, then report |
+        | raea-app-lightbake | apps/lightbake/src/lib.rs            | 220   | `raea make bake light EDIT.tsx [--composition ID] [--samples N] [--compare DIR]`: bake, then report |
         | raea-app-lightbake | apps/lightbake/src/compare.rs        | 220   | the same set's Cycles bake (lightbake.py) and Cycles still (look.py --engine cycles) beside raea's: stops and RMSE per mesh and per frame, time, memory |
         | raea-app-lightbake | apps/lightbake/sets.json             | 40    | the test set: blender-research's table set, a Cornell box, a sunlit room with one window, the atelier's static set |
       Then each set has a Cycles reference at 1024 samples: its lightmaps and a still from a fixed camera
-      And `raea bake light --compare DIR` writes DIR/report.json and a table: for each set, raea's bake against Cycles'
+      And `raea make bake light --compare DIR` writes DIR/report.json and a table: for each set, raea's bake against Cycles'
         bake (mean and worst-tile stops per mesh) and raea's frame against the Cycles still (RMSE, as blender-research
         measured), bake time and peak memory
       And the bar is: the frame with raea's bake within 0.045 RMSE of Cycles on the table set (lightbake.py gives
         0.040), no mesh off by more than a third of a stop on average, in under a quarter of lightbake.py's time
       And the numbers before any BK step lands are recorded in this file, as LT1's are in docs/realism.feature
-      And built 11-23: `raea bake light --compare DIR` (apps/lightbake), the sets in apps/lightbake/sets.json, their
+      And built 11-23: `raea make bake light --compare DIR` (apps/lightbake), the sets in apps/lightbake/sets.json, their
         compositions in bench/bake/ (each set's -cycles composition draws lightbake.py's maps from media/baked/). The
         atelier is listed but has no reference yet: its Manifold solids stop `raea blender open`, so it joins at BK5
         with its own tools/bake.sh bake as the comparison
@@ -99,7 +99,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
       And one second UV set serves the lightmap and raea/wear's cause maps (Shane, 11-23: the bake works with the wear
         SDK): systems/weathering (docs/wear.feature WR1) already lays TEXCOORD_1 out for its cause maps and refuses a
         material that reads it, so a second atlas would collide. The light bake lays its maps over weathering's atlas,
-        `raea_sys_atlas::layout` (in raea-sys-weathering when BK1 landed; split out at BK2), with the request `raea wear bake` takes: given the wear bake's own request, it
+        `raea_sys_atlas::layout` (in raea-sys-weathering when BK1 landed; split out at BK2), with the request `raea make wear bake` takes: given the wear bake's own request, it
         is the wear bake's atlas byte for byte (the test says so); a light-only bake asks {env: {density: texels,
         max_side}}
       And built 11-23 after measuring the two on the test set: xatlas (MIT, vendored and built through cc, a map per
@@ -122,7 +122,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         bar's whole 60 s four times over. xatlas is a little better on the small sets (the table's ball and vase are
         curved, the window room packs to 85%). Weathering's charts are the atlas; the xatlas vendoring went
       And a model whose material already reads TEXCOORD_1 is refused with the reason, as WR1 refuses it (a model
-        lightbake.py baked); keeping a model's own second UVs is BK5's question, and the bake keys of `raea wear bake`
+        lightbake.py baked); keeping a model's own second UVs is BK5's question, and the bake keys of `raea make wear bake`
         don't change (weathering's bytes are the same)
 
     @needs:BK1
@@ -226,7 +226,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         default on every OS
 
     @needs:BK4
-    Scenario: BK5. A bake in a composition: <LightBake> and `raea bake light`
+    Scenario: BK5. A bake in a composition: <LightBake> and `raea make bake light`
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
         | raea-sys-lightbake | systems/lightbake/src/lib.rs         | 200   | the bake as a pure function of its request, kept in the asset store by key; the native call |
@@ -238,7 +238,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         parts stay parts: `raea scene lint`, `raea render --review` and `raea make` see each one, not one baked model
       And a change to a static part, a material, the sky or a setting changes the key and bakes again; a change to
         anything outside <LightBake> (the camera, a moving part, the sun's direct light) doesn't
-      And `raea bake light EDIT.tsx` bakes ahead of a render and says what it baked (meshes, texels, samples, time)
+      And `raea make bake light EDIT.tsx` bakes ahead of a render and says what it baked (meshes, texels, samples, time)
       And `raea guide bevy/lights` gets a "Baked light" section that puts <LightBake> first, with lightbake.py kept as
         the Cycles reference to compare against; the realism guide's bake step points to it once that guide lands
       And on BK0's test set, a composition with <LightBake> meets the bar, and the atelier's static set bakes in raea

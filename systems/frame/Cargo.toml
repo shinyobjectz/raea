@@ -11,6 +11,8 @@ description = "A frame's rows as raea's passes read them: FrameRows, the loaded 
 native = ["dep:raea-io-media"]
 
 [dependencies]
+# a row's per-frame tables (tables), split out at the crate limit (11-29)
+raea-core-tables = { path = "../../core/tables" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "bevy_ui"] }
 raea-core-program = { path = "../../core/program" }
 # cuts between cameras (systems/shots), as raea_sys_frame::shots

@@ -1,6 +1,6 @@
 # SOMA's template body (NVlabs/SOMA-X, Apache-2.0) as a raea body folder: body.glb skinned to flat joints under
 # SOMA's names (the engine places each joint itself), and skeleton.json (rig "soma": the 78 named joints first,
-# then the 32 twist joints as helpers; metres, Y up, facing +Z; skin samples per part). `raea clothes` makes the
+# then the 32 twist joints as helpers; metres, Y up, facing +Z; skin samples per part). `raea make clothes` makes the
 # machine's copy once (in raea's models folder, soma/body) from SOMA-X's files beside it.
 #   raea blender run tools/clothes/body.py SOMA_template_rig.usda SOMA_neutral.npz OUT_DIR
 import sys, os, json, random

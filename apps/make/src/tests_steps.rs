@@ -109,7 +109,7 @@ fn the_kit_lands_as_components_and_a_lineup() {
     let m = kit();
     assert_eq!(crate::kitout::component_name("rotary_phone"), "RotaryPhone");
     let c = crate::kitout::component(&m.objects[0], "sharper numerals");
-    assert!(c.starts_with("// raea component add: Rotary phone, 0.12 m"), "{c}");
+    assert!(c.starts_with("// raea make component add: Rotary phone, 0.12 m"), "{c}");
     assert!(c.contains("import full from \"./rotary_phone.glb\";") && c.contains("import far from \"./rotary_phone_lod1.glb\";"));
     assert!(c.contains("export default function RotaryPhone("));
     let l = crate::kitout::lineup(&m, "desk");

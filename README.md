@@ -130,7 +130,7 @@ floor (`raea check hello.mp4`). `raea init` starts a project, and `raea --help` 
   Gaussian splats, and Bevy plugins compiled into the engine. three.js work runs as it's written: a React Three Fiber
   scene inside `<R3F>`, or a three.js page's script inside `<Three program>`.
 - **Sound.** One mixer for live play and offline render, instruments and effects, and local models for foley and
-  instrument notes (`raea sao`, `raea tokensynth`).
+  instrument notes (`raea make sao`, `raea make tokensynth`).
 - **Built for agents.** Everything it draws stays queryable as data, so an agent can render a frame, look at it, and
   fix what's wrong without a person in the loop.
 

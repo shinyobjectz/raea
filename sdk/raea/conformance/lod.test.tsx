@@ -1,4 +1,4 @@
-// docs/make.feature MK21: a part's `lod` is its planned detail, a prop on its row that the stage checks read.
+// docs/goal.feature MK21: a part's `lod` is its planned detail, a prop on its row that the stage checks read.
 import { describe, expect, test } from "bun:test";
 import { Cuboid, Entity, Model } from "../src/3d";
 import { Group } from "@raea/render/three";

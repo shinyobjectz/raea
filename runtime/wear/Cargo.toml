@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea/wear's bake as a native call (wear.bake) and a verb (raea wear bake): a .glb's cause maps made once in the composition's asset store"
+description = "raea/wear's bake as a native call (wear.bake) and a verb (raea make wear bake): a .glb's cause maps made once in the composition's asset store"
 
 [dependencies]
 # the native-call registry

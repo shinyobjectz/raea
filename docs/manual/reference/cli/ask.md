@@ -9,7 +9,7 @@ sources: ["apps/ask/src/verbs.rs", "apps/ask/src/prepare.rs", "apps/ask/src/runn
 prints each answer in words with its probability, the window it looked at and what it cost. Ask in your own words, or
 use the standard questions: the craft rubric's (`rubric`), picture and sound together (`av`), the defects the
 fingerprint can't judge yet (`defects`), the platform checks (`platform`), picking between versions (`decide`) and the
-review loop's gate questions about a [`raea make`](make.md) job's sheets (`make`). `raea ask list` lists them all.
+gate questions about the sheets [`raea make`](make.md) draws for a scene, kit or shot goal (`make`). `raea ask list` lists them all.
 
 Before it spends anything it reads what it can about the piece: what the file holds, the project's brief (the nearest
 `brief.ts` above the file, or `--brief`) and whether anyone speaks (`--words`, `--voice`). A question that doesn't

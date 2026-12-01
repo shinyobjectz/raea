@@ -3,12 +3,12 @@
 A shot list in a crew's words ("slow push on the counter, handheld, 35 mm") becomes camera paths that can't lurch,
 checked on a framing sheet and for clearance before anything is rendered long. This is AnyShot's loop (MIT) on raea's
 camera: `raea/camera` for the moves, `raea make framing` and `lenschart` for the sheets, `raea scene stage
---clearance` for the camera's path through the set. `raea make status` holds the job; the Stop hook won't let you end
+--clearance` for the camera's path through the set. `raea goal check` holds the job; the Stop hook won't let you end
 before it says done.
 
 ## What to do
 
-1. **The plan.** `make: shot({ shots: [...] })` on brief.ts. Each shot: `name` (the file it lands as),
+1. **The plan.** `goal: shot({ shots: [...] })` on brief.ts. Each shot: `name` (the file it lands as),
    `description` in a crew's words, `move`, `seconds`, `lens` (mm), `handheld`, `still`, `composition` (the .tsx that
    renders it), `fps`.
 2. **Moves from words** (`shotMove` from `raea/camera`; every one is a camera path, keyed in time):
@@ -27,7 +27,7 @@ before it says done.
    | walk through, follow the path | `walkPath` from the floor plan | 0.4-0.6 m/s at 1.5-1.7 m eye height |
    | lock off, hold | `static` | |
 
-   - **Walkthroughs:** draw the path on `raea make plan`'s floor plan (x right, z away from the entrance, metres)
+   - **Walkthroughs:** draw the path on `raea make blockout`'s floor plan (x right, z away from the entrance, metres)
      and give the points to `walkPath(points, { speed: 0.5, eye: 1.6 })`. It keeps an even pace and rounds the
      corners, easing only at the start and end.
    - **Handheld:** `handheld(path, { profile: "walk" })` adds a walking operator: steps at 1.8 Hz, the aim on a

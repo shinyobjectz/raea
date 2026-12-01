@@ -1,4 +1,4 @@
-//! `raea solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]` (docs/blender.feature BL1):
+//! `raea make solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]` (docs/blender.feature BL1):
 //! a solid written as one .glb, metres, y up, so a Blender step can take it (bake.py for real UVs and baked maps, a
 //! cloth to fall on). The solid stays the source: the .glb is made again from it whenever it changes. An empty solid,
 //! or one solid info finds an error in, is refused with the findings. The file is read back and measured against the
@@ -52,7 +52,7 @@ fn said(info: &Value, level: &str, part: Option<&str>) -> Vec<String> {
 }
 
 pub fn export(file: &Path, parts: &[(String, String)], info: &Value, args: &[String]) -> Result<String, String> {
-    let out = flag(args, "-o").filter(|o| o.ends_with(".glb")).ok_or("raea solid export FILE.ts -o OUT.glb: give the .glb to write")?;
+    let out = flag(args, "-o").filter(|o| o.ends_with(".glb")).ok_or("raea make solid export FILE.ts -o OUT.glb: give the .glb to write")?;
     let part = flag(args, "--part");
     let chosen: Vec<&(String, String)> = parts.iter().filter(|(n, _)| part.as_deref().is_none_or(|p| p == n)).collect();
     if chosen.is_empty() {
@@ -79,7 +79,7 @@ pub fn export(file: &Path, parts: &[(String, String)], info: &Value, args: &[Str
     let name = part.clone().unwrap_or_else(|| file.file_stem().and_then(|s| s.to_str()).unwrap_or("solid").to_string());
     j["nodes"][0]["name"] = json!(name);
     j["meshes"][0]["name"] = json!(name);
-    j["asset"]["generator"] = json!("raea solid export");
+    j["asset"]["generator"] = json!("raea make solid export");
     if let Some(c) = flag(args, "--colour") {
         j["materials"] = json!([{"name": name, "pbrMetallicRoughness": {"baseColorFactor": linear(&c)?, "metallicFactor": 0.0, "roughnessFactor": 0.8}}]);
         j["meshes"][0]["primitives"][0]["material"] = json!(0);
@@ -92,7 +92,7 @@ pub fn export(file: &Path, parts: &[(String, String)], info: &Value, args: &[Str
     if !diff.is_empty() {
         return Err(format!("solid export: {out} doesn't read back as the solid: {}", diff.join("; ")));
     }
-    let side = json!({"source": format!("raea solid export {}{}", file.display(), part.as_ref().map(|p| format!(" --part {p}")).unwrap_or_default()), "license": "built in code for this project", "credit": ""});
+    let side = json!({"source": format!("raea make solid export {}{}", file.display(), part.as_ref().map(|p| format!(" --part {p}")).unwrap_or_default()), "license": "built in code for this project", "credit": ""});
     std::fs::write(format!("{out}.json"), serde_json::to_string_pretty(&side).unwrap_or_default()).map_err(|e| e.to_string())?;
     let r = |x: f64| (x * 1e5).round() / 1e5;
     let mut t = vec![format!(

@@ -23,7 +23,7 @@ use raea_core_scene::{Item, excused, gltf_tris, src_path, vec3};
 
 // what each part rests on, and the parts that float, sink or clip (`raea scene lint|explain`)
 pub mod lint;
-pub use lint::lint;
+pub use lint::{lint, lint_with};
 // a model's box and a seat's facing (scene.bounds, scene.facing)
 mod assets;
 pub use assets::assets;
@@ -149,8 +149,8 @@ fn pierce(x: &Solid, wx: &Mat4, into: &Solid, wi: &Mat4) -> Option<Hit> {
     let (mut n, mut depth, mut top, mut bottom) = (0usize, 0f32, f32::MIN, f32::MAX);
     let (mut dlo, mut dhi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
     let mut seam = Vec::new();
-    for p in &x.surf {
-        let w = wx.transform_point3(*p);
+    for p in x.surf_points() {
+        let w = wx.transform_point3(p);
         if w.cmplt(lo).any() || w.cmpgt(hi).any() {
             continue;
         }
@@ -200,7 +200,7 @@ fn volume(a: &Solid, wa: &Mat4, b: &Solid, wb: &Mat4) -> Option<Hit> {
     let vol = |s: &Solid, k: f32| s.volume() * k.powi(3);
     let small_first = vol(a, sa) <= vol(b, sb);
     let (s, ws, ks, o, wo, ko) = if small_first { (a, wa, sa, b, wb, sb) } else { (b, wb, sb, a, wa, sa) };
-    if s.inside.is_empty() {
+    if s.inside == 0 {
         return None;
     }
     let (slo, shi) = world_box(s, ws);
@@ -242,7 +242,7 @@ fn volume(a: &Solid, wa: &Mat4, b: &Solid, wb: &Mat4) -> Option<Hit> {
                     continue;
                 }
                 let i = ((z * s.n[1] + y) * s.n[0] + x) as u32;
-                let ds = s.depth[i as usize];
+                let ds = s.depth[i as usize] as u16;
                 if ds < 3 {
                     continue;
                 }
@@ -262,7 +262,7 @@ fn volume(a: &Solid, wa: &Mat4, b: &Solid, wb: &Mat4) -> Option<Hit> {
             }
         }
     }
-    let share = (hits * stride) as f32 / s.inside.len() as f32;
+    let share = (hits * stride) as f32 / s.inside as f32;
     // shallow, a sliver, or wholly inside (no seam to see: a decal in a decal, a part hidden in another)
     if depth < DEPTH_SHARE * size || share < VOLUME_SHARE || share > ENCLOSED {
         return None;
@@ -351,7 +351,7 @@ mod tests {
         // a 1.2 m slab 3 cm thick, its fine solid closed: deepest in the middle
         let sill = voxelize(&boxed(Vec3::ZERO, Vec3::new(1.2, 0.03, 0.22))).unwrap();
         let f = sill.fine.as_deref().expect("a thin part's fine solid");
-        assert!(sill.inside.is_empty() && sill.solid(), "a cell thick at RES, solid in its fine one");
+        assert!(sill.inside == 0 && sill.solid(), "a cell thick at RES, solid in its fine one");
         assert!(f.at(Vec3::ZERO) >= 6, "{}", f.at(Vec3::ZERO));
     }
 

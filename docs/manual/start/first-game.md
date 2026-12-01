@@ -127,7 +127,7 @@ function Hits() {
 }
 ```
 
-`raea sao "a squash ball hitting a wall" -o hit.wav` makes the sound on your own computer.
+`raea make sao "a squash ball hitting a wall" -o hit.wav` makes the sound on your own computer.
 
 ## Mistakes to avoid
 

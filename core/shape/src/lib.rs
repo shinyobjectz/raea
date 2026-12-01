@@ -34,9 +34,12 @@ mod kept;
 mod mesh;
 mod parse;
 mod sphere;
+pub mod generations;
+
+pub use generations::Generations;
 pub use sphere::{SphereOf, cuboid_of, cylinder_of, plane_of, sphere_of};
 
-pub use buffer::{buffer_tris, export_tris};
+pub use buffer::{buffer_json, buffer_tris, export_tris, kept_buffer, KEEP_BUFFER_AT};
 pub use mesh::{export, from_mesh, read_glb, read_obj, to_mesh};
 
 use std::collections::HashMap;
@@ -211,47 +214,22 @@ const KEEP_MS: f64 = 2.0;
 /// and the end checks once more.
 const GEN_BYTES: usize = 16 << 20;
 
-/// The shapes held, the newest generation and the one before, and the newest's bytes.
-#[derive(Default)]
-struct Held {
-    now: HashMap<String, std::sync::Arc<Tris>>,
-    old: HashMap<String, std::sync::Arc<Tris>>,
-    bytes: usize,
-}
-
-impl Held {
-    fn get(&mut self, expr: &str) -> Option<std::sync::Arc<Tris>> {
-        if let Some(t) = self.now.get(expr) {
-            return Some(t.clone());
-        }
-        let t = self.old.remove(expr)?;
-        self.hold(expr, &t);
-        Some(t)
-    }
-
-    /// `t` held for `expr` in the newest generation, which becomes the one before when it would pass GEN_BYTES.
-    fn hold(&mut self, expr: &str, t: &std::sync::Arc<Tris>) {
-        let bytes = (t.positions.len() + t.normals.len()) * 12 + expr.len();
-        if self.bytes + bytes > GEN_BYTES && !self.now.is_empty() {
-            self.old = std::mem::take(&mut self.now);
-            self.bytes = 0;
-        }
-        self.bytes += bytes;
-        self.now.insert(expr.to_string(), t.clone());
-    }
+/// What a mesh weighs as it's held: its positions and normals.
+fn tris_bytes(t: &Tris) -> usize {
+    (t.positions.len() + t.normals.len()) * 12
 }
 
 /// The mesh for an expression, built once per expression (a re-cut or a key that doesn't change the shape costs nothing).
 pub fn cached(expr: &str) -> Result<std::sync::Arc<Tris>, String> {
-    static CACHE: OnceLock<Mutex<Held>> = OnceLock::new();
-    let cache = CACHE.get_or_init(Default::default);
+    static CACHE: OnceLock<Mutex<Generations<std::sync::Arc<Tris>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(Generations::new(GEN_BYTES)));
     if let Some(t) = cache.lock().unwrap().get(expr) {
         return Ok(t);
     }
     // a buffer mesh's own triangles (buffer.rs): data already, so nothing is kept on disk for it
     if let Some(b) = expr.strip_prefix("buffer:") {
-        let t = std::sync::Arc::new(buffer_tris(b)?.0);
-        cache.lock().unwrap().hold(expr, &t);
+        let t = std::sync::Arc::new(buffer_tris(&buffer_json(b)?)?.0);
+        cache.lock().unwrap().hold(expr, t.clone(), tris_bytes(&t));
         return Ok(t);
     }
     // made by this build before, on disk (kept.rs): read back as it was written
@@ -267,27 +245,13 @@ pub fn cached(expr: &str) -> Result<std::sync::Arc<Tris>, String> {
             t
         }
     };
-    cache.lock().unwrap().hold(expr, &t);
+    cache.lock().unwrap().hold(expr, t.clone(), tris_bytes(&t));
     Ok(t)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn held_shapes_go_a_generation_at_a_time_and_what_is_asked_again_stays() {
-        let mut h = Held::default();
-        // a shape of a quarter of a generation
-        let t = std::sync::Arc::new(Tris { positions: vec![[0.0; 3]; GEN_BYTES / 96], normals: vec![[0.0; 3]; GEN_BYTES / 96] });
-        h.hold("kept", &t);
-        for i in 0..12 {
-            h.hold(&format!("bar {i}"), &t);
-            assert!(h.get("kept").is_some(), "asked each time, it stays (after bar {i})");
-        }
-        assert!(h.get("bar 0").is_none(), "made once and never asked again, it went");
-        assert!(h.now.len() + h.old.len() <= 8, "two generations at most: {} + {}", h.now.len(), h.old.len());
-    }
 
     #[test]
     fn a_kept_mesh_reads_back_as_it_was_written() {

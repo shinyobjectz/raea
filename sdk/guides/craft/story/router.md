@@ -11,6 +11,7 @@ causes, the tension) and checks it before anything is drawn. Read this page firs
 | making several versions, or one pattern across many premises | [sample](sample.md) |
 | judging a story: lenses, typed questions, the launch shape | [score](score.md) |
 | telling a long story (a feature, a game): windows, scenes, story lines | [write](write.md), "Any length" |
+| cutting it: beats, pace, Murch's order, Kuleshov, Eisenstein | [montage](montage.md) (`raea guide story/montage`) |
 | shaping it after a framework | the framework's page, below |
 
 ## The frameworks, as lenses

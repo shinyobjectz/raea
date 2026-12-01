@@ -1,19 +1,19 @@
 ---
-title: "raea wear bake"
+title: "raea make wear"
 summary: "Bake what weathers a model: where rain reaches and runs, what the sun sees, edges, hollows and touch, as maps raea/wear reads."
-order: 105
+order: 110
 sources: ["runtime/wear/src/lib.rs", "systems/weathering/src"]
 ---
 
 Weathering in raea has causes. A bake traces them through a `.glb`'s own geometry once: rain and the sky, the sun's
 path over the year, edges and hollows, the height over the ground, where hands and feet touch, and where run-off
 carries soot, rust or copper and leaves it. It returns the model with a second UV set and four maps over it, which
-raea/wear's recipes read. A composition gets the same bake from the native call `wear.bake`; `raea wear bake` makes
+raea/wear's recipes read. A composition gets the same bake from the native call `wear.bake`; `raea make wear bake` makes
 it from a shell, in the current folder's asset store. The same request gives the same files, and a second run reads
 the first's.
 
 ```sh
-raea wear bake corner.json -o corner.bake.json
+raea make wear bake corner.json -o corner.bake.json
 ```
 
 A request names the model and, optionally, the world it stands in and the class of each of its materials:
@@ -31,7 +31,7 @@ A request names the model and, optionally, the world it stands in and the class 
 ## Usage
 
 ```sh
-raea wear bake REQUEST.json [-o OUT.json]   (a .glb's weathering causes for raea/wear: the model with a second UV set and its cause maps, made once in the asset store)
+raea make wear bake REQUEST.json [-o OUT.json]   (a .glb's weathering causes for raea/wear: the model with a second UV set and its cause maps, made once in the asset store)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.
@@ -46,4 +46,4 @@ Headless: it needs nothing running and opens no window. Takes up to 2 arguments 
 
 ## See also
 
-- [raea physics](physics.md) makes the other bakes a composition plays.
+- [raea make physics](physics.md) makes the other bakes a composition plays.

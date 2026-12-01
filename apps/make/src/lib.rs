@@ -1,27 +1,27 @@
-//! `raea make`: a scene, kit or shot made to its frozen plan (`make` on brief.ts, core/brief make.rs) and held to the
-//! review loop (docs/make.feature). `status` decides, in code, what's missing and whether the agent may stop; the Stop
-//! hook (apps/check hook.rs) asks it at the end of every turn.
+//! The asset tools for a scene, kit or shot goal (docs/goal.feature): `raea make blockout|refs|...` build to the goal's
+//! frozen plan (`goal` on brief.ts, core/brief goal.rs), and `raea goal gates` gives the record and critic gates
+//! raea/goal's packs read. The loop itself, every rule at its moments, is TypeScript: `raea goal check|tasks|seen|judge`
+//! run sdk/goal/src/run.ts (engine/cli verbs.rs goal_ts).
 //!
-//!   raea make status [DIR] [--json] [--plan]     (--plan: the gates as check lines in plan.org, MK3)
-//!   raea make plan|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps, USAGE)
+//!   raea goal gates [DIR] [--goal NAME] --json     (the record and critic gates of a scene, kit or shot goal)
+//!   raea make blockout|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps, USAGE)
 
 pub mod asked;
 pub mod floor;
 pub mod kit;
 pub mod kitout;
-pub mod plan;
 pub mod sheet;
 pub mod shots;
-pub mod status;
+pub mod gates;
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::make::Make;
+use raea_core_brief::goal::Goal;
 use serde_json::Value;
 
-pub const USAGE: &str = "raea make status [DIR] [--json] [--plan]   (a scene, kit, shot, cut or goal held to its plan, `make` on brief.ts: what's missing, each gate (renders and checks, raea ask's calibrated questions, the critic on the kind's rubric), the judge's rounds, and whether it's done, decided in code; --plan writes the gates as check lines under the job's task in plan.org; the agent's Stop hook holds it there)
-       raea make judge [DIR] [--by claude|kimi]   (a goal job: a fresh critic, which only reads, judges each `says` rule; review/goal.judge.json)
-       raea make plan [DIR] [--no-review]   (the plan stop: review/plan/floor-plan.png, a grey-box blockout from the entrance and its review sheets, comparison.png beside reference 0)
+pub const USAGE: &str = "raea make place FILE [--at S[,S...]] [--box WxH]   (the clearest places in a shot for a text box that size, in a 1080-wide frame)
+       raea goal gates [DIR] [--goal NAME] --json   (a scene, kit or shot goal's record and critic gates, as raea/goal's packs read them)
+       raea make blockout [DIR] [--no-review]   (a scene's blockout stop: review/plan/floor-plan.png, a grey-box blockout from the entrance and its review sheets, comparison.png beside reference 0)
        raea make refs [DIR] [--only ID,...] [--model M] [--dry]   (a kit: every object's reference from the style images, in the plan's style, then review/refs.png; --dry quotes it)
        raea make sheet refs [DIR]   (review/refs.png again: the style images, then every reference)
        raea make gen [DIR] [--only ID,...] [--tripo M] [--meshy M] [--dry]   (each reference to both generators, Tripo H3.1 and Meshy on fal: out/kit/gen/ID/)
@@ -48,23 +48,45 @@ pub fn brief_path(dir: &Path) -> Option<PathBuf> {
     None
 }
 
-/// Whether a brief.ts has a job at all, read from its words: cheap enough for a hook at every turn's end, so the
+/// Whether a brief.ts has a goal at all, read from its words: cheap enough for a hook at every turn's end, so the
 /// module is only evaluated when it can matter.
-pub fn has_make(brief: &Path) -> bool {
-    std::fs::read_to_string(brief).is_ok_and(|t| t.contains("make:") || t.contains("make :"))
+pub fn has_goal(brief: &Path) -> bool {
+    std::fs::read_to_string(brief).is_ok_and(|t| t.contains("goal:") || t.contains("goal :"))
 }
 
-/// The plan from brief.ts, evaluated by `raea spec FILE --as brief` (the module runs; Rust checks it against core/brief).
-pub fn read_make(brief: &Path) -> Result<Option<Make>, String> {
+/// The goals of brief.ts, evaluated by `raea spec FILE --as brief` (the module runs; Rust checks it against core/brief).
+pub fn read_goals(brief: &Path) -> Result<Vec<Goal>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let out = std::process::Command::new(exe).arg("spec").arg(brief).args(["--as", "brief"]).env("RAEA_RECORD", "off").output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&out.stdout);
     let start = text.find('{').ok_or_else(|| format!("{} didn't read as a brief: {}", brief.display(), raea_app_judge::why_refused(&out)))?;
     let v: Value = serde_json::from_str(&text[start..]).map_err(|e| format!("{}: {e}", brief.display()))?;
     let b = v.get("brief").cloned().unwrap_or(v);
-    match b.get("make") {
-        None | Some(Value::Null) => Ok(None),
-        Some(m) => serde_json::from_value(m.clone()).map(Some).map_err(|e| format!("{}: make: {e}", brief.display())),
+    match b.get("goal") {
+        None | Some(Value::Null) => Ok(vec![]),
+        Some(g) => {
+            let gs: raea_core_brief::goal::Goals = serde_json::from_value(g.clone()).map_err(|e| format!("{}: goal: {e}", brief.display()))?;
+            Ok(gs.all().into_iter().cloned().collect())
+        }
+    }
+}
+
+/// The scene, kit or shot goal the asset tools build to: the one named, else the only one of those kinds.
+pub fn read_goal(brief: &Path) -> Result<Option<Goal>, String> {
+    read_goal_named(brief, None)
+}
+
+pub fn read_goal_named(brief: &Path, name: Option<&str>) -> Result<Option<Goal>, String> {
+    use raea_core_brief::goal::{name_of, Kind};
+    let all = read_goals(brief)?;
+    if let Some(n) = name {
+        return all.into_iter().find(|g| name_of(g) == n).map(Some).ok_or_else(|| format!("{}: no goal is named {n}", brief.display()));
+    }
+    let mut built: Vec<Goal> = all.into_iter().filter(|g| matches!(g.kind, Kind::Scene | Kind::Kit | Kind::Shot)).collect();
+    match built.len() {
+        0 => Ok(None),
+        1 => Ok(built.pop()),
+        _ => Err(format!("{}: several scene, kit or shot goals ({}): name one with --goal", brief.display(), built.iter().map(name_of).collect::<Vec<_>>().join(", "))),
     }
 }
 
@@ -74,7 +96,7 @@ fn judged(dir: &Path) -> (Vec<Value>, Option<Value>, Option<std::time::SystemTim
     let log = dir.join("review").join("judge.log.jsonl");
     let rounds: Vec<Value> = std::fs::read_to_string(&log).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
     let verdict = rounds.last().and_then(|r| {
-        let d = status::round_dir(dir, r)?;
+        let d = gates::round_dir(dir, r)?;
         let file = r["by"].as_str().filter(|b| *b != "clef").map_or_else(|| "judge.json".to_string(), |b| format!("judge.{b}.json"));
         serde_json::from_str(&std::fs::read_to_string(d.join(file)).ok()?).ok()
     });
@@ -82,28 +104,21 @@ fn judged(dir: &Path) -> (Vec<Value>, Option<Value>, Option<std::time::SystemTim
     (rounds, verdict, at)
 }
 
-/// The status of the job whose brief is at `brief`, with its plan already read.
-pub fn status_of(brief: &Path, make: &Make) -> Value {
+/// The record and critic gates of the job whose brief is at `brief`, with its plan already read.
+pub fn gates_of(brief: &Path, make: &Goal) -> Value {
     let dir = brief.parent().unwrap_or(Path::new("."));
     let project = raea_core_facts::record::up(dir, ".raea/project");
     let record = project.as_deref().map(raea_core_facts::record::read).unwrap_or_default();
     let (rounds, verdict, judged_at) = judged(dir);
     let ledger = asked::Ledger::read();
-    let job = status::Job { make, dir, project: project.as_deref(), record: &record, rounds: &rounds, verdict: verdict.as_ref(), judged_at, ledger: &ledger, score_gates: raea_app_judge::kind_gates(make.kind.name()) };
-    let mut s = status::status(&job);
+    let job = gates::Job { make, dir, project: project.as_deref(), record: &record, rounds: &rounds, verdict: verdict.as_ref(), judged_at, ledger: &ledger, score_gates: raea_app_judge::kind_gates(make.kind.name()) };
+    let mut s = gates::gates(&job);
     s["brief"] = Value::String(brief.display().to_string());
     s
 }
 
-/// For the hook: the job's status from a folder, None when there's no job there (no brief.ts, or no `make` on it).
-pub fn status_in(dir: &Path) -> Result<Option<Value>, String> {
-    let Some(brief) = brief_path(dir).filter(|b| has_make(b)) else { return Ok(None) };
-    let Some(make) = read_make(&brief)? else { return Ok(None) };
-    Ok(Some(status_of(&brief, &make)))
-}
-
 /// The flags that take a value: what follows them isn't a positional argument.
-const VALUED: [&str; 8] = ["--only", "--model", "--tripo", "--meshy", "--name", "--to", "--out", "--by"];
+const VALUED: [&str; 9] = ["--only", "--model", "--tripo", "--meshy", "--name", "--to", "--out", "--by", "--goal"];
 
 fn flag<'a>(args: &'a [String], k: &str) -> Option<&'a str> {
     args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).map(String::as_str)
@@ -138,10 +153,10 @@ pub(crate) fn only<'a, T>(all: &'a [T], only: &[String], name: impl Fn(&T) -> &s
 }
 
 /// The job's brief and plan from a folder.
-fn job(dir: &Path) -> Result<(PathBuf, Make), String> {
-    let brief = brief_path(dir).ok_or_else(|| format!("raea make: no brief.ts at or above {} in its project", dir.display()))?;
-    let make = read_make(&brief)?.ok_or_else(|| format!("raea make: {} has no `make` (scene(), kit() or shot() from raea/brief)", brief.display()))?;
-    Ok((brief, make))
+fn job(dir: &Path, name: Option<&str>) -> Result<(PathBuf, Goal), String> {
+    let brief = brief_path(dir).ok_or_else(|| format!("no brief.ts at or above {} in its project", dir.display()))?;
+    let goal = read_goal_named(&brief, name)?.ok_or_else(|| format!("{} has no scene, kit or shot goal (`goal: scene({{...}})`, kit() or shot() from raea/brief)", brief.display()))?;
+    Ok((brief, goal))
 }
 
 /// The steps: each reads the plan from DIR's brief.ts and works beside it.
@@ -157,13 +172,13 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
         return Err(USAGE.into());
     }
     let dir = pos.get(dir_at).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    let (brief, m) = job(&dir)?;
+    let (brief, m) = job(&dir, flag(args, "--goal"))?;
     let here = brief.parent().unwrap_or(Path::new(".")).to_path_buf();
     let only = list(args, "--only");
     let dry = args.iter().any(|a| a == "--dry");
     let out_or = |d: PathBuf| flag(args, "--out").map(PathBuf::from).unwrap_or(d);
     match verb {
-        "plan" => floor::draw_plan(&here, &m, !args.iter().any(|a| a == "--no-review")),
+        "blockout" => floor::draw_plan(&here, &m, !args.iter().any(|a| a == "--no-review")),
         "refs" => kit::refs(&here, &m, &only, flag(args, "--model"), dry),
         "sheet" => match args.get(2).map(String::as_str) {
             Some("refs") => kit::sheet_refs(&here, &m),
@@ -184,30 +199,14 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
 
 pub fn cli(args: &[String]) -> Result<String, String> {
     match args.get(1).map(String::as_str) {
-        Some("status") => {}
-        Some("judge") => return job(&PathBuf::from(positional(args, 2).first().map_or(".", String::as_str))).and_then(|(b, m)| raea_runtime_goal_plan::judge(m.goal.as_ref().ok_or("raea make judge: the job isn't a goal({...})")?, b.parent().unwrap_or(Path::new(".")), flag(args, "--by").unwrap_or("claude")).map(|v| serde_json::to_string_pretty(&v).unwrap_or_default())),
-        Some(v @ ("plan" | "refs" | "sheet" | "gen" | "pick-sheet" | "pick" | "prep" | "kit" | "framing" | "lenschart")) => return step(v, args),
-        _ => return Err(USAGE.into()),
+        Some("gates") => {
+            let dir = positional(args, 2).first().map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+            let (brief, make) = job(&dir, flag(args, "--goal"))?;
+            Ok(serde_json::to_string_pretty(&gates_of(&brief, &make)).unwrap_or_default())
+        }
+        Some(v @ ("blockout" | "refs" | "sheet" | "gen" | "pick-sheet" | "pick" | "prep" | "kit" | "framing" | "lenschart")) => step(v, args),
+        _ => Err(USAGE.into()),
     }
-    let dir = positional(args, 2).first().map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    let (brief, make) = job(&dir)?;
-    let mut s = status_of(&brief, &make);
-    if args.iter().any(|a| a == "--plan") {
-        let dir = brief.parent().unwrap_or(Path::new("."));
-        let root = raea_core_facts::record::up(dir, ".raea/project").unwrap_or_else(|| dir.to_path_buf());
-        let kind = s["kind"].as_str().unwrap_or("make").to_string();
-        let (file, task) = plan::write(&root, &brief, &kind, &s)?;
-        s["planOrg"] = Value::String(file.display().to_string());
-        s["planTask"] = Value::String(task);
-    }
-    if args.iter().any(|a| a == "--json") {
-        return Ok(serde_json::to_string_pretty(&s).unwrap_or_default());
-    }
-    let mut t = status::text(&s);
-    if let (Some(p), Some(task)) = (s["planOrg"].as_str(), s["planTask"].as_str()) {
-        t.push_str(&format!("\nplan.org: the gates are check lines under task {task} in {p}"));
-    }
-    Ok(t)
 }
 
 #[cfg(test)]

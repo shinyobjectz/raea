@@ -53,7 +53,7 @@ Each finding is said as it is found, written into the manifest, and
 counted on the last line the command prints (`raea render: 1 error, 0 warns, 0 notes`). An error
 makes the render exit 1 once its output is written; `--despite CHECK WHY` lets that check's errors through and puts
 the reason in the manifest. A render of a file in a raea project also keeps its findings in the project's record
-(`.raea/record/`, by render and commit), which `raea findings` and `raea next` read.
+(`.raea/record/`, by render and commit), which `raea findings` and `raea goal next` read.
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->
 

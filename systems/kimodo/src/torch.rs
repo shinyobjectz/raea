@@ -6,7 +6,7 @@
 //! denoiser on CUDA when there is an NVIDIA GPU, else the CPU; the text encoder beside it on a GPU of 18 GB or more,
 //! else the CPU.
 //!
-//! Plain Rust (it runs a program), so it builds everywhere; `raea motion` uses it where the networks aren't on MLX.
+//! Plain Rust (it runs a program), so it builds everywhere; `raea make motion` uses it where the networks aren't on MLX.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};

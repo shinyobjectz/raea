@@ -1,8 +1,8 @@
-//! A cut job's contract (docs/make.feature MK25): `make: cut({...})` on brief.ts, the client's brief made into rules
+//! A cut goal's contract (docs/goal.feature MK25): `goal: cut({...})` on brief.ts, the client's brief made into rules
 //! before anything is planned or cut. A brief read as context gets lost (11-25, Shane, on StreetTalk's street interview
 //! ads: "you need to make the process of ingesting the brief more direct, or else it's just context that gets lost. It
 //! needs to be written as a brief typescript rule that is then enforced"). Every rule quotes the brief line it came
-//! from (`from`), and `raea make status` (apps/make cut.rs) finds each quote in the brief's text, so a rule can't be
+//! from (`from`), and raea/goal's quotes pack (sdk/goal) finds each quote in the brief's text, so a rule can't be
 //! invented and a brief line can't drift; then it holds every delivered file to the rules, from what's on disk.
 
 use serde::{Deserialize, Serialize};
@@ -11,7 +11,7 @@ use ts_rs::TS;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(optional_fields)]
-#[ts(rename = "MakeCut")]
+#[ts(rename = "CutGoal")]
 pub struct Cut {
     /// the brief as text, relative to brief.ts (`pdftotext -layout brief.pdf media/brief.txt`): every `from` is found in it
     pub brief: String,
@@ -47,7 +47,7 @@ pub struct Cut {
 /// A value with the brief's words for it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
-#[ts(rename = "MakeQuoted")]
+#[ts(rename = "Quoted")]
 pub struct Quoted<T: TS> {
     pub value: T,
     /// the brief's own words, as they are in its text
@@ -57,7 +57,7 @@ pub struct Quoted<T: TS> {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(optional_fields)]
-#[ts(rename = "MakeCutPlan")]
+#[ts(rename = "CutPlan")]
 pub struct CutPlan {
     /// [a-z0-9_], unique: each format lands as out/cuts/<id>_<W>x<H>.mp4 ("a1_s1_9x16.mp4")
     pub id: String,
@@ -72,12 +72,35 @@ pub struct CutPlan {
     #[ts(as = "Option<Vec<String>>", optional)]
     pub formats: Vec<String>,
     pub seconds: Option<[f64; 2]>,
+    /// the cut's beats in order (docs/goal.feature MK48): what each must make the viewer feel and understand, decided
+    /// before the cut (Murch: emotion and story weigh most), and its pace
+    #[serde(default)]
+    #[ts(as = "Option<Vec<Beat>>", optional)]
+    pub beats: Vec<Beat>,
+}
+
+/// One beat of a cut, from `at` seconds to the next beat's (or the end).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
+#[ts(rename = "Beat")]
+pub struct Beat {
+    /// where it starts, in seconds from the cut's start (0 for the first)
+    pub at: f64,
+    /// what the viewer feels here, in the person's words ("the itch of a chore left undone")
+    pub feel: String,
+    /// what the viewer understands by its end ("the app does the reminding")
+    pub story: Option<String>,
+    /// its average shot length in seconds: the shots inside it average within a third of this
+    pub asl: Option<f64>,
+    /// how its shot lengths move: "build" (shorter as it goes), "release" (longer) or "hold" (even)
+    pub tempo: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(optional_fields)]
-#[ts(rename = "MakePhrase")]
+#[ts(rename = "Phrase")]
 pub struct Phrase {
     /// as it's said or shown; compared in lower case, by letters and digits ("24/7" and "24-7" are the same)
     pub text: String,
@@ -89,7 +112,7 @@ pub struct Phrase {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(optional_fields)]
-#[ts(rename = "MakeCta")]
+#[ts(rename = "Cta")]
 pub struct Cta {
     pub text: String,
     pub from: String,
@@ -104,7 +127,7 @@ pub struct Cta {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(optional_fields)]
-#[ts(rename = "MakeOpen")]
+#[ts(rename = "CutOpen")]
 pub struct Open {
     pub question: String,
     pub from: String,
@@ -114,9 +137,6 @@ pub struct Open {
     pub answer: Option<String>,
     pub by: Option<String>,
 }
-
-/// How near the end the CTA lands when the contract says nothing.
-pub const CTA_WITHIN: f64 = 8.0;
 
 /// A format's frame shape, "9:16" -> (9, 16).
 pub fn ratio(f: &str) -> Option<(u32, u32)> {
@@ -142,7 +162,8 @@ pub fn deliverables(c: &Cut) -> Vec<String> {
     c.cuts.iter().flat_map(|p| formats(c, p).iter().map(move |f| file(p, f))).collect()
 }
 
-/// Every `from` in the contract, with what it backs: the quotes `raea make status` finds in the brief's text.
+/// Every `from` in the contract, with what it backs: what doctor holds to have a quote (raea/goal's quotes pack finds
+/// each in the brief's text).
 pub fn quotes(c: &Cut) -> Vec<(String, &str)> {
     let mut q: Vec<(String, &str)> = Vec::new();
     if let Some(n) = &c.count {
@@ -185,7 +206,7 @@ pub fn doctor(c: &Cut) -> Vec<String> {
         if !seen.insert(p.id.as_str()) {
             out.push(format!("cut `{}` is listed twice", p.id));
         }
-        if !crate::make::is_name(&p.id) {
+        if !crate::goal::is_name(&p.id) {
             out.push(format!("cut `{}`: ids are [a-z0-9_], the file it lands as", p.id));
         }
         let fs = formats(c, p);
@@ -204,6 +225,24 @@ pub fn doctor(c: &Cut) -> Vec<String> {
             && !matches!(t.as_str(), "captions" | "hook" | "none")
         {
             out.push(format!("cut `{}`: text is captions, hook or none, not `{t}`", p.id));
+        }
+        let mut last = -1.0;
+        for (i, b) in p.beats.iter().enumerate() {
+            if b.at < 0.0 || b.at <= last || (i == 0 && b.at != 0.0) {
+                out.push(format!("cut `{}`: beat {} at {} s: beats start at 0 and go in order", p.id, i + 1, b.at));
+            }
+            last = b.at;
+            if b.feel.trim().is_empty() {
+                out.push(format!("cut `{}`: beat {} has no `feel`: what the viewer feels there, in the person's words", p.id, i + 1));
+            }
+            if let Some(t) = &b.tempo
+                && !matches!(t.as_str(), "build" | "release" | "hold")
+            {
+                out.push(format!("cut `{}`: beat {}'s tempo is build, release or hold, not `{t}`", p.id, i + 1));
+            }
+            if b.asl.is_some_and(|a| !(a > 0.0)) {
+                out.push(format!("cut `{}`: beat {}'s asl is seconds a shot, above 0", p.id, i + 1));
+            }
         }
     }
     for (what, from) in quotes(c) {

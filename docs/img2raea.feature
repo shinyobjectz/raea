@@ -182,7 +182,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | layout     | the ground and walls as planes, so things stand on them                          | planes fitted to the point map (RANSAC)    |
         | things     | a mask and a name for each thing                                                  | SAM 2.1 (Apache-2.0), OWLv2 (Apache-2.0)   |
         | props      | each thing as a part at its depth and size                                        | img2raea (IR8), or an image-to-3D model    |
-        | far away   | what has no depth worth building: a panorama or splat behind                      | <Environment>, <Splat> (raea splat)        |
+        | far away   | what has no depth worth building: a panorama or splat behind                      | <Environment>, <Splat> (raea make splat)        |
         | light      | the sun's and sky's direction and colour, then exposure                           | the picture's shading; systems/light-meter |
         | contact    | nothing floats, sinks or clips                                                    | `raea scene lint`                          |
       And what can be made procedurally is: terrain, rocks and trees by core/grow, grass by systems/grass, floors and

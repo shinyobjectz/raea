@@ -10,17 +10,17 @@ hayashimon, KOBATAKA), each step on a raea verb.
 The brief template, the builder prompt and the judge prompt to paste are in `bevy/prompts`. A kit of props is
 `bevy/kits`; shooting a finished set is `bevy/shots`.
 
-### 0. The job: `make` on brief.ts, held by `raea make status`
+### 0. The job: `make` on brief.ts, held by `raea goal check`
 
-- Put the job on the brief: `make: scene({ references, style, dials, objects })` from `raea/brief`. Each object has
+- Put the job on the brief: `goal: scene({ references, style, dials, objects })` from `raea/brief`. Each object has
   one size (`h`, `dims` or `max`), a `route`, `source: "reference" | "invented"` and, in a scene, `at` and `rot`
   (metres from the floor's front-left corner; rot 0 faces the entrance). Dials you don't set are read from the
   reference, so set only the ones the person asked for (`source: "customer"`).
-- `raea make status` decides in code whether you're done: the deliverables on disk, every gate, the judge's rounds.
-  The Stop hook asks it at the end of every turn, and you can't stop while it says "not done" (the loop gives way at
-  the 8-round cap, on a stall, or when the same thing is missing three turns running). `--plan` writes the gates as
-  check lines under the job's task in plan.org.
-- `raea make plan` is the stop before anything costs money: `review/plan/floor-plan.png` (every footprint, invented
+- `raea goal check` decides in code whether you're done: the deliverables on disk, the record of renders, the judge's
+  rounds, the make questions, NOTES.md. The Stop hook runs it at the end of every turn (`--at done`), and you can't
+  stop while it fails (the loop gives way at the 8-round cap, on a stall, or when the same thing is failing three
+  turns running). Each finding says what to change; review/goal.json holds them all.
+- `raea make blockout` is the stop before anything costs money: `review/plan/floor-plan.png` (every footprint, invented
   ones dashed), a grey-box blockout seen from the entrance with its review sheets, and `comparison.png` beside the
   reference. Show it, fix positions and sizes, and only then generate.
 - Plan each object's detail with `lod`, 0 to 4, by how large it will be seen: 0 the hero (half the frame or more),
@@ -30,10 +30,10 @@ The brief template, the builder prompt and the judge prompt to paste are in `bev
   `<Entity transform lod={4}>` plans everything inside it. Every render then says `lod-closer` when a shot shows a
   part finer than planned (a camera move added later, a box you meant to replace and forgot), and
   `raea scene lod EDIT.tsx` lists every part's plan beside the largest the frames show it, the unplanned ones too.
-  Two levels finer is an error; one holds `raea make status` until you build it up and replan it, keep the camera
+  Two levels finer is an error; one holds `raea goal check` until you build it up and replan it, keep the camera
   off it, or answer it in NOTES.md on a line with `lod` and its name.
-- NOTES.md beside the brief ends with `## What the skill got wrong`: what the guides or tools led you into. Status
-  checks it's there once the work is.
+- NOTES.md beside the brief ends with `## What the skill got wrong`: what the guides or tools led you into. The notes
+  pack checks it's there once the work is.
 
 ### 1. The brief: a picture, a size, and what not to add
 
@@ -75,9 +75,9 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
 
 | the object | made by | then in Blender when |
 |---|---|---|
-| **numbers**: walls, counters, shelves, boxes, frames, pipes, sign boards, anything a hinge must fit | Manifold solids (`manifold.*`, `<Mesh3d shape={solid}>`, `bevy/meshes`) | it needs real UVs or baked AO (`raea solid info` names bake.py when the file's `needs.textured` is set), a cloth falls on it (cloth.py), or a fillet solids can't make: `raea solid export` first, and log the gap |
+| **numbers**: walls, counters, shelves, boxes, frames, pipes, sign boards, anything a hinge must fit | Manifold solids (`manifold.*`, `<Mesh3d shape={solid}>`, `bevy/meshes`) | it needs real UVs or baked AO (`raea make solid info` names bake.py when the file's `needs.textured` is set), a cloth falls on it (cloth.py), or a fillet solids can't make: `raea make solid export` first, and log the gap |
 | **numbers**: the room shell, runs of cabinets, openings, hung decor | `raea/room` (`bevy/rooms`) | never |
-| **a rule**: a creature, a limb, a handle grown from a body, a melted or poured form | `sdf.*` fields with smooth unions, `.solid()` (`bevy/meshes`, "Organic shapes and growth") | it must bend (rig.py, after `raea solid export`) |
+| **a rule**: a creature, a limb, a handle grown from a body, a melted or poured form | `sdf.*` fields with smooth unions, `.solid()` (`bevy/meshes`, "Organic shapes and growth") | it must bend (rig.py, after `raea make solid export`) |
 | **a rule**: too many or too organic to place by hand: trees, terrain, boulders, succulents, a vase's profile | `grow.tree`, `grow.terrain`, `grow.boulder`, `grow.rosette`, `grow.loft` | never |
 | **a rule**: a lawn, a meadow, a field of copies | `<Grass>`, `<Instances>` with `scatter()` (`bevy/meshes`) | never |
 | **looks**, seen close (under about 2 m) or a hero: appliances, tools, electronics, crockery, food | `raea gen` mesh, `tripo:H3.1` (`motion/gen`) | `raea gen check` names a script: over the triangle budget for `--seen` (decimate.py), debris or holes (repair.py), one blob where `--parts` names moving parts (split.py), no skeleton with `--rig` (rig.py) |
@@ -148,18 +148,17 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
 
 ### The judge, and the gates
 
-Three tiers, each gating once it has earned it (`raea make status` lists them):
+Three tiers, each gating once it has earned it (`raea goal check` lists them):
 
 1. **Measured checks always gate:** `raea scene lint` (floats and sinks at the feet, clips with the move that clears
    them, faces z-fighting in one plane), `raea gen check` on every generated model, `raea scene stage --clearance 0.45` on
    a moving camera, and the deliverables' counts.
 2. **`raea ask` questions gate one at a time, once calibrated.** The make set (`raea ask SHEET --set make`, or the
-   command status prints) asks yes/no about one sheet: floating, intersecting, blobby, a stand-in, flat colour,
+   command the critic pack prints) asks yes/no about one sheet: floating, intersecting, blobby, a stand-in, flat colour,
    plastic, opaque glass, garbled hero text, a real brand, too dark or bright; on a reference sheet, an outlier, two
    objects, a brand; on a framing sheet, a camera through a wall or a subject lost. Every answer lands in the ask
    ledger, matched to the sheet's bytes, so a re-rendered sheet needs asking again. A question gates once
-   `raea ask calibrate` passes it (16 problem and 16 clean labels, held-out AUC 0.8); until then it's advice in the
-   status.
+   `raea ask calibrate` passes it (16 problem and 16 clean labels, held-out AUC 0.8); until then it's advice.
 3. **A fresh critic for the fixes.** `raea judge review/rN --kind scene --by claude --brief brief.ts --target
    media/ref/target.png --json` (or clef, kimi) scores the kind's rubric (scene: layout, props, signage, materials,
    light, atmosphere, plausibility, composition; layout and props judged on clay), on a production bar: don't
@@ -170,7 +169,7 @@ Three tiers, each gating once it has earned it (`raea make status` lists them):
 
 ### Stopping
 
-`raea make status` says it; you don't decide it.
+`raea goal check` says it; you don't decide it.
 
 - **Done:** every deliverable on disk, every gate clear, and two fresh critic passes in a row on the latest renders.
 - **Stall:** three rounds without beating the best score, or the same defect named twice. Stop tweaking and change

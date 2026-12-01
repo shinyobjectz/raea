@@ -1,4 +1,4 @@
-"""What's in a frame, for the boxes' text checks (server/frames.ts): where people are (a mask, hands and arms included),
+"""What's in a frame, for raea goal check's frames and place packs (sdk/goal): where people are (a mask, hands and arms included),
 their faces, and the things a person holds or a shot is about (a dog, a phone, a cup), so text isn't laid over them and
 a clear place for it can be found (11-29, Shane on Dutch: "text being weirdly placed over footage where it blocks a
 person or place, dont we have methods of correctly guessing where text needs to go based on the scene?").
@@ -7,7 +7,8 @@ Four small ONNX models from OpenCV's zoo, on the CPU through cv2.dnn, each pinne
   PP-HumanSeg (2023mar, Apache-2.0): people, as a mask, at 192x192
   YOLOX-S (2022nov, Apache-2.0): COCO's 80 things, as boxes, at 640x640
   PP-OCRv3 DB (2023may, Apache-2.0): words in the shot (a sign someone holds, a shop's name), as boxes labelled "text"
-  YuNet (2023mar, MIT): faces, as boxes (the frames check's own)
+  YuNet (2023mar, MIT): faces, as boxes (the frames pack's)
+And RapidOCR's PP-OCRv4 (1.4.4, Apache-2.0), which reads each line of text, for the captions pack.
 
 A frame's answer: its size, a grid of how much of each cell is a person (0-9, a cell ~1/27 of the shorter side), the
 faces and the things as [x, y, w, h, label, score] in the frame's pixels."""
@@ -48,6 +49,7 @@ class Scene:
         self.words_model.setPolygonThreshold(0.5)
         self.words_model.setMaxCandidates(200)
         self.words_model.setUnclipRatio(2.0)
+        self.ocr = None
         self.face_path = face
         self.face, self.face_size = None, None
 
@@ -121,10 +123,31 @@ class Scene:
         _, found = self.face.detect(im)
         return [[round(float(f[0]), 1), round(float(f[1]), 1), round(float(f[2]), 1), round(float(f[3]), 1), "face", round(float(f[14]), 3)] for f in (found if found is not None else [])]
 
-    def read(self, im):
+    def texts(self, im, least=0.5):
+        """each line of text in the frame, read, as [x, y, w, h, "the text", score] (11-30, the captions pack: what an
+        export shows, held to what it says). RapidOCR's PP-OCRv4 (Apache-2.0, its ONNX models in the wheel), on the
+        CPU; it reads 540-wide frames' captions word for word in about 0.13 s a frame, where OpenCV's zoo CRNN dropped
+        spaces and misread them. Loaded on first use"""
+        if self.ocr is None:
+            from rapidocr_onnxruntime import RapidOCR
+
+            self.ocr = RapidOCR()
+        found, _ = self.ocr(im, use_cls=False)
+        out = []
+        for box, text, score in found or []:
+            if float(score) < least:
+                continue
+            xs, ys = [p[0] for p in box], [p[1] for p in box]
+            out.append([round(float(min(xs)), 1), round(float(min(ys)), 1), round(float(max(xs) - min(xs)), 1), round(float(max(ys) - min(ys)), 1), str(text), round(float(score), 3)])
+        return out
+
+    def read(self, im, texts=True):
         h, w = im.shape[:2]
         p = self.people(im)
-        return {"w": w, "h": h, "grid": grid(p, w, h), "things": self.things(im) + self.words(im), "faces": self.faces(im)}
+        out = {"w": w, "h": h, "grid": grid(p, w, h), "things": self.things(im) + self.words(im), "faces": self.faces(im)}
+        if texts:
+            out["texts"] = self.texts(im)
+        return out
 
 
 def grid(p, w, h):

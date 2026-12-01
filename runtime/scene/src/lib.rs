@@ -15,21 +15,14 @@ use raea_core_scene::*;
 pub use raea_runtime_look::{camera, column, rgba_of};
 use raea_runtime_look::*;
 
+// the rows of the kinds placed as a whole (models, panels, decals, plates, fog, fire, splats, mesh sequences, grass)
+use raea_runtime_kinds::*;
 mod parts;
 use parts::*;
-mod models;
-use models::*;
 mod live;
 pub use live::{LiveScene, Shot};
 pub use raea_core_scene::{LIVE_GROUPS, cam_keyed, live_dynamic};
 mod fast;
-
-/// Gaussian splats' rows (<Splat>).
-mod splat;
-/// Baked simulations' and glitches' rows (<MeshSequence>, <Goo>, glitch props).
-mod meshseq;
-/// Fields of grass' rows (<Grass>).
-mod grass;
 
 /// The scene-wide parts placed by their parent alone, a camera column or a post effect each: node kind, item kind. An
 /// <Atmosphere> is Bevy's procedural sky round the scene, a <Skybox> Bevy's cubemap sky on the camera.
@@ -176,12 +169,6 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
     }
 }
 
-/// A part's SDK name as its row's `name` column: what a Bevy Entity field (a ChildOf's parent) names it by.
-fn name_column(row: &mut BTreeMap<String, V>, props: &Map<String, Value>) {
-    if let Some(Value::String(n)) = props.get("name") {
-        row.insert("name".into(), V::S(n.clone()));
-    }
-}
 
 /// The <BevyComponent> children of a part (a Mesh, a Model, a light, the camera) onto its item as `components`: Bevy's
 /// own reflected components, or a compiled-in plugin's, applied by raea-render through the TypeRegistry (plugins.rs).
@@ -224,27 +211,6 @@ pub fn items_of(scene: &[Node3]) -> Vec<Item> {
 }
 
 
-/// World position, rotation (Bevy's quaternion, q_x q_y q_z q_w: no Euler round trip, docs/control.feature FC1d) and
-/// scale of each frame; each frame's quaternion takes the sign nearer the frame before's, so keys turn the short way.
-fn placement(p: &mut Program, row: &mut BTreeMap<String, V>, id: &str, its: &[Item]) {
-    let mut prev = bevy::math::Quat::IDENTITY;
-    let per: Vec<[f64; 10]> = its.iter().map(|it| {
-        let (s, q, t) = it.world.to_scale_rotation_translation();
-        // a zero scale has no rotation (it comes out NaN, keyed on every frame since NaN never equals itself): the one before
-        let q = if q.is_finite() { q } else { prev };
-        prev = if q.dot(prev) < 0.0 { -q } else { q };
-        [t.x as f64, t.y as f64, t.z as f64, prev.x as f64, prev.y as f64, prev.z as f64, prev.w as f64, s.x as f64, s.y as f64, s.z as f64]
-    }).collect();
-    for (k, name) in ["x", "y", "z", "q_x", "q_y", "q_z", "q_w"].iter().enumerate() {
-        exact(p, row, id, name, &per.iter().map(|t| t[k]).collect::<Vec<_>>());
-    }
-    let sc: Vec<[f64; 3]> = per.iter().map(|t| [t[7], t[8], t[9]]).collect();
-    if sc.iter().any(|s| s.iter().any(|v| (v - 1.0).abs() > 1e-9)) {
-        for (k, name) in ["scale_x", "scale_y", "scale_z"].iter().enumerate() {
-            exact(p, row, id, name, &sc.iter().map(|s| s[k]).collect::<Vec<_>>());
-        }
-    }
-}
 
 /// The lights, meshes, models and pictures in space, as rows, from each frame's parts.
 pub fn rows(all: &[Vec<Item>], p: &mut Program) {
@@ -261,7 +227,6 @@ pub fn rows(all: &[Vec<Item>], p: &mut Program) {
     }
 }
 
-type Track = (String, Vec<Option<Item>>);
 
 /// Each kind group's tracks, worked out once (a live frame worked them out twice: in rows_into and again for its ids)
 struct Tracks {
@@ -315,12 +280,12 @@ fn rows_into_of(all: &[Vec<Item>], tr: &Tracks, p: &mut Program) {
     meshes_rows(tr, &names, p);
     entities_rows(tr, p);
     texts_rows(tr, &names, p);
-    models_rows(tr, &names, p);
-    panels_rows(tr, &names, p);
-    decals_rows(tr, p);
-    plates_rows(tr, p);
-    fogs_rows(tr, p);
-    fires_rows(tr, p);
+    models_rows(&tr.models, &names, p);
+    panels_rows(&tr.panels, &names, p);
+    decals_rows(&tr.decals, p);
+    plates_rows(&tr.plates, p);
+    fogs_rows(&tr.fogs, p);
+    fires_rows(&tr.fires, p);
     // fields of grass (<Grass>): grass.rs
     grass::rows(&tr.grasses, p);
     // gaussian splats (<Splat>): splat.rs

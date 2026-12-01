@@ -3,9 +3,10 @@
 //! --agent A` adds them, and they hold inside the raea app too, which leaves each agent its own shell). Before a shell
 //! command: media opened in the Mac's viewer or a browser is stopped once while the raea app is installed, the reason
 //! naming `raea show`; the same command tried again goes through, so an agent that means it says so twice. After a
-//! file is saved: the quick check on a composition. After any tool, and as a turn ends: what the person sent from the raea
-//! app (inbox.rs). A stop is exit 2 with the reason on stderr, which every harness
-//! hands its agent; the quick check's findings go back in the shape each one reads.
+//! file is saved: `raea goal check --at edit` on a composition, or on a file under a brief. As a turn ends: `raea
+//! goal check --at done` on the brief's goals (apps/check/make). After any tool, and as a turn ends: what the person sent from
+//! the raea app (inbox.rs). A stop is exit 2 with the reason on stderr, which every harness hands its agent; the edit
+//! moment's findings go back in the shape each one reads.
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -124,6 +125,12 @@ fn saved(v: &Value) -> Vec<String> {
     patch.lines().filter_map(|l| ["*** Add File: ", "*** Update File: "].iter().find_map(|head| l.strip_prefix(head))).map(str::trim).map(String::from).collect()
 }
 
+/// Whether a saved file is held at the edit moment: a composition (a .tsx that registers a root), or any file under a
+/// brief.ts
+fn held_at_edit(p: &Path) -> bool {
+    (p.extension().is_some_and(|e| e == "tsx") && std::fs::read_to_string(p).is_ok_and(|t| t.contains("registerRoot"))) || p.parent().is_some_and(|d| raea_app_check_make::brief_with_job(d).is_some())
+}
+
 /// Findings for the agent in the shape its harness reads after a tool: Gemini CLI's AfterTool context, Kimi Code's
 /// plain stdout, Claude Code's and Codex's PostToolUse context.
 fn after(agent: &str, text: &str) -> String {
@@ -156,7 +163,7 @@ pub fn hook(args: &[String]) -> R<String> {
         return Ok(sent.map(|t| json!({"hookSpecificOutput": {"hookEventName": event, "additionalContext": t}}).to_string()).unwrap_or_default());
     }
     if event == "Stop" {
-        // what the person sent, and a `make` job that isn't done (docs/make.feature MK2): either keeps the turn going
+        // what the person sent, and a brief whose goals don't pass at done (docs/goal.feature MK36): either keeps the turn going
         let reasons: Vec<String> = [sent, raea_app_check_make::stop(&v)].into_iter().flatten().collect();
         return Ok(if reasons.is_empty() { String::new() } else { json!({"decision": "block", "reason": reasons.join("\n\n")}).to_string() });
     }
@@ -171,13 +178,19 @@ pub fn hook(args: &[String]) -> R<String> {
         }
         return Ok(String::new());
     }
+    // the edit moment of the loop (docs/goal.feature MK33): `raea goal check FILE --at edit` on a saved composition, or
+    // on any file under a brief; a save that passes says nothing
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut found = Vec::new();
-    for path in saved(&v).iter().filter(|p| p.ends_with(".tsx") && std::fs::read_to_string(p).is_ok_and(|t| t.contains("registerRoot"))) {
-        let (report, _) = crate::quick::quick(std::slice::from_ref(path), Vec::new())?;
-        found.extend(report.lines().skip(1).filter(|l| !l.starts_with("ok ")).map(String::from));
+    for path in saved(&v).iter().filter(|p| held_at_edit(Path::new(p))) {
+        let dir = Path::new(path).parent().filter(|d| d.is_dir()).map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from(v["cwd"].as_str().unwrap_or(".")));
+        let Ok(out) = std::process::Command::new(&me).args(["goal", "check", "--at", "edit"]).arg(path).current_dir(dir).env("RAEA_RECORD", "off").output() else { continue };
+        if out.status.code() == Some(1) {
+            found.extend(String::from_utf8_lossy(&out.stdout).lines().filter(|l| !l.starts_with("PASSED")).map(String::from));
+        }
     }
-    let quick = (!found.is_empty()).then(|| format!("raea check --quick after this save:\n{}", found.join("\n")));
-    let text = [sent, quick].into_iter().flatten().collect::<Vec<_>>().join("\n\n");
+    let edit = (!found.is_empty()).then(|| format!("raea goal check --at edit after this save:\n{}", found.join("\n")));
+    let text = [sent, edit].into_iter().flatten().collect::<Vec<_>>().join("\n\n");
     Ok(if text.is_empty() { String::new() } else { after(agent, &text) })
 }
 

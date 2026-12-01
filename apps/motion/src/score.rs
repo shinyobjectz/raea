@@ -1,4 +1,4 @@
-//! A take scored for the faults a body shows (sheet3d plan E3), so `raea motion --seeds N` can keep the best of N:
+//! A take scored for the faults a body shows (sheet3d plan E3), so `raea make motion --seeds N` can keep the best of N:
 //! a foot sliding while it's planted, the shoulders shrugging up, the hips sinking, and a hand or forearm inside the
 //! torso or head. Read from the take's own joints (Kimodo's SOMA skeleton, metres, Y up) and its foot contacts.
 //! Collision is a skeletal proxy: capsules round the spine and a sphere for the head, sized for SOMA's average adult;

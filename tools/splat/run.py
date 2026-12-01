@@ -1,5 +1,5 @@
 # Splat training: footage of a real place or thing made a 3D Gaussian splat (raea's asset store runs this;
-# raea_render::assets::Store::splat, `raea splat train`). Writes OUT/splat.ply and OUT/splat.ply.json.
+# raea_render::assets::Store::splat, `raea make splat train`). Writes OUT/splat.ply and OUT/splat.ply.json.
 #
 #   python run.py --input VIDEO|IMAGE_DIR --out DIR --brush BIN [--frames N] [--steps N] [--max-res PX] [--from S]
 #                 [--seconds N] [--max-splats N] [--matte none|black] [--match sequential|exhaustive] [--eval-every N]
@@ -324,7 +324,7 @@ for n in order:
     if n in names:
         std[n] = data[n].astype(np.float32)
 with open(f"{out}/splat.ply", "wb") as f:
-    f.write(("ply\nformat binary_little_endian 1.0\ncomment raea splat (trained by Brush " + "v0.3.0" + ")\n"
+    f.write(("ply\nformat binary_little_endian 1.0\ncomment raea make splat (trained by Brush " + "v0.3.0" + ")\n"
              f"element vertex {count}\n" + "".join(f"property float {n}\n" for n in order) + "end_header\n").encode("ascii"))
     f.write(std.tobytes())
 P = np.stack([data["x"], data["y"], data["z"]], 1).astype(np.float64)

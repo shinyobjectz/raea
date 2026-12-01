@@ -1,4 +1,4 @@
-//! raea-runtime-lod-plan (docs/make.feature MK21), planned detail held to the frame: a part planned as a grey box or as something far away (`lod` on the part,
+//! raea-runtime-lod-plan (docs/goal.feature MK21), planned detail held to the frame: a part planned as a grey box or as something far away (`lod` on the part,
 //! or on its object in the plan, `make` on brief.ts) that a shot then shows closer than its plan. A plan's level is how
 //! large the part is meant to be seen, 0 (the hero, half the frame or more) to 4 (far, under 2% of it); a frame's level
 //! is how large the part's box is on screen through that frame's camera. A part seen finer than planned was built for

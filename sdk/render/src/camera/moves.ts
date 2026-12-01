@@ -1,4 +1,4 @@
-// A crew's camera moves, focus and a handheld walk (docs/make.feature MK14, from AnyShot's camera language and camrig's
+// A crew's camera moves, focus and a handheld walk (docs/goal.feature MK14, from AnyShot's camera language and camrig's
 // walk profile, MIT). Each move is a CameraPath (path.ts), so it is paced by time and can't lurch: a pan or an orbit
 // is keyed along its arc, a dolly zoom solves its lens every frame to hold the subject's size. Focus gives the
 // DepthOfField's focal_distance at a frame (point, track, or a rack from one subject to another with holds either
@@ -51,7 +51,7 @@ export function lens(mm: number): number {
   return (2 * Math.atan(12 / mm) * 180) / Math.PI;
 }
 
-/** The focal lengths a lens chart shows (docs/make.feature MK15). */
+/** The focal lengths a lens chart shows (docs/goal.feature MK15). */
 export const LENSES = [18, 24, 35, 50, 85, 135] as const;
 
 /** A path whose poses come from a function, with cameraPath's camera() and an empty check. */
@@ -220,7 +220,7 @@ export function handheld(path: CameraPath, o: { profile?: HandheldProfile; fps?:
 export const WALK = { speed: 0.5, eye: 1.6 } as const;
 
 /**
- * A path drawn on the floor plan (`raea make plan`'s floor-plan.png: x right, z away from the entrance, metres) as a
+ * A path drawn on the floor plan (`raea make blockout`'s floor-plan.png: x right, z away from the entrance, metres) as a
  * camera walking it: at eye height, at an even walking pace (0.4-0.6 m/s reads as a person; 0.5 by default), easing
  * only where it starts and stops, its corners rounded (`turn` metres either side) so it turns as a walker does rather
  * than stopping; looking `ahead` metres along the way, or at `look` throughout. Give it to `handheld` for the step.

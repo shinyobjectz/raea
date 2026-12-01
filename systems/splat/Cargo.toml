@@ -11,6 +11,7 @@ description = "Gaussian splats (<Splat>): .ply, .splat and .spz clouds drawn as 
 native = []
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 raea-sys-frame = { path = "../frame" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }

@@ -2,7 +2,7 @@
 # tarp over a crate, a towel on a rail.
 #   raea blender run blender/cloth.py IN.glb OUT.glb (--sheet W,D,X,Y,Z | --cloth NAME) [--pin X0,Y0,Z0,X1,Y1,Z1]
 #       [--frames 60] [--every 3] [--cuts 24] [--mass 0.15] [--stiff 5] [--bend 0.05] [--crumple 0] [--no-floor]
-# IN holds what the cloth lands on (every mesh in it collides; a solid from `raea solid export` is fine). The cloth is
+# IN holds what the cloth lands on (every mesh in it collides; a solid from `raea make solid export` is fine). The cloth is
 # a W x D metre sheet made level at X,Y,Z (raea's frame, metres, y up), or the mesh NAME in IN. --pin holds the
 # vertices inside that box still (a cloth hung from a nail). A floor at y 0 collides too, unless --no-floor. OUT holds the cloth alone: its flat start, a morph target
 # every --every frames and the clip "Drape" keyed through them (<Model animation="Drape" time={t} loop={false}>; past

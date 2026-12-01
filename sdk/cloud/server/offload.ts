@@ -87,12 +87,12 @@ export function plan(args: string[], cwd: string, root?: string): Plan | string 
 
 async function main() {
   const args = process.argv.slice(2)
-  // a video's render manifest (every text's size and place, frame by frame) beside it, for the frames check's text
-  // sizes (frames.ts), unless the render already asks for one
+  // a video's render manifest (every text's size and place, every sound clip) beside it, for raea goal check's frames,
+  // place and sound packs, unless the render already asks for one
   {
     const oi = args.indexOf("-o")
     const o = oi >= 0 ? (args[oi + 1] ?? "") : ""
-    if (args[0] === "render" && /\.(mp4|mov|m4v|webm)$/i.test(o) && !args.includes("--manifest") && process.env.RAEA_CLOUD_FRAMES !== "0")
+    if (args[0] === "render" && /\.(mp4|mov|m4v|webm)$/i.test(o) && !args.includes("--manifest") && process.env.RAEA_CLOUD_CHECK !== "0")
       args.push("--manifest", `${o.slice(0, o.length - path.extname(o).length)}.render.json`)
   }
   const url = process.env.RAEA_CLOUD_GPU_URL
@@ -145,7 +145,7 @@ async function main() {
     else if (typeof lfs === "string" && existsSync(path.join(p.root, ".lfsconfig"))) say(`media goes in the tar: ${lfs}`)
     // a render farm's choices (deploy/modal/farm.py): RAEA_CLOUD_GPUS, RAEA_CLOUD_GPU_KIND, RAEA_CLOUD_MAX_USD
     const n = (v?: string) => (v ? Number(v) : undefined)
-    const farm = { gpus: n(process.env.RAEA_CLOUD_GPUS), gpu: process.env.RAEA_CLOUD_GPU_KIND, maxUsd: n(process.env.RAEA_CLOUD_MAX_USD), media: typeof lfs !== "string" }
+    const farm = { gpus: n(process.env.RAEA_CLOUD_GPUS), cpus: n(process.env.RAEA_CLOUD_CPUS), kept: process.env.RAEA_CLOUD_KEPT === "0" ? false : undefined, gpu: process.env.RAEA_CLOUD_GPU_KIND, maxUsd: n(process.env.RAEA_CLOUD_MAX_USD), media: typeof lfs !== "string" }
     let finish: (() => Promise<number>) | undefined
     const media = typeof lfs === "string" ? undefined : async (made: Parameters<typeof outputs>[2]) => {
       const o = await outputs(p.root, lfs, made)
@@ -182,41 +182,22 @@ async function main() {
     const missed = exit ? /(?:^|[\s/])(out\/[^\s:]+): No such file/m.exec(said) : null
     if (missed && excludes.includes("./out/*")) say(`${missed[1]} wasn't sent: out/ stays here, as it holds renders. Keep what a composition reads (words, data, stills it uses) in media/ or beside the composition`)
     process.exitCode = exit
-    // a video's words, heard as soon as it's back (words.ts): the cut is held to OUT.lines.txt when it has one, so a
-    // word clipped by a cut or faded under a crossfade is caught before anyone reviews it (11-25, Shane)
-    // the -o asked for (an output outside the project came back there by its move)
+    // the render moment of the one loop (docs/goal.feature MK34): `raea goal check OUT --at render`, every rule the
+    // project holds a render to (its words heard whole, its edit points and levels, its faces and text, the floor),
+    // before anyone reviews it. Its findings print here and an error fails the render
     const oi = args.indexOf("-o")
     const made = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
-    if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made) && process.env.RAEA_CLOUD_WORDS !== "0") {
-      const { afterRender } = await import("./words.ts")
-      const code = await afterRender(made, say)
-      if (code) process.exitCode = code
-    }
-    // what its sound gets wrong (sound.ts), from the render's manifest against each take's own words and sound: an edit
-    // point inside a word or on its sound, a line too quiet to hear, an effect no one hears (11-29, Shane on Dutch)
-    if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made) && process.env.RAEA_CLOUD_SOUND !== "0") {
+    if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made) && process.env.RAEA_CLOUD_CHECK !== "0") {
+      // the manifest where the runner reads it: OUT.render.json beside the video
       const mi = args.indexOf("--manifest")
       const man = mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : ""
-      if (man && existsSync(man)) {
-        const { main: sound } = await import("./sound.ts")
-        say(`the sound check: ${path.basename(made)}'s edit points, line levels and effects`)
-        const code = await sound(["check", made, "--manifest", man]).catch((e) => (say(`the sound check couldn't run: ${(e as Error).message}`), 0))
-        if (code) {
-          say(`${path.basename(made)}'s sound has faults a listener hears: fix every ERROR above (move each cut to the pause or boundary it names, set the gainDb it gives), then render again`)
-          process.exitCode = code
-        }
-      }
-    }
-    // what its pictures get wrong (frames.ts): faces cut by the frame or a split screen's seam, text too small to read
-    // (11-25, Shane: "it cuts out faces all the time", "it makes text too small")
-    if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made) && process.env.RAEA_CLOUD_FRAMES !== "0") {
-      const { main: frames } = await import("./frames.ts")
-      say(`the frames check: ${path.basename(made)}'s faces and text sizes`)
-      const mi = args.indexOf("--manifest")
-      const code = await frames(["check", made, ...(mi >= 0 ? ["--manifest", path.resolve(process.cwd(), args[mi + 1] ?? "")] : [])]).catch((e) => (say(`the frames check couldn't run: ${(e as Error).message}`), 0))
-      if (code) {
-        say(`${path.basename(made)} has a face cut, text too small, or text over what the shot shows: fix every ERROR above (reframe on the person, make the text bigger, move the text to the place it names; raea frames place TAKE shows a take's clear places), then render again. A face at the edge that's meant goes in ${path.basename(made, path.extname(made))}.despite.txt with why`)
-        process.exitCode = code
+      const beside = `${made.slice(0, made.length - path.extname(made).length)}.render.json`
+      if (man && man !== beside && existsSync(man)) writeFileSync(beside, readFileSync(man))
+      say(`raea goal check ${path.basename(made)} --at render`)
+      const r = spawnSync(REAL, ["make", "check", made, "--at", "render"], { stdio: "inherit", env: { ...process.env, RAEA_REAL: REAL } })
+      if (r.status === 1) {
+        say(`${path.basename(made)} fails its checks: fix every ERROR above (each says what to change), then render again before any review`)
+        process.exitCode = 1
       }
     }
   } finally {

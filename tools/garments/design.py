@@ -1,4 +1,4 @@
-# A GarmentCode design from a base design and settings by path: what `raea clothes make --set` writes.
+# A GarmentCode design from a base design and settings by path: what `raea make clothes make --set` writes.
 #   python design.py BASE.yaml OUT.yaml meta.upper=Shirt sleeve.length=1.0 collar.component.style=Hood2Panels ...
 #   python design.py BASE.yaml            prints every setting: its path, its value, and what it may be
 # A choice must be one of its options and a number within its range; a wrong path or value says what is allowed.
@@ -31,7 +31,7 @@ for s in sets:
     path, _, val = s.partition("=")
     if path not in known:
         near = [p for p in known if p.split(".")[0] == path.split(".")[0] and not p.startswith("left.")]
-        sys.exit(f"design: no setting {path}" + (f"; under {path.split('.')[0]}: {', '.join(near)}" if near else "; `raea clothes settings` lists them"))
+        sys.exit(f"design: no setting {path}" + (f"; under {path.split('.')[0]}: {', '.join(near)}" if near else "; `raea make clothes settings` lists them"))
     node, v = known[path], yaml.safe_load(val)
     if isinstance(v, str) and v.lower() == "none": v = None
     t, r = node.get("type", ""), node.get("range")

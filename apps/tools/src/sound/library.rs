@@ -24,7 +24,7 @@ pub(crate) fn synonyms(word: &str) -> Vec<&str> {
     }
 }
 
-/// `raea sounds [WORDS...]`: the instruments whose names hold every word (all of them with no words, by pack).
+/// `raea make sounds [WORDS...]`: the instruments whose names hold every word (all of them with no words, by pack).
 pub fn sounds(args: &[String]) -> R<String> {
     if args.get(1).map(String::as_str) == Some("get") {
         return sounds_get(args);
@@ -70,7 +70,7 @@ pub fn sounds(args: &[String]) -> R<String> {
     if out.is_empty() {
         return Ok(format!("no instrument in the sample libraries matches {:?}: try one word (piano, snare, strings, marimba)", words.join(" ")));
     }
-    Ok(format!("{}\n\nraea sounds get PACK/INSTRUMENT [--notes C2,C4] copies one into media/sounds/ and prints the Sampler for it", out.join("\n\n")))
+    Ok(format!("{}\n\nraea make sounds get PACK/INSTRUMENT [--notes C2,C4] copies one into media/sounds/ and prints the Sampler for it", out.join("\n\n")))
 }
 
 /// Percent-encode a URL path (spaces, commas and `#` in VCSL's names), keeping its slashes.
@@ -106,16 +106,16 @@ pub(crate) fn static_path(p: &Path) -> String {
     }
 }
 
-/// `raea sounds get PACK/INSTRUMENT [--notes ..|--all] [-o DIR]`: an instrument's samples into the edit's
+/// `raea make sounds get PACK/INSTRUMENT [--notes ..|--all] [-o DIR]`: an instrument's samples into the edit's
 /// media (default media/sounds/PACK-INSTRUMENT/), its licence beside them, and the TSX that plays them.
 pub(crate) fn sounds_get(args: &[String]) -> R<String> {
-    const USAGE: &str = "raea sounds get PACK/INSTRUMENT [--notes C2,C4 | --all] [--dir EDIT_DIR] [-o OUT_DIR]   (raea sounds WORDS finds one)";
+    const USAGE: &str = "raea make sounds get PACK/INSTRUMENT [--notes C2,C4 | --all] [--dir EDIT_DIR] [-o OUT_DIR]   (raea make sounds WORDS finds one)";
     let id = *positional(&args[2..], &["--notes", "--dir", "-o"]).first().ok_or(USAGE)?;
     let (pid, iid) = id.split_once('/').ok_or(USAGE)?;
     let c = catalog()?;
-    let pack = c["packs"].as_array().into_iter().flatten().find(|p| p["id"] == pid).ok_or(format!("no sample library `{pid}`: raea sounds lists them"))?;
+    let pack = c["packs"].as_array().into_iter().flatten().find(|p| p["id"] == pid).ok_or(format!("no sample library `{pid}`: raea make sounds lists them"))?;
     let inst = pack["instruments"].as_array().into_iter().flatten().find(|i| i["id"] == iid)
-        .ok_or(format!("{pid} has no instrument `{iid}`: raea sounds {iid} searches for it"))?;
+        .ok_or(format!("{pid} has no instrument `{iid}`: raea make sounds {iid} searches for it"))?;
     let files = files_of(pack, inst);
     let pitched_files: Vec<_> = files.iter().filter(|f| f.0.is_some()).cloned().collect();
     let pitched = pitched_files.iter().map(|f| f.0).collect::<std::collections::BTreeSet<_>>().len() >= 3;

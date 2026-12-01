@@ -25,7 +25,7 @@ A viewer who had no plan to watch stops, believes the brief's `believe:` line, a
 
 When a client hands you a brief (a PDF, a doc, an email of rules), make it rules before you plan a single cut, or it
 is only context, and context gets lost. Run `pdftotext -layout BRIEF.pdf media/brief.txt`, then write
-`make: cut({ cut: {...} })` on brief.ts from it:
+`goal: cut({ cut: {...} })` on brief.ts from it:
 
 - `count`, `seconds`, `formats` and every cut (id, angle, solo or mashup, hook, captions or a text hook);
 - `say`: the phrases the brief asks every cut to say or show (`every: false` when one cut is enough);
@@ -33,13 +33,15 @@ is only context, and context gets lost. Run `pdftotext -layout BRIEF.pdf media/b
 - `cta`: the exact line every cut ends on;
 - `open`: each [TO CONFIRM], gap or contradiction in it, as a question for the review.
 
-Every rule carries `from`, the brief's own words for it, copied exactly. `raea make status` finds each one in
+Every rule carries `from`, the brief's own words for it, copied exactly. `raea goal check` finds each one in
 media/brief.txt, so a rule can't be made up and a line can't be paraphrased away. Then it holds every file at
-out/cuts/ID_WxH.mp4: its shape and length; its words (FILE.words.json, newer than the file: raea cloud writes it
-after every render) for each `say`, `never` and the CTA; and its frames check (FILE.frames-check.json, newer than
-the file: raea cloud's measured faces and text sizes; `frames: false` where there is none). The job isn't done, and
-the Stop hook won't let you end, until every gate is clear and every `open` item has the person's answer, written in
-with who gave it.
+out/cuts/ID_WxH.mp4 (name each cut's id client_concept_variant_v#, so the file is client_concept_variant_v#_9x16.mp4):
+its shape and length; what it says, heard after its last change, for each `say`, `never` and the CTA; its words
+against CUT.lines.txt beside it; its edit points, line levels and effects; its faces, text sizes and text placement;
+and that you looked at its contact sheet since its last render (`raea goal seen CUT`, then `raea goal seen CUT
+"..."`). Every render ends with `raea goal check CUT --at render`; the job isn't done, and the Stop hook won't let
+you end, until `--at done` passes and every `open` item has the person's answer, written in with who gave it. Turn a
+pack off on the contract (`packs: { place: false }`) only when the brief says so.
 
 ## The decisions
 

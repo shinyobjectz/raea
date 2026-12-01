@@ -116,7 +116,7 @@ impl Live {
                 raea_runtime_react::scene::bundle_composition(&tsx, &js, &o, None)?;
                 let t = std::time::Instant::now();
                 let (b, stepped) = raea_runtime_bake::bake_incremental(&old, &js)?;
-                eprintln!("raea bake: incremental, {stepped} of {} frames stepped, {:.0} ms", b.frames, t.elapsed().as_secs_f64() * 1e3);
+                eprintln!("raea make bake: incremental, {stepped} of {} frames stepped, {:.0} ms", b.frames, t.elapsed().as_secs_f64() * 1e3);
                 b
             }
             None => {

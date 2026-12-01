@@ -52,5 +52,5 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 
 ## See also
 
-- [`raea render`](render.md) and [`raea check`](check.md) write the record; [`raea next`](next.md) reads it to pick
+- [`raea render`](render.md) and [`raea check`](check.md) write the record; [`raea goal next`](goal.md) reads it to pick
   the next step.

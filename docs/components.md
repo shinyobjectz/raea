@@ -7,7 +7,7 @@ Written 11-23.
 
 ## Where it starts
 
-- `raea component list | add NAME [--shared] [--force]` (engine/cli/src/index.ts, docs/layout.feature LY4) copies a
+- `raea make component list | add NAME [--shared] [--force]` (engine/cli/src/index.ts, docs/layout.feature LY4) copies a
   set or a single component from `REGISTRY`, which tools/pack.ts packs into engine/cli/src/registry.gen.ts from
   examples/parts. Two sets today, both 2D motion: `brand` (9 parts) and `reel`. Copy-in, owned by the project, never
   updated behind its back: shadcn's model already.
@@ -72,9 +72,9 @@ The mapping:
 
 Why each field exists:
 
-- **assets**: shadcn's `content` is text. A `.glb`, a texture or a sound is fetched from its URL by `raea component add`,
+- **assets**: shadcn's `content` is text. A `.glb`, a texture or a sound is fetched from its URL by `raea make component add`,
   checked against its sha256, and written to its target. The shadcn CLI ignores `meta`, so an item it installs gets
-  its code without its assets; the component's own code then fails at render naming the fix (`raea component add NAME`
+  its code without its assets; the component's own code then fails at render naming the fix (`raea make component add NAME`
   or `raea doctor --fix` fetches what's missing). Code stays usable everywhere; assets stay out of JSON.
 - **engine**: shadcn items have no version range because React's surface is stable. raea's isn't yet (prop names,
   Bevy versions). An item names the raea it was checked on, and `raea doctor` (SK10) reports items outside the
@@ -86,9 +86,9 @@ Why each field exists:
 - **backends**: raea draws through wgpu on Metal (Mac), Vulkan (Linux, and Mesa's lavapipe in the release's checks)
   and DX12 (Windows). WESL that one backend's compiler accepts can be refused or drawn differently by another (a
   reserved word, a precision difference, a binding limit), so a shader or material item says where its fixture was
-  drawn, and `raea component check` on a machine adds its own backend.
+  drawn, and `raea make component check` on a machine adds its own backend.
 - **fixture, checks, stills**: an item is published with the composition that renders it alone, the checks that pass
-  there, and the stills it drew, so `raea component check NAME` can tell a consumer's install drew the same.
+  there, and the stills it drew, so `raea make component check NAME` can tell a consumer's install drew the same.
 - **build**: an asset made in Blender or by a generator carries the script that makes it again, so the asset isn't a
   dead end (sdk/guides/craft/components.md, "Build it in Blender, then make it a component?").
 
@@ -120,8 +120,8 @@ can hold `@shadcn/*`, `@raea/*` and a team's own namespace:
   "aliases": { "components": "./components" } }
 ```
 
-- `raea component add @raea/kettle @shadcn/card` resolves each from its registry, with its `registryDependencies`.
-- A bare name (`raea component add reel`) keeps meaning raea's own, from the copy compiled into the binary, so it
+- `raea make component add @raea/kettle @shadcn/card` resolves each from its registry, with its `registryDependencies`.
+- A bare name (`raea make component add reel`) keeps meaning raea's own, from the copy compiled into the binary, so it
   works offline. That compiled copy is the `@raea` registry as of the release.
 - With no `components.json`, raea writes one the first time a namespaced item is added, with `@raea` in it.
 
@@ -150,7 +150,7 @@ for a story's beats and a check can find a beat the story marks as shown with no
   orbs, steam rises from the kettle) works on every piece that uses it.
 - An item's checks are raea/check systems in `checks/`, the way sdk/guides/craft/checks/ are written: values, and the
   cheats each check fails.
-- `raea component check NAME` renders the fixture, runs the item's checks, and compares the stills to `meta.raea.stills`
+- `raea make component check NAME` renders the fixture, runs the item's checks, and compares the stills to `meta.raea.stills`
   (SSIM, as P26 does). It's the gate for publishing to `@raea`, and what a consumer runs after adapting a component.
 
 ## Where things get made
@@ -171,13 +171,13 @@ Each step lands on its own and is useful alone.
   registry.gen.ts. A test validates every item against shadcn's published schema (vendored, pinned by sha256).
 - **CP3. First 3D items**: a material set (four finishes, from bevy/materials' examples), one shader (the sea, from
   bevy/water), one object with a `.glb` asset and a `build` script, one screen showing `@shadcn/card`. Each passes
-  `raea component check`.
-- **CP4. `raea component add` reads `components.json`**: namespaced and URL addresses, `registryDependencies`
+  `raea make component check`.
+- **CP4. `raea make component add` reads `components.json`**: namespaced and URL addresses, `registryDependencies`
   resolved, assets fetched and pinned, the shadcn CLI's file layout kept. Offline, bare names keep working.
-- **CP5. `raea component check NAME`**: fixture, checks, stills; P26 rows read from it.
+- **CP5. `raea make component check NAME`**: fixture, checks, stills; P26 rows read from it.
 - **CP6. Serve `@raea`**: raea.io/r/registry.json and /r/{name}.json from the release's packed files, assets on the
   public models release or R2 by sha. List it in shadcn's registry directory.
-- **CP7. `raea component publish DIR`**: a project's or workspace's components to a registry folder (static JSON), for a
+- **CP7. `raea make component publish DIR`**: a project's or workspace's components to a registry folder (static JSON), for a
   team's own namespace.
 - **CP8. Theme both ways**: a `registry:theme` into a brand kit, and a brand kit out as one.
 - **CP9. Story-sets**: `meta.raea.story.shows`, a planner that proposes components for a story's beats, and the check
@@ -190,4 +190,4 @@ Each step lands on its own and is useful alone.
 - Hosting `@raea` at raea.io/r (Cloudflare, beside the site) or as a GitHub registry (`shinyobjectz/raea-components`,
   addressed `owner/repo/item.TAG`, which shadcn now reads directly).
 - Whether `@raea` items may carry assets on R2 (fast, ours) or only on GitHub release assets (public, permanent).
-- Whether `raea component add` should run an item's `build` script when its asset URL is gone, or only report it.
+- Whether `raea make component add` should run an item's `build` script when its asset URL is gone, or only report it.

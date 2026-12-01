@@ -75,13 +75,13 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     | a person's standing rules with checks  | core/brief/src/taste.rs (`Rule { text, check }`), the taste loop (docs/craft-system.md J) | six closed forms, all about an export's text and sound; a rule is proposed only when a correction repeats; nothing per project or per note |
     | notes as tasks                         | review.feature R3 (to do, working, done), a pin's `part` | "done" is the agent's word; nothing proves it or keeps it       |
     | notes mapped to a verb                 | skills/skills/raea/craft/verbs                      | one verb a note; a note that holds several asks loses the rest           |
-    | a plan frozen before building          | core/brief/src/plan.rs (parts, levels, counts, `seen_from`), `raea solid info --expect` | one object at a time; not a place, not a project   |
+    | a plan frozen before building          | core/brief/src/plan.rs (parts, levels, counts, `seen_from`), `raea make solid info --expect` | one object at a time; not a place, not a project   |
     | rooms that know what things are        | raea/room (`layRun` roles, `faceToward` from a model's measured front, `checkLayout`, `checkDecor`) | interiors against walls only; a set built any other way gets none of it |
     | placement by relation                  | scene.feature (`<Place on>`; surfaces by name and a contact model per asset are "next") | still next                                    |
     | a shader over a whole scene            | shaders.feature SH4 (`<SurfaceShader>`)             | the skill offers `<Look mode="paint">` first (3d.md); nothing says a project should have its own |
     | every drawn thing's layer key and mask | review.feature R2, systems/layers (page built, 3D next) | made for selecting in the player; not used to mask one layer by another |
-    | text behind a subject                  | goal.feature Track G: "depth-based text layering (G5, measured; not rendered yet)" | not rendered                             |
-    | measures per frame, per cut, over time | goal.feature Track G's catalogue (previz columns)   | for footage edits; reported, not enforced; not run on a 3D or React piece |
+    | text behind a subject                  | standing-goal.feature Track G: "depth-based text layering (G5, measured; not rendered yet)" | not rendered                             |
+    | measures per frame, per cut, over time | standing-goal.feature Track G's catalogue (previz columns)   | for footage edits; reported, not enforced; not run on a 3D or React piece |
     | controllers                            | core/brief/src/controller.rs, apps/workspace/src/controllers.rs | settings only (choice, list, agents, workflow); no rule, no check |
     | components registered and linted       | projects.feature PJ8 (`raea project scan`)          | a component is "a .tsx a composition imports"; it carries no meaning     |
     | the order of work                      | skills/skills/raea/craft/ROUTER.md                  | storyboard and camera map before anything is blocked; no component or blocking step |
@@ -147,7 +147,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       And the taste file's six forms become six of raea's named checks (same names, same values), so
         `{ form: "text-above", value: 62 }` still reads and no taste file changes
       And the stages are recorded in .raea/project (`[stage] components = passed <sha>` ...), set by the stage's
-        review, read by `raea next` and by the refusals
+        review, read by `raea goal next` and by the refusals
       And what the stock paint look gained on 11-10 (light as a gradient; worlds cut per pixel with styles; the
         camera columns it needs each frame) is taken out of systems/look into the worked example of a project look
         (DR24), not landed as part of the stock look
@@ -259,7 +259,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       Then every render writes its manifest (today only with --manifest), beside its output
       And the manifest is entities too, added to the frame's world when a check asks for them: the layer
         masks (review.feature R2b) as `Covers { layer, share }` between layers, each text's contrast against what is
-        behind it, each shot's measured motion and luminance (goal.feature Track G's columns), the mix's loudness and
+        behind it, each shot's measured motion and luminance (standing-goal.feature Track G's columns), the mix's loudness and
         each cue's measured onset
       And what a render adds says it needs one: a world with no render, or a frame the render didn't draw, has a
         `Waits` resource naming each component it would add and what it waits for ("a render", "a video render", "a
@@ -273,20 +273,20 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR3. One finding, for every command
       # Status 11-10: built. One Finding (core/facts finding.rs: its check; error, warn or note; the entities it is
       # about; frames; says; measure; fix; by) is all these write: the render's clipping (systems/contact found.rs) and
-      # exposure (light-meter), `raea scene lint|light`, `raea check` (--quick, --taste), `raea gen check`, `raea solid
+      # exposure (light-meter), `raea scene lint|light`, `raea check` (--quick, --taste), `raea gen check`, `raea make solid
       # info --expect`, `raea project scan`, raea/room's checkLayout and checkDecor, `raea judge`. Every render (a video,
       # --at stills, a still, --review, a .wav) says them, writes them into its manifest and counts them on its last
       # line; an error exits 1 unless `--despite CHECK WHY` (RAEA_DESPITE for harnesses that compare pixels). Each run of
       # a file in a project keeps one entry in .raea/record/: what, what it wrote and its kind, the commit (+ when the
       # file had changed), the findings, what was let through. A render that is part of another (a review's tiles, a
       # quick check's stills, solid view's scene) keeps none. `raea findings` sets each thing's latest run against the
-      # one before of its kind and lists new, carried (since which run), renamed, fixed and let through; `raea next`
+      # one before of its kind and lists new, carried (since which run), renamed, fixed and let through; `raea goal next`
       # steps by it: fix what the last render found, render the video, again once the composition changed, check it,
       # polish what the check found, show it.
       # Real runs (release binary, M5 Pro, a scratch project): a crate 0.24 m into a pillar renders "error clips frames
-      # 0-29 crate, pillar", exits 1 and is kept; `raea next` says to fix it; the render's own move (+0.397 m along x)
-      # renders 0 errors and `raea findings` lists the clip fixed (at 9969526+); `raea next` then asks for the check,
-      # and after it to show the video. `raea solid info` on a mug that misses its volume expect: one error, exit 1.
+      # 0-29 crate, pillar", exits 1 and is kept; `raea goal next` says to fix it; the render's own move (+0.397 m along x)
+      # renders 0 errors and `raea findings` lists the clip fixed (at 9969526+); `raea goal next` then asks for the check,
+      # and after it to show the video. `raea make solid info` on a mug that misses its volume expect: one error, exit 1.
       # `raea gen check` on knot.glb: a pivot warn whose fix is the command to run, and two notes. `raea project scan`:
       # its count last.
       # DR9's cheats, run for real, each fail. --despite exits 0, and the error stays standing with its reason. With
@@ -314,12 +314,12 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # six lines in apps/check's report, which writes check.json, and its crate had the room; a second crate would
       # have converted raea check's output after the fact instead of raea check writing Findings.
         | raea-core-facts    | core/facts/src/record.rs       | 220   | the project's record: findings by render and by commit, read back      |
-      # Fixed in the code (DR3): the plan put the record in apps/direction. The render, `raea check` and `raea next`
+      # Fixed in the code (DR3): the plan put the record in apps/direction. The render, `raea check` and `raea goal next`
       # all write or read it, and apps/direction brings raea-runtime-world with it; core/facts, which each already uses
       # for Finding, holds it instead, and the registry's `up` (the nearest .raea/project) moved there with it.
         | raea-app-direction | apps/direction/src/findings.rs | 160   | `raea findings`                                                        |
       Then these write Findings and nothing else: the render's clipping check, `raea scene lint|light`, `raea check`
-        (and --quick, --taste), `raea gen check`, `raea solid info --expect`, `raea project scan`, raea/room's
+        (and --quick, --taste), `raea gen check`, `raea make solid info --expect`, `raea project scan`, raea/room's
         checkLayout and checkDecor, `raea judge`
       And each finding names the entities it is about (the two parts that clip, the text that is cut off), so
         "everything found about this part" is a query
@@ -332,7 +332,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # still, frames, sound, check); a finding gone under one name and new under another with the same check, frames
       # and measure is "renamed"; what --despite let through is listed. A clip no frame shows is said as a note, so
       # turning the camera away doesn't read as a fix.
-      And `raea next` reads from it (not from a check.json's modified time, as next.rs does now)
+      And `raea goal next` reads from it (not from a check.json's modified time, as next.rs does now)
 
     @needs:DR1,DR3 @done
     Scenario: DR4. A check is a system; raea's own are written the same way
@@ -626,7 +626,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         makes what a person looks at (a sheet for components, clips for the rest); the person's yes, or the checks
         alone where the brief says so, records it in .raea/project
       And `raea check --stage S` runs that stage's checks alone (moved here from DR4, which has no stages to pick)
-      And `raea next` names the open stage and its first failing check, and no longer says "stills to look at first"
+      And `raea goal next` names the open stage and its first failing check, and no longer says "stills to look at first"
       And starting a later stage's work on a failing earlier one is a finding at every render, not a refusal of the
         file save: a camera can be sketched early, but nothing with a camera can be posted
 
@@ -746,7 +746,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
 
     @needs:DR2
     Scenario: DR19. A 2D layer masked by what is in a 3D or footage layer
-      Given systems/layers (each pixel's frontmost layer) and goal.feature's G5 (a person's matte and depth)
+      Given systems/layers (each pixel's frontmost layer) and standing-goal.feature's G5 (a person's matte and depth)
       Then `<Layer medium="2d-type" maskedBy={["hero", "desk"]} depth={z}>` composites flat type or graphics behind
         the named parts and in front of the rest: the mask is the engine's own, exact to the pixel, for a 3D scene
         from its depth and for footage from its matte
@@ -769,7 +769,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         single still is offered only for a thing that doesn't move
       And a still drawn alone must equal its frame in the continuous render: `raea render --at` stills are checked
         against the same frames stepped in sequence, and a difference is a finding naming the value that held
-      And the measures of goal.feature Track G's catalogue run on any piece, as raea's named checks: eye trace and
+      And the measures of standing-goal.feature Track G's catalogue run on any piece, as raea's named checks: eye trace and
         screen direction at a cut, an unmotivated jump in brightness or warmth, a subject lost from frame, a pop in a
         camera's path or lens, a hold too short to read
       And the project-local scripts the film grew (motion, framing, seat, light, frame jumps) are these checks,

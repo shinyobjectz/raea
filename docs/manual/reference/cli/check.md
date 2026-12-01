@@ -1,7 +1,7 @@
 ---
 title: "raea check"
 summary: "Check a composition's text in a second, a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness."
-order: 42
+order: 43
 sources: ["apps/check/src/lib.rs", "apps/check/src/quick.rs", "apps/direction/src/check.rs", "sdk/raea/src/check.ts"]
 ---
 
@@ -13,7 +13,7 @@ That takes about a second, so run it after every save. On an exported video, it 
 of a finished piece. Each finding is an error, a warn or a note (raea's one finding, as `raea scene lint` and a
 render's manifest have it), says on which frames and how to fix it, and the command exits 1 while an error stands.
 A check of a file in a raea project keeps its findings in the project's record (`.raea/record/`), beside its
-renders', which `raea findings` and `raea next` read.
+renders', which `raea findings` and `raea goal next` read.
 
 ```sh
 raea check piece.tsx --quick --platform tiktok
@@ -102,7 +102,7 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 | `--taste` | `T` | The person's taste files: the rules in them that carry a `check` are applied too. |
 | `--things` | `T.json` | what `raea fingerprint things FILE --json` found in the video (a thing floating or passing through another, the camera lurching mid-move, an empty frame), as findings |
 | `--words` | `W.json` | The transcript, to check cues against their words and the voice against the music. |
-| `-o` | `check.json` | Write the findings as JSON, for a later review or for `raea next`. |
+| `-o` | `check.json` | Write the findings as JSON, for a later review or for `raea goal next`. |
 
 <!-- generated:end -->
 

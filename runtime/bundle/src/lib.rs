@@ -28,8 +28,12 @@ mod tests;
 
 pub type R<T> = Result<T, String>;
 
+/// A flag's value (`--out x`): the first of `flags`, each value of a flag given more than once (`--real a --real b`).
 pub fn flag(args: &[String], name: &str) -> Option<String> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned()
+    flags(args, name).into_iter().next()
+}
+pub fn flags(args: &[String], name: &str) -> Vec<String> {
+    args.iter().zip(args.iter().skip(1)).filter(|(k, _)| *k == name).map(|(_, v)| v.clone()).collect()
 }
 
 /// The space's brand kit for a composition `w` px wide: the nearest brand/brand.css at or above the edit's folder (up

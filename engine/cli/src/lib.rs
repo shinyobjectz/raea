@@ -13,7 +13,7 @@ use raea_light as light;
 
 mod cli;
 mod guide;
-mod refused;
+use raea_cli_refused as refused;
 mod skill;
 mod spec;
 mod tests;
@@ -29,7 +29,13 @@ pub fn main() -> i32 {
     raea_core_alloc::init();
     raea_core_alloc::init_sites();
     raea_runtime_react::startup_mark("main");
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args = match usage::regroup(std::env::args().skip(1).collect()) {
+        Ok(a) => a,
+        Err(why) => {
+            eprintln!("raea: {why}");
+            return 2;
+        }
+    };
     match args.first().map(String::as_str) {
         // `check VIDEO.mp4 …`: the floor's measurable lines on an export, ranked P0-P3
         // (with --taste or --quick, through the engine, which evaluates the taste.ts files or renders stills: `check` here)

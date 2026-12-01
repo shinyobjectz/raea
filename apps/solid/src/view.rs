@@ -1,4 +1,4 @@
-//! `raea solid view FILE.ts -o DIR [--set k=v,...]`: one solid's review sheets (research note agent-tool-surface.md's
+//! `raea make solid view FILE.ts -o DIR [--set k=v,...]`: one solid's review sheets (research note agent-tool-surface.md's
 //! `solid view`). The file's parts are put in a small scene, each on its own clay-friendly colour, on a slab under
 //! a key and fill light, with a hero camera from the front-right corner, and `raea render --review` takes the fixed
 //! views of it in colour and clay. It prints a sidecar: the sheets, the solid's box, whether it is in more than one

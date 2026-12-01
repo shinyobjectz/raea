@@ -1,5 +1,5 @@
 // The cornell set with Cycles' bounce light baked into its lightmaps by blender/lightbake.py, any sun left live: what raea's
-// own bake is measured against (docs/bake.feature BK0). `raea bake light --compare` makes media/baked/cornell/.
+// own bake is measured against (docs/bake.feature BK0). `raea make bake light --compare` makes media/baked/cornell/.
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Baked } from "./baked";
 import { Look } from "./parts/cornell";

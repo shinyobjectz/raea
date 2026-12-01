@@ -1,4 +1,4 @@
-//! `raea bake light EDIT.tsx [--composition ID] [--samples N] [--compare DIR]` (docs/bake.feature): raea's own bake of a
+//! `raea make bake light EDIT.tsx [--composition ID] [--samples N] [--compare DIR]` (docs/bake.feature): raea's own bake of a
 //! composition's static parts (BK1-BK5), and the bar it is held to (BK0). `--compare DIR` runs the test set (sets.json)
 //! through Cycles (blender/look.py's still and blender/lightbake.py's bake, both at --samples, 1024 by default) and
 //! through raea, then writes DIR/report.json and a table: each frame's RMSE and stops against the Cycles still, each
@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "raea bake light EDIT.tsx [--composition ID] [--samples N] | raea bake light --compare DIR [--sets FILE] [--set NAME] [--samples N] [--fresh]   (bounce light baked into lightmaps on raea's ray tracer; --compare measures the test set against Cycles' bake and still, docs/bake.feature)";
+pub const USAGE: &str = "raea make bake light EDIT.tsx [--composition ID] [--samples N] | raea make bake light --compare DIR [--sets FILE] [--set NAME] [--samples N] [--fresh]   (bounce light baked into lightmaps on raea's ray tracer; --compare measures the test set against Cycles' bake and still, docs/bake.feature)";
 
 /// One set of the test set, as sets.json lists it.
 pub struct Set {
@@ -136,8 +136,8 @@ pub fn cli(args: &[String]) -> R<String> {
     }
     let samples: u32 = flag(args, "--samples").map(|v| v.parse().map_err(|_| format!("--samples {v}: a count of samples a texel"))).transpose()?.unwrap_or(1024);
     let Some(out) = flag(args, "--compare").map(PathBuf::from) else {
-        // rask: BK5 `raea bake light EDIT.tsx` bakes a composition's <LightBake> ahead of a render and says what it baked
-        return Err("raea's own bake isn't built yet (docs/bake.feature BK1-BK5); `raea bake light --compare DIR` measures the test set against Cycles".into());
+        // rask: BK5 `raea make bake light EDIT.tsx` bakes a composition's <LightBake> ahead of a render and says what it baked
+        return Err("raea's own bake isn't built yet (docs/bake.feature BK1-BK5); `raea make bake light --compare DIR` measures the test set against Cycles".into());
     };
     let list = sets(&flag(args, "--sets").map_or_else(|| raea_io_home::home().join("apps/lightbake/sets.json"), PathBuf::from))?;
     let only = flag(args, "--set");
@@ -145,7 +145,7 @@ pub fn cli(args: &[String]) -> R<String> {
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let mut reports = Vec::new();
     for s in list.iter().filter(|s| only.is_none() || only.as_deref() == Some(s.name.as_str())) {
-        eprintln!("raea bake light: {} ...", s.name);
+        eprintln!("raea make bake light: {} ...", s.name);
         reports.push(compare::set(s, samples, &out.join(&s.name), fresh)?);
     }
     if reports.is_empty() {
@@ -154,5 +154,5 @@ pub fn cli(args: &[String]) -> R<String> {
     let report = json!({ "samples": samples, "sets": reports });
     let path = out.join("report.json");
     std::fs::write(&path, serde_json::to_string_pretty(&report).unwrap_or_default()).map_err(|e| e.to_string())?;
-    Ok(format!("{}raea bake light: wrote {}", compare::table(&reports), path.display()))
+    Ok(format!("{}raea make bake light: wrote {}", compare::table(&reports), path.display()))
 }

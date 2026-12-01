@@ -7,11 +7,27 @@ use serde_json::{Value, json};
 use crate::fit::{Mark, fit};
 use crate::prior::{coefficients, oddness, shape};
 use crate::rig::{Pose, Side, Skeleton};
+use crate::shape::Solid;
 use crate::soma::from_soma;
 use crate::turns::{from_turns, with_twists};
 
 pub fn num(v: &Value, what: &str) -> Result<f32, String> {
     v.as_f64().map(|n| n as f32).ok_or_else(|| format!("character.take: {what} isn't a number"))
+}
+
+/// A held thing's shape: a ball's radius, a box's half sizes, or a capsule's or cylinder's [half length, radius].
+pub fn solid(v: &Value) -> Result<Solid, String> {
+    if !v["ball"].is_null() {
+        return Ok(Solid::Ball { r: num(&v["ball"], "thing.ball")? });
+    }
+    if !v["box"].is_null() {
+        return Ok(Solid::Box { half: vec3(&v["box"], "thing.box")? });
+    }
+    // a capsule or a cylinder: half its length along its own y, then its radius
+    let rod = ["capsule", "cylinder"].into_iter().find(|k| !v[*k].is_null()).ok_or("character.take: the thing needs a shape: ball, box, capsule or cylinder")?;
+    let a = v[rod].as_array().filter(|a| a.len() == 2).ok_or_else(|| format!("character.take: thing.{rod} isn't [half its length, radius]"))?;
+    let (half, r) = (num(&a[0], rod)?, num(&a[1], rod)?);
+    Ok(if rod == "capsule" { Solid::Capsule { half, r } } else { Solid::Cylinder { half, r } })
 }
 
 pub fn vec3(v: &Value, what: &str) -> Result<Vec3, String> {

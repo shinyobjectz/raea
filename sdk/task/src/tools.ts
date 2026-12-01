@@ -1,8 +1,10 @@
 // A plan's tools for an agent (docs/plan.feature PL5): plan_read, plan_add, plan_update and plan_close, as the raea
-// app offers them to every agent it launches. Any host answers them the same way: it says how to read the plan's text
-// and how to make edits on it, and these turn a tool's input into plan edits (edit.ts) and its answer into the open
-// tasks with their ids. The app's page answers them through its plans, a headless run on the folder's plan.org.
+// app offers them to every agent it launches. Any host answers them the same way: it says how to read the plan (the
+// value the project's brief gives when it runs) and how to make edits on it, and these turn a tool's input into plan
+// edits (edit.ts) and its answer into the open tasks with their ids. Every host reads and writes through `raea make
+// tasks`, so the raea app and a raea cloud box keep a project's tasks the same way.
 import { planDigest } from "./digest.ts"
+import type { PlanFile } from "./doc.ts"
 import { applyEdits, type PlanEdit, type TaskFields } from "./edit.ts"
 import { find, isClosed, readPlan, type Plan, type State, type Task } from "./model.ts"
 
@@ -35,10 +37,10 @@ export interface TaskChange extends TaskFields {
 export interface PlanToolHost {
   /** the calling agent's id: a new task with no agents is its */
   who: string
-  /** the plan's text now */
-  text(): string
-  /** the edits made on the plan: its text after, and each edit's task id */
-  apply(edits: PlanEdit[]): Promise<{ text: string; refs: string[] }> | { text: string; refs: string[] }
+  /** the plan now: the value the brief gives */
+  plan(): PlanFile | undefined
+  /** the edits made on the plan, written where its tasks are written: its value after, and each edit's task id */
+  apply(edits: PlanEdit[]): Promise<{ file: PlanFile; refs: string[] }> | { file: PlanFile; refs: string[] }
   /** where the plan is, for the agent to say or open */
   file?: string
 }
@@ -101,14 +103,14 @@ function openUnder(plan: Plan, t: Task): { boxes: number[]; tasks: Task[] } {
 
 const quoted = (s: string) => `"${s.length > 40 ? `${s.slice(0, 39)}…` : s}"`
 
-/** The tasks a call marks done while work under them is still open (Org's org-enforce-todo-dependencies and its
+/** The tasks a call marks done while work under them is still open (as Org's org-enforce-todo-dependencies did, and its
  *  checkbox twin: a DONE that still shows [0/4] says the work isn't done). Each is refused, naming what's open, unless
  *  `all` says every one of them is done: then they are ticked and closed with it, after the call's own edits. */
-function closesOpen(text: string, edits: PlanEdit[], all: boolean, tool: PlanTool): PlanEdit[] {
-  const before = readPlan(text)
+function closesOpen(plan: PlanFile | undefined, edits: PlanEdit[], all: boolean, tool: PlanTool): PlanEdit[] {
+  const before = readPlan(plan)
   const done = edits.flatMap((e, i) => (e.op === "state" && meant(before, e.state) === "done" && meant(before, find(before, e.ref)?.keyword ?? "") !== "done" ? [i] : []))
   if (!done.length) return []
-  const dry = applyEdits(text, edits)
+  const dry = applyEdits(plan, edits)
   const fix: PlanEdit[] = []
   for (const i of done) {
     const t = find(dry.plan, dry.refs[i])
@@ -130,26 +132,26 @@ function closesOpen(text: string, edits: PlanEdit[], all: boolean, tool: PlanToo
   return fix
 }
 
-/** A tool answered: plan_read gives the open tasks by id (and the whole text with full), giving any task without an id
+/** A tool answered: plan_read gives the open tasks by id (and the whole plan with full), giving any task without an id
  *  one first; an edit gives the ids it touched and the open tasks after it. */
 export async function answerPlanTool(tool: PlanTool, input: Record<string, unknown>, h: PlanToolHost): Promise<unknown> {
-  const file = h.file ?? "plan.org"
+  const file = h.file ?? "brief.ts"
   if (tool === "plan_read") {
-    let text = h.text()
-    // a task written without an id (by hand, in Emacs) is given one first: an agent names tasks by id, never by place
-    if (readPlan(text).tasks.some((t) => !t.id)) text = (await h.apply([])).text
-    return { file, open: planDigest(readPlan(text), { max: 200 }), ...(input.full ? { text } : {}) }
+    let plan = h.plan()
+    // a task written without an id (by hand) is given one first: an agent names tasks by id, never by place
+    if (readPlan(plan).tasks.some((t) => !t.id)) plan = (await h.apply([])).file
+    return { file, open: planDigest(readPlan(plan), { max: 200 }), ...(input.full ? { plan } : {}) }
   }
   const edits = planToolEdits(tool, input, h.who)
   // plan_close closes: a keyword of the plan's that isn't after its bar (MAKING) is plan_update's
   const close = edits[0]
-  if (tool === "plan_close" && close.op === "state" && !/^(done|dropped)$/i.test(close.state) && !isClosed(readPlan(h.text()).words.get(close.state)))
+  if (tool === "plan_close" && close.op === "state" && !/^(done|dropped)$/i.test(close.state) && !isClosed(readPlan(h.plan()).words.get(close.state)))
     throw new Error(`state: done or dropped, or a closing keyword of the plan's; ${close.state} doesn't close (plan_update sets it)`)
   // a task marked done with work still open under it: every task named by id first, so the ids a dry run reads are the
   // ones the file keeps
-  let text = h.text()
-  if (edits.some((e) => e.op === "state") && readPlan(text).tasks.some((t) => !t.id)) text = (await h.apply([])).text
-  const fix = closesOpen(text, edits, tool === "plan_close" && input.all === true, tool)
+  let plan = h.plan()
+  if (edits.some((e) => e.op === "state") && readPlan(plan).tasks.some((t) => !t.id)) plan = (await h.apply([])).file
+  const fix = closesOpen(plan, edits, tool === "plan_close" && input.all === true, tool)
   const r = await h.apply([...edits, ...fix])
-  return { file, ids: [...new Set(r.refs.filter(Boolean))], open: planDigest(readPlan(r.text)) }
+  return { file, ids: [...new Set(r.refs.filter(Boolean))], open: planDigest(readPlan(r.file)) }
 }

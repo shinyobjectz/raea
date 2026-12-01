@@ -380,7 +380,7 @@ def collar(P, t, seg=192):
     if body.ok:                         # the top hugs the neck as it is (it slopes forward at the throat), `ease` off it
         top = body.to(top, ease + LIFT)
     else:
-        print("trims: collar: no body distance grid (raea clothes make measures it): the neck taken as an ellipse")
+        print("trims: collar: no body distance grid (raea make clothes make measures it): the neck taken as an ellipse")
     S = np.stack([base + (top - base) * i / (rows - 1) for i in range(rows)])          # rows x columns
     if body.ok:                         # and nowhere between nearer the skin than that
         S[1:] = body.to(S[1:].reshape(-1, 3), ease + LIFT, out_only=True).reshape(S[1:].shape)

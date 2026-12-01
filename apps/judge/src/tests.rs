@@ -78,7 +78,7 @@ fn an_agent_verdict_is_read_from_the_end_of_its_thinking() {
 
 #[test]
 fn each_make_kind_has_its_own_rubric_and_the_default_is_unchanged() {
-    // docs/make.feature MK5: a kit's categories, a shot list's on the framing sheet alone, the bar said to each
+    // docs/goal.feature MK5: a kit's categories, a shot list's on the framing sheet alone, the bar said to each
     let kit = rubric::questions_for(Some("kit"), "clay");
     for k in ["score_mesh", "score_assembly", "score_scale"] {
         assert!(kit.get(k).is_some(), "{k} in {kit}");
@@ -117,7 +117,7 @@ fn an_agent_critic_is_asked_its_kinds_categories() {
 
 #[test]
 fn a_kind_is_calibrated_on_its_own_categories() {
-    // docs/make.feature MK6
+    // docs/goal.feature MK6
     let s = |j: f64| -> serde_json::Map<String, Value> { rubric::KIT.iter().map(|c| (c.0.to_string(), json!(j))).collect() };
     let rows: Vec<Value> = (0..12).map(|i| if i % 2 == 0 { json!({"kind": "kit", "judge": s(8.0), "eye": s(5.0), "eye_pass": false, "defects": []}) } else { json!({"kind": "kit", "judge": s(9.0), "eye": s(8.0), "eye_pass": true, "defects": []}) }).collect();
     let cal = eye::fit_rows_for(Some("kit"), &rows);

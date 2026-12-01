@@ -247,6 +247,13 @@ pub fn clamp_turn(skel: &Skeleton, i: usize, q: Quat) -> (Quat, f32) {
     (turn, q.angle_between(turn).to_degrees())
 }
 
+/// How far one joint's turn is outside its limit, degrees (0 inside it, or for a joint with no limits).
+pub fn over(skel: &Skeleton, i: usize, q: Quat) -> f32 {
+    let Some(ax) = axes(skel, i) else { return 0.0 };
+    let (a, c) = (read(&ax, q), clamped(&ax, read(&ax, q)));
+    (a.flex - c.flex).hypot(a.side - c.side).max((a.twist - c.twist).abs())
+}
+
 /// Every joint of a pose outside its limit by more than `tolerance` degrees: its index and by how much, worst first.
 pub fn violations(skel: &Skeleton, p: &Pose, tolerance: f32) -> Vec<(usize, f32)> {
     let mut out: Vec<(usize, f32)> = (0..skel.joints.len())

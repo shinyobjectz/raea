@@ -112,6 +112,18 @@ pub fn logs() -> Option<std::path::PathBuf> {
 
 /// A new temp file named `raea-NAME-PID-N`, open to read and write, gone when raea is: unlinked once open on unix,
 /// delete-on-close on Windows, so a render that dies leaves nothing behind (an encoder's samples, a render's parts).
+/// `bytes` written to `path` whole or not at all: into a part file beside it (named for this process, so two
+/// writers never share one), then renamed over it, so a reader never sees half a file. Its folder is made first.
+pub fn write_whole(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d)?;
+    }
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let part = path.with_file_name(format!(".{name}.{}.part", std::process::id()));
+    std::fs::write(&part, bytes)?;
+    std::fs::rename(&part, path)
+}
+
 pub fn scratch_file(name: &str) -> Result<std::fs::File, String> {
     static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let p = std::env::temp_dir().join(format!("raea-{name}-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));

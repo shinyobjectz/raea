@@ -1,6 +1,6 @@
 //! The project's record (docs/direction.feature DR3): what each render and each `raea check` found, one JSON file
 //! apiece under the project's .raea/record/, with the commit the project was at. `raea findings` reads it back across
-//! renders (what was fixed, what is new, what is carried) and `raea next` reads what stands. A file outside a raea
+//! renders (what was fixed, what is new, what is carried) and `raea goal next` reads what stands. A file outside a raea
 //! project (no .raea/project at or above it) has no record.
 
 use std::path::{Path, PathBuf};
@@ -64,7 +64,7 @@ fn real(p: &Path) -> PathBuf {
 }
 
 /// A path as the record names it: relative to the project when it's in it, with '/' between its parts on Windows too (a
-/// project's record moves between machines, and `raea next` quotes it in commands).
+/// project's record moves between machines, and `raea goal next` quotes it in commands).
 pub fn rel(project: &Path, p: &Path) -> String {
     let full = real(p);
     full.strip_prefix(project).map(|r| r.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/")).unwrap_or_else(|_| full.display().to_string())

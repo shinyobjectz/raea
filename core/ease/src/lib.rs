@@ -8,6 +8,11 @@ pub mod easing;
 pub mod interpolate;
 pub mod spring;
 
+/// The logistic curve, 1 / (1 + e^-z): a score in log-odds as a chance (a judge's), or a stored logit as an opacity.
+pub fn sigmoid(z: f32) -> f32 {
+    1.0 / (1.0 + (-z).exp())
+}
+
 /// 0 below `a`, 1 above `b`, and between them the cubic Hermite ease (WGSL's smoothstep), for a value that fades in
 /// over a range rather than a key's time.
 pub fn smoothstep(a: f32, b: f32, x: f32) -> f32 {

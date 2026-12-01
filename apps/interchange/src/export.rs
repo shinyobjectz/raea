@@ -110,7 +110,7 @@ fn shape(expr: &str, out: &Path, meshes: &mut BTreeMap<String, String>) -> R<Val
                 // a mesh given by its own vertices (a <BufferMesh>, a three.js geometry through raea/r3f): written as it
                 // is, with its normals and texture coordinates, since it needn't be a closed solid
                 Some(b) => {
-                    let (t, uv) = raea_core_shape::buffer_tris(b)?;
+                    let (t, uv) = raea_core_shape::buffer_tris(&raea_core_shape::buffer_json(b)?)?;
                     raea_core_shape::export_tris(&t, uv.as_deref(), &glb, "glb")?;
                     raea_core_shape::export_tris(&t, uv.as_deref(), &obj, "obj")?;
                 }

@@ -176,7 +176,7 @@ describe("raea's surface", () => {
       expect(run("cut", "take01", "never said here").stderr).toContain("isn't in the transcript");
       // a 4:3 take in a 9:16 edit with no face in it: ScreenFit, with its aspect
       const frame = run("frame", "take01", "--at", "1");
-      expect([frame.stderr, frame.stdout]).toEqual(["", expect.stringContaining("<ScreenFit src={...} aspect={1.333} /> (raea part add screen-fit)")]);
+      expect([frame.stderr, frame.stdout]).toEqual(["", expect.stringContaining("<ScreenFit src={...} aspect={1.333} /> (raea make component add screen-fit)")]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -264,7 +264,7 @@ ${Array.from({ length: 40 }, (_, i) => `.u${i} { margin: ${i}px; }`).join("\n")}
       mkdirSync(join(dir, "media"));
       writeFileSync(join(dir, "media/face.mp4"), readFileSync(join(here, "conformance/fixtures/face.mp4")));
       const frame = run("frame", "face", "--at", "1");
-      expect([frame.stderr, frame.stdout]).toEqual(["", expect.stringMatching(/a talking take\. <FaceFrame src={\.\.\.} \/> \(raea part add face-frame\) finds the face/)]);
+      expect([frame.stderr, frame.stdout]).toEqual(["", expect.stringMatching(/a talking take\. <FaceFrame src={\.\.\.} \/> \(raea make component add face-frame\) finds the face/)]);
       expect(run("cut", "face", "--at", "0.5-2.5").stderr).toBe("");
       // 320x180 covering 1080x1920 is 10.67x: the face, about half the take's height, fills about half the edit's
       const { "0": seen } = JSON.parse(readFileSync(join(dir, "perception.json"), "utf8"));

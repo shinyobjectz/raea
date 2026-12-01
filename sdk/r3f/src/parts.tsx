@@ -28,7 +28,7 @@ export const COMPONENTS: Record<string, (p: any) => ReactNode> = {
 export function elementsOf(parts: Part[], at = ""): ReactNode[] {
   return parts.map((p, i) => {
     const C = COMPONENTS[p.type];
-    if (!C) throw new TypeError(`raea/r3f: no raea component ${p.type}`);
+    if (!C) throw new TypeError(`raea/r3f: no raea make component ${p.type}`);
     const key = `${at}${i}`;
     return p.children ? <C key={key} {...p.props}>{elementsOf(p.children, `${key}.`)}</C> : <C key={key} {...p.props} />;
   });

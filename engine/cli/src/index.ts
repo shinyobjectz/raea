@@ -25,8 +25,10 @@ const out = (stdout: string, exitCode = 0, stderr = "") => ({ stdout, stderr, ex
 import { libraryVerb } from "./library";
 // `raea show` (show.ts): what a session shows the person, in the raea app
 import { absolute, fromCwd, labelsIn, showVerb } from "./show";
-// `raea clothes` (clothes.ts): garments for SOMA's body from words
+// `raea make clothes` (clothes.ts): garments for SOMA's body from words
 import { clothesVerb } from "./clothes";
+// the component library (catalog.ts): open components sorted by use, listed and copied by `raea make component`
+import { added, listed, type Got, type Item } from "./catalog";
 // `raea bug` (bug.ts): an agent's report of a bug in raea, to raea's server
 import { bugVerb } from "./bug";
 
@@ -76,7 +78,7 @@ A video edit as a React + TypeScript project, rendered by raea.
 
 - edit.tsx: the composition. Change anything: layout, timing, which component plays when.
 - cuts.ts: the clips (\`raea cut\` writes it, with cuts.json and words.json beside it; re-run it rather than editing
-  by hand, or captions and checks lose their timing). components/: components you added (\`raea component add\`), yours to change.
+  by hand, or captions and checks lose their timing). components/: components you added (\`raea make component add\`), yours to change.
 - brand/brand.css: the brand's tokens (\`raea brand DOMAIN\` reads them from the brand's site). edit.tsx loads them with the project's
   Tailwind: \`<style>{css}</style>\`, css from "./styles.gen" (raea render writes it). Style only with the brand
   classes: colour text-brand-accent, bg-brand-accent, bg-brand-surface (bg-brand-bg), text-brand-on-surface,
@@ -100,7 +102,7 @@ eyes 38% down as the speaker moves; an objectPosition or transform turns it off)
 "./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, score, effects); music,
 where there is some, in Tone.js (import * as Tone from "raea/tone"), composed for the cut (a motif, chords that move,
 a part with rhythm, ending on a cut; never a pad or drone by default): instruments in a Tone.Sampler playing Parts and
-Sequences, the notes from a sample library (\`raea sounds\`, \`raea guide sources\`) or, for a timbre no library has,
+Sequences, the notes from a sample library (\`raea make sounds\`, \`raea guide sources\`) or, for a timbre no library has,
 Tone.tokensynth("a bowed saw, close", ["C3", "C4", "C5"]); sao("prompt", {seconds}) for an effect, as an <Audio src>; narration
 is <Speech text start> from raea/speech (Pocket TTS). All of it local. <Mix lufs ceiling> masters the sound.
 Words: useWords() -> [{text, from, to}] (frames, the cuts' words), word("phrase") -> the frame it's said,
@@ -137,10 +139,10 @@ export function raeaHandler(host?: Host, engine?: Engine) {
       if (!engine) throw new Error(`raea ${a[0]} is the engine's (the native raea), and this shell has none`);
       return engine(a, ctx);
     };
-    // a set is a folder of examples/components (`raea component add reel` copies it whole); a component is one file of a
-    // set that says `// raea component add NAME: ...` at its top (`raea part add`, before 11-12), and copies alone
-    const said = (src: string) => (/^\/\/ raea (?:component|part) add [\w-]+: (.*)$/m.exec(src)?.[1] ?? "").split(". ")[0];
-    const single = (n: string) => Object.values(REGISTRY).map((set) => set[`${n}.tsx`]).find((src) => src && new RegExp(`^// raea (?:component|part) add ${n}:`, "m").test(src));
+    // a set is a folder of examples/components (`raea make component add reel` copies it whole); a component is one file of a
+    // set that says `// raea make component add NAME: ...` at its top (`raea make component add`, before 11-12), and copies alone
+    const said = (src: string) => (/^\/\/ raea (?:make )?component add [\w-]+: (.*)$/m.exec(src)?.[1] ?? "").split(". ")[0];
+    const single = (n: string) => Object.values(REGISTRY).map((set) => set[`${n}.tsx`]).find((src) => src && new RegExp(`^// raea (?:make )?component add ${n}:`, "m").test(src));
     const parts = () =>
       Object.entries(REGISTRY)
         .flatMap(([set, files]) => [
@@ -187,23 +189,24 @@ export function raeaHandler(host?: Host, engine?: Engine) {
           } else await put("AGENTS.md", NOTES);
           return out(made.length ? `made ${made.join(", ")}\n` : "nothing to make: the project's files are here\n");
         }
-        // `raea component` copies raea's sets and components into the project's components/ (docs/layout.feature LY4),
-        // or with --shared into the workspace's shared/components/, which every project imports as @shared/components/
-        // `raea part` was its name until 11-12, and still works, saying so
-        case "part":
+        // `raea make component` copies raea's sets and components into the project's components/ (docs/layout.feature
+        // LY4), or with --shared into the workspace's shared/components/, which every project imports as @shared/components/
         case "component": {
-          const was = args[0] === "part" ? "(raea part is raea component now)\n" : "";
-          if (args[1] === "list" || args[1] === undefined) return out(parts(), 0, was);
-          if (args[1] !== "add") return out("", 2, `${was}raea component list | raea component add NAME ... [--shared] [--force]\n`);
+          const was = "";
+          // the library beside this raea (none in a shell with no host: raea's own sets are all it lists)
+          const shelf = (): Item[] => (host ? (host("components", { op: "list" }) as Item[]) : []);
+          if (args[1] === undefined) return out(parts() + listed(shelf(), []), 0, was);
+          if (args[1] === "list") return out(clean(args.slice(2)).length ? listed(shelf(), clean(args.slice(2))) : parts() + listed(shelf(), []), 0, was);
+          if (args[1] !== "add") return out("", 2, `${was}raea make component list [WORDS] | raea make component add NAME ... [--shared] [--force]\n`);
           const names = clean(args.slice(2));
-          if (!names.length) return out("", 2, `${was}raea component add NAME ...  (raea component list shows them)\n`);
+          if (!names.length) return out("", 2, `${was}raea make component add NAME ...  (raea make component list shows them)\n`);
           const force = args.includes("--force");
           let home = "components";
           // what imports it: a composition in compositions/ reaches ../components/, one at the root ./components/
           let from = (await c.fs.exists(p("compositions"))) ? "../components" : "./components";
           if (args.includes("--shared")) {
             const ws = await workspaceAbove(c, c.cwd);
-            if (!ws) return out("", 1, `${was}raea component add --shared: no workspace above ${c.cwd} (no .raea/workspace): add it to the project instead\n`);
+            if (!ws) return out("", 1, `${was}raea make component add --shared: no workspace above ${c.cwd} (no .raea/workspace): add it to the project instead\n`);
             home = `${ws}/shared/components`;
             from = "@shared/components";
           }
@@ -215,14 +218,37 @@ export function raeaHandler(host?: Host, engine?: Engine) {
             if (set) {
               // a set is the project's own once copied: never overwritten unasked, and said so loudly
               const dir = `${home}/${n}`;
-              if (!force && (await c.fs.exists(p(dir)))) return out(done.join(""), 1, `raea component add: ${shown(dir)}/ is already here (yours now; --force replaces its files)\n`);
+              if (!force && (await c.fs.exists(p(dir)))) return out(done.join(""), 1, `raea make component add: ${shown(dir)}/ is already here (yours now; --force replaces its files)\n`);
               await c.fs.mkdir(p(dir), { recursive: true });
               for (const [f, src] of Object.entries(set)) await c.fs.writeFile(p(`${dir}/${f}`), src);
               done.push(`${shown(dir)}/  ${Object.keys(set).length} files; import from "${from}/${n}"\n`);
               continue;
             }
             const src = single(n);
-            if (!src) return out(done.join(""), 1, `raea component add: no component or set "${n}" (raea component list shows them)\n`);
+            // a library component: its folder under components/CATEGORY/NAME/, with the shared files it needs
+            const got = src || !host ? null : (host("components", { op: "get", name: n }) as Got | null);
+            if (got) {
+              let wrote = 0;
+              let kept = 0;
+              for (const [f, text] of Object.entries(got.files)) {
+                const dest = p(`${home}/${f}`);
+                if (!force && (await c.fs.exists(dest))) kept++;
+                else {
+                  await c.fs.mkdir(dest.slice(0, dest.lastIndexOf("/")), { recursive: true });
+                  await c.fs.writeFile(dest, text);
+                  wrote++;
+                }
+              }
+              // its npm packages (culori and the like), installed by the engine's package manager when there is one
+              let installed = "";
+              if (got.item.packages?.length && engine) {
+                const r = await native(["add", ...got.item.packages]);
+                installed = r.exitCode ? `raea add failed: ${(r.stderr || r.stdout).trim().split("\n")[0]}` : "installed";
+              }
+              done.push(added(got, absolute(home) ? "shared/components" : home, from, wrote, kept, installed));
+              continue;
+            }
+            if (!src) return out(done.join(""), 1, `raea make component add: no component or set "${n}" (raea make component list shows them, list WORDS searches the library)\n`);
             const dest = p(`${home}/${n}.tsx`);
             if (!force && (await c.fs.exists(dest))) {
               done.push(`${shown(`${home}/${n}.tsx`)} is already here (yours now; --force replaces it)\n`);
@@ -233,11 +259,11 @@ export function raeaHandler(host?: Host, engine?: Engine) {
           }
           return out(done.join(""), 0, was);
         }
-        // `add` is npm packages (the engine's package manager); a registry component's name is pointed at `raea component add`
+        // `add` is npm packages (the engine's package manager); a registry component's name is pointed at `raea make component add`
         case "add": {
           const r = await native();
           const part = clean(args.slice(1)).find((n) => REGISTRY[n] || single(n));
-          return r.exitCode && part ? { ...r, stderr: r.stderr + `(a raea component? raea component add ${part})\n` } : r;
+          return r.exitCode && part ? { ...r, stderr: r.stderr + `(a raea component? raea make component add ${part})\n` } : r;
         }
         case "cut": {
           const spans: number[][] = [];
@@ -257,6 +283,12 @@ export function raeaHandler(host?: Host, engine?: Engine) {
           // where the face and the safe band are in the edit, for <Region> and the checks (a host may not see faces)
           if (r.perception) await c.fs.writeFile(p("perception.json"), JSON.stringify(r.perception) + "\n");
           return out(r.said.endsWith("\n") ? r.said : r.said + "\n");
+        }
+        // what a file says, word by word (raea goal check's words, say, never and CTA packs hear through it)
+        case "words": {
+          const file = clean(args.slice(1), "-o").find((a) => a !== "-o");
+          if (!file) return out("", 2, "raea words FILE [-o OUT.words.json]\n");
+          return out(text(ask("words", { file, out: flag(args, "-o") })));
         }
         case "frame": {
           const take = clean(args.slice(1), "--at")[0];

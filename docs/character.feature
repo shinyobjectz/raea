@@ -291,7 +291,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # converted weights (NVIDIA's Open Model License for Kimodo, Meta's Llama 3 licence for the encoder).
       # 11-16. Done in Rust, no Python: raea-sys-kimodo runs Kimodo-SOMA-RP-v1's denoiser and LLM2Vec on MLX from
       # the checkpoints' own files (nothing converted: mlx-community's 8-bit Llama 3 8B Instruct, McGill-NLP's two
-      # adapters run beside it unmerged), and `raea motion "LINE" [--keys KEYS.json]` writes the clip fromkimodo.ts
+      # adapters run beside it unmerged), and `raea make motion "LINE" [--keys KEYS.json]` writes the clip fromkimodo.ts
       # reads. Against PyTorch: the denoiser within 2e-3; a whole 100-step generation from the same noise and text
       # within 0.002 cm on every joint; constraints become the same conditions. The stated tolerance is the 8-bit
       # encoder's: cosine 0.99993 to float32, which moves the joints 0.01 to 0.74 cm on average and 1.44 cm at
@@ -315,7 +315,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       And its cost is a one-off download and seconds a line
 
     Scenario: CH15d. Kimodo on every machine raea ships to: MLX on a Mac, PyTorch elsewhere
-      # Shane, 11-17: `raea motion` picks its backend by the machine, so it is part of the system, not a Mac feature.
+      # Shane, 11-17: `raea make motion` picks its backend by the machine, so it is part of the system, not a Mac feature.
       # On Linux and Windows it runs upstream Kimodo (nv-tlabs/kimodo at e1c219c, the commit the MLX port was checked
       # against) on PyTorch, in an environment `raea setup motion [--check]` makes in raea's models folder
       # (kimodo-torch): Python 3.11 by uv, PyTorch as uv picks it for the machine's driver, upstream's own pins for the
@@ -328,7 +328,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # half checked on MLX's own features through a stand-in runner (every field of the clip equal to MLX's but
       # its source; fromkimodo.ts keeps both), and the code checked for Linux and Windows. Not yet run on a machine:
       # the CUDA box's link fell to 1.5 MB/s mid-install, so the environment, the weights and a clip there are open.
-      Then `raea motion` makes a clip on Linux and Windows with the same line and seed options as on a Mac, after
+      Then `raea make motion` makes a clip on Linux and Windows with the same line and seed options as on a Mac, after
         `raea setup motion`, and says what is missing and that command when it isn't set up
       And the clip is the file fromkimodo.ts reads, in the format the MLX path writes
 
@@ -451,7 +451,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # 11-15. Measured first (sheet3d compositions/seam_check.tsx: the headless body at rest with the head as a
       # part, lit evenly, seen close from the front, both sides and the back, the collar on the middle row): the
       # body, built in the head's neck colour, stood 8 levels of 255 lighter than the head's skin across the
-      # collar at the front, 1 to 3 at the sides and back, and the line showed. `raea clothes wear ... --head
+      # collar at the front, 1 to 3 at the sides and back, and the line showed. `raea make clothes wear ... --head
       # HEAD_DIR` (engine/cli/src/grade.ts) now writes the join into the body it dresses: the skin takes the
       # head's neck colour, and each vertex under the collar takes the colour the head's own skin has above it
       # (head.json's ring colours, evened over five round the ring: one texel a vertex drew streaks), easing into
@@ -734,12 +734,12 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
     @done
     Scenario: CH44b. A sewn garment worn over others moves on the cloth follower
       # 11-17 (sdk/body tools/worn.ts, private). `bun sdk/body/tools/worn.ts SKELETON GARMENT.glb POSES OUT.bind.rseq
-      # BODY.glb UNDER.glb...` reads a sewn garment from `raea clothes wear` as cloth (free by how far it hangs off what
+      # BODY.glb UNDER.glb...` reads a sewn garment from `raea make clothes wear` as cloth (free by how far it hangs off what
       # it is worn over), follows it through the poses with SOMA's twist joints set as the engine sets them, and writes
       # it in its own bind pose for <Character parts={[{ src, cloth: { src, frame } }]}>; its trims (buttons, straps, a
       # belt, from tools/garments/trims.py) ride the cloth they were cast on. A coat's skirt is found from its sewn
       # weights, evened between the legs and kept outside them by capsules and by the legs' skin lifted to a smooth hull
-      # over the trousers. `FOLLOW=NAME raea clothes wear ...` keeps the garments under a followed one whole below the
+      # over the trousers. `FOLLOW=NAME raea make clothes wear ...` keeps the garments under a followed one whole below the
       # crotch. Run on a Landsturm greatcoat over trousers and boots through a 304-frame walk (gambit
       # compositions/people-wardrobe.tsx): 217 particles inside the legs on the follower against 2,066 skinned alone,
       # edges 44 per cent at the 99th percentile, 139 ms a frame. Mended on the way, each found by a picture and then
@@ -769,7 +769,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       Then a line of words becomes a garment file with its cost said
 
     @done
-    Scenario: CH45b. `raea clothes`: garments from words, by procedure, and worn
+    Scenario: CH45b. `raea make clothes`: garments from words, by procedure, and worn
       # 11-15. A shell verb (engine/cli/src/clothes.ts reads the words, wardrobe.ts does the work on the native raea;
       # the Blender scripts are tools/clothes, shipped with a release). The first use fetches SOMA-X's two body files
       # at a fixed commit, checked by SHA-256, into raea's models folder (soma/, with the Apache-2.0 licence), and makes
@@ -796,13 +796,13 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       Then a garment is made by one command from words or by procedure, and an outfit is worn by one more
 
     @done
-    Scenario: CH45c. `raea clothes make` sews; the picture-measured garments are gone
-      # 11-15 night. `raea clothes make NAME ["WORDS"] [--plain] [--set PATH=VALUE,...] [--colour #RRGGBB]` makes a
+    Scenario: CH45c. `raea make clothes make` sews; the picture-measured garments are gone
+      # 11-15 night. `raea make clothes make NAME ["WORDS"] [--plain] [--set PATH=VALUE,...] [--colour #RRGGBB]` makes a
       # sewn garment (CH47a's patterns, CH48c's model) in the project: assets/clothes/NAME.json (kind "sewn") and
       # assets/clothes/NAME/ (the glb, the design, the flat pattern, four pictures). The design is the garment
       # model's from the words, or GarmentCode's plain base with --plain or no words; each --set changes one of its
       # 122 settings by path, checked against its options or range (a wrong one says what is allowed);
-      # `raea clothes settings` lists them. The first use sets up raea's models folder (garments/): GarmentCode
+      # `raea make clothes settings` lists them. The first use sets up raea's models folder (garments/): GarmentCode
       # cloned at a fixed commit and checked by it, a Python 3.11 environment made by uv from a pinned list, SOMA's
       # body as a distance grid. `wear` takes sewn garments beside ones laid on the skin: each sewn glb is copied
       # and the skin under it left out (tools/garments/hide_under.py). Measured before building: the model alone
@@ -844,7 +844,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
 
     @done
     Scenario: CH47a. Garments from sewing patterns, cut to SOMA's measurements and draped by a cloth of our own
-      # 11-15, after the user saw `raea clothes make` on the body ("on the body it looks terrible"; "the 4 panels
+      # 11-15, after the user saw `raea make clothes make` on the body ("on the body it looks terrible"; "the 4 panels
       # are not consistent at all") and asked whether clothes are thought of wrong. They were: a garment painted
       # onto a shell of the skin can't show a cut, a hem or a fold, and four pictures drawn apart never agree.
       # Clothes are flat pieces cut to a pattern and sewn, their shape from the cut, gravity and the body.
@@ -999,7 +999,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       #     carries the source it is attested by.
       #   - glbio.py: rewrites the glb so a cover or trim set made again replaces the last.
       # Open:
-      #   - `raea clothes make --cloth/--panels/--design` (the CLI and the manual);
+      #   - `raea make clothes make --cloth/--panels/--design` (the CLI and the manual);
       #   - embossed detail (a button's crown, a buckle's motto) as a normal map;
       #   - a trim on cloth that folds over itself (a turn-down collar's top layer is found, the layer under it not).
       Then a sewn garment can be covered in a named cloth whose weave and fuzz show at a close-up

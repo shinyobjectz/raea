@@ -3,7 +3,7 @@
 What reaches a speaker or a file is PCM from one mixer core. That core runs live in the device's callback and offline
 as a render's bounce, so a render and a play of the same frames give the same samples by construction. Neural models
 never sit in that path. Generated sound is rendered once, cached as PCM keyed by its inputs, and enters as an ordinary
-clip. Separately, frozen encoders turn sound into symbols and bits for the meaning lane (the HDC sandwich, docs/goal.feature
+clip. Separately, frozen encoders turn sound into symbols and bits for the meaning lane (the HDC sandwich, docs/standing-goal.feature
 Track K).
 
 This document covers:
@@ -259,7 +259,7 @@ A Sampler's `urls` and a Player's `url` take a media path, or a generated asset:
   local CPU. The Sampler pitches between the roots. This is how raea makes music.
 - `Tone.sao(prompt, {seconds})`: foley, by Stable Audio Open Small on Core ML, local.
 - `Tone.lyria(prompt)`: retired. A take an older edit made still plays; a new one is refused.
-- A file from an open sample library in the media folder: `raea sounds get PACK/INSTRUMENT` (below).
+- A file from an open sample library in the media folder: `raea make sounds get PACK/INSTRUMENT` (below).
 
 How a source is made and played:
 - **Policy** (2026-10-19). Music is Tone.js instruments: TokenSynth notes, an open sample library's notes, or
@@ -293,13 +293,13 @@ How a source is made and played:
   instead. `$RAEA_SAO_FROM` / `$RAEA_TOKENSYNTH_FROM` name an install to copy from (APFS clones), defaulting to the
   standard folders, so a second install on the same Mac costs neither download nor disk. An install from before
   tools/sao (the spike's coreml_run.py) is still served as it is.
-- **From the command line.** `raea sao "PROMPT" [--seconds 2] [--seed 1] -o OUT.wav` and `raea
+- **From the command line.** `raea make sao "PROMPT" [--seconds 2] [--seed 1] -o OUT.wav` and `raea
   tokensynth "TIMBRE" --notes C2,C3,C4 [--seconds 2] [--velocity 100] [--seed 1234] [--precision fp16] -o DIR/` make
   through the asset store beside `--dir`/edit.tsx (default the working folder) with the TypeScript functions'
   defaults, so a sound made there is the one the edit's call finds made. `raea setup-audio [--check]`
-  installs or checks both and prints their sizes. The legacy app's agent reaches them as `raea sao`, `raea tokensynth` and
-  `raea sounds` (the host's `audio` op).
-- **Open sample libraries.** `raea sounds [WORDS]` searches sdk/raea/library/sounds/catalog.json
+  installs or checks both and prints their sizes. The legacy app's agent reaches them as `raea make sao`, `raea make tokensynth` and
+  `raea make sounds` (the host's `audio` op).
+- **Open sample libraries.** `raea make sounds [WORDS]` searches sdk/raea/library/sounds/catalog.json
   (tools/sounds/catalog.py writes it): FluidR3 General MIDI (128 instruments, CC-BY 3.0), the Salamander grand
   piano (CC-BY 3.0), tonejs-instruments (20 instruments; public-domain and CC-BY sources) and the Versilian Community
   Sample Library (104 instruments and percussion, CC0). `sounds get PACK/INSTRUMENT [--notes ..]` downloads one take

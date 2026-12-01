@@ -1,5 +1,5 @@
 // Gaussian splats in raea/3d (engine/render/src/engine/splat.rs + splat.wgsl draw them): a real scene or object
-// reconstructed from footage (`raea splat train`) or any 3DGS .ply / .splat / .spz, placed like a Model and
+// reconstructed from footage (`raea make splat train`) or any 3DGS .ply / .splat / .spz, placed like a Model and
 // animated by props. Every effect is a closed-form function of the props at the frame and a seed, so a render of
 // frame N equals frame N of play.
 import { toHex, type Vec3 } from "./3d";
@@ -26,7 +26,7 @@ export interface SplatProps {
   /** parts are matched by name across frames: name a splat that comes and goes */
   name?: string;
   /** the splat file (staticFile("x.ply")): a 3DGS .ply (spherical harmonics up to degree 3), a .splat or a .spz. A
-   * `x.ply.json` beside it (raea splat train writes one) places it: +Y up, centred, metres */
+   * `x.ply.json` beside it (raea make splat train writes one) places it: +Y up, centred, metres */
   src: string;
   /** where it stands, metres (x, y, z) */
   position?: Vec3;

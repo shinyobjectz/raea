@@ -3,7 +3,10 @@
 //! the manifest's word on the parts (raea_sys_stage::Mounts) keep of them, and let go, so a long render never holds its
 //! frames' parts for its checks. raea-runtime-export hands each frame in as it's drawn, and a still's at its end.
 //! With them, each part held to its planned detail (raea-runtime-lod-plan; RAEA_LOD_CHECK=0 skips it): its own `lod`, else
-//! its name's on the plan above the composition (its plan.rs: `lod` on the brief's make objects, MK22).
+//! its name's on the plan above the composition (its plan.rs: `lod` on the brief's make objects, MK22). And the scene
+//! lint's other faults judged as this render shows them (faults.rs, raea-sys-notice; RAEA_FAULTS_CHECK=0 skips it).
+
+mod faults;
 
 use raea_core_facts::Finding;
 use raea_core_scene::Item;
@@ -13,6 +16,7 @@ pub struct EndChecks {
     clip: Option<raea_sys_contact::Clipping>,
     stage: Option<raea_sys_stage::Staging>,
     lod: Option<raea_runtime_lod_plan::Lods>,
+    faults: Option<faults::Faults>,
     mounts: raea_sys_stage::Mounts,
     any: bool,
     parts: usize,
@@ -23,7 +27,8 @@ impl EndChecks {
         let on = |k: &str| std::env::var(k).as_deref() != Ok("0");
         let (clip, stage) = (on("RAEA_CLIP_CHECK").then(|| raea_sys_contact::Clipping::new(w, h, fps)), on("RAEA_STAGE_CHECK").then(|| raea_sys_stage::Staging::new(w, h, fps)));
         let lod = on("RAEA_LOD_CHECK").then(|| raea_runtime_lod_plan::Lods::new(w, h, fps, raea_runtime_lod_plan::plan::here(), false));
-        EndChecks { clip, stage, lod, mounts: raea_sys_stage::Mounts::new(w, h), any: false, parts: 0 }
+        let faults = on("RAEA_FAULTS_CHECK").then(|| faults::Faults::new(w, h));
+        EndChecks { clip, stage, lod, faults, mounts: raea_sys_stage::Mounts::new(w, h), any: false, parts: 0 }
     }
 
     /// The next frame (its number, `frame`): its parts, and its page where the manifest has it.
@@ -37,6 +42,9 @@ impl EndChecks {
         }
         if let Some(l) = &mut self.lod {
             l.push(frame, its);
+        }
+        if let Some(f) = &mut self.faults {
+            f.push(frame, its);
         }
         self.mounts.push(frame, its);
     }
@@ -59,6 +67,9 @@ impl EndChecks {
         closer.iter().for_each(|f| eprintln!("raea: {}", f.line()));
         raea_core_facts::finding::said(&closer);
         found.extend(closer);
+        // the lint's other faults (floating, sunk, lifted, fighting faces), judged as this render shows them
+        found.extend(self.faults.map_or_else(Vec::new, |f| f.told(raea_sys_stage::BY)));
+        mark("end checks: judged faults");
         // the clipping check's solids, kept for the process, aren't needed again by a render
         raea_sys_contact::forget();
         mark("end checks: done, their solids let go");

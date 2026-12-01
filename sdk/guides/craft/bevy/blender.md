@@ -15,7 +15,7 @@ Go to Blender only when a check names a script. Each of these findings carries i
 | more triangles than its distance from the camera can show (150 000 at 1 m or closer, falling with the square of the distance, never under 2 000) | `raea gen check --seen M`, `raea scene lint` (its distance from the camera) | `decimate.py` |
 | loose debris, holes, edges shared by three faces, when it must be solid | `raea gen check --solid` | `repair.py` |
 | fewer pieces than the parts the brief says move (a vise's jaw, a lid, a door) | `raea gen check --parts jaw,body` | `split.py` |
-| it needs textures, but a solid only has box UVs | `raea solid info` (the file exports `needs = { textured: true }`) | `raea solid export`, then `bake.py --into-colour` |
+| it needs textures, but a solid only has box UVs | `raea make solid info` (the file exports `needs = { textured: true }`) | `raea make solid export`, then `bake.py --into-colour` |
 | the brief says it moves, and it has no skeleton | `raea gen check --rig` | `rig.py` |
 | a cloth lies on or hangs from something | the brief | `cloth.py` |
 
@@ -23,7 +23,7 @@ Never use Blender yourself for layout, cameras, lights, final materials or anima
 they are frame-pure and checked (`raea scene lint`, `raea scene light`, the review sheets). "I know bpy" is no reason to model
 something in Blender: a thing defined by numbers is a solid, and one defined by its looks is generated or downloaded.
 
-A gap in solids (a fillet it can't make, real UVs) goes through `raea solid export`, then a script. Log it in the
+A gap in solids (a fillet it can't make, real UVs) goes through `raea make solid export`, then a script. Log it in the
 project's `review/NOTES.md` as a gap to build into solids, so the workaround doesn't become the method.
 
 ## Headless by default: one saved script per asset step — HEADLESS
@@ -37,8 +37,8 @@ project's `review/NOTES.md` as a gap to build into solids, so the workaround doe
   (`OUT.glb.json`, with a `steps` list appended for each step), and fails loudly: it prints `FAILED  X.py: why` and
   exits 1, and `raea blender run` then fails too.
 - Check every output with `raea gen check OUT.glb` (same flags as the finding) before a scene uses it.
-- `raea solid export FILE.ts -o media/X.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]` writes a solid as one
-  `.glb` for a script. It refuses an empty solid or one `raea solid info` finds an error in, then reads the file back
+- `raea make solid export FILE.ts -o media/X.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]` writes a solid as one
+  `.glb` for a script. It refuses an empty solid or one `raea make solid info` finds an error in, then reads the file back
   and checks the volume, pieces and box against the solid. The solid stays the source: export it again when it changes.
 
 ## A step in TypeScript: raea/blender — HEADLESS
@@ -208,7 +208,7 @@ import { BlenderShot } from "raea/blender/shot";
 
 Only permissive assets (CC0, CC BY with its credit, MIT). Every script refuses a source without a sidecar
 (`chair.fbx.json` or `chair.json`: `{"source": URL, "license": "CC0", "credit": ""}`) and carries it through to its
-output, with the step added. `raea solid export` writes its own. Which libraries fall under the rule, and how to
+output, with the step added. `raea make solid export` writes its own. Which libraries fall under the rule, and how to
 fetch from each, is `bevy/sources`.
 
 ## Common mistakes

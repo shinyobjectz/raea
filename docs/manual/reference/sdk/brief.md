@@ -1,31 +1,11 @@
 ---
 title: "raea/brief"
-summary: "The specs an agent writes as data: brief, script, taste and an object's parts, checked against raea's schemas."
+summary: "what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from \"raea/brief\"; export default brief({ title: \"Spring drop\", believe: \"...\", mode: [\"pitch\"] }); The types are generated from the Rust schemas (core/brief, raea-core-brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again."
 order: 4
-sources: ["sdk/raea/src/brief.ts", "core/brief/src"]
+sources: ["sdk/raea/src/brief.ts"]
 ---
 
-A spec is a TypeScript module whose default export is data: what a project is for (`brief`), a storyboard
-(`script`), the person's, the house's or a project's taste and rules (`taste`), and a frozen plan for a build (`plan`).
-It renders nothing and imports nothing that renders. The types are generated from the Rust schemas
-raea reads them with, so what TypeScript accepts is what raea accepts; [`raea spec`](../cli/spec.md) prints one as
-checked JSON.
-
-```ts
-// brief.ts
-import { brief } from "raea/brief";
-
-export default brief({
-  title: "Spring launch",
-  for: "Acme Running",
-  audience: "runners who already own our shoes, on their phones",
-  believe: "the new sole makes an easy run feel easier",
-  mode: ["pitch"],
-  deliver: [{ name: "launch-9x16", specs: ["30 s", "9:16", "with sound"] }],
-});
-```
-
-See [Workspaces and projects](../../concepts/workspaces.md) for where each spec lives.
+what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from "raea/brief"; export default brief({ title: "Spring drop", believe: "...", mode: ["pitch"] }); The types are generated from the Rust schemas (core/brief, raea-core-brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again.
 
 <!-- generated:begin by tools/manual-ref/sdk.ts from the SDK's exports and doc comments; edit outside this block -->
 
@@ -33,14 +13,15 @@ See [Workspaces and projects](../../concepts/workspaces.md) for where each spec 
 import { brief, cut, fingerprint, goal } from "raea/brief"
 ```
 
-`raea/brief` exports 10 functions, 42 types. Source: [sdk/raea/src/brief.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/brief.ts).
+`raea/brief` exports 13 functions, 42 types. Source: [sdk/raea/src/brief.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/brief.ts).
 
 ## Functions
 
 ### `brief`
 
-A project's brief (brief.ts): what to make, for whom, the one thing to believe and its deliverables. Its tasks are
-the project's plan.org.
+A project's brief (brief.ts): what to make, for whom, the one thing to believe and its deliverables; its `goal`
+(one, or a workflow of several) and its `plan` (tasks, inline or a module it imports). The one registered root:
+raea runs it, and every raea file in the project is reached from it.
 
 ```ts
 function brief(b: Brief): Brief
@@ -48,10 +29,10 @@ function brief(b: Brief): Brief
 
 ### `cut`
 
-ads cut from footage to a client's brief: `cut: {...}` is the brief as rules, each quoting it
+cuts of footage from a client's brief: the brief as rules (`cut: {...}`)
 
 ```ts
-function cut(m: Omit<Make, "kind">): Make
+function cut(m: Kindless): Contract
 ```
 
 ### `fingerprint`
@@ -64,21 +45,18 @@ function fingerprint(f: Fingerprint): Fingerprint
 
 ### `goal`
 
-any other work held to a goal (`/goal`): the goal in the person's words and the rules that must hold before the agent
-stops, each a command that must pass (`run`), a file that must exist (`file`) or words a fresh critic judges
-(`says`, by `raea make judge`). `raea make status` holds the agent to every one.
+a goal as written
 
 ```ts
-function goal({ goal, rules, ...m }: MakeGoal & Omit<Make, "kind" | "goal">): Make
+function goal(m: Contract): Contract
 ```
 
 ### `kit`
 
-A kit: props in one style at real size (`style` is the paragraph every reference carries: era, palette, materials,
-wear and one fictional maker). Done is a GLB, a LOD1 and a thumbnail per object, a lineup and kit.json.
+a kit: a set of props that belong together, from style references
 
 ```ts
-function kit(m: Omit<Make, "kind">): Make
+function kit(m: Kindless): Contract
 ```
 
 ### `parts`
@@ -89,14 +67,28 @@ An object's parts (NAME.parts.ts), written before any geometry: each by name, it
 function parts(p: Parts): Parts
 ```
 
-### `scene`
+### `plan`
 
-A job made to a frozen plan and held to the review loop: `make: scene({...})` on brief.ts. Every
-object has its real size and whether it came from the reference or was invented; `raea make status` decides when
-it's done, and the agent's Stop hook holds it there.
+A plan's value, typed: `plan({ tasks: [...] })`, the brief's `plan` (inline, or a module it imports).
 
 ```ts
-function scene(m: Omit<Make, "kind">): Make
+function plan(p: PlanFile): PlanFile
+```
+
+### `rules`
+
+any other work, held only to its rules: `rules({ aim: "the person's words", rules: [...] })`
+
+```ts
+function rules(m: Kindless): Contract
+```
+
+### `scene`
+
+a scene: a dressed, lit place from references or a brief
+
+```ts
+function scene(m: Kindless): Contract
 ```
 
 ### `script`
@@ -109,10 +101,10 @@ function script(s: Script): Script
 
 ### `shot`
 
-Shots of a built scene, each named for the file it lands as and described in a crew's words.
+shots: stills or camera moves of a built scene
 
 ```ts
-function shot(m: Omit<Make, "kind">): Make
+function shot(m: Kindless): Contract
 ```
 
 ### `taste`
@@ -124,6 +116,14 @@ carries a check: one of six measured forms (`{ form: "text-above", value: 75 }`)
 
 ```ts
 function taste(t: Taste): Taste
+```
+
+### `workflow`
+
+a shared workflow: its steps in order, each a goal (`after` orders them past it)
+
+```ts
+function workflow(w: Workflow): Workflow
 ```
 
 ## Types
@@ -186,6 +186,30 @@ type Concept = { /** * what it is ("flight feather", "toy rocking horse") */ wha
 type Count = number | { min: number, max: number, }
 ```
 
+### `Cta`
+
+```ts
+type Cta = { text: string, from: string, /** * the other lines a brief rotates (two host lines, a paid take's): any one lands it, each found in the brief */ also?: Array<string>, /** * how near the end it must land, in seconds (8 when left out) */ within?: number, }
+```
+
+### `CutGoal`
+
+```ts
+type CutGoal = { /** * the brief as text, relative to brief.ts (`pdftotext -layout brief.pdf media/brief.txt`): every `from` is found in it */ brief: string, /** * how many cuts the brief asks for; fewer planned is held open until an answered `open` item about "count" says why */ count?: Quoted<number>, /** * a…
+```
+
+### `CutOpen`
+
+```ts
+type CutOpen = { question: string, from: string, /** * what it decides: "count", "cta", "offer", a cut's id... */ about?: string, /** * the person's answer, as they gave it, and who gave it: until then the job can't be done */ answer?: string, by?: string, }
+```
+
+### `CutPlan`
+
+```ts
+type CutPlan = { /** * [a-z0-9_], unique: each format lands as out/cuts/<id>_<W>x<H>.mp4 ("a1_s1_9x16.mp4") */ id: string, angle?: string, /** * solo or mashup */ kind?: string, /** * one of the brief's hook types ("Direct Problem", "Reaction") */ hook?: string, /** * captions, hook (a text hook) or none */ tex…
+```
+
 ### `Deliverable`
 
 ```ts
@@ -205,6 +229,78 @@ type Deliverable = { name: string, /** * "90 s", "16:9", "with sound" */ specs?:
 | `axes` (required) | `Axis[]` | What it notices, each axis with its words and the sense its head reads. |
 | `encoders` | `Record<string, string>` | Each encoder's id and its file's sha256: heads trained on other encoders' columns are refused. |
 
+### `Goal`
+
+```ts
+type Goal = { kind: GoalKind, /** * how the plan, the report and other goals' `after` name it ([a-z0-9_]); the kind when left out */ name?: string, /** * the workflow step it serves, by the workflow's name for it (`edit`, `deliver`) */ step?: string, /** * the goals that must be done before this one starts, …
+```
+
+### `GoalDial`
+
+```ts
+type GoalDial = GoalDialValue | { value: GoalDialValue, source?: GoalSource, /** * what the value meant for this job, in one line */ means?: string, }
+```
+
+### `GoalDialValue`
+
+```ts
+type GoalDialValue = number | string
+```
+
+### `GoalKind`
+
+```ts
+type GoalKind = "scene" | "kit" | "shot" | "cut" | "rules"
+```
+
+### `GoalObject`
+
+```ts
+type GoalObject = { /** * snake_case, unique in the job */ id: string, label: string, /** * real height in metres */ h?: number, /** * [width, depth, height] in metres, for boxy things (generators invent depth) */ dims?: [number, number, number], /** * largest extent in metres, for things that lie flat (tools, pap…
+```
+
+### `GoalOrigin`
+
+```ts
+type GoalOrigin = "reference" | "invented"
+```
+
+### `GoalPick`
+
+```ts
+type GoalPick = { /** * "tripo-h31", "meshy", ... */ generator: string, /** * one line: why this one ("sharper dial numerals; Tripo fused the handset to the cradle") */ why: string, }
+```
+
+### `GoalRoute`
+
+```ts
+type GoalRoute = "solid" | "rule" | "gen" | "library" | "picture"
+```
+
+### `GoalRule`
+
+```ts
+type GoalRule = { /** * a short name: [a-z0-9_], how status, the critic and NOTES.md name it */ id: string, /** * a command that must exit 0, run in the brief's folder (`bun test`, `raea check edit.tsx`) */ run?: string, /** * the seconds `run` gets before it counts as failed (300 when left out) */ timeout?: num…
+```
+
+### `Goals`
+
+```ts
+type Goals = Goal | Array<Goal>
+```
+
+### `GoalShot`
+
+```ts
+type GoalShot = { /** * [a-z0-9_]: the file it lands as (out/shots/<name>.png or .mp4) */ name: string, /** * in a crew's words: "slow push along the counter, rack focus to the register" */ description?: string, /** * static, dolly, truck, pedestal, crane, pan, tilt, orbit, dollyZoom, path */ move?: string, seco…
+```
+
+### `GoalSource`
+
+```ts
+type GoalSource = "customer" | "reference"
+```
+
 ### `Level`
 
 ```ts
@@ -215,114 +311,6 @@ type Level = "primary" | "secondary" | "tertiary"
 
 ```ts
 type Line = { /** * a character, or "narrator" */ who: string, says: string, /** * a screenplay's parenthetical ("quietly") */ how?: string, }
-```
-
-### `Make`
-
-```ts
-type Make = { kind: MakeKind, /** * the pictures the job answers to (paths beside the brief): what is in it and where for a scene, the style for a kit */ references?: Array<string>, /** * one paragraph every reference prompt carries: era, palette, materials, wear, and one fictional maker */ style?: string, /…
-```
-
-### `MakeCta`
-
-```ts
-type MakeCta = { text: string, from: string, /** * how near the end it must land, in seconds (8 when left out) */ within?: number, }
-```
-
-### `MakeCut`
-
-```ts
-type MakeCut = { /** * the brief as text, relative to brief.ts (`pdftotext -layout brief.pdf media/brief.txt`): every `from` is found in it */ brief: string, /** * how many cuts the brief asks for; fewer planned is held open until an answered `open` item about "count" says why */ count?: MakeQuoted<number>, /**…
-```
-
-### `MakeCutPlan`
-
-```ts
-type MakeCutPlan = { /** * [a-z0-9_], unique: each format lands as out/cuts/<id>_<W>x<H>.mp4 ("a1_s1_9x16.mp4") */ id: string, angle?: string, /** * solo or mashup */ kind?: string, /** * one of the brief's hook types ("Direct Problem", "Reaction") */ hook?: string, /** * captions, hook (a text hook) or none */ tex…
-```
-
-### `MakeDial`
-
-```ts
-type MakeDial = MakeDialValue | { value: MakeDialValue, source?: MakeSource, /** * what the value meant for this job, in one line */ means?: string, }
-```
-
-### `MakeDialValue`
-
-```ts
-type MakeDialValue = number | string
-```
-
-### `MakeGoal`
-
-```ts
-type MakeGoal = { /** * the goal as the person said it */ goal: string, /** * what must hold before the agent may stop: every one, each checked in code or by a fresh critic */ rules?: Array<MakeGoalRule>, }
-```
-
-### `MakeGoalRule`
-
-```ts
-type MakeGoalRule = { /** * a short name: [a-z0-9_], how status, the critic and NOTES.md name it */ id: string, /** * a command that must exit 0, run in the brief's folder (`bun test`, `raea check edit.tsx`) */ run?: string, /** * the seconds `run` gets before it counts as failed (300 when left out) */ timeout?: num…
-```
-
-### `MakeKind`
-
-```ts
-type MakeKind = "scene" | "kit" | "shot" | "cut" | "goal"
-```
-
-### `MakeObject`
-
-```ts
-type MakeObject = { /** * snake_case, unique in the job */ id: string, label: string, /** * real height in metres */ h?: number, /** * [width, depth, height] in metres, for boxy things (generators invent depth) */ dims?: [number, number, number], /** * largest extent in metres, for things that lie flat (tools, pap…
-```
-
-### `MakeOpen`
-
-```ts
-type MakeOpen = { question: string, from: string, /** * what it decides: "count", "cta", "offer", a cut's id... */ about?: string, /** * the person's answer, as they gave it, and who gave it: until then the job can't be done */ answer?: string, by?: string, }
-```
-
-### `MakeOrigin`
-
-```ts
-type MakeOrigin = "reference" | "invented"
-```
-
-### `MakePhrase`
-
-```ts
-type MakePhrase = { /** * as it's said or shown; compared in lower case, by letters and digits ("24/7" and "24-7" are the same) */ text: string, from: string, /** * `say` only: false when one cut saying it is enough */ every?: boolean, }
-```
-
-### `MakePick`
-
-```ts
-type MakePick = { /** * "tripo-h31", "meshy", ... */ generator: string, /** * one line: why this one ("sharper dial numerals; Tripo fused the handset to the cradle") */ why: string, }
-```
-
-### `MakeQuoted`
-
-```ts
-type MakeQuoted = { value: T, /** * the brief's own words, as they are in its text */ from: string, }
-```
-
-### `MakeRoute`
-
-```ts
-type MakeRoute = "solid" | "rule" | "gen" | "library" | "picture"
-```
-
-### `MakeShot`
-
-```ts
-type MakeShot = { /** * [a-z0-9_]: the file it lands as (out/shots/<name>.png or .mp4) */ name: string, /** * in a crew's words: "slow push along the counter, rack focus to the register" */ description?: string, /** * static, dolly, truck, pedestal, crane, pan, tilt, orbit, dollyZoom, path */ move?: string, seco…
-```
-
-### `MakeSource`
-
-```ts
-type MakeSource = "customer" | "reference"
 ```
 
 ### `Modality`
@@ -343,6 +331,18 @@ type Part = { /** * the label it carries into the world ("seat", "leaf", "gem") 
 
 ```ts
 type Parts = { concept: Concept, /** * by name; the build's parts are typed from these keys, so a planned part the build skips is a tsc error */ parts: { [key in string]: Part }, }
+```
+
+### `Phrase`
+
+```ts
+type Phrase = { /** * as it's said or shown; compared in lower case, by letters and digits ("24/7" and "24-7" are the same) */ text: string, from: string, /** * `say` only: false when one cut saying it is enough */ every?: boolean, }
+```
+
+### `Quoted`
+
+```ts
+type Quoted = { value: T, /** * the brief's own words, as they are in its text */ from: string, }
 ```
 
 ### `Reference`

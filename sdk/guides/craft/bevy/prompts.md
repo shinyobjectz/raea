@@ -72,7 +72,7 @@ Each generated object needs a reference picture made from this template:
 > light, plain pale grey seamless background, the whole object in frame with margin, three-quarter view from slightly
 > above, sharp focus, no people, no text, no brand names, no logos.
 
-Each hero object gets its parts (NAME.parts.ts). Its fields are the frozen contract that `raea solid info --expect` and the judge check
+Each hero object gets its parts (NAME.parts.ts). Its fields are the frozen contract that `raea make solid info --expect` and the judge check
 against:
 
 ```ts
@@ -121,15 +121,15 @@ ORDER OF WORK (one stage at a time; a stage that fails its check is fixed before
 3. Objects, big to small: furniture, heroes, mid-size, clutter. Build each as a blockout at its planned bounds, then
    through its levels: silhouette, structure, detail. Organic shapes go in sdf (smoothUnion); trees, lofts, terrain,
    rocks and plants come from grow. Build ONE of a repeated thing, check it, then pattern it. After each object:
-   - `raea solid info PART.ts --expect PART.expect.json` passes, and each connection-map joint shows "touching" or
+   - `raea make solid info PART.ts --expect PART.expect.json` passes, and each connection-map joint shows "touching" or
      "overlap".
-   - `raea solid view PART.ts -o review/PART` shows the part in colour and clay from the fixed cameras, each piece in
+   - `raea make solid view PART.ts -o review/PART` shows the part in colour and clay from the fixed cameras, each piece in
      its own colour. Look at it after every structural change: numbers miss a handle lying flat.
    - `raea scene lint EDIT.tsx --json --part <id>` shows nothing floating, sunk or clipping, and no model in a format
      raea can't load or over its triangle budget. Apply its {y, dy} fixes in code, never by eye, and its Blender
      fixes as saved scripts.
-   - A solid that needs real UVs, baked AO or a fillet solids can't make: `raea solid export`, then the script
-     `raea solid info` names. Log the gap in review/NOTES.md.
+   - A solid that needs real UVs, baked AO or a fillet solids can't make: `raea make solid export`, then the script
+     `raea make solid info` names. Log the gap in review/NOTES.md.
 4. Light, practicals first. Every practical in the brief becomes a light at its real colour temperature; fills come last
    and weak. Check with `raea scene light EDIT.tsx --part <hero> --json` and read the EXPOSURE line every render
    prints. No part may be a stop darker than the target shows it. Re-check after every new light.

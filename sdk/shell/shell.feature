@@ -40,7 +40,7 @@ Feature: @raea/shell, the agent's shell
         subprocess, so the same on the iPhone) in the shell's folder, with its stdout and stderr captured; an absolute or
         climbing path argument is the project's file, and the project's root never shows in what it prints
       And `raea render FILE.tsx` (a file, or -o) and `raea media probe|...` are the engine's, while bare `raea render` and
-        `raea media` are the project's; `raea add` is npm packages, and the registry's parts are `raea part add`
+        `raea media` are the project's; `raea add` is npm packages, and the registry's parts are `raea make component add`
       And there's no `raea-motion` command in the shell, nor a binary of that name any more
     Scenario: The engine's libraries as small command lines
       Then `solid EXPR [volume|bounds|triangles|empty|slice Z]` builds a Manifold solid from the engine's shape expression

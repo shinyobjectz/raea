@@ -195,7 +195,8 @@
   const pathOf = (p) => (p instanceof URL ? url.fileURLToPath(p) : String(p));
   const fs = {
     existsSync: (p) => call("exists", pathOf(p)),
-    readFileSync(p, o) { const e = encodingOf(o); return asText(call("readFile", pathOf(p), e === "utf8" || e === "utf-8"), e); },
+    // fd 0 and /dev/stdin: the stdin the run was given (js::run_node's `stdin`), as Node reads a pipe
+    readFileSync(p, o) { const e = encodingOf(o); if (p === 0 || p === "/dev/stdin") { const t = String(g.__raea_stdin ?? ""); return e ? t : Buffer.from(t); } return asText(call("readFile", pathOf(p), e === "utf8" || e === "utf-8"), e); },
     writeFileSync(p, d) { call("writeFile", pathOf(p), data(d), false); },
     appendFileSync(p, d) { call("writeFile", pathOf(p), data(d), true); },
     mkdirSync(p, o) { const r = !!(o && o.recursive); try { call("mkdir", pathOf(p), r); } catch (e) { if (!(r && e.code === "EEXIST")) throw e; } },
@@ -251,7 +252,7 @@
     spawnSync(cmd, args, o) {
       if (!Array.isArray(args)) { o = args; args = []; }
       o = o || {};
-      const r = JSON.parse(native("spawn", JSON.stringify([String(cmd), args.map(String), { cwd: o.cwd, env: o.env, input: o.input === undefined ? undefined : data(o.input) }])));
+      const r = JSON.parse(native("spawn", JSON.stringify([String(cmd), args.map(String), { cwd: o.cwd, env: o.env, input: o.input === undefined ? undefined : data(o.input), timeout: o.timeout }])));
       const out = (b) => { const buf = Buffer.of2(fromB64(b || "")); return o.encoding && o.encoding !== "buffer" ? buf.toString(o.encoding) : buf; };
       const res = { pid: 0, status: r.status === undefined ? null : r.status, signal: r.signal || null, stdout: out(r.stdout), stderr: out(r.stderr) };
       res.output = [null, res.stdout, res.stderr];

@@ -6,7 +6,7 @@
 
   | the job | the source |
   |---|---|
-  | an instrument playing a part: piano, strings, brass, woodwinds, mallets, guitars, a drum kit | an instrument cast for the part from the libraries below (`motion/music`, "Cast the instruments"); `raea sounds` for a sketch |
+  | an instrument playing a part: piano, strings, brass, woodwinds, mallets, guitars, a drum kit | an instrument cast for the part from the libraries below (`motion/music`, "Cast the instruments"); `raea make sounds` for a sketch |
   | a timbre no library has ("a bowed saw, close") | TokenSynth, curated (`motion/music`) |
   | an effect, foley, an ambience | a recorded pack or the person's own recordings first; SAO for what none has, in layers (`motion/sound`) |
   | a voice over the picture | `<Speech>` (Pocket TTS, local); a voice model is a `raea gen speech` step, Fish's with the person's own FISH_API_KEY (`motion/gen`) |
@@ -19,7 +19,7 @@
   the film or game made with it. A pack's licence is per pack and sometimes per sound; read its readme and keep it
   beside the files.
 - Credit each CC-BY source where the piece is shown (its description or end credits). The line is in the
-  `LICENCE.txt` that `raea sounds get` writes, or in the pack's readme.
+  `LICENCE.txt` that `raea make sounds get` writes, or in the pack's readme.
 - Keep a pack fetched by hand in one folder on the Mac, outside any project (`~/Music/raea-sounds/PACK/` with its
   licence file), and copy the files a piece uses into its `media/` (`media/sounds/PACK/`): a render reads only its
   own media, never a URL. With the raea app open, `raea library new sounds` and `raea library add sounds
@@ -30,7 +30,7 @@
 
 ## Getting SAO and TokenSynth onto the Mac
 
-Both run on this computer and install themselves the first time a render, `raea sao` or `raea tokensynth` asks for
+Both run on this computer and install themselves the first time a render, `raea make sao` or `raea make tokensynth` asks for
 a sound. To do it ahead of time and see where they are:
 
 ```sh
@@ -79,10 +79,10 @@ raea setup-audio sao       # one of them
 - A render that meets a model not yet installed waits while it installs (minutes, once). Run setup-audio before the
   first render, not inside one.
 
-## What `raea sounds` fetches for you
+## What `raea make sounds` fetches for you
 
-`raea sounds WORDS` searches four libraries with no network (`kick`, `hihat` and the other words producers use find
-their parts). `raea sounds get PACK/INSTRUMENT` downloads one instrument's files once (into `~/.cache/raea-sounds`),
+`raea make sounds WORDS` searches four libraries with no network (`kick`, `hihat` and the other words producers use find
+their parts). `raea make sounds get PACK/INSTRUMENT` downloads one instrument's files once (into `~/.cache/raea-sounds`),
 copies them into `media/sounds/PACK-INSTRUMENT/` with a `LICENCE.txt`, and prints the `Sampler` (or the `Player`s)
 that plays them.
 
@@ -93,7 +93,7 @@ that plays them.
 | `tonejs-instruments` | CC-BY 3.0 (credit) | 20, recorded from VSCO 2, the University of Iowa, Karoryfer and Freesound: cello, violin, contrabass, French horn, trumpet, trombone, tuba, saxophone, flute, clarinet, bassoon, harp, three guitars (acoustic, electric, nylon), electric bass, organ, harmonium, piano, xylophone |
 | `vcsl` | CC0 | 104 from the Versilian Community Sample Library: pianos, harpsichords, harps, organs, recorders, marimba, vibraphone, glockenspiel, kalimbas; bass drums, snares, toms, hi-hat, cymbals, claps, shakers, congas, timpani; a siren, a ratchet, an anvil and other effects |
 
-The ids are exact: `raea sounds kick` lists `vcsl/bass-drum-1`, and `vcsl/bass-drum` isn't one. A pitched
+The ids are exact: `raea make sounds kick` lists `vcsl/bass-drum-1`, and `vcsl/bass-drum` isn't one. A pitched
 instrument comes as one take a note, at its middle dynamic: with no `--notes`, roots at least a minor third apart from
 C1 to C7, the ones a Sampler needs, named as notes with sharps written `s` (`Ds3.mp3` is D#3). A drum or a hit comes
 as its first 12 takes (`--all` for every one). VCSL names a hit's dynamic and round robin in the file (a higher `_vN`
@@ -124,13 +124,13 @@ mkdir -p "$P/musescore-general" && curl -fL --output-dir "$P/musescore-general" 
   -O https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md
 ```
 
-The rest are picked a pack or a sound at a time on their own pages. `raea sounds get` reaching all of them is filed
+The rest are picked a pack or a sound at a time on their own pages. `raea make sounds get` reaching all of them is filed
 as docs/sound.feature SN4.
 
 | source | licence | where | what it has |
 |---|---|---|---|
 | VSCO 2 Community Edition | CC0 | github.com/sgossner/VSCO-2-CE (its `SFZ` branch has the maps) | an orchestra: solo and section strings with articulations, woodwinds, brass, percussion, keys; WAV with SFZ maps |
-| VCSL, the whole library | CC0 | github.com/sgossner/VCSL (its `sfz` branch has the maps) | every dynamic and round robin of what `raea sounds` gives one take of |
+| VCSL, the whole library | CC0 | github.com/sgossner/VCSL (its `sfz` branch has the maps) | every dynamic and round robin of what `raea make sounds` gives one take of |
 | Salamander Grand Piano V3 | CC-BY 3.0 | github.com/sfzinstruments/SalamanderGrandPiano | the same piano at 16 velocities, 48 kHz, SFZ |
 | sfzinstruments' lists | per pack, on the list | sfzinstruments.github.io (pianos, strings, drums) | take the CC0, public domain and CC-BY ones: SM Drums (public domain), Splendid Grand Piano (public domain), DrumGizmo's DRS and Muldjord kits and Naked Drums (CC-BY 4.0) |
 | Karoryfer's free libraries | CC0, all of them (older downloads may carry an older licence file: fetch again); not Marie Ork | shop.karoryfer.com/pages/free-samples, github.com/sfzinstruments | instruments with character, in SFZ: Osiris Piano (a quiet piano, with Versilian), Bigcat Cello, Sneakybass (very quiet pizzicato double bass), Black and Blue Basses, Big Little Bass, Ergo EUB, Cowsynth (a synth made from medieval bagpipes); Big Rusty, Unruly and Swirly (brushed) drums, Frankensnare, Meatbass |

@@ -1,6 +1,6 @@
-//! The second tier of the gate (docs/make.feature MK4): the `make` set of `raea ask` questions (core/ask
+//! The second tier of the gate (docs/goal.feature MK4): the `make` set of `raea ask` questions (core/ask
 //! library/make.json), asked of the job's newest sheets. A question gates once it is calibrated on the person's labels
-//! (`raea ask calibrate`: 16 problem, 16 clean, an AUC of 0.8); until then what it says is advice in the status. An
+//! (`raea ask calibrate`: 16 problem, 16 clean, an AUC of 0.8); until then what it says is advice in the gates. An
 //! answer counts for a sheet only when its call was about exactly that sheet's bytes (the ledger's `ident`), so a sheet
 //! rendered again must be asked again.
 
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use raea_core_ask::{Calibration, Question};
 use serde_json::{Value, json};
 
-/// The ledger as status reads it: every call's ident by id, every answer, and the person's calibrations.
+/// The ledger as the gates read it: every call's ident by id, every answer, and the person's calibrations.
 #[derive(Default)]
 pub struct Ledger {
     pub idents: HashMap<String, String>,

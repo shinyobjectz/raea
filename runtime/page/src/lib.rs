@@ -36,7 +36,6 @@ pub use world::*;
 // app screens (`<Screen app>`): a component on @raea/ui's react-dom in a raea-runtime-js root of its own
 pub mod screen;
 // a take's face track (<Video framing="face">)
-pub(crate) mod faces;
 
 type R<T> = Result<T, String>;
 

@@ -14,14 +14,14 @@ const RATE: f64 = 4.0;
 const SIDE: u32 = 640;
 
 /// The eyes at each sample, in shares of the picture (None: no face in that sample).
-pub(crate) struct Track {
+pub struct Track {
     every: f64,
     eyes: Vec<Option<(f64, f64)>>,
 }
 
 impl Track {
     /// The eyes at `t` seconds: between the samples around it, or the nearest sample with a face.
-    pub(crate) fn eyes_at(&self, t: f64) -> Option<(f32, f32)> {
+    pub fn eyes_at(&self, t: f64) -> Option<(f32, f32)> {
         let i = (t / self.every).max(0.0);
         let (a, b) = (i.floor() as usize, i.ceil() as usize);
         let got = match (self.eyes.get(a).copied().flatten(), self.eyes.get(b).copied().flatten()) {
@@ -44,7 +44,7 @@ thread_local! {
 
 /// `take`'s face track: TAKE.faces.json when it's there and made from the take as it is now, else made (and kept).
 /// An error says why there's none (no raea-perceive, no face in the take), once per take.
-pub(crate) fn track(take: &Path) -> Result<Rc<Track>, String> {
+pub fn track(take: &Path) -> Result<Rc<Track>, String> {
     if let Some(t) = TRACKS.with_borrow(|m| m.get(take).cloned()) {
         return t;
     }

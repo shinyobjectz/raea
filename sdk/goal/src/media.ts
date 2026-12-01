@@ -3,7 +3,7 @@
 // large-v3; POST /v1/scene, people, faces, things and words in the shot); elsewhere raea's own `raea words` hears, and a
 // need nothing here can meet throws `Unmet`, which makes its check wait and say why, as a render need does.
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import type { Scene } from "./packs/place.ts"
@@ -252,3 +252,23 @@ export function sheet(file: string): string {
   if (r.status !== 0 || !existsSync(out)) throw new Unmet(`couldn't make ${path.basename(file)}'s contact sheet: ${(r.stderr || r.stdout || "").trim().slice(-200)}`)
   return out
 }
+
+/** how many full-size frames a look is made of */
+export const LOOKS = 6
+
+/** a video's frames at full size beside it (FILE.looks/1.jpg ...), made again when older than the video. Type, cards
+ *  and captions are judged on these: a contact sheet's tiles are too small to judge design on (12-01, Shane on Dutch:
+ *  "why do components not look good. is it even proofing or reviewing the work?") */
+export function looks(file: string): string[] {
+  const dir = `${stem(file)}.looks`
+  const out = Array.from({ length: LOOKS }, (_, i) => path.join(dir, `${i + 1}.jpg`))
+  if (out.every((p) => changed(p) >= changed(file))) return out
+  const d = seconds(file)
+  if (!d) throw new Unmet(`couldn't read ${path.basename(file)}'s length for its full-size frames`)
+  mkdirSync(dir, { recursive: true })
+  out.forEach((p, i) => ffmpeg(["-v", "error", "-y", "-ss", ((d * (i + 0.5)) / LOOKS).toFixed(2), "-i", file, "-frames:v", "1", "-q:v", "3", p]))
+  return out
+}
+
+/** whether FILE's full-size frames were made since it last changed */
+export const looksFresh = (file: string) => Array.from({ length: LOOKS }, (_, i) => path.join(`${stem(file)}.looks`, `${i + 1}.jpg`)).every((p) => changed(p) >= changed(file))

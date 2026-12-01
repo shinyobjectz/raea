@@ -17,8 +17,8 @@ export type Clip = { key?: string; from: number; to: number; src: string; at: nu
 export type ManifestText = { text: string; box?: number[]; ink?: number[]; opacity?: number; size?: number }
 /** `raea render --manifest`: the frames with their texts, and the sound's clips */
 export type Manifest = { width?: number; height?: number; fps?: number; length?: number; frames?: { frame: number; text?: ManifestText[] }[]; sounds?: { fps?: number; clips?: Clip[] } }
-/** what was seen of a file and said (FILE.seen.json, `raea goal seen`) */
-export type Seen = { video: string; render: string; seen: string; surprise?: string; at?: string }
+/** what was seen of a file and said (FILE.seen.json, `raea goal seen`); `look` is its design judged at full size */
+export type Seen = { video: string; render: string; seen: string; look?: string; surprise?: string; at?: string }
 
 export interface FileFacts {
   /** as the project names it (relative to its folder) */

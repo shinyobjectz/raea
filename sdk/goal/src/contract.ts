@@ -36,7 +36,7 @@ export const PACKS = {
   frames: "no face cut by the frame or a split screen's seam, no text too small to read",
   montage: "each cut's pace kept to its beats, and eye trace, screen direction and tone kept across its cuts",
   place: "no text over a face, hands or what the shot is about where a clear place of its size exists",
-  seen: "its contact sheet looked at since its last render, and what was seen and would change said",
+  seen: "its contact sheet and its frames at full size looked at since its last render, and what was seen, how it looks and what would change said",
   surprise: "one earned surprise, named with its moment in seconds",
   naming: "files named client_concept_variant_v#_size",
   sizes: "one size first: no other size before the first is approved",

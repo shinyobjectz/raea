@@ -26,6 +26,7 @@ import { tastePack } from "./packs/taste.ts"
 import { loadProject, type Project } from "./project.ts"
 import { critic, judge } from "./packs/goal.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
+import { second } from "./packs/look.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
 import { placeReport } from "./packs/place.ts"
@@ -227,8 +228,8 @@ const positional = (a: string[], valued: string[]) => a.filter((x, i) => !x.star
 
 const USAGE = `raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
-raea goal seen FILE   (its contact sheet, to look at every frame)
-raea goal seen FILE "what you see and would change" [--surprise "SECONDS s: what it is"]
+raea goal seen FILE   (its contact sheet and its frames at full size, to look at)
+raea goal seen FILE "what you see and would change" --look "its design at full size, beside a reference" [--surprise "SECONDS s: what it is"]
 raea goal judge [--goal NAME] [--by claude|kimi|clef]
 raea make place FILE [--at S[,S...]] [--box WxH]`
 
@@ -254,11 +255,15 @@ export async function main(argv: string[]): Promise<number> {
   }
   if (verb === "tasks") return tasksMain(a)
   if (verb === "seen") {
-    const [file, said] = positional(a, ["--surprise"])
+    const [file, said] = positional(a, ["--surprise", "--look"])
     if (!file || !existsSync(file)) return usage()
     if (!said?.trim()) {
       const sheet = media.sheet(path.resolve(file))
-      console.log(`${sheet}\nlook at every frame, then: raea goal seen ${file} "what you see and would change"`)
+      const full = kindOf(path.resolve(file)) === "video" ? media.looks(path.resolve(file)) : []
+      // on raea cloud (where the critic is clef), a second opinion on the whole cut with its sound: never the look itself
+      const op = full.length && critic() === "clef" ? second(path.resolve(file)) : null
+      if (op) console.log(`a second opinion (clef watched and heard all of it; lowest first; weigh it, then look yourself):\n${op}`)
+      console.log(`${sheet}\n${full.join("\n")}\nlook at every frame of the sheet for what happens, and open each full-size frame for how it looks (type, captions, cards, the end: beside a reference ad's frame, not from the sheet), then: raea goal seen ${file} "what you see and would change"${full.length ? ' --look "its design at full size, beside a reference, and what you changed"' : ""}`)
       return 0
     }
     const abs = path.resolve(file)
@@ -267,9 +272,12 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`raea goal seen: ${path.basename(file)} has no sheet since its last render: raea goal seen ${file}, and look at it first`)
       return 1
     }
-    const st = statSync(abs)
-    const surprise = flag(a, "--surprise")
-    writeFileSync(`${media.stem(abs)}.seen.json`, `${JSON.stringify({ video: path.basename(abs), render: `${Math.round(st.mtimeMs)} ${st.size}`, sheet: path.basename(sheet), seen: said.trim(), ...(surprise ? { surprise } : {}), at: new Date().toISOString() }, null, 1)}\n`)
+    const [st, surprise, look] = [statSync(abs), flag(a, "--surprise"), flag(a, "--look")?.trim()]
+    if (kindOf(abs) === "video" && (!look || !media.looksFresh(abs))) {
+      console.error(`raea goal seen: ${path.basename(file)}'s design isn't judged yet: raea goal seen ${file} makes its frames at full size; open them, then say --look "its type, captions and cards beside a reference, and what you changed"`)
+      return 1
+    }
+    writeFileSync(`${media.stem(abs)}.seen.json`, `${JSON.stringify({ video: path.basename(abs), render: `${Math.round(st.mtimeMs)} ${st.size}`, sheet: path.basename(sheet), seen: said.trim(), ...(look ? { look } : {}), ...(surprise ? { surprise } : {}), at: new Date().toISOString() }, null, 1)}\n`)
     console.log(`${media.stem(path.basename(abs))}.seen.json: seen as it is now`)
     return 0
   }

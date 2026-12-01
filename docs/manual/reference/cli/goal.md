@@ -33,7 +33,7 @@ The packs, and what each holds:
 | `place` | cut | no text over a face, a person or what the shot is about where a clear place of its size exists |
 | `floor` | cut, floor | no clipped text, low contrast, freeze, flash or loudness out of range |
 | `stills` | every kind, floor | a composition's three stills as it's saved: no clipped or cramped text, nothing out of the safe areas |
-| `seen` | cut, floor | its contact sheet looked at since its last render (`raea goal seen FILE`, then `raea goal seen FILE "..."`) |
+| `seen` | cut, floor | its contact sheet and its frames at full size looked at since its last render (`raea goal seen FILE`, then `raea goal seen FILE "..." --look "..."`) |
 | `surprise` | when a brief turns it on | one earned surprise named with its moment in seconds |
 | `naming` | cut | every video and still named client_concept_variant_v#_size |
 | `sizes` | cut | one size first: no other size before a person approves the first |
@@ -80,7 +80,7 @@ export default brief({
 ```sh
 raea goal check                                  # done: everything, as the Stop hook runs it
 raea goal check out/cuts/acme_dog_hook1_v2_9x16.mp4 --at render
-raea goal seen out/cuts/acme_dog_hook1_v2_9x16.mp4 && raea goal seen out/cuts/acme_dog_hook1_v2_9x16.mp4 "..."
+raea goal seen out/cuts/acme_dog_hook1_v2_9x16.mp4 && raea goal seen out/cuts/acme_dog_hook1_v2_9x16.mp4 "..." --look "..."
 raea goal tasks --json                           # the brief's plan, every task
 raea goal next
 ```
@@ -97,7 +97,7 @@ goal's rules are never copied into the plan: the plan is the work, the goal is w
 ```sh
 raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (every rule each goal of brief.ts is held to at that moment: its kind's packs, its rules and its own checks; with no goal, the floor; every project is also held to `registered`, every raea file reached from brief.ts; review/goal.json; exit 1 on an error. The hook runs it at every save (edit) and stop (done), a render at its end, raea cloud at publish)
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|- | raea goal tasks [DIR] --put PUT.json|-   (the brief's plan as the brief's run gives it: open tasks by id, or all as JSON; --apply writes edits by task id back where each task is written, refusing one made by code; a project with no plan gets plan.ts, imported by brief.ts; --put {plan, base} writes the whole plan back only while the brief's is still base)
-raea goal seen FILE ["what you see and would change"] [--surprise "SECONDS s: what it is"]   (FILE's contact sheet beside it, to look at every frame; with words, what was seen of FILE as it is now)
+raea goal seen FILE ["what you see and would change" --look "its design at full size, beside a reference"] [--surprise "SECONDS s: what it is"]   (FILE's contact sheet beside it, and its frames at full size in FILE.looks/, to look at; with words, what was seen of FILE as it is now, and --look how a video's type, captions and cards look at full size)
 raea goal judge [--goal NAME] [--by claude|kimi|clef]   (a goal's `says` rules judged by a fresh critic that only reads; review/judge/NAME.json. clef watches and hears the files a rule names, else the videos under out/, paid as `raea ask` is: the critic where RAEA_AGENT_KEY is set, as on raea cloud, else claude)
 raea goal next [DIR]   (the two or three useful next steps for the project, from its brief, its goals, compositions, renders and checks)
 raea goal gates [DIR] [--goal NAME] --json   (a scene, kit or shot goal's record and critic gates, as raea/goal's packs read them)
@@ -111,9 +111,10 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 | --- | --- | --- |
 | `--apply` | `EDITS.json\|-` | plan edits (JSON, `-` for stdin), each written where its task is written |
 | `--at` | `edit\|render\|publish\|done` | The moment `check` runs the rules of (default `done`); for `place`, the seconds to read (`S[,S...]`). |
-| `--by` | `claude\|kimi` | The critic `judge` asks, a fresh session that may only read (default `claude`). |
+| `--by` | `claude\|kimi\|clef` | The critic `judge` asks, a fresh session that may only read (default `claude`). |
 | `--goal` | `NAME` | only this goal of the brief's (by its name) |
 | `--json` | – | `check`: print the report (review/goal.json's shape). `gates`: the record and critic gates as JSON. |
+| `--look` | `"its design` | `seen`: a video's design judged on its frames at full size (FILE.looks/): its type, captions, cards and end beside a reference, and what was changed. |
 | `--manifest` | `render.json` | the render's manifest, for the sound pack's takes and effects |
 | `--only` | `ID,...` | `check`: only these checks. Otherwise only these objects (refs, gen, pick-sheet, prep) or shots (framing), by id or name. |
 | `--put` | `PUT.json\|-` | `{plan, base}`: the whole plan written back only while the brief's is still `base` |

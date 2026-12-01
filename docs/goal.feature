@@ -456,6 +456,10 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And the seen pack holds it until its contact sheet has been shown since its last render (FILE.seen.json: the
         render's time and size, what the agent said it sees and would change, at least 80 characters), and the
         surprise pack, when on, until it names its moment in seconds and what it is
+      And it holds a video until its design is judged too, on its frames at full size (FILE.looks/, six through the
+        cut, made by `raea goal seen FILE`): `--look "..."`, at least 80 characters on its type, captions, cards and
+        end beside a reference and what was changed, since a sheet's tiles show what happens and never how it looks
+        (12-01, Shane on Dutch: "why do components not look good. is it even proofing or reviewing the work?")
       And on a Mac the same packs hold through `raea goal seen FILE` (the sheet, shown in the raea app with
         `raea show`) and `raea goal seen FILE "WHAT I SEE AND WOULD CHANGE"`, which write FILE.seen.json; raea cloud's
         publish tool writes it through the same command

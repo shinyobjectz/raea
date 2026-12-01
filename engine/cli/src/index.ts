@@ -80,11 +80,14 @@ A video edit as a React + TypeScript project, rendered by raea.
 - cuts.ts: the clips (\`raea cut\` writes it, with cuts.json and words.json beside it; re-run it rather than editing
   by hand, or captions and checks lose their timing). components/: components you added (\`raea make component add\`), yours to change.
 - brand/brand.css: the brand's tokens (\`raea brand DOMAIN\` reads them from the brand's site). edit.tsx loads them with the project's
-  Tailwind: \`<style>{css}</style>\`, css from "./styles.gen" (raea render writes it). Style only with the brand
-  classes: colour text-brand-accent, bg-brand-accent, bg-brand-surface (bg-brand-bg), text-brand-on-surface,
-  text-brand-on-accent, text-brand-ink, brand-1/2/3; face font-brand, font-brand-body; size text-display,
-  text-title, text-caption, text-body, text-label (scaled for a 1080-wide frame); corners rounded-brand. Where a
-  class can't reach, the --brand-* variables. Never a colour, font or size of your own.
+  Tailwind: \`<style>{css}</style>\`, css from "./styles.gen" (raea render writes it). The brand's colours and
+  faces are the palette, as classes: colour text-brand-accent, bg-brand-accent, bg-brand-surface (bg-brand-bg),
+  text-brand-on-surface, text-brand-on-accent, text-brand-ink, brand-1/2/3; face font-brand, font-brand-body (where
+  the brand's face is missing, install a free face close to it, never a system fallback); the --brand-* variables
+  where a class can't reach. Never a colour from outside the brand. The design is yours: size, weight, shape, layout
+  and motion are chosen for this piece, against how the brand's own best work looks, not from a default. The sizes
+  text-display, text-title, text-caption, text-body, text-label (scaled for a 1080-wide frame) and rounded-brand are
+  a start, not a limit.
 - \`raea render edit.tsx -o final.mp4 --manifest render.json\`, then \`raea check final.mp4 --manifest render.json
   --words words.json --perception perception.json\` says what's wrong; \`raea render edit.tsx --at 105 -o stills/\`
   gives frame 105 to look at. \`raea guide\` has the craft (\`raea guide motion\` for writing the TSX);

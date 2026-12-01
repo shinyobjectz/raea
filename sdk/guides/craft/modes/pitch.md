@@ -38,8 +38,9 @@ media/brief.txt, so a rule can't be made up and a line can't be paraphrased away
 out/cuts/ID_WxH.mp4 (name each cut's id client_concept_variant_v#, so the file is client_concept_variant_v#_9x16.mp4):
 its shape and length; what it says, heard after its last change, for each `say`, `never` and the CTA; its words
 against CUT.lines.txt beside it; its edit points, line levels and effects; its faces, text sizes and text placement;
-and that you looked at its contact sheet since its last render (`raea goal seen CUT`, then `raea goal seen CUT
-"..."`). Every render ends with `raea goal check CUT --at render`; the job isn't done, and the Stop hook won't let
+and that you looked at it since its last render: its contact sheet for what happens, and its frames at full size
+(CUT.looks/) for how it looks, since a sheet's tiles are too small to judge type, captions and cards on (`raea goal
+seen CUT`, then `raea goal seen CUT "..." --look "its design beside a reference, and what you changed"`). Every render ends with `raea goal check CUT --at render`; the job isn't done, and the Stop hook won't let
 you end, until `--at done` passes and every `open` item has the person's answer, written in with who gave it. Turn a
 pack off on the contract (`packs: { place: false }`) only when the brief says so.
 

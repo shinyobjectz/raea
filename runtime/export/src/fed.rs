@@ -246,11 +246,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             }
             let t_react = std::time::Instant::now();
             engine_before(app, cx, f);
-            if asked != Some(f) {
-                app.world().resource::<ReactOutbox>().send(json!({"t": "event", "name": "raea-frame", "value": f}));
-            }
-            settle_with(app, Some(f), 20.0, &mut |w, q| layout_answer(w, bevy, cx, f, fps, q))?;
-            cx.now = f;
+            step_react(app, bevy, cx, (f, fps), asked != Some(f))?;
             // the next frame asked for now, so React renders it on its own thread while this one's 3D and page are
             // drawn here: its commits wait in the inbox until the next settle applies them, so nothing this frame
             // reads changes (the frames come in order; one asked for out of order is asked for again)

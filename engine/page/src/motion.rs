@@ -100,14 +100,6 @@ pub struct Videos {
     tick: u64,
 }
 
-/// `file`'s decoder: RAEA_MEDIA's, the platform's, the portable one, then the ffmpeg CLI, the first that opens it. A
-/// WebM is read by ffmpeg alone (#113: it was refused, "no video track", where the platform's was the only one asked).
-fn open(file: &std::path::Path) -> R<Box<dyn raea_io_media::VideoDecoder>> {
-    let mut why = Vec::new();
-    let d = raea_io_media::preferred().into_iter().find_map(|b| b.open_video(file).map_err(|e| why.push(format!("{}: {e}", b.name()))).ok());
-    d.ok_or_else(|| format!("{}: can't be decoded ({})", file.display(), why.join("; ")))
-}
-
 /// Which of a file's readers gives frame `key`: (the reader, whether its last frame is that one). The one that gave
 /// it last; else the nearest one behind it within AHEAD; else one that has read nothing; else None (open another, or
 /// take the one asked longest ago).
@@ -124,7 +116,7 @@ impl Videos {
     /// frame (a looped or held clip run long) gives its last frame, as raea-runtime-js's page does.
     pub fn frame(&mut self, v: &raea_core_wire::tree::VideoAt) -> R<Option<raea_io_media::Frame>> {
         if !self.readers.contains_key(&v.file) {
-            self.readers.insert(v.file.clone(), vec![Reader { dec: open(&v.file)?, last: None, used: 0 }]);
+            self.readers.insert(v.file.clone(), vec![Reader { dec: raea_io_media::open_video(&v.file)?, last: None, used: 0 }]);
         }
         let rs = self.readers.get_mut(&v.file).unwrap();
         let index = rs[0].dec.index_at(v.at).map(|i| i as i64);
@@ -142,7 +134,7 @@ impl Videos {
             }
             Some(Some((i, false))) => i,
             Some(None) if rs.len() < READERS => {
-                rs.push(Reader { dec: open(&v.file)?, last: None, used: 0 });
+                rs.push(Reader { dec: raea_io_media::open_video(&v.file)?, last: None, used: 0 });
                 rs.len() - 1
             }
             Some(None) => rs.iter().enumerate().min_by_key(|(_, r)| r.used).map_or(0, |(i, _)| i),

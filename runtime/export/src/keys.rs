@@ -21,9 +21,7 @@ pub(crate) fn write(to: &Path, app: &mut App, page: &mut raea_runtime_page::Bevy
     let (mut keys, mut has3d) = (Vec::with_capacity(total.max(0) as usize), false);
     let (mut frames, mut tones) = (Vec::new(), Vec::new());
     for f in 0..total {
-        app.world().resource::<ReactOutbox>().send(json!({"t": "event", "name": "raea-frame", "value": f}));
-        settle_with(app, Some(f), 20.0, &mut |w, q| layout_answer(w, page, cx, f, fps, q))?;
-        cx.now = f;
+        step_react(app, page, cx, (f, fps), true)?;
         page.at_frame(f, fps);
         bevy_page_sync(app.world_mut(), page, cx)?;
         let mut h = std::collections::hash_map::DefaultHasher::new();

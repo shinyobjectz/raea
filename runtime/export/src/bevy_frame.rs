@@ -245,6 +245,14 @@ pub(crate) fn bevy_page_frame(world: &mut World, page: &mut raea_runtime_page::B
     Ok((px, pics))
 }
 
+/// React told the frame is `f` (with `tell`) and settled there, a layout read answered from the page as it is then.
+pub(crate) fn step_react(app: &mut App, page: &mut raea_runtime_page::BevyPage, cx: &mut Ctx, (f, fps): (i64, f64), tell: bool) -> R<()> {
+    if tell { app.world().resource::<ReactOutbox>().send(json!({"t": "event", "name": "raea-frame", "value": f})); }
+    settle_with(app, Some(f), 20.0, &mut |w, q| layout_answer(w, page, cx, f, fps, q))?;
+    cx.now = f;
+    Ok(())
+}
+
 /// A composition's layout read answered by the frame's page (`page.layout`, docs/layout-reads.feature LR1): the page made
 /// to match the React World as it is mid-settle, at frame `f`'s time, laid out, and every element's boxes by React id.
 /// Nothing is drawn; the frame's own sync redoes what this did once the frame settles.

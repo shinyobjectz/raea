@@ -65,3 +65,39 @@ fn a_system_encoder_takes_the_bitrate() {
     assert!(ok && std::fs::metadata(&out).is_ok_and(|m| m.len() > 500), "ffmpeg encodes with the system encoder's arguments");
     let _ = std::fs::remove_file(&out);
 }
+
+/// An MP4's and a QuickTime file's frame times, read from their own tables, are the ones ffprobe's packets give (up to
+/// one shift of them all), with B-frames, at a rate that isn't whole, and the same frames come out either way.
+#[test]
+fn a_file_s_own_tables_give_ffprobe_s_frame_times() {
+    let dir = std::env::temp_dir().join(format!("raea-ffmpeg-tables-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let make = |name: &str, args: &[&str]| {
+        let p = dir.join(name);
+        let ok = Command::new("ffmpeg").args(["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=128x72:r=30000/1001:d=2", "-pix_fmt", "yuv420p"]).args(args).arg(&p).status().is_ok_and(|s| s.success());
+        ok.then_some(p)
+    };
+    let files = [make("b.mp4", &["-c:v", "libx264", "-bf", "3"]), make("b.mov", &["-c:v", "libx264", "-bf", "2", "-g", "12"]), make("plain.mp4", &["-c:v", "mpeg4"])];
+    let mut seen = 0;
+    for f in files.into_iter().flatten() {
+        let Some(tabled) = mov::frame_times(&f) else { panic!("{}: its tables weren't read", f.display()) };
+        let (_, asked, ..) = probe_with(&f, None).unwrap();
+        assert_eq!(tabled.len(), asked.len(), "{}: as many frames", f.display());
+        for (a, b) in tabled.iter().zip(&asked) {
+            assert!(((a - tabled[0]) - (b - asked[0])).abs() < 2e-4, "{}: {a} against {b}", f.display());
+        }
+        // and the decoder gives the same picture at a time either way
+        let (info, pts, ..) = probe(&f).unwrap();
+        assert_eq!(pts.len(), info.frames);
+        let mut d = Ffmpeg.open_video(&f).unwrap();
+        let at = d.frame_at(1.0).unwrap();
+        assert!((at.pts - 1.0).abs() < 0.04, "{}: the frame at 1 s is at {}", f.display(), at.pts);
+        seen += 1;
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    if seen == 0 {
+        eprintln!("skipped: no ffmpeg here to make a file with");
+    }
+    // a file in fragments, or of another kind, is asked of ffprobe as before
+    assert!(mov::frame_times(Path::new("a.webm")).is_none());
+}

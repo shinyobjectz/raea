@@ -9,6 +9,8 @@ use raea_io_codec::{
     Audio, Backend, EncodeOpts, EncodeStats, Frame, Info, R, VideoDecoder, VideoEncoder, as_of,
 };
 
+mod mov;
+
 pub struct Ffmpeg;
 
 /// The ffmpeg or ffprobe to run: the PATH's, else raea's own (raea_io_assets::ffmpeg_tool). Opening a video (`fetch`)
@@ -124,6 +126,12 @@ const NVENC: [&str; 14] = ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq",
 /// The facts, the presentation times, whether the colour matrix is untagged, and the decoder a VP8 or VP9 stream with
 /// alpha needs (libvpx: ffmpeg's own VP9 decoder drops the alpha WebM keeps beside the picture, #113).
 fn probe(path: &Path) -> R<(Info, Vec<f64>, bool, Option<&'static str>)> {
+    probe_with(path, mov::frame_times(path))
+}
+
+/// `tabled`: the frame times the file's own tables state (mov.rs). Without them ffprobe is asked for every packet's
+/// time, which reads the whole file.
+fn probe_with(path: &Path, tabled: Option<Vec<f64>>) -> R<(Info, Vec<f64>, bool, Option<&'static str>)> {
     let out = cli("ffprobe", named_video(path))?
         .args([
             "-v",
@@ -132,11 +140,9 @@ fn probe(path: &Path) -> R<(Info, Vec<f64>, bool, Option<&'static str>)> {
             "v:0",
             "-show_entries",
             "stream=codec_name,width,height,r_frame_rate,color_space:stream_tags=alpha_mode:stream_side_data=rotation:format=duration",
-            "-show_entries",
-            "packet=pts_time",
-            "-of",
-            "json",
         ])
+        .args(if tabled.is_none() { &["-show_entries", "packet=pts_time"][..] } else { &[] })
+        .args(["-of", "json"])
         .arg(path)
         .output()
         .map_err(|e| format!("ffprobe: {e}"))?;
@@ -159,12 +165,15 @@ fn probe(path: &Path) -> R<(Info, Vec<f64>, bool, Option<&'static str>)> {
         .and_then(|r| r.split_once('/'))
         .map(|(n, d)| n.parse::<f64>().unwrap_or(30.0) / d.parse::<f64>().unwrap_or(1.0))
         .unwrap_or(30.0);
-    let mut pts: Vec<f64> = j["packets"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|p| p["pts_time"].as_str().and_then(|t| t.parse().ok()))
-        .collect();
+    let mut pts: Vec<f64> = match tabled {
+        Some(t) => t,
+        None => j["packets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|p| p["pts_time"].as_str().and_then(|t| t.parse().ok()))
+            .collect(),
+    };
     pts.sort_by(f64::total_cmp);
     let duration = j["format"]["duration"]
         .as_str()

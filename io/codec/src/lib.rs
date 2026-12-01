@@ -5,6 +5,7 @@
 
 pub mod audio;
 pub mod mezz;
+pub mod mp4box;
 #[cfg(feature = "mux")]
 pub mod remux;
 pub mod samples;

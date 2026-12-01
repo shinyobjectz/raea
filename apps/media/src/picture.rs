@@ -40,6 +40,29 @@ pub fn still(path: &Path, at: f64, out: &Path, width: Option<u32>) -> R<Value> {
     Ok(json!({"wrote": out, "at": at, "width": img.width(), "height": img.height()}))
 }
 
+/// `f(0..n)`, up to four at a time, in order: a sheet's frames are each a seek and a decode of their own (16 of a 4K
+/// interview: 7 s one after another, 4 s so).
+fn at_once<T: Send>(n: usize, f: impl Fn(usize) -> R<T> + Sync) -> R<Vec<T>> {
+    use std::sync::{Mutex, atomic::{AtomicUsize, Ordering}};
+    let workers = std::thread::available_parallelism().map_or(2, |c| c.get()).clamp(1, 4).min(n.max(1));
+    let next = AtomicUsize::new(0);
+    let out: Vec<Mutex<Option<R<T>>>> = (0..n).map(|_| Mutex::new(None)).collect();
+    std::thread::scope(|s| {
+        for _ in 0..workers {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    if i >= n {
+                        break;
+                    }
+                    *out[i].lock().unwrap() = Some(f(i));
+                }
+            });
+        }
+    });
+    out.into_iter().map(|m| m.into_inner().unwrap().unwrap_or_else(|| Err("a frame wasn't read".into()))).collect()
+}
+
 pub fn sheet(files: &[PathBuf], n: usize, w: u32, out: &Path) -> R<Value> {
     if files.is_empty() {
         return Err("raea media sheet FILE... -o OUT: which files?".into());
@@ -47,10 +70,9 @@ pub fn sheet(files: &[PathBuf], n: usize, w: u32, out: &Path) -> R<Value> {
     let mut tiles = Vec::new();
     if files.len() == 1 {
         let p = probe_of(&files[0])?;
-        for i in 0..n.max(1) {
-            let t = (i as f64 + 0.5) / n.max(1) as f64 * p.duration;
-            tiles.push((t, frame(&files[0], t)?));
-        }
+        let at: Vec<f64> = (0..n.max(1)).map(|i| (i as f64 + 0.5) / n.max(1) as f64 * p.duration).collect();
+        let read = at_once(at.len(), |i| frame(&files[0], at[i]))?;
+        tiles.extend(at.into_iter().zip(read));
     } else {
         for f in files {
             let p = probe_of(f)?;

@@ -1,6 +1,7 @@
 //! `media probe`: what a file is (duration, size, fps, codec, audio), with the MP4 boxes read directly for a track's own timing.
 
 use super::*;
+use raea_io_media::mp4box::{be32, be64, boxes, child, moov_of};
 
 pub(crate) fn round3(x: f64) -> f64 {
     (x * 1000.0).round() / 1000.0
@@ -38,7 +39,11 @@ pub fn probe_of(path: &Path) -> R<Probe> {
         }
         i
     });
-    let audio = soft()?.decode_audio(path).ok().filter(|a| a.len() > 0).map(|a| (a.rate, a.channels.len(), a.duration()));
+    // what the file states, when it does; else the track decoded (WAV, MP3, a container read no other way)
+    let audio = match audio_track(path) {
+        Some(a) => Some(a),
+        None => soft()?.decode_audio(path).ok().filter(|a| a.len() > 0).map(|a| (a.rate, a.channels.len(), a.duration())),
+    };
     if video.is_none() && audio.is_none() {
         // what each backend said about the picture: a missing FFmpeg, a codec none of them reads
         let why = why.map(|w| format!(" ({})", w.split_once(": no backend reads it (").map_or(w.as_str(), |(_, r)| r.trim_end_matches(')')).to_string())).unwrap_or_default();
@@ -124,74 +129,37 @@ impl Track {
     }
 }
 
-/// The boxes inside `b` (a box's payload): (type, payload).
-pub(crate) fn boxes(b: &[u8]) -> Vec<([u8; 4], &[u8])> {
-    let mut out = Vec::new();
-    let mut i = 0usize;
-    while i + 8 <= b.len() {
-        let mut size = u32::from_be_bytes(b[i..i + 4].try_into().unwrap()) as usize;
-        let kind: [u8; 4] = b[i + 4..i + 8].try_into().unwrap();
-        let mut hdr = 8;
-        if size == 1 && i + 16 <= b.len() {
-            size = u64::from_be_bytes(b[i + 8..i + 16].try_into().unwrap()) as usize;
-            hdr = 16;
-        } else if size == 0 {
-            size = b.len() - i;
+/// The first sound track as the file states it (rate, channels, seconds), for MP4 and QuickTime files: `media probe`
+/// decoded the whole track to learn these, which read every byte of a 1 GB interview (two minutes on a network disk).
+pub fn audio_track(path: &Path) -> Option<(u32, usize, f64)> {
+    audio_in(&moov_of(path)?)
+}
+
+pub(crate) fn audio_in(moov: &[u8]) -> Option<(u32, usize, f64)> {
+    for (k, trak) in boxes(moov) {
+        if &k != b"trak" {
+            continue;
         }
-        if size < hdr || i + size > b.len() {
-            break;
+        let Some(mdia) = child(trak, b"mdia") else { continue };
+        if child(mdia, b"hdlr").and_then(|h| h.get(8..12)) != Some(&b"soun"[..]) {
+            continue;
         }
-        out.push((kind, &b[i + hdr..i + size]));
-        i += size;
+        let mdhd = child(mdia, b"mdhd")?;
+        let (scale, dur) = if mdhd.first() == Some(&1) { (be32(mdhd, 20)? as f64, be64(mdhd, 24)? as f64) } else { (be32(mdhd, 12)? as f64, be32(mdhd, 16)? as f64) };
+        // the first sample description: version at 24, channels at 32, rate (16.16) at 40; QuickTime's version 2 states
+        // them again as a double at 48 and a count at 56
+        let stsd = child(child(child(mdia, b"minf")?, b"stbl")?, b"stsd")?;
+        let v2 = stsd.get(24..26) == Some(&[0u8, 2][..]);
+        let rate = if v2 { f64::from_bits(be64(stsd, 48)?) } else { be32(stsd, 40)? as f64 / 65536.0 };
+        let channels = if v2 { be32(stsd, 56)? as usize } else { u16::from_be_bytes(stsd.get(32..34)?.try_into().ok()?) as usize };
+        return (scale > 0.0 && dur > 0.0 && rate >= 1.0 && (1..=64).contains(&channels)).then_some((rate.round() as u32, channels, dur / scale));
     }
-    out
-}
-
-pub(crate) fn child<'a>(b: &'a [u8], kind: &[u8; 4]) -> Option<&'a [u8]> {
-    boxes(b).into_iter().find(|(k, _)| k == kind).map(|(_, p)| p)
-}
-
-pub(crate) fn be32(b: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_be_bytes(b.get(at..at + 4)?.try_into().ok()?))
-}
-
-pub(crate) fn be64(b: &[u8], at: usize) -> Option<u64> {
-    Some(u64::from_be_bytes(b.get(at..at + 8)?.try_into().ok()?))
+    None
 }
 
 /// The first video track's timing, for MP4 and QuickTime files.
 pub fn video_track(path: &Path) -> Option<Track> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut f = std::fs::File::open(path).ok()?;
-    let len = f.metadata().ok()?.len();
-    // the top-level boxes, to moov (read alone: mdat can be gigabytes)
-    let mut at = 0u64;
-    let moov = loop {
-        if at + 8 > len {
-            return None;
-        }
-        let mut h = [0u8; 16];
-        f.seek(SeekFrom::Start(at)).ok()?;
-        f.read_exact(&mut h[..8]).ok()?;
-        let mut size = u32::from_be_bytes(h[..4].try_into().ok()?) as u64;
-        let mut hdr = 8u64;
-        if size == 1 {
-            f.read_exact(&mut h[8..]).ok()?;
-            size = u64::from_be_bytes(h[8..].try_into().ok()?);
-            hdr = 16;
-        } else if size == 0 {
-            size = len - at;
-        }
-        if size < hdr {
-            return None;
-        }
-        if &h[4..8] == b"moov" {
-            let mut m = vec![0u8; (size - hdr).min(256 << 20) as usize];
-            f.read_exact(&mut m).ok()?;
-            break m;
-        }
-        at += size;
-    };
+    let moov = moov_of(path)?;
     for (k, trak) in boxes(&moov) {
         if &k != b"trak" {
             continue;
@@ -295,3 +263,42 @@ pub(crate) fn rate_fraction(fps: f64) -> String {
 }
 
 // ---- pictures
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bx(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let mut v = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+        v.extend_from_slice(kind);
+        v.extend_from_slice(body);
+        v
+    }
+
+    #[test]
+    fn a_sound_track_is_read_from_the_file_s_own_tables() {
+        // mdhd v0: 48 kHz timescale, 10 s; stsd: one mp4a entry, 2 channels, 48000 Hz
+        let mut mdhd = vec![0u8; 24];
+        mdhd[12..16].copy_from_slice(&48000u32.to_be_bytes());
+        mdhd[16..20].copy_from_slice(&480000u32.to_be_bytes());
+        let mut hdlr = vec![0u8; 24];
+        hdlr[8..12].copy_from_slice(b"soun");
+        let mut stsd = vec![0u8; 44];
+        stsd[7] = 1;
+        stsd[12..16].copy_from_slice(b"mp4a");
+        stsd[32..34].copy_from_slice(&2u16.to_be_bytes());
+        stsd[40..44].copy_from_slice(&(48000u32 << 16).to_be_bytes());
+        let mdia = [bx(b"mdhd", &mdhd), bx(b"hdlr", &hdlr), bx(b"minf", &bx(b"stbl", &bx(b"stsd", &stsd)))].concat();
+        // a picture track ahead of it is passed over
+        let mut vh = vec![0u8; 24];
+        vh[8..12].copy_from_slice(b"vide");
+        let moov = [bx(b"trak", &bx(b"mdia", &bx(b"hdlr", &vh))), bx(b"trak", &bx(b"mdia", &mdia))].concat();
+        assert_eq!(audio_in(&moov), Some((48000, 2, 10.0)));
+        // no sound track, or one that states no rate: nothing (the track is decoded instead)
+        assert_eq!(audio_in(&bx(b"trak", &bx(b"mdia", &bx(b"hdlr", &vh)))), None);
+        let mut silent = stsd.clone();
+        silent[40..44].copy_from_slice(&0u32.to_be_bytes());
+        let mdia = [bx(b"mdhd", &mdhd), bx(b"hdlr", &hdlr), bx(b"minf", &bx(b"stbl", &bx(b"stsd", &silent)))].concat();
+        assert_eq!(audio_in(&bx(b"trak", &bx(b"mdia", &mdia))), None);
+    }
+}

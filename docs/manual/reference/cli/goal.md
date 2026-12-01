@@ -54,8 +54,11 @@ findings are then warnings.
 A rules goal (`rules({...})`, what raea.app's `/goal` writes) is any other work: the aim in your words and the rules
 that must hold before the agent stops. A `run` rule is a command that must exit 0 in the brief's folder (300 seconds
 unless its `timeout` says otherwise); a `file` rule is a deliverable; a `says` rule is words that must be true of the
-work, judged by a fresh critic that may only read: `raea goal judge` asks one (`--by claude` or `kimi`) and keeps its
-verdict in review/judge/NAME.json, and the rule clears only while that verdict is no older than the work's newest file.
+work, judged by a fresh critic that may only read: `raea goal judge` asks one (`--by claude`, `kimi` or `clef`) and
+keeps its verdict in review/judge/NAME.json, and the rule clears only while that verdict is no older than the work's
+newest file. `clef` is clef-omni, as `raea ask` reaches it: it watches and hears the files a rule names (in the rule's
+"from A s to B s" window if it has one), else every video under out/, and reads no folder, so a rule about text it
+can't see stays open. It is the critic where `RAEA_AGENT_KEY` is set, as on raea cloud; elsewhere the critic is `claude`.
 
 ```ts
 import { brief, rules } from "raea/brief"
@@ -95,7 +98,7 @@ goal's rules are never copied into the plan: the plan is the work, the goal is w
 raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (every rule each goal of brief.ts is held to at that moment: its kind's packs, its rules and its own checks; with no goal, the floor; every project is also held to `registered`, every raea file reached from brief.ts; review/goal.json; exit 1 on an error. The hook runs it at every save (edit) and stop (done), a render at its end, raea cloud at publish)
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|- | raea goal tasks [DIR] --put PUT.json|-   (the brief's plan as the brief's run gives it: open tasks by id, or all as JSON; --apply writes edits by task id back where each task is written, refusing one made by code; a project with no plan gets plan.ts, imported by brief.ts; --put {plan, base} writes the whole plan back only while the brief's is still base)
 raea goal seen FILE ["what you see and would change"] [--surprise "SECONDS s: what it is"]   (FILE's contact sheet beside it, to look at every frame; with words, what was seen of FILE as it is now)
-raea goal judge [--goal NAME] [--by claude|kimi]   (a goal's `says` rules judged by a fresh critic that only reads; review/judge/NAME.json)
+raea goal judge [--goal NAME] [--by claude|kimi|clef]   (a goal's `says` rules judged by a fresh critic that only reads; review/judge/NAME.json. clef watches and hears the files a rule names, else the videos under out/, paid as `raea ask` is: the critic where RAEA_AGENT_KEY is set, as on raea cloud, else claude)
 raea goal next [DIR]   (the two or three useful next steps for the project, from its brief, its goals, compositions, renders and checks)
 raea goal gates [DIR] [--goal NAME] --json   (a scene, kit or shot goal's record and critic gates, as raea/goal's packs read them)
 ```

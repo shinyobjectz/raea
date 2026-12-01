@@ -13,7 +13,7 @@
 //       says what for; it holds nothing.
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 //   raea goal seen FILE "WHAT" [--surprise "S s: WHAT"]    what was seen of FILE as it is now, and its surprise
-//   raea goal judge [--goal NAME] [--by claude|kimi]        a fresh critic over a goal's `says` rules (review/judge/)
+//   raea goal judge [--goal NAME] [--by claude|kimi|clef]        a fresh critic over a goal's `says` rules (review/judge/)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
@@ -24,7 +24,7 @@ import * as media from "./media.ts"
 import { registeredPack } from "./packs/job.ts"
 import { tastePack } from "./packs/taste.ts"
 import { loadProject, type Project } from "./project.ts"
-import { judge } from "./packs/goal.ts"
+import { critic, judge } from "./packs/goal.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
@@ -229,7 +229,7 @@ const USAGE = `raea goal check [FILE...] [--at edit|render|publish|done] [--goal
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
 raea goal seen FILE   (its contact sheet, to look at every frame)
 raea goal seen FILE "what you see and would change" [--surprise "SECONDS s: what it is"]
-raea goal judge [--goal NAME] [--by claude|kimi]
+raea goal judge [--goal NAME] [--by claude|kimi|clef]
 raea make place FILE [--at S[,S...]] [--box WxH]`
 
 export async function main(argv: string[]): Promise<number> {
@@ -304,7 +304,7 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`raea goal judge: ${!root ? "no brief.ts here or above" : !said.length ? `no goal${name ? ` named ${name}` : ""} here has \`says\` rules` : `several goals have \`says\` rules (${said.map(nameOf).join(", ")}): name one with --goal`}`)
       return 2
     }
-    const v = judge(said[0], root, flag(a, "--by") ?? "claude")
+    const v = judge(said[0], root, flag(a, "--by") ?? critic())
     for (const [id, r] of Object.entries(v.rules)) console.log(`${r?.pass ? "ok  " : "open"} ${id}: ${r?.why ?? ""}`)
     return 0
   }

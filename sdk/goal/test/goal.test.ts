@@ -1,9 +1,10 @@
 // The rule packs (MK29, ported from Rust's goal gate tests): run rules pass or say why, says rules need a fresh critic;
 // any goal carries rules.
 import { expect, test } from "bun:test"
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import path from "node:path"
-import { lastVerdict, newest } from "../src/packs/goal.ts"
+import { clefVerdict, lastVerdict, newest } from "../src/packs/goal.ts"
 import { goalCheck } from "../src/run.ts"
 import { project, put } from "./project.ts"
 
@@ -60,4 +61,22 @@ test("a check runs only at its moments", async () => {
   // run rules hold at done, not at an edit
   expect((await goalCheck({ cwd: d, at: "edit" })).checks).not.toContain("run")
   expect((await goalCheck({ cwd: d, at: "done" })).checks).toContain("run")
+})
+
+test("clef judges a rule on the file it names, else on every video made, and says when there's nothing to watch", () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-goal-clef-"))
+  mkdirSync(path.join(d, "out/cuts"), { recursive: true })
+  for (const f of ["out/cuts/a_9x16.mp4", "out/cuts/b_9x16.mp4"]) writeFileSync(path.join(d, f), "x")
+  const g = { name: "rules", rules: [{ id: "named", says: "In out/cuts/a_9x16.mp4, from 0 s to 3 s, the host is speaking" }, { id: "all", says: "No caption covers a face" }] } as never
+  const asked: string[] = []
+  const rules = clefVerdict(g, d, (_dir, file, says, from, to) => {
+    asked.push(`${file} ${from ?? ""}-${to ?? ""} ${says.length}`)
+    return says.map((q) => ({ choice: q.includes("caption") && file.includes("b_") ? "false" : "true", says: "said" }))
+  })
+  expect(asked.sort()).toEqual(["out/cuts/a_9x16.mp4 - 1", "out/cuts/a_9x16.mp4 0-3 1", "out/cuts/b_9x16.mp4 - 1"])
+  expect(rules.named?.pass).toBe(true)
+  expect(rules.all?.pass).toBe(false)
+  expect(rules.all?.why).toBe("out/cuts/b_9x16.mp4: said")
+  const empty = mkdtempSync(path.join(tmpdir(), "raea-goal-clef-"))
+  expect(clefVerdict(g, empty, () => []).all?.why).toContain("names no file on disk")
 })

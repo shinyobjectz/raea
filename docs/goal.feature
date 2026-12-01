@@ -318,7 +318,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given a goal job
       Then `raea goal check` runs every `run` rule at every status, the Stop hook's included, and holds the job on one
         that fails or outlives its timeout, with its exit code and last line ("run")
-      And a `says` rule is clear only when review/judge/NAME.json, written by `raea goal judge [DIR] [--by claude|kimi]`
+      And a `says` rule is clear only when review/judge/NAME.json, written by `raea goal judge [DIR] [--by claude|kimi|clef]`
         (a fresh session that may only read: Read, Grep and Glob), found it true at a time no earlier than the work's
         newest file, the job's own review/, .raea/, NOTES.md, .git and node_modules left out, compared at whole seconds
         ("says")

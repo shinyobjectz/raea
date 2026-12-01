@@ -58,7 +58,23 @@ pub struct Track {
 
 /// A file's first video track's display rotation (clockwise degrees; 0 when it has none or isn't an MP4/MOV).
 pub fn rotation_of(path: &Path) -> i32 {
-    std::fs::read(path).map(|b| mp4_rotation(&b)).unwrap_or(0)
+    // the moov box alone, as a file of that one box (the whole file was read for it: gigabytes, for a matrix)
+    let Some(moov) = raea_io_codec::mp4box::moov_of(path) else { return 0 };
+    let mut b = ((moov.len() + 8) as u32).to_be_bytes().to_vec();
+    b.extend_from_slice(b"moov");
+    b.extend_from_slice(&moov);
+    mp4_rotation(&b)
+}
+
+/// The first video track's sample entry (avc1, hvc1, av01, ...), from the moov box alone.
+fn video_fourcc(path: &Path) -> Option<[u8; 4]> {
+    use raea_io_codec::mp4box::{boxes, child, moov_of};
+    let moov = moov_of(path)?;
+    boxes(&moov).into_iter().filter(|(k, _)| k == b"trak").find_map(|(_, trak)| {
+        let mdia = child(trak, b"mdia")?;
+        (child(mdia, b"hdlr")?.get(8..12)? == b"vide").then_some(())?;
+        child(child(child(mdia, b"minf")?, b"stbl")?, b"stsd")?.get(12..16)?.try_into().ok()
+    })
 }
 
 /// The first video track's display rotation, from its tkhd matrix (QuickTime's 16.16 a, b, c, d).
@@ -107,6 +123,11 @@ fn mp4_rotation(b: &[u8]) -> i32 {
 }
 
 pub fn demux(path: &Path, want: &str) -> R<Track> {
+    // another codec's file is refused before it is read: every open of a 4K HEVC interview on Linux read its whole
+    // gigabyte here to learn it wasn't H.264, then went to the backend that reads it (two minutes on a cloud disk)
+    if let Some(is) = video_fourcc(path).filter(|f| want.len() >= 3 && f[..3] != want.as_bytes()[..3]) {
+        return Err(format!("{}: {}, not {want} (this backend reads {want} mezzanines)", path.display(), String::from_utf8_lossy(&is)));
+    }
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mp4 = re_mp4::Mp4::read_bytes(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
     let (_, t) = mp4

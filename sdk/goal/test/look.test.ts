@@ -24,12 +24,13 @@ test("a look at the sheet alone doesn't pass: the design is judged at full size,
   expect(unjudged({ look: "Captions are 72 px bold with the spoken word in yellow, as the reference's; the offer is one pill, not three boxes." })).toBe(false)
 })
 
-test("the second opinion is asked once for a file as it is, lowest grade first, and again after it changes", () => {
+test("the second opinion is asked once for a file as it is, the faults it found first, and again after it changes", () => {
   const f = put(project({}), "out/cuts/acme_dog_hook1_v1_9x16.mp4", readFileSync(CLIP))
   let asked = 0
-  const ask = () => (asked++, SECOND.map((_, i) => ({ says: `grade ${i}`, value: SECOND.length - i })))
+  const ask = () => (asked++, SECOND.map((_, i) => ({ choice: i === 3 ? "yes" : "no", says: i === 3 ? "yes (0.81)" : "no (0.9)" })))
   const says = second(f, ask)!
-  expect(says.split("\n")[0]).toContain(`grade ${SECOND.length - 1}`)
+  expect(says.split("\n")[0]).toBe(`  FOUND (yes (0.81)): ${SECOND[3]}`)
+  expect(says.split("\n")[1]).toStartWith("  clear")
   expect(second(f, ask)).toBe(says)
   expect(asked).toBe(1)
   touch(f, 60)

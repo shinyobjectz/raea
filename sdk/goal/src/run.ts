@@ -262,7 +262,7 @@ export async function main(argv: string[]): Promise<number> {
       const full = kindOf(path.resolve(file)) === "video" ? media.looks(path.resolve(file)) : []
       // on raea cloud (where the critic is clef), a second opinion on the whole cut with its sound: never the look itself
       const op = full.length && critic() === "clef" ? second(path.resolve(file)) : null
-      if (op) console.log(`a second opinion (clef watched and heard all of it; lowest first; weigh it, then look yourself):\n${op}`)
+      if (op) console.log(`a second opinion (clef watched and heard all of it and answered a list of checks; a FOUND is a fix or a reason it's wrong; how it looks is still yours to judge, on the frames):\n${op}`)
       console.log(`${sheet}\n${full.join("\n")}\nlook at every frame of the sheet for what happens, and open each full-size frame for how it looks (type, captions, cards, the end: beside a reference ad's frame, not from the sheet), then: raea goal seen ${file} "what you see and would change"${full.length ? ' --look "its design at full size, beside a reference, and what you changed"' : ""}`)
       return 0
     }

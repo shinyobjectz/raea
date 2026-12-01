@@ -86,7 +86,8 @@ up)
   # rebuilds anyway (raea cloud then resumes the cut-off runs, projects.ts resumeRequest).
   if [ "${RAEA_BOX_FORCE:-}" != 1 ]; then
     for i in $(seq 1 90); do
-      n=$(x ". ~/.raea-cloud.env 2>/dev/null; curl -fsS -m 5 -H \"authorization: Bearer \$RAEA_CLOUD_TOKEN\" localhost:8080/v1/health 2>/dev/null" | python3 -c 'import json,sys
+      # (a Sprite just made has no server yet: curl's own exit ended this script, 12-01)
+      n=$(x ". ~/.raea-cloud.env 2>/dev/null; curl -fsS -m 5 -H \"authorization: Bearer \$RAEA_CLOUD_TOKEN\" localhost:8080/v1/health 2>/dev/null || true" | python3 -c 'import json,sys
 try: print(json.load(sys.stdin).get("running", "unknown"))
 except Exception: print("down")')
       # down: nothing to cut off; unknown: a server too old to say, so it isn't rebuilt blind

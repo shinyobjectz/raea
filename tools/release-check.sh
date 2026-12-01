@@ -195,6 +195,14 @@ if [ -f "$check/raea/bin/raea.exe" ]; then
   done
   "$check/raea/bin/uv.exe" --version 2>&1 | grep -q '^uv ' || fail "bin/uv.exe doesn't run"
 fi
+# a project whose brief.ts imports React, as its scenes do, and has no node_modules: a render's own checks load brief.ts,
+# and a render that was applied ended "Cannot find package 'react'" and "render again" (#278). The checks' verdict on
+# an empty project isn't the point here: that brief.ts ran is
+mkdir -p "$check/brief" && cp "$check/p/hello.tsx" "$check/brief/hello.tsx"
+printf '%s\n' 'import { useMemo } from "react"' 'import { goal } from "raea/goal"' 'export const hook = useMemo' 'export default goal({ title: "Check", make: "one short video" })' > "$check/brief/brief.ts"
+(cd "$check/brief" && RAEA_NO_TREE=1 "$raea" goal check > check.log 2>&1) || true
+[ -s "$check/brief/check.log" ] || fail "raea goal check said nothing beside a brief.ts that imports react"
+! grep -q "Cannot find package\|doesn't run" "$check/brief/check.log" || { tail -20 "$check/brief/check.log" >&2; fail "a brief.ts that imports react doesn't run: a package raea ships wasn't found"; }
 # RAEA_CHECK_HARD=1 (tools/release-machines.sh, on real machines: a PC's own GPU, the Linux box): what reports from
 # other systems needed and a runner's one pass doesn't show.
 if [ "${RAEA_CHECK_HARD:-}" = 1 ]; then
@@ -208,12 +216,6 @@ if [ "${RAEA_CHECK_HARD:-}" = 1 ]; then
   (cd "$hard" && RAEA_NO_TREE=1 RUST_BACKTRACE=1 "$raea" render cube.tsx --frame 3 -o cube.png > cube.log 2>&1 && [ -s cube.png ]) || { tail -20 "$hard/cube.log" >&2; fail "no 3D frame on this machine's GPU"; }
   ! grep -q "is all black" "$hard/cube.log" || fail "the 3D frame on this machine's GPU is all black"
   (cd "$hard" && RAEA_NO_TREE=1 RUST_BACKTRACE=1 "$raea" render hello.tsx -o hello.mp4 > mp4.log 2>&1 && [ -s hello.mp4 ]) || { tail -20 "$hard/mp4.log" >&2; fail "no MP4 from a folder with a space and letters outside ASCII"; }
-  # a project whose brief.ts imports React, as its scenes do, and has no node_modules: the render's own checks load
-  # brief.ts, and a render that was applied ended "Cannot find package 'react'" and "render again" (#278)
-  mkdir -p "$hard/brief" && cp "$hard/hello.tsx" "$hard/brief/hello.tsx"
-  printf '%s\n' 'import { useMemo } from "react"' 'import { goal } from "raea/goal"' 'export const hook = useMemo' 'export default goal({ title: "Check", make: "one short video" })' > "$hard/brief/brief.ts"
-  (cd "$hard/brief" && RAEA_NO_TREE=1 "$raea" render hello.tsx -o out.mp4 > render.log 2>&1) || { s=$?; tail -20 "$hard/brief/render.log" >&2; fail "a render beside a brief.ts that imports react ended with exit $s"; }
-  ! grep -q "Cannot find package" "$hard/brief/render.log" || { tail -20 "$hard/brief/render.log" >&2; fail "a render beside a brief.ts that imports react couldn't find a package raea ships"; }
   # the same render over and over: a crash one run in many is still a crash (#65: a segfault at exit, 1 run in 160, after
   # the frames were written), so every run's exit is read, not only its file
   n=${RAEA_CHECK_REPEATS:-40}

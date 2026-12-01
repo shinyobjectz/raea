@@ -31,6 +31,7 @@ pub(crate) use raea_runtime_react::{ReactKind, ReactOutbox, ReactPlugin, ReactPr
 
 mod bevy_frame;
 use bevy_frame::*;
+mod keys;
 mod pages;
 use pages::*;
 mod program;
@@ -63,6 +64,9 @@ pub(crate) struct Sound {
     /// the bus it plays into (data-bus)
     bus: Option<String>,
 }
+
+/// `render --keys PATH`: each frame's key written there and nothing drawn (keys.rs).
+pub(crate) static KEYS: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
 /// `render --manifest PATH` (the CLI's; render_bundle keeps its signature for the iPhone): where render.json goes.
 static MANIFEST: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);

@@ -39,6 +39,30 @@ impl BlitzPage {
         }
     }
 
+    /// How large each video element is drawn this frame, in page px, with nothing decoded (`render --keys`,
+    /// docs/cloud-render.feature CR36): its box as drawn (transforms applied, getBoundingClientRect's) times a framed
+    /// take's punch-in, so a clip's frames are never needed larger than this. None for one with no box yet: its size
+    /// isn't known, and whoever sizes the clip by these mustn't shrink it.
+    pub fn drawn_sizes(&mut self, videos: &[raea_core_wire::tree::VideoAt]) -> Vec<(std::path::PathBuf, Option<[f32; 2]>)> {
+        if videos.is_empty() {
+            return Vec::new();
+        }
+        if let Some((now, _, _)) = self.clock {
+            let mut docs = self.app.world_mut().non_send_mut::<Docs>();
+            if let Some(doc) = docs.0.get_mut(&self.page) {
+                doc.resolve(now);
+            }
+        }
+        videos
+            .iter()
+            .map(|v| {
+                let zoom = v.fit.map_or(1.0, |f| f.scale.max(1.0));
+                let size = self.client_box(v.id).filter(|b| b[2] > 0.0 && b[3] > 0.0).map(|b| [b[2] * zoom, b[3] * zoom]);
+                (v.file.clone(), size)
+            })
+            .collect()
+    }
+
     /// Each video element's frame at its time, decoded and set as its picture (`place_picture`). A frame already
     /// shown isn't decoded again.
     pub fn place_videos(&mut self, videos: Vec<raea_core_wire::tree::VideoAt>) -> R<()> {

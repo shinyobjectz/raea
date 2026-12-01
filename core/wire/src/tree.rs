@@ -44,6 +44,32 @@ pub struct VideoFit {
     pub scale: f32,
 }
 
+/// What a page shows this frame as one number, folded into `seed`: each element's place, kind, props and text, and each
+/// video's file and time in it. Not an element's id (React's count, which moves when an element is added before it),
+/// not an <audio>, not a video's own sound (muted, volume): frames with one key draw one picture while the files they
+/// name stay the same (files are named here, not read: whoever keeps pictures by this key holds the files to it).
+/// A path under `dir` (the composition's folder) is named from there, so the same piece in another folder (a render
+/// farm's job) has the same keys (11-30: the farm's first try had none in common, each clip named under its job).
+pub fn key(seed: u64, want: &[Want], videos: &[VideoAt], dir: &std::path::Path) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    seed.hash(&mut h);
+    let root = dir.to_string_lossy();
+    let root = format!("{}/", root.trim_end_matches('/'));
+    let here = |s: String| if root.len() > 1 { s.replace(&root, "") } else { s };
+    for w in want.iter().filter(|w| w.kind != "audio") {
+        // (a <style>'s text names its fonts' files as its props name images)
+        (&w.path, &w.kind, w.text.clone().map(here)).hash(&mut h);
+        for (k, v) in w.props.iter().filter(|(k, _)| w.kind != "video" || (*k != "muted" && *k != "volume")) {
+            (k, here(v.to_string())).hash(&mut h);
+        }
+    }
+    for v in videos {
+        (v.file.strip_prefix(dir).unwrap_or(&v.file), v.at.to_bits(), v.fit.map(|f| [f.at.0, f.at.1, f.to.0, f.to.1, f.scale].map(f32::to_bits))).hash(&mut h);
+    }
+    h.finish()
+}
+
 /// What the page was last told about an element.
 #[derive(Clone, Debug, PartialEq)]
 struct Sent {

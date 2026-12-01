@@ -65,6 +65,12 @@ pub fn render(args: &[String]) -> R<String> {
         (_, Some(at)) => Some(at.split(',').map(|f| f.trim().parse::<i64>().map_err(|_| "--at takes frame numbers".to_string())).collect::<R<_>>()?),
         _ => None,
     };
+    if let Some(k) = flag(args, "--keys") {
+        *KEYS.lock().unwrap() = Some(PathBuf::from(k));
+        let said = render_bundle_with(&js, &dir, &out, None, false, None, false);
+        let _ = std::fs::remove_file(&js);
+        return said;
+    }
     raea_sys_layers::start(layers_on, &out, &tsx);
     *MANIFEST.lock().unwrap() = Some(flag(args, "--manifest").map_or_else(|| raea_sys_layers::manifest_for(&out, &tsx), PathBuf::from));
     TEN_BIT.store(args.iter().any(|a| a == "--10bit"), std::sync::atomic::Ordering::Relaxed);
@@ -297,6 +303,9 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     raea_gpu_device::check::mem_fits(w, h, None)?;
     let mut page = raea_runtime_page::BevyPage::new(w, h, dir)?;
     let mut cx = Ctx { dir, work: &work, sounds: Vec::new(), scene: Vec::new(), clear: None, marker: None, mix: None, audible: HashMap::new(), brand: page_css(dir, w, js), manifest: MANIFEST.lock().unwrap().as_ref().map(|_| Vec::new()), now: 0, said: Default::default(), made: HashMap::new(), scene3d: None, live3d: None };
+    if let Some(to) = KEYS.lock().unwrap().take() {
+        return crate::keys::write(&to, &mut app, &mut page, &mut cx, (w, h, fps, total));
+    }
     if fed {
         if let Some(p) = scene {
             cx.scene3d = Some(aov_on(raea_render::engine::Engine::new_live(&p, &raea_render::inserted_of(&p), dir)?));

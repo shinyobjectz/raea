@@ -27,6 +27,8 @@ import { libraryVerb } from "./library";
 import { absolute, fromCwd, labelsIn, showVerb } from "./show";
 // `raea make clothes` (clothes.ts): garments for SOMA's body from words
 import { clothesVerb } from "./clothes";
+// the component library (catalog.ts): open components sorted by use, listed and copied by `raea make component`
+import { added, listed, type Got, type Item } from "./catalog";
 // `raea bug` (bug.ts): an agent's report of a bug in raea, to raea's server
 import { bugVerb } from "./bug";
 
@@ -191,8 +193,11 @@ export function raeaHandler(host?: Host, engine?: Engine) {
         // LY4), or with --shared into the workspace's shared/components/, which every project imports as @shared/components/
         case "component": {
           const was = "";
-          if (args[1] === "list" || args[1] === undefined) return out(parts(), 0, was);
-          if (args[1] !== "add") return out("", 2, `${was}raea make component list | raea make component add NAME ... [--shared] [--force]\n`);
+          // the library beside this raea (none in a shell with no host: raea's own sets are all it lists)
+          const shelf = (): Item[] => (host ? (host("components", { op: "list" }) as Item[]) : []);
+          if (args[1] === undefined) return out(parts() + listed(shelf(), []), 0, was);
+          if (args[1] === "list") return out(clean(args.slice(2)).length ? listed(shelf(), clean(args.slice(2))) : parts() + listed(shelf(), []), 0, was);
+          if (args[1] !== "add") return out("", 2, `${was}raea make component list [WORDS] | raea make component add NAME ... [--shared] [--force]\n`);
           const names = clean(args.slice(2));
           if (!names.length) return out("", 2, `${was}raea make component add NAME ...  (raea make component list shows them)\n`);
           const force = args.includes("--force");
@@ -220,7 +225,30 @@ export function raeaHandler(host?: Host, engine?: Engine) {
               continue;
             }
             const src = single(n);
-            if (!src) return out(done.join(""), 1, `raea make component add: no component or set "${n}" (raea make component list shows them)\n`);
+            // a library component: its folder under components/CATEGORY/NAME/, with the shared files it needs
+            const got = src || !host ? null : (host("components", { op: "get", name: n }) as Got | null);
+            if (got) {
+              let wrote = 0;
+              let kept = 0;
+              for (const [f, text] of Object.entries(got.files)) {
+                const dest = p(`${home}/${f}`);
+                if (!force && (await c.fs.exists(dest))) kept++;
+                else {
+                  await c.fs.mkdir(dest.slice(0, dest.lastIndexOf("/")), { recursive: true });
+                  await c.fs.writeFile(dest, text);
+                  wrote++;
+                }
+              }
+              // its npm packages (culori and the like), installed by the engine's package manager when there is one
+              let installed = "";
+              if (got.item.packages?.length && engine) {
+                const r = await native(["add", ...got.item.packages]);
+                installed = r.exitCode ? `raea add failed: ${(r.stderr || r.stdout).trim().split("\n")[0]}` : "installed";
+              }
+              done.push(added(got, absolute(home) ? "shared/components" : home, from, wrote, kept, installed));
+              continue;
+            }
+            if (!src) return out(done.join(""), 1, `raea make component add: no component or set "${n}" (raea make component list shows them, list WORDS searches the library)\n`);
             const dest = p(`${home}/${n}.tsx`);
             if (!force && (await c.fs.exists(dest))) {
               done.push(`${shown(`${home}/${n}.tsx`)} is already here (yours now; --force replaces it)\n`);

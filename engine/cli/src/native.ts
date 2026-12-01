@@ -13,6 +13,7 @@ import { wordsOf } from "./heard";
 import { harness, library, show, task } from "./app";
 import { fromCwd } from "./show";
 import { clothesHost } from "./wardrobe";
+import { componentsHost } from "./catalog";
 import { raeaHandler, type Engine, type Host } from "./index";
 
 const [raea, ...args] = process.argv.slice(2);
@@ -426,6 +427,8 @@ const host: Host = (op, a) => {
       return playable(a as { file: string });
     case "clothes":
       return clothesHost(raea, cwd, process.env, a);
+    case "components":
+      return componentsHost(raea, process.env, a);
     case "bug":
       return bug(a as { report: Record<string, unknown>; dry?: boolean });
     case "harness":

@@ -11,9 +11,12 @@ docs/components.md in the raea repository.
 1. **List the components before writing any.** From the brief (and its story, and each hero's `NAME.parts.ts`), name
    every thing the piece needs as a component: `Kitchen`, `Kettle`, `Steam`, `BrushedSteel`, `MorningLook`,
    `PriceCard`. One component is one concern: one object, one surface, one effect, one card.
-2. **Look before making.** `raea make component list` shows raea's own; a project's `components/` and the workspace's
-   `shared/components/` hold what this person already has; `raea library search "WORDS"` finds their assets. Interface
-   pieces (forms, tables, charts, dashboards) come from shadcn, never rebuilt: see "shadcn" below.
+2. **Look before making.** `raea make component list` shows raea's own and the library's categories; `raea make
+   component list WORDS` searches the library by what a piece is for (`text/reveal`, `numbers/counter`, `transitions`,
+   `"count up"`): several hundred open-source text reveals, counters, charts, logo stings, HUDs and screen demos. A
+   project's `components/` and the workspace's `shared/components/` hold what this person already has; `raea library
+   search "WORDS"` finds their assets. Interface pieces (forms, tables, dashboards) come from shadcn, never rebuilt:
+   see "shadcn" below. A library piece arrives with its source's sample words, colours and fonts: pass the brief's.
 3. **Add, then adapt.** `raea make component add NAME` copies a component into `components/` (`--shared` into the
    workspace's `shared/components/`, imported as `@shared/components/NAME`). It's the project's own once copied: change
    it freely. Nothing updates it behind your back.

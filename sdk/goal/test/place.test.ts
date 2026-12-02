@@ -42,4 +42,13 @@ test("the place pack's model", async () => {
   assert.ok(b.every((x) => x.level === "warn"), JSON.stringify(b))
   ok("a caption over a person who fills the frame is at most a warning")
 
+  // a: a caption across the woman's body with clear ground above her: a warning that names the place, never an error
+  // (12-01: errors here had an agent cropping interview shots and rendering again for hours)
+  for (const y of [300, 400, 500]) {
+    const d = textOver(man([t("Did you know you", 480, y, 536, 88)]), [sc.a], 1).filter((x) => /covers a person in the shot (at|from)/.test(x.says))
+    assert.ok(d.length === 1 && d[0].level === "warn", JSON.stringify(d))
+  }
+  assert.match(textOver(man([t("Did you know you", 480, 400, 536, 88)]), [sc.a], 1)[0].says, /covers a person in the shot at 0\.0 s: move it to left \d+ px, top \d+ px/)
+  ok("a caption over a body with clearer ground elsewhere is a warning with the place said")
+
 })

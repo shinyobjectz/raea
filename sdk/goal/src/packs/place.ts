@@ -7,6 +7,7 @@
 // itself, and the box around them a little), then the edges a phone's own buttons and captions cover; open ground is
 // free. A text's cost is the mean of the cells it covers. A text is badly placed when it covers a face or a thing, or
 // a person, and a place of the same size costs much less; that place is what's said.
+// Over a face or a thing it's an error; over a person's body alone, a warning.
 //
 //   raea make place FILE [--at S[,S...]] [--box WxH] [-o REPORT.json]
 //       FILE (a take or an export, a picture or a video) read at those seconds (a video: one a second, at most 12):
@@ -257,8 +258,12 @@ export function textOver(manifest: any, scenes: Scene[], rate: number): Finding[
     const q = `${on.text.length > 40 ? `“${on.text.slice(0, 40)}...”` : `“${on.text}”`}${on.lines > 1 ? ` (and the ${on.lines - 1} line${on.lines > 2 ? "s" : ""} under it)` : ""}`
     const when = on.to - on.from < 0.5 ? `at ${on.from.toFixed(1)} s` : `from ${on.from.toFixed(1)} s to ${on.to.toFixed(1)} s`
     if (best && best.cost <= here - BETTER) {
-      const face = under.includes("a face")
-      out.push({ level: face || here >= BAD + 1.5 ? "error" : "warn", kind: "text-over", at: on.from, until: on.to, says: `${q} covers ${what} ${when}: move it to left ${px(best.box[0], W)} px, top ${px(best.box[1], H)} px (${Math.round(best.box[1] * 100)}% down), which is clear there. raea make place shows the clear places in a shot` })
+      // an error only for what a shot can't lose: a face, or the thing it shows (the product, the dog, a phone held
+      // up). A caption over someone's coat with clearer ground elsewhere is a warning with the place said (12-01: two
+      // people fill a 9:16 interview frame, each caption's clearest place is a different one, and an agent spent
+      // hours cropping shots and rendering again to clear errors a steady caption position can't)
+      const hard = under.some((u) => u !== "a person in the shot")
+      out.push({ level: hard ? "error" : "warn", kind: "text-over", at: on.from, until: on.to, says: `${q} covers ${what} ${when}: move it to left ${px(best.box[0], W)} px, top ${px(best.box[1], H)} px (${Math.round(best.box[1] * 100)}% down), which is clear there. raea make place shows the clear places in a shot` })
     } else if (under.includes("a face")) {
       out.push({ level: "error", kind: "text-over", at: on.from, until: on.to, says: `${q} covers a face ${when} and no place of its size is clear: make it smaller, put it on a shot with room, or cut to one` })
     } else if (here >= BAD + 1.5) {

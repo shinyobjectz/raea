@@ -13,6 +13,9 @@
 // eye, plane and tone are warnings at each cut, in Murch's order; one becomes an error when it breaks at more than half
 // of a file's cuts (a habit, not a choice). A cut on a word is the sound pack's (edit-on-sound), not this one's.
 import { spawnSync } from "node:child_process"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import { check, found } from "raea/check"
 import type { Beat } from "raea/brief.gen"
 import type { FileFacts } from "../facts.ts"
@@ -42,9 +45,18 @@ export type Finding = { level: "error" | "warn"; kind: "pace" | "tempo" | "eye" 
 export function read(file: string, fps: number, width: number, height: number): Read {
   const w = READ_W
   const h = Math.max(2, Math.round((READ_W * height) / width / 2) * 2)
-  const r = spawnSync("ffmpeg", ["-v", "error", "-i", file, "-vf", `scale=${w}:${h},format=rgb24`, "-f", "rawvideo", "-"], { maxBuffer: 1 << 30 })
-  if (r.status !== 0) throw new Error(`ffmpeg couldn't read ${file}: ${String(r.stderr).trim().slice(-200)}`)
-  const buf = r.stdout as Buffer
+  // into a file, not down a pipe: 13 MB of frames through the pipe took 9.7 s of a 35 s cut's read on a cloud box, and
+  // 4.6 s into a file (12-01)
+  const dir = mkdtempSync(path.join(tmpdir(), "raea-montage-read-"))
+  let buf: Buffer
+  try {
+    const raw = path.join(dir, "frames.raw")
+    const r = spawnSync("ffmpeg", ["-v", "error", "-an", "-i", file, "-vf", `scale=${w}:${h},format=rgb24`, "-f", "rawvideo", raw], { encoding: "utf8" })
+    if (r.status !== 0) throw new Error(`ffmpeg couldn't read ${file}: ${String(r.stderr).trim().slice(-200)}`)
+    buf = readFileSync(raw)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
   const size = w * h * 3
   const frames: Frame[] = []
   for (let o = 0; o + size <= buf.length; o += size) {

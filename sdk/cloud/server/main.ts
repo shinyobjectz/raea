@@ -34,7 +34,7 @@
 // Every route but /healthz needs RAEA_CLOUD_TOKEN: `Authorization: Bearer TOKEN`, or ?token= (a browser's WebSocket
 // can't set headers). The agent and raea get the container's environment without the token or the state keys.
 
-import { claudeStopHook, jobsOf, markedEnd, watchEnd, watchTurnEnd } from "./turn-end.ts"
+import { claudeStopHook, jobsOf, markedEnd, sessionIn, watchEnd, watchTurnEnd } from "./turn-end.ts"
 import { execFileSync, spawn } from "node:child_process"
 import { timingSafeEqual } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs"
@@ -333,6 +333,8 @@ const server = createServer(async (req, res) => {
 
 // the WebSocket upgrade checks the token before a socket opens
 const wss = new WebSocketServer({ noServer: true })
+/** how many open agents share each Claude Stop hook file (turn-end.ts) */
+const stopMarks = new Map<string, number>()
 const agentSockets = new Set<import("ws").WebSocket>()
 server.on("upgrade", (req, socket, head) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
@@ -411,22 +413,39 @@ server.on("upgrade", (req, socket, head) => {
     child.stdout.setEncoding("utf8").on("data", (c: string) => {
       heard = Date.now()
       buf += c
-      for (let i; (i = buf.indexOf("\n")) >= 0; buf = buf.slice(i + 1)) if (i > 0) ws.send(buf.slice(0, i))
+      for (let i; (i = buf.indexOf("\n")) >= 0; buf = buf.slice(i + 1)) {
+        if (i <= 0) continue
+        const line = buf.slice(0, i)
+        if (!acpSession || !line.includes(acpSession)) acpSession = sessionIn(line) ?? acpSession
+        ws.send(line)
+      }
     })
     let heardFromCaller = Date.now()
-    ws.on("message", (m) => ((heard = heardFromCaller = Date.now()), child.stdin.write(m.toString() + "\n")))
+    // the ACP session this socket is on, read off its own messages: whose transcript is this turn's (turn-end.ts)
+    let acpSession: string | null = null
+    ws.on("message", (m) => {
+      heard = heardFromCaller = Date.now()
+      const line = m.toString()
+      if (!acpSession || !line.includes(acpSession)) acpSession = sessionIn(line) ?? acpSession
+      child.stdin.write(line + "\n")
+    })
     // the turn's end from the agent's own transcript, said along the socket (turn-end.ts): raea cloud closes the turn
     // on it without waiting for an answer to session/prompt that may not come
     {
       const tellEnd = (by: string) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/turn_end", params: { by } }))
       const busy = () => !!child.pid && jobsOf(child.pid, path.dirname(agent.command), WORK).length > 0
       let stopWatch: (() => void) | undefined
-      if (agent.id === "antigravity-acp" && env.GEMINI_HOME) stopWatch = watchTurnEnd(env.GEMINI_HOME, () => heardFromCaller, tellEnd, busy)
+      if (agent.id === "antigravity-acp" && env.GEMINI_HOME) stopWatch = watchTurnEnd(env.GEMINI_HOME, () => acpSession, () => heardFromCaller, tellEnd, busy)
       else if (agent.id === "claude-acp" && own && env.CLAUDE_CONFIG_DIR) {
         // Claude says it itself, through a Stop hook in the socket's own settings (never the box's own home's)
         try {
           const mark = claudeStopHook(env.CLAUDE_CONFIG_DIR)
-          stopWatch = watchEnd(() => markedEnd(mark), "its Stop hook", () => heardFromCaller, tellEnd, busy)
+          // the hook's file is the settings folder's, which every agent on this sign-in shares: while another of
+          // them is open here, a touch of it is either's turn, so nothing is said (the prompt's answer ends the turn)
+          stopMarks.set(mark, (stopMarks.get(mark) ?? 0) + 1)
+          const stop = watchEnd(() => (stopMarks.get(mark) === 1 ? markedEnd(mark) : null), "its Stop hook", () => heardFromCaller, tellEnd, busy)
+          let left = false
+          stopWatch = () => { stop(); if (!left) { left = true; stopMarks.set(mark, (stopMarks.get(mark) ?? 1) - 1) } }
         } catch {}
       }
       if (stopWatch) {

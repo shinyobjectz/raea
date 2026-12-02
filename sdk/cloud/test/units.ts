@@ -10,7 +10,7 @@ import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
 import { plan, projectRoot } from "../server/offload.ts"
 import { shellEnv } from "../server/shell-os.ts"
-import { claudeStopHook, jobsOf, lastLine, markedEnd, newestTranscript, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
+import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
 
 const L4 = `Devices:
@@ -125,12 +125,34 @@ console.log("units: ok")
   const now = Date.now()
   const line = (o: object) => JSON.stringify(o) + "\n"
   writeFileSync(file, line({ ...done, step_index: 1, created_at: new Date(now - 60_000).toISOString() }))
-  assert.equal(newestTranscript(home)?.file, file)
+  assert.equal(transcriptOf(home, "s1"), file)
+  assert.equal(transcriptOf(home, "../s1"), null)
+  // the session a socket is on, off its own messages: the agent's answer to session/new, a caller's prompt
+  assert.equal(sessionIn(JSON.stringify({ jsonrpc: "2.0", id: 2, result: { sessionId: "s1" } })), "s1")
+  assert.equal(sessionIn(JSON.stringify({ jsonrpc: "2.0", id: 3, method: "session/prompt", params: { sessionId: "s1", prompt: [] } })), "s1")
+  assert.equal(sessionIn(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })), null)
+  assert.equal(sessionIn("not json sessionId"), null)
+  // another agent on the same sign-in ends its turn beside this one: its transcript is newer, and isn't this turn's
+  const other = path.join(home, "antigravity-acp", "brain", "s2", ".system_generated", "logs")
+  mkdirSync(other, { recursive: true })
+  {
+    const heard: string[] = []
+    let on: string | null = null
+    const stopOther = watchTurnEnd(home, () => on, () => now, (by) => heard.push(by), () => false, 10)
+    writeFileSync(path.join(other, "transcript.jsonl"), line({ ...done, step_index: 9, created_at: new Date(now + 5000).toISOString() }))
+    await new Promise((ok) => setTimeout(ok, 60))
+    // no session known yet: nothing is said, whatever the home holds
+    assert.deepEqual(heard, [])
+    on = "s1"
+    await new Promise((ok) => setTimeout(ok, 60))
+    assert.deepEqual(heard, [])
+    stopOther()
+  }
   assert.equal(JSON.parse(lastLine(file)).step_index, 1)
   // an end from before the agent was last told anything isn't this turn's; one after it is said once
   const said: string[] = []
   let busy = true
-  const stop = watchTurnEnd(home, () => now, (by) => said.push(by), () => busy, 10)
+  const stop = watchTurnEnd(home, () => "s1", () => now, (by) => said.push(by), () => busy, 10)
   await new Promise((ok) => setTimeout(ok, 60))
   assert.deepEqual(said, [])
   writeFileSync(file, line({ ...done, step_index: 2, tool_calls: [{ name: "x" }], created_at: new Date(now + 1000).toISOString() }) + line({ ...done, step_index: 3, created_at: new Date(now + 2000).toISOString() }))

@@ -39,24 +39,24 @@ export function lastLine(file: string, most = 1 << 20): string {
   return lines.at(-1) ?? ""
 }
 
-/** the transcript written to last under an Antigravity home (GEMINI_HOME), or null */
-export function newestTranscript(geminiHome: string): { file: string; mtime: number } | null {
-  const brain = path.join(geminiHome, "antigravity-acp", "brain")
-  let best: { file: string; mtime: number } | null = null
-  let names: string[] = []
+/** a session's transcript under an Antigravity home (GEMINI_HOME): its folder is named by the ACP session's id */
+export function transcriptOf(geminiHome: string, session: string): string | null {
+  // an id is a name, never a path
+  if (!/^[A-Za-z0-9_-]+$/.test(session)) return null
+  return path.join(geminiHome, "antigravity-acp", "brain", session, ".system_generated", "logs", "transcript.jsonl")
+}
+
+/** the session an ACP message names: a caller's session/prompt or session/load, or the agent's answer to session/new */
+export function sessionIn(line: string): string | null {
+  // cheap first: most lines (text deltas, tool updates) are the session's own and name it too, which is as good
+  if (!line.includes('"sessionId"')) return null
   try {
-    names = readdirSync(brain)
+    const m = JSON.parse(line)
+    const id = m?.params?.sessionId ?? m?.result?.sessionId
+    return typeof id === "string" && id ? id : null
   } catch {
     return null
   }
-  for (const n of names) {
-    const f = path.join(brain, n, ".system_generated", "logs", "transcript.jsonl")
-    try {
-      const m = statSync(f).mtimeMs
-      if (!best || m > best.mtime) best = { file: f, mtime: m }
-    } catch {}
-  }
-  return best
 }
 
 /** What an agent has running that isn't the agent itself: every process in its session (it's started detached, so
@@ -155,11 +155,20 @@ export function watchEnd(ended: () => { step: number; at: number } | null, by: s
   return () => clearInterval(t)
 }
 
-/** watchEnd on an Antigravity agent's transcript */
-export function watchTurnEnd(geminiHome: string, told: () => number, said: (by: string) => void, busy: () => boolean = () => false, everyMs = 1000): () => void {
+/** watchEnd on an Antigravity agent's transcript: the one of `session()`, the ACP session this socket is on. Agents
+ *  on one sign-in share a home, so the home's newest transcript is whichever of them wrote last: read that way
+ *  (12-01), one chat's last message ended every other turn running beside it with nothing said (12-02: three of ten
+ *  chats run two at a time). With no session known yet, nothing is said. */
+export function watchTurnEnd(geminiHome: string, session: () => string | null, told: () => number, said: (by: string) => void, busy: () => boolean = () => false, everyMs = 1000): () => void {
   const ended = () => {
-    const tr = newestTranscript(geminiHome)
-    return tr ? turnEndOf(lastLine(tr.file)) : null
+    const id = session()
+    const file = id ? transcriptOf(geminiHome, id) : null
+    if (!file) return null
+    try {
+      return turnEndOf(lastLine(file))
+    } catch {
+      return null
+    }
   }
   return watchEnd(ended, "its transcript", told, said, busy, everyMs)
 }

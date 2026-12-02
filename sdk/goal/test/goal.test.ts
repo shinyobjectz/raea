@@ -87,7 +87,7 @@ test("a reading kept beside a file isn't the work changing", () => {
   const cut = path.join(d, "out/cuts/a_b_c_v1_9x16.mp4")
   writeFileSync(cut, "x")
   utimesSync(cut, 1000, 1000)
-  for (const ext of ["words.json", "scene.json", "check.json"]) writeFileSync(path.join(d, `out/cuts/a_b_c_v1_9x16.${ext}`), "{}")
+  for (const ext of ["words.json", "scene.json", "check.json", "floor.json"]) writeFileSync(path.join(d, `out/cuts/a_b_c_v1_9x16.${ext}`), "{}")
   expect(newest(d)).toBe(1_000_000)
   writeFileSync(path.join(d, "out/cuts/a_b_c_v1_9x16.render.json"), "{}")
   expect(newest(d)!).toBeGreaterThan(1_000_000)

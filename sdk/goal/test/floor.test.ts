@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { floorOf, type Measured } from "../src/packs/floor.ts"
+import { keptOr } from "../src/packs/montage.ts"
 
 test("a floor report is kept: measured once, again when the video is newer, and always while it holds an error", () => {
   const d = mkdtempSync(path.join(tmpdir(), "raea-floor-kept-"))
@@ -30,5 +31,22 @@ test("a floor report is kept: measured once, again when the video is newer, and 
   utimesSync(path.join(d, "a.floor.json"), new Date(Date.now() + 240_000), new Date(Date.now() + 240_000))
   floorOf(v, undefined, d, by)
   expect(runs).toBe(4)
+  rmSync(d, { recursive: true, force: true })
+})
+
+test("montage findings are kept: measured again when the video is newer or its beats are others", () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-montage-kept-"))
+  const v = path.join(d, "a.mp4")
+  writeFileSync(v, "x")
+  let runs = 0
+  const by = () => (runs++, [{ level: "warn" as const, kind: "pace" as const, at: 1, says: "long" }])
+  keptOr(v, "a", by)
+  expect(keptOr(v, "a", by)).toEqual([{ level: "warn", kind: "pace", at: 1, says: "long" }])
+  expect(runs).toBe(1)
+  keptOr(v, "b", by)
+  expect(runs).toBe(2)
+  utimesSync(v, new Date(Date.now() + 60_000), new Date(Date.now() + 60_000))
+  keptOr(v, "b", by)
+  expect(runs).toBe(3)
   rmSync(d, { recursive: true, force: true })
 })

@@ -22,7 +22,7 @@ const NOT_WORK = new Set(["review", ".git", "node_modules", ".raea", "target", "
 /** what a check keeps beside a file it read (its report, its words, its scene): a reading of the work, not a change
  *  to it. A done check that heard a cut's words wrote them beside it, and the critic's verdict of a minute before read
  *  as older than the work (12-01) */
-const READING = /\.(check|words|scene|floor)\.json$/
+const READING = /\.(check|words|scene|floor|montage)\.json$/
 
 /** when the work last changed (ms): the newest file under dir, its own bookkeeping left out (a bounded walk) */
 export function newest(dir: string): number | null {

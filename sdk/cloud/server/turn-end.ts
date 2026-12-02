@@ -5,9 +5,9 @@
 //
 // Antigravity keeps a transcript of each session, a JSON line a step. A model step that finished and called no tool is
 // the end of its turn only when nothing it started still runs: it ends a step the same way to wait on a render it left
-// in the background (123 of 131 such steps in one StreetTalk run), and is woken when that finishes. So both are read:
+// in the background (123 of 131 such steps in one run), and is woken when that finishes. So both are read:
 // the transcript's last line, and the processes that are the agent's own.
-import { closeSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, statSync } from "node:fs"
+import { closeSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 /** the step a transcript line ends a turn at, and when it was made (ms); null for any other line */
@@ -105,23 +105,61 @@ export function jobsOf(pid: number, agentDir: string, work: string, proc = "/pro
     .map((p) => p.pid)
 }
 
-/** Watches an Antigravity agent's transcript and calls `said` once for each turn that ends after `told()` (when the
- *  agent was last sent anything: a turn that ended before its newest prompt isn't this one's), once `busy()` has been
+/** Claude Code's own word that its turn ended: a Stop hook in the agent's settings (CLAUDE_CONFIG_DIR/settings.json)
+ *  that touches a file here. Other settings and hooks already there are kept. Returns the file. */
+export function claudeStopHook(configDir: string): string {
+  const mark = path.join(configDir, ".raea-turn-end")
+  const file = path.join(configDir, "settings.json")
+  let settings: any = {}
+  try {
+    settings = JSON.parse(readFileSync(file, "utf8"))
+  } catch {}
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) settings = {}
+  const command = `touch '${mark.replace(/'/g, "'\\''")}'`
+  const hooks = (settings.hooks ??= {})
+  const stop: any[] = Array.isArray(hooks.Stop) ? hooks.Stop : (hooks.Stop = [])
+  if (!stop.some((g) => Array.isArray(g?.hooks) && g.hooks.some((h: any) => h?.command === command))) {
+    stop.push({ hooks: [{ type: "command", command }] })
+    writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`)
+  }
+  return mark
+}
+
+/** when a Stop hook's file was last touched, as a turn's end; null before the first */
+export function markedEnd(mark: string): { step: number; at: number } | null {
+  try {
+    const at = statSync(mark).mtimeMs
+    return { step: at, at }
+  } catch {
+    return null
+  }
+}
+
+/** Calls `said` once for each turn's end that `ended` reads (an agent's own record of it) after `told()` (when the
+ *  agent was last sent anything: an end from before its newest prompt isn't this turn's), once `busy()` has been
  *  false two looks running. Returns its stop. */
-export function watchTurnEnd(geminiHome: string, told: () => number, said: (by: string) => void, busy: () => boolean = () => false, everyMs = 1000): () => void {
+export function watchEnd(ended: () => { step: number; at: number } | null, by: string, told: () => number, said: (by: string) => void, busy: () => boolean = () => false, everyMs = 1000): () => void {
   let seen = -1
   let idle = 0
   const t = setInterval(() => {
     try {
-      const tr = newestTranscript(geminiHome)
-      const end = tr ? turnEndOf(lastLine(tr.file)) : null
-      // a second's slack: the transcript's times are whole seconds
+      const end = ended()
+      // a second's slack: a transcript's times are whole seconds
       if (!end || end.step === seen || end.at < told() - 1000 || busy()) return void (idle = 0)
       if (++idle < 2) return
       seen = end.step
-      said("its transcript, and nothing of its own running")
+      said(`${by}, and nothing of its own running`)
     } catch {}
   }, everyMs)
   t.unref?.()
   return () => clearInterval(t)
+}
+
+/** watchEnd on an Antigravity agent's transcript */
+export function watchTurnEnd(geminiHome: string, told: () => number, said: (by: string) => void, busy: () => boolean = () => false, everyMs = 1000): () => void {
+  const ended = () => {
+    const tr = newestTranscript(geminiHome)
+    return tr ? turnEndOf(lastLine(tr.file)) : null
+  }
+  return watchEnd(ended, "its transcript", told, said, busy, everyMs)
 }

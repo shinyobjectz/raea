@@ -3,13 +3,14 @@
 // paths read on the worker)
 
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { execSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
 import { plan, projectRoot } from "../server/offload.ts"
 import { shellEnv } from "../server/shell-os.ts"
-import { jobsOf, lastLine, newestTranscript, turnEndOf, watchTurnEnd } from "../server/turn-end.ts"
+import { claudeStopHook, jobsOf, lastLine, markedEnd, newestTranscript, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
 
 const L4 = `Devices:
@@ -157,6 +158,24 @@ console.log("units: ok")
   put(200, 101, 100, "/opt/raea/bin/raea", "raea render edit.tsx")
   put(300, 1, 300, "/usr/bin/ffmpeg", "ffmpeg -i a.mp4", "/srv/work/threads/r1/out")
   assert.deepEqual(jobsOf(100, "/opt/raea-cloud/agents/antigravity-acp", "/srv/work", proc).sort(), [200, 300])
+  // Claude's Stop hook: added to the settings there once, what was there kept; its file's touch is the turn's end
+  const cfg = path.join(home, "claude")
+  mkdirSync(cfg, { recursive: true })
+  writeFileSync(path.join(cfg, "settings.json"), JSON.stringify({ model: "opus", hooks: { Stop: [{ hooks: [{ type: "command", command: "true" }] }] } }))
+  const mark = claudeStopHook(cfg)
+  claudeStopHook(cfg)
+  const set = JSON.parse(readFileSync(path.join(cfg, "settings.json"), "utf8"))
+  assert.equal(set.model, "opus")
+  assert.deepEqual(set.hooks.Stop.map((g: any) => g.hooks[0].command), ["true", `touch '${mark}'`])
+  assert.equal(markedEnd(mark), null)
+  const heard: string[] = []
+  const stop2 = watchEnd(() => markedEnd(mark), "its Stop hook", () => Date.now() - 500, (by) => heard.push(by), () => false, 10)
+  await new Promise((ok) => setTimeout(ok, 40))
+  assert.deepEqual(heard, [])
+  execSync(set.hooks.Stop[1].hooks[0].command)
+  await new Promise((ok) => setTimeout(ok, 80))
+  stop2()
+  assert.deepEqual(heard, ["its Stop hook, and nothing of its own running"])
   rmSync(home, { recursive: true, force: true })
   console.log("ok turn-end")
 }

@@ -34,7 +34,7 @@
 // Every route but /healthz needs RAEA_CLOUD_TOKEN: `Authorization: Bearer TOKEN`, or ?token= (a browser's WebSocket
 // can't set headers). The agent and raea get the container's environment without the token or the state keys.
 
-import { jobsOf, watchTurnEnd } from "./turn-end.ts"
+import { claudeStopHook, jobsOf, markedEnd, watchEnd, watchTurnEnd } from "./turn-end.ts"
 import { execFileSync, spawn } from "node:child_process"
 import { timingSafeEqual } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs"
@@ -417,15 +417,22 @@ server.on("upgrade", (req, socket, head) => {
     ws.on("message", (m) => ((heard = heardFromCaller = Date.now()), child.stdin.write(m.toString() + "\n")))
     // the turn's end from the agent's own transcript, said along the socket (turn-end.ts): raea cloud closes the turn
     // on it without waiting for an answer to session/prompt that may not come
-    if (agent.id === "antigravity-acp" && env.GEMINI_HOME) {
-      const stopWatch = watchTurnEnd(
-        env.GEMINI_HOME,
-        () => heardFromCaller,
-        (by) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/turn_end", params: { by } })),
-        () => !!child.pid && jobsOf(child.pid, path.dirname(agent.command), WORK).length > 0,
-      )
-      ws.on("close", stopWatch)
-      child.on("exit", stopWatch)
+    {
+      const tellEnd = (by: string) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/turn_end", params: { by } }))
+      const busy = () => !!child.pid && jobsOf(child.pid, path.dirname(agent.command), WORK).length > 0
+      let stopWatch: (() => void) | undefined
+      if (agent.id === "antigravity-acp" && env.GEMINI_HOME) stopWatch = watchTurnEnd(env.GEMINI_HOME, () => heardFromCaller, tellEnd, busy)
+      else if (agent.id === "claude-acp" && own && env.CLAUDE_CONFIG_DIR) {
+        // Claude says it itself, through a Stop hook in the socket's own settings (never the box's own home's)
+        try {
+          const mark = claudeStopHook(env.CLAUDE_CONFIG_DIR)
+          stopWatch = watchEnd(() => markedEnd(mark), "its Stop hook", () => heardFromCaller, tellEnd, busy)
+        } catch {}
+      }
+      if (stopWatch) {
+        ws.on("close", stopWatch)
+        child.on("exit", stopWatch)
+      }
     }
     ws.on("close", stopAll)
     child.on("error", (e) => ws.close(1011, `couldn't start ${agent.id}: ${e.message}`.slice(0, 120)))

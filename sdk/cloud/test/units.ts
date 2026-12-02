@@ -3,12 +3,13 @@
 // paths read on the worker)
 
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
 import { plan, projectRoot } from "../server/offload.ts"
 import { shellEnv } from "../server/shell-os.ts"
+import { jobsOf, lastLine, newestTranscript, turnEndOf, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
 
 const L4 = `Devices:
@@ -107,3 +108,55 @@ console.log("units: ok")
   console.log("ok google-token")
 }
 
+
+{
+  // a turn's end in Antigravity's transcript: a finished model step that called no tool (turn-end.ts)
+  const done = { step_index: 1716, source: "MODEL", type: "PLANNER_RESPONSE", status: "DONE", created_at: "2026-12-02T03:34:18Z", content: "All six cuts are delivered." }
+  assert.deepEqual(turnEndOf(JSON.stringify(done)), { step: 1716, at: Date.parse("2026-12-02T03:34:18Z") })
+  assert.equal(turnEndOf(JSON.stringify({ ...done, tool_calls: [{ name: "run_command" }] })), null)
+  assert.equal(turnEndOf(JSON.stringify({ ...done, status: "RUNNING" })), null)
+  assert.equal(turnEndOf(JSON.stringify({ ...done, type: "RUN_COMMAND" })), null)
+  assert.equal(turnEndOf("not json"), null)
+  const home = mkdtempSync(path.join(os.tmpdir(), "raea-turn-end-"))
+  const logs = path.join(home, "antigravity-acp", "brain", "s1", ".system_generated", "logs")
+  mkdirSync(logs, { recursive: true })
+  const file = path.join(logs, "transcript.jsonl")
+  const now = Date.now()
+  const line = (o: object) => JSON.stringify(o) + "\n"
+  writeFileSync(file, line({ ...done, step_index: 1, created_at: new Date(now - 60_000).toISOString() }))
+  assert.equal(newestTranscript(home)?.file, file)
+  assert.equal(JSON.parse(lastLine(file)).step_index, 1)
+  // an end from before the agent was last told anything isn't this turn's; one after it is said once
+  const said: string[] = []
+  let busy = true
+  const stop = watchTurnEnd(home, () => now, (by) => said.push(by), () => busy, 10)
+  await new Promise((ok) => setTimeout(ok, 60))
+  assert.deepEqual(said, [])
+  writeFileSync(file, line({ ...done, step_index: 2, tool_calls: [{ name: "x" }], created_at: new Date(now + 1000).toISOString() }) + line({ ...done, step_index: 3, created_at: new Date(now + 2000).toISOString() }))
+  // the step ended, but a job the agent started still runs: it's waiting, not done
+  await new Promise((ok) => setTimeout(ok, 80))
+  assert.deepEqual(said, [])
+  busy = false
+  await new Promise((ok) => setTimeout(ok, 80))
+  stop()
+  assert.deepEqual(said, ["its transcript, and nothing of its own running"])
+  // an agent's own jobs, from a made-up /proc: its session's and its children's, not its own programs or raea cloud's
+  const proc = path.join(home, "proc")
+  const put = (pid: number, ppid: number, sid: number, exe: string, cmd: string, cwd = "/") => {
+    mkdirSync(path.join(proc, String(pid)), { recursive: true })
+    writeFileSync(path.join(proc, String(pid), "stat"), `${pid} (a (odd) name) S ${ppid} ${sid} ${sid} 0 -1`)
+    writeFileSync(path.join(proc, String(pid), "cmdline"), cmd.replace(/ /g, "\0"))
+    symlinkSync(exe, path.join(proc, String(pid), "exe"))
+    symlinkSync(cwd, path.join(proc, String(pid), "cwd"))
+  }
+  put(100, 1, 100, "/opt/raea-cloud/agents/antigravity-acp/agy", "agy")
+  put(101, 100, 100, "/opt/raea-cloud/agents/antigravity-acp/localharness_external", "localharness_external")
+  put(50, 1, 50, "/usr/bin/node", "node /opt/raea-cloud/server/main.ts")
+  put(60, 50, 50, "/usr/bin/node", "node .raea-cloud/live/live.cjs", "/srv/work/threads/r1")
+  assert.deepEqual(jobsOf(100, "/opt/raea-cloud/agents/antigravity-acp", "/srv/work", proc), [])
+  put(200, 101, 100, "/opt/raea/bin/raea", "raea render edit.tsx")
+  put(300, 1, 300, "/usr/bin/ffmpeg", "ffmpeg -i a.mp4", "/srv/work/threads/r1/out")
+  assert.deepEqual(jobsOf(100, "/opt/raea-cloud/agents/antigravity-acp", "/srv/work", proc).sort(), [200, 300])
+  rmSync(home, { recursive: true, force: true })
+  console.log("ok turn-end")
+}

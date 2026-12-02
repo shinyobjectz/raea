@@ -1,0 +1,127 @@
+// A turn's end, read off the agent's own records and said along its socket as a `_raea/turn_end` notification, so raea
+// cloud closes the turn in seconds whether or not the agent answers its session/prompt (12-01: Gemini wrote its delivery
+// message and never answered; the run stayed open 45 minutes, until the idle agent was ended here, and was then read
+// as cut off and started again. Shane: "should not be more than a couple seconds to detect a stall").
+//
+// Antigravity keeps a transcript of each session, a JSON line a step. A model step that finished and called no tool is
+// the end of its turn only when nothing it started still runs: it ends a step the same way to wait on a render it left
+// in the background (123 of 131 such steps in one StreetTalk run), and is woken when that finishes. So both are read:
+// the transcript's last line, and the processes that are the agent's own.
+import { closeSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, statSync } from "node:fs"
+import path from "node:path"
+
+/** the step a transcript line ends a turn at, and when it was made (ms); null for any other line */
+export function turnEndOf(line: string): { step: number; at: number } | null {
+  let m: any
+  try {
+    m = JSON.parse(line)
+  } catch {
+    return null
+  }
+  if (!m || m.type !== "PLANNER_RESPONSE" || m.status !== "DONE" || m.source !== "MODEL") return null
+  if (Array.isArray(m.tool_calls) && m.tool_calls.length) return null
+  const at = Date.parse(m.created_at ?? "")
+  return typeof m.step_index === "number" && Number.isFinite(at) ? { step: m.step_index, at } : null
+}
+
+/** a file's last whole line */
+export function lastLine(file: string, most = 1 << 20): string {
+  const size = statSync(file).size
+  const n = Math.min(size, most)
+  const b = Buffer.alloc(n)
+  const fd = openSync(file, "r")
+  try {
+    readSync(fd, b, 0, n, size - n)
+  } finally {
+    closeSync(fd)
+  }
+  const lines = b.toString("utf8").split("\n").filter(Boolean)
+  return lines.at(-1) ?? ""
+}
+
+/** the transcript written to last under an Antigravity home (GEMINI_HOME), or null */
+export function newestTranscript(geminiHome: string): { file: string; mtime: number } | null {
+  const brain = path.join(geminiHome, "antigravity-acp", "brain")
+  let best: { file: string; mtime: number } | null = null
+  let names: string[] = []
+  try {
+    names = readdirSync(brain)
+  } catch {
+    return null
+  }
+  for (const n of names) {
+    const f = path.join(brain, n, ".system_generated", "logs", "transcript.jsonl")
+    try {
+      const m = statSync(f).mtimeMs
+      if (!best || m > best.mtime) best = { file: f, mtime: m }
+    } catch {}
+  }
+  return best
+}
+
+/** What an agent has running that isn't the agent itself: every process in its session (it's started detached, so
+ *  the session is its own), descended from it, or working under `work` (a job started with a session of its own),
+ *  but for the agent's own programs (under `agentDir`) and raea cloud's (their command names .raea-cloud). Linux /proc. */
+export function jobsOf(pid: number, agentDir: string, work: string, proc = "/proc"): number[] {
+  const all: { pid: number; ppid: number; sid: number }[] = []
+  let names: string[] = []
+  try {
+    names = readdirSync(proc)
+  } catch {
+    return []
+  }
+  for (const n of names) {
+    if (!/^\d+$/.test(n)) continue
+    try {
+      // "pid (comm) state ppid pgrp session ...": comm may hold spaces and brackets, so read from its last ")"
+      const st = readFileSync(path.join(proc, n, "stat"), "utf8")
+      const f = st.slice(st.lastIndexOf(")") + 2).split(" ")
+      all.push({ pid: Number(n), ppid: Number(f[1]), sid: Number(f[3]) })
+    } catch {}
+  }
+  const kids = new Set<number>([pid])
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const p of all) if (!kids.has(p.pid) && kids.has(p.ppid)) (kids.add(p.pid), (grew = true))
+  }
+  const link = (n: number, what: string) => {
+    try {
+      return readlinkSync(path.join(proc, String(n), what))
+    } catch {
+      return ""
+    }
+  }
+  const cmd = (n: number) => {
+    try {
+      return readFileSync(path.join(proc, String(n), "cmdline"), "utf8").replace(/\0/g, " ")
+    } catch {
+      return ""
+    }
+  }
+  return all
+    .filter((p) => p.pid !== pid && p.pid !== process.pid)
+    .filter((p) => p.sid === pid || kids.has(p.pid) || (link(p.pid, "cwd") + "/").startsWith(work.replace(/\/?$/, "/")))
+    .filter((p) => !link(p.pid, "exe").startsWith(agentDir) && !cmd(p.pid).includes(".raea-cloud"))
+    .map((p) => p.pid)
+}
+
+/** Watches an Antigravity agent's transcript and calls `said` once for each turn that ends after `told()` (when the
+ *  agent was last sent anything: a turn that ended before its newest prompt isn't this one's), once `busy()` has been
+ *  false two looks running. Returns its stop. */
+export function watchTurnEnd(geminiHome: string, told: () => number, said: (by: string) => void, busy: () => boolean = () => false, everyMs = 1000): () => void {
+  let seen = -1
+  let idle = 0
+  const t = setInterval(() => {
+    try {
+      const tr = newestTranscript(geminiHome)
+      const end = tr ? turnEndOf(lastLine(tr.file)) : null
+      // a second's slack: the transcript's times are whole seconds
+      if (!end || end.step === seen || end.at < told() - 1000 || busy()) return void (idle = 0)
+      if (++idle < 2) return
+      seen = end.step
+      said("its transcript, and nothing of its own running")
+    } catch {}
+  }, everyMs)
+  t.unref?.()
+  return () => clearInterval(t)
+}

@@ -34,6 +34,7 @@
 // Every route but /healthz needs RAEA_CLOUD_TOKEN: `Authorization: Bearer TOKEN`, or ?token= (a browser's WebSocket
 // can't set headers). The agent and raea get the container's environment without the token or the state keys.
 
+import { jobsOf, watchTurnEnd } from "./turn-end.ts"
 import { execFileSync, spawn } from "node:child_process"
 import { timingSafeEqual } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs"
@@ -412,7 +413,20 @@ server.on("upgrade", (req, socket, head) => {
       buf += c
       for (let i; (i = buf.indexOf("\n")) >= 0; buf = buf.slice(i + 1)) if (i > 0) ws.send(buf.slice(0, i))
     })
-    ws.on("message", (m) => ((heard = Date.now()), child.stdin.write(m.toString() + "\n")))
+    let heardFromCaller = Date.now()
+    ws.on("message", (m) => ((heard = heardFromCaller = Date.now()), child.stdin.write(m.toString() + "\n")))
+    // the turn's end from the agent's own transcript, said along the socket (turn-end.ts): raea cloud closes the turn
+    // on it without waiting for an answer to session/prompt that may not come
+    if (agent.id === "antigravity-acp" && env.GEMINI_HOME) {
+      const stopWatch = watchTurnEnd(
+        env.GEMINI_HOME,
+        () => heardFromCaller,
+        (by) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/turn_end", params: { by } })),
+        () => !!child.pid && jobsOf(child.pid, path.dirname(agent.command), WORK).length > 0,
+      )
+      ws.on("close", stopWatch)
+      child.on("exit", stopWatch)
+    }
     ws.on("close", stopAll)
     child.on("error", (e) => ws.close(1011, `couldn't start ${agent.id}: ${e.message}`.slice(0, 120)))
     child.on("exit", (code) => (ws.close(1011, `${agent.id} exited ${code}`), stopAll()))

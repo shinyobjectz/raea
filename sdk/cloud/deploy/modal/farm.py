@@ -32,6 +32,7 @@ import re
 import resource
 import shutil
 import subprocess
+import threading
 import time
 import uuid
 
@@ -168,6 +169,8 @@ CACHES = {"__GL_SHADER_DISK_CACHE": "1", "__GL_SHADER_DISK_CACHE_PATH": f"{ROOT}
 
 # the scene reader's models, loaded once a container (/v1/scene)
 SCENE = None
+# one reading at a time a container: the models aren't safe to run from two threads
+SCENE_LOCK = threading.Lock()
 
 # when this container's Python started, for the job's bill (farm_plan.Bill)
 BOOTED = time.time()
@@ -464,6 +467,56 @@ def coordinate(id: str, args: list[str], opts: dict):
     log.end(code)
 
 
+def seams(g):
+    """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a
+    cut between two pictures does and nothing filmed does (a caption's box spans part of it, a horizon is soft)"""
+    import numpy as np
+
+    found = []
+    for axis, d in (("h", np.abs(np.diff(g, axis=0))), ("v", np.abs(np.diff(g, axis=1)).T)):
+        n = d.shape[0]
+        share = (d > 24).mean(axis=1)
+        for i in range(int(n * 0.08), int(n * 0.92)):
+            if share[i] > 0.7 and share[i] >= share[max(i - 1, 0)] and share[i] >= share[min(i + 1, n - 1)]:
+                found.append([axis, i + 1, round(float(share[i]), 2)])
+    return found
+
+
+def read_scenes(frames):
+    """Each base64 JPEG's scene (farm_scene.Scene.read and its seams), None for one that isn't a picture"""
+    import base64
+    import cv2
+    import numpy as np
+    import farm_scene
+
+    global SCENE
+    with SCENE_LOCK:
+        if SCENE is None:
+            SCENE = farm_scene.Scene()
+        out = []
+        for b64 in frames:
+            im = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
+            if im is None:
+                out.append(None)
+                continue
+            r = SCENE.read(im)
+            r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
+            out.append(r)
+    return out
+
+
+# A cut's frames went through the API's one core one after another, inside its event loop: 70 frames of a 35 s ad took
+# 37-47 s, and for that long every other call waited (a render's start 48 s, /v1/health 41 s, each job's follow; 12-01).
+# More than SCENE_HERE frames are shared out to these, SCENE_PART each; fewer are read in the API on a thread.
+SCENE_HERE = 4
+SCENE_PART = 6
+
+
+@app.function(cpu=2, memory=4096, timeout=600, max_containers=CPUS, scaledown_window=60)
+def scene_run(frames: list[str]) -> list:
+    return read_scenes(frames)
+
+
 @app.function(cpu=1, memory=4096, volumes={ROOT: vol}, secrets=[secret, words_secret], timeout=3600)
 @modal.concurrent(max_inputs=32)
 @modal.asgi_app()
@@ -548,19 +601,6 @@ def api():
     # cloud's library index uses (apps/app host/library/words.ts) hears it here. The body is one MP3 piece (16 kHz mono,
     # at most 10 minutes; the box cuts the pieces), the answer its words in the piece's own seconds. 11-25, Shane: "give
     # it whatever we use for indexing and libraries and sync", so agents check the words their cuts say.
-    def seams(g):
-        """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a
-        cut between two pictures does and nothing filmed does (a caption's box spans part of it, a horizon is soft)"""
-        import numpy as np
-
-        found = []
-        for axis, d in (("h", np.abs(np.diff(g, axis=0))), ("v", np.abs(np.diff(g, axis=1)).T)):
-            n = d.shape[0]
-            share = (d > 24).mean(axis=1)
-            for i in range(int(n * 0.08), int(n * 0.92)):
-                if share[i] > 0.7 and share[i] >= share[max(i - 1, 0)] and share[i] >= share[min(i + 1, n - 1)]:
-                    found.append([axis, i + 1, round(float(share[i]), 2)])
-        return found
 
     @web.post("/v1/scene")
     async def scene(req: Request):
@@ -569,11 +609,6 @@ def api():
         (each face [x, y, w, h, "face", score]), a grid of where people are, and its things
         (COCO's, and words in the shot as "text") as [x, y, w, h, label, score], and each line of text read as texts
         [x, y, w, h, "the text", score], in that frame's pixels"""
-        import base64
-        import cv2
-        import numpy as np
-        import farm_scene
-
         check(req)
         body = await req.json()
         frames = body.get("frames") if isinstance(body, dict) else None
@@ -581,18 +616,11 @@ def api():
             raise HTTPException(400, 'the body is {"frames": [base64 JPEG, ...]}')
         if len(frames) > 400:
             raise HTTPException(413, "at most 400 frames a call")
-        global SCENE
-        if SCENE is None:
-            SCENE = farm_scene.Scene()
-        out = []
-        for b64 in frames:
-            im = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
-            if im is None:
-                out.append(None)
-                continue
-            r = SCENE.read(im)
-            r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
-            out.append(r)
+        if len(frames) <= SCENE_HERE:
+            out = await asyncio.to_thread(read_scenes, frames)
+        else:
+            parts = [frames[i:i + SCENE_PART] for i in range(0, len(frames), SCENE_PART)]
+            out = [r async for part in scene_run.map.aio(parts) for r in part]
         return {"model": "pphumanseg-2023mar+yolox-s-2022nov+ppocrv3-db-2023may+yunet-2023mar+rapidocr-ppocrv4", "frames": out}
 
     @web.post("/v1/words")

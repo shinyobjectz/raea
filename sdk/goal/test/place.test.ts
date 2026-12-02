@@ -1,6 +1,9 @@
 import { test } from "bun:test"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { RATE, scene, SCENE_EXT, useSender } from "../src/media.ts"
 import { placeReport, textOver } from "../src/packs/place.ts"
 
 test("the place pack's model", async () => {
@@ -42,4 +45,22 @@ test("the place pack's model", async () => {
   assert.ok(b.every((x) => x.level === "warn"), JSON.stringify(b))
   ok("a caption over a person who fills the frame is at most a warning")
 
+})
+
+test("a video's scene reading is kept beside it and read again only when the video is newer", async () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-scene-kept-"))
+  const cut = path.join(d, "a_b_c_v1_9x16.mp4")
+  writeFileSync(cut, "not a real video")
+  const kept = { rate: RATE, side: 540, faces: [null], scenes: [{ w: 540, h: 960, grid: { cols: 1, rows: 1, people: ["0"] }, things: [], faces: [] }] }
+  writeFileSync(path.join(d, `a_b_c_v1_9x16.${SCENE_EXT}`), JSON.stringify(kept))
+  let asked = 0
+  useSender(async () => (asked++, { status: 500, ok: false, text: "" }))
+  delete process.env.RAEA_CLOUD_GPU_URL
+  // no farm here at all, and the reading still comes back: from beside the file
+  const r = await scene(cut)
+  assert.equal(r.scenes.length, 1)
+  assert.equal(r.rate, RATE)
+  assert.equal(asked, 0)
+  // a reading at named seconds is never the whole file's
+  await assert.rejects(scene(cut, [1, 2]), /no scene reader/)
 })

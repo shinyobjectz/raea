@@ -19,6 +19,11 @@ export const TIMEOUT = 300
 /** folders that aren't the work: what the job writes about itself, and what tools keep */
 const NOT_WORK = new Set(["review", ".git", "node_modules", ".raea", "target", ".cache", ".raea-cloud"])
 
+/** what a check keeps beside a file it read (its report, its words, its scene): a reading of the work, not a change
+ *  to it. A done check that heard a cut's words wrote them beside it, and the critic's verdict of a minute before read
+ *  as older than the work (12-01) */
+const READING = /\.(check|words|scene)\.json$/
+
 /** when the work last changed (ms): the newest file under dir, its own bookkeeping left out (a bounded walk) */
 export function newest(dir: string): number | null {
   let best: number | null = null
@@ -43,7 +48,7 @@ export function newest(dir: string): number | null {
       }
       if (st.isDirectory()) {
         if (!(d === dir && NOT_WORK.has(name)) && name !== "node_modules" && name !== ".git") stack.push(p)
-      } else if (st.isFile() && name !== "NOTES.md" && !name.endsWith(".check.json")) best = Math.max(best ?? 0, st.mtimeMs)
+      } else if (st.isFile() && name !== "NOTES.md" && !READING.test(name)) best = Math.max(best ?? 0, st.mtimeMs)
     }
   }
   return best

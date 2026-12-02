@@ -208,10 +208,23 @@ export async function words(file: string, anyAge = false): Promise<Word[]> {
 /** frames read a second for the scene, and the width they're read at (places are in shares of the picture) */
 export const RATE = 2
 const SIDE = 540
+/** a video's scene reading, kept beside it */
+export const SCENE_EXT = "scene.json"
 
 /** what's in a file's frames (`at`: those seconds, else RATE a second): each frame's faces and seams, and its scene
  *  (people, faces, things, words in the shot) for placement. The farm reads them; with no farm here, Unmet */
 export async function scene(file: string, at?: number[]): Promise<{ rate: number; faces: Faces[]; scenes: Scene[] }> {
+  // a video's whole reading is kept beside it, as its words are, and read again only when the file is newer: a cut
+  // checked at its render was read again at publish and again at done, 30 s a file each time, so a done check of 11
+  // files took 334 s (12-01)
+  const whole = !at?.length && !/\.(png|jpe?g|webp)$/i.test(file)
+  if (whole) {
+    const kept = freshBeside(file, SCENE_EXT)
+    try {
+      const k = kept ? (JSON.parse(readFileSync(kept, "utf8")) as { rate: number; side: number; faces: Faces[]; scenes: Scene[] }) : null
+      if (k && k.rate === RATE && k.side === SIDE && Array.isArray(k.scenes) && k.scenes.length) return { rate: k.rate, faces: k.faces, scenes: k.scenes }
+    } catch {}
+  }
   if (!farm()) throw new Unmet(`no scene reader on this machine for ${path.basename(file)} (people, faces and things are read by raea cloud's farm: set RAEA_CLOUD_GPU_URL)`)
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-scene-"))
   try {
@@ -237,6 +250,11 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
         // texts: each line of text read (the farm's PP-OCRv4 since 11-30); undefined from a farm that doesn't read text
         scenes.push({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs, ...(Array.isArray(g.texts) ? { texts: g.texts } : {}) } as Scene)
       }
+    }
+    if (whole && scenes.length) {
+      try {
+        writeFileSync(`${stem(file)}.${SCENE_EXT}`, `${JSON.stringify({ rate: RATE, side: SIDE, faces, scenes })}\n`)
+      } catch {}
     }
     return { rate: at?.length ? 0 : RATE, faces, scenes }
   } finally {

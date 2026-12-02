@@ -1,7 +1,7 @@
 // The rule packs (MK29, ported from Rust's goal gate tests): run rules pass or say why, says rules need a fresh critic;
 // any goal carries rules.
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { clefVerdict, lastVerdict, newest } from "../src/packs/goal.ts"
@@ -79,4 +79,16 @@ test("clef judges a rule on the file it names, else on every video made, and say
   expect(rules.all?.why).toBe("out/cuts/b_9x16.mp4: said")
   const empty = mkdtempSync(path.join(tmpdir(), "raea-goal-clef-"))
   expect(clefVerdict(g, empty, () => []).all?.why).toContain("names no file on disk")
+})
+
+test("a reading kept beside a file isn't the work changing", () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-newest-"))
+  mkdirSync(path.join(d, "out/cuts"), { recursive: true })
+  const cut = path.join(d, "out/cuts/a_b_c_v1_9x16.mp4")
+  writeFileSync(cut, "x")
+  utimesSync(cut, 1000, 1000)
+  for (const ext of ["words.json", "scene.json", "check.json"]) writeFileSync(path.join(d, `out/cuts/a_b_c_v1_9x16.${ext}`), "{}")
+  expect(newest(d)).toBe(1_000_000)
+  writeFileSync(path.join(d, "out/cuts/a_b_c_v1_9x16.render.json"), "{}")
+  expect(newest(d)!).toBeGreaterThan(1_000_000)
 })

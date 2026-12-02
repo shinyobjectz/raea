@@ -11,11 +11,24 @@ import { check, found } from "raea/check"
 import type { Job } from "../facts.ts"
 import { adOf, bookkeeping, sizeOf } from "./naming.ts"
 
+/** The size a made file is in, as a name says one (9x16): its name's, else a video's own shape (1080x1920 is 9x16).
+ *  A picture with no size in its name is a still of the work, a sheet or a strip, not a size of an ad. Told by pixels
+ *  alone, an ad named _9x16 beside its own 1080x1920 renders and one 540x960 still read as three sizes, and an agent
+ *  with one size made couldn't stop for its sign-off (12-01). */
+export function shapeOf(f: { path: string; kind?: string; width?: number; height?: number }): string | null {
+  const named = sizeOf(f.path)
+  if (named) return named
+  if (f.kind !== "video" || !f.width || !f.height) return null
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+  const g = gcd(f.width, f.height)
+  return `${f.width / g}x${f.height / g}`
+}
+
 export default check<Job>({ id: "sizes", text: "one size first: no other size before the first is approved", over: "job", at: ["render", "publish", "done"] }, async (j) => {
   const made = j.files.filter((f) => f.made && !bookkeeping(f.path) && (f.kind === "video" || f.kind === "image"))
   const sizes = new Map<string, string[]>()
   for (const f of made) {
-    const s = sizeOf(f.path) ?? (f.width && f.height ? `${f.width}x${f.height}` : null)
+    const s = shapeOf(f)
     if (s) sizes.set(s, [...(sizes.get(s) ?? []), f.path])
   }
   if (sizes.size < 2) return

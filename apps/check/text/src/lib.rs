@@ -43,6 +43,10 @@ pub struct Run {
     /// a full-width box is nowhere near x = 0, #89): a text the camera carries (a sign on a panning street) moves
     /// through the frame's edges and zones, which only counts against it when no frame shows it clear
     pub boxes: Vec<[f64; 4]>,
+    /// its colour on each of those frames, beside `boxes`: a text can change colour while it reads the same (a step
+    /// chip lighting up, grey on dark to dark on yellow), and its contrast is its colour on the frame it's measured at
+    pub colors: Vec<String>,
+    /// its colour on its last frame
     pub color: String,
     pub size: f64,
 }
@@ -56,6 +60,15 @@ impl Run {
         let (Some(last), true) = (self.boxes.last(), fps > 0.0 && n > 1) else { return ((self.from + self.to) / 2.0, self.box_) };
         let (at, [x, y, w, h]) = (self.boxes[n / 2], self.box_);
         (self.to - (n - n / 2) as f64 / fps, [x + at[0] - last[0], y + at[1] - last[1], w, h])
+    }
+
+    /// Its colour on the frame `middle` measures: the one it had there, not the one it ended with.
+    pub fn middle_color(&self) -> &str {
+        let n = self.boxes.len();
+        match self.colors.get(n / 2) {
+            Some(c) if n > 1 && self.colors.len() == n => c,
+            _ => &self.color,
+        }
     }
 }
 
@@ -114,18 +127,21 @@ pub fn text_runs(manifest: &Value) -> Vec<Run> {
             });
             let mut r = match found {
                 Some(i) => open.remove(i),
-                None => Run { text: text.clone(), from: t, to: t, box_: b, boxes: Vec::new(), color: String::new(), size: 0.0 },
+                None => Run { text: text.clone(), from: t, to: t, box_: b, boxes: Vec::new(), colors: Vec::new(), color: String::new(), size: 0.0 },
             };
+            let color = x["color"].as_str().unwrap_or("rgb(255, 255, 255)").to_string();
             if text.len() > r.text.len() {
                 r.boxes.clear();
+                r.colors.clear();
             }
             if text.len() >= r.text.len() {
                 r.text = text;
                 r.box_ = b;
                 r.boxes.push(ink.unwrap_or(b));
+                r.colors.push(color.clone());
             }
             r.to = t + 1.0 / fps;
-            r.color = x["color"].as_str().unwrap_or("rgb(255, 255, 255)").to_string();
+            r.color = color;
             r.size = x["size"].as_f64().unwrap_or(0.0);
             next.push(r);
         }
@@ -292,5 +308,23 @@ pub fn cues(runs: &[Run], words: &[Word], issues: &mut Vec<Issue>, passed: &mut 
     }
     if checked > 0 && off == 0 {
         passed.push(format!("cues: {checked} texts land on their words"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_text_that_lights_up_is_measured_in_its_colour_at_the_middle() {
+        // a step chip: grey on dark for six frames, then dark on yellow for four (the same words)
+        let m = json!({"fps": 10.0, "frames": (0..10).map(|f| json!({"frame": f, "text": [
+            {"text": "03 MAP", "box": [500, 120, 130, 52], "size": 23, "color": if f < 6 { "rgb(169, 169, 174)" } else { "rgb(10, 10, 11)" }}
+        ]})).collect::<Vec<_>>()});
+        let runs = text_runs(&m);
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].color, "rgb(10, 10, 11)", "its last colour");
+        assert_eq!(runs[0].middle_color(), "rgb(169, 169, 174)", "the frame contrast measures is still grey");
     }
 }

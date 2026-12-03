@@ -67,8 +67,8 @@ fn taste_checks_hold_text_to_the_persons_line() {
         Taste { form: "text-above", value: 62.0, line: "Captions sit clear of the bottom.".into() },
         Taste { form: "text-hold", value: 2.0, line: "Text holds two seconds".into() },
     ]);
-    let low = Run { text: "Render anything.".into(), from: 1.0, to: 4.0, box_: [800.0, 800.0, 300.0, 60.0], boxes: vec![[800.0, 800.0, 300.0, 60.0]], color: String::new(), size: 48.0 };
-    let high = Run { text: "raea".into(), from: 5.0, to: 6.0, box_: [800.0, 300.0, 300.0, 60.0], boxes: vec![[800.0, 300.0, 300.0, 60.0]], color: String::new(), size: 48.0 };
+    let low = Run { text: "Render anything.".into(), from: 1.0, to: 4.0, box_: [800.0, 800.0, 300.0, 60.0], boxes: vec![[800.0, 800.0, 300.0, 60.0]], colors: vec![], color: String::new(), size: 48.0 };
+    let high = Run { text: "raea".into(), from: 5.0, to: 6.0, box_: [800.0, 300.0, 300.0, 60.0], boxes: vec![[800.0, 300.0, 300.0, 60.0]], colors: vec![], color: String::new(), size: 48.0 };
     let (mut issues, mut passed) = (vec![], vec![]);
     taste_text(&rules, &[low, high], 1920.0, 1080.0, &mut issues, &mut passed);
     let says: Vec<_> = issues.iter().map(|i| (i.rule, i.p, i.at)).collect();
@@ -267,7 +267,7 @@ fn typing_is_one_run_and_cues_find_their_word() {
 
 #[test]
 fn a_caption_is_timed_from_the_first_word_it_shows() {
-    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 1.0, box_: [0.0; 4], boxes: vec![], color: String::new(), size: 48.0 };
+    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 1.0, box_: [0.0; 4], boxes: vec![], colors: vec![], color: String::new(), size: 48.0 };
     let words: Vec<Word> = [("half", 12.2), ("of", 12.66), ("the", 12.8), ("spend", 12.96)].iter().map(|(t, s)| Word { text: (*t).into(), start: *s, end: *s }).collect();
     let (mut issues, mut passed) = (vec![], vec![]);
     // on with "of": on time, though "spend" (its first word of weight) is said 0.3 s later
@@ -335,7 +335,7 @@ fn safe_area_tests_the_letters_not_the_box() {
 
 #[test]
 fn a_card_sharing_one_word_with_another_line_isnt_held_to_it() {
-    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 2.0, box_: [0.0; 4], boxes: vec![], color: String::new(), size: 48.0 };
+    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 2.0, box_: [0.0; 4], boxes: vec![], colors: vec![], color: String::new(), size: 48.0 };
     let said = |ws: &[(&str, f64)]| ws.iter().map(|(t, s)| Word { text: (*t).into(), start: *s, end: *s }).collect::<Vec<Word>>();
     let words = said(&[("at", 37.9), ("wirestock", 38.2), ("i", 38.9), ("worked", 39.0), ("on", 39.2), ("a", 39.3), ("sora", 39.5), ("campaign", 40.2)]);
     let (mut issues, mut passed) = (vec![], vec![]);
@@ -425,10 +425,11 @@ fn things_found_are_findings_and_an_unknown_rule_is_not() {
 #[test]
 fn a_moving_text_is_read_where_it_is() {
     let ink = |f: usize| [56.7 + 4.0 * f as f64, 1000.0, 26.7, 40.0];
-    let run = Run { text: "E".into(), from: 0.0, to: 8.0, box_: [996.0, 1000.0, 60.0, 40.0], boxes: (0..240).map(ink).collect(), color: String::new(), size: 40.0 };
+    let run = Run { text: "E".into(), from: 0.0, to: 8.0, box_: [996.0, 1000.0, 60.0, 40.0], boxes: (0..240).map(ink).collect(), colors: vec![], color: String::new(), size: 40.0 };
     let (t, b) = run.middle(30.0);
     assert_eq!(t, 4.0);
     assert!((b[0] - 520.0).abs() < 1e-9 && b[1..] == [1000.0, 60.0, 40.0], "{b:?}");
     let still = Run { boxes: vec![ink(0); 240], box_: [40.0, 1000.0, 60.0, 40.0], ..run };
     assert_eq!(still.middle(30.0), (4.0, [40.0, 1000.0, 60.0, 40.0]));
 }
+

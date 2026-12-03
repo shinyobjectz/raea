@@ -1,0 +1,12 @@
+[package]
+name = "raea-app-forma"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "`raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) downloaded and run as its own program, its .glb fixed after"
+
+[dependencies]
+raea-io-home = { path = "../../io/home" }
+# the .glb forma writes, read and written back with its colours linear and its normals smoothed (glb.rs)
+serde_json = "1"

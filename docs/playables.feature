@@ -185,7 +185,7 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
         curves on the converted units scored Reinhard 14.5, Neutral 21.2, AgX 23.3, none 30.4, ACES 37.9; what is left is
         the shading itself (the bricks' side faces a touch darker), PA11's job
 
-    @needs:PA9
+    @done @needs:PA9
     Scenario: PA11. Bevy's own shading in the light renderer
       Then Bevy's PBR shaders, composed for the pipelines a playable uses, are translated to GLSL ES 3.00 with naga at
         export time, and the light renderer draws with them instead of three.js's own materials
@@ -204,6 +204,35 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
         View (784 B), Lights (2,176 B), the cluster offsets, index lists and clustered lights (16 KB each, so the host
         clusters lights on the CPU as Bevy does on WebGL2), the StandardMaterial (192 B), the Mesh batch and Globals.
         That packing, and the shadow passes, are PA11's real work; the shaders themselves come over unchanged
+      # Status 12-03: built. tools/bevy-glsl composes the three programs with Bevy's own ShaderCache (raea's vendored
+      #   bevy_pbr, bevy_render and bevy_core_pipeline 0.20.0, WebGL2's defs, 10 directional lights, Gaussian shadow
+      #   filtering, MSAA, distance fog, the projection's kind read from the view) and naga 30 translates them;
+      #   sdk/playable/bevy/build.sh writes them into host/bevy/programs.ts (105 KB, 21 KB gzipped) with each block's field offsets and which of Bevy's bindings each
+      #   block and sampler is, and apps/playable's test fails when Bevy's shaders or the translator change and it isn't
+      #   rebuilt. host/bevy.ts replaces three.js's renderer (three.ts and tonemap.ts are gone): it reads raea's three.js
+      #   scene graph (scene.ts) for the parts, geometry and transforms, and fills Bevy's blocks as Bevy's render world
+      #   does (bevy/fill.ts: prepare_view_uniforms, prepare_lights, MeshUniform::new, StandardMaterial's uniform; the
+      #   lights back in Bevy's units through units.ts): reverse Z, one 1x1x1 light cluster packed as Bevy packs it for
+      #   WebGL2, one directional shadow cascade (as Bevy on WebGL2 has) fitted to what the camera sees of the scene,
+      #   point and spot lights, distance fog (Bevy's GpuFog from the scene's Fog: linear from near to far, or
+      #   exponential for a density, as the native engine makes it), a forward pass into half float with 4x MSAA, then
+      #   TonyMcMapface through Bevy's table. A Plane3d is drawn as its one face (Bevy's PlaneMeshBuilder), not as the
+      #   flat Box three.js was given, whose top face three points down. Not drawn yet, each warned once in the
+      #   console: an environment's light, a camera's own <Fog> (Bevy's DistanceFog component), normal maps, transmission, vertex colours, point and
+      #   spot shadows, rect lights, a shadow catcher, a paint look
+      #   Measured on brick-rush against `raea render --frame` (mean difference over the drawn pixels / 255, both pages
+      #   against the same native frames; landscape frame 300 rendered with --despite type-over-part): portrait frame 90
+      #   three.js 6.1 -> Bevy 4.3 (PA10 recorded 5.4), landscape frame 300 9.8 -> 7.7, what is left in landscape mostly
+      #   the page's pulsing hint text. star-catch portrait frame 150: 17.0 -> 15.6 over the frame, 6.7 -> 5.0 over the
+      #   3D above the hint text. A scene of a floor, six boxes, a ball, a sun with shadows, a point light and a spot
+      #   light (frame 10): perspective portrait 1.3, orthographic landscape 0.8, with linear fog 0.7, with exponential
+      #   fog 0.7. The page: brick-rush 1,889 -> 1,794 KB (three's renderer out, the programs in).
+      #   First frame in a fresh WebKit (served from localhost, to the GPU finishing it, 25 interleaved runs): three.js
+      #   median 131 ms, mean 129.8; Bevy median 131 ms, mean 131.8. The GL work is about 5 ms on both pages; the rest
+      #   is script and the page. Chrome's 4x CPU throttle isn't used (raea doesn't test in Chrome); with every WebKit
+      #   process clamped to the efficiency cores at background priority (taskpolicy -b), 142 and 145 ms over 11 runs.
+      #   brick-rush and star-catch play to their end cards and store taps in WebKit (tools/check.ts) in portrait and
+      #   landscape, with instant and 150 ms taps
 
     @done
     Scenario: PA12. Bevy systems in a playable
@@ -245,9 +274,9 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
     Scenario: PA15. A 2D playable carries no three.js
       Given 11-28's tiles bundle: three.js 924 KB of 1,393 KB, react-dom 178 KB, for a game that draws no 3D
       Then the export builds the host without the three.js scene when the lint finds no 3D kind (about 470 KB a page)
-      # Status 12-03: built. The host asks for its 3D through one interface (host/draw3d.ts); three.ts draws it with
-      #   three.js, and the export's entry passes it to start() only when the lint found a 3D kind, so a 2D game's
-      #   bundle never imports three.js. Measured (preview page, before -> after, the after with PA8's ~95 KB of Inter):
+      # Status 12-03: built. The host asks for its 3D through one interface (host/draw3d.ts); a drawer (three.ts then,
+      #   Bevy's programs in bevy.ts since PA11) draws it, and the export's entry passes it to start() only when the lint
+      #   found a 3D kind, so a 2D game's bundle never imports three.js. Measured (preview page, before -> after, the after with PA8's ~95 KB of Inter):
       #   tiles 1,345 -> 378 KB, gates 1,347 -> 380 KB, three 2D brand playables 2,752 -> 1,782, 3,409 -> 2,440 and
       #   2,693 -> 1,724 KB; brick-rush (3D, keeps three.js) 1,384 -> 1,478 KB. Each of the six played to its end card
       #   and its store tap in WebKit (tools/check.ts), with instant taps (TAP_MS=0) and 150 ms taps.

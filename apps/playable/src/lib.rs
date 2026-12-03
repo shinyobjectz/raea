@@ -60,7 +60,7 @@ enum Sounds {
 /// What a page carries beside the game and the host, as the lint found the game needs it
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct Carry {
-    /// three.js, for a game with a 3D kind (PA15)
+    /// a 3D drawer (Bevy's programs, its scene read by three.js), for a game with a 3D kind (PA11, PA15)
     with_3d: bool,
     sounds: Sounds,
     /// Bevy's world as wasm, for a game that makes a raea/ecs World (PA12)
@@ -68,15 +68,15 @@ struct Carry {
 }
 
 /// The bundle's entry: Bevy's world first for a game on raea/ecs (PA12: a World made as the game's module loads is
-/// already Bevy's), the game, then the host started with three.js as its 3D drawer only for a game with 3D (PA15: a
-/// 2D game's page carries no renderer) and a sound player only for a game with sound, Tone.js in it only for a
+/// already Bevy's), the game, then the host started with Bevy's PBR programs as its 3D drawer (PA11) only for a game
+/// with 3D (PA15: a 2D game's page carries no renderer) and a sound player only for a game with sound, Tone.js in it only for a
 /// raea/tone graph (PA6)
 fn entry(game: &Path, host: &Path, carry: Carry) -> String {
     let Carry { with_3d, sounds, ecs } = carry;
     let first = if ecs { format!("import {:?};\n", spec(&host.join("ecs.ts"))) } else { String::new() };
     let mut e = format!("{first}import {:?};\nimport {{ start }} from {:?};\n", spec(game), spec(&host.join("main.tsx")));
     if with_3d {
-        e.push_str(&format!("import {{ three3d }} from {:?};\n", spec(&host.join("three.ts"))));
+        e.push_str(&format!("import {{ bevy3d }} from {:?};\n", spec(&host.join("bevy.ts"))));
     }
     if sounds != Sounds::None {
         e.push_str(&format!("import {{ sound }} from {:?};\n", spec(&host.join("sound.ts"))));
@@ -84,9 +84,9 @@ fn entry(game: &Path, host: &Path, carry: Carry) -> String {
     if sounds == Sounds::Tone {
         e.push_str(&format!("import {{ tone }} from {:?};\n", spec(&host.join("tone.ts"))));
     }
-    let d3 = if with_3d { "three3d" } else { "undefined" };
+    let d3 = if with_3d { "bevy3d" } else { "undefined" };
     e.push_str(&match sounds {
-        Sounds::None if with_3d => "start(three3d);\n".into(),
+        Sounds::None if with_3d => "start(bevy3d);\n".into(),
         Sounds::None => "start();\n".into(),
         Sounds::Media => format!("start({d3}, sound());\n"),
         Sounds::Tone => format!("start({d3}, sound(tone));\n"),
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn a_3d_game_starts_with_three() {
         let e = e(true, Sounds::None, false);
-        assert!(e.contains("three3d } from \"/h/host/three.ts\"") && e.contains("start(three3d);"), "{e}");
+        assert!(e.contains("bevy3d } from \"/h/host/bevy.ts\"") && e.contains("start(bevy3d);"), "{e}");
     }
 
     #[test]
@@ -225,7 +225,7 @@ mod tests {
         let media = e(false, Sounds::Media, false);
         assert!(media.contains("start(undefined, sound());") && !media.contains("tone"), "{media}");
         let tone = e(true, Sounds::Tone, false);
-        assert!(tone.contains("tone } from \"/h/host/tone.ts\"") && tone.contains("start(three3d, sound(tone));"), "{tone}");
+        assert!(tone.contains("tone } from \"/h/host/tone.ts\"") && tone.contains("start(bevy3d, sound(tone));"), "{tone}");
     }
 
     #[test]
@@ -241,5 +241,14 @@ mod tests {
         let now = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let built = std::fs::read_to_string(root.join("sdk/playable/src/host/ecs.wasm.from")).unwrap_or_default();
         assert_eq!(built.trim(), now, "runtime/ecs changed since ecs.wasm was built: bash sdk/playable/ecs/build.sh");
+    }
+
+    #[test]
+    fn the_carried_bevy_programs_are_made_from_bevys_shaders_as_they_are() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let out = std::process::Command::new("bash").arg(root.join("sdk/playable/bevy/from.sh")).output().expect("bash");
+        let now = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let built = std::fs::read_to_string(root.join("sdk/playable/src/host/bevy/programs.from")).unwrap_or_default();
+        assert_eq!(built.trim(), now, "Bevy's shaders or tools/bevy-glsl changed since programs.ts was made: bash sdk/playable/bevy/build.sh");
     }
 }

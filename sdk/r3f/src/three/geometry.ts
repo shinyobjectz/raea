@@ -16,6 +16,18 @@ export const GEOMETRY: Record<string, (a: number[]) => THREE.BufferGeometry> = {
   Ring: (a) => new THREE.RingGeometry(a[0] ?? 0.5, a[1] ?? 1, 48),
 };
 
+/** A Plane3d's one face (its Mesh's data-shape "plane(nx, ny, nz, w, h)"), as Bevy's PlaneMeshBuilder makes it: the +Y
+ * plane, w along x and h along -z, turned to its normal by the shortest arc. Its Box child (a box with no depth, for
+ * three's sake) would face both ways, and three's BoxGeometry points a flat side's normal down */
+export function planeGeometry(shape: string | null): THREE.BufferGeometry | undefined {
+  const m = /^plane\(([^)]*)\)$/.exec(shape ?? "");
+  if (!m) return undefined;
+  const [nx, ny, nz, w, h] = m[1].split(",").map(Number);
+  const g = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
+  const n = new THREE.Vector3(nx, ny, nz).normalize();
+  return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n));
+}
+
 interface BufferSpec {
   positions: number[];
   indices?: number[];

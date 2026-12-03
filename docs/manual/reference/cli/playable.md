@@ -20,8 +20,9 @@ import the file instead), URLs and network calls, modules that need the native e
 kinds the playable's renderer doesn't draw. It notes a game with only one orientation, and one that never imports
 `raea/playable` (`<EndCard>`, `<InstallButton>`, `install()`) to open the store itself.
 
-The 3D is drawn by three.js on raea's scene contract, with Bevy's light units and tone mapping. It comes from the
-project (`raea add three@0.185.0`).
+The 3D is drawn by Bevy's own PBR shaders, translated to WebGL2 when raea is built, with Bevy's light units,
+shadows, fog and TonyMcMapface tone mapping. three.js reads the page's 3D parts into a scene for them, so it comes from
+the project (`raea add three@0.185.0`). A game with no 3D ships without either.
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->
 

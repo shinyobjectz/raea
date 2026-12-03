@@ -57,6 +57,12 @@ import { EndCard, InstallButton, install } from "raea/playable";
   standard, physical and basic materials, perspective and orthographic cameras, the five light kinds, fog, tone
   mapping, shadows and anti-aliasing. Models, splats and water stay in the video ad.
 
+The host draws that 3D with Bevy's own PBR shaders, so a frame of the playable matches `raea render --frame` closely.
+It has the sun's shadow, point and spot lights, fog from `<Fog>` and Bevy's tone mapping. Some things are left out,
+and the page's console names each one once: normal maps, transmission, vertex colours, point and spot shadows, rect
+lights, an environment's light, a camera's own `<Fog>` child, a shadow catcher and a paint look. Check how the 3D looks
+in the `preview` page, not only in the video ad.
+
 ## Rules on raea/ecs
 
 A game whose rules are systems on a raea/ecs `World` keeps Bevy's world in the playable: the export sees a World made
@@ -95,14 +101,14 @@ carried for you, as the video ad draws them. Any other family named but not impo
 ## Export and check
 
 ```sh
-raea add three@0.185.0                     # once per project: the playable's 3D renderer
+raea add three@0.185.0                     # once per project with 3D: it reads the scene for the playable
 raea add tone@15.1.22                      # once per project, if it uses raea/tone
 raea render game.tsx -o out/video-ad.mp4   # the video ad
 raea playable game.tsx -o out/playable --ios https://apps.apple.com/app/id123 --android https://play.google.com/store/apps/details?id=com.example
 ```
 
-It prints each network's file and its size against the 5 MB cap. A 2D game's page is about 400 KB; three.js adds about
-1 MB for 3D and Tone.js about 360 KB for raea/tone, and the rest is the game's own pictures and sounds. `--networks applovin,google,preview` makes fewer, `--title` and `--cta` set the host's own card, and
+It prints each network's file and its size against the 5 MB cap. A 2D game's page is about 400 KB; 3D adds about
+1 MB (three.js's scene graph and Bevy's shaders) and Tone.js about 360 KB for raea/tone, and the rest is the game's own pictures and sounds. `--networks applovin,google,preview` makes fewer, `--title` and `--cta` set the host's own card, and
 `--orientation` sets what Google and TikTok are told.
 
 Play the `preview` page yourself before handing it over: open it at a phone's size, drag, lose, and tap the card. In

@@ -28,7 +28,7 @@ import { absolute, fromCwd, labelsIn, showVerb } from "./show";
 // `raea make clothes` (clothes.ts): garments for SOMA's body from words
 import { clothesVerb } from "./clothes";
 // the component library (catalog.ts): open components sorted by use, listed and copied by `raea make component`
-import { added, listed, type Got, type Item } from "./catalog";
+import { added, found, listed, searched, shown as inFull, terms, type Got, type Item } from "./catalog";
 // `raea bug` (bug.ts): an agent's report of a bug in raea, to raea's server
 import { bugVerb } from "./bug";
 
@@ -199,8 +199,18 @@ export function raeaHandler(host?: Host, engine?: Engine) {
           // the library beside this raea (none in a shell with no host: raea's own sets are all it lists)
           const shelf = (): Item[] => (host ? (host("components", { op: "list" }) as Item[]) : []);
           if (args[1] === undefined) return out(parts() + listed(shelf(), []), 0, was);
-          if (args[1] === "list") return out(clean(args.slice(2)).length ? listed(shelf(), clean(args.slice(2))) : parts() + listed(shelf(), []), 0, was);
-          if (args[1] !== "add") return out("", 2, `${was}raea make component list [WORDS] | raea make component add NAME ... [--shared] [--force]\n`);
+          const ws = clean(args.slice(2));
+          // --json: the items found (each with its props, when to use it and when not) for an agent to pick from
+          if (args[1] === "list" && args.includes("--json")) return out(`${JSON.stringify(ws.length ? searched(shelf(), terms(ws)) : shelf(), null, 1)}\n`, 0, was);
+          if (args[1] === "list") return out(ws.length ? listed(shelf(), ws) : parts() + listed(shelf(), []), 0, was);
+          // show: one item in full, so it can be picked without opening its file
+          if (args[1] === "show") {
+            const item = ws[0] ? found(shelf(), ws[0]) : undefined;
+            if (!item) return out("", 1, `${was}raea make component show: no "${ws[0] ?? ""}" in the library (raea make component list WORDS finds one)\n`);
+            const at = (await c.fs.exists(p("compositions"))) ? "../components" : "./components";
+            return out(args.includes("--json") ? `${JSON.stringify(item, null, 1)}\n` : inFull(item, at), 0, was);
+          }
+          if (args[1] !== "add") return out("", 2, `${was}raea make component list [WORDS] [--json] | show NAME [--json] | add NAME ... [--shared] [--force]\n`);
           const names = clean(args.slice(2));
           if (!names.length) return out("", 2, `${was}raea make component add NAME ...  (raea make component list shows them)\n`);
           const force = args.includes("--force");

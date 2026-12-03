@@ -28,9 +28,6 @@ fn def(name: &str) -> ShaderDefVal {
 fn uint(name: &str, v: u32) -> ShaderDefVal {
     ShaderDefVal::UInt(name.to_string().into(), v)
 }
-fn int(name: &str, v: i32) -> ShaderDefVal {
-    ShaderDefVal::Int(name.to_string().into(), v)
-}
 
 /// WebGL2's limits as Bevy reads them (render/light.rs under `webgl`, gpu_array_buffer.rs's batch size: a 16 KB
 /// uniform binding over the 176-byte MeshUniform)
@@ -76,7 +73,7 @@ fn forward_defs() -> Vec<ShaderDefVal> {
         def("MULTISAMPLED"),
         def("SHADOW_FILTER_METHOD_GAUSSIAN"),
         def("DISTANCE_FOG"),
-        int("SCREEN_SPACE_SPECULAR_TRANSMISSION_BLUR_TAPS", 4),
+        ShaderDefVal::Int("SCREEN_SPACE_SPECULAR_TRANSMISSION_BLUR_TAPS".into(), 4),
         uint("RENDER_PHASE_TYPE", 1),
     ]);
     d

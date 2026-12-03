@@ -274,6 +274,7 @@ rtools = "tools"
 skillcheck = "tools"
 seetool = "tools"
 raea-hands-audit = "tools"
+bevy-glsl = "tools"  # Bevy's PBR shaders as WebGL2 GLSL for a playable's light host (docs/playables.feature PA11)
 
 # systems that hold only a facility another system may build on (docs/overhaul.md: the mixer graph, ONNX sessions,
 # Vision requests, K kernels on the GPU)

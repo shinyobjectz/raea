@@ -8,7 +8,7 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import type { Sky } from "three/examples/jsm/objects/Sky.js";
 import { paintLook, paintTone } from "./paint";
 import { fire, flat, grass, placeFlat, plateTexture, richText, screenCard, sky, splatPoints } from "./extras";
-import { GEOMETRY, geometryOfShape, planeGeometry, shapesReady } from "./geometry";
+import { GEOMETRY, geometryOfShape, planeOf, shapesReady } from "./geometry";
 import { KINDS, PRIMITIVES } from "./kinds";
 import { TONE, fitCamera, makeLight, setCamera, setLight, vec } from "./lights";
 import { MATERIAL, paint, texture, vertexColoured } from "./materials";
@@ -390,8 +390,7 @@ export class Scene3d {
       const mesh = owner?.obj instanceof THREE.Mesh ? owner.obj : undefined;
       if (mesh) {
         k.geometry?.dispose();
-        const plane = kind === "Box" ? planeGeometry(el.parentElement?.getAttribute("data-shape") ?? null) : undefined;
-        k.geometry = plane ?? GEOMETRY[kind](Array.isArray(p.args) ? (p.args as number[]) : []);
+        k.geometry = planeOf(kind, el) ?? GEOMETRY[kind](Array.isArray(p.args) ? (p.args as number[]) : []);
         mesh.geometry = k.geometry;
       }
       return k;

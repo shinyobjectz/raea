@@ -31,5 +31,5 @@ export const parts = (p: Parts): Parts => p;
  *  them in order (a workflow; `workflow()` shares one), each with its kind's packs and its own `rules`; `raea goal
  *  check` holds each goal at every save, render, hand-over and stop. They're raea/goal's, here too so a brief imports
  *  one module; `plan` is raea/task's. */
-export { cut, goal, kit, rules, scene, shot, workflow } from "raea/goal";
+export { cut, goal, kit, playable, rules, scene, shot, workflow } from "raea/goal";
 export { plan } from "raea/task";

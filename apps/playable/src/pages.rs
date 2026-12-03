@@ -43,9 +43,10 @@ fn zip(file: &Path, entries: &[(String, String)]) -> R<()> {
     Ok(())
 }
 
-/// `network`'s package of `script` (its preamble already first) written into `out` as NAME-NETWORK.html or .zip
-pub fn write(network: &str, name: &str, script: &str, out: &Path, orientation: &str) -> R<Written> {
-    let html = |head: &str, body: &str| page(name, head, body, script);
+/// `network`'s package of `script` (its preamble already first) written into `out` as NAME-NETWORK.html or .zip, its
+/// `style` (the fonts, fonts.rs) first in the head
+pub fn write(network: &str, name: &str, script: &str, out: &Path, orientation: &str, style: &str) -> R<Written> {
+    let html = |head: &str, body: &str| page(name, &format!("{style}\n{head}"), body, script);
     let file = match network {
         // a ZIP with index.html; exitapi.js and the orientation tag in the head (Google Ads help 9981650)
         "google" => {

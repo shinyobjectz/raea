@@ -14,6 +14,7 @@ import type { Contract } from "../contract.ts"
 import type { Job } from "../facts.ts"
 import { RAEA } from "../media.ts"
 import { deliverables as cutFiles } from "./cut.ts"
+import { deliverables as playableFiles } from "./playable.ts"
 import { unregistered } from "../project.ts"
 
 export const SKILL_HEADING = "What the skill got wrong"
@@ -36,6 +37,8 @@ function byKind(m: Contract): string[] {
       return (m.shots ?? []).map((s) => `out/shots/${s.name}.png|out/shots/${s.name}.mp4`)
     case "cut":
       return m.cut ? cutFiles(m.cut) : []
+    case "playable":
+      return m.playable ? playableFiles(m.playable) : []
     case "rules":
       return []
   }

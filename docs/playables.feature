@@ -135,9 +135,18 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       Then raea/tone's instruments and the export's generated foley (TokenSynth, SAO) play through Web Audio from data
         URLs after input.onFirstTouch, inside the size budget
 
+    @done
     Scenario: PA8. Fonts inlined
       Given brick-rush's page asks for Inter, which a phone doesn't have (it fell back to a serif in the first check)
       Then the export inlines the subset of each font the page uses, as the native render draws it
+      # Status 12-03: built (apps/playable fonts.rs). The native page draws with core/fonts' faces (Fontsource latin
+      #   subsets, Inter 400/700/900), each family it names aliased (Helvetica, Arial, SF Pro as Inter, Times as EB
+      #   Garamond) and each weight drawn by the nearest face. The export inlines, for the page's default (Inter) and
+      #   every family the game's script names that raea aliases, those same faces under that name, each face's weight
+      #   a range (Inter 1-550, 551-800, 801-1000) so the browser picks the face core/fonts `face` picks; a test holds
+      #   the two picks equal at every weight. Inter adds about 95 KB a page. Checked: brick-rush's weight-900 "Drag to
+      #   play" draws the same face and weight in WebKit as in `raea render --frame` (it drew Inter SemiBold, then a
+      #   serif, before); parity at frame 90 went from 8.4 to 6.1/255.
 
     @done @needs:PA1
     Scenario: PA9. The playable is held to the native render
@@ -209,9 +218,16 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       And the guide is sdk/guides/craft/motion/playable.md (`raea guide playable`, copied into the skill's motion/), and
         SKILL.md routes "a playable ad" to it
 
+    @done
     Scenario: PA15. A 2D playable carries no three.js
       Given 11-28's tiles bundle: three.js 924 KB of 1,393 KB, react-dom 178 KB, for a game that draws no 3D
       Then the export builds the host without the three.js scene when the lint finds no 3D kind (about 470 KB a page)
+      # Status 12-03: built. The host asks for its 3D through one interface (host/draw3d.ts); three.ts draws it with
+      #   three.js, and the export's entry passes it to start() only when the lint found a 3D kind, so a 2D game's
+      #   bundle never imports three.js. Measured (preview page, before -> after, the after with PA8's ~95 KB of Inter):
+      #   tiles 1,345 -> 378 KB, gates 1,347 -> 380 KB, three 2D brand playables 2,752 -> 1,782, 3,409 -> 2,440 and
+      #   2,693 -> 1,724 KB; brick-rush (3D, keeps three.js) 1,384 -> 1,478 KB. Each of the six played to its end card
+      #   and its store tap in WebKit (tools/check.ts), with instant taps (TAP_MS=0) and 150 ms taps.
 
     Scenario: PA16. Playables in the review (raea cloud and the desktop)
       Given the review's own player (raea-platform board-simple review.js PLAYER_DRAWS) is the one view of a shown file
@@ -241,4 +257,31 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       Given bench/live-3d/corpus.sh skips brick-rush: under RAEA_LIVE3D_CHECK it panics on frame 1, because the fast
         rows (runtime/scene/src/live.rs) carry the sun's rotation and the full rows don't
       Then the fast and full rows agree on a light's transform, and brick-rush plays live and leaves the corpus's skips
+      # Status 12-03: the cause: the fast path (runtime/scene fast.rs `put`) rounded every column but a placement's
+      #   to 6 decimals, a light's rotation quaternion too, while the full rows (parts.rs) write it exact; a sun that
+      #   never moved differed on the first fast frame. A rotation and a colour column now go through exact on both.
+      #   runtime/scene/tests/live_light.rs panicked before the change and passes after; corpus.sh no longer skips
+      #   brick-rush.
+
+    @done
+    Scenario: PA19. A brief that asks for a playable
+      Given a brief's goal was a cut, a shot, a kit, a scene or rules, so a brief asking for a playable planned a cut
+      Then core/brief has a playable goal (playable.rs: the game's TSX, its name, networks, orientation, seconds, and the
+        video ad too when asked) whose deliverables are what `raea playable` writes into out/playable/: each network's
+        page or ZIP, the preview and the export's manifest (NAME.playable.json)
+      And raea goal's playable pack reads that manifest at publish and done: every page under the 5 MB cap, the
+        compositions in the orientations asked for (both unless the brief names one), every network written, and the
+        game unchanged since its export
+      # Status 12-03: built (core/brief playable.rs, sdk/goal packs/playable.ts, `raea playable --name`, the manifest).
+      #   The generated declarations split in two to stay under 500 lines a file: brief.gen.ts re-exports
+      #   brief-goal.gen.ts. raea cloud's Ideate and brief form write `playable({ playable: {...} })` (raea-platform).
+
+    @done
+    Scenario: PA20. A tap shorter than a frame still reaches the game
+      Given the host handed the game only what was held when a step read the input, so a tap that went down and up
+        between two steps never arrived (instant taps left the attract demo running)
+      Then a press, a finger and a key count as held for the step after they went down, and the next step sees them
+        let go
+      # Status 12-03: #310 (host/input.ts). tools/check.ts plays with TAP_MS (0 is an instant tap, 150 by default);
+      #   every playable above was checked both ways.
 

@@ -13978,7 +13978,9 @@ dependencies = [
 name = "raea-app-playable"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "dunce",
+ "raea-core-fonts",
  "raea-io-home",
  "raea-runtime-bundle",
  "regex",

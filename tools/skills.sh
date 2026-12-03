@@ -216,7 +216,7 @@ gen_files() {
     echo "A field marked ? may be left out."
     echo
     echo '```ts'
-    grep -v '^// Generated' "$ROOT/sdk/raea/src/brief.gen.ts" | sed '/^$/d'
+    cat "$ROOT/sdk/raea/src/brief.gen.ts" "$ROOT/sdk/raea/src/brief-goal.gen.ts" | grep -vE '^(// Generated|import type|export type \* from)' | sed '/^$/d'
     echo '```'
   }
   rm -rf "$tmp"

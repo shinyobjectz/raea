@@ -11,6 +11,7 @@ import { criticPack, deliverablesPack, notesPack, recordPack } from "./job.ts"
 import { seenPack, surprisePack } from "./look.ts"
 import naming from "./naming.ts"
 import place from "./place.ts"
+import { playablePack } from "./playable.ts"
 import sizes, { allSizes } from "./sizes.ts"
 import sound from "./sound.ts"
 import reading from "./reading.ts"
@@ -49,4 +50,5 @@ export const PACK_CHECKS: Record<PackName, Check[]> = {
   notes: [notesPack],
   floor: [floorPack],
   stills: [stillsPack],
+  playable: [playablePack],
 }

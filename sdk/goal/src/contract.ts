@@ -1,5 +1,5 @@
 // A goal (docs/goal.feature): one step of the work, `goal` on brief.ts, one or several in order (a workflow inline, or
-// a workflow() module the brief imports). cut, shot, kit, scene and rules are presets of it, each turning its kind's
+// a workflow() module the brief imports). cut, shot, kit, scene, playable and rules are presets of it, each turning its kind's
 // packs on; any goal carries `rules` (commands, files, words a critic judges) and an `aim`; `packs` switches any of
 // raea's by name and `checks` adds the project's own (raea/check `check()`s, imported into brief.ts). `name`, `step`
 // and `after` place it in a workflow. Pure: brief.ts imports this, and `raea spec` reads brief.ts with no Node.
@@ -55,6 +55,7 @@ export const PACKS = {
   notes: "NOTES.md, with what the skill got wrong",
   floor: "no clipped text, low contrast, freeze, flash or loudness out of range",
   stills: "a composition's stills as it's saved: no clipped or cramped text, nothing out of the safe areas",
+  playable: "each network's page under 5 MB, in the orientations asked for, exported since the game last changed",
 } as const
 export type PackName = keyof typeof PACKS
 
@@ -65,6 +66,7 @@ export const DEFAULTS: Record<GoalKind | "floor", PackName[]> = {
   scene: ["deliverables", "record", "critic", "notes", "stills"],
   kit: ["deliverables", "record", "critic", "notes", "stills"],
   shot: ["deliverables", "record", "critic", "notes", "stills"],
+  playable: ["deliverables", "playable", "stills"],
   // a project with no `goal`: what any made video is held to, and any composition as it's saved
   floor: ["frames", "captions", "voice", "reading", "hook", "airgaps", "floor", "seen", "stills"],
 }
@@ -119,6 +121,9 @@ export const kit = (m: Kindless): Contract => ({ kind: "kit", ...m })
 export const shot = (m: Kindless): Contract => ({ kind: "shot", ...m })
 /** cuts of footage from a client's brief: the brief as rules (`cut: {...}`) */
 export const cut = (m: Kindless): Contract => ({ kind: "cut", ...m })
+/** a game exported as a playable ad: `playable({ aim, playable: { game: "playable.tsx" } })`, both orientations and
+ *  every network unless it names them (docs/playables.feature PA19) */
+export const playable = (m: Kindless): Contract => ({ kind: "playable", ...m })
 /** any other work, held only to its rules: `rules({ aim: "the person's words", rules: [...] })` */
 export const rules = (m: Kindless): Contract => ({ kind: "rules", ...m })
 /** a shared workflow: its steps in order, each a goal (`after` orders them past it) */

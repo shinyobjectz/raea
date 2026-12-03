@@ -7,6 +7,7 @@ pub mod brief;
 pub mod cut;
 pub mod goal;
 pub mod parts;
+pub mod playable;
 pub mod rules;
 pub mod script;
 pub mod taste;
@@ -30,18 +31,35 @@ macro_rules! decls {
     ($cfg:ident; $($t:ty),* $(,)?) => { vec![$(format!("export {}", <$t as TS>::decl(&$cfg))),*] };
 }
 
-/// The TypeScript declarations of every schema, one file's worth: sdk/raea/src/brief.gen.ts is this, checked by a test, and
-/// `raea/brief` (sdk/raea/src/brief.ts) types its builders with it, so the declarations ship with the SDK.
+/// The file the goal's declarations are written to, beside brief.gen.ts (which re-exports them)
+pub const GOAL_FILE: &str = "brief-goal.gen";
+
+/// The TypeScript declarations of every schema, two files' worth (a file stays under 500 lines, tools/size.sh):
+/// sdk/raea/src/brief.gen.ts is this, the goal's (`goal_declarations`) re-exported from it, each checked by a test,
+/// and `raea/brief` (sdk/raea/src/brief.ts) types its builders with them, so the declarations ship with the SDK.
 pub fn declarations() -> String {
     let cfg = Config::new();
-    let mut out = vec!["// Generated from raea-core-brief (core/brief) by its `declarations`; edit the Rust, not this.".to_string()];
+    let mut out = vec![format!(
+        "// Generated from raea-core-brief (core/brief) by its `declarations`; edit the Rust, not this.\nimport type {{ Goals }} from \"./{GOAL_FILE}\";\nexport type * from \"./{GOAL_FILE}\";"
+    )];
     out.extend(decls!(cfg;
         brief::Brief, brief::Section, brief::Deliverable, brief::Reference, brief::Agent,
         script::Script, script::Scene, script::Beat, script::Line,
         taste::Taste, taste::TasteSection, taste::Rule, taste::RuleCheck, taste::RuleLevel, taste::Check,
         parts::Parts, parts::Concept, parts::Level, parts::Count, parts::Part,
+    ));
+    out.join("\n\n") + "\n"
+}
+
+/// The goal's declarations (what the work is held to: goal.rs, cut.rs, playable.rs, rules.rs): sdk/raea/src/brief-goal.gen.ts
+pub fn goal_declarations() -> String {
+    let cfg = Config::new();
+    // a cut's beats are a script's (script.rs Beat)
+    let mut out = vec!["// Generated from raea-core-brief (core/brief) by its `goal_declarations`; edit the Rust, not this.\nimport type { Beat } from \"./brief.gen\";".to_string()];
+    out.extend(decls!(cfg;
         goal::Goal, goal::Kind, goal::Source, goal::DialValue, goal::Dial, goal::Route, goal::Origin, goal::Pick, goal::Object, goal::Shot, goal::Goals,
         cut::Cut, cut::Quoted<u32>, cut::CutPlan, cut::Phrase, cut::Cta, cut::Open,
+        playable::Playable, playable::Orientation,
         rules::Rule,
     ));
     out.join("\n\n") + "\n"

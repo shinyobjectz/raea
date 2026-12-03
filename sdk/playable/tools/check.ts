@@ -3,6 +3,8 @@
 // exceptions and any network request it tried read back, and screenshots saved.
 // `bun tools/check.ts PAGE.html OUT_DIR [WxH]`; exits 1 on a page error, a request, or a page that never drew.
 // PLAY_SECONDS=N plays on, then taps the end card (and the check fails if no install event came back).
+// TAP_MS=N holds each tap N ms (150 by default); TAP_MS=0 presses and lets go at once, as a quick finger and
+// Playwright's own tap() do, which a host that samples input once a frame must still see (PA20, raea #310).
 // WebKit, not Chrome: iOS ad WebViews are WebKit, and raea doesn't test in Chrome.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -51,13 +53,19 @@ await press("up", W * 0.7, H * 0.75);
 await shot("1-played");
 await p.waitForTimeout(2500);
 await shot("2-later");
+// a tap in play, then the end card's, each held TAP_MS
+const hold = Number(process.env.TAP_MS ?? 150);
+const tap = async (x: number, y: number) => {
+  await press("down", x, y);
+  if (hold > 0) await p.waitForTimeout(hold);
+  await press("up", x, y);
+};
+await tap(W / 2, H * 0.6);
 const more = Number(process.env.PLAY_SECONDS ?? 0);
 if (more > 0) {
   await p.waitForTimeout(more * 1000);
   await shot("3-end");
-  await press("down", W / 2, H / 2);
-  await p.waitForTimeout(150);
-  await press("up", W / 2, H / 2);
+  await tap(W / 2, H / 2);
   await p.waitForTimeout(300);
 }
 

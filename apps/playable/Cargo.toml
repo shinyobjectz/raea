@@ -14,4 +14,7 @@ raea-runtime-bundle = { path = "../../runtime/bundle" }
 raea-io-home = { path = "../../io/home" }
 regex = "1"
 serde_json = "1"
+# the faces the native page draws with (core/fonts), inlined in the page under the families the game names (PA8)
+raea-core-fonts = { path = "../../core/fonts" }
+base64 = "0.22"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

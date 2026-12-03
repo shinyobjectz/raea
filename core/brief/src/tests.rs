@@ -1,14 +1,18 @@
 use super::*;
 
 #[test]
-fn declarations_match_the_committed_file() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/raea/src/brief.gen.ts");
-    let now = declarations();
-    if std::env::var_os("RAEA_WRITE").is_some() {
-        std::fs::write(path, &now).unwrap();
+fn declarations_match_the_committed_files() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/raea/src");
+    for (file, now) in [("brief.gen.ts".to_string(), declarations()), (format!("{GOAL_FILE}.ts"), goal_declarations())] {
+        let path = format!("{dir}/{file}");
+        if std::env::var_os("RAEA_WRITE").is_some() {
+            std::fs::write(&path, &now).unwrap();
+        }
+        let committed = std::fs::read_to_string(&path).unwrap_or_default();
+        assert!(committed == now, "sdk/raea/src/{file} is out of date: RAEA_WRITE=1 cargo test -p raea-core-brief");
+        let lines = now.lines().count();
+        assert!(lines <= 500, "sdk/raea/src/{file} is {lines} lines: split it (tools/size.sh)");
     }
-    let committed = std::fs::read_to_string(path).unwrap_or_default();
-    assert!(committed == now, "sdk/raea/src/brief.gen.ts is out of date: RAEA_WRITE=1 cargo test -p raea-core-brief");
 }
 
 #[test]
@@ -152,4 +156,38 @@ fn several_goals_are_a_workflow_and_each_is_held_to_its_rules() {
     assert!(d.iter().any(|x| x.contains("needs exactly one of")), "{d:?}");
     let one: Brief = read("brief.ts", r#"{"title": "x", "goal": {"kind": "rules", "aim": "ship it", "rules": [{"id": "ok", "run": "true"}]}}"#).unwrap();
     assert!(goal::doctor_all(one.goal.as_ref().unwrap()).is_empty());
+}
+
+#[test]
+fn a_playable_goal_delivers_each_networks_page_the_preview_and_the_manifest() {
+    let g: crate::goal::Goal = serde_json::from_str(r#"{"kind":"playable","aim":"a runner for a tea brand","playable":{"game":"playable.tsx","networks":["applovin","google"],"video":true}}"#).unwrap();
+    assert_eq!(
+        crate::goal::deliverables(&g),
+        [
+            "out/playable/playable-applovin.html",
+            "out/playable/playable-google.zip",
+            "out/playable/playable-preview.html",
+            "out/playable/playable.playable.json",
+            "out/cuts/playable_9x16.mp4"
+        ]
+    );
+    assert!(
+        crate::goal::doctor(&g).is_empty(),
+        "{:?}",
+        crate::goal::doctor(&g)
+    );
+    // both orientations unless the brief names one: `raea playable`'s own default
+    assert_eq!(g.playable.as_ref().unwrap().orientation, None);
+    let bad: crate::goal::Goal = serde_json::from_str(
+        r#"{"kind":"playable","aim":"x","playable":{"game":"game.ts","networks":["vungle"]}}"#,
+    )
+    .unwrap();
+    let d = crate::goal::doctor(&bad).join("\n");
+    assert!(d.contains("game.ts") && d.contains("vungle"), "{d}");
+    let none: crate::goal::Goal = serde_json::from_str(r#"{"kind":"playable","aim":"x"}"#).unwrap();
+    assert!(
+        crate::goal::doctor(&none)
+            .iter()
+            .any(|l| l.starts_with("no `playable`"))
+    );
 }

@@ -87,8 +87,10 @@ impl LiveScene {
             let mut want: [(&str, Option<f64>); WANT] = [("", None); WANT];
             let mut nw = 0usize;
             let mut put = |k: &'static str, v: f64| {
-                // a Transform's columns as the World's f32 holds them (FC1d), the rest to 6 decimals
-                want[nw] = (k, Some(if PLACE.contains(&k) || k.starts_with("col_") { v } else { r6(v) }));
+                // a Transform's columns as the World's f32 holds them (FC1d), and a light's own rotation exact as parts.rs
+                // writes it (rot_q*: rounded here, a still sun was sent again on the first fast frame, PA18); the rest
+                // to 6 decimals
+                want[nw] = (k, Some(if PLACE.contains(&k) || k.starts_with("col_") || k.starts_with("rot_q") { v } else { r6(v) }));
                 nw += 1;
             };
             let mut color: Option<std::borrow::Cow<str>> = None;

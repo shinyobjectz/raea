@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use image::{Rgba, RgbaImage};
-use raea_core_brief::{make::Make, read};
+use raea_core_brief::{goal::Goal as Make, read};
 
 use crate::sheet::{Tile, sheet};
 
@@ -148,7 +148,7 @@ fn a_shot_frames_its_start_middle_and_end() {
     // a shot with no composition can't be framed, and says what's needed
     let d = dir("framing");
     assert!(crate::shots::framing(&d, &m, &["hold".to_string()], &d).unwrap_err().contains("no composition"));
-    assert!(raea_core_brief::make::doctor(&m).iter().any(|w| w.contains("shot `hold` has no composition")));
+    assert!(raea_core_brief::goal::doctor(&m).iter().any(|w| w.contains("shot `hold` has no composition")));
 }
 
 // MK18: the floor plan draws every placed footprint (invented ones dashed); the blockout boxes them from the entrance
@@ -193,7 +193,7 @@ fn a_quote_reads_as_one_line() {
 
 #[test]
 fn a_boxy_model_is_fitted_by_its_height_and_turned_to_lie_front_to_back() {
-    use raea_core_brief::make::Object;
+    use raea_core_brief::goal::Object;
     let stapler: Object = serde_json::from_value(serde_json::json!({"id": "stapler", "label": "Stapler", "dims": [0.05, 0.17, 0.07]})).unwrap();
     // long across (x) where the plan's is front to back (z): a quarter turn
     assert_eq!(crate::kit::fit_args(&stapler, Some([1.9, 0.72, 0.58])), ["--dims", "0.05,0.17,0.07", "--h", "0.07", "--turn", "90"]);

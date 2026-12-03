@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { Clock, getCompositions, type InputTimeline, type RegisteredComposition } from "raea";
 import { Input } from "@raea/playable/host/input";
 import { Collector, UNDER3D_CSS, clearUnder3d } from "./collect";
+import { patchShaderModules } from "./wgsl";
 
 /** raea-web's engine, as wasm-bindgen exports it (engine/web: `import init, { Raea } from "./raea_web.js"`). */
 export interface RaeaEngine {
@@ -31,6 +32,8 @@ const loaded = new WeakMap<() => Promise<RaeaWebModule>, Promise<RaeaWebModule>>
 export function loadRaea(load: () => Promise<RaeaWebModule>): Promise<RaeaWebModule> {
   let p = loaded.get(load);
   if (!p) {
+    // Safari reads WGSL to the letter: Bevy's shaders are made to its rules first (wgsl.ts)
+    patchShaderModules();
     p = load().then(async (m) => (await m.default(), m));
     loaded.set(load, p);
   }

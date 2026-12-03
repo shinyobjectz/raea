@@ -20,10 +20,26 @@ export function hasNative(): boolean {
 
 /** One native call; its answer parsed. Throws (with the engine's message) when the call fails. */
 export function native<K extends NativeName>(name: K, args: NativeCalls[K]["args"]): NativeCalls[K]["answer"] {
-  const call = bridge();
+  return through(bridge(), name, args);
+}
+
+function through<K extends NativeName>(call: NativeCall | null, name: K, args: NativeCalls[K]["args"]): NativeCalls[K]["answer"] {
   if (!call) throw new Error(`${name} needs the raea engine (raea render or run); it isn't available under plain bun`);
   const out = call(name, JSON.stringify(args));
   return (out === undefined || out === "" ? undefined : JSON.parse(out)) as NativeCalls[K]["answer"];
+}
+
+/** raea/ecs's calls: the engine's, else a playable's (Bevy's world as wasm, sdk/playable host/ecs.ts, PA12) */
+function ecsBridge(): NativeCall | null {
+  return bridge() ?? (globalThis as { __raeaEcs?: NativeCall }).__raeaEcs ?? null;
+}
+/** Whether raea/ecs's calls are here: in the engine, or in a playable that carries Bevy's world. */
+export function hasEcs(): boolean {
+  return ecsBridge() !== null;
+}
+/** One of raea/ecs's calls (an `ecs.*` name), wherever its world is. */
+export function ecsCall<K extends NativeName & `ecs.${string}`>(name: K, args: NativeCalls[K]["args"]): NativeCalls[K]["answer"] {
+  return through(ecsBridge(), name, args);
 }
 
 /** Print a line from a headless run (raea run). */

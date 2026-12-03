@@ -57,6 +57,25 @@ import { EndCard, InstallButton, install } from "raea/playable";
   standard, physical and basic materials, perspective and orthographic cameras, the five light kinds, fog, tone
   mapping, shadows and anti-aliasing. Models, splats and water stay in the video ad.
 
+## Rules on raea/ecs
+
+A game whose rules are systems on a raea/ecs `World` keeps Bevy's world in the playable: the export sees a World made
+and carries runtime/ecs as wasm (about 250 KB in the page), loaded before the game, so the tables, queries, parents and
+`scene()` answer as they do in `raea render`. Keep the World as the game's state: each step copies it, writes the
+input in as a resource, and runs its systems once.
+
+```tsx
+const step = (s: Game, input: FrameInput, frame: number): Game => {
+  const w = s.w.copy();                      // the next state, with the World's systems
+  if (input.pointer) w.resource("aim", input.pointer.x);
+  w.step(frame);
+  return { w, over: (w.resource<number>("score") ?? 0) >= 10 };
+};
+```
+
+Draw its entities with the elements the host draws (`<Mesh3d>` with a `<Cuboid>` or `<Sphere>`), not `<Entities>`,
+whose Manifold shapes need the engine. examples/playables/star-catch.tsx is the whole pattern.
+
 ## Sound
 
 A playable is silent until the person touches it, as every network requires, and then plays what the video ad

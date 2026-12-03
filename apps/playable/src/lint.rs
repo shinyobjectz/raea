@@ -22,6 +22,8 @@ pub struct Found {
     pub refusals: Vec<String>,
     /// its sound (walk.ts): `tone` (a raea/tone graph), `media` (an <Audio>) and `assets` (each generated sound to make)
     pub sound: Value,
+    /// whether it makes a raea/ecs World (walk.ts), whose page carries Bevy's world as wasm (PA12)
+    pub ecs: bool,
 }
 
 const SOURCE_RULES: &[(&str, &str)] = &[
@@ -50,7 +52,7 @@ pub fn lint(game: &Path) -> R<Found> {
     let walked = match walk(game) {
         Ok(w) => w,
         // what the source can't have (a fetch, a URL) often stops the render too: the refusal says why, the render's end doesn't
-        Err(_) if !refusals.is_empty() => return Ok(Found { comps: vec![], kinds: vec![], notes, refusals, sound: Value::Null }),
+        Err(_) if !refusals.is_empty() => return Ok(Found { comps: vec![], kinds: vec![], notes, refusals, sound: Value::Null, ecs: false }),
         Err(e) => return Err(e),
     };
     let comps: Vec<Comp> = walked["comps"]
@@ -75,7 +77,7 @@ pub fn lint(game: &Path) -> R<Found> {
     for k in strings("refused") {
         refusals.push(format!("3D kind {k} isn't drawn in a playable"));
     }
-    Ok(Found { comps, kinds: strings("kinds"), notes, refusals, sound: walked["sound"].clone() })
+    Ok(Found { comps, kinds: strings("kinds"), notes, refusals, sound: walked["sound"].clone(), ecs: walked["ecs"].as_bool() == Some(true) })
 }
 
 /// sdk/playable's walk run on the engine (`raea run`) after the game, in a process of its own so the game's React stays

@@ -205,10 +205,21 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
         clusters lights on the CPU as Bevy does on WebGL2), the StandardMaterial (192 B), the Mesh batch and Globals.
         That packing, and the shadow passes, are PA11's real work; the shaders themselves come over unchanged
 
+    @done
     Scenario: PA12. Bevy systems in a playable
       Given Bevy's logic alone is 0.2 MB gzipped as wasm (PA0b)
       Then a game whose rules are Rust (raea/ecs's world, behind the ecs.* native calls) runs them in wasm in the
         playable, its world drawn by the light renderer
+      And the status (12-03): runtime/ecs builds as a cdylib for wasm32 (src/wasm.rs; sdk/playable/ecs/build.sh,
+        253 KB, 105 KB gzipped, no imports) into sdk/playable/src/host/ecs.wasm, with the hash of its sources beside it
+        (apps/playable's test fails when runtime/ecs changes and it isn't rebuilt). The lint's walk sees a World made;
+        the export carries the wasm and its entry loads host/ecs.ts before the game, so raea/ecs's calls (native.ts
+        ecsCall) reach Bevy's world in the page as they reach it in the engine. World.copy() is a game's next state, and
+        a store nothing holds frees its world. examples/playables/star-catch.tsx (spawn, aim and catch systems on a
+        World) exports at 1,824 KB, plays to its end card in WebKit in both orientations with instant and held taps
+        (7,724 calls answered), and its frame 150 holds the same stars, basket and score as `raea render --frame`
+        (shading 17.0/255 over the 3D pixels, 0.19% of the frame past 8%: PA11's). conformance/ecs-wasm.test.ts runs
+        one world's life on the wasm and on the TypeScript tables and finds them equal
 
     @done
     Scenario: PA13. `raea playable`

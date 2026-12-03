@@ -41,6 +41,14 @@ fn package_dir(game: &Path, home: &Path, name: &str, why: &str, add: &str) -> R<
         .ok_or_else(|| format!("a playable {why} with {name}, which this project doesn't have: `raea add {add}` in it"))
 }
 
+/// runtime/ecs as wasm (sdk/playable/ecs/build.sh), base64
+fn ecs_wasm(home: &Path) -> R<String> {
+    use base64::Engine;
+    let f = home.join("sdk/playable/src/host/ecs.wasm");
+    let b = std::fs::read(&f).map_err(|e| format!("{}: raea/ecs's world as wasm isn't there ({e}): bash sdk/playable/ecs/build.sh", f.display()))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(b))
+}
+
 /// What sound a game makes, as the lint found it: none, media only (<Audio>, generated sounds) or a raea/tone graph
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Sounds {
@@ -49,11 +57,24 @@ enum Sounds {
     Tone,
 }
 
-/// The bundle's entry: the game, then the host started with three.js as its 3D drawer only for a game with 3D (PA15:
-/// a 2D game's page carries no renderer) and a sound player only for a game with sound, Tone.js in it only for a
+/// What a page carries beside the game and the host, as the lint found the game needs it
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Carry {
+    /// three.js, for a game with a 3D kind (PA15)
+    with_3d: bool,
+    sounds: Sounds,
+    /// Bevy's world as wasm, for a game that makes a raea/ecs World (PA12)
+    ecs: bool,
+}
+
+/// The bundle's entry: Bevy's world first for a game on raea/ecs (PA12: a World made as the game's module loads is
+/// already Bevy's), the game, then the host started with three.js as its 3D drawer only for a game with 3D (PA15: a
+/// 2D game's page carries no renderer) and a sound player only for a game with sound, Tone.js in it only for a
 /// raea/tone graph (PA6)
-fn entry(game: &Path, host: &Path, with_3d: bool, sounds: Sounds) -> String {
-    let mut e = format!("import {:?};\nimport {{ start }} from {:?};\n", spec(game), spec(&host.join("main.tsx")));
+fn entry(game: &Path, host: &Path, carry: Carry) -> String {
+    let Carry { with_3d, sounds, ecs } = carry;
+    let first = if ecs { format!("import {:?};\n", spec(&host.join("ecs.ts"))) } else { String::new() };
+    let mut e = format!("{first}import {:?};\nimport {{ start }} from {:?};\n", spec(game), spec(&host.join("main.tsx")));
     if with_3d {
         e.push_str(&format!("import {{ three3d }} from {:?};\n", spec(&host.join("three.ts"))));
     }
@@ -74,7 +95,8 @@ fn entry(game: &Path, host: &Path, with_3d: bool, sounds: Sounds) -> String {
 }
 
 /// The game and the host in one minified script that carries its files
-fn bundle(game: &Path, home: &Path, with_3d: bool, sounds: Sounds) -> R<String> {
+fn bundle(game: &Path, home: &Path, carry: Carry) -> R<String> {
+    let Carry { with_3d, sounds, .. } = carry;
     let host = home.join("sdk/playable/src/host");
     if !host.join("main.tsx").is_file() {
         return Err(format!("{}: raea's playable host isn't there", host.display()));
@@ -88,7 +110,7 @@ fn bundle(game: &Path, home: &Path, with_3d: bool, sounds: Sounds) -> R<String> 
         flags.extend(["--alias".into(), format!("tone/={}", package_dir(game, home, "tone", "plays raea/tone", "tone@15.1.22")?.display())]);
     }
     let flags: Vec<&str> = flags.iter().map(String::as_str).collect();
-    let r = raea_runtime_bundle::bundle_entry(&entry(game, &host, with_3d, sounds), &out, &flags);
+    let r = raea_runtime_bundle::bundle_entry(&entry(game, &host, carry), &out, &flags);
     let js = r.and_then(|_| std::fs::read_to_string(&out).map_err(|e| e.to_string()));
     let _ = std::fs::remove_file(&out);
     js
@@ -132,7 +154,9 @@ pub fn cli(args: &[String]) -> R<String> {
 
     let is = |k: &str| found.sound[k].as_bool() == Some(true);
     let sounds = if is("tone") { Sounds::Tone } else if is("media") { Sounds::Media } else { Sounds::None };
-    let js = bundle(&game, &raea_io_home::home(), !found.kinds.is_empty(), sounds)?;
+    let carry = Carry { with_3d: !found.kinds.is_empty(), sounds, ecs: found.ecs };
+    let home = raea_io_home::home();
+    let js = bundle(&game, &home, carry)?;
     // its generated sounds, made (or found made) beside the game and carried in the page (PA6)
     let assets = found.sound["assets"].as_array().cloned().unwrap_or_default();
     let made = sound::make(&game, &assets)?;
@@ -140,7 +164,11 @@ pub fn cli(args: &[String]) -> R<String> {
         Sounds::None => "sound: none".into(),
         _ => format!("sound: {}{} generated ({} KB), played after the first touch", if sounds == Sounds::Tone { "a raea/tone graph, " } else { "" }, made.count, made.bytes / 1024),
     });
-    let js = format!("{}{js}", made.script);
+    // Bevy's world, for a game on raea/ecs (PA12): the wasm the host loads before the game
+    let ecs = if found.ecs { ecs_wasm(&home)? } else { String::new() };
+    report.push(if found.ecs { format!("ecs: Bevy's world as wasm ({} KB)", ecs.len() * 3 / 4 / 1024) } else { "ecs: none".into() });
+    let ecs = if ecs.is_empty() { ecs } else { format!("globalThis.__raeaEcsWasm={ecs:?};") };
+    let js = format!("{ecs}{}{js}", made.script);
     // the faces the native page draws with, for the families the game names (PA8)
     let style = fonts::style(&js);
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -173,26 +201,45 @@ pub fn cli(args: &[String]) -> R<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Sounds, entry};
+    use super::{Carry, Sounds, entry};
     use std::path::Path;
+
+    fn e(with_3d: bool, sounds: Sounds, ecs: bool) -> String {
+        entry(Path::new("/g/game.tsx"), Path::new("/h/host"), Carry { with_3d, sounds, ecs })
+    }
 
     #[test]
     fn a_2d_game_starts_with_no_drawer() {
-        let e = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), false, Sounds::None);
-        assert!(e.contains("start();") && !e.contains("three") && !e.contains("sound"), "{e}");
+        let e = e(false, Sounds::None, false);
+        assert!(e.contains("start();") && !e.contains("three") && !e.contains("sound") && !e.contains("ecs"), "{e}");
     }
 
     #[test]
     fn a_3d_game_starts_with_three() {
-        let e = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), true, Sounds::None);
+        let e = e(true, Sounds::None, false);
         assert!(e.contains("three3d } from \"/h/host/three.ts\"") && e.contains("start(three3d);"), "{e}");
     }
 
     #[test]
     fn a_game_with_sound_starts_with_its_player_and_tone_only_for_a_graph() {
-        let media = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), false, Sounds::Media);
+        let media = e(false, Sounds::Media, false);
         assert!(media.contains("start(undefined, sound());") && !media.contains("tone"), "{media}");
-        let tone = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), true, Sounds::Tone);
+        let tone = e(true, Sounds::Tone, false);
         assert!(tone.contains("tone } from \"/h/host/tone.ts\"") && tone.contains("start(three3d, sound(tone));"), "{tone}");
+    }
+
+    #[test]
+    fn a_game_on_raea_ecs_loads_bevys_world_before_the_game() {
+        let e = e(false, Sounds::None, true);
+        assert!(e.starts_with("import \"/h/host/ecs.ts\";\nimport \"/g/game.tsx\";"), "{e}");
+    }
+
+    #[test]
+    fn the_carried_ecs_wasm_is_built_from_runtime_ecs_as_it_is() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let out = std::process::Command::new("bash").arg(root.join("sdk/playable/ecs/from.sh")).output().expect("bash");
+        let now = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let built = std::fs::read_to_string(root.join("sdk/playable/src/host/ecs.wasm.from")).unwrap_or_default();
+        assert_eq!(built.trim(), now, "runtime/ecs changed since ecs.wasm was built: bash sdk/playable/ecs/build.sh");
     }
 }

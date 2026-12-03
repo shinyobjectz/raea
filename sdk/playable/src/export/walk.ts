@@ -31,5 +31,7 @@ export default function walk() {
     const params = { ...(a.options ?? {}), seconds: a.seconds };
     return { src: a.src, model: a.kind, prompt: a.prompt, seed: typeof a.options?.seed === "number" ? a.options.seed : 1, params };
   });
-  return { comps, kinds: Object.keys(kinds), refused: Object.keys(kinds).filter((k) => !PLAYABLE_KINDS.has(k)), sound: { tone, media: media || assets.length > 0, assets } };
+  // a raea/ecs World made (as the game's module loaded, or as it rendered): the page carries Bevy's world (PA12)
+  const ecs = (globalThis as { __raeaEcsUsed?: boolean }).__raeaEcsUsed === true;
+  return { comps, kinds: Object.keys(kinds), refused: Object.keys(kinds).filter((k) => !PLAYABLE_KINDS.has(k)), sound: { tone, media: media || assets.length > 0, assets }, ecs };
 }

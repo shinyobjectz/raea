@@ -78,7 +78,9 @@ const state = (await p.evaluate(() => ({
   events: (globalThis as { __raeaAdEvents?: unknown[] }).__raeaAdEvents ?? [],
   // a game with sound (PA6): what played after the first touch (host/sound.ts)
   sound: (globalThis as { __raeaSound?: { events: number; clips: number; decoded: number; failed: number } }).__raeaSound ?? null,
-}))) as { canvas: boolean; parts: number; page: number; events: unknown[]; sound: { events: number; clips: number; decoded: number; failed: number } | null };
+  // a game on raea/ecs: the calls Bevy's world (the page's wasm) answered (PA12)
+  ecs: (globalThis as { __raeaEcsStats?: { calls: number; bytes: number } }).__raeaEcsStats ?? null,
+}))) as { canvas: boolean; parts: number; page: number; events: unknown[]; sound: { events: number; clips: number; decoded: number; failed: number } | null; ecs: { calls: number; bytes: number } | null };
 console.log(`page: ${JSON.stringify(state)}`);
 if (!state.page && !state.parts) problems.push("nothing drew: the game's page is empty");
 if (more > 0 && !JSON.stringify(state.events).includes("install")) problems.push("the end card was tapped but no install event came back");

@@ -20,6 +20,8 @@ pub struct Found {
     pub kinds: Vec<String>,
     pub notes: Vec<String>,
     pub refusals: Vec<String>,
+    /// its sound (walk.ts): `tone` (a raea/tone graph), `media` (an <Audio>) and `assets` (each generated sound to make)
+    pub sound: Value,
 }
 
 const SOURCE_RULES: &[(&str, &str)] = &[
@@ -27,7 +29,7 @@ const SOURCE_RULES: &[(&str, &str)] = &[
     (r"https?://", "a URL in the source: a playable makes no network requests (every network refuses one)"),
     (r"\bfetch\s*\(|XMLHttpRequest|WebSocket", "fetch/XHR/WebSocket: a playable makes no network requests"),
     (r#"from\s+["']raea/(native|ml|character|physics|media|matchmove|modelling)["']"#, "a module that needs the native engine (native calls, models, physics, footage)"),
-    (r"<(Video|Audio)\b", "<Video>/<Audio> play through the native media stack; a playable's sound is PA6 (not yet)"),
+    (r"<(Video|OffthreadVideo)\b", "<Video> plays footage through the native media stack, which a playable doesn't carry: render the clip as frames or an image sequence"),
 ];
 
 /// The game's source and its compositions, judged
@@ -48,7 +50,7 @@ pub fn lint(game: &Path) -> R<Found> {
     let walked = match walk(game) {
         Ok(w) => w,
         // what the source can't have (a fetch, a URL) often stops the render too: the refusal says why, the render's end doesn't
-        Err(_) if !refusals.is_empty() => return Ok(Found { comps: vec![], kinds: vec![], notes, refusals }),
+        Err(_) if !refusals.is_empty() => return Ok(Found { comps: vec![], kinds: vec![], notes, refusals, sound: Value::Null }),
         Err(e) => return Err(e),
     };
     let comps: Vec<Comp> = walked["comps"]
@@ -73,7 +75,7 @@ pub fn lint(game: &Path) -> R<Found> {
     for k in strings("refused") {
         refusals.push(format!("3D kind {k} isn't drawn in a playable"));
     }
-    Ok(Found { comps, kinds: strings("kinds"), notes, refusals })
+    Ok(Found { comps, kinds: strings("kinds"), notes, refusals, sound: walked["sound"].clone() })
 }
 
 /// sdk/playable's walk run on the engine (`raea run`) after the game, in a process of its own so the game's React stays

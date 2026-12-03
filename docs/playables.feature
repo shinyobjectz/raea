@@ -130,10 +130,22 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
 
   Rule: Next
 
+    @done
     Scenario: PA6. Sound in a playable
       Given networks keep sound off until the first touch and most players never turn it on
       Then raea/tone's instruments and the export's generated foley (TokenSynth, SAO) play through Web Audio from data
         URLs after input.onFirstTouch, inside the size budget
+      # Status 12-03: built. The lint no longer refuses <Audio>; its walk renders raea/tone's output beside each
+      #   composition (as the native entry does) and lists every generated sound the game describes (raea/asset keeps
+      #   them by src). The export makes each one with the asset store a render uses (apps/playable sound.rs), AAC at
+      #   64 kb/s mono, and carries it as a data URL; it bundles host/sound.ts only for a game with sound and Tone.js
+      #   (host/tone.ts, the project's `raea add tone@15.1.22`) only for a raea/tone graph, which it builds from Tone's
+      #   own classes and replays event by event. Sound starts in the first gesture, pauses while hidden and fades at
+      #   the end card; a frame stepped past on a slow phone still renders its page, so an <Sfx> on it sounds.
+      #   brick-rush now has a square-wave blip on the paddle and each brick and a generated crack (5 KB) under each
+      #   brick: 1,844 KB a page. Checked in WebKit: nothing sounds before the first touch; after it the context runs,
+      #   six raea/tone events started six oscillators and three cracks played, with no errors. tools/check.ts
+      #   reports sound and fails a page whose sound doesn't decode or never plays.
 
     @done
     Scenario: PA8. Fonts inlined

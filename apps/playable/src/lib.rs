@@ -1,11 +1,13 @@
 //! `raea playable GAME.tsx -o DIR`: a raea game exported as a playable ad (docs/playables.feature PA13). The same TSX
 //! that renders with `raea render` as the video ad (it plays itself) is linted (lint.rs), bundled once with
 //! sdk/playable's browser host by raea's own bundler (Rolldown, in process: minified, its pictures and tables carried
-//! in the script; three.js only when the lint found a 3D kind, PA15), and written as each network's page or ZIP
-//! (pages.rs), each checked against its cap.
+//! in the script; three.js only when the lint found a 3D kind, PA15; a sound player only for a game with sound, Tone.js
+//! only for a raea/tone graph, and its generated sounds made and carried in the page, PA6), and written as each
+//! network's page or ZIP (pages.rs), each checked against its cap.
 mod fonts;
 mod lint;
 mod pages;
+mod sound;
 
 use std::path::{Path, PathBuf};
 
@@ -21,12 +23,13 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(String::as_str)
 }
 
-/// The folder whose node_modules holds the three.js a playable draws with: the project's own (`raea add three@0.185.0`),
-/// else the copy beside sdk/playable or sdk/r3f in raea's own files
-fn three_dir(game: &Path, home: &Path) -> R<PathBuf> {
+/// The folder whose node_modules holds a package the page carries (three.js to draw 3D, Tone.js to play a raea/tone
+/// graph): the project's own (`raea add three@0.185.0`), else the copy beside sdk/playable or sdk/r3f in raea's own files
+fn package_dir(game: &Path, home: &Path, name: &str, why: &str, add: &str) -> R<PathBuf> {
+    let has = |d: &Path| d.join("node_modules").join(name).join("package.json").is_file();
     let mut d = game.parent();
     while let Some(dir) = d {
-        if dir.join("node_modules/three/package.json").is_file() {
+        if has(dir) {
             return Ok(dir.to_path_buf());
         }
         d = dir.parent();
@@ -34,24 +37,44 @@ fn three_dir(game: &Path, home: &Path) -> R<PathBuf> {
     ["sdk/playable", "sdk/r3f"]
         .iter()
         .map(|p| home.join(p))
-        .find(|d| d.join("node_modules/three/package.json").is_file())
-        .ok_or_else(|| "a playable draws its 3D with three.js, which this project doesn't have: `raea add three@0.185.0` in it".into())
+        .find(|d| has(d))
+        .ok_or_else(|| format!("a playable {why} with {name}, which this project doesn't have: `raea add {add}` in it"))
+}
+
+/// What sound a game makes, as the lint found it: none, media only (<Audio>, generated sounds) or a raea/tone graph
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Sounds {
+    None,
+    Media,
+    Tone,
 }
 
 /// The bundle's entry: the game, then the host started with three.js as its 3D drawer only for a game with 3D (PA15:
-/// a 2D game's page carries no renderer)
-fn entry(game: &Path, host: &Path, with_3d: bool) -> String {
+/// a 2D game's page carries no renderer) and a sound player only for a game with sound, Tone.js in it only for a
+/// raea/tone graph (PA6)
+fn entry(game: &Path, host: &Path, with_3d: bool, sounds: Sounds) -> String {
     let mut e = format!("import {:?};\nimport {{ start }} from {:?};\n", spec(game), spec(&host.join("main.tsx")));
     if with_3d {
-        e.push_str(&format!("import {{ three3d }} from {:?};\nstart(three3d);\n", spec(&host.join("three.ts"))));
-    } else {
-        e.push_str("start();\n");
+        e.push_str(&format!("import {{ three3d }} from {:?};\n", spec(&host.join("three.ts"))));
     }
+    if sounds != Sounds::None {
+        e.push_str(&format!("import {{ sound }} from {:?};\n", spec(&host.join("sound.ts"))));
+    }
+    if sounds == Sounds::Tone {
+        e.push_str(&format!("import {{ tone }} from {:?};\n", spec(&host.join("tone.ts"))));
+    }
+    let d3 = if with_3d { "three3d" } else { "undefined" };
+    e.push_str(&match sounds {
+        Sounds::None if with_3d => "start(three3d);\n".into(),
+        Sounds::None => "start();\n".into(),
+        Sounds::Media => format!("start({d3}, sound());\n"),
+        Sounds::Tone => format!("start({d3}, sound(tone));\n"),
+    });
     e
 }
 
 /// The game and the host in one minified script that carries its files
-fn bundle(game: &Path, home: &Path, with_3d: bool) -> R<String> {
+fn bundle(game: &Path, home: &Path, with_3d: bool, sounds: Sounds) -> R<String> {
     let host = home.join("sdk/playable/src/host");
     if !host.join("main.tsx").is_file() {
         return Err(format!("{}: raea's playable host isn't there", host.display()));
@@ -59,10 +82,13 @@ fn bundle(game: &Path, home: &Path, with_3d: bool) -> R<String> {
     let out = std::env::temp_dir().join(format!("raea-playable-{}.js", std::process::id()));
     let mut flags = vec!["--minify".to_string(), "1".into(), "--inline".into(), "1".into()];
     if with_3d {
-        flags.extend(["--alias".into(), format!("three/={}", three_dir(game, home)?.display())]);
+        flags.extend(["--alias".into(), format!("three/={}", package_dir(game, home, "three", "draws its 3D", "three@0.185.0")?.display())]);
+    }
+    if sounds == Sounds::Tone {
+        flags.extend(["--alias".into(), format!("tone/={}", package_dir(game, home, "tone", "plays raea/tone", "tone@15.1.22")?.display())]);
     }
     let flags: Vec<&str> = flags.iter().map(String::as_str).collect();
-    let r = raea_runtime_bundle::bundle_entry(&entry(game, &host, with_3d), &out, &flags);
+    let r = raea_runtime_bundle::bundle_entry(&entry(game, &host, with_3d, sounds), &out, &flags);
     let js = r.and_then(|_| std::fs::read_to_string(&out).map_err(|e| e.to_string()));
     let _ = std::fs::remove_file(&out);
     js
@@ -104,7 +130,17 @@ pub fn cli(args: &[String]) -> R<String> {
         return Err(why.join("\n"));
     }
 
-    let js = bundle(&game, &raea_io_home::home(), !found.kinds.is_empty())?;
+    let is = |k: &str| found.sound[k].as_bool() == Some(true);
+    let sounds = if is("tone") { Sounds::Tone } else if is("media") { Sounds::Media } else { Sounds::None };
+    let js = bundle(&game, &raea_io_home::home(), !found.kinds.is_empty(), sounds)?;
+    // its generated sounds, made (or found made) beside the game and carried in the page (PA6)
+    let assets = found.sound["assets"].as_array().cloned().unwrap_or_default();
+    let made = sound::make(&game, &assets)?;
+    report.push(match sounds {
+        Sounds::None => "sound: none".into(),
+        _ => format!("sound: {}{} generated ({} KB), played after the first touch", if sounds == Sounds::Tone { "a raea/tone graph, " } else { "" }, made.count, made.bytes / 1024),
+    });
+    let js = format!("{}{js}", made.script);
     // the faces the native page draws with, for the families the game names (PA8)
     let style = fonts::style(&js);
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -137,18 +173,26 @@ pub fn cli(args: &[String]) -> R<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::entry;
+    use super::{Sounds, entry};
     use std::path::Path;
 
     #[test]
     fn a_2d_game_starts_with_no_drawer() {
-        let e = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), false);
-        assert!(e.contains("start();") && !e.contains("three"), "{e}");
+        let e = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), false, Sounds::None);
+        assert!(e.contains("start();") && !e.contains("three") && !e.contains("sound"), "{e}");
     }
 
     #[test]
     fn a_3d_game_starts_with_three() {
-        let e = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), true);
+        let e = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), true, Sounds::None);
         assert!(e.contains("three3d } from \"/h/host/three.ts\"") && e.contains("start(three3d);"), "{e}");
+    }
+
+    #[test]
+    fn a_game_with_sound_starts_with_its_player_and_tone_only_for_a_graph() {
+        let media = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), false, Sounds::Media);
+        assert!(media.contains("start(undefined, sound());") && !media.contains("tone"), "{media}");
+        let tone = entry(Path::new("/g/game.tsx"), Path::new("/h/host"), true, Sounds::Tone);
+        assert!(tone.contains("tone } from \"/h/host/tone.ts\"") && tone.contains("start(three3d, sound(tone));"), "{tone}");
     }
 }

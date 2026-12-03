@@ -5,6 +5,8 @@
 // PLAY_SECONDS=N plays on, then taps the end card (and the check fails if no install event came back).
 // TAP_MS=N holds each tap N ms (150 by default); TAP_MS=0 presses and lets go at once, as a quick finger and
 // Playwright's own tap() do, which a host that samples input once a frame must still see (PA20, raea #310).
+// A game with sound reports what played after the first touch (PA6), and fails if a sound didn't decode or, played
+// on with PLAY_SECONDS, nothing sounded.
 // WebKit, not Chrome: iOS ad WebViews are WebKit, and raea doesn't test in Chrome.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -74,10 +76,14 @@ const state = (await p.evaluate(() => ({
   parts: document.querySelectorAll("[data-3d]").length,
   page: document.querySelector("#raea-page")?.childElementCount ?? 0,
   events: (globalThis as { __raeaAdEvents?: unknown[] }).__raeaAdEvents ?? [],
-}))) as { canvas: boolean; parts: number; page: number; events: unknown[] };
+  // a game with sound (PA6): what played after the first touch (host/sound.ts)
+  sound: (globalThis as { __raeaSound?: { events: number; clips: number; decoded: number; failed: number } }).__raeaSound ?? null,
+}))) as { canvas: boolean; parts: number; page: number; events: unknown[]; sound: { events: number; clips: number; decoded: number; failed: number } | null };
 console.log(`page: ${JSON.stringify(state)}`);
 if (!state.page && !state.parts) problems.push("nothing drew: the game's page is empty");
 if (more > 0 && !JSON.stringify(state.events).includes("install")) problems.push("the end card was tapped but no install event came back");
+if (state.sound?.failed) problems.push(`${state.sound.failed} of the page's sounds didn't decode`);
+if (state.sound && more > 0 && !state.sound.events && !state.sound.clips) problems.push("the game has sound but nothing played after the first touch");
 for (const l of logs) console.log(l);
 for (const pr of problems) console.log(`PROBLEM: ${pr}`);
 await browser.close();

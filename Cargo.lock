@@ -13981,6 +13981,7 @@ dependencies = [
  "base64 0.22.1",
  "dunce",
  "raea-core-fonts",
+ "raea-io-assets",
  "raea-io-home",
  "raea-runtime-bundle",
  "regex",

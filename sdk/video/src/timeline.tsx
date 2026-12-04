@@ -1,9 +1,10 @@
 // AbsoluteFill, Sequence, Series, Loop and Freeze (spec: "Sequence shifts time and limits it").
-import { Children, Fragment, isValidElement, useContext, useRef, type CSSProperties, type ReactElement, type ReactNode } from "react";
-import { LocalTimeContext, TimeBaseContext, timeBase, useClockState, useLocalTime, type LocalTime, type TimeBase } from "@raea/app/clock";
+import { Children, Fragment, cloneElement, isValidElement, useContext, useRef, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { ClockContext, LocalTimeContext, TimeBaseContext, timeBase, useClockState, useLocalTime, type LocalTime, type TimeBase } from "@raea/app/clock";
 // assets stays in raea until it moves to @raea/asset (docs/sdk.feature S1d)
 import { isGeneratedAsset } from "@raea/asset/assets";
-import { Audio, MediaEndContext } from "./media";
+import { Audio, MediaEndContext, Video, type VideoProps } from "./media";
+import { snapChains, type ClipSpan } from "./snap";
 
 export interface AbsoluteFillProps {
   /** merged over the fill's own style (absolute, inset 0, a flex column) */
@@ -25,13 +26,79 @@ const FILL_BASE: CSSProperties = {
   flexDirection: "column",
 };
 
-/** A box over the whole of its parent, laid out as a flex column; `style` is merged over that. */
+/** A box over the whole of its parent, laid out as a flex column; `style` is merged over that. The talking clips placed
+ *  in it are moved off words first (snapPlaced). */
 export function AbsoluteFill({ style, children, ...rest }: AbsoluteFillProps) {
+  const fps = useContext(ClockContext)?.config.fps;
   return (
     <div {...rest} style={{ ...FILL_BASE, ...style }}>
-      {children}
+      {fps ? snapPlaced(children, fps) : children}
     </div>
   );
+}
+
+/** Calls `f` on each <Video> element placed in `node` as an edit places its clips: through arrays, fragments,
+ *  AbsoluteFill and plain elements, and Sequence, Series and Series.Sequence, whose lengths bound it (`len`, frames).
+ *  A Video made inside a component of your own isn't reached: that component hasn't run yet. Answers the node with
+ *  each Video `f` gave back, the same node where nothing changed. */
+function placed(node: ReactNode, len: number, f: (el: ReactElement<VideoProps>, len: number) => ReactElement): ReactNode {
+  if (Array.isArray(node)) {
+    let changed = false;
+    const out = node.map((c) => {
+      const n = placed(c, len, f);
+      changed ||= n !== c;
+      return n;
+    });
+    return changed ? out : node;
+  }
+  if (!isValidElement(node)) return node;
+  const t = node.type;
+  const p = node.props as { children?: ReactNode; from?: number; durationInFrames?: number };
+  if (t === Video) return f(node as ReactElement<VideoProps>, len);
+  let inner = len;
+  if (t === Sequence) inner = Math.min(p.durationInFrames ?? Infinity, len - (p.from ?? 0));
+  else if (t === SeriesSequence) inner = p.durationInFrames ?? Infinity;
+  else if (!(t === Fragment || t === AbsoluteFill || t === SeriesImpl || typeof t === "string")) return node;
+  if (p.children === undefined) return node;
+  const kids = placed(p.children, inner, f);
+  return kids === p.children ? node : cloneElement(node as ReactElement<{ children?: ReactNode }>, { children: kids });
+}
+
+/** `children` with the talking clips placed in them moved off words (snap.ts): each <Video> found as an edit places
+ *  it (`placed`), with sound at its own speed and no `snap` of its own, is moved in its take together with the clips
+ *  of the same take that play on from it, and marked done (snap false), so a fill inside this one leaves it be. */
+export function snapPlaced(children: ReactNode, fps: number): ReactNode {
+  const found: { el: ReactElement<VideoProps>; span: ClipSpan }[] = [];
+  const snappable = (v: VideoProps) =>
+    v.snap === undefined && !v.muted && !v.loop && v.speedCurve === undefined && (v.playbackRate ?? 1) === 1 && typeof v.src === "string" && v.src !== "";
+  placed(children, Infinity, (el, len) => {
+    const v = el.props;
+    if (snappable(v)) {
+      const from = v.startFrom ?? v.trimBefore ?? 0;
+      const end = v.endAt ?? v.trimAfter;
+      found.push({ el, span: { src: v.src, in: from / fps, out: Math.min(end ?? Infinity, from + len) / fps } });
+    }
+    return el;
+  });
+  if (!found.length) return children;
+  const by = snapChains(found.map((x) => x.span), 1.01 / fps, (i) => found[i].el.props.name ?? found[i].span.src.split("/").pop()!);
+  const moved = new Map(found.map((x, i) => [x.el, by[i]]));
+  return placed(children, Infinity, (el) => {
+    const d = moved.get(el);
+    if (d === undefined) return el;
+    if (d === 0) return cloneElement(el, { snap: false });
+    const v = el.props;
+    const from = v.startFrom ?? v.trimBefore ?? 0;
+    const end = v.endAt ?? v.trimAfter;
+    return cloneElement(el, {
+      snap: false,
+      startFrom: from + d * fps,
+      endAt: end === undefined ? undefined : end + d * fps,
+      trimBefore: undefined,
+      trimAfter: undefined,
+      "data-raea-snapped": d,
+    } as Partial<VideoProps>);
+  });
 }
 
 export type SequenceLayout = "absolute-fill" | "none";
@@ -215,8 +282,11 @@ export interface SeriesProps {
   children?: ReactNode;
 }
 
-/** Plays its Series.Sequence children back to back, each shifted by its own offset. */
-function SeriesImpl({ children }: SeriesProps) {
+/** Plays its Series.Sequence children back to back, each shifted by its own offset; the talking clips in them are moved
+ *  off words first (snapPlaced). */
+function SeriesImpl({ children: given }: SeriesProps) {
+  const fps = useContext(ClockContext)?.config.fps;
+  const children = fps ? snapPlaced(given, fps) : given;
   const slots = flatten(children);
   let start = 0;
   const placed: ReactNode[] = [];

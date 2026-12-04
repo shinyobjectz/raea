@@ -1,6 +1,7 @@
 // Placement from perception, and the proof (spec: "Placement from perception", "The proof").
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { useClockState, type Perception, type Rect } from "@raea/app/clock";
+import { uiZones, type UiPlatform, type UiZones } from "./zones";
 
 export type RegionName = "auto" | "top" | "bottom" | "center" | "full";
 const NAMES: readonly RegionName[] = ["auto", "top", "bottom", "center", "full"];
@@ -28,11 +29,13 @@ interface Band {
   bottom: number;
 }
 
-/** Works out the vertical band each name stands for, given perception and the composition size. */
-export function regionBand(name: RegionName, width: number, height: number, perception: Perception, margin = 0.06): Band {
+/** Works out the vertical band each name stands for, given perception and the composition size. Its edges are the
+ *  platform's safe area when perception gives one, else clear of the app's UI zones (`keepOut`: uiZones of the frame);
+ *  with keepOut false, 0.08 H from the top and 0.80 H (0.92 H landscape) down, which reach into them. */
+export function regionBand(name: RegionName, width: number, height: number, perception: Perception, margin = 0.06, keepOut: UiZones | false = uiZones(width, height)): Band {
   const m = Math.round(margin * width);
-  const edgeTop = perception.safe?.top ?? MIN_BAND * height;
-  const edgeBottom = perception.safe?.bottom ?? (height > width ? 0.8 : 0.92) * height;
+  const edgeTop = perception.safe?.top ?? (keepOut ? keepOut.top : MIN_BAND * height);
+  const edgeBottom = perception.safe?.bottom ?? (keepOut ? height - keepOut.bottom : (height > width ? 0.8 : 0.92) * height);
   const face = perception.face;
   const top: Band = { name: "top", top: edgeTop, bottom: face ? face.y - m : 0.45 * height };
   const bottom: Band = { name: "bottom", top: face ? face.y + face.h + m : 0.55 * height, bottom: edgeBottom };
@@ -64,6 +67,12 @@ export interface RegionProps {
   name?: RegionName;
   /** the gap kept from the face and the sides, as a share of the width (0.06) */
   margin?: number;
+  /** keep the band out of the app's UI zones (true): its edges and sides clear the strips a social app draws its
+   *  buttons and captions over (uiZones). false places it there on purpose: the older bands, 0.08 H from the top to
+   *  0.80 H down, inset by `margin` alone */
+  keepOut?: boolean;
+  /** the platform whose UI it keeps out of (tiktok, reels, shorts); none: the strictest, as the floor checks */
+  platform?: UiPlatform;
   /** merged under the box's own placement */
   style?: CSSProperties;
   /** Tailwind or CSS classes */
@@ -75,7 +84,7 @@ export interface RegionProps {
 const px = (n: number) => `${+n.toFixed(3)}px`;
 
 /** A box at the band its name stands for, clear of the face perception found at this frame. */
-export function Region({ name = "auto", margin = 0.06, style, className, children }: RegionProps) {
+export function Region({ name = "auto", margin = 0.06, keepOut = true, platform, style, className, children }: RegionProps) {
   if (!NAMES.includes(name)) throw new RangeError(`Region: name must be one of ${NAMES.join(", ")}, got "${name}"`);
   if (typeof margin !== "number" || !(margin >= 0 && margin < 0.5)) {
     throw new RangeError(`Region "${name}": margin must be a share of the width in [0, 0.5), got ${margin}`);
@@ -83,9 +92,13 @@ export function Region({ name = "auto", margin = 0.06, style, className, childre
   const clock = useClockState("Region");
   const { width, height } = clock.config;
   const face = clock.perception.face;
-  const band = regionBand(name, width, height, clock.perception, margin);
+  const zones = keepOut ? uiZones(width, height, { platform }) : false;
+  const band = regionBand(name, width, height, clock.perception, margin, zones);
   const m = Math.round(margin * width);
-  const box: RegionBox = { name, x: m, y: band.top, w: width - 2 * m, h: band.bottom - band.top };
+  // across: the margin, or the app's UI at that side when it reaches further in (its buttons down the right)
+  const left = zones ? Math.max(m, zones.left) : m;
+  const right = zones ? Math.max(m, zones.right) : m;
+  const box: RegionBox = { name, x: left, y: band.top, w: width - left - right, h: band.bottom - band.top };
 
   const attrs = {
     className,

@@ -76,6 +76,8 @@ export { speedLength, speedPoints, speedSource, type SpeedPoint } from "@raea/vi
 export { Transition, type TransitionProps, type TransitionEdge, type TransitionKind } from "@raea/video/transition";
 export { Region, useRegion, proofBoxes, regionBand, type RegionName, type RegionBox, type RegionProps, type ProofInput, type ProofPart } from "@raea/video/region";
 export { InputRegion } from "@raea/video/input-region";
+export { SafeArea, uiZones, useUiZones, type SafeAreaProps, type UiPlatform, type UiShape, type UiZoneOptions, type UiZones } from "@raea/video/zones";
+export { snapClip, takeWords, SNAP_NEAR, type Snap, type SnapMove, type TakeWord } from "@raea/video/snap";
 export { HugText, hugPath, EmojiText, EMOJI_FONTS, type HugTextProps } from "./hug-text";
 export { lyria, sao, fish, isGeneratedAsset, type AssetKind, type GeneratedAsset } from "@raea/asset/assets";
 export { useInput, useGameState, useGameEvents, stepAll, keyEdges, type Playtest } from "@raea/app/games";

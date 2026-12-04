@@ -79,7 +79,8 @@ Shifts time by `from` and shows its children only for `durationInFrames` frames.
 
 ### `Series`
 
-Plays its Series.Sequence children back to back, each shifted by its own offset.
+Plays its Series.Sequence children back to back, each shifted by its own offset; the talking clips in them are moved
+off words first (snapPlaced).
 
 | Prop | Type | What it does |
 | --- | --- | --- |
@@ -87,13 +88,15 @@ Plays its Series.Sequence children back to back, each shifted by its own offset.
 
 ### `Video`
 
-A video clip in step with the frame; `data-source-time` is the source time (seconds) to show.
+A video clip in step with the frame; `data-source-time` is the source time (seconds) to show. On a talking take its
+ends are moved off words (`snap`).
 
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `framing` | `"face"` | ours: frame the take on the largest face |
 | `punchIn` | `number` | ours: multiplies the framing's scale (1.15 is the usual) |
 | `matte` | `VideoMatte` | ours: its cutout: the mattes made of its file, which it wears as its mask, so what is cut out shows what is under it |
+| `snap` | `boolean` | ours: whether its ends are moved off words. A Video placed straight in the edit's tree (under an AbsoluteFill or a Series, in its Sequence) on a talking take (one with its words beside it, TAKE.words.json) is moved, by default, to the nearest place within 0.4 s in the take where neither its in nor its out cuts a word: in and out together, so its place and length in the edit stay, and together with the clips of the same take that play on from it, so the take still plays on unbroken where they join. The render's log says each move. false plays it from exactly startFrom; true moves it on its own wherever it is (a Video inside a component of your own, which the edit's tree doesn't reach), not knowing the clips it joins (snap.ts) |
 
 Also takes the props of [`MediaProps`](#mediaprops).
 

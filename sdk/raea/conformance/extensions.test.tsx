@@ -19,20 +19,25 @@ const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-6
 describe("Region", () => {
   test("auto takes the taller band clear of the face", () => {
     renderFrame(<Region><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { face } });
-    // m = 65; top band 153.6..435, bottom band 1045..1536
+    // m = 65; clear of the UI zones (220 top, 420 bottom, 140 right): top band 220..435, bottom band 1045..1500
     expect(got.name).toBe("auto");
+    expect(got.x).toBe(65); expect(got.w).toBe(875);
+    near(got.y, 1045); near(got.h, 455);
+  });
+  test("keepOut={false}: the older bands, 0.08 H to 0.80 H, inset by the margin alone", () => {
+    renderFrame(<Region keepOut={false}><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { face } });
     expect(got.x).toBe(65); expect(got.w).toBe(950);
     near(got.y, 1045); near(got.h, 491);
   });
   test("top and center by name", () => {
     renderFrame(<Region name="top"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { face } });
-    near(got.y, 153.6); near(got.h, 435 - 153.6);
+    near(got.y, 220); near(got.h, 435 - 220);
     renderFrame(<Region name="center"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { face } });
     near(got.y, 0.33 * 1920); near(got.h, 0.34 * 1920);
   });
-  test("without a face: top is 0.08 H to 0.45 H, and auto picks it", () => {
+  test("without a face: top is the top zone's edge to 0.45 H, and auto picks it", () => {
     renderFrame(<Region><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0 });
-    near(got.y, 153.6); near(got.h, 864 - 153.6);
+    near(got.y, 220); near(got.h, 864 - 220);
   });
   test("the safe area moves the edges", () => {
     renderFrame(<Region name="top"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { safe: { top: 200, bottom: 1500 } } });
@@ -49,7 +54,7 @@ describe("Region", () => {
     const html = renderFrame(<Region name="bottom" />, { ...base, frame: 0, perception: { face } });
     expect(html).toContain('data-region="bottom"');
     expect(html).toContain("--face-top:500px");
-    expect(html).toContain("--region-height:491px");
+    expect(html).toContain("--region-height:455px");
   });
 });
 

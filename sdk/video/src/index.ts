@@ -12,3 +12,5 @@ export * from "./airgaps";
 export * from "./region";
 export * from "./overlay";
 export * from "./panel";
+export * from "./zones";
+export * from "./snap";

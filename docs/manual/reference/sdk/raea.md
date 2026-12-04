@@ -38,13 +38,14 @@ See [Your first video](../../start/first-video.md) for the whole loop, and
 import { AbsoluteFill, ACTION_KEY, actionsIn, Animate } from "raea"
 ```
 
-`raea` exports 21 components, 9 hooks, 65 functions, 11 values, 109 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
+`raea` exports 22 components, 10 hooks, 68 functions, 12 values, 117 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
 
 ## Components
 
 ### `AbsoluteFill`
 
-A box over the whole of its parent, laid out as a flex column; `style` is merged over that.
+A box over the whole of its parent, laid out as a flex column; `style` is merged over that. The talking clips placed
+in it are moved off words first (snapPlaced).
 
 | Prop | Type | What it does |
 | --- | --- | --- |
@@ -209,6 +210,7 @@ component, whose box it can't reach, or a part with a mask, is placed inside a f
 | `framing` | `"face"` | ours: frame the take on the largest face |
 | `punchIn` | `number` | ours: multiplies the framing's scale (1.15 is the usual) |
 | `matte` | `VideoMatte` | ours: its cutout: the mattes made of its file, which it wears as its mask, so what is cut out shows what is under it |
+| `snap` | `boolean` | ours: whether its ends are moved off words. A Video placed straight in the edit's tree (under an AbsoluteFill or a Series, in its Sequence) on a talking take (one with its words beside it, TAKE.words.json) is moved, by default, to the nearest place within 0.4 s in the take where neither its in nor its out cuts a word: in and out together, so its place and length in the edit stay, and together with the clips of the same take that play on from it, so the take still plays on unbroken where they join. The render's log says each move. false plays it from exactly startFrom; true moves it on its own wherever it is (a Video inside a component of your own, which the edit's tree doesn't reach), not knowing the clips it joins (snap.ts) |
 
 Also takes the props of [`MediaProps`](video.md#mediaprops).
 
@@ -229,9 +231,25 @@ A box at the band its name stands for, clear of the face perception found at thi
 | --- | --- | --- |
 | `name` | `RegionName` | the band: "auto" (default) takes the larger of top and bottom; top and bottom stay clear of the face; center is the middle third; full is the safe area |
 | `margin` | `number` | the gap kept from the face and the sides, as a share of the width (0.06) |
+| `keepOut` | `boolean` | keep the band out of the app's UI zones (true): its edges and sides clear the strips a social app draws its buttons and captions over (uiZones). false places it there on purpose: the older bands, 0.08 H from the top to 0.80 H down, inset by `margin` alone |
+| `platform` | `UiPlatform` | the platform whose UI it keeps out of (tiktok, reels, shorts); none: the strictest, as the floor checks |
 | `style` | `CSSProperties` | merged under the box's own placement |
 | `className` | `string` | Tailwind or CSS classes |
 | `children` | `ReactNode` | what goes in the band; `useRegion()` reads its box |
+
+### `SafeArea`
+
+A layer over the whole frame but the app's UI zones: text and captions placed inside it (absolutely, or in its
+flex column) are clear of them. Its top, right, bottom and left are the zones, as CSS custom properties --ui-top,
+--ui-right, --ui-bottom and --ui-left on it.
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `style` | `CSSProperties` | merged over the layer's own placement |
+| `className` | `string` | Tailwind or CSS classes |
+| `children` | `ReactNode` | what goes inside: placed in the layer, which keeps clear of the app's UI |
+
+Also takes the props of [`UiZoneOptions`](#uizoneoptions) (`platform`, `shape`).
 
 ### `Sequence`
 
@@ -253,7 +271,8 @@ Used in: [manual: hello](https://github.com/shinyobjectz/raea/blob/main/docs/man
 
 ### `Series`
 
-Plays its Series.Sequence children back to back, each shifted by its own offset.
+Plays its Series.Sequence children back to back, each shifted by its own offset; the talking clips in them are moved
+off words first (snapPlaced).
 
 | Prop | Type | What it does |
 | --- | --- | --- |
@@ -291,13 +310,15 @@ Its children, coming in over the part's first frames, going out over its last, a
 
 ### `Video`
 
-A video clip in step with the frame; `data-source-time` is the source time (seconds) to show.
+A video clip in step with the frame; `data-source-time` is the source time (seconds) to show. On a talking take its
+ends are moved off words (`snap`).
 
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `framing` | `"face"` | ours: frame the take on the largest face |
 | `punchIn` | `number` | ours: multiplies the framing's scale (1.15 is the usual) |
 | `matte` | `VideoMatte` | ours: its cutout: the mattes made of its file, which it wears as its mask, so what is cut out shows what is under it |
+| `snap` | `boolean` | ours: whether its ends are moved off words. A Video placed straight in the edit's tree (under an AbsoluteFill or a Series, in its Sequence) on a talking take (one with its words beside it, TAKE.words.json) is moved, by default, to the nearest place within 0.4 s in the take where neither its in nor its out cuts a word: in and out together, so its place and length in the edit stay, and together with the clips of the same take that play on from it, so the take still plays on unbroken where they join. The render's log says each move. false plays it from exactly startFrom; true moves it on its own wherever it is (a Video inside a component of your own, which the edit's tree doesn't reach), not knowing the clips it joins (snap.ts) |
 
 Also takes the props of [`MediaProps`](video.md#mediaprops).
 
@@ -374,6 +395,14 @@ the map bound to the composition's fps as `song`.
 
 ```ts
 function useSong(map: SongMap, options?: UseSongOptions): SongMoment & { song: Song; }
+```
+
+### `useUiZones`
+
+The app's UI zones of the composition being rendered (its width and height).
+
+```ts
+function useUiZones(o?: UiZoneOptions): UiZones
 ```
 
 ### `useVideoConfig`
@@ -697,10 +726,12 @@ function random(seed: string | number | null): number
 
 ### `regionBand`
 
-Works out the vertical band each name stands for, given perception and the composition size.
+Works out the vertical band each name stands for, given perception and the composition size. Its edges are the
+platform's safe area when perception gives one, else clear of the app's UI zones (`keepOut`: uiZones of the frame);
+with keepOut false, 0.08 H from the top and 0.80 H (0.92 H landscape) down, which reach into them.
 
 ```ts
-function regionBand(name: RegionName, width: number, height: number, perception: Perception, margin?: number): Band
+function regionBand(name: RegionName, width: number, height: number, perception: Perception, margin?: number, keepOut?: false | UiZones): Band
 ```
 
 ### `registerRoot`
@@ -786,6 +817,18 @@ arrives from a side: `distance` px (30) over `frames` (7), fading in over 5. `fr
 
 ```ts
 function slide(o?: { from?: Dir; distance?: number; frames?: number; ease?: Curve; }): Move
+```
+
+### `snapClip`
+
+The clip [tin, tout] of a take (seconds in the take; tout Infinity when it plays to the take's end or its length isn't
+known) moved by the least amount, within SNAP_NEAR, that leaves neither end inside a word, as the sound pack's edit
+points judge it (a cut on a boundary where words run together is tight, not a cut word): in a gap if one is near, else
+on such a boundary. Failing that, the move that leaves the fewest ends inside words. Never moved before the take's
+start.
+
+```ts
+function snapClip(words: readonly TakeWord[], tin: number, tout: number): Snap
 ```
 
 ### `song`
@@ -882,6 +925,15 @@ a strike-through line drawn: width 0 to 100% over `frames` (8).
 function strike(o?: { frames?: number; ease?: Curve; }): Move
 ```
 
+### `takeWords`
+
+The words of the take `src`, read once from the first words file found (takeWordsFiles); null when there is none or
+this isn't the engine (plain bun has no files to read).
+
+```ts
+function takeWords(src: string): TakeWord[] | null
+```
+
 ### `tick`
 
 a number counting from `from` (0) to `to` over `frames` (24), written as the element's text: `digits` decimals,
@@ -934,6 +986,15 @@ sees states (a playtest over a game's pure fold) recovers the TransitionRecord a
 
 ```ts
 function transitionOf(m: AnyMachine, before: Snapshot<string> | undefined, after: Snapshot<string>): TransitionRecord | null
+```
+
+### `uiZones`
+
+The app's UI zones of a `width` x `height` frame: how far in from each edge its text keeps, in px. The floor's
+numbers (apps/check/text/src/lib.rs `zones`), scaled with the width.
+
+```ts
+function uiZones(width: number, height: number, o?: UiZoneOptions): UiZones
 ```
 
 ### `wipe`
@@ -1002,6 +1063,10 @@ Where the space's media folder is served from.
 ### `moves`
 
 The named moves by name, as `enter="rise"` finds them.
+
+### `SNAP_NEAR`
+
+the most a clip is moved to clear its ends (s): the sound pack's NEAR, where it looks for a gap
 
 ### `SPACE_KEY`
 
@@ -1637,6 +1702,10 @@ A control as a registered composition holds it: its cost said.
 type RegisteredControl = Control & { cost: ControlCost }
 ```
 
+### `SafeAreaProps`
+
+The props of [`SafeArea`](#safearea), tabled there.
+
 ### `SequenceLayout`
 
 ```ts
@@ -1659,6 +1728,22 @@ The props of [`Sequence`](#sequence), tabled there.
 | `name` | `string` | its label in the timeline and the render manifest (`data-sequence`) |
 | `width` | `number` | the width its children see, px (the parent's by default) |
 | `durationInFrames` | `number` | how many frames it shows its children (forever by default) |
+
+### `Snap`
+
+What snapping a clip did: `by` seconds (0 when it stays), the ends it moved off words, and the ends it couldn't.
+
+```ts
+type Snap = { by: number; moved: SnapMove[]; left: { edge: "in" | "out"; at: number; word: string }[] }
+```
+
+### `SnapMove`
+
+One move of a clip's end: where it was, where it went, and the word it cut.
+
+```ts
+type SnapMove = { edge: "in" | "out"; from: number; to: number; word: string; wordFrom: number; wordTo: number }
+```
 
 ### `Snapshot`
 
@@ -1933,6 +2018,14 @@ On or off: a boolean.
 | `cost` | `ControlCost` | how a change reaches the picture: "live" unless said |
 | `about` | `string` | one line on what it changes, for the panel's tooltip and an agent reading the code |
 
+### `TakeWord`
+
+a word of a take, in seconds
+
+```ts
+type TakeWord = { text: string; start: number; end: number }
+```
+
 ### `TextControl`
 
 A string: a title, a caption, a name.
@@ -2023,6 +2116,41 @@ A target's name alone, one transition, or several checked in order.
 ```ts
 type Transitions = | NoInfer<N> | TransitionConfig<C, E, N> | readonly (NoInfer<N> | TransitionConfig<C, E, N>)[]
 ```
+
+### `UiPlatform`
+
+The platform the cut is for: each draws its UI in a different place. None: the strictest of them, which is what the
+floor checks when the brief names no platform.
+
+```ts
+type UiPlatform = "tiktok" | "reels" | "shorts"
+```
+
+### `UiShape`
+
+The frame's shape; by default the nearest to its width over height.
+
+```ts
+type UiShape = "9:16" | "4:5" | "1:1" | "16:9"
+```
+
+### `UiZoneOptions`
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `platform` | `UiPlatform` | the platform's own zones (tiktok, reels, shorts); none: the strictest |
+| `shape` | `UiShape` | the shape to take the zones of; by default the nearest to width / height |
+
+### `UiZones`
+
+How far in from each edge of the frame the app's UI reaches, in the composition's px.
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `top` (required) | `number` | the status bar and the app's top tabs |
+| `right` (required) | `number` | the like, comment and share buttons |
+| `bottom` (required) | `number` | the app's own caption, sound name and bar |
+| `left` (required) | `number` | the edge's margin |
 
 ### `UseSongOptions`
 

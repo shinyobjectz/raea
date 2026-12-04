@@ -1,5 +1,14 @@
-#!/bin/sh
-# a stand-in `raea ask FILE SAYS... --choose true,false --json`: one answer a line for each SAYS, after a second
-sleep 1
-shift; f=$1; shift
-for a in "$@"; do case "$a" in --*) break;; esac; echo "{\"answer\":\"a\",\"file\":\"$f\",\"choice\":\"true\",\"says\":\"true (0.9)\",\"problem\":null}"; done
+#!/usr/bin/env bun
+// a stand-in `raea ask --batch FILE --json --jobs N`: after a second, one answer a line for each question of each line,
+// as `raea ask --json` prints them; every run noted in $FAKE_ASK_LOG (one line a run, its arguments)
+import { appendFileSync, readFileSync } from "node:fs"
+const args = process.argv.slice(2)
+if (process.env.FAKE_ASK_LOG) appendFileSync(process.env.FAKE_ASK_LOG, JSON.stringify(args) + "\n")
+const at = args.indexOf("--batch")
+if (args[0] !== "ask" || at < 0) { console.error(`the fake only answers a batch: ${args.join(" ")}`); process.exit(1) }
+await Bun.sleep(1000)
+for (const l of readFileSync(args[at + 1], "utf8").split("\n").filter(Boolean)) {
+  const e = JSON.parse(l)
+  for (const q of e.questions) console.log(JSON.stringify({ answer: "a", file: e.file, id: q.id, from: e.window?.from ?? 0, to: e.window?.to ?? null, choice: "true", says: "true (0.9)", problem: null }))
+}
+console.log(JSON.stringify({ summary: {} }))

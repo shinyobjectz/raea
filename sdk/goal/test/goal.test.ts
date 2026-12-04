@@ -4,7 +4,7 @@ import { expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { clefVerdict, judge, lastVerdict, NO_CRITIC, newest } from "../src/packs/goal.ts"
+import { CLEF_AT_ONCE, clefVerdict, judge, lastVerdict, NO_CRITIC, newest } from "../src/packs/goal.ts"
 import { goalCheck } from "../src/run.ts"
 import { project, put } from "./project.ts"
 
@@ -164,6 +164,7 @@ test("clef hears several cuts at once, and the critic reads while it does", asyn
     now--
     return says.map(() => ({ choice: "true", says: "fine" }))
   })
-  expect(most).toBe(6)
+  // a caller's own ask is held to CLEF_AT_ONCE (24): all eight at once
+  expect(most).toBe(Math.min(CLEF_AT_ONCE, names.length))
   expect(rules.seen?.pass).toBe(true)
 })

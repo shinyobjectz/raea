@@ -3,6 +3,8 @@
 //! The answers come back by question id with the call's cost. A transport is handed in, so tests replay recorded
 //! answers and never spend.
 
+use std::path::Path;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
 use raea_core_ask::{Question, limits};
@@ -55,6 +57,10 @@ impl std::fmt::Display for Fail {
 /// An HTTP POST of JSON: its status and body. `Http` is the real one; a test hands in its own.
 pub trait Transport {
     fn post(&self, url: &str, bearer: Option<&str>, body: &Value) -> Result<(u16, Value), String>;
+    /// A file's bytes PUT to a presigned URL (a video kept on raea-api to be asked about by reference): its status.
+    fn put_file(&self, url: &str, file: &Path) -> Result<u16, String> {
+        Err(format!("this transport doesn't send files ({url}, {})", file.display()))
+    }
 }
 
 pub struct Http;
@@ -71,16 +77,25 @@ impl Transport for Http {
             Err(e) => Err(format!("{url}: {e}")),
         }
     }
+
+    fn put_file(&self, url: &str, file: &Path) -> Result<u16, String> {
+        let f = std::fs::File::open(file).map_err(|e| format!("{}: {e}", file.display()))?;
+        let len = f.metadata().map_err(|e| format!("{}: {e}", file.display()))?.len();
+        // a Content-Length of its own, so the body isn't chunked: R2 and raea-api's own URLs take only a known length
+        let r = ureq::put(url).timeout(std::time::Duration::from_secs(600)).set("content-length", &len.to_string());
+        match r.send(f) {
+            Ok(res) => Ok(res.status()),
+            Err(ureq::Error::Status(code, _)) => Ok(code),
+            Err(e) => Err(format!("sending {}: {e}", file.display())),
+        }
+    }
 }
 
 impl Call {
     /// Why it can't be sent as it stands, or None: clef's counts and sizes, every question's own limits.
     pub fn problem(&self) -> Option<String> {
         let m = &self.media;
-        if self.questions.is_empty() || self.questions.len() > limits::QUESTIONS {
-            return Some(format!("a call asks 1 to {} questions, not {}", limits::QUESTIONS, self.questions.len()));
-        }
-        if let Some(p) = self.questions.iter().find_map(limits::check) {
+        if let Some(p) = self.question_problem() {
             return Some(p);
         }
         if m.stills.is_empty() && m.videos.is_empty() && m.sounds.is_empty() {
@@ -96,11 +111,19 @@ impl Call {
         (m.videos.iter().chain(&m.sounds).map(Vec::len).sum::<usize>() > limits::AV_BYTES).then(|| "the videos and sounds together are over 16 MiB".into())
     }
 
-    fn questions(&self) -> Value {
+    /// Why its questions can't be sent, or None: how many, and each one's own limits.
+    pub(crate) fn question_problem(&self) -> Option<String> {
+        if self.questions.is_empty() || self.questions.len() > limits::QUESTIONS {
+            return Some(format!("a call asks 1 to {} questions, not {}", limits::QUESTIONS, self.questions.len()));
+        }
+        self.questions.iter().find_map(limits::check)
+    }
+
+    pub(crate) fn questions(&self) -> Value {
         Value::Object(self.questions.iter().map(|q| (q.id.clone(), q.wire())).collect())
     }
 
-    fn state(&self) -> String {
+    pub(crate) fn state(&self) -> String {
         self.state.chars().take(limits::STATE_CHARS).collect()
     }
 
@@ -128,7 +151,7 @@ impl Call {
     }
 }
 
-fn said(body: &Value, code: u16) -> String {
+pub(crate) fn said(body: &Value, code: u16) -> String {
     body["message"].as_str().or(body["error"].as_str()).map(str::to_string).unwrap_or_else(|| format!("HTTP {code}"))
 }
 
@@ -151,6 +174,11 @@ pub fn workers_ai(t: &dyn Transport, call: &Call, account: &str, token: &str) ->
 /// to the account's pool. `own_keys` says whether a spent pool may fall through to the person's own account.
 pub fn raea_api(t: &dyn Transport, call: &Call, url: &str, bearer: Option<&str>, route: &str, own_keys: bool) -> Result<Answered, Fail> {
     let (code, j) = t.post(url, bearer, &call.api_body()).map_err(|e| Fail::Next(format!("{route} didn't answer: {e}")))?;
+    api_answer(code, &j, route, own_keys)
+}
+
+/// raea-api's answer read: the answers, or why not (a spent pool stops a batch unless the person's own keys can go on).
+pub(crate) fn api_answer(code: u16, j: &Value, route: &str, own_keys: bool) -> Result<Answered, Fail> {
     match (code, j["error"].as_str()) {
         (200..=299, _) => Ok(Answered {
             answers: j["answers"].as_object().cloned().unwrap_or_default(),
@@ -159,8 +187,8 @@ pub fn raea_api(t: &dyn Transport, call: &Call, url: &str, bearer: Option<&str>,
             route: route.into(),
             pool_left: j["pool_left_usd"].as_f64(),
         }),
-        (402, Some("pool_spent")) if !own_keys => Err(Fail::Spent(said(&j, code))),
-        (400 | 413, _) => Err(Fail::Stop(said(&j, code))),
-        _ => Err(Fail::Next(format!("{route}: {}", said(&j, code)))),
+        (402, Some("pool_spent")) if !own_keys => Err(Fail::Spent(said(j, code))),
+        (400 | 413, _) => Err(Fail::Stop(said(j, code))),
+        _ => Err(Fail::Next(format!("{route}: {}", said(j, code)))),
     }
 }

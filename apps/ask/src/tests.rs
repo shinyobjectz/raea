@@ -124,7 +124,7 @@ fn clip(name: &str) -> PathBuf {
 fn run(entries: Vec<Entry>, jobs: usize, ask: fn(&Call) -> Result<Answered, Fail>) -> (runner::Summary, Vec<Answer>) {
     setup();
     let mut got = Vec::new();
-    let sum = runner::run(entries, &Opts { jobs, dry: false, ask }, &mut |e| {
+    let sum = runner::run(entries, &Opts { jobs, dry: false, ask, by_ref: None }, &mut |e| {
         if let Event::Answer(a) = e {
             got.push(a.clone());
         }

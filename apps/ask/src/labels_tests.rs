@@ -125,7 +125,7 @@ fn labels_from_three_projects_calibrate_a_question_and_new_words_are_measured_on
     let sent = &groups[0].questions[0];
     assert!(sent.calibrated() && sent.calibration.as_ref().is_some_and(|c| c.by == "you"), "{sent:?}");
     // new words for the flat question, asked of its labelled clips
-    let (sum, both) = calibrate::try_words("cal.flat", "Does anything look broken?", &Opts { jobs: 4, dry: false, ask: sees_bad }, &mut |_| {}).unwrap();
+    let (sum, both) = calibrate::try_words("cal.flat", "Does anything look broken?", &Opts { jobs: 4, dry: false, ask: sees_bad, by_ref: None }, &mut |_| {}).unwrap();
     let (old, new) = both.unwrap();
     assert_eq!(sum.calls, 36);
     assert_eq!((old.auc, new.auc, new.problems + new.clean), (Some(0.5), Some(1.0), 36), "{new:?}");

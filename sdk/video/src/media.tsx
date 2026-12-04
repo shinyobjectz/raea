@@ -6,6 +6,7 @@ import { isGeneratedAsset, type GeneratedAsset } from "@raea/asset/assets";
 import { useClockState, useLocalTime } from "@raea/app/clock";
 import { jsx } from "react/jsx-runtime";
 import { SPEEDS, speedLength, speedPoints, speedSource, type SpeedPoint } from "./speed";
+import { snapClip, takeWords, tellSnap, type Snap } from "./snap";
 
 export type VolumeProp = number | ((mediaFrame: number) => number);
 
@@ -60,6 +61,14 @@ export interface VideoProps extends MediaProps {
   /** ours: its cutout (docs/timeline.feature TL7l, CapCut's Auto cutout): the mattes made of its file, which it wears as
    *  its mask, so what is cut out shows what is under it */
   matte?: VideoMatte;
+  /** ours: whether its ends are moved off words. A Video placed straight in the edit's tree (under an AbsoluteFill or
+   *  a Series, in its Sequence) on a talking take (one with its words beside it, TAKE.words.json) is moved, by default,
+   *  to the nearest place within 0.4 s in the take where neither its in nor its out cuts a word: in and out together, so
+   *  its place and length in the edit stay, and together with the clips of the same take that play on from it, so the
+   *  take still plays on unbroken where they join. The render's log says each move. false plays it from exactly
+   *  startFrom; true moves it on its own wherever it is (a Video inside a component of your own, which the edit's tree
+   *  doesn't reach), not knowing the clips it joins (snap.ts) */
+  snap?: boolean;
 }
 
 /** A clip's mattes: PNGs whose alpha is what is kept, m00001.png on, in one folder of the media folder. */
@@ -245,9 +254,53 @@ function useMediaAttrs(owner: string, props: MediaProps, src = props.src as stri
   return attrs;
 }
 
-/** A video clip in step with the frame; `data-source-time` is the source time (seconds) to show. */
-export function Video(props: VideoProps) {
+const NO_SNAP: Snap = { by: 0, moved: [], left: [] };
+/** each take's words' snaps, by clip: worked out once, not each frame */
+const snaps = new WeakMap<object, Map<string, Snap>>();
+const fileName = (src: string) => {
+  const name = src.split(/[?#]/)[0].split("/").pop() || src;
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+};
+
+/** The clip as it plays once its ends are moved off words on its own (`snap` true; snap.ts): its props, and how far it
+ *  moved in seconds. A muted, looped, sped or curved clip, or one on a take with no words beside it, is as given. */
+function useSnapped(props: VideoProps): { props: VideoProps; by: number } {
+  const { fps } = useClockState("Video").config;
+  const { origin } = useLocalTime("Video");
+  const end = useContext(MediaEndContext);
+  if (props.snap !== true || props.muted || props.loop || props.speedCurve !== undefined || (props.playbackRate ?? 1) !== 1) return { props, by: 0 };
+  if (typeof props.src !== "string" || props.src === "") return { props, by: 0 };
+  const words = takeWords(props.src);
+  if (!words?.length) return { props, by: 0 };
+  const startFrom = props.startFrom ?? props.trimBefore ?? 0;
+  const endAt = props.endAt ?? props.trimAfter;
+  // what it plays of the take: from startFrom to endAt, or to its Sequence's end, whichever comes first
+  const out = Math.min(endAt ?? Infinity, end === Infinity ? Infinity : startFrom + (end - origin));
+  const key = `${startFrom}|${out}|${fps}`;
+  const mine = snaps.get(words) ?? new Map<string, Snap>();
+  snaps.set(words, mine);
+  let s = mine.get(key);
+  if (!s) {
+    s = Number.isFinite(startFrom) && startFrom >= 0 ? snapClip(words, startFrom / fps, out / fps) : NO_SNAP;
+    mine.set(key, s);
+    if (s.moved.length || s.left.length) tellSnap(props.name ?? fileName(props.src), s);
+  }
+  if (!s.by) return { props, by: 0 };
+  const d = s.by * fps;
+  return { props: { ...props, startFrom: startFrom + d, endAt: endAt === undefined ? undefined : endAt + d, trimBefore: undefined, trimAfter: undefined }, by: s.by };
+}
+
+/** A video clip in step with the frame; `data-source-time` is the source time (seconds) to show. On a talking take its
+ *  ends are moved off words (`snap`). */
+export function Video(given: VideoProps) {
+  const { props, by } = useSnapped(given);
   const attrs = useMediaAttrs("Video", props);
+  // how far it was moved in its take (s), here or by the edit's tree (snapPlaced)
+  if (by) attrs["data-raea-snapped"] = by;
   if (props.punchIn !== undefined && !(props.punchIn > 0)) {
     throw new RangeError(`Video ${props.src}: punchIn must be a positive number, got ${props.punchIn}`);
   }

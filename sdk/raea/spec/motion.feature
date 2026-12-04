@@ -190,9 +190,13 @@ Feature: raea, the behaviour of its API
     Scenario: Placement from perception
       Then the Clock takes `perception = {face?: {x, y, w, h}, safe?: {top, bottom}}` for the frame, in composition px
         (perception's largest face; the platform's safe area)
-      And `<Region name = "auto" margin = 0.06>` (names: auto, top, bottom, center, full) is a box positioned
-        absolutely at the band it names, inset across by m = round(margin * width) on each side. With W and H the
-        composition's size, top = safe.top or 0.08 H and bottom = safe.bottom or (H > W ? 0.80 : 0.92) H:
+      And `<Region name = "auto" margin = 0.06 keepOut = true platform?>` (names: auto, top, bottom, center, full) is
+        a box positioned absolutely at the band it names, inset across by m = round(margin * width) on each side, or
+        by the app's UI zone at that side where it reaches further in. With W and H the composition's size and Z the
+        UI zones (`uiZones(W, H, {platform})`, the floor's own numbers: 220, 140, 420 and 60 px from the top, right,
+        bottom and left of 1080 x 1920, scaled with the width), top = safe.top or Z.top and bottom = safe.bottom or
+        H - Z.bottom; with keepOut = false (placed in the UI zones on purpose), top = safe.top or 0.08 H, bottom =
+        safe.bottom or (H > W ? 0.80 : 0.92) H, and the sides are m alone:
         | name   | band (from y to y)                                                                              |
         | top    | top to face.y - m, or top to 0.45 H without a face                                              |
         | bottom | face.y + face.h + m to bottom, or 0.55 H to bottom without a face                               |
@@ -204,6 +208,20 @@ Feature: raea, the behaviour of its API
       And the Region sets CSS custom properties on its box for what's inside: --face-top, --face-bottom, --face-left,
         --face-right (when there's a face), --region-width and --region-height (px), and data-region, data-band-top,
         data-band-bottom for the renderer; `useRegion()` returns {name, x, y, w, h} inside it
+    Scenario: Safe defaults: text out of the UI zones, a talking clip's ends off words (12-04, round 22)
+      Then `uiZones(W, H, {platform?, shape?})` is the floor's zones (apps/check/text/src/lib.rs `zones`) and
+        `<SafeArea platform?>` a layer over the frame inset by them, its zones as --ui-top, --ui-right, --ui-bottom
+        and --ui-left
+      And a `<Video>` placed straight in the edit's tree (under an AbsoluteFill or a Series, in its Sequence or
+        Series.Sequence) on a take with its words beside it (TAKE.words.json, TAKE.mp4.words.json, or for a take in
+        media/ footage/TAKE.words.json) is moved in its take by the least amount within 0.4 s that leaves neither its
+        in (startFrom) nor its out (endAt, or its Sequence's end) inside a word (a cut on a boundary where two words run
+        together is tight, as the sound pack's edit points judge it, not a cut word), in and out together so its place
+        and length in the edit stay; clips of one take whose spans meet (within a frame) move together, by what clears
+        the stretch's own ends, so the take plays on unbroken where they join. `data-raea-snapped` says by how much,
+        and the render's log each move and each end it couldn't clear, once. `snap = false`, muted, looped, sped and
+        curved clips play as given; `snap = true` moves a Video on its own wherever it is (one inside a component the
+        tree doesn't reach)
     Scenario: The proof
       Then `proofBoxes({width, height, face?, parts: [{name, x, y, w, h, band?: [top, bottom]}]})` returns one fault
         string per problem, empty when all is well: a part leaving the frame ("<name> runs off the frame"), taller

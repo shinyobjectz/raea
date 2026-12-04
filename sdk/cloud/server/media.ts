@@ -225,11 +225,52 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
   let sent = 0
   const todo = media.filter((m, i) => !have.has(m.oid) && media.findIndex((x) => x.oid === m.oid) === i)
   if (todo.length) said(`sending ${todo.length} media files (${(todo.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) to the farm's cache, once`)
-  for (const m of todo) {
-    await farm.put(m.abs, m.oid, m.size)
-    sent += m.size
+  // four at a time: one by one, 50 takes took minutes on a box whose uplink sits mostly idle
+  let next = 0
+  const one = async () => {
+    for (let i = next++; i < todo.length; i = next++) {
+      await farm.put(todo[i].abs, todo[i].oid, todo[i].size)
+      sent += todo[i].size
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(4, todo.length) }, one))
   return { media: media.map(({ abs: _, ...m }) => m), sent }
+}
+
+/** the project's video and audio that no source file names, which a render doesn't need: neither sent to the farm nor
+ *  packed. 12-03: footage/originals/ (the full-size takes, several GB) went to the farm on the first render of every
+ *  StreetTalk run, a still included, and the render ran past its 5 minutes. A file is named by its path, its file name,
+ *  or its stem with its folder's name ("originals/" + `${id}.mov`). When no source names any, all of it is used, as
+ *  before; RAEA_CLOUD_GPU_ALL_MEDIA=1 sends it all regardless */
+export function unusedMedia(root: string, skip: (p: string) => boolean = () => false): string[] {
+  if (process.env.RAEA_CLOUD_GPU_ALL_MEDIA === "1") return []
+  const AV = new Set(["mp4", "mov", "m4v", "webm", "mkv", "mxf", "avi", "wav", "mp3", "m4a", "aac", "flac", "ogg"])
+  const SRC = new Set(["tsx", "ts", "jsx", "js", "mjs", "json", "css"])
+  // folders of what's made for the agent or by a render, not what a composition reads from (footage/index.json lists
+  // every take)
+  const NOT_SOURCE = new Set(["footage", "brief_docs", "review", "out", "node_modules", "previews"])
+  const av: string[] = []
+  let text = ""
+  const walk = (dir: string, source: boolean) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, e.name)
+      const rel = path.relative(root, abs).split(path.sep).join("/")
+      if (skip(rel) || e.name === ".git" || e.name.startsWith(".raea-cloud")) continue
+      const ext = e.name.includes(".") ? e.name.split(".").pop()!.toLowerCase() : ""
+      if (e.isDirectory()) walk(abs, source && !(dir === root && NOT_SOURCE.has(e.name)))
+      else if (e.isFile() && AV.has(ext)) av.push(rel)
+      else if (e.isFile() && source && SRC.has(ext) && statSync(abs).size < 2 << 20) text += readFileSync(abs, "utf8") + "\n"
+    }
+  }
+  walk(root, true)
+  const named = (rel: string) => {
+    const name = rel.split("/").pop()!
+    const stem = name.replace(/\.[^.]+$/, "")
+    const folder = rel.includes("/") ? rel.split("/").slice(-2, -1)[0] + "/" : ""
+    return text.includes(rel) || text.includes(name) || (stem.length >= 3 && text.includes(stem) && (!folder || text.includes(folder)))
+  }
+  const used = av.filter(named)
+  return used.length ? av.filter((f) => !used.includes(f)) : []
 }
 
 /** tar's exclude-from lines for paths that go by hash: each matched as written (glob characters escaped) */

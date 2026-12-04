@@ -28,6 +28,9 @@ pub fn render(args: &[String]) -> R<String> {
     if args.iter().any(|a| a == "--clay") {
         raea_runtime_scene3d::clay::CLAY.store(true, std::sync::atomic::Ordering::Relaxed);
     }
+    if let Some(why) = plan_refused(args) {
+        return Err(why);
+    }
     let tsx = dunce::canonicalize(&PathBuf::from(&args[1])).map_err(|e| format!("{}: {e}", args[1]))?;
     let out = PathBuf::from(flag(args, "-o").ok_or("-o OUT.mp4|OUT.png|DIR")?);
     let dir = tsx.parent().unwrap().to_path_buf();
@@ -65,6 +68,15 @@ pub fn render(args: &[String]) -> R<String> {
         (_, Some(at)) => Some(at.split(',').map(|f| f.trim().parse::<i64>().map_err(|_| "--at takes frame numbers".to_string())).collect::<R<_>>()?),
         _ => None,
     };
+    // --plan: every frame laid out and its sounds gathered, nothing decoded, drawn or encoded; the manifest at -o (plan.rs)
+    if args.iter().any(|a| a == "--plan") {
+        *MANIFEST.lock().unwrap() = Some(out.clone());
+        PLAN.store(true, std::sync::atomic::Ordering::Relaxed);
+        let said = render_bundle_with(&js, &dir, &out, None, false, None, false);
+        PLAN.store(false, std::sync::atomic::Ordering::Relaxed);
+        let _ = std::fs::remove_file(&js);
+        return said;
+    }
     if let Some(k) = flag(args, "--keys") {
         *KEYS.lock().unwrap() = Some(PathBuf::from(k));
         let said = render_bundle_with(&js, &dir, &out, None, false, None, false);
@@ -305,6 +317,9 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     let mut cx = Ctx { dir, work: &work, sounds: Vec::new(), scene: Vec::new(), clear: None, marker: None, mix: None, audible: HashMap::new(), brand: page_css(dir, w, js), manifest: MANIFEST.lock().unwrap().as_ref().map(|_| Vec::new()), now: 0, said: Default::default(), made: HashMap::new(), scene3d: None, live3d: None };
     if let Some(to) = KEYS.lock().unwrap().take() {
         return crate::keys::write(&to, &mut app, &mut page, &mut cx, (w, h, fps, total));
+    }
+    if PLAN.load(std::sync::atomic::Ordering::Relaxed) {
+        return crate::plan::write(&mut app, &mut page, &mut cx, (w, h, fps, total));
     }
     if fed {
         if let Some(p) = scene {

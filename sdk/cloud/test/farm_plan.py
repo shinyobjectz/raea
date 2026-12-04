@@ -128,6 +128,14 @@ clips = sorted(man["sounds"]["clips"], key=lambda c: c["from"])
 assert [(c["key"], c["from"], c["to"]) for c in clips] == [("n3", 0, 40), ("n8", 40, 60)], clips
 assert abs(clips[0]["at"] - 1.0) < 1e-6 and abs(clips[1]["at"] - 9.0) < 1e-6 and clips[0].get("fadeIn") == 0.012 and clips[1].get("fadeOut") == 0.012, clips
 ok("a split render's manifest is its runs' joined: all 60 frames, and each clip whole with its source time")
+# 12-04 (StreetTalk round 22): each run numbers its React nodes its own way, so one clip came back as n3 then n11 by
+# turns; joined only by key, it stayed in pieces and the sound check called every seam a cut inside a word
+m2 = fp.joined({"frames": []}, [
+    {"frames": [{"frame": 0}], "sounds": {"fps": 30, "clips": [{"key": "n3", "src": "t.mp4", "from": 0, "to": 60, "at": 194.667}]}},
+    {"frames": [{"frame": 60}], "sounds": {"fps": 30, "clips": [{"key": "n11", "src": "t.mp4", "from": 60, "to": 90, "at": 196.667}]}},
+])
+assert [(c["src"], c["from"], c["to"]) for c in m2["sounds"]["clips"]] == [("t.mp4", 0, 90)], m2["sounds"]["clips"]
+ok("a clip carried across a run's seam under another key is joined whole")
 
 lines.clear()
 long = FakeGpu(root, length=1000)

@@ -540,7 +540,10 @@ def joined(probe, parts):
         pieces = sorted((c for s in snd for c in s.get("clips") or []), key=lambda c: (c.get("from", 0), str(c.get("key"))))
         clips = []
         for c in pieces:
-            prev = next((p for p in reversed(clips) if p.get("key") == c.get("key") and p.get("src") == c.get("src") and p.get("to") == c.get("from")), None)
+            # the same source carried on across a run's seam, whatever its React key: each run numbers its nodes its own
+            # way (12-04, StreetTalk round 22: Body Shop's clips came back keyed n3 and n11 by turns, split at frames 60,
+            # 420, 720 and 807, and the sound check called each seam a cut inside a word)
+            prev = next((p for p in reversed(clips) if p.get("src") == c.get("src") and p.get("to") == c.get("from")), None)
             if prev is not None and abs(prev.get("at", 0) + (prev["to"] - prev["from"]) / fps - c.get("at", 0)) < 1.5 / fps:
                 prev["to"] = c["to"]
                 if "fadeOut" in c:

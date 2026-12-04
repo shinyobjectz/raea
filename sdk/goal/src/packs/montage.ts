@@ -17,7 +17,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { check, found } from "raea/check"
-import type { Beat } from "raea/brief.gen"
+import type { CutBeat as Beat } from "raea/brief.gen"
 import type { FileFacts } from "../facts.ts"
 import { type Faces, Unmet } from "../media.ts"
 import { cutOf } from "./cut.ts"

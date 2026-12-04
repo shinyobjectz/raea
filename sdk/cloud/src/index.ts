@@ -91,6 +91,15 @@ async function follow(res: Response, onOutput: ((text: string, stream: "out" | "
   throw new Error(`${what} ended without an exit code`)
 }
 
+/** whether a box's address is a Sprite's (behind the Sprite's own auth) */
+export const onSprite = (url: string): boolean => {
+  try {
+    return new URL(url).hostname.endsWith(".sprites.app")
+  } catch {
+    return false
+  }
+}
+
 export class RaeaCloud {
   readonly url: string
   private token: string
@@ -103,7 +112,8 @@ export class RaeaCloud {
   constructor(o: { url: string; token: string; spriteToken?: string }) {
     this.url = o.url.replace(/\/+$/, "")
     this.token = o.token
-    this.spriteToken = o.spriteToken
+    // only a box on a Sprite is behind the Sprite's auth; a box elsewhere (a Fly Machine's own app) takes its token
+    this.spriteToken = onSprite(this.url) ? o.spriteToken : undefined
   }
 
   /** A request to the box, its response as it comes, for a caller that reads the body itself (a stream of a file

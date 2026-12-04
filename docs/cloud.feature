@@ -103,6 +103,20 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
       And a worker that can't be reached fails the render unless RAEA_CLOUD_GPU_FALLBACK=cpu
       And every other raea command runs on the box
 
+    Scenario: CL16. raea cloud's boxes are Fly Machines
+      Given the boxes were Sprites (deploy/sprites/), which ran at most 10 at once, read their disk in about 26 ms a
+        read and stopped at 8 cores and 16 GB (12-03)
+      Then each box is a Fly app of its own (raea-box-N for the box raea-N) with one Machine of deploy/fly/Dockerfile,
+        8 dedicated cores and 16 GB, and a volume for its home folder: the agents' sign-ins, ~/.raea-cloud.env, ~/work
+      And its work folder is /home/sprite/work as on a Sprite (the image links /home/sprite to /home/raea), so a moved
+        project's folders and paths are the same
+      And the server exits when the box has been idle RAEA_CLOUD_IDLE_STOP_MIN minutes (no request, connection,
+        process working in ~/work, or hold file touched lately: server/idle.ts), the Machine stays stopped, and Fly's
+        proxy starts it again at the next request
+      And deploy/fly/box.sh makes a box (up), moves a Sprite's (move: its token kept, its home sent from the Sprite
+        straight to the new box's file API), and puts every box on a release (latest)
+      And a file PUT to a box streams to disk and lands whole, never held in memory
+
   Rule: it is proven end to end
     Scenario: CL12. A stand-in agent, then a real one
       Then test/smoke.sh builds the image, starts it, and checks CL4-CL7, CL14 and CL15 with test/echo-agent.mjs (a

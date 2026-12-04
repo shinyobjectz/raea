@@ -39,9 +39,12 @@
 import { claudeStopHook, jobsOf, markedEnd, sessionIn, watchEnd, watchTurnEnd } from "./turn-end.ts"
 import { execFile, spawn } from "node:child_process"
 import { timingSafeEqual } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync } from "node:fs"
+import { pipeline } from "node:stream/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import path from "node:path"
+import { homedir } from "node:os"
+import { stopWhenIdle } from "./idle.ts"
 import { WebSocketServer } from "ws"
 import { installed, spawnFor } from "./agents.ts"
 import { guard } from "./memguard.ts"
@@ -175,12 +178,22 @@ async function body(req: IncomingMessage): Promise<Buffer> {
 
 function files(req: IncomingMessage, res: ServerResponse, url: URL) {
   const p = resolve(url.searchParams.get("path") ?? ".")
-  if (req.method === "PUT")
-    return body(req).then((b) => {
-      mkdirSync(path.dirname(p), { recursive: true })
-      writeFileSync(p, b)
-      json(res, { path: path.relative(WORK, p), bytes: b.length })
-    })
+  if (req.method === "PUT") {
+    // to disk as it comes, beside the file, then put in its place whole: a body is never held in memory (12-03: a box's
+    // home folder, gigabytes, moved from a Sprite to a Fly Machine in one request)
+    mkdirSync(path.dirname(p), { recursive: true })
+    const part = `${p}.part-${process.pid}-${Date.now()}`
+    return pipeline(req, createWriteStream(part)).then(
+      () => {
+        renameSync(part, p)
+        json(res, { path: path.relative(WORK, p), bytes: statSync(p).size })
+      },
+      (e) => {
+        rmSync(part, { force: true })
+        if (!res.headersSent) json(res, { error: `the file didn't arrive whole: ${(e as Error).message}` }, 500)
+      },
+    )
+  }
   let st
   try {
     st = statSync(p)
@@ -253,6 +266,8 @@ async function shell(req: IncomingMessage, res: ServerResponse) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
+  // a request (other than a platform's health check) keeps an idle box up (idle.ts)
+  if (url.pathname !== "/healthz") idle?.touch()
   if (url.pathname === "/healthz") return res.writeHead(200, { "content-type": "text/plain" }).end("ok")
   // the critic an agent's shell asks (critic.ts): its own session's token, not the box's
   if (url.pathname === "/host/judge" && req.method === "POST") {
@@ -489,6 +504,12 @@ if (existsSync("/proc/meminfo") && process.env.RAEA_CLOUD_MEMGUARD !== "0")
     process.stderr.write(line + "\n")
     for (const ws of agentSockets) if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/stderr", params: { text: line + "\n" } }))
   })
+// a box on a Fly Machine stops itself when nothing is going on, and Fly's proxy starts it at the next request (idle.ts)
+const idleMin = Number(process.env.RAEA_CLOUD_IDLE_STOP_MIN ?? 0)
+const idle =
+  idleMin > 0
+    ? stopWhenIdle({ server, work: WORK, home: homedir(), busy: () => running.size > 0 || agentSockets.size > 0, quietMs: idleMin * 60_000 })
+    : null
 server.listen(PORT, async () => {
   await versionKnown
   const d = device(childEnv())

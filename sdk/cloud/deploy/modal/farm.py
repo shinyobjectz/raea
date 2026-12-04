@@ -247,8 +247,10 @@ class Log:
 SCALEDOWN = 2
 # a container with no GPU stays up this long: an agent renders its cuts one after another and each again after an
 # edit, and at 2 s every render's containers started cold, about 20 s of a 54 s draw (12-01). A minute of 16 idle ones
-# is about $0.06, which a job's own bill (farm_plan.Bill) leaves out: the next job may be the one that uses it
-CPU_SCALEDOWN = 60
+# is about $0.06, which a job's own bill (farm_plan.Bill) leaves out: the next job may be the one that uses it. 180 since
+# 12-03: an agent renders all its cuts at once, then each one its fix touched a minute or two later, and every one of
+# those started cold at 60 (Shane: "no workflow should take more than 20 minutes")
+CPU_SCALEDOWN = 180
 
 
 def on(gpus, job):

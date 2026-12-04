@@ -94,6 +94,19 @@ PARTS = 4
 # another: 2 parts each. At 4 an 894-frame ad went out as 32 parts of 28 frames, each paying about 5 s to start
 # (raea, the composition, each clip read on from its last keyframe) for 10 s of frames (11-30)
 CPU_PARTS = 2
+# A video with no 3D (its keys say so) is planned for the time it takes, not the containers' seconds (12-03, Shane: "no
+# workflow should take more than 20 minutes"): its runs go out at once, with no timed first run before them (that run
+# and its wait were 15-25 s of every render), each run at least FLAT_PART frames, on as many containers as the job may
+# have. A 1080x1920 ad cut drew 0.46-0.69 s a frame on a container with no GPU (11-30, 12-03), which FLAT_FRAME_S plans
+# the bill by.
+FLAT_PART = 24
+FLAT_FRAME_S = 0.6
+# a run still out once this share of a job's runs are in, and after HEDGE_AFTER times the slowest finished one (or
+# HEDGE_MIN_S more than it), is sent again to another container, and the first answer is kept (12-03: one of 21 runs took
+# 81 s where the others took 11-15, and the whole render waited on it)
+HEDGE_SHARE = 0.7
+HEDGE_AFTER = 1.5
+HEDGE_MIN_S = 8.0
 # a video part's start is never planned at less than this (s): the timed run's own start is measured on a warm
 # container with the clips' first frames, and came out at 2.8-3.6 s where the parts after it paid about 5
 PART_START = 5.0
@@ -254,6 +267,81 @@ def spread(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
     return code
 
 
+def _ready(h):
+    """a spawned run's answer, the exception it raised, or None while it's still running"""
+    try:
+        return h.get(timeout=0)
+    except Exception as e:
+        # Modal's "not yet" is a TimeoutError; its FunctionTimeoutError (the run ran out of time) is the run's answer
+        if isinstance(e, TimeoutError) and type(e).__name__ != "FunctionTimeoutError":
+            return None
+        return e
+
+
+def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=None, clock=time.time, pause=None, wait_s=0.5):
+    """`calls` on `fn` as spread() runs them, each spawned at once (at most `most` containers), and a run still out
+    once HEDGE_SHARE of them are in and it has taken HEDGE_AFTER times the slowest finished one (HEDGE_MIN_S more at
+    least) sent once more: the first answer of the two is kept and the other cancelled. A run draws the same frames
+    to the same files wherever it runs, so either answer is the run's."""
+    if not calls:
+        return 0
+    pause = pause or time.sleep
+    if most and len(calls) > most:
+        fn = fn.with_options(max_containers=most)
+    code = 0
+    t0 = clock()
+    out = {c[3]: {"call": c, "h": [fn.spawn(*c)], "at": t0, "again": False} for c in calls}
+    took = []
+    while out:
+        for first in list(out):
+            o = out[first]
+            r = None
+            for h in o["h"]:
+                r = _ready(h)
+                if r is not None:
+                    break
+            if r is None:
+                continue
+            for h in o["h"]:
+                try:
+                    h.cancel()
+                except Exception:
+                    pass
+            del out[first]
+            took.append(clock() - o["at"])
+            if isinstance(r, Exception):
+                log(f"raea farm: a run failed{' without a GPU' if again is not None else ''}: {r!r}"[:600], err=again is None)
+                if again is not None:
+                    again.append(o["call"])
+                else:
+                    code = code or 1
+                continue
+            if bill:
+                bill.add(r)
+            if again is not None and (r["code"] or (r.get("manifest") or {}).get("has3d")):
+                why = "it drew 3D" if not r["code"] else f"exit {r['code']}: " + " | ".join((r.get("out") or "").strip().splitlines()[-3:])
+                log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
+                again.append(o["call"])
+                continue
+            if got is not None:
+                got.append(r)
+            log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind} in {r['s']:.1f} s")
+            if r["code"]:
+                log(r["out"], err=True)
+                code = code or r["code"]
+        if not out:
+            break
+        if took and len(calls) - len(out) >= HEDGE_SHARE * len(calls):
+            slow = max(took)
+            for first, o in out.items():
+                if not o["again"] and clock() - o["at"] > max(slow * HEDGE_AFTER, slow + HEDGE_MIN_S):
+                    o["again"] = True
+                    o["h"].append(fn.spawn(*o["call"]))
+                    log(f"raea farm: frames from {first} still out after {clock() - o['at']:.0f} s (the others took {slow:.0f} s at most): sent again, the first answer kept")
+        pause(wait_s)
+    return code
+
+
 def timed(r, n):
     """A timed run's (seconds a frame, seconds to start): the frame from raea's own clocks over the whole frame (React,
     the page, the clips read, the draw, the encode: farm.py's work_ms) when the run says them, else from its "N ms a
@@ -324,6 +412,10 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     nv = bool((p.get("manifest") or {}).get("has3d"))
     flat = bool(video and cpu_render and not opts.get("gpu") and (p.get("manifest") or {}).get("has3d") is False)
     r0 = None
+    # a flat video whose keys said so goes out at once: no timed first run (FLAT_PART)
+    quick = bool(flat and p.get("keys"))
+    if quick:
+        n0 = 0
     first = list(range(at0, at0 + n0))
     if flat and n0:
         r0 = bill.add(waited(cpu_render, log, id, rest, first, at0, video=video))
@@ -344,17 +436,22 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     if r0 and r0["code"]:
         log(r0["out"], err=True)
         return r0["code"]
-    frame_s, start_s = timed(r0, n0) if r0 else (0.0, 0.0)
+    frame_s, start_s = timed(r0, n0) if r0 else ((FLAT_FRAME_S, PART_START) if quick else (0.0, 0.0))
     left = todo - n0
     # a container beyond the first starts cold: frame 0's whole time, less its one frame (the first is warm by now)
     cold_s = start_s if flat else max(start_s, p["s"] - frame_s)
-    k = gpus_for(left, frame_s, cold_s, most)
-    m = parts_per_gpu(left, k, frame_s, max(start_s, PART_START) if video else start_s, CPU_PARTS if flat else PARTS)
+    if quick:
+        k, m = (max(1, min(most, -(-left // FLAT_PART))) if left else 0), 1
+    else:
+        k = gpus_for(left, frame_s, cold_s, most)
+        m = parts_per_gpu(left, k, frame_s, max(start_s, PART_START) if video else start_s, CPU_PARTS if flat else PARTS)
     cost = price(gpu_kind, p["s"]) + price(kind, (r0["s"] if r0 else 0) + k * m * start_s + (k - 1) * (cold_s - start_s) + left * frame_s, busy=(r0 or {}).get("cores") or 0)
     parts = f" in {k * m} parts" if m > 1 else ""
     on = f"{k} {kind}s" if not flat else f"{k} containers with no GPU (no 3D in it)"
     if r0:
         log(f"raea farm: {frame_s * 1000:.0f} ms a frame, {start_s:.1f} s to start; {left} frames left on {on}{parts}, about ${cost:.3f} in all")
+    elif quick and left:
+        log(f"raea farm: {left} frames on {on}, all at once, about ${cost:.3f} in all")
     else:
         log("raea farm: nothing to draw: every frame is in a run kept from an earlier render")
     if opts.get("max_usd") is not None and cost > opts["max_usd"]:
@@ -365,7 +462,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     got = [r0] if r0 else []
     calls = [(id, rest, f, at, False, video, *([True] if nv and not flat else [])) for a, b, share in farm_keys.spans(gaps, n0, k * m) for f, at in runs(a, b, share, warm)] if left else []
     again = [] if flat else None
-    code = spread(render, kind, calls, log, "frames", bill, k, got, again) if calls else 0
+    code = (hedged if quick else spread)(render, kind, calls, log, "frames", bill, k, got, again) if calls else 0
     if again:
         # what a container with no GPU couldn't draw, or drew 3D in (on a software rasteriser): a GPU draws it again
         log(f"raea farm: {len(again)} of {len(calls)} runs go to a GPU (they failed without one, or have 3D in them)")

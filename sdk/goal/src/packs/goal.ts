@@ -5,7 +5,10 @@
 //   says   a fresh critic (`raea goal judge`) found it true of the work, after the work's last change
 //   (file rules are deliverables: the deliverables pack holds them)
 // The critic's verdict is review/judge/NAME.json (the goal's name): {at, by, goal, rules: {ID: {pass, why}}}.
-import { spawn } from "node:child_process"
+// a namespace import: raea's own runtime (engine/native/src/node.js) has spawnSync and no spawn, and a named import of
+// spawn failed the whole module there, so every `raea goal check` on a box died before it read a file (12-03, raea
+// 0.1.17-rc4: no StreetTalk cut could publish)
+import * as cp from "node:child_process"
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
@@ -217,14 +220,24 @@ type Answer = { choice?: string; says?: string; problem?: string | null }
 type Ask = (dir: string, file: string, says: string[], from?: string, to?: string) => Answer[] | Promise<Answer[]>
 /** `raea ask` on one file (or a stretch of it): run as a child, so several hear at once */
 function askClef(dir: string, file: string, says: string[], from?: string, to?: string): Promise<Answer[]> {
+  const args = ["ask", file, ...says, "--choose", "true,false", "--json", ...(from ? ["--from", from] : []), ...(to ? ["--to", to] : [])]
+  const rowsOf = (out: string) => out.split("\n").flatMap((l) => { try { const o = JSON.parse(l); return o.answer ? [o as Answer] : [] } catch { return [] } })
+  // where there's no async spawn (raea's runtime), one at a time
+  if (typeof (cp as { spawn?: unknown }).spawn !== "function") {
+    const r = cp.spawnSync(RAEA, args, { cwd: dir, encoding: "utf8" }) as { stdout?: string; stderr?: string; error?: Error }
+    if (r.error) return Promise.reject(new Error(`couldn't run raea ask: ${r.error.message}`))
+    const rows = rowsOf(String(r.stdout ?? ""))
+    if (rows.length !== says.length) return Promise.reject(new Error(`raea ask answered ${rows.length} of ${says.length} about ${file}: ${String(r.stderr ?? "").trim().slice(-300) || String(r.stdout ?? "").trim().slice(-300)}`))
+    return Promise.resolve(rows)
+  }
   return new Promise((ok, no) => {
-    const c = spawn(RAEA, ["ask", file, ...says, "--choose", "true,false", "--json", ...(from ? ["--from", from] : []), ...(to ? ["--to", to] : [])], { cwd: dir, stdio: ["ignore", "pipe", "pipe"] })
+    const c = cp.spawn(RAEA, args, { cwd: dir, stdio: ["ignore", "pipe", "pipe"] })
     let out = "", err = ""
     c.stdout.setEncoding("utf8").on("data", (t: string) => (out += t))
     c.stderr.setEncoding("utf8").on("data", (t: string) => (err = (err + t).slice(-4000)))
     c.on("error", (e) => no(new Error(`couldn't run raea ask: ${e.message}`)))
     c.on("close", () => {
-      const rows = out.split("\n").flatMap((l) => { try { const o = JSON.parse(l); return o.answer ? [o as Answer] : [] } catch { return [] } })
+      const rows = rowsOf(out)
       if (rows.length !== says.length) return no(new Error(`raea ask answered ${rows.length} of ${says.length} about ${file}: ${err.trim().slice(-300) || out.trim().slice(-300)}`))
       ok(rows)
     })

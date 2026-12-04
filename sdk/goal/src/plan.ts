@@ -16,6 +16,14 @@
 // fit and object-position into the cut's frame: the picture the render would draw, read without drawing it. Each
 // source frame's reading is kept under review/scenes/, so a plan checked again asks only for frames it hasn't read.
 // What only the export has (the words heard in the mix, its loudness, contrast, blotching) waits for --at render.
+//
+// A plan's errors stop the renders (raea cloud renders a batch only when every cut's plan passes), so on a plan an error
+// is only what the plan knows as exactly as the export's check: floor's text rules, text too small, sound's edit points
+// and levels. Place, captions, reading and faces cut by the edge are read from the source frames without the cut's own
+// text over them, or held against the takes' words rather than the mix, and on round 22's Body Shop each cut had one
+// such error the export's check didn't give (ON_PLAN_WARNS): on a plan they're warnings, and the render's check holds
+// them. The plan holds its own cut alone: the project's checks and the goals' job checks (the count, the brief's quotes)
+// don't run on it, and a check that can't run (the farm busy) waits instead of failing it.
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
@@ -30,6 +38,12 @@ import type { Scene, Thing } from "./packs/place.ts"
 export const COMPOSITION = /\.(tsx|jsx|ts|js|mjs)$/i
 /** the export a plan is of: OUT.plan.json (or OUT.render.json, OUT.manifest.json) is OUT's */
 export const outOf = (plan: string) => media.stem(plan).replace(/\.(plan|render|manifest)$/i, "")
+
+/** checks whose errors are warnings on a plan (frames' faces cut by the edge too, in frames.ts; its text sizes stay
+ *  errors): each is read or heard otherwise than the export's check reads and hears it */
+export const ON_PLAN_WARNS = new Set(["place", "captions", "reading"])
+/** said after each error a plan tells and doesn't hold */
+export const PLAN_SOFT = " (on the plan a warning: the render's check holds it)"
 
 /** the width the scene reader reads a frame at (media.ts SIDE), so sizes are the export's */
 const SIDE = 540

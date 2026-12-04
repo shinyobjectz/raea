@@ -4,7 +4,8 @@
 //
 //   raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--json]
 //       (EDIT.tsx --at edit --manifest OUT.plan.json: one cut of the composition checked on its plan, `raea render
-//       --plan`, before it's drawn: plan.ts)
+//       --plan`, before it's drawn: plan.ts. Only that cut's file checks run, only what the plan knows exactly is an
+//       error, and a check that can't run waits, so exit 1 always names something in the cut to fix)
 //       the project is the folder with brief.ts (from FILE's folder or this one, upwards); its goals are brief.ts's
 //       `goal`, and with none, the floor (every made video looked at, its faces whole and its text big enough). The
 //       files are the ones named, else (publish, done) every deliverable and every video or still made under out/.
@@ -22,7 +23,7 @@ import { pathToFileURL } from "node:url"
 import { type Check, type Finding, type Moment, MOMENTS, runOnce, type Threw } from "raea/check"
 import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, saysOf, unknownPacks } from "./contract.ts"
 import { fileFacts, type FileFacts, type Job, kindOf, planFacts, runIn } from "./facts.ts"
-import { COMPOSITION } from "./plan.ts"
+import { COMPOSITION, ON_PLAN_WARNS, PLAN_SOFT } from "./plan.ts"
 import * as media from "./media.ts"
 import { registeredPack } from "./packs/job.ts"
 import { tastePack } from "./packs/taste.ts"
@@ -140,13 +141,22 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   const broke: Report["broke"] = []
   const keep = (goal: string | null, file: FileFacts | null, r: { findings: Finding[]; threw: Threw[] }) => {
     const fps = file?.fps ?? 30
-    for (const x of r.findings)
-      findings.push({ goal, check: x.check, level: x.level, file: file?.path ?? (x.about[0]?.name ?? null), seconds: x.frames ? [x.frames[0] / fps, x.frames[1] / fps] : null, says: x.says, fix: x.fix, by: x.by })
-    for (const t of r.threw) (t.waits ? waits : broke).push({ check: t.check, file: file?.path ?? null, says: t.says })
+    for (const x of r.findings) {
+      // on a plan, what's read from the source frames or held against the takes' words is told, not held (ON_PLAN_WARNS)
+      const soft = file?.plan && x.level === "error" && ON_PLAN_WARNS.has(x.check)
+      findings.push({ goal, check: x.check, level: soft ? "warn" : x.level, file: file?.path ?? (x.about[0]?.name ?? null), seconds: x.frames ? [x.frames[0] / fps, x.frames[1] / fps] : null, says: soft ? `${x.says}${PLAN_SOFT}` : x.says, fix: x.fix, by: x.by })
+    }
+    // on a plan, a check that couldn't run (the farm busy or down, a frame that wouldn't extract) waits: nothing in the
+    // cut to fix, and the render's own check runs it again
+    for (const t of r.threw) (t.waits || file?.plan ? waits : broke).push({ check: t.check, file: file?.path ?? null, says: t.waits || !file?.plan ? t.says : `couldn't check the plan, so the render's check holds it: ${t.says}` })
   }
   const job = (contract: Contract | null, deliverables: string[], files: FileFacts[]): Job => ({ root, brief, briefText: null, contract, project, moment: at, deliverables, files, run: runIn(root) })
+  // a composition named with a manifest: one of its cuts checked on its plan (`raea render --plan`), before it's drawn
+  // (plan.ts). It holds that cut alone: the project's own checks and the goals' job checks (the count, the brief's
+  // quotes) are the render's and publish's to hold, never a reason not to draw one cut
+  const planned = cutPlan(o.manifest, named, cwd)
   // the project's own: once, whatever its goals
-  const once = ALWAYS.filter((c) => momentsOf(c).includes(at) && (!o.only?.length || o.only.includes(c.id)))
+  const once = planned ? [] : ALWAYS.filter((c) => momentsOf(c).includes(at) && (!o.only?.length || o.only.includes(c.id)))
   for (const c of once) keep(null, null, await runOnce([{ check: c, on: job(null, [], []) }]))
   const verdicts: GoalVerdict[] = []
   const allFiles = new Set<string>()
@@ -158,10 +168,8 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
       : at === "publish" || at === "done"
         ? [...new Set([...deliverables.flatMap((d) => d.split("|")).filter((d) => !d.endsWith("/") && existsSync(path.join(root, d))), ...madeUnder(root)])]
         : []
-    // a composition named with a manifest: one of its cuts checked on its plan (`raea render --plan`), before it's drawn
-    // (plan.ts). Else a render's manifest kept away from its export (`raea render --manifest M`): the one file named
-    // reads it
-    const planned = cutPlan(o.manifest, named, cwd)
+    // a cut's plan (above), else a render's manifest kept away from its export (`raea render --manifest M`): the one
+    // file named reads it
     const files: FileFacts[] = planned
       ? [planFacts(planned.manifest, planned.abs, root, at, contract)]
       : wanted.filter((f) => existsSync(path.join(root, f)) && statSync(path.join(root, f)).isFile()).map((f) => fileFacts(f, root, at, contract))
@@ -169,7 +177,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
       files[0].manifest = JSON.parse(readFileSync(path.resolve(cwd, o.manifest), "utf8")) as FileFacts["manifest"]
       files[0].fps = files[0].manifest?.fps ?? files[0].fps
     }
-    const checks = checksOf(contract, at, o.only)
+    const checks = checksOf(contract, at, o.only).filter((c) => !planned || c.over !== "job")
     const before = findings.length
     const brokeBefore = broke.length
     const j = job(contract, deliverables, files)

@@ -4,8 +4,8 @@ import { expect, test } from "bun:test"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { type Answer, useSender } from "../src/media.ts"
-import { compose, drawn, layersOf, linesOf, said, samples, textRules, textRuns } from "../src/plan.ts"
-import { goalCheck, writeReport } from "../src/run.ts"
+import { compose, drawn, layersOf, linesOf, PLAN_SOFT, said, samples, textRules, textRuns } from "../src/plan.ts"
+import { goalCheck, text, writeReport } from "../src/run.ts"
 import { CLIP, project, put } from "./project.ts"
 
 const full = (over: Record<string, unknown> = {}) => ({ src: "a.mp4", at: 1, box: [0, 0, 1080, 1920], fit: "cover", ...over })
@@ -97,7 +97,10 @@ test("raea goal check --at edit --manifest PLAN EDIT.tsx: the cut's plan is chec
     const r = await goalCheck({ cwd: d, files: [path.join(d, "edit.tsx")], at: "edit", manifest: plan })
     const mine = r.findings.filter((x) => x.file === "out/cuts/ad_concept_v1_9x16.mp4")
     expect(mine.some((x) => x.check === "floor" && x.level === "error" && /UI zone at the bottom/.test(x.says))).toBe(true)
-    expect(mine.some((x) => x.check === "frames" && x.level === "error" && /right edge/.test(x.says))).toBe(true)
+    // a face cut by the edge is read from the source frames: on a plan it's told, and the render's check holds it
+    expect(mine.some((x) => x.check === "frames" && x.level === "warn" && /right edge/.test(x.says) && x.says.endsWith(PLAN_SOFT))).toBe(true)
+    // only what the plan knows exactly holds it: floor, sound and text sizes
+    expect(mine.filter((x) => x.level === "error").every((x) => x.check === "floor" || x.check === "sound" || (x.check === "frames" && /px/.test(x.says)))).toBe(true)
     expect(r.passed).toBe(false)
     expect(read).toBe(6)
     // each source frame's reading is kept: the plan checked again reads nothing
@@ -109,4 +112,90 @@ test("raea goal check --at edit --manifest PLAN EDIT.tsx: the cut's plan is chec
     if (before === undefined) delete process.env.RAEA_CLOUD_GPU_URL
     else process.env.RAEA_CLOUD_GPU_URL = before
   }
+})
+
+/** a plan of one cut with nothing in it to fix: its text inside the safe area, over the test clip */
+function cleanPlan(d: string, name = "out/cuts/ad_concept_v1_9x16.plan.json") {
+  put(d, "edit.tsx", "export default 1\n")
+  put(d, "media/take.mp4", readFileSync(CLIP))
+  const frames = Array.from({ length: 60 }, (_, f) => ({ frame: f, videos: [{ src: "media/take.mp4", at: f / 30, box: [0, 0, 1080, 1920], fit: "cover", opacity: 1 }], text: [{ text: "Safe in the middle", box: [140, 900, 800, 90], size: 60 }] }))
+  return put(d, name, JSON.stringify({ width: 1080, height: 1920, fps: 30, length: 60, plan: true, frames, sounds: { fps: 30, clips: [] } }))
+}
+/** the farm's reader, standing in for a test: `answer` gives each POST's reply */
+async function withFarm<T>(answer: (n: number) => Answer, run: () => Promise<T>): Promise<T> {
+  const before = process.env.RAEA_CLOUD_GPU_URL
+  process.env.RAEA_CLOUD_GPU_URL = "http://farm.test"
+  useSender(async (_url, body) => answer((JSON.parse(String(body)) as { frames: string[] }).frames.length))
+  try {
+    return await run()
+  } finally {
+    if (before === undefined) delete process.env.RAEA_CLOUD_GPU_URL
+    else process.env.RAEA_CLOUD_GPU_URL = before
+  }
+}
+const EMPTY = { w: 540, h: 960, grid: { cols: 27, rows: 48, people: Array(48).fill("0".repeat(27)) }, things: [], faces: [], seams: [] }
+
+test("a plan holds its own cut alone: the brief's count, its quotes and the project's checks don't stop it being drawn", async () => {
+  // the brief asks for 10 cuts, 1 is planned, and the open item about the count waits for a person (who answers at the
+  // first stop, after the first render); the brief's text isn't in the project either
+  const asked = { question: "Only 2 interviews came: cut fewer?", from: "10 total videos", about: "count" }
+  const d = project({ kind: "cut", packs: { naming: false }, cut: { brief: "media/brief.txt", count: { value: 10, from: "10 total videos" }, formats: ["9:16"], cuts: [{ id: "ad_concept_v1" }], open: [asked] } })
+  const plan = cleanPlan(d)
+  const r = await withFarm(
+    (n) => ({ status: 200, ok: true, text: JSON.stringify({ frames: Array(n).fill(EMPTY) }) }),
+    () => goalCheck({ cwd: d, files: [path.join(d, "edit.tsx")], at: "edit", manifest: plan }),
+  )
+  expect(r.findings.filter((x) => x.level === "error")).toEqual([])
+  expect(r.checks).not.toContain("count")
+  expect(r.checks).not.toContain("quotes")
+  expect(r.checks).not.toContain("registered")
+  expect(r.passed).toBe(true)
+  // the same project checked at edit without a plan still holds the count
+  const whole = await goalCheck({ cwd: d, at: "edit" })
+  expect(whole.findings.some((x) => x.check === "count" && x.level === "error")).toBe(true)
+})
+
+test("a plan the farm can't read waits: nothing to fix, so it doesn't fail", async () => {
+  const d = project(null)
+  const plan = cleanPlan(d)
+  let asked = 0
+  const r = await withFarm(
+    () => {
+      asked++
+      return { status: 503, ok: false, text: "busy" }
+    },
+    () => goalCheck({ cwd: d, files: [path.join(d, "edit.tsx")], at: "edit", manifest: plan }),
+  )
+  expect(asked).toBeGreaterThan(0)
+  expect(r.broke).toEqual([])
+  expect(r.waits.map((w) => w.check)).toContain("frames")
+  expect(r.waits.find((w) => w.check === "frames")?.says).toMatch(/render's check holds it.*503/)
+  expect(r.errors).toBe(0)
+  expect(r.passed).toBe(true)
+  expect(text(r)).toMatch(/^PASSED .*waiting/m)
+})
+
+test("on a plan, text over a face and talking with no captions are warnings: the render's check holds them", async () => {
+  const d = project({ kind: "cut", packs: { naming: false }, cut: { formats: ["9:16"], cuts: [{ id: "ad_concept_v1" }] } })
+  // a caption with nothing said under it, straight over a face the farm reads in every frame
+  const plan = cleanPlan(d)
+  const m = JSON.parse(readFileSync(plan, "utf8"))
+  m.length = 240
+  m.frames = Array.from({ length: 240 }, (_, f) => ({ frame: f, videos: [{ src: "media/take.mp4", at: (f % 90) / 30, box: [0, 0, 1080, 1920], fit: "cover", opacity: 1 }], text: f < 60 ? [{ text: "Nobody says this at all", box: [140, 300, 800, 300], size: 60 }] : [] }))
+  // ... and from 5 s, past a text hook's opening, the take talks with no caption up
+  put(d, "media/take.words.json", JSON.stringify("so this is what we said".split(" ").map((t, i) => ({ text: t, start: 0.3 + i * 0.4, end: 0.6 + i * 0.4 }))))
+  m.sounds.clips = [{ key: "v", from: 150, to: 240, src: "media/take.mp4", at: 0 }]
+  put(d, "out/cuts/ad_concept_v1_9x16.plan.json", JSON.stringify(m))
+  const face = { ...EMPTY, faces: [[170, 150, 200, 200, "face", 0.95]] }
+  const r = await withFarm(
+    (n) => ({ status: 200, ok: true, text: JSON.stringify({ frames: Array(n).fill(face) }) }),
+    () => goalCheck({ cwd: d, files: [path.join(d, "edit.tsx")], at: "edit", manifest: plan }),
+  )
+  const soft = r.findings.filter((x) => x.says.endsWith(PLAN_SOFT))
+  expect(soft.length).toBeGreaterThan(0)
+  expect(soft.every((x) => x.level === "warn" && ["place", "captions", "reading", "frames"].includes(x.check))).toBe(true)
+  expect(soft.some((x) => x.check === "place" && /covers a face/.test(x.says))).toBe(true)
+  expect(soft.some((x) => x.check === "captions" && /no captions over the talking/.test(x.says))).toBe(true)
+  expect(r.findings.filter((x) => x.level === "error")).toEqual([])
+  expect(r.passed).toBe(true)
 })

@@ -12,6 +12,8 @@ raea-io-assets = { path = "../../io/assets" }
 # generation flows: made.app, fal, Replicate, OpenRouter, Modal, ComfyUI (`raea gen`)
 raea-io-gen = { path = "../../io/gen" }
 raea-io-home = { path = "../../io/home" }
+# the forma version the `forma` MCP server is pinned to (agent_mcp.rs; forma itself is fetched by npx, never linked)
+raea-app-forma = { path = "../forma" }
 raea-io-media = { path = "../../io/media", default-features = false }
 serde_json = "1"
 # the verbs' flags read as a render reads its own

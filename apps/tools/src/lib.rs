@@ -10,7 +10,7 @@ pub mod song;
 pub mod sound;
 pub mod splat;
 
-/// the MCP servers `raea skills install` offers an agent (blender, for a running Blender)
+/// the MCP servers `raea skills install` offers an agent (blender, for a running Blender; forma, for hard-surface parts)
 pub mod agent_mcp;
 pub mod agent_hooks;
 /// Grok Bot as a `raea skills install` target: its copy staged on this Mac, and the links that finish it in Grok Bot

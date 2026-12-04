@@ -13801,6 +13801,7 @@ name = "raea-app-engines"
 version = "0.1.0"
 dependencies = [
  "dunce",
+ "raea-app-forma",
  "raea-app-interchange",
  "raea-app-tools",
  "raea-io-home",
@@ -13827,6 +13828,14 @@ dependencies = [
  "raea-sys-fingerprint-things",
  "raea-sys-fingerprint-use",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-app-forma"
+version = "0.1.0"
+dependencies = [
+ "raea-io-home",
  "serde_json",
 ]
 
@@ -14065,6 +14074,7 @@ name = "raea-app-tools"
 version = "0.1.0"
 dependencies = [
  "dunce",
+ "raea-app-forma",
  "raea-app-motion",
  "raea-io-assets",
  "raea-io-gen",

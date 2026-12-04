@@ -3,12 +3,11 @@
 There are three texts to copy and fill: a brief template, a builder prompt and a judge prompt for a fresh context.
 `bevy/scenes` says why each step exists. This page gives the words.
 
-Who plays which role:
-- **In Claude Code:** the session is the builder. The judge is a new subagent every round, plus `raea judge` (clef-omni)
-  for the numbers.
-- **In the raea app's feed:** Kimi is the builder and `raea judge` is the judge.
+Who plays which role: you are the builder; `raea judge` is the judge, a fresh session every round that raea starts
+for you (the agent this project runs on where the raea app or raea cloud started it, else clef-omni for the numbers).
+You never pick it.
 
-Either way, the judge sees only pictures and the brief's words, never the code or the builder's notes. Code decides
+The judge sees only pictures and the brief's words, never the code or the builder's notes. Code decides
 the pass, and the builder never sees the pass line. A figure the builder can read becomes a target to game.
 
 Where these texts come from: the published Blender + Claude workflows.
@@ -144,11 +143,9 @@ STEP R: REVIEW (after every stage, and after every fix)
   the same cameras every round.
 - Open both sheets and look at every tile yourself. Write your own list. "Looks good" is not a review. Name each
   problem precisely ("the dryer doors are flat grey discs", not "the dryers look off"), with its tile and its fix.
-- Run `raea judge review/r<n> --by kimi` (or `--by claude`; plain `raea judge` is clef-omni, cheap but advice only
-  until calibrated). Each is a new session that sees only the sheets. In Claude Code you can also hand the sheets to a
-  NEW subagent with the judge prompt. Give it only the
-  brief's words, the target, the real photos, this round's sheets, and last round's sheets and verdict. Never give it
-  your code, your log or your list.
+- Run `raea judge review/r<n>`. It's a new session that sees only the sheets, the brief's words, the target, the real
+  photos, this round's sheets, and last round's sheets and verdict: never your code, your log or your list. Who reads
+  them is raea's to settle, not yours.
 - Fix every blocking defect named, or write in review/log.md why it is wrong and what you checked. A judge can be
   wrong: a shadow read as a hole. Change one material per round. Every fix is code in the scene.
 - Re-run the stage's checks after every fix. A fix that breaks a check is not done.

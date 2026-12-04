@@ -159,8 +159,8 @@ Three tiers, each gating once it has earned it (`raea goal check` lists them):
    objects, a brand; on a framing sheet, a camera through a wall or a subject lost. Every answer lands in the ask
    ledger, matched to the sheet's bytes, so a re-rendered sheet needs asking again. A question gates once
    `raea ask calibrate` passes it (16 problem and 16 clean labels, held-out AUC 0.8); until then it's advice.
-3. **A fresh critic for the fixes.** `raea judge review/rN --kind scene --by claude --brief brief.ts --target
-   media/ref/target.png --json` (or clef, kimi) scores the kind's rubric (scene: layout, props, signage, materials,
+3. **A fresh critic for the fixes.** `raea judge review/rN --kind scene --brief brief.ts --target
+   media/ref/target.png --json` scores the kind's rubric (scene: layout, props, signage, materials,
    light, atmosphere, plausibility, composition; layout and props judged on clay), on a production bar: don't
    nitpick, at most five fixes. It sees the sheets and the brief's words only, never the code or your log. Code
    decides the pass; the thresholds aren't in the prompt. A round judged on another kind's rubric doesn't count.

@@ -6,8 +6,9 @@ sources: ["apps/judge/src/lib.rs", "apps/judge/src/rubric.rs", "apps/judge/src/a
 ---
 
 `raea judge` reads the sheets [`raea render --review`](render.md) makes (`colour.png`, `clay.png`) and has them
-judged without the code or the conversation that made them: by clef-omni on a frozen rubric (the default), or by a
-fresh Kimi or Claude session on the judge prompt. The scores come back as data, and whether the scene passes is
+judged without the code or the conversation that made them: by a fresh session of the agent this project runs on,
+on the judge prompt, where the raea app or raea cloud started that agent; else by clef-omni on a frozen rubric. Who
+judges is raea's to settle: there's no flag for it. The scores come back as data, and whether the scene passes is
 decided in code from them. clef only advises until it has been calibrated against a person's or an agent's eye.
 
 `--kind scene|kit|shot` judges on that kind's own rubric, for a scene, kit or shot goal ([`raea goal`](goal.md)): a scene on layout,
@@ -21,8 +22,8 @@ own.
 ```sh
 raea render scene.tsx --review review/
 raea judge review/ --brief brief.ts
-raea judge review/ --by claude --target reference.png --json
-raea judge review/r3 --kind kit --by claude --brief brief.ts   # a kit job's round, on the kit rubric
+raea judge review/ --target reference.png --json
+raea judge review/r3 --kind kit --brief brief.ts   # a kit job's round, on the kit rubric
 raea judge eye review/ composition=4 light=3 --pass yes      # record your own scores, for calibration
 raea judge calibrate
 ```
@@ -32,7 +33,7 @@ raea judge calibrate
 ## Usage
 
 ```sh
-raea judge DIR [--kind scene|kit|shot] [--by clef|kimi|claude] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR (CATEGORY=SCORE ... [--pass yes|no] | --by kimi|claude) | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: clef-omni on the frozen rubric, or a fresh kimi or claude session on the judge prompt; --kind asks a scene, kit or shot goal's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)
+raea judge DIR [--kind scene|kit|shot] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR [--read] [CATEGORY=SCORE ...] [--pass yes|no] | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: a fresh session of the project's own agent on the judge prompt where its host offers one, else clef-omni on the frozen rubric; --kind asks a scene, kit or shot goal's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)
 ```
 
 Headless: it needs nothing running and opens no window. Takes any number of arguments besides its flags.
@@ -42,11 +43,11 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 | Flag | Takes | What it does |
 | --- | --- | --- |
 | `--brief` | `brief.ts` | The project's brief, so the judge knows what the scene is for. |
-| `--by` | `clef\|kimi\|claude` | Who judges: clef-omni on the rubric (default), or a fresh Kimi or Claude session. With `judge eye`, the agent whose eye is recorded. |
 | `--dry` | – | Print what the judge would be asked, with its images, without asking. |
 | `--json` | – | Print the verdict as JSON: each score, the defects found and the pass. |
 | `--kind` | `scene\|kit\|shot` | The rubric: `scene`, `kit` or `shot` (the make loop's categories), instead of the film rubric. |
 | `--pass` | `yes\|no` | With `judge eye`: whether you'd pass it, recorded with your scores. |
+| `--read` | – | With `judge eye`: a fresh session of the project's agent reads the round, recorded as its eye. |
 | `--target` | `T.png` | A reference image the colour sheet is judged against. |
 
 <!-- generated:end -->

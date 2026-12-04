@@ -1,8 +1,9 @@
-//! A judge that is an agent CLI rather than clef-omni: `raea judge DIR --by kimi|claude` (Shane, 11-06: "use claude or
-//! kimi cli as the judge"). Each call is a new session, run in DIR with only the sheets to look at (kimi's media tool;
-//! claude with Read alone), given the fresh-context judge prompt (sdk/guides/craft/bevy/prompts.md section 3) and
-//! never the code or the builder's notes. It answers JSON: the seven scores 0-10, the blind read and every defect named;
-//! the pass, done and stall are still decided in code (rubric::pass, progress). `raea judge eye DIR --by kimi` records
+//! A judge that is an agent rather than clef-omni (Shane, 11-06: an agent as the judge; 12-03: never a harness raea
+//! picks or the agent names): a fresh session of the agent this project runs on, which the host that started it (raea
+//! cloud's box, the raea app) offers as RAEA_JUDGE_URL. Each call is a new session, run in DIR with only the sheets to
+//! look at, given the fresh-context judge prompt (sdk/guides/craft/bevy/prompts.md section 3) and never the code or
+//! the builder's notes. It answers JSON: the seven scores 0-10, the blind read and every defect named;
+//! the pass, done and stall are still decided in code (rubric::pass, progress). `raea judge eye DIR --read` records
 //! its reading as the eye clef is calibrated against.
 
 use std::path::Path;
@@ -11,7 +12,10 @@ use serde_json::{Map, Value, json};
 
 use crate::rubric::{BAR, scores};
 
-pub const BY: [&str; 2] = ["kimi", "claude"];
+/// Whether this session has a critic to ask: where it has, the agent judges; else clef.
+pub fn critic() -> bool {
+    raea_io_clef::critic::here()
+}
 
 /// The judge prompt: the sheets by name, the brief's words, and the JSON to answer. A `raea make` job's kind asks its
 /// own categories and the bar (docs/goal.feature MK5); none asks the rubric raea judge has always asked.
@@ -125,70 +129,11 @@ pub fn read(kind: Option<&str>, v: &Value) -> (Map<String, Value>, Vec<Value>, V
     (out, defects, photo)
 }
 
-/// One fresh judging session by `by` over DIR's sheets: its verdict JSON. Its steps stream (kimi's stream-json), each
-/// said on stderr as it comes, so a watcher sees it working through a judgement that can take minutes.
-pub fn ask(kind: Option<&str>, by: &str, dir: &Path, brief: &Value, target: Option<&Path>) -> Result<Value, String> {
-    use std::io::BufRead as _;
-    let dir = dunce::canonicalize(&dir).map_err(|e| format!("judge: {}: {e}", dir.display()))?;
-    let p = prompt(kind, &dir, brief, target);
-    let mut cmd = match by {
-        "kimi" => {
-            let mut c = std::process::Command::new("kimi");
-            c.args(["-p", &p, "--output-format", "stream-json"]);
-            c
-        }
-        "claude" => {
-            let mut c = std::process::Command::new("claude");
-            c.args(["-p", &p, "--allowedTools", "Read", "--output-format", "stream-json", "--verbose"]);
-            c
-        }
-        o => return Err(format!("judge: --by {o}: the judges are clef (the default), {}", BY.join(", "))),
-    };
-    let mut child = cmd.current_dir(&dir).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn()
-        .map_err(|e| format!("judge: couldn't run {by}: {e} (is the {by} CLI installed and signed in?)"))?;
-    let mut said = Vec::new();
-    let mut last = String::new();
-    for line in std::io::BufReader::new(child.stdout.take().ok_or("judge: no output pipe")?).lines().map_while(Result::ok) {
-        let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
-        said.extend(texts(&v));
-        let step = match (v["role"].as_str(), v["type"].as_str()) {
-            (Some("tool") | Some("user"), _) => "looked at a picture".to_string(),
-            (Some("assistant"), _) | (_, Some("assistant")) => texts(&v).last().map_or_else(|| "thinking".into(), |t| t[..t.floor_char_boundary(100)].to_string()),
-            _ => continue,
-        };
-        if step != last {
-            eprintln!("judge ({by}): {}", step.replace('\n', " "));
-            last = step;
-        }
-    }
-    let out = child.wait_with_output().map_err(|e| format!("judge: {by}: {e}"))?;
-    let text = said.join("\n");
-    if !out.status.success() && last_verdict(&text).is_none() {
-        return Err(format!("judge: {by} failed: {}", String::from_utf8_lossy(&out.stderr).lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no output")));
-    }
-    last_verdict(&text).ok_or_else(|| format!("judge: {by} answered no verdict JSON: {}", text.trim().chars().rev().take(300).collect::<String>().chars().rev().collect::<String>()))
-}
-
-/// The words in one streamed line: kimi's {role: assistant, content: "..."}; claude's {type: assistant, message:
-/// {content: [{type: text, text}]}} and its final {type: result, result}.
-fn texts(v: &Value) -> Vec<String> {
-    let mut out = Vec::new();
-    if v["role"] == "assistant"
-        && let Some(s) = v["content"].as_str()
-    {
-        out.push(s.to_string());
-    }
-    for c in v["message"]["content"].as_array().into_iter().flatten() {
-        if c["type"] == "text"
-            && let Some(s) = c["text"].as_str()
-        {
-            out.push(s.to_string());
-        }
-    }
-    if v["type"] == "result"
-        && let Some(s) = v["result"].as_str()
-    {
-        out.push(s.to_string());
-    }
-    out
+/// One fresh judging session of this project's own agent over DIR's sheets, through the host (RAEA_JUDGE_URL): its
+/// verdict JSON.
+pub fn ask(kind: Option<&str>, dir: &Path, brief: &Value, target: Option<&Path>) -> Result<Value, String> {
+    let dir = dunce::canonicalize(dir).map_err(|e| format!("judge: {}: {e}", dir.display()))?;
+    eprintln!("judge: a fresh session of this project's agent is reading the sheets");
+    let text = raea_io_clef::critic::ask(&dir, &prompt(kind, &dir, brief, target)).map_err(|e| format!("judge: {e}"))?;
+    last_verdict(&text).ok_or_else(|| format!("judge: the critic gave no verdict JSON: {}", text.trim().chars().rev().take(300).collect::<String>().chars().rev().collect::<String>()))
 }

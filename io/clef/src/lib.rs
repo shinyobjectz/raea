@@ -4,6 +4,7 @@
 
 pub mod cache;
 pub mod client;
+pub mod critic;
 pub mod media;
 pub mod route;
 

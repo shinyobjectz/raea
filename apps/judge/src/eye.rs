@@ -3,7 +3,7 @@
 //! ~/.raea/judge/eye.jsonl. `raea judge calibrate` fits, per category, a line from the judge's score to his
 //! (least squares), and says how often the mapped judge's pass agrees with his. The judge gates only once it has 10
 //! rounds or more, some passed by the eye and some not, and agrees on 8 in 10 or better; until then `gating` is false and its verdict is advice
-//! (clef has rated almost everything acceptable: docs/craft-system.md). `raea judge eye DIR --by kimi|claude` records a
+//! (clef has rated almost everything acceptable: docs/craft-system.md). `raea judge eye DIR --read` records a
 //! fresh agent session's reading instead (Shane, 11-06), each row saying whose eye it is.
 
 use std::path::PathBuf;
@@ -46,9 +46,10 @@ pub fn record(args: &[String]) -> Result<String, String> {
     let verdict: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("judge.json")).map_err(|_| format!("judge eye: no {}: judge the round first (raea judge {})", dir.join("judge.json").display(), dir.display()))?).map_err(|e| e.to_string())?;
     let kind = kind_in(&verdict);
     let cats = scores(kind);
-    // an agent's reading as the eye (`--by kimi`): a fresh session's scores, and its pass by the same rule in code
-    if let Some(by) = args.iter().position(|a| a == "--by").and_then(|i| args.get(i + 1)) {
-        let v = crate::agent::ask(kind, by, &dir, &json!({}), None)?;
+    // the session's agent's reading as the eye (`--read`): a fresh session's scores, and its pass by the same rule in code
+    if args.iter().any(|a| a == "--read") {
+        let by = "agent";
+        let v = crate::agent::ask(kind, &dir, &json!({}), None)?;
         let (eye, defects, _) = crate::agent::read(kind, &v);
         if eye.len() < cats.len() {
             return Err(format!("judge eye: {by} scored only {} of {} categories", eye.len(), cats.len()));

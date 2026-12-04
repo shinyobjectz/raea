@@ -76,13 +76,23 @@ export const runPack = check<Job>({ id: "run", text: "each command rule exits 0"
 export const saysPack = check<Job>({ id: "says", text: "each `says` rule found true by a fresh critic after the work's last change", over: "job", at: ["done"] }, async (j) => {
   const says = saysOf(goalOf(j) ?? null)
   if (!says.length) return
-  const v = verdict(j.root, j.contract!)
-  const changed = newest(j.root)
+  let v = verdict(j.root, j.contract!)
   // at whole seconds, as the verdict keeps its time: work saved in the second the critic was asked counts as judged
-  const fresh = !!v && (changed === null || v.at >= Math.floor(changed / 1000))
+  const freshOf = (x: Verdict | null) => !!x && (newest(j.root) === null || x.at >= Math.floor(newest(j.root)! / 1000))
+  // a verdict missing, stale or short of a rule is asked for here (the check is the one command; the agent never
+  // judges by hand), where this session has a critic to ask
+  if (!(freshOf(v) && says.every((r) => v!.rules?.[r.id])) && hasCritic(j.root, says)) {
+    try {
+      v = await judge(j.contract!, j.root)
+    } catch (e) {
+      found({ says: `the critic couldn't judge: ${(e as Error).message}` })
+      return
+    }
+  }
+  const fresh = freshOf(v)
   for (const r of says) {
     const one = v?.rules?.[r.id]
-    const fix = `raea goal judge${j.contract?.name ? ` --goal ${j.contract.name}` : ""}`
+    const fix = NO_CRITIC
     if (!v) found({ says: `${r.id}: not judged yet`, about: [r.id], fix })
     else if (!one) found({ says: `${r.id}: the last judging didn't cover it`, about: [r.id], fix })
     else if (!fresh) found({ says: `${r.id}: the work changed after the critic judged it`, about: [r.id], fix })
@@ -91,8 +101,8 @@ export const saysPack = check<Job>({ id: "says", text: "each `says` rule found t
 })
 
 /** what the critic is asked: the goal, each `says` rule by id, and the answer's shape. It reads; it changes nothing */
-export function prompt(g: Contract, dir: string): string {
-  const rules = saysOf(g).map((r) => `- ${r.id}: ${r.says}`)
+export function prompt(g: Contract, dir: string, only: Said[] = saysOf(g)): string {
+  const rules = only.map((r) => `- ${r.id}: ${r.says}`)
   return `You are a fresh critic. You did none of this work and owe it nothing. The work is in ${dir}: read whatever you need there (its files, its renders, NOTES.md), and change nothing.\n\nThe goal, as the person said it: ${g.aim ?? nameOf(g)}\n\nFor each rule below, decide whether it is true of the work as it is on disk now. Count it true only when you have seen it hold; if you can't tell, it isn't true yet. Say why in one sentence, naming what you looked at.\n\n${rules.join("\n")}\n\nAnswer last with one JSON object and nothing after it: {"rules": {"ID": {"pass": true, "why": "..."}}}`
 }
 
@@ -124,11 +134,15 @@ export function lastVerdict(text: string): Verdict | null {
   return null
 }
 
-export const BY = ["claude", "kimi", "clef"] as const
-/** the critic when none is named: clef where an agent key is set (a raea cloud box, whose shell has no Claude
- *  sign-in: 12-01, every judging there answered "Not logged in"), else Claude Code */
-export const critic = () => (process.env.RAEA_AGENT_KEY && process.env.RAEA_API ? "clef" : "claude")
-
+/** where a rule is judged, chosen here and never by the agent (Shane, 12-03): a rule with a piece to watch or hear
+ *  (a file it names, or the videos under out/) by Clef-Omni; any other by a fresh session of the agent this project
+ *  runs on, which the host that started the agent offers as RAEA_JUDGE_URL (raea cloud's box, critic.ts; the raea app) */
+const criticUrl = () => process.env.RAEA_JUDGE_URL || null
+export const NO_CRITIC = "it's judged by a fresh session of the agent this project runs on, which only an agent session the raea app or raea cloud started has: it's judged when that session checks the goal"
+/** whether every rule here can be judged in this session */
+export function hasCritic(dir: string, rules: Said[]): boolean {
+  return !!criticUrl() || rules.every((r) => piecesOf(r, dir).length > 0)
+}
 const PIECE = /[\w@./-]+\.(?:mp4|mov|webm|m4v|png|jpe?g|webp|wav|mp3|m4a)\b/gi
 const VIDEO = /\.(?:mp4|mov|webm|m4v)$/i
 /** the videos under out/, newest first */
@@ -148,13 +162,16 @@ function made(dir: string): string[] {
  *  asked of the files it names, in its "from A s to B s" window if it has one, else of every video under out/ (the
  *  newest CLEF_PIECES), and passes when it's true of each; the rules about one piece go in one call */
 const CLEF_PIECES = 12
-export function clefVerdict(g: Contract, dir: string, ask = askClef): Verdict["rules"] {
-  const all = made(dir)
+/** the pieces a rule is about: the files it names that are on disk, else the newest videos under out/ */
+function piecesOf(r: Said, dir: string): string[] {
+  const named = [...new Set(r.says.match(PIECE) ?? [])].filter((f) => existsSync(path.join(dir, f)))
+  return named.length ? named : made(dir).slice(0, CLEF_PIECES)
+}
+export function clefVerdict(g: Contract, dir: string, ask = askClef, only: Said[] = saysOf(g)): Verdict["rules"] {
   const groups = new Map<string, { file: string; from?: string; to?: string; rules: Said[] }>()
   const pieces = new Map<string, string[]>()
-  for (const r of saysOf(g)) {
-    const named = [...new Set(r.says.match(PIECE) ?? [])].filter((f) => existsSync(path.join(dir, f)))
-    const files = named.length ? named : all.slice(0, CLEF_PIECES)
+  for (const r of only) {
+    const files = piecesOf(r, dir)
     const w = /from (\d+(?:\.\d+)?) s to (?:(\d+(?:\.\d+)?) s|its end)/.exec(r.says)
     pieces.set(r.id, files)
     for (const file of files) {
@@ -170,11 +187,11 @@ export function clefVerdict(g: Contract, dir: string, ask = askClef): Verdict["r
     k.rules.forEach((r, i) => got.set(r.id, [...(got.get(r.id) ?? []), { pass: answers[i]?.choice === "true" && !answers[i]?.problem, why: `${k.file}: ${answers[i]?.problem ?? answers[i]?.says ?? "no answer"}` }]))
   }
   const rules: Verdict["rules"] = {}
-  for (const r of saysOf(g)) {
+  for (const r of only) {
     const a = got.get(r.id) ?? []
     const open = a.filter((x) => !x.pass)
     rules[r.id] = !pieces.get(r.id)?.length
-      ? { pass: false, why: "clef watches and hears a piece, and this rule names no file on disk while out/ holds no video: name the file in the rule, or judge it --by claude where Claude Code is signed in" }
+      ? { pass: false, why: "it names no file on disk and out/ holds no video yet, so there's nothing to watch or hear" }
       : { pass: !open.length, why: (open.length ? open : a).map((x) => x.why).join("; ") }
   }
   return rules
@@ -188,24 +205,33 @@ function askClef(dir: string, file: string, says: string[], from?: string, to?: 
   return rows
 }
 
-/** one fresh critic over a goal's `says` rules (`raea goal judge`): its verdict kept at review/judge/NAME.json,
- *  stamped with when it was asked (so work changed while it judged counts as changed after) */
-export function judge(g: Contract, dir: string, by: string): Verdict {
-  if (!saysOf(g).length) throw new Error(`goal ${nameOf(g)} has no \`says\` rules; its \`run\` and \`file\` rules are held by raea goal check`)
-  if (!(BY as readonly string[]).includes(by)) throw new Error(`--by ${by}: the critics are ${BY.join(", ")}`)
+/** the goal's `says` rules judged (`raea goal check` asks this itself; `raea goal judge` too): each where it's judged
+ *  (criticUrl above), its verdict kept at review/judge/NAME.json, stamped with when it was asked (so work changed while
+ *  it judged counts as changed after) */
+export async function judge(g: Contract, dir: string, o: { ask?: typeof askClef; agent?: (cwd: string, prompt: string) => Promise<string> } = {}): Promise<Verdict> {
+  const all = saysOf(g)
+  if (!all.length) throw new Error(`goal ${nameOf(g)} has no \`says\` rules; its \`run\` and \`file\` rules are held by raea goal check`)
   const asked = Math.floor(Date.now() / 1000)
-  if (by === "clef") return keep(g, dir, { at: asked, by, goal: g.aim ?? nameOf(g), rules: clefVerdict(g, dir) })
-  const p = prompt(g, dir)
-  const r = by === "claude" ? spawnSync("claude", ["-p", p, "--allowedTools", "Read Grep Glob", "--output-format", "json"], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 26 }) : spawnSync("kimi", ["-p", p], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 26 })
-  if (r.error) throw new Error(`couldn't run ${by}: ${r.error.message} (is its CLI installed and signed in?)`)
-  let words = String(r.stdout ?? "")
-  try {
-    const o = JSON.parse(words)
-    if (typeof o.result === "string") words = o.result
-  } catch {}
-  const v = lastVerdict(words)
-  if (!v) throw new Error(`${by} answered no verdict: ${words.slice(-300).trim()}`)
-  return keep(g, dir, { ...v, at: asked, by, goal: g.aim ?? nameOf(g) })
+  const watched = all.filter((r) => piecesOf(r, dir).length > 0)
+  const read = all.filter((r) => !watched.includes(r))
+  const rules: Verdict["rules"] = watched.length ? clefVerdict(g, dir, o.ask ?? askClef, watched) : {}
+  if (read.length) {
+    const agent = o.agent ?? askAgent
+    const words = await agent(dir, prompt(g, dir, read))
+    const v = lastVerdict(words)
+    if (!v) throw new Error(`the critic gave no verdict: ${words.slice(-300).trim()}`)
+    for (const r of read) rules[r.id] = v.rules?.[r.id] ?? { pass: false, why: "the critic didn't answer this rule" }
+  }
+  return keep(g, dir, { at: asked, by: [watched.length ? "clef" : "", read.length ? "agent" : ""].filter(Boolean).join("+"), goal: g.aim ?? nameOf(g), rules })
+}
+/** a fresh session of this project's own agent, through the host that started it (RAEA_JUDGE_URL): what it says */
+async function askAgent(cwd: string, p: string): Promise<string> {
+  const url = criticUrl()
+  if (!url) throw new Error(NO_CRITIC)
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${process.env.RAEA_JUDGE_TOKEN ?? ""}` }, body: JSON.stringify({ cwd, prompt: p }), signal: AbortSignal.timeout(15 * 60_000) })
+  const j = (await r.json().catch(() => ({}))) as { text?: string; error?: string }
+  if (!r.ok || typeof j.text !== "string") throw new Error(j.error ?? `the critic answered ${r.status}`)
+  return j.text
 }
 function keep(g: Contract, dir: string, out: Verdict): Verdict {
   const file = path.join(dir, verdictPath(g))

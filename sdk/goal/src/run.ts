@@ -13,7 +13,7 @@
 //       says what for; it holds nothing.
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 //   raea goal seen FILE "WHAT" [--surprise "S s: WHAT"]    what was seen of FILE as it is now, and its surprise
-//   raea goal judge [--goal NAME] [--by claude|kimi|clef]        a fresh critic over a goal's `says` rules (review/judge/)
+//   raea goal judge [--goal NAME]        a goal's `says` rules judged now (review/judge/); raea goal check asks it itself
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
@@ -24,7 +24,7 @@ import * as media from "./media.ts"
 import { registeredPack } from "./packs/job.ts"
 import { tastePack } from "./packs/taste.ts"
 import { loadProject, type Project } from "./project.ts"
-import { critic, judge } from "./packs/goal.ts"
+import { judge } from "./packs/goal.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
 import { second } from "./packs/look.ts"
 import { deliverablesOf } from "./packs/job.ts"
@@ -230,7 +230,7 @@ const USAGE = `raea goal check [FILE...] [--at edit|render|publish|done] [--goal
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
 raea goal seen FILE   (its contact sheet and its frames at full size, to look at)
 raea goal seen FILE "what you see and would change" --look "its design at full size, beside a reference" [--surprise "SECONDS s: what it is"]
-raea goal judge [--goal NAME] [--by claude|kimi|clef]
+raea goal judge [--goal NAME]
 raea make place FILE [--at S[,S...]] [--box WxH]`
 
 export async function main(argv: string[]): Promise<number> {
@@ -260,8 +260,8 @@ export async function main(argv: string[]): Promise<number> {
     if (!said?.trim()) {
       const sheet = media.sheet(path.resolve(file))
       const full = kindOf(path.resolve(file)) === "video" ? media.looks(path.resolve(file)) : []
-      // on raea cloud (where the critic is clef), a second opinion on the whole cut with its sound: never the look itself
-      const op = full.length && critic() === "clef" ? second(path.resolve(file)) : null
+      // on raea cloud (where Clef-Omni is paid for), a second opinion on the whole cut with its sound: never the look itself
+      const op = full.length && process.env.RAEA_AGENT_KEY && process.env.RAEA_API ? second(path.resolve(file)) : null
       if (op) console.log(`a second opinion (clef watched and heard all of it and answered a list of checks; a FOUND is a fix or a reason it's wrong; how it looks is still yours to judge, on the frames):\n${op}`)
       console.log(`${sheet}\n${full.join("\n")}\nlook at every frame of the sheet for what happens, and open each full-size frame for how it looks (type, captions, cards, the end: beside a reference ad's frame, not from the sheet), then: raea goal seen ${file} "what you see and would change"${full.length ? ' --look "its design at full size, beside a reference, and what you changed"' : ""}`)
       return 0
@@ -312,7 +312,7 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`raea goal judge: ${!root ? "no brief.ts here or above" : !said.length ? `no goal${name ? ` named ${name}` : ""} here has \`says\` rules` : `several goals have \`says\` rules (${said.map(nameOf).join(", ")}): name one with --goal`}`)
       return 2
     }
-    const v = judge(said[0], root, flag(a, "--by") ?? critic())
+    const v = await judge(said[0], root)
     for (const [id, r] of Object.entries(v.rules)) console.log(`${r?.pass ? "ok  " : "open"} ${id}: ${r?.why ?? ""}`)
     return 0
   }

@@ -44,7 +44,7 @@ before it says done.
 4. **Block it.** `raea make framing` renders every shot's first, middle and last frame onto `review/framing.png`,
    stamped with the name and time. Look at every row: the subject in frame at the start and the end, nothing through
    a wall. Ask it (`raea ask review/framing.png --std make.framing.through_wall --std make.framing.subject_lost`) and
-   judge it (`raea judge review --kind shot --by claude`: framing, move, focus, clearance, continuity, grade).
+   judge it (`raea judge review --kind shot`: framing, move, focus, clearance, continuity, grade).
 5. **Clearance.** `raea scene stage SHOT.tsx --clearance 0.45` holds the camera 0.45 m (a carried camera) off every solid part on every frame
    (`--clearance 0.15` for a camera on a rig). Glass, decals, volumes and parts under 5 cm are passed over.
 6. **Grade.** `<Grade {...gradeLook("cinematic")} />` from `raea/post_process`: clean, cinematic, gritty or vintage,

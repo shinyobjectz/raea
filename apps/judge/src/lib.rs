@@ -2,8 +2,10 @@
 //! fresh every round and blind to the code, with the pass decided here in code. Until it is calibrated against Shane's
 //! eye (`raea judge eye`, `raea judge calibrate`, eye.rs) its verdict is advice: `gating` says which.
 //!
-//!   raea judge DIR [--kind scene|kit|shot] [--by clef|kimi|claude] [--brief brief.ts] [--target T.png] [--json] [--dry]
-//!   raea judge eye DIR composition=6 form=5 ... [--pass yes|no]     (or --by kimi: an agent's reading as the eye)
+//!   raea judge DIR [--kind scene|kit|shot] [--brief brief.ts] [--target T.png] [--json] [--dry]
+//!   raea judge eye DIR composition=6 form=5 ... [--pass yes|no]     (or --read: the session's agent's reading as the eye)
+//! Who judges is never asked: a fresh session of the project's own agent where its host offers one (agent.rs), else
+//! clef-omni.
 //!   raea judge calibrate [--kind scene|kit|shot] [--json]
 //!
 //! `--kind` asks a `raea make` job's own rubric (docs/goal.feature MK5): a scene's, a kit's or a shot list's categories,
@@ -22,7 +24,6 @@ pub fn kind_gates(kind: &str) -> bool {
 }
 pub mod rubric;
 
-pub use agent::BY;
 
 use std::path::{Path, PathBuf};
 
@@ -30,7 +31,7 @@ use raea_core_facts::{Finding, Level, finding};
 use raea_runtime_bundle::flag;
 use serde_json::{Value, json};
 
-pub const USAGE: &str = "raea judge DIR [--kind scene|kit|shot] [--by clef|kimi|claude] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR (CATEGORY=SCORE ... [--pass yes|no] | --by kimi|claude) | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: clef-omni on the frozen rubric, or a fresh kimi or claude session on the judge prompt; --kind asks a scene, kit or shot goal's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)";
+pub const USAGE: &str = "raea judge DIR [--kind scene|kit|shot] [--brief brief.ts] [--target T.png] [--json] [--dry] | judge eye DIR [--read] [CATEGORY=SCORE ...] [--pass yes|no] | judge calibrate [--kind scene|kit|shot] [--json]   (a --review folder's sheets judged blind: a fresh session of the project's own agent on the judge prompt where its host offers one, else clef-omni on the frozen rubric; --kind asks a scene, kit or shot goal's own rubric (a shot list's framing.png); the pass decided in code; clef advises until calibrated against your eye or an agent's, each kind on its own)";
 
 /// `--kind`, checked: one of the rubric's kinds, or none (the default rubric).
 pub fn kind_of(args: &[String]) -> Result<Option<String>, String> {
@@ -107,12 +108,12 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let brief = brief_of(flag(args, "--brief").as_deref())?;
     let target = flag(args, "--target").map(PathBuf::from);
     let dry = args.iter().any(|a| a == "--dry");
-    let by = flag(args, "--by").unwrap_or_else(|| "clef".into());
+    let by = if agent::critic() { "agent".to_string() } else { "clef".into() };
     if by != "clef" {
         if dry {
             return Ok(agent::prompt(kind, &dir, &brief, target.as_deref()));
         }
-        let v = agent::ask(kind, &by, &dir, &brief, target.as_deref())?;
+        let v = agent::ask(kind, &dir, &brief, target.as_deref())?;
         let (scores, defects, photo) = agent::read(kind, &v);
         return finish(args, kind, &dir, scores.clone(), scores, defects, photo, 0.0, &by, false, json!({"blind": v["blind"], "show_as_is": v["show_as_is"]}));
     }
@@ -190,7 +191,7 @@ fn finish(args: &[String], kind: Option<&str>, dir: &Path, scores: serde_json::M
     let (pass, why) = rubric::pass_for(kind, &scores, &defects);
     let vals: Vec<f64> = scores.values().filter_map(Value::as_f64).collect();
     let mean = if vals.is_empty() { 0.0 } else { (vals.iter().sum::<f64>() / vals.len() as f64 * 100.0).round() / 100.0 };
-    let model = if by == "clef" { "@cf/cloudflare/clef-omni".to_string() } else { format!("{by} cli") };
+    let model = if by == "clef" { "@cf/cloudflare/clef-omni".to_string() } else { "the project's agent".to_string() };
     let found = findings(&defects, by, advice);
     let mut verdict = json!({"dir": dir.display().to_string(), "kind": kind, "by": by, "scores": scores, "raw": raw, "mean": mean, "defects": defects, "photo": photo,
         "pass": pass, "why": why, "gating": !advice, "cost": cost, "model": model, "findings": found, "count": finding::count(&found)});

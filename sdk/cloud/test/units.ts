@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict"
 import { execSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
@@ -13,6 +13,7 @@ import { shellEnv } from "../server/shell-os.ts"
 import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
 import { localSources } from "../server/media.ts"
+import { answerPermission, ask as askCritic, criticFor, register as registerCritic } from "../server/critic.ts"
 
 const L4 = `Devices:
 ========
@@ -212,4 +213,27 @@ console.log("units: ok")
   assert.deepEqual(m.sounds.clips.map((c) => c.src), ["/work/project/media/raw/a1_hl1.mov", "/work/abc/media/music.mp3", "f".repeat(64)])
   assert.equal(localSources({}, [], "/x"), 0)
   console.log("ok localSources")
+}
+
+{
+  // the critic (critic.ts): a session's token names its agent; a fresh session of it answers; reads only
+  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "critic-")))
+  mkdirSync(path.join(root, "proj"))
+  const agent = { command: process.execPath, args: [path.join(import.meta.dirname, "echo-agent.mjs")], env: { ...process.env }, root }
+  const r = registerCritic(agent, 8080)
+  assert.equal(r.env.RAEA_JUDGE_URL, "http://127.0.0.1:8080/host/judge")
+  assert.equal(criticFor(r.env.RAEA_JUDGE_TOKEN), agent)
+  assert.equal(criticFor("nope"), null)
+  const said = await askCritic(agent, "proj", "is the plan complete?")
+  assert.match(said, /echo: is the plan complete\?/)
+  assert.match(said, new RegExp(`cwd: ${path.join(root, "proj").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))
+  // the echo agent's permission names no kind of tool: refused, as anything but a read is
+  assert.match(said, /permission: no/)
+  await assert.rejects(askCritic(agent, "../elsewhere", "x"), /isn't in the workspace/)
+  assert.equal(answerPermission({ toolCall: { kind: "read" }, options: [{ optionId: "a", kind: "allow_once" }, { optionId: "r", kind: "reject_once" }] }), "a")
+  assert.equal(answerPermission({ toolCall: { kind: "edit" }, options: [{ optionId: "a", kind: "allow_once" }, { optionId: "r", kind: "reject_once" }] }), "r")
+  r.forget()
+  assert.equal(criticFor(r.env.RAEA_JUDGE_TOKEN), null)
+  rmSync(root, { recursive: true, force: true })
+  console.log("ok critic")
 }

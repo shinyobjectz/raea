@@ -4,7 +4,7 @@ import { expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { clefVerdict, lastVerdict, newest } from "../src/packs/goal.ts"
+import { clefVerdict, judge, lastVerdict, NO_CRITIC, newest } from "../src/packs/goal.ts"
 import { goalCheck } from "../src/run.ts"
 import { project, put } from "./project.ts"
 
@@ -30,7 +30,8 @@ test("words need a fresh critic", async () => {
   const d = project(goal([{ id: "friendly", says: "the reply is friendly" }]))
   put(d, "work.txt", "the work")
   const says = async () => (await goalCheck({ cwd: d })).findings.filter((x) => x.check === "says")
-  expect((await says())[0].fix).toBe("raea goal judge")
+  // no critic in this session: it says so, and names no tool or agent to run
+  expect((await says())[0].fix).toBe(NO_CRITIC)
   const later = Math.floor(Date.now() / 1000) + 5
   mkdirSync(path.join(d, "review/judge"), { recursive: true })
   writeFileSync(path.join(d, VERDICT), JSON.stringify({ at: later, by: "claude", rules: { friendly: { pass: true, why: "it says hello warmly" } } }))
@@ -41,6 +42,63 @@ test("words need a fresh critic", async () => {
   expect((await says())[0].says).toContain("changed after")
   writeFileSync(path.join(d, VERDICT), JSON.stringify({ at: later, rules: { friendly: { pass: false, why: "it is curt" } } }))
   expect((await says())[0].says).toContain("it is curt")
+})
+
+test("the check asks this session's critic itself", async () => {
+  const d = project(goal([{ id: "friendly", says: "the reply is friendly" }]))
+  put(d, "work.txt", "the work")
+  const heard: { auth: string | null; cwd: string; prompt: string }[] = []
+  const server = Bun.serve({
+    port: 0,
+    async fetch(req) {
+      const b = (await req.json()) as { cwd: string; prompt: string }
+      heard.push({ auth: req.headers.get("authorization"), ...b })
+      return Response.json({ text: 'thinking... {"rules": {"friendly": {"pass": true, "why": "it says hello warmly"}}}' })
+    },
+  })
+  process.env.RAEA_JUDGE_URL = `http://127.0.0.1:${server.port}/host/judge`
+  process.env.RAEA_JUDGE_TOKEN = "t0k"
+  try {
+    const r = await goalCheck({ cwd: d })
+    expect(r.findings.filter((x) => x.check === "says")).toEqual([])
+    expect(heard).toHaveLength(1)
+    expect(heard[0].auth).toBe("Bearer t0k")
+    expect(heard[0].prompt).toContain("friendly: the reply is friendly")
+    // judged once: a second check reads the kept verdict
+    await goalCheck({ cwd: d })
+    expect(heard).toHaveLength(1)
+  } finally {
+    delete process.env.RAEA_JUDGE_URL
+    delete process.env.RAEA_JUDGE_TOKEN
+    server.stop(true)
+  }
+})
+
+test("a rule with a piece to watch goes to clef, any other to the agent", async () => {
+  const g = goal([
+    { id: "plan", says: "plan.md names every cut" },
+    { id: "cut", says: "out/a.mp4 opens on the hook" },
+  ])
+  const d = project(g)
+  put(d, "out/a.mp4", "video")
+  const clefAsked: string[] = []
+  const agentAsked: string[] = []
+  const v = await judge(g as never, d, {
+    ask: (_dir, file, says) => (clefAsked.push(file), says.map(() => ({ choice: "true" }))),
+    agent: async (_cwd, p) => (agentAsked.push(p), '{"rules": {"plan": {"pass": false, "why": "cut 3 is missing"}}}'),
+  })
+  // out/ holds a video, so both are about a piece: clef judges both, and nothing asks the agent
+  expect(agentAsked).toEqual([])
+  expect(Object.keys(v.rules).sort()).toEqual(["cut", "plan"])
+  const bare = project(g)
+  const v2 = await judge(g as never, bare, {
+    ask: (_dir, file, says) => (clefAsked.push(file), says.map(() => ({ choice: "true" }))),
+    agent: async (_cwd, p) => (agentAsked.push(p), '{"rules": {"plan": {"pass": false, "why": "cut 3 is missing"}, "cut": {"pass": false, "why": "no cut yet"}}}'),
+  })
+  expect(agentAsked).toHaveLength(1)
+  expect(agentAsked[0]).toContain("plan: plan.md names every cut")
+  expect(v2.rules.plan?.why).toBe("cut 3 is missing")
+  expect(v2.by).toBe("agent")
 })
 
 test("file rules are deliverables", async () => {

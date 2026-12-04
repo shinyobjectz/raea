@@ -469,17 +469,31 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         code = spread(gpu_render, gpu_kind, again, log, "frames", bill, opts["gpus"], got)
     if code:
         return code
+    # each step from here says how long it took when it took a second or more (12-03: a render whose every frame was
+    # kept still took 64 s between "nothing to draw" and "joined", and nothing said where; Shane: fail fast at every step)
+    def took(what, t0):
+        if time.time() - t0 >= 1:
+            log(f"raea farm: {what} took {time.time() - t0:.1f} s")
+
     # the sound's run finished first: its open files in the job's folder refuse the reload that brings the other
     # containers' frames (11-25: "the volume wouldn't reload ... cwd of raea render")
     if video:
+        t0 = time.time()
         t.join()
+        took("the sound", t0)
+    t0 = time.time()
     reload()  # the other containers' frames
+    took("reloading the volume", t0)
     frames = f"{os.path.dirname(work)}/frames"
     dest = os.path.join(work, out)
     # (a run that drew 3D after all isn't kept: its frames can hang on the frames before them)
     if store and not any((r.get("manifest") or {}).get("has3d") for r in got):
+        t0 = time.time()
         farm_keys.put(store, keyed["keys"], got, frames)
+        took("keeping the runs drawn", t0)
+        t0 = time.time()
         got += farm_keys.take(hits, frames)
+        took(f"bringing {len(hits)} kept runs", t0)
     if manifest and p.get("manifest"):
         path = os.path.join(work, manifest)
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)

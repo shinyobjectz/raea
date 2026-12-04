@@ -233,24 +233,7 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
     else if (at?.length) at.forEach((s, i) => ffmpeg(["-v", "error", "-y", "-ss", String(s), "-i", file, "-frames:v", "1", "-vf", scale, "-q:v", "4", path.join(dir, `f${String(i + 1).padStart(5, "0")}.jpg`)]))
     else ffmpeg(["-v", "error", "-y", "-i", file, "-vf", `fps=${RATE},${scale}`, "-q:v", "4", path.join(dir, "f%05d.jpg")])
     const jpgs = readdirSync(dir).filter((n) => n.endsWith(".jpg")).sort()
-    const faces: Faces[] = []
-    const scenes: Scene[] = []
-    for (let i = 0; i < jpgs.length; i += 300) {
-      const body = JSON.stringify({ frames: jpgs.slice(i, i + 300).map((n) => readFileSync(path.join(dir, n)).toString("base64")) })
-      const r = await post("/v1/scene", body, "application/json")
-      if (!r.ok) throw new Unmet(`the farm reads no scenes yet (POST /v1/scene: ${r.status})`)
-      for (const g of (JSON.parse(r.text) as { frames: (Record<string, any> | null)[] }).frames) {
-        if (!g) {
-          faces.push(null)
-          scenes.push(null)
-          continue
-        }
-        const fs = (g.faces as any[][]) ?? []
-        faces.push({ w: g.w, h: g.h, faces: fs.map((x) => [x[0], x[1], x[2], x[3], x[5]]), seams: g.seams })
-        // texts: each line of text read (the farm's PP-OCRv4 since 11-30); undefined from a farm that doesn't read text
-        scenes.push({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs, ...(Array.isArray(g.texts) ? { texts: g.texts } : {}) } as Scene)
-      }
-    }
+    const { faces, scenes } = await readScenes(jpgs.map((n) => readFileSync(path.join(dir, n))))
     if (whole && scenes.length) {
       try {
         writeFileSync(`${stem(file)}.${SCENE_EXT}`, `${JSON.stringify({ rate: RATE, side: SIDE, faces, scenes })}\n`)
@@ -260,6 +243,36 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+}
+
+/** frames (JPEGs, a null where there's none) read by the farm's scene reader, 300 a request: each one's faces and seams,
+ *  and its scene (people, faces, things, words in the shot) */
+export async function readScenes(jpgs: (Buffer | null)[]): Promise<{ faces: Faces[]; scenes: Scene[] }> {
+  if (!farm()) throw new Unmet("no scene reader on this machine (people, faces and things are read by raea cloud's farm: set RAEA_CLOUD_GPU_URL)")
+  const faces: Faces[] = []
+  const scenes: Scene[] = []
+  const real = jpgs.flatMap((j, i) => (j ? [i] : []))
+  const got = new Map<number, Record<string, any> | null>()
+  for (let i = 0; i < real.length; i += 300) {
+    const part = real.slice(i, i + 300)
+    const body = JSON.stringify({ frames: part.map((k) => jpgs[k]!.toString("base64")) })
+    const r = await post("/v1/scene", body, "application/json")
+    if (!r.ok) throw new Unmet(`the farm reads no scenes yet (POST /v1/scene: ${r.status})`)
+    ;(JSON.parse(r.text) as { frames: (Record<string, any> | null)[] }).frames.forEach((g, n) => got.set(part[n], g))
+  }
+  for (let i = 0; i < jpgs.length; i++) {
+    const g = got.get(i)
+    if (!g) {
+      faces.push(null)
+      scenes.push(null)
+      continue
+    }
+    const fs = (g.faces as any[][]) ?? []
+    faces.push({ w: g.w, h: g.h, faces: fs.map((x) => [x[0], x[1], x[2], x[3], x[5]]), seams: g.seams })
+    // texts: each line of text read (the farm's PP-OCRv4 since 11-30); undefined from a farm that doesn't read text
+    scenes.push({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs, ...(Array.isArray(g.texts) ? { texts: g.texts } : {}) } as Scene)
+  }
+  return { faces, scenes }
 }
 
 /** a video's contact sheet beside it (FILE.sheet.jpg, `raea media sheet`), made again when older than the video */

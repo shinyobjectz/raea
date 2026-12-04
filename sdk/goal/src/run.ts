@@ -3,6 +3,8 @@
 // several in order (a workflow): each is checked alone, and the report says each one's verdict and the whole's.
 //
 //   raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--json]
+//       (EDIT.tsx --at edit --manifest OUT.plan.json: one cut of the composition checked on its plan, `raea render
+//       --plan`, before it's drawn: plan.ts)
 //       the project is the folder with brief.ts (from FILE's folder or this one, upwards); its goals are brief.ts's
 //       `goal`, and with none, the floor (every made video looked at, its faces whole and its text big enough). The
 //       files are the ones named, else (publish, done) every deliverable and every video or still made under out/.
@@ -14,12 +16,13 @@
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 //   raea goal seen FILE "WHAT" [--surprise "S s: WHAT"]    what was seen of FILE as it is now, and its surprise
 //   raea goal judge [--goal NAME]        a goal's `says` rules judged now (review/judge/); raea goal check asks it itself
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { type Check, type Finding, type Moment, MOMENTS, runOnce, type Threw } from "raea/check"
 import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, saysOf, unknownPacks } from "./contract.ts"
-import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
+import { fileFacts, type FileFacts, type Job, kindOf, planFacts, runIn } from "./facts.ts"
+import { COMPOSITION } from "./plan.ts"
 import * as media from "./media.ts"
 import { registeredPack } from "./packs/job.ts"
 import { tastePack } from "./packs/taste.ts"
@@ -155,9 +158,17 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
       : at === "publish" || at === "done"
         ? [...new Set([...deliverables.flatMap((d) => d.split("|")).filter((d) => !d.endsWith("/") && existsSync(path.join(root, d))), ...madeUnder(root)])]
         : []
-    const files: FileFacts[] = wanted.filter((f) => existsSync(path.join(root, f)) && statSync(path.join(root, f)).isFile()).map((f) => fileFacts(f, root, at, contract))
-    // a render's manifest kept away from its export (`raea render --manifest M`): the one file named reads it
-    if (o.manifest && files.length === 1) files[0].manifest = JSON.parse(readFileSync(path.resolve(o.manifest), "utf8")) as FileFacts["manifest"]
+    // a composition named with a manifest: one of its cuts checked on its plan (`raea render --plan`), before it's drawn
+    // (plan.ts). Else a render's manifest kept away from its export (`raea render --manifest M`): the one file named
+    // reads it
+    const planned = cutPlan(o.manifest, named, cwd)
+    const files: FileFacts[] = planned
+      ? [planFacts(planned.manifest, planned.abs, root, at, contract)]
+      : wanted.filter((f) => existsSync(path.join(root, f)) && statSync(path.join(root, f)).isFile()).map((f) => fileFacts(f, root, at, contract))
+    if (o.manifest && !planned && files.length === 1) {
+      files[0].manifest = JSON.parse(readFileSync(path.resolve(cwd, o.manifest), "utf8")) as FileFacts["manifest"]
+      files[0].fps = files[0].manifest?.fps ?? files[0].fps
+    }
     const checks = checksOf(contract, at, o.only)
     const before = findings.length
     const brokeBefore = broke.length
@@ -191,16 +202,32 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   }
 }
 
+/** a composition's plan: `--manifest` naming a plan (or any manifest) with one composition named */
+export function cutPlan(manifest: string | undefined, named: string[], cwd = process.cwd()): { abs: string; manifest: FileFacts["manifest"] & object } | null {
+  if (!manifest || named.length !== 1 || !COMPOSITION.test(named[0])) return null
+  const abs = path.resolve(cwd, manifest)
+  return { abs, manifest: JSON.parse(readFileSync(abs, "utf8")) }
+}
+
+/** written whole or not at all: plans of several cuts are checked at once, each writing review/goal.json */
+const writeWhole = (p: string, text: string) => {
+  const tmp = `${p}.${process.pid}.tmp`
+  writeFileSync(tmp, text)
+  renameSync(tmp, p)
+}
+
 /** the report written where the review, the hook and raea cloud read it: review/goal.json, and FILE.check.json beside
- *  each file named */
-export function writeReport(r: Report, named: string[]) {
+ *  each file named (a plan's beside the plan: OUT.plan.check.json) */
+export function writeReport(r: Report, named: string[], plan?: string) {
   const dir = path.join(r.root, "review")
   mkdirSync(dir, { recursive: true })
-  writeFileSync(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)
-  for (const f of named) {
+  writeWhole(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)
+  const one = (f: string, out: string) => {
     const mine = r.findings.filter((x) => x.file === f)
-    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", at: r.at, file: f, passed: !mine.some((x) => x.level === "error"), findings: mine }, null, 1)}\n`)
+    writeWhole(out, `${JSON.stringify({ object: "goal.check.file", at: r.at, file: f, passed: !mine.some((x) => x.level === "error"), findings: mine }, null, 1)}\n`)
   }
+  for (const f of named) one(f, `${media.stem(path.join(r.root, f))}.check.json`)
+  if (plan) for (const f of r.files) one(f, `${media.stem(plan)}.check.json`)
 }
 
 const secs = (s: [number, number] | null) => (!s ? "" : s[1] - s[0] <= 0.1 ? `${s[0].toFixed(1)} s  ` : `${s[0].toFixed(1)}-${s[1].toFixed(1)} s  `)
@@ -226,7 +253,8 @@ function flag(a: string[], name: string): string | undefined {
 }
 const positional = (a: string[], valued: string[]) => a.filter((x, i) => !x.startsWith("-") && !valued.includes(a[i - 1] ?? ""))
 
-const USAGE = `raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
+const USAGE = `raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--json]
+raea goal check EDIT.tsx --at edit --manifest OUT.plan.json   (a cut checked on its plan, raea render --plan, before it's drawn)
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
 raea goal seen FILE   (its contact sheet and its frames at full size, to look at)
 raea goal seen FILE "what you see and would change" --look "its design at full size, beside a reference" [--surprise "SECONDS s: what it is"]
@@ -249,7 +277,8 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`raea goal check: ${(e as Error).message}`)
       return 2
     }
-    writeReport(r, r.files.filter((f) => files.some((n) => path.resolve(n) === path.join(r.root, f))))
+    const plan = cutPlan(flag(a, "--manifest"), files.map((n) => path.relative(r.root, path.resolve(n))))
+    writeReport(r, r.files.filter((f) => files.some((n) => path.resolve(n) === path.join(r.root, f))), plan?.abs)
     console.log(a.includes("--json") ? JSON.stringify(r, null, 1) : text(r))
     return r.passed ? 0 : 1
   }

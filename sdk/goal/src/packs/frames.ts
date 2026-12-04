@@ -141,9 +141,10 @@ export const despite = (abs: string) => {
 }
 
 export default check<FileFacts>(
-  { id: "frames", text: "no face cut by the frame or a split screen's seam, no text too small to read", over: "file", at: ["render", "publish", "done"], needs: ["scene"] },
+  { id: "frames", text: "no face cut by the frame or a split screen's seam, no text too small to read", over: "file", at: ["edit", "render", "publish", "done"], needs: ["scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video") return
+    // at edit only a cut's plan (plan.ts): its faces are its sources' frames, mapped into the cut's
+    if (!f.made || (f.kind !== "video" && !f.plan)) return
     const say = (x: Finding) => found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined ? x.at : [x.at, x.until] })
     if (f.manifest) for (const x of smallText(f.manifest)) say(x)
     // the text's sizes are said even where the faces wait for a scene reader

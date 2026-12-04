@@ -16,7 +16,8 @@
 // Letters are compared, not words: the reader often drops a caption's spaces ("Createyour GiftExchangehere.").
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import type { Word } from "../media.ts"
+import { RATE, type Word } from "../media.ts"
+import { samples, textFrames } from "../plan.ts"
 import type { TextLine } from "./place.ts"
 
 /** a line of text the reader found in a frame: [x, y, w, h, text, score], in that frame's pixels */
@@ -235,13 +236,15 @@ export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) =
 }
 
 export default check<FileFacts>(
-  { id: "captions", text: "everything said is captioned, and every caption says exactly what's heard there, no word added, changed or left out", over: "file", at: ["render", "publish", "done"], needs: ["words", "scene"] },
+  { id: "captions", text: "everything said is captioned, and every caption says exactly what's heard there, no word added, changed or left out", over: "file", at: ["edit", "render", "publish", "done"], needs: ["words", "scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video") return
+    if (!f.made || (f.kind !== "video" && !f.plan)) return
     const heard = await f.words()
     if (!heard.length) return
-    const sc = await f.scene()
-    const frames: Frame[] = sc.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
+    // a cut's plan (plan.ts): what it shows is its own text, as laid out, and what it says its takes' words where its
+    // clips put them; an export's is what the reader reads and hears in it
+    const sc = f.plan && f.manifest ? { rate: RATE, scenes: [] } : await f.scene()
+    const frames: Frame[] = f.plan && f.manifest ? textFrames(f.manifest, samples(f.manifest)) : sc.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
     if (!frames.some((f) => f.lines.length) && sc.scenes.some((s) => s && s.texts === undefined)) return void found({ level: "note", says: "the scene reader here doesn't read text yet, so the captions weren't held to what's heard" })
     const shown = captionsOf(frames, sc.rate || 2, heard)
     const rate = sc.rate || 2

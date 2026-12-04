@@ -99,6 +99,68 @@ pub fn video(file: &Path, from: f64, to: Option<f64>) -> Result<Vec<u8>, String>
     out.read()
 }
 
+/// Windows a pass reads together: those that overlap or sit within this many seconds of each other. Further apart, each
+/// stretch is its own pass, so two short windows a minute apart don't decode the minute between them.
+const STRETCH_GAP: f64 = 2.0;
+
+/// Each window as seconds from and to, held to 60 s as `video` holds it.
+fn spans(windows: &[(f64, Option<f64>)]) -> Vec<(f64, f64)> {
+    windows.iter().map(|&(from, to)| (from, from + to.map(|t| (t - from).max(0.1)).unwrap_or(limits::VIDEO_SECONDS).min(limits::VIDEO_SECONDS))).collect()
+}
+
+/// The windows (by index) gathered into stretches read in one pass each.
+fn stretches(spans: &[(f64, f64)]) -> Vec<Vec<usize>> {
+    let mut order: Vec<usize> = (0..spans.len()).collect();
+    order.sort_by(|a, b| spans[*a].0.total_cmp(&spans[*b].0));
+    let mut out: Vec<Vec<usize>> = Vec::new();
+    let mut end = f64::NEG_INFINITY;
+    for i in order {
+        match out.last_mut() {
+            Some(s) if spans[i].0 <= end + STRETCH_GAP => s.push(i),
+            _ => out.push(vec![i]),
+        }
+        end = if out.last().is_some_and(|s| s.len() > 1) { end.max(spans[i].1) } else { spans[i].1 };
+    }
+    out
+}
+
+/// Several windows of one file's picture, as `video` cuts each (480 px wide, 10 frames a second, no sound), in the
+/// windows' order: each stretch of nearby windows decoded once, scaled once and split to each window's own encode,
+/// rather than decoded again for every window (12-04: a raea cloud box asked 18 windows of six cuts, each decoded on its
+/// own).
+pub fn videos(file: &Path, windows: &[(f64, Option<f64>)]) -> Result<Vec<Vec<u8>>, String> {
+    let spans = spans(windows);
+    let mut out: Vec<Option<Vec<u8>>> = vec![None; windows.len()];
+    for s in stretches(&spans) {
+        if let &[i] = s.as_slice() {
+            out[i] = Some(video(file, windows[i].0, windows[i].1)?);
+            continue;
+        }
+        let start = s.iter().map(|&i| spans[i].0).fold(f64::INFINITY, f64::min);
+        let end = s.iter().map(|&i| spans[i].1).fold(f64::NEG_INFINITY, f64::max);
+        let outs: Vec<Temp> = s.iter().map(|_| Temp::new("mp4")).collect();
+        let mut graph = format!("[0:v]scale=480:-2,fps=10,split={}", s.len());
+        for n in 0..s.len() {
+            graph += &format!("[s{n}]");
+        }
+        for (n, &i) in s.iter().enumerate() {
+            graph += &format!(";[s{n}]trim=start={:.3}:end={:.3},setpts=PTS-STARTPTS[v{n}]", spans[i].0 - start, spans[i].1 - start);
+        }
+        let mut c = tool("ffmpeg", file)?;
+        c.args(["-nostdin", "-v", "error", "-y", "-ss", &format!("{start:.3}"), "-t", &format!("{:.3}", end - start)]).arg("-i").arg(file);
+        c.args(["-filter_complex", &graph]);
+        let enc = small_h264()?;
+        for (n, t) in outs.iter().enumerate() {
+            c.args(["-map", &format!("[v{n}]"), "-an"]).args(&enc).args(["-movflags", "+faststart"]).arg(&t.0);
+        }
+        run(c, "cutting the pictures")?;
+        for (&i, t) in s.iter().zip(&outs) {
+            out[i] = Some(t.read()?);
+        }
+    }
+    Ok(out.into_iter().map(Option::unwrap_or_default).collect())
+}
+
 /// The sound from `from` to `to` (at most 300 s), mono 16 kHz MP3.
 pub fn sound(file: &Path, from: f64, to: Option<f64>) -> Result<Vec<u8>, String> {
     let out = Temp::new("mp3");
@@ -131,5 +193,15 @@ mod tests {
         assert_eq!(window(5.0, Some(20.0), 60.0), ["-ss", "5.000", "-t", "15.000"]);
         assert_eq!(window(0.0, None, 60.0), ["-ss", "0.000", "-t", "60.000"]);
         assert_eq!(window(0.0, Some(400.0), 300.0)[3], "300.000");
+    }
+
+    #[test]
+    fn nearby_windows_are_read_in_one_pass_and_far_ones_apart() {
+        // a cut's beats, one after another, and a window to its end; one more a minute later
+        let w = [(0.0, Some(3.5)), (3.5, Some(7.2)), (7.2, Some(12.0)), (5.0, None), (90.0, Some(94.0))];
+        let s = spans(&w);
+        assert_eq!(s[3], (5.0, 65.0), "a window to the end is held to 60 s");
+        assert_eq!(stretches(&s), [vec![0, 1, 3, 2], vec![4]]);
+        assert_eq!(stretches(&spans(&[(0.0, Some(1.0)), (2.5, Some(3.0)), (6.0, Some(7.0))])), [vec![0, 1], vec![2]]);
     }
 }

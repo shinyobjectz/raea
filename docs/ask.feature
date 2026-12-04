@@ -136,6 +136,34 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
         pool spent on the third call keeps two calls' answers and sends nothing more. `raea check`, the critique and
         the fingerprint move onto the runner in AK5, AK4 and AK8. docs/manual/reference/sdk/ask.md is `raea/ask`'s.
 
+    @needs:AK3
+    Scenario: AK3b. A window asked by reference: the video kept once on raea-api, cut there
+      Given a raea cloud box judging a project's beats (12-04): about 18 questions a stop, each about its own window of
+        one of about six cuts (94 MB each, 1080x1920), every `raea ask` decoding its cut, cutting its window and
+        encoding it (6.4 s and 18 s of CPU an ask on the box's 8 cores, so six at a time was the ceiling)
+      And raea-api's `POST /v1/clef/media {sha256, size}` (kept, or a URL to PUT it to once) and `POST /v1/clef/ask
+        {state, questions, source: {sha256, from, to, sound}}`, which cuts the window with Cloudflare's Media
+        Transformations (480 px wide H.264, the sound in the clip), keeps the clip, and asks clef as any ask
+        (raea-platform apps/site/api/src/clef.ts)
+      When a call is asked through an agent key (`RAEA_AGENT_KEY` is the first route) about the picture with its
+        sound, one file, at most 60 s
+      Then each video goes up once a run by its SHA-256, or not at all when the account's storage has it already
+        (Git LFS, an upload), every call names it and its window, and the machine decodes nothing, so `--jobs` can be
+        as many as the calls (32 at most)
+      And a raea-api that doesn't offer it (an older one: 404 or 403 for the route, bad_media for the source; one
+        without Media Transformations: 501) turns it off for the run, and a window it can't cut (too large, not kept,
+        a failed cut) is cut here for that call alone; the app's route, stills, a sound alone, files set beside it
+        (`--with`) and windows over 60 s are cut here as before; `RAEA_ASK_BY_REFERENCE=0` turns it off
+      And where windows are cut here, each file's video windows are cut in one pass over the stretch they cover (one
+        decode, one scale, a split to each window's encode), and windows more than 2 s apart are separate passes
+      And `raea goal check` asks all of a stop's windows in one `raea ask --batch` (sdk/goal goal.ts askClefMany), so the
+        brief and each file are read once and each video goes up once
+      Status: in review 12-04 (raea PR on goal-spawn-fallback, raea-platform PR clef-by-reference). io/clef tests (a
+        video goes up once and each window is asked by its hash, a kept one isn't sent, an older raea-api turns it off,
+        a window too large is cut here alone, a spent pool stops), media.rs's stretches test and raea-platform's
+        test/clef-source.sh (a fake cutter in place of Media Transformations) are written; the Rust is unbuilt (the
+        machine had 7 GB free), and Media Transformations on a real cut is unmeasured.
+
   Rule: AK4. On the person's plan
 
     @needs:AK3

@@ -170,9 +170,12 @@ function piecesOf(r: Said, dir: string): string[] {
   const named = [...new Set(r.says.match(PIECE) ?? [])].filter((f) => existsSync(path.join(dir, f)))
   return named.length ? named : made(dir).slice(0, CLEF_PIECES)
 }
-/** how many `raea ask`s run at once: each is one cut (or one stretch of it) heard and watched; one after another, a
- *  project's beats took 6-17 minutes of every goal check (12-03, StreetTalk: 18 of them, a cut's beats each a stretch) */
-export const CLEF_AT_ONCE = 6
+/** how many calls `raea ask` makes at once: one after another, a project's beats took 6-17 minutes of every goal check
+ *  (12-03, StreetTalk: 18 of them, a cut's beats each a stretch); six `raea ask`s at once was a raea cloud box's ceiling,
+ *  each decoding its cut (12-04). Now one `raea ask --batch` asks them all: through an agent key each window is asked by
+ *  reference (the cut sent once, raea-api cuts the window: docs/ask.feature AK3b) and costs the box nothing, so all at
+ *  once; cut on the machine, each cut's windows are cut in one pass */
+export const CLEF_AT_ONCE = 24
 
 /** `f` on each item, at most `n` at once, the answers in the items' order */
 async function pool<T, R>(items: T[], n: number, f: (t: T) => Promise<R>): Promise<R[]> {
@@ -201,9 +204,11 @@ export async function clefVerdict(g: Contract, dir: string, ask: Ask = askClef, 
   }
   const got = new Map<string, { pass: boolean; why: string }[]>()
   const list = [...groups.values()]
-  const heard = ask === askClef && !asyncSpawn()
-    ? askClefMany(dir, list.map((k) => ({ file: k.file, says: k.rules.map((r) => r.says), from: k.from, to: k.to })))
-    : await pool(list, CLEF_AT_ONCE, async (k) => ask(dir, k.file, k.rules.map((r) => r.says), k.from, k.to))
+  const jobs = list.map((k) => ({ file: k.file, says: k.rules.map((r) => r.says), from: k.from, to: k.to }))
+  // raea's own: one `raea ask --batch` for every window; a caller's own `ask` (a test) one job at a time
+  const heard = ask !== askClef
+    ? await pool(list, CLEF_AT_ONCE, async (k) => ask(dir, k.file, k.rules.map((r) => r.says), k.from, k.to))
+    : asyncSpawn() ? await askClefManyAsync(dir, jobs) : askClefMany(dir, jobs)
   for (const [j, k] of list.entries()) {
     const answers = heard[j]
     k.rules.forEach((r, i) => got.set(r.id, [...(got.get(r.id) ?? []), { pass: answers[i]?.choice === "true" && !answers[i]?.problem, why: `${k.file}: ${answers[i]?.problem ?? answers[i]?.says ?? "no answer"}` }]))
@@ -220,31 +225,77 @@ export async function clefVerdict(g: Contract, dir: string, ask: Ask = askClef, 
 }
 type Answer = { choice?: string; says?: string; problem?: string | null }
 type Ask = (dir: string, file: string, says: string[], from?: string, to?: string) => Answer[] | Promise<Answer[]>
+type AskJob = { file: string; says: string[]; from?: string; to?: string }
 const askArgs = (file: string, says: string[], from?: string, to?: string) => ["ask", file, ...says, "--choose", "true,false", "--json", ...(from ? ["--from", from] : []), ...(to ? ["--to", to] : [])]
 const rowsOf = (out: string) => out.split("\n").flatMap((l) => { try { const o = JSON.parse(l); return o.answer ? [o as Answer] : [] } catch { return [] } })
 /** whether this runtime has an async spawn (raea's own has only spawnSync) */
 const asyncSpawn = () => typeof (cp as { spawn?: unknown }).spawn === "function"
-/** every ask at once where there's no async spawn (raea's runtime): one shell runs them CLEF_AT_ONCE at a time, each
- *  into its own file under review/ (12-04, StreetTalk round 18: asked one after another, a stop's 18 beats took 7.7 of
- *  its 10.5 minutes) */
-export function askClefMany(dir: string, jobs: { file: string; says: string[]; from?: string; to?: string }[]): Answer[][] {
-  if (!jobs.length) return []
+
+/** a question's id from its words, as `raea ask` makes it (apps/ask verbs.rs own_id), so a batch's ids are the command
+ *  line's and its cached answers still count */
+export const ownId = (words: string) => `own-${words.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 6).map((w) => w.toLowerCase()).join("-")}`.slice(0, 64)
+/** one job a batch line (apps/ask verbs.rs from_batch): its file, its window, its rules as true-or-false questions */
+const batchLine = (k: AskJob) => JSON.stringify({
+  file: k.file,
+  ...(k.from || k.to ? { window: { ...(k.from ? { from: Number(k.from) } : {}), ...(k.to ? { to: Number(k.to) } : {}) } } : {}),
+  questions: k.says.map((s) => ({ id: ownId(s), ask: s, type: "choose", options: ["true", "false"] })),
+})
+/** the batch's answers back to their jobs, by file, window and question id: each job's in its rules' order */
+function answersOf(jobs: AskJob[], out: string, err: string): Answer[][] {
+  const at = (file: string, from: number, to: number | null) => [file, from, to].join("\u001f")
+  const want = new Map(jobs.map((k, i) => [at(k.file, Number(k.from ?? 0), k.to ? Number(k.to) : null), i]))
+  const got: (Answer | undefined)[][] = jobs.map((k) => k.says.map(() => undefined))
+  const why = new Map<number, string>()
+  for (const l of out.split("\n")) {
+    let o: { answer?: string; file?: string; id?: string; from?: number; to?: number | null; not_asked?: string; waits?: string } & Answer
+    try { o = JSON.parse(l) } catch { continue }
+    const j = want.get(at(String(o.file), Number(o.from ?? 0), o.to ?? null))
+    if (j === undefined) continue
+    if (!o.answer) { if (o.not_asked || o.waits) why.set(j, String(o.not_asked ?? o.waits)); continue }
+    const i = jobs[j].says.findIndex((s, n) => ownId(s) === o.id && !got[j][n])
+    if (i >= 0) got[j][i] = o
+  }
+  return jobs.map((k, j) => {
+    const rows = got[j].filter((a): a is Answer => !!a)
+    if (rows.length !== k.says.length) throw new Error(`raea ask answered ${rows.length} of ${k.says.length} about ${k.file}: ${why.get(j) ?? (err.trim().slice(-300) || out.trim().slice(-300))}`)
+    return rows
+  })
+}
+/** the batch written for `raea ask --batch`, in review/ (gone after) */
+function batchFile(dir: string, jobs: AskJob[]): { file: string; args: string[]; done: () => void } {
   const tmp = path.join(dir, "review", `.ask-${process.pid}-${Date.now()}`)
   mkdirSync(tmp, { recursive: true })
-  const sq = (t: string) => `'${t.replace(/'/g, `'\\''`)}'`
-  const lines = jobs.map((k, i) => `${[RAEA, ...askArgs(k.file, k.says, k.from, k.to)].map(sq).join(" ")} > ${sq(`${tmp}/${i}.out`)} 2> ${sq(`${tmp}/${i}.err`)} &${(i + 1) % CLEF_AT_ONCE === 0 ? "\nwait" : ""}`)
+  const file = path.join(tmp, "batch.jsonl")
+  writeFileSync(file, jobs.map(batchLine).join("\n") + "\n")
+  return { file, args: ["ask", "--batch", file, "--json", "--jobs", String(Math.min(CLEF_AT_ONCE, jobs.length))], done: () => rmSync(tmp, { recursive: true, force: true }) }
+}
+/** every job in one `raea ask --batch` (12-04): the brief and each cut read once, each cut sent to raea-api once when the
+ *  windows are asked by reference, else each cut's windows cut in one pass, CLEF_AT_ONCE calls at once. Where there's
+ *  no async spawn (raea's runtime) it waits here; askClefManyAsync is the same with node's spawn */
+export function askClefMany(dir: string, jobs: AskJob[]): Answer[][] {
+  if (!jobs.length) return []
+  const b = batchFile(dir, jobs)
   try {
-    const r = cp.spawnSync("sh", ["-c", [...lines, "wait"].join("\n")], { cwd: dir, encoding: "utf8" }) as { error?: Error }
+    const r = cp.spawnSync(RAEA, b.args, { cwd: dir, encoding: "utf8", maxBuffer: 64 << 20 }) as { stdout?: string; stderr?: string; error?: Error }
     if (r.error) throw new Error(`couldn't run raea ask: ${r.error.message}`)
-    const read = (f: string) => (existsSync(f) ? String(readFileSync(f, "utf8")) : "")
-    return jobs.map((k, i) => {
-      const rows = rowsOf(read(`${tmp}/${i}.out`))
-      if (rows.length !== k.says.length) throw new Error(`raea ask answered ${rows.length} of ${k.says.length} about ${k.file}: ${read(`${tmp}/${i}.err`).trim().slice(-300) || read(`${tmp}/${i}.out`).trim().slice(-300)}`)
-      return rows
-    })
+    return answersOf(jobs, String(r.stdout ?? ""), String(r.stderr ?? ""))
   } finally {
-    rmSync(tmp, { recursive: true, force: true })
+    b.done()
   }
+}
+export function askClefManyAsync(dir: string, jobs: AskJob[]): Promise<Answer[][]> {
+  if (!jobs.length) return Promise.resolve([])
+  const b = batchFile(dir, jobs)
+  return new Promise<Answer[][]>((ok, no) => {
+    const c = cp.spawn(RAEA, b.args, { cwd: dir, stdio: ["ignore", "pipe", "pipe"] })
+    let out = "", err = ""
+    c.stdout.setEncoding("utf8").on("data", (t: string) => (out += t))
+    c.stderr.setEncoding("utf8").on("data", (t: string) => (err = (err + t).slice(-4000)))
+    c.on("error", (e) => no(new Error(`couldn't run raea ask: ${e.message}`)))
+    c.on("close", () => {
+      try { ok(answersOf(jobs, out, err)) } catch (e) { no(e) }
+    })
+  }).finally(b.done)
 }
 /** `raea ask` on one file (or a stretch of it): run as a child, so several hear at once */
 function askClef(dir: string, file: string, says: string[], from?: string, to?: string): Promise<Answer[]> {

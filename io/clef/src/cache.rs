@@ -16,8 +16,13 @@ pub fn dir() -> PathBuf {
 
 /// The request's hash.
 pub fn key(call: &Call) -> String {
+    key_of(&call.clef_body())
+}
+
+/// The hash of a request's body as sent (an ask by reference names its video by hash and window: by_reference.rs).
+pub fn key_of(body: &Value) -> String {
     let mut h = Sha256::new();
-    h.update(call.clef_body().to_string().as_bytes());
+    h.update(body.to_string().as_bytes());
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 

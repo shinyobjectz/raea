@@ -5,6 +5,12 @@
 //! reports the rest as waiting for it. `dry` cuts the media and says what would be sent, and spends nothing. A group can
 //! carry clips kept from an earlier call instead of a file to cut (`raea ask try`), and every question goes out with the
 //! person's own calibration when it has earned one (calibrate.rs).
+//!
+//! Through an agent key (a pipeline, CI, a raea cloud box), a call about the picture with its sound, at most a minute,
+//! names the video kept on raea-api and its window instead of cutting clips here (raea_io_clef::by_reference, 12-04): the
+//! video goes up once, raea-api cuts the window, and this machine decodes nothing, so every call goes at once. Where
+//! that isn't offered, each file's video windows are cut in one pass over the stretch they cover (`media::videos`),
+//! not one decode per window.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -12,7 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
 use raea_core_ask::{Kind, Picks, Question, Sees, Window, limits};
-use raea_io_clef::{Answered, Call, Fail, Media, media};
+use raea_io_clef::{Answered, ByReference, Call, Fail, Media, Source, media};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -102,11 +108,20 @@ pub struct Opts {
     pub dry: bool,
     /// how a call is made: `raea_io_clef::ask` (a test gives its own)
     pub ask: fn(&Call) -> Result<Answered, Fail>,
+    /// how a call by reference is made, when one can be (an agent key is the first route): `raea_io_clef::ask_by_reference`;
+    /// its `Fail::Next` means the clips are cut here and `ask` is used
+    pub by_ref: Option<fn(&ByReference) -> Result<Answered, Fail>>,
 }
 
 impl Opts {
     pub fn new(jobs: usize, dry: bool) -> Opts {
-        Opts { jobs, dry, ask: raea_io_clef::ask }
+        let by_ref = !raea_io_clef::by_reference::off(&raea_io_clef::route::open());
+        Opts { jobs, dry, ask: raea_io_clef::ask, by_ref: by_ref.then_some(raea_io_clef::ask_by_reference as fn(&ByReference) -> Result<Answered, Fail>) }
+    }
+
+    /// Whether this machine cuts the picture: nothing goes by reference, or raea-api has said it can't take it.
+    fn cuts_here(&self) -> bool {
+        self.by_ref.is_none() || raea_io_clef::by_reference::off(&raea_io_clef::route::open())
     }
 }
 
@@ -166,6 +181,50 @@ pub fn plan(entries: &[Entry]) -> (Vec<Group>, Vec<Answer>) {
 /// Clips cut once a run, by what they are.
 type Cuts = Mutex<HashMap<String, Result<Arc<Vec<u8>>, String>>>;
 
+/// A clip's name among the cuts: what it is, of which file, over which window.
+fn cut_key(what: &str, f: &Path, from: f64, to: Option<f64>) -> String {
+    format!("{what}:{}:{from}:{to:?}", f.display())
+}
+
+/// Each file's video windows the run's calls look at, cut in one pass the first time any of them is needed here.
+struct Batches {
+    windows: HashMap<PathBuf, Vec<(f64, Option<f64>)>>,
+    done: Mutex<HashMap<PathBuf, Arc<Mutex<bool>>>>,
+}
+
+impl Batches {
+    fn plan(groups: &[Group]) -> Batches {
+        let mut windows: HashMap<PathBuf, Vec<(f64, Option<f64>)>> = HashMap::new();
+        for g in groups.iter().filter(|g| g.kept.is_none() && g.sees == Sees::Video && g.piece.probe.video) {
+            let w = windows.entry(g.piece.file.clone()).or_default();
+            if !w.contains(&(g.from, g.to)) {
+                w.push((g.from, g.to));
+            }
+        }
+        Batches { windows, done: Mutex::default() }
+    }
+
+    /// Every window of `f` not cut yet, cut in one pass (once a run); a window it fails leaves is cut on its own later.
+    fn cut(&self, cuts: &Cuts, f: &Path) {
+        let Some(all) = self.windows.get(f).filter(|w| w.len() > 1) else { return };
+        let lock = self.done.lock().unwrap().entry(f.to_path_buf()).or_default().clone();
+        let mut done = lock.lock().unwrap();
+        if std::mem::replace(&mut *done, true) {
+            return;
+        }
+        let left: Vec<(f64, Option<f64>)> = all.iter().filter(|(from, to)| !cuts.lock().unwrap().contains_key(&cut_key("video", f, *from, *to))).copied().collect();
+        if left.len() < 2 {
+            return;
+        }
+        if let Ok(clips) = media::videos(f, &left) {
+            let mut c = cuts.lock().unwrap();
+            for ((from, to), clip) in left.iter().zip(clips) {
+                c.insert(cut_key("video", f, *from, *to), Ok(Arc::new(clip)));
+            }
+        }
+    }
+}
+
 fn cut(cuts: &Cuts, key: String, make: impl FnOnce() -> Result<Vec<u8>, String>) -> Result<Arc<Vec<u8>>, String> {
     if let Some(r) = cuts.lock().unwrap().get(&key) {
         return r.clone();
@@ -176,7 +235,7 @@ fn cut(cuts: &Cuts, key: String, make: impl FnOnce() -> Result<Vec<u8>, String>)
 }
 
 /// A group's media, and its seconds of video and of sound (for the estimate).
-fn media_of(g: &Group, cuts: &Cuts) -> Result<(Media, f64, f64), String> {
+fn media_of(g: &Group, cuts: &Cuts, batches: Option<&Batches>) -> Result<(Media, f64, f64), String> {
     if let Some(k) = &g.kept {
         return Ok((k.media.clone(), k.video_seconds, k.sound_seconds));
     }
@@ -187,9 +246,12 @@ fn media_of(g: &Group, cuts: &Cuts) -> Result<(Media, f64, f64), String> {
     let (mut vs, mut ss) = (0.0, 0.0);
     for f in &files {
         let p = if *f == g.piece.file.as_path() { g.piece.probe } else { media::probe(f)? };
-        let k = |what: &str| format!("{what}:{}:{from}:{to:?}", f.display());
+        let k = |what: &str| cut_key(what, f, from, to);
         match g.sees {
             Sees::Video if p.video => {
+                if let Some(b) = batches {
+                    b.cut(cuts, f);
+                }
                 m.videos.push(cut(cuts, k("video"), || media::video(f, from, to))?.to_vec());
                 vs += span(&p).min(limits::VIDEO_SECONDS);
             }
@@ -235,40 +297,34 @@ pub fn run_groups(groups: Vec<Group>, unasked: Vec<Answer>, o: &Opts, out: &mut 
         out(Event::Answer(a));
     }
     let cuts: Cuts = Mutex::default();
+    let batches = Batches::plan(&groups);
     let (next, spent) = (AtomicUsize::new(0), AtomicBool::new(false));
     let spent_why = Mutex::new(String::new());
     let (tx, rx) = mpsc::channel::<(usize, Done)>();
     std::thread::scope(|s| {
-        for _ in 0..o.jobs.clamp(1, 16).min(groups.len().max(1)) {
-            let (tx, groups, cuts, next, spent, spent_why) = (tx.clone(), &groups, &cuts, &next, &spent, &spent_why);
+        for _ in 0..o.jobs.clamp(1, JOBS_MOST).min(groups.len().max(1)) {
+            let (tx, groups, cuts, batches, next, spent, spent_why) = (tx.clone(), &groups, &cuts, &batches, &next, &spent, &spent_why);
             s.spawn(move || {
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(g) = groups.get(i) else { break };
+                    let spend = |why: String| {
+                        spent.store(true, Ordering::Relaxed);
+                        *spent_why.lock().unwrap() = why.clone();
+                        Done::Waits(why)
+                    };
                     let done = if spent.load(Ordering::Relaxed) {
                         Done::Waits(spent_why.lock().unwrap().clone())
-                    } else {
-                        match media_of(g, cuts) {
-                            Err(e) => Done::Failed(e),
-                            Ok((m, vs, ss)) => {
-                                let state = g.kept.as_ref().map_or_else(|| g.piece.state(), |k| k.state.clone());
-                                let call = Call { state, questions: g.questions.clone(), media: m };
-                                let estimate = limits::estimate(vs, ss, call.media.stills.len(), call.state.len(), call.questions.len());
-                                if o.dry {
-                                    Done::Would(would(g, &call, estimate))
-                                } else {
-                                    match (o.ask)(&call) {
-                                        Ok(a) => Done::Asked(a, kept(&call.media), call.state),
-                                        Err(Fail::Spent(why)) => {
-                                            spent.store(true, Ordering::Relaxed);
-                                            *spent_why.lock().unwrap() = why.clone();
-                                            Done::Waits(why)
-                                        }
-                                        Err(f) => Done::Failed(f.to_string()),
-                                    }
-                                }
-                            }
+                    } else if let Some(r) = by_reference(g, o) {
+                        // asked by reference; when it can't be, the clips are cut here below
+                        match r {
+                            Ok(a) => Done::Asked(a, vec![], g.piece.state()),
+                            Err(Fail::Spent(why)) => spend(why),
+                            Err(Fail::Stop(why)) => Done::Failed(why),
+                            Err(Fail::Next(_)) => here(g, o, cuts, batches, &spend),
                         }
+                    } else {
+                        here(g, o, cuts, batches, &spend)
                     };
                     if tx.send((i, done)).is_err() {
                         break;
@@ -283,6 +339,42 @@ pub fn run_groups(groups: Vec<Group>, unasked: Vec<Answer>, o: &Opts, out: &mut 
     });
     sum.clips = cuts.lock().unwrap().values().filter(|c| c.is_ok()).count();
     sum
+}
+
+/// Calls at once: by reference each is a request and no work here, so more than a machine has cores.
+const JOBS_MOST: usize = 32;
+
+/// A call by reference, when this group can go that way: the picture with its sound (or none), of one file, a minute at
+/// most, not clips kept from an earlier call, not a dry run. None: it can't, and its clips are cut here.
+fn by_reference(g: &Group, o: &Opts) -> Option<Result<Answered, Fail>> {
+    let ask = o.by_ref?;
+    let p = g.piece.probe;
+    let end = g.to.unwrap_or(p.seconds).min(p.seconds);
+    if o.dry || g.kept.is_some() || !g.with.is_empty() || g.sees != Sees::Video || !p.video || end <= g.from || end - g.from > limits::VIDEO_SECONDS {
+        return None;
+    }
+    let source = Source { file: g.piece.file.clone(), from: g.from, to: g.to, sound: g.hears && p.sound };
+    Some(ask(&ByReference { state: g.piece.state(), questions: g.questions.clone(), source }))
+}
+
+/// A call with its clips cut here (or kept from an earlier call): asked, or (dry) what would be sent.
+fn here(g: &Group, o: &Opts, cuts: &Cuts, batches: &Batches, spend: &dyn Fn(String) -> Done) -> Done {
+    match media_of(g, cuts, o.cuts_here().then_some(batches)) {
+        Err(e) => Done::Failed(e),
+        Ok((m, vs, ss)) => {
+            let state = g.kept.as_ref().map_or_else(|| g.piece.state(), |k| k.state.clone());
+            let call = Call { state, questions: g.questions.clone(), media: m };
+            let estimate = limits::estimate(vs, ss, call.media.stills.len(), call.state.len(), call.questions.len());
+            if o.dry {
+                return Done::Would(would(g, &call, estimate));
+            }
+            match (o.ask)(&call) {
+                Ok(a) => Done::Asked(a, kept(&call.media), call.state),
+                Err(Fail::Spent(why)) => spend(why),
+                Err(f) => Done::Failed(f.to_string()),
+            }
+        }
+    }
 }
 
 /// The clips a call sent, kept by hash for `raea ask try`.

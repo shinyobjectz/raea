@@ -21,7 +21,7 @@ import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { RaeaCloud } from "../src/index.ts"
-import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs } from "./media.ts"
+import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs, unusedMedia } from "./media.ts"
 
 const REAL = process.env.RAEA_REAL ?? "/opt/raea/bin/raea"
 // flags whose value is a path raea writes; the rest of a render's path arguments are read
@@ -111,16 +111,24 @@ async function main() {
     const sent = path.join(tmp, "in.tar")
     // the media that goes by hash: out of the tar, named in its manifest
     const lfs = lfsOf(p.root)
-    let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, excluded(excludes))
+    // video and audio no source file names stays here, out of the tar and the farm's cache (media.ts unusedMedia)
+    const unused = new Set(unusedMedia(p.root, excluded(excludes)))
+    if (unused.size) say(`${unused.size} video and audio files no source names stay here`)
+    const skip = (rel: string) => excluded(excludes)(rel) || unused.has(rel)
+    let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, skip)
     // not in raea's LFS: the media goes into the farm's own cache by hash, once, instead of in every render's tar
     // (RAEA_CLOUD_GPU_BLOBS=0 puts it back in the tar). A farm without the cache, or one that can't be reached here,
     // leaves it in the tar, and the health check below says why the farm can't be reached
     let viaFarm: { media: typeof byHash; sent: number } | null = null
     if (typeof lfs === "string" && process.env.RAEA_CLOUD_GPU_BLOBS !== "0") {
-      viaFarm = await farmInputs(p.root, farmBlobs(url, token), excluded(excludes), say).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
+      viaFarm = await farmInputs(p.root, farmBlobs(url, token), skip, say).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
       if (viaFarm) byHash = viaFarm.media
     }
     const extra: string[] = []
+    if (unused.size) {
+      writeFileSync(path.join(tmp, "unused-excludes"), mediaExcludes([...unused].map((f) => ({ path: f, oid: "", size: 0 }))))
+      extra.push("-X", path.join(tmp, "unused-excludes"))
+    }
     if (byHash.length) {
       writeFileSync(path.join(tmp, "media-excludes"), mediaExcludes(byHash))
       writeFileSync(path.join(tmp, ".raea-cloud-media.json"), JSON.stringify({ objects: byHash }))

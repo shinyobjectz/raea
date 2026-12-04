@@ -229,9 +229,10 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
 }
 
 export default check<FileFacts>(
-  { id: "sound", text: "edit points in the pauses, every line within 6 dB of the others, every effect heard", over: "file", at: ["render", "publish", "done"], needs: ["words", "levels"] },
+  { id: "sound", text: "edit points in the pauses, every line within 6 dB of the others, every effect heard", over: "file", at: ["edit", "render", "publish", "done"], needs: ["words", "levels"] },
   async (f) => {
-    if (f.kind !== "video" && f.kind !== "audio") return
+    // at edit only a cut's plan (plan.ts), whose clips are the export's
+    if (f.kind !== "video" && f.kind !== "audio" && !f.plan) return
     if (!f.made) return
     if (!f.manifest) {
       if (f.moment !== "edit") found({ level: "note", says: `${path.basename(f.path)} has no render manifest beside it (FILE.render.json), so its edit points and levels aren't checked: render it with raea, which writes one` })

@@ -11,7 +11,8 @@
 //     editor holds (and the skill's end card rule: few words, held long enough).
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import type { Word } from "../media.ts"
+import { RATE, type Word } from "../media.ts"
+import { samples, textFrames } from "../plan.ts"
 import { captionsOf, fit, type Frame, LEAST, letters, type Read, similar } from "./captions.ts"
 
 export type Block = { text: string; words: number; from: number; to: number; size?: number }
@@ -105,11 +106,14 @@ export function reading(blocks: Block[]): Finding[] {
 }
 
 export default check<FileFacts>(
-  { id: "reading", text: "every block of text on screen that isn't a caption is up long enough to read (half a second, then 3 words a second), or is plainly texture", over: "file", at: ["render", "publish", "done"], needs: ["words", "scene"] },
+  { id: "reading", text: "every block of text on screen that isn't a caption is up long enough to read (half a second, then 3 words a second), or is plainly texture", over: "file", at: ["edit", "render", "publish", "done"], needs: ["words", "scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video") return
-    const sc = await f.scene()
-    const frames: Frame[] = sc.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
+    if (!f.made || (f.kind !== "video" && !f.plan)) return
+    // a cut's plan (plan.ts): its own text as laid out (a sign in the footage isn't meant to be read); an export's,
+    // what the reader reads in it
+    const planned = f.plan && f.manifest ? textFrames(f.manifest, samples(f.manifest)) : null
+    const sc = planned ? { rate: RATE, scenes: [] } : await f.scene()
+    const frames: Frame[] = planned ?? sc.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
     if (!frames.some((x) => x.lines.length)) return
     const rate = sc.rate || 2
     const heard = await f.words()

@@ -10,6 +10,7 @@ import path from "node:path"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { RAEA, stem } from "../media.ts"
+import { textRules, ZONE_FIX } from "../plan.ts"
 import { bookkeeping } from "./naming.ts"
 
 export type Measured = { level: "error" | "warn" | "note"; says: string; fix?: string | null; frames?: [number, number] | null }
@@ -53,7 +54,13 @@ export function floorOf(abs: string, manifest: string | undefined, cwd: string, 
 
 const say = (x: Measured) => found({ level: x.level, says: x.says, fix: x.fix ?? undefined, frames: x.frames ?? undefined })
 
-export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["render", "publish", "done"] }, async (f) => {
+export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["edit", "render", "publish", "done"] }, async (f) => {
+  // a cut's plan (plan.ts): the text rules raea check holds a manifest to, on every frame, before it's drawn; what only
+  // the picture and the mix show (contrast, freezes, flashing, loudness, blotching) waits for the export
+  if (f.plan && f.manifest) {
+    for (const x of textRules(f.manifest)) found({ level: x.level, says: x.says, fix: x.rule === "safe-area" ? ZONE_FIX : undefined, seconds: x.at })
+    return
+  }
   if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
   const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
   for (const x of floorOf(f.abs, m, f.root)) say(x)

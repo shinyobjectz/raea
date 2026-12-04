@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { RATE, stem, type Faces } from "../media.ts"
+import { PLAN_SOFT } from "../plan.ts"
 
 /** a face this share of the frame's height or more is someone in the shot, not a passer-by far behind */
 export const FACE_MIN = 0.05
@@ -141,13 +142,17 @@ export const despite = (abs: string) => {
 }
 
 export default check<FileFacts>(
-  { id: "frames", text: "no face cut by the frame or a split screen's seam, no text too small to read", over: "file", at: ["render", "publish", "done"], needs: ["scene"] },
+  { id: "frames", text: "no face cut by the frame or a split screen's seam, no text too small to read", over: "file", at: ["edit", "render", "publish", "done"], needs: ["scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video") return
+    // at edit only a cut's plan (plan.ts): its faces are its sources' frames, mapped into the cut's
+    if (!f.made || (f.kind !== "video" && !f.plan)) return
     const say = (x: Finding) => found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined ? x.at : [x.at, x.until] })
     if (f.manifest) for (const x of smallText(f.manifest)) say(x)
     // the text's sizes are said even where the faces wait for a scene reader
     const why = despite(f.abs)
-    for (const x of cutFaces((await f.scene()).faces, RATE)) say(why && x.kind === "face-cut" ? { ...x, level: "warn", says: `${x.says} (despite: ${why})` } : x)
+    // on a plan a face cut by the edge is a warning (plan.ts ON_PLAN_WARNS): its source frames are read without the cut's
+    // text over them, and the render's check holds it
+    for (const x of cutFaces((await f.scene()).faces, RATE))
+      say(why && x.kind === "face-cut" ? { ...x, level: "warn", says: `${x.says} (despite: ${why})` } : f.plan && x.kind === "face-cut" && x.level === "error" ? { ...x, level: "warn", says: `${x.says}${PLAN_SOFT}` } : x)
   },
 )

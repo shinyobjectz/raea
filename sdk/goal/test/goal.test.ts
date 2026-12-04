@@ -121,13 +121,13 @@ test("a check runs only at its moments", async () => {
   expect((await goalCheck({ cwd: d, at: "done" })).checks).toContain("run")
 })
 
-test("clef judges a rule on the file it names, else on every video made, and says when there's nothing to watch", () => {
+test("clef judges a rule on the file it names, else on every video made, and says when there's nothing to watch", async () => {
   const d = mkdtempSync(path.join(tmpdir(), "raea-goal-clef-"))
   mkdirSync(path.join(d, "out/cuts"), { recursive: true })
   for (const f of ["out/cuts/a_9x16.mp4", "out/cuts/b_9x16.mp4"]) writeFileSync(path.join(d, f), "x")
   const g = { name: "rules", rules: [{ id: "named", says: "In out/cuts/a_9x16.mp4, from 0 s to 3 s, the host is speaking" }, { id: "all", says: "No caption covers a face" }] } as never
   const asked: string[] = []
-  const rules = clefVerdict(g, d, (_dir, file, says, from, to) => {
+  const rules = await clefVerdict(g, d, (_dir, file, says, from, to) => {
     asked.push(`${file} ${from ?? ""}-${to ?? ""} ${says.length}`)
     return says.map((q) => ({ choice: q.includes("caption") && file.includes("b_") ? "false" : "true", says: "said" }))
   })
@@ -136,7 +136,7 @@ test("clef judges a rule on the file it names, else on every video made, and say
   expect(rules.all?.pass).toBe(false)
   expect(rules.all?.why).toBe("out/cuts/b_9x16.mp4: said")
   const empty = mkdtempSync(path.join(tmpdir(), "raea-goal-clef-"))
-  expect(clefVerdict(g, empty, () => []).all?.why).toContain("names no file on disk")
+  expect((await clefVerdict(g, empty, () => [])).all?.why).toContain("names no file on disk")
 })
 
 test("a reading kept beside a file isn't the work changing", () => {
@@ -149,4 +149,21 @@ test("a reading kept beside a file isn't the work changing", () => {
   expect(newest(d)).toBe(1_000_000)
   writeFileSync(path.join(d, "out/cuts/a_b_c_v1_9x16.render.json"), "{}")
   expect(newest(d)!).toBeGreaterThan(1_000_000)
+})
+
+test("clef hears several cuts at once, and the critic reads while it does", async () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-goal-clef-at-once-"))
+  mkdirSync(path.join(d, "out/cuts"), { recursive: true })
+  const names = ["a", "b", "c", "d", "e", "f", "g", "h"]
+  for (const n of names) writeFileSync(path.join(d, `out/cuts/${n}_9x16.mp4`), "x")
+  const g = { name: "rules", rules: [{ id: "seen", says: "No caption covers a face" }] } as never
+  let now = 0, most = 0
+  const rules = await clefVerdict(g, d, async (_dir, _file, says) => {
+    most = Math.max(most, ++now)
+    await new Promise((ok) => setTimeout(ok, 20))
+    now--
+    return says.map(() => ({ choice: "true", says: "fine" }))
+  })
+  expect(most).toBe(6)
+  expect(rules.seen?.pass).toBe(true)
 })

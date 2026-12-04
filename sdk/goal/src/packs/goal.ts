@@ -5,7 +5,7 @@
 //   says   a fresh critic (`raea goal judge`) found it true of the work, after the work's last change
 //   (file rules are deliverables: the deliverables pack holds them)
 // The critic's verdict is review/judge/NAME.json (the goal's name): {at, by, goal, rules: {ID: {pass, why}}}.
-import { spawnSync } from "node:child_process"
+import { spawn } from "node:child_process"
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
@@ -167,7 +167,22 @@ function piecesOf(r: Said, dir: string): string[] {
   const named = [...new Set(r.says.match(PIECE) ?? [])].filter((f) => existsSync(path.join(dir, f)))
   return named.length ? named : made(dir).slice(0, CLEF_PIECES)
 }
-export function clefVerdict(g: Contract, dir: string, ask = askClef, only: Said[] = saysOf(g)): Verdict["rules"] {
+/** how many `raea ask`s run at once: each is one cut (or one stretch of it) heard and watched; one after another, a
+ *  project's beats took 6-17 minutes of every goal check (12-03, StreetTalk: 18 of them, a cut's beats each a stretch) */
+export const CLEF_AT_ONCE = 6
+
+/** `f` on each item, at most `n` at once, the answers in the items' order */
+async function pool<T, R>(items: T[], n: number, f: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0
+  const worker = async () => {
+    for (let i = next++; i < items.length; i = next++) out[i] = await f(items[i])
+  }
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker))
+  return out
+}
+
+export async function clefVerdict(g: Contract, dir: string, ask: Ask = askClef, only: Said[] = saysOf(g)): Promise<Verdict["rules"]> {
   const groups = new Map<string, { file: string; from?: string; to?: string; rules: Said[] }>()
   const pieces = new Map<string, string[]>()
   for (const r of only) {
@@ -182,8 +197,10 @@ export function clefVerdict(g: Contract, dir: string, ask = askClef, only: Said[
     }
   }
   const got = new Map<string, { pass: boolean; why: string }[]>()
-  for (const k of groups.values()) {
-    const answers = ask(dir, k.file, k.rules.map((r) => r.says), k.from, k.to)
+  const list = [...groups.values()]
+  const heard = await pool(list, CLEF_AT_ONCE, async (k) => ask(dir, k.file, k.rules.map((r) => r.says), k.from, k.to))
+  for (const [j, k] of list.entries()) {
+    const answers = heard[j]
     k.rules.forEach((r, i) => got.set(r.id, [...(got.get(r.id) ?? []), { pass: answers[i]?.choice === "true" && !answers[i]?.problem, why: `${k.file}: ${answers[i]?.problem ?? answers[i]?.says ?? "no answer"}` }]))
   }
   const rules: Verdict["rules"] = {}
@@ -197,12 +214,21 @@ export function clefVerdict(g: Contract, dir: string, ask = askClef, only: Said[
   return rules
 }
 type Answer = { choice?: string; says?: string; problem?: string | null }
-function askClef(dir: string, file: string, says: string[], from?: string, to?: string): Answer[] {
-  const r = spawnSync(RAEA, ["ask", file, ...says, "--choose", "true,false", "--json", ...(from ? ["--from", from] : []), ...(to ? ["--to", to] : [])], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 26 })
-  if (r.error) throw new Error(`couldn't run raea ask: ${r.error.message}`)
-  const rows = String(r.stdout ?? "").split("\n").flatMap((l) => { try { const o = JSON.parse(l); return o.answer ? [o as Answer] : [] } catch { return [] } })
-  if (rows.length !== says.length) throw new Error(`raea ask answered ${rows.length} of ${says.length} about ${file}: ${String(r.stderr ?? "").trim().slice(-300) || String(r.stdout ?? "").trim().slice(-300)}`)
-  return rows
+type Ask = (dir: string, file: string, says: string[], from?: string, to?: string) => Answer[] | Promise<Answer[]>
+/** `raea ask` on one file (or a stretch of it): run as a child, so several hear at once */
+function askClef(dir: string, file: string, says: string[], from?: string, to?: string): Promise<Answer[]> {
+  return new Promise((ok, no) => {
+    const c = spawn(RAEA, ["ask", file, ...says, "--choose", "true,false", "--json", ...(from ? ["--from", from] : []), ...(to ? ["--to", to] : [])], { cwd: dir, stdio: ["ignore", "pipe", "pipe"] })
+    let out = "", err = ""
+    c.stdout.setEncoding("utf8").on("data", (t: string) => (out += t))
+    c.stderr.setEncoding("utf8").on("data", (t: string) => (err = (err + t).slice(-4000)))
+    c.on("error", (e) => no(new Error(`couldn't run raea ask: ${e.message}`)))
+    c.on("close", () => {
+      const rows = out.split("\n").flatMap((l) => { try { const o = JSON.parse(l); return o.answer ? [o as Answer] : [] } catch { return [] } })
+      if (rows.length !== says.length) return no(new Error(`raea ask answered ${rows.length} of ${says.length} about ${file}: ${err.trim().slice(-300) || out.trim().slice(-300)}`))
+      ok(rows)
+    })
+  })
 }
 
 /** the goal's `says` rules judged (`raea goal check` asks this itself; `raea goal judge` too): each where it's judged
@@ -214,12 +240,15 @@ export async function judge(g: Contract, dir: string, o: { ask?: typeof askClef;
   const asked = Math.floor(Date.now() / 1000)
   const watched = all.filter((r) => piecesOf(r, dir).length > 0)
   const read = all.filter((r) => !watched.includes(r))
-  const rules: Verdict["rules"] = watched.length ? clefVerdict(g, dir, o.ask ?? askClef, watched) : {}
-  if (read.length) {
-    const agent = o.agent ?? askAgent
-    const words = await agent(dir, prompt(g, dir, read))
-    const v = lastVerdict(words)
-    if (!v) throw new Error(`the critic gave no verdict: ${words.slice(-300).trim()}`)
+  // what's watched and heard, and what's read, at once: neither waits on the other
+  const [heard, said] = await Promise.all([
+    watched.length ? clefVerdict(g, dir, o.ask ?? askClef, watched) : Promise.resolve({} as Verdict["rules"]),
+    read.length ? (o.agent ?? askAgent)(dir, prompt(g, dir, read)) : Promise.resolve(null),
+  ])
+  const rules: Verdict["rules"] = { ...heard }
+  if (said !== null) {
+    const v = lastVerdict(said)
+    if (!v) throw new Error(`the critic gave no verdict: ${said.slice(-300).trim()}`)
     for (const r of read) rules[r.id] = v.rules?.[r.id] ?? { pass: false, why: "the critic didn't answer this rule" }
   }
   return keep(g, dir, { at: asked, by: [watched.length ? "clef" : "", read.length ? "agent" : ""].filter(Boolean).join("+"), goal: g.aim ?? nameOf(g), rules })

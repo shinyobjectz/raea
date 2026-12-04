@@ -43,7 +43,9 @@ pub fn rendered(args: &[String]) -> i32 {
     let excused: Vec<Despite> = through.iter().map(|(c, w)| Despite { check: c.clone(), why: w.clone() }).collect();
     let out = raea_runtime_bundle::flag(args, "-o").or_else(|| raea_runtime_bundle::flag(args, "--review")).map(PathBuf::from);
     // the manifest every render writes beside its output (DR2), or where --manifest put it
-    let manifest = raea_runtime_bundle::flag(args, "--manifest").map(PathBuf::from).or_else(|| Some(raea_runtime_world::manifest_for(out.as_deref()?, std::path::Path::new(args.get(1)?))));
+    // a plan's manifest is its -o (render --plan)
+    let plan = args.iter().any(|a| a == "--plan");
+    let manifest = if plan { out.clone() } else { raea_runtime_bundle::flag(args, "--manifest").map(PathBuf::from).or_else(|| Some(raea_runtime_world::manifest_for(out.as_deref()?, std::path::Path::new(args.get(1)?)))) };
     if let Some(m) = manifest {
         if let Some(mut v) = std::fs::read(&m).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
             // a video's text, held to the check's text rules as it finishes, a check's round sooner
@@ -62,7 +64,8 @@ pub fn rendered(args: &[String]) -> i32 {
         }
     }
     // a render that is part of another (a review's tiles, a quick check's stills) leaves the entry to that one
-    let file = args.get(1).filter(|a| !a.starts_with('-') && std::env::var("RAEA_RECORD").as_deref() != Ok("off")).map(PathBuf::from);
+    // and a plan, which drew nothing, isn't a render to keep
+    let file = args.get(1).filter(|a| !plan && !a.starts_with('-') && std::env::var("RAEA_RECORD").as_deref() != Ok("off")).map(PathBuf::from);
     if let Some(e) = file.and_then(|f| record::keep("raea render", &f, out.as_deref(), &found, excused, &raea_io_trace::utc(SystemTime::now()).1)) {
         println!("raea render: kept in the project's record as {} (raea findings reads it)", e.id);
     }

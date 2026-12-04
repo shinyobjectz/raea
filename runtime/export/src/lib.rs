@@ -33,6 +33,8 @@ mod bevy_frame;
 use bevy_frame::*;
 mod keys;
 mod pages;
+mod plan;
+pub use plan::plan_refused;
 use pages::*;
 mod program;
 use program::*;
@@ -68,20 +70,30 @@ pub(crate) struct Sound {
 /// `render --keys PATH`: each frame's key written there and nothing drawn (keys.rs).
 pub(crate) static KEYS: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
+/// `render --plan -o PLAN.json`: every frame stepped through React and laid out, its sounds gathered, nothing decoded,
+/// drawn or encoded; the render manifest written to MANIFEST with "plan": true (plan.rs).
+pub(crate) static PLAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// `render --manifest PATH` (the CLI's; render_bundle keeps its signature for the iPhone): where render.json goes.
 static MANIFEST: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
 /// The manifest, its folder made first (2D stills write it before their frames): the composition's length in frames
 /// (whatever was rendered of it; raea check --quick samples by it, #86), boxes as drawn, findings, sounds, and whether
 /// it drew 3D (an export in layers draws the 3D in the layer under the page, docs/layers.feature LA2a).
-fn write_manifest(cx: &mut Ctx, (w, h, fps, length): (u32, u32, f64, i64), found: Vec<raea_core_facts::Finding>, heard: impl FnOnce(&Ctx) -> Value) -> R<()> {
+fn write_manifest(cx: &mut Ctx, size: (u32, u32, f64, i64), found: Vec<raea_core_facts::Finding>, heard: impl FnOnce(&Ctx) -> Value) -> R<()> {
+    write_manifest_with(cx, size, found, heard, |_| {})
+}
+
+/// write_manifest, with `more` given the document before it's written (a plan's own fields, plan.rs).
+fn write_manifest_with(cx: &mut Ctx, (w, h, fps, length): (u32, u32, f64, i64), found: Vec<raea_core_facts::Finding>, heard: impl FnOnce(&Ctx) -> Value, more: impl FnOnce(&mut Value)) -> R<()> {
     let (Some(path), Some(frames)) = (MANIFEST.lock().unwrap().clone(), cx.manifest.take()) else { return Ok(()) };
-    path.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|e| format!("{}: {e}", path.display()))?;
+    path.parent().filter(|d| !d.as_os_str().is_empty()).map_or(Ok(()), std::fs::create_dir_all).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut v = json!({"width": w, "height": h, "fps": fps, "length": length, "frames": frames, "findings": raea_core_facts::finding::ranked(found), "sounds": heard(cx), "not_applied": not_applied::seen(), "layers": raea_sys_layers::finish(fps), "has3d": cx.scene3d.is_some() || cx.live3d.is_some()});
     // the parts SG9 needs (scene.rs's SEEN: stills' parts on screen, a longer render's remounts), and --props and --scale
-    for more in [scene::SEEN.lock().unwrap().take(), GIVEN.lock().unwrap().clone()] {
-        v.as_object_mut().into_iter().zip(more.and_then(|m| m.as_object().cloned())).for_each(|(m, more)| m.extend(more));
+    for given in [scene::SEEN.lock().unwrap().take(), GIVEN.lock().unwrap().clone()] {
+        v.as_object_mut().into_iter().zip(given.and_then(|m| m.as_object().cloned())).for_each(|(m, given)| m.extend(given));
     }
+    more(&mut v);
     std::fs::write(&path, v.to_string()).map_err(|e| format!("{}: {e}", path.display()))
 }
 

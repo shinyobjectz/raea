@@ -19,6 +19,7 @@ raea render piece.tsx --quality master -o final.mp4      # constant quality for 
 raea render scene.tsx --review review/                   # a 3D scene from six fixed cameras, in colour and clay
 raea render piece.tsx -o piece.wav                       # the sound alone, no frames drawn
 raea render piece.tsx -o piece.mp4 --audio piece.wav     # the video, and its sound beside it from the same pass
+raea render piece.tsx --plan -o piece.plan.json          # what every frame shows and plays, nothing drawn
 ```
 
 What `-o` names decides what you get: a name ending in `.mp4` is a video, `.png` is one frame, `.wav` is the sound
@@ -41,6 +42,14 @@ frames), or where `--manifest` says. It holds what each frame showed as laid out
 size, each video's source and time, each picture's box), the sounds heard and what the render found. `raea check`
 reads it, and so does [`raea world`](world.md), which measures the output against it when a check asks.
 
+`--plan` writes that manifest without drawing: every frame is stepped through React and laid out, and its sounds are
+gathered, but no video frame is decoded, nothing is painted and nothing is encoded, so a 30-second cut is planned in
+seconds where its render takes minutes. `-o` names the JSON file. It has a frame entry for every frame (each video's
+source, time, box and fit, each text's words, box and size), the sounds heard (each clip's source, in point and
+frames) and `"plan": true`; what only drawing finds (exposure, 3D clipping, layers) is left out. `raea goal check --at
+edit --manifest PLAN.json` holds a cut to the rules a plan can answer (text in a UI zone, a cut inside a word, text over
+a face) before any render.
+
 A render checks what it draws: 3D parts passing into each other (the clipping check), how its 3D is staged (3D type
 too small or turned to read, page type over a part, parts that snap, a camera that lurches, frames with almost nothing
 on screen; `raea scene stage` runs these without drawing, all but the page's) and its pictures' exposure (clipping to
@@ -61,6 +70,7 @@ the reason in the manifest. A render of a file in a raea project also keeps its 
 
 ```sh
 raea render EDIT.tsx -o OUT.mp4|OUT.png|OUT.wav|DIR [--audio OUT.wav] [--frame N | --at A,B] [--composition ID] [--w W] [--h H] [--fps FPS] [--frames N] [--words W.json] [--perception P.json] [--input I.json|inputs.rrl] [--props JSON|P.json] [--scale S] [--hold FRAME[:FRAMES]] [--manifest render.json] [--layers] [--stage WxH] [--10bit] [--aov] [--alpha [--alpha-codec prores|hevc|rle|png]] [--kbps N | --quality draft|high|master|0..1] [--clay] [--despite CHECK WHY]   (also: --lite --comps)
+raea render EDIT.tsx --plan -o PLAN.json [--composition ID] [--props JSON|P.json] [--words W.json] [--perception P.json]   (every frame through React and layout and its sounds gathered, nothing decoded, drawn or encoded: the render manifest with "plan": true, in seconds, for raea goal check --at edit)
 raea render EDIT.tsx --review DIR [--frame N]   (fixed cameras hero, front, right, top, iso, low in colour and clay: DIR/colour.png, clay.png, review.json)
 raea render PAGE.html -o OUT.mp4|OUT.png|DIR [--at A,B] [--alpha]   (an HTML composition)
 raea render --bundle NAME.comp.js -o OUT.png|DIR [--dir DIR] [--frame N]   (a bundle from raea bundle, as render_bundle draws it)
@@ -95,6 +105,7 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 | `--lite` | – | Draw with raea's live view runtime instead of React, as a live game does. Used by the app when it opens a game. |
 | `--manifest` | `render.json` | Write the render's manifest to this file instead of beside the output: the composition's length in frames (`length`, whichever frames were rendered), every frame's element boxes as drawn, what the render found and the sounds heard, which `raea check` and `raea world` read. |
 | `--perception` | `P.json` | The perception the composition's Clock reads (faces, boxes, one for every frame or by frame), when it isn't the `perception.json` beside it. |
+| `--plan` | – | Write the render manifest of every frame to `-o PLAN.json` without drawing: React and layout run for each frame and its sounds are gathered, but no video is decoded, nothing painted and nothing encoded. The file has `"plan": true`; `raea goal check --at edit --manifest PLAN.json` reads it. |
 | `--props` | `JSON\|P.json` | Input props, as a JSON object or a file holding one. `getInputProps()` returns them, and they go over the composition's `defaultProps` before `calculateMetadata` runs. |
 | `--quality` | `draft\|high\|master\|0..1` | Constant-quality encoding: `draft` for previews, `high` for most deliveries, `master` for type and hard edges, or a number from 0 to 1. On Windows and Linux (OpenH264) it scales the bitrate instead, and once a frame fits at OpenH264's finest quantiser (12), a higher setting writes the same file. |
 | `--review` | `DIR` | Render a 3D scene from six fixed cameras (hero, front, right, top, iso, low), in colour and in clay, to `DIR/colour.png`, `DIR/clay.png` and `DIR/review.json`. |

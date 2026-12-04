@@ -132,7 +132,11 @@ move)
   # Sprite itself straight to the new box's file API (it streams to disk), never through this Mac (12-03: through
   # sprite exec it came at about 4 MB/s), then unpacked there
   a=$(app "$NAME")
-  # a try before this one may have left part of an upload
+  # a home that arrived whole in a try before this one is unpacked, not sent again (a .part is only part of one)
+  healthy "$NAME" > /dev/null || true
+  if fly ssh console -a "$a" -q -C "test -s /home/raea/work/.move/home.tar.zst" > /dev/null 2>&1; then
+    echo "fly box: $NAME's home arrived in a try before this one: unpacking it"
+  else
   fly ssh console -a "$a" -q -C "rm -rf /home/raea/work/.move" > /dev/null 2>&1 || true
   echo "fly box: sending $NAME's home from its Sprite to $(url "$NAME")"
   # --no-stdin: a dropped link to the Sprite reconnects to the same session (12-03: all four copies lost theirs at
@@ -160,7 +164,12 @@ except Exception: print(-1)')
   wait "$sending"
   grep -v 'bind: warning' "$CONF/boxes/$NAME.move.log"
   grep -q SENT-WHOLE "$CONF/boxes/$NAME.move.log" || { echo "fly box: $NAME's home didn't arrive whole (above); nothing unpacked, run move again"; exit 1; }
-  fly ssh console -a "$a" -q -C "sh -c 'cd /home/raea && zstd -dqc work/.move/home.tar.zst | tar -xf - && rm -rf work/.move && chown -R raea:raea /home/raea && du -sh /home/raea'"
+  fi
+  # unpacked there, saying so every 500 MB (a silent unpack of 26 GB looked stalled: 12-03, raea-4 and raea-6)
+  # run from inside the work folder, which the box's idle stop sees as work going on (server/idle.ts); the box woken
+  # first, as fly ssh doesn't start a stopped Machine
+  healthy "$NAME" > /dev/null || true
+  fly ssh console -a "$a" -q -C "sh -c 'cd /home/raea/work/.move && zstd -dqc home.tar.zst | tar -C /home/raea -xf - --checkpoint=50000 --checkpoint-action=echo=\"fly box: $NAME: %{}T unpacked\" && cd /home/raea && rm -rf work/.move && chown -R raea:raea /home/raea && du -sh /home/raea'"
   # its own settings on its disk too, as a Sprite kept them
   fly ssh console -a "$a" -q -C "sh -c 'umask 077; cat > /home/raea/.raea-cloud.env && chown raea:raea /home/raea/.raea-cloud.env'" < "$f"
   # RAEA_BOX_REGISTER=0: copied, but raea cloud still sends work to the Sprite until deploy/fly/box.sh register NAME

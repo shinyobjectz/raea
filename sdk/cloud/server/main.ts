@@ -240,7 +240,9 @@ async function shell(req: IncomingMessage, res: ServerResponse) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
   // a request (other than a platform's health check) keeps an idle box up (idle.ts)
-  if (url.pathname !== "/healthz") idle?.touch()
+  // a request is the box at work from when it starts until it ends: a 19-minute upload counted only its start, and the
+  // box stopped as idle the moment it ended (12-03)
+  if (url.pathname !== "/healthz") (idle?.touch(), res.on("close", () => idle?.touch()))
   if (url.pathname === "/healthz") return res.writeHead(200, { "content-type": "text/plain" }).end("ok")
   // the critic an agent's shell asks (critic.ts): its own session's token, not the box's
   if (url.pathname === "/host/judge" && req.method === "POST") {

@@ -38,7 +38,9 @@ align_image = (
 ALIGNS = {"en": "English", "zh": "Chinese", "yue": "Cantonese", "fr": "French", "de": "German", "it": "Italian", "ja": "Japanese", "ko": "Korean", "pt": "Portuguese", "ru": "Russian", "es": "Spanish"}
 
 
-@app.cls(gpu="L4", image=align_image, volumes={"/models": models}, timeout=900, max_containers=2, scaledown_window=60)
+# 12 containers each, not 2 (12-03): three runs' prep sends 8 takes at once each, and 24 queued on two GPUs took 35 s a
+# take against 1.3 s of hearing it (StreetTalk Body Shop: 50 takes in 3.6 minutes). Both scale to zero after a minute
+@app.cls(gpu="L4", image=align_image, volumes={"/models": models}, timeout=900, max_containers=12, scaledown_window=60)
 class Align:
     @modal.enter()
     def load(self):
@@ -80,7 +82,7 @@ def aligned(heard: list, got: list) -> "list | None":
 FULL_S = 180
 
 
-@app.cls(gpu="T4", image=image, volumes={"/models": models}, timeout=900, max_containers=2, scaledown_window=60)
+@app.cls(gpu="T4", image=image, volumes={"/models": models}, timeout=900, max_containers=12, scaledown_window=60)
 class Hear:
     @modal.enter()
     def load(self):

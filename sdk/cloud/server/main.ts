@@ -43,6 +43,7 @@ import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import path from "node:path"
 import { homedir } from "node:os"
+import { keepAlive } from "./alive.ts"
 import { files } from "./files.ts"
 import { stopWhenIdle } from "./idle.ts"
 import { WebSocketServer } from "ws"
@@ -393,11 +394,7 @@ server.on("upgrade", (req, socket, head) => {
     }
     running.add(child)
     agentSockets.add(ws)
-    // a message every 20 s, so the socket is never idle: between raea cloud and the box it's closed after about two
-    // minutes without traffic, and an agent waiting on a long render sends nothing (11-25: five of StreetTalk's seven
-    // "socket closed" ends came 114-125 s into a silence). raea cloud skips notifications it doesn't know; the agent
-    // never sees it
-    const beat = setInterval(() => ws.readyState === ws.OPEN && ws.send('{"jsonrpc":"2.0","method":"_raea/keepalive"}'), 20_000)
+    const beat = keepAlive(ws, agent.id)
     // an agent that has said nothing and been sent nothing for IDLE_AGENT_MS is ended: raea cloud ends a turn whose
     // agent is quiet 30 min (acp-run.ts QUIET_TOOL_MS), and a socket whose caller went away without closing it (an API
     // restart; the Sprite's proxy kept the box's half open) otherwise kept its agent forever (11-30: two Gemini agents

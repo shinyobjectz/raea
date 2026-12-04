@@ -13,6 +13,7 @@ import { shellEnv } from "../server/shell-os.ts"
 import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
 import { localSources } from "../server/media.ts"
+import { keepAlive } from "../server/alive.ts"
 import { answerPermission, ask as askCritic, criticFor, register as registerCritic } from "../server/critic.ts"
 
 const L4 = `Devices:
@@ -236,4 +237,29 @@ console.log("units: ok")
   assert.equal(criticFor(r.env.RAEA_JUDGE_TOKEN), null)
   rmSync(root, { recursive: true, force: true })
   console.log("ok critic")
+}
+
+{
+  // a caller that answers pings keeps its socket; one that answers none is ended, which stops its agent (alive.ts)
+  const { WebSocketServer, WebSocket } = await import("ws")
+  const wss = new WebSocketServer({ port: 0 })
+  const port = (wss.address() as { port: number }).port
+  const ended: boolean[] = []
+  wss.on("connection", (ws) => {
+    const beat = keepAlive(ws, "test", 120, 20)
+    ws.on("close", () => (clearInterval(beat), ended.push(true)))
+  })
+  const live = new WebSocket(`ws://127.0.0.1:${port}`)
+  await new Promise((ok) => live.on("open", ok))
+  await new Promise((ok) => setTimeout(ok, 400))
+  assert.equal(live.readyState, WebSocket.OPEN, "a caller that answers pings was ended")
+  live.close()
+  await new Promise((ok) => setTimeout(ok, 50))
+  // autoPong off: this caller answers nothing, as one whose half stayed open after it went away
+  const gone = new WebSocket(`ws://127.0.0.1:${port}`, { autoPong: false } as never)
+  await new Promise((ok) => gone.on("open", ok))
+  const closed = await new Promise<boolean>((ok) => (gone.on("close", () => ok(true)), setTimeout(() => ok(false), 1000)))
+  assert.ok(closed, "a caller that answered no ping wasn't ended")
+  wss.close()
+  console.log("ok an agent socket's caller gone is ended")
 }

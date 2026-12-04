@@ -107,11 +107,15 @@ up)
   if [ -z "$id" ]; then
     fly machine run "$image" -a "$a" -r "$REGION" --vm-size "$SIZE" -v home:/home/raea -n box \
       -p 443:8080/tcp:tls:http -p 80:8080/tcp:http --autostart --autostop=off --restart on-failure --detach > /dev/null
-  else
-    # a new image or new settings: the Machine made again from them (it restarts; its volume stays)
+    # a Machine made by run takes the app's secrets as it's made; from then on the box reads its settings from
+    # ~/.raea-cloud.env on its volume (start.sh)
+    fly secrets deploy -a "$a" > /dev/null 2>&1 || true
+  elif [ "$(fly machines list -a "$a" --json 2> /dev/null | python3 -c 'import json, sys; print(json.load(sys.stdin)[0]["config"]["image"].split("@")[0])')" != "${image%@*}" ]; then
+    # a new image: the Machine made again from it (it restarts; its volume stays). Only then: a restart cut off a
+    # home's upload that had started after the health check passed on the instance before it (12-03, raea-3, 5, 11)
     fly machine update "$id" -a "$a" --image "$image" --vm-size "$SIZE" --autostart --autostop=off --restart on-failure -y > /dev/null
+    fly machine wait "$id" -a "$a" --state started --wait-timeout 120 > /dev/null 2>&1 || true
   fi
-  fly secrets deploy -a "$a" > /dev/null 2>&1 || true
   healthy "$NAME" > /dev/null || { echo "fly box: $NAME didn't answer at $(url "$NAME")"; exit 1; }
   "$0" status "$NAME"
   ;;
@@ -131,7 +135,9 @@ move)
   # a try before this one may have left part of an upload
   fly ssh console -a "$a" -q -C "rm -rf /home/raea/work/.move" > /dev/null 2>&1 || true
   echo "fly box: sending $NAME's home from its Sprite to $(url "$NAME")"
-  sprite exec -o "$ORG" -s "$NAME" -- bash -c ". ~/.raea-cloud.env && tar -C /home/sprite --exclude=./.cache --exclude=./.npm --exclude=./.raea-cloud.env --exclude=./work/.move -cf - . | zstd -q -T0 -3 | curl -fsS --retry 0 -T - -H \"authorization: Bearer \$RAEA_CLOUD_TOKEN\" '$(url "$NAME")/v1/files?path=.move/home.tar.zst' && echo SENT-WHOLE" > "$CONF/boxes/$NAME.move.log" 2>&1 &
+  # --no-stdin: a dropped link to the Sprite reconnects to the same session (12-03: all four copies lost theirs at
+  # once, 6 minutes in, and with stdin attached sprite exec refuses to reconnect)
+  sprite exec --no-stdin -o "$ORG" -s "$NAME" -- bash -c ". ~/.raea-cloud.env && tar -C /home/sprite --exclude=./.cache --exclude=./.npm --exclude=./.raea-cloud.env --exclude=./work/.move -cf - . | zstd -q -T0 -3 | curl -fsS --retry 0 -T - -H \"authorization: Bearer \$RAEA_CLOUD_TOKEN\" '$(url "$NAME")/v1/files?path=.move/home.tar.zst' && echo SENT-WHOLE" > "$CONF/boxes/$NAME.move.log" 2>&1 &
   sending=$!
   # what has arrived, every 15 s; nothing more in MOVE_STILL_S (2 minutes) and the copy is stopped there, never waited
   # out (12-03, Shane: fail fast at every step)

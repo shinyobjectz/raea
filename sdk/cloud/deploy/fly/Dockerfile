@@ -50,6 +50,11 @@ ARG AGENTS="antigravity-acp claude-acp kimi-code"
 RUN node server/agents.ts install $AGENTS
 COPY src src
 COPY image image
+# raea's SDK files fixed after the release the image installs (image/sdk-overlay, by their path under share/raea/sdk),
+# each only while the installed file still has the fault, so a release with the fix keeps its own. 12-03: 0.1.17-rc4's
+# goal.ts named-imports spawn, which raea's runtime hasn't got, and every raea goal check on a box died (raea #329)
+RUN f=/opt/raea/share/raea/sdk/goal/src/packs/goal.ts; \
+    if grep -q 'import { spawn } from "node:child_process"' "$f"; then cp image/sdk-overlay/goal/src/packs/goal.ts "$f" && echo "overlay: goal.ts"; fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

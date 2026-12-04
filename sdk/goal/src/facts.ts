@@ -17,8 +17,6 @@ export type Clip = { key?: string; from: number; to: number; src: string; at: nu
 export type ManifestText = { text: string; box?: number[]; ink?: number[]; opacity?: number; size?: number }
 /** `raea render --manifest`: the frames with their texts, and the sound's clips */
 export type Manifest = { width?: number; height?: number; fps?: number; length?: number; frames?: { frame: number; text?: ManifestText[] }[]; sounds?: { fps?: number; clips?: Clip[] } }
-/** what was seen of a file and said (FILE.seen.json, `raea goal seen`); `look` is its design judged at full size */
-export type Seen = { video: string; render: string; seen: string; look?: string; surprise?: string; at?: string }
 
 export interface FileFacts {
   /** as the project names it (relative to its folder) */
@@ -50,8 +48,6 @@ export interface FileFacts {
   scene(at?: number[]): Promise<{ rate: number; faces: Faces[]; scenes: Scene[] }>
   /** its contact sheet's path */
   sheet(): string
-  /** what was seen of it since its last change, or null */
-  seen(): Seen | null
 }
 
 export interface Job {
@@ -142,16 +138,6 @@ export function fileFacts(rel: string, root: string, moment: Moment, contract: C
       return scenes.get(k)!
     },
     sheet: () => media.sheet(abs),
-    seen: () => {
-      const f = `${media.stem(abs)}.seen.json`
-      if (!existsSync(f)) return null
-      try {
-        const s = JSON.parse(readFileSync(f, "utf8")) as Seen
-        return s.render === stamp ? s : null
-      } catch {
-        return null
-      }
-    },
   }
 }
 

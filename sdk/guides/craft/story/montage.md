@@ -19,9 +19,9 @@ cut({ aim: "Three TikTok ads for Choreo", cut: { brief: "brief.md", formats: ["9
 ] } })
 ```
 
-Each beat's `feel` and `story` are rules a fresh critic judges on the cut as it plays (`raea goal judge`). `asl` (the
-beat's average shot length) and `tempo` (`build`: shots shorter as it goes, `release`: longer, `hold`: even) are
-measured by the montage pack (`raea goal check`).
+Each beat's `feel` and `story` are your plan for the cut: what you build it to do, never a rule it's graded on. `asl`
+(the beat's average shot length) and `tempo` (`build`: shots shorter as it goes, `release`: longer, `hold`: even) are
+measured by the montage pack, when the brief switches it on (`packs: { montage: true }`).
 
 ## Murch's order: what to give up first
 
@@ -56,5 +56,4 @@ fine to leave; say why in the cut's notes. One broken at most of a file's cuts i
 1. Write each beat's `feel` and `story` first: Murch's top two carry three quarters of his weight.
 2. Set each beat's pace (`asl`, `tempo`) for the build-ups and releases you want.
 3. Cut on motion and match light across cuts inside a beat.
-4. Run `raea goal check`, then fix eye trace, screen direction and tone where they don't cost a higher reason.
-5. Run `raea goal judge` so a fresh critic watches each beat in sequence.
+4. Fix eye trace, screen direction and tone where they don't cost a higher reason, and read the render's check.

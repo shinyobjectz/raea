@@ -204,17 +204,17 @@ pub fn run(args: &[String]) -> R<String> {
     if args[0] == "spec" {
         return spec::spec_cli(&args[1..]);
     }
-    // `check VIDEO --taste taste.ts|DIR`: the taste's .ts files evaluated here, then the check (main.rs takes the rest)
-    if args[0] == "check" && args.iter().any(|a| a == "--quick") {
-        let (report, bad) = raea_app_check::quick::quick(&args[1..], spec::tastes_ts(args)?)?;
-        println!("{report}");
-        std::process::exit(i32::from(bad));
-    }
     // `hook [AGENT]`: every agent harness's tool hooks (A5d): raea show over Preview, the quick check after a save (SK10)
     if args[0] == "hook" { return raea_app_check::hook::hook(&args[1..]); }
-    // `check PROJECT|EDIT.tsx`: every rule's check over the compositions' worlds (DR4); a video is the floor alone
-    if args[0] == "check" && !raea_app_direction::check::of_video(&args[1..]) { std::process::exit(raea_app_direction::check::cli(&args[1..], &CHECK)); }
-    if args[0] == "check" { std::process::exit(raea_app_check::cli_with(&args[1..], spec::tastes_ts(args)?)); }
+    // `check [FILE...] [--at MOMENT]`: the one check (docs/check.feature), sdk/goal/src/run.ts; a model's opinion
+    // (`--taste`, `ask`, `judge`, `goal seen|judge`) is no check, and refused with where its part went
+    if let Some(why) = gone(args) { return Err(why); }
+    // `check EDIT.tsx|NAME.story.ts`: a project's own checks over a composition's frames or a story (DR4), before a
+    // render; the deliverables' check is the runner's
+    if args[0] == "check" && args[1..].iter().find(|a| !a.starts_with('-')).is_some_and(|a| a.ends_with(".tsx") || a.ends_with(".ts")) {
+        std::process::exit(raea_app_direction::check::cli(&args[1..], &CHECK));
+    }
+    if args[0] == "check" { return goal_ts(&[&["goal".to_string()], args].concat()); }
     if args[0] == "world" { std::process::exit(raea_app_direction::cli(&args[1..])); } // a frame as one world of facts (docs/direction.feature DR1)
     if args[0] == "findings" { return raea_app_direction::findings::cli(args); } // the project's record read back (DR3)
     if args[0] == "notes" { std::process::exit(raea_app_notes::cli(&args[1..], spec::spec_json, notes_run)); } // a person's notes as files, restated as asks, each with a check (DR5, DR6)
@@ -280,13 +280,12 @@ pub fn run(args: &[String]) -> R<String> {
         Some("gen") => return raea_app_tools::generate::generate(args),
         // the agent shell's own verbs ported here (`init`, `cut`, `frame`): engine/cli's handler, run by its native.ts (shell())
         Some(v) if SHELL.contains(&v) => return shell(args),
-        // `goal check|tasks|seen|judge` and `make place`: the loop's runner, sdk/goal/src/run.ts (goal_ts()); `goal gates`
-        // apps/make's; `goal next` this binary's
+        // `goal check|tasks` and `make place`: the loop's runner, sdk/goal/src/run.ts (goal_ts()); `goal check` is `raea
+        // check`'s old name; `goal next` this binary's
         Some("goal") if args.get(1).is_some_and(|v| GOAL_TS.contains(&v.as_str())) => return goal_ts(args),
         Some("make") if args.get(1).map(String::as_str) == Some("place") => return goal_ts(&[&["goal".to_string()], &args[1..]].concat()),
-        Some("goal") if args.get(1).map(String::as_str) == Some("gates") => return raea_app_make::cli(args),
         Some("goal") if args.get(1).map(String::as_str) == Some("next") => return next(&args[2..]),
-        Some("goal") => return Err(format!("raea goal check|tasks|seen|judge|gates|next\n       {GOAL_USAGE}")),
+        Some("goal") => return Err(format!("raea goal tasks|next (raea check checks the work)\n       {GOAL_USAGE}")),
         _ => if let Some(r) = raea_app_solid::verb(args) { return r }, // `solid info|view FILE.ts`, `judge DIR`, `ask FILE` (apps/solid)
     }
     // `master-gain BUNDLE.js DIR`: the gain and ceiling a composition's render masters its sound with, as JSON (live

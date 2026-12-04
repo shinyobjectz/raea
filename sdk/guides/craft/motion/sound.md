@@ -46,14 +46,14 @@
   6 dB under the talking that comes back up where nobody talks, so a wordless end card keeps its music. It is slight
   on purpose: set the bed's own level from the table below. `bus="master"` keeps a sound out of it; your own
   `Tone.buses` are never changed by it. The check is on the export: the voice at least 10 dB above what's under it
-  between words (`raea goal check`'s voice check).
+  between words (the voice check, which a brief switches on).
 - Air between words reads as dead air in social cuts and ads, most of all in the first 3 seconds. `tighten(words,
   { levels })` (`import { tighten, airGaps } from "raea"`) returns the spans of a take to keep: each gap cut down to
   about 0.15 s in the hook and 0.25 s after, only between words, 80 ms kept either side, and pulled back wherever the
   take is still loud (a transcript often ends a word early). Run it on the source take's words (`raea words TAKE`) and
   levels, never the mixed export, lay each span as its own `<Video startFrom endAt>`, and read the words pass after.
   A hook opens on its first word within about 0.3 s; a board or a sign held in silence for people to read is dead
-  air, not a hook (`raea goal check`'s hook and airgaps checks).
+  air, not a hook (the hook and airgaps checks, which a brief switches on).
 - Put the sounds in the tree in time order. The engine keys a sound's stretch by its place in the tree, so adding a
   sound in the middle of the list can split the ones after it.
 - Balance relative to the voice. The approved pieces, mastered to -14 LUFS, sit like this (each a `gainDb` on top of
@@ -104,8 +104,8 @@ everyone else. Two checks, both cheap:
   sound loops only between `startFrom` and `endAt`, and that loop is a hard jump. Tile it instead: copies of the take
   end to end, each in its own Sequence, crossfading over 1.5 s (`fadeIn`/`fadeOut`), or make the take as long as the
   span.
-- **Check the finished file.** `raea check FILM.mp4 --words words.json` (the voice's words on the film's clock)
-  reports, by timecode, dead stops (a steady sound that ends in one 10 ms step: fade it out over 100 ms or more;
+- **Check the finished file.** Its render's check (`raea floor FILM.mp4 --words words.json` on a file raea didn't
+  render, with the voice's words on the film's clock) reports, by timecode, dead stops (a steady sound that ends in one 10 ms step: fade it out over 100 ms or more;
   a voice ending its word isn't one), stretches with no voice louder than
   the voice, music closer than 12 dB to the voice over it, and a true peak over -1 dBTP. Fix every line it prints, or
   say why it stands.

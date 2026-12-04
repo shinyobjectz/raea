@@ -88,10 +88,10 @@ A video edit as a React + TypeScript project, rendered by raea.
   and motion are chosen for this piece, against how the brand's own best work looks, not from a default. The sizes
   text-display, text-title, text-caption, text-body, text-label (scaled for a 1080-wide frame) and rounded-brand are
   a start, not a limit.
-- \`raea render edit.tsx -o final.mp4 --manifest render.json\`, then \`raea check final.mp4 --manifest render.json
-  --words words.json --perception perception.json\` says what's wrong; \`raea render edit.tsx --at 105 -o stills/\`
-  gives frame 105 to look at. \`raea guide\` has the craft (\`raea guide motion\` for writing the TSX);
-  \`raea help\` lists the rest.
+- \`raea render edit.tsx -o final.mp4 --manifest render.json\` renders, then checks the export once as it ends
+  (\`raea check\`: real faults only, each ERROR with its fix, kept as final.check.json; nothing runs it again). Fix the
+  ERRORs; a warning is a note for the person. \`raea render edit.tsx --at 105 -o review/stills/\` gives frame 105 to
+  look at. \`raea guide\` has the craft (\`raea guide motion\` for writing the TSX); \`raea help\` lists the rest.
 
 ## raea (everything there is; import from "raea")
 
@@ -99,15 +99,11 @@ Time: useCurrentFrame() (frames, from 0 inside the nearest Sequence), useVideoCo
 durationInFrames}, interpolate(frame, [in...], [out...], {extrapolateLeft, extrapolateRight: "clamp", easing}),
 spring({frame, fps, config}), Easing.bezier(a, b, c, d) / Easing.inOut(...).
 Layout: <AbsoluteFill>, <Sequence from durationInFrames>, <Series><Series.Sequence durationInFrames>, <Loop>, <Freeze>.
-Media: <Video src startFrom endAt volume playbackRate muted framing="face" punchIn style> (framing="face" keeps the
-eyes 38% down as the speaker moves; an objectPosition or transform turns it off), <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
+Media: <Video src startFrom endAt volume playbackRate muted punchIn style> (place a crop with objectPosition, from
+where the speaker is in the take), <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
 <Img src>. Media files import as modules: import take from
-"./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, score, effects); music,
-where there is some, in Tone.js (import * as Tone from "raea/tone"), composed for the cut (a motif, chords that move,
-a part with rhythm, ending on a cut; never a pad or drone by default): instruments in a Tone.Sampler playing Parts and
-Sequences, the notes from a sample library (\`raea make sounds\`, \`raea guide sources\`) or, for a timbre no library has,
-Tone.tokensynth("a bowed saw, close", ["C3", "C4", "C5"]); sao("prompt", {seconds}) for an effect, as an <Audio src>; narration
-is <Speech text start> from raea/speech (Pocket TTS). All of it local. <Mix lufs ceiling> masters the sound.
+"./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, effects, music), and make
+it as \`raea guide sound\` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.
 Words: useWords() -> [{text, from, to}] (frames, the cuts' words), word("phrase") -> the frame it's said,
 findPhrase(words, "phrase", {occurrence, edge: "start" | "end"}).
 Placement: <Region name="top" | "bottom" | "center" | "auto" | "full"> keeps a part in a band clear of the face and

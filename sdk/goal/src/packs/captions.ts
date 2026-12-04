@@ -234,17 +234,42 @@ export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) =
   return out
 }
 
+/** a render manifest's texts as frames read at `RATE` a second: each text its ink box, read with full confidence */
+const RATE = 5
+export function framesOfManifest(manifest: unknown): { frames: Frame[]; rate: number } | null {
+  const m = manifest as { height?: number; fps?: number; frames?: { frame: number; text?: { text?: string; ink?: number[]; box?: number[]; opacity?: number }[] }[] } | null
+  if (!m?.frames?.length) return null
+  const fps = Number(m.fps) || 30
+  const h = Number(m.height) || 1920
+  const step = Math.max(1, Math.round(fps / RATE))
+  const frames: Frame[] = []
+  for (let i = 0; i < m.frames.length; i += step) {
+    const fr = m.frames[i]
+    const lines = (fr?.text ?? []).flatMap((t) => {
+      const b = t.ink ?? t.box
+      const text = String(t.text ?? "").trim()
+      return b && b.length >= 4 && text && (t.opacity ?? 1) > 0.2 ? [[b[0], b[1], b[2], b[3], text, 1] as Read] : []
+    })
+    frames.push({ h, lines })
+  }
+  return { frames, rate: fps / step }
+}
+
 export default check<FileFacts>(
   { id: "captions", text: "everything said is captioned, and every caption says exactly what's heard there, no word added, changed or left out", over: "file", at: ["render", "publish", "done"], needs: ["words", "scene"] },
   async (f) => {
     if (!f.made || f.kind !== "video") return
     const heard = await f.words()
     if (!heard.length) return
-    const sc = await f.scene()
-    const frames: Frame[] = sc.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
-    if (!frames.some((f) => f.lines.length) && sc.scenes.some((s) => s && s.texts === undefined)) return void found({ level: "note", says: "the scene reader here doesn't read text yet, so the captions weren't held to what's heard" })
-    const shown = captionsOf(frames, sc.rate || 2, heard)
-    const rate = sc.rate || 2
+    // the render's own texts when its manifest is here: exactly what it drew, where, every frame, and never the footage's
+    // own text (12-04, round 26: Elfster's phone recordings read as "HO Nam Grou Too Ur", and its captions, drawn at the
+    // top, weren't recognised as captions at all); else the export read frame by frame
+    const own = f.manifest ? framesOfManifest(f.manifest) : null
+    const sc = own ? null : await f.scene()
+    const frames: Frame[] = own ? own.frames : sc!.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
+    if (!own && !frames.some((f) => f.lines.length) && sc!.scenes.some((s) => s && s.texts === undefined)) return void found({ level: "note", says: "the scene reader here doesn't read text yet, so the captions weren't held to what's heard" })
+    const rate = own ? own.rate : sc!.rate || 2
+    const shown = captionsOf(frames, rate, heard)
     const textUp = (t: number) => (frames[Math.round(t * rate)]?.lines ?? []).some(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4)
     for (const x of [...uncaptioned(shown, heard, textUp), ...compare(shown, heard)].sort((a, b) => a.at - b.at)) found({ level: x.level, says: x.says, seconds: x.at })
   },

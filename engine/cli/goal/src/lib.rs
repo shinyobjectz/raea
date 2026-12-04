@@ -9,13 +9,27 @@ use std::path::Path;
 /// `raea goal`'s verbs (docs/goal.feature): the loop's runner, sdk/goal/src/run.ts, run here on raea's JavaScriptCore
 /// with Node's core. `goal gates` (the record and critic gates the packs read) is apps/make's, and `goal next` this
 /// binary's own (next()).
-pub const GOAL_TS: &[&str] = &["check", "tasks", "seen", "judge"];
+pub const GOAL_TS: &[&str] = &["check", "tasks"];
+
+/// Verbs that asked a model for its opinion of the work, or the agent to say it looked (docs/check.feature): gone, and
+/// said so with where their part went, so an old skill or AGENTS.md that names one is set right at once.
+pub fn gone(args: &[String]) -> Option<String> {
+    let v = |i: usize| args.get(i).map(String::as_str);
+    let what = match (v(0), v(1)) {
+        (Some("ask"), _) => "raea ask",
+        (Some("judge"), _) => "raea judge",
+        (Some("goal"), Some("seen")) => "raea goal seen",
+        (Some("goal"), Some("judge")) => "raea goal judge",
+        (Some("goal"), Some("gates")) => "raea goal gates",
+        (Some("check"), _) if args.iter().any(|a| a == "--taste" || a == "--quick") => "raea check --taste",
+        _ => return None,
+    };
+    Some(format!("{what} is gone (docs/check.feature): `raea check` is the one check, and a render checks its own output at its end. How the work should look and sound is the raea skill's and its guides', read while you make it; nothing grades it after."))
+}
 
 /// The goal verbs' usage, under the help's (usage.rs reads each verb's flags from it).
-pub const GOAL_USAGE: &str = "raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (every rule each goal of brief.ts is held to at that moment: its kind's packs, its rules and its own checks; with no goal, the floor; every project is also held to `registered`, every raea file reached from brief.ts; review/goal.json; exit 1 on an error. The hook runs it at every save (edit) and stop (done), a render at its end, raea cloud at publish)
+pub const GOAL_USAGE: &str = "raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json; exit 1 on an error. `raea goal check` is its old name)
        raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|- | raea goal tasks [DIR] --put PUT.json|-   (the brief's plan as the brief's run gives it: open tasks by id, or all as JSON; --apply writes edits by task id back where each task is written, refusing one made by code; a project with no plan gets plan.ts, imported by brief.ts; --put {plan, base} writes the whole plan back only while the brief's is still base)
-       raea goal seen FILE [\"what you see and would change\" --look \"its design at full size, beside a reference\"] [--surprise \"SECONDS s: what it is\"]   (FILE's contact sheet beside it, and its frames at full size in FILE.looks/, to look at; with words, what was seen of FILE as it is now, and --look how a video's type, captions and cards look at full size)
-       raea goal judge [--goal NAME]   (a goal's `says` rules judged now, as `raea goal check` judges them itself: a rule with a piece to watch or hear (a file it names, else the videos under out/) by clef-omni, any other by a fresh session of the agent this project runs on, which only reads; review/judge/NAME.json. Who judges is raea's to settle, never yours)
        raea goal next [DIR]   (the two or three useful next steps for the project, from its brief, its goals, compositions, renders and checks)";
 
 /// One of GOAL_TS's verbs (or `make place`): printed as it says, and the process exits with its code (1 on an
@@ -42,14 +56,12 @@ pub fn render_moment(args: &[String]) -> i32 {
         a.extend(["--manifest".into(), m]);
     }
     match goal_run(&a) {
-        Ok(1) => {
-            println!("fix every ERROR above, then render again");
-            1
-        }
+        // an ERROR is a fault in the deliverable: fix its cause in the composition before this render is handed over
+        Ok(1) => 1,
         Ok(_) => 0,
         // no runner (an install without the SDK): the render stands, and says so
         Err(e) => {
-            println!("raea goal check: {e}");
+            println!("raea check: {e}");
             0
         }
     }

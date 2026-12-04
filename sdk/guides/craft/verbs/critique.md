@@ -1,12 +1,13 @@
 # critique
 
-Judge the piece as it rendered, not as you meant it, before you call it done or when the person asks "is it good?".
+When the person asks "is it good?": look at the piece as it rendered, not as you meant it. It's no step in making the
+piece: the render's own check (`raea check`) is the only check.
 
 ## How
 - Watch the export once, all the way through, at the size it ships, with sound. Then pull stills at the moments that
   matter and look at them together.
 - Judge it against the brief (`believe:`, `audience:`), the person's taste, the mode's guide and the floor.
-- Run `raea check` for what can be measured, and judge the rest by the rubric (`raea guide rubric`).
+- Read the render's check (OUT.check.json) for what was measured, and the rest by the rubric (`raea guide rubric`).
 
 ## Decide
 - Judge against the brief and the mode first, and the person's taste second. Your own taste is the easy default.

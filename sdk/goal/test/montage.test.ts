@@ -6,7 +6,6 @@ import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { Beat } from "raea/brief.gen"
-import { saysOf } from "../src/contract.ts"
 import { acrossCuts, cutsOf, pace, read, tau } from "../src/packs/montage.ts"
 
 const W = 96
@@ -73,12 +72,4 @@ test("a beat's shots average within a third of its asl; build shortens and relea
   const flat = pace([{ at: 0, feel: "rising panic", tempo: "build" }], [30, 60, 90], 30, 4)
   expect(flat[0]).toMatchObject({ kind: "tempo" })
   expect(tau([3, 2, 1])).toBe(-1)
-})
-
-test("a cut goal's beats are rules a fresh critic judges on the cut in sequence", () => {
-  const said = saysOf({ kind: "cut", cut: { brief: "b.txt", formats: ["9:16"], cuts: [{ id: "a1", beats: [{ at: 0, feel: "the itch of a chore", story: "the app reminds you" }, { at: 4, feel: "relief" }] }] } } as never)
-  expect(said.map((r) => r.id)).toEqual(["beat_a1_1", "beat_a1_2"])
-  expect(said[0].says).toContain("out/cuts/a1_9x16.mp4, from 0 s to 4 s")
-  expect(said[0].says).toContain("in sequence")
-  expect(said[1].says).toContain("to its end")
 })

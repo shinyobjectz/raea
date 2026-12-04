@@ -3,18 +3,18 @@ import type { Check } from "raea/check"
 import type { PackName } from "../contract.ts"
 import captions from "./captions.ts"
 import { countPack, ctaPack, neverPack, openPack, quotesPack, sayOncePack, sayPack, shapePack } from "./cut.ts"
-import { floorPack, stillsPack } from "./floor.ts"
+import { floorPack } from "./floor.ts"
 import frames from "./frames.ts"
 import montage from "./montage.ts"
-import { runPack, saysPack } from "./goal.ts"
-import { criticPack, deliverablesPack, notesPack, recordPack } from "./job.ts"
-import { seenPack, surprisePack } from "./look.ts"
+import { runPack } from "./goal.ts"
+import { deliverablesPack } from "./job.ts"
 import naming from "./naming.ts"
 import place from "./place.ts"
 import { playablePack } from "./playable.ts"
 import sizes, { allSizes } from "./sizes.ts"
 import sound from "./sound.ts"
 import reading from "./reading.ts"
+import render from "./render.ts"
 import { airgapsPack, hookPack } from "./hook.ts"
 import voice from "./voice.ts"
 import words from "./words.ts"
@@ -31,8 +31,6 @@ export const PACK_CHECKS: Record<PackName, Check[]> = {
   frames: [frames],
   montage: [montage],
   place: [place],
-  seen: [seenPack],
-  surprise: [surprisePack],
   naming: [naming],
   sizes: [sizes, allSizes],
   quotes: [quotesPack],
@@ -43,12 +41,8 @@ export const PACK_CHECKS: Record<PackName, Check[]> = {
   cta: [ctaPack],
   shape: [shapePack],
   run: [runPack],
-  says: [saysPack],
   deliverables: [deliverablesPack],
-  critic: [criticPack],
-  record: [recordPack],
-  notes: [notesPack],
   floor: [floorPack],
-  stills: [stillsPack],
   playable: [playablePack],
+  render: [render],
 }

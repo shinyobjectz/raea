@@ -36,8 +36,6 @@ export const PACKS = {
   frames: "no face cut by the frame or a split screen's seam, no text too small to read",
   montage: "each cut's pace kept to its beats, and eye trace, screen direction and tone kept across its cuts",
   place: "no text over a face, hands or what the shot is about where a clear place of its size exists",
-  seen: "its contact sheet and its frames at full size looked at since its last render, and what was seen, how it looks and what would change said",
-  surprise: "one earned surprise, named with its moment in seconds",
   naming: "files named client_concept_variant_v#_size",
   sizes: "one size first: no other size before the first is approved",
   quotes: "every rule quotes the brief's own words",
@@ -48,55 +46,37 @@ export const PACKS = {
   cta: "each cut ends on the CTA",
   shape: "each cut in its format and length",
   run: "each command rule exits 0",
-  says: "each `says` rule found true by a fresh critic after the work's last change",
   deliverables: "every deliverable exists",
-  critic: "the critic's rounds: a pass newer than the work, its blocking defects fixed or answered",
-  record: "every composition the plan names rendered or checked clean since it last changed",
-  notes: "NOTES.md, with what the skill got wrong",
-  floor: "no clipped text, low contrast, freeze, flash or loudness out of range",
-  stills: "a composition's stills as it's saved: no clipped or cramped text, nothing out of the safe areas",
+  floor: "no clipped text, text in the app's buttons, low contrast, freeze, flash or loudness out of range",
+  render: "nothing the render's own end checks found: a missing font, clipping, a part out of place or under its detail, light that jumps",
   playable: "each network's page under 5 MB, in the orientations asked for, exported since the game last changed",
 } as const
 export type PackName = keyof typeof PACKS
 
-/** each kind's packs, on unless the brief switches them off (surprise is on only where a brief turns it on) */
+/** each kind's packs, on unless the brief switches them off. Only rules that catch a real fault in that kind of work,
+ *  each run once on a deliverable after its render (12-04, Shane: "fix how every agent checks its work"; round 26's
+ *  checks gave 183 findings on 10 cuts, about 10 of them real faults, and the agents spent their 20 minutes on the
+ *  rest). The others stay a brief's to switch on (`packs: { montage: true }`),
+ *  never an agent's loop: voice, reading, hook, airgaps, montage, quotes. Nothing asks a model to judge the work. */
 export const DEFAULTS: Record<GoalKind | "floor", PackName[]> = {
-  cut: ["words", "captions", "voice", "reading", "hook", "airgaps", "sound", "frames", "montage", "place", "floor", "stills", "seen", "naming", "sizes", "quotes", "count", "open", "say", "never", "cta", "shape"],
-  rules: ["deliverables", "stills"],
-  scene: ["deliverables", "record", "critic", "notes", "stills"],
-  kit: ["deliverables", "record", "critic", "notes", "stills"],
-  shot: ["deliverables", "record", "critic", "notes", "stills"],
-  playable: ["deliverables", "playable", "stills"],
-  // a project with no `goal`: what any made video is held to, and any composition as it's saved
-  floor: ["frames", "captions", "voice", "reading", "hook", "airgaps", "floor", "seen", "stills"],
-}
-
-/** a `says` rule: what a fresh critic must find true of the work (`raea goal judge`) */
-export type Said = { id: string; says: string }
-
-/** every `says` rule a goal is held to: its own, then a cut goal's beats (MK48), each judged on its cut as a viewer sees
- *  it, shots in sequence: what a shot means comes from its neighbours (Kuleshov), so a beat is read in the cut, never
- *  shot by shot. Murch puts emotion (51%) and story (23%) above all a cut's other reasons; no measure finds them */
-export function saysOf(g: Contract | null): Said[] {
-  const own = (g?.rules ?? []).flatMap((r) => (r.says ? [{ id: r.id, says: r.says }] : []))
-  const c = g?.kind === "cut" ? g.cut : undefined
-  const beats = (c?.cuts ?? []).flatMap((p) => {
-    const formats = p.formats?.length ? p.formats : (c?.formats ?? [])
-    const file = formats.length ? `out/cuts/${p.id}_${formats[0].replace(":", "x")}.mp4` : `cut ${p.id}`
-    const bs = p.beats ?? []
-    return bs.map((b, i) => {
-      const until = bs[i + 1] ? `${bs[i + 1].at} s` : "its end"
-      return { id: `beat_${p.id}_${i + 1}`, says: `In ${file}, from ${b.at} s to ${until}, watched in sequence as cut (a shot reads by its neighbours), the viewer feels ${b.feel}${b.story ? `, and by its end understands ${b.story}` : ""}` }
-    })
-  })
-  return [...own, ...beats]
+  // a word clipped or missing, a face cut by the frame, text over a face, a sign or the app's buttons, captions over
+  // talking, the brief's must-say, never-say and CTA, the size, length and name, and what the render itself found
+  cut: ["words", "sound", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open"],
+  rules: ["deliverables", "render"],
+  // a 3D scene, kit or shot: what its render found (clipping, a part out of place or under its detail, light that
+  // jumps or boils: the render's own end checks, in its manifest)
+  scene: ["deliverables", "render"],
+  kit: ["deliverables", "render"],
+  shot: ["deliverables", "render"],
+  playable: ["deliverables", "playable", "render"],
+  // a project with no `goal`: what any made video is held to
+  floor: ["frames", "place", "captions", "floor", "render"],
 }
 
 /** the packs that hold a goal: its kind's, its rules' (any goal with rules is held to them), then its switches */
 export function packsOf(c: Contract | null): PackName[] {
   const on = new Set<PackName>(DEFAULTS[c?.kind ?? "floor"])
   if (c?.rules?.some((r) => r.run)) on.add("run")
-  if (saysOf(c).length) on.add("says")
   for (const [k, v] of Object.entries(c?.packs ?? {})) {
     if (!(k in PACKS)) continue
     if (v) on.add(k as PackName)
@@ -130,7 +110,8 @@ export const rules = (m: Kindless): Contract => ({ kind: "rules", ...m })
 export const workflow = (w: Workflow): Workflow => w
 
 /** brief.ts's `goal` (or a workflow's steps) as a list, in order */
-export const goalsOf = (g: Goals | Workflow | null | undefined): Contract[] => (!g ? [] : Array.isArray(g) ? g : "steps" in g ? g.steps : [g])
+export const goalsOf = (g: Goals | Workflow | (Contract | Workflow)[] | null | undefined): Contract[] =>
+  !g ? [] : Array.isArray(g) ? g.flatMap((x) => goalsOf(x as Contract | Workflow)) : typeof g === "object" && "steps" in g && Array.isArray(g.steps) ? g.steps : typeof g === "object" ? [g as Contract] : []
 /** a goal's name: its own, else its kind's */
 export const nameOf = (c: Contract) => c.name ?? c.kind
 

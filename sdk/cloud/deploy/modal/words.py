@@ -38,6 +38,8 @@ align_image = (
 ALIGNS = {"en": "English", "zh": "Chinese", "yue": "Cantonese", "fr": "French", "de": "German", "it": "Italian", "ja": "Japanese", "ko": "Korean", "pt": "Portuguese", "ru": "Russian", "es": "Spanish"}
 
 
+# 2 containers each (12-03): raea's Modal workspace runs 10 GPUs at once in all, and 12 each here took every one of them:
+# the render farm's jobs queued and StreetTalk's renders and these both timed out (round 4). The farm keeps the rest
 @app.cls(gpu="L4", image=align_image, volumes={"/models": models}, timeout=900, max_containers=2, scaledown_window=60)
 class Align:
     @modal.enter()

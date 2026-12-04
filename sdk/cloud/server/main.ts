@@ -510,6 +510,10 @@ const idle =
   idleMin > 0
     ? stopWhenIdle({ server, work: WORK, home: homedir(), busy: () => running.size > 0 || agentSockets.size > 0, quietMs: idleMin * 60_000 })
     : null
+// a request may take as long as its body takes to come: Node's 5 minutes cut a home folder's upload off at 408
+// (12-03, a Sprite's home moved to a Fly box). A client still has 60 s to send its headers.
+server.requestTimeout = 0
+server.headersTimeout = 60_000
 server.listen(PORT, async () => {
   await versionKnown
   const d = device(childEnv())

@@ -128,12 +128,16 @@ move)
   # Sprite itself straight to the new box's file API (it streams to disk), never through this Mac (12-03: through
   # sprite exec it came at about 4 MB/s), then unpacked there
   a=$(app "$NAME")
+  # a try before this one may have left part of an upload
+  fly ssh console -a "$a" -q -C "rm -rf /home/raea/work/.move" > /dev/null 2>&1 || true
   echo "fly box: sending $NAME's home from its Sprite to $(url "$NAME")"
-  sprite exec -o "$ORG" -s "$NAME" -- bash -c ". ~/.raea-cloud.env && tar -C /home/sprite --exclude=./.cache --exclude=./.npm --exclude=./.raea-cloud.env --exclude=./work/.move -cf - . | zstd -q -T0 -3 | curl -fsS -T - -H \"authorization: Bearer \$RAEA_CLOUD_TOKEN\" '$(url "$NAME")/v1/files?path=.move/home.tar.zst'" 2>&1 | grep -v 'bind: warning' || true
+  sprite exec -o "$ORG" -s "$NAME" -- bash -c ". ~/.raea-cloud.env && tar -C /home/sprite --exclude=./.cache --exclude=./.npm --exclude=./.raea-cloud.env --exclude=./work/.move -cf - . | zstd -q -T0 -3 | curl -fsS --retry 0 -T - -H \"authorization: Bearer \$RAEA_CLOUD_TOKEN\" '$(url "$NAME")/v1/files?path=.move/home.tar.zst' && echo SENT-WHOLE" 2>&1 | grep -v 'bind: warning' | tee "$CONF/boxes/$NAME.move.log"
+  grep -q SENT-WHOLE "$CONF/boxes/$NAME.move.log" || { echo "fly box: $NAME's home didn't arrive whole (above); nothing unpacked, run move again"; exit 1; }
   fly ssh console -a "$a" -q -C "sh -c 'cd /home/raea && zstd -dqc work/.move/home.tar.zst | tar -xf - && rm -rf work/.move && chown -R raea:raea /home/raea && du -sh /home/raea'"
   # its own settings on its disk too, as a Sprite kept them
   fly ssh console -a "$a" -q -C "sh -c 'umask 077; cat > /home/raea/.raea-cloud.env && chown raea:raea /home/raea/.raea-cloud.env'" < "$f"
-  "$0" register "$NAME"
+  # RAEA_BOX_REGISTER=0: copied, but raea cloud still sends work to the Sprite until deploy/fly/box.sh register NAME
+  if [ "${RAEA_BOX_REGISTER:-1}" = 0 ]; then echo "fly box: $NAME copied; not registered yet"; else "$0" register "$NAME"; fi
   ;;
 register)
   need_name

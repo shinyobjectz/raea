@@ -9,7 +9,7 @@
 // spawn failed the whole module there, so every `raea goal check` on a box died before it read a file (12-03, raea
 // 0.1.17-rc4: no StreetTalk cut could publish)
 import * as cp from "node:child_process"
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
 import { type Contract, nameOf, type Said, saysOf } from "../contract.ts"
@@ -201,7 +201,9 @@ export async function clefVerdict(g: Contract, dir: string, ask: Ask = askClef, 
   }
   const got = new Map<string, { pass: boolean; why: string }[]>()
   const list = [...groups.values()]
-  const heard = await pool(list, CLEF_AT_ONCE, async (k) => ask(dir, k.file, k.rules.map((r) => r.says), k.from, k.to))
+  const heard = ask === askClef && !asyncSpawn()
+    ? askClefMany(dir, list.map((k) => ({ file: k.file, says: k.rules.map((r) => r.says), from: k.from, to: k.to })))
+    : await pool(list, CLEF_AT_ONCE, async (k) => ask(dir, k.file, k.rules.map((r) => r.says), k.from, k.to))
   for (const [j, k] of list.entries()) {
     const answers = heard[j]
     k.rules.forEach((r, i) => got.set(r.id, [...(got.get(r.id) ?? []), { pass: answers[i]?.choice === "true" && !answers[i]?.problem, why: `${k.file}: ${answers[i]?.problem ?? answers[i]?.says ?? "no answer"}` }]))
@@ -218,12 +220,37 @@ export async function clefVerdict(g: Contract, dir: string, ask: Ask = askClef, 
 }
 type Answer = { choice?: string; says?: string; problem?: string | null }
 type Ask = (dir: string, file: string, says: string[], from?: string, to?: string) => Answer[] | Promise<Answer[]>
+const askArgs = (file: string, says: string[], from?: string, to?: string) => ["ask", file, ...says, "--choose", "true,false", "--json", ...(from ? ["--from", from] : []), ...(to ? ["--to", to] : [])]
+const rowsOf = (out: string) => out.split("\n").flatMap((l) => { try { const o = JSON.parse(l); return o.answer ? [o as Answer] : [] } catch { return [] } })
+/** whether this runtime has an async spawn (raea's own has only spawnSync) */
+const asyncSpawn = () => typeof (cp as { spawn?: unknown }).spawn === "function"
+/** every ask at once where there's no async spawn (raea's runtime): one shell runs them CLEF_AT_ONCE at a time, each
+ *  into its own file under review/ (12-04, StreetTalk round 18: asked one after another, a stop's 18 beats took 7.7 of
+ *  its 10.5 minutes) */
+export function askClefMany(dir: string, jobs: { file: string; says: string[]; from?: string; to?: string }[]): Answer[][] {
+  if (!jobs.length) return []
+  const tmp = path.join(dir, "review", `.ask-${process.pid}-${Date.now()}`)
+  mkdirSync(tmp, { recursive: true })
+  const sq = (t: string) => `'${t.replace(/'/g, `'\\''`)}'`
+  const lines = jobs.map((k, i) => `${[RAEA, ...askArgs(k.file, k.says, k.from, k.to)].map(sq).join(" ")} > ${sq(`${tmp}/${i}.out`)} 2> ${sq(`${tmp}/${i}.err`)} &${(i + 1) % CLEF_AT_ONCE === 0 ? "\nwait" : ""}`)
+  try {
+    const r = cp.spawnSync("sh", ["-c", [...lines, "wait"].join("\n")], { cwd: dir, encoding: "utf8" }) as { error?: Error }
+    if (r.error) throw new Error(`couldn't run raea ask: ${r.error.message}`)
+    const read = (f: string) => (existsSync(f) ? String(readFileSync(f, "utf8")) : "")
+    return jobs.map((k, i) => {
+      const rows = rowsOf(read(`${tmp}/${i}.out`))
+      if (rows.length !== k.says.length) throw new Error(`raea ask answered ${rows.length} of ${k.says.length} about ${k.file}: ${read(`${tmp}/${i}.err`).trim().slice(-300) || read(`${tmp}/${i}.out`).trim().slice(-300)}`)
+      return rows
+    })
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
 /** `raea ask` on one file (or a stretch of it): run as a child, so several hear at once */
 function askClef(dir: string, file: string, says: string[], from?: string, to?: string): Promise<Answer[]> {
-  const args = ["ask", file, ...says, "--choose", "true,false", "--json", ...(from ? ["--from", from] : []), ...(to ? ["--to", to] : [])]
-  const rowsOf = (out: string) => out.split("\n").flatMap((l) => { try { const o = JSON.parse(l); return o.answer ? [o as Answer] : [] } catch { return [] } })
-  // where there's no async spawn (raea's runtime), one at a time
-  if (typeof (cp as { spawn?: unknown }).spawn !== "function") {
+  const args = askArgs(file, says, from, to)
+  // where there's no async spawn (raea's runtime), one at a time (clefVerdict asks them all at once: askClefMany)
+  if (!asyncSpawn()) {
     const r = cp.spawnSync(RAEA, args, { cwd: dir, encoding: "utf8" }) as { stdout?: string; stderr?: string; error?: Error }
     if (r.error) return Promise.reject(new Error(`couldn't run raea ask: ${r.error.message}`))
     const rows = rowsOf(String(r.stdout ?? ""))

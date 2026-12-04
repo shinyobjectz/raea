@@ -39,11 +39,11 @@
 import { claudeStopHook, jobsOf, markedEnd, sessionIn, watchEnd, watchTurnEnd } from "./turn-end.ts"
 import { execFile, spawn } from "node:child_process"
 import { timingSafeEqual } from "node:crypto"
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync } from "node:fs"
-import { pipeline } from "node:stream/promises"
+import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import path from "node:path"
 import { homedir } from "node:os"
+import { files } from "./files.ts"
 import { stopWhenIdle } from "./idle.ts"
 import { WebSocketServer } from "ws"
 import { installed, spawnFor } from "./agents.ts"
@@ -176,34 +176,6 @@ async function body(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(parts)
 }
 
-function files(req: IncomingMessage, res: ServerResponse, url: URL) {
-  const p = resolve(url.searchParams.get("path") ?? ".")
-  if (req.method === "PUT") {
-    // to disk as it comes, beside the file, then put in its place whole: a body is never held in memory (12-03: a box's
-    // home folder, gigabytes, moved from a Sprite to a Fly Machine in one request)
-    mkdirSync(path.dirname(p), { recursive: true })
-    const part = `${p}.part-${process.pid}-${Date.now()}`
-    return pipeline(req, createWriteStream(part)).then(
-      () => {
-        renameSync(part, p)
-        json(res, { path: path.relative(WORK, p), bytes: statSync(p).size })
-      },
-      (e) => {
-        rmSync(part, { force: true })
-        if (!res.headersSent) json(res, { error: `the file didn't arrive whole: ${(e as Error).message}` }, 500)
-      },
-    )
-  }
-  let st
-  try {
-    st = statSync(p)
-  } catch {
-    return json(res, { error: `${url.searchParams.get("path")} doesn't exist` }, 404)
-  }
-  if (st.isDirectory()) return json(res, readdirSync(p, { withFileTypes: true }).map((d) => ({ name: d.name, dir: d.isDirectory(), bytes: d.isFile() ? statSync(path.join(p, d.name)).size : undefined })))
-  res.writeHead(200, { "content-type": "application/octet-stream", "content-length": st.size }).end(readFileSync(p))
-}
-
 /** An NDJSON answer's headers sent at once, and an empty line ({}) every KEEPALIVE_MS until it ends: the box sits
  *  behind Cloudflare, which answers 524 when nothing comes back for 100 s, and `raea goal check --json` over seven
  *  cuts prints nothing until it's done (11-30, Dutch's stop at Client sign-off was sent back on it). Readers skip a
@@ -308,7 +280,7 @@ const server = createServer(async (req, res) => {
         running: running.size,
       })
     }
-    if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url)
+    if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url, { resolve, work: WORK, json })
     if (url.pathname === "/v1/run" && req.method === "POST") return await run(req, res)
     if (url.pathname === "/v1/shell" && req.method === "POST") return await shell(req, res)
     if (url.pathname === "/v1/jobs" && req.method === "POST") {

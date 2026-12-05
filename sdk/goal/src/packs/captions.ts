@@ -18,6 +18,7 @@ import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import type { Word } from "../media.ts"
 import type { TextLine } from "./place.ts"
+import { asDigits, digitsIn } from "./numbers.ts"
 
 /** a line of text the reader found in a frame: [x, y, w, h, text, score], in that frame's pixels */
 export type Read = TextLine
@@ -92,13 +93,14 @@ const LINE = 0.7
  *  fitting what's said while they're up with few edits. A badge, an app's screen, a sign or an end card stays up or
  *  says something else. With captions up for under TRACK of the speech, the cut has none to hold */
 export function captionsOf(frames: Frame[], rate: number, heard: Word[]): Shown[] {
+  heard = asDigits(heard)
   const all: (Shown & { caps: boolean })[] = []
   frames.forEach((fr, i) => {
     const t = i / rate
     // a frame full of text is a screen or a card (an app, an end card, a product's label), not a caption over the picture
     if (fr.lines.filter(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4).length > BUSY) return
     for (const [, y, , h, text, score] of fr.lines) {
-      const key = letters(text)
+      const key = letters(digitsIn(text))
       if (score < LEAST || key.length < 4) continue
       const mid = (y + h / 2) / Math.max(1, fr.h)
       const last = all.findLast((s) => s.to >= t - 1.01 / rate && Math.abs(s.y - mid) <= ROW && similar(s.key, key))
@@ -146,6 +148,7 @@ function wholeWord(text: string, key: string, i: number, j: number): boolean {
 
 /** the captions held to what's heard: letters shown that weren't said, and words said that no caption up then shows */
 export function compare(shown: Shown[], heard: Word[]): Finding[] {
+  heard = asDigits(heard)
   if (!shown.length) return []
   const out: Finding[] = []
   // shown, not said: a run of three letters or more in a caption that the stretch of speech it fits doesn't have
@@ -205,6 +208,7 @@ const HOOK_S = 5
  *  and so is a stretch of talking with none up. A text hook may be on screen beside them; it doesn't stand in for them.
  *  A brief that wants no captions says so, and the render says it with --despite captions WHY */
 export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) => boolean = () => false): Finding[] {
+  heard = asDigits(heard)
   // a brief's "captions OR a text hook, never both" means not both in one frame (12-03, Shane): the hook may hold the
   // opening alone, so words in the first HOOK_S with other text up are covered by it; anywhere later it's no caption
   const said = heard.filter((w) => {
@@ -255,7 +259,8 @@ export default check<FileFacts>(
   { id: "captions", text: "everything said is captioned, and every caption says exactly what's heard there, no word added, changed or left out", over: "file", at: ["render", "publish", "done"], needs: ["words", "scene"] },
   async (f) => {
     if (!f.made || f.kind !== "video") return
-    const heard = await f.words()
+    // numbers in words and in digits read alike on both sides (numbers.ts)
+    const heard = asDigits(await f.words())
     if (!heard.length) return
     // the render's own texts when its manifest is here: exactly what it drew, where, every frame, and never the footage's
     // own text (12-04, round 26: Elfster's phone recordings read as "HO Nam Grou Too Ur", and its captions, drawn at the

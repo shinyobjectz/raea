@@ -4,13 +4,14 @@
 # GPU worker (CL15; both render on the CPU here), runs test/smoke.ts against them, and removes both, their volumes
 # and their network.
 #
-#   test/smoke.sh [RAEA_VERSION]          default: the version in package.json
+#   test/smoke.sh RAEA_VERSION            the raea release the image installs
 #   IMAGE=raea-cloud:dev test/smoke.sh    an image already built
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-v=${1:-$(node -p "require('$here/package.json').version")}
+v=${1:-${RAEA_VERSION:-}}
 image=${IMAGE:-}
 if [ -z "$image" ]; then
+  [ -n "$v" ] || { echo "smoke: name the raea release to build (test/smoke.sh X.Y.Z), or IMAGE=an image already built"; exit 2; }
   image=raea-cloud:smoke
   docker build --platform linux/amd64 -f "$here/image/Dockerfile" --build-arg RAEA_VERSION="$v" --build-arg AGENTS="${AGENTS:-kimi-code}" -t "$image" "$here" || exit 1
 fi

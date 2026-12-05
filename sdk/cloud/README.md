@@ -23,7 +23,7 @@ B. a box and a worker     agent + raea (CPU, always on, cheap) ── raea rende
 ```bash
 cd sdk/cloud
 docker build --platform linux/amd64 -f image/Dockerfile \
-  --build-arg RAEA_VERSION=0.1.1 --build-arg AGENTS="kimi-code" -t raea-cloud .
+  --build-arg RAEA_VERSION=X.Y.Z --build-arg AGENTS="kimi-code" -t raea-cloud .
 export RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)
 docker run -d -p 127.0.0.1:8080:8080 -e RAEA_CLOUD_TOKEN -v raea-home:/home/raea raea-cloud
 curl -H "authorization: Bearer $RAEA_CLOUD_TOKEN" localhost:8080/v1/health
@@ -155,7 +155,7 @@ The same jobs work from your own code: `cloud.job(["render", "edit.tsx", "-o", "
 ```bash
 cd sdk/cloud
 modal secret create raea-cloud RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)
-modal deploy deploy/modal/raea_cloud.py                      # an L4, else A10G, else T4; RAEA_CLOUD_GPU=L40S (or a list) for others
+RAEA_VERSION=X.Y.Z modal deploy deploy/modal/raea_cloud.py   # an L4, else A10G, else T4; RAEA_CLOUD_GPU=L40S (or a list) for others
 ```
 
 Modal builds the image from `image/Dockerfile`. One container takes every request (a job is followed on the
@@ -173,5 +173,5 @@ for the minutes it renders.
 
 ## Test it
 
-`test/smoke.sh 0.1.1` builds the image, starts it with a stand-in agent (test/echo-agent.mjs) and checks the token,
+`test/smoke.sh X.Y.Z` builds the image (with that raea release), starts it with a stand-in agent (test/echo-agent.mjs) and checks the token,
 the path rules, a render through `/v1/run` and an ACP turn.

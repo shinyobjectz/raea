@@ -26,7 +26,7 @@ spec:
       securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
       containers:
         - name: raea
-          image: ghcr.io/YOUR-ORG/raea-cloud:0.1.1
+          image: ghcr.io/YOUR-ORG/raea-cloud:YOUR-RAEA-VERSION
           ports:
             - containerPort: 8080
           envFrom:

@@ -42,22 +42,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(os.path.dirname(HERE))
 
 
-def raea_version(env=os.environ, local=None, latest=None):
+def raea_version(env=os.environ, latest=None):
     """The raea the farm renders with: RAEA_VERSION when it's set (a deploy that pins one, and every container, whose
     image carries the version it was built with), else, at a deploy, raea's newest release, as the boxes take
-    (deploy/sprites/box.sh). Until 11-29 this was "0.1.6" unless a deploy remembered the variable, and none did: the
-    farm drew 0.1.12 boxes' compositions with a raea six releases old, and a container, which never had the variable,
-    said 0.1.6 in /v1/health whatever its image held."""
+    (deploy/fly/box.sh). There is no fallback: a fixed one went stale and drew the boxes' compositions with a raea
+    six releases old, so a deploy that can't read the newest release stops and asks for RAEA_VERSION."""
     if env.get("RAEA_VERSION"):
         return env["RAEA_VERSION"]
-    if modal.is_local() if local is None else local:
-        try:
-            v = (latest or _latest_release)()
-            if re.fullmatch(r"\d+\.\d+\.\d+", v or ""):
-                return v
-        except Exception:  # no network at a deploy: the fallback below, and the deploy's own log says which
-            pass
-    return RAEA_FALLBACK
+    try:
+        v = (latest or _latest_release)()
+    except Exception as e:
+        raise SystemExit(f"farm: couldn't read raea's newest release ({e}); set RAEA_VERSION") from e
+    if not re.fullmatch(r"\d+\.\d+\.\d+", v or ""):
+        raise SystemExit(f"farm: raea's newest release read as {v!r}; set RAEA_VERSION")
+    return v
 
 
 def _latest_release():
@@ -68,7 +66,6 @@ def _latest_release():
         return r.geturl().rstrip("/").rsplit("/v", 1)[-1]
 
 
-RAEA_FALLBACK = "0.1.12"
 RAEA = raea_version()
 BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 # The GPUs each kind of job takes, the first Modal has free (bench/gpus.py, 11-17): raea's frames are bound by its CPU

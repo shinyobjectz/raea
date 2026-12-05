@@ -2,6 +2,7 @@
 # starts on the first request and stops when idle. From sdk/cloud:
 #
 #   modal secret create raea-cloud RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)
+#   export RAEA_VERSION=X.Y.Z                                   # the raea release the image installs: no default
 #   modal deploy deploy/modal/raea_cloud.py                     # an L4, else an A10G, else a T4
 #   RAEA_CLOUD_GPU=L40S modal deploy deploy/modal/raea_cloud.py # one kind: T4, A10G, L40S, A100, H100, ... (Modal's)
 #   RAEA_CLOUD_GPU=none modal deploy deploy/modal/raea_cloud.py # CPU only, app raea-cloud-cpu
@@ -25,12 +26,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(os.path.dirname(HERE))
 GPU = os.environ.get("RAEA_CLOUD_GPU", "L4,A10G,T4")
 GPU = None if GPU.lower() in ("", "none", "cpu") else [g.strip() for g in GPU.split(",") if g.strip()]
+# the release is named at a deploy; a container never builds the image, so it needs none
+RAEA_VERSION = os.environ.get("RAEA_VERSION", "")
+if modal.is_local() and not RAEA_VERSION:
+    raise SystemExit("raea_cloud: set RAEA_VERSION to the raea release the image installs")
 
 image = modal.Image.from_dockerfile(
     os.path.join(CLOUD, "image", "Dockerfile"),
     context_dir=CLOUD,
     build_args={
-        "RAEA_VERSION": os.environ.get("RAEA_VERSION", "0.1.1"),
+        "RAEA_VERSION": RAEA_VERSION,
         "AGENTS": os.environ.get("RAEA_CLOUD_AGENTS", "kimi-code"),
     },
     # Modal runs the function in Python, which the image doesn't have

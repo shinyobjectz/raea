@@ -1,5 +1,5 @@
-//! The questions that come standard (docs/ask.feature AK1), each set named: `rubric` (the craft rubric's own questions,
-//! read from sdk/guides/craft/rubric.md, so there's one copy), `av` (picture with sound), `defects` (the fingerprint's
+//! The questions that come standard (docs/ask.feature AK1), each set named: `rubric` (the critique guide's questions,
+//! read from sdk/guides/craft/verbs/critique.md, so there's one copy), `av` (picture with sound), `defects` (the fingerprint's
 //! axes with no labels yet), `platform` (the check packs' questions with their calibration), `decide` (picks and
 //! comparisons) and `make` (the review loop's gate questions, asked of a job's sheets: docs/goal.feature MK4; each id
 //! says its sheet, make.clay.*, make.colour.*, make.refs.*, make.framing.*). The JSON sets ship inside raea; the
@@ -57,10 +57,10 @@ pub fn rubric(md: &str) -> Vec<Question> {
     out
 }
 
-/// A set's questions. `rubric_md` is the rubric guide's text, needed only for `rubric`.
+/// A set's questions. `rubric_md` is the critique guide's text, needed only for `rubric`.
 pub fn set(name: &str, rubric_md: Option<&str>) -> Result<Vec<Question>, String> {
     if name == "rubric" {
-        let md = rubric_md.ok_or("the rubric set is read from the rubric guide (raea guide rubric), which wasn't found")?;
+        let md = rubric_md.ok_or("the rubric set is read from the critique guide (raea guide critique), which wasn't found")?;
         return Ok(rubric(md));
     }
     let text = embedded(name).ok_or_else(|| format!("no set named {name:?}: {}", SETS.join(", ")))?;

@@ -28,14 +28,14 @@ measured by the montage pack, when the brief switches it on (`packs: { montage: 
 Walter Murch (In the Blink of an Eye) weighs a cut's reasons. The weights are his judgment, not measurements, so treat
 them as an order, never as a score:
 
-| Reason | Weight | How raea holds it |
+| Reason | Weight | Who holds it |
 |---|---|---|
-| Emotion | 51% | each beat's `feel`, judged in sequence |
-| Story | 23% | each beat's `story`, judged in sequence |
-| Rhythm | 10% | each beat's `asl` and `tempo`; a cut on a word is the sound pack's |
-| Eye trace | 7% | the focal point within 0.4 of the frame across a cut |
-| The screen's plane | 5% | sideways motion not reversed across a cut |
-| Its 3D space | 4% | where people are, kept across a cut (the critic's to see) |
+| Emotion | 51% | you, from each beat's `feel`: no check grades it |
+| Story | 23% | you, from each beat's `story`: no check grades it |
+| Rhythm | 10% | the montage pack: each beat's `asl` and `tempo`; a cut on a word is the sound pack's |
+| Eye trace | 7% | the montage pack: the focal point within 0.4 of the frame across a cut |
+| The screen's plane | 5% | the montage pack: sideways motion not reversed across a cut |
+| Its 3D space | 4% | you: where people are, kept across a cut |
 
 Give up from the bottom: break spatial continuity before screen direction, screen direction before eye trace, eye trace
 before rhythm, and never story or emotion for anything below them. A montage warning that keeps a higher reason is
@@ -48,8 +48,8 @@ fine to leave; say why in the cut's notes. One broken at most of a file's cuts i
 | Metric | shot length, whatever's in it | `asl` and `tempo` per beat |
 | Rhythmic | movement inside the frame | cut on motion; screen direction kept |
 | Tonal | light, colour, texture: mood | no jump in brightness or warmth inside a beat |
-| Overtonal | the three together | the whole cut, judged as it plays |
-| Intellectual | two shots colliding into an idea | a beat's `story`, judged in sequence |
+| Overtonal | the three together | the whole cut, watched as it plays |
+| Intellectual | two shots colliding into an idea | a beat's `story` |
 
 ## The order to work in
 

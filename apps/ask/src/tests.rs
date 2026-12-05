@@ -11,7 +11,7 @@ use crate::prepare::{self, Piece, VOICE};
 use crate::runner::{self, Answer, Entry, Event, Opts};
 
 fn rubric() -> String {
-    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/guides/craft/rubric.md")).expect("the craft rubric")
+    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/guides/craft/verbs/critique.md")).expect("the critique guide")
 }
 
 pub(crate) fn setup() {

@@ -1,7 +1,7 @@
 use super::*;
 use serde_json::json;
 
-const RUBRIC: &str = include_str!("../../../sdk/guides/craft/rubric.md");
+const RUBRIC: &str = include_str!("../../../sdk/guides/craft/verbs/critique.md");
 
 #[test]
 fn every_standard_question_reads_and_fits_the_limits() {

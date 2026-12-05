@@ -205,7 +205,7 @@ fn guide_names() {
     assert!(guide(Some("bevy/games")).unwrap().starts_with(GUIDE_NOTE));
     assert!(guide(Some("motion/music")).unwrap() == guide(Some("music")).unwrap());
     assert!(!guide(Some("craft")).unwrap().starts_with(GUIDE_NOTE));
-    for n in ["router", "rubric", "pitch", "quieter", "bevy", "modes/play", "coverage"] {
+    for n in ["router", "critique", "pitch", "quieter", "bevy", "modes/play", "coverage"] {
         assert!(guide(Some(n)).is_ok(), "{n}");
     }
     assert!(guide(Some("../craft/floor")).is_err());

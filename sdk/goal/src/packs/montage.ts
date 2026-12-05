@@ -1,8 +1,8 @@
 // The montage pack (docs/goal.feature MK48-MK51): each delivered cut read as an editor reads it, cut by cut (Shane,
 // 11-29, on Kuleshov, Eisenstein's methods of montage and Murch's Rule of Six). Murch weighs a cut's reasons: emotion
 // 51%, story 23%, rhythm 10%, eye trace 7%, the screen's plane 5%, its 3D space 4%, and gives them up from the bottom:
-// never story for rhythm, rhythm for eye trace. Emotion and story are the beats' `says` rules, judged by a fresh critic
-// on the cut in sequence (contract.ts saysOf); this pack measures the rest, from the file's own frames:
+// never story for rhythm, rhythm for eye trace. Emotion and story are the person's, watched in review: nothing grades
+// them (docs/check.feature CK4). This pack measures the rest, from the file's own frames:
 //   pace     each beat's shots average within a third of its `asl`, and move as its `tempo` says (build: shorter as it
 //            goes; release: longer; hold: even). Eisenstein's metric montage: tempo set by shot length. An error, as
 //            the plan is a decision

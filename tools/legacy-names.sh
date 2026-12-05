@@ -25,6 +25,7 @@ NAMES=(
   'raea-runtime-(cut|goal)-plan => sdk/goal (raea/goal)'
   'naming-check\.ts => raea/goal'"'"'s naming pack'
   'raea make (check|seen|look|judge|gates)\b => raea goal check|seen|judge|gates (MK45: goal is the loop, make the asset tools)'
+  '"make", *"(check|seen|look|judge|gates)" => ["goal", "check", ...]: a spawned raea make check is refused with exit 2'
   'raea make plan\b => raea make blockout (a project'"'"'s tasks: raea goal tasks)'
   'raea next\b => raea goal next'
   'raea (clothes|motion|solid|wear|splat|physics|bake|sao|tokensynth|sounds|component)( |`|$) => raea make clothes, motion, solid... (MK45: the asset tools are under make)'

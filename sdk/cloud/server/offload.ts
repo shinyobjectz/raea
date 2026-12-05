@@ -211,16 +211,23 @@ async function main() {
         }
       }
       say(`raea goal check ${path.basename(made)} --at render`)
-      const r = spawnSync(REAL, ["make", "check", made, "--at", "render"], { stdio: "inherit", env: { ...process.env, RAEA_REAL: REAL } })
+      const r = spawnSync(REAL, CHECK_ARGS(made), { stdio: "inherit", env: { ...process.env, RAEA_REAL: REAL } })
       if (r.status === 1) {
         say(`${path.basename(made)} fails its checks: fix every ERROR above (each says what to change), then render again before any review`)
         process.exitCode = 1
+      } else if (r.status !== 0) {
+        // a refused or crashed check is loud: called by an old name, it was refused with exit 2 and every cloud render went unchecked
+        say(`raea goal check couldn't check ${path.basename(made)} (exit ${r.status ?? r.signal}): the render isn't done until it can`)
+        process.exitCode = r.status || 1
       }
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
 }
+
+/** raea's one check on a finished render, as the box runs it */
+export const CHECK_ARGS = (made: string) => ["goal", "check", made, "--at", "render"]
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   main().catch((e) => {

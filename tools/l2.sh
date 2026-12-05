@@ -16,8 +16,8 @@
 # - Before building, it sweeps ~/raea's stale debug caches if disk is short, and refuses under 8 GB.
 #
 # Output: one line per step ("L2 <step>: ..."), then "L2 <sha>: P26 a/b, ui-parity c/d, conformance e/f, ..., bench
-# checks g/h" (bench/l2-checks.txt) and $OUT/summary.json. Run it under antsy with a stall of 20 minutes or more (a heavy composition prints after
-# rendering all its frames).
+# checks g/h" (every check.sh but bench/l2-skip.txt's) and $OUT/summary.json. Run it under antsy with a stall of 20
+# minutes or more (a heavy composition prints after rendering all its frames).
 set -uo pipefail
 ROOT=$HOME/raea
 T=${RAEA_L2_DIR:-$HOME/raea-trial/a}
@@ -130,16 +130,34 @@ RAEA_FEED_AGENT=echo "$OUT/bin/conformance" --bin "$OUT/bin/raea-page-host" --su
 conf=$(jq -r '"\(.pass)/\(.cases)"' "$OUT/conformance/summary.json" 2>/dev/null || echo "no results")
 say "conformance: $conf"
 
-# the bench checks in bench/l2-checks.txt, each run with this commit's raea: they test what is right (a frame drawn alone
-# or out of order agrees with the render), where P26 only compares with its baseline, which can carry the same fault
-ok=0; total=0
-while read -r c; do
-  case $c in '' | '#'*) continue ;; esac
-  total=$((total + 1)); log="$OUT/bench-$(echo "$c" | tr / -).log"
-  if RAEA_BIN="$OUT/bin/raea" bash "$c" </dev/null > "$log" 2>&1; then ok=$((ok + 1)); else say "bench miss: $c ($(tail -1 "$log" | cut -c1-140))"; fi
-done < bench/l2-checks.txt
-benches="$ok/$total"
-say "bench checks: $benches"
+# the bench checks: every bench/**/check.sh and sdk/**/check.sh, and tools/settle-nudge.sh and tools/frame-pure-3d.sh
+# (checks named otherwise), but those bench/l2-skip.txt names with a reason, each run with this commit's raea. They test
+# what is right (a frame drawn alone or out of order agrees with the render), where P26 only compares with its baseline,
+# which can carry the same fault. A check that runs sdk/raea/bench/bevy-plugins/motion.sh (the plugin build) waits for
+# that build, below. Each check has L2_CHECK_SECONDS (default 1800): past it, it and all it started are stopped, a miss.
+git ls-files -- 'bench/*/check.sh' 'sdk/*/check.sh' tools/settle-nudge.sh tools/frame-pure-3d.sh |
+  grep -vxF -f <(awk '!/^(#|$)/ { print $1 }' bench/l2-skip.txt) > "$OUT/checks"
+xargs grep -l 'motion\.sh' < "$OUT/checks" > "$OUT/checks-plugin"
+grep -vxF -f "$OUT/checks-plugin" "$OUT/checks" > "$OUT/checks-main"
+# CMD in a process group of its own, stopped with everything it started once it has run SECS (exit 142), and anything
+# it left running stopped when it ends: macOS has no timeout(1)
+budget() {
+  perl -e '$s = shift; $p = fork // die "fork: $!"; if (!$p) { setpgrp(0, 0); exec @ARGV or die "exec: $!" }
+    $SIG{ALRM} = sub { kill "KILL", -$p; waitpid $p, 0; exit 142 }; alarm $s; waitpid $p, 0; $c = $?; kill "KILL", -$p;
+    exit($c & 127 ? 128 + ($c & 127) : $c >> 8)' "$@"
+}
+ok=0
+bench_rows() { # LIST
+  local c log s
+  while IFS= read -r c; do
+    log="$OUT/bench-$(echo "$c" | tr / -).log"; s=0
+    RAEA_BIN="$OUT/bin/raea" budget "${L2_CHECK_SECONDS:-1800}" bash "$c" </dev/null > "$log" 2>&1 || s=$?
+    if [ $s = 0 ]; then ok=$((ok + 1))
+    elif [ $s = 142 ]; then say "bench miss: $c (ran past ${L2_CHECK_SECONDS:-1800}s and was stopped)"
+    else say "bench miss: $c ($(tail -1 "$log" | cut -c1-140))"; fi
+  done < "$1"
+}
+bench_rows "$OUT/checks-main"
 
 # the plugin build and its P26 rows go last: a long or refused plugin build holds up none of the suites above
 bindings="not built"
@@ -158,10 +176,14 @@ elif feats=$(cd "$T" && bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-
   if bash tools/bevy-plugins.sh check sdk/raea/bench/bevy-plugins > "$OUT/bindings.log" 2>&1; then bindings=ok; else bindings=drift; fi
   say "plugin bindings: $bindings$([ $bindings = ok ] || echo " (tools/bevy-plugins.sh build sdk/raea/bench/bevy-plugins, then land sdk/plugins/src; $OUT/bindings.log)")"
   p26_rows "$OUT/p26/plugin"
+  bench_rows "$OUT/checks-plugin"
 else
   cd "$T" || exit 2
   say "plugin build: not made, so its $(wc -l < "$OUT/p26/plugin" | tr -d ' ') P26 compositions weren't compared (see above)"
 fi
+[ "$bindings" != "not built" ] || say "bench checks not run (they need the plugin build): $(tr '\n' ' ' < "$OUT/checks-plugin")"
+benches="$ok/$(wc -l < "$OUT/checks" | tr -d ' ')"
+say "bench checks: $benches"
 # a composition ONLY matched by substring also ran its longer-named neighbours: keep one row per frame
 cat "$OUT"/p26/*/results.jsonl | jq -s 'unique_by(.composition, .frame)' > "$OUT/p26.json"
 p26=$(jq -r '"\(map(select(.pass)) | length)/\(length)"' "$OUT/p26.json")

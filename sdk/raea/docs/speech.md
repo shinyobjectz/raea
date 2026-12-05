@@ -72,7 +72,7 @@ frame 24-41 ms and broke the equality (found by `check.sh`); the cure is the lea
 
 ## Checking it
 
-`sdk/react/bench/speech/check.sh` (build `raea` first; `RAEA_MOTION` names another binary):
+`sdk/react/bench/speech/check.sh` (build `raea` first; `RAEA_BIN` names another binary):
 
 - **start**: the first line, asked for at frame 30, is silent before frame 39 and heard within 100 ms of it.
 - **cut**: Parakeet hears "tilts" and "careful" around the cut and not the rest of the line ("mountain"). Skipped

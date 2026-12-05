@@ -690,8 +690,9 @@ Feature: Stage guards: a 3D render an agent can't break
       When frame 15 and frame 25 are rendered alone (`render --frame N`) and in a render of every frame
       Then each animation is at the same place in both: from the composition's start outside a Sequence, from the
         Sequence's start inside one
-      And L2 runs it on every release candidate with the other frame-order benches (bench/l2-checks.txt: at-0, at-time,
-        at-3d, compute-frames, css), each held to what is right, since P26's baseline carries a fault its raea had
+      And L2 runs it on every release candidate with every other bench check (tools/l2.sh: each check.sh but those
+        bench/l2-skip.txt gives a reason for), each held to what is right, since P26's baseline carries a fault its
+        raea had
       # Status 11-22: 0.1.9 drew anim.tsx's A at x 100, not 300, at frame 15 alone: a frame alone mounts every element in
       # one pass, and the page resolved them all at the earliest <Sequence> start (B's, frame 10), so A began there. On
       # a page with no <Sequence>, every animation began on the frame itself. engine/page motion.rs now resolves at the

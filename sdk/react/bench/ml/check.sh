@@ -7,11 +7,11 @@
 #   orbit    the video (orbit.tsx, one model run per frame), its frames played and rendered: the same test without
 #            input
 # Outputs are a few PNGs, gone when the check ends unless RAEA_ML_KEEP=1. Build first (cargo build --release;
-# RAEA_MOTION names another binary).
+# RAEA_BIN names another binary).
 #   sdk/react/bench/ml/check.sh
 cd "$(dirname "$0")/../.."
 . ../../bench/lib/compare.sh
-BIN=${RAEA_MOTION:-target/release/raea}
+BIN=${RAEA_BIN:-$PWD/../../target/release/raea}
 OUT=${TMPDIR:-/tmp}/raea-ml-check
 rm -rf "$OUT"; mkdir -p "$OUT"
 [ "${RAEA_ML_KEEP:-0}" = 1 ] || trap 'rm -rf "$OUT"' EXIT

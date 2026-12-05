@@ -42,7 +42,9 @@ pub fn stats(rgba: &[u8]) -> Option<Exposure> {
         let enc = if y <= 0.0031308 { 12.92 * y } else { 1.055 * y.powf(1.0 / 2.4) - 0.055 };
         sum_luma += enc;
         hist[(enc * 255.0).round().clamp(0.0, 255.0) as usize] += 1;
-        if p[0].max(p[1]).max(p[2]) >= 254 {
+        // white is every channel at the top: a saturated colour (a flat yellow sun, pale sand) has one channel there and
+        // isn't clipped
+        if p[0].min(p[1]).min(p[2]) >= 254 {
             hi += 1;
         }
         if p[0].max(p[1]).max(p[2]) <= 1 {
@@ -168,6 +170,15 @@ mod tests {
         let b = stats(&flat(0, 100)).unwrap();
         assert_eq!(b.clipped_low, 1.0);
         assert!(b.found("f").iter().any(|(_, s)| s.contains("crush to black")));
+    }
+
+    #[test]
+    fn a_saturated_colour_is_not_clipped_white() {
+        let sun: Vec<u8> = (0..100).flat_map(|_| [255, 184, 0, 255]).collect();
+        let sand: Vec<u8> = (0..100).flat_map(|_| [255, 229, 165, 255]).collect();
+        assert_eq!(stats(&sun).unwrap().clipped_high, 0.0);
+        assert_eq!(stats(&sand).unwrap().clipped_high, 0.0);
+        assert!(stats(&sun).unwrap().found("f").iter().all(|(_, s)| !s.contains("clip to white")));
     }
 
     #[test]

@@ -114,8 +114,14 @@ function CaptionLine({ g, saying, px, accent, style, className, children }: { g:
             fontSize: px,
             lineHeight: 1.05,
             color: "var(--brand-text, #fff)",
-            // a crisp dark edge under the soft shadow: the words hold 3:1 over a white product shot or sky, not only over faces
-            textShadow: "0 0 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8), 0 4px 24px rgba(0,0,0,0.55)",
+            // a dark plate under the line: the words hold 3:1 over a white wall, a sky or a lit window. A shadow alone
+            // darkened only the letters' edges, and 12-05's street cuts read 2.4-2.9:1 over bright walls. The brand's
+            // --brand-caption-plate restyles it (its colour, or a darker one); 60% black keeps white 5.7:1 and the
+            // accent yellow 4:1 over pure white
+            background: "var(--brand-caption-plate, rgba(0,0,0,0.6))",
+            padding: `${Math.round(px * 0.06)}px ${Math.round(px * 0.28)}px`,
+            borderRadius: Math.round(px * 0.16),
+            textShadow: "0 0 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)",
             overflowWrap: "break-word",
             ...style,
           }}

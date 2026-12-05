@@ -84,9 +84,44 @@ export function spans(ms: Moment[]): { from: number; len: number }[] {
   });
 }
 
+type Timed = { text: string; start_ms: number; end_ms: number };
+
+/** a take's edge (seconds in the take) moved off any word it would cut: an edge inside a word, or within 60 ms of one's
+ *  first or last sound, goes to the nearer side of that word, in the pause beside it (half the pause, 120 ms at most).
+ *  `start` says which edge: a start just before a word's first sound keeps the word; an end just after its last keeps it. */
+export function clear(at: number, ws: readonly Timed[], start: boolean): number {
+  const t = ws.map((w) => ({ a: w.start_ms / 1000, b: w.end_ms / 1000 }));
+  for (let i = 0; i < t.length; i++) {
+    const { a, b } = t[i];
+    const before = Math.min(0.12, (a - (t[i - 1]?.b ?? a - 0.24)) / 2);
+    const after = Math.min(0.12, ((t[i + 1]?.a ?? b + 0.24) - b) / 2);
+    if (at > a && at < b) return at - a < b - at ? a - before : b + after;
+    if (start && at >= a - 0.06 && at <= a) return a - before;
+    if (!start && at >= b && at <= b + 0.06) return b + after;
+  }
+  return at;
+}
+
+/** the moments' heard takes with their edges off words (clear), in place, so spans() and <Cut> see the same edges: a span
+ *  typed from a plan's in and out points (12-05: six cuts' starts landed inside "Alright," "I'm" and "Um") is moved, a
+ *  span raea cut gave is already clear and stays */
+export function clearEdges(ms: Moment[], words: Record<string, readonly Timed[]>, fps: number): Moment[] {
+  for (const m of ms) {
+    if (!m.src || m.endAt === undefined) continue;
+    const ws = words[m.src.split("/").pop()!.replace(/\.[^.]+$/, "")];
+    if (!ws?.length) continue;
+    const a = Math.max(0, Math.round(clear((m.startFrom ?? 0) / fps, ws, true) * fps));
+    const b = Math.round(clear(m.endAt / fps, ws, false) * fps);
+    if (b - a >= 1) Object.assign(m, { startFrom: a, endAt: b });
+  }
+  return ms;
+}
+
 /** the cut's words in its frames, from each heard take's words (footage/NAME.words.json, by the take's name): the words
- *  each moment's span says, in the moments' order; a word cut off by a span's edge is left out */
-export function saidOf(ms: Moment[], words: Record<string, readonly { text: string; start_ms: number; end_ms: number }[]>, fps: number): Word[] {
+ *  each moment's span says, in the moments' order. Call it before spans(): it moves each take's edges off words first
+ *  (clearEdges, in place), so no word is cut in two; a word still cut off by a span's edge is left out */
+export function saidOf(ms: Moment[], words: Record<string, readonly Timed[]>, fps: number): Word[] {
+  clearEdges(ms, words, fps);
   const out: Word[] = [];
   const sp = spans(ms);
   ms.forEach((m, i) => {

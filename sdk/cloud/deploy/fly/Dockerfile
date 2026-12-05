@@ -62,6 +62,11 @@ RUN if ! grep -q 'keptCheck' /opt/raea/share/raea/sdk/goal/src/run.ts; then \
       cp image/sdk-overlay/raea/src/index.tsx /opt/raea/share/raea/sdk/raea/src/index.tsx && \
       cp -R image/sdk-overlay/guides/. /opt/raea/share/raea/sdk/guides/ && echo "overlay: one check"; \
     fi
+# raea's CLI host file after the release (image/cli-overlay, share/raea/engine/cli/src): 12-04, raea cut keeps a take's
+# jump cuts (raea #335), so a second cut on a take takes 0.5 s, not 43. It differs from rc4's by that change alone
+RUN if ! grep -q 'jumpCuts' /opt/raea/share/raea/engine/cli/src/native.ts; then \
+      cp image/cli-overlay/native.ts /opt/raea/share/raea/engine/cli/src/native.ts && echo "overlay: cut cache"; \
+    fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

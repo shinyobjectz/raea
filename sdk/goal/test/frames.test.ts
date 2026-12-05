@@ -41,3 +41,13 @@ test("the frames pack's measures", () => {
   assert.deepEqual(smallText(m(1080, 64)), [])
 
 })
+
+test("a render with no footage, or no sound, has no faces to read and nothing said to caption", async () => {
+  const { footageIn, soundIn } = await import("../src/facts.ts")
+  // 12-05: a local 3D shot (no video on any frame, no sound) waited on a scene reader for faces it couldn't have
+  const shot = { frames: [{ frame: 0, videos: [], text: [] }], sounds: { clips: [] } }
+  assert.equal(footageIn(shot), false)
+  assert.equal(soundIn(shot), false)
+  assert.equal(footageIn({ frames: [{ frame: 0 }, { frame: 1, videos: [{ src: "take.mp4" }] }] }), true)
+  assert.equal(footageIn(null), true, "no manifest: it may show footage")
+})

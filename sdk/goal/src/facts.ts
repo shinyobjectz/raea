@@ -16,7 +16,14 @@ export type Clip = { key?: string; from: number; to: number; src: string; at: nu
 /** a text on a frame, in render pixels: its layout box and its ink */
 export type ManifestText = { text: string; box?: number[]; ink?: number[]; opacity?: number; size?: number }
 /** `raea render --manifest`: the frames with their texts, and the sound's clips */
-export type Manifest = { width?: number; height?: number; fps?: number; length?: number; frames?: { frame: number; text?: ManifestText[] }[]; sounds?: { fps?: number; clips?: Clip[] } }
+export type Manifest = { width?: number; height?: number; fps?: number; length?: number; frames?: { frame: number; text?: ManifestText[]; videos?: unknown[] }[]; sounds?: { fps?: number; clips?: Clip[] } }
+
+/** whether a render shows footage, as far as its manifest says (a video on some frame): a 3D shot or motion graphics
+ *  drawn whole by raea has no one in it for a scene reader to find, and its texts are the manifest's own (12-05: a
+ *  local 3D shot's check waited on a scene reader for faces it couldn't have). No manifest: it may, so it's read */
+export const footageIn = (m: Manifest | null) => !m || (m.frames ?? []).some((fr) => (fr.videos?.length ?? 0) > 0)
+/** whether a render plays any sound, as far as its manifest says: with none, nothing is said to be captioned */
+export const soundIn = (m: Manifest | null) => !m || (m.sounds?.clips?.length ?? 0) > 0
 
 export interface FileFacts {
   /** as the project names it (relative to its folder) */

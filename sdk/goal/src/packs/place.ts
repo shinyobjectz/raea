@@ -15,7 +15,7 @@
 //       top-left in pixels and in shares of the frame, and what each covers.
 import path from "node:path"
 import { check, found } from "raea/check"
-import type { FileFacts } from "../facts.ts"
+import { footageIn, type FileFacts } from "../facts.ts"
 import { RATE } from "../media.ts"
 import { quote } from "../text.ts"
 
@@ -306,7 +306,7 @@ export function placeReport(file: string, scenes: Scene[], size: [number, number
 export default check<FileFacts>(
   { id: "place", text: "no text over a face, hands or what the shot is about where a clear place of its size exists", over: "file", at: ["render", "publish", "done"], needs: ["scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video" || !f.manifest?.frames?.length) return
+    if (!f.made || f.kind !== "video" || !f.manifest?.frames?.length || !footageIn(f.manifest)) return
     const { scenes } = await f.scene()
     for (const x of textOver(f.manifest, scenes, RATE)) found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined ? x.at : [x.at, x.until] })
   },

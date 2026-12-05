@@ -15,7 +15,7 @@
 //   the video: its findings are then warnings.
 import { existsSync, readFileSync } from "node:fs"
 import { check, found } from "raea/check"
-import type { FileFacts } from "../facts.ts"
+import { footageIn, type FileFacts } from "../facts.ts"
 import { RATE, stem, type Faces } from "../media.ts"
 import { quote } from "../text.ts"
 
@@ -169,7 +169,8 @@ export default check<FileFacts>(
     if (!f.made || f.kind !== "video") return
     const say = (x: Finding) => found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined ? x.at : [x.at, x.until] })
     if (f.manifest) for (const x of smallText(f.manifest)) say(x)
-    // the text's sizes are said even where the faces wait for a scene reader
+    // the text's sizes are said even where the faces wait for a scene reader; a render with no footage has no faces
+    if (!footageIn(f.manifest)) return
     const why = despite(f.abs)
     for (const x of cutFaces((await f.scene()).faces, RATE)) say(why && x.kind === "face-cut" ? { ...x, level: "warn", says: `${x.says} (despite: ${why})` } : x)
   },

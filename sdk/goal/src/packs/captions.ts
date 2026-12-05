@@ -15,7 +15,7 @@
 //     error (words dropped: "when they get"). Fillers (um, uh) aren't counted.
 // Letters are compared, not words: the reader often drops a caption's spaces ("Createyour GiftExchangehere.").
 import { check, found } from "raea/check"
-import type { FileFacts } from "../facts.ts"
+import { soundIn, type FileFacts } from "../facts.ts"
 import type { Word } from "../media.ts"
 import type { TextLine } from "./place.ts"
 import { asDigits, digitsIn } from "./numbers.ts"
@@ -298,7 +298,7 @@ export async function placedWords(f: FileFacts): Promise<Word[]> {
 export default check<FileFacts>(
   { id: "captions", text: "everything said is captioned, and every caption says exactly what's heard there, no word added, changed or left out", over: "file", at: ["render", "publish", "done"], needs: ["words", "scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video") return
+    if (!f.made || f.kind !== "video" || !soundIn(f.manifest)) return
     // numbers in words and in digits read alike on both sides (numbers.ts)
     const heard = asDigits(await f.words())
     if (!heard.length) return

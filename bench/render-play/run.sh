@@ -9,6 +9,7 @@
 # A play keeps stepping to its snapshots' frames however loaded the machine (ovw), so an unreached frame is a failure.
 cd "$(dirname "$0")/../.." || exit 2
 ROOT=$PWD
+. bench/lib/compare.sh
 # pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels)
 export RAEA_SIGN=0 RAEA_MARK=0 RAEA_AUDIO_MUTE=1
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
@@ -53,8 +54,7 @@ while IFS=$'\t' read -r path input secs why; do
     if [ ! -f "$OUT/$slug-play-$s.png" ]; then line="$line $f:unreached"; broke=1; continue; fi
     if [ ! -f "$OUT/$slug-render/$(printf 'frame-%05d.png' "$f")" ]; then line="$line $f:render-failed"; broke=1; continue; fi
     cp "$OUT/$slug-render/$(printf 'frame-%05d.png' "$f")" "$OUT/$slug-render-$s.png"
-    v=$(ffmpeg -nostdin -hide_banner -nostats -i "$OUT/$slug-play-$s.png" -i "$OUT/$slug-render-$s.png" \
-      -lavfi "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)
+    v=$(ssim "$OUT/$slug-play-$s.png" "$OUT/$slug-render-$s.png")
     line="$line $f:${v:-none}"
     worst=$(awk -v w="$worst" -v v="${v:-0}" 'BEGIN { print (v + 0 < w + 0) ? v : w }')
   done

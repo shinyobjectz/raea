@@ -2,8 +2,9 @@
 # Bevy's own examples against their TSX ports (docs/control.feature FC0a): each example runs as Bevy wrote it
 # (bench/bevy-parity's host, raea's Bevy, a fixed 60 fps clock) and as sdk/raea/bench/bevy-parity/<path>.tsx through
 # raea, the same parity probe (systems/parity) in both, and they're compared three ways at each listed frame:
-#   pixels  SSIM of the two frames (P26's ffmpeg ssim), passes at 0.98; and the worst 32 px tile's mean grey difference
-#           (0-255), passes at 24: whole-frame SSIM forgives a small subject (a sprite on the wrong cell scored 0.989)
+#   pixels  SSIM of the two frames (bench/lib/compare.sh, P26's), passes at 0.98; and the worst 32 px tile's mean grey
+#           difference (0-255), passes at 24: whole-frame SSIM forgives a small subject (a sprite on the wrong cell
+#           scored 0.989)
 #   cost    batch_keys (distinct mesh+material pairs drawn, about a draw call each), entities, frame_ms: passes when
 #           raea's batch_keys and frame time are at most 1.25x the example's (wall time is this machine's, same run);
 #           raea's frame time is its update's (frame_ms) plus React's step of a frame for its 3D (step_ms)
@@ -21,6 +22,7 @@
 # BEVY_SRC (~/.cache/raea-vendor/bevy-0.20.0).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 cd "$ROOT" || exit 2
 BEVY_SRC=${BEVY_SRC:-$HOME/.cache/raea-vendor/bevy-0.20.0}
 HOST=${RAEA_PARITY_HOST:-$ROOT/target/release/raea-bevy-parity}
@@ -123,7 +125,7 @@ for row in "${rows[@]}"; do
       step=$(perl -ne '$a = $1 if /startup:\s+([\d.]+) ms  the 3D.s rows: frame 0 stepped/; ($b, $n) = ($1, $2) if /startup:\s+([\d.]+) ms  the 3D.s rows: (\d+) frames stepped/; END { printf "%.3f", ($b - $a) / ($n - 1) if $n > 1 && defined $a }' "$d/raea-$f.log")
       r=$(jq -c --argjson s "${step:-null}" '. + {step_ms: $s, cost_ms: (if .frame_ms == null then null else ((.frame_ms + ($s // 0)) * 1000 | round / 1000) end)}' <<< "$r")
       if [ -f "$d/bevy/$f.png" ] && [ -f "$d/raea/$f.png" ]; then
-        s=$(ffmpeg -hide_banner -nostats -i "$d/bevy/$f.png" -i "$d/raea/$f.png" -lavfi "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)
+        s=$(ssim "$d/bevy/$f.png" "$d/raea/$f.png")
         s=${s:-null}
         # the worst tile: the two frames' difference, grey, averaged over 32 px squares, its largest value
         t=$(ffmpeg -hide_banner -loglevel error -i "$d/bevy/$f.png" -i "$d/raea/$f.png" -filter_complex "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]blend=all_mode=difference,format=gray,scale=iw/32:ih/32:flags=area" -f rawvideo -pix_fmt gray - | od -An -tu1 -v | tr -s ' ' '\n' | sort -n | tail -1)

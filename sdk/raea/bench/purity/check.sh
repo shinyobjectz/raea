@@ -16,6 +16,7 @@
 set -u
 export RAEA_SIGN=0 RAEA_MARK=0
 HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/../../../../bench/lib/compare.sh"
 BIN=${RAEA_BIN:-raea}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-purity.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
@@ -26,7 +27,7 @@ h() { [ -f "$1" ] && shasum "$1" | cut -c1-16; }
 # what a frame drew: its numbers and time as the page held them (RAEA_PAGE_DUMP), and pixels alike within the GPU's
 # own run-to-run noise (a glyph pixel 1/255 apart now and then: SSIM >= 0.9999)
 nums() { grep -o 'data-pure="[^"]*"' "$OUT/$1/page.html" 2>/dev/null | head -1 | sed 's/^data-pure="//; s/"$//; s/&quot;/"/g'; }
-alike() { [ -f "$1" ] && [ -f "$2" ] && awk -v s="$(ffmpeg -nostdin -hide_banner -nostats -i "$1" -i "$2" -lavfi "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)" 'BEGIN { exit !(s >= 0.9999) }'; }
+alike() { [ -f "$1" ] && [ -f "$2" ] && awk -v s="$(ssim "$1" "$2")" 'BEGIN { exit !(s >= 0.9999) }'; }
 a=$(h "$OUT/a/frame-00000.png") b=$(h "$OUT/b/frame-00000.png") c=$(h "$OUT/c/frame-00001.png") d=$(h "$OUT/d/frame-00000.png")
 [ -n "$(nums a)" ] && [ "$(nums a)" = "$(nums b)" ] && alike "$OUT/a/frame-00000.png" "$OUT/b/frame-00000.png" && echo "PASS frame 10 twice: the same numbers and picture" || { echo "MISS frame 10 twice: $(nums a) vs $(nums b)"; bad=1; }
 [ -n "$(nums a)" ] && [ "$(nums a)" = "$(nums c)" ] && alike "$OUT/a/frame-00000.png" "$OUT/c/frame-00001.png" && echo "PASS frame 10 after frame 9: the same numbers and picture as alone" || { echo "MISS frame 10 after frame 9: $(nums c) vs $(nums a)"; bad=1; }

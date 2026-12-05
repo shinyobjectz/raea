@@ -6,6 +6,7 @@
 # Build first: lane build -- cargo build --release -p raea-cli.
 set -e
 cd "$(dirname "$0")/../.."
+. ../../bench/lib/compare.sh
 # pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels: 0.997 for 1.0)
 export RAEA_SIGN=0 RAEA_MARK=0
 OUT=${TMPDIR:-/tmp}/raea-timelines-check
@@ -31,7 +32,7 @@ for t in ${*:-titles}; do
   line=""
   for f in $frames; do
     RAEA_READBACK=rgba target/release/raea render "$edit" -o "$OUT/$t-render-$f.png" --frame "$f" > /dev/null 2>&1
-    s=$(ffmpeg -v error -i "$OUT/$t-render-$f.png" -i "$OUT/$t-play-$f.png" -filter_complex "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2)
+    s=$(ssim "$OUT/$t-render-$f.png" "$OUT/$t-play-$f.png")
     line="$line $f:$s"
     worst=$(minf "$worst" "$s")
   done
@@ -42,7 +43,7 @@ for t in ${*:-titles}; do
   RAEA_AUDIO_MUTE=1 target/release/raea play "$edit" --baked --offscreen $seeks > "$OUT/$t-seek.log" 2>&1 || { echo "$t: the seeks failed (see $OUT/$t-seek.log)"; status=1; continue; }
   sline=""
   for f in $frames; do
-    s=$(ffmpeg -v error -i "$OUT/$t-render-$f.png" -i "$OUT/$t-seek-$f.png" -filter_complex "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2)
+    s=$(ssim "$OUT/$t-render-$f.png" "$OUT/$t-seek-$f.png")
     sline="$sline $f:$s"
     worst=$(minf "$worst" "$s")
   done
@@ -65,7 +66,7 @@ for t in ${*:-titles}; do
     eline=""
     for f in $frames; do
       RAEA_READBACK=rgba target/release/raea render "$OUT/$t-edit/edit.tsx" -o "$OUT/$t-erender-$f.png" --frame "$f" > /dev/null 2>&1
-      s=$(ffmpeg -v error -i "$OUT/$t-erender-$f.png" -i "$OUT/$t-eplay-$f.png" -filter_complex "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2)
+      s=$(ssim "$OUT/$t-erender-$f.png" "$OUT/$t-eplay-$f.png")
       eline="$eline $f:$s"
       eworst=$(minf "$eworst" "$s")
     done

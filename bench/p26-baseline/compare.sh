@@ -22,6 +22,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 # pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark changes its pixels each run)
 export RAEA_SIGN=0 RAEA_MARK=0
 ROOT=$(cd "$HERE/../.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 STORE=${P26_STORE:-$HOME/Library/Caches/raea/p26-baseline}
 BIN=${1:-$ROOT/target/release/raea}
 MIN=${MIN:-0.98}
@@ -79,7 +80,7 @@ for rel in $(jq -r '.composition' "$HERE/manifest.jsonl" | awk '!seen[$0]++'); d
       continue
     fi
     cp "$got" "$OUT/frames/$slug/$f.png"
-    s=$(ffmpeg -hide_banner -nostats -i "$ref" -i "$got" -lavfi "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)
+    s=$(ssim "$ref" "$got")
     [ -n "$s" ] || s=0
     pass=$(awk -v s="$s" -v m="$MIN" 'BEGIN { print (s >= m) ? "true" : "false" }')
     jq -nc --arg c "$rel" --argjson f "$f" --argjson s "$s" --argjson p "$pass" '{composition: $c, frame: $f, ssim: $s, pass: $p}' >> "$RES"

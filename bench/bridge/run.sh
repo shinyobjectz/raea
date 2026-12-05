@@ -17,6 +17,7 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
+. bench/lib/compare.sh
 # renders compared by their pixels are no exports: unsigned and unwatermarked (a TrustMark id differs per render; CI sets it too)
 export RAEA_SIGN=0
 PIXELS=0
@@ -75,8 +76,7 @@ if [ $PIXELS = 1 ]; then
     case "$out" in *PASS*) line S2d PASS "a typed query on the host's World (HostWorld) in a plain App, a reflected component never shared: ${out#host_query: PASS }" ;; *) line S2d FAIL "a typed query on the host's World: ${out:-no result}" ;; esac
     (cd "$WORK" && RAEA_PAGE=blitz "$MOTION" render edit.tsx --at 30 -o "$WORK/ref/") > "$WORK/render.log" 2>&1
     target/release/examples/plain_page "$WORK/edit.js" "$WORK/plain.png" 1280 720 30 30 > "$WORK/plain.log" 2>&1
-    ssim() { ffmpeg -hide_banner -nostats -i "${REF:-$WORK/ref/frame-00000.png}" -i "${GOT:-$WORK/plain.png}" -lavfi "[0:v]format=rgb24${1}[a];[1:v]format=rgb24${1}[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2; }
-    whole=$(ssim "") title=$(ssim ",crop=400:120:40:30")
+    whole=$(ssim "$WORK/ref/frame-00000.png" "$WORK/plain.png") title=$(ssim "$WORK/ref/frame-00000.png" "$WORK/plain.png" crop=400:120:40:30)
     if [ -z "$whole" ]; then line H5 FAIL "the page over a plain App's scene: no frame (see plain_page, raea render)"
     else
       awk -v s="$whole" 'BEGIN { exit !(s >= 0.998) }' && line H5 PASS "the page over a plain App's scene (classbg frame 30, SSIM $whole against raea)" || line H5 FAIL "the page over a plain App's scene (classbg frame 30, SSIM $whole < 0.998)"
@@ -101,14 +101,14 @@ if [ $PIXELS = 1 ]; then
     # would match too)
     (cd "$WORK" && RAEA_PAGE=blitz "$MOTION" render video.tsx --at 30 -o "$WORK/vref/") > "$WORK/vrender.log" 2>&1
     target/release/examples/plain_page "$WORK/video.js" "$WORK/video.png" 1280 720 30 30 > "$WORK/video.log" 2>&1
-    v=$(REF=$WORK/vref/frame-00000.png GOT=$WORK/video.png ssim ",crop=320:568:80:60")
+    v=$(ssim "$WORK/vref/frame-00000.png" "$WORK/video.png" crop=320:568:80:60)
     mean=$(ffmpeg -v error -i "$WORK/video.png" -vf "crop=320:568:80:60,scale=1:1" -f rawvideo -pix_fmt rgb24 - 2>/dev/null | xxd -p)
     if [ -n "$v" ] && [ "$mean" != 1b2230 ] && awk -v s="$v" 'BEGIN { exit !(s >= 0.999) }'; then line H11 PASS "a video playing inside a page in a plain App (its area SSIM $v against raea)"
     else line H11 FAIL "a video playing inside a page in a plain App (SSIM ${v:-none}, mean ${mean:-none})"; fi
     # a <Screen>: the frame against raea's, and its page on it: red at its middle, the card blue, black around
     (cd "$WORK" && RAEA_PAGE=blitz "$MOTION" render screen.tsx --at 30 -o "$WORK/sref/") > "$WORK/srender.log" 2>&1
     target/release/examples/plain_page "$WORK/screen.js" "$WORK/screen.png" 1280 720 30 30 > "$WORK/screen.log" 2>&1
-    sc=$(REF=$WORK/sref/frame-00000.png GOT=$WORK/screen.png ssim "")
+    sc=$(ssim "$WORK/sref/frame-00000.png" "$WORK/screen.png")
     at() { ffmpeg -v error -i "$WORK/screen.png" -vf "crop=1:1:$1:$2" -f rawvideo -pix_fmt rgb24 - 2>/dev/null | xxd -p; }
     if [ -n "$sc" ] && awk -v s="$sc" 'BEGIN { exit !(s >= 0.995) }' && [ "$(at 640 360)" = ff3030 ] && [ "$(at 794 424)" = 2040ff ] && [ "$(at 100 100)" = 000000 ]; then
       line H5 PASS "a <Screen>'s nested composition on its screen in a plain App (SSIM $sc against raea)"
@@ -117,8 +117,8 @@ if [ $PIXELS = 1 ]; then
     # the page under the sphere and over it
     (cd "$WORK" && RAEA_PAGE=blitz "$MOTION" render layers.tsx --at 30 -o "$WORK/lref/") > "$WORK/lrender.log" 2>&1
     target/release/examples/plain_page "$WORK/layers.js" "$WORK/layers.png" 960 540 30 30 > "$WORK/layers.log" 2>&1
-    L() { REF=$WORK/lref/frame-00000.png GOT=$WORK/layers.png ssim "$1"; }
-    lw=$(L "") lu=$(L ",crop=240:80:20:20") lo=$(L ",crop=900:40:0:250")
+    L() { ssim "$WORK/lref/frame-00000.png" "$WORK/layers.png" "$@"; }
+    lw=$(L) lu=$(L crop=240:80:20:20) lo=$(L crop=900:40:0:250)
     if [ "$lw" = 1.000000 ] && [ "$lu" = 1.000000 ] && [ "$lo" = 1.000000 ]; then
       line H5 PASS "a layered Canvas3D in a plain App: the page under and over its 3D as raea's (SSIM $lw; under $lu, over $lo)"
     else line H5 FAIL "a layered Canvas3D in a plain App (SSIM ${lw:-none}; under ${lu:-none}, over ${lo:-none})"; fi

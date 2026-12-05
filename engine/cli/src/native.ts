@@ -4,8 +4,9 @@
 //
 //   native.ts RAEA VERB ARGS...    RAEA: the native raea's path, for the engine's own verbs
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { basename, delimiter, dirname, extname } from "node:path";
 import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
@@ -118,6 +119,31 @@ function hearTake(take: string, out: string) {
   }
 }
 
+/** A take's own jump cuts (raea media cuts, every frame decoded: 43 s for a 4-minute take on a box), found once per take
+ *  and kept by its path, size and time in raea's cache, so the second `raea cut` on a take doesn't decode it again
+ *  (12-04: three cuts on one take in a step ran past a box step's 3 minutes, and the run stopped with nothing made) */
+function jumpCuts(take: string): number[] {
+  const file = at(take);
+  let kept = "";
+  try {
+    const s = statSync(file);
+    const dir = `${process.env.XDG_CACHE_HOME || `${homedir()}/.cache`}/raea/cuts`;
+    kept = `${dir}/${createHash("sha1").update(`${realpathSync(file)}|${s.size}|${s.mtimeMs}|0.08`).digest("hex")}.json`;
+    if (existsSync(kept)) return JSON.parse(readFileSync(kept, "utf8")) as number[];
+  } catch {
+    kept = "";
+  }
+  const cuts = (engineJson(["media", "cuts", file, "--threshold", "0.08"]).cuts as { at: number }[]).map((c) => c.at);
+  if (kept)
+    try {
+      mkdirSync(dirname(kept), { recursive: true });
+      writeFileSync(kept, JSON.stringify(cuts));
+    } catch {
+      // a cache that can't be written costs the next cut the decode, nothing else
+    }
+  return cuts;
+}
+
 /** Where to cut a take for each line: found word for word in its transcript, in order (a line that follows the last one
  *  in the take joins its clip), else where 70% of its words are said in a window its length (and a note says so); each
  *  cut inside the pauses around it, off the take's own jump cuts, on the take's frame grid. [from, to, said] in the
@@ -126,7 +152,7 @@ function cutPlan(take: string, ws: Word[], lines: string[]): { plan: [number, nu
   const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}'\s]/gu, "");
   const toks = ws.map((w) => norm(w.text).trim());
   // a sound-only take has no jump cuts to keep off, and its grid is the edit's usual 30 (a probe has no video fps)
-  const cuts = isAudio(take) ? [] : (engineJson(["media", "cuts", at(take), "--threshold", "0.08"]).cuts as { at: number }[]).map((c) => c.at);
+  const cuts = isAudio(take) ? [] : jumpCuts(take);
   const fps = (engineJson(["media", "probe", at(take)]).video?.fps as number) || 30;
   let from = 0;
   const spans: [number, number][] = [];

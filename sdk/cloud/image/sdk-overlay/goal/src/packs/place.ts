@@ -263,7 +263,10 @@ export function textOver(manifest: any, scenes: Scene[], rate: number): Finding[
       // up). A caption over someone's coat with clearer ground elsewhere is a warning with the place said (12-01: two
       // people fill a 9:16 interview frame, each caption's clearest place is a different one, and an agent spent
       // hours cropping shots and rendering again to clear errors a steady caption position can't)
-      const hard = under.some((u) => u !== "a person in the shot")
+      // 12-05, Shane's rule list for a cut: text over a face, a sign or the app's buttons. Over anything else the
+      // detector names (a dog, a suitcase, a coat) it's a warning with the place said: run 12 held "covers a suitcase"
+      // as an error
+      const hard = under.some((u) => u === "a face" || u.startsWith("words in the shot"))
       out.push({ level: hard ? "error" : "warn", kind: "text-over", at: on.from, until: on.to, says: `${q} covers ${what} ${when}: move it to left ${px(best.box[0], W)} px, top ${px(best.box[1], H)} px (${Math.round(best.box[1] * 100)}% down), which is clear there. raea make place shows the clear places in a shot` })
     } else if (under.includes("a face")) {
       out.push({ level: "error", kind: "text-over", at: on.from, until: on.to, says: `${q} covers a face ${when} and no place of its size is clear: make it smaller, put it on a shot with room, or cut to one` })

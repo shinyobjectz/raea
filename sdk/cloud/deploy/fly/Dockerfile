@@ -61,7 +61,7 @@ RUN curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/open
 # the craft guides without judge, ask or self-graded beats. Every overlaid file differs from rc4 by that change alone
 RUN if ! grep -q 'keptCheck' /opt/raea/share/raea/sdk/goal/src/run.ts; then \
       rm -rf /opt/raea/share/raea/sdk/goal/src && cp -R image/sdk-overlay/goal/src /opt/raea/share/raea/sdk/goal/src && \
-      cp image/sdk-overlay/video/src/captions.tsx image/sdk-overlay/video/src/index.ts /opt/raea/share/raea/sdk/video/src/ && \
+      cp image/sdk-overlay/video/src/captions.tsx image/sdk-overlay/video/src/index.ts image/sdk-overlay/video/src/region.tsx image/sdk-overlay/video/src/zones.ts /opt/raea/share/raea/sdk/video/src/ && \
       cp image/sdk-overlay/video/package.json /opt/raea/share/raea/sdk/video/package.json && \
       cp image/sdk-overlay/raea/src/index.tsx /opt/raea/share/raea/sdk/raea/src/index.tsx && \
       cp -R image/sdk-overlay/guides/. /opt/raea/share/raea/sdk/guides/ && echo "overlay: one check"; \

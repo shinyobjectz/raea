@@ -64,8 +64,23 @@ export const NOT_A_FAULT = [/ words? need [0-9.]+ s to read/, /wasn't read from 
  *  blocks at full size; the footage's own compression, a phone's): an error only when it measured that the encode added
  *  them, a warning otherwise */
 const UNTOLD = /blocky patches in dark areas.*(or the footage holds them|couldn't be told)/
+/** the app's right-hand buttons start this far down (sdk/video/src/zones.ts RAIL, apps/check/text RAIL) */
+const RAIL = 0.45
+const RIGHT = /in the app's UI zone at the right \(keep [0-9]+ px clear\): its (?:box|letters) -?[0-9]+,(-?[0-9]+) [0-9]+x([0-9]+) in [0-9]+x([0-9]+)/
+/** a raea from before the rail (12-05) held the right zone the whole height: text in it above the buttons isn't a fault
+ *  (Body Shop's centred end card at 35% down was an error). Where more texts like it were found it's a warning, since
+ *  one of those may reach the buttons */
+function aboveRail(x: Measured): Measured | null {
+  const m = RIGHT.exec(x.says)
+  if (!m || +m[1] + +m[2] > RAIL * +m[3]) return x
+  return / more like it/.test(x.says) ? { ...x, level: x.level === "error" ? "warn" : x.level } : null
+}
 export const faultsOf = (xs: Measured[]) =>
-  xs.filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says))).map((x) => (x.level === "error" && UNTOLD.test(x.says) ? { ...x, level: "warn" as const } : x))
+  xs
+    .filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says)))
+    .map((x) => (x.level === "error" && UNTOLD.test(x.says) ? { ...x, level: "warn" as const } : x))
+    .map(aboveRail)
+    .filter((x): x is Measured => !!x)
 
 export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["render", "publish", "done"] }, async (f) => {
   if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return

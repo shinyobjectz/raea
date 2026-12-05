@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { Clip } from "../src/facts.ts"
 import type { Levels } from "../src/media.ts"
-import { balance, busOf, editPoints, joined, nearestGap, soundOf, type Heard } from "../src/packs/sound.ts"
+import { balance, busOf, editPoints, joined, lineLevel, nearestGap, soundOf, type Heard } from "../src/packs/sound.ts"
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
@@ -125,4 +125,14 @@ test("a take that plays straight on across two clips is one clip: its seam is no
   assert.equal(joined([a, { ...b, gainDb: -1 }], 30).length, 2)
   assert.equal(joined([{ ...a, fadeOut: 0.2 }, b], 30).length, 2)
   assert.equal(joined([a, { ...b, src: "/w/footage/Other.mp4" }], 30).length, 2)
+})
+
+test("a line whose words a transcriber timed in the pause beside it is measured where it's said", () => {
+  // 12-05, run 28: speech at -10 dB from 0.8 to 2.0 s, silence after; the words timed 2.0-3.0 s, in the silence
+  const l: Levels = { start: 0, db: Array.from({ length: 400 }, (_, i) => (i >= 80 && i < 200 ? -10 : -60)) }
+  const late = [{ text: "Santa", start: 2.0, end: 2.4 }, { text: "gift", start: 2.4, end: 3.0 }]
+  assert.equal(lineLevel(l, 0, 4, late), -10)
+  // a short word in a long quiet clip keeps its word's level
+  const word = { start: 0, db: Array.from({ length: 400 }, (_, i) => (i >= 100 && i < 130 ? -12 : -60)) }
+  assert.equal(lineLevel(word, 0, 4, [{ text: "yes", start: 1.0, end: 1.3 }]), -12)
 })

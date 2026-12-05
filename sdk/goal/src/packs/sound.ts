@@ -81,6 +81,14 @@ export function speechLevel(l: Levels, a: number, b: number, words: Word[]): num
   return pct(frames, SPEECH_Q)
 }
 
+/** a line's level: its speech level inside its words, or over the whole clip where that's louder. A transcript's words
+ *  can sit in the pause beside the speech (12-05, run 28: Elfster's "Santa gift you've ever gotten?" timed 0.8 s late,
+ *  in the silence after it was said, read -28 dB where the speech ran at -10, and a line the mix had evened was called
+ *  "19 dB under the cut's other lines"); a clip that's mostly pause around a short word keeps its word's level. */
+export function lineLevel(l: Levels, a: number, b: number, words: Word[]): number {
+  return Math.max(speechLevel(l, a, b, words), speechLevel(l, a, b, []))
+}
+
 /** the nearest time to `t` (within NEAR, never past `limit` on the clip's inside) that is a gap: 40 ms around it at
  *  least GAP dB under the speech level and inside no word */
 /** the level under which a take is quiet enough to cut in: GAP under the speech, or near the take's own floor */
@@ -251,7 +259,7 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       // a line is a clip a word is said in: one with none, or only a transcriber's broken timing (a "word" 90 s long,
       // 12-05 run 12), is a pause or a reaction, never "a line 51 dB under the others"
       const said = words.filter((w) => w.end - w.start <= WORD_MAX && w.end > c.at && w.start < c.at + dur)
-      if (said.length) heard.push({ clip: c, kind, level: speechLevel(l, c.at, c.at + dur, said) + (c.gainDb ?? 0) })
+      if (said.length) heard.push({ clip: c, kind, level: lineLevel(l, c.at, c.at + dur, said) + (c.gainDb ?? 0) })
     } else {
       const l = f.levels(c.at, c.at + Math.min(dur, kind === "sfx" ? 2 : 20), file)
       const level = kind === "sfx" ? pct(l.db, 0.98) : pct(l.db.filter((x) => x > -70), 0.5)

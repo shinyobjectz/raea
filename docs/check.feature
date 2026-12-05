@@ -2,7 +2,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
   that exists is check as the overarching method")
 
   Round 26's agents met about nine ways to check their work (raea goal check, goal seen, goal judge, raea ask, raea
-  check's taste, raea frames check, a lines.txt words check, raea cloud's stop critic and run eval, and the render and
+  check's taste, the old frames command, a lines.txt words check, raea cloud's stop critic and run eval, and the render and
   publish tools' own copies), two of them broken on the boxes, and 183 findings on 10 cuts of which about 10 were real
   faults. Every agent, on raea cloud, in the desktop app or with the raea skill, now has one: `raea check`.
 

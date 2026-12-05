@@ -43,6 +43,9 @@ assert.equal(gpus[1].type, "cpu")
 assert.deepEqual(pick(gpus), { renders: "gpu", name: "NVIDIA L4" })
 assert.deepEqual(pick([gpus[1]]), { renders: "cpu", name: "llvmpipe (LLVM 19.1.7, 256 bits)" })
 assert.deepEqual(pick([]), { renders: "cpu", name: "llvmpipe" })
+// a Mac renders on its own GPU through Metal, with no Vulkan device listed
+assert.deepEqual(pick([], "Apple M5 Pro"), { renders: "gpu", name: "Apple M5 Pro (Metal)" })
+assert.deepEqual(pick(gpus, "Apple M5 Pro"), { renders: "gpu", name: "NVIDIA L4" })
 
 const root = mkdtempSync(path.join(os.tmpdir(), "raea-units-"))
 try {

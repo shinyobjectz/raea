@@ -202,13 +202,9 @@ pub fn props_arg(given: &str) -> R<Value> {
     if v.is_object() { Ok(v) } else { Err(format!("--props takes a JSON object ({{\"n\": 2}}) or a file of one, not {v}")) }
 }
 
-/// What the command line gave this run's composition (`--props`, `--scale`), for the render's manifest: a check of
-/// the file knows what it was rendered with.
-pub static GIVEN: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
-
 pub fn comp_opts(args: &[String]) -> R<CompOpts> {
     let n = |k: &str| -> R<Option<f64>> { flag(args, k).map(|v| v.parse::<f64>().map_err(|_| format!("{k} takes a number"))).transpose() };
-    let o = CompOpts {
+    Ok(CompOpts {
         composition: flag(args, "--composition"),
         w: n("--w")?.unwrap_or(1080.0) as u32,
         h: n("--h")?.unwrap_or(1920.0) as u32,
@@ -223,11 +219,7 @@ pub fn comp_opts(args: &[String]) -> R<CompOpts> {
         scale: n("--scale")?.map(|s| if s > 0.0 && s <= 8.0 { Ok(s) } else { Err(format!("--scale takes a number above 0, 8 at most (0.5 draws a half-size draft), not {s}")) }).transpose()?,
         lite: args.iter().any(|a| a == "--lite"),
         comps: args.iter().any(|a| a == "--comps"),
-    };
-    if o.props.is_some() || o.scale.is_some() || o.hold.is_some() {
-        *GIVEN.lock().unwrap() = Some(json!({"props": o.props, "scale": o.scale, "hold": o.hold}));
-    }
-    Ok(o)
+    })
 }
 
 /// A composition bundled for the engine (raea-bundle's library: Rolldown, on the Mac): the edit's folder and the SDK beside the engine's

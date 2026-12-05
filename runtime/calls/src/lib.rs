@@ -39,7 +39,8 @@ mod solid;
 /// above it).
 pub static CLI: std::sync::OnceLock<fn(&[String]) -> i32> = std::sync::OnceLock::new();
 
-/// The edit's folder for asset.load (useAsset), set as a render or a play opens it.
+/// The edit's folder, set as a render or a play opens it: where asset.load (useAsset) and the models' "/media/..."
+/// (ml.rs) find files, and what composition_dir answers.
 pub static ASSET_DIR: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 
 /// An asset's file: an http(s) URL fetched into raea's cache, an absolute path, else one found as a model's src is
@@ -61,22 +62,11 @@ fn asset_path(p: &str) -> R<std::path::PathBuf> {
 pub fn open_in(dir: &std::path::Path, js: &std::path::Path) {
     *ASSET_DIR.lock().unwrap() = Some(dir.to_path_buf());
     #[cfg(feature = "ml")]
-    {
-        ml::set_dir(dir);
-        if ml::bundle_speaks(js) {
-            ml::warm();
-        }
+    if ml::bundle_speaks(js) {
+        ml::warm();
     }
     #[cfg(not(feature = "ml"))]
     let _ = js;
-}
-
-/// A render's composition folder, where its models' calls read from (ml::set_dir; nothing without the ml feature).
-pub fn rendering_in(dir: &std::path::Path) {
-    #[cfg(feature = "ml")]
-    ml::set_dir(dir);
-    #[cfg(not(feature = "ml"))]
-    let _ = dir;
 }
 
 /// A composition's lines (speech) made in the background, as a render's are when no live play waits for its own
@@ -86,12 +76,9 @@ pub fn speech_in_background() {
     raea_sys_speech::speech::set_background(true);
 }
 
-/// The open composition's folder (where "/media/..." resolves), set with ml::set_dir.
+/// The open composition's folder (where "/media/..." resolves): ASSET_DIR.
 pub fn composition_dir() -> Option<std::path::PathBuf> {
-    #[cfg(feature = "ml")]
-    return ml::dir();
-    #[cfg(not(feature = "ml"))]
-    None
+    ASSET_DIR.lock().unwrap().clone()
 }
 
 /// A decoded picture held natively: NV12 at its size (what mediabunny's samples point to by handle).

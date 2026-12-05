@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use bevy::prelude::*;
 
-/// Set by `raea render --clay` in this process; RAEA_CLAY does the same for a child process.
+/// Set by each `raea render` in this process to whether it has --clay; RAEA_CLAY does the same for a child process.
 pub static CLAY: AtomicBool = AtomicBool::new(false);
 
 const GREY: [f32; 3] = [0.62, 0.62, 0.6];

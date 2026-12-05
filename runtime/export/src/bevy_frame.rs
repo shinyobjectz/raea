@@ -40,6 +40,17 @@ fn on_frame(r: Result<(), String>, now: i64) -> Result<(), String> {
     r.map_err(|m| if m.starts_with("frame ") { m } else { format!("frame {now}: {m}") })
 }
 
+/// A game's frame: its 3D, just stepped, set on its engine (opened at the first frame with any), as the Blitz fed
+/// render's snapshot_retained does; with `--aov`, the engine draws the guide data.
+fn live_frame(world: &mut World, page: &raea_runtime_page::BevyPage, cx: &mut Ctx, fps: f64) -> R<()> {
+    let Some(ls) = cx.live3d.as_mut() else { return Ok(()) };
+    on_frame(live_scene(world, ls, &mut cx.scene3d, (page.w, page.h), fps, cx.dir), cx.now)?;
+    if let Some(e) = cx.scene3d.as_mut() {
+        aov_on(e, &cx.args);
+    }
+    Ok(())
+}
+
 /// One frame on the bevy_ui page over its 3D drawn live (cx.scene3d, the engine render_fed opens: handles resolved from
 /// the edit's folder, world calls answered): each <Screen>'s picture handed to the engine, the 3D drawn as the fed render
 /// draws it and its target read back, and the page laid over it. Straight RGBA, opaque (with --alpha, transparent where nothing is drawn: #114).
@@ -62,12 +73,10 @@ pub(crate) fn scene_straight(px: &mut [u8]) {
 pub(crate) fn bevy_over_3d(world: &mut World, page: &mut raea_runtime_page::BevyPage, cx: &mut Ctx, fps: f64) -> R<Vec<u8>> {
     // a game's: this frame's 3D, just stepped, set on its engine (opened at the first frame with any), as the Blitz
     // fed render's snapshot_retained does
-    if let Some(ls) = cx.live3d.as_mut() {
-        on_frame(live_scene(world, ls, &mut cx.scene3d, (page.w, page.h), fps, cx.dir), cx.now)?;
-    }
+    live_frame(world, page, cx, fps)?;
     let (px, pics) = bevy_page_frame(world, page, cx)?;
     // with --alpha (#114) what the page and its 3D leave empty stays transparent, as a page alone does; else over black
-    let alpha = crate::ALPHA.load(std::sync::atomic::Ordering::Relaxed);
+    let alpha = cx.args.alpha;
     let opaque = |mut px: Vec<u8>| {
         for p in px.chunks_exact_mut(4).filter(|_| !alpha) {
             p[3] = 255;
@@ -182,9 +191,7 @@ thread_local! {
 /// target put in the page's layered slot as live play puts it. Each <Screen>'s picture goes to the 3D's screen on the
 /// GPU too; read back only on a frame where a screen has no image in the 3D yet (its first).
 pub(crate) fn bevy_fed_gpu(world: &mut World, page: &mut raea_runtime_page::BevyPage, cx: &mut Ctx, buf: &wgpu::Buffer, fps: f64, device: &wgpu::Device, queue: &wgpu::Queue) -> R<()> {
-    if let Some(ls) = cx.live3d.as_mut() {
-        on_frame(live_scene(world, ls, &mut cx.scene3d, (page.w, page.h), fps, cx.dir), cx.now)?;
-    }
+    live_frame(world, page, cx, fps)?;
     bevy_page_sync(world, page, cx)?;
     page.draw();
     if let Some(m) = cx.manifest.as_mut() {

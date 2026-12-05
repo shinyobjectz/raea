@@ -4,7 +4,7 @@ use super::*;
 
 /// What `scene_program_checked` finds (on its own thread), for the fed render that draws that scene to write in its
 /// manifest.
-pub(crate) static FED_CLIPPING: std::sync::Mutex<Option<std::thread::JoinHandle<Vec<raea_core_facts::Finding>>>> = std::sync::Mutex::new(None);
+pub(crate) static FED_CLIPPING: std::sync::Mutex<Option<std::thread::JoinHandle<scene::Told>>> = std::sync::Mutex::new(None);
 
 /// RAEA_FRAME_LOG=FILE: a fed render (an .mp4 or .mov of a piece with 3D; not --frame or --at, which write none) writes
 /// one line a frame (ms, tab-separated): frame, react (the frame's commit
@@ -168,7 +168,6 @@ pub fn live_scene(world: &mut World, ls: &mut LiveScene, engine: &mut Option<rae
             let clear = scene_clear(world);
             let p = ls.open(Shot { scene: &scene, clear: clear.as_deref() }, size.0, size.1, fps);
             let e = raea_render::engine::Engine::open_in(engine, &p, dir).map_err(|e| format!("the 3D didn't open: {e}"))?;
-            aov_on(e);
             e.set_rows(&[])?;
         }
         Some(e) => {
@@ -235,11 +234,12 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     // is stepped before f is asked for (engine_before)
     let ahead = std::env::var("RAEA_REACT_AHEAD").as_deref() != Ok("0") && !raea_runtime_react::shared::engine_reads();
     let cuts = raea_runtime_encode::Cuts::default();
+    let alpha = cx.args.alpha;
     let r = raea_runtime_encode::render_fed(
         &pic,
         work,
         out,
-        &raea_runtime_encode::RenderOpts { cuts: cuts.clone(), ..render_opts() },
+        &raea_runtime_encode::RenderOpts { cuts: cuts.clone(), ..cx.args.encode_opts() },
         |f| {
             if f == 0 {
                 raea_runtime_react::startup_mark("the fed render's first frame");
@@ -263,8 +263,8 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             // this frame drawn again, as a still's render does
             if programmed && !restepped && raea_runtime_page::VIEW_BOX.lock().unwrap().is_some() {
                 restepped = true;
-                if let Some(p) = scene_program_checked(js, &dir, total, Some(wanted))? {
-                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, &dir)?);
+                if let Some(p) = scene_program_checked(js, &dir, total, Some(wanted), cx.args.alpha)? {
+                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, &dir)?, &cx.args);
                     if let Some(m) = cx.manifest.as_mut() {
                         m.pop();
                     }
@@ -302,7 +302,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
         },
         || {
             // its sound's rows alone: the 3D was drawn as the frames came (SG4a)
-            let p = program_of(&frames.borrow(), w, h, fps, false);
+            let p = program_of(&frames.borrow(), w, h, fps, false, alpha);
             sound_lint(&p, fps);
             let st = streamer.borrow_mut().take().ok_or("the sound was asked for twice")?;
             if frames.borrow().iter().all(|(_, f)| f.sounds.is_empty()) && notes.borrow().iter().all(|n| n.is_empty()) {
@@ -339,7 +339,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     // 3D parts passing through each other on screen: on stderr, and in the manifest for the legacy app's checks
     let found = FED_CLIPPING.lock().unwrap().take().and_then(|t| t.join().ok());
     let clipping = match (found, ends.into_inner()) {
-        (Some(found), _) => found,
+        (Some(told), _) => told,
         (None, Some(e)) => scene::ended(e),
         (None, None) => scene::told_taking(&mut frames.borrow_mut(), cx.manifest.as_deref(), w, h, fps),
     };

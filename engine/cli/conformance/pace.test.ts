@@ -1,7 +1,7 @@
 // pace.ts on made-up words and levels: a short run between two long pauses joins a neighbour; level evening measures
 // only clips with a second of speech and gives a short clip its own take's gain
 import { expect, test } from "bun:test";
-import { evenLevels, pace, type Levels } from "../src/pace";
+import { evenLevels, linesIn, pace, unsqueezed, type Levels } from "../src/pace";
 
 /** levels at 10 ms: speech (-20 dB) inside each word, quiet (-70 dB) elsewhere, over `seconds` */
 function levels(ws: { from: number; to: number }[], seconds: number): Levels {
@@ -65,4 +65,16 @@ test("a line stopping mid-sentence with no pause runs on to its sentence's end; 
   const l2 = levels([{ from: 0.5, to: 1.06 }, { from: 1.12, to: 2.2 }], 3);
   const r = pace(long, l2, [[0, 2]], { hook: 0 });
   expect(r.pieces[0].to).toBeLessThanOrEqual(1.06 + 1 / 30);
+});
+
+test("a phrase a transcriber heard twice and squeezed into one instant is dropped, and the line is found where it was said", () => {
+  // 12-05, run 28: "Sign up for the news, sign up for the newsletter", with "up for the news sign" all at 10.32-10.34 s
+  const w = (text: string, a: number, b: number) => ({ text, from: a / 1000, to: b / 1000 });
+  const heard = [w("for", 9280, 9360), w("the", 9360, 9440), w("newsletter.", 9440, 9460), w("Sign", 10080, 10320), w("up", 10320, 10340), w("for", 10320, 10340), w("the", 10320, 10340), w("news", 10320, 10340), w("sign", 10320, 10340), w("up", 10320, 10400), w("for", 10400, 10560), w("the", 10560, 10640), w("newsletter", 10640, 10960)];
+  const ws = unsqueezed(heard);
+  expect(ws.map((x) => x.text).join(" ")).toBe("for the newsletter. Sign up for the newsletter");
+  const { spans } = linesIn(ws, ["sign up for the newsletter"]);
+  expect(ws[spans[0][0]].from).toBe(10.08);
+  // two short words together are speech, kept
+  expect(unsqueezed([w("a", 0, 20), w("cat", 20, 40), w("sat", 300, 500)]).length).toBe(3);
 });

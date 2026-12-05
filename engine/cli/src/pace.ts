@@ -18,6 +18,23 @@
 
 /** a word in its take's seconds */
 export type Word = { text: string; from: number; to: number };
+
+/** A transcript's words less the runs it squeezed: three or more words each SQUEEZED s long or less, all starting within
+ *  50 ms of the first. No one says three words in 50 ms; a transcriber writes them when it hears a phrase twice and
+ *  times the copy at one instant (12-05, run 28: Body Shop's "Sign up for the news, sign up for the newsletter" came
+ *  as "Sign up for the news sign up for the newsletter" with "up for the news sign" all at 10.32-10.34 s, raea cut took
+ *  the line from that "sign", and the CTA clip started inside "up") */
+export const SQUEEZED = 0.03;
+export function unsqueezed<W extends Word>(ws: W[]): W[] {
+  const out: W[] = [];
+  for (let i = 0; i < ws.length; ) {
+    let j = i;
+    while (j < ws.length && ws[j].to - ws[j].from <= SQUEEZED && ws[j].from - ws[i].from <= 0.05) j++;
+    if (j - i >= 3) i = j;
+    else out.push(ws[i++]);
+  }
+  return out;
+}
 /** a take's sound level every 10 ms (dB), from `start` seconds */
 export type Levels = { start: number; db: number[] };
 /** a stretch of quiet in a take: from its first quiet 10 ms to the first sound after it (s) */

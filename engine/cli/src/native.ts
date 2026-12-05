@@ -10,7 +10,7 @@ import { basename, delimiter, dirname, extname } from "node:path";
 import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
 import { wordsOf } from "./heard";
-import { evenLevels, linesIn, markJumps, speechOf, toSound, type PaceOptions } from "./pace";
+import { evenLevels, unsqueezed, linesIn, markJumps, speechOf, toSound, type PaceOptions } from "./pace";
 import { timing } from "./cutplan";
 import { faceKept } from "./faces";
 import { harness, library, show, task } from "./app";
@@ -91,9 +91,11 @@ function words(take: string, hear = false): Word[] {
     if (!hear) return [];
     hearTake(take, file);
   }
-  return (JSON.parse(readFileSync(file, "utf8")) as { text: string; start_ms: number; end_ms: number }[])
-    .filter((w) => w.text?.trim())
-    .map((w) => ({ text: w.text.trim(), from: w.start_ms / 1000, to: w.end_ms / 1000 }));
+  return unsqueezed(
+    (JSON.parse(readFileSync(file, "utf8")) as { text: string; start_ms: number; end_ms: number }[])
+      .filter((w) => w.text?.trim())
+      .map((w) => ({ text: w.text.trim(), from: w.start_ms / 1000, to: w.end_ms / 1000 })),
+  );
 }
 
 /** A tool a clean Mac lacks, found or installed once by raea's tools/ensure.sh (docs/app.feature AP6), which sits in

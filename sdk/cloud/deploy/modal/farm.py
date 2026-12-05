@@ -148,8 +148,20 @@ image = (
     # a test farm's own raea (deploy/modal/build.py: an engine change built into the volume, timed here before a release
     # carries it): RAEA_FARM_BUILD=NAME at the deploy. The live farm has none, and runs the release above
     .env({"RAEA_FARM_BUILD": os.environ.get("RAEA_FARM_BUILD", "")})
-    .add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
 )
+# raea's SDK files the box image overlays on the release (image/sdk-overlay, deploy/fly/Dockerfile), here too: the farm
+# bundles each composition it's sent with its own SDK, so the box's zone-aware <Region> never reached a render (12-05,
+# run 17: titles through <Title> still landed at y=154, inside the app's top 220 px). Only while the release lacks them
+OVERLAY = os.path.join(CLOUD, "image", "sdk-overlay")
+if os.path.isdir(os.path.join(OVERLAY, "video")):
+    image = image.add_local_dir(OVERLAY, "/opt/sdk-overlay", copy=True).run_commands(
+        "set -e; S=/opt/raea/share/raea/sdk; O=/opt/sdk-overlay; if [ ! -f $S/video/src/zones.ts ]; then "
+        "cp $O/video/src/captions.tsx $O/video/src/index.ts $O/video/src/region.tsx $O/video/src/zones.ts "
+        "$O/video/src/registry.tsx $S/video/src/ && cp $O/video/package.json $S/video/package.json && "
+        "cp $O/raea/src/index.tsx $S/raea/src/index.tsx && echo 'overlay: zones'; fi"
+    )
+# last: files added without copy (these) can't be followed by a build step
+image = image.add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)

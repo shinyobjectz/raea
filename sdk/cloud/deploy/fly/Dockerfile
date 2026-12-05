@@ -67,6 +67,12 @@ RUN if ! grep -q 'keptCheck' /opt/raea/share/raea/sdk/goal/src/run.ts; then \
 RUN if ! grep -q 'jumpCuts' /opt/raea/share/raea/engine/cli/src/native.ts; then \
       cp image/cli-overlay/native.ts /opt/raea/share/raea/engine/cli/src/native.ts && echo "overlay: cut cache"; \
     fi
+# and the AGENTS.md a project gets (raea #335's index.ts, which differs from rc4's in that text alone): 12-05, rc4's told
+# box agents to use framing="face" (the farm refuses it: two Elfster cuts failed their first render), to make music in
+# Tone.js (the skill says the generate tool) and to run raea check after each render (the render runs it once)
+RUN if grep -q 'framing="face" keeps the' /opt/raea/share/raea/engine/cli/src/index.ts; then \
+      cp image/cli-overlay/index.ts /opt/raea/share/raea/engine/cli/src/index.ts && echo "overlay: agents text"; \
+    fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

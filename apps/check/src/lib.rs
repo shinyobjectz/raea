@@ -28,7 +28,6 @@ use raea_app_check_text::*;
 use raea_app_check_cause as cause;
 /// a video read through FFmpeg, or raea's own decoders where it isn't installed
 use raea_app_check_read::{self as read, Probe};
-pub mod quick;
 pub mod hook;
 pub use raea_app_check_inbox as inbox;
 #[cfg(test)]

@@ -1,8 +1,6 @@
-// The floor packs: raea's own measures of a picture, from its Rust (apps/check), held at their moments.
-//   floor   a made video against the floor (`raea check VIDEO`, with its render manifest): clipped text, contrast, safe
-//           areas, freezes, flashing, cues, loudness, blotching, a placeholder brand kit
-//   stills  a composition as it's saved (`raea check EDIT.tsx --quick`): three stills rendered with their manifest, and
-//           the text rules and the person's text taste on them; what it can't see waits for the export's floor
+// The floor pack: raea's own measure of a made video against the floor, from its Rust (apps/check, `raea floor VIDEO`,
+// with its render manifest): clipped text, contrast, safe areas, freezes, flashing, cues, loudness, blotching, a
+// placeholder brand kit
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
@@ -86,10 +84,4 @@ export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text,
   if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
   const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
   for (const x of faultsOf(floorOf(f.abs, m, f.root))) say(x)
-})
-
-export const stillsPack = check<FileFacts>({ id: "stills", text: "a composition's stills: no clipped or cramped text, nothing out of the safe areas", over: "file", at: ["edit"], needs: "render" }, async (f) => {
-  if (!f.path.endsWith(".tsx")) return
-  if (!readFileSync(f.abs, "utf8").includes("registerRoot")) return
-  for (const x of measure([f.abs, "--quick"], f.root)) say(x)
 })

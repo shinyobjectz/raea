@@ -219,7 +219,7 @@ pub fn render_bundle(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>
         let still = if ext == "png" && wanted.is_none() { Some(vec![0]) } else { wanted.clone() };
         let upto = still.as_ref().and_then(|w| w.iter().max()).map_or(0, |f| f + 1);
         // a still far into a 3D piece: its 3D made live at the still, as a game's is. The rows made beforehand hold a scene for every frame up to it:
-        // raea check --quick's three stills of a 13,175-frame film took 10.4 GB that way and 0.8 GB live, the same pixels as the film's (SG4a)
+        // three stills of a 13,175-frame film took 10.4 GB that way and 0.8 GB live, the same pixels as the film's (SG4a)
         if how != "program" && upto > LIVE_PAST && raea_runtime_view::gpuview::paint_device().is_some() && still.as_deref().is_some_and(|w| crate::fed::stills_live(js, dir, w).unwrap_or(false)) {
             raea_runtime_react::startup_mark("stills past the rows' reach: the 3D made live at each");
             return render_bundle_with(js, dir, out, still, false, None, true);

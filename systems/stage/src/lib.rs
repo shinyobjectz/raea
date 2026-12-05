@@ -161,7 +161,7 @@ impl Stage<'_> {
         (self.frames[b] - self.frames[a] + 1) as f64 / self.fps
     }
 
-    /// A frame stepped alone (raea render --at, raea check --quick's stills): neither neighbour was, so it stands for
+    /// A frame stepped alone (raea render --at, a few stills far apart): neither neighbour was, so it stands for
     /// its moment, and a fault in it counts as lasting.
     pub fn alone(&self, k: usize) -> bool {
         let f = self.frames[k];

@@ -53,7 +53,7 @@ pub fn luma(rgba: &[u8], width: usize, w: usize, h: usize) -> Vec<u8> {
 }
 
 /// `frames` as `comp` draws them, never encoded, as luma `w` x `h` (top-left): `raea render COMP --at F,... -o DIR/`
-/// (PNG) run by `raea` from the project, kept out of its record as the quick check's stills are
+/// (PNG) run by `raea` from the project, kept out of its record (RAEA_RECORD=off)
 pub fn unencoded(raea: &Path, project: &Path, comp: &Path, frames: &[i64], w: usize, h: usize) -> R<Vec<Vec<u8>>> {
     let mut wanted: Vec<i64> = frames.to_vec();
     wanted.sort_unstable();

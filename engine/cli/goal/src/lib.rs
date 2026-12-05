@@ -41,7 +41,7 @@ pub fn goal_ts(args: &[String]) -> Result<String, String> {
 
 /// The render moment (docs/goal.feature MK34): `raea goal check OUT --at render` on the video a render just wrote, its
 /// findings printed after the render's, 1 on an error. Not for a render inside another (RAEA_RECORD=off: a review's
-/// tiles, a quick check's stills) or one on raea cloud's farm (RAEA_GOAL_RENDER=0: the box that sent it runs it).
+/// tiles) or one on raea cloud's farm (RAEA_GOAL_RENDER=0: the box that sent it runs it).
 pub fn render_moment(args: &[String]) -> i32 {
     let off = |k: &str| std::env::var(k).is_ok_and(|v| v == "0" || v == "off");
     if args.first().map(String::as_str) != Some("render") || off("RAEA_GOAL_RENDER") || off("RAEA_RECORD") {

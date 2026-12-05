@@ -52,7 +52,15 @@ export function numbersOf(ps: string[]): string[] {
 }
 
 /** `heard` with each run of number words ("a hundred and forty nine", "twenty four seven") one word in digits */
+/** "$60" as it's said, "60 dollars" (12-05, Dutch run 10: the transcript wrote "sixty dollars" as "$60", a caption wrote
+ *  it out, and "dollars" read as a word the host never said) */
+const money = (w: Word): Word => {
+  const m = w.text.match(/^\$(\d[\d,]*(?:\.\d+)?)([^\d]*)$/)
+  return m ? { ...w, text: `${m[1]} dollars${m[2]}` } : w
+}
+
 export function asDigits(heard: Word[]): Word[] {
+  heard = heard.map(money)
   const out: Word[] = []
   for (let i = 0; i < heard.length; ) {
     const run: Word[] = []

@@ -143,6 +143,11 @@ use raea_cli_goal::verb_at;
 /// the ones it takes. None when it is, or when the help doesn't give the verb's usage.
 pub fn stray(help: &str, args: &[String]) -> Option<String> {
     let verb = args.first()?;
+    // `goal check` is `check`'s old name (docs/check.feature CK0): its flags are check's, which the help lists under
+    // check alone (12-04: `raea goal check OUT --at render`, raea cloud's render tool, was refused for --at)
+    if verb == "goal" && args.get(1).is_some_and(|v| v == "check") {
+        return stray(help, &args[1..]);
+    }
     // physics hands its subverb's arguments to the bake, the goo or the part, which check them; gen to raea-io-gen's own
     if verb == "physics" || verb == "gen" {
         return None;

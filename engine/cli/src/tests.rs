@@ -84,6 +84,9 @@ fn a_verb_refuses_what_it_doesnt_take() {
     let why = stray(&help, &a(&["render", "e.tsx", "f.tsx", "-o", "o.mp4"])).unwrap();
     assert!(why.contains("\"f.tsx\": it takes 1 argument besides its flags"), "{why}");
     assert!(stray(&help, &a(&["play", "g.tsx", "--full"])).unwrap().starts_with("raea play doesn't take \"--full\""));
+    // `goal check`, check's old name, takes check's flags (CK0)
+    assert_eq!(stray(&help, &a(&["goal", "check", "out/cuts/a_9x16.mp4", "--at", "render", "--manifest", "out/cuts/a_9x16.render.json"])), None);
+    assert!(stray(&help, &a(&["goal", "check", "--frobnicate"])).unwrap().starts_with("raea check doesn't take \"--frobnicate\""));
     assert!(stray(&help, &a(&["track", "c.mp4", "--setup"])).is_some());
     assert!(stray(&help, &a(&["splat", "train", "v.mp4", "-o", "o.ply", "--steps", "100"])).is_none());
 }

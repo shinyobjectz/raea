@@ -35,6 +35,7 @@ same(unusedMedia(project({ ...takes, "cut_a.tsx": `<Video src="footage/Angle1-Ta
 same(unusedMedia(project({ ...takes, "cut_a.tsx": "const src = (id: string) => `footage/originals/${id}.mov`", "cuts.json": JSON.stringify({ shots: ["Angle1-Take1"] }) })),
   ["footage/Angle1-Take2.mp4", "footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "the final render on the originals")
 
-// nothing names any media: all of it is used, as before
-same(unusedMedia(project({ ...takes, "cut_a.tsx": "export default () => null" })), [], "no source names any")
+// nothing names any media: all of it is used, as before, but footage/originals/ (gigabytes; each original goes in its
+// light copy's place when it goes at all: originals.ts)
+same(unusedMedia(project({ ...takes, "cut_a.tsx": "export default () => null" })), ["footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov"], "no source names any")
 console.log("ok")

@@ -10,7 +10,8 @@
 #   GET  /v1/jobs/ID/media                                     with media=1: the job's media outputs [{path, oid, size}],
 #                                                              left out of /out
 #   POST /v1/jobs/ID/media {objects: [{path, oid, href, header}]}   PUTs each to its signed URL in R2 (farm_media.py)
-#   POST /v1/blobs/have {objects: [{oid, size}]}                which of a project's media the farm holds: {have: [oid]}
+#   POST /v1/blobs/have {objects: [{oid, size}]}                which of a project's media the farm holds: {have: [oid],
+#                                                               links: 1} (links: it fetches an original of unknown size)
 #   PUT  /v1/blobs/OID?size=N                                   one media file into the farm's cache, kept when it
 #                                                              hashes to OID (a box's project not in raea's LFS)
 # A job's folder may hold .raea-cloud-media.json: its media by Git LFS object id with URLs signed for it, fetched from
@@ -848,7 +849,7 @@ def api():
                 blob = f"{ROOT}/blobs/{oid}"
                 if len(oid) == 64 and all(c in "0123456789abcdef" for c in oid) and os.path.exists(blob) and os.path.getsize(blob) == size:
                     have.append(oid)
-        return {"have": have}
+        return {"have": have, "links": 1}
 
     @web.put("/v1/blobs/{oid}")
     async def blob_put(oid: str, req: Request):

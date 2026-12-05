@@ -11,6 +11,7 @@
 #   outputs(work, changed)   the job's media among what it made or changed: [{"path", "oid", "size"}]
 #   upload(work, objects)    PUTs each to its signed URL: [{"path", "oid", "href", "header"}]
 
+import uuid
 import hashlib
 import json
 import os
@@ -105,7 +106,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
             check(o["href"], o.get("header"))
             cached += os.path.getsize(blob)
         else:
-            tmp = f"{blob}.part-{os.getpid()}"
+            tmp = f"{blob}.part-{uuid.uuid4().hex}"
             try:
                 download(o["href"], o.get("header"), tmp, *([UNKNOWN_MAX] if size <= 0 else []))
             except Exception:
@@ -142,7 +143,7 @@ def named(cache, oid, path):
         return out
     try:
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        tmp = f"{out}.part-{os.getpid()}"
+        tmp = f"{out}.part-{uuid.uuid4().hex}"
         os.link(blob, tmp)
         os.replace(tmp, out)
         return out

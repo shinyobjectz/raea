@@ -7,7 +7,7 @@
 // never go in the tar.
 
 import { createHash } from "node:crypto"
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
@@ -88,7 +88,7 @@ const farm = createServer((req, res) => {
     let s = ""
     req.on("data", (c) => (s += c)).on("end", () => {
       const objects = (JSON.parse(s).objects ?? []) as { oid: string }[]
-      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ have: objects.filter((o) => held.has(o.oid)).map((o) => o.oid) }))
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ have: objects.filter((o) => held.has(o.oid)).map((o) => o.oid), links: 1 }))
     })
     return
   }
@@ -130,27 +130,37 @@ assert((all.find((m) => m.path === "footage/a.mp4") as { href?: string }).href =
 assert(all.some((m) => m.path === "footage/b.mp4") && all.some((m) => m.path === "media/logo.png"), "the links and the rest, together")
 ok("the farm's list holds every original by its link, and what went")
 
-// a farm with no media cache: an original by its file, and one of unknown size, can't reach it, so they're light
-assert(settle(r, true) === r, "a farm with the cache takes them all")
-const old = settle(r, false)
+// what a farm can take: one that fetches by link takes them all; an older cache farm, no unknown size; no cache, no file
+assert(settle(r, { links: true }) === r, "a farm that fetches by link takes them all")
+const older = settle(r, { links: false })
+assert(older.byLink.map((m) => m.path).join() === "footage/a.mp4" && older.byFile.size === 1, `an older cache farm: known sizes and files (${older.byLink.map((m) => m.path)})`)
+assert(older.light.join() === "footage/d.mp4,footage/b.mp4", `the unknown size light (${older.light})`)
+const old = settle(r, null)
 assert(old.byLink.map((m) => m.path).join() === "footage/a.mp4", `only a known size by link (${old.byLink.map((m) => m.path)})`)
 assert(old.byFile.size === 0 && old.light.join() === "footage/d.mp4,footage/b.mp4,footage/c.mp4", `the rest light (${old.light})`)
-assert(old.why.filter((w) => w.includes("no media cache")).length === 2, "and said")
-ok("a farm without the cache gets only what it can take; the rest is recorded light")
+assert(old.why.filter((w) => w.includes("no media cache")).length === 1 && old.why.some((w) => w.includes("unknown size")), "and said")
+ok("a farm gets only what it says it can take; the rest is recorded light")
 
-// the record: into the manifest, or beside a still that has none
+// the record: into the manifest and beside the output, only what the render read, cleared when clean
 const rec2 = originalsRecord(old)
-const man = path.join(root, "out/cut.render.json")
+const man = path.join(root, "out/m.json")
 put("out/cut.mp4", "v")
-put("out/cut.render.json", JSON.stringify({ frames: [1] }))
-assert(recordOriginals(path.join(root, "out/cut.mp4"), man, rec2) === man, "into the manifest")
+put("out/m.json", JSON.stringify({ frames: [1], sounds: { clips: [{ src: "/farm/cache/named/x/footage/b.mp4" }, { src: "footage/a.mp4" }] } }))
+const rc = recordOriginals(path.join(root, "out/cut.mp4"), man, rec2)
+assert(rc.failed.length === 0 && rc.files.length === 2, `into both (${rc.files})`)
 const mj = JSON.parse(readFileSync(man, "utf8"))
-assert(mj.frames[0] === 1 && mj.originals.light.includes("footage/b.mp4"), "the manifest kept, the record added")
+assert(mj.frames[0] === 1 && mj.originals.light.join() === "footage/b.mp4" && mj.originals.read.join() === "footage/a.mp4", `only what it read (${JSON.stringify(mj.originals)})`)
+assert(JSON.parse(readFileSync(path.join(root, "out/cut.render.json"), "utf8")).originals.light.join() === "footage/b.mp4", "beside it too")
 put("out/still.png", "p")
-const side = recordOriginals(path.join(root, "out/still.png"), null, rec2)
-assert(side?.endsWith("out/still.render.json") && JSON.parse(readFileSync(side!, "utf8")).originals.read.join() === "footage/a.mp4", "beside a still")
-assert(recordOriginals(path.join(root, "out/x.png"), null, { read: [], light: [] }) === null, "nothing to record, nothing written")
-ok("every render keeps its record, a still beside it")
+recordOriginals(path.join(root, "out/still.png"), null, rec2)
+const side = path.join(root, "out/still.render.json")
+assert(JSON.parse(readFileSync(side, "utf8")).originals.read.join() === "footage/a.mp4", "beside a still, which names no sources: all of it")
+recordOriginals(path.join(root, "out/still.png"), null, { read: [], light: [] })
+assert(!("originals" in JSON.parse(readFileSync(side, "utf8"))), "a clean render again clears the old record")
+assert(recordOriginals(path.join(root, "out/x.png"), null, { read: [], light: [] }).files.length === 0 && !existsSync(path.join(root, "out/x.render.json")), "nothing to record, nothing made")
+put("out/bad.json", "[1]")
+assert(recordOriginals(path.join(root, "out/cut.mp4"), path.join(root, "out/bad.json"), rec2).failed.join().endsWith("out/bad.json"), "a manifest that isn't an object is said")
+ok("every render keeps its record of what it read, a still beside it, and a clean one clears it")
 
 put("footage/day1/take.mp4", light("t"))
 put("footage/originals/take.mov", "T")

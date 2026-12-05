@@ -22,7 +22,7 @@ import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { RaeaCloud } from "../src/index.ts"
 import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs, unusedMedia } from "./media.ts"
-import { originalsRecord, recordOriginals, resolveOriginals, settle, withOriginals } from "./originals.ts"
+import { lightCopies, originalsRecord, recordOriginals, resolveOriginals, settle, withOriginals } from "./originals.ts"
 
 const REAL = process.env.RAEA_REAL ?? "/opt/raea/bin/raea"
 // flags whose value is a path raea writes; the rest of a render's path arguments are read
@@ -32,10 +32,22 @@ const COMPOSITION = /\.(tsx|ts|jsx|js|mjs|html)$/
 
 const say = (s: string) => process.stderr.write(`raea cloud: ${s}\n`)
 
-function local(args: string[], why?: string): never {
+function local(args: string[], why?: string, root?: string): never {
   if (why) say(`${why}, so this runs here, on the CPU`)
+  // here every take is its light copy: the record says so, as the farm's would (CL20)
+  const lit = lightCopies(root ?? process.cwd())
+  if (lit.size) say(`NO ORIGINAL: a render here reads footage's light copies, so it's a draft that's never shown or published`)
   const r = spawnSync(REAL, args, { stdio: "inherit" })
+  const oi = args.indexOf("-o")
+  const mi = args.indexOf("--manifest")
+  const out = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
+  if (lit.size && !r.status && out && existsSync(out)) keep(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, { read: [], light: [...lit].sort() })
   process.exit(r.status ?? 1)
+}
+
+/** the render's record of what it read (originals.ts recordOriginals), said aloud when it couldn't be kept */
+function keep(out: string, manifest: string | null, rec: { read: string[]; light: string[] }) {
+  for (const f of recordOriginals(out, manifest, rec).failed) say(`WARNING: couldn't add what this render read to ${f} (not a JSON object): raea cloud can't tell whether it read a light copy`)
 }
 
 const inside = (root: string, p: string) => p === root || p.startsWith(root + path.sep)
@@ -120,19 +132,21 @@ async function main() {
     // itself, else by its file here. The light copy's own bytes never go
     let orig = resolveOriginals(p.root, (rel) => !skip(rel))
     const linked = new Set(orig.byLink.map((m) => m.path))
-    const sendable = (rel: string) => skip(rel) || linked.has(rel)
-    let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, sendable)
+    // what stays out of the farm's cache and LFS: what's skipped, and each light copy whose original goes by its link
+    const unsent = (rel: string) => skip(rel) || linked.has(rel)
+    let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, unsent)
     // not in raea's LFS: the media goes into the farm's own cache by hash, once, instead of in every render's tar
     // (RAEA_CLOUD_GPU_BLOBS=0 puts it back in the tar). A farm without the cache, or one that can't be reached here,
     // leaves it in the tar, and the health check below says why the farm can't be reached
-    let viaFarm: { media: typeof byHash; sent: number } | null = null
+    let viaFarm: { media: typeof byHash; sent: number; links: boolean } | null = null
     if (typeof lfs === "string" && process.env.RAEA_CLOUD_GPU_BLOBS !== "0") {
-      viaFarm = await farmInputs(p.root, farmBlobs(url, token), sendable, say, undefined, orig.byFile).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
+      viaFarm = await farmInputs(p.root, farmBlobs(url, token), unsent, say, undefined, orig.byFile).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
       if (viaFarm) byHash = viaFarm.media
     }
     // what reaches the farm decides what the render reads, decided once for every path: each original by its link in its
     // light copy's place; what can't go is the light copy, recorded
-    orig = settle(orig, !!viaFarm)
+    // (LFS: the farm fetches by size from R2, so an original of unknown size or by its file can't go)
+    orig = settle(orig, viaFarm ? { links: viaFarm.links } : null)
     byHash = withOriginals(byHash, orig)
     if (orig.byLink.length || orig.byFile.size) say(`${orig.byLink.length + orig.byFile.size} takes go as their full-size originals${orig.byLink.length ? ` (${orig.byLink.length} fetched by the farm from the library)` : ""}`)
     for (const w of orig.why) say(w)
@@ -157,12 +171,15 @@ async function main() {
     try {
       h = await cloud.health()
     } catch (e) {
-      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} didn't answer (${(e as Error).message})`)
+      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} didn't answer (${(e as Error).message})`, p.root)
       throw new Error(`the GPU worker at ${url} didn't answer: ${(e as Error).message} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
     }
     say(`rendering on ${new URL(url).host}, ${h.device.renders === "gpu" ? `GPU ${h.device.name}` : `its CPU (${h.device.name})`}: ${p.root} (${(folder.length / 1e6).toFixed(1)} MB) sent`)
-    if (viaFarm && byHash.length) say(`${byHash.length} media files (${(byHash.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) go by hash from the farm's cache${viaFarm.sent ? `, ${(viaFarm.sent / 1e6).toFixed(1)} MB of it sent now` : ""}`)
-    else if (byHash.length) say(`${byHash.length} media files (${(byHash.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) go by hash: the farm fetches them from R2`)
+    // what's fetched from the library by its link is counted apart: its size may be unknown
+    const cached = byHash.filter((m) => !("href" in m && orig.byLink.some((l) => l.path === m.path)))
+    const mb = (ms: { size: number }[]) => (ms.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)
+    if (viaFarm && cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash from the farm's cache${viaFarm.sent ? `, ${(viaFarm.sent / 1e6).toFixed(1)} MB of it sent now` : ""}`)
+    else if (cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash: the farm fetches them from R2`)
     else if (typeof lfs === "string" && existsSync(path.join(p.root, ".lfsconfig"))) say(`media goes in the tar: ${lfs}`)
     // a render farm's choices (deploy/modal/farm.py): RAEA_CLOUD_GPUS, RAEA_CLOUD_GPU_KIND, RAEA_CLOUD_MAX_USD
     const n = (v?: string) => (v ? Number(v) : undefined)
@@ -199,7 +216,7 @@ async function main() {
       const oi = args.indexOf("-o")
       const mi = args.indexOf("--manifest")
       const out = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
-      if (out && existsSync(out)) recordOriginals(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, originalsRecord(orig))
+      if (out && existsSync(out)) keep(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, originalsRecord(orig))
     }
     if (finish) {
       const bytes = await finish()

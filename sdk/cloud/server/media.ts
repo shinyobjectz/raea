@@ -144,8 +144,9 @@ const SMALL = 256 << 10
 
 /** the farm's cache of media (farm.py POST /v1/blobs/have, PUT /v1/blobs/OID), over its own token */
 export interface FarmBlobs {
-  /** which of these it holds; null when this farm has no cache (an older one): the media goes in the tar */
-  have(objects: { oid: string; size: number }[]): Promise<Set<string> | null>
+  /** which of these it holds, and whether it fetches an original of unknown size by its link; null when this farm has
+   *  no cache (an older one): the media goes in the tar */
+  have(objects: { oid: string; size: number }[]): Promise<{ held: Set<string>; links: boolean } | null>
   put(file: string, oid: string, size: number): Promise<void>
 }
 
@@ -156,7 +157,8 @@ export function farmBlobs(url: string, token: string): FarmBlobs {
       const r = await fetch(`${url}/v1/blobs/have`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ objects }) })
       if (r.status === 404) return null
       if (!r.ok) throw new Error(`the farm's media cache answered ${r.status}: ${(await r.text()).slice(0, 200)}`)
-      return new Set(((await r.json()) as { have: string[] }).have)
+      const j = (await r.json()) as { have: string[]; links?: number }
+      return { held: new Set(j.have), links: j.links === 1 }
     },
     async put(file, oid, size) {
       // streamed from the disk: a file is never held in memory (a project's interviews are gigabytes)
@@ -217,13 +219,17 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
     }
   }
   walk(root)
-  if (!found.length) return { media: [], sent: 0 }
+  if (!found.length) {
+    const can = await farm.have([])
+    return can ? { media: [], sent: 0, links: can.links } : null
+  }
   const h = hashes(store)
   const media: (Media & { abs: string })[] = []
   for (const f of found) media.push({ path: f.path, oid: await h.of(f.abs, f.id, f.size, f.mtime), size: f.size, abs: f.abs })
   h.save()
-  const have = await farm.have(media.map(({ oid, size }) => ({ oid, size })))
-  if (!have) return null
+  const can = await farm.have(media.map(({ oid, size }) => ({ oid, size })))
+  if (!can) return null
+  const have = can.held
   let sent = 0
   const todo = media.filter((m, i) => !have.has(m.oid) && media.findIndex((x) => x.oid === m.oid) === i)
   if (todo.length) said(`sending ${todo.length} media files (${(todo.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) to the farm's cache, once`)
@@ -236,7 +242,7 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, one))
-  return { media: media.map(({ abs: _, ...m }) => m), sent }
+  return { media: media.map(({ abs: _, ...m }) => m), sent, links: can.links }
 }
 
 /** the project's video and audio that no source file names, which a render doesn't need: neither sent to the farm nor
@@ -272,7 +278,9 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
     return text.includes(rel) || text.includes(name) || (stem.length >= 3 && text.includes(stem) && (!folder || text.includes(folder)))
   }
   const used = av.filter(named)
-  return used.length ? av.filter((f) => !used.includes(f)) : []
+  // footage/originals/ (the full-size takes, gigabytes) goes only when a source names it, even when none names anything
+  // (12-05 review): an original by its file goes in its light copy's place (originals.ts), not as itself
+  return used.length ? av.filter((f) => !used.includes(f)) : av.filter((f) => f.startsWith("footage/originals/"))
 }
 
 /** tar's exclude-from lines for paths that go by hash: each matched as written (glob characters escaped) */

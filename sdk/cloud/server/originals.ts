@@ -123,17 +123,34 @@ export function resolveOriginals(root: string, uses: (p: string) => boolean, now
 }
 
 /** what can reach the farm: an original by its file goes only into the farm's cache (by LFS or in the tar it would go as
- *  the light copy), and one of unknown size only to a farm with the cache (an older farm checks every size). What can't
- *  is rendered as its light copy, and said */
-export function settle(r: Resolved, farmCache: boolean): Resolved {
-  if (farmCache) return r
-  const out: Resolved = { byLink: [], byFile: new Map(), light: [...r.light], why: [...r.why] }
+ *  the light copy), and one of unknown size only to a farm that says it fetches those (`links` from /v1/blobs/have: an
+ *  older farm checks every size). What can't is rendered as its light copy, and said */
+export function settle(r: Resolved, farm: { links: boolean } | null): Resolved {
+  if (farm?.links) return r
+  const out: Resolved = { byLink: [], byFile: farm ? new Map(r.byFile) : new Map(), light: [...r.light], why: [...r.why] }
   for (const m of r.byLink) {
     if (m.size > 0) out.byLink.push(m)
-    else (out.light.push(m.path), out.why.push(`${m.path}: this farm has no media cache, so an original of unknown size can't go to it`))
+    else (out.light.push(m.path), out.why.push(`${m.path}: this farm doesn't fetch an original of unknown size`))
   }
-  for (const l of r.byFile.keys()) (out.light.push(l), out.why.push(`${l}: this farm has no media cache, so its original's file can't go to it`))
+  if (!farm) for (const l of r.byFile.keys()) (out.light.push(l), out.why.push(`${l}: this farm has no media cache, so its original's file can't go to it`))
   return out
+}
+
+/** the paths a render's manifest names as its sources (any "src" in it, as footage/NAME), or null when it names none */
+export function manifestSources(m: unknown): Set<string> | null {
+  const out = new Set<string>()
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) for (const x of v) walk(x)
+    else if (v && typeof v === "object")
+      for (const [k, x] of Object.entries(v)) {
+        if (k === "src" && typeof x === "string") {
+          const f = /(?:^|\/)footage\/([^/?#]+)$/.exec(x.replace(/\\/g, "/"))
+          if (f) out.add(`footage/${f[1]}`)
+        } else walk(x)
+      }
+  }
+  walk(m)
+  return out.size ? out : null
 }
 
 /** the render's media by hash: what went (by LFS or into the farm's cache) with each original by its link in its light
@@ -145,19 +162,37 @@ export function withOriginals<M extends { path: string }>(media: M[], r: Resolve
 
 /** a render's record of what it read, in its manifest (its --manifest, else OUT.render.json beside it, made when there's
  *  none: a still), so raea cloud never shows or publishes what was made from a light copy */
-export function recordOriginals(out: string, manifest: string | null, rec: { read: string[]; light: string[] }): string | null {
-  if (!rec.read.length && !rec.light.length) return null
-  const file = manifest && existsSync(manifest) ? manifest : `${out.slice(0, out.length - path.extname(out).length)}.render.json`
-  let m: Record<string, unknown> = {}
-  try {
-    if (existsSync(file)) m = JSON.parse(readFileSync(file, "utf8"))
-  } catch {
-    return null
+export function recordOriginals(out: string, manifest: string | null, rec: { read: string[]; light: string[] }): { files: string[]; failed: string[] } {
+  const beside = `${out.slice(0, out.length - path.extname(out).length)}.render.json`
+  const files: string[] = []
+  const failed: string[] = []
+  // into the --manifest and beside the output both: whichever raea cloud reads, it holds the record
+  const targets = [...new Set([...(manifest && existsSync(manifest) ? [manifest] : []), beside])]
+  let named: Set<string> | null = null
+  for (const file of targets) {
+    let m: Record<string, unknown> = {}
+    try {
+      if (existsSync(file)) m = JSON.parse(readFileSync(file, "utf8"))
+    } catch {
+      failed.push(file)
+      continue
+    }
+    if (!m || typeof m !== "object" || Array.isArray(m)) {
+      failed.push(file)
+      continue
+    }
+    named ??= manifestSources(m)
+    // only what this render read, when its manifest says what it read
+    const r = named ? { read: rec.read.filter((f) => named!.has(f)), light: rec.light.filter((f) => named!.has(f)) } : rec
+    if (!r.read.length && !r.light.length) {
+      // a clean render: an earlier render's record goes, and no file is made for nothing
+      if (!("originals" in m)) continue
+      delete m.originals
+    } else m.originals = r
+    writeFileSync(file, JSON.stringify(m))
+    files.push(file)
   }
-  if (!m || typeof m !== "object" || Array.isArray(m)) return null
-  m.originals = rec
-  writeFileSync(file, JSON.stringify(m))
-  return file
+  return { files, failed }
 }
 
 /** what a render read, for its manifest: the light copies sent as their originals, and those sent as themselves */

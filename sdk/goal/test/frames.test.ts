@@ -15,6 +15,14 @@ test("the frames pack's measures", () => {
   f = cutFaces([fr([[0, 598, 41, 82, 0.79]]), fr([[0, 594, 40, 84, 0.65]]), fr([whole])])
   assert.deepEqual(f.map((x) => [x.level, x.at, x.until]), [["warn", 0, 1]])
   assert.match(f[0].says, /72% sure it's a face/)
+  // beside a person's face 130 px tall the hand (0.63 of it) is still doubted; Body Shop's interviewer, cut by the edge
+  // at 0.74 and 0.61 but as tall as the face beside him (0.98), is a face: an error
+  const guest = [260, 300, 110, 130, 0.95]
+  f = cutFaces([fr([[0, 598, 41, 82, 0.79], guest]), fr([[0, 594, 40, 84, 0.65], guest]), fr([guest])])
+  assert.deepEqual(f.map((x) => x.level), ["warn"])
+  f = cutFaces([fr([[0, 280, 100, 128, 0.74], guest]), fr([[0, 282, 98, 127, 0.61], guest]), fr([guest])])
+  assert.deepEqual(f.map((x) => [x.level, x.at, x.until]), [["error", 0, 1]])
+  assert.doesNotMatch(f[0].says, /sure/)
   // a split screen: a lone line held; a caption's box (two lines close together) isn't one
   assert.deepEqual(splitsOf(fr([], [["h", 480, 0.8]])), [{ axis: "h", at: 480 }])
   assert.deepEqual(splitsOf(fr([], [["h", 446, 0.8], ["h", 513, 0.8]])), [])

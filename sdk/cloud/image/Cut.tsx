@@ -5,7 +5,7 @@
 // ends on the brand's <EndCard>. Every cut of a project then looks the same, and nothing is placed by a typed number.
 // Put there by the box's prep beside Shot.tsx.
 //
-//   <Cut said={words} keys={["the product"]} hook="Do you know her this well?" moments={[
+//   <Cut said={words} keys={["the product"]} hook="Do you know her this well?" bed={bed} moments={[
 //     { show: "speaker", src: "footage/A.mp4", startFrom: 30, endAt: 120, who: "right" },
 //     { show: "two", src: "footage/A.mp4", startFrom: 400, endAt: 520 },
 //     { show: "broll", src: "footage/A.mp4", startFrom: 520, endAt: 610, asset: "footage/B.mp4", assetFrom: 300 },
@@ -63,7 +63,13 @@ type Props = {
    *  the captions run under it at the bottom, so no word goes uncaptioned */
   hook?: string;
   hookFrames?: number;
+  /** the music bed under the whole cut (the generate tool's), at BED_DB with fades: never a typed level */
+  bed?: string;
 };
+
+/** the bed's level: about 16 dB under the voices once <Mix> masters the cut, inside the check's 12-20 dB (12-05: beds
+ *  typed at volume 0.07 or gainDb -21 sat 28-30 dB under, and the check heard no music) */
+export const BED_DB = -10;
 
 const LAYOUT: Record<Exclude<Moment["show"], "end">, Layout> = { speaker: "face", two: "split", product: "insert", broll: "broll", screen: "stack", wide: "fit" };
 
@@ -117,7 +123,7 @@ export function fromCuts(
 /** the captions' band for what's on screen: over a split's or a stack's seam, else at the bottom */
 const bandOf = (m?: Moment) => (m && (m.show === "two" || m.show === "screen") ? "center" : "bottom");
 
-export default function Cut({ moments, said, keys, emoji, hook, hookFrames }: Props) {
+export default function Cut({ moments, said, keys, emoji, hook, hookFrames, bed }: Props) {
   const f = useCurrentFrame();
   const sp = spans(moments);
   const now = sp.findIndex((s) => f >= s.from && f < s.from + s.len);
@@ -139,6 +145,7 @@ export default function Cut({ moments, said, keys, emoji, hook, hookFrames }: Pr
           ) : null}
         </Sequence>
       ))}
+      {bed ? <Audio src={bed} gainDb={BED_DB} fadeIn={0.3} fadeOut={1} /> : null}
       {showHook ? <Title region="top">{hook}</Title> : null}
       {said?.length ? <Said said={said} keys={keys} emoji={emoji} region={bandOf(moments[now])} /> : null}
     </>

@@ -71,18 +71,7 @@ A composition is one `.tsx` file. The rules that keep a render right:
 
 [Compositions and frames](../concepts/compositions.md) explains why, with examples.
 
-## 4. Check it in a second — HEADLESS
-
-After every save:
-
-```sh
-raea check piece.tsx --quick
-```
-
-It renders three stills and measures their text (clipped, cramped, outside the safe areas, too small) in about a
-second. With Claude Code, the installer's hook runs it for you after each save and hands you what it finds.
-
-## 5. Look at frames — HEADLESS
+## 4. Look at frames — HEADLESS
 
 Render the moments that matter as PNGs and look at all of them in one batch: each cut, each part's entrance and
 settled state, the first half second, the end card.
@@ -93,33 +82,34 @@ raea render piece.tsx --at 0,45,89 -o frames/
 
 Fix everything the batch shows, then render the batch again. Don't render one still per change.
 
-## 6. Render and check the export — HEADLESS
+## 5. Render and check the export — HEADLESS
 
 ```sh
 raea render piece.tsx -o piece.mp4 --manifest render.json
 raea check piece.mp4 --manifest render.json -o piece.check.json
 ```
 
-`raea check` measures what a still can't: text under a platform's buttons, captions on too briefly to read, caption
+The render checks its own export at its end (`raea check`, kept in piece.check.json); run `raea check` on it to check
+again. It measures what a still can't: text under a platform's buttons, captions on too briefly to read, caption
 contrast against the footage behind them, frozen stretches, flashing, cues that miss their words, loudness, and
 blotching in dark areas. Each finding is ranked P0 to P3 with its fix. It exits 1 while a P0 or P1 stands. Don't hand
 over a render while `raea check` still names a fault.
 
-## 7. Show it and take notes — PAGE, PERSON
+## 6. Show it and take notes — PAGE, PERSON
 
 In the raea app, post the render to the project's feed. The person watches or plays it there and leaves notes.
 
 Headless instead: leave the file in the project's `out/` folder, give the person its path, and take their notes as
 text.
 
-## 8. The next version — HEADLESS
+## 7. The next version — HEADLESS
 
 - Render each version to a new file beside the old one (`piece-v2.mp4`), never over it, so earlier versions stay
   watchable.
 - Keep the person's hand edits. Edits made in the raea app come back as props on the composition (`edit` segments
   and `<Nudge>` offsets). Change the composition under them.
 
-## 9. Deliver — HEADLESS
+## 8. Deliver — HEADLESS
 
 - Final exports of motion graphics and type: `--quality master`.
 - Name files with lowercase letters, digits and hyphens only: `spring-launch-9x16.mp4`.

@@ -21,7 +21,7 @@ raea findings piece.tsx --since 20261110-165445
 A run is set against the one before it of the same kind: a video against the video before it, a review against a
 review, a check against a check. A finding is the same one in a later run when its check and what it is about (or,
 about nothing, its words) are the same, whatever frames it is on, so a clip that moves as the piece is cut stays one
-finding. Renders that are part of another run, such as a review's tiles or `raea check --quick`'s stills, keep no
+finding. Renders that are part of another run, such as a review's tiles, keep no
 entry of their own.
 
 Nothing is fixed by hiding it. An error let through with `--despite` stays standing, and its reason is listed. A part

@@ -70,16 +70,7 @@ raea render hello.tsx --at 0,30,89 -o frames/
 This writes `frames/frame-00000.png`, `frame-00001.png` and `frame-00002.png`: the first frame (nothing visible yet),
 frame 30 ("Hello" fully in) and the last frame ("world"). Open them and check that the text fits and nothing overlaps.
 
-## 3. Check the text in a second
-
-```sh
-raea check hello.tsx --quick
-```
-
-The quick check renders three stills and measures their text: clipped words, cramped lines, text outside the safe
-areas and text too small to read. It takes about a second, so run it after every save.
-
-## 4. Render the video
+## 3. Render the video
 
 ```sh
 raea render hello.tsx -o hello.mp4
@@ -87,6 +78,15 @@ raea render hello.tsx -o hello.mp4
 
 The MP4 is H.264 with the picture in yuv420p. On a Mac it is encoded by VideoToolbox; on Linux and Windows by
 openh264.
+
+## 4. Check the video
+
+The render checks its own output at its end and keeps what it found in `hello.check.json`: clipped words, cramped
+lines, text outside the safe areas and text too small to read, each with what to change. To check it again:
+
+```sh
+raea check hello.mp4
+```
 
 ## What to try next
 

@@ -218,7 +218,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And a part's plan is its own `lod` (Mesh3d, Model, and every part inside an Entity with a transform or a Group
         that has one), else the `lod` of the plan's object of its name
       When a frame shows a planned part at a finer level than its plan (raea-runtime-lod-plan)
-      Then the render's end checks, `raea scene stage` and `raea check --quick` say `lod-closer`: the part, its plan,
+      Then the render's end checks and `raea scene stage` say `lod-closer`: the part, its plan,
         the level it is seen at, how much of the frame it spans at its largest and on which frame, how many frames it
         is closer on, and the fix (build it for that level and plan it there, or keep the camera off it)
       And one level finer is a warning, two or more an error, which fails the render as any error does
@@ -431,8 +431,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       When it saves a composition, brief.ts or a check
       Then the hook runs `raea goal check FILE --at edit` on a saved composition, or on any file under a brief with a
         `make` job, and hands back what it found when it fails
-      And the quick check is the stills pack (`at: ["edit"]`), which reads apps/check's three-stills measure; the hook
-        has no path of its own to it
+      # Removed with the stills pack (docs/check.feature CK1): nothing is checked after a save; a render checks its
+      # own output at its end
 
     @needs:MK32
     Scenario: MK34. Render: every render ends with the render moment

@@ -226,7 +226,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # (each part over the frames it's in now); the remounts' counts were all kept at once (counted as they go now);
       # and SG9's 64 stills, reached by rows, built a scene for every frame up to each (over 30 GB, killed). A still
       # past frame 3,600 makes its 3D live now, as a game's does, unless a compute in it carries state from frame to
-      # frame: raea check --quick on the film went from 10.4 GB and 39 s to 0.8 GB and 9 s. Live stills at frames 300,
+      # frame: three stills of the film went from 10.4 GB and 39 s to 0.8 GB and 9 s. Live stills at frames 300,
       # 6000 and 13000 match the film's frames exactly, and the two routes' stills at 3293, 6587 and 13174 match each
       # other in pixels and findings, since a still's end checks now run on its kept scene once its page is laid
       # out, on either route (the live route ran none before: a game's stills were never staged). Not met: memory
@@ -481,7 +481,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # Status 11-21 (branch stage-guards-6): RichText is checked on every frame (systems/stage/src/text.rs): capitals
       # under 22 px at 1080 are an error; turned past 35° a warning, past 50° an error (squashed under 64%, a floor seen
       # low); outside title-safe a warning; a reveal never started or never finished an error; held still for less than
-      # its reading time a warning. `read={false}` leaves scenery out. A still stepped alone (raea check --quick, render
+      # its reading time a warning. `read={false}` leaves scenery out. A still stepped alone (render
       # --at) is judged for size, angle and safe area, and says nothing of reveals or time. Measured with `raea scene
       # stage` on film2 (13,174 frames, 64 s): 182 small-type errors (code on screens at 3 to 7 px, labels at 17 to 19
       # px), 152 angle errors (195 labels at 60 to 75°: 'ASA RULING · UK' at 74° for 12 s, 'KIT' at 71°), no false
@@ -651,13 +651,12 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-sys-stage | systems/stage/src/lib.rs    | +12   | a still stepped alone stands for its moment; reveals and reading times only over frames all stepped |
       Then `raea show` refuses a render whose record holds an open SG9–SG14 error, naming each, unless the agent passes
         `--despite CHECK "why"`, which the person sees on the item
-      And the agent's hooks run SG10–SG14 on a composition's stills after each save (`raea check --quick`), so the
-        fault shows before the first full render
+      And a render says SG10–SG14 at its end; nothing runs them after a save any more (docs/check.feature CK1)
       # Status 11-21 (branch stage-guards-6): held.ts refuses `raea show` of any file whose newest render in its
       # project's record holds an error it wasn't let through with, every error named, before it posts or opens
       # anything (all of a render's errors, not only SG9–SG14's: each one already exited the render 1). `--despite
-      # CHECK "why"` passes one, and the why goes on the item's ask line. The quick check's stills are a render's, so
-      # the stage checks run on them (a still stepped alone is judged for what a still shows).
+      # CHECK "why"` passes one, and the why goes on the item's ask line. A render's stills get
+      # the stage checks too (a still stepped alone is judged for what a still shows).
 
   Rule: SG16. The 3D guide says it first
     @done

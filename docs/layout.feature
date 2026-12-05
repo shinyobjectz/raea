@@ -89,7 +89,7 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
       project's feed items, render manifests and checks name
     And --dry-run prints the moves and rewrites and changes nothing
     And it proves the move before it commits: the scan has no new lint, tsc passes if it passed before, and each
-      composition's first frame renders as it did (raea check --quick); a failure undoes the move
+      composition's first frame renders as it did (raea render --at 0); a failure undoes the move
     And it is one commit per project, moves as renames (git mv), so history follows each file
     And the workspace's root artifacts/ move to shared/ the same way (`raea workspace tidy`)
 

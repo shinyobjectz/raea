@@ -7,7 +7,7 @@
 //   import { brief, cut, rules } from "raea/brief"
 //   import clearOfButtons from "./checks/clear.ts"
 //   export default brief({ title: "Dutch", goal: [
-//     cut({ name: "cut", step: "edit", cut: {...}, packs: { surprise: true }, checks: [clearOfButtons] }),
+//     cut({ name: "cut", step: "edit", cut: {...}, packs: { montage: true }, checks: [clearOfButtons] }),
 //     rules({ name: "deliver", after: ["cut"], aim: "each size uploaded", rules: [{ id: "sizes", file: "out/dutch_4x5.mp4" }] }),
 //   ] })
 import type { Check, Moment } from "raea/check"

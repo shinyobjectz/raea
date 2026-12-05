@@ -25,6 +25,4 @@ raea-core-facts = { path = "../../core/facts" }
 raea-core-scene = { path = "../../core/scene" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
 dunce = "1"
-# --ask: the fault ringed on its frame for the vision model
-image = { version = "0.25", default-features = false, features = ["png"] }
 serde_json = "1"

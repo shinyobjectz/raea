@@ -173,10 +173,10 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
         1391's 34°, in the hand that knots, still stands
       Still open: the skin against what the hand holds, not bone segments; stretches that hover at a line merged
 
-    Scenario: NT12. A vision model given the scene's context (@done 2026-11-27, apps/scene/src/ask.rs)
+    Scenario: NT12. A vision model given the scene's context (removed: docs/check.feature, a model's opinion is no check)
       When `raea scene faults EDIT.tsx --composition ID --ask N`
       Then each of the N likeliest faults is rendered on the frame it shows largest on, ringed (its spots' places on
-        that camera, raea-sys-notice's sight), and `raea ask` (clef-omni, about $0.0001 a question) asked whether it's
+        that camera, raea-sys-notice's sight), and the ask verb (clef-omni, about $0.0001 a question) asked whether it's
         meant or a mistake, told the part, what it's against and what the geometry measured
       And an answer 0.7 sure or more is kept as a verdict, `by: "ask"`; a person's verdict on the same finding outranks
         it whatever their order (labels.rs, tested)

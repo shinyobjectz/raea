@@ -7,7 +7,7 @@
 
 use crate::question::{Kind, Question};
 
-/// Every set, in the order `raea ask list` shows them.
+/// Every set, in the order they're listed.
 pub const SETS: [&str; 6] = ["rubric", "av", "defects", "platform", "decide", "make"];
 
 fn embedded(name: &str) -> Option<&'static str> {

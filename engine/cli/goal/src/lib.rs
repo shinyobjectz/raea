@@ -1,14 +1,13 @@
-//! raea goal's verbs in raea's command line (docs/goal.feature): `raea goal check|tasks|seen|judge` and `raea make place`
-//! run by the loop's runner (sdk/goal/src/run.ts, on raea's JavaScriptCore with Node's core), the render moment (a
-//! render's video checked at its end), and how what the person typed is regrouped: the asset tools under `raea make`
+//! raea goal's verbs in raea's command line (docs/goal.feature): `raea check` (`raea goal check`), `raea goal tasks`
+//! and `raea make place` run by the loop's runner (sdk/goal/src/run.ts, on raea's JavaScriptCore with Node's core), the
+//! render moment (a render's video checked at its end), and how what the person typed is regrouped: the asset tools under `raea make`
 //! dispatched as their own verbs, and a verb that moved refused with where it went. raea-cli runs them (verbs.rs,
 //! usage.rs re-export them), so its own crate stays under the size limit.
 
 use std::path::Path;
 
 /// `raea goal`'s verbs (docs/goal.feature): the loop's runner, sdk/goal/src/run.ts, run here on raea's JavaScriptCore
-/// with Node's core. `goal gates` (the record and critic gates the packs read) is apps/make's, and `goal next` this
-/// binary's own (next()).
+/// with Node's core. `goal next` is this binary's own (next()).
 pub const GOAL_TS: &[&str] = &["check", "tasks"];
 
 /// Verbs that asked a model for its opinion of the work, or the agent to say it looked (docs/check.feature): gone, and
@@ -21,7 +20,8 @@ pub fn gone(args: &[String]) -> Option<String> {
         (Some("goal"), Some("seen")) => "raea goal seen",
         (Some("goal"), Some("judge")) => "raea goal judge",
         (Some("goal"), Some("gates")) => "raea goal gates",
-        (Some("check"), _) if args.iter().any(|a| a == "--taste" || a == "--quick") => "raea check --taste",
+        (Some("check"), _) if args.iter().any(|a| a == "--quick") => "raea check --quick",
+        (Some("check"), _) if args.iter().any(|a| a == "--taste") => "raea check --taste",
         _ => return None,
     };
     Some(format!("{what} is gone (docs/check.feature): `raea check` is the one check, and a render checks its own output at its end. How the work should look and sound is the raea skill's and its guides', read while you make it; nothing grades it after."))

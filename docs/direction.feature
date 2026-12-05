@@ -300,8 +300,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # frame; gen check's fitted fixes were JSON; a review kept 13 entries (one a tile) and was set against videos; a
       # video copied from the export cache said nothing it had found; a review's right, top and iso cameras kept the
       # scene camera's Transform rotation, so they faced its way and those tiles were empty.
-      # Not seen, or left: `raea judge` wasn't run on a real clip (a model call costs; its Findings are tested on
-      # fixtures). A part scaled to nothing or deleted reads as fixed (DR16's relations know what a part rests on);
+      # Not seen, or left: a part scaled to nothing or deleted reads as fixed (DR16's relations know what a part rests on);
       # renamed and moved at once reads as fixed and new, though the error still stands in the count. The clipping
       # check passes an overlap under 4% of the smaller part's diagonal (DEPTH_SHARE), so the render's own move left the
       # crate 5.3 cm in the pillar, which the top view shows. The review's top tile has +x to the left.
@@ -904,4 +903,4 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR27. Not in this plan
       Then no film is repaired here: the abandoned one stays as it is
       And no new kind of renderer, no new asset store, and no model or generation service is added
-      And judging taste by a model is as it is (`raea judge`); here taste is the person's signature on a clip
+      And no model judges taste (docs/check.feature); here taste is the person's signature on a clip

@@ -14,7 +14,7 @@ you point at. A person can keep several, each saying what it's for, and one can 
 The app's Fingerprint page shows the same thing: what each one knows, what it's still learning, and what it can't
 judge yet. `postmortem` looks back on a finished project with at most ten questions, and `things` says where a
 thing floats or passes through another, the camera lurches or the frame is empty, for `raea check --things`.
-`score --ask flags` puts each flag to clef again, through `raea ask`, on that moment's window alone. Beside the flag it
+`score --ask flags` puts each flag to clef again, through the ask runner (apps/ask), on that moment's window alone. Beside the flag it
 says "clef agrees (0.96)" or "clef doesn't see it (0.00)". It costs by the flags, never by the piece, and a render
 asked again costs nothing. Clef's answers are kept as its evidence (`eye:clef`), which trains the axis's head but never
 counts as your own. See

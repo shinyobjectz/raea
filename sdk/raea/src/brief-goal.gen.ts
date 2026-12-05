@@ -42,7 +42,7 @@ compositions?: Array<string>,
  */
 deliverables?: Array<string>, 
 /**
- * the most critic rounds the job gets; at the cap it is delivered with what's still missing (8 by default)
+ * read by nothing: the critic rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
  */
 rounds?: number, 
 /**
@@ -59,7 +59,7 @@ playable?: PlayableGoal,
  */
 previews?: Array<string>, 
 /**
- * raea's packs switched by name over the kind's defaults (`{ surprise: true, place: false }`): which of
+ * raea's packs switched by name over the kind's defaults (`{ montage: true, place: false }`): which of
  * raea/goal's rules hold this goal (docs/goal.feature)
  */
 packs?: { [key in string]: boolean }, 

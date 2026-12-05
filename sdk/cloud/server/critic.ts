@@ -1,8 +1,8 @@
-// The critic a project's rules are judged by on this box (Shane, 12-03: "nothing should judge or check with another
-// harness ... the context should never tell the agent to even have to decide what harness or model or provider"):
-// a fresh session of the same agent the project runs on, with the same sign-in, asked one question and given nothing
-// it could change. Each agent session started here (WS /v1/acp) gets RAEA_JUDGE_URL and RAEA_JUDGE_TOKEN in its
-// environment; `raea goal judge` and `raea judge` in that agent's shell POST to it, and the critic runs as that agent.
+// The critic a person's notes are read by on this box (`raea fingerprint read`): never another harness, and nothing in
+// the context asks the agent to pick a harness, model or provider. It is a fresh session of the same agent the project
+// runs on, with the same sign-in, asked one question and given nothing it could change. Each agent session started here
+// (WS /v1/acp) gets RAEA_JUDGE_URL and RAEA_JUDGE_TOKEN in its environment; `raea fingerprint read` in that agent's
+// shell POSTs to it, and the critic runs as that agent.
 //
 //   POST /host/judge {cwd, prompt}   authorization: Bearer RAEA_JUDGE_TOKEN   ->   {text}
 //

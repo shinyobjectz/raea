@@ -1,5 +1,10 @@
 @spec
 Feature: Ask: questions about a piece's picture and sound, answered by the decision model and paid from the person's plan
+  Superseded by docs/check.feature (CK0) for everything but AK8: `raea ask`, `raea judge`, sdk/raea's `raea/ask` and
+  apps/judge are gone, and a model's opinion is no check. What stays is what the fingerprint's double-check reads
+  (`raea fingerprint score --ask`, apps/double): core/ask's questions, io/clef, and apps/ask's runner, record and
+  calibration. The scenarios below are the record of what was built.
+
   Shane, 2026-11-20: "a decision reviewer type api that calls and utilizes their raea subscription ... for checks and
   things, or extending checks to be done quickly based on audio and video, maybe even being able to ask a question
   about how does this sound based on the visuals". Planned "so that it sufficiently understands first what is

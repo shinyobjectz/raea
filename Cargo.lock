@@ -13864,19 +13864,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-judge"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-core-ask",
- "raea-core-facts",
- "raea-io-clef",
- "raea-io-home",
- "raea-runtime-bundle",
- "serde_json",
-]
-
-[[package]]
 name = "raea-app-layers"
 version = "0.1.0"
 dependencies = [
@@ -13908,13 +13895,9 @@ version = "0.1.0"
 dependencies = [
  "dunce",
  "image",
- "raea-app-judge",
- "raea-core-ask",
  "raea-core-brief",
  "raea-core-facts",
  "raea-core-review",
- "raea-io-home",
- "raea-runtime-lod-plan",
  "resvg 0.48.1",
  "serde_json",
 ]
@@ -14007,7 +13990,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "dunce",
- "image",
  "raea-core-facts",
  "raea-core-scene",
  "raea-runtime-bundle",
@@ -14027,8 +14009,6 @@ name = "raea-app-solid"
 version = "0.1.0"
 dependencies = [
  "dunce",
- "raea-app-ask",
- "raea-app-judge",
  "raea-app-make",
  "raea-core-facts",
  "raea-core-meshcheck",
@@ -14316,7 +14296,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "dunce",
- "raea-app-ask",
  "raea-app-capcut",
  "raea-app-check",
  "raea-app-ci",
@@ -14324,7 +14303,6 @@ dependencies = [
  "raea-app-engines",
  "raea-app-fingerprint",
  "raea-app-game",
- "raea-app-judge",
  "raea-app-layers",
  "raea-app-lightbake",
  "raea-app-make",
@@ -14411,7 +14389,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "ts-rs",
 ]
 
 [[package]]

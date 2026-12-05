@@ -4,17 +4,6 @@ use serde_json::json;
 const RUBRIC: &str = include_str!("../../../sdk/guides/craft/rubric.md");
 
 #[test]
-fn declarations_match_the_committed_file() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/raea/src/ask.gen.ts");
-    let now = declarations();
-    if std::env::var_os("RAEA_WRITE").is_some() {
-        std::fs::write(path, &now).unwrap();
-    }
-    let committed = std::fs::read_to_string(path).unwrap_or_default();
-    assert!(committed == now, "sdk/raea/src/ask.gen.ts is out of date: RAEA_WRITE=1 cargo test -p raea-core-ask");
-}
-
-#[test]
 fn every_standard_question_reads_and_fits_the_limits() {
     let all = library::all(Some(RUBRIC));
     assert!(all.len() >= 45, "{} questions", all.len());

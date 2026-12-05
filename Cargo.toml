@@ -238,7 +238,6 @@ members = [
     "apps/motion",
     "apps/engines",
     "apps/interchange",
-    "apps/judge",
     "apps/make",
     "apps/solid",
     "apps/scene",

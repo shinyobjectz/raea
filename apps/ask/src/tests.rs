@@ -166,9 +166,3 @@ fn a_pool_spent_partway_keeps_what_came_and_the_rest_waits() {
     assert_eq!(got.iter().filter(|a| a.waits.as_deref().is_some_and(|w| w.contains("used up"))).count(), 2);
     assert_eq!(CALLS.load(Ordering::SeqCst), 3, "nothing is sent after the pool is spent");
 }
-
-#[test]
-fn own_words_keep_their_id() {
-    assert_eq!(crate::verbs::own_id("Does the music fight the voice?"), "own-does-the-music-fight-the-voice");
-    assert_eq!(crate::verbs::own_id("Does the music fight the voice?"), crate::verbs::own_id("does the MUSIC fight the voice"));
-}

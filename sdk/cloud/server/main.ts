@@ -19,8 +19,8 @@
 //                                       browser): {credential, email?}, handed back once, or {pending: true}
 //   WS   /v1/google-token/ID/screen     the box's own browser for that sign-in, over VNC (google-screen.ts)
 //   POST /v1/google-token/check {credential} one short Antigravity turn on it (or a Gemini API key): {ok, said, models}
-//   POST /host/judge {cwd, prompt}   a fresh session of the asking agent session's own agent, as the critic its rules are
-//                                       judged by: {text}. Its token is the session's RAEA_JUDGE_TOKEN (critic.ts)
+//   POST /host/judge {cwd, prompt}   a fresh session of the asking agent session's own agent, as the critic `raea fingerprint
+//                                       read` asks: {text}. Its token is the session's RAEA_JUDGE_TOKEN (critic.ts)
 //   WS   /v1/acp?agent=ID               one agent process per socket: a text frame is one ACP message to its stdin,
 //                                       each line it prints is one frame back. A caller signing the agent in as one of
 //                                       its own clients (raea cloud, per workspace) sends x-raea-agent-env: JSON of the
@@ -376,7 +376,7 @@ server.on("upgrade", (req, socket, head) => {
     return socket.end(`HTTP/1.1 400 Bad Request\r\ncontent-type: text/plain\r\n\r\n${(e as Error).message}`)
   }
   const base = own ? { ...withoutKeys(childEnv()), ...agent.env, ...RUN_DEFAULTS, ...own } : { ...childEnv(), ...agent.env }
-  // this session's critic (critic.ts): the same agent, sign-in and environment, which `raea goal judge` in its shell asks
+  // this session's critic (critic.ts): the same agent, sign-in and environment, which `raea fingerprint read` in its shell asks
   const critic = registerCritic({ command: agent.command, args: agent.args, env: base, root: WORK }, PORT)
   const env = { ...base, ...critic.env }
   wss.handleUpgrade(req, socket, head, (ws) => {

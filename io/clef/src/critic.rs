@@ -1,7 +1,6 @@
-//! The critic a project's rules are judged by when the judgement needs reading rather than watching (Shane, 12-03:
-//! never a harness raea picks or the agent names): a fresh session of the agent this project runs on, which the host
-//! that started the agent (raea cloud's box, sdk/cloud/server/critic.ts; the raea app) offers as RAEA_JUDGE_URL, with
-//! the session's RAEA_JUDGE_TOKEN. `raea judge`, `raea fingerprint read` and `raea goal judge` (sdk/goal) ask it.
+//! The critic a person's notes are read by (`raea fingerprint read`), never a harness raea picks or the agent names:
+//! a fresh session of the agent this project runs on, which the host that started the agent (raea cloud's box,
+//! sdk/cloud/server/critic.ts; the raea app) offers as RAEA_JUDGE_URL, with the session's RAEA_JUDGE_TOKEN.
 
 use serde_json::{Value, json};
 

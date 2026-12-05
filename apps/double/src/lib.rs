@@ -35,7 +35,7 @@ pub struct Double {
     pub problem: Option<f64>,
     /// clef agrees: past even odds, or past the question's threshold once the person's labels calibrated it
     pub agrees: Option<bool>,
-    /// its answer's id in raea ask's record, for `raea ask verdict`
+    /// its answer's id in the ask record (~/.raea/ask/answers.jsonl)
     pub answer: Option<String>,
     /// why it wasn't asked or still waits
     pub not_asked: Option<String>,

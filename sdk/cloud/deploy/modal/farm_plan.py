@@ -234,6 +234,25 @@ def keep(frames_dir, out, start=0):
         shutil.move(os.path.join(frames_dir, name), os.path.join(out, f"frame-{i:05d}.png"))
 
 
+def over_budget(cost, opts, log):
+    """whether the job's price as planned is over its max_usd: said, and then the rest don't start"""
+    if opts.get("max_usd") is None or cost <= opts["max_usd"]:
+        return False
+    log(f"raea farm: about ${cost:.3f} is over max_usd ${opts['max_usd']:.3f}, so the rest don't start", err=True)
+    return True
+
+
+def finish(frames, dest, out, sound, run, log, video, seconds=None):
+    """the frames drawn, joined into the video at dest (with its sound) or kept as stills there: the job's exit code"""
+    if not video:
+        keep(frames, dest)
+        return 0
+    os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+    c, o, s = join(frames, dest, sound, run, seconds)
+    log(f"raea farm: joined {out} in {s:.1f} s" if not c else o, err=bool(c))
+    return c
+
+
 def spread(fn, kind, calls, log, what, bill=None, most=None, got=None, again=None):
     """`calls` on `fn`, at most `most` containers at once when there are more calls than that (each takes the next call
     as it finishes one); each finished run said in the log as it lands, and kept in `got` when given. The first
@@ -242,29 +261,40 @@ def spread(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
     code = 0
     if most and len(calls) > most:
         fn = fn.with_options(max_containers=most)
+    # an exception doesn't say which call raised it, so with `again` every call that didn't land goes back
     left = {c[3]: c for c in calls if len(c) > 3} if again is not None else {}
     for r in fn.starmap(calls, order_outputs=False, return_exceptions=True):
-        if isinstance(r, Exception):
-            # (with `again`, said too: 11-30 a run went back to a GPU and nothing said why)
-            log(f"raea farm: a run failed{' without a GPU' if again is not None else ''}: {r!r}"[:600], err=again is None)
-            code = code if again is not None else code or 1
+        c = _landed(r, kind, log, what, bill, got, again)
+        if c is None:
             continue
-        if bill:
-            bill.add(r)
-        if again is not None and (r["code"] or (r.get("manifest") or {}).get("has3d")):
-            why = "it drew 3D" if not r["code"] else f"exit {r['code']}: " + " | ".join((r.get("out") or "").strip().splitlines()[-3:])
-            log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
-            continue
-        left.pop(r.get("first"), None)
-        if got is not None:
-            got.append(r)
-        log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind} in {r['s']:.1f} s")
-        if r["code"]:
-            log(r["out"], err=True)
-            code = code or r["code"]
+        if again is not None:
+            left.pop(r.get("first"), None)
+        code = code or c
     if again is not None:
         again.extend(left.values())
     return code
+
+
+def _landed(r, kind, log, what, bill=None, got=None, again=None):
+    """One run's answer (`r`, or the exception it raised) as spread() and hedged() take it: said in the log, billed, and
+    kept in `got`. Its code (1 for an exception), or None when, with `again`, its call goes back for a GPU instead: it
+    failed or drew 3D."""
+    if isinstance(r, Exception):
+        # (with `again`, said too: 11-30 a run went back to a GPU and nothing said why)
+        log(f"raea farm: a run failed{' without a GPU' if again is not None else ''}: {r!r}"[:600], err=again is None)
+        return None if again is not None else 1
+    if bill:
+        bill.add(r)
+    if again is not None and (r["code"] or (r.get("manifest") or {}).get("has3d")):
+        why = "it drew 3D" if not r["code"] else f"exit {r['code']}: " + " | ".join((r.get("out") or "").strip().splitlines()[-3:])
+        log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
+        return None
+    if got is not None:
+        got.append(r)
+    log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind} in {r['s']:.1f} s")
+    if r["code"]:
+        log(r["out"], err=True)
+    return r["code"]
 
 
 def _ready(h):
@@ -309,26 +339,11 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
                     pass
             del out[first]
             took.append(clock() - o["at"])
-            if isinstance(r, Exception):
-                log(f"raea farm: a run failed{' without a GPU' if again is not None else ''}: {r!r}"[:600], err=again is None)
-                if again is not None:
-                    again.append(o["call"])
-                else:
-                    code = code or 1
-                continue
-            if bill:
-                bill.add(r)
-            if again is not None and (r["code"] or (r.get("manifest") or {}).get("has3d")):
-                why = "it drew 3D" if not r["code"] else f"exit {r['code']}: " + " | ".join((r.get("out") or "").strip().splitlines()[-3:])
-                log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
+            c = _landed(r, kind, log, what, bill, got, again)
+            if c is None:
                 again.append(o["call"])
-                continue
-            if got is not None:
-                got.append(r)
-            log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind} in {r['s']:.1f} s")
-            if r["code"]:
-                log(r["out"], err=True)
-                code = code or r["code"]
+            else:
+                code = code or c
         if not out:
             break
         if took and len(calls) - len(out) >= HEDGE_SHARE * len(calls):
@@ -455,8 +470,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         log(f"raea farm: {left} frames on {on}, all at once, about ${cost:.3f} in all")
     else:
         log("raea farm: nothing to draw: every frame is in a run kept from an earlier render")
-    if opts.get("max_usd") is not None and cost > opts["max_usd"]:
-        log(f"raea farm: about ${cost:.3f} is over max_usd ${opts['max_usd']:.3f}, so the rest don't start", err=True)
+    if over_budget(cost, opts, log):
         return 3
     # a video's runs can't drop warm-up frames without encoding again, so they have none
     warm = 0 if video else opts.get("warm", 0)
@@ -486,7 +500,6 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     reload()  # the other containers' frames
     took("reloading the volume", t0)
     frames = f"{os.path.dirname(work)}/frames"
-    dest = os.path.join(work, out)
     # (a run that drew 3D after all isn't kept: its frames can hang on the frames before them)
     if store and not any((r.get("manifest") or {}).get("has3d") for r in got):
         t0 = time.time()
@@ -504,13 +517,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
             whole["sounds"] = keyed["sounds"]
         with open(path, "w") as f:
             json.dump(whole, f, indent=2)
-    if video:
-        os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
-        c, o, s = join(frames, dest, sound, run, length / fps)
-        log(f"raea farm: joined {out} in {s:.1f} s" if not c else o, err=bool(c))
-        return c
-    keep(frames, dest)
-    return 0
+    return finish(frames, os.path.join(work, out), out, sound, run, log, video, length / fps)
 
 
 def joined(probe, parts):
@@ -574,8 +581,8 @@ print("RAEA_INFO " + json.dumps({"start": s.frame_start, "end": s.frame_end, "fp
 
 
 def blender(args, opts, work, log, render, run, reload=lambda: None, bill=None):
-    bill = bill or Bill()
     """blender FILE.blend [-o OUT.mp4|DIR] [--frames A-B] [--samples N]"""
+    bill = bill or Bill()
     id = opts["id"]
     rest, out = split_out(args[1:])
     blend = next((a for a in rest if a.endswith(".blend")), None)
@@ -608,8 +615,7 @@ def blender(args, opts, work, log, render, run, reload=lambda: None, bill=None):
     cost = price(kind, r0["s"] + k * m * start_s + left * frame_s, *RESERVED["blender"])
     parts = f" in {k * m} parts" if m > 1 else ""
     log(f"raea farm: frame {first} on a {kind} in {r0['s']:.1f} s ({frame_s:.1f} s rendering); {left} left on {k} {kind}s{parts}, about ${cost:.3f} in all")
-    if opts.get("max_usd") is not None and cost > opts["max_usd"]:
-        log(f"raea farm: about ${cost:.3f} is over max_usd ${opts['max_usd']:.3f}, so the rest don't start", err=True)
+    if over_budget(cost, opts, log):
         return 3
     calls = [(id, blend, f[0], f[-1], o) for f, _ in runs(first + 1, last, k * m)] if left else []
     code = spread(render, kind, calls, log, "frames", bill, k) if calls else 0
@@ -617,14 +623,7 @@ def blender(args, opts, work, log, render, run, reload=lambda: None, bill=None):
         return code
     reload()  # the other containers' frames
     frames = f"{os.path.dirname(work)}/frames"
-    dest = os.path.join(work, out or "render")
-    if video:
-        os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
-        c, o2, s = join(frames, dest, None, run)
-        log(f"raea farm: joined {out} in {s:.1f} s" if not c else o2, err=bool(c))
-        return c
-    keep(frames, dest)
-    return 0
+    return finish(frames, os.path.join(work, out or "render"), out, None, run, log, video)
 
 
 def dispatch(args, opts, work, log, render, blender_render, cpu_env, run, reload=lambda: None, cpu_render=None):

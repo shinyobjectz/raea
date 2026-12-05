@@ -93,3 +93,22 @@ test("captions are a must: a cut that talks with only a text hook up fails, a ba
   // a cut with hardly any talking needs none
   expect(uncaptioned([], said.slice(0, 4))).toEqual([])
 })
+
+test("a caption the takes' own words say passes, though a second hearing of the export wrote it otherwise (12-05, run 11)", () => {
+  const shown = captionsOf(frames, 2, said)
+  // the export heard again has no "god" after "my,"; the take's own words, placed where the edit plays them, do
+  const placed = said.map((x) => (x.text === "my," ? { ...x, text: "my, god" } : x))
+  expect(compare(shown, said).some((x) => x.kind === "shown" && x.says.includes("god"))).toBe(true)
+  expect(compare(shown, said, placed).some((x) => x.kind === "shown" && x.says.includes("god"))).toBe(false)
+  // a word in neither is still found
+  expect(compare(shown, said, said).some((x) => x.kind === "shown" && x.says.includes("god"))).toBe(true)
+})
+
+test("words said but uncaptioned that the take's own words have captioned are a second hearing's, not a fault (12-05, run 11)", () => {
+  const shown = captionsOf(frames, 2, said)
+  // the export heard again inserts words where the take's own words, which the captions follow, have none
+  const again = said.flatMap((x) => (x.text === "know?" ? [x, { ...x, text: "sleep with Paul", start: x.end + 0.01, end: x.end + 0.2 }] : [x]))
+  expect(compare(shown, said, said).filter((x) => x.kind === "dropped" && x.says.includes("okay, this is")).length).toBe(1)
+  // "okay, this is" is in the take's words too: still a fault
+  expect(compare(shown, again, said).some((x) => x.kind === "dropped" && x.says.includes("okay, this is"))).toBe(true)
+})

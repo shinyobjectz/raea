@@ -114,7 +114,8 @@ function CaptionLine({ g, saying, px, accent, style, className, children }: { g:
             fontSize: px,
             lineHeight: 1.05,
             color: "var(--brand-text, #fff)",
-            textShadow: "0 4px 24px rgba(0,0,0,0.55)",
+            // a crisp dark edge under the soft shadow: the words hold 3:1 over a white product shot or sky, not only over faces
+            textShadow: "0 0 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8), 0 4px 24px rgba(0,0,0,0.55)",
             overflowWrap: "break-word",
             ...style,
           }}

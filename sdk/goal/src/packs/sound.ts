@@ -121,6 +121,27 @@ export function seams(words: Word[]): { at: number; before: string; after: strin
   return out
 }
 
+/** a manifest's clips with every seam that isn't an edit joined: a take that plays straight on across two clips (the
+ *  same source and level, touching in the cut and in the take, no fade between) is one clip, so its seam is never read
+ *  as an edit point. A composition splits a clip that way when it reframes or restyles a shot mid-clip */
+export function joined(clips: Clip[], fps: number): Clip[] {
+  const out: Clip[] = []
+  const frame = 1.5 / fps
+  for (const c of [...clips].sort((p, q) => p.from - q.from)) {
+    const prev = out.findLast((p) => p.src === c.src && Math.abs(p.to - c.from) <= 1)
+    const on =
+      prev &&
+      (prev.gainDb ?? 0) === (c.gainDb ?? 0) &&
+      prev.bus === c.bus &&
+      !prev.fadeOut &&
+      !c.fadeIn &&
+      Math.abs(prev.at + (prev.to - prev.from) / fps - c.at) <= frame
+    if (prev && on) Object.assign(prev, { to: c.to, fadeOut: c.fadeOut })
+    else out.push({ ...c })
+  }
+  return out
+}
+
 /** a voice clip's in and out: inside a word, or on sound */
 export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Finding[] {
   const out: Finding[] = []
@@ -210,7 +231,7 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
     out.push({ level: "error", kind: "manifest", at: null, says: `its render manifest holds ${frames} of the cut's ${length} frames, so its edit can't be checked: render the cut again` })
   const heard: Heard[] = []
   let voice = 0
-  for (const c of m.sounds?.clips ?? []) {
+  for (const c of joined(m.sounds?.clips ?? [], fps)) {
     const kind = busOf(c)
     const file = f.take(c.src)
     if (!file) {

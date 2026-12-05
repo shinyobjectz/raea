@@ -285,7 +285,8 @@ export function localSources(manifest: { sounds?: { clips?: { src: string }[] } 
   const byOid = new Map(media.map((m) => [m.oid, m.path]))
   let n = 0
   for (const c of manifest.sounds?.clips ?? []) {
-    const oid = /(?:^|\/)(?:blobs\/)?([0-9a-f]{64})$/.exec(c.src)?.[1]
+    // the farm's blob (blobs/OID) or the same under its own name (blobs/named/OID/NAME)
+    const oid = /(?:^|\/)(?:blobs\/)?(?:named\/)?([0-9a-f]{64})(?:\/[^/]+)?$/.exec(c.src)?.[1]
     const p = oid ? byOid.get(oid) : undefined
     if (p) {
       c.src = path.join(root, p)

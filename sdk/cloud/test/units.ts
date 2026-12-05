@@ -213,6 +213,10 @@ console.log("units: ok")
   assert.equal(localSources(m, [{ path: "media/raw/a1_hl1.mov", oid }], "/work/project"), 1)
   assert.deepEqual(m.sounds.clips.map((c) => c.src), ["/work/project/media/raw/a1_hl1.mov", "/work/abc/media/music.mp3", "f".repeat(64)])
   assert.equal(localSources({}, [], "/x"), 0)
+  // the farm's blob under the take's own name (blobs/named/OID/NAME) maps back the same
+  const named = { sounds: { clips: [{ src: `/__modal/volumes/vo-F8fh/blobs/named/${oid}/a1_hl1.mov` }] } }
+  assert.equal(localSources(named, [{ path: "media/raw/a1_hl1.mov", oid }], "/work/project"), 1)
+  assert.equal(named.sounds.clips[0].src, "/work/project/media/raw/a1_hl1.mov")
   console.log("ok localSources")
 }
 

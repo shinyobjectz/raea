@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { Clip } from "../src/facts.ts"
 import type { Levels } from "../src/media.ts"
-import { balance, busOf, editPoints, nearestGap, soundOf, type Heard } from "../src/packs/sound.ts"
+import { balance, busOf, editPoints, joined, nearestGap, soundOf, type Heard } from "../src/packs/sound.ts"
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
@@ -113,4 +113,16 @@ test("a word timed longer than a word runs is no word to cut in two (12-04, Elfs
   const clip: Clip = { key: "n1", from: 150, to: 300, src: "/w/work/media/raw/take.mov", at: 5, gainDb: 0, bus: "voice" }
   // a cut 4 s into the stretch, on quiet: nothing to say about a word
   assert.equal(editPoints(clip, 30, words, take).filter((f) => f.kind === "edit-in-word").length, 0)
+})
+
+test("a take that plays straight on across two clips is one clip: its seam is no edit point", () => {
+  const take = "/w/footage/Acme_Interview.mp4"
+  const a: Clip = { from: 76, to: 96, src: take, at: 53.7, gainDb: 5.5 }
+  const b: Clip = { from: 96, to: 183, src: take, at: 54.3667, gainDb: 5.5 }
+  assert.deepEqual(joined([b, a], 30), [{ ...a, to: 183, fadeOut: undefined }])
+  // a real cut: the take jumps, or the level changes, or the two meet in a fade
+  assert.equal(joined([a, { ...b, at: 92.9 }], 30).length, 2)
+  assert.equal(joined([a, { ...b, gainDb: -1 }], 30).length, 2)
+  assert.equal(joined([{ ...a, fadeOut: 0.2 }, b], 30).length, 2)
+  assert.equal(joined([a, { ...b, src: "/w/footage/Other.mp4" }], 30).length, 2)
 })

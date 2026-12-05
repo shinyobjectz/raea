@@ -103,13 +103,31 @@ def fetch(work, cache, log=print, download=get, check=probe):
         if os.path.lexists(dest):
             os.remove(dest)
         # a link into the cache, not a copy: a project's footage is gigabytes, the same across every job (11-25); every
-        # container of the job mounts the volume at the same place, so the link resolves on the GPUs too
+        # container of the job mounts the volume at the same place, so the link resolves on the GPUs too. It ends at a
+        # file with the take's own name (cache/named/OID/NAME, a hard link to the blob): a bundler follows the link, and
+        # a composition that knows its takes by name (Framed's faces) found only a hash and framed every shot centred
         try:
-            os.symlink(blob, dest)
+            os.symlink(named(cache, oid, path), dest)
         except OSError:
             shutil.copyfile(blob, dest)
     log(f"raea farm: {len(objects)} media files by hash, {fetched / 1e6:.1f} MB from R2, {cached / 1e6:.1f} MB already here")
     return {"objects": len(objects), "fetched": fetched, "cached": cached}
+
+
+def named(cache, oid, path):
+    """the blob under the take's own name, cache/named/OID/NAME: a hard link (the same file, no space), else the blob"""
+    blob = os.path.join(cache, oid)
+    out = os.path.join(cache, "named", oid, os.path.basename(path))
+    if os.path.exists(out) and os.path.getsize(out) == os.path.getsize(blob):
+        return out
+    try:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        tmp = f"{out}.part-{os.getpid()}"
+        os.link(blob, tmp)
+        os.replace(tmp, out)
+        return out
+    except OSError:
+        return blob
 
 
 def is_media(path, size):

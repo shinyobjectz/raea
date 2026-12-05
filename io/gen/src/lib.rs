@@ -14,6 +14,8 @@ mod tests;
 mod tests_tripo;
 #[cfg(test)]
 mod tests_keys;
+#[cfg(test)]
+mod tests_flags;
 
 pub use raea_io_gen_comfy as comfy;
 pub use raea_io_gen_fit as fit;

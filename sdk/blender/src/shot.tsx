@@ -9,7 +9,11 @@ import { MediaEndContext } from "raea/media";
 import { hasNative, native } from "@raea/app/native";
 import type { ShotEngine } from "./shoot";
 
-export interface BlenderShotProps {
+/** What Blender draws: a script, a .blend, or a script run on a .blend (one of the two at least). */
+export type BlenderShotProps = BlenderShotOptions &
+  ({ script: string; file?: string } | { script?: undefined; file: string });
+
+export interface BlenderShotOptions {
   /** a raea/blender script whose default export builds or changes the scene, run before the frames are drawn */
   script?: string;
   /** a .blend: its own animation from its first frame, or the file the script opens */

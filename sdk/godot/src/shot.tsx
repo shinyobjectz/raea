@@ -8,7 +8,11 @@ import { useCurrentFrame, useLocalTime, useVideoConfig } from "@raea/app/clock";
 import { MediaEndContext } from "raea/media";
 import { hasNative, native } from "@raea/app/native";
 
-export interface GodotShotProps {
+/** What Godot plays: a script, a scene, or both (one of the two at least). */
+export type GodotShotProps = GodotShotOptions &
+  ({ script: string; scene?: string } | { script?: undefined; scene: string });
+
+export interface GodotShotOptions {
   /** the Godot project's folder (its project.godot); an empty project when not given */
   project?: string;
   /** a raea/godot script whose default export builds the scene and returns; the scene plays on after it */

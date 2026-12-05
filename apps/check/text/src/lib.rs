@@ -192,6 +192,10 @@ pub fn face_cover(runs: &[Run], faces: &[(f64, f64, [f64; 4])], issues: &mut Vec
     }
 }
 
+/// The app's right-hand buttons start this far down the frame (sdk/video/src/zones.ts RAIL): the right zone is under it.
+/// 12-05: a centred end card at 35% down was an error for the right zone, where no app draws anything.
+pub const RAIL: f64 = 0.45;
+
 /// the zones where text can't go, as [top, right, bottom, left] at 1080 wide (sdk/guides/craft/floor.md)
 pub fn zones(w: f64, h: f64, shape: Option<&str>, platform: Option<&str>) -> [f64; 4] {
     let r = w / h;
@@ -224,7 +228,8 @@ pub fn text_rules(runs: &[Run], heard: Option<&[Word]>, w: f64, h: f64, shape: O
         let [x, y, bw, bh] = r.box_;
         let q = quote(&r.text);
         let off = |&[x, y, bw, bh]: &[f64; 4]| x < -1.0 || y < -1.0 || x + bw > w + 1.0 || y + bh > h + 1.0;
-        let zoned = |&[x, y, bw, bh]: &[f64; 4]| y < zt || x + bw > w - zr || y + bh > h - zb || x < zl;
+        // the right zone is the app's buttons, which start RAIL down the frame: above them the right edge is clear
+        let zoned = |&[x, y, bw, bh]: &[f64; 4]| y < zt || (x + bw > w - zr && y + bh > RAIL * h) || y + bh > h - zb || x < zl;
         if r.boxes.iter().all(off) {
             clipped += 1;
             issues.push(Issue { rule: "clipped", p: 0, at: Some(r.from), says: format!("{q} runs off the frame (box {x:.0},{y:.0} {bw:.0}x{bh:.0} in {w:.0}x{h:.0}); fit it or break the line") });
@@ -313,6 +318,20 @@ pub fn cues(runs: &[Run], words: &[Word], issues: &mut Vec<Issue>, passed: &mut 
 
 #[cfg(test)]
 mod tests {
+    /// The right zone is the app's buttons, from RAIL down: a centred end card above them is clear (12-05, an end card 35%
+    /// down was an error); the same card over the buttons isn't.
+    #[test]
+    fn the_right_zone_starts_where_the_apps_buttons_do() {
+        let right = |y: f64| {
+            let m = serde_json::json!({"fps": 1.0, "frames": [{"frame": 0, "text": [{"text": "THE BODY SHOP", "box": [134.0, y, 812.0, 112.0]}]}]});
+            let (mut issues, mut passed) = (vec![], vec![]);
+            text_rules(&text_runs(&m), None, 1080.0, 1920.0, None, None, &mut issues, &mut passed);
+            issues.into_iter().filter(|i| i.rule == "safe-area").map(|i| i.says).collect::<String>()
+        };
+        assert_eq!(right(682.0), "");
+        assert!(right(1290.0).contains("at the right (keep 140 px clear)"), "{}", right(1290.0));
+    }
+
     use super::*;
     use serde_json::json;
 

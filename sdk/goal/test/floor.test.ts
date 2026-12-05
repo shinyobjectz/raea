@@ -60,3 +60,12 @@ test("blocky darks are an error only when the encode added them; untraced, a war
   ]
   expect(faultsOf(xs).map((x) => x.level)).toEqual(["warn", "warn", "error"])
 })
+
+test("text at the right edge above the app's buttons isn't in its UI zone; below them it is (12-05)", () => {
+  const at = (y: number, more = "") => ({ level: "error" as const, says: `“THE BODY SHOP” sits in the app's UI zone at the right (keep 140 px clear): its box 134,${y} 812x112 in 1080x1920${more}` })
+  expect(faultsOf([at(682)])).toEqual([])
+  expect(faultsOf([at(1290)])).toEqual([at(1290)])
+  expect(faultsOf([at(682, " (and 1 more like it)")])[0].level).toBe("warn")
+  const top = { level: "error" as const, says: "“Hook” sits in the app's UI zone at the top (keep 220 px clear): its letters 86,150 908x196 in 1080x1920" }
+  expect(faultsOf([top])).toEqual([top])
+})

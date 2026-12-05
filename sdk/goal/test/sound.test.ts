@@ -38,7 +38,14 @@ test("the sound pack's measures", async () => {
   const onSound = editPoints(clip(1.01, 1.0), fps, words, take)
   assert.equal(onSound[0]?.kind, "edit-on-sound", JSON.stringify(onSound))
   assert.match(onSound[0].says, /first sound/)
+  assert.equal(onSound[0].level, "error")
   ok("an in point on a word's first sound is an error")
+
+  // a loud sound 3 s from any word (a laugh, a door): a cut on it is no word cut, a warning for the ear (12-05, run 12)
+  const noisy: number[] = db.map((x, i) => (i >= 340 && i < 360 ? -22 : x))
+  const away = editPoints(clip(3.45, 0.4), fps, [{ text: "very", start: 0.1, end: 0.3 }], { start: 0, db: noisy })
+  assert.ok(away.length >= 1 && away.every((x) => x.level === "warn"), JSON.stringify(away))
+  ok("a cut on a sound far from any word is a warning, not a word cut")
 
   // "loud" and "next" run together with no pause: a cut on their boundary is tight (a warning), not a cut word
   const run = [{ text: "say", start: 1.0, end: 1.4 }, { text: "so", start: 1.42, end: 1.7 }, { text: "then", start: 1.72, end: 2.0 }]

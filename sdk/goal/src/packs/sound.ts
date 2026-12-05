@@ -29,6 +29,8 @@ const GAP_LEAST = 8
 const FLOOR_Q = 0.1
 /** how far either side of a cut point a gap is looked for (s) */
 const NEAR = 0.4
+/** sound this close to a word (s) at a cut is the word's, cut; further off it's another sound */
+const WORD_NEAR = 0.6
 /** lines this far apart (dB) are an error, a warning */
 const LEVEL_ERROR = 6
 const LEVEL_WARN = 4
@@ -157,7 +159,10 @@ export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Find
     const here = edge === "in" ? peak(l, t, t + 0.01) : peak(l, t - 0.01, t)
     if (here >= Math.max(ref - ON_SOUND, pct(l.db, FLOOR_Q) + GAP_FLOOR + 2)) {
       const near = words.reduce<Word | null>((b, w) => (Math.min(Math.abs(w.start - t), Math.abs(w.end - t)) < (b ? Math.min(Math.abs(b.start - t), Math.abs(b.end - t)) : 9) ? w : b), null)
-      out.push({ level: "error", kind: "edit-on-sound", at: cutAt, says: `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech${near ? `, ${Math.round(Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) * 1000)} ms from “${near.text}”` : ""}: the word's ${edge === "in" ? "first sound" : "tail"} is cut. ${move[0].toUpperCase()}${move.slice(1)}` })
+      // sound with no word near it isn't a word cut (12-05, run 12: a cut "5397 ms from" the nearest word was an
+      // error): a laugh, a noise, or speech the transcript missed, for the ear: a warning
+      const off = near ? Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) : Infinity
+      out.push({ level: off <= WORD_NEAR ? "error" : "warn", kind: "edit-on-sound", at: cutAt, says: `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech${near ? `, ${Math.round(Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) * 1000)} ms from “${near.text}”` : ""}: the word's ${edge === "in" ? "first sound" : "tail"} is cut. ${move[0].toUpperCase()}${move.slice(1)}` })
     }
   }
   return out

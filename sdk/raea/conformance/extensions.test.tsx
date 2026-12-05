@@ -19,24 +19,28 @@ const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-6
 describe("Region", () => {
   test("auto takes the taller band clear of the face", () => {
     renderFrame(<Region><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { face } });
-    // m = 65; top band 153.6..435, bottom band 1045..1536
+    // m = 65; the app's UI zones (top 220, bottom 420, right 140 where the band reaches its buttons): top band
+    // 220..435, bottom band 1045..1500
     expect(got.name).toBe("auto");
-    expect(got.x).toBe(65); expect(got.w).toBe(950);
-    near(got.y, 1045); near(got.h, 491);
+    expect(got.x).toBe(65); expect(got.w).toBe(1080 - 65 - 140);
+    near(got.y, 1045); near(got.h, 455);
   });
   test("top and center by name", () => {
     renderFrame(<Region name="top"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { face } });
-    near(got.y, 153.6); near(got.h, 435 - 153.6);
+    near(got.y, 220); near(got.h, 435 - 220);
     renderFrame(<Region name="center"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { face } });
     near(got.y, 0.33 * 1920); near(got.h, 0.34 * 1920);
   });
-  test("without a face: top is 0.08 H to 0.45 H, and auto picks it", () => {
+  test("without a face: top is the app's top zone (220 px) to 0.45 H, and auto picks it; above the buttons both sides keep the margin", () => {
     renderFrame(<Region><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0 });
-    near(got.y, 153.6); near(got.h, 864 - 153.6);
+    near(got.y, 220); near(got.h, 864 - 220);
+    expect(got.x).toBe(65); expect(got.w).toBe(950);
   });
-  test("the safe area moves the edges", () => {
-    renderFrame(<Region name="top"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { safe: { top: 200, bottom: 1500 } } });
-    near(got.y, 200); near(got.h, 664);
+  test("the safe area moves the edges in, never into the app's zones", () => {
+    renderFrame(<Region name="top"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { safe: { top: 300, bottom: 1400 } } });
+    near(got.y, 300); near(got.h, 564);
+    renderFrame(<Region name="top"><Ask f={() => useRegion()} /></Region>, { ...base, frame: 0, perception: { safe: { top: 100, bottom: 1700 } } });
+    near(got.y, 220);
   });
   test("no room renders nothing and says why", () => {
     const big = { x: 100, y: 100, w: 880, h: 1500 };
@@ -49,7 +53,7 @@ describe("Region", () => {
     const html = renderFrame(<Region name="bottom" />, { ...base, frame: 0, perception: { face } });
     expect(html).toContain('data-region="bottom"');
     expect(html).toContain("--face-top:500px");
-    expect(html).toContain("--region-height:491px");
+    expect(html).toContain("--region-height:455px");
   });
 });
 

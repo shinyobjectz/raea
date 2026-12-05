@@ -20,11 +20,12 @@ test("the place pack's model", async () => {
   // c: a woman sitting with her dog; the caption on the dog, the hook over the crowd behind her
   const c = textOver(man([t("$1,000 for one vet visit?", 116, 236, 848, 112), t("He hurt his little", 290, 1335, 630, 90)]), [sc.c], 1)
   assert.equal(c.length, 1, JSON.stringify(c))
-  assert.equal(c[0].level, "error")
+  // a face or a sign is an error (Shane's rule list, 12-05); the dog, a warning that names the clear place
+  assert.equal(c[0].level, "warn")
   assert.match(c[0].says, /“He hurt his little” covers a dog/)
   const top = Number(/top (\d+) px/.exec(c[0].says)?.[1])
   assert.ok(top >= 1380, `moved below the dog, not ${top}`)
-  ok("a caption over the dog is an error, moved to the clear ground under it; the hook over passers-by is fine")
+  ok("a caption over the dog is a warning, moved to the clear ground under it; the hook over passers-by is fine")
 
   // a: a checklist on a woman's lap, a sign under her, a man standing behind: no clear place for a block that size
   const a = textOver(man([t("✓ 24/7 virtual vet care", 256, 1044, 568, 80), t("✓ Price-matched Rx", 280, 1130, 520, 76), t("✓ Free delivery", 336, 1214, 410, 76)]), [sc.a], 1)

@@ -2,7 +2,7 @@
 // "3D in the same tree", "Toon surfaces and ink outlines", "The camera's lens", "Motion blur", "Page layers under and
 // over the 3D", "Games: state from input, frame by frame").
 import { beforeEach, describe, expect, test } from "bun:test";
-import { Audio, Region, lyria, proofBoxes, sao, useGameEvents, useGameState, useInput, useRegion } from "../src";
+import { Audio, Captions, Region, lyria, proofBoxes, sao, useGameEvents, useGameState, useInput, useRegion } from "../src";
 import { Canvas3D, Cylinder, Fisheye, LensDistortion, Model, MotionBlur, Sphere } from "../src/3d";
 import { DirectionalLight, Mesh, MeshStandardMaterial, MeshToonMaterial, PointLight } from "@raea/render/three";
 // the retired three.js shapes, compared against (M5: no longer exported from raea)
@@ -298,4 +298,17 @@ test("an input changed far back refolds from a let-go state correctly", () => {
   let s = 0;
   for (let g = 0; g < 2999; g++) s = step(s, { keys: input[g]?.keys ?? [] }, g);
   expect(got).toBe(s);
+});
+
+describe("Captions", () => {
+  test("a cut's own words (said) caption it inside the app's zones, when the edit's words are another cut's", () => {
+    const said = [{ text: "So", from: 0, to: 6 }, { text: "fresh.", from: 7, to: 20 }];
+    const html = renderFrame(<Captions said={said} />, { ...base, frame: 3, words: [{ text: "other", from: 0, to: 30 }] });
+    expect(html).toContain('data-raea-role="caption"');
+    expect(html).toContain("So");
+    expect(html).not.toContain("other");
+    // the bottom band ends 420 px over the bottom, and its right side keeps the buttons' 140
+    expect(html).toContain("width:875px");
+    expect(html).toContain('data-band-bottom="1500"');
+  });
 });

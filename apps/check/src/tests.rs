@@ -51,6 +51,10 @@ fn flat_dark_is_clean_and_stepped_dark_is_blotchy() {
         (20.0 - (x * x + y * y).sqrt() / 24.0).max(6.0) as u8
     }).collect();
     assert!(blotch_score(&rings, w, h).unwrap() < BLOTCHY / 2.0);
+    // a cause that can't be told: an error only past an encoder's measured blotching, on more than a fifth of samples
+    assert_eq!(untold_level(1.0, 0.010), 2);
+    assert_eq!(untold_level(1.0, 0.09), 1);
+    assert_eq!(untold_level(0.1, 0.09), 2);
     assert_eq!(x264_crf(b"..\x05x264 - core 165 r3222 - H.264/MPEG-4 AVC codec - options: cabac=1 rc=crf mbtree=1 crf=12.0 qcomp=0.60"), Some(12.0));
     assert_eq!(x264_crf(b"Lavf61 VideoToolbox"), None);
 }

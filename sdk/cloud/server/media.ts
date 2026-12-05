@@ -199,7 +199,7 @@ function hashes(file: string) {
  *  farm's cache and named in the job's manifest with no href, so a render's tar holds the code and not the footage
  *  (StreetTalk's 1.9 GB of interviews went in every render's tar, even one frame's). null when the farm has no cache.
  *  `skip`: the tar's excludes. Links are left to the tar, as before. */
-export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string) => boolean = () => false, said: (s: string) => void = () => {}, store = path.join(os.homedir(), ".cache", "raea-offload", "hashes.json")): Promise<{ media: Media[]; sent: number } | null> {
+export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string) => boolean = () => false, said: (s: string) => void = () => {}, store = path.join(os.homedir(), ".cache", "raea-offload", "hashes.json"), instead: Map<string, string> = new Map()): Promise<{ media: Media[]; sent: number } | null> {
   const found: { path: string; abs: string; id: string; size: number; mtime: number }[] = []
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -208,9 +208,11 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
       if (skip(rel)) continue
       if (e.isDirectory()) walk(abs)
       else if (e.isFile()) {
-        const st = statSync(abs)
+        // `instead`: a light copy whose original is here goes as that file, under the light copy's path (originals.ts)
+        const file = instead.get(rel) ?? abs
+        const st = statSync(file)
         const ext = e.name.includes(".") ? e.name.split(".").pop()!.toLowerCase() : ""
-        if (st.size >= LARGE || (st.size >= SMALL && MEDIA.has(ext))) found.push({ path: rel, abs, id: `${st.dev}:${st.ino}`, size: st.size, mtime: st.mtimeMs })
+        if (st.size >= LARGE || (st.size >= SMALL && MEDIA.has(ext))) found.push({ path: rel, abs: file, id: `${st.dev}:${st.ino}`, size: st.size, mtime: st.mtimeMs })
       }
     }
   }

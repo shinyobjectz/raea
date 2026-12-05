@@ -80,24 +80,27 @@ def fetch(work, cache, log=print, download=get, check=probe):
         if len(oid) != 64 or any(c not in "0123456789abcdef" for c in oid) or not inside(work, path):
             raise ValueError(f"media: {path!r} ({oid}) isn't a path in the job or an object id")
         blob = os.path.join(cache, oid)
+        # size 0: a library original whose size raea cloud doesn't know (it comes with its link); its hash alone says
+        # it's the one. What the box sent (no link) is held only at its own size
+        held = os.path.exists(blob) and (os.path.getsize(blob) == size or (size <= 0 and bool(o.get("href"))))
         if not o.get("href"):
             # sent by the box over the farm's own token (PUT /v1/blobs), checked against its hash as it came
-            if not (os.path.exists(blob) and os.path.getsize(blob) == size):
+            if not held:
                 raise ValueError(f"media: {path} ({oid[:12]}…) was never sent to the farm")
             cached += size
-        elif os.path.exists(blob) and os.path.getsize(blob) == size:
+        elif held:
             # a hash alone doesn't open the cache: the job's URL, signed for its account, has to answer
             check(o["href"], o.get("header"))
-            cached += size
+            cached += os.path.getsize(blob)
         else:
             tmp = f"{blob}.part-{os.getpid()}"
             download(o["href"], o.get("header"), tmp)
             got = sha256(tmp)
-            if got != oid or os.path.getsize(tmp) != size:
+            if got != oid or (size > 0 and os.path.getsize(tmp) != size):
                 os.remove(tmp)
                 raise ValueError(f"media: {path} came back as {got[:12]}…, not {oid[:12]}…")
+            fetched += os.path.getsize(tmp)
             os.replace(tmp, blob)
-            fetched += size
         dest = os.path.join(work, path)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         if os.path.lexists(dest):

@@ -124,3 +124,32 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
         back, a second container handing its render to the first, an ACP turn round-tripped
       And with Kimi Code signed in, one real turn renders a title card with raea in the container, and the file
         comes back through /v1/files
+
+  Rule: a box edits on light copies, the farm renders from originals (12-05)
+    Scenario: CL17. Nothing on the box takes a light copy's place
+      Given raea cloud brought a run's footage as 540p light copies (footage/NAME.mp4, listed in .raea-cloud/light.txt)
+      Then every look the agent takes (a still, a frame, a probe, a check of its words) reads the light copy
+      And no file ever replaces footage/NAME.mp4 on the box, before a render or after one
+
+    Scenario: CL18. A farm render reads each light copy as its original, fetched by the farm
+      Given .raea-cloud/originals.json names a light copy's original: its hash, size and a link that hasn't ended
+      When a render that reads the light copy goes to the farm (server/offload.ts)
+      Then its media manifest names the original under the light copy's path, with its link, and the light copy's own
+        bytes go nowhere
+      And the farm fetches the original from the library into its cache, checks it against its hash, and keeps it for
+        every later render; the box never downloads it, hashes it or sends it
+      And a light copy the render doesn't read is left out, its original included
+      And a size raea cloud doesn't know goes as 0, which the farm takes with a link and never without one
+
+    Scenario: CL19. An original with no link goes from the box
+      Given a light copy whose original has no hash, or whose link ends within 5 minutes
+      When its original is in footage/originals/ under the light copy's name (any extension)
+      Then the render sends that file by its own hash, under the light copy's path
+      And footage/originals/ and .raea-cloud/proxies/ never go in a render's tar
+
+    Scenario: CL20. A render that read a light copy says so
+      Given a light copy with no original either way
+      Then the render prints NO ORIGINAL with its name, and is rendered from the light copy
+      And its manifest records {"originals": {"read": [...], "light": [...]}}, from which raea cloud marks it a draft
+        that is never shown or published
+      And test/originals.ts and test/farm_media.py check CL17-CL20

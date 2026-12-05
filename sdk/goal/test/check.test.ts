@@ -37,3 +37,10 @@ test("CK2: the render's own findings, one line a kind; safe-area is measured on 
   expect(said).toHaveLength(1)
   expect(said[0].says).toBe("font-missing: Inter isn't installed (and 1 more like it)")
 })
+
+test("CK3: one line a rule a file across levels: the worst leads, the rest counted under it (12-05, run 5)", () => {
+  const f = (level: string, check: string, s: number, says: string) => ({ goal: "g", check, file: "out/cuts/a.mp4", level, says, seconds: [s, s + 1], fix: null, by: "raea" })
+  const xs = collapse([f("warn", "place", 3.5, "text covers a person"), f("error", "place", 0, "text covers a dog"), f("warn", "frames", 4, "face cut by the bottom edge"), f("error", "frames", 3, "face cut by the right edge"), f("warn", "sound", 8.8, "a tight cut"), f("error", "sound", 14.1, "cuts a word")] as never)
+  expect(xs.map((x: any) => [x.check, x.level])).toEqual([["place", "error"], ["frames", "error"], ["sound", "error"]])
+  expect(xs[0].says).toBe("text covers a dog (and 1 lesser)")
+})

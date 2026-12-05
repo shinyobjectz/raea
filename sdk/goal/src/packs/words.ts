@@ -130,6 +130,5 @@ export default check<FileFacts>(
     const l = f.levels()
     const out = [...(lines ? compare(readFileSync(lines, "utf8"), heard) : []), ...fades(l.db, heard, f.seconds ?? heard[heard.length - 1].end)]
     for (const x of out.sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) found({ level: x.level, says: x.says, seconds: x.at ?? undefined })
-    if (!lines && f.moment !== "edit") found({ level: "note", says: `no ${path.basename(stem(f.abs))}.lines.txt beside it: write the words this cut should say there, in order, and every one is held to what's heard` })
   },
 )

@@ -11,9 +11,10 @@
   time shown at the clip's frame `f` is `(startFrom + f * playbackRate) / fps`. `trimBefore` and `trimAfter` are other
   names for the same two props: use one name or the other, never both.
 - Frame a talking head on its face. `raea frame TAKE` says whether the take is a talking take (`<FaceFrame>`, from
-  `raea make component add face-frame`) or a wide screen recording (`<ScreenFit>`). `<FaceFrame src={take} />` (or
-  `<Video framing="face">`) has the engine find the face and keep the eyes 38% down the frame as the speaker moves; an
-  objectPosition or transform of your own on that Video turns the framing off. Zoom a clip for emphasis with
+  `raea make component add face-frame`) or a wide screen recording (`<ScreenFit>`). `<FaceFrame src={take} />` has the engine find the face and keep the eyes 38% down the frame as the speaker moves; an
+  objectPosition or transform of your own on it turns the framing off. A project with `components/Framed.tsx` (raea
+  cloud's footage projects) frames through it instead: `<Framed src startFrom endAt>` crops on the face from
+  `footage/faces.json`. Zoom a clip for emphasis with
   `punchIn={1.15}`. Alternating punched and unpunched clips between cuts gives a talking head rhythm without a zoom
   on every sentence. The face track comes from raea-perceive (the render is refused without it, or with no face found)
   and is kept beside the take as TAKE.faces.json, so a second render reads it.
@@ -67,8 +68,8 @@ take the in- and out-points from the take's words (the gaps between them), not f
 - `endAt` at or before `startFrom`: it throws.
 - Every clip without a Sequence, so all of them play from frame 0 on top of each other.
 - `transform: scale(1.2)` on a Video inside a box without `overflow: hidden`: the zoom spills over the parts around it.
-- An `objectPosition` or `transform` on a Video with `framing="face"`: either one turns the framing off, and the crop
-  stays where you put it while the speaker moves. Zoom a framed take with `punchIn`.
+- An `objectPosition` or `transform` on a `<FaceFrame>`: either one turns the framing off, and the crop stays where
+  you put it while the speaker moves. Zoom a framed take with `punchIn`.
 - A zoom on every sentence. That is the template ad the floor refuses. Punch in where the line earns it.
 - Cutting on round seconds instead of word gaps.
 - Leaving the clip's sound at unity under a loud bed. Balance it in `motion/sound`.

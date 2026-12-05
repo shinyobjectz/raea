@@ -3,9 +3,8 @@
 ## What to do
 
 - Generate a picture, a clip, music, an effect, a voice, a 3D model or words with `raea gen` when the piece needs
-  something that isn't in the footage, the stock or the scene. Music only when the person asks for a generated
-  track: a score is composed on instruments for the cut (`motion/music`), and a generated track can't be cut on the
-  bar or edited note by note. `-o` is the folder; each command prints the files it wrote; use it like any
+  something that isn't in the footage, the stock or the scene. A piece's music is always
+  one instrumental bed from `raea gen music` (`motion/music`). `-o` is the folder; each command prints the files it wrote; use it like any
   other media (`<Img src>`, `<Video src>`, `<Audio src>`, `<Model src>`).
 - Quote first. `raea gen plan FLOW` and `--plan` on a one-shot cost nothing and say where each step runs and what it
   costs in cents. A run past its cap is refused before anything is spent: `--max-cents N`, else
@@ -15,6 +14,7 @@
   ```sh
   raea gen image "a paper kite over dunes at dawn, 35mm" --aspect 16:9 -o media/gen
   raea gen video "the kite climbs into the light" --image media/gen/<the still>.png --seconds 5 -o media/gen
+  raea gen music "a light acoustic groove, warm and playful, instrumental, no vocals" --seconds 40 -o media/music
   raea gen sfx "paper flutter in wind, close, no music" --seconds 3 -o media/gen
   raea gen speech "Find your wind." -o media/gen
   raea gen mesh "a paper kite" --image media/gen/<the still>.png -o media/gen   # the GLB and its textures together

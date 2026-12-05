@@ -80,7 +80,7 @@ No reason makes these right:
 - **Invented facts.** No number, result, price, quote, customer or comparison that the brief, the person or the
   footage didn't give you. If the piece needs proof you don't have, make it without the proof and say what would help.
 - **Generated images or video.** Pictures come from real footage, stock in the project's media, or are built:
-  components, drawn shapes, 3D. Generated sound is allowed: TokenSynth instruments, SAO foley and Pocket TTS
-  narration (all local).
+  components, drawn shapes, 3D. Generated sound is allowed: the music bed from `raea gen music`, SAO foley and
+  Pocket TTS narration.
 - **Redrawn logos.** Use the real files.
 - **Calling it done without looking.** A render nobody looked at isn't finished.

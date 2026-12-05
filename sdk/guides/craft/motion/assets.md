@@ -11,13 +11,11 @@
   catches a wrong name before anything renders.
 - The brand's styles come from `./styles.gen` (`<style>{css}</style>`), and `brand/brand.json` imports as JSON
   (`motion/brand`).
-- Describe generated sound as values: `sao(prompt, {seconds})` for foley, given to `<Audio src>` (`motion/sound`),
-  and `Tone.tokensynth(timbre, notes)` for an instrument's notes in a `Tone.Sampler` (`motion/music`).
-- Recorded instruments are cast for each part from the thousands of free sampled instruments (Pianobook, Karoryfer,
-  the SFZ index, Decent Samples, Versilian and more: `motion/music` "Cast the instruments", `motion/sources`). For a
-  sketch, `raea make sounds WORDS` searches the four packs raea carries, and `raea make sounds get PACK/INSTRUMENT` copies one
-  into `media/sounds/PACK-INSTRUMENT/` with a `LICENCE.txt` and prints the `staticFile` paths and the Sampler that
-  plays them. How to set up SAO and TokenSynth is in `motion/sources`.
+- Describe generated sound as values: `sao(prompt, {seconds})` for foley, given to `<Audio src>` (`motion/sound`).
+  The music bed is a file `raea gen music` wrote (`motion/music`), played with `<Audio src>` like any other.
+- A game's one-shots can play a recorded pack's notes: `raea make sounds WORDS` searches the four packs raea carries,
+  and `raea make sounds get PACK/INSTRUMENT` copies one into `media/sounds/PACK-INSTRUMENT/` with a `LICENCE.txt` and
+  prints the `staticFile` paths and the Sampler that plays them. How to set up SAO is in `motion/sources`.
 - Show stills with `<Img src>`. The frame waits for the image to load, and a missing one fails the render, naming
   `src`.
 - Keep pictures real: the person's footage, stock already in the object's media, or things you build (components,
@@ -30,8 +28,7 @@ error and so is a URL (`https://...`). `staticFile` checks both. A module import
 fails loudly with the line that has it instead of rendering a black clip.
 
 Generated imagery is banned outright (floor): no AI-generated images or video, ever. Generated sound is allowed by
-policy, and made on this computer: TokenSynth for an instrument's notes where no library has the timbre, SAO for
-foley, Pocket TTS (`<Speech>`) for narration over the picture. The sample libraries are recordings under open licences
+policy: the music bed from `raea gen music`, SAO for foley, Pocket TTS (`<Speech>`) for narration over the picture. The sample libraries are recordings under open licences
 (CC0, CC-BY, public domain); a CC-BY one is credited where the piece is shown.
 
 ## Common mistakes

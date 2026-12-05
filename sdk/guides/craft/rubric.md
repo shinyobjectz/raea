@@ -33,23 +33,15 @@ piece's modes isn't asked.
 - again (play): After a failure, is it clear what went wrong and is the next attempt one press away?
 - task (tool): Can the task the screen exists for be done without stopping to work out where to look?
 
-## Music that sounds generated
+## Music
 
-Listen for these before the decision model does; each is how a made score gives itself away, and the fix
-(`motion/music`):
+A piece's music is one instrumental bed from `raea gen music` (`motion/music`). Listen for:
 
-- **One held texture.** A pad, a sine sub and a long reverb under everything, no attack anywhere. Write a motif, chords
-  that move and a part with rhythm; reverb per instrument, nothing on the bus.
-- **Harmony that stands still.** One chord for four bars or more in a cue that's meant to move. Change it every bar or two.
-- **A loop, not a cue.** The same two bars for thirty seconds. Vary the motif, change the arrangement every four to
-  eight bars, and turn where the edit turns.
-- **Played by a machine.** Every note at one velocity, exactly on the grid. Spread the dynamics; move played parts a
-  few milliseconds; use a recorded groove.
-- **No ending.** A fade-out. End on a chord or a hit on the last cut.
-- **Everywhere.** Music under every scene because the piece "needs music". Some scenes belong to silence or to their
-  own sound.
-- **The wrong source.** A whole score from TokenSynth takes (organ-like sustains, buzz) or from an SAO "ambient
-  music" prompt. Recorded instruments play the parts; TokenSynth fills a timbre no library has; SAO makes effects.
+- **A voice in the bed.** Lyrics or a sung line under someone talking. Make it again, "instrumental, no vocals".
+- **A bed that fights the voice, or is lost under it.** `raea check` measures both and gives the gainDb.
+- **The wrong feel.** A bed that isn't what the brief or the brand asks for (upbeat where it says warm, a club beat
+  under a quiet interview). Make it again with the brief's words.
+- **More than one.** A second track, a sting or a riser added to fix the first. Make the one bed better instead.
 
 ## Ranking
 

@@ -255,6 +255,30 @@ ${Array.from({ length: 40 }, (_, i) => `.u${i} { margin: ${i}px; }`).join("\n")}
     }
   });
 
+  // raea cloud's footage/faces.json (prep's faces, found on its farm): perception.json takes each clip's face from it,
+  // with no still and no raea-perceive (a box has none). A made clip and made-up faces, never real footage
+  test.skipIf(spawnSync("ffmpeg", ["-version"]).status !== 0)("raea cut takes each clip's face from footage/faces.json", () => {
+    const dir = mkdtempSync(join(tmpdir(), "raea-cut-faces-"));
+    const run = (...a: string[]) => spawnSync("bun", [join(here, "src/native.ts"), bin, ...a], { cwd: dir, encoding: "utf8", env: { ...process.env, RAEA_PERCEIVE: "/nonexistent/raea-perceive" } });
+    try {
+      mkdirSync(join(dir, "media"));
+      mkdirSync(join(dir, "footage"));
+      spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=160x120:r=30:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", join(dir, "media/take01.mp4")]);
+      const said: [string, number, number][] = [["Hello", 200, 600], ["there.", 650, 1000], ["This", 1500, 1700], ["is", 1750, 1850], ["the", 1900, 2000], ["second", 2100, 2500], ["line.", 2550, 2900]];
+      writeFileSync(join(dir, "media/take01.words.json"), JSON.stringify(said.map(([text, start_ms, end_ms]) => ({ text, start_ms, end_ms }))));
+      // no face by the first clip's middle (0.6 s, nearest 1 s); two at 2 s, by the second's (2.4 s): the larger is kept
+      const face = [0.25, 0.25, 0.5, 0.5, 0.9];
+      writeFileSync(join(dir, "footage/faces.json"), JSON.stringify({ take01: { w: 160, h: 120, t: [0, 1, 2, 3], s: [[], [], [[0.1, 0.1, 0.1, 0.1, 0.99], face], [face]] } }));
+      const r = run("cut", "take01", "hello there", "the second line");
+      expect(r.stderr).toBe("");
+      const band = { safe: { top: 220, bottom: 1500 } };
+      // 160x120 covering 1080x1920 is 16x, centred: x 0.25*160*16 - 740, y 0.25*120*16, w 0.5*160*16, h 0.5*120*16
+      expect(JSON.parse(readFileSync(join(dir, "perception.json"), "utf8"))).toEqual({ "0": band, "33": { ...band, face: { x: -100, y: 480, w: 1280, h: 960 } } });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   // a stock talking take (fixtures/CREDITS.md): the face branch of frame and perception.json. The footage fixtures are
   // the maintainers' (tools/public-first/private.paths), so a checkout without them skips this
   test.skipIf(!existsSync(join(raea, "engine/media/fixtures")))("raea frame and raea cut find the face in a talking take", () => {

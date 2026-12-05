@@ -79,15 +79,11 @@ A video edit as a React + TypeScript project, rendered by raea.
 - edit.tsx: the composition. Change anything: layout, timing, which component plays when.
 - cuts.ts: the clips (\`raea cut\` writes it, with cuts.json and words.json beside it; re-run it rather than editing
   by hand, or captions and checks lose their timing). components/: components you added (\`raea make component add\`), yours to change.
-- brand/brand.css: the brand's tokens (\`raea brand DOMAIN\` reads them from the brand's site). edit.tsx loads them with the project's
-  Tailwind: \`<style>{css}</style>\`, css from "./styles.gen" (raea render writes it). The brand's colours and
-  faces are the palette, as classes: colour text-brand-accent, bg-brand-accent, bg-brand-surface (bg-brand-bg),
-  text-brand-on-surface, text-brand-on-accent, text-brand-ink, brand-1/2/3; face font-brand, font-brand-body (where
-  the brand's face is missing, install a free face close to it, never a system fallback); the --brand-* variables
-  where a class can't reach. Never a colour from outside the brand. The design is yours: size, weight, shape, layout
-  and motion are chosen for this piece, against how the brand's own best work looks, not from a default. The sizes
-  text-display, text-title, text-caption, text-body, text-label (scaled for a 1080-wide frame) and rounded-brand are
-  a start, not a limit.
+- brand/brand.css: the brand's tokens (\`raea brand DOMAIN\` reads them from its site), loaded with the project's
+  Tailwind: \`<style>{css}</style>\`, css from "./styles.gen". Its colours and faces are the palette, as classes
+  (text-brand-accent, bg-brand-surface, text-brand-on-accent, text-brand-ink, brand-1/2/3, font-brand,
+  font-brand-body) or --brand-* variables; never a colour from outside it. Size, weight, layout and motion are yours,
+  chosen against the brand's own best work.
 - \`raea render edit.tsx -o final.mp4 --manifest render.json\` renders, then checks the export once as it ends
   (\`raea check\`: real faults only, each ERROR with its fix, kept as final.check.json; nothing runs it again). Fix the
   ERRORs; a warning is a note for the person. \`raea render edit.tsx --at 105 -o review/stills/\` gives frame 105 to

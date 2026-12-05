@@ -14,8 +14,10 @@ import { dirname, join, relative } from "node:path";
 type Env = Record<string, string | undefined>;
 
 const GARMENTCODE = "d449629979028123a5c4dc9e732a2ec19b7fce31";
-/** the environment's packages, as the first one was made (uv pip freeze), less what they bring with them */
-const PACKAGES = ["numpy==1.26.4", "scipy==1.17.1", "pyyaml==6.0.3", "svgwrite==1.4.3", "svgpathtools==1.8.0", "cairosvg==2.9.1", "matplotlib==3.11.2", "cgal==6.0.1.post202410241521", "trimesh==5.2.1", "psutil==7.2.2", "networkx==3.6.1", "shapely==2.2.0", "rtree==1.4.1", "libigl==2.6.3", "pillow==13.0.0", "mlx==0.32.4", "onnxruntime==1.32.0", "tokenizers==0.23.3"];
+/** the environment's packages, as the first one was made (uv pip freeze), less what they bring with them. Off macOS,
+ * mlx's wheel holds no backend (the drape's import of mlx.core failed: libmlx.so not found), so Linux takes its CPU
+ * one: mlx[cpu] */
+const PACKAGES = ["numpy==1.26.4", "scipy==1.17.1", "pyyaml==6.0.3", "svgwrite==1.4.3", "svgpathtools==1.8.0", "cairosvg==2.9.1", "matplotlib==3.11.2", "cgal==6.0.1.post202410241521", "trimesh==5.2.1", "psutil==7.2.2", "networkx==3.6.1", "shapely==2.2.0", "rtree==1.4.1", "libigl==2.6.3", "pillow==13.0.0", process.platform === "linux" ? "mlx[cpu]==0.32.4" : "mlx==0.32.4", "onnxruntime==1.32.0", "tokenizers==0.23.3"];
 
 export type Sewn = { name: string; kind: "sewn"; layer: number; words: string; made: string; colour: string; set: string[]; plain: boolean; glb: string; vertices: number; ok: boolean };
 
@@ -103,16 +105,14 @@ export function sew(raea: string, cwd: string, env: Env, models: string, body: s
 }
 
 /** Sewn garments put on a body folder already written at `out`: each one's glb beside the body, and the body's skin
- * wholly under them left out (tools/garments/hide_under_np.py); the lines said */
+ * wholly under them left out (tools/garments/hide_under.py); the lines said */
 export function wearSewn(raea: string, cwd: string, env: Env, out: string, files: string[]): string[] {
   const glbs = files.map((f) => {
     const g = JSON.parse(readFileSync(f, "utf8")) as Sewn, to = join(out, `${g.name}.glb`);
     copyFileSync(join(dirname(f), g.glb), to);
     return to;
   });
-  // in the sewing environment's Python (tools/garments/hide_under_np.py), no Blender (sheet3d plan I1)
-  const home = env.HOME ?? "", py = env.GARMENT_PY ?? join(process.platform === "win32" && env.LOCALAPPDATA ? join(env.LOCALAPPDATA, "raea", "models") : join(home, ".local/share/raea-models"), "garments/venv/bin/python");
-  const body = join(out, "body.glb"), r = run(py, ["-I", join(tools(raea, env), "hide_under_np.py"), body, body, ...glbs], env);
+  const body = join(out, "body.glb"), r = run(raea, ["blender", "run", join(tools(raea, env), "hide_under.py"), body, body, ...glbs]);
   const said = `${r.stdout ?? ""}${r.stderr ?? ""}`.split("\n").filter((l) => l.startsWith("hide_under: ")).map((l) => `the body under ${files.length > 1 ? "the sewn garments" : "the sewn garment"}: ${l.slice(12)}`);
   if (r.status !== 0 || !said.length) throw new Error(`couldn't leave out the skin under the sewn garments: ${tail(r)}`);
   return [...glbs.map((g) => `wore ${relative(cwd, g)}`), ...said];

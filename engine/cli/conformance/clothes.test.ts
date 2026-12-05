@@ -2,6 +2,8 @@
 // or garments put on a body (docs/character.feature CH45c), and what it refuses before anything is made. The host
 // (src/wardrobe.ts and sewn.ts, which run the sewing tools and Blender) is faked: this is the command's side.
 import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { clothesVerb } from "../src/clothes.ts";
 
 /** clothesVerb with a host that keeps each op it was asked and answers as the host does */
@@ -58,5 +60,21 @@ describe("raea make clothes", () => {
     refused(["cover", "tee", "--parts", "chest", "--colour", "#ffffff", "--stand", "200"], "--stand takes how far the cloth stands off");
     refused(["wear", "out"], "raea make clothes wear OUT_DIR GARMENT...");
     refused(["dress"], "raea make clothes make NAME");
+  });
+
+  test("every script the host runs is in the tree, by a helper the host has", () => {
+    // (0.1.13 named tools/garments/bake_np.py, views.tsx.in, hide_under_np.py and tools/clothes/garment_np.py, by a
+    // python() wardrobe.ts never had, none of them committed: every sew failed after its drape and every cover at once)
+    const root = join(import.meta.dir, "../../.."), read = (f: string) => readFileSync(join(root, f), "utf8");
+    const wardrobe = read("engine/cli/src/wardrobe.ts"), sewn = read("engine/cli/src/sewn.ts"), sew = read("tools/garments/sew.sh");
+    const missing: string[] = [];
+    for (const [, fn, file] of wardrobe.matchAll(/\b(\w+)\(raea, env, "([\w.]+)"/g)) {
+      if (!new RegExp(`function ${fn}\\(`).test(wardrobe)) missing.push(`wardrobe.ts's ${fn}()`);
+      if (!existsSync(join(root, "tools/clothes", file))) missing.push(`tools/clothes/${file}`);
+    }
+    const garments = [...sewn.matchAll(/join\((?:tools\(raea, env\)|t), "([\w.]+)"\)/g), ...sew.matchAll(/"\$T\/([\w.]+)"/g), ...sew.matchAll(/-I ([\w]+\.py)/g)].map((m) => m[1]);
+    for (const file of new Set(garments)) if (!existsSync(join(root, "tools/garments", file))) missing.push(`tools/garments/${file}`);
+    expect(garments.length).toBeGreaterThan(5);
+    expect(missing).toEqual([]);
   });
 });

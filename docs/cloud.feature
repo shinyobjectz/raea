@@ -91,7 +91,8 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
     Scenario: CL14. A render job, and a GPU that sleeps when idle
       Then POST /v1/jobs?args=JSON takes a project as a tar (zstd, gzip or none) and runs `raea ARGS` on it in a folder
         of its own; GET /v1/jobs/ID?from=N follows its output in requests of 20 s at most (a serverless platform's
-        proxy cuts longer ones); GET /v1/jobs/ID/out returns the files it made or changed, and the job is dropped
+        proxy cuts longer ones); GET /v1/jobs/ID/out returns the files it made or changed, as often as asked, and
+        DELETE /v1/jobs/ID drops the job once they have arrived (one nobody drops goes an hour after it ends)
       And deploy/modal/raea_cloud.py runs the image on a Modal GPU (an L4, else an A10G, else a T4, unless
         RAEA_CLOUD_GPU names others or none), one container that starts on a request and stops after five idle
         minutes, the token in a Modal secret

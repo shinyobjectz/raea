@@ -30,8 +30,9 @@
 //                                       Google sign-in (RAEA_GOOGLE_CREDENTIAL) is the one thing written: its token
 //                                       file, into that socket's own GEMINI_HOME, where Antigravity reads it.
 //   POST /v1/jobs?args=JSON             a render job: a folder in (tar.zst), `raea ARGS` on it, followed with
-//   GET  /v1/jobs/ID?from=N             short requests, and the files it made back from /out (jobs.ts); how a CPU
-//   GET  /v1/jobs/ID/out                box hands renders to a GPU worker (offload.ts)
+//   GET  /v1/jobs/ID?from=N             short requests, the files it made read from /out (as often as asked), and
+//   GET  /v1/jobs/ID/out                the job dropped once they have arrived (jobs.ts); how a CPU box hands renders
+//   DELETE /v1/jobs/ID                  to a GPU worker (offload.ts)
 //
 // Every route but /healthz needs RAEA_CLOUD_TOKEN: `Authorization: Bearer TOKEN`, or ?token= (a browser's WebSocket
 // can't set headers). The agent and raea get the container's environment without the token or the state keys.
@@ -306,6 +307,7 @@ const server = createServer(async (req, res) => {
       const f = await jobs.follow(job[1], Number(url.searchParams.get("from") ?? 0))
       return f ? json(res, f) : json(res, { error: "no job with that id" }, 404)
     }
+    if (job && !job[2] && req.method === "DELETE") return jobs.drop(job[1]) ? json(res, { id: job[1], dropped: true }) : json(res, { error: "no finished job with that id" }, 404)
     if (url.pathname === "/v1/claude-token" && req.method === "POST") return json(res, await startClaudeSignIn(childEnv()))
     if (url.pathname === "/v1/claude-token/check" && req.method === "POST") {
       const b = JSON.parse((await body(req)).toString("utf8") || "{}") as { token?: unknown }

@@ -103,6 +103,21 @@ export const onSprite = (url: string): boolean => {
   }
 }
 
+/** `f` again, up to five tries in all, on a failure that asking again can change: a farm whose volume is busy (503),
+ *  an answer cut off on the way. An answer that asking again won't change (no such job, a bad token: a 4xx other than
+ *  408 and 429) is thrown at once. Only for requests that leave the same state however often they are made. */
+async function again<T>(f: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await f()
+    } catch (e) {
+      const code = Number(/: (\d{3}) /.exec((e as Error).message)?.[1])
+      if (i >= 4 || (code >= 400 && code < 500 && code !== 408 && code !== 429)) throw e
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** i))
+    }
+  }
+}
+
 export class RaeaCloud {
   readonly url: string
   private token: string
@@ -182,29 +197,25 @@ export class RaeaCloud {
     return this.fetch(`/v1/jobs/${id}?from=${from}`, { signal }).then((r) => r.json())
   }
 
-  /** A finished job's files: the ones its run made or changed, as a tar (zstd unless `as` says gz or tar). The server
-   *  drops the job after. */
+  /** A finished job's files: the ones its run made or changed, as a tar (zstd unless `as` says gz or tar). Reading
+   *  them changes nothing on the server, so a failed or cut-off read is asked again; once they have arrived whole the
+   *  job is dropped (DELETE). A server too old for that answers 404 or 405, and its own sweep removes the job. */
   async jobFiles(id: string, as: "zst" | "gz" | "tar" = "zst"): Promise<Uint8Array> {
-    // a farm whose volume is busy answers 503 and keeps the job (11-25: a 500 there lost a finished render): ask again
-    for (let i = 0; ; i++) {
-      try {
-        return new Uint8Array(await (await this.fetch(`/v1/jobs/${id}/out?as=${as}`)).arrayBuffer())
-      } catch (e) {
-        if (i >= 4 || !/: 503 /.test((e as Error).message)) throw e
-        await new Promise((r) => setTimeout(r, 1000 * 2 ** i))
-      }
-    }
+    const files = await again(async () => new Uint8Array(await (await this.fetch(`/v1/jobs/${id}/out?as=${as}`)).arrayBuffer()))
+    await this.fetch(`/v1/jobs/${id}`, { method: "DELETE" }).catch(() => undefined)
+    return files
   }
 
-  /** A finished job's media outputs (a job started with farm.media), held on the farm until sendMedia. */
+  /** A finished job's media outputs (a job started with farm.media), held on the farm until sendMedia. A plain read,
+   *  asked again as jobFiles is. */
   async jobMedia(id: string): Promise<Media[]> {
-    return ((await (await this.fetch(`/v1/jobs/${id}/media`)).json()) as { objects: Media[] }).objects
+    return again(async () => ((await (await this.fetch(`/v1/jobs/${id}/media`)).json()) as { objects: Media[] }).objects)
   }
 
-  /** Sends a job's media outputs to R2: each with an href goes there (a signed PUT), straight from the farm. */
+  /** Sends a job's media outputs to R2: each with an href goes there (a signed PUT), straight from the farm. Asked
+   *  again as jobFiles is: a PUT made twice leaves the same object. */
   async sendMedia(id: string, objects: Media[]): Promise<{ uploaded: number; bytes: number }> {
-    const r = await this.fetch(`/v1/jobs/${id}/media`, { method: "POST", body: JSON.stringify({ objects }), headers: { "content-type": "application/json" } })
-    return r.json()
+    return again(async () => (await this.fetch(`/v1/jobs/${id}/media`, { method: "POST", body: JSON.stringify({ objects }), headers: { "content-type": "application/json" } })).json())
   }
 
   /** A job from start to end: its output to onOutput as it comes; its exit code and the files it made or changed. A

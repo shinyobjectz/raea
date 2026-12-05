@@ -7,9 +7,10 @@
 //   GET  /v1/jobs/ID?from=N      {log: [{out}|{err}], next, exit?}: the output since line N, waiting up to 20 s for
 //                                more while it runs; exit once it has finished
 //   GET  /v1/jobs/ID/out?as=zst  the files the run made or changed, as tar.zst (as=gz: tar.gz, as=tar: a plain tar);
-//                                the job is removed after
+//                                a plain read, so an answer lost on the way is asked for again
+//   DELETE /v1/jobs/ID           the finished job removed, once its files have arrived
 //
-// Jobs live under ~/jobs and are removed an hour after they finish if nobody fetched them.
+// Jobs live under ~/jobs and are removed an hour after they finish if nobody dropped them.
 
 import { spawn, spawnSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
@@ -101,7 +102,7 @@ const PACK = { zst: ["--zstd"], gz: ["--gzip"], tar: [] } as const
 export type Packing = keyof typeof PACK
 export const packing = (as: string | null): Packing => (as === "gz" || as === "tar" ? as : "zst")
 
-/** The files the job's run made or changed, as a tar; the job is removed. */
+/** The files the job's run made or changed, as a tar; the job stays until drop(). */
 export function out(id: string, as: Packing = "zst"): Buffer | undefined {
   const j = jobs.get(id)
   if (!j || j.exit === undefined) return undefined
@@ -111,10 +112,17 @@ export function out(id: string, as: Packing = "zst"): Buffer | undefined {
   writeFileSync(list, changed.join("\n") + (changed.length ? "\n" : ""))
   const tar = spawnSync("tar", [...PACK[as], "-cf", "-", "-C", j.dir, "--verbatim-files-from", "-T", list], { maxBuffer: 16 << 30 })
   rmSync(list, { force: true })
-  rmSync(j.dir, { recursive: true, force: true })
-  jobs.delete(id)
   if (tar.status !== 0) throw new Error(`the results didn't pack: ${tar.stderr.toString().trim()}`)
   return tar.stdout
+}
+
+/** A finished job removed: whether there was one. */
+export function drop(id: string): boolean {
+  const j = jobs.get(id)
+  if (!j || j.exit === undefined) return false
+  rmSync(j.dir, { recursive: true, force: true })
+  jobs.delete(id)
+  return true
 }
 
 /** The ids of the jobs held now, for /v1/health. */

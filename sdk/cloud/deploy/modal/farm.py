@@ -6,7 +6,9 @@
 #
 #   POST /v1/jobs?args=JSON[&gpus=N][&gpu=KIND][&max_usd=X][&nv=1|0]   body: the project as a tar. {id}
 #   GET  /v1/jobs/ID?from=N                                    {log, next, exit?}, held up to 20 s for more
-#   GET  /v1/jobs/ID/out?as=zst|gz|tar                         the files the job made or changed; the job is removed
+#   GET  /v1/jobs/ID/out?as=zst|gz|tar                         the files the job made or changed (a plain read)
+#   DELETE /v1/jobs/ID                                         the finished job removed, once its files have arrived;
+#                                                              one nobody removes goes an hour after it finished
 #   GET  /v1/jobs/ID/media                                     with media=1: the job's media outputs [{path, oid, size}],
 #                                                              left out of /out
 #   POST /v1/jobs/ID/media {objects: [{path, oid, href, header}]}   PUTs each to its signed URL in R2 (farm_media.py)
@@ -732,6 +734,28 @@ def api():
         ws = [{"text": w.get("word", "").strip(), "start": float(w.get("start", 0)), "end": float(w.get("end", w.get("start", 0)))} for w in got.get("words") or [] if w.get("word", "").strip()]
         return {"model": got.get("_model", "openai/whisper-large-v3"), "duration": got.get("duration"), "text": got.get("text", ""), "words": ws}
 
+    # a finished job nobody removed (a box too old to send DELETE, or one that stopped first) goes after this, as
+    # server/jobs.ts's KEEP_MS
+    KEEP_S = 3600
+
+    def sweep():
+        """the finished jobs this container sees left longer than KEEP_S, removed: their ids"""
+        gone, now = [], time.time()
+        for id in os.listdir(JOBS) if os.path.isdir(JOBS) else []:
+            try:
+                ended = os.path.getmtime(f"{JOBS}/{id}/changed.txt")  # written as the job ends
+            except OSError:  # still running
+                continue
+            if now - ended > KEEP_S:
+                shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
+                gone.append(id)
+        return gone
+
+    async def forget(ids):
+        for id in ids:
+            for k in (id, f"{id}:exit"):
+                await logs.pop.aio(k, None)
+
     @web.post("/v1/jobs")
     async def start(req: Request):
         check(req)
@@ -754,7 +778,9 @@ def api():
             if x.returncode:
                 shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
                 raise HTTPException(400, f"the folder didn't unpack: {x.stderr.strip()}")
+            swept = await asyncio.to_thread(sweep)
             await vol.commit.aio()
+        await forget(swept)
         await logs.put.aio(id, [])
         await coordinate.spawn.aio(id, args, opts)
         return {"id": id}
@@ -860,12 +886,22 @@ def api():
         pack = {"zst": ["--zstd"], "gz": ["--gzip"], "tar": []}.get(req.query_params.get("as", "zst"), ["--zstd"])
         async with gate.use():
             r = await asyncio.to_thread(subprocess.run, ["tar", *pack, "-cf", "-", "-C", f"{JOBS}/{id}/work", "--verbatim-files-from", "-T", f"{JOBS}/{id}/changed.txt"], capture_output=True)
-            shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
-            await vol.commit.aio()
-        for k in (id, f"{id}:exit"):
-            await logs.pop.aio(k, None)
         if r.returncode:
             raise HTTPException(500, f"the results didn't pack: {r.stderr.decode().strip()}")
         return Response(r.stdout, media_type="application/octet-stream")
+
+    # GET out reads and never removes: when it removed the job before its answer was sent, an answer lost on the way
+    # lost the render. The box removes it here once the files have arrived whole
+    @web.delete("/v1/jobs/{id}")
+    async def drop(id: str, req: Request):
+        check(req)
+        if await logs.get.aio(f"{id}:exit") is None:
+            raise HTTPException(404, "no such finished job")
+        await reloaded()
+        async with gate.use():
+            shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
+            await vol.commit.aio()
+        await forget([id])
+        return {"id": id, "dropped": True}
 
     return web

@@ -74,7 +74,8 @@ once by default (the container is the sandbox); pass `onPermission` to decide th
 | `POST /v1/run` `{args, cwd}` | `raea ARGS` in the workspace; NDJSON `{out}`, `{err}`, then `{exit}` |
 | `POST /v1/jobs?args=JSON` | a render job: the body is a project as a tar (zstd, gzip or none), `raea ARGS` runs on it; `{id}` |
 | `GET /v1/jobs/ID?from=N` | the job's output since line N (held up to 20 s for more), and `exit` once it's done |
-| `GET /v1/jobs/ID/out?as=zst` | the files the job made or changed, as a tar (`zst`, `gz` or `tar`); the job is dropped |
+| `GET /v1/jobs/ID/out?as=zst` | the files the job made or changed, as a tar (`zst`, `gz` or `tar`), as often as asked |
+| `DELETE /v1/jobs/ID` | the finished job dropped, once its files have arrived (one nobody drops goes an hour after it ends) |
 | `POST /v1/login?agent=ID` | an agent's terminal sign-in: `{url, code, state}`; `GET` says where it is |
 | `WS /v1/acp?agent=ID` | one agent per socket; each text frame is one ACP JSON-RPC message |
 

@@ -297,3 +297,72 @@ exit 0
   rmSync(dir, { recursive: true, force: true })
   console.log("ok a cloud render's check")
 }
+
+{
+  // a job's files (jobs.ts): read as often as asked, the same each time, and gone only once dropped. GET out removed
+  // the job before its answer was sent, so an answer lost on the way lost the render. Needs GNU tar (the server's)
+  if (!execSync("tar --version", { encoding: "utf8" }).includes("GNU")) console.log("skipped a job's files: needs GNU tar")
+  else {
+    const home = mkdtempSync(path.join(os.tmpdir(), "raea-jobs-"))
+    const was = process.env.HOME
+    process.env.HOME = home
+    const jobs = await import("../server/jobs.ts")
+    process.env.HOME = was
+    const src = path.join(home, "src")
+    mkdirSync(src)
+    writeFileSync(path.join(src, "kept.txt"), "in")
+    const job = jobs.start(["-c", "echo made > made.txt"], execSync(`tar -cf - -C ${src} .`), "/bin/sh", process.env)
+    let f = await jobs.follow(job.id, 0)
+    while (f && f.exit === undefined) f = await jobs.follow(job.id, f.next)
+    assert.equal(f?.exit, 0)
+    const [a, b] = [jobs.out(job.id, "tar"), jobs.out(job.id, "tar")]
+    assert.ok(a && b && a.equals(b), "a second read of a job's files differs from the first")
+    assert.match(a.toString("latin1"), /made\.txt/)
+    assert.doesNotMatch(a.toString("latin1"), /kept\.txt/, "a file the run didn't touch came back")
+    assert.equal(jobs.drop(job.id), true)
+    assert.equal(jobs.out(job.id, "tar"), undefined, "a dropped job's files are still read")
+    assert.equal(jobs.drop(job.id), false)
+    rmSync(home, { recursive: true, force: true })
+    console.log("ok a job's files")
+  }
+}
+
+{
+  // the client's jobFiles against a farm that cuts its first answer off: asked again, and the job dropped (DELETE) only
+  // after the files arrived whole; a 404 is not asked again. Its media list and send, on a farm whose volume is busy,
+  // are asked again too
+  const http = await import("node:http")
+  const { RaeaCloud } = await import("../src/index.ts")
+  const seen: string[] = []
+  let outs = 0
+  const busy = new Set<string>()
+  const srv = http.createServer((req, res) => {
+    seen.push(`${req.method} ${req.url}`)
+    if (req.url?.startsWith("/v1/jobs/gone/")) return void res.writeHead(404).end("no such finished job")
+    if (req.url === "/v1/jobs/j1/media") {
+      // the farm's volume busy at the first of each: a 503 the client asks again on (farm.py's reloaded())
+      if (!busy.has(req.method!)) return void (busy.add(req.method!), res.writeHead(503).end("the farm's volume is busy: try again"))
+      return void res.writeHead(200).end(req.method === "GET" ? '{"objects":[{"path":"a.mp4"}]}' : '{"uploaded":1,"bytes":3}')
+    }
+    if (req.method === "DELETE") return void res.writeHead(405).end()
+    if (outs++ === 0) {
+      res.writeHead(200, { "content-length": "100" }).write("cut")
+      return void res.destroy()
+    }
+    res.writeHead(200).end("files")
+  })
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok))
+  const cloud = new RaeaCloud({ url: `http://127.0.0.1:${(srv.address() as { port: number }).port}`, token: "t" })
+  assert.equal(Buffer.from(await cloud.jobFiles("j1", "tar")).toString(), "files")
+  assert.deepEqual(seen, ["GET /v1/jobs/j1/out?as=tar", "GET /v1/jobs/j1/out?as=tar", "DELETE /v1/jobs/j1"])
+  seen.length = 0
+  await assert.rejects(cloud.jobFiles("gone", "tar"), /404/)
+  assert.deepEqual(seen, ["GET /v1/jobs/gone/out?as=tar"])
+  seen.length = 0
+  assert.deepEqual(await cloud.jobMedia("j1"), [{ path: "a.mp4" }])
+  assert.deepEqual(await cloud.sendMedia("j1", []), { uploaded: 1, bytes: 3 })
+  assert.deepEqual(seen, ["GET /v1/jobs/j1/media", "GET /v1/jobs/j1/media", "POST /v1/jobs/j1/media", "POST /v1/jobs/j1/media"])
+  srv.close()
+  console.log("ok the client reads a job's files and media again on a busy farm, and drops the job after")
+}
+

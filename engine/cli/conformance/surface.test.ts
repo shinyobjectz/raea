@@ -255,6 +255,20 @@ ${Array.from({ length: 40 }, (_, i) => `.u${i} { margin: ${i}px; }`).join("\n")}
     }
   });
 
+  // a take's jump cuts read through the ffmpeg CLI (cutplan.ts ffmpegCuts): where raea media cuts finds them
+  test.skipIf(spawnSync("ffmpeg", ["-version"]).status !== 0)("raea cut reads a take's jump cuts through ffmpeg, where the engine finds them", async () => {
+    const { ffmpegCuts } = await import("../src/cutplan.ts");
+    const dir = mkdtempSync(join(tmpdir(), "raea-ffcuts-"));
+    try {
+      const color = (c: string) => ["-f", "lavfi", "-i", `color=c=${c}:s=320x180:r=30:d=2`];
+      spawnSync("ffmpeg", ["-v", "error", "-y", ...color("red"), ...color("blue"), ...color("green"), "-filter_complex", "[0][1][2]concat=n=3:v=1:a=0", "-c:v", "libx264", "-pix_fmt", "yuv420p", join(dir, "t.mp4")]);
+      expect(ffmpegCuts(join(dir, "t.mp4"), 0.08)).toEqual([2, 4]);
+      expect(ffmpegCuts(join(dir, "missing.mp4"), 0.08)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   // raea cloud's footage/faces.json (prep's faces, found on its farm): perception.json takes each clip's face from it,
   // with no still and no raea-perceive (a box has none). A made clip and made-up faces, never real footage
   test.skipIf(spawnSync("ffmpeg", ["-version"]).status !== 0)("raea cut takes each clip's face from footage/faces.json", () => {

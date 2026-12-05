@@ -1,5 +1,6 @@
 // How raea cut times a take's lines: the take's light copy when raea cloud keeps one, its jump cuts (kept in raea's
 // cache) and sound level, and pace.ts's timing, kept off the take's own jump cuts. native.ts gives it the engine.
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -10,6 +11,35 @@ import { levelsOf, linesIn, pace, wavSamples, type Levels, type PaceOptions, typ
 export type TakeIO = { at: (p: string) => string; engineRun: (a: string[]) => string; engineJson: (a: string[]) => any; isAudio: (f: string) => boolean };
 
 const ms = (s: number) => Math.round(s * 1000) / 1000;
+
+/** A take's jump cuts read through the ffmpeg CLI where there is one: its luma at 160x90, every frame, scored as raea
+ *  media cuts scores them (ffmpeg's select scene: each frame's mean absolute difference from the last, less the
+ *  difference before it, over 100). ffmpeg decodes on every core; the engine's own decoder on a Linux box is openh264 on
+ *  one (12-05: 38 s for a 3.5-minute light copy, 66 s for a 6-minute one, against 4 s for ffmpeg), and a box step has
+ *  3 minutes. The small picture leaves a hard cut's score where it was and a frame's grain out. null where ffmpeg
+ *  can't read it: the engine reads it then. */
+export function ffmpegCuts(file: string, threshold: number): number[] | null {
+  const [w, h] = [160, 90];
+  const r = spawnSync("ffmpeg", ["-v", "info", "-nostats", "-i", file, "-an", "-vf", `scale=${w}:${h}:flags=area,format=gray,showinfo`, "-f", "rawvideo", "-"], { maxBuffer: 1 << 30 });
+  if (r.error || r.status !== 0 || !r.stdout?.length) return null;
+  // each frame's time, from showinfo's lines in order
+  const times = [...String(r.stderr).matchAll(/\bn:\s*\d+\s+pts:\s*-?\d+\s+pts_time:(-?[\d.]+)/g)].map((m) => Number(m[1]));
+  const n = w * h;
+  const frames = Math.floor(r.stdout.length / n);
+  if (!frames || times.length !== frames) return null;
+  const y = r.stdout as Buffer;
+  const out: number[] = [];
+  let prev = 0;
+  for (let f = 1; f < frames; f++) {
+    let sad = 0;
+    for (let i = f * n, j = (f - 1) * n, e = i + n; i < e; i++, j++) sad += Math.abs(y[i] - y[j]);
+    const mafd = sad / n;
+    const score = Math.min(Math.max(Math.min(mafd, Math.abs(mafd - prev)) / 100, 0), 1);
+    prev = mafd;
+    if (score > threshold) out.push(ms(times[f]));
+  }
+  return out;
+}
 
 /** cutPlan and takeLevels over `io`, each take's levels kept for the run */
 export function timing({ at, engineRun, engineJson, isAudio }: TakeIO) {
@@ -37,7 +67,7 @@ export function timing({ at, engineRun, engineJson, isAudio }: TakeIO) {
     } catch {
       kept = "";
     }
-    const cuts = (engineJson(["media", "cuts", file, "--threshold", "0.08"]).cuts as { at: number }[]).map((c) => c.at);
+    const cuts = ffmpegCuts(file, 0.08) ?? (engineJson(["media", "cuts", file, "--threshold", "0.08"]).cuts as { at: number }[]).map((c) => c.at);
     if (kept)
       try {
         mkdirSync(dirname(kept), { recursive: true });

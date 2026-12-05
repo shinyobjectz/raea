@@ -1,8 +1,9 @@
 //! The hooks `raea skills install` adds an agent (docs/agents.feature A5d, A5e; docs/skills.feature SK10), the same two
 //! for every harness, each written where and how that harness reads hooks: before a shell command, `raea hook AGENT`
-//! steers media opened in the Mac's viewer to `raea show`; after a file is saved, it runs the quick check on a
-//! composition. Claude Code's run after every tool and as a turn ends too, to hand the session what the person sent from
-//! the raea app (apps/check/src/inbox.rs). An event that already has a `raea hook` entry keeps it, its matcher widened
+//! steers media opened in the Mac's viewer to `raea show`; after a file is saved, it checks nothing (a render checks its
+//! own output, docs/check.feature CK1) and only hands the session what the person sent from the raea app
+//! (apps/check/src/inbox.rs). Claude Code's run after every tool, and Claude Code's and Codex's as a turn ends too, where
+//! `raea check --at done` holds the brief's goals. An event that already has a `raea hook` entry keeps it, its matcher widened
 //! to this raea's when an older raea wrote a narrower one.
 use crate::agent_mcp::user_home;
 use serde_json::{Value, json};

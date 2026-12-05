@@ -1,6 +1,6 @@
 ---
 title: "raea goal"
-summary: "The loop: the brief's goals, every rule each is held to, run at four moments (a save, a render's end, a hand-over, a stop) by `raea check`; the brief's plan by `raea goal tasks`; the next steps."
+summary: "The loop: the brief's goals, every rule each is held to, run at four moments (while editing, a render's end, a hand-over, a stop) by `raea check`; the brief's plan by `raea goal tasks`; the next steps."
 order: 42
 sources: ["sdk/goal/src/run.ts", "sdk/goal/src/contract.ts", "sdk/goal/src/tasks.ts", "sdk/goal/src/packs/index.ts", "core/brief/src/goal.rs", "apps/check/src/hook.rs", "engine/cli/src/verbs.rs"]
 ---
@@ -12,11 +12,11 @@ goal's `name` is how the report and other goals' `after` name it, and `after` ho
 name, and `checks` adds the project's own (`check()`s from raea/check, imported into brief.ts). With no goal, a
 project is held to the floor: every made video's frames, its floor measure and its look.
 
-Each check runs at its moments, and raea runs `raea goal check` at each one itself:
+Each check runs at its moments. raea runs `raea goal check` itself at the last three; nothing runs it after a save:
 
 | Moment | When | Who runs it |
 | --- | --- | --- |
-| `edit` | a composition, or any file under a goal, is saved | the agent's after-save hook (`raea hook`) |
+| `edit` | while a composition is being made | the agent or a person, as `raea check --at edit` |
 | `render` | a render's export is written | `raea render`, on a Mac and on a raea cloud box |
 | `publish` | the agent hands a video over | raea cloud's publish tool |
 | `done` | the agent's turn ends; a raea cloud stop or delivery | the Stop hook; raea cloud |

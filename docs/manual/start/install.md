@@ -44,8 +44,8 @@ The installer needs no account and no API key. Rendering, playing and checking a
 If `~/.local/bin` is not on your PATH, the installer says so and prints the line to add to your shell's profile.
 
 For another agent, `raea skills install --agent claude|codex|kimi|gemini` puts the skill where that agent reads
-skills, adds raea's hooks (the quick check after a composition is saved, and media sent to the raea app instead of the
-Mac's viewer) and the Blender MCP server; `--no-hooks` and `--no-mcp` leave them out.
+skills, adds raea's hooks (media sent to the raea app instead of the Mac's viewer, and `raea check` on the brief's goals
+as a turn ends) and the Blender MCP server; `--no-hooks` and `--no-mcp` leave them out.
 
 In Claude Code you can take the skill and the hooks as a plugin instead:
 `/plugin install raea --marketplace shinyobjectz/raea-skills`. Install raea with `RAEA_NO_SKILLS=1` then, so the
@@ -108,8 +108,9 @@ The installer adds the skill for Claude Code. For another agent, install it wher
 raea skills install --agent codex     # also: claude, kimi, gemini
 ```
 
-For Claude Code this also adds a hook that runs `raea check --quick` after each composition is saved and hands the
-agent what it finds. `--no-hooks` leaves the hook out.
+This also adds raea's hooks: media the agent opens goes to the raea app, and, for Claude Code and Codex, `raea check`
+holds the brief's goals as a turn ends. Nothing is checked after a save, since a render checks its own output.
+`--no-hooks` leaves the hooks out.
 
 If an agent's copy of the skill names a different version than `raea --version` prints, it should read `raea skill`
 instead: that is the skill exactly as your installed raea ships it.

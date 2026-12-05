@@ -145,11 +145,16 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
       Given a light copy whose original has no hash, or whose link ends within 5 minutes
       When its original is in footage/originals/ under the light copy's name (any extension)
       Then the render sends that file by its own hash, under the light copy's path
-      And footage/originals/ and .raea-cloud/proxies/ never go in a render's tar
+      And only a farm with its media cache gets an original by its file (by LFS or in the tar it would go as the light
+        copy), and only that farm an original of unknown size: for any other the take is rendered as its light copy
+      And .raea-cloud/proxies/ never goes in a render's tar, and an original no source names stays on the box
 
     Scenario: CL20. A render that read a light copy says so
       Given a light copy with no original either way
       Then the render prints NO ORIGINAL with its name, and is rendered from the light copy
-      And its manifest records {"originals": {"read": [...], "light": [...]}}, from which raea cloud marks it a draft
-        that is never shown or published
+      And its manifest records {"originals": {"read": [...], "light": [...]}} (a still's in OUT.render.json beside it),
+        checked or not, from which raea cloud marks it a draft that is never shown or published
+      And the farm's media list holds each original by its link in its light copy's place, with everything else that
+        went (12-05 review: the farm-cache path dropped the links while the manifest said they were read)
+      And an original of unknown size over 40 GB is refused as it downloads, before it fills the farm's volume
       And test/originals.ts and test/farm_media.py check CL17-CL20

@@ -13,7 +13,7 @@
 // A light copy with neither is rendered as itself and named in the render's manifest ("originals": {"light": [...]}),
 // so raea cloud never shows or publishes what was made from it.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { Media } from "../src/index.ts"
 
@@ -75,6 +75,8 @@ export function originalsMap(root: string): Record<string, Original> {
 
 /** a light copy's original fetched onto the box: footage/originals/ holds it under the light copy's name, any extension */
 export function originalFile(root: string, light: string): string | null {
+  // prep puts every light copy straight in footage/: one in a folder of its own has no original here by its name
+  if (path.posix.dirname(light) !== "footage") return null
   const dir = path.join(root, ORIGINALS_DIR)
   const want = stem(path.basename(light)).toLowerCase()
   let names: string[] = []
@@ -118,6 +120,44 @@ export function resolveOriginals(root: string, uses: (p: string) => boolean, now
     else r.light.push(l)
   }
   return r
+}
+
+/** what can reach the farm: an original by its file goes only into the farm's cache (by LFS or in the tar it would go as
+ *  the light copy), and one of unknown size only to a farm with the cache (an older farm checks every size). What can't
+ *  is rendered as its light copy, and said */
+export function settle(r: Resolved, farmCache: boolean): Resolved {
+  if (farmCache) return r
+  const out: Resolved = { byLink: [], byFile: new Map(), light: [...r.light], why: [...r.why] }
+  for (const m of r.byLink) {
+    if (m.size > 0) out.byLink.push(m)
+    else (out.light.push(m.path), out.why.push(`${m.path}: this farm has no media cache, so an original of unknown size can't go to it`))
+  }
+  for (const l of r.byFile.keys()) (out.light.push(l), out.why.push(`${l}: this farm has no media cache, so its original's file can't go to it`))
+  return out
+}
+
+/** the render's media by hash: what went (by LFS or into the farm's cache) with each original by its link in its light
+ *  copy's place */
+export function withOriginals<M extends { path: string }>(media: M[], r: Resolved): (M | (Media & { href: string }))[] {
+  const linked = new Set(r.byLink.map((m) => m.path))
+  return [...media.filter((m) => !linked.has(m.path)), ...r.byLink]
+}
+
+/** a render's record of what it read, in its manifest (its --manifest, else OUT.render.json beside it, made when there's
+ *  none: a still), so raea cloud never shows or publishes what was made from a light copy */
+export function recordOriginals(out: string, manifest: string | null, rec: { read: string[]; light: string[] }): string | null {
+  if (!rec.read.length && !rec.light.length) return null
+  const file = manifest && existsSync(manifest) ? manifest : `${out.slice(0, out.length - path.extname(out).length)}.render.json`
+  let m: Record<string, unknown> = {}
+  try {
+    if (existsSync(file)) m = JSON.parse(readFileSync(file, "utf8"))
+  } catch {
+    return null
+  }
+  if (!m || typeof m !== "object" || Array.isArray(m)) return null
+  m.originals = rec
+  writeFileSync(file, JSON.stringify(m))
+  return file
 }
 
 /** what a render read, for its manifest: the light copies sent as their originals, and those sent as themselves */

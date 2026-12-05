@@ -22,7 +22,7 @@ import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { RaeaCloud } from "../src/index.ts"
 import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs, unusedMedia } from "./media.ts"
-import { originalsRecord, resolveOriginals } from "./originals.ts"
+import { originalsRecord, recordOriginals, resolveOriginals, settle, withOriginals } from "./originals.ts"
 
 const REAL = process.env.RAEA_REAL ?? "/opt/raea/bin/raea"
 // flags whose value is a path raea writes; the rest of a render's path arguments are read
@@ -93,7 +93,7 @@ async function main() {
   {
     const oi = args.indexOf("-o")
     const o = oi >= 0 ? (args[oi + 1] ?? "") : ""
-    if (args[0] === "render" && /\.(mp4|mov|m4v|webm)$/i.test(o) && !args.includes("--manifest") && process.env.RAEA_CLOUD_CHECK !== "0")
+    if (args[0] === "render" && /\.(mp4|mov|m4v|webm)$/i.test(o) && !args.includes("--manifest"))
       args.push("--manifest", `${o.slice(0, o.length - path.extname(o).length)}.render.json`)
   }
   const url = process.env.RAEA_CLOUD_GPU_URL
@@ -106,7 +106,7 @@ async function main() {
   try {
     // kits/ (raea-game-kit) is a link into the box's shared cache, hundreds of MB, that the farm can't follow: a
     // composition uses copies of the kit files it needs in its own folder (11-21: the dangling link hung farm jobs)
-    const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies ./footage/originals").split(/\s+/).filter(Boolean)
+    const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies").split(/\s+/).filter(Boolean)
     // zstd with GNU tar (the image's); gzip with another tar (a Mac's), whose zstd needs a program of its own
     const gnu = spawnSync("tar", ["--version"], { encoding: "utf8" }).stdout?.includes("GNU")
     const sent = path.join(tmp, "in.tar")
@@ -118,13 +118,10 @@ async function main() {
     const skip = (rel: string) => excluded(excludes)(rel) || unused.has(rel)
     // each light copy the render reads goes as its full-size original (originals.ts): by its link, fetched by the farm
     // itself, else by its file here. The light copy's own bytes never go
-    const orig = resolveOriginals(p.root, (rel) => !skip(rel))
+    let orig = resolveOriginals(p.root, (rel) => !skip(rel))
     const linked = new Set(orig.byLink.map((m) => m.path))
     const sendable = (rel: string) => skip(rel) || linked.has(rel)
-    if (orig.byLink.length || orig.byFile.size) say(`${orig.byLink.length + orig.byFile.size} takes go as their full-size originals${orig.byLink.length ? ` (${orig.byLink.length} fetched by the farm from the library)` : ""}`)
-    for (const w of orig.why) say(`${w}, so its original goes from footage/originals/ when it's there`)
-    if (orig.light.length) say(`NO ORIGINAL for ${orig.light.join(", ")}: rendered from the light copy, so this render is a draft that's never shown or published`)
-    let byHash = typeof lfs === "string" ? [] : [...(await inputs(p.root, lfs, sendable)), ...orig.byLink]
+    let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, sendable)
     // not in raea's LFS: the media goes into the farm's own cache by hash, once, instead of in every render's tar
     // (RAEA_CLOUD_GPU_BLOBS=0 puts it back in the tar). A farm without the cache, or one that can't be reached here,
     // leaves it in the tar, and the health check below says why the farm can't be reached
@@ -133,8 +130,13 @@ async function main() {
       viaFarm = await farmInputs(p.root, farmBlobs(url, token), sendable, say, undefined, orig.byFile).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
       if (viaFarm) byHash = viaFarm.media
     }
-    // a farm without the cache still fetches what has a link
-    if (typeof lfs === "string" && !viaFarm) byHash = [...orig.byLink]
+    // what reaches the farm decides what the render reads, decided once for every path: each original by its link in its
+    // light copy's place; what can't go is the light copy, recorded
+    orig = settle(orig, !!viaFarm)
+    byHash = withOriginals(byHash, orig)
+    if (orig.byLink.length || orig.byFile.size) say(`${orig.byLink.length + orig.byFile.size} takes go as their full-size originals${orig.byLink.length ? ` (${orig.byLink.length} fetched by the farm from the library)` : ""}`)
+    for (const w of orig.why) say(w)
+    if (orig.light.length) say(`NO ORIGINAL for ${orig.light.join(", ")}: rendered from the light copy, so this render is a draft that's never shown or published`)
     const extra: string[] = []
     if (unused.size) {
       writeFileSync(path.join(tmp, "unused-excludes"), mediaExcludes([...unused].map((f) => ({ path: f, oid: "", size: 0 }))))
@@ -192,6 +194,13 @@ async function main() {
     }
     rmSync(path.join(p.root, ".raea-cloud-out"), { recursive: true, force: true })
     for (const m of p.moves) rmSync(path.join(p.root, m.from), { force: true })
+    // what it read, kept with it whether it's checked or not, video or still (CL20)
+    {
+      const oi = args.indexOf("-o")
+      const mi = args.indexOf("--manifest")
+      const out = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
+      if (out && existsSync(out)) recordOriginals(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, originalsRecord(orig))
+    }
     if (finish) {
       const bytes = await finish()
       say(`its media (${(bytes / 1e6).toFixed(1)} MB) went from the farm to R2; here it's pointers (git lfs pull PATH brings one here)`)
@@ -217,11 +226,7 @@ async function main() {
       if (existsSync(beside)) {
         try {
           const m = JSON.parse(readFileSync(beside, "utf8"))
-          const named = byHash.length ? localSources(m, byHash, p.root) : false
-          const rec = originalsRecord(orig)
-          if (rec.read.length || rec.light.length) m.originals = rec
-          if (named || m.originals) writeFileSync(beside, JSON.stringify(m))
-          if (m.originals && man && man !== beside && existsSync(man)) writeFileSync(man, JSON.stringify(m))
+          if (byHash.length && localSources(m, byHash, p.root)) writeFileSync(beside, JSON.stringify(m))
         } catch (e) {
           say(`${path.basename(beside)}: ${(e as Error).message}`)
         }

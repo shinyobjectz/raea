@@ -43,9 +43,21 @@ def inside(work, rel):
     return p == os.path.realpath(work) or p.startswith(os.path.realpath(work) + os.sep)
 
 
-def get(href, header, dest):
+# the most an original of unknown size may be: a link that answers with more is refused before it fills the volume
+UNKNOWN_MAX = 40 << 30
+
+
+def get(href, header, dest, limit=None):
     req = urllib.request.Request(href, headers={**AGENT, **(header or {})})
     with urllib.request.urlopen(req, timeout=600) as r, open(dest, "wb") as f:
+        if limit:
+            n = 0
+            while chunk := r.read(8 << 20):
+                n += len(chunk)
+                if n > limit:
+                    raise ValueError(f"media: {href.split('?')[0]} is over {limit >> 30} GB, more than an original of unknown size may be")
+                f.write(chunk)
+            return
         shutil.copyfileobj(r, f, CHUNK)
 
 
@@ -94,7 +106,12 @@ def fetch(work, cache, log=print, download=get, check=probe):
             cached += os.path.getsize(blob)
         else:
             tmp = f"{blob}.part-{os.getpid()}"
-            download(o["href"], o.get("header"), tmp)
+            try:
+                download(o["href"], o.get("header"), tmp, *([UNKNOWN_MAX] if size <= 0 else []))
+            except Exception:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+                raise
             got = sha256(tmp)
             if got != oid or (size > 0 and os.path.getsize(tmp) != size):
                 os.remove(tmp)

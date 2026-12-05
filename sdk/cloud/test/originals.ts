@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { excluded, farmBlobs, farmInputs } from "../server/media.ts"
-import { lightCopies, originalFile, originalsRecord, resolveOriginals } from "../server/originals.ts"
+import { lightCopies, originalFile, originalsRecord, recordOriginals, resolveOriginals, settle, withOriginals } from "../server/originals.ts"
 
 const ok = (m: string) => console.log(`ok ${m}`)
 const assert = (c: unknown, m: string) => {
@@ -121,4 +121,39 @@ assert(c.oid === sha(cOrig) && c.size === cOrig.length && held.get(c.oid) === cO
 const d = got!.media.find((m) => m.path === "footage/d.mp4")!
 assert(d.oid === sha(readFileSync(path.join(root, "footage/d.mp4"))), "d, with no original, goes as itself")
 ok("an original's file sent in its light copy's place; footage/originals/ and kept light copies never sent")
+// the one list the farm gets: what went, with each original by its link in its light copy's place (12-05 review: the
+// farm-cache path kept only what went, and the links were dropped while the manifest said they were read)
+const went = [{ path: "footage/c.mp4", oid: "c".repeat(64), size: 5 }, { path: "media/logo.png", oid: "d".repeat(64), size: 9 }, { path: "footage/a.mp4", oid: "e".repeat(64), size: 7 }]
+const all = withOriginals(went, r)
+assert(all.length === 4 && all.filter((m) => m.path === "footage/a.mp4").length === 1, `each path once (${all.map((m) => m.path)})`)
+assert((all.find((m) => m.path === "footage/a.mp4") as { href?: string }).href === "https://r2.example/a?sig=1", "the light copy's path carries its original's link")
+assert(all.some((m) => m.path === "footage/b.mp4") && all.some((m) => m.path === "media/logo.png"), "the links and the rest, together")
+ok("the farm's list holds every original by its link, and what went")
+
+// a farm with no media cache: an original by its file, and one of unknown size, can't reach it, so they're light
+assert(settle(r, true) === r, "a farm with the cache takes them all")
+const old = settle(r, false)
+assert(old.byLink.map((m) => m.path).join() === "footage/a.mp4", `only a known size by link (${old.byLink.map((m) => m.path)})`)
+assert(old.byFile.size === 0 && old.light.join() === "footage/d.mp4,footage/b.mp4,footage/c.mp4", `the rest light (${old.light})`)
+assert(old.why.filter((w) => w.includes("no media cache")).length === 2, "and said")
+ok("a farm without the cache gets only what it can take; the rest is recorded light")
+
+// the record: into the manifest, or beside a still that has none
+const rec2 = originalsRecord(old)
+const man = path.join(root, "out/cut.render.json")
+put("out/cut.mp4", "v")
+put("out/cut.render.json", JSON.stringify({ frames: [1] }))
+assert(recordOriginals(path.join(root, "out/cut.mp4"), man, rec2) === man, "into the manifest")
+const mj = JSON.parse(readFileSync(man, "utf8"))
+assert(mj.frames[0] === 1 && mj.originals.light.includes("footage/b.mp4"), "the manifest kept, the record added")
+put("out/still.png", "p")
+const side = recordOriginals(path.join(root, "out/still.png"), null, rec2)
+assert(side?.endsWith("out/still.render.json") && JSON.parse(readFileSync(side!, "utf8")).originals.read.join() === "footage/a.mp4", "beside a still")
+assert(recordOriginals(path.join(root, "out/x.png"), null, { read: [], light: [] }) === null, "nothing to record, nothing written")
+ok("every render keeps its record, a still beside it")
+
+put("footage/day1/take.mp4", light("t"))
+put("footage/originals/take.mov", "T")
+assert(originalFile(root, "footage/day1/take.mp4") === null, "a light copy in a folder of its own isn't matched by name")
+ok("an original's file is matched only for a light copy straight in footage/")
 console.log("originals: all ok")

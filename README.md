@@ -11,7 +11,7 @@
 
 <p align="center">
   Tell your AI what to make. Videos, motion graphics, 3D and games, written as React and TypeScript<br>
-  (the code your AI already writes) and rendered on your own GPU, faster than they play.
+  (the code your AI already writes) and rendered on your own GPU.
 </p>
 
 <p align="center">

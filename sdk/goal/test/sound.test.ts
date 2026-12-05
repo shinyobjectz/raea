@@ -97,3 +97,13 @@ test("a voice clip, or a take named only by a farm cache's hash, that isn't here
   assert.deepEqual(findings.map((x) => [x.level, x.at]), [["error", 0], ["warn", 0], ["error", 1]])
   assert.match(findings[0].says, /^a take named only by its hash isn't on this machine/)
 })
+
+test("a word timed longer than a word runs is no word to cut in two (12-04, Elfster run 5: \"secret\" over 23.7 s)", () => {
+  const words = [{ text: "secret", start: 1.0, end: 24.7 }]
+  const db: number[] = []
+  for (let t = 0; t < 30; t += 0.01) db.push(-50)
+  const take: Levels = { start: 0, db }
+  const clip: Clip = { key: "n1", from: 150, to: 300, src: "/w/work/media/raw/take.mov", at: 5, gainDb: 0, bus: "voice" }
+  // a cut 4 s into the stretch, on quiet: nothing to say about a word
+  assert.equal(editPoints(clip, 30, words, take).filter((f) => f.kind === "edit-in-word").length, 0)
+})

@@ -46,8 +46,9 @@ default" is a stand-in; replace it if the live page shows the real one.
 ## What to do
 
 - Load the styles once, at the top of the main component: `import { css } from "./styles.gen"` and
-  `<style>{css}</style>`. `raea render` (and `play` and `bundle`) writes styles.gen.ts from
-  brand/brand.css and the Tailwind classes the project uses, so a refreshed kit restyles the piece without edits.
+  `<style>{css}</style>`. `raea render` (and `play` and `bundle`) compiles styles.gen into each bundle from
+  brand/brand.css and the Tailwind classes the project uses, so a refreshed kit restyles the piece without edits. The
+  project's own styles.gen.ts only declares `css` for the type-checker.
 - A face the kit names but this Mac doesn't have: put its files in `media/fonts/` and declare each with `@font-face`
   in brand/brand.css (or a `<style>`), its `src` the file's path: `src: url("media/fonts/Sohne-600.woff2")`
   (relative to the edit), `url("/media/fonts/Sohne-600.woff2")`, or `url(${staticFile("fonts/Sohne-600.woff2")})`

@@ -1,7 +1,7 @@
 //! A composition's TSX made into one script the engine runs: the edit's folder, raea's SDK packages and the media it
 //! imports copied into a work folder and rewritten (rewrite.rs), the entry that steps its Clock (entry.rs), bundled by
 //! raea-bundle's library (fresh.rs) with what it imports from outside its folder (outside.rs), kept by what it was made
-//! from (cache.rs), with its styles.gen.ts written first (styles.rs). Also the options a render takes for it
+//! from (cache.rs), with its styles.gen.ts compiled into the work folder (styles.rs). Also the options a render takes for it
 //! (`CompOpts`) and the CSS a page gets beside it.
 
 use std::path::{Path, PathBuf};
@@ -227,8 +227,6 @@ pub fn comp_opts(args: &[String]) -> R<CompOpts> {
 /// into its media/ and the bundle names it relatively, so the two travel together (to the iPhone).
 pub fn bundle_composition(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Option<&Path>) -> R<()> {
     let dir = tsx.parent().unwrap().to_path_buf();
-    // `import { css } from "./styles.gen"`: written (or brought up to date) before the bundler looks for it
-    styles::ensure(&dir)?;
     jsx_escape_lint(&dir);
     // a bundle made from these same inputs before is copied instead of bundled again (lightspeed F5): the copying and
     // bundling on every open, render and play. Not a portable one (it copies media beside it)
@@ -239,8 +237,8 @@ pub fn bundle_composition(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Opt
     }
     bundle_fresh(tsx, out_js, o, portable)?;
     if let Some(c) = cached {
-        // written whole, then moved in
-        let tmp = c.with_extension(format!("{}.tmp", std::process::id()));
+        // written whole, then moved in (a name of this thread's own: two threads may bundle the same edit at once)
+        let tmp = c.with_extension(format!("{}-{:?}.tmp", std::process::id(), std::thread::current().id()));
         if let Some(d) = c.parent() && std::fs::create_dir_all(d).is_ok() && std::fs::copy(out_js, &tmp).is_ok() && std::fs::rename(&tmp, &c).is_ok() {
             prune_cache(d, "js", 64);
         } else {

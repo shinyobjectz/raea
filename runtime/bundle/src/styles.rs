@@ -1,8 +1,10 @@
 //! styles.gen.ts for a composition that imports it (`import { css } from "./styles.gen"`): the brand kit's variables
 //! (brand/brand.css beside the edit, its @imports dropped: Blitz loads no remote CSS), then Tailwind 4 for every class
 //! any .ts or .tsx in the edit's folder uses, with raea's brand theme (engine/cli/template/theme.css: class names onto
-//! --brand-* variables). render, play, bundle and export-game write it before they bundle, as the legacy app does
-//! (apps/legacy/shell/src/tailwind.rs: the same compile, which this follows byte for byte, but for the classes inside a
+//! --brand-* variables). It is compiled into each bundle's own work folder (fresh.rs), never written into the edit's
+//! folder, so renders of one folder side by side (a farm's parts on one volume) never truncate a file another is
+//! reading; a project's own styles.gen.ts only declares `css` for its type-checker. The compile is the legacy app's
+//! (apps/legacy/shell/src/tailwind.rs, which this follows byte for byte, but for the classes inside a
 //! template's `${...}`, which it finds: docs/targets.feature T5a). Tailwind's compiler runs on raea's
 //! JavaScriptCore (raea-native's js-exec), from the package raea ships (sdk/react/tw/node_modules/tailwindcss under
 //! raea_io_home::home(): the checkout's, or an install's share/raea).
@@ -15,7 +17,7 @@ use serde_json::json;
 
 type R<T> = Result<T, String>;
 
-const FILE: &str = "styles.gen.ts";
+pub const FILE: &str = "styles.gen.ts";
 
 /// The compile, as the legacy app's tailwind.rs runs it: `@import "tailwindcss"` and the theme, Tailwind's own stylesheets from
 /// the package, the candidates built
@@ -58,31 +60,15 @@ fn sources(space: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// styles.gen.ts in `dir`, written when some code there imports it and it's missing or older than that code or
-/// brand/brand.css (an unchanged compile keeps the file and its time). A folder that doesn't import it is left alone.
-pub fn ensure(dir: &Path) -> R<()> {
+/// styles.gen.ts as the bundle of the edit in `dir` imports it (FILE in the work folder's copy of `dir`), or None when
+/// no code there imports it. `dir` is only read.
+pub fn module(dir: &Path) -> R<Option<String>> {
     let code: Vec<PathBuf> = sources(dir).into_iter().filter(|p| p.file_name().is_none_or(|n| n != FILE)).collect();
-    let imports = code.iter().any(|p| std::fs::read_to_string(p).is_ok_and(|t| t.contains("/styles.gen\"") || t.contains("/styles.gen'") || t.contains("/styles.gen.ts\"")));
-    if !imports {
-        return Ok(());
-    }
-    let file = dir.join(FILE);
-    let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
-    if let Some(made) = modified(&file) {
-        let newest = code.iter().map(PathBuf::as_path).chain(std::iter::once(dir.join("brand/brand.css").as_path())).filter_map(modified).max();
-        if newest.is_none_or(|n| n <= made) {
-            return Ok(());
-        }
+    if !code.iter().any(|p| std::fs::read_to_string(p).is_ok_and(|t| t.contains("/styles.gen\"") || t.contains("/styles.gen'") || t.contains("/styles.gen.ts\""))) {
+        return Ok(None);
     }
     let css = css(dir, &code)?;
-    let body = format!("// written by raea from brand/brand.css and the project's Tailwind classes; don't edit\nexport const css = {};\n", serde_json::to_string(&css).map_err(|e| e.to_string())?);
-    if std::fs::read_to_string(&file).ok().as_deref() != Some(body.as_str()) {
-        std::fs::write(&file, body).map_err(|e| format!("{}: {e}", file.display()))?;
-    } else {
-        // the same CSS: its time moves on, so the next render skips the compile
-        let _ = std::fs::File::options().append(true).open(&file).and_then(|f| f.set_modified(std::time::SystemTime::now()));
-    }
-    Ok(())
+    Ok(Some(format!("// written by raea from brand/brand.css and the project's Tailwind classes; don't edit\nexport const css = {};\n", serde_json::to_string(&css).map_err(|e| e.to_string())?)))
 }
 
 /// An app's Tailwind (docs/targets.feature T0b): every class any .ts or .tsx in `dir` uses, with Tailwind's own default

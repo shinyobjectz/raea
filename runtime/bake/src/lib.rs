@@ -304,8 +304,8 @@ pub fn bake_cached(js: &Path, build: u64) -> R<Baked> {
     }
     let b = bake(js)?;
     if std::fs::create_dir_all(&dir).is_ok() {
-        // written whole, then moved in, so a reader never sees half of one
-        let tmp = dir.join(format!(".{key:016x}.{}.tmp", std::process::id()));
+        // written whole, then moved in, so a reader never sees half of one; named per thread, as the bundle cache's is
+        let tmp = dir.join(format!(".{key:016x}.{}-{:?}.tmp", std::process::id(), std::thread::current().id()));
         if std::fs::write(&tmp, serde_json::to_vec(&to_json(&b)).unwrap_or_default()).is_ok() && std::fs::rename(&tmp, &path).is_ok() {
             raea_runtime_bundle::prune_cache(&dir, "json", 64);
         } else {

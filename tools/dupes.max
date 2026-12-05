@@ -29,5 +29,8 @@
 #          tone) and Rng::range (core/grow mesh.rs Rng::range in f64; foliage's stream is its own, so moving it to
 #          core/grow's would change every tree)
 #   near:  runtime/live props.rs Live::controls/held (accessors); io/av1 and io/soft Backend::sound (one-line forwards)
-exact=293
-near=57
+# Moved one from exact to near when styles.gen.ts stopped being written beside the edit: 293/57 -> 292/58, the same 350
+# groups. styles.rs's file-time closure went with the write, and apps/game export.rs:72 (the newest file by time), its
+# exact pair, now matches apps/media lod.rs:243 (a file's size) by shape only.
+exact=292
+near=58

@@ -26,7 +26,6 @@
 # - the clipping check (RAEA_CLIP_CHECK) is off on the GPUs: it is an agent's lint, and on a server's CPU it took more
 #   of a render than its frames (bench/gpus.py)
 
-import contextlib
 import json
 import os
 import re
@@ -162,7 +161,7 @@ if os.path.isdir(os.path.join(OVERLAY, "video")):
         "cp $O/raea/src/index.tsx $S/raea/src/index.tsx && echo 'overlay: zones'; fi"
     )
 # last: files added without copy (these) can't be followed by a build step
-image = image.add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
+image = image.add_local_python_source("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)
@@ -615,87 +614,16 @@ def scene_run(frames: list[str]) -> list:
 def api():
     import asyncio
 
+    import farm_gate
+
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
     web = FastAPI()
     token = os.environ["RAEA_CLOUD_TOKEN"]
 
-    # This container serves many requests at once, and a volume reload refuses while any of them has a file open
-    # (ConflictError) and, when it goes ahead, takes /farm away from a request mid-write (PermissionError making a
-    # job's folder). 11-25: StreetTalk's renders lost a finished job's results (GET out: 500) and failed to start
-    # (POST jobs: 500) whenever two agents rendered together. So requests that touch the volume share it, and a
-    # reload waits until none of them is in it.
-    class Gate:
-        # 12-04 (one-check proof, 12 cuts in flight): blob uploads and other requests kept the volume in use without a
-        # break, a reload waited for none of them to be in it, and GET out sat behind it past Modal's 150 s web limit:
-        # 408, and Elfster's finished cut was lost. So a waiting reload holds new users back (it goes next), a reload
-        # that starts after a request asked for one serves that request too, and a wait has a limit (a 503, asked again)
-        def __init__(self):
-            self.users = 0
-            self.reloading = False
-            self.waiting = 0
-            self.begun = 0  # reloads started
-            self.fresh = 0  # the latest reload that worked, by its start
-            self.cond = asyncio.Condition()
-
-        @contextlib.asynccontextmanager
-        async def use(self):
-            async with self.cond:
-                await self.cond.wait_for(lambda: not self.reloading and not self.waiting)
-                self.users += 1
-            try:
-                yield
-            finally:
-                async with self.cond:
-                    self.users -= 1
-                    self.cond.notify_all()
-
-        async def reload(self, wait: bool = True, within: "float | None" = None) -> bool:
-            """the volume as other containers committed it; with wait=False skipped (False) while the volume is in use,
-            and False when `within` seconds pass first"""
-            async with self.cond:
-                if not wait and (self.users or self.reloading or self.waiting):
-                    return False
-                want = self.begun + 1
-                self.waiting += 1
-                try:
-                    ready = lambda: self.fresh >= want or (not self.users and not self.reloading)
-                    if within is None:
-                        await self.cond.wait_for(ready)
-                    else:
-                        await asyncio.wait_for(self.cond.wait_for(ready), within)
-                except asyncio.TimeoutError:
-                    return False
-                finally:
-                    self.waiting -= 1
-                    self.cond.notify_all()
-                if self.fresh >= want:
-                    return True
-                self.reloading = True
-                self.begun += 1
-                mine = self.begun
-            ok = False
-            try:
-                for pause in (0.5, 1, 2, 4, 0):
-                    try:
-                        await vol.reload.aio()
-                        ok = True
-                        return True
-                    except Exception as e:  # modal.exception.ConflictError: a file open elsewhere in this container
-                        if not pause:
-                            print(f"raea farm: the volume wouldn't reload: {e}")
-                            return False
-                        await asyncio.sleep(pause)
-                return False
-            finally:
-                async with self.cond:
-                    self.reloading = False
-                    if ok:
-                        self.fresh = mine
-                    self.cond.notify_all()
-
-    gate = Gate()
+    # requests that touch the volume share it, and a reload waits until none of them is in it (farm_gate.py)
+    gate = farm_gate.Gate(vol)
     # under Modal's 150 s web request limit, past which the request is lost (408) and a box can't ask again
     RELOAD_WAIT_S = 100
 

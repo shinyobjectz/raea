@@ -13,6 +13,7 @@ import { check, found } from "raea/check"
 import type { CutGoal, CutPlan } from "raea/brief.gen"
 import type { FileFacts, Job, Manifest } from "../facts.ts"
 import { has, inOrder, joined, norm, SAY_GAP, saidAt } from "../text.ts"
+import { quote } from "../text.ts"
 
 export const CTA_WITHIN = 8
 /** how much of the CTA a run of words must have, in order */
@@ -98,7 +99,7 @@ export const quotesPack = check<Job>({ id: "quotes", text: "every rule quotes th
   if (!existsSync(file)) return found({ says: `no brief text at ${c.brief}: pdftotext -layout BRIEF.pdf ${c.brief}`, fix: `pdftotext -layout BRIEF.pdf ${c.brief}` })
   const text = norm(readFileSync(file, "utf8"))
   const unfound = quotes(c).filter(([, from]) => !has(text, norm(from)))
-  if (unfound.length) found({ says: `not in the brief's text, word for word: ${unfound.map(([what, from]) => `${what} ("${from.slice(0, 60)}")`).join("; ")}` })
+  if (unfound.length) found({ says: `not in the brief's text, word for word: ${unfound.map(([what, from]) => `${what} ("${quote(from, 60)}")`).join("; ")}` })
 })
 
 export const countPack = check<Job>({ id: "count", text: "as many cuts as the brief asks for, or a person's answer saying why not", over: "job", at: ["edit", "done"] }, async (j) => {

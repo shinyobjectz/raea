@@ -11,6 +11,7 @@
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import type { Word } from "../media.ts"
+import { quote } from "../text.ts"
 
 export type Finding = { level: "error" | "warn"; kind: "buried" | "quiet"; at: number; says: string }
 
@@ -80,7 +81,7 @@ export function voice(db: number[], heard: Word[]): Finding[] {
     const under = typical - d
     if (under < QUIET_WARN || l.length < 2) continue
     const text = l.map((w) => w.text).join(" ")
-    out.push({ level: under >= QUIET_ERROR ? "error" : "warn", kind: "quiet", at: l[0].start, says: `"${text.length > 60 ? `${text.slice(0, 57)}...` : text}" at ${l[0].start.toFixed(1)} s is ${under.toFixed(1)} dB quieter than the other lines: lift it about ${under.toFixed(0)} dB so it's heard like the rest` })
+    out.push({ level: under >= QUIET_ERROR ? "error" : "warn", kind: "quiet", at: l[0].start, says: `"${quote(text, 57)}" at ${l[0].start.toFixed(1)} s is ${under.toFixed(1)} dB quieter than the other lines: lift it about ${under.toFixed(0)} dB so it's heard like the rest` })
   }
   return out.sort((a, b) => a.at - b.at)
 }

@@ -24,6 +24,7 @@ import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
 import { placeReport } from "./packs/place.ts"
 import { tasksMain } from "./tasks.ts"
+import { wellFormed } from "./text.ts"
 
 /** the checks every project is held to once, whatever its goals: none in the loop (12-04: `registered`, how brief.ts
  *  imports files, failed every Dutch cut, and the taste check waits on every box; neither is a fault in the work) */
@@ -220,7 +221,8 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     verdicts.push({ name, kind: contract?.kind ?? "floor", step: contract?.step ?? null, after: contract?.after ?? [], passed: errors === 0 && broke.length === brokeBefore, errors, warnings: mine.filter((x) => x.level === "warn").length, checks: checks.map((c) => c.id), files: files.map((f) => f.path) })
   }
   findings.sort((a, b) => (a.file ?? "").localeCompare(b.file ?? "") || (a.seconds?.[0] ?? -1) - (b.seconds?.[0] ?? -1))
-  findings.splice(0, findings.length, ...collapse(findings))
+  // printed and saved whole: no finding holds half a character (12-05, Dutch run 9: one broke the check as it printed)
+  findings.splice(0, findings.length, ...collapse(findings).map((x) => ({ ...x, says: wellFormed(x.says), fix: x.fix && wellFormed(x.fix) })))
   const errors = findings.filter((x) => x.level === "error").length
   return {
     object: "goal.check",

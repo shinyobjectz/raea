@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { RATE, stem, type Faces } from "../media.ts"
+import { quote } from "../text.ts"
 
 /** a face this share of the frame's height or more is someone in the shot, not a passer-by far behind */
 export const FACE_MIN = 0.05
@@ -127,7 +128,7 @@ export function smallText(manifest: any): Finding[] {
   }
   const out: Finding[] = []
   for (const [text, { at, px }] of seen) {
-    const q = text.length > 40 ? `"${text.slice(0, 40)}..."` : `"${text}"`
+    const q = `"${quote(text, 40)}"`
     if (px < TEXT_ERROR) out.push({ level: "error", kind: "text-small", at, says: `${q} is ${px.toFixed(0)} px (in a 1080-wide frame): under ${TEXT_ERROR} px no one reads it on a phone. Make it bigger, or cut words so it fits bigger` })
     else if (px < TEXT_WARN) out.push({ level: "warn", kind: "text-small", at, says: `${q} is ${px.toFixed(0)} px: small for anything but a badge or small print (captions 52 px, hooks 64 px)` })
   }

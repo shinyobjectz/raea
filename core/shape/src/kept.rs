@@ -4,9 +4,64 @@
 //! program's size and time: another build may cut differently), and read back as the bytes that were written, so
 //! what is drawn from it is what would have been made. RAEA_SHAPE_CACHE=0 turns it off, =DIR moves it from raea's
 //! caches folder (shapes/ in it).
+//!
+//! The kept folders (shapes/ here, buffers/ for buffer.rs's kept BufferMesh text) are pruned once a process, at its
+//! first write into each: the least recently used files go until the folder holds KEEP_BYTES, and none read or written
+//! in the last IN_USE goes. Every read touches its file, so a buffer a running scene names stays. Unpruned, buffers/
+//! grew by an animated BufferMesh's ~10 MB a frame and filled the disk.
 
 use crate::Tris;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+/// What each kept folder holds before its least recently used files go.
+const KEEP_BYTES: u64 = 4 << 30;
+
+/// A kept file read or written this recently stays, whatever its folder holds: a render reads its buffers as its frames
+/// draw, and none may go mid-render. Two hours, as a render's work folder is kept (raea-runtime-bundle's sweep).
+const IN_USE: Duration = Duration::from_secs(2 * 3600);
+
+/// A kept file just used: its time moved on, so the prune takes the least recently used first.
+pub(crate) fn touch(p: &Path) {
+    let _ = std::fs::File::options().append(true).open(p).and_then(|f| f.set_modified(SystemTime::now()));
+}
+
+/// `dir` pruned (prune), the first time this process writes into it.
+pub(crate) fn prune_once(dir: &Path) {
+    static DONE: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+    {
+        let mut done = DONE.lock().unwrap_or_else(|e| e.into_inner());
+        if done.iter().any(|d| d == dir) {
+            return;
+        }
+        done.push(dir.to_path_buf());
+    }
+    prune(dir, KEEP_BYTES, SystemTime::now());
+}
+
+/// The files of `dir` (a write cut short too) removed least recently used first while it holds more than `keep` bytes,
+/// stopping at the first used within IN_USE of `now`.
+pub(crate) fn prune(dir: &Path, keep: u64, now: SystemTime) {
+    let mut files: Vec<(SystemTime, u64, PathBuf)> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let m = e.metadata().ok().filter(|m| m.is_file())?;
+            Some((m.modified().ok()?, m.len(), e.path()))
+        })
+        .collect();
+    files.sort();
+    let mut held: u64 = files.iter().map(|f| f.1).sum();
+    for (t, n, p) in files {
+        if held <= keep || !now.duration_since(t).is_ok_and(|age| age >= IN_USE) {
+            break;
+        }
+        if std::fs::remove_file(&p).is_ok() {
+            held -= n;
+        }
+    }
+}
 
 /// raea's caches folder, as raea-io-home names it (this crate is below it): ~/Library/Caches/raea on macOS,
 /// %LOCALAPPDATA%\raea\cache on Windows, $XDG_CACHE_HOME/raea or ~/.cache/raea elsewhere.
@@ -75,13 +130,14 @@ pub(crate) fn files_read(expr: &str) -> Vec<u8> {
 
 const MAGIC: &[u8; 8] = b"raeatri1";
 
-/// The mesh kept at `p`: None when there is none or it isn't whole (a write that was cut short).
-pub fn read(p: &std::path::Path) -> Option<Tris> {
+/// The mesh kept at `p` (touched: used now): None when there is none or it isn't whole (a write that was cut short).
+pub fn read(p: &Path) -> Option<Tris> {
     let b = std::fs::read(p).ok()?;
     let n = u64::from_le_bytes(b.get(8..16)?.try_into().ok()?) as usize;
     if &b[..8] != MAGIC || b.len() != 16 + n * 24 {
         return None;
     }
+    touch(p);
     let f = |at: usize| f32::from_le_bytes(b[at..at + 4].try_into().unwrap());
     let run = |from: usize| (0..n).map(|i| [f(from + i * 12), f(from + i * 12 + 4), f(from + i * 12 + 8)]).collect::<Vec<_>>();
     Some(Tris { positions: run(16), normals: run(16 + n * 12) })
@@ -89,7 +145,7 @@ pub fn read(p: &std::path::Path) -> Option<Tris> {
 
 /// `t` kept at `p`, written beside it and moved into place so a reader never sees half of it. Failing is fine: the
 /// mesh is made again next time.
-pub fn write(p: &std::path::Path, t: &Tris) {
+pub fn write(p: &Path, t: &Tris) {
     if t.positions.len() != t.normals.len() {
         return;
     }
@@ -102,6 +158,7 @@ pub fn write(p: &std::path::Path, t: &Tris) {
         }
     }
     let Some(dir) = p.parent() else { return };
+    prune_once(dir);
     let part = dir.join(format!(".{}.{}.part", p.file_name().unwrap_or_default().to_string_lossy(), std::process::id()));
     if std::fs::create_dir_all(dir).is_ok() && std::fs::write(&part, b).is_ok() && std::fs::rename(&part, p).is_err() {
         let _ = std::fs::remove_file(&part);

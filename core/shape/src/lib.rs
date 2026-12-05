@@ -270,6 +270,35 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// The prune with old times: the least recently used go first until the folder is under its budget, and a file used
+    /// within the last two hours stays even over it
+    #[test]
+    fn a_kept_folder_is_pruned_least_recently_used_first() {
+        let dir = std::env::temp_dir().join(format!("raea-shape-prune-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let now = std::time::SystemTime::now();
+        let hours = |h: u64| now - std::time::Duration::from_secs(h * 3600);
+        // 100 bytes each: three days, two days, a day, and one hour since last used
+        let files = [("a", hours(72)), ("b", hours(48)), ("c", hours(24)), ("d", hours(1))];
+        for (name, t) in files {
+            std::fs::write(dir.join(name), [0u8; 100]).unwrap();
+            std::fs::File::options().append(true).open(dir.join(name)).unwrap().set_modified(t).unwrap();
+        }
+        let left = || ["a", "b", "c", "d"].map(|n| dir.join(n).exists());
+        kept::prune(&dir, 400, now);
+        assert_eq!(left(), [true; 4], "under the budget: nothing goes");
+        kept::prune(&dir, 250, now);
+        assert_eq!(left(), [false, false, true, true], "the two least recently used go");
+        kept::prune(&dir, 0, now);
+        assert_eq!(left(), [false, false, false, true], "one used in the last two hours stays, past the budget");
+        // a read is a use: it moves the file's time on
+        kept::touch(&dir.join("d"));
+        let t = std::fs::metadata(dir.join("d")).unwrap().modified().unwrap();
+        assert!(t > hours(1), "touched");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn a_mesh_file_written_again_is_kept_under_a_new_key() {
         let dir = std::env::temp_dir().join(format!("raea-shape-files-{}", std::process::id()));

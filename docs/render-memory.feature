@@ -138,6 +138,9 @@ Feature: Render memory: a realistic set renders well under 16 GB
     And the part is known again each frame by the text's length and xxh3 without naming it again
     And every reader of a buffer shape (raea-sys-mesh shape_mesh, the three shader's fit, interchange's export) reads
       the kept file through raea_core_shape::buffer_json, so what is drawn and exported is the same
+    And buffers/ (and the kept solids' shapes/) holds 4 GB at most: each process's first write into it removes the
+      least recently used files, and never one read or written in the last two hours (every read touches its file),
+      so a buffer a running scene names stays (raea-core-shape kept.rs prune)
 
   @needs:RM1 @done
   Scenario: RM9. A material's maps are block-compressed on the GPU

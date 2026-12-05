@@ -1,21 +1,26 @@
 #!/bin/bash
 # P26's gate (docs/ts-native.feature P26a): each baseline frame (manifest.jsonl, the last Blitz build's) rendered again
 # by raea on the Blitz page (the only page since B5d; P26_PAGE names it in results.jsonl,
-# docs/blitz-bevy.feature B2b) and compared, SSIM >= 0.98 a frame.
+# docs/blitz-bevy.feature B2b) and compared, SSIM >= 0.999 a frame.
 #
 #   bench/p26-baseline/compare.sh [RAEA_BIN]      (default: target/release/raea)
 #
 # The frames go to $P26_STORE/bevy/frames/<slug>/<frame>.png beside the baseline's ($P26_STORE: ~/Library/Caches/raea/
 # p26-baseline), each frame's SSIM (ffmpeg's, over RGB) to $P26_STORE/bevy/results.jsonl; a composition that didn't
-# render is a failure of all its frames. ONLY=substring limits the compositions. MIN=0.98 is the bar. Prints the pass
-# rate and the worst frames, and exits 1 when any frame is under the bar (CI's p26 gate reads the exit). One render at
-# a time (the GPU is shared).
+# render is a failure of all its frames. ONLY=substring limits the compositions. MIN is the bar. Prints the pass rate
+# and the worst frames, and exits 1 when any frame is under the bar (L2, tools/l2.sh, counts each row's pass). One
+# render at a time (the GPU is shared).
 #
-# The floor (10-26, one binary, each row rendered twice): rows repeat at SSIM >= 0.99998 run to run. Most are
-# byte-identical or 1/255 apart; look/town and kitchen/wreck differ in about 200 pixels, on house-kit's siding, where
-# the outside and inside skins have coincident faces and which one draws on top follows Bevy's draw order for equal
-# depths, likely the asset-load order (spawning the models' scenes in a fixed order didn't change it). Coincident faces
-# z-fight in any engine: whoever next touches those houses, offset the inner skin.
+# The bar, 0.999, sits between what a run repeats at and the smallest fault it must catch. The floor (one binary, each
+# row rendered twice): rows repeat at SSIM >= 0.99998 run to run, and an incremental build's float rounding (Cargo.toml's
+# [profile.release] note) at 0.99997. Most are byte-identical or 1/255 apart; look/town and kitchen/wreck differ in
+# about 200 pixels, on house-kit's siding, where the outside and inside skins have coincident faces and which one draws
+# on top follows Bevy's draw order for equal depths, likely the asset-load order (spawning the models' scenes in a fixed
+# order didn't change it). Coincident faces z-fight in any engine: whoever next touches those houses, offset the inner
+# skin. The fault: a frame drawn one frame late scores 0.986 (docs/stage-guards.feature SG0, frame 28 against 29), and
+# 0.9985 on a slow film (a 60 fps launch film's frame N+1 against N), both of which 0.98 passed. Whole-frame SSIM can't
+# see a fault of a few pixels (SG0's cut glyph scored 0.9996): that needs a pixel measure, not a higher bar. A row that
+# differs from the baseline for a good reason is taken again with recapture.sh, which writes the reason into its row.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
@@ -25,7 +30,7 @@ ROOT=$(cd "$HERE/../.." && pwd)
 . "$ROOT/bench/lib/compare.sh"
 STORE=${P26_STORE:-$HOME/Library/Caches/raea/p26-baseline}
 BIN=${1:-$ROOT/target/release/raea}
-MIN=${MIN:-0.98}
+MIN=${MIN:-0.999}
 # a composition whose baseline came from a plugin build (raea-bevy-sdk: hanabi, avian) renders with one: P26_PLUGIN_BIN
 # (default sdk/raea/bench/bevy-plugins/motion.sh; it must take `render` as raea does)
 PLUGIN_BIN=${P26_PLUGIN_BIN:-$ROOT/sdk/raea/bench/bevy-plugins/motion.sh}

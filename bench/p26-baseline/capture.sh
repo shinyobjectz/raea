@@ -1,7 +1,8 @@
 #!/bin/bash
 # P26's baseline (docs/ts-native.feature P26a): frames of every composition in list.txt rendered by the published raea
-# 0.1.9, the reference every later page must match (SSIM >= 0.98 per frame, fonts and brand styles included). It was
-# the last Blitz build's until that build and its frames were lost (after 11-16); re-taken from 0.1.9 on 11-22.
+# 0.1.9, the reference every later page must match (SSIM >= 0.999 per frame, compare.sh's bar, fonts and brand styles
+# included). It was the last Blitz build's until that build and its frames were lost (after 11-16); re-taken from 0.1.9
+# on 11-22.
 #
 #   bench/p26-baseline/capture.sh [RAEA_BIN]      (default: 0.1.9's raea, unpacked at
 #                                                  ~/Library/Caches/raea/p26-baseline/bin-v0.1.9, P26_STORE to move it)

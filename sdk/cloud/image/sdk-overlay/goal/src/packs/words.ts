@@ -5,7 +5,6 @@
 // crossfades on audio that make it so you can't hear it, and cuts where it will cut early over someone speaking").
 // With no lines beside it, only the fades and the edges are held.
 import { existsSync, readFileSync } from "node:fs"
-import path from "node:path"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { stem, type Word } from "../media.ts"

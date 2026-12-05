@@ -117,7 +117,7 @@ describe("raea's surface", () => {
     const bad: string[] = [];
     for (const src of sources) {
       const text = src.startsWith("AGENTS.md") ? /const NOTES = `([\s\S]*?)`;/.exec(cli)![1] : src.startsWith("raea help") ? help : readFileSync(src, "utf8");
-      const named = [...text.matchAll(/raea (?:guide|craft) ([a-z0-9][\w/-]*)/g), ...text.matchAll(/\["guide", "([\w/-]+)"/g)].map((m) => m[1]);
+      const named = [...text.matchAll(/raea guide ([a-z0-9][\w/-]*)/g), ...text.matchAll(/\["guide", "([\w/-]+)"/g)].map((m) => m[1]);
       for (const n of named) if (!/[A-Z]/.test(n) && !found(n)) bad.push(`${src.replace(raea + "/", "")}: ${n}`);
     }
     expect(bad).toEqual([]);
@@ -130,9 +130,9 @@ describe("raea's surface", () => {
       expect(run("init").stdout).toContain("made edit.tsx, cuts.ts, styles.gen.ts, AGENTS.md");
       expect(["edit.tsx", "cuts.ts", "styles.gen.ts", "AGENTS.md", "components"].filter((f) => !existsSync(join(dir, f)))).toEqual([]);
       expect(run("init").stdout).toContain("nothing to make");
-      expect(run("part", "add", "face-frame").stdout).toContain(`import FaceFrame from "./components/face-frame"`);
+      expect(run("make", "component", "add", "face-frame").stdout).toContain(`import FaceFrame from "./components/face-frame"`);
       expect(readFileSync(join(dir, "components/face-frame.tsx"), "utf8")).toContain("export default");
-      expect(run("part", "add", "face-frame").stdout).toContain("already here");
+      expect(run("make", "component", "add", "face-frame").stdout).toContain("already here");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

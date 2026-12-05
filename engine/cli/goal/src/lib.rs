@@ -111,10 +111,7 @@ pub fn regroup(args: Vec<String>) -> Result<Vec<String>, String> {
     match (a0, a1) {
         (Some("make"), Some(t)) if MAKE_TOOLS.contains(&t) => Ok(args[1..].to_vec()),
         (Some(t), _) if MAKE_TOOLS.contains(&t) => Err(format!("raea {t} is now raea make {t}: the asset tools are under make, the loop under goal (raea help)")),
-        (Some("part"), _) => Err("raea part is gone: raea make component add NAME".into()),
-        (Some("next"), _) => Err(concat!("raea ", "next is now raea goal next").into()),
-        (Some("make"), Some(v @ ("check" | "seen" | "look" | "judge" | "gates"))) => Err(format!("raea make {v} is now raea goal {}: make is the asset tools, goal the loop that checks them", if v == "look" { "seen" } else { v })),
-        (Some("make"), Some("plan")) => Err(concat!("raea make ", "plan is now raea make blockout; a project's tasks are raea goal tasks").into()),
+        (Some("make"), Some(v @ ("check" | "seen" | "look" | "judge" | "gates"))) => Err(format!("raea make {v} is gone: `raea check` is the one check, and make is the asset tools (raea help)")),
         _ => Ok(args),
     }
 }

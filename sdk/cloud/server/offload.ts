@@ -249,16 +249,8 @@ async function main() {
           say(`${path.basename(beside)}: ${(e as Error).message}`)
         }
       }
-      say(`raea goal check ${path.basename(made)} --at render`)
-      const r = spawnSync(REAL, CHECK_ARGS(made), { stdio: "inherit", env: { ...process.env, RAEA_REAL: REAL } })
-      if (r.status === 1) {
-        say(`${path.basename(made)} fails its checks: fix every ERROR above (each says what to change), then render again before any review`)
-        process.exitCode = 1
-      } else if (r.status !== 0) {
-        // a refused or crashed check is loud: called by an old name, it was refused with exit 2 and every cloud render went unchecked
-        say(`raea goal check couldn't check ${path.basename(made)} (exit ${r.status ?? r.signal}): the render isn't done until it can`)
-        process.exitCode = r.status || 1
-      }
+      const code = checkRender(REAL, made)
+      if (code) process.exitCode = code
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
@@ -267,6 +259,20 @@ async function main() {
 
 /** raea's one check on a finished render, as the box runs it */
 export const CHECK_ARGS = (made: string) => ["goal", "check", made, "--at", "render"]
+
+/** The render's check run by `raea` at `real`: 0 when it passes, 1 when it found an ERROR, and the check's own exit
+ *  (never 0) when it couldn't run, so a refused or crashed check fails the render instead of passing it unchecked */
+export function checkRender(real: string, made: string, stdio: "inherit" | "pipe" = "inherit"): number {
+  say(`raea goal check ${path.basename(made)} --at render`)
+  const r = spawnSync(real, CHECK_ARGS(made), { stdio, env: { ...process.env, RAEA_REAL: real } })
+  if (r.status === 0) return 0
+  if (r.status === 1) {
+    say(`${path.basename(made)} fails its checks: fix every ERROR above (each says what to change), then render again before any review`)
+    return 1
+  }
+  say(`raea goal check couldn't check ${path.basename(made)} (exit ${r.status ?? r.signal}): the render isn't done until it can`)
+  return r.status || 1
+}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   main().catch((e) => {

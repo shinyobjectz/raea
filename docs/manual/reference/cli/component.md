@@ -8,7 +8,7 @@ sources: ["engine/cli/src/index.ts", "engine/cli/src/registry.gen.ts", "engine/c
 Components are ready-made pieces of a composition (captions, lower thirds, end cards and the like) and sets of them.
 `raea make component list` shows them; `raea make component add` copies one into `components/NAME/`, where it's yours: raea
 never updates or overwrites it unasked. With `--shared` it goes into the workspace's `shared/components/` instead, for
-every project to import as `@shared/components/NAME`. `raea part` is the old name and still works.
+every project to import as `@shared/components/NAME`.
 
 Beside raea's own sets is the library: several hundred open-source components (text reveals, counters, charts,
 transitions, product-screen demos, game HUDs and more), sorted by what they're for rather than who made them.

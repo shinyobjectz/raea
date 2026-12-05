@@ -580,9 +580,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         or shot goal's steps (`make blockout|refs|gen|pick-sheet|pick|prep|kit|framing|lenschart|place`)
       And the instruments stay top-level, shared by every goal: `check`, `world`, `ask`, `judge`, `findings`, `scene`,
         `media`, `words`, `song`, `track`; they measure and never decide done
-      And an old name is refused with where it went (`raea make check` is now `raea goal check`; `raea clothes` is now
-        `raea make clothes`; `raea make plan` is now `raea make blockout`; `raea next` is now `raea goal next`; `raea
-        part` is gone), never run under it
+      And an old name is refused with where it went (`raea make check` is gone, `raea check` is the one check; `raea
+        clothes` is now `raea make clothes`), never run under it; a name older than the release before is no verb at all
       And docs/make.feature is this file, and the help, the manual, the guides and the skill teach only the new names
 
     @needs:MK31

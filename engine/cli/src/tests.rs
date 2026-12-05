@@ -4,10 +4,10 @@ use crate::cli::*;
 
 #[test]
 fn shell_runs() {
-    // engine/cli's handler loads and answers on raea's JavaScriptCore (part list is the shell's own, no host step);
-    // `raea help` lists SHELL's verbs (help_lists_every_verb); raea make component is part's new name (LY4), part still answers
-    let (parts, components) = (shell(&["part".to_string(), "list".to_string()]).unwrap(), shell(&["component".to_string(), "list".to_string()]).unwrap());
-    assert!(parts.contains("captions") && components.contains("into components/reel/"), "{parts}\n{components}");
+    // engine/cli's handler loads and answers on raea's JavaScriptCore (component list is the shell's own, no host step);
+    // `raea help` lists SHELL's verbs (help_lists_every_verb)
+    let components = shell(&["component".to_string(), "list".to_string()]).unwrap();
+    assert!(components.contains("captions") && components.contains("into components/reel/"), "{components}");
 }
 
 #[test]
@@ -66,7 +66,6 @@ fn a_verb_refuses_what_it_doesnt_take() {
         &["sounds", "get", "vsco/piano", "--all", "-o", "d"],
         &["song", "s.wav", "--plot", "p.png", "--backend", "x"],
         &["cut", "take.mp4", "one line", "another", "--append"],
-        &["part", "add", "captions", "face-frame", "--force"],
         &["component", "add", "reel", "--shared", "--force"],
         &["mezz", "--check", "a.mov", "b.mov"],
         &["fingerprint", "bootstrap", "--fp", "client-ads", "a.mp4", "b.mp4", "c.mp4"],
@@ -87,6 +86,15 @@ fn a_verb_refuses_what_it_doesnt_take() {
     // `goal check`, check's old name, takes check's flags (CK0)
     assert_eq!(stray(&help, &a(&["goal", "check", "out/cuts/a_9x16.mp4", "--at", "render", "--manifest", "out/cuts/a_9x16.render.json"])), None);
     assert!(stray(&help, &a(&["goal", "check", "--frobnicate"])).unwrap().starts_with("raea check doesn't take \"--frobnicate\""));
+    // raea cloud's check of a farm render (sdk/cloud/server/offload.ts CHECK_ARGS) runs as typed, never refused
+    let cloud = a(&["goal", "check", "out/a_9x16.mp4", "--at", "render"]);
+    assert_eq!(regroup(cloud.clone()), Ok(cloud.clone()));
+    assert_eq!(gone(&cloud), None);
+    // the old call is refused in one message naming the one check
+    for v in ["check", "seen", "look", "judge", "gates"] {
+        let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();
+        assert!(why.contains("`raea check` is the one check") && !why.contains("raea goal"), "{why}");
+    }
     assert!(stray(&help, &a(&["track", "c.mp4", "--setup"])).is_some());
     assert!(stray(&help, &a(&["splat", "train", "v.mp4", "-o", "o.ply", "--steps", "100"])).is_none());
 }

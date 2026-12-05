@@ -162,8 +162,8 @@ pub fn run(args: &[String]) -> R<String> {
             return Err(why);
         }
     }
-    // `guide [NAME]` (or `craft`, its old name): the craft guides the skill points to, from the checkout or the install (share/raea)
-    if matches!(args[0].as_str(), "guide" | "craft") {
+    // `guide [NAME]`: the craft guides the skill points to, from the checkout or the install (share/raea)
+    if args[0] == "guide" {
         return guide(args.get(1).map(String::as_str));
     }
     if args[0] == "fix" { return raea_sys_fixes::cli(&args[1..]); } // a problem looked up: raea's own fixes, then the community library (systems/fixes)
@@ -177,10 +177,6 @@ pub fn run(args: &[String]) -> R<String> {
     }
     if args[0] == "project" {
         return raea_app_workspace::project(&args[1..]);
-    }
-    // controllers are gone (11-20): an agent with an older skill is told where their parts went
-    if args[0] == "controller" {
-        return Err("raea controller is gone: a standing rule or preference is a line in taste.ts (with a check when raea can measure it), a decision for now is a feed post with an ask, and a piece's settings live in its composition".into());
     }
     // `skill [NAME]` and `skills install --agent A`: the skills this raea ships, for its version (SK6)
     if args[0] == "skill" {

@@ -19,7 +19,7 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
 
   Built 11-12 (lane layout): LY1 (raea project new and workspace init make the folders, .gitattributes, AGENTS.md
   and the @shared/ tsconfig), LY2 (the loader resolves @shared/, PJ8's lint takes it), LY3's scan and lint and
-  controllers over shared/controllers/, and LY4's `raea make component` (`raea part` still answers). Still to do: LY3's
+  controllers over shared/controllers/, and LY4's `raea make component`. Still to do: LY3's
   app pages (Compositions, Controllers, Source), LY4's examples/components rename and the guides and skill wording,
   LY5 (`raea project tidy`), LY6.
 
@@ -77,7 +77,6 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
     When `raea make component list` or `raea make component add reel [--shared]` runs
     Then it lists and copies raea's sets as `raea part` did, into components/<set>/ (or shared/components/<set>/)
     And examples/parts is examples/components, and registry.gen.ts is packed from it
-    And `raea part ...` still works for this release, saying once that it's `raea make component` now
     And the guides, the raea skill and AGENTS.md say components, never parts
 
   Scenario: LY5. An existing project moves into the layout with one command

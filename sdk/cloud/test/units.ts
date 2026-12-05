@@ -4,11 +4,11 @@
 
 import assert from "node:assert/strict"
 import { execSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
-import { plan, projectRoot } from "../server/offload.ts"
+import { CHECK_ARGS, checkRender, plan, projectRoot } from "../server/offload.ts"
 import { shellEnv } from "../server/shell-os.ts"
 import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
@@ -269,4 +269,31 @@ console.log("units: ok")
   assert.ok(closed, "a caller that answered no ping wasn't ended")
   wss.close()
   console.log("ok an agent socket's caller gone is ended")
+}
+
+{
+  // a cloud render's check (offload.ts): an ERROR in the cut fails the render, and a check that can't run fails it too.
+  // The stand-in raea answers as the CLI does: `goal check FILE --at render` exits 1 on a cut with an error, and any
+  // other verb (`make check`, the old call) is refused with exit 2, which once let every cloud render pass unchecked
+  const dir = mkdtempSync(path.join(os.tmpdir(), "raea-check-"))
+  const raea = path.join(dir, "raea")
+  writeFileSync(raea, `#!/bin/sh
+[ "$1 $2 $4 $5" = "goal check --at render" ] || { echo "raea: raea $1 $2 is refused" >&2; exit 2; }
+grep -q ERROR "$3" && { echo "ERROR floor: clipped text"; exit 1; }
+exit 0
+`)
+  chmodSync(raea, 0o755)
+  const [bad, good] = [path.join(dir, "bad.mp4"), path.join(dir, "good.mp4")]
+  writeFileSync(bad, "ERROR")
+  writeFileSync(good, "fine")
+  assert.deepEqual(CHECK_ARGS(bad).slice(0, 2), ["goal", "check"])
+  assert.equal(checkRender(raea, bad, "pipe"), 1)
+  assert.equal(checkRender(raea, good, "pipe"), 0)
+  // a raea that refuses the call (as `make check` was refused) fails the render, never passes it
+  const old = path.join(dir, "old-raea")
+  writeFileSync(old, "#!/bin/sh\necho refused >&2\nexit 2\n")
+  chmodSync(old, 0o755)
+  assert.equal(checkRender(old, good, "pipe"), 2)
+  rmSync(dir, { recursive: true, force: true })
+  console.log("ok a cloud render's check")
 }

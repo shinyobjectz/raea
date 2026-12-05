@@ -6,20 +6,6 @@ use super::*;
 /// manifest.
 pub(crate) static FED_CLIPPING: std::sync::Mutex<Option<std::thread::JoinHandle<scene::Told>>> = std::sync::Mutex::new(None);
 
-/// RAEA_FRAME_LOG=FILE: a fed render (an .mp4 or .mov of a piece with 3D; not --frame or --at, which write none) writes
-/// one line a frame (ms, tab-separated): frame, react (the frame's commit
-/// settled), sync (the frame's page and 3D made: the page synced and drawn by bevy_ui, the 3D drawn under it), the
-/// draw3d, gpu3d, page and gpupage columns (0 since the bevy_ui page: `sync` holds them), gpu (the wait for the frame's
-/// GPU work, in raea-render).
-pub(crate) static FRAME_LOG: std::sync::Mutex<Option<FrameLog>> = std::sync::Mutex::new(None);
-
-#[derive(Default)]
-pub(crate) struct FrameLog {
-    /// this frame's: sync, draw3d, gpu3d, page, gpupage
-    pub(crate) cur: [f64; 5],
-    pub(crate) rows: Vec<(i64, f64, [f64; 5])>,
-}
-
 /// Whether any of `frames` shows 3D: each rendered on its own in one runtime (frames are pure, so a frame stepped
 /// alone is the frame a whole pass would have stepped), stopping at the first that does.
 pub(crate) fn frames_hold_3d(js: &Path, dir: &Path, frames: &[i64]) -> R<bool> {
@@ -223,9 +209,13 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     let ends = std::cell::RefCell::new(LIVE_CLIPS.load(std::sync::atomic::Ordering::Relaxed).then(|| raea_runtime_endchecks::EndChecks::new(w, h, fps)));
     let t0 = std::time::Instant::now();
     let pic = raea_core_program::ir::Program { fps, width: w, height: h, frames: total, ..Default::default() };
+    // RAEA_FRAME_LOG=FILE: a fed render (an .mp4 or .mov of a piece with 3D; not --frame or --at, which write none)
+    // writes one line a frame (ms, tab-separated): frame, react (the frame's commit settled), sync (the frame's page
+    // and 3D made: the page synced and drawn by bevy_ui, the 3D drawn under it), gpu (the wait for the frame's GPU
+    // work, in raea-render)
     let frame_log = std::env::var_os("RAEA_FRAME_LOG").map(PathBuf::from);
+    let mut logged: Vec<(i64, f64, f64)> = Vec::new();
     if frame_log.is_some() {
-        *FRAME_LOG.lock().unwrap() = Some(FrameLog::default());
         *raea_runtime_view::gpuview::FRAME_WAITS.lock().unwrap() = Some(Vec::new());
     }
     // the frame React was last asked for ahead of its turn (the render loop below)
@@ -283,11 +273,8 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             if cx.scene3d.is_none() && cx.live3d.is_none() && !cx.scene.is_empty() && BEVY_3D_PROBE.load(std::sync::atomic::Ordering::Relaxed) {
                 return Err(FED_3D.into());
             }
-            if let Some(l) = FRAME_LOG.lock().unwrap().as_mut() {
-                let mut cur = std::mem::take(&mut l.cur);
-                // sync: the snapshot's time less the 3D's and the page's (and the serial waits)
-                cur[0] = t_snap.elapsed().as_secs_f64() * 1e3 - cur[1] - cur[2] - cur[3] - cur[4];
-                l.rows.push((f, react_ms, cur));
+            if frame_log.is_some() {
+                logged.push((f, react_ms, t_snap.elapsed().as_secs_f64() * 1e3));
             }
             let tone = raea_runtime_sound::tone_at(app.world_mut(), f, fps, &dir, media_path, true);
             if let Some(st) = streamer.borrow().as_ref() {
@@ -325,11 +312,10 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
         },
     );
     if let Some(path) = frame_log {
-        let log = FRAME_LOG.lock().unwrap().take().unwrap_or_default();
         let waits: HashMap<i64, f64> = raea_runtime_view::gpuview::FRAME_WAITS.lock().unwrap().take().unwrap_or_default().into_iter().collect();
-        let mut out = String::from("frame\treact\tsync\tdraw3d\tgpu3d\tpage\tgpupage\tgpu\n");
-        for (f, react, c) in &log.rows {
-            out += &format!("{f}\t{react:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\n", c[0], c[1], c[2], c[3], c[4], waits.get(f).copied().unwrap_or(0.0));
+        let mut out = String::from("frame\treact\tsync\tgpu\n");
+        for (f, react, sync) in &logged {
+            out += &format!("{f}\t{react:.3}\t{sync:.3}\t{:.3}\n", waits.get(f).copied().unwrap_or(0.0));
         }
         std::fs::write(&path, out).map_err(|e| format!("{}: {e}", path.display()))?;
     }

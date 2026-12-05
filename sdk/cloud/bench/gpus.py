@@ -73,7 +73,7 @@ def sh(cmd, env=None, timeout=1800):
 
 
 def frame_log(path):
-    # RAEA_FRAME_LOG: frame, react, sync, draw3d, gpu3d, page, gpupage, gpu (ms), tab-separated
+    # RAEA_FRAME_LOG: frame, react, sync, gpu (ms), tab-separated
     try:
         rows = [[float(x) for x in l.split("\t")] for l in open(path) if l.strip() and l[0].isdigit()]
     except OSError:
@@ -81,7 +81,7 @@ def frame_log(path):
     if not rows:
         return None
     mean = lambda i: round(sum(r[i] for r in rows) / len(rows), 2)
-    cols = ["react", "sync", "draw3d", "gpu3d", "page", "gpupage", "gpu"]
+    cols = ["react", "sync", "gpu"]
     return {"frames": len(rows), **{c: mean(i + 1) for i, c in enumerate(cols) if i + 1 < len(rows[0])}}
 
 

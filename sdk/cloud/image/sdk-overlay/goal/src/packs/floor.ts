@@ -59,8 +59,13 @@ const say = (x: Measured) => found({ level: x.level, says: x.says, fix: x.fix ??
 /** what the floor reports that isn't a fault in the delivery (12-04, round 26: 48 of Elfster's 85 floor lines were
  *  "3 words need 1.0 s to read" on captions, which follow speech at its own pace, and 4 a brand kit's provenance): a
  *  text's reading time is a brief's to ask for (the reading pack), where its kit came from is the brand step's */
-export const NOT_A_FAULT = [/ words? need [0-9.]+ s to read/, /wasn't read from the brand/]
-export const faultsOf = (xs: Measured[]) => xs.filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says)))
+export const NOT_A_FAULT = [/ words? need [0-9.]+ s to read/, /wasn't read from the brand/, /blocky patches in dark areas.*: the picture's own/]
+/** blocky darks the floor couldn't trace to the encode (12-04, Body Shop: an ERROR on a 17 Mbps cut whose frame shows no
+ *  blocks at full size; the footage's own compression, a phone's): an error only when it measured that the encode added
+ *  them, a warning otherwise */
+const UNTOLD = /blocky patches in dark areas.*(or the footage holds them|couldn't be told)/
+export const faultsOf = (xs: Measured[]) =>
+  xs.filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says))).map((x) => (x.level === "error" && UNTOLD.test(x.says) ? { ...x, level: "warn" as const } : x))
 
 export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["render", "publish", "done"] }, async (f) => {
   if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return

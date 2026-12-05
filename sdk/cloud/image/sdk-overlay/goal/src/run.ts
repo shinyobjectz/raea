@@ -45,22 +45,33 @@ export function keptCheck(abs: string): { checks: string[]; findings: Said[] } |
   }
 }
 
-/** one line a rule a file (12-04, round 26: 34 of one cut's errors were each caption phrase in the same UI zone): of a
- *  check's findings at moments in the file, the first at each level and how many more there were; findings with no
- *  moment are distinct faults, said once each */
+/** one line a rule a file (12-04, round 26: 34 of one cut's errors were each caption phrase in the same UI zone; 12-05,
+ *  run 5: an ERROR and a WARN of the same check each had a line, and a cut listed 12): of a check's findings at moments
+ *  in the file, the most severe first one, and how many more there were; findings with no moment are distinct faults,
+ *  said once each */
+const RANK: Record<Said["level"], number> = { error: 0, warn: 1, note: 2 }
 export function collapse(xs: Said[]): Said[] {
-  const firsts = new Map<string, { x: Said; more: number; to: number | null }>()
+  const firsts = new Map<string, { x: Said; same: number; lesser: number; to: number | null }>()
   for (const x of xs) {
     // a fault found at many moments (located in time) is one line; distinct faults with no moment each keep theirs
-    const key = `${x.goal ?? ""}\u0000${x.file ?? ""}\u0000${x.check}\u0000${x.level}\u0000${x.seconds ? "" : x.says}`
+    const key = `${x.goal ?? ""}\u0000${x.file ?? ""}\u0000${x.check}\u0000${x.seconds ? "" : `${x.level}\u0000${x.says}`}`
     const had = firsts.get(key)
-    if (!had) firsts.set(key, { x, more: 0, to: x.seconds?.[1] ?? null })
+    if (!had) firsts.set(key, { x, same: 0, lesser: 0, to: x.seconds?.[1] ?? null })
     else {
-      had.more++
+      if (RANK[x.level] < RANK[had.x.level]) {
+        // a worse one leads the line; what led it is counted under it
+        had.lesser += had.same + 1
+        had.same = 0
+        had.x = x
+      } else if (x.level === had.x.level) had.same++
+      else had.lesser++
       if (x.seconds && (had.to === null || x.seconds[1] > had.to)) had.to = x.seconds[1]
     }
   }
-  return [...firsts.values()].map(({ x, more }) => (more ? { ...x, says: `${x.says} (and ${more} more like it${x.seconds ? ", to the same fix" : ""})` } : x))
+  return [...firsts.values()].map(({ x, same, lesser }) => {
+    const more = [same ? `${same} more like it${x.seconds ? ", to the same fix" : ""}` : "", lesser ? `${lesser} lesser` : ""].filter(Boolean).join("; ")
+    return more ? { ...x, says: `${x.says} (and ${more})` } : x
+  })
 }
 
 /** a finding as `raea check` reports it: its goal, its check, the file it's in, and where in it */

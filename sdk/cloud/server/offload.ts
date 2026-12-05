@@ -116,6 +116,17 @@ async function main() {
 
   const tmp = mkdtempSync(path.join(os.tmpdir(), "raea-offload-"))
   try {
+    // the worker first, before anything is packed or sent: one that doesn't answer, or runs another raea, stops here
+    const cloud = new RaeaCloud({ url, token })
+    let h
+    try {
+      h = await cloud.health()
+    } catch (e) {
+      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} didn't answer (${(e as Error).message})`, p.root)
+      throw new Error(`the GPU worker at ${url} didn't answer: ${(e as Error).message} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
+    }
+    const other = otherRaea((spawnSync(REAL, ["--version"], { encoding: "utf8" }).stdout ?? "").trim(), h.raea)
+    if (other) throw new Error(`the GPU worker at ${url} ${other}`)
     // kits/ (raea-game-kit) is a link into the box's shared cache, hundreds of MB, that the farm can't follow: a
     // composition uses copies of the kit files it needs in its own folder (11-21: the dangling link hung farm jobs)
     const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies").split(/\s+/).filter(Boolean)
@@ -136,8 +147,8 @@ async function main() {
     const unsent = (rel: string) => skip(rel) || linked.has(rel)
     let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, unsent)
     // not in raea's LFS: the media goes into the farm's own cache by hash, once, instead of in every render's tar
-    // (RAEA_CLOUD_GPU_BLOBS=0 puts it back in the tar). A farm without the cache, or one that can't be reached here,
-    // leaves it in the tar, and the health check below says why the farm can't be reached
+    // (RAEA_CLOUD_GPU_BLOBS=0 puts it back in the tar). A farm without the cache, or whose cache can't be reached,
+    // leaves it in the tar
     let viaFarm: { media: typeof byHash; sent: number; links: boolean } | null = null
     if (typeof lfs === "string" && process.env.RAEA_CLOUD_GPU_BLOBS !== "0") {
       viaFarm = await farmInputs(p.root, farmBlobs(url, token), unsent, say, undefined, orig.byFile).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
@@ -165,15 +176,7 @@ async function main() {
     if (pack.status !== 0) throw new Error(`the project didn't pack: ${pack.stderr.trim()}`)
     const folder = new Uint8Array(readFileSync(sent))
 
-    const cloud = new RaeaCloud({ url, token })
     const t0 = performance.now()
-    let h
-    try {
-      h = await cloud.health()
-    } catch (e) {
-      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} didn't answer (${(e as Error).message})`, p.root)
-      throw new Error(`the GPU worker at ${url} didn't answer: ${(e as Error).message} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
-    }
     say(`rendering on ${new URL(url).host}, ${h.device.renders === "gpu" ? `GPU ${h.device.name}` : `its CPU (${h.device.name})`}: ${p.root} (${(folder.length / 1e6).toFixed(1)} MB) sent`)
     // what's fetched from the library by its link is counted apart: its size may be unknown
     const cached = byHash.filter((m) => !("href" in m && orig.byLink.some((l) => l.path === m.path)))
@@ -255,6 +258,15 @@ async function main() {
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
+}
+
+/** Why a render can't go to a worker that runs another raea than this box (its frames drawn by one engine and its cut
+ *  checked by another: a farm on a full release drew an rc box's compositions wrong), or nothing. Both are named;
+ *  RAEA_CLOUD_GPU_ANY_VERSION=1 lets it go anyway. A worker still reading its own version is let through. */
+export function otherRaea(box: string, worker: string, any = process.env.RAEA_CLOUD_GPU_ANY_VERSION === "1"): string | undefined {
+  const version = /^\d+\.\d+\.\d+\S*$/
+  if (any || box === worker || !version.test(box) || !version.test(worker)) return undefined
+  return `runs raea ${worker} and this box raea ${box}: deploy the farm on ${box} (RAEA_VERSION=${box}), or put the box on ${worker} (RAEA_CLOUD_GPU_ANY_VERSION=1 sends it anyway)`
 }
 
 /** raea's one check on a finished render, as the box runs it */

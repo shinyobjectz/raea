@@ -8,7 +8,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import os from "node:os"
 import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
-import { CHECK_ARGS, checkRender, plan, projectRoot } from "../server/offload.ts"
+import { CHECK_ARGS, checkRender, otherRaea, plan, projectRoot } from "../server/offload.ts"
 import { shellEnv } from "../server/shell-os.ts"
 import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
@@ -366,3 +366,13 @@ exit 0
   console.log("ok the client reads a job's files and media again on a busy farm, and drops the job after")
 }
 
+{
+  // a box hands its renders only to a worker on its own raea (offload.ts): an rc box against a full-release farm stops,
+  // naming both, unless RAEA_CLOUD_GPU_ANY_VERSION=1; a worker still reading its version goes
+  const why = otherRaea("0.1.17-rc4", "0.1.16", false)
+  assert.ok(why && why.includes("0.1.17-rc4") && why.includes("0.1.16"), `not both named: ${why}`)
+  assert.equal(otherRaea("0.1.16", "0.1.16", false), undefined)
+  assert.equal(otherRaea("0.1.17-rc4", "0.1.16", true), undefined)
+  assert.equal(otherRaea("0.1.16", "reading", false), undefined)
+  console.log("ok a box refuses a worker on another raea")
+}

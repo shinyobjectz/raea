@@ -102,6 +102,8 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
         job and lands what it made back in the project; its paths are made relative to the project, an output outside
         it is moved to its place after, and an input outside it renders on the box with a line saying why
       And a worker that can't be reached fails the render unless RAEA_CLOUD_GPU_FALLBACK=cpu
+      And a worker on another raea version than the box's fails the render before anything is sent, naming both,
+        unless RAEA_CLOUD_GPU_ANY_VERSION=1
       And every other raea command runs on the box
 
     Scenario: CL16. raea cloud's boxes are Fly Machines

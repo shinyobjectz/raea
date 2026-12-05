@@ -146,7 +146,8 @@ folder, or the nearest one above with `package.json`, `raea.lock` or `brief.ts`;
 worker as a job, prints its output as it comes and lands the files it made back in the project. Every other raea
 command runs on the box. An input outside the project renders on the box, with a line saying why;
 `RAEA_CLOUD_GPU_ROOT` sends a wider folder. A worker that doesn't answer fails the render, unless
-`RAEA_CLOUD_GPU_FALLBACK=cpu`. The project's `out/` goes to the worker empty, and raea renders only into a folder
+`RAEA_CLOUD_GPU_FALLBACK=cpu`; so does one on another raea version than the box, naming both, unless
+`RAEA_CLOUD_GPU_ANY_VERSION=1`. The project's `out/` goes to the worker empty, and raea renders only into a folder
 that exists, so render into `out/` or another folder the project has.
 
 The same jobs work from your own code: `cloud.job(["render", "edit.tsx", "-o", "out/a.mp4"], projectTar)`.

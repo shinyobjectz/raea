@@ -9,7 +9,8 @@
 #                                       none is named) and sdk/cloud's server from this tree (RAEA_CLOUD_REF: from
 #                                       raea's repo at that commit). Prints the image, kept in ~/.config/raea-cloud/fly-image
 #   deploy/fly/box.sh up NAME           the box made or brought onto the last image built: its app, addresses, volume,
-#                                       settings and Machine, then its health
+#                                       settings (the farm's rewritten from farm.env each time) and Machine, then its
+#                                       health
 #   deploy/fly/box.sh register NAME     the box into raea cloud's list at its Fly address (POST /v1/admin/boxes)
 #   deploy/fly/box.sh status NAME       its address, Machine and health
 #   deploy/fly/box.sh token NAME        its RAEA_CLOUD_TOKEN
@@ -94,12 +95,17 @@ up)
   [ -n "$image" ] || { echo "fly box: no image built yet (deploy/fly/box.sh image)"; exit 2; }
   a=$(app "$NAME") f=$(envfile "$NAME")
   mkdir -p "$CONF/boxes" && chmod 700 "$CONF/boxes"
+  grep -q '^RAEA_CLOUD_GPU_TOKEN=' "$FARM" 2> /dev/null || { echo "fly box: $FARM names no farm (RAEA_CLOUD_GPU_URL, RAEA_CLOUD_GPU_TOKEN)"; exit 2; }
   if [ ! -s "$f" ]; then
-    # a new box: its own token, and the farm's settings
-    [ -f "$FARM" ] || { echo "fly box: $FARM names no farm (RAEA_CLOUD_GPU_URL, RAEA_CLOUD_GPU_TOKEN)"; exit 2; }
-    (umask 077; { echo "RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)"; grep '^RAEA_CLOUD_GPU_' "$FARM"; echo "RAEA_API=https://api.raea.cloud"; } > "$f")
+    # a new box: its own token
+    (umask 077; { echo "RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)"; echo "RAEA_API=https://api.raea.cloud"; } > "$f")
     echo "fly box: $NAME is new: settings in $f (its agent key: deploy/fly/box.sh key $NAME)"
   fi
+  # the farm's settings, rewritten from farm.env on every up: a farm made again (workspace.sh rotate) reaches every
+  # box, never only the new ones
+  farm_was=$(grep '^RAEA_CLOUD_GPU_' "$f" || true)
+  (umask 077; { grep -v '^RAEA_CLOUD_GPU_' "$f" || true; grep '^RAEA_CLOUD_GPU_' "$FARM"; } > "$f.new" && mv "$f.new" "$f")
+  [ "$farm_was" = "$(grep '^RAEA_CLOUD_GPU_' "$f")" ] && farm_new=0 || farm_new=1
   has_app "$a" || fly apps create "$a" --org "$ORG" > /dev/null
   fly ips list -a "$a" 2> /dev/null | grep -q 'v6' || {
     fly ips allocate-v4 --shared -a "$a" > /dev/null
@@ -120,6 +126,12 @@ up)
     # home's upload that had started after the health check passed on the instance before it (12-03, raea-3, 5, 11)
     fly machine update "$id" -a "$a" --image "$image" --vm-size "$SIZE" --autostart --autostop=off --restart on-failure -y > /dev/null
     fly machine wait "$id" -a "$a" --state started --wait-timeout 120 > /dev/null 2>&1 || true
+  fi
+  # a running box takes changed farm settings only from its secrets (start.sh reads them before its disk's copy):
+  # applied, which restarts the Machine once, and only when they changed
+  if [ -n "$id" ] && [ "$farm_new" = 1 ]; then
+    fly secrets deploy -a "$a" > /dev/null || { echo "fly box: $NAME's new farm settings didn't deploy"; exit 1; }
+    echo "fly box: $NAME now renders on $(sed -n 's/^RAEA_CLOUD_GPU_URL=//p' "$f")"
   fi
   healthy "$NAME" > /dev/null || { echo "fly box: $NAME didn't answer at $(url "$NAME")"; exit 1; }
   "$0" status "$NAME"
@@ -171,15 +183,19 @@ key)
   k=$(printf %s "$k" | tr -d '[:space:]')
   case "$k" in raea_ak_*) ;; *) echo "fly box: that isn't a raea agent key (raea_ak_...)"; exit 2 ;; esac
   f=$(envfile "$NAME")
+  # the key the box already has changes nothing (no restart); the settings file is written once Fly has the key, so a
+  # failed import is tried again on the next run
+  [ "$(sed -n 's/^RAEA_AGENT_KEY=//p' "$f" | tail -1)" = "$k" ] && { echo "fly box: $NAME already has that agent key"; exit 0; }
+  printf 'RAEA_AGENT_KEY=%s\n' "$k" | fly secrets import -a "$(app "$NAME")" > /dev/null || { echo "fly box: $NAME's agent key didn't reach Fly"; exit 1; }
   (umask 077; { grep -v '^RAEA_AGENT_KEY=' "$f" || true; echo "RAEA_AGENT_KEY=$k"; } > "$f.new" && mv "$f.new" "$f")
-  printf 'RAEA_AGENT_KEY=%s\n' "$k" | fly secrets import -a "$(app "$NAME")" > /dev/null && echo "fly box: agent key on $NAME, its Machine restarted"
+  echo "fly box: agent key on $NAME, its Machine restarted"
   ;;
 sh)
   need_name
   if [ -n "${3:-}" ]; then fly ssh console -a "$(app "$NAME")" -q -C "$3"; else fly ssh console -a "$(app "$NAME")"; fi
   ;;
 *)
-  sed -n '2,23p' "$0"
+  sed -n '2,24p' "$0"
   exit 2
   ;;
 esac

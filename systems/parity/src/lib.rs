@@ -19,7 +19,9 @@
 //!                     (and GPU preprocessing) a pair is about one draw, so this stands in for the draw-call count Bevy
 //!                     doesn't report; `other_material` counts visible meshes drawn by another material type
 //!   extents           the distinct half-extents of the visible meshes' bounds (up to 8), a check on what was drawn
-//!   frame_ms          real time per frame, the mean since the line before
+//!   frame_ms          real time per update: the median of every update's since the App's first five (those load),
+//!                     so a line at frame 30 and a run's last line measure alike (a mean since the line before
+//!                     held the load on the first line and a screenshot's readback on the next)
 //! Wall time is the machine's, so compare it between runs of one machine only.
 
 use std::collections::{BTreeSet, HashSet};
@@ -45,7 +47,8 @@ struct Probe {
     types: Vec<String>,
     frame: u64,
     since: Instant,
-    ticks: u32,
+    /// each update's real time, ms, from the App's first
+    updates: Vec<f32>,
 }
 
 /// Adds the probe when RAEA_PARITY is set: the example host's entry and RaeaPlugins' (raea_plugins.rs).
@@ -80,7 +83,7 @@ pub fn install(app: &mut App) {
         app.add_systems(First, input::scripted);
         app.add_systems(PreUpdate, input::keys.after(bevy::input::InputSystems).after(no_input));
     }
-    app.insert_resource(Probe { out: out.into(), frames, png, exit, types, frame: 0, since: Instant::now(), ticks: 0 });
+    app.insert_resource(Probe { out: out.into(), frames, png, exit, types, frame: 0, since: Instant::now(), updates: Vec::new() });
     app.add_systems(Last, (probe, dump).chain());
 }
 
@@ -171,7 +174,10 @@ fn probe(
 ) {
     let f = p.frame;
     p.frame += 1;
-    p.ticks += 1;
+    let now = Instant::now();
+    let dt = (now - p.since).as_secs_f32() * 1000.0;
+    p.since = now;
+    p.updates.push(dt);
     let last = p.frames.as_ref().and_then(|s| s.last().copied());
     // a screenshot's readback lands some frames after it's asked for (save_to_disk writes it on the main thread), so
     // the run ends once every probed frame's picture is on disk, or 600 frames on without it
@@ -185,9 +191,7 @@ fn probe(
     if p.frames.as_ref().is_some_and(|s| !s.contains(&f)) {
         return;
     }
-    let frame_ms = p.since.elapsed().as_secs_f64() * 1000.0 / p.ticks.max(1) as f64;
-    p.since = Instant::now();
-    p.ticks = 0;
+    let frame_ms = steady_median(&p.updates);
     let (mut mesh_entities, mut visible, mut other) = (0u64, 0u64, 0u64);
     let mut keys = HashSet::new();
     let mut extents = BTreeSet::new();
@@ -233,6 +237,17 @@ fn probe(
         let shot = offscreen.as_ref().map_or_else(Screenshot::primary_window, |o| Screenshot::image(o.0.clone()));
         commands.spawn(shot).observe(save_to_disk(d.join(format!("{f}.png"))));
     }
+}
+
+/// The median of the updates after the first five (all of them when there are no more), the upper one of an even
+/// count; 0 with none.
+fn steady_median(updates: &[f32]) -> f64 {
+    let mut v = updates.get(5..).filter(|s| !s.is_empty()).unwrap_or(updates).to_vec();
+    if v.is_empty() {
+        return 0.0;
+    }
+    let mid = v.len() / 2;
+    f64::from(*v.select_nth_unstable_by(mid, f32::total_cmp).1)
 }
 
 fn world_file(out: &str) -> PathBuf {

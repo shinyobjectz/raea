@@ -99,8 +99,10 @@ Time: useCurrentFrame() (frames, from 0 inside the nearest Sequence), useVideoCo
 durationInFrames}, interpolate(frame, [in...], [out...], {extrapolateLeft, extrapolateRight: "clamp", easing}),
 spring({frame, fps, config}), Easing.bezier(a, b, c, d) / Easing.inOut(...).
 Layout: <AbsoluteFill>, <Sequence from durationInFrames>, <Series><Series.Sequence durationInFrames>, <Loop>, <Freeze>.
-Media: <Video src startFrom endAt volume playbackRate muted punchIn style> (place a crop with objectPosition, from
-where the speaker is in the take), <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
+Media: <Video src startFrom endAt volume playbackRate muted punchIn style>; a take cropped to another shape goes
+through components/Framed.tsx when the project has it (<Framed src startFrom endAt at? punchIn?>: the crop on the
+person's face, from footage/faces.json; at picks a face by where it is across the take), else an objectPosition you
+measured on the take, never a guess. <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
 <Img src>. Media files import as modules: import take from
 "./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, effects, music), and make
 it as \`raea guide sound\` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.

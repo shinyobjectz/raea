@@ -15,7 +15,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
       ca-certificates curl git git-lfs zstd xz-utils bzip2 unzip procps less ripgrep openssl sudo python3 \
       libasound2t64 libfontconfig1 libvulkan1 mesa-vulkan-drivers vulkan-tools ffmpeg poppler-utils \
-      xvfb x11vnc xdotool fonts-noto-color-emoji > /dev/null \
+      xvfb x11vnc xdotool fonts-noto-color-emoji python3-opencv > /dev/null \
     && for f in fonts-inter fonts-roboto fonts-open-sans fonts-lato fonts-montserrat fonts-noto-core fonts-ibm-plex \
          fonts-bebas-neue fonts-urw-base35 fonts-liberation2; do apt-get install -y -qq --no-install-recommends "$f" > /dev/null 2>&1 || echo "no $f"; done \
     && curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
@@ -50,6 +50,10 @@ ARG AGENTS="antigravity-acp claude-acp kimi-code"
 RUN node server/agents.ts install $AGENTS
 COPY src src
 COPY image image
+# OpenCV's YuNet face detector (232 KB, MIT), for image/faces.py: prep finds each take's faces and components/Framed.tsx
+# crops on them (12-05: agents guessed each 9:16 crop and cut the speaker off at the edge)
+RUN curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx \
+    && python3 -c "import cv2; cv2.FaceDetectorYN.create('/opt/yunet.onnx', '', (640, 360))" && chmod +x image/faces.py
 # raea's SDK files changed after the release the image installs (image/sdk-overlay, by their path under share/raea/sdk),
 # only while the installed SDK still lacks them, so a release that has them keeps its own. 12-04: the one check (raea
 # #335, docs/check.feature): goal/src whole (a render's check kept and reused, no critic, no clef, and no async spawn,

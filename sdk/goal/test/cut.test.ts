@@ -141,3 +141,17 @@ test("an end card's lines are read together: a CTA drawn as two lines is shown (
   put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Make your Wishlist and organize your Gift Exchange on Elfster."]))
   expect(of(await run(d), "cta")).toHaveLength(1)
 })
+
+test("a CTA said in part and shown in part lands, numbers said in words included (12-05, Dutch run 10)", async () => {
+  const cta = { text: "Go to Dutch.com and use code PETS60 for $60 off your first year.", from: "Go to Dutch.com and use code PETS60 for $60 off your first year." }
+  const d = project(contract({ cta, cuts: [{ id: "a1_s1" }] }))
+  put(d, "media/brief.txt", `${BRIEF}"Go to Dutch.com and use code PETS60 for $60 off your first year."\n`)
+  // the host's words (Dutch.com misheard), cut before "year"; the end card shows the offer
+  deliver(d, S1, "go visit Dodge com and use code pets sixty for sixty dollars off your first")
+  const card = (lines: string[]) => JSON.stringify({ fps: 30, frames: [{ frame: 0, text: lines.map((text) => ({ text, opacity: 1 })) }] })
+  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Code PETS60: $60 off your first year"]))
+  expect(of(await run(d), "cta")).toEqual([])
+  // with no end card it's 79%, and still held
+  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Dutch"]))
+  expect(of(await run(d), "cta")).toHaveLength(1)
+})

@@ -14,6 +14,7 @@ import type { CutGoal, CutPlan } from "raea/brief.gen"
 import type { FileFacts, Job, Manifest } from "../facts.ts"
 import { has, inOrder, joined, norm, SAY_GAP, saidAt } from "../text.ts"
 import { quote } from "../text.ts"
+import { asDigits } from "./numbers.ts"
 
 export const CTA_WITHIN = 8
 /** how much of the CTA a run of words must have, in order */
@@ -85,7 +86,8 @@ const cutFile = (f: FileFacts) => {
 
 /** what a cut says and shows */
 async function heardOf(f: FileFacts) {
-  const words = await f.words()
+  // numbers said in words as the brief writes them ("pets sixty" is PETS60, "sixty dollars" $60): 12-05, Dutch run 10
+  const words = asDigits(await f.words())
   const spoken = words.map((w) => norm(w.text)).filter(Boolean)
   const times = words.filter((w) => norm(w.text)).map((w) => w)
   return { spoken, times, screen: shown(f.manifest) }
@@ -172,7 +174,10 @@ export const ctaPack = check<FileFacts>({ id: "cta", text: "each cut ends on the
   const heard = lines.map((l) => share(l, last))
   const best = Math.max(0, ...heard)
   const line = best > 0 ? lines[heard.indexOf(best)] : cta.text
-  const shownLate = shownTogether(f.manifest, end - within).some((s) => lines.some((l) => share(l, s.split(" ")) >= CTA_SHARE))
+  // said and shown together: 12-05, Dutch run 10, the host said "use code PETS60 for sixty dollars off your first" as the
+  // end card showed "Code PETS60: $60 off your first year", and neither alone was 85% of the line
+  const late = shownTogether(f.manifest, end - within)
+  const shownLate = late.some((s) => lines.some((l) => share(l, s.split(" ")) >= CTA_SHARE || share(l, [...last, ...s.split(" ")]) >= CTA_SHARE || share(l, [...s.split(" "), ...last]) >= CTA_SHARE))
   if (best < CTA_SHARE && !shownLate) found({ says: `no CTA in its last ${within.toFixed(0)} s (${(best * 100).toFixed(0)}% of the nearest one's words heard there): "${line}"`, seconds: [Math.max(0, end - within), end] })
 })
 

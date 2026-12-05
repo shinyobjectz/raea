@@ -1,6 +1,6 @@
 //! The spending verbs refuse a flag they don't take and a cap that doesn't read, before any flow is read or run.
 
-use crate::cli::command;
+use raea_io_gen::cli::command;
 
 fn run(args: &[&str]) -> Result<String, String> {
     command(&args.iter().map(|a| a.to_string()).collect::<Vec<_>>(), None)

@@ -11,6 +11,10 @@ import { useWords } from "./words";
 export interface CaptionsProps {
   /** the band they sit in (Region): "bottom" by default, "top" when something owns the bottom */
   region?: RegionName;
+  /** the cut's words, in frames on its clock, when the edit's own (useWords, from the words.json `raea cut` writes) aren't
+   *  this cut's: an edit holding several cuts passes each its words (12-05: agents with six cuts in one edit wrote their
+   *  own captions at a typed top, in the app's zones, for want of this) */
+  said?: readonly TimelineWord[];
   /** the most words a caption holds (3) */
   words?: number;
   /** a pause longer than this many frames starts a new caption (8) */
@@ -55,10 +59,11 @@ const spell = (fix: Record<string, string> | undefined, text: string) => {
 };
 
 /** Captions of everything said in the edit, in the brand's caption style, in a safe band. */
-export function Captions({ region = "bottom", words: max = 3, pause = 8, fix, size = 84, accent = true, style, className, children }: CaptionsProps) {
+export function Captions({ region = "bottom", said, words: max = 3, pause = 8, fix, size = 84, accent = true, style, className, children }: CaptionsProps) {
   const f = useCurrentFrame();
   const { width } = useClockState("Captions").config;
-  const groups = groupWords(useWords(), max, pause);
+  const own = useWords();
+  const groups = groupWords([...(said ?? own)], max, pause);
   const i = captionAt(groups, f, pause);
   const g = i < 0 ? null : groups[i].map((w) => ({ ...w, text: spell(fix, w.text) }));
   const saying = g ? g.findIndex((w) => f >= w.from && f < Math.max(w.to, w.from + 4)) : -1;

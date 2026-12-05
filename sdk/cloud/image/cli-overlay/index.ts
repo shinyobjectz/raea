@@ -104,8 +104,9 @@ measured on the take, never a guess. <Audio src startFrom endAt volume={n | (f) 
 it as \`raea guide sound\` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.
 Words: useWords() -> [{text, from, to}] (frames, the cuts' words), word("phrase") -> the frame it's said,
 findPhrase(words, "phrase", {occurrence, edge: "start" | "end"}).
-Placement: <Region name="top" | "bottom" | "center" | "auto" | "full"> keeps a part in a band clear of the face and
-the platforms' buttons; useRegion() gives its box.
+Placement: <Captions said?> (said: a cut's own words, when the edit holds several cuts) captions in the brand's style;
+titles go in <Region name="top" | "bottom" | "center" | "auto" | "full">. Both keep clear of the face and the app's
+buttons; never type a text's top or left.
 Composition: registerRoot(() => <Composition id component width height fps durationInFrames />).
 Not there: React hooks come from "react" (useMemo, useState), not from raea.
 `;

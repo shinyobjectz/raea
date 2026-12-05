@@ -271,7 +271,7 @@ const server = createServer(async (req, res) => {
       const gpu = process.env.RAEA_CLOUD_GPU_URL
       return json(res, {
         raea: raeaVersion(),
-        // what deploy/sprites/box.sh put here: the build's id, the commit, whether the tree was dirty (BUILD.json)
+        // what the box image was built from (deploy/fly/Dockerfile's BUILD.json): the build's id, the commit, whether the tree was dirty
         build: buildOf(),
         agent: def,
         agents: installed().map((a) => ({ id: a.id, version: a.version })),
@@ -279,7 +279,7 @@ const server = createServer(async (req, res) => {
         device: device(childEnv()),
         offload: gpu ? { url: gpu, commands: (process.env.RAEA_CLOUD_GPU_COMMANDS ?? "render").split(/\s+/).filter(Boolean) } : null,
         jobs: jobs.held(),
-        // agents running now: deploy/sprites/box.sh up waits for none before it restarts this server
+        // agents running now
         running: running.size,
       })
     }

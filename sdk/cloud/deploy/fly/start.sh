@@ -11,10 +11,10 @@ BOX=${BOX/raea-box-/raea-}
 mkdir -p "$H/work"
 [ "$(stat -c %u "$H")" = 1000 ] || chown -R raea:raea "$H"
 [ "$(stat -c %u "$H/work")" = 1000 ] || chown raea:raea "$H/work"
-# footage is read 16 MB ahead (setup.sh's 12-01 measure on a Sprite; a volume gains the same on long reads)
+# footage is read 16 MB ahead (measured on a Sprite; a volume gains the same on long reads)
 for b in /sys/block/*/queue/read_ahead_kb; do echo 16384 > "$b" 2> /dev/null || true; done
 # the box's own token, the farm's address and key, the agent key and raea cloud's address: kept on the volume, as a
-# Sprite kept them (box.sh writes it; a box moved from a Sprite brings its own). Fly secrets, when set, come first.
+# Sprite kept them (box.sh writes it). Fly secrets, when set, come first.
 if [ -s "$H/.raea-cloud.env" ]; then
   while IFS='=' read -r k v; do
     [[ "$k" =~ ^[A-Z_][A-Z0-9_]*$ ]] || continue

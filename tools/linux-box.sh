@@ -1,7 +1,7 @@
 #!/bin/bash
 # The Linux test machine tools/linux-check.sh runs on: Fly Sprite raea-linux, in the Sprites org raea owns
 # (sdk/cloud/deploy/sprites/org.sh). Ubuntu 26.04 x86_64, 8 CPUs, 15 GB, Vulkan on Mesa's llvmpipe. It is a machine of
-# its own, apart from the agent boxes (deploy/sprites/box.sh): a release build takes all of a Sprite's memory, and on
+# its own, apart from the agent boxes (sdk/cloud/deploy/fly/box.sh): a release build takes all of a Sprite's memory, and on
 # 10-29 one restarted the Sprite it shared with an agent.
 #
 #   tools/linux-box.sh up       the Sprite, made or completed: the build packages, the toolchain rust-toolchain.toml

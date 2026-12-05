@@ -41,6 +41,13 @@ test("the place pack's model", async () => {
   assert.ok(pa.places[0].top < 400, JSON.stringify(pa.places[0]))
   ok("raea make place keeps a caption off the sign in the shot")
 
+  // a caption over a sign's top edge, its words all read, is a warning (12-05, run 28's Dutch: "Would" and "this." on
+  // the edge of a handwritten sign): 30% of the words' box hidden makes it "words in the shot", an error
+  const signed = { w: 540, h: 960, grid: { cols: 27, rows: 48, people: Array(48).fill("0".repeat(27)) }, faces: [], things: [[60, 520, 420, 70, "text", 0.95], [60, 600, 420, 70, "text", 0.95]] }
+  const onEdge = textOver(man([t("Would", 400, 950, 280, 110)]), [signed], 1)
+  assert.ok(onEdge.every((x) => x.level === "warn" && /the edge of a sign/.test(x.says)), JSON.stringify(onEdge))
+  ok("a caption over a sign's edge is a warning")
+
   // b: a woman filling the frame; a caption over her coat is at most a warning
   const b = textOver(man([t("Did you know you", 272, 1344, 536, 88)]), [sc.b], 1)
   assert.ok(b.every((x) => x.level === "warn"), JSON.stringify(b))

@@ -6,7 +6,9 @@
 //     (no one reads it on a phone), under 48 px a warning.
 //   faces: frames two a second through the scene reader (raea cloud's farm). A face of a person in the shot (5% of the
 //     frame's height or more) touching an edge or a split screen's seam: a second or more is an error, shorter a
-//     warning. A split screen with a face in one half only is a warning.
+//     warning. The reader takes a hand or a bag at the edge for a face now and then (12-05, run 28: Elfster's "face cut by
+//     the left edge" was a hand at 0.79 then 0.65, where the people in the shot read 0.92 and over), so a run it's less
+//     than FACE_SURE sure of is a warning, never an error. A split screen with a face in one half only is a warning.
 //   A face at the edge that's meant (someone walking out of shot) is said, with its reason, in OUT.despite.txt beside
 //   the video: its findings are then warnings.
 import { existsSync, readFileSync } from "node:fs"
@@ -17,6 +19,9 @@ import { quote } from "../text.ts"
 
 /** a face this share of the frame's height or more is someone in the shot, not a passer-by far behind */
 export const FACE_MIN = 0.05
+/** a cut face is an error only when the reader is this sure, over its run, that it's a face (a face's score; 1 when the
+ *  reader gives none) */
+export const FACE_SURE = 0.8
 /** least font sizes, in pixels of a frame 1080 wide (its shorter side): the Direct Response skill's table */
 export const TEXT_ERROR = 40
 export const TEXT_WARN = 48
@@ -43,17 +48,21 @@ export function splitsOf(fr: NonNullable<Faces>): Split[] {
 const near = (a: Split, b: Split) => a.axis === b.axis && Math.abs(a.at - b.at) <= 6
 const big = (fr: NonNullable<Faces>) => fr.faces.filter((f) => f[3] >= fr.h * FACE_MIN)
 
-/** what cuts a face in a frame: an edge of the frame, or a split screen's seam */
-function cutBy(fr: NonNullable<Faces>, splits: Split[]): string | null {
-  for (const [x, y, fw, fh] of big(fr)) {
-    if (x <= 1) return "the left edge"
-    if (x + fw >= fr.w - 1) return "the right edge"
-    if (y <= 1) return "the top edge"
-    if (y + fh >= fr.h - 1) return "the bottom edge"
-    for (const sp of splits) {
-      const [a, b] = sp.axis === "h" ? [y, y + fh] : [x, x + fw]
-      if ((a < sp.at - 2 && b > sp.at + 2) || Math.abs(b - sp.at) <= 3 || Math.abs(a - sp.at) <= 3) return "the split screen's seam"
-    }
+/** what cuts a face in a frame (an edge of the frame, or a split screen's seam), with how sure the reader is it's a face */
+function cutBy(fr: NonNullable<Faces>, splits: Split[]): { by: string; score: number } | null {
+  for (const [x, y, fw, fh, s] of big(fr)) {
+    const score = Number.isFinite(s) ? s : 1
+    const by =
+      x <= 1 ? "the left edge"
+      : x + fw >= fr.w - 1 ? "the right edge"
+      : y <= 1 ? "the top edge"
+      : y + fh >= fr.h - 1 ? "the bottom edge"
+      : splits.some((sp) => {
+          const [a, b] = sp.axis === "h" ? [y, y + fh] : [x, x + fw]
+          return (a < sp.at - 2 && b > sp.at + 2) || Math.abs(b - sp.at) <= 3 || Math.abs(a - sp.at) <= 3
+        }) ? "the split screen's seam"
+      : null
+    if (by) return { by, score }
   }
   return null
 }
@@ -83,10 +92,12 @@ export function cutFaces(frames: Faces[], rate = RATE): Finding[] {
   const held = raw.map((ss, i) => ss.filter((s) => (raw[i - 1] ?? []).some((o) => near(s, o)) || (raw[i + 1] ?? []).some((o) => near(s, o))))
   const out: Finding[] = []
   const hits = frames.map((fr, i) => (fr ? cutBy(fr, held[i]) : null))
-  for (const [i, j, by] of runs(hits)) {
+  for (const [i, j, { by }] of runs(hits, (a, b) => a.by === b.by)) {
     const from = i / rate
     const to = j / rate
-    out.push({ level: to - from >= 1 ? "error" : "warn", kind: "face-cut", at: from, until: to, says: `a face is cut by ${by} from ${from.toFixed(1)} s to ${to.toFixed(1)} s: reframe on the person (both eyes, mouth and chin inside the picture)${by.includes("seam") ? ", or cut between two singles" : " or cut away"}` })
+    const sure = hits.slice(i, j).reduce((n, h) => n + (h?.score ?? 0), 0) / (j - i)
+    const doubt = sure < FACE_SURE ? ` (the reader is ${Math.round(sure * 100)}% sure it's a face: look)` : ""
+    out.push({ level: to - from >= 1 && !doubt ? "error" : "warn", kind: "face-cut", at: from, until: to, says: `a face${doubt} is cut by ${by} from ${from.toFixed(1)} s to ${to.toFixed(1)} s: reframe on the person (both eyes, mouth and chin inside the picture)${by.includes("seam") ? ", or cut between two singles" : " or cut away"}` })
   }
   const split = held.map((ss) => ss[0] ?? null)
   for (const [i, j, sp] of runs(split, near)) {

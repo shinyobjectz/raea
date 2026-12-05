@@ -90,6 +90,9 @@ test("captions are a must: a cut that talks with only a text hook up fails, a ba
   expect(uncaptioned(captionsOf(hookThenCaps, 2, said), said, hookUp)).toEqual([])
   // text up all through doesn't stand in for captions after the opening
   expect(uncaptioned(track, said, () => true).map((x) => x.level)).toEqual(["error"])
+  // the bare stretch said on an end card the render drew (12-05, run 28's Elfster): the card says it, nothing more
+  const card = new Set(said.filter((w) => w.start >= 7).map((w) => w.text))
+  expect(uncaptioned(track, said, () => false, (w) => card.has(w.text))).toEqual([])
   // a cut with hardly any talking needs none
   expect(uncaptioned([], said.slice(0, 4))).toEqual([])
 })

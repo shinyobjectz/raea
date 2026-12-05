@@ -11,6 +11,10 @@ test("the frames pack's measures", () => {
   let f = cutFaces([fr([whole]), fr([edge]), fr([edge]), fr([whole]), fr([edge]), fr([[0, 50, 10, 12, 0.9]])])
   assert.deepEqual(f.map((x) => [x.level, x.at, x.until]), [["error", 0.5, 1.5], ["warn", 2, 2.5]])
   assert.match(f[0].says, /left edge/)
+  // a hand at the edge the reader half takes for a face (12-05, run 28: 0.79 then 0.65): a warning that says so
+  f = cutFaces([fr([[0, 598, 41, 82, 0.79]]), fr([[0, 594, 40, 84, 0.65]]), fr([whole])])
+  assert.deepEqual(f.map((x) => [x.level, x.at, x.until]), [["warn", 0, 1]])
+  assert.match(f[0].says, /72% sure it's a face/)
   // a split screen: a lone line held; a caption's box (two lines close together) isn't one
   assert.deepEqual(splitsOf(fr([], [["h", 480, 0.8]])), [{ axis: "h", at: 480 }])
   assert.deepEqual(splitsOf(fr([], [["h", 446, 0.8], ["h", 513, 0.8]])), [])

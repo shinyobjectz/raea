@@ -36,6 +36,8 @@ const SUBJECT_MIN = 0.25
 const FACE_IN_SHOT = 0.05
 /** a thing this share of the frame's area or more is what the shot shows (a dog at someone's feet, a phone held up) */
 const THING_MIN = 0.006
+/** words in the shot are hidden (text over them an error) when a text covers this share of them or more */
+export const SIGN_HIDDEN = 0.3
 /** a text is badly placed when it costs this much or more, and a clear place costs this much less */
 export const BAD = 1.6
 export const BETTER = 1.2
@@ -123,7 +125,11 @@ function thingsUnder(s: NonNullable<Scene>, b: Box, ours: Box[] = []): string[] 
     const [x, y, w, h] = [t[0] / s.w, t[1] / s.h, t[2] / s.w, t[3] / s.h]
     const ix = Math.max(0, Math.min(b[0] + b[2], x + w) - Math.max(b[0], x))
     const iy = Math.max(0, Math.min(b[1] + b[3], y + h) - Math.max(b[1], y))
-    if (ix * iy > 0.12 * Math.min(w * h, b[2] * b[3])) out.add(t[4] === "person" ? "a person in the shot" : t[4] === "face" ? "a face" : t[4] === "text" ? "words in the shot (a sign)" : `a ${t[4].replace(/_/g, " ")}`)
+    if (!(ix * iy > 0.12 * Math.min(w * h, b[2] * b[3]))) continue
+    // words in the shot are covered when a good part of them is hidden; a caption over a sign's top edge leaves them read
+    // (12-05, run 28: Dutch's "Would" and "this." sat on the edge of a handwritten sign, its words all clear)
+    if (t[4] === "text") out.add(ix * iy >= SIGN_HIDDEN * w * h ? "words in the shot (a sign)" : "the edge of a sign")
+    else out.add(t[4] === "person" ? "a person in the shot" : t[4] === "face" ? "a face" : `a ${t[4].replace(/_/g, " ")}`)
   }
   return [...out]
 }

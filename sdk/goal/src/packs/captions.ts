@@ -226,7 +226,7 @@ const HOOK_S = 5
  *  had none, read from its brief's "captions OR a text hook"): a cut with talking and no captions at all is an error,
  *  and so is a stretch of talking with none up. A text hook may be on screen beside them; it doesn't stand in for them.
  *  A brief that wants no captions says so, and the render says it with --despite captions WHY */
-export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) => boolean = () => false): Finding[] {
+export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) => boolean = () => false, onCard: (w: Word) => boolean = () => false): Finding[] {
   heard = asDigits(heard)
   // a brief's "captions OR a text hook, never both" means not both in one frame (12-03, Shane): the hook may hold the
   // opening alone, so words in the first HOOK_S with other text up are covered by it; anywhere later it's no caption
@@ -237,7 +237,9 @@ export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) =
   if (said.length < BARE.error.words) return []
   const fix = "caption every line from the words file (whole phrases in the brand's caption style); a text hook goes with the captions, never instead of them. If the brief asks for no captions, render with --despite captions WHY"
   if (!shown.length) return [{ level: "error", kind: "uncaptioned", at: said[0].start, says: `no captions over the talking: ${said.length} words, ${(said[said.length - 1].end - said[0].start).toFixed(1)} s, and no caption track (captions one after another under ${Math.round(TRACK * 100)}% of what's said, or fewer than ${CARDS} of them). ${fix}` }]
-  const up = (w: Word) => shown.some((s) => w.end >= s.from - 0.6 && w.start <= s.to + 0.3)
+  // a word is up when a caption is, or when text the render drew says it there (an end card with the line being said:
+  // captionsOf takes a frame full of text for a card, not captions; 12-05, run 28's Elfster end cards)
+  const up = (w: Word) => shown.some((s) => w.end >= s.from - 0.6 && w.start <= s.to + 0.3) || onCard(w)
   const out: Finding[] = []
   for (let i = 0; i < said.length; ) {
     if (up(said[i])) { i++; continue }
@@ -310,6 +312,13 @@ export default check<FileFacts>(
     const rate = own ? own.rate : sc!.rate || 2
     const shown = captionsOf(frames, rate, heard)
     const textUp = (t: number) => (frames[Math.round(t * rate)]?.lines ?? []).some(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4)
-    for (const x of [...uncaptioned(shown, heard, textUp), ...compare(shown, heard, own ? await placedWords(f) : [])].sort((a, b) => a.at - b.at)) found({ level: x.level, says: x.says, seconds: x.at })
+    // only the render's own texts say a word on screen: the footage's own (a sign, a phone) never caption anything
+    const onCard = (w: Word) => {
+      if (!own) return false
+      const k = letters(w.text)
+      const at = (t: number) => letters((frames[Math.round(t * rate)]?.lines ?? []).map((l) => l[4]).join(" "))
+      return k.length > 0 && [w.start, (w.start + w.end) / 2, w.end].some((t) => at(t).includes(k))
+    }
+    for (const x of [...uncaptioned(shown, heard, textUp, onCard), ...compare(shown, heard, own ? await placedWords(f) : [])].sort((a, b) => a.at - b.at)) found({ level: x.level, says: x.says, seconds: x.at })
   },
 )

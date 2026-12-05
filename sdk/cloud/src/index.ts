@@ -39,6 +39,9 @@ export interface Farm {
   kept?: boolean
   card?: string
   maxUsd?: number
+  /** NVIDIA's encoder and decoder (RAEA_NV) for every run: true on, false off; unset, only a piece with 3D in it (CR34).
+   *  On forces the job onto GPUs */
+  nv?: boolean
   /** the job's media outputs stay on the farm for `media` to send to R2 (docs/cloud-render.feature CR23) */
   media?: boolean
 }
@@ -169,6 +172,7 @@ export class RaeaCloud {
     if (farm.card) q.set("gpu", farm.card)
     if (farm.maxUsd !== undefined) q.set("max_usd", String(farm.maxUsd))
     if (farm.media) q.set("media", "1")
+    if (farm.nv !== undefined) q.set("nv", farm.nv ? "1" : "0")
     const r = await this.fetch(`/v1/jobs?${q}`, { method: "POST", body: new Blob([folder as Uint8Array<ArrayBuffer>]), headers: { "content-type": "application/octet-stream" }, signal })
     return ((await r.json()) as { id: string }).id
   }

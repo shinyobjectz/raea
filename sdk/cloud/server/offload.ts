@@ -36,12 +36,12 @@ function local(args: string[], why?: string, root?: string): never {
   if (why) say(`${why}, so this runs here, on the CPU`)
   // here every take is its light copy: the record says so, as the farm's would (CL20)
   const lit = lightCopies(root ?? process.cwd())
-  if (lit.size) say(`NO ORIGINAL: a render here reads footage's light copies, so it's a draft that's never shown or published`)
+  if (lit.length) say(`NO ORIGINAL: a render here reads footage's light copies, so it's a draft that's never shown or published`)
   const r = spawnSync(REAL, args, { stdio: "inherit" })
   const oi = args.indexOf("-o")
   const mi = args.indexOf("--manifest")
   const out = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
-  if (lit.size && !r.status && out && existsSync(out)) keep(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, { read: [], light: [...lit].sort() })
+  if (lit.length && !r.status && out && existsSync(out)) keep(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, { read: [], light: [...lit].sort() })
   process.exit(r.status ?? 1)
 }
 
@@ -181,9 +181,10 @@ async function main() {
     if (viaFarm && cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash from the farm's cache${viaFarm.sent ? `, ${(viaFarm.sent / 1e6).toFixed(1)} MB of it sent now` : ""}`)
     else if (cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash: the farm fetches them from R2`)
     else if (typeof lfs === "string" && existsSync(path.join(p.root, ".lfsconfig"))) say(`media goes in the tar: ${lfs}`)
-    // a render farm's choices (deploy/modal/farm.py): RAEA_CLOUD_GPUS, RAEA_CLOUD_GPU_KIND, RAEA_CLOUD_MAX_USD
+    // a render farm's choices (deploy/modal/farm.py): RAEA_CLOUD_GPUS, RAEA_CLOUD_GPU_KIND (the card: it went as "gpu",
+    // which the client never read, so a named card never reached the farm), RAEA_CLOUD_MAX_USD, RAEA_CLOUD_NV (1 or 0)
     const n = (v?: string) => (v ? Number(v) : undefined)
-    const farm = { gpus: n(process.env.RAEA_CLOUD_GPUS), cpus: n(process.env.RAEA_CLOUD_CPUS), kept: process.env.RAEA_CLOUD_KEPT === "0" ? false : undefined, gpu: process.env.RAEA_CLOUD_GPU_KIND, maxUsd: n(process.env.RAEA_CLOUD_MAX_USD), media: typeof lfs !== "string" }
+    const farm = { gpus: n(process.env.RAEA_CLOUD_GPUS), cpus: n(process.env.RAEA_CLOUD_CPUS), kept: process.env.RAEA_CLOUD_KEPT === "0" ? false : undefined, card: process.env.RAEA_CLOUD_GPU_KIND || undefined, maxUsd: n(process.env.RAEA_CLOUD_MAX_USD), nv: process.env.RAEA_CLOUD_NV === "1" ? true : process.env.RAEA_CLOUD_NV === "0" ? false : undefined, media: typeof lfs !== "string" }
     let finish: (() => Promise<number>) | undefined
     const media = typeof lfs === "string" ? undefined : async (made: Parameters<typeof outputs>[2]) => {
       const o = await outputs(p.root, lfs, made)

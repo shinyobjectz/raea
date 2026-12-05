@@ -263,6 +263,14 @@ g = Flat(root, name="T4")
 assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jn", "gpus": 2, "cpus": 0}, os.path.join(root, "jobs", "jn", "work"), log, g, {}, run) == 0, lines
 assert g.nv and not any(g.nv), g.nv
 ok("a piece with 3D draws on GPUs with NVENC and NVDEC asked for; a 2D piece kept on GPUs doesn't ask")
+# the job says so (opts nv): "1" puts a 2D piece on GPUs with them, "0" keeps a 3D piece's GPU without them
+g, c = Flat(root, name="T4"), Flat(root)
+assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jn", "gpus": 2, "cpus": 8, "nv": "1"}, os.path.join(root, "jobs", "jn", "work"), log, g, {}, run, cpu_render=c) == 0, lines
+assert not c.calls and g.nv and all(g.nv), (c.calls, g.nv)
+g, c = Flat(root, name="T4", has3d=True), Flat(root)
+assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jn", "gpus": 2, "cpus": 8, "nv": "0"}, os.path.join(root, "jobs", "jn", "work"), log, g, {}, run, cpu_render=c) == 0, lines
+assert not c.calls and g.nv and not any(g.nv), (c.calls, g.nv)
+ok("a job's nv=1 draws a 2D piece on GPUs with NVENC and NVDEC; nv=0 keeps a 3D piece's GPU without them")
 
 # the join keeps every frame of runs that have B-frames, with the piece's sound (11-30: -shortest ended the joined
 # video 2 frames early, 892 of an 894-frame ad)

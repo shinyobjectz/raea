@@ -365,7 +365,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         t = threading.Thread(target=lambda: run(["raea", *rest, "-o", sound], cwd=work, env=cpu_env))
         t.start()
     video = out.endswith(VIDEO)
-    can_flat = bool(video and cpu_render and not opts.get("gpu"))
+    can_flat = bool(video and cpu_render and not opts.get("gpu") and opts.get("nv") != "1")
     # what each frame draws, as a key (farm_keys.py): read here with nothing drawn, when this raea has --keys
     keyed, keys_s = farm_keys.read(rest, work, run, cpu_env, f"/tmp/{id}-keys.json") if video and opts.get("keys") else (None, 0)
 
@@ -409,8 +409,9 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     gpu_render, gpu_kind = render, kind
     # a piece with 3D in it keeps its GPU, and its runs use the GPU's encoder and decoder too (CR34): on a 2D piece NVENC
     # bought nothing (300 frames: 210 s against libx264's 215 s, 11% more bytes), the page and the clips are the work
-    nv = bool((p.get("manifest") or {}).get("has3d"))
-    flat = bool(video and cpu_render and not opts.get("gpu") and (p.get("manifest") or {}).get("has3d") is False)
+    # (opts nv "1" or "0" says so for the job, and "1" keeps it on GPUs: to measure what NVENC and NVDEC buy a cut)
+    nv = opts.get("nv") == "1" or (opts.get("nv") != "0" and bool((p.get("manifest") or {}).get("has3d")))
+    flat = bool(video and cpu_render and not opts.get("gpu") and opts.get("nv") != "1" and (p.get("manifest") or {}).get("has3d") is False)
     r0 = None
     # a flat video whose keys said so goes out at once: no timed first run (FLAT_PART)
     quick = bool(flat and p.get("keys"))

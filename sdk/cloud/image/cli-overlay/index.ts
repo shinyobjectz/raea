@@ -97,16 +97,16 @@ spring({frame, fps, config}), Easing.bezier(a, b, c, d) / Easing.inOut(...).
 Layout: <AbsoluteFill>, <Sequence from durationInFrames>, <Series><Series.Sequence durationInFrames>, <Loop>, <Freeze>.
 Media: <Video src startFrom endAt volume playbackRate muted punchIn style>; a take cropped to another shape goes
 through components/Framed.tsx when the project has it (<Framed src startFrom endAt at? punchIn?>: the crop on the
-person's face, from footage/faces.json; at picks a face by where it is across the take), else an objectPosition you
+person's face, from footage/faces.json; at picks a face), else an objectPosition you
 measured on the take, never a guess. <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
 <Img src>. Media files import as modules: import take from
 "./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, effects, music), and make
 it as \`raea guide sound\` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.
 Words: useWords() -> [{text, from, to}] (frames, the cuts' words), word("phrase") -> the frame it's said,
 findPhrase(words, "phrase", {occurrence, edge: "start" | "end"}).
-Placement: <Captions said?> (said: a cut's own words, when the edit holds several cuts) captions in the brand's style;
-titles go in <Region name="top" | "bottom" | "center" | "auto" | "full">. Both keep clear of the face and the app's
-buttons; never type a text's top or left.
+Placement: <Captions said?> (said: each cut's own words) captions in the brand's style; titles go in <Region
+name="top" | "bottom" | "center" | "auto" | "full">. Both keep clear of faces and the app's buttons: never type a
+text's top or left.
 Composition: registerRoot(() => <Composition id component width height fps durationInFrames />).
 Not there: React hooks come from "react" (useMemo, useState), not from raea.
 `;

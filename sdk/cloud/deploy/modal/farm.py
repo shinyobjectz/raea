@@ -574,15 +574,22 @@ def api():
     # (POST jobs: 500) whenever two agents rendered together. So requests that touch the volume share it, and a
     # reload waits until none of them is in it.
     class Gate:
+        # 12-04 (one-check proof, 12 cuts in flight): blob uploads and other requests kept the volume in use without a
+        # break, a reload waited for none of them to be in it, and GET out sat behind it past Modal's 150 s web limit:
+        # 408, and Elfster's finished cut was lost. So a waiting reload holds new users back (it goes next), a reload
+        # that starts after a request asked for one serves that request too, and a wait has a limit (a 503, asked again)
         def __init__(self):
             self.users = 0
             self.reloading = False
+            self.waiting = 0
+            self.begun = 0  # reloads started
+            self.fresh = 0  # the latest reload that worked, by its start
             self.cond = asyncio.Condition()
 
         @contextlib.asynccontextmanager
         async def use(self):
             async with self.cond:
-                await self.cond.wait_for(lambda: not self.reloading)
+                await self.cond.wait_for(lambda: not self.reloading and not self.waiting)
                 self.users += 1
             try:
                 yield
@@ -591,17 +598,36 @@ def api():
                     self.users -= 1
                     self.cond.notify_all()
 
-        async def reload(self, wait: bool = True) -> bool:
-            """the volume as other containers committed it; with wait=False skipped (False) while the volume is in use"""
+        async def reload(self, wait: bool = True, within: "float | None" = None) -> bool:
+            """the volume as other containers committed it; with wait=False skipped (False) while the volume is in use,
+            and False when `within` seconds pass first"""
             async with self.cond:
-                if not wait and (self.users or self.reloading):
+                if not wait and (self.users or self.reloading or self.waiting):
                     return False
-                await self.cond.wait_for(lambda: not self.users and not self.reloading)
+                want = self.begun + 1
+                self.waiting += 1
+                try:
+                    ready = lambda: self.fresh >= want or (not self.users and not self.reloading)
+                    if within is None:
+                        await self.cond.wait_for(ready)
+                    else:
+                        await asyncio.wait_for(self.cond.wait_for(ready), within)
+                except asyncio.TimeoutError:
+                    return False
+                finally:
+                    self.waiting -= 1
+                    self.cond.notify_all()
+                if self.fresh >= want:
+                    return True
                 self.reloading = True
+                self.begun += 1
+                mine = self.begun
+            ok = False
             try:
                 for pause in (0.5, 1, 2, 4, 0):
                     try:
                         await vol.reload.aio()
+                        ok = True
                         return True
                     except Exception as e:  # modal.exception.ConflictError: a file open elsewhere in this container
                         if not pause:
@@ -612,13 +638,17 @@ def api():
             finally:
                 async with self.cond:
                     self.reloading = False
+                    if ok:
+                        self.fresh = mine
                     self.cond.notify_all()
 
     gate = Gate()
+    # under Modal's 150 s web request limit, past which the request is lost (408) and a box can't ask again
+    RELOAD_WAIT_S = 100
 
     async def reloaded():
         """the coordinator's commits seen here, or a 503 the box tries again on (the job is still all here)"""
-        if not await gate.reload():
+        if not await gate.reload(within=RELOAD_WAIT_S):
             raise HTTPException(503, "the farm's volume is busy: try again")
 
     def check(req: Request):

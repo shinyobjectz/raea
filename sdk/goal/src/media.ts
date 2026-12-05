@@ -62,6 +62,19 @@ export function shape(file: string): { width: number; height: number; fps: numbe
   return null
 }
 
+/** whether a file has a sound track (ffprobe's audio streams); null when no probe could read it */
+export function audible(file: string): boolean | null {
+  for (const [cmd, pre] of [[RAEA, ["media", "ffprobe"]], ["ffprobe", []]] as const) {
+    const r = spawnSync(cmd, [...pre, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "json", file], { encoding: "utf8" })
+    // a file the probe couldn't read isn't known to be silent
+    if (r.status !== 0) continue
+    try {
+      return (JSON.parse(r.stdout ?? "").streams ?? []).length > 0
+    } catch {}
+  }
+  return null
+}
+
 /** the level every 10 ms, in dB, of 16 kHz mono 16-bit samples */
 export function levelsOf(pcm: Int16Array): number[] {
   const hop = 160
@@ -179,6 +192,9 @@ const firstLine = (s: string | null | undefined) => (s ?? "").split("\n").map((l
 export async function words(file: string, anyAge = false): Promise<Word[]> {
   const kept = anyAge ? [`${stem(file)}.words.json`, `${file}.words.json`].find(existsSync) : freshBeside(file, "words.json")
   if (kept) return readWords(kept)
+  // a file with no sound track says nothing: the brief's lines are then read off the screen alone (12-05: a silent shot's
+  // say, never and CTA rules waited on a transcript `raea words` refused to make)
+  if (audible(file) === false) return []
   const out = `${stem(file)}.words.json`
   if (!farm()) {
     const r = spawnSync(RAEA, ["words", file, "-o", out], { encoding: "utf8" })

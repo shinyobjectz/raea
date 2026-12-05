@@ -51,3 +51,14 @@ test("a render with no footage, or no sound, has no faces to read and nothing sa
   assert.equal(footageIn({ frames: [{ frame: 0 }, { frame: 1, videos: [{ src: "take.mp4" }] }] }), true)
   assert.equal(footageIn(null), true, "no manifest: it may show footage")
 })
+
+test("a file with no sound track has no words, so the brief's lines are read off the screen", async () => {
+  const { audible, words } = await import("../src/media.ts")
+  const { execFileSync } = await import("node:child_process")
+  const { mkdtempSync } = await import("node:fs")
+  const dir = mkdtempSync(`${(await import("node:os")).tmpdir()}/silent-`)
+  const f = `${dir}/silent.mp4`
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=1", "-c:v", "libx264", "-pix_fmt", "yuv420p", f])
+  assert.equal(audible(f), false)
+  assert.deepEqual(await words(f), [])
+})

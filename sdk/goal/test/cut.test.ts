@@ -85,10 +85,12 @@ test("a delivered cut is held to its words and shape", async () => {
   expect(of(r2, "say", S2)).toHaveLength(1)
   expect(of(r2, "cta", S2)).toHaveLength(1)
   expect(r2.passed).toBe(false)
-  // words from before the file's last change say nothing about it now: heard again, which waits here (no transcriber)
+  // words from before the file's last change say nothing about it now: it's heard again, and the stand-in clip has no
+  // sound track, so it says nothing and the brief's phrase is missing (12-05: never a wait on a transcript of silence)
   touch(`${d}/${S1}`, 60)
   const r3 = await run(d)
-  expect(r3.waits.some((w) => w.check === "say" && w.file === S1)).toBe(true)
+  expect(r3.waits.some((w) => w.check === "say" && w.file === S1)).toBe(false)
+  expect(of(r3, "say", S1)).toHaveLength(1)
 })
 
 test("the wrong shape is named", async () => {

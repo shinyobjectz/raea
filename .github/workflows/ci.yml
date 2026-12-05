@@ -1,7 +1,8 @@
 # raea's public CI (docs/public-first.feature PF5), on GitHub's hosted runners only: it runs code from pull requests,
 # so it never touches a self-hosted machine. What needs this Mac's GPU, VideoToolbox or audio (P26, UI parity, the
 # sound gates) stays the maintainers' L1/L2 (docs/agents.md); this is the part anyone can read and rerun.
-#   every pull request and push to main   guard (names and secrets), L0's repo-wide gates, cargo check of the engine
+#   every pull request and push to main   guard (names and secrets), L0's repo-wide gates, sdk/cloud's local tests,
+#                                         cargo check of the engine
 name: ci
 
 on:
@@ -92,6 +93,24 @@ jobs:
         run: bash tools/sdk-props.sh --check
       - name: taxonomy
         run: bash tools/taxonomy.sh --check
+
+  cloud:
+    # sdk/cloud's tests that need no container or farm (its npm test): the box server's pure parts and memory guard,
+    # what a render sends the farm, and the farm's planner (its encode on ffmpeg), media and volume gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: sdk/cloud tests
+        working-directory: sdk/cloud
+        run: npm ci --no-fund --no-audit --loglevel=error && npm test
 
   engine:
     # a fresh clone builds as the README says (public #14): the toolchain from rust-toolchain.toml, --locked

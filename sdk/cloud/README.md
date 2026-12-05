@@ -175,5 +175,9 @@ for the minutes it renders.
 
 ## Test it
 
+`npm test` runs the parts that need no container or farm: the server's pure parts (test/units.ts), the memory guard,
+what a render sends the farm (unused-media, farm-blobs), and the farm's planner, media and volume gate (test/farm_*.py,
+with ffmpeg on the PATH). CI runs it on every pull request.
+
 `test/smoke.sh X.Y.Z` builds the image (with that raea release), starts it with a stand-in agent (test/echo-agent.mjs) and checks the token,
 the path rules, a render through `/v1/run` and an ACP turn.

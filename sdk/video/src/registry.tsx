@@ -81,7 +81,9 @@ export interface RegisteredComposition {
   controls: Readonly<Record<string, RegisteredControl>>;
 }
 
-const ID_PATTERN = /^[A-Za-z0-9-]+$/;
+// underscores too: a deliverable's name (client_concept_variant_v1, raea's naming rule) is its composition's id, and
+// an id refused for them cost a render pass (12-05, a run lost 7 minutes)
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 function isJsonLike(v: unknown, seen: Set<unknown>): boolean {
   if (v === null || typeof v === "string" || typeof v === "boolean") return true;
@@ -102,7 +104,7 @@ function validate(props: CompositionProps<any>, taken: readonly RegisteredCompos
     throw new Error(`${name}: ${field} ${why}`);
   };
   if (typeof props.id !== "string" || !ID_PATTERN.test(props.id)) {
-    fail("id", `must be letters, digits and hyphens, got ${JSON.stringify(props.id)}`);
+    fail("id", `must be letters, digits, hyphens and underscores, got ${JSON.stringify(props.id)}`);
   }
   if (taken.some((c) => c.id === props.id)) fail("id", "is already used by another composition in this root");
   if (typeof props.component !== "function" && (typeof props.component !== "object" || props.component === null)) {

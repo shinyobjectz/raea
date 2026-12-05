@@ -68,8 +68,40 @@ export function Captions({ region = "bottom", said, words: max = 3, pause = 8, f
   const g = i < 0 ? null : groups[i].map((w) => ({ ...w, text: spell(fix, w.text) }));
   const saying = g ? g.findIndex((w) => f >= w.from && f < Math.max(w.to, w.from + 4)) : -1;
   const px = Math.max(60, size) * (width / 1080);
+  // a band too small for a line (the face fills it) is refused and draws nothing; the captions then go at the bottom of
+  // the whole safe area instead, so no word goes uncaptioned (12-05: a close shot's bottom band was refused, and a
+  // clip played with no captions while the ones round it ran)
+  const held: { band?: boolean } = {};
+  const line = (
+    <CaptionLine g={g} saying={saying} px={px} accent={accent} style={style} className={className}>
+      {children}
+    </CaptionLine>
+  );
   return (
-    <Region name={region} style={{ display: "flex", flexDirection: "column", justifyContent: region === "top" ? "flex-start" : "flex-end", alignItems: "center" }}>
+    <>
+      <Region name={region} style={{ display: "flex", flexDirection: "column", justifyContent: region === "top" ? "flex-start" : "flex-end", alignItems: "center" }}>
+        <Held held={held}>{line}</Held>
+      </Region>
+      <Region name="full" style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center" }}>
+        <Unheld held={held}>{line}</Unheld>
+      </Region>
+    </>
+  );
+}
+
+/** marks that its band drew (a refused Region draws no children) */
+function Held({ held, children }: { held: { band?: boolean }; children: ReactNode }) {
+  held.band = true;
+  return <>{children}</>;
+}
+/** draws only when the band before it was refused */
+function Unheld({ held, children }: { held: { band?: boolean }; children: ReactNode }) {
+  return held.band ? null : <>{children}</>;
+}
+
+function CaptionLine({ g, saying, px, accent, style, className, children }: { g: TimelineWord[] | null; saying: number; px: number; accent: boolean; style?: CSSProperties; className?: string; children?: CaptionsProps["children"] }) {
+  return (
+    <>
       {g ? (
         <div
           data-raea-role="caption"
@@ -96,6 +128,6 @@ export function Captions({ region = "bottom", said, words: max = 3, pause = 8, f
               ))}
         </div>
       ) : null}
-    </Region>
+    </>
   );
 }

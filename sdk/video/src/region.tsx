@@ -29,13 +29,19 @@ interface Band {
   bottom: number;
 }
 
+/** How far in from the app's top and bottom zones a band stops, as a share of the composition's height. */
+export const ZONE_INSET = 0.012;
+
 /** Works out the vertical band each name stands for, given perception and the composition size. */
 export function regionBand(name: RegionName, width: number, height: number, perception: Perception, margin = 0.06): Band {
   const m = Math.round(margin * width);
   // the app's UI zones, the same the check holds text to (./zones): a part placed here is never in them
   const z = uiZones(width, height);
-  const edgeTop = Math.max(perception.safe?.top ?? 0, z.top, MIN_BAND * height);
-  const edgeBottom = Math.min(perception.safe?.bottom ?? height, height - z.bottom);
+  // a little in from the zones, so a line's descenders and shadow stay out of them too (12-05: captions flush on the
+  // bottom zone's edge reached 1 px into it, and the check failed every caption)
+  const inset = Math.round(ZONE_INSET * height);
+  const edgeTop = Math.max(perception.safe?.top ?? 0, z.top + inset, MIN_BAND * height);
+  const edgeBottom = Math.min(perception.safe?.bottom ?? height, height - z.bottom - inset);
   const face = perception.face;
   const top: Band = { name: "top", top: edgeTop, bottom: face ? face.y - m : 0.45 * height };
   const bottom: Band = { name: "bottom", top: face ? face.y + face.h + m : 0.55 * height, bottom: edgeBottom };

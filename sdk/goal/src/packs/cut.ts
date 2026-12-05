@@ -7,7 +7,7 @@
 //   say      every phrase each cut must say, heard or shown; `every: false` phrases once across the cuts
 //   never    no banned phrase heard or shown
 //   cta      each cut ends on the CTA (in its last `within` seconds, 8 by default), heard or shown
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
 import type { CutGoal, CutPlan } from "raea/brief.gen"
@@ -178,8 +178,52 @@ export const ctaPack = check<FileFacts>({ id: "cta", text: "each cut ends on the
   // end card showed "Code PETS60: $60 off your first year", and neither alone was 85% of the line
   const late = shownTogether(f.manifest, end - within)
   const shownLate = late.some((s) => lines.some((l) => share(l, s.split(" ")) >= CTA_SHARE || share(l, [...last, ...s.split(" ")]) >= CTA_SHARE || share(l, [...s.split(" "), ...last]) >= CTA_SHARE))
-  if (best < CTA_SHARE && !shownLate) found({ says: `no CTA in its last ${within.toFixed(0)} s (${(best * 100).toFixed(0)}% of the nearest one's words heard there): "${line}"`, seconds: [Math.max(0, end - within), end] })
+  if (best < CTA_SHARE && !shownLate) {
+    // the takes that say it, so the fix is one `raea cut` away (12-05, a street interview run: every cut ended on a host take
+    // that says "download the app", while two other takes say the brief's "Go to the site" line word for word)
+    const takes = takesSaying(f.root, lines)
+    const where = takes.length ? `; said in ${takes.map((t) => `${t.take} at ${t.at.toFixed(1)} s`).join(", ")}: cut it from there` : "; no take says it: show it on the end card"
+    found({ says: `no CTA in its last ${within.toFixed(0)} s (${(best * 100).toFixed(0)}% of the nearest one's words heard there): "${line}"${where}`, seconds: [Math.max(0, end - within), end] })
+  }
 })
+
+/** the takes in footage/ whose words say one of `lines` (CTA_SHARE of its words in order, inside a window a little longer
+ *  than it), the closest first, three at most */
+export function takesSaying(root: string, lines: string[]): { take: string; at: number; share: number }[] {
+  const dir = path.join(root, "footage")
+  if (!existsSync(dir)) return []
+  const out: { take: string; at: number; share: number }[] = []
+  let names: string[] = []
+  try {
+    names = readdirSync(dir).filter((n) => n.endsWith(".words.json"))
+  } catch {
+    return []
+  }
+  const wants = lines.map((l) => norm(l).split(" ").filter(Boolean)).filter((w) => w.length)
+  for (const n of names) {
+    let ws: { text: string; start_ms: number; end_ms?: number }[] = []
+    try {
+      ws = JSON.parse(readFileSync(path.join(dir, n), "utf8"))
+    } catch {
+      continue
+    }
+    if (!Array.isArray(ws)) continue
+    const heard = asDigits(ws.map((w) => ({ text: String(w.text ?? ""), start: w.start_ms / 1000, end: (w.end_ms ?? w.start_ms) / 1000 })))
+    // one token per word of norm's (it makes "acme.com" two), each at its word's time
+    const flat = heard.flatMap((w) => norm(w.text).split(" ").filter(Boolean).map((t) => ({ t, start: w.start })))
+    const toks = flat.map((x) => x.t)
+    let best: { at: number; share: number } | null = null
+    for (const want of wants)
+      for (let i = 0; i < toks.length; i++) {
+        if (!want.includes(toks[i])) continue
+        const win = toks.slice(i, i + want.length + 3)
+        const sh = inOrder(want, joined(win, want).map(([w]) => w))
+        if (sh >= CTA_SHARE && (!best || sh > best.share)) best = { at: flat[i].start, share: sh }
+      }
+    if (best) out.push({ take: n.replace(/\.words\.json$/, ""), ...best })
+  }
+  return out.sort((a, b) => b.share - a.share).slice(0, 3)
+}
 
 /** a phrase one cut is enough for (`every: false`): some delivered cut says or shows it */
 export const sayOncePack = check<Job>({ id: "say-once", text: "each phrase one cut is enough for, said or shown by one", over: "job", at: ["publish", "done"], needs: "words" }, async (j) => {

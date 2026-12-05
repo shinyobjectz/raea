@@ -1,16 +1,22 @@
 ---
 title: "raea setup"
-summary: "Find Blender, or download its current LTS, and install raea's add-on and the MCP add-on."
+summary: "Find Blender, or download its current LTS, and install raea's add-on and the MCP add-on; or download forma, Godot and the motion models."
 order: 129
-sources: ["apps/tools/src/blender.rs"]
+sources: ["apps/tools/src/blender.rs", "apps/forma/src/lib.rs"]
 ---
 
 `raea setup blender` finds the Blender on this machine (from `git config raea.blender`, raea's own copy, /Applications or the `PATH`), or downloads the current LTS from blender.org into `~/.raea/tools/blender`. It then installs the add-on that
 lets an agent drive Blender over MCP. [`raea blender run`](blender.md) uses the Blender it found.
 
+`raea setup forma` finds forma (from `git config raea.forma`, raea's own copy or the `PATH`), or downloads forma
+itself into `~/.raea/tools/forma`: its static binary on Linux, else its npm package, run by Node 18+ or Bun. Each is
+checked against the hash raea pins. forma is GPL-3.0-or-later, so it is fetched from forma's own release and never
+shipped with raea; [`raea forma`](forma.md) runs it as a program of its own.
+
 ```sh
 raea setup blender --check
 raea setup blender
+raea setup forma
 ```
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->
@@ -19,6 +25,7 @@ raea setup blender
 
 ```sh
 raea setup blender [--check] [--download]   (find Blender or download the LTS into ~/.raea/tools/blender, and install raea's add-on and the MCP add-on)
+raea setup forma [--check] [--download]   (find forma or download it into ~/.raea/tools/forma: forma 0.4.4, a headless modeller for hard-surface parts (GPL-3.0-or-later, so raea runs it as its own program and never ships it), its static binary on Linux, else its npm package run by Node 18+ or Bun, each checked against its pinned hash)
 raea setup motion [--check]   (what raea make motion runs on, made where missing (--check only says): on a Mac the MLX models in raea's models folder (the motion model 1.1 GB, the text encoder 8.8 GB); on Linux and Windows, in raea's models folder's kimodo-torch, a Python 3.11 environment made by uv (which it needs on PATH: https://docs.astral.sh/uv) with PyTorch (its CUDA build where there is an NVIDIA driver, about 8 GB, else CPU only, about 2 GB) and upstream Kimodo (nv-tlabs/kimodo at e1c219c, Apache-2.0), then the weights: Kimodo-SOMA-RP-v1 (1.1 GB, NVIDIA Open Model License), LLM2Vec's two adapters (0.3 GB, MIT) and Meta Llama 3 8B Instruct in bf16 (16 GB, Meta Llama 3 Community License, from NousResearch's ungated copy, checked file by file against Meta's SHA-256); about 26 GB in all. It says what this machine has and where each network runs: the denoiser on CUDA when there is an NVIDIA GPU, else the CPU; the text encoder beside it on a GPU of 18 GB or more, else the CPU)
 raea setup godot [--check]   (download Godot 4.6.1 with GodotJS, its TypeScript bindings (MIT), into ~/.raea/tools/godot: JavaScriptCore on the Mac, QuickJS on Windows and Linux; raea's own build (the Mac's notarized), else GodotJS's, each checked against its pinned sha256)
 ```
@@ -29,7 +36,7 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
-| `--check` | – | Say which Blender would be used, without downloading or installing anything. |
-| `--download` | – | Download the LTS even when a Blender is already on this machine. |
+| `--check` | – | Say which Blender (or forma) would be used, without downloading or installing anything. |
+| `--download` | – | Download the LTS (or forma's pinned version) even when one is already on this machine. |
 
 <!-- generated:end -->

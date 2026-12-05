@@ -30,7 +30,7 @@ const GROUPS: [string, string, string[]][] = [
   ["Goal and checks", "What the work is held to (brief.ts's `goal`, checked by `raea goal`), and what's wrong before anyone watches it.", ["goal", "check", "judge", "fingerprint", "findings", "scene", "light", "bench", "world", "doctor", "hook", "traces"]],
   ["Footage", "Takes, cuts and the camera, from your own media.", ["media", "words", "cut", "frame", "track", "mezz", "neural"]],
   ["Sound", "Music read, voices, and the audio setup.", ["song", "setup-audio", "voice"]],
-  ["raea make: the asset tools", "What a project is made from, each a `raea make TOOL`: components, solids, clothes and motion for SOMA's body, splats, physics, light and weathering bakes, foley and instruments; and generated media, Blender and Godot.", ["make", "component", "solid", "clothes", "motion", "splat", "physics", "bake", "wear", "sao", "tokensynth", "sounds", "gen", "blender", "godot"]],
+  ["raea make: the asset tools", "What a project is made from, each a `raea make TOOL`: components, solids, clothes and motion for SOMA's body, splats, physics, light and weathering bakes, foley and instruments; and generated media, Blender, Godot and forma.", ["make", "component", "solid", "clothes", "motion", "splat", "physics", "bake", "wear", "sao", "tokensynth", "sounds", "gen", "blender", "godot", "forma"]],
   ["Agents and setup", "What an agent reads and shows the person, and the tools raea installs.", ["guide", "fix", "context", "notes", "show", "skill", "skills", "setup", "bug", "ask"]],
 ]
 /** a verb as it is typed: an asset tool is under make (`make solid`), every other verb is itself */

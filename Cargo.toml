@@ -237,6 +237,7 @@ members = [
     "apps/tools",
     "apps/motion",
     "apps/engines",
+    "apps/forma",
     "apps/interchange",
     "apps/judge",
     "apps/make",

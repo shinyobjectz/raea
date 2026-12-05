@@ -33,3 +33,24 @@ test("a frame full of lines (a shelf of labels) is left out, and words said as t
   const heard = "so good I want to eat it".split(" ").map((t, i) => ({ text: t, start: 0.2 + i * 0.3, end: 0.45 + i * 0.3 }))
   expect(blocksOf(frames(4, (t) => (t < 0.5 ? [line(300, "SO GOOD I WANT TO EAT IT")] : [])), 2, none, heard)).toEqual([])
 })
+
+test("a render's manifest is read as the texts it drew: a three-line card's size is a line's, and its time is exact", async () => {
+  const { readingFrames } = await import("../src/packs/reading.ts")
+  const card = { text: "How does your group do Secret Santa this year? Names in a hat or chaos", ink: [60, 300, 900, 288], opacity: 1, lines: 3 }
+  const frames = Array.from({ length: 60 }, (_, i) => ({ frame: i, text: [{ ...card, opacity: i < 30 ? 1 : 0.1 }] }))
+  const own = readingFrames({ fps: 30, height: 1920, frames })!
+  expect(own.rate).toBe(5)
+  expect(own.frames[0].lines[0][3]).toBe(96)
+  // up exactly a second (frames 0-29), gone once it fades below 0.2: 15 words in a second is an error
+  const blocks = blocksOf(own.frames, own.rate, none)
+  expect(blocks.length).toBe(1)
+  expect(blocks[0].to - blocks[0].from).toBeCloseTo(1, 5)
+  expect(reading(blocks)[0].level).toBe("error")
+  // fine print a line 24 px tall is texture: a warning that asks
+  const fine = { text: "Terms apply. See site for details on the offer and its dates", ink: [60, 1800, 600, 24], opacity: 1, lines: 1 }
+  const small = readingFrames({ fps: 30, height: 1920, frames: Array.from({ length: 60 }, (_, i) => ({ frame: i, text: i < 15 ? [fine] : [] })) })!
+  const f = reading(blocksOf(small.frames, small.rate, none))
+  expect(f.length).toBe(1)
+  expect(f[0].level).toBe("warn")
+  expect(f[0].says).toContain("texture")
+})

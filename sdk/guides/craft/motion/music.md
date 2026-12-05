@@ -14,6 +14,9 @@ cut). Decide what each stretch is heard as first: silence, the scene's own sound
   only on what it says. A footage cut made with `components/Cut.tsx` takes the bed as its `bed` prop and lays it so.
 - One bed a piece. A second track, a sting or a riser made to fix the first is a second way to make music: make the bed
   again with a better prompt instead.
+- No way to make one here (no `generate` tool, and `raea gen music` refused for a key): the piece has no music. Say so
+  in your report, with the refusal. Never write a bed yourself (a synth in Python or Tone.js, notes by hand): it's the
+  second way to make music this guide rules out.
 
 ## A game's sounds and the buses: Tone.js on raea
 

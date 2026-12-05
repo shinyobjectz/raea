@@ -227,7 +227,10 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       const words = await f.takeWords(file)
       const l = f.levels(c.at - NEAR - 0.1, c.at + dur + NEAR + 0.1, file)
       out.push(...editPoints(c, fps, words, l))
-      heard.push({ clip: c, kind, level: speechLevel(l, c.at, c.at + dur, words) + (c.gainDb ?? 0) })
+      // a line is a clip a word is said in: one with none, or only a transcriber's broken timing (a "word" 90 s long,
+      // 12-05 run 12), is a pause or a reaction, never "a line 51 dB under the others"
+      const said = words.filter((w) => w.end - w.start <= WORD_MAX && w.end > c.at && w.start < c.at + dur)
+      if (said.length) heard.push({ clip: c, kind, level: speechLevel(l, c.at, c.at + dur, said) + (c.gainDb ?? 0) })
     } else {
       const l = f.levels(c.at, c.at + Math.min(dur, kind === "sfx" ? 2 : 20), file)
       const level = kind === "sfx" ? pct(l.db, 0.98) : pct(l.db.filter((x) => x > -70), 0.5)

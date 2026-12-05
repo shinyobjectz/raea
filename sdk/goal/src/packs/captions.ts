@@ -29,9 +29,6 @@ export const letters = (s: string) => s.toLowerCase().normalize("NFKD").replace(
 const FILLER = new Set(["um", "uh", "uhh", "umm", "mm", "mhm", "hmm", "er", "erm", "ah"])
 /** a line is a caption when this share of its letters is matched by what's said around it */
 export const CAPTION = 0.6
-/** the time around a caption that what it says may be heard: before it shows, after */
-const BEFORE = 2.5
-const AFTER = 1.0
 /** least score a read line counts at */
 export const LEAST = 0.6
 
@@ -66,7 +63,6 @@ export function fit(cap: string, said: string): { dist: number; bad: boolean[]; 
 
 /** the heard words whose time falls in [a, b] */
 const heardIn = (heard: Word[], a: number, b: number) => heard.filter((w) => w.end >= a && w.start <= b)
-const saidAround = (heard: Word[], a: number, b: number) => heardIn(heard, a - BEFORE, b + AFTER).map((w) => letters(w.text)).join("")
 
 /** a caption's showings: one line of text, from its first frame to its last (the same line in frames side by side), and
  *  how far down the frame its middle is (a share of the frame's height) */

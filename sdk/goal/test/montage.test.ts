@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import type { Beat } from "raea/brief.gen"
+import type { CutBeat as Beat } from "raea/brief.gen"
 import { acrossCuts, cutsOf, pace, read, tau } from "../src/packs/montage.ts"
 
 const W = 96

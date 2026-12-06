@@ -189,15 +189,14 @@ fn a_bed_close_under_the_voice_and_a_loud_stretch_without_it_are_found() {
 }
 
 #[test]
-fn the_floor_and_placement_state_the_zones_check_measures() {
-    // zones() is where the numbers live; floor.md and placement.md say them in words, held to it here
+fn placement_states_the_zones_check_measures() {
+    // zones() is where the numbers live; placement.md says them in words, held to it here
     let words = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
-    let floor = words(include_str!("../../../sdk/guides/craft/floor.md"));
     let placement = words(include_str!("../../../sdk/guides/craft/motion/placement.md"));
     let n = |v: f64| format!("{v:.0}");
     let [t, r, b, l] = zones(1080.0, 1920.0, Some("9:16"), None);
     let said = [
-        format!("keep the top {} px, the bottom {}, the right {} and the left {} clear", n(t), n(b), n(r), n(l)),
+        format!("that is top {}, bottom {}, right {} and left {} px at 1080 wide", n(t), n(b), n(r), n(l)),
         ["tiktok", "reels", "shorts"].map(|p| {
             let [t, r, b, _] = zones(1080.0, 1920.0, Some("9:16"), Some(p));
             let name = match p { "tiktok" => "TikTok", "reels" => "Reels", _ => "Shorts" };
@@ -208,10 +207,8 @@ fn the_floor_and_placement_state_the_zones_check_measures() {
         { let [t, r, b, l] = zones(1920.0, 1080.0, Some("16:9"), None); assert!(t == b && r == l); format!("16:9 top and bottom {}, sides {}", n(t), n(r)) },
     ];
     for s in &said {
-        assert!(floor.contains(s.as_str()), "floor.md doesn't say {s:?}");
+        assert!(placement.contains(s.as_str()), "placement.md doesn't say {s:?}");
     }
-    let s = format!("that is top {}, bottom {}, right {} and left {} px at 1080 wide", n(t), n(b), n(r), n(l));
-    assert!(placement.contains(&s), "placement.md doesn't say {s:?}");
 }
 
 #[test]

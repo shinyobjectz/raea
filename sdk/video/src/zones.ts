@@ -1,5 +1,5 @@
 // The app's UI zones: where a feed's own buttons and words sit over a video, so text raea draws keeps out of them. The
-// same table as the check's (apps/check/text zones(), sdk/guides/craft/floor.md): <Region> places inside it and the
+// same table as the check's (apps/check/text zones(), sdk/guides/craft/motion/placement.md): <Region> places inside it and the
 // floor measures against it, so a part the component placed is never in the zone the check holds it to (12-05: Region
 // kept 8% at the top while the check wanted 220 px, and every title it placed was an error).
 

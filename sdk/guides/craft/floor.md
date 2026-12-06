@@ -10,7 +10,8 @@ fix everything they show, then render and look again.
 ## Verify
 
 `raea check` holds what can be measured: text clipped, cramped, too small, low in contrast or under a platform's
-buttons, flashing, frozen stretches, reading time and loudness. A render runs it at its end. Before you say a piece is
+buttons, flashing, frozen stretches, reading time and loudness. A render runs it at its end. `<Region>` and
+`<Captions>` place text inside the platforms' safe zones (`motion/placement` lists them). Before you say a piece is
 done, these it can't measure are true of the last render, not of the code:
 
 - **Cues land on their words.** A cut, a move or a caption tied to speech starts on the word, timed from the

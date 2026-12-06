@@ -22,8 +22,12 @@
 - Expect a band to be missing. When the band is shorter than 0.08 H (a face filling the frame), the Region
   renders nothing, and its box records why in `data-refused` ("no room top: the face leaves 120 px"). Plan for
   that beat: use the other band, a full-frame card, or no part at all.
-- Keep text out of the platforms' UI zones for the shape you are making (floor). For 9:16 with the platform unknown
-  that is top 220, bottom 420, right 140 and left 60 px at 1080 wide. Perception's `safe` carries the vertical zones
+- Keep text out of the platforms' UI zones for the shape you are making; `raea check` holds the export to them. For
+  9:16 with the platform unknown that is top 220, bottom 420, right 140 and left 60 px at 1080 wide (TikTok: top 108,
+  bottom 320, right 120; Reels: top 210, bottom 310, right 84; Shorts: top 120, bottom 300, right 96). A 4:5 feed frame
+  needs top 110, bottom 170, sides 60; a 1:1 frame top 70, bottom 120, sides 60; 16:9 top and bottom 120, sides 60.
+  The right zone is the app's buttons, which start 45% down the frame: above them the right edge keeps the left's 60.
+  These zones are only where text can't go. Perception's `safe` carries the vertical zones
   when the renderer is given them (`--perception`); without it a Region falls back to 0.08 H and 0.80 H, which is
   inside the 9:16 top zone, so supply `safe` for portrait pieces. Region's side inset is the same on both sides, so pass `margin={0.13}` (140 px) when a part
   must clear the right-hand buttons.

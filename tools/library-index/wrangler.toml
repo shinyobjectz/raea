@@ -1,0 +1,23 @@
+# raea-indexer (src/index.ts): the cloud indexer's container, bound by raea-api (apps/site/api wrangler.toml, INDEXER).
+# Deployed by deploy.sh, which builds the image's job.mjs first. raea's Cloudflare account, as raea-api's.
+name = "raea-indexer"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+account_id = "6d4b74aeb10f455fbf88141901e7595d"
+workers_dev = false
+
+[[containers]]
+class_name = "LibraryIndexer"
+image = "./Dockerfile"
+image_build_context = "."
+# 4 vCPU, 12 GiB: EmbeddingGemma 2 q8 peaks near 6 GB on a long video
+instance_type = "standard-4"
+max_instances = 3
+
+[[durable_objects.bindings]]
+name = "INDEXER"
+class_name = "LibraryIndexer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LibraryIndexer"]

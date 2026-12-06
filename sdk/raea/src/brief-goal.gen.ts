@@ -59,7 +59,7 @@ playable?: PlayableGoal,
  */
 previews?: Array<string>, 
 /**
- * raea's packs switched by name over the kind's defaults (`{ montage: true, place: false }`): which of
+ * raea's packs switched by name over the kind's defaults (`{ voice: true, place: false }`): which of
  * raea/goal's rules hold this goal (docs/goal.feature)
  */
 packs?: { [key in string]: boolean }, 

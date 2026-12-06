@@ -84,7 +84,7 @@ pub struct Goal {
     #[serde(default)]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub previews: Vec<String>,
-    /// raea's packs switched by name over the kind's defaults (`{ montage: true, place: false }`): which of
+    /// raea's packs switched by name over the kind's defaults (`{ voice: true, place: false }`): which of
     /// raea/goal's rules hold this goal (docs/goal.feature)
     #[serde(default)]
     #[ts(as = "Option<BTreeMap<String, bool>>", optional)]

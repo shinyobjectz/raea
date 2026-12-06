@@ -84,7 +84,10 @@ JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "4"))
 # 32 since 12-01: at 8, a 34 s ad's 16 parts ran two after another on each container, 53 s of a 104 s render, and
 # at 16 a 35 s one still drew for 73 s beside another job; the containers' seconds, and so the bill, are the same
 JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
-CPUS = int(os.environ.get("RAEA_FARM_CPUS", "128"))
+# 200 since 12-06: a round of three street-interview projects asked for 576 at once (18 cuts of 32 parts) and, at 128,
+# each cut's parts ran 30-60 s but the cut took 282 s, waiting for containers (its first stop at 11.5 minutes). Modal's
+# Starter plan holds a workspace to 250 containers in all (its GPUs, the API and the indexer are in that too)
+CPUS = int(os.environ.get("RAEA_FARM_CPUS", "200"))
 ROOT = "/farm"
 JOBS = f"{ROOT}/jobs"
 # finished jobs the sweep moved aside, emptied outside the volume gate (a rename is quick; removing a job's GBs of frames

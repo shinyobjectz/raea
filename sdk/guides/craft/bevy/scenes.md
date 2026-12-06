@@ -125,10 +125,8 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
    to the checks the render fails on (3D words too small or turned too far to read, a part that snaps, a camera that
    lurches or goes in and back out, frames with almost nothing on screen). A sign nobody is meant to read takes
    `read={false}`. Then `raea render EDIT.tsx -o out/scene.mp4`: it checks its export as it ends (`raea check`).
-   - Once things move, check how they move. Render with `--layers`, and render `--aov -o out/scene.aov` beside it for
-     depth. Then run `raea fingerprint things out/scene.mp4 --json > things.json` and
-     `raea floor out/scene.mp4 --things things.json`. It finds a thing floating or passing through another, the
-     camera lurching mid-move, and an empty frame.
+   How things sit and move (a part floating or passing through another, a camera that lurches, an empty frame) is
+     the stage's and the render's own check, from what raea drew: nothing else checks it, and you don't run it again.
 
 ### R. Review after every stage and every fix
 

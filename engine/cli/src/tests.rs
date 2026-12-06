@@ -131,7 +131,7 @@ fn every_flag_a_verb_reads_is_in_the_help() {
         "--o", // track and splat take "--o" for -o, a slip they forgive
         "--nope", "--loud", // test fixtures
         "--help", "--version", // raea's own, before any verb
-        "--taste", "--quick", // refused by name before any verb reads them (goal gone(): a model's opinion is no check)
+        "--taste", "--quick", "--things", // refused by name before any verb reads them (goal gone(): a model's opinion is no check)
         "--filter", "--bundle-only", "--define", "--alias", "--node-stub", // `raea test`, raea's own conformance runner, unlisted
     ];
     let lit = regex::Regex::new(r#""(--[a-z0-9][a-z0-9-]*)[="]"#).unwrap();

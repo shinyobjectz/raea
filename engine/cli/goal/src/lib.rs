@@ -22,6 +22,9 @@ pub fn gone(args: &[String]) -> Option<String> {
         (Some("goal"), Some("gates")) => "raea goal gates",
         (Some("check"), _) if args.iter().any(|a| a == "--quick") => "raea check --quick",
         (Some("check"), _) if args.iter().any(|a| a == "--taste") => "raea check --taste",
+        // 3D parts read back off the frames (fingerprint things): what raea drew is checked from the render's own
+        // manifest, by the stage and the render's end checks, never by recognising it in the picture
+        (Some("check"), _) if args.iter().any(|a| a == "--things") => "raea check --things",
         _ => return None,
     };
     Some(format!("{what} is gone (docs/check.feature): `raea check` is the one check, and a render checks its own output at its end. How the work should look and sound is the raea skill's and its guides', read while you make it; nothing grades it after."))

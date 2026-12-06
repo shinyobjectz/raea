@@ -337,8 +337,10 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
     import farm_plan
 
     # NVIDIA's driver draws 3D depth wrong (farm_plan.THREE_D_ON_GPU): what a GPU container still draws (frame 0, stills,
-    # a run sent back) is drawn by lavapipe, its encoder and decoder still NVIDIA's
-    env = {**({} if farm_plan.THREE_D_ON_GPU else CPU_ENV), **({"RAEA_NV": "1"} if nv else {})}
+    # a run sent back, a render run whole) is drawn by lavapipe, its encoder and decoder still NVIDIA's. Only a render:
+    # another raea command run whole here keeps the GPU for what it computes
+    soft = not farm_plan.THREE_D_ON_GPU and args[:1] == ["render"]
+    env = {**(CPU_ENV if soft else {}), **({"RAEA_NV": "1"} if nv else {})}
     return raea_frames(id, args, frames, first, probe, video, env or None)
 
 
@@ -406,7 +408,8 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         vol.commit()
         return {"code": code, "out": out[-3000:], "s": s, "length": m.get("length"), "fps": m.get("fps"), "w": m.get("width"), "h": m.get("height"), "kind": kind(), "manifest": m, **life()}
     if frames is None:
-        code, out, s = run(["raea", *args], cwd=work)
+        # with the env too (12-06: a one-frame still went this way and NVIDIA still drew it, depth wrong, after #381)
+        code, out, s = run(["raea", *args], cwd=work, env=env)
         vol.commit()
         models.commit()  # what raea fetched on first use (RAEA_FEED_MODELS), for every container after
         return {"code": code, "out": out[-4000:], "s": s}

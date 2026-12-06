@@ -1,0 +1,106 @@
+# raea's model zoo: every model raea and its projects run, one row per model and target (zoo/README.md has the rules).
+# Columns, tab-separated: key  targets  state  runtime  weights  where  licence  reviewed  note
+#   key       project/model (raea/... is the engine; unrender/... is projects/unrender in raea-2); project/* is every model of the project
+#   targets   cloud, mac, windows, linux joined with +; desktop = mac+windows+linux. A key's rows cover all four, once each
+#   state     ships (in a release or a deploy)	dev (a project's pipeline)	bench (a bake-off arm, not in the pipeline)	planned	none (not on that target: the note says why)	found (in code, use not traced)
+#   reviewed  the date a person last decided this key on every target; all of a key's rows carry the same one (the parity rule), or unverified
+#
+# --- unrender (projects/unrender, raea-2): the scene record. Cloud = footage/cloud.py, one ephemeral Modal app raea-unrender on an L40S (UNRENDER_IN_CLOUD=1)
+unrender/*	windows+linux	none	-	-	-	-	2026-12-06	unrender runs on Modal and the Mac only (Shane 12-06: every model on Modal for now)
+unrender/transnetv2	cloud	dev	ONNX Runtime CUDA, footage/portable.py (port of raea song's transnet.rs)	transnetv2.onnx (soCzech/TransNetV2 @85cef72)	volume raea-unrender-models:/raea-models/transnetv2	MIT	2026-12-06	matches the Mac to 0.007, same peaks (gt-dev-0)
+unrender/transnetv2	mac	dev	raea-perceive transnet (Rust, ONNX Runtime)	transnetv2.onnx	~/.local/share/raea-models/transnetv2	MIT	2026-12-06	
+unrender/autoshot	cloud	dev	PyTorch CUDA (footage/autoshot.py)	autoshot-pytorch-weights.pth (ShotBench)	volume raea-unrender-models:/raea-models/autoshot	Apache-2.0	2026-12-06	
+unrender/autoshot	mac	dev	PyTorch CPU	autoshot-pytorch-weights.pth	~/.local/share/raea-models/autoshot	Apache-2.0	2026-12-06	
+unrender/whisper	cloud	dev	openai-whisper, CUDA	large-v3-turbo	volume raea-molmo3:/whisper	MIT	2026-12-06	
+unrender/whisper	mac	dev	mlx_whisper (MLX)	mlx-community/whisper-large-v3-turbo	HF cache	MIT	2026-12-06	
+unrender/silero-vad	cloud+mac	dev	silero-vad 6.3 (pip), CPU	in the wheel	-	MIT	2026-12-06	
+unrender/yamnet	cloud	dev	ONNX Runtime CUDA, footage/portable.py	yamnet.onnx	volume raea-unrender-models:/raea-models/yamnet	Apache-2.0	2026-12-06	differs from the Mac's Core ML on borderline music/noise patches
+unrender/yamnet	mac	dev	raea-perceive sound (Core ML)	yamnet.onnx	~/.local/share/raea-models/yamnet	Apache-2.0	2026-12-06	
+unrender/resemblyzer	cloud	dev	PyTorch CUDA	pretrained.pt (in the wheel)	-	Apache-2.0	2026-12-06	
+unrender/resemblyzer	mac	dev	PyTorch CPU	pretrained.pt (in the wheel)	-	Apache-2.0	2026-12-06	
+unrender/lr-asd	cloud	dev	PyTorch CUDA	pretrain_AVA.model	vendor/LR-ASD (in the image)	MIT (AVA labels CC BY 4.0)	2026-12-06	
+unrender/lr-asd	mac	dev	PyTorch MPS	pretrain_AVA.model	vendor/LR-ASD	MIT (AVA labels CC BY 4.0)	2026-12-06	
+unrender/rapidocr	cloud+mac	dev	rapidocr_onnxruntime 1.4.4, CPU	PP-OCR det + rec (in the wheel)	-	Apache-2.0	2026-12-06	
+unrender/rtmw-x	cloud	dev	rtmlib 0.0.16, ONNX Runtime CUDA	rtmw-dw-x-l 384x288 + yolox_m humanart	volume raea-molmo3:/rtmlib	Apache-2.0	2026-12-06	
+unrender/rtmw-x	mac	dev	rtmlib, Core ML	rtmw-dw-x-l 384x288 + yolox_m humanart	~/.cache/rtmlib	Apache-2.0	2026-12-06	
+unrender/yunet	cloud	dev	OpenCV DNN, CPU	face_detection_yunet_2023mar.onnx	volume raea-unrender-models:/face/yunet	MIT	2026-12-06	
+unrender/yunet	mac	dev	OpenCV DNN, CPU	face_detection_yunet_2023mar.onnx	~/.cache/raea/yunet	MIT	2026-12-06	
+unrender/sface	cloud	dev	OpenCV DNN, CPU	face_recognition_sface_2021dec.onnx	volume raea-unrender-models:/face/sface	Apache-2.0	2026-12-06	
+unrender/sface	mac	dev	OpenCV DNN, CPU	face_recognition_sface_2021dec.onnx	~/.cache/raea/sface	Apache-2.0	2026-12-06	
+unrender/vjepa	cloud	dev	PyTorch CUDA (footage/camera.py, footage/vjmask.py)	V-JEPA 2.1 ViT-B encoder_fp16.pt + camera_heads.npz + code	volume raea-unrender-models:/raea-models/vjepa2_1-vitb	MIT (heads: CameraBench CC BY 4.0)	2026-12-06	
+unrender/vjepa	mac	dev	PyTorch MPS	encoder_fp16.pt + camera_heads.npz	~/.local/share/raea-models/vjepa2_1-vitb	MIT (heads: CameraBench CC BY 4.0)	2026-12-06	
+unrender/moge2	cloud	dev	PyTorch CUDA, in-process (people/moge_modal.py Geo)	Ruicheng/moge-2-vitl-normal	volume raea-molmo3:/hf	MIT	2026-12-06	
+unrender/moge2	mac	dev	PyTorch MPS (moge_local)	Ruicheng/moge-2-vitl-normal	HF cache	MIT	2026-12-06	
+unrender/qwen3vl-4b	cloud	dev	transformers bf16 CUDA (footage/vlm.py)	Qwen/Qwen3-VL-4B-Instruct	volume raea-molmo3:/hf	Apache-2.0	2026-12-06	on its way out (12-06): the text head moved to SigLIP; left: shot nouns (SigLIP lost, recall 0.44 vs 0.61), text re-read
+unrender/qwen3vl-4b	mac	dev	mlx-vlm 4-bit (footage/vlm.py)	mlx-community/Qwen3-VL-4B-Instruct-4bit	HF cache	Apache-2.0	2026-12-06	on its way out, as the cloud row
+unrender/qwen3vl-8b	cloud	dev	transformers bf16 CUDA, in-process (footage/vote_modal.py Vote)	Qwen/Qwen3-VL-8B-Instruct	volume raea-molmo3:/hf	Apache-2.0	2026-12-06	the text head no longer asks it (12-06)
+unrender/qwen3vl-8b	mac	dev	remote: Modal app raea-unrender-vote8b	Qwen/Qwen3-VL-8B-Instruct	Modal	Apache-2.0	2026-12-06	the Mac never runs it locally (disk)
+unrender/sam3.1	cloud	dev	transformers bf16 CUDA, in-process (tools/sam_modal.py Sam)	unsloth/sam3.1	volume raea-molmo3:/hf	SAM License	2026-12-06	
+unrender/sam3.1	mac	dev	remote: Modal app raea-unrender-sam	unsloth/sam3.1	Modal	SAM License	2026-12-06	
+unrender/sam3-video	cloud	dev	transformers bf16 CUDA, in-process (tools/samv_modal.py Track, Track31)	facebook/sam3 + unsloth/sam3.1	volume raea-molmo3:/hf	SAM License	2026-12-06	
+unrender/sam3-video	mac	dev	remote: Modal app raea-unrender-samv	facebook/sam3 + unsloth/sam3.1	Modal	SAM License	2026-12-06	
+unrender/siglip2	cloud	dev	ONNX Runtime CPU (footage/siglip.py)	siglip2-base-p16-224 (onnx-community/siglip2-base-patch16-224-ONNX)	volume raea-unrender-models:/raea-models/siglip2-base-p16-224	Apache-2.0	2026-12-06	text head (12-06), likeness
+unrender/siglip2	mac	dev	ONNX Runtime CPU (never the Core ML GPU: wrong on the M5)	siglip2-base-p16-224	~/.local/share/raea-models/siglip2-base-p16-224	Apache-2.0	2026-12-06	
+unrender/vggt	cloud	planned	PyTorch CUDA	facebook/VGGT-1B-Commercial (gated)	-	VGGT License (no military use)	2026-12-06	camera path in place of LK (Shane's plan, step 2)
+unrender/vggt	mac	planned	to decide after the cloud bake-off	-	-	VGGT License (no military use)	2026-12-06	parity owed: MoGe-2 per frame stays the Mac's answer until then
+unrender/tapnext-pp	cloud	planned	JAX or PyTorch CUDA	TAPNext++ 256 / 512	-	Apache-2.0	2026-12-06	rotation, spin, squash from points in SAM masks (step 3)
+unrender/tapnext-pp	mac	planned	to decide after the cloud trial	-	-	Apache-2.0	2026-12-06	parity owed
+unrender/geo-bench	cloud	bench	PyTorch CUDA (footage/geo/geo_modal.py, footage/geo/bake.py)	apple/DepthPro2-B, apple/DepthPro2-focal, depth-anything/DA3-SMALL, depth-anything/DA3-BASE, depth-anything/DA3METRIC-LARGE, depth-anything/Metric-Video-Depth-Anything-Small, facebook/map-anything-apache	Modal	per model: DA3 Small/Base/Metric Apache-2.0, map-anything-apache Apache-2.0, others unread here	unverified	depth and camera bake-off arms against MoGe-2
+unrender/geo-bench	mac	none	-	-	-	-	unverified	a bake-off on Modal only
+unrender/sam-3d-body	cloud	bench	PyTorch CUDA (people/sam3db_modal.py)	facebook/sam-3d-body-dinov3	Modal	SAM License	unverified	
+unrender/sam-3d-body	mac	none	-	-	-	-	unverified	Modal only
+unrender/qwen2.5-vl-7b	cloud	bench	transformers CUDA (footage/bench_camera_modal.py)	Qwen/Qwen2.5-VL-7B-Instruct	Modal	Apache-2.0	unverified	the camera bench's VLM arm
+unrender/qwen2.5-vl-7b	mac	none	-	-	-	-	unverified	Modal only
+#
+# --- raea (the engine and its apps). Cloud = the render farm and cloud boxes: Modal volume raea-models (/raea perception, /feed, /library),
+# --- uploaded by sdk/cloud/deploy/modal/models.sh. Desktop = the release (tools/release/models.tsv) or fetched on first use (zoo/rust/models.rs)
+raea/beat-this	cloud	ships	ONNX Runtime (farm)	beat_this_small0.onnx (CPJKU/beat_this small0, converted)	volume raea-models:/raea/beat-this	MIT	2026-12-06	
+raea/beat-this	desktop	ships	ONNX Runtime (systems/song beatthis.rs)	beat_this_small0.onnx	~/.local/share/raea-models/beat-this; packed by tools/release/models.tsv	MIT	2026-12-06	
+raea/transnetv2	cloud	ships	ONNX Runtime (farm)	transnetv2.onnx	volume raea-models:/raea/transnetv2	MIT	2026-12-06	
+raea/transnetv2	desktop	ships	ONNX Runtime (systems/song transnet.rs)	transnetv2.onnx	~/.local/share/raea-models/transnetv2	MIT	2026-12-06	how a fresh install gets it is unchecked (not in tools/release/models.tsv)
+raea/htdemucs	cloud	ships	ONNX Runtime (farm)	htdemucs_core.onnx	volume raea-models:/raea/htdemucs	MIT	2026-12-06	
+raea/htdemucs	desktop	ships	ONNX Runtime (systems/song stems.rs)	htdemucs_core.onnx	~/.local/share/raea-models/htdemucs	MIT	2026-12-06	how a fresh install gets it is unchecked
+raea/silero-vad	cloud	ships	ONNX Runtime (farm)	silero_vad.onnx	volume raea-models:/raea/silero-vad and /feed/silero-vad	MIT	2026-12-06	
+raea/silero-vad	desktop	ships	ONNX Runtime (systems/song vad.rs, apps/voice turns.rs)	silero_vad.onnx	~/.local/share/raea-models/silero-vad	MIT	2026-12-06	
+raea/yamnet	cloud	ships	ONNX Runtime (farm)	yamnet.onnx	volume raea-models:/raea/yamnet	Apache-2.0	unverified	
+raea/yamnet	mac	ships	Core ML (perception sound) and ONNX Runtime (systems/columns)	yamnet.onnx	~/.local/share/raea-models/yamnet; else fetched once from the public repo's models-1	Apache-2.0	unverified	
+raea/yamnet	windows+linux	ships	ONNX Runtime (systems/columns)	yamnet.onnx	fetched once from the public repo's models-1	Apache-2.0	unverified	
+raea/siglip2-224	cloud	ships	ONNX Runtime	onnx-community/siglip2-base-patch16-224-ONNX (vision fp32, text fp16)	volume raea-models:/feed (models.sh --all), else fetched on first use	Apache-2.0	2026-12-06	
+raea/siglip2-224	desktop	ships	ONNX Runtime (systems/columns models.rs)	onnx-community/siglip2-base-patch16-224-ONNX	~/.cache/raea-feed/models/siglip2-base-p16-224 (fetched on first use)	Apache-2.0	2026-12-06	
+raea/clap	cloud	ships	ONNX Runtime	Xenova/clap-htsat-unfused (q8; fp32 for benches)	volume raea-models:/feed (models.sh --all), else fetched on first use	Apache-2.0	2026-12-06	
+raea/clap	desktop	ships	ONNX Runtime (systems/columns models.rs)	Xenova/clap-htsat-unfused (q8; fp32 for benches)	~/.cache/raea-feed/models/clap-htsat-unfused	Apache-2.0	2026-12-06	
+raea/embeddinggemma-2	cloud	ships	ONNX Runtime	onnx-community/embeddinggemma-2-ONNX (quantized)	volume raea-models:/library (models.sh --all)	Gemma terms	2026-12-06	
+raea/embeddinggemma-2	desktop	ships	ONNX Runtime (systems/columns models.rs, the app library)	onnx-community/embeddinggemma-2-ONNX (quantized)	~/.raea/models or the feed cache	Gemma terms	2026-12-06	
+raea/parakeet	cloud	ships	ONNX Runtime	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	volume raea-models:/feed (models.sh --all)	CC BY 4.0	2026-12-06	
+raea/parakeet	desktop	ships	ONNX Runtime (apps/voice asr.rs)	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	~/.cache/raea-feed/models/parakeet-tdt-0.6b-v3	CC BY 4.0	2026-12-06	
+raea/pocket-tts	cloud	ships	ONNX Runtime	kyutai/pocket-tts-without-voice-cloning english_2026-04 (int8) + voice embeddings; mlx-community/pocket-tts tokenizer	volume raea-models:/feed (models.sh --all)	unread here	2026-12-06	
+raea/pocket-tts	desktop	ships	ONNX Runtime (systems/speech pocket)	kyutai/pocket-tts-without-voice-cloning english_2026-04 (int8) + voice embeddings; mlx-community/pocket-tts tokenizer	~/.cache/raea-feed/models/pocket-tts	unread here	2026-12-06	
+raea/smart-turn	cloud	ships	ONNX Runtime	smart-turn-v3	volume raea-models:/feed (models.sh --all)	unread here	unverified	
+raea/smart-turn	desktop	ships	ONNX Runtime (apps/voice)	smart-turn-v3	~/.cache/raea-feed/models/smart-turn-v3	unread here	unverified	
+raea/trustmark	cloud	ships	ONNX Runtime	TrustMark encoder_Q / decoder_Q	volume raea-models:/library/trustmark	MIT	2026-12-06	
+raea/trustmark	desktop	ships	ONNX Runtime (io/provenance mark.rs)	TrustMark encoder_Q / decoder_Q	~/.raea/models/trustmark	MIT	2026-12-06	
+raea/rtdetr-v2	cloud+desktop	ships	ONNX Runtime (engine/neural score.rs)	onnx-community/rtdetr_v2_r18vd-ONNX	fetched on first use	Apache-2.0	unverified	where the farm runs it is unchecked
+raea/kimodo	cloud+desktop	ships	PyTorch in a uv environment (systems/kimodo torch.rs: the CUDA build where there's an NVIDIA driver, else CPU)	nvidia/Kimodo-SOMA-RP-v1	~/.cache/raea-feed/models/kimodo (+ kimodo-torch)	unread here	unverified	
+raea/kimodo-text	mac	ships	MLX 8-bit (systems/kimodo)	mlx-community/Meta-Llama-3-8B-Instruct-8bit	~/.cache/raea-feed/models/kimodo-text	Llama 3 licence	unverified	
+raea/kimodo-text	cloud+windows+linux	ships	PyTorch (systems/kimodo torch/run.py)	meta-llama/Meta-Llama-3-8B-Instruct	HF cache	Llama 3 licence	unverified	
+raea/mediapipe	mac	ships	Core ML (systems/vision: face, hands, gestures, hair, pose, selfie multiclass)	MediaPipe face/hand/gesture/hair/pose/selfie-multiclass	~/.local/share/raea-models/mediapipe-*	Apache-2.0	unverified	
+raea/mediapipe	cloud+windows+linux	none	-	-	-	-	unverified	parity owed: Core ML only
+raea/edgetam	mac	ships	Core ML (systems/vision object.rs)	EdgeTAM image encoder + mask decoder	~/.local/share/raea-models/edgetam	unread here	unverified	
+raea/edgetam	cloud+windows+linux	none	-	-	-	-	unverified	parity owed: Core ML only
+raea/depth-anything-3-small	mac	ships	Core ML (systems/vision depth.rs)	Depth Anything 3 Small (+ camera head)	~/.local/share/raea-models/depth-anything-3-small	Apache-2.0	unverified	
+raea/depth-anything-3-small	cloud+windows+linux	none	-	-	-	-	unverified	parity owed: Core ML only
+raea/soma	cloud	ships	data (SOMA body model)	SOMA_neutral.npz, template rig	volume raea-models:/raea/soma	see its LICENSE	unverified	
+raea/soma	desktop	ships	data	SOMA_neutral.npz, template rig	~/.local/share/raea-models/soma	see its LICENSE	unverified	
+raea/garments	cloud	ships	data	garment-words.npz, soma_sdf.npz	volume raea-models:/raea/garments	ours	unverified	
+raea/garments	desktop	ships	data	garment-words.npz, soma_sdf.npz	~/.local/share/raea-models/garments	ours	unverified	
+raea/overlay-seg	cloud	ships	raea's own (overlay-seg.bpk)	overlay-seg.bpk + cut.json	volume raea-models:/raea/overlay-seg	ours	unverified	
+raea/overlay-seg	desktop	ships	raea's own	overlay-seg.bpk + cut.json	~/.local/share/raea-models/overlay-seg	ours	unverified	
+raea/siglip2-256	cloud+desktop	found	-	siglip2-base-p16-256	~/.local/share/raea-models/siglip2-base-p16-256	Apache-2.0	unverified	on disk, use not traced
+raea/nomic-embed	cloud+desktop	found	-	nomic-embed-v1.5 text	volume raea-models:/raea/nomic-embed-v1.5 (--all)	unread here	unverified	use not traced
+raea/whisper-base	cloud+desktop	found	-	onnx-community/whisper-base	volume raea-models:/library (--all)	MIT	unverified	use not traced
+raea/critic	cloud+desktop	found	-	critic bank-v1.npz	~/.local/share/raea-models/critic	ours	unverified	use not traced
+raea/qwen3-0.6b	cloud+desktop	found	-	Qwen/Qwen3-0.6B	-	Apache-2.0	unverified	in code, use not traced
+raea/dinov2-small	cloud+desktop	found	-	onnx-community/dinov2-small	-	Apache-2.0	unverified	in code, use not traced
+raea/depth-anything-v2-small	cloud+desktop	found	-	onnx-community/depth-anything-v2-small	-	Apache-2.0	unverified	in code, use not traced
+raea/sam2.1-small	cloud+desktop	found	-	facebook/sam2.1-hiera-small	-	Apache-2.0	unverified	in code, use not traced
+raea/whisper-hosted	cloud+desktop	ships	hosted API, not delivered by us (apps/app/host/library/words.ts; farm.py: OpenRouter, Groq)	openai/whisper-large-v3	the provider's	MIT	2026-12-06	words for the app library and the farm

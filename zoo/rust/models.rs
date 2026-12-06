@@ -1,3 +1,6 @@
+//! raea's model zoo from Rust (zoo/README.md; built into raea-sys-ml as raea_sys_ml::models). Every model a crate
+//! loads has its rows in zoo/zoo.tsv, one per target; zoo/check.sh fails on a model id in code that no row names.
+//!
 //! Where models' weights live: ~/.cache/raea-feed/models/<name>/ (feed::cache), each file fetched once from Hugging
 //! Face. RAEA_FEED_MODELS points somewhere else (a bench, a bundled app).
 

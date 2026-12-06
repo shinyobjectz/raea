@@ -119,13 +119,22 @@ class Hear:
         # timed by the aligner where it knows the language (English when none is given and the words read as Latin)
         lang = ALIGNS.get(language.lower()[:3].rstrip("-_")) or ALIGNS.get(language.lower()[:2]) or ("English" if not language and heard and all(ord(c) < 0x250 for c in h.text) else None)
         if lang and heard:
-            try:
-                got = aligned(heard, Align().align.remote((pcm * 32768).clip(-32768, 32767).astype(np.int16).tobytes(), " ".join(w["text"] for w in heard), lang))
+            # a minute at a time (words_edges.windows): over a whole piece the aligner's times drifted by minutes
+            ws = words_edges.windows(heard, duration)
+            pcm16 = (pcm * 32768).clip(-32768, 32767).astype(np.int16)
+            args = [(pcm16[int(s * 16000) : int(e * 16000)].tobytes(), " ".join(w["text"] for w in heard[a:b]), lang) for a, b, s, e in ws]
+            timed, n = [], 0
+            for (a, b, s, e), r in zip(ws, Align().align.starmap(args, return_exceptions=True)):
+                part = heard[a:b]
+                got = None if isinstance(r, BaseException) else aligned(part, [dict(g, start=g["start"] + s, end=g["end"] + s) for g in r])
                 if got:
-                    heard, model = got, f"{MODEL}+Qwen/Qwen3-ForcedAligner-0.6B"
+                    n += 1
+                    timed += words_edges.trusted(part, got)
                 else:
-                    print("words: the aligner's words didn't pair with Parakeet's, so Parakeet's times stand", flush=True)
-            except Exception as e:
-                print(f"words: the aligner failed, so Parakeet's times stand: {str(e)[-300:]}", flush=True)
+                    print(f"words: {s:.0f}-{e:.0f} s kept Parakeet's times ({'the aligner failed: ' + str(r)[-200:] if isinstance(r, BaseException) else 'its words did not pair'})", flush=True)
+                    timed += part
+            heard = timed
+            if n:
+                model = f"{MODEL}+Qwen/Qwen3-ForcedAligner-0.6B"
         words = words_edges.edges(heard, words_edges.levels(pcm, 16000))
         return {"model": model, "duration": duration, "text": h.text, "words": words}

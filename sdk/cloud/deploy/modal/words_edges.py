@@ -60,3 +60,39 @@ def edges(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[d
                 w["start"] = round(min(f * FRAME, w["start"]), 3)
                 break
     return out
+
+
+# The forced aligner reads about a minute at a time (12-05): given a whole 10-minute piece, Qwen3-ForcedAligner's times
+# drifted, and Elfster's Interview5 came back with "what's" from 1.8 s to 93 s and "the" from 93 s to 141 s. Its words
+# still matched Parakeet's by their letters, so the times were taken, and every cut from that take's first minutes went
+# uncaptioned. Each window is cut in the longest pause of its last third; a word's aligned time is kept only where it's a
+# word's length and near where Parakeet heard it.
+ALIGN_S = 60.0
+LONGEST_WORD = 2.5  # s
+NEAR = 1.0  # s
+
+
+def windows(heard: list[dict], total: float, most: float = ALIGN_S) -> list[tuple[int, int, float, float]]:
+    """heard's words in runs of at most `most` seconds, each ending in the longest pause of its last third: (first word,
+    one past the last, from s, to s), the runs covering 0 to `total` with no gap"""
+    out: list[tuple[int, int, float, float]] = []
+    i, at = 0, 0.0
+    while i < len(heard):
+        j = i
+        while j + 1 < len(heard) and heard[j + 1]["end"] - at <= most:
+            j += 1
+        if j + 1 < len(heard):
+            lo = i + (j - i) * 2 // 3
+            j = max(range(lo, j + 1), key=lambda k: heard[k + 1]["start"] - heard[k]["end"])
+            to = (heard[j]["end"] + heard[j + 1]["start"]) / 2
+        else:
+            to = max(total, heard[j]["end"])
+        out.append((i, j + 1, at, to))
+        i, at = j + 1, to
+    return out
+
+
+def trusted(heard: list[dict], got: list[dict]) -> list[dict]:
+    """each word on the aligner's times where they're a word's (no longer than LONGEST_WORD) and within NEAR of where
+    Parakeet heard it; Parakeet's own times where not"""
+    return [g if g["end"] - g["start"] <= LONGEST_WORD and abs(g["start"] - h["start"]) <= NEAR else h for h, g in zip(heard, got)]

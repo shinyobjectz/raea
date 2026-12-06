@@ -84,7 +84,11 @@ export default function Title({ children, region = "top", size = 64, style, face
         fontSize: size,
         lineHeight: 1.1,
         color: "var(--brand-text, #fff)",
-        textShadow: "0 4px 24px rgba(0,0,0,0.55)",
+        // a dark plate, as raea's captions have: a hook over a beige coat or a sky read under 3:1 with a shadow alone
+        background: "rgba(0,0,0,0.6)",
+        padding: `${Math.round(px * 0.08)}px ${Math.round(px * 0.3)}px`,
+        borderRadius: Math.round(px * 0.18),
+        textShadow: "0 0 2px rgba(0,0,0,0.9)",
         ...style,
         position: undefined,
         top: undefined,

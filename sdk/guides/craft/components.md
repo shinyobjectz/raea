@@ -12,9 +12,8 @@ docs/components.md in the raea repository.
    every thing the piece needs as a component: `Kitchen`, `Kettle`, `Steam`, `BrushedSteel`, `MorningLook`,
    `PriceCard`. One component is one concern: one object, one surface, one effect, one card.
 2. **Look before making.** `raea make component list` shows raea's own and the library's categories; `raea make
-   component list WORDS` searches the library by what a piece is for and how people ask for it (`text/reveal`,
-   `numbers/counter`, `"count up"`, `"chat input"`, `template`): several hundred open-source text reveals, counters,
-   charts, logo stings, HUDs and screen demos, and `raea make component show NAME` says when to use one and its props. A
+   component list WORDS` searches the library by what a piece is for (`text/reveal`, `numbers/counter`, `transitions`,
+   `"count up"`): several hundred open-source text reveals, counters, charts, logo stings, HUDs and screen demos. A
    project's `components/` and the workspace's `shared/components/` hold what this person already has; `raea library
    search "WORDS"` finds their assets. Interface pieces (forms, tables, dashboards) come from shadcn, never rebuilt:
    see "shadcn" below. A library piece arrives with its source's sample words, colours and fonts: pass the brief's.
@@ -29,29 +28,9 @@ docs/components.md in the raea repository.
 A piece written as one long file of meshes and numbers can't be reused, checked part by part, tuned by a person or
 fixed by a note that names a thing. Write components even for a one-off: the next note will name one of them.
 
-## A template, an effect, a branded screen: the library first
-
-When the person asks for a template, an effect, a preset, "something from remocn" (or snapcn), or a known kind of app
-screen moving (a chat box or composer, an AI prompt, a terminal, an agent at work, a phone or laptop showing an app),
-the library has it more often than not, already made and timed. Look there before drawing anything:
-
-1. `raea make component list WORDS`, with the person's own words: `list composer`, `list "chat input"`, `list "AI
-   prompt"`, `list "claude code"`, `list terminal`, `list template product`, `list "lower third"`. It searches each
-   component's name, the name it had upstream, the phrases people ask for it with, and what it does; `list template`
-   or `list effect` alone lists the ones that are and says how to narrow it.
-2. `raea make component show NAME` for the best hits: what it draws and how it moves, when to use it and when not
-   (naming the better pick for the other case), the size, length and frame rate it was designed at, and every prop
-   with its type, default and what it does. `list WORDS --json` gives the same for every hit. Pick from these;
-   there's no need to open the files, and never fetch the upstream sources by hand.
-3. `raea make component add NAME`, then pass the brief's words, colours, fonts and logo through its props. A
-   component with no props (some templates) has them written in its file: change them there.
-
-Only when nothing fits is it written new, as a component (step 4). A brand's own product UI that isn't in the library
-(a particular app's chat window, say) is built from the nearest one: `add` it and restyle it.
-
 ## What a component is
 
-A component is a React function component that draws one thing from its props and the frame:
+A raea make component is a React function component that draws one thing from its props and the frame:
 
 - **Frame-pure.** What it draws is a function of `useCurrentFrame()` and its props alone: no `Date`, no random number
   without a seed, no state carried from one frame to the next. A render in chunks, a still with `--at` and a live play
@@ -122,9 +101,9 @@ a workshop an asset passes through on its way into `assets/` (or `media/`).
 | a Godot project's level, character or effect | a Godot project | Godot through `raea/godot` (`bevy/godot`) | its `.glb` export as a model, or its frames through `<GodotShot>` |
 | a surface: stone, steel, cloth, wear | its finish | `<StandardMaterial>`, texture sets, `raea/procmat`, decals, wear (`bevy/materials`) | a material component (below) |
 | an effect a material can't make: waves, a dissolve, a hologram | a shader | a `ShaderExtension` in WESL (`bevy/water` is the worked one) | a shader component (below) |
-| a look: grade, fog, bloom, a paint or toon style | the shot | `<Look>`, post components (`bevy/post`) | a look preset the composition places once per shot |
+| a look: how the piece is drawn (painted, drawn, pixel art, a tape) | the piece's brief and references | its own `<FramePass>` and surface shaders, with grade, fog and bloom (`bevy/looks`, `bevy/post`) | a look component the project writes once and every shot places |
 | behaviour in a game: input, a character controller, pathfinding | a Bevy plugin | the plugin catalog and its adapters (`3d/plugins`) | a component that declares the plugin and drives it |
-| an engine feature raea doesn't reach yet | Rust | the rows path (`3d/rows`), as an SDK gap with a roadmap task | a new component in `raea/3d`, then wrapped like any other |
+| an engine feature raea doesn't reach yet | Rust | the rows path (`3d/rows`), as an SDK gap with a roadmap task | a new raea make component in `raea/3d`, then wrapped like any other |
 
 ### Build it in Blender, then make it a component?
 

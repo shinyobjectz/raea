@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use image::{Rgba, RgbaImage};
-use raea_core_brief::{goal::Goal as Make, read};
+use raea_core_brief::{goal::Goal, read};
 
 use crate::sheet::{Tile, sheet};
 
@@ -19,7 +19,7 @@ fn png(p: &PathBuf, w: u32, h: u32, c: [u8; 3]) {
     RgbaImage::from_pixel(w, h, Rgba([c[0], c[1], c[2], 255])).save(p).unwrap();
 }
 
-fn kit() -> Make {
+fn kit() -> Goal {
     read("make", r#"{"kind": "kit", "references": ["media/style.png"], "style": "1970s flight desk, cream enamel, maker Aurora Instruments.", "objects": [
         {"id": "rotary_phone", "label": "Rotary phone", "h": 0.12, "prompt": "a rotary desk phone, worn bakelite", "hero": true},
         {"id": "clock", "label": "Wall clock", "dims": [0.3, 0.05, 0.3]}]}"#)
@@ -140,7 +140,7 @@ fn the_kit_lands_as_components_and_a_lineup() {
 // MK15: a shot's frames are its first, middle and last (a still: its first); the lens chart's angles
 #[test]
 fn a_shot_frames_its_start_middle_and_end() {
-    let m: Make = read("make", r#"{"kind": "shot", "shots": [{"name": "push", "seconds": 4, "composition": "push.tsx"}, {"name": "hold", "still": true}, {"name": "fast", "seconds": 2, "fps": 24}]}"#).unwrap();
+    let m: Goal = read("make", r#"{"kind": "shot", "shots": [{"name": "push", "seconds": 4, "composition": "push.tsx"}, {"name": "hold", "still": true}, {"name": "fast", "seconds": 2, "fps": 24}]}"#).unwrap();
     assert_eq!(crate::shots::frames_of(&m.shots[0]), vec![0, 59, 119]);
     assert_eq!(crate::shots::frames_of(&m.shots[1]), vec![0]);
     assert_eq!(crate::shots::frames_of(&m.shots[2]), vec![0, 23, 47]);
@@ -154,7 +154,7 @@ fn a_shot_frames_its_start_middle_and_end() {
 // MK18: the floor plan draws every placed footprint (invented ones dashed); the blockout boxes them from the entrance
 #[test]
 fn the_plan_draws_a_floor_plan_and_a_blockout() {
-    let m: Make = read("make", r#"{"kind": "scene", "references": ["media/ref.png"], "objects": [
+    let m: Goal = read("make", r#"{"kind": "scene", "references": ["media/ref.png"], "objects": [
         {"id": "desk", "label": "Desk", "dims": [1.6, 0.8, 0.75], "at": [2, 0, 3], "rot": 90, "source": "reference", "hero": true},
         {"id": "plant", "label": "Plant", "h": 1.2, "at": [0.5, 0, 4], "source": "invented", "lod": 3},
         {"id": "pen", "label": "Pen", "max": 0.14}]}"#)
@@ -173,7 +173,7 @@ fn the_plan_draws_a_floor_plan_and_a_blockout() {
     assert_eq!(t.matches("<Cuboid").count(), 3, "the floor and two boxes");
     assert!(t.contains("half_size={[0.800, 0.375, 0.400]}"), "{t}");
     assert!(t.contains("<Mesh3d name=\"plant\" lod={3} transform=") && svg.contains("1.20 m, LOD 3<"), "MK22, each box named with its planned detail: {t}");
-    let none: Make = read("make", r#"{"kind": "scene", "objects": [{"id": "pen", "label": "Pen"}]}"#).unwrap();
+    let none: Goal = read("make", r#"{"kind": "scene", "objects": [{"id": "pen", "label": "Pen"}]}"#).unwrap();
     assert!(crate::floor::floor_svg(&none).unwrap_err().contains("no object has an `at`"));
 }
 

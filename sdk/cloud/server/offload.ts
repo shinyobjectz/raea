@@ -21,8 +21,7 @@ import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { RaeaCloud } from "../src/index.ts"
-import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs, unusedMedia } from "./media.ts"
-import { lightCopies, originalsRecord, recordOriginals, resolveOriginals, settle, withOriginals } from "./originals.ts"
+import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, outputs, unusedMedia } from "./media.ts"
 
 const REAL = process.env.RAEA_REAL ?? "/opt/raea/bin/raea"
 // flags whose value is a path raea writes; the rest of a render's path arguments are read
@@ -32,22 +31,10 @@ const COMPOSITION = /\.(tsx|ts|jsx|js|mjs|html)$/
 
 const say = (s: string) => process.stderr.write(`raea cloud: ${s}\n`)
 
-function local(args: string[], why?: string, root?: string): never {
+function local(args: string[], why?: string): never {
   if (why) say(`${why}, so this runs here, on the CPU`)
-  // here every take is its light copy: the record says so, as the farm's would (CL20)
-  const lit = lightCopies(root ?? process.cwd())
-  if (lit.length) say(`NO ORIGINAL: a render here reads footage's light copies, so it's a draft that's never shown or published`)
   const r = spawnSync(REAL, args, { stdio: "inherit" })
-  const oi = args.indexOf("-o")
-  const mi = args.indexOf("--manifest")
-  const out = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
-  if (lit.length && !r.status && out && existsSync(out)) keep(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, { read: [], light: [...lit].sort() })
   process.exit(r.status ?? 1)
-}
-
-/** the render's record of what it read (originals.ts recordOriginals), said aloud when it couldn't be kept */
-function keep(out: string, manifest: string | null, rec: { read: string[]; light: string[] }) {
-  for (const f of recordOriginals(out, manifest, rec).failed) say(`WARNING: couldn't add what this render read to ${f} (not a JSON object): raea cloud can't tell whether it read a light copy`)
 }
 
 const inside = (root: string, p: string) => p === root || p.startsWith(root + path.sep)
@@ -105,7 +92,7 @@ async function main() {
   {
     const oi = args.indexOf("-o")
     const o = oi >= 0 ? (args[oi + 1] ?? "") : ""
-    if (args[0] === "render" && /\.(mp4|mov|m4v|webm)$/i.test(o) && !args.includes("--manifest"))
+    if (args[0] === "render" && /\.(mp4|mov|m4v|webm)$/i.test(o) && !args.includes("--manifest") && process.env.RAEA_CLOUD_CHECK !== "0")
       args.push("--manifest", `${o.slice(0, o.length - path.extname(o).length)}.render.json`)
   }
   const url = process.env.RAEA_CLOUD_GPU_URL
@@ -116,24 +103,9 @@ async function main() {
 
   const tmp = mkdtempSync(path.join(os.tmpdir(), "raea-offload-"))
   try {
-    // the worker first, before anything is packed or sent: one that doesn't answer, or runs another raea, stops here
-    const cloud = new RaeaCloud({ url, token })
-    let h
-    try {
-      h = await cloud.health()
-    } catch (e) {
-      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} didn't answer (${(e as Error).message})`, p.root)
-      throw new Error(`the GPU worker at ${url} didn't answer: ${(e as Error).message} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
-    }
-    const other = otherRaea((spawnSync(REAL, ["--version"], { encoding: "utf8" }).stdout ?? "").trim(), h.raea)
-    if (other) {
-      // a farm on another raea can't read this box's bundle; with the fallback asked for, render here, as when it's down
-      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} ${other}`, p.root)
-      throw new Error(`the GPU worker at ${url} ${other} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
-    }
     // kits/ (raea-game-kit) is a link into the box's shared cache, hundreds of MB, that the farm can't follow: a
     // composition uses copies of the kit files it needs in its own folder (11-21: the dangling link hung farm jobs)
-    const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies").split(/\s+/).filter(Boolean)
+    const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits").split(/\s+/).filter(Boolean)
     // zstd with GNU tar (the image's); gzip with another tar (a Mac's), whose zstd needs a program of its own
     const gnu = spawnSync("tar", ["--version"], { encoding: "utf8" }).stdout?.includes("GNU")
     const sent = path.join(tmp, "in.tar")
@@ -143,29 +115,15 @@ async function main() {
     const unused = new Set(unusedMedia(p.root, excluded(excludes)))
     if (unused.size) say(`${unused.size} video and audio files no source names stay here`)
     const skip = (rel: string) => excluded(excludes)(rel) || unused.has(rel)
-    // each light copy the render reads goes as its full-size original (originals.ts): by its link, fetched by the farm
-    // itself, else by its file here. The light copy's own bytes never go
-    let orig = resolveOriginals(p.root, (rel) => !skip(rel))
-    const linked = new Set(orig.byLink.map((m) => m.path))
-    // what stays out of the farm's cache and LFS: what's skipped, and each light copy whose original goes by its link
-    const unsent = (rel: string) => skip(rel) || linked.has(rel)
-    let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, unsent)
+    let byHash = typeof lfs === "string" ? [] : await inputs(p.root, lfs, skip)
     // not in raea's LFS: the media goes into the farm's own cache by hash, once, instead of in every render's tar
-    // (RAEA_CLOUD_GPU_BLOBS=0 puts it back in the tar). A farm without the cache, or whose cache can't be reached,
-    // leaves it in the tar
-    let viaFarm: { media: typeof byHash; sent: number; links: boolean } | null = null
+    // (RAEA_CLOUD_GPU_BLOBS=0 puts it back in the tar). A farm without the cache, or one that can't be reached here,
+    // leaves it in the tar, and the health check below says why the farm can't be reached
+    let viaFarm: { media: typeof byHash; sent: number } | null = null
     if (typeof lfs === "string" && process.env.RAEA_CLOUD_GPU_BLOBS !== "0") {
-      viaFarm = await farmInputs(p.root, farmBlobs(url, token), unsent, say, undefined, orig.byFile).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
+      viaFarm = await farmInputs(p.root, farmBlobs(url, token), skip, say).catch((e) => (say(`the farm's media cache: ${(e as Error).message}; the media goes in the tar`), null))
       if (viaFarm) byHash = viaFarm.media
     }
-    // what reaches the farm decides what the render reads, decided once for every path: each original by its link in its
-    // light copy's place; what can't go is the light copy, recorded
-    // (LFS: the farm fetches by size from R2, so an original of unknown size or by its file can't go)
-    orig = settle(orig, viaFarm ? { links: viaFarm.links } : null)
-    byHash = withOriginals(byHash, orig)
-    if (orig.byLink.length || orig.byFile.size) say(`${orig.byLink.length + orig.byFile.size} takes go as their full-size originals${orig.byLink.length ? ` (${orig.byLink.length} fetched by the farm from the library)` : ""}`)
-    for (const w of orig.why) say(w)
-    if (orig.light.length) say(`NO ORIGINAL for ${orig.light.join(", ")}: rendered from the light copy, so this render is a draft that's never shown or published`)
     const extra: string[] = []
     if (unused.size) {
       writeFileSync(path.join(tmp, "unused-excludes"), mediaExcludes([...unused].map((f) => ({ path: f, oid: "", size: 0 }))))
@@ -180,18 +138,22 @@ async function main() {
     if (pack.status !== 0) throw new Error(`the project didn't pack: ${pack.stderr.trim()}`)
     const folder = new Uint8Array(readFileSync(sent))
 
+    const cloud = new RaeaCloud({ url, token })
     const t0 = performance.now()
+    let h
+    try {
+      h = await cloud.health()
+    } catch (e) {
+      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} didn't answer (${(e as Error).message})`)
+      throw new Error(`the GPU worker at ${url} didn't answer: ${(e as Error).message} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
+    }
     say(`rendering on ${new URL(url).host}, ${h.device.renders === "gpu" ? `GPU ${h.device.name}` : `its CPU (${h.device.name})`}: ${p.root} (${(folder.length / 1e6).toFixed(1)} MB) sent`)
-    // what's fetched from the library by its link is counted apart: its size may be unknown
-    const cached = byHash.filter((m) => !("href" in m && orig.byLink.some((l) => l.path === m.path)))
-    const mb = (ms: { size: number }[]) => (ms.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)
-    if (viaFarm && cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash from the farm's cache${viaFarm.sent ? `, ${(viaFarm.sent / 1e6).toFixed(1)} MB of it sent now` : ""}`)
-    else if (cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash: the farm fetches them from R2`)
+    if (viaFarm && byHash.length) say(`${byHash.length} media files (${(byHash.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) go by hash from the farm's cache${viaFarm.sent ? `, ${(viaFarm.sent / 1e6).toFixed(1)} MB of it sent now` : ""}`)
+    else if (byHash.length) say(`${byHash.length} media files (${(byHash.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) go by hash: the farm fetches them from R2`)
     else if (typeof lfs === "string" && existsSync(path.join(p.root, ".lfsconfig"))) say(`media goes in the tar: ${lfs}`)
-    // a render farm's choices (deploy/modal/farm.py): RAEA_CLOUD_GPUS, RAEA_CLOUD_GPU_KIND (the card: it went as "gpu",
-    // which the client never read, so a named card never reached the farm), RAEA_CLOUD_MAX_USD, RAEA_CLOUD_NV (1 or 0)
+    // a render farm's choices (deploy/modal/farm.py): RAEA_CLOUD_GPUS, RAEA_CLOUD_GPU_KIND, RAEA_CLOUD_MAX_USD
     const n = (v?: string) => (v ? Number(v) : undefined)
-    const farm = { gpus: n(process.env.RAEA_CLOUD_GPUS), cpus: n(process.env.RAEA_CLOUD_CPUS), kept: process.env.RAEA_CLOUD_KEPT === "0" ? false : undefined, card: process.env.RAEA_CLOUD_GPU_KIND || undefined, maxUsd: n(process.env.RAEA_CLOUD_MAX_USD), nv: process.env.RAEA_CLOUD_NV === "1" ? true : process.env.RAEA_CLOUD_NV === "0" ? false : undefined, media: typeof lfs !== "string" }
+    const farm = { gpus: n(process.env.RAEA_CLOUD_GPUS), cpus: n(process.env.RAEA_CLOUD_CPUS), kept: process.env.RAEA_CLOUD_KEPT === "0" ? false : undefined, gpu: process.env.RAEA_CLOUD_GPU_KIND, maxUsd: n(process.env.RAEA_CLOUD_MAX_USD), media: typeof lfs !== "string" }
     let finish: (() => Promise<number>) | undefined
     const media = typeof lfs === "string" ? undefined : async (made: Parameters<typeof outputs>[2]) => {
       const o = await outputs(p.root, lfs, made)
@@ -219,13 +181,6 @@ async function main() {
     }
     rmSync(path.join(p.root, ".raea-cloud-out"), { recursive: true, force: true })
     for (const m of p.moves) rmSync(path.join(p.root, m.from), { force: true })
-    // what it read, kept with it whether it's checked or not, video or still (CL20)
-    {
-      const oi = args.indexOf("-o")
-      const mi = args.indexOf("--manifest")
-      const out = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
-      if (out && existsSync(out)) keep(out, mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : null, originalsRecord(orig))
-    }
     if (finish) {
       const bytes = await finish()
       say(`its media (${(bytes / 1e6).toFixed(1)} MB) went from the farm to R2; here it's pointers (git lfs pull PATH brings one here)`)
@@ -246,48 +201,16 @@ async function main() {
       const man = mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : ""
       const beside = `${made.slice(0, made.length - path.extname(made).length)}.render.json`
       if (man && man !== beside && existsSync(man)) writeFileSync(beside, readFileSync(man))
-      // its takes named as they are here, not as the farm's cache holds them, so every edit point is checked; and which
-      // light copies it read as their originals and which as themselves (raea cloud shows none of the latter)
-      if (existsSync(beside)) {
-        try {
-          const m = JSON.parse(readFileSync(beside, "utf8"))
-          if (byHash.length && localSources(m, byHash, p.root)) writeFileSync(beside, JSON.stringify(m))
-        } catch (e) {
-          say(`${path.basename(beside)}: ${(e as Error).message}`)
-        }
+      say(`raea goal check ${path.basename(made)} --at render`)
+      const r = spawnSync(REAL, ["make", "check", made, "--at", "render"], { stdio: "inherit", env: { ...process.env, RAEA_REAL: REAL } })
+      if (r.status === 1) {
+        say(`${path.basename(made)} fails its checks: fix every ERROR above (each says what to change), then render again before any review`)
+        process.exitCode = 1
       }
-      const code = checkRender(REAL, made)
-      if (code) process.exitCode = code
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
-}
-
-/** Why a render can't go to a worker that runs another raea than this box (its frames drawn by one engine and its cut
- *  checked by another: a farm on a full release drew an rc box's compositions wrong), or nothing. Both are named;
- *  RAEA_CLOUD_GPU_ANY_VERSION=1 lets it go anyway. A worker still reading its own version is let through. */
-export function otherRaea(box: string, worker: string, any = process.env.RAEA_CLOUD_GPU_ANY_VERSION === "1"): string | undefined {
-  const version = /^\d+\.\d+\.\d+\S*$/
-  if (any || box === worker || !version.test(box) || !version.test(worker)) return undefined
-  return `runs raea ${worker} and this box raea ${box}: deploy the farm on ${box} (RAEA_VERSION=${box}), or put the box on ${worker} (RAEA_CLOUD_GPU_ANY_VERSION=1 sends it anyway)`
-}
-
-/** raea's one check on a finished render, as the box runs it */
-export const CHECK_ARGS = (made: string) => ["goal", "check", made, "--at", "render"]
-
-/** The render's check run by `raea` at `real`: 0 when it passes, 1 when it found an ERROR, and the check's own exit
- *  (never 0) when it couldn't run, so a refused or crashed check fails the render instead of passing it unchecked */
-export function checkRender(real: string, made: string, stdio: "inherit" | "pipe" = "inherit"): number {
-  say(`raea goal check ${path.basename(made)} --at render`)
-  const r = spawnSync(real, CHECK_ARGS(made), { stdio, env: { ...process.env, RAEA_REAL: real } })
-  if (r.status === 0) return 0
-  if (r.status === 1) {
-    say(`${path.basename(made)} fails its checks: fix every ERROR above (each says what to change), then render again before any review`)
-    return 1
-  }
-  say(`raea goal check couldn't check ${path.basename(made)} (exit ${r.status ?? r.signal}): the render isn't done until it can`)
-  return r.status || 1
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

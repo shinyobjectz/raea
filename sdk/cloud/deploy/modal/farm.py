@@ -4,16 +4,13 @@
 #
 #   MODAL_PROFILE=raea modal deploy deploy/modal/farm.py
 #
-#   POST /v1/jobs?args=JSON[&gpus=N][&gpu=KIND][&max_usd=X][&nv=1|0]   body: the project as a tar. {id}
+#   POST /v1/jobs?args=JSON[&gpus=N][&gpu=KIND][&max_usd=X]   body: the project as a tar. {id}
 #   GET  /v1/jobs/ID?from=N                                    {log, next, exit?}, held up to 20 s for more
-#   GET  /v1/jobs/ID/out?as=zst|gz|tar                         the files the job made or changed (a plain read)
-#   DELETE /v1/jobs/ID                                         the finished job removed, once its files have arrived;
-#                                                              one nobody removes goes an hour after it finished
+#   GET  /v1/jobs/ID/out?as=zst|gz|tar                         the files the job made or changed; the job is removed
 #   GET  /v1/jobs/ID/media                                     with media=1: the job's media outputs [{path, oid, size}],
 #                                                              left out of /out
 #   POST /v1/jobs/ID/media {objects: [{path, oid, href, header}]}   PUTs each to its signed URL in R2 (farm_media.py)
-#   POST /v1/blobs/have {objects: [{oid, size}]}                which of a project's media the farm holds: {have: [oid],
-#                                                               links: 1} (links: it fetches an original of unknown size)
+#   POST /v1/blobs/have {objects: [{oid, size}]}                which of a project's media the farm holds: {have: [oid]}
 #   PUT  /v1/blobs/OID?size=N                                   one media file into the farm's cache, kept when it
 #                                                              hashes to OID (a box's project not in raea's LFS)
 # A job's folder may hold .raea-cloud-media.json: its media by Git LFS object id with URLs signed for it, fetched from
@@ -28,13 +25,13 @@
 # - the clipping check (RAEA_CLIP_CHECK) is off on the GPUs: it is an agent's lint, and on a server's CPU it took more
 #   of a render than its frames (bench/gpus.py)
 
+import contextlib
 import json
 import os
 import re
 import resource
 import shutil
 import subprocess
-import threading
 import time
 import uuid
 
@@ -44,20 +41,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(os.path.dirname(HERE))
 
 
-def raea_version(env=os.environ, latest=None):
+def raea_version(env=os.environ, local=None, latest=None):
     """The raea the farm renders with: RAEA_VERSION when it's set (a deploy that pins one, and every container, whose
     image carries the version it was built with), else, at a deploy, raea's newest release, as the boxes take
-    (deploy/fly/box.sh). There is no fallback: a fixed one went stale and drew the boxes' compositions with a raea
-    six releases old, so a deploy that can't read the newest release stops and asks for RAEA_VERSION."""
+    (deploy/sprites/box.sh). Until 11-29 this was "0.1.6" unless a deploy remembered the variable, and none did: the
+    farm drew 0.1.12 boxes' compositions with a raea six releases old, and a container, which never had the variable,
+    said 0.1.6 in /v1/health whatever its image held."""
     if env.get("RAEA_VERSION"):
         return env["RAEA_VERSION"]
-    try:
-        v = (latest or _latest_release)()
-    except Exception as e:
-        raise SystemExit(f"farm: couldn't read raea's newest release ({e}); set RAEA_VERSION") from e
-    if not re.fullmatch(r"\d+\.\d+\.\d+", v or ""):
-        raise SystemExit(f"farm: raea's newest release read as {v!r}; set RAEA_VERSION")
-    return v
+    if modal.is_local() if local is None else local:
+        try:
+            v = (latest or _latest_release)()
+            if re.fullmatch(r"\d+\.\d+\.\d+", v or ""):
+                return v
+        except Exception:  # no network at a deploy: the fallback below, and the deploy's own log says which
+            pass
+    return RAEA_FALLBACK
 
 
 def _latest_release():
@@ -68,6 +67,7 @@ def _latest_release():
         return r.geturl().rstrip("/").rsplit("/v", 1)[-1]
 
 
+RAEA_FALLBACK = "0.1.12"
 RAEA = raea_version()
 BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 # The GPUs each kind of job takes, the first Modal has free (bench/gpus.py, 11-17): raea's frames are bound by its CPU
@@ -81,21 +81,16 @@ GPUS = int(os.environ.get("RAEA_FARM_GPUS", "10"))  # Modal Starter's GPU limit;
 JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "4"))
 # the containers with no GPU a job's video with no 3D is drawn on at once (raea_cpu_run), and the farm's in all: no
 # workspace limit holds these back as it does GPUs
-# 32 since 12-01: at 8, a 34 s ad's 16 parts ran two after another on each container, 53 s of a 104 s render, and
-# at 16 a 35 s one still drew for 73 s beside another job; the containers' seconds, and so the bill, are the same
-JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
-CPUS = int(os.environ.get("RAEA_FARM_CPUS", "128"))
+JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "8"))
+CPUS = int(os.environ.get("RAEA_FARM_CPUS", "40"))
 ROOT = "/farm"
 JOBS = f"{ROOT}/jobs"
-# finished jobs the sweep moved aside, emptied outside the volume gate (a rename is quick; removing a job's GBs of frames
-# under the gate held a box's download past Modal's 150 s)
-TRASH = f"{ROOT}/trash"
 
 image = (
     modal.Image.from_registry("debian:trixie-slim", add_python="3.12")
     .apt_install(
         "ca-certificates", "curl", "xz-utils", "zstd", "procps", "ffmpeg",
-        "libasound2t64", "libfontconfig1", "fonts-noto-color-emoji", "libvulkan1", "mesa-vulkan-drivers", "vulkan-tools",
+        "libasound2t64", "libfontconfig1", "libvulkan1", "mesa-vulkan-drivers", "vulkan-tools",
         "libxext6", "libx11-6", "libgl1", "libegl1",
         "libxi6", "libxxf86vm1", "libxfixes3", "libxrender1", "libxkbcommon0", "libsm6", "libice6",
     )
@@ -136,11 +131,6 @@ image = (
     # RAEA_GOAL_RENDER 0: a render here ends without raea goal check's render moment, which the box that sent it runs
     # on the export it gets back (server/offload.ts), beside the project's brief.ts
     .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all", "RAEA_CLIP_CHECK": "0", "RAEA_AUDIO_MUTE": "1", "RAEA_GOAL_RENDER": "0",
-          # every font family a cut names, fetched from Google Fonts by name the first time and cached (raea-sys-fonts
-          # google.rs), not only those a composition loadFont()s: a box's cuts name the brand kit's families (Inter,
-          # Nunito, Roboto Slab), which drew in DejaVu Sans with font-missing on every cut (12-06, Shane: "can't it
-          # download fonts as needed")
-          "RAEA_PAGE_GOOGLE_FONTS": "1",
           "RAEA_MODELS": "/models/raea", "RAEA_FEED_MODELS": "/models/feed", "RAEA_LIBRARY_MODELS": "/models/library",
           # a render's sound pass, for a sound its project's store doesn't have yet: TokenSynth as
           # deploy/modal/tokensynth.py installs it, its notes on the GPU (CR25); a model the volume doesn't have fails
@@ -155,20 +145,8 @@ image = (
     # a test farm's own raea (deploy/modal/build.py: an engine change built into the volume, timed here before a release
     # carries it): RAEA_FARM_BUILD=NAME at the deploy. The live farm has none, and runs the release above
     .env({"RAEA_FARM_BUILD": os.environ.get("RAEA_FARM_BUILD", "")})
+    .add_local_python_source("farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
 )
-# raea's SDK files the box image overlays on the release (image/sdk-overlay, deploy/fly/Dockerfile), here too: the farm
-# bundles each composition it's sent with its own SDK, so the box's zone-aware <Region> never reached a render (12-05,
-# run 17: titles through <Title> still landed at y=154, inside the app's top 220 px). Only while the release lacks them
-OVERLAY = os.path.join(CLOUD, "image", "sdk-overlay")
-if os.path.isdir(os.path.join(OVERLAY, "video")):
-    image = image.add_local_dir(OVERLAY, "/opt/sdk-overlay", copy=True).run_commands(
-        "set -e; S=/opt/raea/share/raea/sdk; O=/opt/sdk-overlay; if [ ! -f $S/video/src/zones.ts ]; then "
-        "cp $O/video/src/captions.tsx $O/video/src/index.ts $O/video/src/region.tsx $O/video/src/zones.ts "
-        "$O/video/src/registry.tsx $S/video/src/ && cp $O/video/package.json $S/video/package.json && "
-        "cp $O/raea/src/index.tsx $S/raea/src/index.tsx && echo 'overlay: zones'; fi"
-    )
-# last: files added without copy (these) can't be followed by a build step
-image = image.add_local_python_source("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)
@@ -177,32 +155,22 @@ models = modal.Volume.from_name("raea-models", create_if_missing=True, version=2
 logs = modal.Dict.from_name("raea-farm-logs", create_if_missing=True)
 # the farm's token (RAEA_CLOUD_TOKEN), its own: a CPU box names it as RAEA_CLOUD_GPU_TOKEN
 secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_SECRET", "raea-farm"))
-# /v1/words hears with this Modal app (words.py), in the languages Parakeet TDT v3 knows (its 25 European ones);
-# others, and any failure, go to Whisper on OpenRouter
-WORDS_APP = os.environ.get("RAEA_WORDS_APP", "raea-words")
-WORDS_LANGUAGES = {"bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"}
 # OPENROUTER_API_KEY for /v1/words: raea cloud's own key, the one its library index transcribes with
 words_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_WORDS_SECRET", "raea-farm-words"))
-# GROQ_API_KEY (12-03, Shane: "if we are going to use whisper, use groq"): the same Whisper large-v3, many times faster
+# GROQ_API_KEY: /v1/words asks Groq's Whisper first (12-03, Shane: "if we are going to use whisper, use groq"; 12-04: the
+# OpenRouter path alone timed 12 of Body Shop's 50 takes out at 408 and held a run's footage 6 minutes)
 groq_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_GROQ_SECRET", "raea-farm-groq"))
-GROQ_WHISPER = os.environ.get("RAEA_GROQ_WHISPER", "whisper-large-v3")
 # a CPU render (the coordinator's sound pass) on lavapipe, with EGL's vendors hidden (docs/cloud.feature CL13)
 CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent"}
 
 
 # NVIDIA's shader cache and Cycles' kernels on the farm's volume, so a GPU's start reuses what an earlier one compiled
 CACHES = {"__GL_SHADER_DISK_CACHE": "1", "__GL_SHADER_DISK_CACHE_PATH": f"{ROOT}/cache/nvidia", "__GL_SHADER_DISK_CACHE_SKIP_CLEANUP": "1",
-          "__GL_SHADER_DISK_CACHE_SIZE": str(4 << 30), "XDG_CACHE_HOME": f"{ROOT}/cache/xdg",
-          # but a composition's bundle on this container's own disk (12-05, Dutch run 6: a job's 32 parts each missed the
-          # shared cache at once, wrote the same file and committed it, and parts that read it mid-commit got zeros:
-          # "bundle.js: String contained internal null bytes", up to 23 of a cut's 32 parts sent back to the 10 GPUs)
-          "RAEA_BUNDLE_CACHE": "/tmp/raea-bundles"}
+          "__GL_SHADER_DISK_CACHE_SIZE": str(4 << 30), "XDG_CACHE_HOME": f"{ROOT}/cache/xdg"}
 
 
 # the scene reader's models, loaded once a container (/v1/scene)
 SCENE = None
-# one reading at a time a container: the models aren't safe to run from two threads
-SCENE_LOCK = threading.Lock()
 
 # when this container's Python started, for the job's bill (farm_plan.Bill)
 BOOTED = time.time()
@@ -220,7 +188,7 @@ def life():
 
 def run(cmd, cwd=None, env=None, timeout=6 * 3600):
     t = time.time()
-    for d in (CACHES["__GL_SHADER_DISK_CACHE_PATH"], CACHES["XDG_CACHE_HOME"], CACHES["RAEA_BUNDLE_CACHE"]):
+    for d in (CACHES["__GL_SHADER_DISK_CACHE_PATH"], CACHES["XDG_CACHE_HOME"]):
         os.makedirs(d, exist_ok=True)
     build = os.environ.get("RAEA_FARM_BUILD")
     if build and cmd[0] == "raea":
@@ -234,21 +202,16 @@ def run(cmd, cwd=None, env=None, timeout=6 * 3600):
 
 
 def snapshot(d):
-    # each file's stat is a trip to the volume (about 19 ms): one after another, 511 files took 9.7 s at each end of
-    # every job, drawn or not (12-01). Asked 32 at once
-    from concurrent.futures import ThreadPoolExecutor
-
-    paths = [os.path.join(base, f) for base, _, files in os.walk(d) for f in files]
-
-    def one(p):
-        try:
-            s = os.stat(p)
-        except OSError:  # a link that points nowhere here (a box's kits/ link to its cache): not a file of the job's
-            return None
-        return os.path.relpath(p, d), f"{s.st_size}:{s.st_mtime_ns}"
-
-    with ThreadPoolExecutor(32) as pool:
-        return dict(x for x in pool.map(one, paths) if x)
+    out = {}
+    for base, _, files in os.walk(d):
+        for f in files:
+            p = os.path.join(base, f)
+            try:
+                s = os.stat(p)
+            except OSError:  # a link that points nowhere here (a box's kits/ link to its cache): not a file of the job's
+                continue
+            out[os.path.relpath(p, d)] = f"{s.st_size}:{s.st_mtime_ns}"
+    return out
 
 
 class Log:
@@ -268,13 +231,6 @@ class Log:
 # a GPU stays up this long after its last run, billed (farm_plan.SCALEDOWN): at 60 s, the farm's jobs of 11-17 billed
 # about five times their GPUs' working seconds
 SCALEDOWN = 2
-# a container with no GPU stays up this long: an agent renders its cuts one after another and each again after an
-# edit, and at 2 s every render's containers started cold, about 20 s of a 54 s draw (12-01). A minute of 16 idle ones
-# is about $0.06, which a job's own bill (farm_plan.Bill) leaves out: the next job may be the one that uses it. 180 since
-# 12-03: an agent renders all its cuts at once, then each one its fix touched a minute or two later, and every one of
-# those started cold at 60 (Shane: "no workflow should take more than 20 minutes")
-# 300 since 12-06: an agent's passes over its cuts came about four minutes apart, so each pass started its containers cold
-CPU_SCALEDOWN = 300
 
 
 def on(gpus, job):
@@ -338,7 +294,7 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
     return raea_frames(id, args, frames, first, probe, video, {"RAEA_NV": "1"} if nv else None)
 
 
-@app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+@app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=CPUS, scaledown_window=SCALEDOWN)
 def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
     """raea_run on a container with no GPU (lavapipe draws), for a video with no 3D in it: the planner sends those
     here after frame 0 (farm_plan.raea_render), and a run that fails here or has 3D in it goes back to a GPU."""
@@ -362,44 +318,12 @@ def raea_proxy(src: str, dest: str, w: int, h: int, matrix: str) -> dict:
     return {"code": code, "out": out[-1000:], "s": s}
 
 
-def stills_run(args, frames, first, work, env, seg, man):
-    """A video run drawn as stills and encoded: the run's frames from `first` (its warm-up ones dropped) at the piece's
-    rate (its manifest's, else 30)"""
-    import farm_plan
-
-    tmp = f"/tmp/{uuid.uuid4().hex}"
-    code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp, "--manifest", man], cwd=work, env=env)
-    made = sorted(n for n in os.listdir(tmp) if re.fullmatch(r"frame-\d+\.png", n)) if os.path.isdir(tmp) else []
-    if code or len(made) != len(frames):
-        return code or 1, out + f"\n{len(made)} of {len(frames)} stills drawn", s
-    kept = f"{tmp}/kept"
-    os.makedirs(kept)
-    n = 0
-    for i, name in enumerate(made):
-        if frames[i] >= first:
-            os.replace(os.path.join(tmp, name), f"{kept}/frame-{n:05d}.png")
-            n += 1
-    try:
-        fps = float(json.load(open(man)).get("fps") or 30)
-    except Exception:
-        fps = 30.0
-    c, o, _ = farm_plan.encode(kept, seg, fps, None, run, start=0, frames=n)
-    shutil.rmtree(tmp, ignore_errors=True)
-    return c, out + o, s
-
-
 def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=None):
     vol.reload()
     work = f"{JOBS}/{id}/work"
     if probe:
         code, out, s = run(["raea", *args, "--frame", "0", "-o", "/tmp/probe.png", "--manifest", "/tmp/probe.json"], cwd=work, env=env)
         m = json.load(open("/tmp/probe.json")) if os.path.exists("/tmp/probe.json") else {}
-        # what frame 0 brought up to date in the work folder, for the parts after it: a raea before the poteto audit
-        # (0.1.17-rc4 and older, what the farm runs until the next release) writes styles.gen.ts there when it's older
-        # than the code. Uncommitted, every part's container rewrote it on the volume at once, truncating it under the
-        # others, and 14 of a Dutch cut's parts refused with "couldn't bundle edit.tsx: Unterminated string" (12-05,
-        # run 19: the cut was lost). A raea that compiles it into each bundle's own folder leaves nothing to commit here
-        vol.commit()
         return {"code": code, "out": out[-3000:], "s": s, "length": m.get("length"), "fps": m.get("fps"), "w": m.get("width"), "h": m.get("height"), "kind": kind(), "manifest": m, **life()}
     if frames is None:
         code, out, s = run(["raea", *args], cwd=work)
@@ -414,11 +338,6 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         # (farm_plan.joined), so a cut's whole edit comes back, not frame 0's alone (11-29, Dutch)
         man = f"/tmp/run-{first:05d}.json"
         code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work, env={**(env or {}), "RAEA_TIMES": "1"})
-        # a piece whose --at draws only stills (a game's, 12-05: "/tmp/run-00024.mp4: The file extension .mp4 was not
-        # recognized as an image format" on every run, and a playable's capture never came back): its frames as stills,
-        # encoded here into the run's H.264 part, as a Blender run's are
-        if code and "not recognized as an image format" in out:
-            code, out, s = stills_run(args, frames, first, work, env, seg, man)
         if os.path.exists(seg):
             shutil.move(seg, f"{dest}/run-{first:05d}.mp4")
         vol.commit()
@@ -492,9 +411,7 @@ def coordinate(id: str, args: list[str], opts: dict):
 
     log = Log(id)
     log(f"raea farm: raea {' '.join(args)}")
-    t_start = [time.time()]
     vol.reload()
-    t_start.append(time.time())
     work = f"{JOBS}/{id}/work"
     try:
         farm_media.fetch(work, f"{ROOT}/blobs", log)
@@ -506,15 +423,8 @@ def coordinate(id: str, args: list[str], opts: dict):
         return
     # the media just linked (or fetched) into the job, committed before any GPU container reloads to render it: without
     # this a still on this container found the footage and every GPU run of a video didn't ("No such file", 11-25)
-    t_start.append(time.time())
     vol.commit()
-    t_start.append(time.time())
     before = snapshot(work)
-    t_start.append(time.time())
-    # where a job's start goes, said when it's slow, as its end is
-    if t_start[-1] - t_start[0] > 5:
-        d = [b - a for a, b in zip(t_start, t_start[1:])]
-        log(f"raea farm: the job's start took {sum(d):.0f} s: reloading {d[0]:.1f} s, its media {d[1]:.1f} s, saving {d[2]:.1f} s, listing its files {d[3]:.1f} s")
     try:
         # a video's frames' keys (farm_keys.py): its runs kept by them under the raea that drew them (a release's
         # version and the build's own file, so a new engine starts a store of its own; kept=0 draws every frame), and
@@ -527,9 +437,7 @@ def coordinate(id: str, args: list[str], opts: dict):
     except Exception as e:  # the job's own failure, said in its log; the farm goes on
         log(f"raea farm: {e!r}", err=True)
         code = 1
-    t_end = [time.time()]
     vol.commit()
-    t_end.append(time.time())
     # what the job's GPU containers committed (a whole render's stills, its folder output) is only seen here after a
     # reload: without it a render to a folder came back empty while a joined .mp4, written here, came back (11-20).
     # Another job's open files in this coordinator refuse a reload (ConflictError, 11-21: a 500 for the box): try again,
@@ -543,9 +451,7 @@ def coordinate(id: str, args: list[str], opts: dict):
                 log(f"raea farm: the volume wouldn't reload ({e}); returning what this container sees", err=True)
             else:
                 time.sleep(pause)
-    t_end.append(time.time())
     after = snapshot(work)
-    t_end.append(time.time())
     changed = [p for p, v in after.items() if before.get(p) != v]
     if opts.get("media"):
         # the job's media stays here until the box names where in R2 it goes (POST media); the rest comes back in /out
@@ -557,64 +463,8 @@ def coordinate(id: str, args: list[str], opts: dict):
     with open(f"{JOBS}/{id}/changed.txt", "w") as f:
         f.write("".join(p + "\n" for p in changed))
     shutil.rmtree(f"{JOBS}/{id}/frames", ignore_errors=True)
-    t_end.append(time.time())
     vol.commit()
-    t_end.append(time.time())
-    # where a job's end goes, said when it's slow (12-01: 17-60 s between the join and the box hearing it's done)
-    if t_end[-1] - t_end[0] > 5:
-        d = [b - a for a, b in zip(t_end, t_end[1:])]
-        log(f"raea farm: the job's end took {sum(d):.0f} s: saving {d[0]:.1f} s, reloading {d[1]:.1f} s, listing what changed {d[2]:.1f} s, clearing its frames {d[3]:.1f} s, saving again {d[4]:.1f} s")
     log.end(code)
-
-
-def seams(g):
-    """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a
-    cut between two pictures does and nothing filmed does (a caption's box spans part of it, a horizon is soft)"""
-    import numpy as np
-
-    found = []
-    for axis, d in (("h", np.abs(np.diff(g, axis=0))), ("v", np.abs(np.diff(g, axis=1)).T)):
-        n = d.shape[0]
-        share = (d > 24).mean(axis=1)
-        for i in range(int(n * 0.08), int(n * 0.92)):
-            if share[i] > 0.7 and share[i] >= share[max(i - 1, 0)] and share[i] >= share[min(i + 1, n - 1)]:
-                found.append([axis, i + 1, round(float(share[i]), 2)])
-    return found
-
-
-def read_scenes(frames):
-    """Each base64 JPEG's scene (farm_scene.Scene.read and its seams), None for one that isn't a picture"""
-    import base64
-    import cv2
-    import numpy as np
-    import farm_scene
-
-    global SCENE
-    with SCENE_LOCK:
-        if SCENE is None:
-            SCENE = farm_scene.Scene()
-        out = []
-        for b64 in frames:
-            im = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
-            if im is None:
-                out.append(None)
-                continue
-            r = SCENE.read(im)
-            r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
-            out.append(r)
-    return out
-
-
-# A cut's frames went through the API's one core one after another, inside its event loop: 70 frames of a 35 s ad took
-# 37-47 s, and for that long every other call waited (a render's start 48 s, /v1/health 41 s, each job's follow; 12-01).
-# More than SCENE_HERE frames are shared out to these, SCENE_PART each; fewer are read in the API on a thread.
-SCENE_HERE = 4
-SCENE_PART = 6
-
-
-@app.function(cpu=2, memory=4096, timeout=600, max_containers=CPUS, scaledown_window=60)
-def scene_run(frames: list[str]) -> list:
-    return read_scenes(frames)
 
 
 @app.function(cpu=1, memory=4096, volumes={ROOT: vol}, secrets=[secret, words_secret, groq_secret], timeout=3600)
@@ -623,22 +473,63 @@ def scene_run(frames: list[str]) -> list:
 def api():
     import asyncio
 
-    import farm_gate
-
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
     web = FastAPI()
     token = os.environ["RAEA_CLOUD_TOKEN"]
 
-    # requests that touch the volume share it, and a reload waits until none of them is in it (farm_gate.py)
-    gate = farm_gate.Gate(vol)
-    # under Modal's 150 s web request limit, past which the request is lost (408) and a box can't ask again
-    RELOAD_WAIT_S = 100
+    # This container serves many requests at once, and a volume reload refuses while any of them has a file open
+    # (ConflictError) and, when it goes ahead, takes /farm away from a request mid-write (PermissionError making a
+    # job's folder). 11-25: StreetTalk's renders lost a finished job's results (GET out: 500) and failed to start
+    # (POST jobs: 500) whenever two agents rendered together. So requests that touch the volume share it, and a
+    # reload waits until none of them is in it.
+    class Gate:
+        def __init__(self):
+            self.users = 0
+            self.reloading = False
+            self.cond = asyncio.Condition()
+
+        @contextlib.asynccontextmanager
+        async def use(self):
+            async with self.cond:
+                await self.cond.wait_for(lambda: not self.reloading)
+                self.users += 1
+            try:
+                yield
+            finally:
+                async with self.cond:
+                    self.users -= 1
+                    self.cond.notify_all()
+
+        async def reload(self, wait: bool = True) -> bool:
+            """the volume as other containers committed it; with wait=False skipped (False) while the volume is in use"""
+            async with self.cond:
+                if not wait and (self.users or self.reloading):
+                    return False
+                await self.cond.wait_for(lambda: not self.users and not self.reloading)
+                self.reloading = True
+            try:
+                for pause in (0.5, 1, 2, 4, 0):
+                    try:
+                        await vol.reload.aio()
+                        return True
+                    except Exception as e:  # modal.exception.ConflictError: a file open elsewhere in this container
+                        if not pause:
+                            print(f"raea farm: the volume wouldn't reload: {e}")
+                            return False
+                        await asyncio.sleep(pause)
+                return False
+            finally:
+                async with self.cond:
+                    self.reloading = False
+                    self.cond.notify_all()
+
+    gate = Gate()
 
     async def reloaded():
         """the coordinator's commits seen here, or a 503 the box tries again on (the job is still all here)"""
-        if not await gate.reload(within=RELOAD_WAIT_S):
+        if not await gate.reload():
             raise HTTPException(503, "the farm's volume is busy: try again")
 
     def check(req: Request):
@@ -656,10 +547,23 @@ def api():
         return {"raea": RAEA, "blender": BLENDER, "device": {"renders": "gpu", "name": f"raea on {'/'.join(RAEA_GPUS)}, Blender on {'/'.join(BLENDER_GPUS)}, up to {GPUS} at once"}, "farm": True, "jobs": []}
 
     # what's said in a piece of sound, word by word, for a box's `raea words` (server/words.ts): a box has no
-    # transcriber of its own (raea's is parakeet-mlx, Mac only), so the same model on a GPU hears it here (raea-words),
-    # Whisper large-v3 on OpenRouter when that can't. The body is one MP3 piece (16 kHz mono,
+    # transcriber of its own (raea's is parakeet-mlx, Mac only), so the same Whisper large-v3 on OpenRouter that raea
+    # cloud's library index uses (apps/app host/library/words.ts) hears it here. The body is one MP3 piece (16 kHz mono,
     # at most 10 minutes; the box cuts the pieces), the answer its words in the piece's own seconds. 11-25, Shane: "give
     # it whatever we use for indexing and libraries and sync", so agents check the words their cuts say.
+    def seams(g):
+        """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a
+        cut between two pictures does and nothing filmed does (a caption's box spans part of it, a horizon is soft)"""
+        import numpy as np
+
+        found = []
+        for axis, d in (("h", np.abs(np.diff(g, axis=0))), ("v", np.abs(np.diff(g, axis=1)).T)):
+            n = d.shape[0]
+            share = (d > 24).mean(axis=1)
+            for i in range(int(n * 0.08), int(n * 0.92)):
+                if share[i] > 0.7 and share[i] >= share[max(i - 1, 0)] and share[i] >= share[min(i + 1, n - 1)]:
+                    found.append([axis, i + 1, round(float(share[i]), 2)])
+        return found
 
     @web.post("/v1/scene")
     async def scene(req: Request):
@@ -668,6 +572,11 @@ def api():
         (each face [x, y, w, h, "face", score]), a grid of where people are, and its things
         (COCO's, and words in the shot as "text") as [x, y, w, h, label, score], and each line of text read as texts
         [x, y, w, h, "the text", score], in that frame's pixels"""
+        import base64
+        import cv2
+        import numpy as np
+        import farm_scene
+
         check(req)
         body = await req.json()
         frames = body.get("frames") if isinstance(body, dict) else None
@@ -675,11 +584,18 @@ def api():
             raise HTTPException(400, 'the body is {"frames": [base64 JPEG, ...]}')
         if len(frames) > 400:
             raise HTTPException(413, "at most 400 frames a call")
-        if len(frames) <= SCENE_HERE:
-            out = await asyncio.to_thread(read_scenes, frames)
-        else:
-            parts = [frames[i:i + SCENE_PART] for i in range(0, len(frames), SCENE_PART)]
-            out = [r async for part in scene_run.map.aio(parts) for r in part]
+        global SCENE
+        if SCENE is None:
+            SCENE = farm_scene.Scene()
+        out = []
+        for b64 in frames:
+            im = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
+            if im is None:
+                out.append(None)
+                continue
+            r = SCENE.read(im)
+            r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
+            out.append(r)
         return {"model": "pphumanseg-2023mar+yolox-s-2022nov+ppocrv3-db-2023may+yunet-2023mar+rapidocr-ppocrv4", "frames": out}
 
     @web.post("/v1/words")
@@ -693,7 +609,7 @@ def api():
         key = os.environ.get("OPENROUTER_API_KEY", "")
         groq = os.environ.get("GROQ_API_KEY", "")
         if not key and not groq:
-            raise HTTPException(503, "the farm has no Whisper key for words (Modal secrets raea-farm-groq, raea-farm-words)")
+            raise HTTPException(503, "the farm has no key for words (Modal secrets raea-farm-groq, raea-farm-words)")
         mp3 = await req.body()
         if not mp3:
             raise HTTPException(400, "the body is the sound: an MP3, 16 kHz mono, at most 10 minutes")
@@ -703,26 +619,7 @@ def api():
         if req.query_params.get("language"):
             body["language"] = req.query_params["language"]
 
-        def ask_groq():
-            fields = [("model", GROQ_WHISPER), ("response_format", "verbose_json"), ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")]
-            if req.query_params.get("language"):
-                fields.append(("language", req.query_params["language"]))
-            b = "raea" + os.urandom(12).hex()
-            data = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields)
-            data += f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="piece.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n'.encode() + mp3 + f"\r\n--{b}--\r\n".encode()
-            r = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", data=data, headers={"authorization": f"Bearer {groq}", "content-type": f"multipart/form-data; boundary={b}", "user-agent": "raea-farm"})
-            try:
-                with urllib.request.urlopen(r, timeout=300) as f:
-                    return 200, _json.load(f)
-            except urllib.error.HTTPError as e:
-                return e.code, {"error": e.read()[:500].decode("utf8", "replace")}
-
         def ask():
-            if groq:
-                code, got = ask_groq()
-                if code == 200 or not key:
-                    return code, {**got, "_model": f"groq/{GROQ_WHISPER}"}
-                print(f"words: Groq said {code}, so OpenRouter hears it: {got.get('error', '')[:200]}", flush=True)
             r = urllib.request.Request("https://openrouter.ai/api/v1/audio/transcriptions", data=_json.dumps(body).encode(), headers={"authorization": f"Bearer {key}", "content-type": "application/json", "x-title": "raea cloud words"})
             try:
                 with urllib.request.urlopen(r, timeout=300) as f:
@@ -730,51 +627,33 @@ def api():
             except urllib.error.HTTPError as e:
                 return e.code, {"error": e.read()[:500].decode("utf8", "replace")}
 
-        # raea-words first (words.py, 12-03): Parakeet on a GPU, each word's edges on its sound, as raea hears on a Mac.
-        # Whisper's word times are guessed (StreetTalk's out points sat on them, mid-word); it stays as the fallback
-        if not req.query_params.get("language") or req.query_params["language"] in WORDS_LANGUAGES:
+        def ask_groq():
+            # multipart, as Groq's OpenAI-shaped endpoint takes it: a few seconds a take
+            b = "raea" + uuid.uuid4().hex
+            parts = [("model", "whisper-large-v3"), ("response_format", "verbose_json"), ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")]
+            if req.query_params.get("language"):
+                parts.append(("language", req.query_params["language"]))
+            data = b"".join(f"--{b}\r\ncontent-disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode() for k, v in parts)
+            data += f"--{b}\r\ncontent-disposition: form-data; name=\"file\"; filename=\"take.mp3\"\r\ncontent-type: audio/mpeg\r\n\r\n".encode() + mp3 + f"\r\n--{b}--\r\n".encode()
+            r = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", data=data, headers={"authorization": f"Bearer {groq}", "content-type": f"multipart/form-data; boundary={b}", "user-agent": "raea-farm"})
             try:
-                hear = modal.Cls.from_name(WORDS_APP, "Hear")
-                return await hear().words.remote.aio(mp3)
-            except Exception as e:
-                print(f"words: {WORDS_APP} failed, so Whisper hears it: {str(e)[-300:]}", flush=True)
-        code, got = await asyncio.to_thread(ask)
+                with urllib.request.urlopen(r, timeout=90) as f:
+                    return 200, _json.load(f)
+            except urllib.error.HTTPError as e:
+                return e.code, {"error": e.read()[:500].decode("utf8", "replace")}
+            except Exception as e:  # noqa: BLE001 - a timeout or a dropped connection falls back to OpenRouter
+                return 599, {"error": str(e)[:300]}
+
+        code, got, model = 0, {}, "groq/whisper-large-v3"
+        if groq:
+            code, got = await asyncio.to_thread(ask_groq)
+        if code != 200 and key:
+            model = "openai/whisper-large-v3"
+            code, got = await asyncio.to_thread(ask)
         if code != 200:
             raise HTTPException(502, f"Whisper said {code}: {got.get('error', '')}")
         ws = [{"text": w.get("word", "").strip(), "start": float(w.get("start", 0)), "end": float(w.get("end", w.get("start", 0)))} for w in got.get("words") or [] if w.get("word", "").strip()]
-        return {"model": got.get("_model", "openai/whisper-large-v3"), "duration": got.get("duration"), "text": got.get("text", ""), "words": ws}
-
-    # a finished job nobody removed (a box too old to send DELETE, or one that stopped first) goes after this, as
-    # server/jobs.ts's KEEP_MS
-    KEEP_S = 3600
-
-    def sweep():
-        """the finished jobs this container sees left longer than KEEP_S, moved to TRASH (empty_trash removes them,
-        outside the gate): their ids"""
-        gone, now = [], time.time()
-        for id in os.listdir(JOBS) if os.path.isdir(JOBS) else []:
-            try:
-                ended = os.path.getmtime(f"{JOBS}/{id}/changed.txt")  # written as the job ends
-            except OSError:  # still running
-                continue
-            if now - ended > KEEP_S:
-                os.makedirs(TRASH, exist_ok=True)
-                try:
-                    os.rename(f"{JOBS}/{id}", f"{TRASH}/{id}-{uuid.uuid4().hex[:8]}")
-                except OSError:
-                    continue  # left for the next sweep
-                gone.append(id)
-        return gone
-
-    def empty_trash():
-        """TRASH emptied: the volume's next commit takes the removal with it"""
-        for n in os.listdir(TRASH) if os.path.isdir(TRASH) else []:
-            shutil.rmtree(f"{TRASH}/{n}", ignore_errors=True)
-
-    async def forget(ids):
-        for id in ids:
-            for k in (id, f"{id}:exit"):
-                await logs.pop.aio(k, None)
+        return {"model": model, "duration": got.get("duration"), "text": got.get("text", ""), "words": ws}
 
     @web.post("/v1/jobs")
     async def start(req: Request):
@@ -783,7 +662,7 @@ def api():
         if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
             raise HTTPException(400, "args must be a JSON array of strings: raea's own arguments")
         q = req.query_params
-        opts = {"gpus": min(int(q.get("gpus", JOB_GPUS)), GPUS), "cpus": min(int(q.get("cpus", JOB_CPUS)), CPUS), "kept": q.get("kept", "1") != "0", "gpu": q.get("gpu"), "nv": q.get("nv") if q.get("nv") in ("0", "1") else None, "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
+        opts = {"gpus": min(int(q.get("gpus", JOB_GPUS)), GPUS), "cpus": min(int(q.get("cpus", JOB_CPUS)), CPUS), "kept": q.get("kept", "1") != "0", "gpu": q.get("gpu"), "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
         id = str(uuid.uuid4())
         work = f"{JOBS}/{id}/work"
         async with gate.use():
@@ -798,11 +677,7 @@ def api():
             if x.returncode:
                 shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
                 raise HTTPException(400, f"the folder didn't unpack: {x.stderr.strip()}")
-            swept = await asyncio.to_thread(sweep)
             await vol.commit.aio()
-        await forget(swept)
-        if swept:
-            asyncio.get_running_loop().run_in_executor(None, empty_trash)  # not awaited: the job starts now
         await logs.put.aio(id, [])
         await coordinate.spawn.aio(id, args, opts)
         return {"id": id}
@@ -822,7 +697,7 @@ def api():
                 blob = f"{ROOT}/blobs/{oid}"
                 if len(oid) == 64 and all(c in "0123456789abcdef" for c in oid) and os.path.exists(blob) and os.path.getsize(blob) == size:
                     have.append(oid)
-        return {"have": have, "links": 1}
+        return {"have": have}
 
     @web.put("/v1/blobs/{oid}")
     async def blob_put(oid: str, req: Request):
@@ -908,22 +783,12 @@ def api():
         pack = {"zst": ["--zstd"], "gz": ["--gzip"], "tar": []}.get(req.query_params.get("as", "zst"), ["--zstd"])
         async with gate.use():
             r = await asyncio.to_thread(subprocess.run, ["tar", *pack, "-cf", "-", "-C", f"{JOBS}/{id}/work", "--verbatim-files-from", "-T", f"{JOBS}/{id}/changed.txt"], capture_output=True)
+            shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
+            await vol.commit.aio()
+        for k in (id, f"{id}:exit"):
+            await logs.pop.aio(k, None)
         if r.returncode:
             raise HTTPException(500, f"the results didn't pack: {r.stderr.decode().strip()}")
         return Response(r.stdout, media_type="application/octet-stream")
-
-    # GET out reads and never removes: when it removed the job before its answer was sent, an answer lost on the way
-    # lost the render. The box removes it here once the files have arrived whole
-    @web.delete("/v1/jobs/{id}")
-    async def drop(id: str, req: Request):
-        check(req)
-        if await logs.get.aio(f"{id}:exit") is None:
-            raise HTTPException(404, "no such finished job")
-        await reloaded()
-        async with gate.use():
-            shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
-            await vol.commit.aio()
-        await forget([id])
-        return {"id": id, "dropped": True}
 
     return web

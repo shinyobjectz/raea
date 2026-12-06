@@ -388,3 +388,14 @@ exit 0
   assert.match(brand, /export const CAPTION = \{[^}]*color: "#fff"/)
   console.log("ok titles and captions draw white on their dark plate")
 }
+
+// each file the box image lays over the release's SDK (image/sdk-overlay, deploy/fly/Dockerfile) is the repo's own, so an
+// overlay never carries an older copy of a fix (12-06: the CTA check's cut.ts, raea #367)
+{
+  for (const f of ["goal/src/packs/cut.ts"]) {
+    const over = readFileSync(new URL(`../image/sdk-overlay/${f}`, import.meta.url), "utf8")
+    const repo = readFileSync(new URL(`../../${f}`, import.meta.url), "utf8")
+    assert.equal(over, repo, `image/sdk-overlay/${f} isn't sdk/${f}`)
+  }
+  console.log("ok the box image's SDK overlays are the repo's files")
+}

@@ -60,6 +60,10 @@ RUN curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/open
 # goal.ts named-imports spawn, which raea's runtime hasn't got, and every raea goal check on a box died (raea #329)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/goal.ts; \
     if grep -q 'import { spawn } from "node:child_process"' "$f"; then cp image/sdk-overlay/goal/src/packs/goal.ts "$f" && echo "overlay: goal.ts"; fi
+# 12-06: 0.1.17-rc5's CTA check read "Dutch.com" and "$60" heard as one word each against the brief's two, so a CTA said
+# whole was an ERROR (raea #367)
+RUN f=/opt/raea/share/raea/sdk/goal/src/packs/cut.ts; \
+    if grep -q 'const spoken = words.map((w) => norm(w.text)).filter(Boolean)' "$f"; then cp image/sdk-overlay/goal/src/packs/cut.ts "$f" && echo "overlay: cut.ts"; fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

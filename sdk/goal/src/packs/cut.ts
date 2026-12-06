@@ -87,10 +87,10 @@ const cutFile = (f: FileFacts) => {
 /** what a cut says and shows */
 async function heardOf(f: FileFacts) {
   // numbers said in words as the brief writes them ("pets sixty" is PETS60, "sixty dollars" $60): 12-05, Dutch run 10
-  const words = asDigits(await f.words())
-  const spoken = words.map((w) => norm(w.text)).filter(Boolean)
-  const times = words.filter((w) => norm(w.text)).map((w) => w)
-  return { spoken, times, screen: shown(f.manifest) }
+  // one word heard can be two as the brief writes it, and the brief's line is split on its spaces: "Dutch.com" is "dutch
+  // com", "$60" is "60 dollars" (12-06, Dutch: the whole CTA said, read as 73% of it, so every such cut was an ERROR)
+  const words = asDigits(await f.words()).flatMap((w) => norm(w.text).split(" ").filter(Boolean).map((text) => ({ ...w, text })))
+  return { spoken: words.map((w) => w.text), times: words, screen: shown(f.manifest) }
 }
 const onScreen = (s: string, p: string, gap: number) => saidAt(s.split(" "), p, gap) !== null
 

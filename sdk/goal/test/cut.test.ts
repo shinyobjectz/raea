@@ -158,6 +158,16 @@ test("a CTA said in part and shown in part lands, numbers said in words included
   expect(of(await run(d), "cta")).toHaveLength(1)
 })
 
+test("a CTA heard whole lands when a heard word is two of the brief's: Dutch.com, $60 (12-06, Dutch)", async () => {
+  const cta = { text: "Go to Dutch.com today and use code PETS60 for $60 off your first year.", from: "Go to Dutch.com today and use code PETS60 for $60 off your first year." }
+  const d = project(contract({ cta, cuts: [{ id: "a1_s1" }] }))
+  put(d, "media/brief.txt", `${BRIEF}"Go to Dutch.com today and use code PETS60 for $60 off your first year."\n`)
+  // as the box's transcript wrote it: the site one word, the money in digits, the code misheard
+  deliver(d, S1, "go to Dutch.com today and use code PET60 for $60 off for your first year")
+  put(d, S1.replace(/\.mp4$/, ".render.json"), JSON.stringify({ fps: 30, frames: [{ frame: 0, text: [{ text: "Dutch", opacity: 1 }] }] }))
+  expect(of(await run(d), "cta")).toEqual([])
+})
+
 test("a CTA no cut ends on is found in the takes that say it, so the fix is one raea cut away (12-05)", async () => {
   const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs")
   const { tmpdir } = await import("node:os")

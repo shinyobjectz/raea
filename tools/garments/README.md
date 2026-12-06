@@ -12,7 +12,7 @@ its sample SMPL bodies (research-only) and GarmentCodeData (draped on SMPL, lice
 
     git clone https://github.com/maria-korosteleva/GarmentCode && git -C GarmentCode checkout d449629
     python3.11 -m venv venv && venv/bin/pip install "numpy<2" scipy pyyaml svgwrite svgpathtools cairosvg \
-      matplotlib cgal trimesh psutil networkx shapely rtree libigl pillow mlx
+      matplotlib cgal trimesh psutil networkx shapely rtree libigl pillow mlx      # (on Linux: "mlx[cpu]")
     export GARMENTCODE=$PWD/GarmentCode GARMENT_PY=$PWD/venv/bin/python
 
 ## One garment: what `raea make clothes make` runs

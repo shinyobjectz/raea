@@ -60,6 +60,9 @@ SKIP=(':!tools/legacy-names.sh' ':!docs/goal.feature' ':!docs/manual/whats-new/*
   ':!docs/check.feature' ':!docs/ask.feature' ':!engine/cli/goal/src/lib.rs'
   # the copy of sdk/goal raea cloud's image lays over the release its boxes pin, which goes when they pin a newer one
   ':!sdk/cloud/image/sdk-overlay/**'
+  # raea-skills' snapshot of the released raea its skills are checked against (just sync-raea writes it, never by hand):
+  # what that release printed, which a later raea removes
+  ':!upstream/raea/**'
   # the one move from Org to plan.ts (MK40): sdk/task's, the raea app's, raea cloud's and their tests, and the plan
   # spec's history of it
   # (a pathspec's * crosses folders), and runs an agent recorded before it (test fixtures)

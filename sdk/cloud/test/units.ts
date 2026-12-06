@@ -399,3 +399,11 @@ exit 0
   }
   console.log("ok the box image's SDK overlays are the repo's files")
 }
+
+// the farm's renders fetch every font family a cut names from Google Fonts, so a brand kit's family is drawn, not DejaVu
+// Sans (12-06)
+{
+  const farm = readFileSync(new URL("../deploy/modal/farm.py", import.meta.url), "utf8")
+  assert.match(farm, /"RAEA_PAGE_GOOGLE_FONTS": "1"/)
+  console.log("ok the farm's renders fetch the fonts a cut names")
+}

@@ -136,6 +136,11 @@ image = (
     # RAEA_GOAL_RENDER 0: a render here ends without raea goal check's render moment, which the box that sent it runs
     # on the export it gets back (server/offload.ts), beside the project's brief.ts
     .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all", "RAEA_CLIP_CHECK": "0", "RAEA_AUDIO_MUTE": "1", "RAEA_GOAL_RENDER": "0",
+          # every font family a cut names, fetched from Google Fonts by name the first time and cached (raea-sys-fonts
+          # google.rs), not only those a composition loadFont()s: a box's cuts name the brand kit's families (Inter,
+          # Nunito, Roboto Slab), which drew in DejaVu Sans with font-missing on every cut (12-06, Shane: "can't it
+          # download fonts as needed")
+          "RAEA_PAGE_GOOGLE_FONTS": "1",
           "RAEA_MODELS": "/models/raea", "RAEA_FEED_MODELS": "/models/feed", "RAEA_LIBRARY_MODELS": "/models/library",
           # a render's sound pass, for a sound its project's store doesn't have yet: TokenSynth as
           # deploy/modal/tokensynth.py installs it, its notes on the GPU (CR25); a model the volume doesn't have fails

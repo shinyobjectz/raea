@@ -103,6 +103,18 @@ export function clearSpot(W: number, H: number, faces: [number, number, number, 
   return best;
 }
 
+/** the faces on screen in a take's span (px boxes [x, y, w, h]), framed as a speaker shot frames it: what a title over
+ *  the shot keeps clear of (Cut's hook) */
+export function facesOn(src: string, startFrom: number | undefined, endAt: number | undefined, who: ShotProps["who"], W: number, H: number, fps: number): [number, number, number, number][] {
+  const take = TRACKS[nameOf(src)];
+  if (!take) return [];
+  const a = (startFrom ?? 0) / fps;
+  const ps = people(take, a, endAt !== undefined ? endAt / fps : a + 600);
+  const on = pick(ps, who);
+  const win = windowOn(take, W, H, on, ps.filter((q) => q !== on), false);
+  return ps.map((q) => onScreen(q, win, 0, 0, W, H));
+}
+
 export default function Shot(p: ShotProps) {
   const { width: W, height: H, fps } = useVideoConfig();
   const frame = useCurrentFrame();

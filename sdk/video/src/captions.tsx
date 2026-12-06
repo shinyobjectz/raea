@@ -116,9 +116,9 @@ function CaptionLine({ g, saying, px, accent, style, className, children }: { g:
             color: "var(--brand-text, #fff)",
             // a dark plate under the line: the words hold 3:1 over a white wall, a sky or a lit window. A shadow alone
             // darkened only the letters' edges, and 12-05's street cuts read 2.4-2.9:1 over bright walls. The brand's
-            // --brand-caption-plate restyles it (its colour, or a darker one); 60% black keeps white 5.7:1 and the
-            // accent yellow 4:1 over pure white
-            background: "var(--brand-caption-plate, rgba(0,0,0,0.6))",
+            // `style` restyles it (its colour, or a darker one); 60% black keeps white 5.7:1 and the accent yellow 4:1
+            // over pure white. A colour, not var(--x, fallback): 12-05's renders drew no plate from the var
+            background: "rgba(0,0,0,0.6)",
             padding: `${Math.round(px * 0.06)}px ${Math.round(px * 0.28)}px`,
             borderRadius: Math.round(px * 0.16),
             textShadow: "0 0 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)",

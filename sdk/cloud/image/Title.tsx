@@ -4,6 +4,7 @@
 // run. Change the look freely; never give it a top or left.
 import type React from "react";
 import { Region, useRegion, useVideoConfig } from "raea";
+import { zones } from "./brand";
 
 type Props = {
   children: React.ReactNode;
@@ -13,7 +14,24 @@ type Props = {
   size?: number;
   /** merged over the title's own style (colour, font, a backing box); not its place */
   style?: React.CSSProperties;
+  /** the faces on screen under it (px boxes, Shot's facesOn): a top title stays at the top when the room above the
+   *  highest face holds it, else under the lowest, over the body. Without them <Region> places it, clear of the faces only
+   *  where raea cut recorded them (perception.json) */
+  faces?: [number, number, number, number][];
 };
+
+/** the top of a top title `need` px tall, clear of `faces` (each padded by a third of its height: hair, chin): at the
+ *  top when the room under the app's top zone and over the highest face holds it, else under the lowest, kept above the caption band (the bottom
+ *  16%); null without faces. 12-05: hooks drew across faces in every street cut whose agent skipped raea cut */
+export function clearTop(W: number, H: number, faces: [number, number, number, number][], need: number): number | null {
+  if (!faces.length) return null;
+  const z = zones(W, H);
+  const m = 0.02 * H;
+  const top = Math.min(...faces.map((f) => f[1] - f[3] / 3));
+  const bottom = Math.max(...faces.map((f) => f[1] + (f[3] * 4) / 3));
+  if (top - m - z.top >= need) return z.top;
+  return Math.min(bottom + m, H - z.bottom - 0.16 * H - need);
+}
 
 /** how tall the title's lines are in a box `w` px wide: about 0.56 em a letter in a bold face, its line height and the
  *  backing box's padding (`pad`, px top and bottom together) */
@@ -45,9 +63,9 @@ function Fit({ need, seen, children, when }: { need: number; seen: { top?: boole
   return seen.top ? null : <>{children}</>;
 }
 
-export default function Title({ children, region = "top", size = 64, style }: Props) {
+export default function Title({ children, region = "top", size = 64, style, faces }: Props) {
   const align = (r: string) => (r === "bottom" ? "flex-end" : r === "center" ? "center" : "flex-start");
-  const { width } = useVideoConfig();
+  const { width, height } = useVideoConfig();
   const px = size * (width / 1080);
   const pad = 2 * (typeof style?.padding === "string" ? parseFloat(style.padding) || 0 : typeof style?.padding === "number" ? style.padding : 0);
   // a hook at the top when the band over the face holds it; else in the middle, over the body and never the face
@@ -76,6 +94,13 @@ export default function Title({ children, region = "top", size = 64, style }: Pr
       {children}
     </div>
   );
+  if (region === "top" && faces?.length) {
+    const z = zones(width, height);
+    const w = width - z.left - z.right;
+    const y = clearTop(width, height, faces, heightIn(text, w, px, pad));
+    if (y !== null)
+      return <div style={{ position: "absolute", left: z.left, top: y, width: w, display: "flex", justifyContent: "center" }}>{el}</div>;
+  }
   if (region !== "top")
     return (
       <Region name={region} style={{ display: "flex", flexDirection: "column", justifyContent: align(region), alignItems: "center" }}>

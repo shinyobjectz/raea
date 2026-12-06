@@ -3,9 +3,9 @@
 # a render that waits forever. RAEA_FAULT_DROP_EVENT (runtime/react thread.rs) loses the 3D rows' raea-frames event:
 #   1. the first one only: the render finishes, saying it asked for the frames again
 #   2. every one: the render fails within a minute, naming the frame and that its JS thread sat idle
-# Usage: tools/settle-nudge.sh [RAEA_BINARY]   (default: raea on PATH)
+# Usage: tools/settle-nudge.sh [RAEA_BINARY]   (default: RAEA_BIN, else raea on PATH)
 set -uo pipefail
-RAEA=${1:-raea}
+RAEA=${1:-${RAEA_BIN:-raea}}
 T=$(mktemp -d "${TMPDIR:-/tmp}/settle-nudge.XXXX")
 trap 'rm -rf "${T:?}"' EXIT
 # a command killed (SIGALRM, exit 142) once it has run SECS: macOS has no timeout(1)

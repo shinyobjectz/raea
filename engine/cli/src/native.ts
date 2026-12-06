@@ -10,6 +10,9 @@ import { basename, delimiter, dirname, extname } from "node:path";
 import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
 import { wordsOf } from "./heard";
+import { evenLevels, unsqueezed, linesIn, markJumps, speechOf, toSound, type PaceOptions } from "./pace";
+import { timing } from "./cutplan";
+import { faceKept } from "./faces";
 import { harness, library, show, task } from "./app";
 import { fromCwd } from "./show";
 import { clothesHost } from "./wardrobe";
@@ -43,17 +46,21 @@ const AUDIO = ["wav", "mp3", "m4a", "aac", "flac", "aif", "aiff", "ogg", "opus"]
 const extOf = (f: string) => extname(f).slice(1).toLowerCase();
 const isAudio = (f: string) => AUDIO.includes(extOf(f));
 
-/** Every take under media/: its path from the project's root */
+/** Every take under media/ and footage/ (not footage/originals/, which the render reads in its light copies' place): its
+ *  path from the project's root */
 function takes(): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const e of existsSync(at(dir)) ? readdirSync(at(dir), { withFileTypes: true }) : []) {
       const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) walk(p);
-      else if (VIDEO.includes(extOf(e.name)) || AUDIO.includes(extOf(e.name))) out.push(p);
+      if (e.isDirectory()) {
+        if (p !== "footage/originals") walk(p);
+      } else if (VIDEO.includes(extOf(e.name)) || AUDIO.includes(extOf(e.name))) out.push(p);
     }
   };
+  // media/ is a project's own; footage/ is what raea cloud fetched (its light copies: originals/ follow on their own)
   walk("media");
+  walk("footage");
   return out.sort();
 }
 
@@ -63,7 +70,7 @@ function takeOf(name: string): string {
   const all = takes();
   const bare = (p: string) => p.slice(0, p.length - extname(p).length);
   const found = all.find((p) => p === t || bare(p) === t) ?? all.find((p) => basename(p) === t || basename(bare(p)) === t || p.endsWith(`/${t}`) || p.includes(`${t}/`));
-  if (!found) throw new Error(`no take "${name}" under media/ (${all.join(", ") || "none"})`);
+  if (!found) throw new Error(`no take "${name}" under media/ or footage/ (${all.join(", ") || "none"})`);
   return found;
 }
 
@@ -84,9 +91,11 @@ function words(take: string, hear = false): Word[] {
     if (!hear) return [];
     hearTake(take, file);
   }
-  return (JSON.parse(readFileSync(file, "utf8")) as { text: string; start_ms: number; end_ms: number }[])
-    .filter((w) => w.text?.trim())
-    .map((w) => ({ text: w.text.trim(), from: w.start_ms / 1000, to: w.end_ms / 1000 }));
+  return unsqueezed(
+    (JSON.parse(readFileSync(file, "utf8")) as { text: string; start_ms: number; end_ms: number }[])
+      .filter((w) => w.text?.trim())
+      .map((w) => ({ text: w.text.trim(), from: w.start_ms / 1000, to: w.end_ms / 1000 })),
+  );
 }
 
 /** A tool a clean Mac lacks, found or installed once by raea's tools/ensure.sh (docs/app.feature AP6), which sits in
@@ -118,107 +127,103 @@ function hearTake(take: string, out: string) {
   }
 }
 
-/** Where to cut a take for each line: found word for word in its transcript, in order (a line that follows the last one
- *  in the take joins its clip), else where 70% of its words are said in a window its length (and a note says so); each
- *  cut inside the pauses around it, off the take's own jump cuts, on the take's frame grid. [from, to, said] in the
- *  take's seconds. */
-function cutPlan(take: string, ws: Word[], lines: string[]): { plan: [number, number, string][]; notes: string[] } {
-  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}'\s]/gu, "");
-  const toks = ws.map((w) => norm(w.text).trim());
-  // a sound-only take has no jump cuts to keep off, and its grid is the edit's usual 30 (a probe has no video fps)
-  const cuts = isAudio(take) ? [] : (engineJson(["media", "cuts", at(take), "--threshold", "0.08"]).cuts as { at: number }[]).map((c) => c.at);
-  const fps = (engineJson(["media", "probe", at(take)]).video?.fps as number) || 30;
-  let from = 0;
-  const spans: [number, number][] = [];
-  const notes: string[] = [];
-  lines.forEach((line, k) => {
-    const want = norm(line).split(/\s+/).filter(Boolean);
-    if (!want.length) throw new Error(`line ${k + 1} is empty`);
-    const fits = (i: number) => want.every((t, o) => toks[i + o] === t);
-    const close = () => {
-      const n = want.length;
-      if (n < 3 || toks.length < n) return undefined;
-      const score = (i: number) => want.filter((t) => toks.slice(i, i + n).includes(t)).length;
-      let best = 0;
-      for (let i = 1; i <= toks.length - n; i++) {
-        const [s, b] = [score(i), score(best)];
-        if (s > b || (s === b && Math.abs(i - from) < Math.abs(best - from))) best = i;
-      }
-      return score(best) * 10 >= n * 7 ? best : undefined;
-    };
-    let exact: number | undefined;
-    for (let i = from; i < toks.length && exact === undefined; i++) if (fits(i)) exact = i;
-    for (let i = 0; i < toks.length && exact === undefined; i++) if (fits(i)) exact = i;
-    const i = exact ?? close();
-    if (i === undefined) {
-      const near = toks.flatMap((t, n) => (t === want[0] ? [ws.slice(n, n + 10).map((w) => w.text).join(" ")] : [])).slice(0, 3);
-      throw new Error(`line ${k + 1} isn't in the transcript word for word: "${line}"; it says near there: ${near.length ? near.join(" | ") : "(no match for its first word)"}`);
-    }
-    const j = Math.min(i + want.length - 1, toks.length - 1);
-    if (exact === undefined) notes.push(`line ${k + 1} isn't said word for word; cut where the take says "${ws.slice(i, j + 1).map((w) => w.text).join(" ")}"`);
-    from = j + 1;
-    const last = spans[spans.length - 1];
-    if (last && last[1] + 1 === i) last[1] = j;
-    else spans.push([i, j]);
-  });
-  const sf = 1 / fps;
-  const plan = spans.map(([i, j], k): [number, number, string] => {
-    const before = i > 0 ? ws[i].from - ws[i - 1].to : 0.4;
-    const after = j + 1 < ws.length ? ws[j + 1].from - ws[j].to : 0.6;
-    // transcript word ends run early: a generous tail (more on the last line), a short lead-in, both inside the pause
-    let a = ws[i].from - Math.min(before * 0.6, 0.12);
-    let b = ws[j].to + Math.min(after * 0.7, k + 1 === spans.length ? 0.35 : 0.22);
-    // a jump cut in the take near a join: start one take frame after it (or end one before), never on it, or the
-    // other shot's last frame can show
-    const ca = cuts.find((c) => Math.abs(c - a) <= 0.25 && c <= ws[i].from + 0.05);
-    if (ca !== undefined) a = Math.max(a, ca + sf);
-    const cb = cuts.find((c) => Math.abs(c - b) <= 0.25 && c >= ws[j].to - 0.05);
-    if (cb !== undefined) b = Math.min(b, cb - sf);
-    return [Math.ceil(Math.max(a, 0) * fps) / fps, Math.floor(b * fps) / fps, ws.slice(i, j + 1).map((w) => w.text).join(" ")];
-  });
-  return { plan, notes };
-}
+// how each line is timed (cutplan.ts): the light copy, the take's jump cuts and sound level, pace.ts
+const { cutPlan, takeLevels } = timing({ at, engineRun, engineJson, isAudio });
 
 /** A clip's length in the edit's frames: cuts.ts's `frames` */
 const framesOf = (from: number, to: number, fps: number) => Math.max(1, Math.round((to - from) * fps));
 const ms = (s: number) => Math.round(s * 1000) / 1000;
 
-type Clip = { take: string; file: string; from: number; to: number; line: string; kind?: "video" | "audio" };
+type Clip = { take: string; file: string; from: number; to: number; line: string; kind?: "video" | "audio"; gainDb?: number; jump?: boolean };
+/** a cutaway: a picture laid over the join after clip `after` (its index in the cut), `l` seconds over that clip's end
+ *  (its sound runs on under it: an L cut) and `j` over the next one's start (whose sound starts under it: a J cut) */
+type Cutaway = Clip & { after: number; l: number; j: number };
 
-/** `raea cut`'s host step: the clips for the lines (or --at spans), the words in the edit's frames, and what was cut */
-function cut(a: { take: string; lines: string[]; spans: number[][]; keep: Clip[] }) {
+/** how `raea cut` is asked to cut */
+type CutAsk = { take: string; lines: string[]; spans: number[][]; keep: Clip[]; cutaways?: Cutaway[]; cutaway?: boolean; j?: number; breath?: number; keepPauses?: boolean; gain?: boolean };
+
+/** A take's words with their edges on their sound (pace.ts toSound): for the timeline's words, and a clip's level */
+function heardWords(file: string): Word[] {
+  return toSound(words(file), takeLevels(file));
+}
+
+/** `raea cut`'s host step: the clips for the lines (or --at spans) paced (pace.ts), their levels evened and jump cuts
+ *  marked, the words in the edit's frames, and what was cut */
+function cut(a: CutAsk) {
   const file = takeOf(a.take);
   if (!a.lines.length && !a.spans.length) throw new Error(`cut needs lines ("what's said") or spans (--at A-B, in the take's seconds)`);
   const edit = shape();
   const stem = basename(file, extname(file));
   const kind = isAudio(file) ? "audio" as const : "video" as const;
-  const clips: Clip[] = [...a.keep];
-  let notes: string[] = [];
+  let clips: Clip[] = [...a.keep];
+  const cutaways: Cutaway[] = [...(a.cutaways ?? [])];
+  const seconds = (cs: Clip[]) => cs.reduce((n, c) => n + framesOf(c.from, c.to, edit.fps), 0) / edit.fps;
+  // the breath kept at a join: 40% before a line's first sound, 60% after its last
+  const b = a.breath;
+  const o: PaceOptions = { fps: edit.fps, keepPauses: a.keepPauses, ...(b !== undefined ? { lead: b * 0.4, tail: b * 0.6, sentence: b * 0.6 + 0.08 } : {}) };
+  const notes: string[] = [];
+  let trims: Trim[] = [];
+  let before = 0;
   if (a.lines.length) {
-    const r = cutPlan(file, words(file, true), a.lines);
-    notes = r.notes;
-    for (const [from, to, line] of r.plan) clips.push({ take: stem, file, from: ms(from), to: ms(to), line, kind });
+    const r = cutPlan(file, words(file, true), a.lines, o, seconds(clips));
+    notes.push(...r.notes);
+    trims = r.trims;
+    // what the lines would have run to cut as said, from each one's first word to its last
+    const ws = heardWords(file);
+    before = linesIn(ws, a.lines).spans.reduce((n, [i, j]) => n + ws[j].to - ws[i].from + 0.4, 0);
+    for (const p of r.pieces) {
+      clips.push({ take: stem, file, from: ms(p.from), to: ms(p.to), line: p.line, kind });
+      if (p.tight) notes.push(`"${p.line.slice(0, 40)}" has no pause at one end (its words run on): that end is cut between two words; look at it`);
+    }
   }
   const { dur } = probeOf(file);
   for (const [s, e] of a.spans) {
     const [from, to] = [Math.max(s, 0), dur > 0 ? Math.min(e, dur) : e];
     if (!(to > from)) throw new Error(`the span ${s}-${e} is outside ${file} (${dur.toFixed(1)} s)`);
-    const line = words(file).filter((w) => w.from >= from - 0.02 && w.to <= to + 0.08).map((w) => w.text).join(" ");
+    if (a.cutaway) {
+      const k = clips.length - 1;
+      if (k < 0) throw new Error("a cutaway is laid over the cut's clips: cut a line first, then the cutaway with --append");
+      const j = Math.min(Math.max(a.j ?? 0, 0), to - from);
+      const l = ms(to - from - j);
+      if (l > clips[k].to - clips[k].from) throw new Error(`the cutaway runs ${l.toFixed(2)} s over the last clip's end, and it's ${(clips[k].to - clips[k].from).toFixed(2)} s long: give it less, or --j to put some over the next line`);
+      cutaways.push({ take: stem, file, from: ms(from), to: ms(to), line: "", kind: "video", after: k, l, j: ms(j) });
+      continue;
+    }
+    const line = heardWords(file).filter((w) => w.from >= from - 0.02 && w.to <= to + 0.08).map((w) => w.text).join(" ");
     clips.push({ take: stem, file, from: ms(from), to: ms(to), line, kind });
   }
-  // the words in the edit's frames, for captions (useWords())
+  // a jump cut is hidden by a cutaway over its join; the rest are marked for the edit to reframe
+  clips = markJumps(clips, edit.fps).map((c, k) => (c.jump && cutaways.some((x) => x.after === k - 1) ? (({ jump: _, ...r }) => r)(c) : c));
+  if (a.gain !== false)
+    clips = evenLevels(clips, (c) => {
+      const inside = heardWords(c.file).filter((w) => w.to > c.from && w.from < c.to).map((w) => ({ ...w, from: Math.max(w.from, c.from), to: Math.min(w.to, c.to) }));
+      return inside.length ? { db: speechOf(takeLevels(c.file), inside), seconds: inside.reduce((n, w) => n + w.to - w.from, 0) } : null;
+    });
+  // the words in the edit's frames, for captions (useWords()): each word that sounds inside its clip
   let t = 0;
   const timeline: { text: string; from: number; to: number }[] = [];
   const said: string[] = [];
   clips.forEach((c, k) => {
     const n = framesOf(c.from, c.to, edit.fps);
     const f = (s: number) => t + Math.round((s - c.from) * edit.fps);
-    for (const w of words(c.file)) if (w.from >= c.from - 0.02 && w.to <= c.to + 0.08) timeline.push({ text: w.text, from: Math.max(f(w.from), t), to: Math.max(Math.min(f(w.to), t + n), f(w.from) + 1) });
-    said.push(`${String(k + 1).padStart(2)}  ${(t / edit.fps).toFixed(2).padStart(5)}-${((t + n) / edit.fps).toFixed(2).padStart(5)} s  ${c.take}  "${c.line}"`);
+    for (const w of heardWords(c.file)) if ((w.from + w.to) / 2 >= c.from && (w.from + w.to) / 2 <= c.to) timeline.push({ text: w.text, from: Math.max(f(w.from), t), to: Math.max(Math.min(f(w.to), t + n), Math.max(f(w.from), t) + 1) });
+    const marks = [c.jump ? "jump" : "", c.gainDb ? `${c.gainDb > 0 ? "+" : ""}${c.gainDb} dB` : ""].filter(Boolean).join(", ");
+    said.push(`${String(k + 1).padStart(2)}  ${(t / edit.fps).toFixed(2).padStart(5)}-${((t + n) / edit.fps).toFixed(2).padStart(5)} s  ${c.take}  "${c.line}"${marks ? `  (${marks})` : ""}`);
     t += n;
   });
-  const head = `cuts.ts: ${clips.length} clips, ${(t / edit.fps).toFixed(1)} s (${t} frames at ${edit.fps} fps); words.json for captions`;
-  return { edit, cuts: clips, words: timeline, perception: perception(edit, clips), said: [head, ...said, ...notes.map((n) => `note: ${n}`)].join("\n") };
+  for (const x of cutaways) said.push(`    cutaway ${x.take} ${x.from.toFixed(2)}-${x.to.toFixed(2)} s over the join after clip ${x.after + 1}: ${x.l.toFixed(2)} s before it${x.j ? `, ${x.j.toFixed(2)} s after` : ""}`);
+  const cutOut = trims.filter((x) => x.kind !== "pause");
+  const pauses = trims.filter((x) => x.kind === "pause");
+  const paced = [
+    pauses.length ? `${pauses.length} long pause${pauses.length === 1 ? "" : "s"} cut to a breath (${pauses.reduce((n, x) => n + x.seconds, 0).toFixed(1)} s out)` : "",
+    ...cutOut.map((x) => `${x.kind} "${x.said}" at ${x.at.toFixed(2)} s out`),
+  ].filter(Boolean);
+  const head = `cuts.ts: ${clips.length} clips, ${(t / edit.fps).toFixed(1)} s (${t} frames at ${edit.fps} fps)${before ? `; the lines as said ran ${before.toFixed(1)} s` : ""}; words.json for captions`;
+  const tail = [
+    ...(paced.length ? [`paced: ${paced.join("; ")} (--keep-pauses keeps them)`] : []),
+    ...(clips.some((c) => c.jump) ? ["jump: a clip marked jump follows the same take with its time skipped: reframe it (punchIn(i) in cuts.ts), or lay a cutaway over the join"] : []),
+  ];
+  return { edit, cuts: clips, cutaways, words: timeline, perception: perception(edit, clips), said: [head, ...said, ...tail, ...notes.map((n) => `note: ${n}`)].join("\n") };
 }
 
 /** raea-perceive, as `raea song` finds it (raea-io-assets perceive_bin): $RAEA_PERCEIVE, else beside raea, else on PATH */
@@ -273,8 +278,10 @@ function perception(edit: { width: number; height: number; fps: number }, clips:
     if (!seen.has(key)) {
       let face: Box | undefined;
       try {
-        const f = faceAt(c.file, mid);
-        const { sw, sh } = probeOf(c.file);
+        // faces.json's when it holds the take, else a still of it read here
+        const kept = faceKept(c.file, mid);
+        const f = kept ? kept.face : faceAt(c.file, mid);
+        const { sw, sh } = kept ?? probeOf(c.file);
         if (f && sw && sh) {
           const s = Math.max(edit.width / sw, edit.height / sh);
           const [ox, oy] = [(edit.width - sw * s) / 2, (edit.height - sh * s) / 2];

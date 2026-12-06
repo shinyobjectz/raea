@@ -1,0 +1,1 @@
+{"name":"raea-indexer","private":true,"scripts":{"deploy":"./deploy.sh"},"devDependencies":{"wrangler":"4.152.0"},"dependencies":{"@cloudflare/containers":"0.3.7"}}

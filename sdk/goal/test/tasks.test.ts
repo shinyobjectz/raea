@@ -4,7 +4,7 @@ import { expect, test } from "bun:test"
 import { readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { applyTasks, putTasks, tasksOf } from "../src/tasks.ts"
-import { goalCheck } from "../src/run.ts"
+
 import { project, put } from "./project.ts"
 
 test("tasks come from the brief's run, and an edit lands in the module that writes the task", async () => {
@@ -40,16 +40,4 @@ test("--put writes the whole plan back only while the brief's is still the base 
   const r = await putTasks(d, back, was)
   expect(r).toMatchObject({ put: true, written: ["brief.ts"] })
   expect(readFileSync(path.join(d, "brief.ts"), "utf8")).toContain('keyword: "DONE"')
-})
-
-test("a raea file the brief never reaches is said at every moment, an error once it's handed over", async () => {
-  const d = project({ kind: "rules", aim: "x", rules: [], compositions: ["compositions/hero.tsx"] })
-  put(d, "compositions/hero.tsx", `import { Box } from "raea"\nimport { Logo } from "../components/logo.tsx"\nexport default () => null\n`)
-  put(d, "components/logo.tsx", `import { Text } from "raea"\nexport const Logo = () => null\n`)
-  put(d, "compositions/old-test.tsx", `import { Box } from "raea"\nexport default () => null\n`)
-  put(d, "tools/notes.ts", `// import { x } from "raea/brief" is only a comment\nexport const n = 1\n`)
-  const edit = await goalCheck({ cwd: d, at: "edit" })
-  expect(edit.findings.filter((x) => x.check === "registered").map((x) => [x.level, x.file])).toEqual([["warn", "compositions/old-test.tsx"]])
-  const done = await goalCheck({ cwd: d, at: "done" })
-  expect(done.findings.filter((x) => x.check === "registered").map((x) => [x.level, x.file])).toEqual([["error", "compositions/old-test.tsx"]])
 })

@@ -3,7 +3,7 @@
 // words, say, never and CTA packs hear through this on a box (sdk/goal media.ts).
 //
 //   raea words FILE [-o OUT.words.json] [--language en]
-//       FILE's sound heard on the farm (POST /v1/words: Parakeet with Qwen3-ForcedAligner's times, Whisper on Groq as its fallback)
+//       FILE's sound heard on the farm (POST /v1/words: Whisper large-v3 on Groq, the only transcriber in the cloud)
 //       into FILE's words.json beside it ([{text, start_ms, end_ms}], what `raea cut`, captions and --words read)
 //
 // The sound goes as 16 kHz mono MP3 in 10-minute pieces (`raea media ffmpeg`), to RAEA_CLOUD_GPU_URL with its token.

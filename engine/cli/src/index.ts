@@ -49,26 +49,54 @@ export interface Cut {
   line: string;
   /** a sound-only take's clip plays as <Audio> (#89); absent means video */
   kind?: "video" | "audio";
+  /** what brings its speech to the cut's other lines (dB): raea cut evens them */
+  gainDb?: number;
+  /** it follows a clip of the same take with time skipped (a jump cut): the edit reframes it (punchIn(i)) */
+  jump?: boolean;
+}
+
+/** A cutaway: a picture laid over the join after clip `after`, `l` seconds over that clip's end (an L cut: its sound runs
+ *  on under the cutaway) and `j` over the next one's start (a J cut: that line's sound starts under it). */
+export interface Cutaway extends Cut {
+  after: number;
+  l: number;
+  j: number;
 }
 
 /** cuts.ts from the clips: data the edit imports (each take's file as a module, so the bundler finds the media). */
-export function cutsModule(clips: Cut[], edit: { width: number; height: number; fps: number }): string {
-  const files = [...new Set(clips.map((c) => c.file))];
+export function cutsModule(clips: Cut[], edit: { width: number; height: number; fps: number }, cutaways: Cutaway[] = []): string {
+  const files = [...new Set([...clips, ...cutaways].map((c) => c.file))];
   const id = (f: string) => "m_" + f.replace(/\W/g, "_");
-  const rows = clips.map((c) => `  { take: ${JSON.stringify(c.take)}, src: ${id(c.file)}, from: ${c.from.toFixed(3)}, to: ${c.to.toFixed(3)}, line: ${JSON.stringify(c.line)}, kind: ${JSON.stringify(c.kind ?? "video")} },`);
-  return `// written by \`raea cut\`: the clips, in order, in each take's own seconds. Re-run raea cut to change them, or edit
-// by hand (the edit reads only this file). cuts.json beside it is the same list for raea's checks.
+  const more = (c: Cut) => `${c.gainDb ? `, gainDb: ${c.gainDb}` : ""}${c.jump ? ", jump: true" : ""}`;
+  const row = (c: Cut) => `{ take: ${JSON.stringify(c.take)}, src: ${id(c.file)}, from: ${c.from.toFixed(3)}, to: ${c.to.toFixed(3)}, line: ${JSON.stringify(c.line)}, kind: ${JSON.stringify(c.kind ?? "video")}${more(c)} }`;
+  const len = (c: Cut) => Math.max(1, Math.round((c.to - c.from) * edit.fps));
+  // a cutaway's first frame in the edit: the end of the clip it lies over, less its L part
+  const startOf = (x: Cutaway) => Math.max(0, clips.slice(0, x.after + 1).reduce((n, c) => n + len(c), 0) - Math.round(x.l * edit.fps));
+  return `// written by \`raea cut\`: the clips, in order, in each take's own seconds, timed by their sound (a breath at each join,
+// long pauses, fillers and false starts out), each one's gainDb evening its level with the others, and a jump cut (the
+// same take with time skipped) marked jump. Re-run raea cut to change them, or edit by hand (the edit reads only this
+// file). cuts.json beside it is the same list for raea's checks.
 ${files.map((f) => `import ${id(f)} from ${JSON.stringify("./" + f)};`).join("\n")}
 
 export const edit = ${JSON.stringify(edit)};
-export type Cut = { take: string; src: string; from: number; to: number; line: string; kind: "video" | "audio" };
+export type Cut = { take: string; src: string; from: number; to: number; line: string; kind: "video" | "audio"; gainDb?: number; jump?: boolean };
 export const cuts: Cut[] = [
-${rows.join("\n")}
+${clips.map((c) => `  ${row(c)},`).join("\n")}
+];
+/** pictures laid over a join, muted (the clips' sound runs under them): \`start\` is the edit's frame each begins at */
+export const cutaways: (Cut & { start: number })[] = [
+${cutaways.map((x) => `  { ...${row(x)}, start: ${startOf(x)} },`).join("\n")}
 ];
 /** a clip's length in the edit's frames */
 export const frames = (c: Cut) => Math.max(1, Math.round((c.to - c.from) * edit.fps));
 /** the cuts end to end, in frames */
 export const total = cuts.reduce((n, c) => n + frames(c), 0);
+/** how far clip i is punched in: a jump cut alternates 1 and 1.15 along a run of them, so the picture reframes at each */
+export const punchIn = (i: number) => {
+  let k = 0;
+  for (let n = i; n > 0 && cuts[n]?.jump; n--) k++;
+  return k % 2 ? 1.15 : 1;
+};
 `;
 }
 
@@ -78,20 +106,17 @@ A video edit as a React + TypeScript project, rendered by raea.
 
 - edit.tsx: the composition. Change anything: layout, timing, which component plays when.
 - cuts.ts: the clips (\`raea cut\` writes it, with cuts.json and words.json beside it; re-run it rather than editing
-  by hand, or captions and checks lose their timing). components/: components you added (\`raea make component add\`), yours to change.
-- brand/brand.css: the brand's tokens (\`raea brand DOMAIN\` reads them from the brand's site). edit.tsx loads them with the project's
-  Tailwind: \`<style>{css}</style>\`, css from "./styles.gen" (raea render writes it). The brand's colours and
-  faces are the palette, as classes: colour text-brand-accent, bg-brand-accent, bg-brand-surface (bg-brand-bg),
-  text-brand-on-surface, text-brand-on-accent, text-brand-ink, brand-1/2/3; face font-brand, font-brand-body (where
-  the brand's face is missing, install a free face close to it, never a system fallback); the --brand-* variables
-  where a class can't reach. Never a colour from outside the brand. The design is yours: size, weight, shape, layout
-  and motion are chosen for this piece, against how the brand's own best work looks, not from a default. The sizes
-  text-display, text-title, text-caption, text-body, text-label (scaled for a 1080-wide frame) and rounded-brand are
-  a start, not a limit.
-- \`raea render edit.tsx -o final.mp4 --manifest render.json\`, then \`raea check final.mp4 --manifest render.json
-  --words words.json --perception perception.json\` says what's wrong; \`raea render edit.tsx --at 105 -o stills/\`
-  gives frame 105 to look at. \`raea guide\` has the craft (\`raea guide motion\` for writing the TSX);
-  \`raea help\` lists the rest.
+  by hand, or captions and checks lose their timing). It times each clip by its sound: a breath at each join, long
+  pauses, fillers and false starts out, each clip's gainDb evening the voices, a jump cut marked for punchIn(i). components/: components you added (\`raea make component add\`), yours to change.
+- brand/brand.css: the brand's tokens (\`raea brand DOMAIN\` reads them from its site), loaded with the project's
+  Tailwind: \`<style>{css}</style>\`, css from "./styles.gen". Its colours and faces are the palette, as classes
+  (text-brand-accent, bg-brand-surface, text-brand-on-accent, text-brand-ink, brand-1/2/3, font-brand,
+  font-brand-body) or --brand-* variables; never a colour from outside it. Size, weight, layout and motion are yours,
+  chosen against the brand's own best work.
+- \`raea render edit.tsx -o final.mp4 --manifest render.json\` renders, then checks the export once as it ends
+  (\`raea check\`: real faults only, each ERROR with its fix, kept as final.check.json; nothing runs it again). Fix the
+  ERRORs; a warning is a note for the person. \`raea render edit.tsx --at 105 -o review/stills/\` gives frame 105 to
+  look at. \`raea guide\` has the craft (\`raea guide motion\` for writing the TSX); \`raea help\` lists the rest.
 
 ## raea (everything there is; import from "raea")
 
@@ -99,19 +124,21 @@ Time: useCurrentFrame() (frames, from 0 inside the nearest Sequence), useVideoCo
 durationInFrames}, interpolate(frame, [in...], [out...], {extrapolateLeft, extrapolateRight: "clamp", easing}),
 spring({frame, fps, config}), Easing.bezier(a, b, c, d) / Easing.inOut(...).
 Layout: <AbsoluteFill>, <Sequence from durationInFrames>, <Series><Series.Sequence durationInFrames>, <Loop>, <Freeze>.
-Media: <Video src startFrom endAt volume playbackRate muted framing="face" punchIn style> (framing="face" keeps the
-eyes 38% down as the speaker moves; an objectPosition or transform turns it off), <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
+Media: <Video src startFrom endAt volume playbackRate muted punchIn style>; a take cropped to another shape goes
+through components/Framed.tsx when the project has it (<Framed src startFrom endAt at? punchIn?>: the crop on the
+person's face, from footage/faces.json; at picks a face), else an objectPosition you
+measured on the take, never a guess. A cut of footage is composed whole with components/Cut.tsx when the project
+has it: <Cut moments={fromCuts(cuts, edit.fps, punchIn)} said={words.json} keys? hook? bed? />, each moment's show
+(speaker, two, product, broll, screen, wide, end) and who, asset or cta set by you; it frames, splits, places the
+product clear of faces, captions every word, lays the music bed under the voices at the level the check wants, and ends on the brand's card. <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
 <Img src>. Media files import as modules: import take from
-"./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, score, effects); music,
-where there is some, in Tone.js (import * as Tone from "raea/tone"), composed for the cut (a motif, chords that move,
-a part with rhythm, ending on a cut; never a pad or drone by default): instruments in a Tone.Sampler playing Parts and
-Sequences, the notes from a sample library (\`raea make sounds\`, \`raea guide sources\`) or, for a timbre no library has,
-Tone.tokensynth("a bowed saw, close", ["C3", "C4", "C5"]); sao("prompt", {seconds}) for an effect, as an <Audio src>; narration
-is <Speech text start> from raea/speech (Pocket TTS). All of it local. <Mix lufs ceiling> masters the sound.
+"./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, effects, music), and make
+it as \`raea guide sound\` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.
 Words: useWords() -> [{text, from, to}] (frames, the cuts' words), word("phrase") -> the frame it's said,
 findPhrase(words, "phrase", {occurrence, edge: "start" | "end"}).
-Placement: <Region name="top" | "bottom" | "center" | "auto" | "full"> keeps a part in a band clear of the face and
-the platforms' buttons; useRegion() gives its box.
+Placement: <Captions said?> (said: each cut's own words) captions in the brand's style; titles go in <Region
+name="top" | "bottom" | "center" | "auto" | "full">. Both keep clear of faces and the app's buttons: never type a
+text's top or left.
 Composition: registerRoot(() => <Composition id component width height fps durationInFrames />).
 Not there: React hooks come from "react" (useMemo, useState), not from raea.
 `;
@@ -286,12 +313,19 @@ export function raeaHandler(host?: Host, engine?: Engine) {
               if (m) spans.push([Number(m[1]), Number(m[2])]);
             }
           });
-          const [take, ...lines] = clean(args.slice(1), "--at");
-          if (!take || (!lines.length && !spans.length)) return out("", 2, `raea cut TAKE "line" ["line" ...] | --at A-B [--at C-D ...] [--append]\n`);
-          const prev: Cut[] = args.includes("--append") && (await c.fs.exists(p("cuts.json"))) ? JSON.parse(await c.fs.readFile(p("cuts.json"), "utf8")).cuts : [];
-          const r = ask("cut", { take, lines, spans, keep: prev }) as { edit: { width: number; height: number; fps: number }; cuts: Cut[]; words: unknown[]; perception?: unknown; said: string };
-          await c.fs.writeFile(p("cuts.ts"), cutsModule(r.cuts, r.edit));
-          await c.fs.writeFile(p("cuts.json"), JSON.stringify({ edit: r.edit, cuts: r.cuts }, null, 2) + "\n");
+          const num = (name: string) => {
+            const v = flag(args, name);
+            return v === undefined || !Number.isFinite(Number(v)) ? undefined : Number(v);
+          };
+          const [take, ...lines] = clean(args.slice(1), "--at", "--j", "--breath");
+          const cutaway = args.includes("--cutaway");
+          if (!take || (!lines.length && !spans.length) || (cutaway && !spans.length))
+            return out("", 2, `raea cut TAKE "line" ["line" ...] | --at A-B [--at C-D ...] [--append] [--cutaway [--j S]] [--breath S] [--keep-pauses] [--no-gain]\n`);
+          // a cutaway lies over the cut there is: it always appends
+          const saved: { cuts?: Cut[]; cutaways?: Cutaway[] } = (args.includes("--append") || cutaway) && (await c.fs.exists(p("cuts.json"))) ? JSON.parse(await c.fs.readFile(p("cuts.json"), "utf8")) : {};
+          const r = ask("cut", { take, lines, spans, keep: saved.cuts ?? [], cutaways: saved.cutaways ?? [], cutaway, j: num("--j"), breath: num("--breath"), keepPauses: args.includes("--keep-pauses"), gain: !args.includes("--no-gain") }) as { edit: { width: number; height: number; fps: number }; cuts: Cut[]; cutaways: Cutaway[]; words: unknown[]; perception?: unknown; said: string };
+          await c.fs.writeFile(p("cuts.ts"), cutsModule(r.cuts, r.edit, r.cutaways));
+          await c.fs.writeFile(p("cuts.json"), JSON.stringify({ edit: r.edit, cuts: r.cuts, ...(r.cutaways.length ? { cutaways: r.cutaways } : {}) }, null, 2) + "\n");
           await c.fs.writeFile(p("words.json"), JSON.stringify(r.words) + "\n");
           // where the face and the safe band are in the edit, for <Region> and the checks (a host may not see faces)
           if (r.perception) await c.fs.writeFile(p("perception.json"), JSON.stringify(r.perception) + "\n");

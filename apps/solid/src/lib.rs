@@ -91,13 +91,11 @@ fn parse_set(s: &str) -> Result<Map<String, Value>, String> {
     Ok(m)
 }
 
-/// `raea make solid ...`, `raea judge ...`, `raea make ...` (docs/goal.feature) and `raea ask ...` (docs/ask.feature AK3, which prints as it goes and exits with
-/// its own code), the verbs that build and judge a piece (engine/cli hands them over), or None for another verb.
+/// `raea make solid ...` and `raea make ...` (docs/goal.feature), the verbs that build a piece (engine/cli hands them
+/// over), or None for another verb.
 pub fn verb(args: &[String]) -> Option<Result<String, String>> {
     match args.first().map(String::as_str) {
         Some("solid") => Some(cli(args)),
-        Some("judge") => Some(raea_app_judge::cli(args)),
-        Some("ask") => std::process::exit(raea_app_ask::cli(&args[1..])),
         Some("make") => Some(raea_app_make::cli(args)),
         _ => None,
     }

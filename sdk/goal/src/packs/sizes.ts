@@ -15,7 +15,7 @@ import { adOf, bookkeeping, sizeOf } from "./naming.ts"
  *  A picture with no size in its name is a still of the work, a sheet or a strip, not a size of an ad. Told by pixels
  *  alone, an ad named _9x16 beside its own 1080x1920 renders and one 540x960 still read as three sizes, and an agent
  *  with one size made couldn't stop for its sign-off (12-01). */
-export function shapeOf(f: { path: string; kind?: string; width?: number; height?: number }): string | null {
+export function shapeOf(f: { path: string; kind?: string; width?: number | null; height?: number | null }): string | null {
   const named = sizeOf(f.path)
   if (named) return named
   if (f.kind !== "video" || !f.width || !f.height) return null

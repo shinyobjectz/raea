@@ -4,15 +4,17 @@
 
 import assert from "node:assert/strict"
 import { execSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
-import { plan, projectRoot } from "../server/offload.ts"
+import { CHECK_ARGS, checkRender, otherRaea, plan, projectRoot } from "../server/offload.ts"
 import { shellEnv } from "../server/shell-os.ts"
 import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
 import { localSources } from "../server/media.ts"
+import { keepAlive } from "../server/alive.ts"
+import { answerPermission, ask as askCritic, criticFor, register as registerCritic } from "../server/critic.ts"
 
 const L4 = `Devices:
 ========
@@ -41,6 +43,9 @@ assert.equal(gpus[1].type, "cpu")
 assert.deepEqual(pick(gpus), { renders: "gpu", name: "NVIDIA L4" })
 assert.deepEqual(pick([gpus[1]]), { renders: "cpu", name: "llvmpipe (LLVM 19.1.7, 256 bits)" })
 assert.deepEqual(pick([]), { renders: "cpu", name: "llvmpipe" })
+// a Mac renders on its own GPU through Metal, with no Vulkan device listed
+assert.deepEqual(pick([], "Apple M5 Pro"), { renders: "gpu", name: "Apple M5 Pro (Metal)" })
+assert.deepEqual(pick(gpus, "Apple M5 Pro"), { renders: "gpu", name: "NVIDIA L4" })
 
 const root = mkdtempSync(path.join(os.tmpdir(), "raea-units-"))
 try {
@@ -211,5 +216,194 @@ console.log("units: ok")
   assert.equal(localSources(m, [{ path: "media/raw/a1_hl1.mov", oid }], "/work/project"), 1)
   assert.deepEqual(m.sounds.clips.map((c) => c.src), ["/work/project/media/raw/a1_hl1.mov", "/work/abc/media/music.mp3", "f".repeat(64)])
   assert.equal(localSources({}, [], "/x"), 0)
+  // the farm's blob under the take's own name (blobs/named/OID/NAME) maps back the same
+  const named = { sounds: { clips: [{ src: `/__modal/volumes/vo-F8fh/blobs/named/${oid}/a1_hl1.mov` }] } }
+  assert.equal(localSources(named, [{ path: "media/raw/a1_hl1.mov", oid }], "/work/project"), 1)
+  assert.equal(named.sounds.clips[0].src, "/work/project/media/raw/a1_hl1.mov")
   console.log("ok localSources")
+}
+
+{
+  // the critic (critic.ts): a session's token names its agent; a fresh session of it answers; reads only
+  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "critic-")))
+  mkdirSync(path.join(root, "proj"))
+  const agent = { command: process.execPath, args: [path.join(import.meta.dirname, "echo-agent.mjs")], env: { ...process.env }, root }
+  const r = registerCritic(agent, 8080)
+  assert.equal(r.env.RAEA_JUDGE_URL, "http://127.0.0.1:8080/host/judge")
+  assert.equal(criticFor(r.env.RAEA_JUDGE_TOKEN), agent)
+  assert.equal(criticFor("nope"), null)
+  const said = await askCritic(agent, "proj", "is the plan complete?")
+  assert.match(said, /echo: is the plan complete\?/)
+  assert.match(said, new RegExp(`cwd: ${path.join(root, "proj").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))
+  // the echo agent's permission names no kind of tool: refused, as anything but a read is
+  assert.match(said, /permission: no/)
+  await assert.rejects(askCritic(agent, "../elsewhere", "x"), /isn't in the workspace/)
+  assert.equal(answerPermission({ toolCall: { kind: "read" }, options: [{ optionId: "a", kind: "allow_once" }, { optionId: "r", kind: "reject_once" }] }), "a")
+  assert.equal(answerPermission({ toolCall: { kind: "edit" }, options: [{ optionId: "a", kind: "allow_once" }, { optionId: "r", kind: "reject_once" }] }), "r")
+  r.forget()
+  assert.equal(criticFor(r.env.RAEA_JUDGE_TOKEN), null)
+  rmSync(root, { recursive: true, force: true })
+  console.log("ok critic")
+}
+
+{
+  // a caller that answers pings keeps its socket; one that answers none is ended, which stops its agent (alive.ts)
+  const { WebSocketServer, WebSocket } = await import("ws")
+  const wss = new WebSocketServer({ port: 0 })
+  const port = (wss.address() as { port: number }).port
+  const ended: boolean[] = []
+  wss.on("connection", (ws) => {
+    const beat = keepAlive(ws, "test", 120, 20)
+    ws.on("close", () => (clearInterval(beat), ended.push(true)))
+  })
+  const live = new WebSocket(`ws://127.0.0.1:${port}`)
+  await new Promise((ok) => live.on("open", ok))
+  await new Promise((ok) => setTimeout(ok, 400))
+  assert.equal(live.readyState, WebSocket.OPEN, "a caller that answers pings was ended")
+  live.close()
+  await new Promise((ok) => setTimeout(ok, 50))
+  // autoPong off: this caller answers nothing, as one whose half stayed open after it went away
+  const gone = new WebSocket(`ws://127.0.0.1:${port}`, { autoPong: false } as never)
+  await new Promise((ok) => gone.on("open", ok))
+  const closed = await new Promise<boolean>((ok) => (gone.on("close", () => ok(true)), setTimeout(() => ok(false), 1000)))
+  assert.ok(closed, "a caller that answered no ping wasn't ended")
+  wss.close()
+  console.log("ok an agent socket's caller gone is ended")
+}
+
+{
+  // a cloud render's check (offload.ts): an ERROR in the cut fails the render, and a check that can't run fails it too.
+  // The stand-in raea answers as the CLI does: `goal check FILE --at render` exits 1 on a cut with an error, and any
+  // other verb (`make check`, the old call) is refused with exit 2, which once let every cloud render pass unchecked
+  const dir = mkdtempSync(path.join(os.tmpdir(), "raea-check-"))
+  const raea = path.join(dir, "raea")
+  writeFileSync(raea, `#!/bin/sh
+[ "$1 $2 $4 $5" = "goal check --at render" ] || { echo "raea: raea $1 $2 is refused" >&2; exit 2; }
+grep -q ERROR "$3" && { echo "ERROR floor: clipped text"; exit 1; }
+exit 0
+`)
+  chmodSync(raea, 0o755)
+  const [bad, good] = [path.join(dir, "bad.mp4"), path.join(dir, "good.mp4")]
+  writeFileSync(bad, "ERROR")
+  writeFileSync(good, "fine")
+  assert.deepEqual(CHECK_ARGS(bad).slice(0, 2), ["goal", "check"])
+  assert.equal(checkRender(raea, bad, "pipe"), 1)
+  assert.equal(checkRender(raea, good, "pipe"), 0)
+  // a raea that refuses the call (as `make check` was refused) fails the render, never passes it
+  const old = path.join(dir, "old-raea")
+  writeFileSync(old, "#!/bin/sh\necho refused >&2\nexit 2\n")
+  chmodSync(old, 0o755)
+  assert.equal(checkRender(old, good, "pipe"), 2)
+  rmSync(dir, { recursive: true, force: true })
+  console.log("ok a cloud render's check")
+}
+
+{
+  // a job's files (jobs.ts): read as often as asked, the same each time, and gone only once dropped. GET out removed
+  // the job before its answer was sent, so an answer lost on the way lost the render. Needs GNU tar (the server's)
+  if (!execSync("tar --version", { encoding: "utf8" }).includes("GNU")) console.log("skipped a job's files: needs GNU tar")
+  else {
+    const home = mkdtempSync(path.join(os.tmpdir(), "raea-jobs-"))
+    const was = process.env.HOME
+    process.env.HOME = home
+    const jobs = await import("../server/jobs.ts")
+    process.env.HOME = was
+    const src = path.join(home, "src")
+    mkdirSync(src)
+    writeFileSync(path.join(src, "kept.txt"), "in")
+    const job = jobs.start(["-c", "echo made > made.txt"], execSync(`tar -cf - -C ${src} .`), "/bin/sh", process.env)
+    let f = await jobs.follow(job.id, 0)
+    while (f && f.exit === undefined) f = await jobs.follow(job.id, f.next)
+    assert.equal(f?.exit, 0)
+    const [a, b] = [jobs.out(job.id, "tar"), jobs.out(job.id, "tar")]
+    assert.ok(a && b && a.equals(b), "a second read of a job's files differs from the first")
+    assert.match(a.toString("latin1"), /made\.txt/)
+    assert.doesNotMatch(a.toString("latin1"), /kept\.txt/, "a file the run didn't touch came back")
+    assert.equal(jobs.drop(job.id), true)
+    assert.equal(jobs.out(job.id, "tar"), undefined, "a dropped job's files are still read")
+    assert.equal(jobs.drop(job.id), false)
+    rmSync(home, { recursive: true, force: true })
+    console.log("ok a job's files")
+  }
+}
+
+{
+  // the client's jobFiles against a farm that cuts its first answer off: asked again, and the job dropped (DELETE) only
+  // after the files arrived whole; a 404 is not asked again. Its media list and send, on a farm whose volume is busy,
+  // are asked again too
+  const http = await import("node:http")
+  const { RaeaCloud } = await import("../src/index.ts")
+  const seen: string[] = []
+  let outs = 0
+  const busy = new Set<string>()
+  const srv = http.createServer((req, res) => {
+    seen.push(`${req.method} ${req.url}`)
+    if (req.url?.startsWith("/v1/jobs/gone/")) return void res.writeHead(404).end("no such finished job")
+    if (req.url === "/v1/jobs/j1/media") {
+      // the farm's volume busy at the first of each: a 503 the client asks again on (farm.py's reloaded())
+      if (!busy.has(req.method!)) return void (busy.add(req.method!), res.writeHead(503).end("the farm's volume is busy: try again"))
+      return void res.writeHead(200).end(req.method === "GET" ? '{"objects":[{"path":"a.mp4"}]}' : '{"uploaded":1,"bytes":3}')
+    }
+    if (req.method === "DELETE") return void res.writeHead(405).end()
+    if (outs++ === 0) {
+      res.writeHead(200, { "content-length": "100" }).write("cut")
+      return void res.destroy()
+    }
+    res.writeHead(200).end("files")
+  })
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok))
+  const cloud = new RaeaCloud({ url: `http://127.0.0.1:${(srv.address() as { port: number }).port}`, token: "t" })
+  assert.equal(Buffer.from(await cloud.jobFiles("j1", "tar")).toString(), "files")
+  assert.deepEqual(seen, ["GET /v1/jobs/j1/out?as=tar", "GET /v1/jobs/j1/out?as=tar", "DELETE /v1/jobs/j1"])
+  seen.length = 0
+  await assert.rejects(cloud.jobFiles("gone", "tar"), /404/)
+  assert.deepEqual(seen, ["GET /v1/jobs/gone/out?as=tar"])
+  seen.length = 0
+  assert.deepEqual(await cloud.jobMedia("j1"), [{ path: "a.mp4" }])
+  assert.deepEqual(await cloud.sendMedia("j1", []), { uploaded: 1, bytes: 3 })
+  assert.deepEqual(seen, ["GET /v1/jobs/j1/media", "GET /v1/jobs/j1/media", "POST /v1/jobs/j1/media", "POST /v1/jobs/j1/media"])
+  srv.close()
+  console.log("ok the client reads a job's files and media again on a busy farm, and drops the job after")
+}
+
+{
+  // a box hands its renders only to a worker on its own raea (offload.ts): an rc box against a full-release farm stops,
+  // naming both, unless RAEA_CLOUD_GPU_ANY_VERSION=1; a worker still reading its version goes
+  const why = otherRaea("0.1.17-rc4", "0.1.16", false)
+  assert.ok(why && why.includes("0.1.17-rc4") && why.includes("0.1.16"), `not both named: ${why}`)
+  assert.equal(otherRaea("0.1.16", "0.1.16", false), undefined)
+  assert.equal(otherRaea("0.1.17-rc4", "0.1.16", true), undefined)
+  assert.equal(otherRaea("0.1.16", "reading", false), undefined)
+  console.log("ok a box refuses a worker on another raea")
+}
+
+// a cut's titles and captions draw white on raea's dark plate, never in a brand's own text colour, which is dark for a
+// light website (12-06, Dutch on 0.1.17-rc5: every hook black on the plate at 1.3:1, five floor errors)
+{
+  const title = readFileSync(new URL("../image/Title.tsx", import.meta.url), "utf8")
+  const colour = title.match(/^\s*color: (.+),$/m)?.[1]
+  assert.equal(colour, '"#fff"', `Title's words are ${colour}`)
+  assert.match(title, /background: "rgba\(0,0,0,0\.6\)"/)
+  const brand = readFileSync(new URL("../image/brand.ts", import.meta.url), "utf8")
+  assert.match(brand, /export const CAPTION = \{[^}]*color: "#fff"/)
+  console.log("ok titles and captions draw white on their dark plate")
+}
+
+// each file the box image lays over the release's SDK (image/sdk-overlay, deploy/fly/Dockerfile) is the repo's own, so an
+// overlay never carries an older copy of a fix (12-06: the CTA check's cut.ts, raea #367)
+{
+  for (const f of ["goal/src/packs/cut.ts", "goal/src/run.ts"]) {
+    const over = readFileSync(new URL(`../image/sdk-overlay/${f}`, import.meta.url), "utf8")
+    const repo = readFileSync(new URL(`../../${f}`, import.meta.url), "utf8")
+    assert.equal(over, repo, `image/sdk-overlay/${f} isn't sdk/${f}`)
+  }
+  console.log("ok the box image's SDK overlays are the repo's files")
+}
+
+// the farm's renders fetch every font family a cut names from Google Fonts, so a brand kit's family is drawn, not DejaVu
+// Sans (12-06)
+{
+  const farm = readFileSync(new URL("../deploy/modal/farm.py", import.meta.url), "utf8")
+  assert.match(farm, /"RAEA_PAGE_GOOGLE_FONTS": "1"/)
+  console.log("ok the farm's renders fetch the fonts a cut names")
 }

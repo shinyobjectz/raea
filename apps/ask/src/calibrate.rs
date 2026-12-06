@@ -3,7 +3,7 @@
 //! threshold, the problem score that flags 10% of the clean labels. The gates are the fingerprint's (16 labels of each
 //! kind, from 3 projects, an AUC of 0.8). A question that passes is calibrated at its threshold: its answers are
 //! findings, and the person's calibration replaces raea's shipped one. One under 0.6 after 32 labels doesn't separate,
-//! and says which labels it missed, so its words can be fixed. `raea ask try` asks new words of the labelled clips and
+//! and says which labels it missed, so its words can be fixed. `try_words` asks new words of the labelled clips and
 //! sets both AUCs side by side.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -135,7 +135,7 @@ fn versions(only: Option<&str>, all: &[Label]) -> Vec<Question> {
     out
 }
 
-/// `raea ask calibrate [ID]`: the feed's labels read again, then every labelled version held to them. The ones that
+/// `calibrate(ID)`: the feed's labels read again, then every labelled version held to them. The ones that
 /// pass are kept as the person's calibration; one that no longer passes loses it.
 pub fn calibrate(only: Option<&str>) -> Result<(Vec<Standing>, (usize, usize)), String> {
     let feed = labels::from_feed()?;
@@ -159,7 +159,7 @@ fn today() -> String {
     raea_io_trace::utc(std::time::SystemTime::now()).0.chars().take(10).collect()
 }
 
-/// The groups `raea ask try` sends: the new question on each labelled clip set, with the state it was asked with.
+/// The groups `try_words` sends: the new question on each labelled clip set, with the state it was asked with.
 pub fn try_groups(like: &str, words: &str) -> Result<(Question, Question, Vec<Group>), String> {
     let all = labels::all();
     let standing = labels::standing(&all);
@@ -182,7 +182,7 @@ pub fn try_groups(like: &str, words: &str) -> Result<(Question, Question, Vec<Gr
         groups.push(Group { piece, from, to, sees: new.sees, hears: new.hears, with: vec![], questions: vec![new.clone()], kept: Some(Arc::new(kept)) });
     }
     if groups.is_empty() {
-        return Err(format!("ask try: none of {like}'s labelled clips are still kept (raea ask calibrate lists its labels)"));
+        return Err(format!("ask try: none of {like}'s labelled clips are still kept (calibrate() lists its labels)"));
     }
     Ok((old, new, groups))
 }
@@ -201,7 +201,7 @@ fn media(names: &[&str]) -> Option<Media> {
     Some(m)
 }
 
-/// `raea ask try "WORDS" --like ID`: the new words asked of the old question's labelled clips, and both versions held to
+/// `try_words(LIKE, WORDS)`: the new words asked of the old question's labelled clips, and both versions held to
 /// the same labels.
 pub fn try_words(like: &str, words: &str, o: &Opts, out: &mut dyn FnMut(Event)) -> Result<(Summary, Option<(Standing, Standing)>), String> {
     let (old, new, groups) = try_groups(like, words)?;

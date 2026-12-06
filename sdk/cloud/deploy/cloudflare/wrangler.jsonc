@@ -5,7 +5,7 @@
 //   npx wrangler secret put RAEA_CLOUD_STATE           # https://ACCOUNT_ID.r2.cloudflarestorage.com/raea-cloud-home/home.tar.zst
 //   npx wrangler secret put RAEA_CLOUD_STATE_KEY       # an R2 API token's access key id, scoped to that bucket
 //   npx wrangler secret put RAEA_CLOUD_STATE_SECRET    # and its secret
-//   npx wrangler deploy                                # builds image/Dockerfile (RAEA_VERSION and AGENTS: its defaults)
+//   npx wrangler deploy                                # builds image/Dockerfile with image_vars below: set RAEA_VERSION first
 {
   "name": "raea-cloud",
   "main": "worker.ts",
@@ -15,6 +15,8 @@
       "class_name": "RaeaCloud",
       "image": "../../image/Dockerfile",
       "image_build_context": "../..",
+      // the raea release the image installs: the build stops until it names one
+      "image_vars": { "RAEA_VERSION": "", "AGENTS": "kimi-code" },
       // 4 vCPU, 12 GiB, 20 GB of disk: raea renders on the CPU here
       "instance_type": "standard-4",
       "max_instances": 1

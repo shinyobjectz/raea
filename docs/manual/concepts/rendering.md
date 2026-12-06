@@ -72,19 +72,9 @@ A raea MP4 is standard but large. For a copy any player and any upload takes, re
 ffmpeg -i film.mp4 -c:v libx264 -preset slow -crf 23 -maxrate 2600k -bufsize 5200k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart film-share.mp4
 ```
 
-## The quick check
+## The check
 
-```sh
-raea check piece.tsx --quick
-```
-
-The quick check renders three stills of a composition and measures its text: clipped, cramped, inside the safe areas
-and large enough to read. It takes about a second. Run it after every save. Add `--platform tiktok` (or `reels`,
-`shorts`) to check against that platform's buttons and captions.
-
-## The full check
-
-Render with a manifest, then check the export:
+A render checks its own export at its end. To check one again, render with a manifest, then check the export:
 
 ```sh
 raea render piece.tsx -o piece.mp4 --manifest render.json
@@ -92,7 +82,7 @@ raea check piece.mp4 --manifest render.json --words words.json --platform tiktok
 ```
 
 The manifest records where every element was on every frame, so the check can say which element a problem belongs
-to. The full check measures:
+to. The check measures:
 
 - clipped text, text under the platform's buttons, and text over a face
 - captions on screen too briefly to read, and caption contrast against the pixels behind them

@@ -10,6 +10,9 @@
     ".": "./src/index.ts"
   },
   "files": ["src", "server", "image", "deploy", "README.md"],
+  "scripts": {
+    "test": "node test/units.ts && node test/memguard.ts && node test/unused-media.ts && node test/farm-blobs.ts && python3 test/farm_plan.py && python3 test/farm_media.py && python3 test/farm_gate.py"
+  },
   "engines": {
     "node": ">=22.19"
   },

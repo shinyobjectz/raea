@@ -73,7 +73,7 @@ pub struct Goal {
     #[serde(default)]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub deliverables: Vec<String>,
-    /// the most critic rounds the job gets; at the cap it is delivered with what's still missing (8 by default)
+    /// read by nothing: the critic rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
     pub rounds: Option<u32>,
     /// a cut job's contract: the brief as rules (cut.rs)
     pub cut: Option<crate::cut::Cut>,
@@ -84,7 +84,7 @@ pub struct Goal {
     #[serde(default)]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub previews: Vec<String>,
-    /// raea's packs switched by name over the kind's defaults (`{ surprise: true, place: false }`): which of
+    /// raea's packs switched by name over the kind's defaults (`{ voice: true, place: false }`): which of
     /// raea/goal's rules hold this goal (docs/goal.feature)
     #[serde(default)]
     #[ts(as = "Option<BTreeMap<String, bool>>", optional)]
@@ -229,7 +229,7 @@ pub struct Shot {
 }
 
 impl Kind {
-    /// as brief.ts writes it, and as raea judge's rubrics are named
+    /// as brief.ts writes it
     pub fn name(self) -> &'static str {
         // in the enum's order
         ["scene", "kit", "shot", "cut", "rules", "playable"][self as usize]
@@ -247,9 +247,6 @@ pub fn dials(kind: Kind) -> &'static [&'static str] {
         Kind::Playable => &["look"],
     }
 }
-
-/// The round cap when the plan names none: AnyKit's and raea judge's 8.
-pub const ROUNDS: u32 = 8;
 
 /// What must exist when the goal is done, relative to the brief's folder: its own list, else its kind's; and each of
 /// its `file` rules.

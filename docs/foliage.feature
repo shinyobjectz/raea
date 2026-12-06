@@ -20,6 +20,10 @@ Feature: raea/foliage, plants grown from their species and drawn through the yea
   Leaves and bark are made in code (a leaf's outline, teeth, veins and blotches from its shape's rules; bark's
   fissures from noise in the shader), never photographed, so a species is a table of numbers and a seed.
 
+  The crate that grew them, raea-sys-foliage (systems/foliage), was removed while nothing called it: no verb, native
+  call or SDK module reached it. It comes back with FO10's caller, from the commit before its removal
+  (`git checkout 02051ee9 -- systems/foliage`, then its workspace member and its two tools/layers.toml entries).
+
   Rule: 1. Plants
 
     Scenario: FO1. A tree grown from its species

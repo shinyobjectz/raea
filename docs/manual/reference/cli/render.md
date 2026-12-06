@@ -37,8 +37,8 @@ A whole video made from the same inputs as an earlier one is copied from the exp
 and the command says so.
 
 Every render writes its manifest beside its output: `OUT.render.json` (`DIR/NAME.render.json` for a folder of
-frames), or where `--manifest` says. It holds what each frame showed as laid out (each text's words, box, colour and
-size, each video's source and time, each picture's box), the sounds heard and what the render found. `raea check`
+frames), or where `--manifest` says. It holds what each frame showed as laid out (each text's words, box, colour, the
+colours its words are drawn in when one differs, such as a caption's accent word, and size, each video's source and time, each picture's box), the sounds heard and what the render found. `raea check`
 reads it, and so does [`raea world`](world.md), which measures the output against it when a check asks.
 
 A render checks what it draws: 3D parts passing into each other (the clipping check), how its 3D is staged (3D type

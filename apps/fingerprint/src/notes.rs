@@ -1,5 +1,5 @@
-//! Notes become evidence (docs/fingerprint.feature FP5a, FP5b). `raea fingerprint read PROJECT [--by kimi|claude]`
-//! has a fresh agent session read each pinned note on the project's videos into a kind (defect, direction, praise or
+//! Notes become evidence (docs/fingerprint.feature FP5a, FP5b). `raea fingerprint read PROJECT` has a fresh session of
+//! the project's own agent (its host's critic, raea_io_clef::critic; never one raea or the agent picks) read each pinned note on the project's videos into a kind (defect, direction, praise or
 //! both) and an axis from the fingerprint's own axes, kept in the fingerprint's readings.jsonl. Nothing trains on them
 //! yet: `raea fingerprint readings --ask N` puts N readings to the person as questions in the app (`raea show
 //! --question`, answers to the "fingerprint" inbox), `readings --tally` counts how often the person agreed, and only
@@ -99,30 +99,9 @@ pub fn fold(notes: &mut [Reading], fp: &Fingerprint, ans: &[Value], by: &str) {
     }
 }
 
-/// One fresh session's words: kimi's or claude's stream, the assistant's text joined
-fn ask(by: &str, p: &str) -> Result<String, String> {
-    let mut c = std::process::Command::new(by);
-    match by {
-        "kimi" => c.args(["-p", p, "--output-format", "stream-json"]),
-        "claude" => c.args(["-p", p, "--output-format", "stream-json", "--verbose", "--allowedTools", ""]),
-        o => return Err(format!("--by {o}: kimi or claude")),
-    };
-    let out = c.output().map_err(|e| format!("couldn't run {by}: {e}"))?;
-    let mut text = String::new();
-    for line in String::from_utf8_lossy(&out.stdout).lines() {
-        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
-        let content = if v["role"] == "assistant" { &v["content"] } else if v["type"] == "assistant" { &v["message"]["content"] } else if v["type"] == "result" { &v["result"] } else { continue };
-        match content {
-            Value::String(s) => text += s,
-            Value::Array(a) => a.iter().filter_map(|p| p["text"].as_str()).for_each(|s| text += s),
-            _ => {}
-        }
-        text.push('\n');
-    }
-    if text.trim().is_empty() {
-        return Err(format!("{by} said nothing: {}", String::from_utf8_lossy(&out.stderr).lines().last().unwrap_or("")));
-    }
-    Ok(text)
+/// One fresh session of the project's own agent, through its host (raea_io_clef::critic): its words
+fn ask(cwd: &Path, p: &str) -> Result<String, String> {
+    raea_io_clef::critic::ask(cwd, p)
 }
 
 pub fn readings_of(dir: &Folder) -> Vec<Reading> {
@@ -133,12 +112,12 @@ pub fn write_readings(dir: &Folder, r: &[Reading]) -> std::io::Result<()> {
     std::fs::write(dir.dir.join("readings.jsonl"), r.iter().filter_map(|x| serde_json::to_string(x).ok()).map(|l| l + "\n").collect::<String>())
 }
 
-/// `raea fingerprint read PROJECT [--by kimi|claude]`
+/// `raea fingerprint read PROJECT`
 pub(crate) fn read_here(args: &[String], cwd: &Path) -> i32 {
     let run = || -> Result<String, String> {
         let w = words(args)?;
         let project = w.first().map_or(cwd.to_path_buf(), |p| cwd.join(p));
-        let by = flag(args, "--by").unwrap_or("kimi");
+        let by = "agent";
         let dir = crate::pick::chosen(args, Some(&crate::pick::piece_in(args, cwd))).0;
         let fp = dir.read(None).map_err(|e| e.to_string())?;
         let mut notes = pinned(&project);
@@ -148,15 +127,15 @@ pub(crate) fn read_here(args: &[String], cwd: &Path) -> i32 {
             return Ok(format!("no new pinned notes in {}", project.display()));
         }
         for chunk in notes.chunks_mut(40) {
-            let text = ask(by, &prompt(&fp, chunk))?;
-            let ans = answer(&text).ok_or_else(|| format!("{by} answered no readings JSON"))?;
+            let text = ask(&project, &prompt(&fp, chunk))?;
+            let ans = answer(&text).ok_or_else(|| "the critic answered no readings JSON".to_string())?;
             fold(chunk, &fp, &ans, by);
             eprintln!("read {} notes", chunk.len());
         }
         let read = notes.iter().filter(|n| !n.kind.is_empty()).count();
         kept.extend(notes.into_iter().filter(|n| !n.kind.is_empty()));
         write_readings(&dir, &kept).map_err(|e| e.to_string())?;
-        Ok(format!("{read} notes read into labels by {by}, kept in {}; none trains a head until you've checked them: raea fingerprint readings --ask 50", dir.dir.join("readings.jsonl").display()))
+        Ok(format!("{read} notes read into labels by a fresh session of the project's agent, kept in {}; none trains a head until you've checked them: raea fingerprint readings --ask 50", dir.dir.join("readings.jsonl").display()))
     };
     match run() {
         Ok(o) => {
@@ -285,7 +264,7 @@ mod tests {
         let fp = raea_sys_fingerprint::taxonomy::base("me");
         let mut n = vec![Reading { note: "n1".into(), ..Default::default() }, Reading { note: "n2".into(), ..Default::default() }, Reading { note: "n3".into(), ..Default::default() }];
         let ans = answer("I read them.\n[{\"id\": \"n1\", \"kind\": \"defect\", \"axis\": \"glitch\"}, {\"id\": \"n2\", \"kind\": \"direction\", \"axis\": \"made up\"}, {\"id\": \"n3\", \"kind\": \"rant\", \"axis\": null}]").unwrap();
-        fold(&mut n, &fp, &ans, "kimi");
+        fold(&mut n, &fp, &ans, "agent");
         assert_eq!((n[0].kind.as_str(), n[0].axis.as_deref()), ("defect", Some("glitch")));
         assert_eq!((n[1].kind.as_str(), n[1].axis.as_deref()), ("direction", None), "an axis the fingerprint hasn't is dropped");
         assert_eq!(n[2].kind, "", "a kind it doesn't know is no reading");

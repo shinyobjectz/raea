@@ -28,8 +28,8 @@ export const taste = (t: Taste): Taste => t;
 export const parts = (p: Parts): Parts => p;
 
 /** What the work is held to (docs/goal.feature): `goal: cut({...})`, `shot`, `kit`, `scene` or `rules`, or a list of
- *  them in order (a workflow; `workflow()` shares one), each with its kind's packs and its own `rules`; `raea goal
- *  check` holds each goal at every save, render, hand-over and stop. They're raea/goal's, here too so a brief imports
- *  one module; `plan` is raea/task's. */
+ *  them in order (a workflow; `workflow()` shares one), each with its kind's packs and its own `rules`; `raea check`
+ *  holds each goal at a render's end, a hand-over and a stop (nothing runs it after a save). They're raea/goal's, here
+ *  too so a brief imports one module; `plan` is raea/task's. */
 export { cut, goal, kit, playable, rules, scene, shot, workflow } from "raea/goal";
 export { plan } from "raea/task";

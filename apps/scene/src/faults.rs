@@ -45,12 +45,10 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let (found, _) = raea_sys_contact::lint(&now, &next);
     // the cameras: the frame's own and evenly over the rest of the shot
     let step = frames.len().div_ceil(CAMERAS).max(1);
-    // and each view's frame number, for the frame a fault shows largest on (--ask)
-    let (mut views, mut view_frames) = (vec![now.clone()], vec![frame]);
-    for (i, (f, fr)) in frames.iter().enumerate() {
+    let mut views = vec![now.clone()];
+    for (i, (_, fr)) in frames.iter().enumerate() {
         if i != k && i % step == 0 {
             views.push(items(fr));
-            view_frames.push(*f);
         }
     }
     let model = Model::load();
@@ -59,12 +57,6 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     if let Some(n) = raea_runtime_bundle::flag(args, "--seed") {
         let n = n.parse::<usize>().map_err(|_| "--seed takes how many faults to plant")?;
         return Ok(crate::seed::run(&now, &next, &views, &found, w, h, &model, n));
-    }
-
-    // a vision model asked whether the likeliest faults are meant (ask.rs), its answers kept as verdicts
-    if let Some(n) = raea_runtime_bundle::flag(args, "--ask") {
-        let n = n.parse::<usize>().map_err(|_| "--ask takes how many of the likeliest faults to ask about")?;
-        return crate::ask::run(&tsx, &shot, &judged, &view_frames, w, h, n, args.iter().any(|a| a == "--dry"));
     }
 
     // what it learns from: this run against the last, and any verdict given now

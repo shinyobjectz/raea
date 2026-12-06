@@ -3,10 +3,10 @@
 //! --agent A` adds them, and they hold inside the raea app too, which leaves each agent its own shell). Before a shell
 //! command: media opened in the Mac's viewer or a browser is stopped once while the raea app is installed, the reason
 //! naming `raea show`; the same command tried again goes through, so an agent that means it says so twice. After a
-//! file is saved: `raea goal check --at edit` on a composition, or on a file under a brief. As a turn ends: `raea
-//! goal check --at done` on the brief's goals (apps/check/make). After any tool, and as a turn ends: what the person sent from
-//! the raea app (inbox.rs). A stop is exit 2 with the reason on stderr, which every harness hands its agent; the edit
-//! moment's findings go back in the shape each one reads.
+//! file is saved: nothing (docs/check.feature: a render checks its own output at its end). As a turn ends: `raea check
+//! --at done` on the brief's goals (apps/check/make), which reads each deliverable's kept check. After any tool, and as
+//! a turn ends: what the person sent from the raea app (inbox.rs). A stop is exit 2 with the reason on stderr, which
+//! every harness hands its agent; what was sent goes back in the shape each one reads.
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -114,23 +114,6 @@ pub fn steer(files: &[String]) -> String {
     format!("raea: the raea app is installed here, so show this in it, not the Mac's viewer: `raea show {list}` (several stills make a storyboard; add --ask \"what you want from the person\"; inside the raea app, feed_post does the same). It brings the app's window up on it as an item the person can answer, and their answer comes to the inbox file it prints. If the Mac's viewer really is what's wanted (the person asked for it, or raea show can't), run the same command again and it goes through.")
 }
 
-/// The files a tool call saved: `file_path` or `path` (Claude Code, Kimi Code, Gemini CLI), or the files an apply_patch
-/// adds or updates (Codex).
-fn saved(v: &Value) -> Vec<String> {
-    let i = &v["tool_input"];
-    if let Some(p) = i["file_path"].as_str().or(i["path"].as_str()).or(i["absolute_path"].as_str()) {
-        return vec![p.to_string()];
-    }
-    let patch = i["command"].as_str().or(i["input"].as_str()).unwrap_or("");
-    patch.lines().filter_map(|l| ["*** Add File: ", "*** Update File: "].iter().find_map(|head| l.strip_prefix(head))).map(str::trim).map(String::from).collect()
-}
-
-/// Whether a saved file is held at the edit moment: a composition (a .tsx that registers a root), or any file under a
-/// brief.ts
-fn held_at_edit(p: &Path) -> bool {
-    (p.extension().is_some_and(|e| e == "tsx") && std::fs::read_to_string(p).is_ok_and(|t| t.contains("registerRoot"))) || p.parent().is_some_and(|d| raea_app_check_make::brief_with_job(d).is_some())
-}
-
 /// Findings for the agent in the shape its harness reads after a tool: Gemini CLI's AfterTool context, Kimi Code's
 /// plain stdout, Claude Code's and Codex's PostToolUse context.
 fn after(agent: &str, text: &str) -> String {
@@ -178,20 +161,8 @@ pub fn hook(args: &[String]) -> R<String> {
         }
         return Ok(String::new());
     }
-    // the edit moment of the loop (docs/goal.feature MK33): `raea goal check FILE --at edit` on a saved composition, or
-    // on any file under a brief; a save that passes says nothing
-    let me = std::env::current_exe().map_err(|e| e.to_string())?;
-    let mut found = Vec::new();
-    for path in saved(&v).iter().filter(|p| held_at_edit(Path::new(p))) {
-        let dir = Path::new(path).parent().filter(|d| d.is_dir()).map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from(v["cwd"].as_str().unwrap_or(".")));
-        let Ok(out) = std::process::Command::new(&me).args(["goal", "check", "--at", "edit"]).arg(path).current_dir(dir).env("RAEA_RECORD", "off").output() else { continue };
-        if out.status.code() == Some(1) {
-            found.extend(String::from_utf8_lossy(&out.stdout).lines().filter(|l| !l.starts_with("PASSED")).map(String::from));
-        }
-    }
-    let edit = (!found.is_empty()).then(|| format!("raea goal check --at edit after this save:\n{}", found.join("\n")));
-    let text = [sent, edit].into_iter().flatten().collect::<Vec<_>>().join("\n\n");
-    Ok(if text.is_empty() { String::new() } else { after(agent, &text) })
+    // no check after a save (docs/check.feature CK1): a render checks its own output at its end, once
+    Ok(sent.map(|t| after(agent, &t)).unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -217,8 +188,6 @@ mod tests {
         assert_eq!(agent_of(&json!({"hook_event_name": "PreToolUse", "tool_name": "Bash"})), "claude");
         assert_eq!(shell_command(&json!({"tool_name": "shell_command", "tool_input": {"command": "open a.png"}})), Some("open a.png"));
         assert_eq!(shell_command(&json!({"tool_name": "apply_patch", "tool_input": {"command": "*** Begin Patch\n"}})), None);
-        assert_eq!(saved(&json!({"tool_input": {"command": "*** Begin Patch\n*** Update File: a/E.tsx\n@@\n*** Add File: b.ts\n"}})), ["a/E.tsx", "b.ts"]);
-        assert_eq!(saved(&json!({"tool_input": {"path": "E.tsx"}})), ["E.tsx"]);
         assert_eq!(after("kimi", "x"), "x");
         assert!(after("gemini", "x").contains("AfterTool") && after("codex", "x").contains("PostToolUse"));
         assert!(steer(&["a b.png".into()]).contains("`raea show \"a b.png\"`"));

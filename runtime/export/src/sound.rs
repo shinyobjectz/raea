@@ -83,7 +83,7 @@ pub(crate) fn core_cues(js: &Path, dir: &Path, need_mix: bool) -> R<Option<(Vec<
     let fps = num(&conf, "fps").unwrap_or(30.0);
     let total = num(&conf, "frames").unwrap_or(60.0) as i64;
     let work = std::env::temp_dir();
-    let mut cx = Ctx { dir, work: &work, sounds: Vec::new(), scene: Vec::new(), clear: None, marker: None, mix: None, audible: HashMap::new(), brand: None, manifest: None, now: 0, said: Default::default(), made: HashMap::new(), scene3d: None, live3d: None };
+    let mut cx = Ctx { args: RenderArgs::default(), dir, work: &work, sounds: Vec::new(), scene: Vec::new(), clear: None, marker: None, mix: None, audible: HashMap::new(), brand: None, manifest: None, now: 0, said: Default::default(), made: HashMap::new(), scene3d: None, live3d: None };
     let (mut frames, mut notes) = (Vec::new(), Vec::new());
     for f in 0..total {
         app.world().resource::<ReactOutbox>().send(json!({"t": "event", "name": "raea-frame", "value": f}));
@@ -111,7 +111,7 @@ pub(crate) fn core_cues(js: &Path, dir: &Path, need_mix: bool) -> R<Option<(Vec<
         frames.push((f, Frame { screens: Vec::new(), mix: cx.mix, page: None, sounds: cx.sounds.clone(), scene: Vec::new(), clear: None, same: false }));
     }
     drop(app);
-    let p = program(&frames, w, h, fps);
+    let p = program(&frames, w, h, fps, false);
     let rows = raea_render::inserted_of(&p);
     let cues: Vec<raea_sys_mix::offline::Cue> = frames
         .iter()

@@ -1,6 +1,7 @@
 #!/bin/bash
 # The models raea runs on Linux, from this Mac into the Modal volume raea-models (docs/cloud-render.md, "Models"), for
 # the farm's GPUs and a cloud box to mount instead of fetching them on each cold start:
+# (what's here is the cloud side of zoo/zoo.tsv: every model sent has a cloud row there, zoo/README.md)
 #
 #   MODAL_PROFILE=raea deploy/modal/models.sh            # stage and upload
 #   deploy/modal/models.sh --dry                                 # stage only, and list what would go

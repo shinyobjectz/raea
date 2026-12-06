@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# The Sprites org raea's machines go in, sourced by deploy/sprites/box.sh, tools/linux-box.sh and tools/linux-check.sh
+# The Sprites org raea's machines go in, sourced by tools/linux-box.sh, tools/linux-check.sh and tools/release-machines.sh
 # (it sets ORG). The org is the one raea owns, written once in ~/.config/raea-cloud/sprites.env (RAEA_SPRITES_ORG=...),
 # never taken from the environment, and never one listed in private/cloud/sprites-denied.txt (orgs that belong to other
 # businesses). (No apostrophe may go in a ${VAR:?message}: it opens a quote that swallows the lines after it, as it

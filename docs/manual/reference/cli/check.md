@@ -1,22 +1,18 @@
 ---
 title: "raea check"
-summary: "Check a composition's text in a second, a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness."
+summary: "The one check: a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness."
 order: 43
-sources: ["apps/check/src/lib.rs", "apps/check/src/quick.rs", "apps/direction/src/check.rs", "sdk/raea/src/check.ts"]
+sources: ["apps/check/src/lib.rs", "apps/direction/src/check.rs", "sdk/raea/src/check.ts"]
 ---
 
-`raea check` has two speeds. On a composition with `--quick`, it renders three stills and measures the text:
-clipped, cramped, inside the safe areas, large enough to read, and what the stills' render found (3D parts clipping).
-The stills are a quarter in, the middle and the last frame of the length a render of frame 0 reports, however
-`durationInFrames` is written, and the report names them (`ok looked at frames 75, 150 and 299 of 300`).
-That takes about a second, so run it after every save. On an exported video, it measures everything the floor asks
-of a finished piece. Each finding is an error, a warn or a note (raea's one finding, as `raea scene lint` and a
+`raea check` is the one check. A render runs it on its own export at its end and keeps what it found in
+OUT.check.json beside it; run it yourself to check an export again. On an exported video, it measures everything the
+floor asks of a finished piece. Each finding is an error, a warn or a note (raea's one finding, as `raea scene lint` and a
 render's manifest have it), says on which frames and how to fix it, and the command exits 1 while an error stands.
 A check of a file in a raea project keeps its findings in the project's record (`.raea/record/`), beside its
 renders', which `raea findings` and `raea goal next` read.
 
 ```sh
-raea check piece.tsx --quick --platform tiktok
 raea render piece.tsx -o piece.mp4 --manifest render.json
 raea check piece.mp4 --manifest render.json --words words.json --platform tiktok -o check.json
 ```
@@ -36,7 +32,7 @@ reported as a note, since the mix sets the delivery's level.
 
 ## Every rule a project holds
 
-On a project, or a composition's file, with no `--quick`, `raea check` runs every rule that applies to each
+On a project, or a composition's file, `raea check` runs every rule that applies to each
 composition: raea's floor on its newest render, and every line with a check in your taste, the workspace's
 `taste.ts` and the project's own. A rule is such a line: its words, and the check that holds it, one of raea's six
 measured forms, one of raea's checks by name with its values, or a `.ts` check of your own by its path.
@@ -78,9 +74,8 @@ last change is still joined, with a note that what it measured may have moved.
 ## Usage
 
 ```sh
-raea check EDIT.tsx --quick [--shape S] [--platform P] [--taste T] [-o check.json]   (three stills of a composition checked for text: clipped, cramped, safe areas, sizes; about a second)
-raea check [PROJECT|EDIT.tsx] [--composition ID] [--only ID] [--taste T] [--render OUT | --no-render] [--json]   (every check that applies to each composition, over its frames: raea's floor on its newest render, the person's, the workspace's and the project's taste.ts (each line's check: one of raea's forms or checks by name, or a project's .ts check); what needs a render and has none waits, and says so)
-raea check VIDEO.mp4 [--manifest render.json] [--words W.json] [--perception P.json] [--things T.json] [--shape 16:9|9:16|4:5|1:1] [--platform tiktok|reels|shorts] [--taste taste.ts|DIR] [-o check.json]   (an export against the floor: clipped text, contrast, safe areas, freezes, flashing, cues, loudness, blotching, a placeholder brand kit, and with --things what `raea fingerprint things --json` found: a thing floating or passing through another, the camera lurching mid-move, an empty frame; its findings errors, warns and notes)
+raea check [PROJECT|EDIT.tsx] [--composition ID] [--only ID] [--render OUT | --no-render] [--json]   (every check that applies to each composition, over its frames: raea's floor on its newest render, the person's, the workspace's and the project's taste.ts (each line's check: one of raea's forms or checks by name, or a project's .ts check); what needs a render and has none waits, and says so)
+raea check VIDEO.mp4 [--manifest render.json] [--words W.json] [--perception P.json] [--shape 16:9|9:16|4:5|1:1] [--platform tiktok|reels|shorts] [-o check.json]   (an export against the floor: clipped text, contrast, safe areas, freezes, flashing, cues, loudness, blotching, a placeholder brand kit; its findings errors, warns and notes)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 1 argument besides its flags.
@@ -96,11 +91,8 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 | `--only` | `ID` | Run one rule's check: a check of raea's by name (`text-above`) or a project check's id (its `check({ id })`). |
 | `--perception` | `P.json` | Where the face is on each frame (the `perception.json` `raea cut` writes), to find text over a face. |
 | `--platform` | `P` | Check the safe areas against this platform's buttons and captions. |
-| `--quick` | – | Check a composition's text from three stills instead of checking an export. |
 | `--render` | `OUT` | Join this render instead of the composition's newest in the project's record. |
 | `--shape` | `S` | The delivery's aspect ratio, for its safe areas. |
-| `--taste` | `T` | The person's taste files: the rules in them that carry a `check` are applied too. |
-| `--things` | `T.json` | what `raea fingerprint things FILE --json` found in the video (a thing floating or passing through another, the camera lurching mid-move, an empty frame), as findings |
 | `--words` | `W.json` | The transcript, to check cues against their words and the voice against the music. |
 | `-o` | `check.json` | Write the findings as JSON, for a later review or for `raea goal next`. |
 

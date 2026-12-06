@@ -65,54 +65,57 @@ pub(crate) struct Sound {
     bus: Option<String>,
 }
 
-/// `render --keys PATH`: each frame's key written there and nothing drawn (keys.rs).
-pub(crate) static KEYS: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+/// What `raea render`'s flags ask of one render, read once from the command line (render.rs) and carried in its Ctx,
+/// so two renders in one process each keep their own. `render_bundle` (the iPhone's entry, `render --bundle`) renders
+/// with none of them.
+#[derive(Clone, Debug, Default)]
+pub struct RenderArgs {
+    /// `--keys PATH`: each frame's key written there and nothing drawn (keys.rs)
+    pub keys: Option<PathBuf>,
+    /// `--manifest PATH` (or the layers' render.json beside the output): where the render's manifest goes
+    pub manifest: Option<PathBuf>,
+    /// `--stage WxH`: a responsive composition (one that lays out from useVideoConfig) laid out at a stage's size, as
+    /// the legacy app's stage plays it (live.rs open), so a game's render can be checked against its frames at its own size
+    pub stage: Option<(u32, u32)>,
+    /// `--10bit`: the video as HEVC Main10 from P010, whose decoded colours match the render exactly (8-bit
+    /// limited-range H.264 errs up to 2/255 by its own round trip; lightspeed Q3.colour)
+    pub ten_bit: bool,
+    /// `--aov` (docs/raytracing.feature RT1): each frame's motion vectors and depth beside its picture, in DIR/motion
+    /// and DIR/depth, for a neural or denoising pass after the render (`raea neural`)
+    pub aov: bool,
+    /// `--alpha`: PNGs (a frame or a folder) kept transparent where the composition draws nothing, the pages
+    /// composited over a clear background instead of black: overlays for another editor's timeline
+    pub alpha: bool,
+    /// `--kbps N`: the video's average bitrate (raea_io_media::default_kbps when None, from the size and frame rate)
+    pub kbps: Option<u32>,
+    /// `--quality Q` (0..1, or draft 0.6, high 0.85, master 0.95): constant quality in place of a bitrate
+    pub quality: Option<f32>,
+    /// what the command line gave the composition (`--props`, `--scale`, `--hold`), for the manifest: a check of the
+    /// file knows what it was rendered with
+    pub given: Option<Value>,
+}
 
-/// `render --manifest PATH` (the CLI's; render_bundle keeps its signature for the iPhone): where render.json goes.
-static MANIFEST: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+impl RenderArgs {
+    /// The encoder's options these flags ask for.
+    fn encode_opts(&self) -> raea_runtime_encode::RenderOpts {
+        raea_runtime_encode::RenderOpts { ten_bit: self.ten_bit, kbps: self.kbps, quality: self.quality, ..Default::default() }
+    }
+}
 
 /// The manifest, its folder made first (2D stills write it before their frames): the composition's length in frames
-/// (whatever was rendered of it; raea check --quick samples by it, #86), boxes as drawn, findings, sounds, and whether
-/// it drew 3D (an export in layers draws the 3D in the layer under the page, docs/layers.feature LA2a).
-fn write_manifest(cx: &mut Ctx, (w, h, fps, length): (u32, u32, f64, i64), found: Vec<raea_core_facts::Finding>, heard: impl FnOnce(&Ctx) -> Value) -> R<()> {
-    let (Some(path), Some(frames)) = (MANIFEST.lock().unwrap().clone(), cx.manifest.take()) else { return Ok(()) };
+/// (whatever was rendered of it, #86), boxes as drawn, findings, sounds, and whether it drew 3D (an export in layers
+/// draws the 3D in the layer under the page, docs/layers.feature LA2a). A game's engine opens only at its first frame
+/// with any 3D, so a 2D game is `has3d: false` and its flat colours aren't given a 3D light's exposure advice
+/// (12-05: a 2D playable's every frame was told it "clips to white").
+fn write_manifest(cx: &mut Ctx, (w, h, fps, length): (u32, u32, f64, i64), (found, seen): scene::Told, heard: impl FnOnce(&Ctx) -> Value) -> R<()> {
+    let (Some(path), Some(frames)) = (cx.args.manifest.clone(), cx.manifest.take()) else { return Ok(()) };
     path.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut v = json!({"width": w, "height": h, "fps": fps, "length": length, "frames": frames, "findings": raea_core_facts::finding::ranked(found), "sounds": heard(cx), "not_applied": not_applied::seen(), "layers": raea_sys_layers::finish(fps), "has3d": cx.scene3d.is_some() || cx.live3d.is_some()});
-    // the parts SG9 needs (scene.rs's SEEN: stills' parts on screen, a longer render's remounts), and --props and --scale
-    for more in [scene::SEEN.lock().unwrap().take(), GIVEN.lock().unwrap().clone()] {
+    let mut v = json!({"width": w, "height": h, "fps": fps, "length": length, "frames": frames, "findings": raea_core_facts::finding::ranked(found), "sounds": heard(cx), "not_applied": not_applied::seen(), "layers": raea_sys_layers::finish(fps), "has3d": cx.scene3d.is_some()});
+    // the parts SG9 needs (the end checks' `seen`: stills' parts on screen, a longer render's remounts), and --props and --scale
+    for more in [seen, cx.args.given.clone()] {
         v.as_object_mut().into_iter().zip(more.and_then(|m| m.as_object().cloned())).for_each(|(m, more)| m.extend(more));
     }
     std::fs::write(&path, v.to_string()).map_err(|e| format!("{}: {e}", path.display()))
-}
-
-/// `render --stage WxH`: a responsive composition (one that lays out from useVideoConfig) laid out at a stage's size, as
-/// the legacy app's stage plays it (live.rs open), so a game's render can be checked against its frames at its own size.
-static STAGE: std::sync::Mutex<Option<(u32, u32)>> = std::sync::Mutex::new(None);
-
-/// `render --10bit` (or RAEA_EXPORT_10BIT=1): the video as HEVC Main10 from P010, whose decoded colours match the
-/// render exactly (8-bit limited-range H.264 errs up to 2/255 by its own round trip; lightspeed Q3.colour).
-static TEN_BIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// `render --aov` (docs/raytracing.feature RT1): each frame's motion vectors and depth beside its picture, in DIR/motion
-/// and DIR/depth, for a neural or denoising pass after the render (`raea neural`).
-static AOV: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// `render --alpha`: PNGs (a frame or a folder) kept transparent where the composition draws nothing, the pages
-/// composited over a clear background instead of black: overlays for another editor's timeline.
-static ALPHA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// `render --kbps N`: the video's average bitrate (raea_io_media::default_kbps when 0, from the size and frame rate).
-static KBPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-
-/// `render --quality Q` (0..1, or draft 0.6, high 0.85, master 0.95), as f32 bits: constant quality in place of a
-/// bitrate (u32::MAX: none).
-static QUALITY: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(u32::MAX);
-
-fn render_opts() -> raea_runtime_encode::RenderOpts {
-    use std::sync::atomic::Ordering::Relaxed;
-    let kbps = Some(KBPS.load(Relaxed)).filter(|k| *k > 0);
-    let quality = Some(QUALITY.load(Relaxed)).filter(|q| *q != u32::MAX).map(f32::from_bits);
-    raea_runtime_encode::RenderOpts { ten_bit: TEN_BIT.load(Relaxed), kbps, quality, ..Default::default() }
 }
 
 /// What one frame of the composition is.
@@ -134,6 +137,8 @@ pub struct Frame {
 }
 
 pub(crate) struct Ctx<'a> {
+    /// what the command line asked of this render
+    args: RenderArgs,
     dir: &'a Path,
     work: &'a Path,
     sounds: Vec<Sound>,

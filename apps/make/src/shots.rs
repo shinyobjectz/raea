@@ -1,8 +1,7 @@
 //! Blocking a shot list (docs/goal.feature MK15): `raea make framing` renders each shot's first, middle and last
-//! frame and puts them on one sheet, a row a shot, each stamped with its name and time, so the person, `raea ask`
-//! (make.framing.*) and the critic (`raea judge --kind shot`) see every shot's start and end at once; `raea make
-//! lenschart SHOT` renders a shot's first frame at 18, 24, 35, 50, 85 and 135 mm (RAEA_LENS, core/review) to choose its
-//! lens before it's moved.
+//! frame and puts them on one sheet, a row a shot, each stamped with its name and time, so the person sees every shot's
+//! start and end at once; `raea make lenschart SHOT` renders a shot's first frame at 18, 24, 35, 50, 85 and 135 mm
+//! (RAEA_LENS, core/review) to choose its lens before it's moved.
 
 use std::path::{Path, PathBuf};
 
@@ -82,7 +81,7 @@ pub fn framing(dir: &Path, m: &Goal, only: &[String], out: &Path) -> Result<Stri
     }
     let file = out.join("framing.png");
     sheet("Framing: each shot's first, middle and last frame", &rows, 480, &file)?;
-    Ok(format!("wrote {} ({} shot{}); ask it: raea ask {} --set make  (the framing questions apply); judge it: raea judge {} --kind shot", file.display(), shots.len(), if shots.len() == 1 { "" } else { "s" }, file.display(), out.display()))
+    Ok(format!("wrote {} ({} shot{})", file.display(), shots.len(), if shots.len() == 1 { "" } else { "s" }))
 }
 
 /// One shot's first frame at every lens of the chart, on one sheet (OUT/lens-SHOT.png).

@@ -69,6 +69,11 @@ class FakeGpu:
     def starmap(self, calls, order_outputs=False, return_exceptions=True):
         return [self.remote(*c) for c in calls]
 
+    def spawn(self, *a, **kw):
+        # a run spawned on its own (farm_plan.hedged, waited): answered at once
+        r = self.remote(*a, **kw)
+        return type("Done", (), {"get": lambda self, timeout=None: r, "cancel": lambda self: None})()
+
 
 lines = []
 log = lambda t, err=False: lines.append(t)
@@ -123,6 +128,14 @@ clips = sorted(man["sounds"]["clips"], key=lambda c: c["from"])
 assert [(c["key"], c["from"], c["to"]) for c in clips] == [("n3", 0, 40), ("n8", 40, 60)], clips
 assert abs(clips[0]["at"] - 1.0) < 1e-6 and abs(clips[1]["at"] - 9.0) < 1e-6 and clips[0].get("fadeIn") == 0.012 and clips[1].get("fadeOut") == 0.012, clips
 ok("a split render's manifest is its runs' joined: all 60 frames, and each clip whole with its source time")
+# 12-04 (StreetTalk round 22): each run numbers its React nodes its own way, so one clip came back as n3 then n11 by
+# turns; joined only by key, it stayed in pieces and the sound check called every seam a cut inside a word
+m2 = fp.joined({"frames": []}, [
+    {"frames": [{"frame": 0}], "sounds": {"fps": 30, "clips": [{"key": "n3", "src": "t.mp4", "from": 0, "to": 60, "at": 194.667}]}},
+    {"frames": [{"frame": 60}], "sounds": {"fps": 30, "clips": [{"key": "n11", "src": "t.mp4", "from": 60, "to": 90, "at": 196.667}]}},
+])
+assert [(c["src"], c["from"], c["to"]) for c in m2["sounds"]["clips"]] == [("t.mp4", 0, 90)], m2["sounds"]["clips"]
+ok("a clip carried across a run's seam under another key is joined whole")
 
 lines.clear()
 long = FakeGpu(root, length=1000)
@@ -250,6 +263,14 @@ g = Flat(root, name="T4")
 assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jn", "gpus": 2, "cpus": 0}, os.path.join(root, "jobs", "jn", "work"), log, g, {}, run) == 0, lines
 assert g.nv and not any(g.nv), g.nv
 ok("a piece with 3D draws on GPUs with NVENC and NVDEC asked for; a 2D piece kept on GPUs doesn't ask")
+# the job says so (opts nv): "1" puts a 2D piece on GPUs with them, "0" keeps a 3D piece's GPU without them
+g, c = Flat(root, name="T4"), Flat(root)
+assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jn", "gpus": 2, "cpus": 8, "nv": "1"}, os.path.join(root, "jobs", "jn", "work"), log, g, {}, run, cpu_render=c) == 0, lines
+assert not c.calls and g.nv and all(g.nv), (c.calls, g.nv)
+g, c = Flat(root, name="T4", has3d=True), Flat(root)
+assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jn", "gpus": 2, "cpus": 8, "nv": "0"}, os.path.join(root, "jobs", "jn", "work"), log, g, {}, run, cpu_render=c) == 0, lines
+assert not c.calls and g.nv and not any(g.nv), (c.calls, g.nv)
+ok("a job's nv=1 draws a 2D piece on GPUs with NVENC and NVDEC; nv=0 keeps a 3D piece's GPU without them")
 
 # the join keeps every frame of runs that have B-frames, with the piece's sound (11-30: -shortest ended the joined
 # video 2 frames early, 892 of an 894-frame ad)
@@ -344,3 +365,50 @@ assert not any("waiting" in l for l in lines), lines
 ok("a GPU run that timed out fails the job instead of being waited on forever")
 
 shutil.rmtree(root)
+
+
+# a flat video's runs go out at once, and a run that hangs back is sent again (farm_plan.hedged, 12-03)
+class Call:
+    def __init__(self, answer_at, r, clock):
+        self.answer_at, self.r, self.clock, self.cancelled = answer_at, r, clock, False
+
+    def get(self, timeout=None):
+        if self.clock() >= self.answer_at:
+            return self.r
+        raise TimeoutError()
+
+    def cancel(self):
+        self.cancelled = True
+
+
+class Straggly:
+    """runs that answer after 10 s, but the first try of the run from frame 40 answers only after 500 s"""
+
+    def __init__(self, clock):
+        self.clock, self.spawned = clock, []
+
+    def with_options(self, **kw):
+        return self
+
+    def spawn(self, id, args, frames, first, *rest):
+        late = first == 40 and not any(f == 40 for f, _ in self.spawned)
+        c = Call(self.clock() + (500 if late else 10), {"code": 0, "s": 10.0, "frames": len(frames), "first": first}, self.clock)
+        self.spawned.append((first, c))
+        return c
+
+
+now = [0.0]
+clock = lambda: now[0]
+def tick(_s):
+    now[0] += 1
+st = Straggly(clock)
+lines.clear()
+calls = [("jh", ["render"], list(range(a, a + 10)), a, False, True) for a in range(0, 60, 10)]
+got = []
+assert fp.hedged(st, "CPU", calls, log, "frames", got=got, again=[], clock=clock, pause=tick) == 0, lines
+assert sorted(r["first"] for r in got) == [0, 10, 20, 30, 40, 50], got
+assert [f for f, _ in st.spawned].count(40) == 2, st.spawned
+assert now[0] < 100, now
+assert any("sent again" in l for l in lines), lines
+assert [c.cancelled for f, c in st.spawned if f == 40] == [True, True]
+ok("a run that hangs back while the rest are in is sent again, and the first answer kept: the render doesn't wait on it")

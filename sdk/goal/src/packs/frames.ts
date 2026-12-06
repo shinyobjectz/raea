@@ -6,16 +6,47 @@
 //     (no one reads it on a phone), under 48 px a warning.
 //   faces: frames two a second through the scene reader (raea cloud's farm). A face of a person in the shot (5% of the
 //     frame's height or more) touching an edge or a split screen's seam: a second or more is an error, shorter a
-//     warning. A split screen with a face in one half only is a warning.
+//     warning. The reader takes a hand or a bag at the edge for a face now and then (12-05, run 28: Elfster's "face cut by
+//     the left edge" was a hand at 0.79 then 0.65, where the people in the shot read 0.92 and over), so a run it's less
+//     than FACE_SURE sure of, and smaller than FACE_LIKE of the other faces in its frames, is a warning, never an error
+//     (the hand was 0.64 of the faces beside it; Body Shop's interviewer, cut by the edge at 0.74 and 0.61, was 0.98 of
+//     them, and stays an error). A split screen with a face in one half only is a warning.
 //   A face at the edge that's meant (someone walking out of shot) is said, with its reason, in OUT.despite.txt beside
 //   the video: its findings are then warnings.
 import { existsSync, readFileSync } from "node:fs"
 import { check, found } from "raea/check"
-import type { FileFacts } from "../facts.ts"
+import { footageIn, type FileFacts } from "../facts.ts"
 import { RATE, stem, type Faces } from "../media.ts"
+import { quote } from "../text.ts"
 
 /** a face this share of the frame's height or more is someone in the shot, not a passer-by far behind */
 export const FACE_MIN = 0.05
+/** a cut face is an error only when the reader is this sure, over its run, that it's a face (a face's score; 1 when the
+ *  reader gives none) */
+export const FACE_SURE = 0.8
+/** a doubtful face at least this share of the height of the other faces in its frame is taken as a face all the same */
+export const FACE_LIKE = 0.75
+/** a face at the top edge whose box is still this tall for its width has only lost its forehead (a close-up's usual
+ *  framing): the reader's whole face is 1.4 times as tall as wide, and its eyes sit about 40% down it, so a box under
+ *  0.9 has lost more than a third and the eyes with it (12-05, run 35: Dutch's speaker at the top edge read 1.05-1.07,
+ *  eyes, mouth and chin all in the picture, and was an error) */
+export const TOP_KEEPS = 0.9
+/** a face at a side edge is cut when more than this share of its box is past the edge: the reader's box runs past the
+ *  face on each side, and the eyes sit about 30% in from each side, so less is a cheek or the box's margin (12-05, run 39:
+ *  Body Shop's interviewer at the left edge, 2-5 px of a 65-75 px box past it, both eyes, mouth and chin in the picture,
+ *  was an error) */
+export const SIDE_OUT = 0.15
+/** a box a reader holds to the frame (flush with the edge, nothing past it): one this narrow for its height has lost more
+ *  than SIDE_OUT (the reader's whole faces read 0.62-0.80 wide for their height) */
+export const SIDE_KEEPS = 0.55
+/** which side edge cuts a face's box, if one does */
+export function sideCut(x: number, fw: number, fh: number, w: number): "the left edge" | "the right edge" | null {
+  for (const [by, past, flush] of [["the left edge", -x, x <= 1], ["the right edge", x + fw - w, x + fw >= w - 1]] as const) {
+    if (!flush) continue
+    if (past > 1 ? past / fw > SIDE_OUT : fw / fh < SIDE_KEEPS) return by
+  }
+  return null
+}
 /** least font sizes, in pixels of a frame 1080 wide (its shorter side): the Direct Response skill's table */
 export const TEXT_ERROR = 40
 export const TEXT_WARN = 48
@@ -42,17 +73,27 @@ export function splitsOf(fr: NonNullable<Faces>): Split[] {
 const near = (a: Split, b: Split) => a.axis === b.axis && Math.abs(a.at - b.at) <= 6
 const big = (fr: NonNullable<Faces>) => fr.faces.filter((f) => f[3] >= fr.h * FACE_MIN)
 
-/** what cuts a face in a frame: an edge of the frame, or a split screen's seam */
-function cutBy(fr: NonNullable<Faces>, splits: Split[]): string | null {
-  for (const [x, y, fw, fh] of big(fr)) {
-    if (x <= 1) return "the left edge"
-    if (x + fw >= fr.w - 1) return "the right edge"
-    if (y <= 1) return "the top edge"
-    if (y + fh >= fr.h - 1) return "the bottom edge"
-    for (const sp of splits) {
-      const [a, b] = sp.axis === "h" ? [y, y + fh] : [x, x + fw]
-      if ((a < sp.at - 2 && b > sp.at + 2) || Math.abs(b - sp.at) <= 3 || Math.abs(a - sp.at) <= 3) return "the split screen's seam"
-    }
+/** what cuts a face in a frame (an edge of the frame, or a split screen's seam), with how sure the reader is it's a face */
+function cutBy(fr: NonNullable<Faces>, splits: Split[]): { by: string; score: number; like: number | null } | null {
+  const faces = big(fr)
+  for (const [x, y, fw, fh, s] of faces) {
+    const score = Number.isFinite(s) ? s : 1
+    const side = sideCut(x, fw, fh, fr.w)
+    const by =
+      side ? side
+      : x <= 1 || x + fw >= fr.w - 1 ? null
+      : y <= 1 && fh / fw < TOP_KEEPS ? "the top edge"
+      : y + fh >= fr.h - 1 ? "the bottom edge"
+      : splits.some((sp) => {
+          const [a, b] = sp.axis === "h" ? [y, y + fh] : [x, x + fw]
+          return (a < sp.at - 2 && b > sp.at + 2) || Math.abs(b - sp.at) <= 3 || Math.abs(a - sp.at) <= 3
+        }) ? "the split screen's seam"
+      : null
+    if (!by) continue
+    // its height against the middle of the other faces' heights (null with no other face to go by)
+    const others = faces.filter((f) => f[0] !== x || f[1] !== y).map((f) => f[3]).sort((a, b) => a - b)
+    const like = others.length ? fh / others[Math.floor(others.length / 2)] : null
+    return { by, score, like }
   }
   return null
 }
@@ -82,10 +123,14 @@ export function cutFaces(frames: Faces[], rate = RATE): Finding[] {
   const held = raw.map((ss, i) => ss.filter((s) => (raw[i - 1] ?? []).some((o) => near(s, o)) || (raw[i + 1] ?? []).some((o) => near(s, o))))
   const out: Finding[] = []
   const hits = frames.map((fr, i) => (fr ? cutBy(fr, held[i]) : null))
-  for (const [i, j, by] of runs(hits)) {
+  for (const [i, j, { by }] of runs(hits, (a, b) => a.by === b.by)) {
     const from = i / rate
     const to = j / rate
-    out.push({ level: to - from >= 1 ? "error" : "warn", kind: "face-cut", at: from, until: to, says: `a face is cut by ${by} from ${from.toFixed(1)} s to ${to.toFixed(1)} s: reframe on the person (both eyes, mouth and chin inside the picture)${by.includes("seam") ? ", or cut between two singles" : " or cut away"}` })
+    const sure = hits.slice(i, j).reduce((n, h) => n + (h?.score ?? 0), 0) / (j - i)
+    const likes = hits.slice(i, j).map((h) => h?.like).filter((l): l is number => l != null)
+    const like = likes.length ? likes.reduce((n, l) => n + l, 0) / likes.length : null
+    const doubt = sure < FACE_SURE && (like === null || like < FACE_LIKE) ? ` (the reader is ${Math.round(sure * 100)}% sure it's a face: look)` : ""
+    out.push({ level: to - from >= 1 && !doubt ? "error" : "warn", kind: "face-cut", at: from, until: to, says: `a face${doubt} is cut by ${by} from ${from.toFixed(1)} s to ${to.toFixed(1)} s: reframe on the person (both eyes, mouth and chin inside the picture)${by.includes("seam") ? ", or cut between two singles" : " or cut away"}` })
   }
   const split = held.map((ss) => ss[0] ?? null)
   for (const [i, j, sp] of runs(split, near)) {
@@ -127,7 +172,7 @@ export function smallText(manifest: any): Finding[] {
   }
   const out: Finding[] = []
   for (const [text, { at, px }] of seen) {
-    const q = text.length > 40 ? `"${text.slice(0, 40)}..."` : `"${text}"`
+    const q = `"${quote(text, 40)}"`
     if (px < TEXT_ERROR) out.push({ level: "error", kind: "text-small", at, says: `${q} is ${px.toFixed(0)} px (in a 1080-wide frame): under ${TEXT_ERROR} px no one reads it on a phone. Make it bigger, or cut words so it fits bigger` })
     else if (px < TEXT_WARN) out.push({ level: "warn", kind: "text-small", at, says: `${q} is ${px.toFixed(0)} px: small for anything but a badge or small print (captions 52 px, hooks 64 px)` })
   }
@@ -146,7 +191,8 @@ export default check<FileFacts>(
     if (!f.made || f.kind !== "video") return
     const say = (x: Finding) => found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined ? x.at : [x.at, x.until] })
     if (f.manifest) for (const x of smallText(f.manifest)) say(x)
-    // the text's sizes are said even where the faces wait for a scene reader
+    // the text's sizes are said even where the faces wait for a scene reader; a render with no footage has no faces
+    if (!footageIn(f.manifest)) return
     const why = despite(f.abs)
     for (const x of cutFaces((await f.scene()).faces, RATE)) say(why && x.kind === "face-cut" ? { ...x, level: "warn", says: `${x.says} (despite: ${why})` } : x)
   },

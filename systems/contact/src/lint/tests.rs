@@ -170,3 +170,19 @@ fn a_thing_left_in_the_air_is_an_error_unless_it_glows_or_is_floating() {
     let (_, level, _, errors) = air(json!({}), json!({"emissive": {"red": 2200.0, "green": 120.0, "blue": 80.0, "alpha": 1.0}}));
     assert_eq!((level.as_str(), errors), ("note", 0));
 }
+
+#[test]
+fn a_mug_stands_on_the_table_not_on_its_coffee() {
+    let floor = part("floor", Vec3::new(0.0, -0.05, 0.0), Vec3::new(4.0, 0.1, 4.0));
+    let mug = part("mug", Vec3::new(0.3, 0.05, 0.2), Vec3::new(0.08, 0.1, 0.08));
+    // the coffee in it: its top 12 mm above the mug's foot, wholly inside the mug's box
+    let coffee = part("coffee", Vec3::new(0.3, 0.007, 0.2), Vec3::new(0.06, 0.01, 0.06));
+    let parts = [floor, mug, coffee];
+    match rest(&parts, 1) {
+        Rest::On { under, gap, .. } => {
+            assert_eq!(parts[under].label, "floor");
+            assert!(gap.abs() <= TOUCH, "{gap}");
+        }
+        r => panic!("the mug should rest on the floor: {r:?}"),
+    }
+}

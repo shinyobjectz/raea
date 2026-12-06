@@ -3,7 +3,7 @@
 //! call whose questions depend on whether anyone speaks when that isn't known), each clip cut once, the calls
 //! made in parallel, the answers streamed back as they come and kept. A pool that's spent partway keeps what came and
 //! reports the rest as waiting for it. `dry` cuts the media and says what would be sent, and spends nothing. A group can
-//! carry clips kept from an earlier call instead of a file to cut (`raea ask try`), and every question goes out with the
+//! carry clips kept from an earlier call instead of a file to cut (`try_words`), and every question goes out with the
 //! person's own calibration when it has earned one (calibrate.rs).
 
 use std::collections::{BTreeSet, HashMap};
@@ -50,10 +50,10 @@ pub struct Kept {
     pub sound_seconds: f64,
 }
 
-/// One answer, or why a question wasn't asked or still waits: the line `raea ask --json` prints for each.
+/// One answer, or why a question wasn't asked or still waits: one line of JSON each.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Answer {
-    /// its id in the record (`raea ask verdict` takes it)
+    /// its id in the record (`labels::verdict` takes it)
     pub answer: Option<String>,
     pub file: String,
     pub id: String,
@@ -285,7 +285,7 @@ pub fn run_groups(groups: Vec<Group>, unasked: Vec<Answer>, o: &Opts, out: &mut 
     sum
 }
 
-/// The clips a call sent, kept by hash for `raea ask try`.
+/// The clips a call sent, kept by hash for `try_words`.
 fn kept(m: &Media) -> Vec<String> {
     let each = |v: &[Vec<u8>], ext: &str| v.iter().map(|b| record::keep_media(b, ext)).collect::<Vec<_>>();
     [each(&m.videos, "mp4"), each(&m.stills, "jpg"), each(&m.sounds, "mp3")].concat()

@@ -11,6 +11,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 BIN=${1:-${RAEA_BIN:-$ROOT/target/release/raea}}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-aberration-check.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
@@ -30,7 +31,6 @@ for f in "$OUT"/seq/frame-*.png "$OUT"/alone*/frame-*.png; do
   [ "$px" -ge 200 ] || fail "sky: $(basename "$(dirname "$f")")/$(basename "$f") corner is $px (black sky)"
 done
 
-ssim() { ffmpeg -nostats -i "$1" -i "$2" -lavfi "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2; }
 for pair in "frame-00002 alone30 30" "frame-00003 alone50 50"; do
   set -- $pair
   s=$(ssim "$OUT/seq/$1.png" "$OUT/$2/frame-00000.png")

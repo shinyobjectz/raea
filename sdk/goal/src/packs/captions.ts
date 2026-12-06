@@ -15,9 +15,11 @@
 //     error (words dropped: "when they get"). Fillers (um, uh) aren't counted.
 // Letters are compared, not words: the reader often drops a caption's spaces ("Createyour GiftExchangehere.").
 import { check, found } from "raea/check"
-import type { FileFacts } from "../facts.ts"
+import { soundIn, type FileFacts } from "../facts.ts"
 import type { Word } from "../media.ts"
 import type { TextLine } from "./place.ts"
+import { asDigits, digitsIn } from "./numbers.ts"
+import { busOf } from "./sound.ts"
 
 /** a line of text the reader found in a frame: [x, y, w, h, text, score], in that frame's pixels */
 export type Read = TextLine
@@ -29,9 +31,6 @@ export const letters = (s: string) => s.toLowerCase().normalize("NFKD").replace(
 const FILLER = new Set(["um", "uh", "uhh", "umm", "mm", "mhm", "hmm", "er", "erm", "ah"])
 /** a line is a caption when this share of its letters is matched by what's said around it */
 export const CAPTION = 0.6
-/** the time around a caption that what it says may be heard: before it shows, after */
-const BEFORE = 2.5
-const AFTER = 1.0
 /** least score a read line counts at */
 export const LEAST = 0.6
 
@@ -66,7 +65,6 @@ export function fit(cap: string, said: string): { dist: number; bad: boolean[]; 
 
 /** the heard words whose time falls in [a, b] */
 const heardIn = (heard: Word[], a: number, b: number) => heard.filter((w) => w.end >= a && w.start <= b)
-const saidAround = (heard: Word[], a: number, b: number) => heardIn(heard, a - BEFORE, b + AFTER).map((w) => letters(w.text)).join("")
 
 /** a caption's showings: one line of text, from its first frame to its last (the same line in frames side by side), and
  *  how far down the frame its middle is (a share of the frame's height) */
@@ -96,13 +94,14 @@ const LINE = 0.7
  *  fitting what's said while they're up with few edits. A badge, an app's screen, a sign or an end card stays up or
  *  says something else. With captions up for under TRACK of the speech, the cut has none to hold */
 export function captionsOf(frames: Frame[], rate: number, heard: Word[]): Shown[] {
+  heard = asDigits(heard)
   const all: (Shown & { caps: boolean })[] = []
   frames.forEach((fr, i) => {
     const t = i / rate
     // a frame full of text is a screen or a card (an app, an end card, a product's label), not a caption over the picture
     if (fr.lines.filter(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4).length > BUSY) return
     for (const [, y, , h, text, score] of fr.lines) {
-      const key = letters(text)
+      const key = letters(digitsIn(text))
       if (score < LEAST || key.length < 4) continue
       const mid = (y + h / 2) / Math.max(1, fr.h)
       const last = all.findLast((s) => s.to >= t - 1.01 / rate && Math.abs(s.y - mid) <= ROW && similar(s.key, key))
@@ -149,12 +148,20 @@ function wholeWord(text: string, key: string, i: number, j: number): boolean {
 }
 
 /** the captions held to what's heard: letters shown that weren't said, and words said that no caption up then shows */
-export function compare(shown: Shown[], heard: Word[]): Finding[] {
+export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Finding[] {
+  heard = asDigits(heard)
+  placed = asDigits(placed)
   if (!shown.length) return []
   const out: Finding[] = []
-  // shown, not said: a run of three letters or more in a caption that the stretch of speech it fits doesn't have
+  // shown, not said: a run of three letters or more in a caption that the stretch of speech it fits doesn't have, in
+  // the export as heard again or in its takes' own words where the edit placed them (what captions are built from):
+  // 12-05, run 11, a second hearing of the same speech wrote "That's" and "take" otherwise, and right captions read as
+  // retyped
   for (const s of shown) {
-    const f = fit(s.key, heardIn(heard, s.from - 0.8, s.to + 0.4).map((w) => letters(w.text)).join(""))
+    const f0 = fit(s.key, heardIn(heard, s.from - 0.8, s.to + 0.4).map((w) => letters(w.text)).join(""))
+    const near = heardIn(placed, s.from - 0.8, s.to + 0.4)
+    const f1 = near.length ? fit(s.key, near.map((w) => letters(w.text)).join("")) : null
+    const f = f1 ? { ...f0, bad: f0.bad.map((b, i) => b && !!f1.bad[i]) } : f0
     for (let i = 0; i < f.bad.length; ) {
       if (!f.bad[i]) { i++; continue }
       let j = i
@@ -190,6 +197,17 @@ export function compare(shown: Shown[], heard: Word[]): Finding[] {
     const a = dropped[i].k - 1
     const b = dropped[j - 1].k + 1
     const inside = phrases && run.length >= 3 && shownAt(a) && shownAt(b) && run[0].start - heard[a].end < LINE && heard[b].start - run[run.length - 1].end < LINE
+    // the take's own words over the same stretch, captioned: the export heard again wrote them otherwise (12-05, run 11:
+    // the take's "he heard his label paw", captioned, was heard again as "he sleep with Paul")
+    const theirs = heardIn(placed, run[0].start - 0.2, run[run.length - 1].end + 0.2).filter((w) => letters(w.text) && !FILLER.has(letters(w.text)))
+    const covered = theirs.length > 0 && theirs.every((w) => {
+      const near = shown.filter((s) => w.end >= s.from - 2 && w.start <= s.to + 1.5).map((s) => s.key).join("")
+      return fit(letters(w.text), near).dist <= (letters(w.text).length >= 5 ? 1 : 0)
+    })
+    if (covered) {
+      i = j
+      continue
+    }
     const words = run.map((w) => w.text).join(" ")
     out.push(inside
       ? { level: "error", kind: "dropped", at: run[0].start, says: `"${words}" is said at ${run[0].start.toFixed(1)} s, between words the captions show, but no caption shows ${run.length > 1 ? "them" : "it"}: build the captions from the words file so they say every word` }
@@ -208,7 +226,8 @@ const HOOK_S = 5
  *  had none, read from its brief's "captions OR a text hook"): a cut with talking and no captions at all is an error,
  *  and so is a stretch of talking with none up. A text hook may be on screen beside them; it doesn't stand in for them.
  *  A brief that wants no captions says so, and the render says it with --despite captions WHY */
-export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) => boolean = () => false): Finding[] {
+export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) => boolean = () => false, onCard: (w: Word) => boolean = () => false): Finding[] {
+  heard = asDigits(heard)
   // a brief's "captions OR a text hook, never both" means not both in one frame (12-03, Shane): the hook may hold the
   // opening alone, so words in the first HOOK_S with other text up are covered by it; anywhere later it's no caption
   const said = heard.filter((w) => {
@@ -218,7 +237,9 @@ export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) =
   if (said.length < BARE.error.words) return []
   const fix = "caption every line from the words file (whole phrases in the brand's caption style); a text hook goes with the captions, never instead of them. If the brief asks for no captions, render with --despite captions WHY"
   if (!shown.length) return [{ level: "error", kind: "uncaptioned", at: said[0].start, says: `no captions over the talking: ${said.length} words, ${(said[said.length - 1].end - said[0].start).toFixed(1)} s, and no caption track (captions one after another under ${Math.round(TRACK * 100)}% of what's said, or fewer than ${CARDS} of them). ${fix}` }]
-  const up = (w: Word) => shown.some((s) => w.end >= s.from - 0.6 && w.start <= s.to + 0.3)
+  // a word is up when a caption is, or when text the render drew says it there (an end card with the line being said:
+  // captionsOf takes a frame full of text for a card, not captions; 12-05, run 28's Elfster end cards)
+  const up = (w: Word) => shown.some((s) => w.end >= s.from - 0.6 && w.start <= s.to + 0.3) || onCard(w)
   const out: Finding[] = []
   for (let i = 0; i < said.length; ) {
     if (up(said[i])) { i++; continue }
@@ -234,18 +255,70 @@ export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) =
   return out
 }
 
+/** a render manifest's texts as frames read at `RATE` a second: each text its ink box, read with full confidence */
+const RATE = 5
+export function framesOfManifest(manifest: unknown): { frames: Frame[]; rate: number } | null {
+  const m = manifest as { height?: number; fps?: number; frames?: { frame: number; text?: { text?: string; ink?: number[]; box?: number[]; opacity?: number }[] }[] } | null
+  if (!m?.frames?.length) return null
+  const fps = Number(m.fps) || 30
+  const h = Number(m.height) || 1920
+  const step = Math.max(1, Math.round(fps / RATE))
+  const frames: Frame[] = []
+  for (let i = 0; i < m.frames.length; i += step) {
+    const fr = m.frames[i]
+    const lines = (fr?.text ?? []).flatMap((t) => {
+      const b = t.ink ?? t.box
+      const text = String(t.text ?? "").trim()
+      return b && b.length >= 4 && text && (t.opacity ?? 1) > 0.2 ? [[b[0], b[1], b[2], b[3], text, 1] as Read] : []
+    })
+    frames.push({ h, lines })
+  }
+  return { frames, rate: fps / step }
+}
+
+/** the takes' own words where the edit placed them, on the cut's clock: each voice clip of the manifest's sound, its
+ *  take's words over the stretch it plays. A take that isn't here adds none */
+export async function placedWords(f: FileFacts): Promise<Word[]> {
+  const m = f.manifest
+  const fps = m?.sounds?.fps ?? m?.fps ?? 30
+  const out: Word[] = []
+  for (const c of m?.sounds?.clips ?? []) {
+    if (busOf(c) !== "voice") continue
+    const file = f.take(c.src)
+    if (!file) continue
+    const words = await f.takeWords(file).catch(() => [] as Word[])
+    const a = c.at
+    const b = c.at + (c.to - c.from) / fps
+    const shift = c.from / fps - c.at
+    for (const w of words) if (w.end > a && w.start < b) out.push({ ...w, start: Math.max(a, w.start) + shift, end: Math.min(b, w.end) + shift })
+  }
+  return out.sort((x, y) => x.start - y.start)
+}
+
 export default check<FileFacts>(
   { id: "captions", text: "everything said is captioned, and every caption says exactly what's heard there, no word added, changed or left out", over: "file", at: ["render", "publish", "done"], needs: ["words", "scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video") return
-    const heard = await f.words()
+    if (!f.made || f.kind !== "video" || !soundIn(f.manifest)) return
+    // numbers in words and in digits read alike on both sides (numbers.ts)
+    const heard = asDigits(await f.words())
     if (!heard.length) return
-    const sc = await f.scene()
-    const frames: Frame[] = sc.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
-    if (!frames.some((f) => f.lines.length) && sc.scenes.some((s) => s && s.texts === undefined)) return void found({ level: "note", says: "the scene reader here doesn't read text yet, so the captions weren't held to what's heard" })
-    const shown = captionsOf(frames, sc.rate || 2, heard)
-    const rate = sc.rate || 2
+    // the render's own texts when its manifest is here: exactly what it drew, where, every frame, and never the footage's
+    // own text (12-04, round 26: Elfster's phone recordings read as "HO Nam Grou Too Ur", and its captions, drawn at the
+    // top, weren't recognised as captions at all); else the export read frame by frame
+    const own = f.manifest ? framesOfManifest(f.manifest) : null
+    const sc = own ? null : await f.scene()
+    const frames: Frame[] = own ? own.frames : sc!.scenes.map((s) => ({ h: s?.h ?? 1, lines: (s?.texts ?? []) as Read[] }))
+    if (!own && !frames.some((f) => f.lines.length) && sc!.scenes.some((s) => s && s.texts === undefined)) return void found({ level: "note", says: "the scene reader here doesn't read text yet, so the captions weren't held to what's heard" })
+    const rate = own ? own.rate : sc!.rate || 2
+    const shown = captionsOf(frames, rate, heard)
     const textUp = (t: number) => (frames[Math.round(t * rate)]?.lines ?? []).some(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4)
-    for (const x of [...uncaptioned(shown, heard, textUp), ...compare(shown, heard)].sort((a, b) => a.at - b.at)) found({ level: x.level, says: x.says, seconds: x.at })
+    // only the render's own texts say a word on screen: the footage's own (a sign, a phone) never caption anything
+    const onCard = (w: Word) => {
+      if (!own) return false
+      const k = letters(w.text)
+      const at = (t: number) => letters((frames[Math.round(t * rate)]?.lines ?? []).map((l) => l[4]).join(" "))
+      return k.length > 0 && [w.start, (w.start + w.end) / 2, w.end].some((t) => at(t).includes(k))
+    }
+    for (const x of [...uncaptioned(shown, heard, textUp, onCard), ...compare(shown, heard, own ? await placedWords(f) : [])].sort((a, b) => a.at - b.at)) found({ level: x.level, says: x.says, seconds: x.at })
   },
 )

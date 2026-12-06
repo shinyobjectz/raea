@@ -259,7 +259,7 @@ pub(crate) fn sweep_stale_work_in(dir: &Path, now: std::time::SystemTime) {
             continue;
         }
         let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| now.duration_since(t).ok()).is_some_and(|d| d.as_secs() > 2 * 3600);
-        // raea-cli-r{pid}-ThreadId(n), raea-cli-b{pid}: gone only when the system says no such process is left, running
+        // raea-cli-r{pid}-ThreadId(n), raea-cli-b{pid}-{n}: gone only when the system says no such process is left, running
         // when it says it runs (this process's own folders too)
         let pid = name.get(10..).and_then(|s| s.split('-').next()).and_then(|p| p.parse::<u32>().ok());
         let running = pid.map(|p| if p == std::process::id() { Some(true) } else { raea_runtime_pid::running(p) });

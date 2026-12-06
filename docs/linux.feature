@@ -18,7 +18,7 @@ Feature: The Linux engine, as fast as it can be in the cloud
   What that says:
   - On a graphics card the GPU is idle (a wait of 0.01-0.06 ms): a frame is all CPU. React on QuickJS (no JIT; the Mac
     runs JavaScriptCore at 1.0-1.7 ms for the same frames, docs/rerender.feature RR0) and sync (the page synced and
-    drawn and the 3D prepared: runtime/export/src/fed.rs's FrameLog) are 83-85% of it, the rest more of the main
+    drawn and the 3D prepared: RAEA_FRAME_LOG's sync, runtime/export/src/fed.rs) are 83-85% of it, the rest more of the main
     thread's own work (RAEA_TIMES' fed is 98% of the frame on the A10G).
   - So the host's CPU sets the speed, not the card: the L4 loses to the A10G on the CPU side alone, with the same idle
     GPU. Hosts under one GPU kind differ too: A10G hosts ran 1.52-2.11 s on one single-thread probe (Intel with AVX-512

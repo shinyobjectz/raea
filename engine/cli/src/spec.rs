@@ -83,11 +83,6 @@ pub fn taste_file(dir: &Path, name: &str) -> Option<(PathBuf, String)> {
     })
 }
 
-/// `--taste`'s .ts files, each checked as Taste.
-pub fn tastes_ts(args: &[String]) -> R<Vec<schema::Taste>> {
-    raea_app_direction::check::taste_files(args).iter().map(|f| read_spec(f)).collect()
-}
-
 /// `raea spec FILE.ts [--as KIND]`: the default export as JSON, checked as KIND (by default from the file's name:
 /// brief, script, taste or parts in it; anything else is checked as Taste, the files in
 /// ~/.raea/taste being named for their kind).

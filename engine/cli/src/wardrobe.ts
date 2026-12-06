@@ -1,7 +1,7 @@
 // The host's side of `raea make clothes` (clothes.ts) on the native raea. SOMA-X's two body files are fetched once at a
 // fixed commit (NVlabs/SOMA-X, Apache-2.0, checked by their SHA-256 and kept with the licence in raea's models
-// folder, soma/) and SOMA's body is made from them once (tools/clothes/body_np.py, no Blender). A garment is sewn
-// (sewn.ts: a pattern cut to SOMA, draped and baked) or made by procedure on the skin (tools/clothes/garment_np.py
+// folder, soma/) and SOMA's body is made from them once by Blender (tools/clothes/body.py). A garment is sewn
+// (sewn.ts: a pattern cut to SOMA, draped and baked) or made by procedure on the skin (tools/clothes/garment.py
 // cover); both are worn by `wear`. A project's garments are assets/clothes/NAME.json, their files in
 // assets/clothes/NAME/. (Garments measured from four drawn pictures were taken out on 11-15: paint on a
 // skin-tight shell showed no cut, hem or fold, and four pictures never agreed.)
@@ -86,7 +86,7 @@ function cover(raea: string, cwd: string, env: Env, a: { name: string; parts: st
   const s = soma(raea, env);
   mkdirSync(clothes, { recursive: true });
   const hard = a.hard ? ["--hard", ...(a.hard.sole !== undefined ? ["--sole", String(a.hard.sole)] : []), ...(a.hard.soleColour ? ["--sole-colour", a.hard.soleColour] : []), ...(a.hard.panels?.length ? ["--panels", a.hard.panels.join(",")] : [])] : [];
-  const said = python(raea, env, "garment_np.py", ["cover", join(s.body, "body.glb"), s.rig, file, a.parts, a.colour, String(a.stand), ...(under ? [under] : []), ...hard]);
+  const said = blender(raea, env, "garment.py", ["cover", join(s.body, "body.glb"), s.rig, file, a.parts, a.colour, String(a.stand), ...(under ? [under] : []), ...hard]);
   if (!existsSync(file)) throw new Error("no garment was written");
   return { said: [...s.made, ...said, `${relative(cwd, file)}. raea make clothes wear assets/characters/NAME ${a.over ? `${a.over} ` : ""}${a.name} puts it on SOMA's body.`].join("\n") + "\n" };
 }

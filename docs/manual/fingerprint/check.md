@@ -40,19 +40,9 @@ fingerprint.ts and teach it like any other.
 
 ## Things in a shot
 
-```sh
-raea render shot.tsx --layers -o shot.mp4           # the video and its layers (shot.layers)
-raea render shot.tsx --aov -o shot.aov              # its depth, beside it
-raea fingerprint things shot.mp4 --json > things.json
-raea check shot.mp4 --things things.json
-```
-
-`things` finds a piece's shots, the things in each (a render's layers, and anything marked on its notes) with their
-depth, and the camera's path. It says where a thing floats, where two pass through each other, where the camera lurches
-in the middle of a move, and where nothing is on screen. `raea check --things` turns those into findings beside the
-rest. Floating needs real depth: with the render's `--aov` pass beside it (`shot.aov` for `shot.mp4`) it uses the
-render's own depth, and without one it estimates depth from the picture, which can't always tell a hanging box from
-one on the floor.
+How a 3D shot's things sit and move (a thing floating or passing through another, a camera that lurches, an empty
+frame) is checked from what raea drew: `raea scene stage` before the render, and the render's own end checks from its
+manifest. Nothing reads it back off the frames, and `raea check --things` is gone.
 
 ## Profiles of work you admire
 

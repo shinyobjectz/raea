@@ -1,7 +1,7 @@
 #!/bin/bash
 # This machine's logins for raea's own clouds, beside any others it has and without changing their defaults
 # (docs/cloud-render.feature CR19): a Modal profile for raea's workspace, and a Sprites token for raea's Fly org, whose
-# name goes in ~/.config/raea-cloud/sprites.env (where deploy/sprites/box.sh reads it).
+# name goes in ~/.config/raea-cloud/sprites.env (where deploy/sprites/org.sh reads it, for tools/linux-check.sh's box).
 #
 #   sdk/cloud/deploy/login.sh          each one that's missing:
 #                                        Modal: a browser page asks you to approve; pick the raea workspace there.
@@ -36,7 +36,7 @@ check() {
   w=$(profile_ws)
   if [ "$w" = "$WS" ]; then echo "modal: profile $WS reaches workspace $WS"; else echo "modal: no profile for workspace $WS"; fi
   if has_org; then echo "sprites: a token for org $ORG"; else echo "sprites: no token for org $ORG"; fi
-  if [ -f "$CONF" ]; then echo "box.sh org: $(sed -n 's/^RAEA_SPRITES_ORG=//p' "$CONF")"; else echo "box.sh org: not set ($CONF)"; fi
+  if [ -f "$CONF" ]; then echo "sprites org: $(sed -n 's/^RAEA_SPRITES_ORG=//p' "$CONF")"; else echo "sprites org: not set ($CONF)"; fi
 }
 
 if [ "${1:-}" = check ]; then

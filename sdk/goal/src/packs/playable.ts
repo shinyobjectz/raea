@@ -65,7 +65,7 @@ export const playablePack = check<Job>({ id: "playable", text: "each network's p
   const asked: ("portrait" | "landscape")[] = want === "both" ? ["portrait", "landscape"] : [want]
   const missing = asked.filter((s) => !shapes.has(s))
   for (const s of missing)
-    found({ says: `${p.game} registers no ${s} composition (it has ${m.compositions.map((c) => `${c.id} ${c.width}x${c.height}`).join(", ") || "none"})`, about: [p.game], fix: want === "both" ? "register a portrait and a landscape composition of the game, the host plays the one nearest the screen; or say orientation in the brief" : undefined })
+    found({ says: `${p.game} registers no ${s} composition (it has ${m.compositions.map((c) => `${c.id} ${c.width}x${c.height}`).join(", ") || "none"})`, about: [p.game], fix: want === "both" ? "if the brief asks for one shape only (9:16, or portrait), that's its orientation: write `orientation: \"portrait\"` (or \"landscape\") in brief.ts's playable goal and export again, never a stand-in of the other shape; if the brief names no shape, register a portrait and a landscape composition of the game (the host plays the one nearest the screen)" : undefined })
   for (const pg of m.pages.filter((x) => x.bytes > CAP)) found({ says: `${pg.file} is ${Math.round(pg.bytes / 1024)} KB, over the ${CAP / 1024} KB cap`, about: [pg.file] })
   const written = new Set(m.pages.map((x) => x.network))
   for (const net of [...networksOf(p), "preview"].filter((n) => !written.has(n))) found({ says: `no ${net} page in the last export`, about: [`${OUT}/${nameOf(p)}-${net}`] })

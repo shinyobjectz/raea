@@ -19,7 +19,8 @@ impl BlitzPage {
         let alpha = |n: blitz_dom::NodeId| alpha(doc, n);
         let stamps = |n: blitz_dom::NodeId, entry: &mut serde_json::Value| stamps(doc, n, entry);
         let (mut videos, mut text, mut pictures) = (Vec::new(), Vec::new(), Vec::new());
-        let mut owned: Vec<(blitz_dom::NodeId, Vec<String>)> = Vec::new();
+        // each owner's words, and the colour each is drawn in (its text node's parent's: a caption's accent span)
+        let mut owned: Vec<(blitz_dom::NodeId, Vec<String>, Vec<String>)> = Vec::new();
         // the whole document: a composition's sequences and screens are pages of their own under the root's
         let mut stack = vec![doc.root_node().id];
         while let Some(n) = stack.pop() {
@@ -121,19 +122,20 @@ impl BlitzPage {
             if node.parent.is_none_or(|p| alpha(p) <= 0.01) {
                 continue;
             }
-            match owned.iter_mut().find(|(o, _)| *o == owner) {
-                Some((_, ws)) => ws.push(words.to_string()),
-                None => owned.push((owner, vec![words.to_string()])),
+            let ink = node.parent.and_then(|p| doc.get_node(p)).and_then(|x| x.primary_styles()).filter(|_| !words.trim().is_empty()).map(|s| css(s.clone_color()));
+            match owned.iter_mut().find(|(o, _, _)| *o == owner) {
+                Some((_, ws, inks)) => {
+                    ws.push(words.to_string());
+                    inks.extend(ink);
+                }
+                None => owned.push((owner, vec![words.to_string()], ink.into_iter().collect())),
             }
         }
-        for (owner, words) in owned {
+        for (owner, words, inks) in owned {
             let Some(words) = run_text(&words) else { continue };
             let (Some(b), Some(node)) = (rect(owner), doc.get_node(owner)) else { continue };
             let Some(s) = node.primary_styles() else { continue };
-            let c = s.clone_color().to_color_space(style::color::ColorSpace::Srgb);
-            let [cr, cg, cb] = [c.components.0, c.components.1, c.components.2].map(|v| (v.clamp(0.0, 1.0) * 255.0).round());
-            let ca = c.alpha;
-            let color = if ca >= 1.0 { format!("rgb({cr}, {cg}, {cb})") } else { format!("rgba({cr}, {cg}, {cb}, {})", (ca * 1000.0).round() / 1000.0) };
+            let color = css(s.clone_color());
             let font = s.get_font();
             let align = match s.clone_text_align() {
                 TextAlignKeyword::Center | TextAlignKeyword::MozCenter => "center",
@@ -153,6 +155,17 @@ impl BlitzPage {
             }
             let mut t = json!({"text": words, "box": [r(b.x), r(b.y), r(w), r(h)], "opacity": (alpha(owner) * 100.0).round() / 100.0,
                 "color": color, "size": font.font_size.computed_size().px() as f64, "weight": font.font_weight.value() as f64, "align": align});
+            // the colours its words are drawn in, when any differs from the line's (an accent span, a word lit as it's
+            // said): contrast measures each, so a dark word on a dark plate is found though the line's colour is light
+            let mut drawn: Vec<String> = Vec::new();
+            for i in inks {
+                if !drawn.contains(&i) {
+                    drawn.push(i);
+                }
+            }
+            if drawn.iter().any(|i| *i != color) {
+                t["inks"] = json!(drawn);
+            }
             // where the letters are across the lines (each line's offset is its alignment's), as a box of its own: a
             // centred line in a full-width box is tested by this, not the box (raea check's safe-area rule, #89)
             if let Some(l) = node.element_data().and_then(|e| e.inline_layout_data.as_ref()) {
@@ -404,6 +417,13 @@ fn svg_runs(g: &usvg::Group, a: f64) -> Vec<(String, usvg::Rect, f64)> {
         }
     }
     out
+}
+
+/// A computed colour as CSS (`rgb(…)`, or `rgba(…)` when it isn't opaque), as the manifest writes text colours
+fn css(c: style::color::AbsoluteColor) -> String {
+    let c = c.to_color_space(style::color::ColorSpace::Srgb);
+    let [cr, cg, cb] = [c.components.0, c.components.1, c.components.2].map(|v| (v.clamp(0.0, 1.0) * 255.0).round());
+    if c.alpha >= 1.0 { format!("rgb({cr}, {cg}, {cb})") } else { format!("rgba({cr}, {cg}, {cb}, {})", (c.alpha * 1000.0).round() / 1000.0) }
 }
 
 /// A run's words from its text nodes, in order: joined by a space, as caption words set one a span are; or, when every

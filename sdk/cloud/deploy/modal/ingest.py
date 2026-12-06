@@ -29,6 +29,9 @@ LIB = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "tools", "libra
 
 app = modal.App("raea-ingest", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]"))
 secret = modal.Secret.from_name("raea-ingest")
+# GROQ_API_KEY: what's said in a library file is Whisper large-v3 on Groq, the only transcriber in the cloud (12-06,
+# Shane); the farm's own Groq secret
+groq_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_GROQ_SECRET", "raea-farm-groq"))
 
 # the largest file fetched for a frame: a phone's minute of 4K is about 400 MB
 MAX_BYTES = 2 << 30
@@ -190,7 +193,7 @@ server_image = indexer_image_for(None)
 # 2 cores and 8 GiB reserved (4 and 16 until 11-29): a 52 s clip measured 1.9 cores busy and 4.9 GB across its
 # processes, and from 11-17 to 11-29 the app's CPU and memory cost more than its GPU. A job that takes more is billed
 # for what it takes: these are floors, with no limit set
-@app.function(image=indexer_image, gpu=GPU, cpu=2, memory=8192, secrets=[secret], timeout=3600, max_containers=12, scaledown_window=120)
+@app.function(image=indexer_image, gpu=GPU, cpu=2, memory=8192, secrets=[secret, groq_secret], timeout=3600, max_containers=12, scaledown_window=120)
 def index_job(url: str, name: str, kind: str) -> dict:
     import json
     import subprocess as sp
@@ -199,9 +202,8 @@ def index_job(url: str, name: str, kind: str) -> dict:
         inp, out = os.path.join(d, "in.json"), os.path.join(d, "out.json")
         with open(inp, "w") as f:
             json.dump({"url": url, "name": name, "kind": kind}, f)
-        # what's said: Whisper large-v3 on OpenRouter when the secret has its key (words.ts), else Whisper base here
-        words = "openrouter" if os.environ.get("OPENROUTER_API_KEY") else "whisper"
-        r = sp.run(["node", "/app/cloud-cli.mjs", inp, out], cwd="/app", capture_output=True, text=True, timeout=3500, env={**os.environ, "RAEA_LIBRARY_WORDS": words})
+        # what's said: Whisper large-v3 on Groq (raea-feed host/library/words.ts), and nothing else
+        r = sp.run(["node", "/app/cloud-cli.mjs", inp, out], cwd="/app", capture_output=True, text=True, timeout=3500, env={**os.environ, "RAEA_LIBRARY_WORDS": "groq"})
         if r.returncode != 0 or not os.path.exists(out):
             return {"error": f"the indexer stopped ({r.returncode}): {(r.stderr or '')[-300:]}"}
         with open(out) as f:

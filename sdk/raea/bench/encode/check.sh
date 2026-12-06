@@ -9,6 +9,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 BIN=${1:-${RAEA_BIN:-$ROOT/target/release/raea}}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-encode-check.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
@@ -23,16 +24,16 @@ render() { # NAME OUT ARGS...
 render png "$OUT/png/" --at 45
 REF="$OUT/png/frame-00000.png"
 CROP=crop=1600:500:200:1060
-metric() { # A B FILTER(ssim|psnr) [CROP]
-  local c=${4:+$4,}
-  ffmpeg -nostats -i "$1" -i "$2" -lavfi "[0]${c}format=rgb24[a];[1]${c}format=rgb24[b];[a][b]$3" -f null - 2>&1 | grep -oE '(All|average):[0-9.]+' | cut -d: -f2
+psnr() { # A B [CROP]
+  local c=${3:+$3,}
+  ffmpeg -nostats -i "$1" -i "$2" -lavfi "[0]${c}format=rgb24[a];[1]${c}format=rgb24[b];[a][b]psnr" -f null - 2>&1 | grep -oE 'average:[0-9.]+' | cut -d: -f2
 }
 measure() { # NAME ARGS...: render, then "mbps ssim textpsnr"
   local n=$1; shift
   render "$n" "$OUT/$n.mp4" "$@"
   ffmpeg -v error -y -i "$OUT/$n.mp4" -vf "select=eq(n\,45)" -frames:v 1 "$OUT/$n-45.png"
   local mbps; mbps=$(ffprobe -v error -show_entries format=bit_rate -of csv=p=0 "$OUT/$n.mp4" | awk '{printf "%.1f", $1/1e6}')
-  echo "$mbps $(metric "$OUT/$n-45.png" "$REF" ssim) $(metric "$OUT/$n-45.png" "$REF" psnr $CROP)"
+  echo "$mbps $(ssim "$OUT/$n-45.png" "$REF") $(psnr "$OUT/$n-45.png" "$REF" $CROP)"
 }
 read -r m s p <<< "$(measure default)"; echo "default        ${m} Mbit/s  SSIM $s  text PSNR $p dB"
 [ "$(echo "${p:-0} >= 47 && ${s:-0} >= 0.998" | bc)" = 1 ] || fail "default: text PSNR ${p:-none}, SSIM ${s:-none}"

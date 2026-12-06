@@ -55,7 +55,7 @@ pub fn with_preface(text: &str, dir: &Path) -> String {
         return text.to_string();
     }
     let p = format!(
-        "> **On Grok Bot.** raea runs on the person's Mac, not on your computer. Run every `raea` command there, and read\n> every file this skill links (3d.md, reference/cli.md and the rest) from its copy there, in {}, both\n> with Run a command on your local computer (the person turns on Settings → Computer → Execution on this computer).\n> No raea MCP server or hook is set up for you: after saving a composition run `raea check EDIT.tsx --quick` yourself,\n> and `raea show FILE` puts media in front of the person.\n",
+        "> **On Grok Bot.** raea runs on the person's Mac, not on your computer. Run every `raea` command there, and read\n> every file this skill links (3d.md, reference/cli.md and the rest) from its copy there, in {}, both\n> with Run a command on your local computer (the person turns on Settings → Computer → Execution on this computer).\n> No raea MCP server or hook is set up for you: a render checks its own output at its end (`raea check OUT.mp4`\n> checks one again), and `raea show FILE` puts media in front of the person.\n",
         dir.join("raea").display()
     );
     let Some(rest) = text.strip_prefix("---\n") else { return format!("{p}\n{text}") };

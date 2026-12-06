@@ -158,7 +158,7 @@ pub fn sheet_refs(dir: &Path, m: &Goal) -> Result<String, String> {
     rows.extend(refs.chunks(4).map(|c| c.iter().map(|t| Tile { img: t.img.clone(), label: t.label.clone() }).collect()));
     let file = dir.join("review/refs.png");
     sheet("Reference sheet: the style, then every object's reference", &rows, 320, &file)?;
-    Ok(format!("wrote {}: regenerate an outlier before any 3D (raea make refs --only ID); ask it: raea ask {} --std make.refs.outlier --std make.refs.two_objects --std make.refs.brands", file.display(), file.display()))
+    Ok(format!("wrote {}: regenerate an outlier before any 3D (raea make refs --only ID)", file.display()))
 }
 
 /// The flow that sends one reference to both generators, each at its face limit.

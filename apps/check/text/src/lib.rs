@@ -46,6 +46,9 @@ pub struct Run {
     /// its colour on each of those frames, beside `boxes`: a text can change colour while it reads the same (a step
     /// chip lighting up, grey on dark to dark on yellow), and its contrast is its colour on the frame it's measured at
     pub colors: Vec<String>,
+    /// the colours its words are drawn in on each of those frames, beside `colors`, when any differs from the line's (the
+    /// manifest's `inks`: a caption's accent word); empty when every word is in the line's colour
+    pub inks: Vec<Vec<String>>,
     /// its colour on its last frame
     pub color: String,
     pub size: f64,
@@ -70,11 +73,27 @@ impl Run {
             _ => &self.color,
         }
     }
+
+    /// Every colour its words are drawn in on that frame: the line's, and an accent span's beside it (12-06: a line
+    /// recorded only by its own colour hid a dark word on a dark plate)
+    pub fn middle_inks(&self) -> Vec<&str> {
+        let n = self.boxes.len();
+        let mut all = vec![self.middle_color()];
+        let at = if n > 1 && self.inks.len() == n { self.inks.get(n / 2) } else { self.inks.last() };
+        for i in at.into_iter().flatten() {
+            if !all.contains(&i.as_str()) {
+                all.push(i);
+            }
+        }
+        all
+    }
 }
 
 /// The brand kit the cut was styled from (brand/ at or above the manifest's or the video's folder, as render finds
-/// brand.css): a kit `raea brand` read from a thin fetch that nobody corrected by hand is a placeholder, P1; a brand.css
-/// with no brand.json beside it wasn't read from the brand at all, P2
+/// brand.css): a kit `raea brand` read from a thin fetch that nobody corrected by hand is a placeholder, and a brand.css
+/// with no brand.json beside it wasn't read from the brand at all, both P2: where a kit came from is a note for the person
+/// at sign-off, not a fault in the cut (12-05, run 39: all four of Body Shop's cuts held an error for a fetch of the
+/// brand's site that read 40 of its 95 colour and face variables)
 pub fn brand_kit(near: &[&str], issues: &mut Vec<Issue>, passed: &mut Vec<String>) {
     let mut seen = std::collections::HashSet::new();
     for start in near.iter().filter(|p| !p.is_empty()) {
@@ -95,7 +114,7 @@ pub fn brand_kit(near: &[&str], issues: &mut Vec<Issue>, passed: &mut Vec<String
                 let thin: Vec<&str> = kit["source"]["thin"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
                 let by_hand = kit["source"]["by_hand"].as_object().is_some_and(|o| !o.is_empty());
                 if !thin.is_empty() && !by_hand {
-                    issues.push(Issue { rule: "brand", p: 1, at: None, says: format!("styled from a placeholder kit: raea brand's fetch of {} was thin ({}) and nothing in brand.json's source.by_hand says it was checked; read the live site in a browser and fix the kit (raea guide brand, \"When the fetch was thin\")", kit["domain"].as_str().unwrap_or("the site"), thin.join("; ")) });
+                    issues.push(Issue { rule: "brand", p: 2, at: None, says: format!("styled from a placeholder kit: raea brand's fetch of {} was thin ({}) and nothing in brand.json's source.by_hand says it was checked; read the live site in a browser and fix the kit (raea guide brand, \"When the fetch was thin\")", kit["domain"].as_str().unwrap_or("the site"), thin.join("; ")) });
                 } else {
                     passed.push(format!("brand: the cut is styled from {}'s kit{}", kit["domain"].as_str().unwrap_or("the brand"), if by_hand { ", checked by hand" } else { "" }));
                 }
@@ -127,18 +146,21 @@ pub fn text_runs(manifest: &Value) -> Vec<Run> {
             });
             let mut r = match found {
                 Some(i) => open.remove(i),
-                None => Run { text: text.clone(), from: t, to: t, box_: b, boxes: Vec::new(), colors: Vec::new(), color: String::new(), size: 0.0 },
+                None => Run { text: text.clone(), from: t, to: t, box_: b, boxes: Vec::new(), colors: Vec::new(), inks: Vec::new(), color: String::new(), size: 0.0 },
             };
             let color = x["color"].as_str().unwrap_or("rgb(255, 255, 255)").to_string();
+            let inks: Vec<String> = x["inks"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
             if text.len() > r.text.len() {
                 r.boxes.clear();
                 r.colors.clear();
+                r.inks.clear();
             }
             if text.len() >= r.text.len() {
                 r.text = text;
                 r.box_ = b;
                 r.boxes.push(ink.unwrap_or(b));
                 r.colors.push(color.clone());
+                r.inks.push(inks);
             }
             r.to = t + 1.0 / fps;
             r.color = color;
@@ -192,7 +214,11 @@ pub fn face_cover(runs: &[Run], faces: &[(f64, f64, [f64; 4])], issues: &mut Vec
     }
 }
 
-/// the zones where text can't go, as [top, right, bottom, left] at 1080 wide (sdk/guides/craft/floor.md)
+/// The app's right-hand buttons start this far down the frame (sdk/video/src/zones.ts RAIL): the right zone is under it.
+/// 12-05: a centred end card at 35% down was an error for the right zone, where no app draws anything.
+pub const RAIL: f64 = 0.45;
+
+/// the zones where text can't go, as [top, right, bottom, left] at 1080 wide (sdk/guides/craft/motion/placement.md)
 pub fn zones(w: f64, h: f64, shape: Option<&str>, platform: Option<&str>) -> [f64; 4] {
     let r = w / h;
     let shape = shape.unwrap_or(if r < 0.7 { "9:16" } else if r < 0.9 { "4:5" } else if r < 1.2 { "1:1" } else { "16:9" });
@@ -224,7 +250,8 @@ pub fn text_rules(runs: &[Run], heard: Option<&[Word]>, w: f64, h: f64, shape: O
         let [x, y, bw, bh] = r.box_;
         let q = quote(&r.text);
         let off = |&[x, y, bw, bh]: &[f64; 4]| x < -1.0 || y < -1.0 || x + bw > w + 1.0 || y + bh > h + 1.0;
-        let zoned = |&[x, y, bw, bh]: &[f64; 4]| y < zt || x + bw > w - zr || y + bh > h - zb || x < zl;
+        // the right zone is the app's buttons, which start RAIL down the frame: above them the right edge is clear
+        let zoned = |&[x, y, bw, bh]: &[f64; 4]| y < zt || (x + bw > w - zr && y + bh > RAIL * h) || y + bh > h - zb || x < zl;
         if r.boxes.iter().all(off) {
             clipped += 1;
             issues.push(Issue { rule: "clipped", p: 0, at: Some(r.from), says: format!("{q} runs off the frame (box {x:.0},{y:.0} {bw:.0}x{bh:.0} in {w:.0}x{h:.0}); fit it or break the line") });
@@ -313,6 +340,20 @@ pub fn cues(runs: &[Run], words: &[Word], issues: &mut Vec<Issue>, passed: &mut 
 
 #[cfg(test)]
 mod tests {
+    /// The right zone is the app's buttons, from RAIL down: a centred end card above them is clear (12-05, an end card 35%
+    /// down was an error); the same card over the buttons isn't.
+    #[test]
+    fn the_right_zone_starts_where_the_apps_buttons_do() {
+        let right = |y: f64| {
+            let m = serde_json::json!({"fps": 1.0, "frames": [{"frame": 0, "text": [{"text": "THE BODY SHOP", "box": [134.0, y, 812.0, 112.0]}]}]});
+            let (mut issues, mut passed) = (vec![], vec![]);
+            text_rules(&text_runs(&m), None, 1080.0, 1920.0, None, None, &mut issues, &mut passed);
+            issues.into_iter().filter(|i| i.rule == "safe-area").map(|i| i.says).collect::<String>()
+        };
+        assert_eq!(right(682.0), "");
+        assert!(right(1290.0).contains("at the right (keep 140 px clear)"), "{}", right(1290.0));
+    }
+
     use super::*;
     use serde_json::json;
 
@@ -326,5 +367,18 @@ mod tests {
         assert_eq!(runs.len(), 1);
         assert_eq!(runs[0].color, "rgb(10, 10, 11)", "its last colour");
         assert_eq!(runs[0].middle_color(), "rgb(169, 169, 174)", "the frame contrast measures is still grey");
+    }
+
+    #[test]
+    fn a_line_with_an_accent_word_is_measured_in_both_colours() {
+        // a white caption with one word in dark red: the manifest's line colour alone hid the red word
+        let m = json!({"fps": 10.0, "frames": (0..4).map(|f| json!({"frame": f, "text": [
+            {"text": "Stay out longer.", "box": [100, 1400, 880, 90], "size": 84, "color": "rgb(255, 255, 255)", "inks": ["rgb(255, 255, 255)", "rgb(120, 0, 0)"]}
+        ]})).collect::<Vec<_>>()});
+        let runs = text_runs(&m);
+        assert_eq!(runs[0].middle_inks(), vec!["rgb(255, 255, 255)", "rgb(120, 0, 0)"]);
+        // a line drawn in its own colour only has no inks, and is measured in that colour alone
+        let plain = json!({"fps": 10.0, "frames": [{"frame": 0, "text": [{"text": "raea", "box": [0, 0, 10, 10], "size": 40, "color": "rgb(1, 2, 3)"}]}]});
+        assert_eq!(text_runs(&plain)[0].middle_inks(), vec!["rgb(1, 2, 3)"]);
     }
 }

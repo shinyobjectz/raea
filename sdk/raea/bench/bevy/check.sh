@@ -7,6 +7,7 @@
 # Build first: lane build -- cargo build --release -p raea-cli -j 6
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 # renders compared by their pixels are no exports: unsigned and unwatermarked (a TrustMark id differs per render; CI sets it too)
 export RAEA_SIGN=0
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
@@ -40,7 +41,7 @@ for edit in $edits; do
     echo "$name: the baked play failed (see $OUT/$name-play.log)"; status=1; continue
   fi
   for f in $frames; do
-    s=$(ffmpeg -v error -i "$OUT/$name-render-$f.png" -i "$OUT/$name-play-$f.png" -filter_complex "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2)
+    s=$(ssim "$OUT/$name-render-$f.png" "$OUT/$name-play-$f.png")
     line="$line $f:${s:-none}"
     worst=$(python3 -c "print(min($worst, ${s:-0}))")
   done

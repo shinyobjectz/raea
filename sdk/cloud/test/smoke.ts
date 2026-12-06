@@ -129,8 +129,22 @@ await check("jobs: bad args 400, no such job 404", async () => {
   const a = await status(`/v1/jobs?args=${encodeURIComponent('"render"')}`, { method: "POST", body: "", headers: auth })
   const b = await status("/v1/jobs/00000000-0000-0000-0000-000000000000", { headers: auth })
   const c = await status("/v1/jobs/00000000-0000-0000-0000-000000000000/out", { headers: auth })
-  expect(a === 400 && b === 404 && c === 404, `${a}, ${b}, ${c}`)
-  return `${a}, ${b}, ${c}`
+  const d = await status("/v1/jobs/00000000-0000-0000-0000-000000000000", { method: "DELETE", headers: auth })
+  expect(a === 400 && b === 404 && c === 404 && d === 404, `${a}, ${b}, ${c}, ${d}`)
+  return `${a}, ${b}, ${c}, ${d}`
+})
+await check("a job's files: the same on a second read, gone once dropped", async () => {
+  const auth = { authorization: `Bearer ${token}` }
+  const empty = spawnSync("tar", ["-cf", "-", "-T", "/dev/null"]).stdout
+  const id = await cloud.startJob(["--version"], new Uint8Array(empty))
+  for (let f = await cloud.followJob(id); f.exit === undefined; f = await cloud.followJob(id, f.next));
+  const read = async () => Buffer.from(await (await fetch(`${url}/v1/jobs/${id}/out?as=tar`, { headers: auth })).arrayBuffer())
+  const [a, b] = [await read(), await read()]
+  expect(a.length > 0 && a.equals(b), `two reads: ${a.length} and ${b.length} bytes`)
+  const d = await status(`/v1/jobs/${id}`, { method: "DELETE", headers: auth })
+  const g = await status(`/v1/jobs/${id}/out`, { headers: auth })
+  expect(d === 200 && g === 404, `DELETE ${d}, then GET out ${g}`)
+  return `${a.length} bytes twice, DELETE ${d}, then ${g}`
 })
 if (boxUrl && boxToken) {
   const box = new RaeaCloud({ url: boxUrl, token: boxToken })

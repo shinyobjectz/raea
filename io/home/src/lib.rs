@@ -359,6 +359,16 @@ mod offline_tests {
     }
 }
 
+/// A program's stdout, or why it failed: the outside programs raea runs (git config, curl, tar, a hash tool), for
+/// apps/tools blender.rs, apps/engines godot.rs and apps/forma alike. `what` names it in the error.
+pub fn run(cmd: &mut std::process::Command, what: &str) -> Result<String, String> {
+    let o = cmd.output().map_err(|e| format!("{what}: {e}"))?;
+    if !o.status.success() {
+        return Err(format!("{what} failed: {}{}", String::from_utf8_lossy(&o.stderr).trim(), String::from_utf8_lossy(&o.stdout).trim()));
+    }
+    Ok(String::from_utf8_lossy(&o.stdout).into_owned())
+}
+
 /// Whether the environment variable `name` is set to exactly "1" (raea's switches: RAEA_SOURCE_STAMPS=1,
 /// RAEA_PLAYER_PROBE=1).
 pub fn env_on(name: &str) -> bool {

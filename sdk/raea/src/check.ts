@@ -25,8 +25,8 @@ export type { World };
  * every frame a line is said or sung on; once, on the first frame (for what is the piece's, as its mix); or these. */
 export type Frames = "all" | "cuts" | "lines" | "once" | number[];
 
-/** When a rule runs (docs/goal.feature MK32-MK36): as a file is saved, as a render ends, as a file is handed over, and
- * as the work is called done. */
+/** When a rule runs (docs/check.feature): while the work is being made (`raea check --at edit`, run by hand: nothing
+ * runs after a save), as a render ends, as a file is handed over, and as the work is called done. */
 export type Moment = "edit" | "render" | "publish" | "done";
 export const MOMENTS: Moment[] = ["edit", "render", "publish", "done"];
 

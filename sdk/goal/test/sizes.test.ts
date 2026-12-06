@@ -10,7 +10,7 @@ beforeAll(() => {
   process.env.RAEA_REAL = "/usr/bin/false"
   delete process.env.RAEA_CLOUD_GPU_URL
 })
-const off = { words: false, sound: false, frames: false, place: false, floor: false, stills: false, seen: false, naming: false, captions: false, voice: false, reading: false, montage: false, quotes: false, count: false, open: false, say: false, never: false, cta: false, shape: false }
+const off = { words: false, sound: false, frames: false, place: false, floor: false, naming: false, captions: false, voice: false, reading: false, quotes: false, count: false, open: false, say: false, never: false, cta: false, shape: false }
 const contract = (open: unknown[] = []) => ({ kind: "cut", packs: off, cut: { brief: "media/brief.txt", formats: ["9:16", "4:5", "1:1"], cuts: [{ id: "a1" }], open } })
 const clip = readFileSync(CLIP)
 const all = async (open: unknown[] = [], files: string[]) => {

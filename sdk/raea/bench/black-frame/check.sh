@@ -16,6 +16,7 @@
 set -u
 export RAEA_SIGN=0 RAEA_MARK=0
 HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/../../../../bench/lib/compare.sh"
 BIN=${RAEA_BIN:-raea}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-black-frame.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
@@ -33,7 +34,7 @@ for c in "$@"; do
   if grep -q REFUSED "$d/f1.log" || [ ! -f "$got" ]; then
     echo "MISS $c fault 1: refused or no frame where a redraw fixes it: $(grep -m1 -E 'REFUSED|error' "$d/f1.log" | cut -c1-200)"; bad=1
   else
-    s=$(ffmpeg -nostdin -hide_banner -nostats -i "$d/plain/frame-00000.png" -i "$got" -lavfi "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)
+    s=$(ssim "$d/plain/frame-00000.png" "$got")
     said=$(grep -c "the redraw is kept" "$d/f1.log")
     if [ "$said" -gt 0 ] && awk -v s="${s:-0}" 'BEGIN { exit !(s >= 0.999) }'; then
       echo "PASS $c fault 1: redrawn ($said), SSIM $s against the plain render"

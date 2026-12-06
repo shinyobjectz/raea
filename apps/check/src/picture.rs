@@ -15,6 +15,16 @@ pub(crate) const MOST: f32 = 4.0;
 pub(crate) const RUN: usize = 4;
 pub(crate) const BACK: usize = 4;
 pub(crate) const BLOTCHY: f64 = 0.009;
+/// The least blotching an encoder's patches have been measured at (the VideoToolbox exports' 0.012): a score between
+/// BLOTCHY and this, whose cause can't be told, is a warning, never an error (12-05: a 3D shot rendered at master
+/// quality read 0.010, from its shadows' own dithered edge, and was an error whose fix, master quality, it already had)
+pub(crate) const BLOTCHED: f64 = 0.012;
+
+/// How a finding whose cause can't be told stands: an error when more than a fifth of the samples blotch and the worst
+/// is past BLOTCHED, else a warning
+pub(crate) fn untold_level(share: f64, worst: f64) -> u8 {
+    if share > 0.2 && worst >= BLOTCHED { 1 } else { 2 }
+}
 
 pub(crate) fn blotch_score(y: &[u8], w: usize, h: usize) -> Option<f64> {
     let (bw, bh) = (w / 8, h / 8);
@@ -190,8 +200,8 @@ pub(crate) fn blotching_from(video: &str, probe: &Probe, scores: &[Option<f64>],
                 let own = if a.0.before > 0 { format!("; {} of the samples show the footage's own too, which stays", a.0.before) } else { String::new() };
                 (if a.0.worse as f64 / a.0.of.max(1) as f64 > 0.2 { 1 } else { 2 }, first.or(Some(at)), format!("the encode added blocky patches in dark areas: {} of {} samples are blotchier than the composition draws them unencoded; render with --quality master, which gives the darks the bits they need{own}", a.0.worse, a.0.of))
             }
-            Some(Err(why)) => (if share > 0.2 { 1 } else { 2 }, Some(at), format!("{found}; whether the encode made them or the picture holds them couldn't be told ({why}): render with --quality master if the encode starved the darks")),
-            None => (if share > 0.2 { 1 } else { 2 }, Some(at), format!("{found}: the encode starved the near-blacks, or the footage holds them; render with --quality master, and check a render made in a raea project to tell which")),
+            Some(Err(why)) => (untold_level(share, worst), Some(at), format!("{found}; whether the encode made them or the picture holds them couldn't be told ({why}): render with --quality master if the encode starved the darks")),
+            None => (untold_level(share, worst), Some(at), format!("{found}: the encode starved the near-blacks, or the footage holds them; render with --quality master, and check a render made in a raea project to tell which")),
         };
         issues.push(Issue { rule: "blotching", p, at, says });
     } else if seen > 0 {
@@ -213,13 +223,15 @@ pub(crate) fn contrast(video: &str, runs: &[Run], w: f64, h: f64, probe: &Probe,
             continue;
         }
         // the same measure `raea world` joins to a text from its render (raea-sys-measure, DR2)
-        let color = r.middle_color();
-        let ratio = if crate::read::native() { crate::read::contrast(video, t, crop, color) } else { raea_sys_measure::contrast(std::path::Path::new(video), t, crop, color) };
-        let Some(ratio) = ratio else { continue };
+        // each colour its words are drawn in (an accent word's beside the line's), held to the lowest
+        let measure = |color: &str| if crate::read::native() { crate::read::contrast(video, t, crop, color) } else { raea_sys_measure::contrast(std::path::Path::new(video), t, crop, color) };
+        let worst = r.middle_inks().into_iter().filter_map(|c| measure(c).map(|v| (v, c))).min_by(|a, b| a.0.total_cmp(&b.0));
+        let Some((ratio, color)) = worst else { continue };
+        let word = if color == r.middle_color() { String::new() } else { format!(" (its words in {color})") };
         measured += 1;
         if ratio < 3.0 {
             low += 1;
-            issues.push(Issue { rule: "contrast", p: 1, at: Some(t), says: format!("{} is {ratio:.1}:1 against what's behind it; make it at least 3:1 (a band, a shadow for separation, or another colour)", quote(&r.text)) });
+            issues.push(Issue { rule: "contrast", p: 1, at: Some(t), says: format!("{}{word} is {:.2}:1 against what's behind it; make it at least 3:1 (a band, a shadow for separation, or another colour)", quote(&r.text), (ratio * 100.0).floor() / 100.0) });
         }
     }
     if measured > 0 && low == 0 {

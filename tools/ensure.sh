@@ -30,16 +30,15 @@ fetch() {
   mv "$out.part" "$out"
 }
 
-# one install at a time per tool (two renders asking at once): a lock directory, released on exit
+# one install at a time per tool (two renders asking at once): flock(2) on fd 9, held by this shell until it ends.
+# The kernel drops the lock with the holder however it ends (kill -9 too), so a dead install never blocks the next.
+# A second lock() in one shell releases the first.
 lock() {
   mkdir -p "$cache"
-  local l="$cache/.$1.lock" n=0
-  until mkdir "$l" 2>/dev/null; do
-    n=$((n + 1))
-    [ $n -gt 1200 ] && { say "$l: another install has held it for 10 minutes (remove it if none is running)"; exit 1; }
-    sleep 0.5
-  done
-  trap "rmdir '$l' 2>/dev/null" EXIT
+  exec 9>>"$cache/.$1.flock"
+  perl -MFcntl=:flock -e 'open(my $f, ">&=9") or die "fd 9: $!\n"; $SIG{ALRM} = sub { exit 1 }; alarm 600;
+    flock($f, LOCK_EX) or die "flock: $!\n"' ||
+    { say "$cache/.$1.flock: another install has held it for 10 minutes"; exit 1; }
 }
 
 # git on PATH, if it works without asking for anything: /usr/bin/git is a stub that opens the Command Line Tools
@@ -61,7 +60,7 @@ ensure_uv() {
   lock uv
   if [ ! -x "$d/uv" ]; then
     say "installing uv $UV_VER into $d"
-    mkdir -p "$d.part"
+    rm -rf "$d.part" && mkdir -p "$d.part"
     fetch "https://github.com/astral-sh/uv/releases/download/$UV_VER/uv-aarch64-apple-darwin.tar.gz" "$d.part/uv.tgz" $UV_SHA
     tar xzf "$d.part/uv.tgz" -C "$d.part" --strip-components 1
     rm "$d.part/uv.tgz"

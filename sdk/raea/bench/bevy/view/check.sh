@@ -7,6 +7,7 @@
 #   sh sdk/raea/bench/bevy/view/check.sh [RAEA_BIN]     exits 1 on any failure
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../.." && pwd)
+. "$root/bench/lib/compare.sh"
 bin=${1:-${RAEA_BIN:-$root/target/release/raea}}
 out=$(mktemp -d "${TMPDIR:-/tmp}/raea-view-check-XXXXXX")
 trap 'rm -rf "$out"' EXIT
@@ -15,7 +16,7 @@ px() { ffmpeg -v error -i "$1" -vf "crop=1:1:$2:$3" -f rawvideo -pix_fmt rgb24 -
 status=0
 for f in 0 15 29; do
   "$bin" render "$here/edit.tsx" --frame $f -o "$out/edit-$f.png" > /dev/null 2>&1 && "$bin" render "$here/ref.tsx" --frame $f -o "$out/ref-$f.png" > /dev/null 2>&1 || { echo "view: frame $f didn't render"; exit 1; }
-  s=$(ffmpeg -v error -i "$out/edit-$f.png" -i "$out/ref-$f.png" -filter_complex "[0]crop=400:250:120:80,format=rgb24[a];[1]crop=400:250:0:0,format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2)
+  s=$(ssim "$out/edit-$f.png" "$out/ref-$f.png" crop=400:250:120:80 crop=400:250:0:0)
   page=$(px "$out/edit-$f.png" 60 450)
   over=$(px "$out/edit-$f.png" 161 354)
   ok=PASS

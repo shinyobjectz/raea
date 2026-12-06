@@ -23,30 +23,18 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use base64::Engine as _;
 use serde_json::{Map, Value, json};
 
 type R<T> = Result<T, String>;
 
-static DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
-
-/// The composition's folder, where "/media/..." resolves (set when a composition is bundled or opened).
-pub fn set_dir(dir: &Path) {
-    *DIR.lock().unwrap() = Some(dir.to_path_buf());
-}
-
-/// The composition's folder, if one is open (matchmove.solve's store and media).
-pub fn dir() -> Option<PathBuf> {
-    DIR.lock().unwrap().clone()
-}
-
 fn resolve(src: &str) -> R<PathBuf> {
     if let Some(rest) = src.strip_prefix("cache:") {
         return Ok(raea_sys_ml::models::root().join(rest));
     }
-    let dir = DIR.lock().unwrap().clone();
+    let dir = crate::composition_dir();
     if let Some(rest) = src.strip_prefix("/media/") {
         let dir = dir.ok_or("no composition is open, so /media/ has no folder")?;
         let rest = rest.split('/').map(|s| raea_io_net::percent_decode_str(s)).collect::<Vec<_>>().join("/");

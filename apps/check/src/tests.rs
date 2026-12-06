@@ -22,7 +22,7 @@ fn a_placeholder_brand_kit_is_flagged() {
         brand_kit(&["", video.to_str().unwrap()], &mut issues, &mut passed);
         (issues.iter().map(|i| i.p).collect::<Vec<_>>(), passed.len())
     };
-    assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":["no font-family in its CSS"]}}"#)), (vec![1], 0));
+    assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":["no font-family in its CSS"]}}"#)), (vec![2], 0));
     assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":["x"],"by_hand":{"palette.accent":"hero button"}}}"#)), (vec![], 1));
     assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":[]}}"#)), (vec![], 1));
     assert_eq!(rules(None), (vec![2], 0));
@@ -51,6 +51,10 @@ fn flat_dark_is_clean_and_stepped_dark_is_blotchy() {
         (20.0 - (x * x + y * y).sqrt() / 24.0).max(6.0) as u8
     }).collect();
     assert!(blotch_score(&rings, w, h).unwrap() < BLOTCHY / 2.0);
+    // a cause that can't be told: an error only past an encoder's measured blotching, on more than a fifth of samples
+    assert_eq!(untold_level(1.0, 0.010), 2);
+    assert_eq!(untold_level(1.0, 0.09), 1);
+    assert_eq!(untold_level(0.1, 0.09), 2);
     assert_eq!(x264_crf(b"..\x05x264 - core 165 r3222 - H.264/MPEG-4 AVC codec - options: cabac=1 rc=crf mbtree=1 crf=12.0 qcomp=0.60"), Some(12.0));
     assert_eq!(x264_crf(b"Lavf61 VideoToolbox"), None);
 }
@@ -67,8 +71,8 @@ fn taste_checks_hold_text_to_the_persons_line() {
         Taste { form: "text-above", value: 62.0, line: "Captions sit clear of the bottom.".into() },
         Taste { form: "text-hold", value: 2.0, line: "Text holds two seconds".into() },
     ]);
-    let low = Run { text: "Render anything.".into(), from: 1.0, to: 4.0, box_: [800.0, 800.0, 300.0, 60.0], boxes: vec![[800.0, 800.0, 300.0, 60.0]], colors: vec![], color: String::new(), size: 48.0 };
-    let high = Run { text: "raea".into(), from: 5.0, to: 6.0, box_: [800.0, 300.0, 300.0, 60.0], boxes: vec![[800.0, 300.0, 300.0, 60.0]], colors: vec![], color: String::new(), size: 48.0 };
+    let low = Run { text: "Render anything.".into(), from: 1.0, to: 4.0, box_: [800.0, 800.0, 300.0, 60.0], boxes: vec![[800.0, 800.0, 300.0, 60.0]], colors: vec![], inks: vec![], color: String::new(), size: 48.0 };
+    let high = Run { text: "raea".into(), from: 5.0, to: 6.0, box_: [800.0, 300.0, 300.0, 60.0], boxes: vec![[800.0, 300.0, 300.0, 60.0]], colors: vec![], inks: vec![], color: String::new(), size: 48.0 };
     let (mut issues, mut passed) = (vec![], vec![]);
     taste_text(&rules, &[low, high], 1920.0, 1080.0, &mut issues, &mut passed);
     let says: Vec<_> = issues.iter().map(|i| (i.rule, i.p, i.at)).collect();
@@ -185,15 +189,14 @@ fn a_bed_close_under_the_voice_and_a_loud_stretch_without_it_are_found() {
 }
 
 #[test]
-fn the_floor_and_placement_state_the_zones_check_measures() {
-    // zones() is where the numbers live; floor.md and placement.md say them in words, held to it here
+fn placement_states_the_zones_check_measures() {
+    // zones() is where the numbers live; placement.md says them in words, held to it here
     let words = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
-    let floor = words(include_str!("../../../sdk/guides/craft/floor.md"));
     let placement = words(include_str!("../../../sdk/guides/craft/motion/placement.md"));
     let n = |v: f64| format!("{v:.0}");
     let [t, r, b, l] = zones(1080.0, 1920.0, Some("9:16"), None);
     let said = [
-        format!("keep the top {} px, the bottom {}, the right {} and the left {} clear", n(t), n(b), n(r), n(l)),
+        format!("that is top {}, bottom {}, right {} and left {} px at 1080 wide", n(t), n(b), n(r), n(l)),
         ["tiktok", "reels", "shorts"].map(|p| {
             let [t, r, b, _] = zones(1080.0, 1920.0, Some("9:16"), Some(p));
             let name = match p { "tiktok" => "TikTok", "reels" => "Reels", _ => "Shorts" };
@@ -204,10 +207,8 @@ fn the_floor_and_placement_state_the_zones_check_measures() {
         { let [t, r, b, l] = zones(1920.0, 1080.0, Some("16:9"), None); assert!(t == b && r == l); format!("16:9 top and bottom {}, sides {}", n(t), n(r)) },
     ];
     for s in &said {
-        assert!(floor.contains(s.as_str()), "floor.md doesn't say {s:?}");
+        assert!(placement.contains(s.as_str()), "placement.md doesn't say {s:?}");
     }
-    let s = format!("that is top {}, bottom {}, right {} and left {} px at 1080 wide", n(t), n(b), n(r), n(l));
-    assert!(placement.contains(&s), "placement.md doesn't say {s:?}");
 }
 
 #[test]
@@ -267,7 +268,7 @@ fn typing_is_one_run_and_cues_find_their_word() {
 
 #[test]
 fn a_caption_is_timed_from_the_first_word_it_shows() {
-    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 1.0, box_: [0.0; 4], boxes: vec![], colors: vec![], color: String::new(), size: 48.0 };
+    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 1.0, box_: [0.0; 4], boxes: vec![], colors: vec![], inks: vec![], color: String::new(), size: 48.0 };
     let words: Vec<Word> = [("half", 12.2), ("of", 12.66), ("the", 12.8), ("spend", 12.96)].iter().map(|(t, s)| Word { text: (*t).into(), start: *s, end: *s }).collect();
     let (mut issues, mut passed) = (vec![], vec![]);
     // on with "of": on time, though "spend" (its first word of weight) is said 0.3 s later
@@ -335,7 +336,7 @@ fn safe_area_tests_the_letters_not_the_box() {
 
 #[test]
 fn a_card_sharing_one_word_with_another_line_isnt_held_to_it() {
-    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 2.0, box_: [0.0; 4], boxes: vec![], colors: vec![], color: String::new(), size: 48.0 };
+    let run = |text: &str, from: f64| Run { text: text.into(), from, to: from + 2.0, box_: [0.0; 4], boxes: vec![], colors: vec![], inks: vec![], color: String::new(), size: 48.0 };
     let said = |ws: &[(&str, f64)]| ws.iter().map(|(t, s)| Word { text: (*t).into(), start: *s, end: *s }).collect::<Vec<Word>>();
     let words = said(&[("at", 37.9), ("wirestock", 38.2), ("i", 38.9), ("worked", 39.0), ("on", 39.2), ("a", 39.3), ("sora", 39.5), ("campaign", 40.2)]);
     let (mut issues, mut passed) = (vec![], vec![]);
@@ -425,7 +426,7 @@ fn things_found_are_findings_and_an_unknown_rule_is_not() {
 #[test]
 fn a_moving_text_is_read_where_it_is() {
     let ink = |f: usize| [56.7 + 4.0 * f as f64, 1000.0, 26.7, 40.0];
-    let run = Run { text: "E".into(), from: 0.0, to: 8.0, box_: [996.0, 1000.0, 60.0, 40.0], boxes: (0..240).map(ink).collect(), colors: vec![], color: String::new(), size: 40.0 };
+    let run = Run { text: "E".into(), from: 0.0, to: 8.0, box_: [996.0, 1000.0, 60.0, 40.0], boxes: (0..240).map(ink).collect(), colors: vec![], inks: vec![], color: String::new(), size: 40.0 };
     let (t, b) = run.middle(30.0);
     assert_eq!(t, 4.0);
     assert!((b[0] - 520.0).abs() < 1e-9 && b[1..] == [1000.0, 60.0, 40.0], "{b:?}");

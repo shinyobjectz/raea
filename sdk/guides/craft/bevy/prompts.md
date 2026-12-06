@@ -1,29 +1,25 @@
-# Scene prompts: the brief, the builder and the judge
+# Scene prompts: the brief and the builder
 
-There are three texts to copy and fill: a brief template, a builder prompt and a judge prompt for a fresh context.
-`bevy/scenes` says why each step exists. This page gives the words.
+There are two texts to copy and fill: a brief template and a builder prompt. `bevy/scenes` says why each step
+exists. This page gives the words.
 
-Who plays which role:
-- **In Claude Code:** the session is the builder. The judge is a new subagent every round, plus `raea judge` (clef-omni)
-  for the numbers.
-- **In the raea app's feed:** Kimi is the builder and `raea judge` is the judge.
-
-Either way, the judge sees only pictures and the brief's words, never the code or the builder's notes. Code decides
-the pass, and the builder never sees the pass line. A figure the builder can read becomes a target to game.
+You are the builder. What the scene must hold is checked by raea as each render ends: a part floating, sinking or
+passing through another, a part out of place or under its planned detail, light that jumps or boils. Those are
+faults, each with its fix (`raea check`). How it should look is the brief's, the target's and this page's, read while
+you build; nothing grades it after (raea docs/check.feature).
 
 Where these texts come from: the published Blender + Claude workflows.
 - dream-loop: the target is a real in-engine screenshot; a per-category rubric; defects named precisely.
 - Muska and KOBATAKA: plan before code; route each object.
 - ProfRino and AnyScene: placement is measured; pass is decided in code.
 - hayashimon: coarse to fine; one shared wear recipe.
-- kiln and prasenx: fixed clay and colour cameras; a fresh judge each round; stop after two clean reads.
+- kiln and prasenx: fixed clay and colour cameras, the same every round.
 
 ## What to do
 
 1. Write the brief from the template (section 1). Write a `NAME.parts.ts` for every hero object.
 2. Start the builder with the builder prompt (section 2), filled from the brief.
-3. After every stage and every fix, run step R: the review sheets, then the judge prompt (section 3) in a new context
-   and `raea judge` on the same sheets.
+3. After every stage and every fix, run step R: the review sheets, looked at by you, and the render's own check.
 
 ## 1. The brief template
 
@@ -44,8 +40,8 @@ export default brief({
   references: [
     // the TARGET: a real in-engine screenshot of this scene from the hero camera
     { /* media/ref/target.png, role: target */ },
-    // real photos, for the judge only; they never ship
-    { /* media/ref/real-*.jpg, role: judge-only */ },
+    // real photos, to compare against; they never ship
+    { /* media/ref/real-*.jpg, role: compare-only */ },
   ],
   notDoing: [
     // the do-not-add list: without it the builder adds rain, neon and UI
@@ -61,7 +57,7 @@ export default brief({
     { heading: "Wear", text: "[one recipe for every surface: dust on tops, dirt in gaps and at the floor line, worn edges]" },
     { heading: "Printed matter", text: "[every sign, label and screen: exact text, fictional names, size, age]" },
     { heading: "Motion", text: "[added last, small: one dryer turning, irregular flicker, a slow push-in]" },
-    { heading: "Budget", text: "[gen cents cap; judge rounds cap (8)]" },
+    { heading: "Budget", text: "[gen cents cap; review rounds cap (4)]" },
   ],
 });
 ```
@@ -72,8 +68,8 @@ Each generated object needs a reference picture made from this template:
 > light, plain pale grey seamless background, the whole object in frame with margin, three-quarter view from slightly
 > above, sharp focus, no people, no text, no brand names, no logos.
 
-Each hero object gets its parts (NAME.parts.ts). Its fields are the frozen contract that `raea make solid info --expect` and the judge check
-against:
+Each hero object gets its parts (NAME.parts.ts). Its fields are the frozen contract that `raea make solid info --expect` and the render's check hold it
+to:
 
 ```ts
 import { parts } from "raea/brief";
@@ -144,92 +140,34 @@ STEP R: REVIEW (after every stage, and after every fix)
   the same cameras every round.
 - Open both sheets and look at every tile yourself. Write your own list. "Looks good" is not a review. Name each
   problem precisely ("the dryer doors are flat grey discs", not "the dryers look off"), with its tile and its fix.
-- Run `raea judge review/r<n> --by kimi` (or `--by claude`; plain `raea judge` is clef-omni, cheap but advice only
-  until calibrated). Each is a new session that sees only the sheets. In Claude Code you can also hand the sheets to a
-  NEW subagent with the judge prompt. Give it only the
-  brief's words, the target, the real photos, this round's sheets, and last round's sheets and verdict. Never give it
-  your code, your log or your list.
-- Fix every blocking defect named, or write in review/log.md why it is wrong and what you checked. A judge can be
-  wrong: a shadow read as a hole. Change one material per round. Every fix is code in the scene.
+- Read the render's check (`raea render` prints it as it ends; `raea check out/scene.mp4` reads it back): fix every
+  ERROR. A warning is a note for the person. Change one material per round; every fix is code in the scene.
 - Re-run the stage's checks after every fix. A fix that breaks a check is not done.
 
-STOPPING (the loop decides, not you)
-- Done: `raea judge` prints "done" (two passes in a row), and the last fresh judge named no blocking defect.
-- Stall: the score hasn't risen a full point in 2 rounds, or the same defect is named twice. Stop tweaking and change
-  the approach for that part: another route (solid, sdf, Tripo HD, Tripo Smart Mesh), a rebuilt light plan, a moved
-  camera. A defect that comes back after two fixes is the method's fault, not the dose's.
-- Stalled: the big change didn't move it. Stop and show Shane the latest sheets and the open defects.
-- Cap: 8 judge rounds per scene. At the cap, deliver and list what is still wrong.
+STOPPING
+- Done: the render's check has no ERROR, and your own list for the round names nothing blocking.
+- Stall: the same problem on your list twice. Stop tweaking and change the approach for that part: another route
+  (solid, sdf, Tripo HD, Tripo Smart Mesh), a rebuilt light plan, a moved camera. A defect that comes back after two
+  fixes is the method's fault, not the dose's.
+- Cap: 4 review rounds per scene. At the cap, deliver and list what is still wrong.
 
 RULES
 - One builder at a time on coupled systems (light, exposure, materials). Generation may run in parallel.
 - Never trust a command just because it ran: back every claim with an image or a check's output.
 - A Blender fix counts only once it is a saved script that re-runs from the source; the live MCP is for looking.
-- Never edit the judge prompt, the plans or the review cameras to pass.
+- Never edit the plans or the review cameras to pass.
 - Quote every paid step first, and never spend past the brief's cap.
 - Keep review/NOTES.md: one line per thing that cost time.
 ```
 
-## 3. The judge prompt (a new context every round)
-
-It takes only images and the brief's words, and answers JSON. The pass threshold is not in it.
-
-```text
-You review a 3D scene from images only, as the person who will use it would. You have never seen how it was built
-and you never will. Judge what is in the pixels; do not guess at intentions.
-
-PART 1, BLIND (answer before reading the brief below):
-hero-colour.png is one frame. In one sentence: what place is this, what time, what era? List five objects you can
-name. Is it a photograph or a render, and which three tells decided it?
-
-PART 2, SCORED. The brief: "<brief.ts look + logline + notDoing>". The target picture is TARGET.png. Real photos of
-this kind of place: REAL_*.jpg. This round's sheets: colour.png and clay.png, tiles hero, front, right, top, iso, low.
-The previous round's sheets and verdict, if any: PREV_*.png, PREV.json.
-
-Score each 0-10 (5 = a believable draft; 7 = a production base an artist would accept; 9 = indistinguishable from
-the reference). Halves are allowed.
-- composition: camera, framing, layout, and the position and scale of every major object, against the target and the
-  brief's space.
-- form, judged on CLAY: silhouettes read at a glance; parts have real thickness; nothing blobby, melted or a
-  primitive standing in for a thing; repeated things vary.
-- assembly, judged on CLAY first: nothing floats, sinks, pokes through or rests on the wrong thing; joints touch; the
-  low tile shows the feet.
-- materials: every surface reads as its real material, with wear where use puts it; nothing a flat default colour.
-- light: motivated by the place's own sources; exposure and contrast match the target.
-- detail: close views hold real geometry or texture, not a smooth stand-in; printed matter reads; nothing from the
-  do-not-add list.
-- world: the same place as the target and the real photos; nothing off-era, no real brands, nothing invented
-  beyond the brief.
-
-Then list EVERY defect, most damaging first, each as:
-  {tile, where in the tile, what is wrong, what the real thing would look like, the fix, blocking|detail}
-"Blocking" means someone using this scene would notice it in the views it will be seen in. Name exactly what gives
-the scene away: not "the dryer looks fake" but "the dryer door is a flat disc with no rim or glass depth; a real
-door has a 3 cm chrome ring and domed glass". If a part must be rebuilt another way, say so. If a previous verdict is
-given, stay consistent with it, but don't feel bound to match it or to raise the score; a regression scores lower.
-Where the target and the real photos disagree on physics (scale, light falloff, contact), the real photos win.
-
-Answer only this JSON:
-{"blind": {"place": "", "objects": [], "photo": "yes|no", "tells": []},
- "scores": {"composition": 0, "form": 0, "assembly": 0, "materials": 0, "light": 0, "detail": 0, "world": 0},
- "defects": [{"tile": "", "where": "", "wrong": "", "real": "", "fix": "", "level": "blocking|detail"}],
- "show_as_is": "one line: would you show this to the person as is, and why"}
-```
-
-The loop's rules live in code (`raea judge`), out of the builder's sight:
-- A round passes when there is no blocking defect, the lowest score is at least 6 and the mean is at least 7.
-- The scene is done after two passes in a row.
-- The blind read is reported, not gated, until it is calibrated. Track how often the judge calls our render a photo.
-
 ## Why
 
 - A picture first and a do-not-add list keep the builder from inventing a scene nobody asked for.
-- A judge that has seen the code forgives what it knows was meant. One that sees only pixels judges what a viewer will.
-- Numbers and named defects, with the pass decided in code, stop "looks great" from ending a loop early.
+- Faults are measured by raea as each render ends, the same way every time, so a fix is known to have worked.
+- The same cameras every round, in colour and clay, show what changed and hide nothing.
 
 ## Common mistakes
 
-- Giving the judge the builder's notes, or the pass line. Its scores then drift toward what the builder hoped.
 - Skipping the clay sheet. Materials hide broken form and floating parts; clay shows them.
-- Fixing three things in one round. When the score moves, you can't tell which fix did it.
-- Calling the scene done on the builder's own reading. Done is two judge passes in a row.
+- Fixing three things in one round. When it changes, you can't tell which fix did it.
+- Calling the scene done with an ERROR in its render's check.

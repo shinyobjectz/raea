@@ -1,7 +1,7 @@
 # raea cloud (docs/cloud.feature): raea's Linux release, the ACP agents named in AGENTS and the server
 # (sdk/cloud/server) on one port. Build from sdk/cloud:
 #
-#   docker build --platform linux/amd64 -f image/Dockerfile --build-arg RAEA_VERSION=0.1.1 \
+#   docker build --platform linux/amd64 -f image/Dockerfile --build-arg RAEA_VERSION=X.Y.Z \
 #     --build-arg AGENTS="kimi-code claude-acp" -t raea-cloud .
 #   docker run -p 8080:8080 -e RAEA_CLOUD_TOKEN=$(openssl rand -hex 32) -v raea-home:/home/raea raea-cloud
 #
@@ -23,11 +23,12 @@ RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 
     && userdel -r node \
     && useradd -m -u 1000 -s /bin/bash raea
 
-# raea, checked against its release's .sha256 (and against RAEA_SHA256 too, when it's given)
-ARG RAEA_VERSION=0.1.1
+# raea, checked against its release's .sha256 (and against RAEA_SHA256 too, when it's given). The release is always
+# named: a default here went stale and built images with a raea many releases old.
+ARG RAEA_VERSION
 ARG RAEA_SHA256=""
 ARG RAEA_REPO=shinyobjectz/raea
-RUN set -e; f=raea-$RAEA_VERSION-linux-x86_64.tar.gz; u=https://github.com/$RAEA_REPO/releases/download/v$RAEA_VERSION; \
+RUN set -e; : "${RAEA_VERSION:?--build-arg RAEA_VERSION}"; f=raea-$RAEA_VERSION-linux-x86_64.tar.gz; u=https://github.com/$RAEA_REPO/releases/download/v$RAEA_VERSION; \
     cd /tmp && curl -fsSL -o $f "$u/$f" && curl -fsSL -o $f.sha256 "$u/$f.sha256" \
     && sha256sum -c $f.sha256 \
     && { [ -z "$RAEA_SHA256" ] || echo "$RAEA_SHA256  $f" | sha256sum -c -; } \

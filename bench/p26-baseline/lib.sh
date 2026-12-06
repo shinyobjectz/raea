@@ -27,8 +27,8 @@ p26_src() {
     if [ -f "$WORK/proj/wrap.tsx" ]; then
       src=$WORK/proj/wrap.tsx
       mkdir -p "$WORK/proj/brand" && cp "$HERE/props/brand.css" "$WORK/proj/brand/brand.css"
-      # a stub older than everything, so the probe can import it and the render compiles it
-      echo 'export const css = "";' > "$WORK/proj/styles.gen.ts" && touch -t 200001010000 "$WORK/proj/styles.gen.ts"
+      # a stub the probe can import; the render compiles its own into the bundle
+      echo 'export const css = "";' > "$WORK/proj/styles.gen.ts"
     fi
   fi
   dir=$(dirname "$src")

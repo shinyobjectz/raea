@@ -22,16 +22,16 @@ pub(crate) fn out_ext(out: &Path) -> String {
 /// export options set, then rendered, or cloned from the export cache when a whole video was made from the same inputs
 pub fn render(args: &[String]) -> R<String> {
     // --review DIR: the fixed cameras in colour and clay, stitched (review.rs); --clay: every standard surface grey
+    // while this render runs (ClayRender), so one with --clay leaves the next in the process in colour
     if let Some(d) = flag(args, "--review") {
         return crate::review::review(args, Path::new(&d));
     }
-    if args.iter().any(|a| a == "--clay") {
-        raea_runtime_scene3d::clay::CLAY.store(true, std::sync::atomic::Ordering::Relaxed);
-    }
+    let _clay = args.iter().any(|a| a == "--clay").then(raea_runtime_scene3d::clay::ClayRender::start);
     let tsx = dunce::canonicalize(&PathBuf::from(&args[1])).map_err(|e| format!("{}: {e}", args[1]))?;
     let out = PathBuf::from(flag(args, "-o").ok_or("-o OUT.mp4|OUT.png|DIR")?);
     let dir = tsx.parent().unwrap().to_path_buf();
-    let js = std::env::temp_dir().join(format!("raea-cli-{}.js", std::process::id()));
+    // a bundle per render, as its work folder is (render_bundle_with): renders run side by side on threads of one process
+    let js = std::env::temp_dir().join(format!("raea-cli-{}-{:?}.js", std::process::id(), std::thread::current().id()));
     // the edit's words.json and perception.json beside it, as play loads them (a render without the flags lost the
     // captions its words drive; the corpus found 10 edits so); a flag still wins
     let mut o = comp_opts(args)?;
@@ -66,29 +66,24 @@ pub fn render(args: &[String]) -> R<String> {
         _ => None,
     };
     if let Some(k) = flag(args, "--keys") {
-        *KEYS.lock().unwrap() = Some(PathBuf::from(k));
-        let said = render_bundle_with(&js, &dir, &out, None, false, None, false);
+        let said = render_bundle_with(&js, &dir, &out, None, false, None, false, &RenderArgs { keys: Some(PathBuf::from(k)), ..Default::default() });
         let _ = std::fs::remove_file(&js);
         return said;
     }
     raea_sys_layers::start(layers_on, &out, &tsx);
-    *MANIFEST.lock().unwrap() = Some(flag(args, "--manifest").map_or_else(|| raea_sys_layers::manifest_for(&out, &tsx), PathBuf::from));
-    TEN_BIT.store(args.iter().any(|a| a == "--10bit"), std::sync::atomic::Ordering::Relaxed);
-    AOV.store(args.iter().any(|a| a == "--aov"), std::sync::atomic::Ordering::Relaxed);
-    if AOV.load(std::sync::atomic::Ordering::Relaxed) && !out_ext(&out).is_empty() {
+    let manifest = Some(flag(args, "--manifest").map_or_else(|| raea_sys_layers::manifest_for(&out, &tsx), PathBuf::from));
+    let aov = args.iter().any(|a| a == "--aov");
+    if aov && !out_ext(&out).is_empty() {
         return Err("--aov writes frames: -o names a folder (DIR/frame-NNNNN.png, DIR/motion, DIR/depth)".into());
     }
     let alpha = args.iter().any(|a| a == "--alpha");
     if alpha && !matches!(out_ext(&out).as_str(), "png" | "") {
         return Err(format!("--alpha writes PNGs (OUT.png or a folder) or a transparent movie (OUT.mov, --alpha-codec {}): an .{} holds no alpha", raea_io_alpha::NAMES, out_ext(&out)));
     }
-    ALPHA.store(alpha, std::sync::atomic::Ordering::Relaxed);
     let kbps = flag(args, "--kbps").map(|k| k.parse::<u32>().ok().filter(|k| *k > 0).ok_or("--kbps takes a bitrate in kbit/s")).transpose()?;
-    KBPS.store(kbps.unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     let quality = flag(args, "--quality").map(|q| raea_io_media::parse_quality(&q)).transpose()?;
-    QUALITY.store(quality.map(f32::to_bits).unwrap_or(u32::MAX), std::sync::atomic::Ordering::Relaxed);
     // --stage WxH: only a responsive composition takes it (as play: a fixed one keeps its own size, scaled to fit)
-    *STAGE.lock().unwrap() = match flag(args, "--stage") {
+    let stage = match flag(args, "--stage") {
         Some(v) => {
             let size = v.split_once('x').and_then(|(a, b)| Some((a.parse::<u32>().ok()?.max(1), b.parse::<u32>().ok()?.max(1)))).ok_or("--stage takes WxH")?;
             let uses = |p: &Path| std::fs::read_to_string(p).is_ok_and(|t| t.contains("useVideoConfig("));
@@ -100,10 +95,12 @@ pub fn render(args: &[String]) -> R<String> {
         }
         None => None,
     };
+    let given = (o.props.is_some() || o.scale.is_some() || o.hold.is_some()).then(|| json!({"props": o.props, "scale": o.scale, "hold": o.hold}));
+    let ra = RenderArgs { keys: None, manifest, stage, ten_bit: args.iter().any(|a| a == "--10bit"), aov, alpha, kbps, quality, given };
     // a whole video made from these same inputs before is the export: cloned from the cache, not rendered again
     let cache = if wanted.is_none() && !raea_sys_layers::on() { export_cache(&tsx, &js, &out, args) } else { None };
     raea_runtime_react::startup_mark("the export cache looked up");
-    let manifest = MANIFEST.lock().unwrap().clone();
+    let manifest = ra.manifest.clone();
     if let Some(c) = &cache {
         // with --manifest, the manifest kept beside the export comes back too
         let kept_manifest = manifest.as_ref().map(|m| (m, c.with_extension("manifest")));
@@ -117,7 +114,7 @@ pub fn render(args: &[String]) -> R<String> {
             }
         }
     }
-    let said = render_bundle(&js, &dir, &out, wanted);
+    let said = render_bundle_as(&js, &dir, &out, wanted, &ra);
     let _ = std::fs::remove_file(&js);
     if let (Some(c), Ok(s)) = (&cache, &said) {
         if c.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) {
@@ -196,13 +193,19 @@ fn with_exposure(said: String, out: &Path, manifest: Option<&Path>) -> String {
     }
 }
 
-/// A still past this frame takes the live route (render_bundle): the rows to reach it would hold that many scenes.
+/// A still past this frame takes the live route (render_bundle_as): the rows to reach it would hold that many scenes.
 const LIVE_PAST: i64 = 3600;
 
 /// A bundled composition rendered by the engine, in this process (the Mac or the iPhone): React on JavaScriptCore inside Bevy steps
 /// its Clock; each frame's page goes through Blitz, its <Video> decoded natively, its 3D as rows; the frames become one
 /// raea-render program drawn by raea-render into `out` (.mp4, .png for one frame, a folder of PNGs). `dir` is where relative media resolves. `wanted`: the frames (all when None).
+/// The iPhone's entry, with no command line's flags (render_bundle_as takes them).
 pub fn render_bundle(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>) -> R<String> {
+    render_bundle_as(js, dir, out, wanted, &RenderArgs::default())
+}
+
+/// render_bundle as the command line's flags (`a`) ask.
+pub fn render_bundle_as(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>, a: &RenderArgs) -> R<String> {
     // stills of a 3D scene: its engine opened live beside the page (as the fed path opens it), the page laid over each
     // frame's 3D and each <Screen> painted from the page's own picture of it. A .png with no --frame is frame 0, drawn as --frame 0 draws it: the frames path gave a camera in a page element (an <R3F> in a box) the whole frame's view (#261)
     let ext = out_ext(out);
@@ -213,19 +216,19 @@ pub fn render_bundle(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>
     let game = how == "live" || (how != "program" && how != "files" && is_game(js));
     if game && raea_runtime_view::gpuview::paint_device().is_some() {
         let video = wanted.is_none() && matches!(ext.as_str(), "mp4" | "mov" | "txt");
-        return render_bundle_with(js, dir, out, wanted, video, None, true);
+        return render_bundle_with(js, dir, out, wanted, video, None, true, a);
     }
     if stills && how != "files" {
         let still = if ext == "png" && wanted.is_none() { Some(vec![0]) } else { wanted.clone() };
         let upto = still.as_ref().and_then(|w| w.iter().max()).map_or(0, |f| f + 1);
         // a still far into a 3D piece: its 3D made live at the still, as a game's is. The rows made beforehand hold a scene for every frame up to it:
-        // raea check --quick's three stills of a 13,175-frame film took 10.4 GB that way and 0.8 GB live, the same pixels as the film's (SG4a)
+        // three stills of a 13,175-frame film took 10.4 GB that way and 0.8 GB live, the same pixels as the film's (SG4a)
         if how != "program" && upto > LIVE_PAST && raea_runtime_view::gpuview::paint_device().is_some() && still.as_deref().is_some_and(|w| crate::fed::stills_live(js, dir, w).unwrap_or(false)) {
             raea_runtime_react::startup_mark("stills past the rows' reach: the 3D made live at each");
-            return render_bundle_with(js, dir, out, still, false, None, true);
+            return render_bundle_with(js, dir, out, still, false, None, true, a);
         }
-        if let Some(scene) = scene_program_checked(js, dir, upto, still.as_deref())? {
-            return render_bundle_with(js, dir, out, still, false, Some(scene), false);
+        if let Some(scene) = scene_program_checked(js, dir, upto, still.as_deref(), a.alpha)? {
+            return render_bundle_with(js, dir, out, still, false, Some(scene), false, a);
         }
     }
     // a video: fed, its pages handed to the encoder on the GPU (B1d), until a frame holds 3D, which starts it again
@@ -236,28 +239,28 @@ pub fn render_bundle(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>
     // ~300 ms of a warm 150-frame 3D render (11-16). RAEA_3D_FIRST=1 until checked against the probe's frames
     if video && how != "program" && std::env::var("RAEA_3D_FIRST").as_deref() == Ok("1") && std::fs::read_to_string(js).is_ok_and(|t| t.contains("data-3d")) {
         raea_runtime_react::startup_mark("the bundle holds 3D: the render starts with its 3D");
-        return live_3d(js, dir, out);
+        return live_3d(js, dir, out, a);
     }
     BEVY_3D_PROBE.store(video, std::sync::atomic::Ordering::Relaxed);
-    let r = render_bundle_with(js, dir, out, wanted, video, None, false);
+    let r = render_bundle_with(js, dir, out, wanted, video, None, false, a);
     BEVY_3D_PROBE.store(false, std::sync::atomic::Ordering::Relaxed);
     if video && r.as_ref().err().is_some_and(|e| e.contains(FED_3D)) {
         raea_runtime_react::startup_mark("a 3D frame met: the render starts again with its 3D");
         // RAEA_3D=program makes its rows first
         if how != "program" {
-            return live_3d(js, dir, out);
+            return live_3d(js, dir, out, a);
         }
-        let scene = scene_program_checked(js, dir, 0, None)?;
-        return render_bundle_with(js, dir, out, None, scene.is_some(), scene, false);
+        let scene = scene_program_checked(js, dir, 0, None, a.alpha)?;
+        return render_bundle_with(js, dir, out, None, scene.is_some(), scene, false, a);
     }
     r
 }
 
 /// A video fed with its 3D made live as each frame steps, React once a frame (#26, #38), each frame's scene kept for the
 /// clipping check at its end.
-fn live_3d(js: &Path, dir: &Path, out: &Path) -> R<String> {
+fn live_3d(js: &Path, dir: &Path, out: &Path, a: &RenderArgs) -> R<String> {
     LIVE_CLIPS.store(true, std::sync::atomic::Ordering::Relaxed);
-    let r = render_bundle_with(js, dir, out, None, true, None, true);
+    let r = render_bundle_with(js, dir, out, None, true, None, true, a);
     LIVE_CLIPS.store(false, std::sync::atomic::Ordering::Relaxed);
     r
 }
@@ -272,10 +275,10 @@ pub(crate) fn is_game(js: &Path) -> bool {
     std::fs::read_to_string(js).is_ok_and(|t| t.contains("useGameState("))
 }
 
-pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>, fed: bool, scene: Option<raea_core_program::ir::Program>, live3d: bool) -> R<String> {
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>, fed: bool, scene: Option<raea_core_program::ir::Program>, live3d: bool, a: &RenderArgs) -> R<String> {
     edit_dir(dir);
     raea_gpu_device::check::scene_black(Some(false));
-    raea_runtime_react::native::rendering_in(dir);
     // RAEA_KEEP=DIR: the work folder is DIR, and stays (a folder of its own: renders run side by side, and a
     // newest-folder guess picked up another session's render)
     let keep_dir = std::env::var_os("RAEA_KEEP").map(PathBuf::from).filter(|v| v.starts_with("/"));
@@ -292,8 +295,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     let conf = settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
     let (mut w, mut h) = (num(&conf, "width").unwrap_or(1080.0) as u32, num(&conf, "height").unwrap_or(1920.0) as u32);
     // --stage WxH: the page at the stage's size, the composition told it (raea-size), as live.rs opens it for the legacy app
-    let stage = *STAGE.lock().unwrap();
-    if let Some((sw, sh)) = stage {
+    if let Some((sw, sh)) = a.stage {
         (w, h) = (sw, sh);
         app.world().resource::<ReactOutbox>().send(json!({"t": "event", "name": "raea-size", "value": {"w": w, "h": h}}));
     }
@@ -302,13 +304,13 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     let wanted = wanted.unwrap_or_else(|| (0..total).collect());
     raea_gpu_device::check::mem_fits(w, h, None)?;
     let mut page = raea_runtime_page::BevyPage::new(w, h, dir)?;
-    let mut cx = Ctx { dir, work: &work, sounds: Vec::new(), scene: Vec::new(), clear: None, marker: None, mix: None, audible: HashMap::new(), brand: page_css(dir, w, js), manifest: MANIFEST.lock().unwrap().as_ref().map(|_| Vec::new()), now: 0, said: Default::default(), made: HashMap::new(), scene3d: None, live3d: None };
-    if let Some(to) = KEYS.lock().unwrap().take() {
-        return crate::keys::write(&to, &mut app, &mut page, &mut cx, (w, h, fps, total));
+    let mut cx = Ctx { args: a.clone(), dir, work: &work, sounds: Vec::new(), scene: Vec::new(), clear: None, marker: None, mix: None, audible: HashMap::new(), brand: page_css(dir, w, js), manifest: a.manifest.as_ref().map(|_| Vec::new()), now: 0, said: Default::default(), made: HashMap::new(), scene3d: None, live3d: None };
+    if let Some(to) = &a.keys {
+        return crate::keys::write(to, &mut app, &mut page, &mut cx, (w, h, fps, total));
     }
     if fed {
         if let Some(p) = scene {
-            aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?);
+            aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
             raea_runtime_react::startup_mark("the 3D's engine open");
         }
         if live3d {
@@ -321,7 +323,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
         let programmed = scene.is_some();
         match scene {
             Some(p) => {
-                aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?);
+                aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
                 raea_runtime_react::startup_mark("the 3D's engine open");
             }
             None => cx.live3d = Some(LiveScene::default()),
@@ -345,8 +347,8 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
             // on* were picked in the whole frame; with the box known (page.viewBox), they're stepped again in it
             if i == 0 && programmed && raea_runtime_page::VIEW_BOX.lock().unwrap().is_some() {
                 let upto = wanted.iter().max().map_or(0, |m| m + 1);
-                if let Some(p) = scene_program_checked(js, dir, upto, Some(&wanted))? {
-                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?);
+                if let Some(p) = scene_program_checked(js, dir, upto, Some(&wanted), a.alpha)? {
+                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
                     px = bevy_over_3d(app.world_mut(), pg, &mut cx, fps)?;
                 }
             }
@@ -357,7 +359,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
             .map_err(|e| if i == 0 { format!("{e}; no frame was written") } else { format!("{e}; the {i} frames before it are in {}", out.display()) })?;
             let dest = if folder { out.join(format!("frame-{i:05}.png")) } else { out.to_path_buf() };
             image::save_buffer(&dest, &px, w, h, image::ColorType::Rgba8).map_err(|e| format!("{}: {e}", dest.display()))?;
-            if folder { write_aov(out, i, cx.scene3d.as_mut())?; }
+            if folder && a.aov { write_aov(out, i, cx.scene3d.as_mut())?; }
         }
         // with --manifest, its file as a 2D render writes it (it wrote none, and an older one stayed looking current, #28)
         drop(FED_CLIPPING.lock().unwrap().take());
@@ -422,7 +424,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     let ext = out_ext(out);
     // raea-render's IR built directly from the frames and drawn by raea-render (checked equal to the retired rrl's compile of the same
     // frames on the goldens, a video edit and a gain ramp before the switch)
-    let p = program(&frames, w, h, fps);
+    let p = program(&frames, w, h, fps, a.alpha);
     let rows = raea_render::inserted_of(&p);
     let png = ext == "png";
     let target = if png { work.join("png") } else { out.to_path_buf() };
@@ -433,7 +435,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     if !pictures && sound.is_none() && !rows.iter().any(|t| t.kind == "audio") {
         no_sound_but_declared(js)?;
     }
-    let opts = raea_runtime_encode::RenderOpts { frames: if png { Some(vec![0]) } else { None }, sound, ..render_opts() };
+    let opts = raea_runtime_encode::RenderOpts { frames: if png { Some(vec![0]) } else { None }, sound, ..a.encode_opts() };
     let tr = std::time::Instant::now();
     raea_runtime_encode::render(&p, &rows, &work, &target, &opts)?;
     if times {
@@ -451,8 +453,8 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
 }
 
 /// An engine for the scene path, drawing the guide data when `--aov` asked for it.
-pub(crate) fn aov_on(e: &mut raea_render::engine::Engine) {
-    if AOV.load(std::sync::atomic::Ordering::Relaxed) {
+pub(crate) fn aov_on(e: &mut raea_render::engine::Engine, a: &RenderArgs) {
+    if a.aov {
         e.want_aov();
     }
 }
@@ -460,9 +462,6 @@ pub(crate) fn aov_on(e: &mut raea_render::engine::Engine) {
 /// Frame i's guide data (RT1) as mlxdlss run-sequence reads it: DIR/motion/frame-NNNNN.f32 (H x W x 2 float32) and
 /// DIR/depth/frame-NNNNN.f32 (H x W float32), little-endian, rows top to bottom.
 fn write_aov(out: &Path, i: usize, e: Option<&mut raea_render::engine::Engine>) -> R<()> {
-    if !AOV.load(std::sync::atomic::Ordering::Relaxed) {
-        return Ok(());
-    }
     let a = e.and_then(|e| e.take_aov()).ok_or_else(|| format!("frame {i}: --aov, but the frame drew no motion vectors or depth (a 3D camera draws them)"))?;
     for (sub, v) in [("motion", &a.motion), ("depth", &a.depth)] {
         let d = out.join(sub);

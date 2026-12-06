@@ -1,14 +1,14 @@
 //! Labels (docs/ask.feature AK6): whether a question's problem was really there in what one call sent, so the question
 //! can be calibrated on the person's own eye (calibrate.rs). A label belongs to a question and to the clips a call sent
 //! (by their hashes), never to one answer: the same question reworded, asked again of the same clips, has the same
-//! labels, which is what lets `raea ask try` measure new words.
+//! labels, which is what lets `try_words` measure new words.
 //!
 //! Where labels come from:
-//! - `raea ask verdict ANSWER WORD`: the person answers the question themselves, in its own terms (yes or no, an option,
+//! - `verdict(ANSWER, WORD)`: the person answers the question themselves, in its own terms (yes or no, an option,
 //!   a level). Theirs counts first.
 //! - The feed: a note of the person's on the render (its copy in the project's feed, known by `record::ident`), pinned
 //!   inside the window or not pinned at all, holding one of the question's label words, is a yes; an approved post (done)
-//!   with no such note is a no. Read again by every `raea ask calibrate`.
+//!   with no such note is a no. Read again by every `calibrate()`.
 //! - Another eye (`verdict --eye agent`: an agent's own look) is kept as `eye:NAME` and never counted, as the
 //!   fingerprint keeps another eye's readings (FP6d).
 
@@ -149,7 +149,7 @@ fn label(q: &str, call: &Value, bad: bool, source: &str, note: Option<String>) -
     }
 }
 
-/// `raea ask verdict ANSWER WORD [--eye NAME]`: the person's answer to the question on that answer's clips (or another
+/// `verdict(ANSWER, WORD, EYE)`: the person's answer to the question on that answer's clips (or another
 /// eye's, kept and never counted). A verdict given again replaces the last from the same source.
 pub fn verdict(answer: &str, said: &str, eye: Option<&str>) -> Result<String, String> {
     let row = record::rows("answers.jsonl").into_iter().find(|a| a["id"] == answer).ok_or_else(|| format!("ask verdict: no answer {answer} in {}", record::dir().display()))?;

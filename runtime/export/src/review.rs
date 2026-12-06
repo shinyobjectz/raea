@@ -15,7 +15,7 @@ pub fn review(args: &[String], dir_out: &Path) -> R<String> {
     let frame = crate::scene::frame_of(args)?;
     std::fs::create_dir_all(dir_out).map_err(|e| format!("{}: {e}", dir_out.display()))?;
     // the frame's parts, measured as scene lint measures them
-    let js = std::env::temp_dir().join(format!("raea-review-{}.js", std::process::id()));
+    let js = std::env::temp_dir().join(format!("raea-review-{}-{:?}.js", std::process::id(), std::thread::current().id()));
     bundle_composition(&tsx, &js, &comp_opts(args)?, None)?;
     let got = scene_frames_to(&js, &dir, frame + 1);
     let _ = std::fs::remove_file(&js);

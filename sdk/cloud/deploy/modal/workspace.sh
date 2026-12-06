@@ -3,10 +3,14 @@
 #
 #   MODAL_PROFILE=raea deploy/modal/workspace.sh          secrets, volumes, weights and the apps, each one checked
 #   MODAL_PROFILE=raea deploy/modal/workspace.sh check    the apps' health only
+#   MODAL_PROFILE=raea deploy/modal/workspace.sh rotate   all of it, with a new farm token (then deploy/fly/box.sh
+#                                                         latest, or up NAME, takes it to every box)
 #
-# What it makes in the workspace: the secrets raea-farm (a new token) and raea-made (MADE_API_KEY from ~/.raea/env);
-# the volume raea-models (models.sh); TripoSG in raea-headgen-weights, fetched inside Modal (weights.py); and the apps
-# raea-farm, raea-step and raea-comfy (CPU). Their URLs go in ~/.config/raea-cloud/modal-PROFILE.env. On this machine,
+# What it makes in the workspace: the secrets raea-farm (its token: the one the workspace's farm already has, a new one
+# only at the first run or with rotate, so running it again changes nothing a box holds) and raea-made (MADE_API_KEY
+# from ~/.raea/env); the volume raea-models (models.sh); TripoSG in raea-headgen-weights, fetched inside Modal
+# (weights.py); and the apps raea-farm, raea-step and raea-comfy (CPU). Their URLs and the farm's token go in
+# ~/.config/raea-cloud/modal-PROFILE.env (mode 600). On this machine,
 # once each answers, ~/.config/raea-cloud/farm.env names the new farm and ~/.raea/env's RAEA_MODAL_UPSCALE the new
 # raea-step. ComfyUI weights a workflow needs go in with `modal run tools/comfy/modal_comfy.py::needs` (gen.feature).
 set -euo pipefail
@@ -56,10 +60,21 @@ if [ "${1:-}" = check ]; then
   exit $?
 fi
 
-# secrets: a new farm token; made.app's key from this machine's raea settings, never printed
-T=$(openssl rand -hex 32)
+# secrets: the farm's token, kept beside its URL (or, before it was kept there, the one this machine already sends to
+# this workspace's farm), new only at the first run or with rotate; made.app's key from this machine's raea settings,
+# never printed
+T=""
+if [ "${1:-}" != rotate ] && [ -f "$URLS" ]; then
+  T=$(sed -n 's/^RAEA_FARM_TOKEN=//p' "$URLS" | tail -1)
+  was=$(sed -n 's/^RAEA_FARM_URL=//p' "$URLS" | tail -1)
+  if [ -z "$T" ] && [ -n "$was" ] && grep -qxF "RAEA_CLOUD_GPU_URL=$was" "$CONF/farm.env" 2>/dev/null; then
+    T=$(sed -n 's/^RAEA_CLOUD_GPU_TOKEN=//p' "$CONF/farm.env" | tail -1)
+  fi
+fi
+[ -n "$T" ] || { T=$(openssl rand -hex 32); say "a new farm token"; }
 (umask 077 && echo "RAEA_CLOUD_TOKEN=$T" >"$tmp/farm.env")
 modal secret create --force raea-farm --from-dotenv "$tmp/farm.env" >/dev/null
+keep "$URLS" RAEA_FARM_TOKEN "$T"
 K=$(sed -n 's/^MADE_API_KEY=//p' "$ENVF" 2>/dev/null | tail -1)
 if [ -n "$K" ]; then
   (umask 077 && echo "MADE_API_KEY=$K" >"$tmp/made.env")

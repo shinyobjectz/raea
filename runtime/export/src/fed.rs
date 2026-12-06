@@ -4,21 +4,7 @@ use super::*;
 
 /// What `scene_program_checked` finds (on its own thread), for the fed render that draws that scene to write in its
 /// manifest.
-pub(crate) static FED_CLIPPING: std::sync::Mutex<Option<std::thread::JoinHandle<Vec<raea_core_facts::Finding>>>> = std::sync::Mutex::new(None);
-
-/// RAEA_FRAME_LOG=FILE: a fed render (an .mp4 or .mov of a piece with 3D; not --frame or --at, which write none) writes
-/// one line a frame (ms, tab-separated): frame, react (the frame's commit
-/// settled), sync (the frame's page and 3D made: the page synced and drawn by bevy_ui, the 3D drawn under it), the
-/// draw3d, gpu3d, page and gpupage columns (0 since the bevy_ui page: `sync` holds them), gpu (the wait for the frame's
-/// GPU work, in raea-render).
-pub(crate) static FRAME_LOG: std::sync::Mutex<Option<FrameLog>> = std::sync::Mutex::new(None);
-
-#[derive(Default)]
-pub(crate) struct FrameLog {
-    /// this frame's: sync, draw3d, gpu3d, page, gpupage
-    pub(crate) cur: [f64; 5],
-    pub(crate) rows: Vec<(i64, f64, [f64; 5])>,
-}
+pub(crate) static FED_CLIPPING: std::sync::Mutex<Option<std::thread::JoinHandle<scene::Told>>> = std::sync::Mutex::new(None);
 
 /// Whether any of `frames` shows 3D: each rendered on its own in one runtime (frames are pure, so a frame stepped
 /// alone is the frame a whole pass would have stepped), stopping at the first that does.
@@ -168,7 +154,6 @@ pub fn live_scene(world: &mut World, ls: &mut LiveScene, engine: &mut Option<rae
             let clear = scene_clear(world);
             let p = ls.open(Shot { scene: &scene, clear: clear.as_deref() }, size.0, size.1, fps);
             let e = raea_render::engine::Engine::open_in(engine, &p, dir).map_err(|e| format!("the 3D didn't open: {e}"))?;
-            aov_on(e);
             e.set_rows(&[])?;
         }
         Some(e) => {
@@ -224,9 +209,13 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     let ends = std::cell::RefCell::new(LIVE_CLIPS.load(std::sync::atomic::Ordering::Relaxed).then(|| raea_runtime_endchecks::EndChecks::new(w, h, fps)));
     let t0 = std::time::Instant::now();
     let pic = raea_core_program::ir::Program { fps, width: w, height: h, frames: total, ..Default::default() };
+    // RAEA_FRAME_LOG=FILE: a fed render (an .mp4 or .mov of a piece with 3D; not --frame or --at, which write none)
+    // writes one line a frame (ms, tab-separated): frame, react (the frame's commit settled), sync (the frame's page
+    // and 3D made: the page synced and drawn by bevy_ui, the 3D drawn under it), gpu (the wait for the frame's GPU
+    // work, in raea-render)
     let frame_log = std::env::var_os("RAEA_FRAME_LOG").map(PathBuf::from);
+    let mut logged: Vec<(i64, f64, f64)> = Vec::new();
     if frame_log.is_some() {
-        *FRAME_LOG.lock().unwrap() = Some(FrameLog::default());
         *raea_runtime_view::gpuview::FRAME_WAITS.lock().unwrap() = Some(Vec::new());
     }
     // the frame React was last asked for ahead of its turn (the render loop below)
@@ -235,11 +224,12 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     // is stepped before f is asked for (engine_before)
     let ahead = std::env::var("RAEA_REACT_AHEAD").as_deref() != Ok("0") && !raea_runtime_react::shared::engine_reads();
     let cuts = raea_runtime_encode::Cuts::default();
+    let alpha = cx.args.alpha;
     let r = raea_runtime_encode::render_fed(
         &pic,
         work,
         out,
-        &raea_runtime_encode::RenderOpts { cuts: cuts.clone(), ..render_opts() },
+        &raea_runtime_encode::RenderOpts { cuts: cuts.clone(), ..cx.args.encode_opts() },
         |f| {
             if f == 0 {
                 raea_runtime_react::startup_mark("the fed render's first frame");
@@ -263,8 +253,8 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             // this frame drawn again, as a still's render does
             if programmed && !restepped && raea_runtime_page::VIEW_BOX.lock().unwrap().is_some() {
                 restepped = true;
-                if let Some(p) = scene_program_checked(js, &dir, total, Some(wanted))? {
-                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, &dir)?);
+                if let Some(p) = scene_program_checked(js, &dir, total, Some(wanted), cx.args.alpha)? {
+                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, &dir)?, &cx.args);
                     if let Some(m) = cx.manifest.as_mut() {
                         m.pop();
                     }
@@ -283,11 +273,8 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             if cx.scene3d.is_none() && cx.live3d.is_none() && !cx.scene.is_empty() && BEVY_3D_PROBE.load(std::sync::atomic::Ordering::Relaxed) {
                 return Err(FED_3D.into());
             }
-            if let Some(l) = FRAME_LOG.lock().unwrap().as_mut() {
-                let mut cur = std::mem::take(&mut l.cur);
-                // sync: the snapshot's time less the 3D's and the page's (and the serial waits)
-                cur[0] = t_snap.elapsed().as_secs_f64() * 1e3 - cur[1] - cur[2] - cur[3] - cur[4];
-                l.rows.push((f, react_ms, cur));
+            if frame_log.is_some() {
+                logged.push((f, react_ms, t_snap.elapsed().as_secs_f64() * 1e3));
             }
             let tone = raea_runtime_sound::tone_at(app.world_mut(), f, fps, &dir, media_path, true);
             if let Some(st) = streamer.borrow().as_ref() {
@@ -302,7 +289,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
         },
         || {
             // its sound's rows alone: the 3D was drawn as the frames came (SG4a)
-            let p = program_of(&frames.borrow(), w, h, fps, false);
+            let p = program_of(&frames.borrow(), w, h, fps, false, alpha);
             sound_lint(&p, fps);
             let st = streamer.borrow_mut().take().ok_or("the sound was asked for twice")?;
             if frames.borrow().iter().all(|(_, f)| f.sounds.is_empty()) && notes.borrow().iter().all(|n| n.is_empty()) {
@@ -325,11 +312,10 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
         },
     );
     if let Some(path) = frame_log {
-        let log = FRAME_LOG.lock().unwrap().take().unwrap_or_default();
         let waits: HashMap<i64, f64> = raea_runtime_view::gpuview::FRAME_WAITS.lock().unwrap().take().unwrap_or_default().into_iter().collect();
-        let mut out = String::from("frame\treact\tsync\tdraw3d\tgpu3d\tpage\tgpupage\tgpu\n");
-        for (f, react, c) in &log.rows {
-            out += &format!("{f}\t{react:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\n", c[0], c[1], c[2], c[3], c[4], waits.get(f).copied().unwrap_or(0.0));
+        let mut out = String::from("frame\treact\tsync\tgpu\n");
+        for (f, react, sync) in &logged {
+            out += &format!("{f}\t{react:.3}\t{sync:.3}\t{:.3}\n", waits.get(f).copied().unwrap_or(0.0));
         }
         std::fs::write(&path, out).map_err(|e| format!("{}: {e}", path.display()))?;
     }
@@ -339,7 +325,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     // 3D parts passing through each other on screen: on stderr, and in the manifest for the legacy app's checks
     let found = FED_CLIPPING.lock().unwrap().take().and_then(|t| t.join().ok());
     let clipping = match (found, ends.into_inner()) {
-        (Some(found), _) => found,
+        (Some(told), _) => told,
         (None, Some(e)) => scene::ended(e),
         (None, None) => scene::told_taking(&mut frames.borrow_mut(), cx.manifest.as_deref(), w, h, fps),
     };

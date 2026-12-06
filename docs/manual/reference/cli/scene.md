@@ -2,7 +2,7 @@
 title: "raea scene"
 summary: "Find floating, sunk and clipping 3D parts, say what each part rests on, meter a shot's light, hold every frame to the stage checks a render runs, and list each part's planned detail beside how large the frames show it."
 order: 47
-sources: ["apps/scene/src/lib.rs", "apps/scene/src/light.rs", "apps/scene/src/stage.rs", "apps/scene/src/lod.rs", "runtime/lod-plan/src/lib.rs", "runtime/lod-plan/src/report.rs", "runtime/lod-plan/src/plan.rs", "systems/stage/src/lib.rs", "systems/stage/src/clearance.rs", "systems/contact/src/lint.rs", "systems/contact/src/zfight.rs", "apps/scene/src/faults.rs", "apps/scene/src/seed.rs", "systems/notice/src/lib.rs", "apps/scene/src/motion.rs", "systems/motionfaults/src/lib.rs", "runtime/endchecks/src/faults.rs", "apps/scene/src/ask.rs", "apps/scene/src/chars.rs"]
+sources: ["apps/scene/src/lib.rs", "apps/scene/src/light.rs", "apps/scene/src/stage.rs", "apps/scene/src/lod.rs", "runtime/lod-plan/src/lib.rs", "runtime/lod-plan/src/report.rs", "runtime/lod-plan/src/plan.rs", "systems/stage/src/lib.rs", "systems/stage/src/clearance.rs", "systems/contact/src/lint.rs", "systems/contact/src/zfight.rs", "apps/scene/src/faults.rs", "apps/scene/src/seed.rs", "systems/notice/src/lib.rs", "apps/scene/src/motion.rs", "systems/motionfaults/src/lib.rs", "runtime/endchecks/src/faults.rs", "apps/scene/src/chars.rs"]
 ---
 
 `raea scene` steps a composition's frames and measures its 3D scene without rendering pictures. `lint` reports
@@ -39,8 +39,8 @@ frame's camera, the larger of its width's and its height's share. The table puts
 first, then the rest of the planned parts, then the parts nobody planned by how large they get, so a part forgotten
 since the plan was written is found by reading down it. Under it: each `lod-closer` finding, and any level the plan
 gives a name that no part in the frames goes by. A part seen one level finer than planned is a warning; two or more
-is an error, and `lod` exits 1. `raea render`, `raea scene stage` and `raea check --quick` say the same finding, and
-`raea goal check` holds a job at it. A part hidden behind other meshes isn't counted as seen; RAEA_LOD_CHECK=0
+is an error, and `lod` exits 1. `raea render` and `raea scene stage` say the same finding, and
+`raea check` holds a job at it. A part hidden behind other meshes isn't counted as seen; RAEA_LOD_CHECK=0
 leaves the check out of a render.
 
 `faults` judges the lint's findings as a viewer of the shot would see them. Every frame's camera (up to 48 over the
@@ -63,8 +63,7 @@ of them. The lines sit just above what 107 retargeted ACCAD captures do; `--seed
 every clip and says how many are caught.
 
 `--motion` reads the characters from the composition itself, no clip written out, and also tests every finger bone
-against the scene's real triangles. Motion findings also pass a critic, a tiny logistic model fitted by `raea scene faults train` to every motion verdict (fixes, `--real`, `--fine`): what it learns of one joint carries to its neighbours, and a verdict on the finding's own key at its size outranks it. `--ask N` puts the N likeliest faults to a vision model, the fault ringed on its
-frame and described in the scene's own words, so it answers only whether it's meant; see docs/notice.feature NT12.
+against the scene's real triangles. Motion findings also pass a critic, a tiny logistic model fitted by `raea scene faults train` to every motion verdict (fixes, `--real`, `--fine`): what it learns of one joint carries to its neighbours, and a verdict on the finding's own key at its size outranks it.
 
 A render runs the judge too: at its end the first frame's floating, sunk, lifted and doubled-face findings are judged
 through the render's own cameras, and only the likely faults are said (RAEA_FAULTS_CHECK=0 leaves it out).
@@ -77,7 +76,6 @@ raea scene faults train ~/Documents/raea                      # fit the judge to
 raea scene faults --clip walk.json                            # a clip's buckles, skates, bent fingers, jolts
 raea scene faults --clip clips/ --seed 2                      # what it catches of faults planted in real motion
 raea scene faults take.tsx --composition take --motion        # the composition's characters, hands against the scene
-raea scene faults room.tsx --composition shot-case --ask 3    # a vision model on whether the 3 likeliest are meant
 raea scene explain room.tsx --frame 90 --json
 raea scene light room.tsx --part hero
 raea scene light film.tsx --composition shot1,shot2,shot3     # the light across the cuts
@@ -92,7 +90,7 @@ raea scene lod walk.tsx                                        # every part's pl
 
 ```sh
 raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]   (the composition's 3D as data other tools build: DIR/scene.json, each part placed (y up, metres) with its shape, material or light, and the camera; meshes/ and models/ beside it)
-raea scene lint|explain|faults|light|stage|lod EDIT.tsx [--composition ID] [--frame N] [--part NAME] [--from N] [--to N] [--clearance M] [--real KEY] [--fine KEY] [--seed N] [--ask N [--dry]] [--motion] [--json] | raea scene faults train [FOLDER] | raea scene faults --clip CLIP.json|FOLDER [--real KEY] [--fine KEY] [--fine-from N] [--fine-upto N] [--real-from N] [--real-upto N] [--by NAME] [--seed N] [--json]   (what each 3D part rests on: floating, sunk and clipping parts; light: the scene's lighting)
+raea scene lint|explain|faults|light|stage|lod EDIT.tsx [--composition ID] [--frame N] [--part NAME] [--from N] [--to N] [--clearance M] [--real KEY] [--fine KEY] [--seed N] [--motion] [--json] | raea scene faults train [FOLDER] | raea scene faults --clip CLIP.json|FOLDER [--real KEY] [--fine KEY] [--fine-from N] [--fine-upto N] [--real-from N] [--real-upto N] [--by NAME] [--seed N] [--json]   (what each 3D part rests on: floating, sunk and clipping parts; light: the scene's lighting)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 3 arguments besides its flags.
@@ -101,13 +99,11 @@ Headless: it needs nothing running and opens no window. Takes up to 3 arguments 
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
-| `--ask` | `N` | `faults`: render the frame each of the N likeliest faults shows largest on, ring it, and ask a vision model (`raea ask`) whether it's meant or a mistake, handing it the scene's own words for the fault. An answer 0.7 sure or more is kept as a verdict (by ask), which a person's verdict outranks. The ringed pictures stay in review/faults-ask/. |
 | `--at` | `A-B` | `export`: each part's placement and the camera's field of view on every frame from A to B, for keyframes in Blender or Godot. |
 | `--by` | `NAME` | With `--real`/`--fine` on motion findings: who made the call, kept with each example (`claude` for an agent that looked at the render); a person's by default. |
 | `--clearance` | `M` | `stage`: every run of frames where the camera is nearer a solid part than M metres (0.45 carried, 0.15 on a rig). |
 | `--clip` | `CLIP.json\|FOLDER` | `faults`: a character's motion (joints, fps, frames of root and turns) held to what a body does: buckles, skates, joints and fingers past their range, jolts, fingers through what the hand holds. A folder takes every .json in it. |
 | `--composition` | `ID` | Which composition to measure. `light` takes several, comma-separated, to compare the light across their cuts. |
-| `--dry` | – | With `faults --ask`: render and ring the pictures and say what would be asked, spending nothing. |
 | `--fine` | `KEY` | `faults`: keep a verdict that the finding with this key (printed after its line) is meant as it is, in the project's review/faults.labels.jsonl. With `--clip`: the motion finding's line for that check and joint (its key, such as skate:foot_l) rises to just above its size, for every run after (notice/motion.json in raea's models folder). May repeat. |
 | `--fine-from` | `N` | With `--fine` on motion findings: only findings of the key this size or bigger, in the finding's own units (degrees past the range for a finger or a joint limit). |
 | `--fine-upto` | `N` | With `--fine` on motion findings: only findings of the key this size or smaller (a pinky's small bends fine, its big one not). |

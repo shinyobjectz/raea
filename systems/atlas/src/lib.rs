@@ -1,7 +1,7 @@
 //! The second UV set raea's bakes share (docs/wear.feature WR1, docs/bake.feature BK1): planar charts packed into
 //! one atlas over a glTF's static meshes, and each texel's point on the surface. raea/wear's cause maps
 //! (raea-sys-weathering) and the light bake's lightmaps (raea-sys-lightbake) both lie over it, so a model has one
-//! TEXCOORD_1. Split out of raea-sys-weathering on 11-23 so both bakes can build on it; its bytes are the same.
+//! TEXCOORD_1.
 //!
 //!   scene.rs   glTF to triangles with a material class each, and back with TEXCOORD_1
 //!   charts.rs  the charts, their shelf packing, each texel's point (merge.rs joins and folds them)

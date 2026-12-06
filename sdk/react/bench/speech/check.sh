@@ -9,10 +9,10 @@
 #   logged   a play pressed by a random hand (Space cuts lines at random frames), its input logged, rendered from the
 #            log (cache off): the render's bounce against the play's tap, <= 1e-6
 # Plus each play's speech report (first audio, real-time factor, waits). Plays measure timing: run it holding the
-# measurement lock. Build first (cargo build --release; RAEA_MOTION names another binary).
+# measurement lock. Build first (cargo build --release; RAEA_BIN names another binary).
 #   sdk/react/bench/speech/check.sh
 cd "$(dirname "$0")/../.."
-BIN=${RAEA_MOTION:-target/release/raea}
+BIN=${RAEA_BIN:-$PWD/../../target/release/raea}
 OUT=${TMPDIR:-/tmp}/raea-speech-check
 rm -rf "$OUT"; mkdir -p "$OUT"
 # the outputs are a few WAVs (about 15 MB each) and two small MP4s: gone when the check ends unless RAEA_SPEECH_KEEP=1

@@ -1,41 +1,87 @@
-// `raea goal` (docs/goal.feature): every rule each goal of brief.ts is held to, run at one of four moments, on raea's
-// own engine (raea's Rust runs this file with Node's core) or under node on a box. A brief's `goal` is one goal or
-// several in order (a workflow): each is checked alone, and the report says each one's verdict and the whole's.
+// `raea check` (docs/check.feature): the one check. Every rule each goal of brief.ts holds at one of four moments, on
+// raea's own engine (raea's Rust runs this file with Node's core) or under node on a box. A brief's `goal` is one goal
+// or several in order (a workflow): each is checked alone, and the report says each one's verdict and the whole's.
 //
-//   raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--json]
+//   raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--json]
 //       the project is the folder with brief.ts (from FILE's folder or this one, upwards); its goals are brief.ts's
-//       `goal`, and with none, the floor (every made video looked at, its faces whole and its text big enough). The
-//       files are the ones named, else (publish, done) every deliverable and every video or still made under out/.
-//       Each check whose moments include --at (done by default) runs: a file check on each file, a job check once.
-//       Every project is also held to `registered` (every raea file reached from brief.ts). Writes review/goal.json
-//       (and FILE.check.json beside each file named) and prints each finding. Exit 1 on an error, 2 when it can't run
-//       (brief.ts doesn't load). A check that needs what this machine hasn't (a scene reader, a transcriber) waits, and
-//       says what for; it holds nothing.
+//       `goal`, and with none, the floor. The files are the ones named, else (publish, done) every deliverable and
+//       every video or still made under out/. Each check whose moments include --at (done by default) runs: a file
+//       check on each file, a job check once. A file's check after its render is kept beside it (FILE.check.json) and
+//       publish and done read it while it's fresh, never running it again. One line a rule a file. Writes
+//       review/goal.json and prints each finding. Exit 1 on an error, 2 when it can't run (brief.ts doesn't load). A
+//       check that needs what this machine hasn't (a transcriber) waits, and says what for; it holds nothing.
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
-//   raea goal seen FILE "WHAT" [--surprise "S s: WHAT"]    what was seen of FILE as it is now, and its surprise
-//   raea goal judge [--goal NAME] [--by claude|kimi|clef]        a fresh critic over a goal's `says` rules (review/judge/)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { type Check, type Finding, type Moment, MOMENTS, runOnce, type Threw } from "raea/check"
-import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, saysOf, unknownPacks } from "./contract.ts"
+import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, unknownPacks } from "./contract.ts"
 import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
 import * as media from "./media.ts"
-import { registeredPack } from "./packs/job.ts"
-import { tastePack } from "./packs/taste.ts"
 import { loadProject, type Project } from "./project.ts"
-import { critic, judge } from "./packs/goal.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
-import { second } from "./packs/look.ts"
+import { renderAlone } from "./packs/render.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
 import { placeReport } from "./packs/place.ts"
 import { tasksMain } from "./tasks.ts"
+import { wellFormed } from "./text.ts"
 
-/** the checks every project is held to once, whatever its goals */
-const ALWAYS: Check[] = [registeredPack, tastePack]
+/** packs a brief may still name that raea took out, with why: skipped, and said so (a brief never crashes the check) */
+const GONE_PACKS: Record<string, string> = {
+  montage: "gone (12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault; the montage guide is how to cut one",
+}
 
-/** a finding as `raea goal check` reports it: its goal, its check, the file it's in, and where in it */
+/** the checks every project is held to once, whatever its goals: none in the loop (12-04: `registered`, how brief.ts
+ *  imports files, failed every Dutch cut, and the taste check waits on every box; neither is a fault in the work) */
+const ALWAYS: Check[] = []
+
+/** the moments a deliverable's own check, run once after its render, stands for: publish and done read it, never run it again */
+const REUSED: Moment[] = ["publish", "done"]
+/** a deliverable's check kept beside it (FILE.check.json), while it's no older than the file or its manifest: the
+ *  checks it ran and what they found */
+export function keptCheck(abs: string): { checks: string[]; findings: Said[] } | null {
+  const k = `${media.stem(abs)}.check.json`
+  const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
+  if (!existsSync(k) || when(k) < when(abs) || when(k) < when(`${media.stem(abs)}.render.json`)) return null
+  try {
+    const j = JSON.parse(readFileSync(k, "utf8")) as { checks?: string[]; findings?: Said[] }
+    return Array.isArray(j.checks) ? { checks: j.checks, findings: j.findings ?? [] } : null
+  } catch {
+    return null
+  }
+}
+
+/** one line a rule a file (12-04, round 26: 34 of one cut's errors were each caption phrase in the same UI zone; 12-05,
+ *  run 5: an ERROR and a WARN of the same check each had a line, and a cut listed 12): of a check's findings at moments
+ *  in the file, the most severe first one, and how many more there were; findings with no moment are distinct faults,
+ *  said once each */
+const RANK: Record<Said["level"], number> = { error: 0, warn: 1, note: 2 }
+export function collapse(xs: Said[]): Said[] {
+  const firsts = new Map<string, { x: Said; same: number; lesser: number; to: number | null }>()
+  for (const x of xs) {
+    // a fault found at many moments (located in time) is one line; distinct faults with no moment each keep theirs
+    const key = `${x.goal ?? ""}\u0000${x.file ?? ""}\u0000${x.check}\u0000${x.seconds ? "" : `${x.level}\u0000${x.says}`}`
+    const had = firsts.get(key)
+    if (!had) firsts.set(key, { x, same: 0, lesser: 0, to: x.seconds?.[1] ?? null })
+    else {
+      if (RANK[x.level] < RANK[had.x.level]) {
+        // a worse one leads the line; what led it is counted under it
+        had.lesser += had.same + 1
+        had.same = 0
+        had.x = x
+      } else if (x.level === had.x.level) had.same++
+      else had.lesser++
+      if (x.seconds && (had.to === null || x.seconds[1] > had.to)) had.to = x.seconds[1]
+    }
+  }
+  return [...firsts.values()].map(({ x, same, lesser }) => {
+    const more = [same ? `${same} more like it${x.seconds ? ", to the same fix" : ""}` : "", lesser ? `${lesser} lesser` : ""].filter(Boolean).join("; ")
+    return more ? { ...x, says: `${x.says} (and ${more})` } : x
+  })
+}
+
+/** a finding as `raea check` reports it: its goal, its check, the file it's in, and where in it */
 export type Said = { goal: string | null; check: string; level: Finding["level"]; file: string | null; seconds: [number, number] | null; says: string; fix: string | null; by: string }
 /** one goal's verdict at a moment */
 export type GoalVerdict = { name: string; kind: Contract["kind"] | "floor"; step: string | null; after: string[]; passed: boolean; errors: number; warnings: number; checks: string[]; files: string[] }
@@ -99,7 +145,10 @@ function madeUnder(root: string): string[] {
 
 /** the checks that hold a goal at a moment: its packs', then its own */
 export function checksOf(contract: Contract | null, at: Moment, only?: string[]): Check[] {
-  const all = [...packsOf(contract).flatMap((p) => PACK_CHECKS[p]), ...((contract?.checks ?? []) as Check[])]
+  const packs = packsOf(contract)
+  // the render's own UI-zone lines are the floor pack's to measure when it runs, else the render pack keeps them
+  const of = (p: (typeof packs)[number]) => (p === "render" && !packs.includes("floor") ? [renderAlone as Check] : PACK_CHECKS[p])
+  const all = [...packs.flatMap(of), ...((contract?.checks ?? []) as Check[])]
   const seen = new Set<string>()
   return all.filter((c) => {
     if (!c?.id || seen.has(c.id) || !c.once) return false
@@ -118,8 +167,10 @@ function planOf(goals: Contract[]): string[] {
   const out = [...doctor]
   for (const c of goals) {
     const at = goals.length > 1 ? `${nameOf(c)}: ` : ""
-    out.push(...unknownPacks(c).map((k) => `${at}packs.${k}: raea has no pack of that name (raea goal check --json lists them)`))
+    out.push(...unknownPacks(c).map((k) => GONE_PACKS[k] ? `${at}packs.${k}: ${GONE_PACKS[k]}` : `${at}packs.${k}: raea has no pack of that name (raea check --json lists them)`))
     for (const k of (c.checks ?? []) as unknown[]) if (!k || typeof (k as Check).id !== "string") out.push(`${at}checks: each is a check() imported from the project's checks/ folder`)
+    // nothing judges a `says` rule any more (12-04): said, so it isn't taken for checked
+    for (const r of c.rules ?? []) if (r.says && !r.run && !r.file) out.push(`${at}rules.${r.id}: a \`says\` rule isn't checked by anything: make it a command (\`run\`) or a file (\`file\`), or leave it to the person's review`)
   }
   return out
 }
@@ -162,9 +213,19 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     const before = findings.length
     const brokeBefore = broke.length
     const j = job(contract, deliverables, files)
+    const kept = new Map(files.map((f) => [f.path, REUSED.includes(at) ? keptCheck(f.abs) : null]))
+    // a cut's words and its scene asked of the farm together, before its checks run one by one (12-06: a cut's check
+    // waited 66 s for its words, then asked for its scene; both are kept on the file's facts, so each check reads them)
+    if (contract?.kind === "cut") for (const f of files) if (f.kind === "video" && !kept.get(f.path)) for (const p of [f.words(), f.scene()]) p.catch(() => {})
     for (const c of checks) {
       if (c.over === "job") keep(contract ? name : null, null, await runOnce([{ check: c, on: j }]))
-      else for (const f of files) keep(contract ? name : null, f, await runOnce([{ check: c, on: f, fps: f.fps }]))
+      else
+        for (const f of files) {
+          const k = kept.get(f.path)
+          // run once, after its render: what it found then stands (its own findings, at this goal)
+          if (k?.checks.includes(c.id)) findings.push(...k.findings.filter((x) => x.check === c.id).map((x) => ({ ...x, goal: contract ? name : null })))
+          else keep(contract ? name : null, f, await runOnce([{ check: c, on: f, fps: f.fps }]))
+        }
     }
     const mine = findings.slice(before)
     const errors = mine.filter((x) => x.level === "error").length
@@ -172,6 +233,8 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     verdicts.push({ name, kind: contract?.kind ?? "floor", step: contract?.step ?? null, after: contract?.after ?? [], passed: errors === 0 && broke.length === brokeBefore, errors, warnings: mine.filter((x) => x.level === "warn").length, checks: checks.map((c) => c.id), files: files.map((f) => f.path) })
   }
   findings.sort((a, b) => (a.file ?? "").localeCompare(b.file ?? "") || (a.seconds?.[0] ?? -1) - (b.seconds?.[0] ?? -1))
+  // printed and saved whole: no finding holds half a character (12-05, Dutch run 9: one broke the check as it printed)
+  findings.splice(0, findings.length, ...collapse(findings).map((x) => ({ ...x, says: wellFormed(x.says), fix: x.fix && wellFormed(x.fix) })))
   const errors = findings.filter((x) => x.level === "error").length
   return {
     object: "goal.check",
@@ -199,7 +262,7 @@ export function writeReport(r: Report, named: string[]) {
   writeFileSync(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)
   for (const f of named) {
     const mine = r.findings.filter((x) => x.file === f)
-    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", at: r.at, file: f, passed: !mine.some((x) => x.level === "error"), findings: mine }, null, 1)}\n`)
+    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", at: r.at, file: f, passed: !mine.some((x) => x.level === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
   }
 }
 
@@ -216,7 +279,7 @@ export function text(r: Report): string {
   for (const b of r.broke) t.push(`BROKE ${b.check}${b.file ? ` ${b.file}` : ""}  ${b.says}`)
   if (r.goals.length > 1) for (const g of r.goals) t.push(`${g.passed ? "ok  " : "open"} goal ${g.name} (${g.kind}${g.step ? `, step ${g.step}` : ""}${g.after.length ? `, after ${g.after.join(", ")}` : ""}): ${g.errors} errors, ${g.warnings} warnings`)
   const kinds = r.goals.map((g) => (r.goals.length > 1 ? g.name : g.kind)).join(", ")
-  t.push(`${r.passed ? "PASSED" : "FAILED"}  goal check --at ${r.at} (${kinds}): ${r.files.length} file${r.files.length === 1 ? "" : "s"}, ${r.checks.length} checks, ${r.errors} errors, ${r.warnings} warnings${r.waits.length ? `, ${r.waits.length} waiting` : ""}; review/goal.json`)
+  t.push(`${r.passed ? "PASSED" : "FAILED"}  raea check --at ${r.at} (${kinds}): ${r.files.length} file${r.files.length === 1 ? "" : "s"}, ${r.checks.length} checks, ${r.errors} errors, ${r.warnings} warnings${r.waits.length ? `, ${r.waits.length} waiting` : ""}; review/goal.json`)
   return t.join("\n")
 }
 
@@ -226,11 +289,8 @@ function flag(a: string[], name: string): string | undefined {
 }
 const positional = (a: string[], valued: string[]) => a.filter((x, i) => !x.startsWith("-") && !valued.includes(a[i - 1] ?? ""))
 
-const USAGE = `raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
+const USAGE = `raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
-raea goal seen FILE   (its contact sheet and its frames at full size, to look at)
-raea goal seen FILE "what you see and would change" --look "its design at full size, beside a reference" [--surprise "SECONDS s: what it is"]
-raea goal judge [--goal NAME] [--by claude|kimi|clef]
 raea make place FILE [--at S[,S...]] [--box WxH]`
 
 export async function main(argv: string[]): Promise<number> {
@@ -238,7 +298,7 @@ export async function main(argv: string[]): Promise<number> {
   if (verb === "check") {
     const at = (flag(a, "--at") ?? "done") as Moment
     if (!MOMENTS.includes(at)) {
-      console.error(`raea goal check: --at is one of ${MOMENTS.join(", ")}`)
+      console.error(`raea check: --at is one of ${MOMENTS.join(", ")}`)
       return 2
     }
     const files = positional(a, ["--at", "--only", "--manifest", "--goal"])
@@ -246,7 +306,7 @@ export async function main(argv: string[]): Promise<number> {
     try {
       r = await goalCheck({ files, at, goal: flag(a, "--goal"), only: flag(a, "--only")?.split(",").filter(Boolean), manifest: flag(a, "--manifest") })
     } catch (e) {
-      console.error(`raea goal check: ${(e as Error).message}`)
+      console.error(`raea check: ${(e as Error).message}`)
       return 2
     }
     writeReport(r, r.files.filter((f) => files.some((n) => path.resolve(n) === path.join(r.root, f))))
@@ -254,33 +314,6 @@ export async function main(argv: string[]): Promise<number> {
     return r.passed ? 0 : 1
   }
   if (verb === "tasks") return tasksMain(a)
-  if (verb === "seen") {
-    const [file, said] = positional(a, ["--surprise", "--look"])
-    if (!file || !existsSync(file)) return usage()
-    if (!said?.trim()) {
-      const sheet = media.sheet(path.resolve(file))
-      const full = kindOf(path.resolve(file)) === "video" ? media.looks(path.resolve(file)) : []
-      // on raea cloud (where the critic is clef), a second opinion on the whole cut with its sound: never the look itself
-      const op = full.length && critic() === "clef" ? second(path.resolve(file)) : null
-      if (op) console.log(`a second opinion (clef watched and heard all of it and answered a list of checks; a FOUND is a fix or a reason it's wrong; how it looks is still yours to judge, on the frames):\n${op}`)
-      console.log(`${sheet}\n${full.join("\n")}\nlook at every frame of the sheet for what happens, and open each full-size frame for how it looks (type, captions, cards, the end: beside a reference ad's frame, not from the sheet), then: raea goal seen ${file} "what you see and would change"${full.length ? ' --look "its design at full size, beside a reference, and what you changed"' : ""}`)
-      return 0
-    }
-    const abs = path.resolve(file)
-    const sheet = `${media.stem(abs)}.sheet.jpg`
-    if (kindOf(abs) === "video" && !media.freshBeside(abs, "sheet.jpg")) {
-      console.error(`raea goal seen: ${path.basename(file)} has no sheet since its last render: raea goal seen ${file}, and look at it first`)
-      return 1
-    }
-    const [st, surprise, look] = [statSync(abs), flag(a, "--surprise"), flag(a, "--look")?.trim()]
-    if (kindOf(abs) === "video" && (!look || !media.looksFresh(abs))) {
-      console.error(`raea goal seen: ${path.basename(file)}'s design isn't judged yet: raea goal seen ${file} makes its frames at full size; open them, then say --look "its type, captions and cards beside a reference, and what you changed"`)
-      return 1
-    }
-    writeFileSync(`${media.stem(abs)}.seen.json`, `${JSON.stringify({ video: path.basename(abs), render: `${Math.round(st.mtimeMs)} ${st.size}`, sheet: path.basename(sheet), seen: said.trim(), ...(look ? { look } : {}), ...(surprise ? { surprise } : {}), at: new Date().toISOString() }, null, 1)}\n`)
-    console.log(`${media.stem(path.basename(abs))}.seen.json: seen as it is now`)
-    return 0
-  }
   if (verb === "place") {
     const file = positional(a, ["--at", "--box", "-o"])[0]
     if (!file || !existsSync(file)) return usage()
@@ -301,19 +334,6 @@ export async function main(argv: string[]): Promise<number> {
     for (const p of rep.places) console.log(`  left ${p.left} px, top ${p.top} px (${p.at})  cost ${p.cost}${p.covers.length ? `  covers ${p.covers.join(", ")}` : "  clear"}`)
     const o = flag(a, "-o")
     if (o) writeFileSync(o, JSON.stringify(rep, null, 1))
-    return 0
-  }
-  if (verb === "judge") {
-    const root = rootOf(process.cwd())
-    const { goals } = root ? await goalsIn(root) : { goals: [] as Contract[] }
-    const name = flag(a, "--goal")
-    const said = goals.filter((g) => (name ? nameOf(g) === name : true) && saysOf(g).length)
-    if (!root || said.length !== 1) {
-      console.error(`raea goal judge: ${!root ? "no brief.ts here or above" : !said.length ? `no goal${name ? ` named ${name}` : ""} here has \`says\` rules` : `several goals have \`says\` rules (${said.map(nameOf).join(", ")}): name one with --goal`}`)
-      return 2
-    }
-    const v = judge(said[0], root, flag(a, "--by") ?? critic())
-    for (const [id, r] of Object.entries(v.rules)) console.log(`${r?.pass ? "ok  " : "open"} ${id}: ${r?.why ?? ""}`)
     return 0
   }
   return usage()

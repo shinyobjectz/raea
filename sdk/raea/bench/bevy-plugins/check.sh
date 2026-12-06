@@ -7,13 +7,11 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 export RAEA_BIN="$HERE/motion.sh"
 OUT=${TMPDIR:-/tmp}/raea-bevy-check
 mkdir -p "$OUT"
 status=0
-ssim() {
-  ffmpeg -v error -i "$1" -i "$2" -filter_complex "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2
-}
 for name in ${*:-avian hanabi}; do
   edit="$HERE/$name.tsx"  # its plugin from raea/plugins: a baked play copies the SDK's packages with it
   total=$(grep -o 'const FRAMES = [0-9]*' "$edit" | grep -o '[0-9]*$')

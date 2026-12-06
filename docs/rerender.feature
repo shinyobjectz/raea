@@ -230,7 +230,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
         | raea-io-linux  | io/linux/src/lib.rs         | 100   | the backend, picked first on Linux when a device answers                             |
         | raea-io-linux  | io/linux/src/vaapi.rs       | 300   | H.264 and HEVC through VAAPI (Intel and AMD)                                         |
         | raea-io-linux  | io/linux/src/nvenc.rs       | 300   | H.264 and HEVC through NVENC (NVIDIA, as on Modal), its headers' licence checked first (docs: permissive-licences) |
-      Then RR0's film renders on a Linux NVIDIA machine (Modal or the Sprite's GPU path) not encoder-bound, with the
+      Then RR0's film renders on a Linux NVIDIA machine (a Modal GPU) not encoder-bound, with the
         same VMAF bound as RR8a
       And without a device it falls back to openh264 and says so once
 

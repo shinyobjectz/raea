@@ -22,7 +22,7 @@ pub struct Rule {
     pub timeout: Option<u32>,
     /// a file that must exist, relative to the brief (`a|b`: either; `dir/`: three or more pictures in it)
     pub file: Option<String>,
-    /// words that must be true of the work, judged by a fresh critic (`raea goal judge`), never by the agent that did it
+    /// words the work should make true, which nothing checks (docs/check.feature): hold them with a `run` or `file` rule
     pub says: Option<String>,
 }
 

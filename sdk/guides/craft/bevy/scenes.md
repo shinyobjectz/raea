@@ -1,25 +1,24 @@
-# Whole scenes: brief, build, review, judge
+# Whole scenes: brief, build, review
 
 A believable scene is planned before it is modelled, built big to small with a measured check after every step, and
-reviewed from the same fixed cameras every round by a judge that has never seen the code. This is the loop the people
+reviewed from the same fixed cameras every round, and checked once by `raea check` as each render ends. This is the loop the people
 who make striking Blender scenes with an agent use (the 11-06 research: dream-loop, AnyScene, kiln, prasenx,
 hayashimon, KOBATAKA), each step on a raea verb.
 
 ## What to do
 
-The brief template, the builder prompt and the judge prompt to paste are in `bevy/prompts`. A kit of props is
+The brief template and the builder prompt to paste are in `bevy/prompts`. A kit of props is
 `bevy/kits`; shooting a finished set is `bevy/shots`.
 
-### 0. The job: `make` on brief.ts, held by `raea goal check`
+### 0. The job: `make` on brief.ts, held by `raea check`
 
 - Put the job on the brief: `goal: scene({ references, style, dials, objects })` from `raea/brief`. Each object has
   one size (`h`, `dims` or `max`), a `route`, `source: "reference" | "invented"` and, in a scene, `at` and `rot`
   (metres from the floor's front-left corner; rot 0 faces the entrance). Dials you don't set are read from the
   reference, so set only the ones the person asked for (`source: "customer"`).
-- `raea goal check` decides in code whether you're done: the deliverables on disk, the record of renders, the judge's
-  rounds, the make questions, NOTES.md. The Stop hook runs it at the end of every turn (`--at done`), and you can't
-  stop while it fails (the loop gives way at the 8-round cap, on a stall, or when the same thing is failing three
-  turns running). Each finding says what to change; review/goal.json holds them all.
+- `raea check` decides in code whether you're done: the deliverables on disk, and no ERROR in their renders' checks.
+  The Stop hook reads it at the end of a turn (`--at done`) and holds you once for what's still failing. Each
+  finding says what to change; review/goal.json holds them all.
 - `raea make blockout` is the stop before anything costs money: `review/plan/floor-plan.png` (every footprint, invented
   ones dashed), a grey-box blockout seen from the entrance with its review sheets, and `comparison.png` beside the
   reference. Show it, fix positions and sizes, and only then generate.
@@ -30,7 +29,7 @@ The brief template, the builder prompt and the judge prompt to paste are in `bev
   `<Entity transform lod={4}>` plans everything inside it. Every render then says `lod-closer` when a shot shows a
   part finer than planned (a camera move added later, a box you meant to replace and forgot), and
   `raea scene lod EDIT.tsx` lists every part's plan beside the largest the frames show it, the unplanned ones too.
-  Two levels finer is an error; one holds `raea goal check` until you build it up and replan it, keep the camera
+  Two levels finer is an error; one holds `raea check` until you build it up and replan it, keep the camera
   off it, or answer it in NOTES.md on a line with `lod` and its name.
 - NOTES.md beside the brief ends with `## What the skill got wrong`: what the guides or tools led you into. The notes
   pack checks it's there once the work is.
@@ -53,7 +52,7 @@ The brief template, the builder prompt and the judge prompt to paste are in `bev
     - Wear.
     - Printed matter.
     - Motion.
-    - Budget: generation cents and judge rounds.
+    - Budget: generation cents and review rounds.
 - Each hero object gets a `NAME.parts.ts` (`parts()`) with its concept (what, style, size, seenFrom, material) and parts, each
   with a role, a level (primary, secondary, tertiary), a parent, a count and `near` detail. Below it, add a connection
   map with one line per joint: `door <-> cabinet  hinge side  touches`.
@@ -125,11 +124,9 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
 6. **Motion, last and small.** First `raea scene stage EDIT.tsx`: it steps every frame without drawing and holds it
    to the checks the render fails on (3D words too small or turned too far to read, a part that snaps, a camera that
    lurches or goes in and back out, frames with almost nothing on screen). A sign nobody is meant to read takes
-   `read={false}`. Then `raea render EDIT.tsx -o out/scene.mp4` and `raea check out/scene.mp4`.
-   - Once things move, check how they move. Render with `--layers`, and render `--aov -o out/scene.aov` beside it for
-     depth. Then run `raea fingerprint things out/scene.mp4 --json > things.json` and
-     `raea check out/scene.mp4 --things things.json`. It finds a thing floating or passing through another, the
-     camera lurching mid-move, and an empty frame.
+   `read={false}`. Then `raea render EDIT.tsx -o out/scene.mp4`: it checks its export as it ends (`raea check`).
+   How things sit and move (a part floating or passing through another, a camera that lurches, an empty frame) is
+     the stage's and the render's own check, from what raea drew: nothing else checks it, and you don't run it again.
 
 ### R. Review after every stage and every fix
 
@@ -142,47 +139,29 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
   `--clay` alone renders any frame in clay.
 - Open the sheets and look at every tile yourself. "Looks good" is not a review. Name each problem with its tile and
   its fix, for example "the dryer doors are flat grey discs".
-- Hand the sheets to the judge (below). Fix every blocking defect it names, or write down why it is wrong and what
-  you checked.
+- Read the render's check and fix every ERROR in it. A warning is a note for the person.
 - Change one thing per material per round. Re-run the stage's checks after every fix.
 
-### The judge, and the gates
+### The checks
 
-Three tiers, each gating once it has earned it (`raea goal check` lists them):
-
-1. **Measured checks always gate:** `raea scene lint` (floats and sinks at the feet, clips with the move that clears
-   them, faces z-fighting in one plane), `raea gen check` on every generated model, `raea scene stage --clearance 0.45` on
-   a moving camera, and the deliverables' counts.
-2. **`raea ask` questions gate one at a time, once calibrated.** The make set (`raea ask SHEET --set make`, or the
-   command the critic pack prints) asks yes/no about one sheet: floating, intersecting, blobby, a stand-in, flat colour,
-   plastic, opaque glass, garbled hero text, a real brand, too dark or bright; on a reference sheet, an outlier, two
-   objects, a brand; on a framing sheet, a camera through a wall or a subject lost. Every answer lands in the ask
-   ledger, matched to the sheet's bytes, so a re-rendered sheet needs asking again. A question gates once
-   `raea ask calibrate` passes it (16 problem and 16 clean labels, held-out AUC 0.8); until then it's advice.
-3. **A fresh critic for the fixes.** `raea judge review/rN --kind scene --by claude --brief brief.ts --target
-   media/ref/target.png --json` (or clef, kimi) scores the kind's rubric (scene: layout, props, signage, materials,
-   light, atmosphere, plausibility, composition; layout and props judged on clay), on a production bar: don't
-   nitpick, at most five fixes. It sees the sheets and the brief's words only, never the code or your log. Code
-   decides the pass; the thresholds aren't in the prompt. A round judged on another kind's rubric doesn't count.
-   Fix every blocking defect it names, or answer it in NOTES.md (its words, then what you checked). Its score gates
-   once `raea judge calibrate --kind scene` agrees with Shane's eye (`raea judge eye`).
+Only measured faults hold the work (raea docs/check.feature), and each says its fix: `raea scene lint` (floats and
+sinks at the feet, clips with the move that clears them, faces z-fighting in one plane), `raea gen check` on every
+generated model, `raea scene stage --clearance 0.45` on a moving camera, the render's own end checks (a part out of
+place or under its planned detail, light that jumps or boils), and the deliverables' counts. How it should look is
+this guide's, the brief's and the target's, read while you build: nothing grades it after.
 
 ### Stopping
 
-`raea goal check` says it; you don't decide it.
-
-- **Done:** every deliverable on disk, every gate clear, and two fresh critic passes in a row on the latest renders.
-- **Stall:** three rounds without beating the best score, or the same defect named twice. Stop tweaking and change
-  the approach for that part: another route (solid, field, Tripo HD, Meshy), a rebuilt light plan, or a moved camera.
-  A defect that comes back after two fixes belongs to the method, not the dose.
-- **Cap:** 8 critic rounds a job. At the cap or a stall the job is delivered short: status lists what's still
-  missing, and the Stop hook lets you end with it said.
+- **Done:** every deliverable on disk, and no ERROR in its render's check (`raea check` reads them all back).
+- **Stall:** the same problem on your list twice. Stop tweaking and change the approach for that part: another route
+  (solid, field, Tripo HD, Meshy), a rebuilt light plan, or a moved camera. A defect that comes back after two fixes
+  belongs to the method, not the dose.
+- **Cap:** 4 review rounds a job. At the cap or a stall, deliver and say what's still wrong.
 
 ## Why
 
 - Fixed cameras and a clay pass are what every strong source judges on. Colour hides bad form, and a moving camera
   hides regressions.
-- A judge that has seen the code grades the intent, not the pixels. A judge that knows the pass line gets gamed.
 - Measured checks (lint, light, exposure, gen check) catch what eyes miss: a 3 cm float, a fridge at 4 m tall, a
   frame two stops under.
 

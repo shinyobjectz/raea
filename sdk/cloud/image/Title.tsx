@@ -83,7 +83,9 @@ export default function Title({ children, region = "top", size = 64, style, face
         fontWeight: 800,
         fontSize: size,
         lineHeight: 1.1,
-        color: "var(--brand-text, #fff)",
+        // white on its own dark plate, as raea's captions are (brand.ts CAPTION): never the website's text colour, which
+        // is dark for a light page (12-06, Dutch on rc5: every hook black on the plate, 1.3:1, five floor errors)
+        color: "#fff",
         // a dark plate, as raea's captions have: a hook over a beige coat or a sky read under 3:1 with a shadow alone
         background: "rgba(0,0,0,0.6)",
         padding: `${Math.round(px * 0.08)}px ${Math.round(px * 0.3)}px`,

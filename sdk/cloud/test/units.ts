@@ -376,3 +376,15 @@ exit 0
   assert.equal(otherRaea("0.1.16", "reading", false), undefined)
   console.log("ok a box refuses a worker on another raea")
 }
+
+// a cut's titles and captions draw white on raea's dark plate, never in a brand's own text colour, which is dark for a
+// light website (12-06, Dutch on 0.1.17-rc5: every hook black on the plate at 1.3:1, five floor errors)
+{
+  const title = readFileSync(new URL("../image/Title.tsx", import.meta.url), "utf8")
+  const colour = title.match(/^\s*color: (.+),$/m)?.[1]
+  assert.equal(colour, '"#fff"', `Title's words are ${colour}`)
+  assert.match(title, /background: "rgba\(0,0,0,0\.6\)"/)
+  const brand = readFileSync(new URL("../image/brand.ts", import.meta.url), "utf8")
+  assert.match(brand, /export const CAPTION = \{[^}]*color: "#fff"/)
+  console.log("ok titles and captions draw white on their dark plate")
+}

@@ -15,14 +15,39 @@ type Kit = {
 };
 const kit = (KIT ?? {}) as Kit;
 
+/** a CSS colour's 0-255 channels (#rgb, #rrggbb, rgb(...), rgba(...)); null for anything else (a var(), a name) */
+export function rgbOf(c: string): [number, number, number] | null {
+  const h = c.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})(?:[0-9a-f]{2})?$/i)?.[1];
+  if (h) return (h.length === 3 ? [...h].map((x) => parseInt(x + x, 16)) : [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))) as [number, number, number];
+  const m = c.match(/^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+const lum = (c: [number, number, number]) => {
+  const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** WCAG contrast of two colours */
+export const contrast = (a: [number, number, number], b: [number, number, number]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+
+/** text on `bg` that reads: `fg` where it's 4.5:1 or better, else white or black, whichever reads better. A colour
+ *  either can't be read as (a var()) leaves `fg` as it is. 12-05: Elfster's CTA, in its kit's button colours, was 2.5:1 */
+export function readable(bg: string, fg: string): string {
+  const b = rgbOf(bg);
+  if (!b) return fg;
+  const f = rgbOf(fg);
+  if (f && contrast(b, f) >= 4.5) return fg;
+  return contrast(b, [255, 255, 255]) >= contrast(b, [0, 0, 0]) ? "#ffffff" : "#000000";
+}
+
 /** the brand's colours, as CSS: the kit's, else brand.css's variables, else neutral */
 export const COLORS = {
   surface: kit.palette?.surface ?? "var(--brand-background, #101010)",
   text: kit.palette?.text_on_surface ?? "var(--brand-text, #ffffff)",
   accent: kit.palette?.accent ?? "var(--brand-accent, #ffd23f)",
-  onAccent: kit.palette?.text_on_accent ?? "var(--brand-background, #101010)",
+  onAccent: readable(kit.palette?.accent ?? "", kit.palette?.text_on_accent ?? "var(--brand-background, #101010)"),
   button: kit.button?.bg ?? kit.palette?.accent ?? "var(--brand-accent, #ffd23f)",
-  buttonText: kit.button?.color ?? kit.palette?.text_on_accent ?? "var(--brand-background, #101010)",
+  buttonText: readable(kit.button?.bg ?? kit.palette?.accent ?? "", kit.button?.color ?? kit.palette?.text_on_accent ?? "var(--brand-background, #101010)"),
 };
 export const FONTS = {
   heading: "var(--brand-font-heading, var(--brand-font, inherit))",

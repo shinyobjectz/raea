@@ -194,6 +194,7 @@ ok("a video with no 3D: frame 0 on a GPU, every frame after on containers with n
 
 lines.clear()
 os.makedirs(os.path.join(root, "jobs", "jd", "work"))
+fp.THREE_D_ON_GPU = True  # as when NVIDIA's driver draws depth right: a run that drew 3D goes back to a GPU
 g, c = Flat(root, name="T4"), Flat(root, bad={8: "fails", 107: "3d"})
 code = fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jd", "gpus": 2, "cpus": 8}, os.path.join(root, "jobs", "jd", "work"), log, g, {}, run, cpu_render=c)
 again = [x for x in g.calls if x[0] == "run"]
@@ -271,6 +272,18 @@ g, c = Flat(root, name="T4", has3d=True), Flat(root)
 assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jn", "gpus": 2, "cpus": 8, "nv": "0"}, os.path.join(root, "jobs", "jn", "work"), log, g, {}, run, cpu_render=c) == 0, lines
 assert not c.calls and g.nv and not any(g.nv), (c.calls, g.nv)
 ok("a job's nv=1 draws a 2D piece on GPUs with NVENC and NVDEC; nv=0 keeps a 3D piece's GPU without them")
+
+# while NVIDIA's driver draws depth wrong (THREE_D_ON_GPU False, 12-06), a video with 3D goes to containers with no GPU
+# after frame 0, like a flat one, without NVENC; a run there that drew 3D is kept, not sent to a GPU
+fp.THREE_D_ON_GPU = False
+lines.clear()
+os.makedirs(os.path.join(root, "jobs", "j3d", "work"))
+g, c = Flat(root, name="T4", has3d=True), Flat(root, bad={107: "3d"})
+code = fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "j3d", "gpus": 2, "cpus": 8}, os.path.join(root, "jobs", "j3d", "work"), log, g, {}, run, cpu_render=c)
+said = " ".join(lines)
+assert code == 0 and [x[0] for x in g.calls] == ["probe"] and len(c.calls) == 1 + 6, (code, g.calls, len(c.calls), lines)
+assert "containers with no GPU (its 3D drawn in software)" in said and "go to a GPU" not in said, lines
+ok("a video with 3D: frame 0 on a GPU, every frame after in software on containers with no GPU, none sent back")
 
 # the join keeps every frame of runs that have B-frames, with the piece's sound (11-30: -shortest ended the joined
 # video 2 frames early, 892 of an 894-frame ad)

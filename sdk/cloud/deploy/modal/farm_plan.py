@@ -146,6 +146,13 @@ def runs(first, last, k, warm=0):
 # (11-30), the same picture at SSIM 0.9999, for about half the price a frame.
 RESERVED = {"raea": (2, 8), "blender": (4, 16), "cpu": (4, 8)}
 CPU = "CPU"  # a container with no GPU, as a run's kind
+# 3D is drawn in software (lavapipe), never by the farm's NVIDIA GPUs: on driver 620.70.06 (T4 and A10, 12-06) every
+# raea from 0.1.10 to 0.1.17 drew a mesh's depth wrong there, the farther surface over the nearer (a table over the cup
+# on it, a mug's inside wall over its logo), with Vulkan's validation layer finding nothing wrong in what raea asked.
+# Lavapipe draws it right, and on a container with no GPU a 4-core run drew a 1080p mug shot at 2.5 s a frame, so a
+# 3D video goes out to those containers like a flat one (and farm.py's GPU runs draw with lavapipe too). True again
+# once a driver draws depth right: render test/gpu/depth.tsx on a GPU and look
+THREE_D_ON_GPU = False
 
 
 def price(kind, seconds, cpu=None, memory_gib=None, busy=0.0):
@@ -285,7 +292,7 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
         return None if again is not None else 1
     if bill:
         bill.add(r)
-    if again is not None and (r["code"] or (r.get("manifest") or {}).get("has3d")):
+    if again is not None and (r["code"] or (THREE_D_ON_GPU and (r.get("manifest") or {}).get("has3d"))):
         why = "it drew 3D" if not r["code"] else f"exit {r['code']}: " + " | ".join((r.get("out") or "").strip().splitlines()[-3:])
         log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
         return None
@@ -429,7 +436,8 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     # bought nothing (300 frames: 210 s against libx264's 215 s, 11% more bytes), the page and the clips are the work
     # (opts nv "1" or "0" says so for the job, and "1" keeps it on GPUs: to measure what NVENC and NVDEC buy a cut)
     nv = opts.get("nv") == "1" or (opts.get("nv") != "0" and bool((p.get("manifest") or {}).get("has3d")))
-    flat = bool(video and cpu_render and not opts.get("gpu") and opts.get("nv") != "1" and (p.get("manifest") or {}).get("has3d") is False)
+    has3d = (p.get("manifest") or {}).get("has3d")
+    flat = bool(video and cpu_render and not opts.get("gpu") and opts.get("nv") != "1" and (has3d is False or (has3d is True and not THREE_D_ON_GPU)))
     r0 = None
     # a flat video whose keys said so goes out at once: no timed first run (FLAT_PART)
     quick = bool(flat and p.get("keys"))
@@ -438,7 +446,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     first = list(range(at0, at0 + n0))
     if flat and n0:
         r0 = bill.add(waited(cpu_render, log, id, rest, first, at0, video=video))
-        if r0["code"] or (r0.get("manifest") or {}).get("has3d"):
+        if r0["code"] or (THREE_D_ON_GPU and (r0.get("manifest") or {}).get("has3d")):
             log("raea farm: the first frames didn't draw without a GPU, so the job stays on GPUs")
             flat, r0 = False, None
             if p.get("keys"):  # no frame 0 was drawn on a GPU yet: its time is what a cold GPU's start is planned by
@@ -466,7 +474,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         m = parts_per_gpu(left, k, frame_s, max(start_s, PART_START) if video else start_s, CPU_PARTS if flat else PARTS)
     cost = price(gpu_kind, p["s"]) + price(kind, (r0["s"] if r0 else 0) + k * m * start_s + (k - 1) * (cold_s - start_s) + left * frame_s, busy=(r0 or {}).get("cores") or 0)
     parts = f" in {k * m} parts" if m > 1 else ""
-    on = f"{k} {kind}s" if not flat else f"{k} containers with no GPU (no 3D in it)"
+    on = f"{k} {kind}s" if not flat else f"{k} containers with no GPU ({'its 3D drawn in software' if has3d else 'no 3D in it'})"
     if r0:
         log(f"raea farm: {frame_s * 1000:.0f} ms a frame, {start_s:.1f} s to start; {left} frames left on {on}{parts}, about ${cost:.3f} in all")
     elif quick and left:

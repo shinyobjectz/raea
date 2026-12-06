@@ -334,7 +334,12 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
     With `probe`: frame 0 and the piece's length, size and rate (its manifest). One function for all three, so the
     container that rendered frame 0 is warm for the next run. With `nv` (a piece with 3D in it, which keeps its GPU):
     NVIDIA's encoder and decoder in place of libx264 and ffmpeg's own (RAEA_NV, CR34)."""
-    return raea_frames(id, args, frames, first, probe, video, {"RAEA_NV": "1"} if nv else None)
+    import farm_plan
+
+    # NVIDIA's driver draws 3D depth wrong (farm_plan.THREE_D_ON_GPU): what a GPU container still draws (frame 0, stills,
+    # a run sent back) is drawn by lavapipe, its encoder and decoder still NVIDIA's
+    env = {**({} if farm_plan.THREE_D_ON_GPU else CPU_ENV), **({"RAEA_NV": "1"} if nv else {})}
+    return raea_frames(id, args, frames, first, probe, video, env or None)
 
 
 @app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)

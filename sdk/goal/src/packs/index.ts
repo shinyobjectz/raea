@@ -5,7 +5,6 @@ import captions from "./captions.ts"
 import { countPack, ctaPack, neverPack, openPack, quotesPack, sayOncePack, sayPack, shapePack } from "./cut.ts"
 import { floorPack } from "./floor.ts"
 import frames from "./frames.ts"
-import montage from "./montage.ts"
 import { runPack } from "./goal.ts"
 import { deliverablesPack } from "./job.ts"
 import naming from "./naming.ts"
@@ -29,7 +28,6 @@ export const PACK_CHECKS: Record<PackName, Check[]> = {
   airgaps: [airgapsPack],
   sound: [sound],
   frames: [frames],
-  montage: [montage],
   place: [place],
   naming: [naming],
   sizes: [sizes, allSizes],

@@ -7,21 +7,15 @@ sequence, never alone, and don't assume a shot keeps its meaning when its neighb
 
 ## Decide the beats before cutting
 
-A cut goal's plan says, beat by beat, what the viewer feels and understands, and its pace:
+Plan each cut beat by beat before you cut it: what the viewer feels and understands, and its pace. The plan is yours,
+in your notes, never in brief.ts (brief.ts holds only what the brief asks) and never a rule the cut is graded on:
 
-```ts
-cut({ aim: "Three TikTok ads for Choreo", cut: { brief: "brief.md", formats: ["9:16"], seconds: [15, 30], cuts: [
-  { id: "choreo_itch_a_v1", beats: [
-    { at: 0, feel: "the itch of a chore left undone", asl: 1.5 },
-    { at: 8, feel: "panic as the list grows", tempo: "build" },
-    { at: 14, feel: "relief", story: "the app does the reminding", tempo: "release" },
-  ] },
-] } })
+```md
+choreo_itch_a_v1
+- 0 s: the itch of a chore left undone; shots about 1.5 s
+- 8 s: panic as the list grows; shots shorter as it goes
+- 14 s: relief, the app does the reminding; shots longer
 ```
-
-Each beat's `feel` and `story` are your plan for the cut: what you build it to do, never a rule it's graded on. `asl`
-(the beat's average shot length) and `tempo` (`build`: shots shorter as it goes, `release`: longer, `hold`: even) are
-measured by the montage pack, when the brief switches it on (`packs: { montage: true }`).
 
 ## Murch's order: what to give up first
 
@@ -30,16 +24,15 @@ them as an order, never as a score:
 
 | Reason | Weight | Who holds it |
 |---|---|---|
-| Emotion | 51% | you, from each beat's `feel`: no check grades it |
-| Story | 23% | you, from each beat's `story`: no check grades it |
-| Rhythm | 10% | the montage pack: each beat's `asl` and `tempo`; a cut on a word is the sound pack's |
-| Eye trace | 7% | the montage pack: the focal point within 0.4 of the frame across a cut |
-| The screen's plane | 5% | the montage pack: sideways motion not reversed across a cut |
+| Emotion | 51% | you, from each beat's feel |
+| Story | 23% | you, from each beat's story |
+| Rhythm | 10% | you, from each beat's pace; a cut on a word is the check's (sound) |
+| Eye trace | 7% | you: the eye lands near where the last shot left it |
+| The screen's plane | 5% | you: sideways motion not reversed across a cut |
 | Its 3D space | 4% | you: where people are, kept across a cut |
 
 Give up from the bottom: break spatial continuity before screen direction, screen direction before eye trace, eye trace
-before rhythm, and never story or emotion for anything below them. A montage warning that keeps a higher reason is
-fine to leave; say why in the cut's notes. One broken at most of a file's cuts is an error: a habit, not a choice.
+before rhythm, and never story or emotion for anything below them.
 
 ## Eisenstein's methods of montage, as layers
 

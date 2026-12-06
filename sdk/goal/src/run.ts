@@ -26,6 +26,11 @@ import { placeReport } from "./packs/place.ts"
 import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
 
+/** packs a brief may still name that raea took out, with why: skipped, and said so (a brief never crashes the check) */
+const GONE_PACKS: Record<string, string> = {
+  montage: "gone (12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault; the montage guide is how to cut one",
+}
+
 /** the checks every project is held to once, whatever its goals: none in the loop (12-04: `registered`, how brief.ts
  *  imports files, failed every Dutch cut, and the taste check waits on every box; neither is a fault in the work) */
 const ALWAYS: Check[] = []
@@ -158,7 +163,7 @@ function planOf(goals: Contract[]): string[] {
   const out = [...doctor]
   for (const c of goals) {
     const at = goals.length > 1 ? `${nameOf(c)}: ` : ""
-    out.push(...unknownPacks(c).map((k) => `${at}packs.${k}: raea has no pack of that name (raea check --json lists them)`))
+    out.push(...unknownPacks(c).map((k) => GONE_PACKS[k] ? `${at}packs.${k}: ${GONE_PACKS[k]}` : `${at}packs.${k}: raea has no pack of that name (raea check --json lists them)`))
     for (const k of (c.checks ?? []) as unknown[]) if (!k || typeof (k as Check).id !== "string") out.push(`${at}checks: each is a check() imported from the project's checks/ folder`)
     // nothing judges a `says` rule any more (12-04): said, so it isn't taken for checked
     for (const r of c.rules ?? []) if (r.says && !r.run && !r.file) out.push(`${at}rules.${r.id}: a \`says\` rule isn't checked by anything: make it a command (\`run\`) or a file (\`file\`), or leave it to the person's review`)

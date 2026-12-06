@@ -61,9 +61,8 @@ A playable is `goal: playable({ aim, playable: { game: "game.tsx", orientation?,
 orientations and every network unless brief.ts says otherwise, so a brief that asks for one shape writes it:
 `orientation: "portrait"` for 9:16, `"landscape"` for 16:9. A brief that names its networks lists them in `networks`.
 
-A cut's `beats` are optional and yours, never the brief's: plan them in your own notes, not in brief.ts, unless the
-brief itself sets the cut's pace. When it does, `{ at, asl?, tempo? }[]` (`asl` the beat's average shot length in
-seconds, `tempo` `"build"`, `"release"` or `"hold"`) is measured by the montage check, which the brief switches on.
+A cut's beats are yours, never the brief's: plan them in your own notes, never in brief.ts. Nothing grades a plan
+against itself.
 
 ## Rules
 

@@ -7,7 +7,7 @@
 //   import { brief, cut, rules } from "raea/brief"
 //   import clearOfButtons from "./checks/clear.ts"
 //   export default brief({ title: "Dutch", goal: [
-//     cut({ name: "cut", step: "edit", cut: {...}, packs: { montage: true }, checks: [clearOfButtons] }),
+//     cut({ name: "cut", step: "edit", cut: {...}, packs: { place: false }, checks: [clearOfButtons] }),
 //     rules({ name: "deliver", after: ["cut"], aim: "each size uploaded", rules: [{ id: "sizes", file: "out/dutch_4x5.mp4" }] }),
 //   ] })
 import type { Check, Moment } from "raea/check"
@@ -34,7 +34,6 @@ export const PACKS = {
   reading: "every block of text that isn't a caption is up long enough to read (half a second, then 3 words a second), or is plainly texture",
   sound: "edit points in the pauses, every line within 6 dB of the others, every effect heard",
   frames: "no face cut by the frame or a split screen's seam, no text too small to read",
-  montage: "each cut's pace kept to its beats, and eye trace, screen direction and tone kept across its cuts",
   place: "no text over a face, hands or what the shot is about where a clear place of its size exists",
   naming: "files named client_concept_variant_v#_size",
   sizes: "one size first: no other size before the first is approved",
@@ -56,8 +55,9 @@ export type PackName = keyof typeof PACKS
 /** each kind's packs, on unless the brief switches them off. Only rules that catch a real fault in that kind of work,
  *  each run once on a deliverable after its render (12-04, Shane: "fix how every agent checks its work"; round 26's
  *  checks gave 183 findings on 10 cuts, about 10 of them real faults, and the agents spent their 20 minutes on the
- *  rest). The others stay a brief's to switch on (`packs: { montage: true }`),
- *  never an agent's loop: voice, reading, hook, airgaps, montage, quotes. Nothing asks a model to judge the work. */
+ *  rest). The others stay a brief's to switch on (`packs: { voice: true }`),
+ *  never an agent's loop: voice, reading, hook, airgaps, quotes. Nothing asks a model to judge the work. The montage
+ *  pack is gone (12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault. */
 export const DEFAULTS: Record<GoalKind | "floor", PackName[]> = {
   // a word clipped or missing, a face cut by the frame, text over a face, a sign or the app's buttons, captions over
   // talking, the brief's must-say, never-say and CTA, the size, length and name, and what the render itself found

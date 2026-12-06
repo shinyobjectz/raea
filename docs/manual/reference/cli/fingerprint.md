@@ -13,7 +13,8 @@ only what a file has. A new axis judges from its words until it has been trained
 you point at. A person can keep several, each saying what it's for, and one can build on another with `--extends`.
 The app's Fingerprint page shows the same thing: what each one knows, what it's still learning, and what it can't
 judge yet. `postmortem` looks back on a finished project with at most ten questions, and `things` says where a
-thing floats or passes through another, the camera lurches or the frame is empty, for `raea check --things`.
+thing floats or passes through another, the camera lurches or the frame is empty, for a person to look at. It is no
+check: a render checks its own 3D from its manifest, at its end, and `raea check --things` is gone.
 `score --ask flags` puts each flag to clef again, through the ask runner (apps/ask), on that moment's window alone. Beside the flag it
 says "clef agrees (0.96)" or "clef doesn't see it (0.00)". It costs by the flags, never by the piece, and a render
 asked again costs nothing. Clef's answers are kept as its evidence (`eye:clef`), which trains the axis's head but never

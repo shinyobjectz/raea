@@ -26,6 +26,11 @@ export const FACE_MIN = 0.05
 export const FACE_SURE = 0.8
 /** a doubtful face at least this share of the height of the other faces in its frame is taken as a face all the same */
 export const FACE_LIKE = 0.75
+/** a face at the top edge whose box is still this tall for its width has only lost its forehead (a close-up's usual
+ *  framing): the reader's whole face is 1.4 times as tall as wide, and its eyes sit about 40% down it, so a box under
+ *  0.9 has lost more than a third and the eyes with it (12-05, run 35: Dutch's speaker at the top edge read 1.05-1.07,
+ *  eyes, mouth and chin all in the picture, and was an error) */
+export const TOP_KEEPS = 0.9
 /** least font sizes, in pixels of a frame 1080 wide (its shorter side): the Direct Response skill's table */
 export const TEXT_ERROR = 40
 export const TEXT_WARN = 48
@@ -60,7 +65,7 @@ function cutBy(fr: NonNullable<Faces>, splits: Split[]): { by: string; score: nu
     const by =
       x <= 1 ? "the left edge"
       : x + fw >= fr.w - 1 ? "the right edge"
-      : y <= 1 ? "the top edge"
+      : y <= 1 && fh / fw < TOP_KEEPS ? "the top edge"
       : y + fh >= fr.h - 1 ? "the bottom edge"
       : splits.some((sp) => {
           const [a, b] = sp.axis === "h" ? [y, y + fh] : [x, x + fw]

@@ -24,7 +24,8 @@ test("the place pack's model", async () => {
   assert.equal(c[0].level, "warn")
   assert.match(c[0].says, /“He hurt his little” covers a dog/)
   const top = Number(/top (\d+) px/.exec(c[0].says)?.[1])
-  assert.ok(top >= 1380, `moved below the dog, not ${top}`)
+  // the dog ends at 1373 px; the app's bottom zone (420 px, sdk/video zones.ts) leaves 1373-1500 for a 90 px line
+  assert.ok(top >= 1370 && top + 90 <= 1500, `moved below the dog and above the app's caption zone, not ${top}`)
   ok("a caption over the dog is a warning, moved to the clear ground under it; the hook over passers-by is fine")
 
   // a: a checklist on a woman's lap, a sign under her, a man standing behind: no clear place for a block that size
@@ -38,7 +39,8 @@ test("the place pack's model", async () => {
   const pa = placeReport("a.jpg", [sc.a], [840, 110])
   assert.ok(pa.places.length >= 2)
   assert.ok(!pa.places[0].covers.includes("words in the shot (a sign)"), JSON.stringify(pa.places[0]))
-  assert.ok(pa.places[0].top < 400, JSON.stringify(pa.places[0]))
+  // and never in the app's header (220 px, sdk/video zones.ts): its clear band over the passers-by at 134 px was in it
+  assert.ok(pa.places.every((p) => p.top >= 220), JSON.stringify(pa.places))
   ok("raea make place keeps a caption off the sign in the shot")
 
   // a caption over a sign's top edge, its words all read, is a warning (12-05, run 28's Dutch: "Would" and "this." on
@@ -59,7 +61,8 @@ test("the place pack's model", async () => {
     const d = textOver(man([t("Did you know you", 480, y, 536, 88)]), [sc.a], 1).filter((x) => /covers a person in the shot (at|from)/.test(x.says))
     assert.ok(d.length === 1 && d[0].level === "warn", JSON.stringify(d))
   }
-  assert.match(textOver(man([t("Did you know you", 480, 400, 536, 88)]), [sc.a], 1)[0].says, /covers a person in the shot at 0\.0 s: move it to left \d+ px, top \d+ px/)
+  // the only clear band in a was in the app's header (sdk/video zones.ts), so it says no place its size is clear
+  assert.match(textOver(man([t("Did you know you", 480, 400, 536, 88)]), [sc.a], 1)[0].says, /covers a person in the shot at 0\.0 s, and no place of its size is clear/)
   ok("a caption over a body with clearer ground elsewhere is a warning with the place said")
 
 })

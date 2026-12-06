@@ -19,6 +19,7 @@ import { footageIn, type FileFacts } from "../facts.ts"
 import { RATE } from "../media.ts"
 import { quote } from "../text.ts"
 import { FACE_SURE } from "./frames.ts"
+import { uiZones } from "../../../video/src/zones.ts"
 
 /** a frame's scene, as the farm reads it (deploy/modal/farm_scene.py), in the pixels of the frame it was sent */
 /** the scene reader's reading of a frame's text: [x, y, w, h, text, score] a line (the captions pack) */
@@ -43,10 +44,13 @@ export const SIGN_HIDDEN = 0.3
 export const BAD = 1.6
 export const BETTER = 1.2
 
-/** the edges a phone's own interface covers on a tall frame (Reels and TikTok: the header, the buttons on the right,
- *  the caption and the bar at the bottom), in shares; a wide or square frame keeps a 5% margin all round */
+/** the edges a phone's own interface covers (Reels and TikTok: the header, the buttons on the right, the caption and the
+ *  bar at the bottom), in shares: the app's UI zones (sdk/video zones.ts), the same table the floor holds text to and
+ *  Region places inside. 12-05, run 35: this kept its own 7% at the top, so the place it told a hook to move to (top
+ *  134 px) was inside the floor's 220 px, and the hook that moved there was an error */
 export function safe(w: number, h: number): { top: number; bottom: number; left: number; right: number } {
-  return h / w > 1.5 ? { top: 0.07, bottom: 0.2, left: 0.04, right: 0.12 } : { top: 0.05, bottom: 0.05, left: 0.05, right: 0.05 }
+  const z = uiZones(w, h)
+  return { top: z.top / h, bottom: z.bottom / h, left: z.left / w, right: z.right / w }
 }
 
 export type Cost = { cols: number; rows: number; cost: Float32Array; why: Uint8Array }

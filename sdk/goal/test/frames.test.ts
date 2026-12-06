@@ -62,3 +62,13 @@ test("a file with no sound track has no words, so the brief's lines are read off
   assert.equal(audible(f), false)
   assert.deepEqual(await words(f), [])
 })
+
+test("a face at the top edge that lost only its forehead isn't cut; one that lost its eyes is (12-05, run 35 Dutch)", () => {
+  // the reader's boxes in a 540x960 scene, two a second for 1.5 s: the speaker's head cut above the brows reads 1.05-1.07
+  // tall for its width (a whole face reads 1.4); a box half that tall has lost the eyes
+  const fr = (faces: number[][]) => ({ w: 540, h: 960, faces, seams: [] })
+  const brow = cutFaces([fr([[218.5, 0.1, 104.1, 111.1, 0.941]]), fr([[149, 0.4, 99.9, 104.5, 0.941]]), fr([[150, 0.2, 100, 106, 0.94]])])
+  assert.equal(brow.length, 0, JSON.stringify(brow))
+  const eyes = cutFaces([fr([[218.5, 0.1, 104.1, 60, 0.941]]), fr([[149, 0.4, 99.9, 58, 0.941]]), fr([[150, 0.2, 100, 61, 0.94]])])
+  assert.ok(eyes.some((f) => f.level === "error" && f.says.includes("top edge")), JSON.stringify(eyes))
+})

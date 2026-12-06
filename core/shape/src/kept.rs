@@ -39,13 +39,29 @@ pub(crate) fn prune_once(dir: &Path) {
     prune(dir, KEEP_BYTES, SystemTime::now());
 }
 
-/// The files of `dir` (a write cut short too) removed least recently used first while it holds more than `keep` bytes,
-/// stopping at the first used within IN_USE of `now`.
+/// Whether a file's name is one this cache writes: a shape (`<hex>-<hex>.tris`), a buffer (`<32 hex>.json`), or either's
+/// write cut short (`.<that>.<pid>.part`). RAEA_SHAPE_CACHE may name a folder that holds other files: the prune never
+/// takes those.
+pub(crate) fn ours(name: &str) -> bool {
+    let hex = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_hexdigit());
+    let kept = |n: &str| {
+        n.strip_suffix(".tris").and_then(|b| b.split_once('-')).is_some_and(|(a, b)| hex(a) && hex(b))
+            || n.strip_suffix(".json").is_some_and(|b| b.len() == 32 && hex(b))
+    };
+    match name.strip_prefix('.').and_then(|n| n.strip_suffix(".part")).and_then(|n| n.rsplit_once('.')) {
+        Some((n, pid)) => pid.bytes().all(|b| b.is_ascii_digit()) && (kept(n) || hex(n)),
+        None => kept(name),
+    }
+}
+
+/// The cache's own files in `dir` (ours; a write cut short too) removed least recently used first while they hold more
+/// than `keep` bytes, stopping at the first used within IN_USE of `now`.
 pub(crate) fn prune(dir: &Path, keep: u64, now: SystemTime) {
     let mut files: Vec<(SystemTime, u64, PathBuf)> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
+        .filter(|e| ours(&e.file_name().to_string_lossy()))
         .filter_map(|e| {
             let m = e.metadata().ok().filter(|m| m.is_file())?;
             Some((m.modified().ok()?, m.len(), e.path()))

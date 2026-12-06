@@ -1,20 +1,38 @@
 //! Clay: every standard surface drawn light grey and matte, its maps, glow and metal taken off, so a review judges
 //! form and assembly without surfaces (`raea render --clay`, and the clay half of `--review`; the 11-06 research: every
-//! strong scene reviewer judges on clay beside colour). On when `CLAY` is set or the process has RAEA_CLAY; a
+//! strong scene reviewer judges on clay beside colour). On while a `ClayRender` is held or the process has RAEA_CLAY; a
 //! translucent surface keeps its alpha, so glass stays see-through. Toon and custom shader surfaces draw as they are.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bevy::prelude::*;
 
-/// Set by each `raea render` in this process to whether it has --clay; RAEA_CLAY does the same for a child process.
-pub static CLAY: AtomicBool = AtomicBool::new(false);
+/// How many `raea render --clay` are running in this process (ClayRender holds one); RAEA_CLAY turns clay on for a
+/// child process. A count, not a flag each render sets: a colour render starting beside a clay one turned the clay one
+/// colour. The one limit left: a colour render running while a clay one does draws in clay too (the flag is process-wide).
+static CLAY_RENDERS: AtomicUsize = AtomicUsize::new(0);
+
+/// One running clay render: clay is on while any is held, and off again once the last is dropped
+pub struct ClayRender(());
+
+impl ClayRender {
+    pub fn start() -> Self {
+        CLAY_RENDERS.fetch_add(1, Ordering::SeqCst);
+        ClayRender(())
+    }
+}
+
+impl Drop for ClayRender {
+    fn drop(&mut self) {
+        CLAY_RENDERS.fetch_sub(1, Ordering::SeqCst);
+    }
+}
 
 const GREY: [f32; 3] = [0.62, 0.62, 0.6];
 
 pub fn on() -> bool {
     static ENV: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    CLAY.load(Ordering::Relaxed) || *ENV.get_or_init(|| raea_io_trace::stat("RAEA_CLAY"))
+    CLAY_RENDERS.load(Ordering::SeqCst) > 0 || *ENV.get_or_init(|| raea_io_trace::stat("RAEA_CLAY"))
 }
 
 fn is_clay(m: &StandardMaterial) -> bool {

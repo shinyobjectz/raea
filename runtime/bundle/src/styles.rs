@@ -60,11 +60,17 @@ fn sources(space: &Path) -> Vec<PathBuf> {
     files
 }
 
+/// Whether code imports styles.gen, however it spells it: either quote, with or without .ts or .js
+/// ("./styles.gen", '../styles.gen.ts', "./styles.gen.js"). One spelling missed left that bundle with no CSS.
+pub fn imports_styles(code: &str) -> bool {
+    ["\"", "'"].iter().any(|q| ["", ".ts", ".js"].iter().any(|ext| code.contains(&format!("/styles.gen{ext}{q}"))))
+}
+
 /// styles.gen.ts as the bundle of the edit in `dir` imports it (FILE in the work folder's copy of `dir`), or None when
 /// no code there imports it. `dir` is only read.
 pub fn module(dir: &Path) -> R<Option<String>> {
     let code: Vec<PathBuf> = sources(dir).into_iter().filter(|p| p.file_name().is_none_or(|n| n != FILE)).collect();
-    if !code.iter().any(|p| std::fs::read_to_string(p).is_ok_and(|t| t.contains("/styles.gen\"") || t.contains("/styles.gen'") || t.contains("/styles.gen.ts\""))) {
+    if !code.iter().any(|p| std::fs::read_to_string(p).is_ok_and(|t| imports_styles(&t))) {
         return Ok(None);
     }
     let css = css(dir, &code)?;
@@ -240,6 +246,14 @@ fn template<'a>(src: &'a str, mut j: usize, end: usize, out: &mut Vec<&'a str>) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn styles_gen_is_found_however_its_import_is_spelt() {
+        for code in ["import { css } from \"./styles.gen\";", "import { css } from './styles.gen.ts'", "import { css } from \"../styles.gen.js\""] {
+            assert!(imports_styles(code), "{code}");
+        }
+        assert!(!imports_styles("import { css } from \"./styles\";"));
+    }
 
     #[test]
     fn finds_quoted_words_as_project_ts() {

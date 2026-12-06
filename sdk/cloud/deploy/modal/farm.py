@@ -87,6 +87,9 @@ JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
 CPUS = int(os.environ.get("RAEA_FARM_CPUS", "128"))
 ROOT = "/farm"
 JOBS = f"{ROOT}/jobs"
+# finished jobs the sweep moved aside, emptied outside the volume gate (a rename is quick; removing a job's GBs of frames
+# under the gate held a box's download past Modal's 150 s)
+TRASH = f"{ROOT}/trash"
 
 image = (
     modal.Image.from_registry("debian:trixie-slim", add_python="3.12")
@@ -385,10 +388,11 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
     if probe:
         code, out, s = run(["raea", *args, "--frame", "0", "-o", "/tmp/probe.png", "--manifest", "/tmp/probe.json"], cwd=work, env=env)
         m = json.load(open("/tmp/probe.json")) if os.path.exists("/tmp/probe.json") else {}
-        # what frame 0 brought up to date in the work folder (styles.gen.ts, written by raea when it's older than the
-        # code), for the parts after it: uncommitted, every part's container rewrote it on the volume at once, truncating
-        # it under the others, and 14 of a Dutch cut's parts refused with "couldn't bundle edit.tsx: Unterminated
-        # string" (12-05, run 19: the cut was lost)
+        # what frame 0 brought up to date in the work folder, for the parts after it: a raea before the poteto audit
+        # (0.1.17-rc4 and older, what the farm runs until the next release) writes styles.gen.ts there when it's older
+        # than the code. Uncommitted, every part's container rewrote it on the volume at once, truncating it under the
+        # others, and 14 of a Dutch cut's parts refused with "couldn't bundle edit.tsx: Unterminated string" (12-05,
+        # run 19: the cut was lost). A raea that compiles it into each bundle's own folder leaves nothing to commit here
         vol.commit()
         return {"code": code, "out": out[-3000:], "s": s, "length": m.get("length"), "fps": m.get("fps"), "w": m.get("width"), "h": m.get("height"), "kind": kind(), "manifest": m, **life()}
     if frames is None:
@@ -739,7 +743,8 @@ def api():
     KEEP_S = 3600
 
     def sweep():
-        """the finished jobs this container sees left longer than KEEP_S, removed: their ids"""
+        """the finished jobs this container sees left longer than KEEP_S, moved to TRASH (empty_trash removes them,
+        outside the gate): their ids"""
         gone, now = [], time.time()
         for id in os.listdir(JOBS) if os.path.isdir(JOBS) else []:
             try:
@@ -747,9 +752,18 @@ def api():
             except OSError:  # still running
                 continue
             if now - ended > KEEP_S:
-                shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
+                os.makedirs(TRASH, exist_ok=True)
+                try:
+                    os.rename(f"{JOBS}/{id}", f"{TRASH}/{id}-{uuid.uuid4().hex[:8]}")
+                except OSError:
+                    continue  # left for the next sweep
                 gone.append(id)
         return gone
+
+    def empty_trash():
+        """TRASH emptied: the volume's next commit takes the removal with it"""
+        for n in os.listdir(TRASH) if os.path.isdir(TRASH) else []:
+            shutil.rmtree(f"{TRASH}/{n}", ignore_errors=True)
 
     async def forget(ids):
         for id in ids:
@@ -781,6 +795,8 @@ def api():
             swept = await asyncio.to_thread(sweep)
             await vol.commit.aio()
         await forget(swept)
+        if swept:
+            asyncio.get_running_loop().run_in_executor(None, empty_trash)  # not awaited: the job starts now
         await logs.put.aio(id, [])
         await coordinate.spawn.aio(id, args, opts)
         return {"id": id}

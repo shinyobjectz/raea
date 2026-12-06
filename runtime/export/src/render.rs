@@ -21,12 +21,12 @@ pub(crate) fn out_ext(out: &Path) -> String {
 /// `raea render EDIT.tsx -o OUT ...`: the edit bundled with the words and perception beside it (a flag wins), its
 /// export options set, then rendered, or cloned from the export cache when a whole video was made from the same inputs
 pub fn render(args: &[String]) -> R<String> {
-    // --review DIR: the fixed cameras in colour and clay, stitched (review.rs); --clay: every standard surface grey,
-    // set for each render, so one with --clay leaves the next in the process in colour
+    // --review DIR: the fixed cameras in colour and clay, stitched (review.rs); --clay: every standard surface grey
+    // while this render runs (ClayRender), so one with --clay leaves the next in the process in colour
     if let Some(d) = flag(args, "--review") {
         return crate::review::review(args, Path::new(&d));
     }
-    raea_runtime_scene3d::clay::CLAY.store(args.iter().any(|a| a == "--clay"), std::sync::atomic::Ordering::Relaxed);
+    let _clay = args.iter().any(|a| a == "--clay").then(raea_runtime_scene3d::clay::ClayRender::start);
     let tsx = dunce::canonicalize(&PathBuf::from(&args[1])).map_err(|e| format!("{}: {e}", args[1]))?;
     let out = PathBuf::from(flag(args, "-o").ok_or("-o OUT.mp4|OUT.png|DIR")?);
     let dir = tsx.parent().unwrap().to_path_buf();

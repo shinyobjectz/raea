@@ -126,7 +126,11 @@ async function main() {
       throw new Error(`the GPU worker at ${url} didn't answer: ${(e as Error).message} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
     }
     const other = otherRaea((spawnSync(REAL, ["--version"], { encoding: "utf8" }).stdout ?? "").trim(), h.raea)
-    if (other) throw new Error(`the GPU worker at ${url} ${other}`)
+    if (other) {
+      // a farm on another raea can't read this box's bundle; with the fallback asked for, render here, as when it's down
+      if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} ${other}`, p.root)
+      throw new Error(`the GPU worker at ${url} ${other} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
+    }
     // kits/ (raea-game-kit) is a link into the box's shared cache, hundreds of MB, that the farm can't follow: a
     // composition uses copies of the kit files it needs in its own folder (11-21: the dangling link hung farm jobs)
     const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies").split(/\s+/).filter(Boolean)

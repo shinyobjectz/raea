@@ -1,7 +1,7 @@
 use super::*;
 
 /// Said above the motion and bevy guides: they're the feed agent's, whose shell has commands of its own
-pub const GUIDE_NOTE: &str = "> These guides are written for the feed's agent. `raea render`, `raea guide NAME` and the other engine commands\n> are the same everywhere; `raea brand`, `cut`, `script`, `frame`, `part` and `still` are the agent shell's own\n> (engine/cli), not yet in the native `raea`.\n\n";
+pub const GUIDE_NOTE: &str = "> These guides are written for the feed's agent. `raea render`, `raea guide NAME` and the other engine commands\n> are the same everywhere; `raea brand`, `cut`, `script`, `frame` and `still` are the agent shell's own\n> (engine/cli), not yet in the native `raea`.\n\n";
 
 /// `raea guide [NAME]`: one craft guide's text, or the list of them, from
 /// raea_io_home::home()'s sdk/guides/craft: the checkout, or an install's share/raea (tools/release.sh ships them).

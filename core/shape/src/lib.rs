@@ -280,21 +280,29 @@ mod tests {
         let now = std::time::SystemTime::now();
         let hours = |h: u64| now - std::time::Duration::from_secs(h * 3600);
         // 100 bytes each: three days, two days, a day, and one hour since last used
-        let files = [("a", hours(72)), ("b", hours(48)), ("c", hours(24)), ("d", hours(1))];
+        const A: &str = "00000000000000aa-10.tris";
+        const B: &str = "0123456789abcdef0123456789abcdef.json";
+        const C: &str = ".00000000000000cc-10.tris.4242.part";
+        const D: &str = "00000000000000dd-10.tris";
+        // a file of the person's own, in a folder RAEA_SHAPE_CACHE named: never the cache's to take, however old
+        const MINE: &str = "render.mp4";
+        let files = [(A, hours(72)), (B, hours(48)), (C, hours(24)), (D, hours(1)), (MINE, hours(500))];
         for (name, t) in files {
             std::fs::write(dir.join(name), [0u8; 100]).unwrap();
             std::fs::File::options().append(true).open(dir.join(name)).unwrap().set_modified(t).unwrap();
         }
-        let left = || ["a", "b", "c", "d"].map(|n| dir.join(n).exists());
+        let left = || [A, B, C, D].map(|n| dir.join(n).exists());
         kept::prune(&dir, 400, now);
-        assert_eq!(left(), [true; 4], "under the budget: nothing goes");
+        assert_eq!(left(), [true; 4], "under the budget (the four the cache wrote): nothing goes");
         kept::prune(&dir, 250, now);
         assert_eq!(left(), [false, false, true, true], "the two least recently used go");
         kept::prune(&dir, 0, now);
         assert_eq!(left(), [false, false, false, true], "one used in the last two hours stays, past the budget");
+        assert!(dir.join(MINE).exists(), "a file the cache didn't write stays");
+        assert!(!kept::ours("notes.json") && !kept::ours("abc.tris") && kept::ours(B), "only the cache's own names");
         // a read is a use: it moves the file's time on
-        kept::touch(&dir.join("d"));
-        let t = std::fs::metadata(dir.join("d")).unwrap().modified().unwrap();
+        kept::touch(&dir.join(D));
+        let t = std::fs::metadata(dir.join(D)).unwrap().modified().unwrap();
         assert!(t > hours(1), "touched");
         std::fs::remove_dir_all(&dir).unwrap();
     }

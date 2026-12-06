@@ -11,7 +11,7 @@
 
 <p align="center">
   Tell your AI what to make. Videos, motion graphics, 3D and games, written as React and TypeScript<br>
-  (the code your AI already writes) and rendered on your own GPU, faster than they play.
+  (the code your AI already writes) and rendered on your own GPU.
 </p>
 
 <p align="center">
@@ -145,9 +145,10 @@ Apache-2.0, to read, render and take apart, and its models, textures and sound f
 - **Agent skills.** They live in [raea-skills](https://github.com/shinyobjectz/raea-skills), pinned here as
   [`skills/`](skills): `raea` teaches an agent to write, render and check raea compositions, 3D and games
   included. The installer adds it to `~/.claude/skills`, and `raea skills install --agent NAME` to other agents.
-- **Claude plugin.** The raea skill and two hooks (raea's quick check after a composition is saved, and media shown in
-  the raea app). In Claude Code: `/plugin install raea --marketplace shinyobjectz/raea-skills`. It's the `skills/`
-  folder of raea-skills, and `/plugin marketplace add shinyobjectz/raea` installs the same one.
+- **Claude plugin.** The raea skill and its hooks: media an agent opens goes to the raea app, and `raea check` holds
+  the brief's goals as a turn ends. Nothing is checked after a save, since a render checks its own output. In Claude
+  Code: `/plugin install raea --marketplace shinyobjectz/raea-skills`. It's the `skills/` folder of raea-skills, and
+  `/plugin marketplace add shinyobjectz/raea` installs the same one.
 - **Craft guides.** `raea guide` prints the floor every edit is held to and the guides for pitches, explainers, stories,
   games, motion, music and layout. `raea context PROJECT` says what to read before working on a project.
 - **Bug reports.** When an agent finds a bug in raea itself, `raea bug TITLE --text TEXT` sends it to raea's server

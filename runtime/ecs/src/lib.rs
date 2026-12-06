@@ -20,6 +20,9 @@ use serde_json::{Map, Value, json};
 
 type R<T> = Result<T, String>;
 
+#[cfg(target_arch = "wasm32")]
+mod wasm;
+
 /// One world: Bevy's, plus our ids, the component names, resources and this frame's events.
 struct BWorld {
     w: World,

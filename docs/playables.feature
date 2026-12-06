@@ -130,14 +130,35 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
 
   Rule: Next
 
+    @done
     Scenario: PA6. Sound in a playable
       Given networks keep sound off until the first touch and most players never turn it on
       Then raea/tone's instruments and the export's generated foley (TokenSynth, SAO) play through Web Audio from data
         URLs after input.onFirstTouch, inside the size budget
+      # Status 12-03: built. The lint no longer refuses <Audio>; its walk renders raea/tone's output beside each
+      #   composition (as the native entry does) and lists every generated sound the game describes (raea/asset keeps
+      #   them by src). The export makes each one with the asset store a render uses (apps/playable sound.rs), AAC at
+      #   64 kb/s mono, and carries it as a data URL; it bundles host/sound.ts only for a game with sound and Tone.js
+      #   (host/tone.ts, the project's `raea add tone@15.1.22`) only for a raea/tone graph, which it builds from Tone's
+      #   own classes and replays event by event. Sound starts in the first gesture, pauses while hidden and fades at
+      #   the end card; a frame stepped past on a slow phone still renders its page, so an <Sfx> on it sounds.
+      #   brick-rush now has a square-wave blip on the paddle and each brick and a generated crack (5 KB) under each
+      #   brick: 1,844 KB a page. Checked in WebKit: nothing sounds before the first touch; after it the context runs,
+      #   six raea/tone events started six oscillators and three cracks played, with no errors. tools/check.ts
+      #   reports sound and fails a page whose sound doesn't decode or never plays.
 
+    @done
     Scenario: PA8. Fonts inlined
       Given brick-rush's page asks for Inter, which a phone doesn't have (it fell back to a serif in the first check)
       Then the export inlines the subset of each font the page uses, as the native render draws it
+      # Status 12-03: built (apps/playable fonts.rs). The native page draws with core/fonts' faces (Fontsource latin
+      #   subsets, Inter 400/700/900), each family it names aliased (Helvetica, Arial, SF Pro as Inter, Times as EB
+      #   Garamond) and each weight drawn by the nearest face. The export inlines, for the page's default (Inter) and
+      #   every family the game's script names that raea aliases, those same faces under that name, each face's weight
+      #   a range (Inter 1-550, 551-800, 801-1000) so the browser picks the face core/fonts `face` picks; a test holds
+      #   the two picks equal at every weight. Inter adds about 95 KB a page. Checked: brick-rush's weight-900 "Drag to
+      #   play" draws the same face and weight in WebKit as in `raea render --frame` (it drew Inter SemiBold, then a
+      #   serif, before); parity at frame 90 went from 8.4 to 6.1/255.
 
     @done @needs:PA1
     Scenario: PA9. The playable is held to the native render
@@ -164,7 +185,7 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
         curves on the converted units scored Reinhard 14.5, Neutral 21.2, AgX 23.3, none 30.4, ACES 37.9; what is left is
         the shading itself (the bricks' side faces a touch darker), PA11's job
 
-    @needs:PA9
+    @done @needs:PA9
     Scenario: PA11. Bevy's own shading in the light renderer
       Then Bevy's PBR shaders, composed for the pipelines a playable uses, are translated to GLSL ES 3.00 with naga at
         export time, and the light renderer draws with them instead of three.js's own materials
@@ -183,11 +204,51 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
         View (784 B), Lights (2,176 B), the cluster offsets, index lists and clustered lights (16 KB each, so the host
         clusters lights on the CPU as Bevy does on WebGL2), the StandardMaterial (192 B), the Mesh batch and Globals.
         That packing, and the shadow passes, are PA11's real work; the shaders themselves come over unchanged
+      # Status 12-03: built. tools/bevy-glsl composes the three programs with Bevy's own ShaderCache (raea's vendored
+      #   bevy_pbr, bevy_render and bevy_core_pipeline 0.20.0, WebGL2's defs, 10 directional lights, Gaussian shadow
+      #   filtering, MSAA, distance fog, the projection's kind read from the view) and naga 30 translates them;
+      #   sdk/playable/bevy/build.sh writes them into host/bevy/programs.ts (105 KB, 21 KB gzipped) with each block's field offsets and which of Bevy's bindings each
+      #   block and sampler is, and apps/playable's test fails when Bevy's shaders or the translator change and it isn't
+      #   rebuilt. host/bevy.ts replaces three.js's renderer (three.ts and tonemap.ts are gone): it reads raea's three.js
+      #   scene graph (scene.ts) for the parts, geometry and transforms, and fills Bevy's blocks as Bevy's render world
+      #   does (bevy/fill.ts: prepare_view_uniforms, prepare_lights, MeshUniform::new, StandardMaterial's uniform; the
+      #   lights back in Bevy's units through units.ts): reverse Z, one 1x1x1 light cluster packed as Bevy packs it for
+      #   WebGL2, one directional shadow cascade (as Bevy on WebGL2 has) fitted to what the camera sees of the scene,
+      #   point and spot lights, distance fog (Bevy's GpuFog from the scene's Fog: linear from near to far, or
+      #   exponential for a density, as the native engine makes it), a forward pass into half float with 4x MSAA, then
+      #   TonyMcMapface through Bevy's table. A Plane3d is drawn as its one face (Bevy's PlaneMeshBuilder), not as the
+      #   flat Box three.js was given, whose top face three points down. Not drawn yet, each warned once in the
+      #   console: an environment's light, a camera's own <Fog> (Bevy's DistanceFog component), normal maps, transmission, vertex colours, point and
+      #   spot shadows, rect lights, a shadow catcher, a paint look
+      #   Measured on brick-rush against `raea render --frame` (mean difference over the drawn pixels / 255, both pages
+      #   against the same native frames; landscape frame 300 rendered with --despite type-over-part): portrait frame 90
+      #   three.js 6.1 -> Bevy 4.3 (PA10 recorded 5.4), landscape frame 300 9.8 -> 7.7, what is left in landscape mostly
+      #   the page's pulsing hint text. star-catch portrait frame 150: 17.0 -> 15.6 over the frame, 6.7 -> 5.0 over the
+      #   3D above the hint text. A scene of a floor, six boxes, a ball, a sun with shadows, a point light and a spot
+      #   light (frame 10): perspective portrait 1.3, orthographic landscape 0.8, with linear fog 0.7, with exponential
+      #   fog 0.7. The page: brick-rush 1,889 -> 1,794 KB (three's renderer out, the programs in).
+      #   First frame in a fresh WebKit (served from localhost, to the GPU finishing it, 25 interleaved runs): three.js
+      #   median 131 ms, mean 129.8; Bevy median 131 ms, mean 131.8. The GL work is about 5 ms on both pages; the rest
+      #   is script and the page. Chrome's 4x CPU throttle isn't used (raea doesn't test in Chrome); with every WebKit
+      #   process clamped to the efficiency cores at background priority (taskpolicy -b), 142 and 145 ms over 11 runs.
+      #   brick-rush and star-catch play to their end cards and store taps in WebKit (tools/check.ts) in portrait and
+      #   landscape, with instant and 150 ms taps
 
+    @done
     Scenario: PA12. Bevy systems in a playable
       Given Bevy's logic alone is 0.2 MB gzipped as wasm (PA0b)
       Then a game whose rules are Rust (raea/ecs's world, behind the ecs.* native calls) runs them in wasm in the
         playable, its world drawn by the light renderer
+      And the status (12-03): runtime/ecs builds as a cdylib for wasm32 (src/wasm.rs; sdk/playable/ecs/build.sh,
+        253 KB, 105 KB gzipped, no imports) into sdk/playable/src/host/ecs.wasm, with the hash of its sources beside it
+        (apps/playable's test fails when runtime/ecs changes and it isn't rebuilt). The lint's walk sees a World made;
+        the export carries the wasm and its entry loads host/ecs.ts before the game, so raea/ecs's calls (native.ts
+        ecsCall) reach Bevy's world in the page as they reach it in the engine. World.copy() is a game's next state, and
+        a store nothing holds frees its world. examples/playables/star-catch.tsx (spawn, aim and catch systems on a
+        World) exports at 1,824 KB, plays to its end card in WebKit in both orientations with instant and held taps
+        (7,724 calls answered), and its frame 150 holds the same stars, basket and score as `raea render --frame`
+        (shading 17.0/255 over the 3D pixels, 0.19% of the frame past 8%: PA11's). conformance/ecs-wasm.test.ts runs
+        one world's life on the wasm and on the TypeScript tables and finds them equal
 
     @done
     Scenario: PA13. `raea playable`
@@ -209,9 +270,16 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       And the guide is sdk/guides/craft/motion/playable.md (`raea guide playable`, copied into the skill's motion/), and
         SKILL.md routes "a playable ad" to it
 
+    @done
     Scenario: PA15. A 2D playable carries no three.js
       Given 11-28's tiles bundle: three.js 924 KB of 1,393 KB, react-dom 178 KB, for a game that draws no 3D
       Then the export builds the host without the three.js scene when the lint finds no 3D kind (about 470 KB a page)
+      # Status 12-03: built. The host asks for its 3D through one interface (host/draw3d.ts); a drawer (three.ts then,
+      #   Bevy's programs in bevy.ts since PA11) draws it, and the export's entry passes it to start() only when the lint
+      #   found a 3D kind, so a 2D game's bundle never imports three.js. Measured (preview page, before -> after, the after with PA8's ~95 KB of Inter):
+      #   tiles 1,345 -> 378 KB, gates 1,347 -> 380 KB, three 2D brand playables 2,752 -> 1,782, 3,409 -> 2,440 and
+      #   2,693 -> 1,724 KB; brick-rush (3D, keeps three.js) 1,384 -> 1,478 KB. Each of the six played to its end card
+      #   and its store tap in WebKit (tools/check.ts), with instant taps (TAP_MS=0) and 150 ms taps.
 
     Scenario: PA16. Playables in the review (raea cloud and the desktop)
       Given the review's own player (raea-platform board-simple review.js PLAYER_DRAWS) is the one view of a shown file
@@ -241,4 +309,31 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       Given bench/live-3d/corpus.sh skips brick-rush: under RAEA_LIVE3D_CHECK it panics on frame 1, because the fast
         rows (runtime/scene/src/live.rs) carry the sun's rotation and the full rows don't
       Then the fast and full rows agree on a light's transform, and brick-rush plays live and leaves the corpus's skips
+      # Status 12-03: the cause: the fast path (runtime/scene fast.rs `put`) rounded every column but a placement's
+      #   to 6 decimals, a light's rotation quaternion too, while the full rows (parts.rs) write it exact; a sun that
+      #   never moved differed on the first fast frame. A rotation and a colour column now go through exact on both.
+      #   runtime/scene/tests/live_light.rs panicked before the change and passes after; corpus.sh no longer skips
+      #   brick-rush.
+
+    @done
+    Scenario: PA19. A brief that asks for a playable
+      Given a brief's goal was a cut, a shot, a kit, a scene or rules, so a brief asking for a playable planned a cut
+      Then core/brief has a playable goal (playable.rs: the game's TSX, its name, networks, orientation, seconds, and the
+        video ad too when asked) whose deliverables are what `raea playable` writes into out/playable/: each network's
+        page or ZIP, the preview and the export's manifest (NAME.playable.json)
+      And raea goal's playable pack reads that manifest at publish and done: every page under the 5 MB cap, the
+        compositions in the orientations asked for (both unless the brief names one), every network written, and the
+        game unchanged since its export
+      # Status 12-03: built (core/brief playable.rs, sdk/goal packs/playable.ts, `raea playable --name`, the manifest).
+      #   The generated declarations split in two to stay under 500 lines a file: brief.gen.ts re-exports
+      #   brief-goal.gen.ts. raea cloud's Ideate and brief form write `playable({ playable: {...} })` (raea-platform).
+
+    @done
+    Scenario: PA20. A tap shorter than a frame still reaches the game
+      Given the host handed the game only what was held when a step read the input, so a tap that went down and up
+        between two steps never arrived (instant taps left the attract demo running)
+      Then a press, a finger and a key count as held for the step after they went down, and the next step sees them
+        let go
+      # Status 12-03: #310 (host/input.ts). tools/check.ts plays with TAP_MS (0 is an instant tap, 150 by default);
+      #   every playable above was checked both ways.
 

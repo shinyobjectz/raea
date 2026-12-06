@@ -4,10 +4,10 @@ use crate::cli::*;
 
 #[test]
 fn shell_runs() {
-    // engine/cli's handler loads and answers on raea's JavaScriptCore (part list is the shell's own, no host step);
-    // `raea help` lists SHELL's verbs (help_lists_every_verb); raea make component is part's new name (LY4), part still answers
-    let (parts, components) = (shell(&["part".to_string(), "list".to_string()]).unwrap(), shell(&["component".to_string(), "list".to_string()]).unwrap());
-    assert!(parts.contains("captions") && components.contains("into components/reel/"), "{parts}\n{components}");
+    // engine/cli's handler loads and answers on raea's JavaScriptCore (component list is the shell's own, no host step);
+    // `raea help` lists SHELL's verbs (help_lists_every_verb)
+    let components = shell(&["component".to_string(), "list".to_string()]).unwrap();
+    assert!(components.contains("captions") && components.contains("into components/reel/"), "{components}");
 }
 
 #[test]
@@ -32,8 +32,21 @@ fn help_lists_every_verb() {
     let listed = |v: &str| [format!("raea {v} "), format!("raea {v}\n"), format!("| {v} ")].iter().any(|l| help.contains(l.as_str()));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
-    for usage in [raea_app_check::USAGE, raea_app_ask::USAGE, raea_app_direction::check::USAGE, raea_app_direction::USAGE, raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_app_voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_solid::USAGE, raea_app_judge::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_lightbake::USAGE] {
+    for usage in [raea_app_check::USAGE, raea_app_direction::check::USAGE, raea_app_direction::USAGE, raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_app_voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_lightbake::USAGE] {
         assert!(help.contains(usage), "{usage}");
+    }
+}
+
+#[test]
+fn the_help_teaches_no_verb_that_is_gone() {
+    // the converse of gone(): every verb the help teaches (`raea X Y`, before its description) is one raea runs
+    let help = run(&["help".to_string()]).unwrap();
+    for line in help.lines() {
+        let forms = line.split("   (").next().unwrap_or("");
+        for form in forms.split("raea ").skip(1) {
+            let verb: Vec<String> = form.split_whitespace().take(2).map(|t| t.trim_matches(|c| matches!(c, '[' | ']' | '|')).to_string()).collect();
+            assert_eq!(gone(&verb), None, "raea help teaches a verb that is gone: {line}");
+        }
     }
 }
 
@@ -66,7 +79,6 @@ fn a_verb_refuses_what_it_doesnt_take() {
         &["sounds", "get", "vsco/piano", "--all", "-o", "d"],
         &["song", "s.wav", "--plot", "p.png", "--backend", "x"],
         &["cut", "take.mp4", "one line", "another", "--append"],
-        &["part", "add", "captions", "face-frame", "--force"],
         &["component", "add", "reel", "--shared", "--force"],
         &["mezz", "--check", "a.mov", "b.mov"],
         &["fingerprint", "bootstrap", "--fp", "client-ads", "a.mp4", "b.mp4", "c.mp4"],
@@ -84,6 +96,18 @@ fn a_verb_refuses_what_it_doesnt_take() {
     let why = stray(&help, &a(&["render", "e.tsx", "f.tsx", "-o", "o.mp4"])).unwrap();
     assert!(why.contains("\"f.tsx\": it takes 1 argument besides its flags"), "{why}");
     assert!(stray(&help, &a(&["play", "g.tsx", "--full"])).unwrap().starts_with("raea play doesn't take \"--full\""));
+    // `goal check`, check's old name, takes check's flags (CK0)
+    assert_eq!(stray(&help, &a(&["goal", "check", "out/cuts/a_9x16.mp4", "--at", "render", "--manifest", "out/cuts/a_9x16.render.json"])), None);
+    assert!(stray(&help, &a(&["goal", "check", "--frobnicate"])).unwrap().starts_with("raea check doesn't take \"--frobnicate\""));
+    // raea cloud's check of a farm render (sdk/cloud/server/offload.ts CHECK_ARGS) runs as typed, never refused
+    let cloud = a(&["goal", "check", "out/a_9x16.mp4", "--at", "render"]);
+    assert_eq!(regroup(cloud.clone()), Ok(cloud.clone()));
+    assert_eq!(gone(&cloud), None);
+    // the old call is refused in one message naming the one check
+    for v in ["check", "seen", "look", "judge", "gates"] {
+        let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();
+        assert!(why.contains("`raea check` is the one check") && !why.contains("raea goal"), "{why}");
+    }
     assert!(stray(&help, &a(&["track", "c.mp4", "--setup"])).is_some());
     assert!(stray(&help, &a(&["splat", "train", "v.mp4", "-o", "o.ply", "--steps", "100"])).is_none());
 }
@@ -107,6 +131,7 @@ fn every_flag_a_verb_reads_is_in_the_help() {
         "--o", // track and splat take "--o" for -o, a slip they forgive
         "--nope", "--loud", // test fixtures
         "--help", "--version", // raea's own, before any verb
+        "--taste", "--quick", "--things", // refused by name before any verb reads them (goal gone(): a model's opinion is no check)
         "--filter", "--bundle-only", "--define", "--alias", "--node-stub", // `raea test`, raea's own conformance runner, unlisted
     ];
     let lit = regex::Regex::new(r#""(--[a-z0-9][a-z0-9-]*)[="]"#).unwrap();
@@ -181,7 +206,7 @@ fn guide_names() {
     assert!(guide(Some("bevy/games")).unwrap().starts_with(GUIDE_NOTE));
     assert!(guide(Some("motion/music")).unwrap() == guide(Some("music")).unwrap());
     assert!(!guide(Some("craft")).unwrap().starts_with(GUIDE_NOTE));
-    for n in ["router", "rubric", "pitch", "quieter", "bevy", "modes/play", "coverage"] {
+    for n in ["router", "critique", "pitch", "quieter", "bevy", "modes/play", "coverage"] {
         assert!(guide(Some(n)).is_ok(), "{n}");
     }
     assert!(guide(Some("../craft/floor")).is_err());

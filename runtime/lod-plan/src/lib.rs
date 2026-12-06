@@ -18,9 +18,9 @@ use raea_sys_stage::{View, called, corners, crossing, model_box, own_box, see_th
 
 // the levels a job's plan gives its objects (`lod` on brief.ts's make objects, MK22)
 pub mod plan;
-// the gate a job is held at, and the table `raea scene lod` prints
+// the table `raea scene lod` prints
 mod report;
-pub use report::{gate, held, ordered, table};
+pub use report::{ordered, table};
 
 /// The coarsest level: far, a silhouette.
 pub const COARSEST: u8 = 4;

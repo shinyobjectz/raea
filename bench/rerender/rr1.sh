@@ -25,7 +25,7 @@ export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
 mkdir -p "$OUT"
 fail=0
 
-ssim() { ffmpeg -hide_banner -nostats -i "$1" -i "$2" -lavfi ssim -f null - 2>&1 | sed -n 's/.*All:\([0-9.]*\).*/\1/p'; }
+. bench/lib/compare.sh
 # the box the two pictures' differing pixels lie in, "x1 x2 y1 y2", or nothing when every pixel is the same
 box() { ffmpeg -hide_banner -i "$1" -i "$2" -lavfi "[0][1]blend=all_mode=difference,format=gray,bbox=min_val=1" -f null - 2>&1 | grep -o "x1:[0-9]* x2:[0-9]* y1:[0-9]* y2:[0-9]*" | tail -1 | sed 's/[a-z0-9]*://g'; }
 lower() { echo "$1 $2" | awk '{print ($2 < $1) ? $2 : $1}'; }

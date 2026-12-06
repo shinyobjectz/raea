@@ -9,5 +9,15 @@ src/host/tony.bin is the tone-mapping table Tony McMapface, resampled by tools/t
   https://github.com/bevyengine/bevy
   Licensed under MIT OR Apache-2.0.
 
-host/tonemap.ts samples it as Bevy's tonemapping shader does. The rest of raea/playable is raea's own, under the
-repository's licence.
+host/bevy.ts samples it as Bevy's tonemapping shader does.
+
+src/host/bevy/programs.ts holds Bevy's PBR shaders (bevy_pbr's mesh, pbr and prepass programs, with bevy_render's
+and bevy_core_pipeline's shader imports), composed by Bevy's shader cache and translated to GLSL ES by naga
+(tools/bevy-glsl).
+
+  Bevy
+  By the Bevy contributors
+  https://github.com/bevyengine/bevy
+  Licensed under MIT OR Apache-2.0.
+
+The rest of raea/playable is raea's own, under the repository's licence.

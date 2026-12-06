@@ -9,6 +9,7 @@
 # Build first: lane build -- cargo build --release -p raea-cli -j 6 (target/release/raea; RAEA_BIN another).
 set -u
 cd "$(dirname "$0")/../.."
+. ../../bench/lib/compare.sh
 BIN=${RAEA_BIN:-../../target/release/raea}
 EDIT=bench/screens/edit.tsx
 OUT=${TMPDIR:-/tmp}/raea-screens-check
@@ -20,7 +21,6 @@ fail() { echo "FAIL  $*"; status=1; }
 px() { ffmpeg -v error -i "$1" -vf "crop=1:1:$2:$3,format=rgb24" -f rawvideo - | od -An -tu1 | tr -s ' ' | sed 's/^ //; s/ $//'; }
 # PASS when "r g b" is within 6 of each of the wanted channels
 near() { awk -v a="$1" -v b="$2" 'BEGIN { split(a, x, " "); split(b, y, " "); for (i = 1; i <= 3; i++) { d = x[i] - y[i]; if (d < -6 || d > 6) exit 1 } }'; }
-ssim() { ffmpeg -v error -i "$1" -i "$2" -filter_complex "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2; }
 at_least() { awk -v s="${1:-0}" -v m="$2" 'BEGIN { exit !(s + 0 >= m) }'; }
 
 "$BIN" render "$EDIT" --at 0,1,2,3 -o "$OUT/at" > "$OUT/render.log" 2>&1 || { echo "FAIL  the folder render failed (see $OUT/render.log)"; exit 1; }

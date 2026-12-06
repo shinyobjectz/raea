@@ -25,6 +25,11 @@ pub struct BevyPage {
     pub(crate) surf: Option<Entity>,
     /// the UiMaterial elements the last sync met: page id and spec (JSON)
     pub(crate) ui_mats: Vec<(u64, String)>,
+    /// `render --keys`: a sync leaves the page's key here (raea_core_wire::tree::key) and reads no video's frame
+    pub keyed: Option<u64>,
+    /// `render --keys`: the largest each clip was drawn, [w, h] in page px over the frames synced (infinite where
+    /// one frame's size wasn't known), so a render farm can read it from a copy no larger (CR36)
+    pub drawn: HashMap<PathBuf, [f32; 2]>,
 }
 
 impl BevyPage {
@@ -34,7 +39,7 @@ impl BevyPage {
         // they draw as it is
         let fonts = raea_io_home::home().join("core/fonts");
         let page = raea_page::motion::BlitzPage::new_on(w, h, Some(&fonts), Some(raea_runtime_view::render_creation()))?;
-        Ok(BevyPage { page, w, h, dir: dir.to_path_buf(), slot: None, view: None, in_box: false, under: false, app_screens: Vec::new(), apps: Default::default(), walk: Walk::default(), surf: None, ui_mats: Vec::new() })
+        Ok(BevyPage { page, w, h, dir: dir.to_path_buf(), slot: None, view: None, in_box: false, under: false, app_screens: Vec::new(), apps: Default::default(), walk: Walk::default(), surf: None, ui_mats: Vec::new(), keyed: None, drawn: HashMap::new() })
     }
 
     /// The page made to match the React tree in `react` (the composition's App's World). `holders`: the props elements
@@ -62,6 +67,7 @@ impl BevyPage {
         self.walk.begin(self.w, self.h, brand, self.under);
         walk(react, surf, BODY, At::Str(""), &self.dir, holders, &mut self.walk, &mut videos, &mut screens);
         self.walk.end();
+        let mut key = self.keyed.map(|_| raea_core_wire::tree::key(0, self.walk.wants(), &videos, &self.dir));
         // an <Img> of a file that isn't there fails the render, naming it (footage.md), never a frame without it; so does
         // a framed take with no face track
         let refused = REFUSED.with(|c| std::mem::take(&mut *c.borrow_mut()));
@@ -72,6 +78,7 @@ impl BevyPage {
         // each <Screen>'s nested composition: a root of its own at the screen's size, drawn into its own picture
         let mut keep = Vec::new();
         for s in screens {
+            key = key.map(|k| raea_core_wire::tree::key(k, &s.want, &s.videos, &self.dir));
             videos.extend(s.videos);
             let (mut want, mut order, first) = frame_wants(s.w, s.h, brand);
             want.extend(s.want);
@@ -99,6 +106,15 @@ impl BevyPage {
         }
         crate::screen::retire(&mut self.apps, &self.app_screens);
         crate::screen::step_all(&mut self.apps, &self.app_screens, &self.dir);
+        if key.is_some() {
+            self.keyed = key;
+            for (file, size) in self.page.drawn_sizes(&videos) {
+                let s = size.unwrap_or([f32::INFINITY; 2]);
+                let had = self.drawn.entry(file).or_insert([0.0; 2]);
+                *had = [had[0].max(s[0]), had[1].max(s[1])];
+            }
+            return Ok(());
+        }
         self.page.place_videos(videos)
     }
 

@@ -223,7 +223,7 @@ pub(crate) fn video_fit(props: Option<&Map<String, Value>>, file: &Path, at: f64
     if !face {
         return Some(VideoFit { at: (0.5, 0.5), to: (0.5, 0.5), scale });
     }
-    match crate::faces::track(file) {
+    match raea_sys_facetrack::track(file) {
         Ok(t) => t.eyes_at(at).map(|eyes| VideoFit { at: eyes, to: (0.5, 0.38), scale }),
         Err(e) => {
             REFUSED.with(|c| c.borrow_mut().push(e));

@@ -16,6 +16,11 @@
 - Size captions at 60 px or more at 1080 wide (scale with the width), with at least 3:1 contrast against the pixels
   behind them. Keep them in one place unless a move means something, and keep them off cards, logos, burned-in text
   and the face (`motion/placement`).
+- To put a caption or hook in a box that hugs each line, as TikTok draws its text, use `HugText` from
+  `raea/hug-text`: `<HugText lines={[...]} fill="#E8423F" color="#fff" className="..." />`. Each line gets a fill as
+  wide as its words, with one rounded shape around them all. You give the lines, so you decide where each breaks
+  (a caption's come from its word groups). Its emoji draw in colour on any machine, as `EmojiText` from the same
+  module also does. The box is allowed, never required.
 - Mark each caption: `data-raea-role="caption"` on the element holding its words. A layered export (`raea export
   capcut`, `raea export xml`; `motion/delivery`) then puts the captions on a track of their own, styled as they're
   drawn, and writes their words as an .srt beside them; unmarked, they're part of the graphics.

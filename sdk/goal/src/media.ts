@@ -3,7 +3,7 @@
 // large-v3; POST /v1/scene, people, faces, things and words in the shot); elsewhere raea's own `raea words` hears, and a
 // need nothing here can meet throws `Unmet`, which makes its check wait and say why, as a render need does.
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import type { Scene } from "./packs/place.ts"
@@ -57,6 +57,19 @@ export function shape(file: string): { width: number; height: number; fps: numbe
       if (!s?.width) continue
       const [n, d] = String(s.r_frame_rate ?? "30/1").split("/").map(Number)
       return { width: s.width, height: s.height, fps: d ? n / d : n || 30 }
+    } catch {}
+  }
+  return null
+}
+
+/** whether a file has a sound track (ffprobe's audio streams); null when no probe could read it */
+export function audible(file: string): boolean | null {
+  for (const [cmd, pre] of [[RAEA, ["media", "ffprobe"]], ["ffprobe", []]] as const) {
+    const r = spawnSync(cmd, [...pre, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "json", file], { encoding: "utf8" })
+    // a file the probe couldn't read isn't known to be silent
+    if (r.status !== 0) continue
+    try {
+      return (JSON.parse(r.stdout ?? "").streams ?? []).length > 0
     } catch {}
   }
   return null
@@ -179,6 +192,9 @@ const firstLine = (s: string | null | undefined) => (s ?? "").split("\n").map((l
 export async function words(file: string, anyAge = false): Promise<Word[]> {
   const kept = anyAge ? [`${stem(file)}.words.json`, `${file}.words.json`].find(existsSync) : freshBeside(file, "words.json")
   if (kept) return readWords(kept)
+  // a file with no sound track says nothing: the brief's lines are then read off the screen alone (12-05: a silent shot's
+  // say, never and CTA rules waited on a transcript `raea words` refused to make)
+  if (audible(file) === false) return []
   const out = `${stem(file)}.words.json`
   if (!farm()) {
     const r = spawnSync(RAEA, ["words", file, "-o", out], { encoding: "utf8" })
@@ -208,10 +224,23 @@ export async function words(file: string, anyAge = false): Promise<Word[]> {
 /** frames read a second for the scene, and the width they're read at (places are in shares of the picture) */
 export const RATE = 2
 const SIDE = 540
+/** a video's scene reading, kept beside it */
+export const SCENE_EXT = "scene.json"
 
 /** what's in a file's frames (`at`: those seconds, else RATE a second): each frame's faces and seams, and its scene
  *  (people, faces, things, words in the shot) for placement. The farm reads them; with no farm here, Unmet */
 export async function scene(file: string, at?: number[]): Promise<{ rate: number; faces: Faces[]; scenes: Scene[] }> {
+  // a video's whole reading is kept beside it, as its words are, and read again only when the file is newer: a cut
+  // checked at its render was read again at publish and again at done, 30 s a file each time, so a done check of 11
+  // files took 334 s (12-01)
+  const whole = !at?.length && !/\.(png|jpe?g|webp)$/i.test(file)
+  if (whole) {
+    const kept = freshBeside(file, SCENE_EXT)
+    try {
+      const k = kept ? (JSON.parse(readFileSync(kept, "utf8")) as { rate: number; side: number; faces: Faces[]; scenes: Scene[] }) : null
+      if (k && k.rate === RATE && k.side === SIDE && Array.isArray(k.scenes) && k.scenes.length) return { rate: k.rate, faces: k.faces, scenes: k.scenes }
+    } catch {}
+  }
   if (!farm()) throw new Unmet(`no scene reader on this machine for ${path.basename(file)} (people, faces and things are read by raea cloud's farm: set RAEA_CLOUD_GPU_URL)`)
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-scene-"))
   try {
@@ -234,8 +263,14 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
         }
         const fs = (g.faces as any[][]) ?? []
         faces.push({ w: g.w, h: g.h, faces: fs.map((x) => [x[0], x[1], x[2], x[3], x[5]]), seams: g.seams })
-        scenes.push({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs } as Scene)
+        // texts: each line of text read (the farm's PP-OCRv4 since 11-30); undefined from a farm that doesn't read text
+        scenes.push({ w: g.w, h: g.h, grid: g.grid, things: g.things ?? [], faces: fs, ...(Array.isArray(g.texts) ? { texts: g.texts } : {}) } as Scene)
       }
+    }
+    if (whole && scenes.length) {
+      try {
+        writeFileSync(`${stem(file)}.${SCENE_EXT}`, `${JSON.stringify({ rate: RATE, side: SIDE, faces, scenes })}\n`)
+      } catch {}
     }
     return { rate: at?.length ? 0 : RATE, faces, scenes }
   } finally {
@@ -251,3 +286,23 @@ export function sheet(file: string): string {
   if (r.status !== 0 || !existsSync(out)) throw new Unmet(`couldn't make ${path.basename(file)}'s contact sheet: ${(r.stderr || r.stdout || "").trim().slice(-200)}`)
   return out
 }
+
+/** how many full-size frames a look is made of */
+export const LOOKS = 6
+
+/** a video's frames at full size beside it (FILE.looks/1.jpg ...), made again when older than the video. Type, cards
+ *  and captions are judged on these: a contact sheet's tiles are too small to judge design on (12-01, Shane on Dutch:
+ *  "why do components not look good. is it even proofing or reviewing the work?") */
+export function looks(file: string): string[] {
+  const dir = `${stem(file)}.looks`
+  const out = Array.from({ length: LOOKS }, (_, i) => path.join(dir, `${i + 1}.jpg`))
+  if (out.every((p) => changed(p) >= changed(file))) return out
+  const d = seconds(file)
+  if (!d) throw new Unmet(`couldn't read ${path.basename(file)}'s length for its full-size frames`)
+  mkdirSync(dir, { recursive: true })
+  out.forEach((p, i) => ffmpeg(["-v", "error", "-y", "-ss", ((d * (i + 0.5)) / LOOKS).toFixed(2), "-i", file, "-frames:v", "1", "-q:v", "3", p]))
+  return out
+}
+
+/** whether FILE's full-size frames were made since it last changed */
+export const looksFresh = (file: string) => Array.from({ length: LOOKS }, (_, i) => path.join(`${stem(file)}.looks`, `${i + 1}.jpg`)).every((p) => changed(p) >= changed(file))

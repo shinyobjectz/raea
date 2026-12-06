@@ -74,45 +74,88 @@ pub fn picture(doc: &mut blitz_dom::BaseDocument, n: blitz_dom::NodeId, w: u32, 
     node.mark_ancestors_dirty();
 }
 
-/// Video elements' frames: a decoder per file, and the frame each element shows (file, frame index), so a frame
-/// already shown isn't decoded again.
+/// One reader of a file: its decoder, the frame it gave last (its index and picture), and when it was last asked.
+struct Reader {
+    dec: Box<dyn raea_io_media::VideoDecoder>,
+    last: Option<(i64, raea_io_media::Frame)>,
+    used: u64,
+}
+
+/// The most readers one file gets: elements past this many, each at its own place in the file, share the one asked
+/// longest ago.
+const READERS: usize = 4;
+/// How far ahead of its last frame a reader is still the one to read on with (frames): a decoder reads on faster
+/// than it seeks.
+const AHEAD: i64 = 60;
+
+/// Video elements' frames: a file's readers, and the frame each element shows (file, frame index), so a frame already
+/// shown isn't decoded again. One decoder a file made two elements on one clip seek it back and forth: the same
+/// frame asked for twice restarted the ffmpeg CLI's decoder at every frame (11-30: 1.66 s a frame on the farm where
+/// one element took 0.23 s). So a frame a reader just gave is given again, and an element at another place in the
+/// file reads with a reader of its own.
 #[derive(Default)]
 pub struct Videos {
-    decoders: HashMap<std::path::PathBuf, Box<dyn raea_io_media::VideoDecoder>>,
+    readers: HashMap<std::path::PathBuf, Vec<Reader>>,
     shown: HashMap<u64, (std::path::PathBuf, i64)>,
+    tick: u64,
+}
+
+/// Which of a file's readers gives frame `key`: (the reader, whether its last frame is that one). The one that gave
+/// it last; else the nearest one behind it within AHEAD; else one that has read nothing; else None (open another, or
+/// take the one asked longest ago).
+fn pick(last: &[Option<i64>], key: i64) -> Option<(usize, bool)> {
+    if let Some(i) = last.iter().position(|l| *l == Some(key)) {
+        return Some((i, true));
+    }
+    let behind = last.iter().enumerate().filter_map(|(i, l)| l.filter(|l| *l < key && key - *l <= AHEAD).map(|l| (key - l, i))).min();
+    behind.map(|(_, i)| (i, false)).or_else(|| last.iter().position(|l| l.is_none()).map(|i| (i, false)))
 }
 
 impl Videos {
     /// `v`'s frame at its time, or None when its element shows that frame already. A time past the source's last
     /// frame (a looped or held clip run long) gives its last frame, as raea-runtime-js's page does.
     pub fn frame(&mut self, v: &raea_core_wire::tree::VideoAt) -> R<Option<raea_io_media::Frame>> {
-        if !self.decoders.contains_key(&v.file) {
-            // RAEA_MEDIA's, the platform's, the portable one, then the ffmpeg CLI, the first that opens it: a WebM is read
-            // by ffmpeg alone (#113: it was refused, "no video track", where the platform's was the only one asked)
-            let mut why = Vec::new();
-            let d = raea_io_media::preferred().into_iter().find_map(|b| b.open_video(&v.file).map_err(|e| why.push(format!("{}: {e}", b.name()))).ok());
-            let d = d.ok_or_else(|| format!("{}: can't be decoded ({})", v.file.display(), why.join("; ")))?;
-            self.decoders.insert(v.file.clone(), d);
+        if !self.readers.contains_key(&v.file) {
+            self.readers.insert(v.file.clone(), vec![Reader { dec: raea_io_media::open_video(&v.file)?, last: None, used: 0 }]);
         }
-        let d = self.decoders.get_mut(&v.file).unwrap();
-        let key = d.index_at(v.at).map(|i| i as i64).unwrap_or((v.at * 1e6) as i64 + (1 << 40));
+        let rs = self.readers.get_mut(&v.file).unwrap();
+        let index = rs[0].dec.index_at(v.at).map(|i| i as i64);
+        let key = index.unwrap_or((v.at * 1e6) as i64 + (1 << 40));
         if self.shown.get(&v.id).is_some_and(|k| k.0 == v.file && k.1 == key) {
             return Ok(None);
         }
-        let f = match d.frame_at(v.at) {
+        self.tick += 1;
+        // a source with no frame times has one reader, asked for whatever comes
+        let i = match index.map(|_| pick(&rs.iter().map(|r| r.last.as_ref().map(|l| l.0)).collect::<Vec<_>>(), key)) {
+            None => 0,
+            Some(Some((i, true))) => {
+                rs[i].used = self.tick;
+                return Ok(rs[i].last.as_ref().map(|l| l.1.clone()));
+            }
+            Some(Some((i, false))) => i,
+            Some(None) if rs.len() < READERS => {
+                rs.push(Reader { dec: raea_io_media::open_video(&v.file)?, last: None, used: 0 });
+                rs.len() - 1
+            }
+            Some(None) => rs.iter().enumerate().min_by_key(|(_, r)| r.used).map_or(0, |(i, _)| i),
+        };
+        let r = &mut rs[i];
+        r.used = self.tick;
+        let f = match r.dec.frame_at(v.at) {
             Ok(f) => f,
             Err(e) => {
-                let i = d.info();
+                let i = r.dec.info();
                 let end = (i.duration - 0.5 / i.fps.max(1.0)).max(0.0);
-                if v.at > end { d.frame_at(end).map_err(|e2| format!("{}: {e2} (asked for {:.3} s: {e})", v.file.display(), v.at))? } else { return Err(format!("{}: {e}", v.file.display())) }
+                if v.at > end { r.dec.frame_at(end).map_err(|e2| format!("{}: {e2} (asked for {:.3} s: {e})", v.file.display(), v.at))? } else { return Err(format!("{}: {e}", v.file.display())) }
             }
         };
+        r.last = Some((key, f.clone()));
         Ok(Some(f))
     }
 
     /// `v`'s frame is now its element's picture.
     pub fn shows(&mut self, v: raea_core_wire::tree::VideoAt) {
-        let Some(d) = self.decoders.get_mut(&v.file) else { return };
+        let Some(d) = self.readers.get_mut(&v.file).and_then(|rs| rs.first_mut()).map(|r| &mut r.dec) else { return };
         let key = d.index_at(v.at).map(|i| i as i64).unwrap_or((v.at * 1e6) as i64 + (1 << 40));
         self.shown.insert(v.id, (v.file, key));
     }
@@ -417,4 +460,24 @@ pub fn shots(size: (u32, u32), root: Option<&Path>, fonts: Option<&Path>) -> R<(
         writeln!(o, "{said}").and_then(|_| o.flush()).map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod readers {
+    use super::pick;
+
+    #[test]
+    fn a_frame_just_given_is_given_again_and_another_place_gets_its_own_reader() {
+        // two elements on one clip at one time: the second takes the first's frame
+        assert_eq!(pick(&[Some(154)], 154), Some((0, true)));
+        // the next frame reads on with the reader just behind it
+        assert_eq!(pick(&[Some(154)], 155), Some((0, false)));
+        // a frame behind every reader, or far ahead, is no reader's: another opens
+        assert_eq!(pick(&[Some(154)], 153), None);
+        assert_eq!(pick(&[Some(154)], 154 + super::AHEAD + 1), None);
+        // of two readers, the nearest behind; a reader that has read nothing only when none is behind
+        assert_eq!(pick(&[Some(100), Some(790)], 791), Some((1, false)));
+        assert_eq!(pick(&[Some(100), None], 101), Some((0, false)));
+        assert_eq!(pick(&[Some(100), None], 900), Some((1, false)));
+    }
 }

@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { Clip } from "../src/facts.ts"
 import type { Levels } from "../src/media.ts"
-import { balance, busOf, editPoints, nearestGap, type Heard } from "../src/packs/sound.ts"
+import { balance, busOf, editPoints, joined, lineLevel, nearestGap, soundOf, type Heard } from "../src/packs/sound.ts"
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
@@ -38,7 +38,47 @@ test("the sound pack's measures", async () => {
   const onSound = editPoints(clip(1.01, 1.0), fps, words, take)
   assert.equal(onSound[0]?.kind, "edit-on-sound", JSON.stringify(onSound))
   assert.match(onSound[0].says, /first sound/)
+  assert.equal(onSound[0].level, "error")
   ok("an in point on a word's first sound is an error")
+
+  // a loud sound 3 s from any word (a laugh, a door): a cut on it is no word cut, a warning for the ear (12-05, run 12)
+  const noisy: number[] = db.map((x, i) => (i >= 340 && i < 360 ? -22 : x))
+  const away = editPoints(clip(3.45, 0.4), fps, [{ text: "very", start: 0.1, end: 0.3 }], { start: 0, db: noisy })
+  assert.ok(away.length >= 1 && away.every((x) => x.level === "warn"), JSON.stringify(away))
+  ok("a cut on a sound far from any word is a warning, not a word cut")
+
+  // an out point 70 ms after "next" ends, past 50 ms of street, 20 ms into a sound the transcript missed: the word is
+  // whole (12-05, Dutch run 38, "$149." at 8.30 s and a cut at 8.37 s); the same cut where "next" runs on to it is a tail cut
+  const after: number[] = db.map((x, i) => (i >= 285 && i < 300 ? -24 : x))
+  const whole = editPoints(clip(1.95, 0.92), fps, words, { start: 0, db: after })
+  assert.deepEqual(whole.map((x) => x.level), ["warn"], JSON.stringify(whole))
+  assert.match(whole[0].says, /with a pause between it and “next”: the word is whole/)
+  const runsOn: number[] = db.map((x, i) => (i >= 280 && i < 300 ? -24 : x))
+  const tail = editPoints(clip(1.95, 0.92), fps, words, { start: 0, db: runsOn })
+  assert.deepEqual(tail.map((x) => x.level), ["error"], JSON.stringify(tail))
+  assert.match(tail[0].says, /the word's tail is cut/)
+  ok("a cut on a sound past a pause after a whole word is a warning; on the word's own tail, an error")
+
+  // 12-05, run 39: an in point 230 ms after "next" ends, past a pause, 30 ms into a sound the transcript missed: "next" is
+  // whole, a warning (Dutch's 23.03 s, called "it."'s first sound cut)
+  const missed: number[] = db.map((x, i) => (i >= 300 && i < 340 ? -22 : x))
+  const fresh = editPoints(clip(3.03, 0.6), fps, words, { start: 0, db: missed })
+  assert.deepEqual(fresh.map((x) => x.level), ["warn"], JSON.stringify(fresh))
+  assert.match(fresh[0].says, /with a pause between it and “next”: the word is whole/)
+  // two words the take runs straight on between (never quiet), 80 ms apart in the transcript: a cut between them is tight,
+  // a warning (Body Shop's "Everyone" / "is" at 16.90 s); where the take dips to quiet between them and the cut lands past
+  // the dip on the next word's sound, the word's first sound is cut, an error (Dutch's "if" / "I" at 59.53 s)
+  const pair = [{ text: "every", start: 1.0, end: 1.48 }, { text: "is", start: 1.56, end: 1.8 }]
+  const runs: number[] = []
+  for (let t = 0; t < 4; t += 0.01) runs.push(t >= 0.995 && t <= 1.805 ? (t > 1.475 && t < 1.555 ? -26 : -20) : -50)
+  const tightCut = editPoints(clip(1.5, 0.6), fps, pair, { start: 0, db: runs })
+  assert.deepEqual(tightCut.map((x) => x.level), ["warn"], JSON.stringify(tightCut))
+  assert.match(tightCut[0].says, /between “every” and “is” with no pause: a tight cut/)
+  const dipped = runs.map((x, i) => (i >= 149 && i <= 150 ? -45 : i >= 151 && i < 156 ? -20 : x))
+  const onIs = editPoints(clip(1.53, 0.6), fps, pair, { start: 0, db: dipped })
+  assert.deepEqual(onIs.map((x) => x.level), ["error"], JSON.stringify(onIs))
+  assert.match(onIs[0].says, /“is”: the word's first sound is cut/)
+  ok("a cut past a pause before an unheard sound is a warning; between words that run on, tight; past a dip, on the next word, an error")
 
   // "loud" and "next" run together with no pause: a cut on their boundary is tight (a warning), not a cut word
   const run = [{ text: "say", start: 1.0, end: 1.4 }, { text: "so", start: 1.42, end: 1.7 }, { text: "then", start: 1.72, end: 2.0 }]
@@ -84,4 +124,48 @@ test("the sound pack's measures", async () => {
   assert.equal(busOf({ ...clip(0, 1), bus: "music", src: "/x/a.mp3" }), "music")
   ok("a clip's kind from its bus, or its file's name when it has none")
 
+})
+
+test("a voice clip, or a take named only by a farm cache's hash, that isn't here fails: its edit points went unchecked", async () => {
+  const oid = "4defd638ad139af6bbbf5d33345677855654b568447a5c98b06dc5b876482035"
+  const f = {
+    manifest: { fps: 30, sounds: { clips: [{ src: `/__modal/volumes/vo-1/blobs/${oid}`, from: 0, to: 30, at: 2 }, { src: "media/raw/a1_hl1.mov", from: 30, to: 60, at: 5 }, { src: "media/music/bed.mp3", from: 0, to: 60, at: 0 }] } },
+    take: () => null,
+  } as never
+  const { findings } = await soundOf(f)
+  // in time order: the music bed (0 s) only warns; the hashed take (0 s) and the missing voice take (1 s) fail
+  assert.deepEqual(findings.map((x) => [x.level, x.at]), [["error", 0], ["warn", 0], ["error", 1]])
+  assert.match(findings[0].says, /^a take named only by its hash isn't on this machine/)
+})
+
+test("a word timed longer than a word runs is no word to cut in two (12-04, Elfster run 5: \"secret\" over 23.7 s)", () => {
+  const words = [{ text: "secret", start: 1.0, end: 24.7 }]
+  const db: number[] = []
+  for (let t = 0; t < 30; t += 0.01) db.push(-50)
+  const take: Levels = { start: 0, db }
+  const clip: Clip = { key: "n1", from: 150, to: 300, src: "/w/work/media/raw/take.mov", at: 5, gainDb: 0, bus: "voice" }
+  // a cut 4 s into the stretch, on quiet: nothing to say about a word
+  assert.equal(editPoints(clip, 30, words, take).filter((f) => f.kind === "edit-in-word").length, 0)
+})
+
+test("a take that plays straight on across two clips is one clip: its seam is no edit point", () => {
+  const take = "/w/footage/Acme_Interview.mp4"
+  const a: Clip = { from: 76, to: 96, src: take, at: 53.7, gainDb: 5.5 }
+  const b: Clip = { from: 96, to: 183, src: take, at: 54.3667, gainDb: 5.5 }
+  assert.deepEqual(joined([b, a], 30), [{ ...a, to: 183, fadeOut: undefined }])
+  // a real cut: the take jumps, or the level changes, or the two meet in a fade
+  assert.equal(joined([a, { ...b, at: 92.9 }], 30).length, 2)
+  assert.equal(joined([a, { ...b, gainDb: -1 }], 30).length, 2)
+  assert.equal(joined([{ ...a, fadeOut: 0.2 }, b], 30).length, 2)
+  assert.equal(joined([a, { ...b, src: "/w/footage/Other.mp4" }], 30).length, 2)
+})
+
+test("a line whose words a transcriber timed in the pause beside it is measured where it's said", () => {
+  // 12-05, run 28: speech at -10 dB from 0.8 to 2.0 s, silence after; the words timed 2.0-3.0 s, in the silence
+  const l: Levels = { start: 0, db: Array.from({ length: 400 }, (_, i) => (i >= 80 && i < 200 ? -10 : -60)) }
+  const late = [{ text: "Santa", start: 2.0, end: 2.4 }, { text: "gift", start: 2.4, end: 3.0 }]
+  assert.equal(lineLevel(l, 0, 4, late), -10)
+  // a short word in a long quiet clip keeps its word's level
+  const word = { start: 0, db: Array.from({ length: 400 }, (_, i) => (i >= 100 && i < 130 ? -12 : -60)) }
+  assert.equal(lineLevel(word, 0, 4, [{ text: "yes", start: 1.0, end: 1.3 }]), -12)
 })

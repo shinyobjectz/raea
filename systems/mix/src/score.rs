@@ -143,7 +143,8 @@ impl Score {
             let fade_in = if s.fade_in < 0.0 { 0 } else if first && s.fade_in > 0.0 { self.samples(s.fade_in) } else { edge };
             let id = self.next;
             self.next += 1;
-            let port = s.bus.as_ref().and_then(|b| buses.get(&**b)).copied().unwrap_or(0);
+            // a sound with no bus takes the default mix's (crate::default_bus), which only the default graph has
+            let port = match s.bus.as_deref() { Some(b) => buses.get(b).copied(), None => crate::default_bus(&s.file).and_then(|b| buses.get(b)).copied() }.unwrap_or(0);
             out.push((t, Ev::Start { id, pcm: pcm.clone(), at: s.at, rate: s.rate, gain: s.volume, fade_in, port }));
             self.runs.insert(k.to_string(), Run { id, pcm: pcm.clone(), f, at: s.at, rate: s.rate, volume: s.volume, fade_out: s.fade_out });
         }

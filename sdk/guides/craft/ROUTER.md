@@ -20,7 +20,8 @@ Run `raea context PROJECT` before anything else and read all of it. It prints, i
    every project. A line there beats any guide.
 2. **The brief** (`brief.ts`): who it's for (`audience`), the one thing they should think afterwards (`believe`),
    what kind of piece it is (`mode`), the narrator and tone (`voice`), what it delivers, the tasks and the agents.
-   Deliverables can have their own briefs, with a storyboard (`NAME.script.ts`) and a direction.
+   Deliverables can have their own briefs, with a storyboard (`NAME.script.ts`) and a direction. To write one,
+   `raea guide brief` has its types, a cut goal's contract and an example.
 3. **The look** (the brief's `look`, and `brand/brand.css` when there is one): the project's committed world.
 4. **The floor**: what breaks a piece, read again right before every edit.
 5. **One guide per mode**: what that kind of piece has to do.
@@ -111,7 +112,7 @@ names. A note with three asks is three moves, not one:
 - **extract:** a brand kit read from finished work;
 - **generate:** variants of one element to pick from;
 - **polish:** close out the latest critique;
-- **critique:** judge the piece honestly before you call it done.
+- **critique:** when the person asks "is it good?": an honest look at the piece as it rendered.
 
 Each move has a short guide: `raea guide quieter` (and the rest). Read the one an ask calls for before you act on
 it. Never show these words to the person. Answer the note in their terms.

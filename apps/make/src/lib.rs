@@ -1,18 +1,14 @@
 //! The asset tools for a scene, kit or shot goal (docs/goal.feature): `raea make blockout|refs|...` build to the goal's
-//! frozen plan (`goal` on brief.ts, core/brief goal.rs), and `raea goal gates` gives the record and critic gates
-//! raea/goal's packs read. The loop itself, every rule at its moments, is TypeScript: `raea goal check|tasks|seen|judge`
-//! run sdk/goal/src/run.ts (engine/cli verbs.rs goal_ts).
+//! frozen plan (`goal` on brief.ts, core/brief goal.rs). The loop itself, every rule at its moments, is TypeScript:
+//! `raea check` and `raea goal tasks` run sdk/goal/src/run.ts (engine/cli verbs.rs goal_ts).
 //!
-//!   raea goal gates [DIR] [--goal NAME] --json     (the record and critic gates of a scene, kit or shot goal)
 //!   raea make blockout|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps, USAGE)
 
-pub mod asked;
 pub mod floor;
 pub mod kit;
 pub mod kitout;
 pub mod sheet;
 pub mod shots;
-pub mod gates;
 
 use std::path::{Path, PathBuf};
 
@@ -20,7 +16,6 @@ use raea_core_brief::goal::Goal;
 use serde_json::Value;
 
 pub const USAGE: &str = "raea make place FILE [--at S[,S...]] [--box WxH]   (the clearest places in a shot for a text box that size, in a 1080-wide frame)
-       raea goal gates [DIR] [--goal NAME] --json   (a scene, kit or shot goal's record and critic gates, as raea/goal's packs read them)
        raea make blockout [DIR] [--no-review]   (a scene's blockout stop: review/plan/floor-plan.png, a grey-box blockout from the entrance and its review sheets, comparison.png beside reference 0)
        raea make refs [DIR] [--only ID,...] [--model M] [--dry]   (a kit: every object's reference from the style images, in the plan's style, then review/refs.png; --dry quotes it)
        raea make sheet refs [DIR]   (review/refs.png again: the style images, then every reference)
@@ -59,7 +54,7 @@ pub fn read_goals(brief: &Path) -> Result<Vec<Goal>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let out = std::process::Command::new(exe).arg("spec").arg(brief).args(["--as", "brief"]).env("RAEA_RECORD", "off").output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&out.stdout);
-    let start = text.find('{').ok_or_else(|| format!("{} didn't read as a brief: {}", brief.display(), raea_app_judge::why_refused(&out)))?;
+    let start = text.find('{').ok_or_else(|| format!("{} didn't read as a brief: {}", brief.display(), why_refused(&out)))?;
     let v: Value = serde_json::from_str(&text[start..]).map_err(|e| format!("{}: {e}", brief.display()))?;
     let b = v.get("brief").cloned().unwrap_or(v);
     match b.get("goal") {
@@ -69,6 +64,12 @@ pub fn read_goals(brief: &Path) -> Result<Vec<Goal>, String> {
             Ok(gs.all().into_iter().cloned().collect())
         }
     }
+}
+
+/// Why a raea that ran printed no answer: its last line said (a refusal's word taken off), else that it printed nothing.
+fn why_refused(out: &std::process::Output) -> String {
+    let last = |b: &[u8]| String::from_utf8_lossy(b).lines().rev().find(|l| !l.trim().is_empty()).map(|l| l.trim().trim_start_matches("REFUSED").trim().to_string());
+    last(&out.stderr).or_else(|| last(&out.stdout)).unwrap_or_else(|| "raea spec printed nothing".into())
 }
 
 /// The scene, kit or shot goal the asset tools build to: the one named, else the only one of those kinds.
@@ -90,35 +91,8 @@ pub fn read_goal_named(brief: &Path, name: Option<&str>) -> Result<Option<Goal>,
     }
 }
 
-/// The judge's rounds beside the brief (review/judge.log.jsonl, as `raea judge` keeps them), the newest round's
-/// verdict (judge.json, or judge.BY.json for an agent critic), and when the log was last written.
-fn judged(dir: &Path) -> (Vec<Value>, Option<Value>, Option<std::time::SystemTime>) {
-    let log = dir.join("review").join("judge.log.jsonl");
-    let rounds: Vec<Value> = std::fs::read_to_string(&log).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
-    let verdict = rounds.last().and_then(|r| {
-        let d = gates::round_dir(dir, r)?;
-        let file = r["by"].as_str().filter(|b| *b != "clef").map_or_else(|| "judge.json".to_string(), |b| format!("judge.{b}.json"));
-        serde_json::from_str(&std::fs::read_to_string(d.join(file)).ok()?).ok()
-    });
-    let at = std::fs::metadata(&log).and_then(|m| m.modified()).ok();
-    (rounds, verdict, at)
-}
-
-/// The record and critic gates of the job whose brief is at `brief`, with its plan already read.
-pub fn gates_of(brief: &Path, make: &Goal) -> Value {
-    let dir = brief.parent().unwrap_or(Path::new("."));
-    let project = raea_core_facts::record::up(dir, ".raea/project");
-    let record = project.as_deref().map(raea_core_facts::record::read).unwrap_or_default();
-    let (rounds, verdict, judged_at) = judged(dir);
-    let ledger = asked::Ledger::read();
-    let job = gates::Job { make, dir, project: project.as_deref(), record: &record, rounds: &rounds, verdict: verdict.as_ref(), judged_at, ledger: &ledger, score_gates: raea_app_judge::kind_gates(make.kind.name()) };
-    let mut s = gates::gates(&job);
-    s["brief"] = Value::String(brief.display().to_string());
-    s
-}
-
 /// The flags that take a value: what follows them isn't a positional argument.
-const VALUED: [&str; 9] = ["--only", "--model", "--tripo", "--meshy", "--name", "--to", "--out", "--by", "--goal"];
+const VALUED: [&str; 8] = ["--only", "--model", "--tripo", "--meshy", "--name", "--to", "--out", "--goal"];
 
 fn flag<'a>(args: &'a [String], k: &str) -> Option<&'a str> {
     args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).map(String::as_str)
@@ -199,17 +173,10 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
 
 pub fn cli(args: &[String]) -> Result<String, String> {
     match args.get(1).map(String::as_str) {
-        Some("gates") => {
-            let dir = positional(args, 2).first().map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-            let (brief, make) = job(&dir, flag(args, "--goal"))?;
-            Ok(serde_json::to_string_pretty(&gates_of(&brief, &make)).unwrap_or_default())
-        }
         Some(v @ ("blockout" | "refs" | "sheet" | "gen" | "pick-sheet" | "pick" | "prep" | "kit" | "framing" | "lenschart")) => step(v, args),
         _ => Err(USAGE.into()),
     }
 }
 
-#[cfg(test)]
-mod tests;
 #[cfg(test)]
 mod tests_steps;

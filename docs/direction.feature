@@ -68,7 +68,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     | an edit as rows and keyed columns      | core/program (ir, eval, timeline)                  | the renderer's own; nothing queries it for checks                        |
     | what each frame shows, as laid out     | `raea render --manifest` (runtime/export/src/lib.rs write_manifest): each text's words and box, each video's source and time, the 3D's clipping, the sounds heard, the layers | written only when asked for; read by `raea check` alone; its clipping list is a second copy of what was printed |
     | parts that clip, float, sink           | systems/contact (every render), `raea scene lint`   | findings are printed text or loose JSON `{check, level, says}`           |
-    | an export's floor                      | apps/check (`raea check`: text, picture, flash, sound; `--quick`; `--taste`) | its own `Issue {rule, p, at, says}`; exports only     |
+    | an export's floor                      | apps/check (`raea check`: text, picture, flash, sound; `--taste`) | its own `Issue {rule, p, at, says}`; exports only     |
       # `raea check` reads a video through FFmpeg where it's installed and through raea's own decoders where it isn't
       # (apps/check/read; RAEA_CHECK_NATIVE=1 forces them): the same findings either way, held there by tests/parity.rs.
       # 0.1.7 refused any video without FFmpeg, though `raea media probe` and `loudness` never needed it.
@@ -192,7 +192,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       Then the frame is one world: its 3D items, timeline, clips and cues read as `raea scene lint` reads a 3D frame
         today (React stepped, no engine, no GPU)
       And the page's text and boxes come from the page's layout, which before this only a render did (the manifest's
-        "as laid out", which `raea check --quick` gets by rendering three stills): this scenario adds a layout-only
+        "as laid out"): this scenario adds a layout-only
         pass (the render's own page synced and laid out by the main world's schedules, the render world's never run,
         so nothing is drawn); with `--no-layout`, or where the page can't be made, its text carries `needs: "render"`
       And its entities carry these components, each field measured, none typed by the author:
@@ -273,13 +273,13 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR3. One finding, for every command
       # Status 11-10: built. One Finding (core/facts finding.rs: its check; error, warn or note; the entities it is
       # about; frames; says; measure; fix; by) is all these write: the render's clipping (systems/contact found.rs) and
-      # exposure (light-meter), `raea scene lint|light`, `raea check` (--quick, --taste), `raea gen check`, `raea make solid
-      # info --expect`, `raea project scan`, raea/room's checkLayout and checkDecor, `raea judge`. Every render (a video,
+      # exposure (light-meter), `raea scene lint|light`, `raea check` (--taste), `raea gen check`, `raea make solid
+      # info --expect`, `raea project scan`, raea/room's checkLayout and checkDecor. Every render (a video,
       # --at stills, a still, --review, a .wav) says them, writes them into its manifest and counts them on its last
       # line; an error exits 1 unless `--despite CHECK WHY` (RAEA_DESPITE for harnesses that compare pixels). Each run of
       # a file in a project keeps one entry in .raea/record/: what, what it wrote and its kind, the commit (+ when the
-      # file had changed), the findings, what was let through. A render that is part of another (a review's tiles, a
-      # quick check's stills, solid view's scene) keeps none. `raea findings` sets each thing's latest run against the
+      # file had changed), the findings, what was let through. A render that is part of another (a review's tiles,
+      # solid view's scene) keeps none. `raea findings` sets each thing's latest run against the
       # one before of its kind and lists new, carried (since which run), renamed, fixed and let through; `raea goal next`
       # steps by it: fix what the last render found, render the video, again once the composition changed, check it,
       # polish what the check found, show it.
@@ -300,8 +300,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # frame; gen check's fitted fixes were JSON; a review kept 13 entries (one a tile) and was set against videos; a
       # video copied from the export cache said nothing it had found; a review's right, top and iso cameras kept the
       # scene camera's Transform rotation, so they faced its way and those tiles were empty.
-      # Not seen, or left: `raea judge` wasn't run on a real clip (a model call costs; its Findings are tested on
-      # fixtures). A part scaled to nothing or deleted reads as fixed (DR16's relations know what a part rests on);
+      # Not seen, or left: a part scaled to nothing or deleted reads as fixed (DR16's relations know what a part rests on);
       # renamed and moved at once reads as fixed and new, though the error still stands in the count. The clipping
       # check passes an overlap under 4% of the smaller part's diagonal (DEPTH_SHARE), so the render's own move left the
       # crate 5.3 cm in the pillar, which the top view shows. The review's top tile has +x to the left.
@@ -319,8 +318,8 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # for Finding, holds it instead, and the registry's `up` (the nearest .raea/project) moved there with it.
         | raea-app-direction | apps/direction/src/findings.rs | 160   | `raea findings`                                                        |
       Then these write Findings and nothing else: the render's clipping check, `raea scene lint|light`, `raea check`
-        (and --quick, --taste), `raea gen check`, `raea make solid info --expect`, `raea project scan`, raea/room's
-        checkLayout and checkDecor, `raea judge`
+        (and --taste), `raea gen check`, `raea make solid info --expect`, `raea project scan`, raea/room's
+        checkLayout and checkDecor
       And each finding names the entities it is about (the two parts that clip, the text that is cut off), so
         "everything found about this part" is a query
       And every render, video or `--at` stills, writes its findings into its manifest and prints their count last,
@@ -904,4 +903,4 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR27. Not in this plan
       Then no film is repaired here: the abandoned one stays as it is
       And no new kind of renderer, no new asset store, and no model or generation service is added
-      And judging taste by a model is as it is (`raea judge`); here taste is the person's signature on a clip
+      And no model judges taste (docs/check.feature); here taste is the person's signature on a clip

@@ -19,6 +19,8 @@
 //                                       browser): {credential, email?}, handed back once, or {pending: true}
 //   WS   /v1/google-token/ID/screen     the box's own browser for that sign-in, over VNC (google-screen.ts)
 //   POST /v1/google-token/check {credential} one short Antigravity turn on it (or a Gemini API key): {ok, said, models}
+//   POST /host/judge {cwd, prompt}   a fresh session of the asking agent session's own agent, as the critic `raea fingerprint
+//                                       read` asks: {text}. Its token is the session's RAEA_JUDGE_TOKEN (critic.ts)
 //   WS   /v1/acp?agent=ID               one agent process per socket: a text frame is one ACP message to its stdin,
 //                                       each line it prints is one frame back. A caller signing the agent in as one of
 //                                       its own clients (raea cloud, per workspace) sends x-raea-agent-env: JSON of the
@@ -28,17 +30,23 @@
 //                                       Google sign-in (RAEA_GOOGLE_CREDENTIAL) is the one thing written: its token
 //                                       file, into that socket's own GEMINI_HOME, where Antigravity reads it.
 //   POST /v1/jobs?args=JSON             a render job: a folder in (tar.zst), `raea ARGS` on it, followed with
-//   GET  /v1/jobs/ID?from=N             short requests, and the files it made back from /out (jobs.ts); how a CPU
-//   GET  /v1/jobs/ID/out                box hands renders to a GPU worker (offload.ts)
+//   GET  /v1/jobs/ID?from=N             short requests, the files it made read from /out (as often as asked), and
+//   GET  /v1/jobs/ID/out                the job dropped once they have arrived (jobs.ts); how a CPU box hands renders
+//   DELETE /v1/jobs/ID                  to a GPU worker (offload.ts)
 //
 // Every route but /healthz needs RAEA_CLOUD_TOKEN: `Authorization: Bearer TOKEN`, or ?token= (a browser's WebSocket
 // can't set headers). The agent and raea get the container's environment without the token or the state keys.
 
-import { execFileSync, spawn } from "node:child_process"
+import { claudeStopHook, jobsOf, markedEnd, sessionIn, watchEnd, watchTurnEnd } from "./turn-end.ts"
+import { execFile, spawn } from "node:child_process"
 import { timingSafeEqual } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import path from "node:path"
+import { homedir } from "node:os"
+import { keepAlive } from "./alive.ts"
+import { files } from "./files.ts"
+import { stopWhenIdle } from "./idle.ts"
 import { WebSocketServer } from "ws"
 import { installed, spawnFor } from "./agents.ts"
 import { guard } from "./memguard.ts"
@@ -49,6 +57,7 @@ import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn, unpackC
 import { connect as tcp } from "node:net"
 import { login, loginState } from "./login.ts"
 import { Outside, resolve, WORK } from "./workspace.ts"
+import { ask as askCritic, criticFor, register as registerCritic } from "./critic.ts"
 
 const TOKEN = process.env.RAEA_CLOUD_TOKEN ?? ""
 if (TOKEN.length < 16) {
@@ -143,14 +152,16 @@ const withoutKeys = (env: NodeJS.ProcessEnv) => {
   for (const k of [...AGENT_KEYS, "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"]) delete out[k]
   return out
 }
-const raeaVersion = () => {
-  try {
-    version ??= execFileSync(RAEA, ["--version"], { encoding: "utf8", timeout: 20_000, env: childEnv() }).trim()
-  } catch {
-    version = "unknown"
-  }
-  return version
-}
+/** raea's version, asked once as the server starts and never on a request: asked synchronously, on a Sprite whose
+ *  disk was cold it held every request (health included) for 6 s, and up to its 20 s timeout after the restarts on
+ *  12-02, which also left it "unknown" for good. "reading" until it answers */
+const raeaVersion = () => version ?? "reading"
+const versionKnown = new Promise<void>((resolve) =>
+  execFile(RAEA, ["--version"], { encoding: "utf8", timeout: 120_000, env: childEnv() }, (e, out) => {
+    version = e ? "unknown" : out.trim()
+    resolve()
+  }),
+)
 
 function authorized(req: IncomingMessage, url: URL): boolean {
   const given = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1] ?? url.searchParams.get("token") ?? ""
@@ -167,22 +178,18 @@ async function body(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(parts)
 }
 
-function files(req: IncomingMessage, res: ServerResponse, url: URL) {
-  const p = resolve(url.searchParams.get("path") ?? ".")
-  if (req.method === "PUT")
-    return body(req).then((b) => {
-      mkdirSync(path.dirname(p), { recursive: true })
-      writeFileSync(p, b)
-      json(res, { path: path.relative(WORK, p), bytes: b.length })
-    })
-  let st
-  try {
-    st = statSync(p)
-  } catch {
-    return json(res, { error: `${url.searchParams.get("path")} doesn't exist` }, 404)
-  }
-  if (st.isDirectory()) return json(res, readdirSync(p, { withFileTypes: true }).map((d) => ({ name: d.name, dir: d.isDirectory(), bytes: d.isFile() ? statSync(path.join(p, d.name)).size : undefined })))
-  res.writeHead(200, { "content-type": "application/octet-stream", "content-length": st.size }).end(readFileSync(p))
+/** An NDJSON answer's headers sent at once, and an empty line ({}) every KEEPALIVE_MS until it ends: the box sits
+ *  behind Cloudflare, which answers 524 when nothing comes back for 100 s, and `raea goal check --json` over seven
+ *  cuts prints nothing until it's done (11-30, Dutch's stop at Client sign-off was sent back on it). Readers skip a
+ *  line with no out, err or exit. */
+const KEEPALIVE_MS = 30_000
+function streamOpen(res: ServerResponse) {
+  res.writeHead(200, { "content-type": "application/x-ndjson" })
+  res.flushHeaders()
+  const beat = setInterval(() => res.write("{}\n"), KEEPALIVE_MS)
+  const stop = () => clearInterval(beat)
+  res.on("finish", stop)
+  res.on("close", stop)
 }
 
 async function run(req: IncomingMessage, res: ServerResponse) {
@@ -190,7 +197,7 @@ async function run(req: IncomingMessage, res: ServerResponse) {
   if (!Array.isArray(args) || !args.every((a) => typeof a === "string")) return json(res, { error: "args must be an array of strings: raea's own arguments" }, 400)
   const dir = resolve(cwd ?? ".")
   mkdirSync(dir, { recursive: true })
-  res.writeHead(200, { "content-type": "application/x-ndjson" })
+  streamOpen(res)
   const child = spawn(RAEA, args, { cwd: dir, env: childEnv(), stdio: ["ignore", "pipe", "pipe"] })
   const line = (v: unknown) => res.write(JSON.stringify(v) + "\n")
   child.stdout.setEncoding("utf8").on("data", (out: string) => line({ out }))
@@ -202,6 +209,8 @@ async function run(req: IncomingMessage, res: ServerResponse) {
 }
 
 const SHELL_DEFAULT_MS = 600_000
+/** an ACP agent silent both ways this long is ended (the /v1/acp socket below) */
+const IDLE_AGENT_MS = Number(process.env.RAEA_CLOUD_IDLE_AGENT_MS ?? 45 * 60_000)
 const SHELL_MAX_MS = 3_600_000
 
 async function shell(req: IncomingMessage, res: ServerResponse) {
@@ -210,7 +219,7 @@ async function shell(req: IncomingMessage, res: ServerResponse) {
   const ms = typeof timeout_ms === "number" && timeout_ms > 0 ? Math.min(timeout_ms, SHELL_MAX_MS) : SHELL_DEFAULT_MS
   const dir = resolve(cwd ?? ".")
   mkdirSync(dir, { recursive: true })
-  res.writeHead(200, { "content-type": "application/x-ndjson" })
+  streamOpen(res)
   // the shell on any OS: bash and a process group here, RAEA_CLOUD_BASH and taskkill on Windows (shell-os.ts)
   const { bash, groupOpts, shellEnv, stopTree } = await import("./shell-os.ts")
   // in a process group of its own, so a timeout or a caller leaving stops what the command started too
@@ -231,10 +240,28 @@ async function shell(req: IncomingMessage, res: ServerResponse) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
+  // a request (other than a platform's health check) keeps an idle box up (idle.ts)
+  // a request is the box at work from when it starts until it ends: a 19-minute upload counted only its start, and the
+  // box stopped as idle the moment it ended (12-03)
+  if (url.pathname !== "/healthz") (idle?.touch(), res.on("close", () => idle?.touch()))
   if (url.pathname === "/healthz") return res.writeHead(200, { "content-type": "text/plain" }).end("ok")
+  // the critic an agent's shell asks (critic.ts): its own session's token, not the box's
+  if (url.pathname === "/host/judge" && req.method === "POST") {
+    const c = criticFor(/^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""))?.[1])
+    if (!c) return json(res, { error: "no agent session with that token here" }, 401)
+    try {
+      const b = JSON.parse(String(await body(req)))
+      if (typeof b.prompt !== "string" || !b.prompt) return json(res, { error: "prompt is the question" }, 400)
+      return json(res, { text: await askCritic(c, typeof b.cwd === "string" ? b.cwd : ".", b.prompt) })
+    } catch (e) {
+      return json(res, { error: (e as Error).message }, 502)
+    }
+  }
   if (!authorized(req, url)) return json(res, { error: "unauthorized" }, 401)
   try {
     if (url.pathname === "/v1/health" && req.method === "GET") {
+      // a moment for raea's version on a fresh start, without holding anything else up
+      if (version === undefined) await Promise.race([versionKnown, new Promise((r) => setTimeout(r, 3000))])
       const def = (() => {
         try {
           return spawnFor().id
@@ -245,7 +272,7 @@ const server = createServer(async (req, res) => {
       const gpu = process.env.RAEA_CLOUD_GPU_URL
       return json(res, {
         raea: raeaVersion(),
-        // what deploy/sprites/box.sh put here: the build's id, the commit, whether the tree was dirty (BUILD.json)
+        // what the box image was built from (deploy/fly/Dockerfile's BUILD.json): the build's id, the commit, whether the tree was dirty
         build: buildOf(),
         agent: def,
         agents: installed().map((a) => ({ id: a.id, version: a.version })),
@@ -253,11 +280,11 @@ const server = createServer(async (req, res) => {
         device: device(childEnv()),
         offload: gpu ? { url: gpu, commands: (process.env.RAEA_CLOUD_GPU_COMMANDS ?? "render").split(/\s+/).filter(Boolean) } : null,
         jobs: jobs.held(),
-        // agents running now: deploy/sprites/box.sh up waits for none before it restarts this server
+        // agents running now
         running: running.size,
       })
     }
-    if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url)
+    if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url, { resolve, work: WORK, json })
     if (url.pathname === "/v1/run" && req.method === "POST") return await run(req, res)
     if (url.pathname === "/v1/shell" && req.method === "POST") return await shell(req, res)
     if (url.pathname === "/v1/jobs" && req.method === "POST") {
@@ -280,6 +307,7 @@ const server = createServer(async (req, res) => {
       const f = await jobs.follow(job[1], Number(url.searchParams.get("from") ?? 0))
       return f ? json(res, f) : json(res, { error: "no job with that id" }, 404)
     }
+    if (job && !job[2] && req.method === "DELETE") return jobs.drop(job[1]) ? json(res, { id: job[1], dropped: true }) : json(res, { error: "no finished job with that id" }, 404)
     if (url.pathname === "/v1/claude-token" && req.method === "POST") return json(res, await startClaudeSignIn(childEnv()))
     if (url.pathname === "/v1/claude-token/check" && req.method === "POST") {
       const b = JSON.parse((await body(req)).toString("utf8") || "{}") as { token?: unknown }
@@ -316,6 +344,8 @@ const server = createServer(async (req, res) => {
 
 // the WebSocket upgrade checks the token before a socket opens
 const wss = new WebSocketServer({ noServer: true })
+/** how many open agents share each Claude Stop hook file (turn-end.ts) */
+const stopMarks = new Map<string, number>()
 const agentSockets = new Set<import("ws").WebSocket>()
 server.on("upgrade", (req, socket, head) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
@@ -347,7 +377,10 @@ server.on("upgrade", (req, socket, head) => {
   } catch (e) {
     return socket.end(`HTTP/1.1 400 Bad Request\r\ncontent-type: text/plain\r\n\r\n${(e as Error).message}`)
   }
-  const env = own ? { ...withoutKeys(childEnv()), ...agent.env, ...RUN_DEFAULTS, ...own } : { ...childEnv(), ...agent.env }
+  const base = own ? { ...withoutKeys(childEnv()), ...agent.env, ...RUN_DEFAULTS, ...own } : { ...childEnv(), ...agent.env }
+  // this session's critic (critic.ts): the same agent, sign-in and environment, which `raea fingerprint read` in its shell asks
+  const critic = registerCritic({ command: agent.command, args: agent.args, env: base, root: WORK }, PORT)
+  const env = { ...base, ...critic.env }
   wss.handleUpgrade(req, socket, head, (ws) => {
     // its own process group, so what it started (a render left running in the background) stops with it: a killed
     // agent's renders went on as orphans, 4 GB of them on raea-2 (11-25)
@@ -365,13 +398,20 @@ server.on("upgrade", (req, socket, head) => {
     }
     running.add(child)
     agentSockets.add(ws)
-    // a message every 20 s, so the socket is never idle: between raea cloud and the box it's closed after about two
-    // minutes without traffic, and an agent waiting on a long render sends nothing (11-25: five of StreetTalk's seven
-    // "socket closed" ends came 114-125 s into a silence). raea cloud skips notifications it doesn't know; the agent
-    // never sees it
-    const beat = setInterval(() => ws.readyState === ws.OPEN && ws.send('{"jsonrpc":"2.0","method":"_raea/keepalive"}'), 20_000)
-    ws.on("close", () => (agentSockets.delete(ws), clearInterval(beat)))
-    child.on("exit", () => running.delete(child))
+    const beat = keepAlive(ws, agent.id)
+    // an agent that has said nothing and been sent nothing for IDLE_AGENT_MS is ended: raea cloud ends a turn whose
+    // agent is quiet 30 min (acp-run.ts QUIET_TOOL_MS), and a socket whose caller went away without closing it (an API
+    // restart; the Sprite's proxy kept the box's half open) otherwise kept its agent forever (11-30: two Gemini agents
+    // on raea-3 for 2 h, counted as running, so no box update could go on)
+    let heard = Date.now()
+    const idle = setInterval(() => {
+      if (Date.now() - heard < IDLE_AGENT_MS) return
+      process.stderr.write(`raea-cloud: ${agent.id} said nothing and was sent nothing for ${Math.round(IDLE_AGENT_MS / 60_000)} min: ended\n`)
+      ws.terminate()
+      stopAll()
+    }, Math.min(60_000, IDLE_AGENT_MS / 2))
+    ws.on("close", () => (agentSockets.delete(ws), clearInterval(beat), clearInterval(idle), critic.forget()))
+    child.on("exit", () => (running.delete(child), clearInterval(idle)))
     // its stderr to the box's log as before, and along the socket as _raea/stderr notifications, so raea cloud keeps
     // it with the run's trace (runtrace.ts) instead of only on this box's disk (11-25: raea-1's logs died with it)
     child.stderr.setEncoding("utf8").on("data", (c: string) => {
@@ -381,10 +421,48 @@ server.on("upgrade", (req, socket, head) => {
     let buf = ""
     // ACP messages are newline-delimited JSON: split on \n only
     child.stdout.setEncoding("utf8").on("data", (c: string) => {
+      heard = Date.now()
       buf += c
-      for (let i; (i = buf.indexOf("\n")) >= 0; buf = buf.slice(i + 1)) if (i > 0) ws.send(buf.slice(0, i))
+      for (let i; (i = buf.indexOf("\n")) >= 0; buf = buf.slice(i + 1)) {
+        if (i <= 0) continue
+        const line = buf.slice(0, i)
+        if (!acpSession || !line.includes(acpSession)) acpSession = sessionIn(line) ?? acpSession
+        ws.send(line)
+      }
     })
-    ws.on("message", (m) => child.stdin.write(m.toString() + "\n"))
+    let heardFromCaller = Date.now()
+    // the ACP session this socket is on, read off its own messages: whose transcript is this turn's (turn-end.ts)
+    let acpSession: string | null = null
+    ws.on("message", (m) => {
+      heard = heardFromCaller = Date.now()
+      const line = m.toString()
+      if (!acpSession || !line.includes(acpSession)) acpSession = sessionIn(line) ?? acpSession
+      child.stdin.write(line + "\n")
+    })
+    // the turn's end from the agent's own transcript, said along the socket (turn-end.ts): raea cloud closes the turn
+    // on it without waiting for an answer to session/prompt that may not come
+    {
+      const tellEnd = (by: string) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/turn_end", params: { by } }))
+      const busy = () => !!child.pid && jobsOf(child.pid, path.dirname(agent.command), WORK).length > 0
+      let stopWatch: (() => void) | undefined
+      if (agent.id === "antigravity-acp" && env.GEMINI_HOME) stopWatch = watchTurnEnd(env.GEMINI_HOME, () => acpSession, () => heardFromCaller, tellEnd, busy)
+      else if (agent.id === "claude-acp" && own && env.CLAUDE_CONFIG_DIR) {
+        // Claude says it itself, through a Stop hook in the socket's own settings (never the box's own home's)
+        try {
+          const mark = claudeStopHook(env.CLAUDE_CONFIG_DIR)
+          // the hook's file is the settings folder's, which every agent on this sign-in shares: while another of
+          // them is open here, a touch of it is either's turn, so nothing is said (the prompt's answer ends the turn)
+          stopMarks.set(mark, (stopMarks.get(mark) ?? 0) + 1)
+          const stop = watchEnd(() => (stopMarks.get(mark) === 1 ? markedEnd(mark) : null), "its Stop hook", () => heardFromCaller, tellEnd, busy)
+          let left = false
+          stopWatch = () => { stop(); if (!left) { left = true; stopMarks.set(mark, (stopMarks.get(mark) ?? 1) - 1) } }
+        } catch {}
+      }
+      if (stopWatch) {
+        ws.on("close", stopWatch)
+        child.on("exit", stopWatch)
+      }
+    }
     ws.on("close", stopAll)
     child.on("error", (e) => ws.close(1011, `couldn't start ${agent.id}: ${e.message}`.slice(0, 120)))
     child.on("exit", (code) => (ws.close(1011, `${agent.id} exited ${code}`), stopAll()))
@@ -399,7 +477,18 @@ if (existsSync("/proc/meminfo") && process.env.RAEA_CLOUD_MEMGUARD !== "0")
     process.stderr.write(line + "\n")
     for (const ws of agentSockets) if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/stderr", params: { text: line + "\n" } }))
   })
-server.listen(PORT, () => {
+// a box on a Fly Machine stops itself when nothing is going on, and Fly's proxy starts it at the next request (idle.ts)
+const idleMin = Number(process.env.RAEA_CLOUD_IDLE_STOP_MIN ?? 0)
+const idle =
+  idleMin > 0
+    ? stopWhenIdle({ server, work: WORK, home: homedir(), busy: () => running.size > 0 || agentSockets.size > 0, quietMs: idleMin * 60_000 })
+    : null
+// a request may take as long as its body takes to come: Node's 5 minutes cut a home folder's upload off at 408
+// (12-03, a Sprite's home moved to a Fly box). A client still has 60 s to send its headers.
+server.requestTimeout = 0
+server.headersTimeout = 60_000
+server.listen(PORT, async () => {
+  await versionKnown
   const d = device(childEnv())
   const gpu = process.env.RAEA_CLOUD_GPU_URL
   console.log(

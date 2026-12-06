@@ -129,6 +129,8 @@ raea-sys-page = "systems"
 raea-sys-page-net = "systems"
 raea-sys-page-ops = "systems"
 raea-sys-frame = "systems"
+# a take's face track (TAKE.faces.json), for <Video framing="face">
+raea-sys-facetrack = "systems"
 raea-sys-shots = "systems"
 raea-sys-hold = "systems"
 raea-sys-body = "systems"
@@ -140,7 +142,6 @@ raea-sys-memtally = "systems"  # RM0: what each App holds in meshes and images, 
 raea-sys-gi = "systems"
 raea-sys-engine-shaders = "systems"
 raea-sys-lod = "systems"
-raea-sys-foliage = "systems"
 raea-sys-text3d = "systems"
 raea-runtime-gpuframe = "runtime"
 raea-runtime-scene3d = "runtime"
@@ -188,6 +189,8 @@ raea-runtime-canvas = "runtime"
 raea-runtime-wear = "runtime"
 raea-runtime-export = "runtime"
 raea-runtime-pagestore = "runtime"
+# render --review's tiles and sheets (raea-runtime-export measures and places the cameras)
+raea-runtime-review = "runtime"
 raea-runtime-cssurls = "runtime"
 raea-runtime-pid = "runtime"
 raea-runtime-page = "runtime"
@@ -222,7 +225,6 @@ raea-app-tools = "apps"
 raea-app-motion = "apps"
 raea-app-engines = "apps"
 raea-app-interchange = "apps"
-raea-app-judge = "apps"
 raea-app-make = "apps"
 raea-app-scene = "apps"  # raea scene lint|explain|light|stage
 raea-app-voice = "apps"  # raea voice: speech to speech on this computer, as lines of JSON
@@ -270,6 +272,7 @@ rtools = "tools"
 skillcheck = "tools"
 seetool = "tools"
 raea-hands-audit = "tools"
+bevy-glsl = "tools"  # Bevy's PBR shaders as WebGL2 GLSL for a playable's light host (docs/playables.feature PA11)
 
 # systems that hold only a facility another system may build on (docs/overhaul.md: the mixer graph, ONNX sessions,
 # Vision requests, K kernels on the GPU)
@@ -321,8 +324,6 @@ raea-sys-fingerprint-use = true
 raea-sys-song = true
 raea-sys-k = true
 raea-sys-procmat = true
-# trees grown by species as meshes: crowns, leaves, bark and roots (the city's tree LODs build on them)
-raea-sys-foliage = true
 raea-sys-canvas = true
 raea-sys-filters = true
 raea-sys-page = true

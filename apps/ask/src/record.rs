@@ -3,7 +3,7 @@
 //! answer in answers.jsonl (the call, the question and its version, the reading). The clips themselves are kept by hash
 //! in media/, at most 2 GB, the oldest out first, so new words can be asked of the same media. A call keeps what its
 //! file was (`ident`), so a note on the render's copy in the feed labels it (labels.rs), and an answer keeps its whole
-//! question, so a verdict reads in its terms and `raea ask try` can reword it.
+//! question, so a verdict reads in its terms and `try_words` can reword it.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -49,7 +49,7 @@ fn hex(digest: &[u8]) -> String {
     digest.iter().take(16).map(|b| format!("{b:02x}")).collect()
 }
 
-/// What a file is, cheaply, and the size an ident names (raea-core-ask, so `raea goal gates` reads the same).
+/// What a file is, cheaply, and the size an ident names (raea-core-ask's).
 pub use raea_core_ask::ident::{ident, ident_len};
 
 /// One of the record's files written whole, through a temporary file, so a reader never sees half of it.

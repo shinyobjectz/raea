@@ -8,7 +8,7 @@ Feature: raea, the behaviour of its API
   Rule: A composition is a component rendered once per frame
     Scenario: Declaring and registering
       Given `<Composition id component width height fps durationInFrames defaultProps?>` inside the root component
-      Then the id is letters, digits and hyphens, unique among the root's compositions; width, height and
+      Then the id is letters, digits, hyphens and underscores, unique among the root's compositions; width, height and
         durationInFrames are positive integers and fps a positive number, or registering fails with a message naming
         the composition and the field
       And `registerRoot(Root)` names the root component the renderer starts from; calling it twice is an error

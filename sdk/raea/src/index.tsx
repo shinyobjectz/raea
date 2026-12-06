@@ -41,6 +41,7 @@ export {
   type VolumeProp,
 } from "@raea/video/media";
 export { word, useWords, findPhrase, type WordOptions } from "@raea/video/words";
+export { Captions, groupWords, captionAt, type CaptionsProps } from "@raea/video/captions";
 // names a project moving from another React video tool uses (#176)
 export { random, interpolateColors, OffthreadVideo, type OffthreadVideoProps } from "./random-colors";
 export {
@@ -76,6 +77,7 @@ export { speedLength, speedPoints, speedSource, type SpeedPoint } from "@raea/vi
 export { Transition, type TransitionProps, type TransitionEdge, type TransitionKind } from "@raea/video/transition";
 export { Region, useRegion, proofBoxes, regionBand, type RegionName, type RegionBox, type RegionProps, type ProofInput, type ProofPart } from "@raea/video/region";
 export { InputRegion } from "@raea/video/input-region";
+export { HugText, hugPath, EmojiText, EMOJI_FONTS, type HugTextProps } from "./hug-text";
 export { lyria, sao, fish, isGeneratedAsset, type AssetKind, type GeneratedAsset } from "@raea/asset/assets";
 export { useInput, useGameState, useGameEvents, stepAll, keyEdges, type Playtest } from "@raea/app/games";
 export { actionsIn, applyActions, feedIn, ACTION_KEY, SPACE_KEY, FEED_KEY, type PanelAction, type PanelActions } from "@raea/video/panel";

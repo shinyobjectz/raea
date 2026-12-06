@@ -33,14 +33,13 @@ is only context, and context gets lost. Run `pdftotext -layout BRIEF.pdf media/b
 - `cta`: the exact line every cut ends on;
 - `open`: each [TO CONFIRM], gap or contradiction in it, as a question for the review.
 
-Every rule carries `from`, the brief's own words for it, copied exactly. `raea goal check` finds each one in
+Every rule carries `from`, the brief's own words for it, copied exactly. `raea check` finds each one in
 media/brief.txt, so a rule can't be made up and a line can't be paraphrased away. Then it holds every file at
 out/cuts/ID_WxH.mp4 (name each cut's id client_concept_variant_v#, so the file is client_concept_variant_v#_9x16.mp4):
-its shape and length; what it says, heard after its last change, for each `say`, `never` and the CTA; its words
-against CUT.lines.txt beside it; its edit points, line levels and effects; its faces, text sizes and text placement;
-and that you looked at its contact sheet since its last render (`raea goal seen CUT`, then `raea goal seen CUT
-"..."`). Every render ends with `raea goal check CUT --at render`; the job isn't done, and the Stop hook won't let
-you end, until `--at done` passes and every `open` item has the person's answer, written in with who gave it. Turn a
+its shape, size and name; what it says, heard after its last change, for each `say`, `never` and the CTA; a word
+clipped or missing; a face cut by the frame's edge; text over a face, a sign or the app's buttons; captions over
+talking. Every render ends with that check (`raea check CUT --at render`), kept beside the cut; the job isn't done,
+and the Stop hook won't let you end, until `raea check --at done` passes and every `open` item has the person's answer, written in with who gave it. Turn a
 pack off on the contract (`packs: { place: false }`) only when the brief says so.
 
 ## The decisions

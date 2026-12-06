@@ -20,15 +20,16 @@ import the file instead), URLs and network calls, modules that need the native e
 kinds the playable's renderer doesn't draw. It notes a game with only one orientation, and one that never imports
 `raea/playable` (`<EndCard>`, `<InstallButton>`, `install()`) to open the store itself.
 
-The 3D is drawn by three.js on raea's scene contract, with Bevy's light units and tone mapping. It comes from the
-project (`raea add three@0.185.0`).
+The 3D is drawn by Bevy's own PBR shaders, translated to WebGL2 when raea is built, with Bevy's light units,
+shadows, fog and TonyMcMapface tone mapping. three.js reads the page's 3D parts into a scene for them, so it comes from
+the project (`raea add three@0.185.0`). A game with no 3D ships without either.
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->
 
 ## Usage
 
 ```sh
-raea playable GAME.tsx -o DIR [--networks LIST] [--ios URL] [--android URL] [--title TEXT] [--cta TEXT] [--orientation portrait|landscape|both]   (a game as a playable ad: one page or ZIP per network (applovin, unity, google, meta, moloco, mintegral, tiktok, liftoff, preview), each under its 5 MB cap, from the TSX that renders as the video ad)
+raea playable GAME.tsx -o DIR [--name NAME] [--networks LIST] [--ios URL] [--android URL] [--title TEXT] [--cta TEXT] [--orientation portrait|landscape|both]   (a game as a playable ad: one page or ZIP per network (applovin, unity, google, meta, moloco, mintegral, tiktok, liftoff, preview), each under its 5 MB cap, from the TSX that renders as the video ad)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 1 argument besides its flags.

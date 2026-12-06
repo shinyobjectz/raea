@@ -5,16 +5,17 @@
 #   docker compose up -d                                 # builds the image the first time
 #   curl -H "authorization: Bearer $RAEA_CLOUD_TOKEN" localhost:8080/v1/health
 #
+# RAEA_VERSION names the raea release the image installs (export it too, e.g. RAEA_VERSION=X.Y.Z): there is no default.
 # With an NVIDIA GPU: docker compose -f compose.yaml -f compose.gpu.yaml up -d
 # Agents that take a key read it from here: set it in the shell (or an .env file beside this one) before `up`.
 services:
   raea:
-    image: ${RAEA_CLOUD_IMAGE:-raea-cloud:${RAEA_VERSION:-0.1.1}}
+    image: ${RAEA_CLOUD_IMAGE:-raea-cloud:${RAEA_VERSION:?set RAEA_VERSION (the raea release to install)}}
     build:
       context: ..
       dockerfile: image/Dockerfile
       args:
-        RAEA_VERSION: ${RAEA_VERSION:-0.1.1}
+        RAEA_VERSION: ${RAEA_VERSION:?set RAEA_VERSION (the raea release to install)}
         AGENTS: ${AGENTS:-kimi-code}
     platform: linux/amd64
     ports:

@@ -1,6 +1,6 @@
 // Bevy's TonyMcMapface tone-mapping table for the playable host (docs/playables.feature PA10): bevy_core_pipeline's
 // tony_mc_mapface.ktx2 (48³, E5B9G9R9 floats, zstd; MIT, Tomasz Stachowiak) resampled to N³ and stored as sRGB-encoded
-// RGB bytes, which host/tonemap.ts samples as Bevy's tonemapping.wesl does.
+// RGB bytes, which host/bevy.ts's tone pass samples as Bevy's tonemapping.wesl does.
 // `bun tools/tony.ts N OUT.bin` (N = 48 keeps Bevy's own size).
 import { readdirSync } from "node:fs";
 import { homedir } from "node:os";

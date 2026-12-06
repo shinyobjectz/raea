@@ -108,7 +108,10 @@ fn bake(m: &Manifold) -> R<String> {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join(format!("{:016x}.obj", h.finish()));
     if !path.exists() {
-        raea_core_shape::export(m, &path.display().to_string(), "obj")?;
+        // written aside, then moved in whole: another thread or process baking the same solid may be reading it
+        let part = dir.join(format!("{:016x}.obj.{}-{:?}.part", h.finish(), std::process::id(), std::thread::current().id()));
+        raea_core_shape::export(m, &part.display().to_string(), "obj")?;
+        std::fs::rename(&part, &path).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(format!("obj({:?})", path.display().to_string()))
 }

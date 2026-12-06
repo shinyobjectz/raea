@@ -132,6 +132,12 @@ fn insets(parts: &[Part]) -> Vec<Option<usize>> {
         .collect()
 }
 
+/// Whether `inner` lies wholly in `outer`'s box (within a millimetre): what `outer` holds, never what it stands on.
+fn holds(outer: &Part, inner: &Part) -> bool {
+    let e = Vec3::splat(0.001);
+    inner.lo.cmpge(outer.lo - e).all() && inner.hi.cmple(outer.hi + e).all()
+}
+
 fn rest_of(parts: &[Part], grid: &Grid, insets: &[Option<usize>], i: usize) -> Rest {
     let p = &parts[i];
     let height = p.hi.y - p.lo.y;
@@ -147,7 +153,9 @@ fn rest_of(parts: &[Part], grid: &Grid, insets: &[Option<usize>], i: usize) -> R
         let mut col = grid.column(parts, f.x, f.z, i);
         // a part and the wall it's set into don't stand on each other, nor do a wall's pieces (a corner, the wall over
         // a window)
-        col.retain(|&(y, j, _)| y <= f.y + up && insets[i] != Some(j) && insets[j] != Some(i) && !(wall(p) && wall(&parts[j])));
+        // nor does a part stand on what it holds: coffee in its mug, soil in its pot, a box's contents (12-06, the 3D
+        // proof: "mug is sunk 12.0 mm into coffee", the coffee's top a floor's thickness above the mug's foot)
+        col.retain(|&(y, j, _)| y <= f.y + up && insets[i] != Some(j) && insets[j] != Some(i) && !(wall(p) && wall(&parts[j])) && !holds(p, &parts[j]));
         let Some(&(y, j, k)) = col.iter().max_by(|a, b| a.0.total_cmp(&b.0)) else { continue };
         let gap = f.y - y;
         tested += 1;

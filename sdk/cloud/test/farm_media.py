@@ -79,13 +79,17 @@ ws = job([{"path": "media/int1.MOV", "oid": soid, "size": len(sent)}])
 gets = hits["GET"]
 ss = fm.fetch(ws, cache, log=lambda _: None)
 assert open(os.path.join(ws, "media/int1.MOV"), "rb").read() == sent and os.path.islink(os.path.join(ws, "media/int1.MOV"))
+# followed to the end, the link is a file with the take's own name: a bundler resolves it, and a composition that knows
+# its takes by name (Framed's faces) still finds this one
+real = os.path.realpath(os.path.join(ws, "media/int1.MOV"))
+assert os.path.basename(real) == "int1.MOV" and os.path.samefile(real, os.path.join(cache, soid)), real
 assert ss == {"objects": 1, "fetched": 0, "cached": len(sent)} and hits["GET"] == gets, ss
 try:
     fm.fetch(job([{"path": "media/gone.MOV", "oid": "ab" * 32, "size": 10}]), cache, log=lambda _: None)
     raise AssertionError("footage never sent was used")
 except ValueError as e:
     assert "never sent" in str(e)
-ok("footage the box sent the farm itself comes from the cache as a link, and footage it never sent is refused")
+ok("footage the box sent the farm itself comes from the cache as a link that ends at its own name, and footage it never sent is refused")
 
 w1 = job([obj])
 s1 = fm.fetch(w1, cache, log=lambda _: None)
@@ -119,6 +123,27 @@ try:
 except ValueError:
     pass
 ok("a file that isn't its hash, and a path out of the job, are refused")
+
+# a library original whose size raea cloud doesn't know (size 0, its link given): fetched and kept by its hash alone,
+# then held for the next job; a size-0 entry with no link is never held
+c0 = tempfile.mkdtemp()
+z = dict(obj, size=0)
+w3 = job([z])
+s3 = fm.fetch(w3, c0, log=lambda _: None)
+assert open(os.path.join(w3, "footage/take.mov"), "rb").read() == take and s3["fetched"] == len(take), s3
+s4 = fm.fetch(job([z]), c0, log=lambda _: None)
+assert s4["fetched"] == 0 and s4["cached"] == len(take), s4
+try:
+    fm.fetch(job([dict(z, oid="0" * 64)]), tempfile.mkdtemp(), log=lambda _: None)
+    raise SystemExit("FAIL a size-0 original with the wrong hash was taken")
+except ValueError:
+    pass
+try:
+    fm.fetch(job([{"path": "footage/take.mov", "oid": oid, "size": 0}]), c0, log=lambda _: None)
+    raise SystemExit("FAIL a size-0 entry with no link was held")
+except ValueError as e:
+    assert "never sent" in str(e)
+ok("an original of unknown size is fetched and held by its hash, a wrong one refused, and none held without its link")
 
 out = tempfile.mkdtemp()
 os.makedirs(os.path.join(out, "out"))

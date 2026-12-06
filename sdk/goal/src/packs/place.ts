@@ -7,6 +7,7 @@
 // itself, and the box around them a little), then the edges a phone's own buttons and captions cover; open ground is
 // free. A text's cost is the mean of the cells it covers. A text is badly placed when it covers a face or a thing, or
 // a person, and a place of the same size costs much less; that place is what's said.
+// Over a face or a thing it's an error; over a person's body alone, a warning.
 //
 //   raea make place FILE [--at S[,S...]] [--box WxH] [-o REPORT.json]
 //       FILE (a take or an export, a picture or a video) read at those seconds (a video: one a second, at most 12):
@@ -14,11 +15,16 @@
 //       top-left in pixels and in shares of the frame, and what each covers.
 import path from "node:path"
 import { check, found } from "raea/check"
-import type { FileFacts } from "../facts.ts"
+import { footageIn, type FileFacts } from "../facts.ts"
 import { RATE } from "../media.ts"
+import { quote } from "../text.ts"
+import { FACE_SURE } from "./frames.ts"
+import { uiZones } from "../../../video/src/zones.ts"
 
 /** a frame's scene, as the farm reads it (deploy/modal/farm_scene.py), in the pixels of the frame it was sent */
-export type Scene = { w: number; h: number; grid: { cols: number; rows: number; people: string[] }; things: Thing[]; faces: Thing[] } | null
+/** the scene reader's reading of a frame's text: [x, y, w, h, text, score] a line (the captions pack) */
+export type TextLine = [number, number, number, number, string, number]
+export type Scene = { w: number; h: number; grid: { cols: number; rows: number; people: string[] }; things: Thing[]; faces: Thing[]; texts?: TextLine[] } | null
 /** [x, y, w, h, label, score] */
 export type Thing = [number, number, number, number, string, number]
 /** a box in shares of the frame: x, y, w, h */
@@ -32,14 +38,19 @@ const SUBJECT_MIN = 0.25
 const FACE_IN_SHOT = 0.05
 /** a thing this share of the frame's area or more is what the shot shows (a dog at someone's feet, a phone held up) */
 const THING_MIN = 0.006
+/** words in the shot are hidden (text over them an error) when a text covers this share of them or more */
+export const SIGN_HIDDEN = 0.3
 /** a text is badly placed when it costs this much or more, and a clear place costs this much less */
 export const BAD = 1.6
 export const BETTER = 1.2
 
-/** the edges a phone's own interface covers on a tall frame (Reels and TikTok: the header, the buttons on the right,
- *  the caption and the bar at the bottom), in shares; a wide or square frame keeps a 5% margin all round */
+/** the edges a phone's own interface covers (Reels and TikTok: the header, the buttons on the right, the caption and the
+ *  bar at the bottom), in shares: the app's UI zones (sdk/video zones.ts), the same table the floor holds text to and
+ *  Region places inside. 12-05, run 35: this kept its own 7% at the top, so the place it told a hook to move to (top
+ *  134 px) was inside the floor's 220 px, and the hook that moved there was an error */
 export function safe(w: number, h: number): { top: number; bottom: number; left: number; right: number } {
-  return h / w > 1.5 ? { top: 0.07, bottom: 0.2, left: 0.04, right: 0.12 } : { top: 0.05, bottom: 0.05, left: 0.05, right: 0.05 }
+  const z = uiZones(w, h)
+  return { top: z.top / h, bottom: z.bottom / h, left: z.left / w, right: z.right / w }
 }
 
 export type Cost = { cols: number; rows: number; cost: Float32Array; why: Uint8Array }
@@ -119,7 +130,11 @@ function thingsUnder(s: NonNullable<Scene>, b: Box, ours: Box[] = []): string[] 
     const [x, y, w, h] = [t[0] / s.w, t[1] / s.h, t[2] / s.w, t[3] / s.h]
     const ix = Math.max(0, Math.min(b[0] + b[2], x + w) - Math.max(b[0], x))
     const iy = Math.max(0, Math.min(b[1] + b[3], y + h) - Math.max(b[1], y))
-    if (ix * iy > 0.12 * Math.min(w * h, b[2] * b[3])) out.add(t[4] === "person" ? "a person in the shot" : t[4] === "face" ? "a face" : t[4] === "text" ? "words in the shot (a sign)" : `a ${t[4].replace(/_/g, " ")}`)
+    if (!(ix * iy > 0.12 * Math.min(w * h, b[2] * b[3]))) continue
+    // words in the shot are covered when a good part of them is hidden; a caption over a sign's top edge leaves them read
+    // (12-05, run 28: Dutch's "Would" and "this." sat on the edge of a handwritten sign, its words all clear)
+    if (t[4] === "text") out.add(ix * iy >= SIGN_HIDDEN * w * h ? "words in the shot (a sign)" : "the edge of a sign")
+    else out.add(t[4] === "person" ? "a person in the shot" : t[4] === "face" ? "a face" : `a ${t[4].replace(/_/g, " ")}`)
   }
   return [...out]
 }
@@ -181,6 +196,9 @@ const px = (v: number, dim: number) => Math.round(v * dim)
 /** each text the render's manifest shows, against the scenes of the frames it's on (sampled `rate` a second): one
  *  finding a text, when it covers a face, a thing or a person and a clearer place of its size exists */
 export function textOver(manifest: any, scenes: Scene[], rate: number): Finding[] {
+  // a face the reader doubts (under FACE_SURE, as frames.ts holds a cut face) isn't one here either: 12-05, run 34's
+  // Dutch caption over a coat was an error for a "face" at 0.675 on the gloves, beside the speaker's at 0.947
+  scenes = scenes.map((s) => s && { ...s, faces: s.faces.filter((f) => !Number.isFinite(Number(f[5])) || Number(f[5]) >= FACE_SURE) })
   const W = Number(manifest?.width) || 1080
   const H = Number(manifest?.height) || 1920
   const fps = Number(manifest?.fps) || 30
@@ -252,11 +270,18 @@ export function textOver(manifest: any, scenes: Scene[], rate: number): Finding[
     const best = places(ks, W, H, [on.box[2], on.box[3]], 1)[0]
     const under = [...new Set(on.frames.flatMap((i) => (scenes[i] ? thingsUnder(scenes[i]!, on.box, onFrame.get(i) ?? []) : [])))]
     const what = under.length ? under.join(", ") : "what the shot shows"
-    const q = `${on.text.length > 40 ? `“${on.text.slice(0, 40)}...”` : `“${on.text}”`}${on.lines > 1 ? ` (and the ${on.lines - 1} line${on.lines > 2 ? "s" : ""} under it)` : ""}`
+    const q = `“${quote(on.text, 40)}”${on.lines > 1 ? ` (and the ${on.lines - 1} line${on.lines > 2 ? "s" : ""} under it)` : ""}`
     const when = on.to - on.from < 0.5 ? `at ${on.from.toFixed(1)} s` : `from ${on.from.toFixed(1)} s to ${on.to.toFixed(1)} s`
     if (best && best.cost <= here - BETTER) {
-      const face = under.includes("a face")
-      out.push({ level: face || here >= BAD + 1.5 ? "error" : "warn", kind: "text-over", at: on.from, until: on.to, says: `${q} covers ${what} ${when}: move it to left ${px(best.box[0], W)} px, top ${px(best.box[1], H)} px (${Math.round(best.box[1] * 100)}% down), which is clear there. raea make place shows the clear places in a shot` })
+      // an error only for what a shot can't lose: a face, or the thing it shows (the product, the dog, a phone held
+      // up). A caption over someone's coat with clearer ground elsewhere is a warning with the place said (12-01: two
+      // people fill a 9:16 interview frame, each caption's clearest place is a different one, and an agent spent
+      // hours cropping shots and rendering again to clear errors a steady caption position can't)
+      // 12-05, Shane's rule list for a cut: text over a face, a sign or the app's buttons. Over anything else the
+      // detector names (a dog, a suitcase, a coat) it's a warning with the place said: run 12 held "covers a suitcase"
+      // as an error
+      const hard = under.some((u) => u === "a face" || u.startsWith("words in the shot"))
+      out.push({ level: hard ? "error" : "warn", kind: "text-over", at: on.from, until: on.to, says: `${q} covers ${what} ${when}: move it to left ${px(best.box[0], W)} px, top ${px(best.box[1], H)} px (${Math.round(best.box[1] * 100)}% down), which is clear there. raea make place shows the clear places in a shot` })
     } else if (under.includes("a face")) {
       out.push({ level: "error", kind: "text-over", at: on.from, until: on.to, says: `${q} covers a face ${when} and no place of its size is clear: make it smaller, put it on a shot with room, or cut to one` })
     } else if (here >= BAD + 1.5) {
@@ -289,7 +314,7 @@ export function placeReport(file: string, scenes: Scene[], size: [number, number
 export default check<FileFacts>(
   { id: "place", text: "no text over a face, hands or what the shot is about where a clear place of its size exists", over: "file", at: ["render", "publish", "done"], needs: ["scene"] },
   async (f) => {
-    if (!f.made || f.kind !== "video" || !f.manifest?.frames?.length) return
+    if (!f.made || f.kind !== "video" || !f.manifest?.frames?.length || !footageIn(f.manifest)) return
     const { scenes } = await f.scene()
     for (const x of textOver(f.manifest, scenes, RATE)) found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined ? x.at : [x.at, x.until] })
   },

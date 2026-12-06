@@ -11,9 +11,13 @@ docs/components.md in the raea repository.
 1. **List the components before writing any.** From the brief (and its story, and each hero's `NAME.parts.ts`), name
    every thing the piece needs as a component: `Kitchen`, `Kettle`, `Steam`, `BrushedSteel`, `MorningLook`,
    `PriceCard`. One component is one concern: one object, one surface, one effect, one card.
-2. **Look before making.** `raea make component list` shows raea's own; a project's `components/` and the workspace's
-   `shared/components/` hold what this person already has; `raea library search "WORDS"` finds their assets. Interface
-   pieces (forms, tables, charts, dashboards) come from shadcn, never rebuilt: see "shadcn" below.
+2. **Look before making.** `raea make component list` shows raea's own and the library's categories; `raea make
+   component list WORDS` searches the library by what a piece is for and how people ask for it (`text/reveal`,
+   `numbers/counter`, `"count up"`, `"chat input"`, `template`): several hundred open-source text reveals, counters,
+   charts, logo stings, HUDs and screen demos, and `raea make component show NAME` says when to use one and its props. A
+   project's `components/` and the workspace's `shared/components/` hold what this person already has; `raea library
+   search "WORDS"` finds their assets. Interface pieces (forms, tables, dashboards) come from shadcn, never rebuilt:
+   see "shadcn" below. A library piece arrives with its source's sample words, colours and fonts: pass the brief's.
 3. **Add, then adapt.** `raea make component add NAME` copies a component into `components/` (`--shared` into the
    workspace's `shared/components/`, imported as `@shared/components/NAME`). It's the project's own once copied: change
    it freely. Nothing updates it behind your back.
@@ -24,6 +28,26 @@ docs/components.md in the raea repository.
 
 A piece written as one long file of meshes and numbers can't be reused, checked part by part, tuned by a person or
 fixed by a note that names a thing. Write components even for a one-off: the next note will name one of them.
+
+## A template, an effect, a branded screen: the library first
+
+When the person asks for a template, an effect, a preset, "something from remocn" (or snapcn), or a known kind of app
+screen moving (a chat box or composer, an AI prompt, a terminal, an agent at work, a phone or laptop showing an app),
+the library has it more often than not, already made and timed. Look there before drawing anything:
+
+1. `raea make component list WORDS`, with the person's own words: `list composer`, `list "chat input"`, `list "AI
+   prompt"`, `list "claude code"`, `list terminal`, `list template product`, `list "lower third"`. It searches each
+   component's name, the name it had upstream, the phrases people ask for it with, and what it does; `list template`
+   or `list effect` alone lists the ones that are and says how to narrow it.
+2. `raea make component show NAME` for the best hits: what it draws and how it moves, when to use it and when not
+   (naming the better pick for the other case), the size, length and frame rate it was designed at, and every prop
+   with its type, default and what it does. `list WORDS --json` gives the same for every hit. Pick from these;
+   there's no need to open the files, and never fetch the upstream sources by hand.
+3. `raea make component add NAME`, then pass the brief's words, colours, fonts and logo through its props. A
+   component with no props (some templates) has them written in its file: change them there.
+
+Only when nothing fits is it written new, as a component (step 4). A brand's own product UI that isn't in the library
+(a particular app's chat window, say) is built from the nearest one: `add` it and restyle it.
 
 ## What a component is
 

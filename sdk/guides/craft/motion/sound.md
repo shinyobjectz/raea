@@ -3,9 +3,9 @@
 ## What to do
 
 - Decide what each scene is heard as before placing anything: silence, the scene's own sound (footsteps, a room, a
-  machine: what the people on screen would hear), source music, score, effects, a voice. Music is a decision per
-  scene, never a bed by default (`motion/music` has the spotting and the writing; `motion/sources` where each sound
-  can come from).
+  machine: what the people on screen would hear), source music, effects, a voice, the music bed. Whether the piece
+  has music is its brief's or method's call; when it has, it's one bed from `raea gen music` (`motion/music`;
+  `motion/sources` says where each other sound can come from).
 - Put each sound in its own `<Sequence from={frame} layout="none" name>` with an `<Audio>` inside. The Sequence's
   `from` is when the sound starts, and its `durationInFrames` (optional) cuts it off. `layout="none"` because a sound
   draws nothing.
@@ -28,11 +28,10 @@
 - Place what's in the scene where it is: pan it to its side of the frame (`Tone.Panner`, a Channel's `pan`), give
   it the room's reverb, and narrow a device (a phone, a radio) with a high-pass and a low-pass. In 3D, `<Sound3D
   src at>` places it and the camera hears it move.
-- When the piece has music, write it in Tone.js on `Tone.buses.music` (`motion/music`): instruments in a `Sampler`
-  (a sample library's notes, or TokenSynth's), parts in a `Part` or `Sequence`, composed for the cut. Duck it under
-  the voice with `Tone.buses.music.duck(Tone.buses.voice, { amount: -12 })`, give the voice `<Audio bus="voice">`,
-  and set the music's level on the bus: `Tone.buses.music.volume.value = -21`, then
-  `Tone.buses.music.volume.rampTo(-12, 0.3, t)` to lift it at `t` seconds for the end card.
+- When the piece has music, it's one instrumental bed from `raea gen music` (`motion/music`), laid under the whole
+  piece on `bus="music"` with the voice on `<Audio bus="voice">`. Duck it under the voice with
+  `Tone.buses.music.duck(Tone.buses.voice, { amount: -12 })`; `raea check` says when it's lost or fights the voice,
+  with the gainDb that fixes it.
 - Narration over the picture, when the footage has no voice for it, is
   `<Speech text="the words" start={frame} />` from `raea/speech` (Pocket TTS, on this computer; `voice` picks a
   Pocket voice or a WAV of one).
@@ -40,6 +39,20 @@
   loudness, a join into dead silence gets the room's tone, and the whole mix comes to -14 LUFS integrated with true
   peaks under -1 dBTP, which is what the floor's loudness defect asks for. Don't level lines with `gainDb` or master
   the voice outside raea. One `<Mix lufs={…} ceiling={…} />` per composition sets another target.
+- A music file under talking is ducked for you. With no Tone graph of your own, raea's default mix puts footage and
+  voice files (a video file, or vo, voice, narration, dialogue, speech, interview in the name) on a talk bus, effects
+  (sfx, foley, whoosh, sting, riser, impact in the name) on the master, and any other audio file on a music bed ducked
+  6 dB under the talking that comes back up where nobody talks, so a wordless end card keeps its music. It is slight
+  on purpose: set the bed's own level from the table below. `bus="master"` keeps a sound out of it; your own
+  `Tone.buses` are never changed by it. The check is on the export: the voice at least 10 dB above what's under it
+  between words (the voice check, which a brief switches on).
+- Air between words reads as dead air in social cuts and ads, most of all in the first 3 seconds. `tighten(words,
+  { levels })` (`import { tighten, airGaps } from "raea"`) returns the spans of a take to keep: each gap cut down to
+  about 0.15 s in the hook and 0.25 s after, only between words, 80 ms kept either side, and pulled back wherever the
+  take is still loud (a transcript often ends a word early). Run it on the source take's words (`raea words TAKE`) and
+  levels, never the mixed export, lay each span as its own `<Video startFrom endAt>`, and read the words pass after.
+  A hook opens on its first word within about 0.3 s; a board or a sign held in silence for people to read is dead
+  air, not a hook (the hook and airgaps checks, which a brief switches on).
 - Put the sounds in the tree in time order. The engine keys a sound's stretch by its place in the tree, so adding a
   sound in the middle of the list can split the ones after it.
 - Balance relative to the voice. The approved pieces, mastered to -14 LUFS, sit like this (each a `gainDb` on top of
@@ -70,10 +83,10 @@ says what that fetches). It does better on effects and field recordings than on 
 the same sound, and changing one word of the prompt makes a new one. So settle the prompt before you iterate on
 gains.
 
-Policy: music is notes on Tone.js instruments (sample libraries first, TokenSynth, synths), SAO and recorded packs
-make effects and foley, and Pocket TTS (`<Speech>`) says narration over the picture, all on this computer. Any other
-generation is a `raea gen` step (`motion/gen`). (`lyria()`, a remote music model, is retired: a new take is refused,
-and music written as notes can be cut on the bar and edited note by note anyway.)
+Policy, the same everywhere raea runs: a piece's music is one instrumental bed from `raea gen music` (raea cloud's
+`generate` tool is the same model; `motion/music`), SAO and recorded packs make effects and foley, and Pocket TTS
+(`<Speech>`) says narration over the picture. Any other generation is a `raea gen` step (`motion/gen`). (`lyria()` is
+retired: a new take is refused.)
 
 Sound sells the cut, but one move everywhere is a lint: a whoosh on every entrance flattens all of them. Give
 foley to the moments that are physical (a slam, a strike-through, a card landing on the beat) and let others be
@@ -90,8 +103,8 @@ everyone else. Two checks, both cheap:
   sound loops only between `startFrom` and `endAt`, and that loop is a hard jump. Tile it instead: copies of the take
   end to end, each in its own Sequence, crossfading over 1.5 s (`fadeIn`/`fadeOut`), or make the take as long as the
   span.
-- **Check the finished file.** `raea check FILM.mp4 --words words.json` (the voice's words on the film's clock)
-  reports, by timecode, dead stops (a steady sound that ends in one 10 ms step: fade it out over 100 ms or more;
+- **Check the finished file.** Its render's check (`raea floor FILM.mp4 --words words.json` on a file raea didn't
+  render, with the voice's words on the film's clock) reports, by timecode, dead stops (a steady sound that ends in one 10 ms step: fade it out over 100 ms or more;
   a voice ending its word isn't one), stretches with no voice louder than
   the voice, music closer than 12 dB to the voice over it, and a true peak over -1 dBTP. Fix every line it prints, or
   say why it stands.
@@ -116,8 +129,8 @@ ends up shouting over the narrator while another is inaudible.
 - Rewording a `sao()` prompt on every pass. Each new prompt makes a new sound.
 - `style` on an `<Audio>`: Audio has no picture and takes no style.
 - Hand-placing dozens of game sounds from a log. Cue them from `useGameEvents` (`motion/games`).
-- Writing music note by note in `<Audio>` files, or a game's sounds by hand. Write them in Tone.js (`motion/music`):
-  instruments, the Transport, buses with ducking, and `<Tone.Sfx>` for one-shots.
+- Music written note by note, in `<Audio>` files or in Tone.js: a piece's music is a `raea gen music` bed
+  (`motion/music`). A game's sounds placed by hand: fire each one-shot with `<Tone.Sfx>` on its event's frame.
 
 ## Example: a cue that lands on the end card, a voice, a layered hit
 
@@ -129,31 +142,10 @@ import { css } from "./styles.gen";
 const FRAMES = 300;
 const END_CARD = 252; // the voice stops here
 
-// the music (motion/music): a sampled piano, chords that change every bar under a motif that answers the voice,
-// ducked under it, lifted for the end card, and ending on a chord on that cut. The tempo is set from the cut:
-// four bars to the end card, so its cut is a downbeat.
-Tone.getTransport().bpm.value = (4 * 4 * 60 * 30) / END_CARD; // about 114 bpm
+// the music (motion/music): one bed from `raea gen music "warm acoustic, light, instrumental, no vocals" --seconds 12
+// -o public/music`, ducked under the voice
 Tone.buses.music.duck(Tone.buses.voice, { amount: -12 });
-Tone.buses.music.volume.value = -21;
-Tone.buses.music.volume.rampTo(-12, 0.33, END_CARD / 30);
-// `raea make sounds get salamander/piano` printed its roots a minor third apart (D#2 is the file Ds2.mp3); these cover
-// F2 to G5, what the cue plays
-const ROOTS = ["D#2", "F#2", "A2", "C3", "D#3", "F#3", "A3", "C4", "D#4", "F#4", "A4", "C5", "D#5", "F#5"];
-const piano = new Tone.Sampler({
-  urls: Object.fromEntries(ROOTS.map((n) => [n, staticFile(`sounds/salamander-piano/${n.replace("#", "s")}.mp3`)])),
-  release: 1,
-}).connect(new Tone.Reverb({ decay: 1.4, wet: 0.2 }).connect(Tone.buses.music));
-const CHORDS = [["A2", "E3", "C4"], ["F2", "C3", "A3"], ["C3", "G3", "E4"], ["G2", "D3", "B3"]];
-new Tone.Part((t, c) => piano.triggerAttackRelease(c.notes, "4n", t, c.vel), CHORDS.flatMap((chord, bar) => [
-  { time: `${bar}:0`, notes: chord, vel: 0.55 },
-  { time: `${bar}:2:2`, notes: chord, vel: 0.4 },
-])).start(0);
-new Tone.Part((t, n) => piano.triggerAttackRelease(n.note, "8n", t, n.vel), [
-  { time: "1:1", note: "E5", vel: 0.7 }, { time: "1:1:2", note: "D5", vel: 0.5 }, { time: "1:2", note: "C5", vel: 0.6 }, { time: "1:3", note: "A4", vel: 0.65 },
-  { time: "3:1", note: "G5", vel: 0.75 }, { time: "3:1:2", note: "F5", vel: 0.5 }, { time: "3:2", note: "E5", vel: 0.6 }, { time: "3:3", note: "D5", vel: 0.7 },
-]).start(0);
-Tone.getTransport().schedule((t) => piano.triggerAttackRelease(["A2", "E3", "A3", "C4", "E4"], "1m", t, 0.8), "4m");
-Tone.getTransport().start();
+const BED = staticFile("music/bed.mp3");
 
 // one hit in three layers, on the same frame: the snap that starts it, the body that says what it is, the room's tail
 const SNAP = sao("sharp wooden snap, close, very short, dry", { seconds: 0.3 });
@@ -169,6 +161,7 @@ const SOUNDS = [
   { id: "hit-tail", from: 0, gainDb: -24, src: TAIL, fade: 0, bus: "sfx" },
   { id: "voice", from: 15, to: END_CARD, gainDb: 0, src: VOICE, fade: 0.012, bus: "voice" },
   { id: "pop", from: END_CARD + 2, gainDb: -17, src: POP, fade: 0, bus: "sfx" },
+  { id: "bed", from: 0, gainDb: -10, src: BED, fade: 0.3, bus: "music" },
 ] as const;
 
 export default function SoundBed() {

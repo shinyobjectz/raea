@@ -1,21 +1,38 @@
-//! raea goal's verbs in raea's command line (docs/goal.feature): `raea goal check|tasks|seen|judge` and `raea make place`
-//! run by the loop's runner (sdk/goal/src/run.ts, on raea's JavaScriptCore with Node's core), the render moment (a
-//! render's video checked at its end), and how what the person typed is regrouped: the asset tools under `raea make`
-//! dispatched as their own verbs, and a verb that moved refused with where it went. raea-cli runs them (verbs.rs,
-//! usage.rs re-export them), so its own crate stays under the size limit.
+//! raea goal's verbs in raea's command line (docs/goal.feature): `raea check` (`raea goal check`), `raea goal tasks`
+//! and `raea make place` run by the loop's runner (sdk/goal/src/run.ts, on raea's JavaScriptCore with Node's core), the
+//! render moment (a render's video checked at its end), and how what the person typed is regrouped: the asset tools under `raea make`
+//! dispatched as their own verbs, and a verb that moved refused with where it went. raea-cli runs them (verbs.rs and
+//! usage.rs re-export them).
 
 use std::path::Path;
 
 /// `raea goal`'s verbs (docs/goal.feature): the loop's runner, sdk/goal/src/run.ts, run here on raea's JavaScriptCore
-/// with Node's core. `goal gates` (the record and critic gates the packs read) is apps/make's, and `goal next` this
-/// binary's own (next()).
-pub const GOAL_TS: &[&str] = &["check", "tasks", "seen", "judge"];
+/// with Node's core. `goal next` is this binary's own (next()).
+pub const GOAL_TS: &[&str] = &["check", "tasks"];
+
+/// Verbs that asked a model for its opinion of the work, or the agent to say it looked (docs/check.feature): gone, and
+/// said so with where their part went, so an old skill or AGENTS.md that names one is set right at once.
+pub fn gone(args: &[String]) -> Option<String> {
+    let v = |i: usize| args.get(i).map(String::as_str);
+    let what = match (v(0), v(1)) {
+        (Some("ask"), _) => "raea ask",
+        (Some("judge"), _) => "raea judge",
+        (Some("goal"), Some("seen")) => "raea goal seen",
+        (Some("goal"), Some("judge")) => "raea goal judge",
+        (Some("goal"), Some("gates")) => "raea goal gates",
+        (Some("check"), _) if args.iter().any(|a| a == "--quick") => "raea check --quick",
+        (Some("check"), _) if args.iter().any(|a| a == "--taste") => "raea check --taste",
+        // 3D parts read back off the frames (fingerprint things): what raea drew is checked from the render's own
+        // manifest, by the stage and the render's end checks, never by recognising it in the picture
+        (Some("check"), _) if args.iter().any(|a| a == "--things") => "raea check --things",
+        _ => return None,
+    };
+    Some(format!("{what} is gone (docs/check.feature): `raea check` is the one check, and a render checks its own output at its end. How the work should look and sound is the raea skill's and its guides', read while you make it; nothing grades it after."))
+}
 
 /// The goal verbs' usage, under the help's (usage.rs reads each verb's flags from it).
-pub const GOAL_USAGE: &str = "raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (every rule each goal of brief.ts is held to at that moment: its kind's packs, its rules and its own checks; with no goal, the floor; every project is also held to `registered`, every raea file reached from brief.ts; review/goal.json; exit 1 on an error. The hook runs it at every save (edit) and stop (done), a render at its end, raea cloud at publish)
+pub const GOAL_USAGE: &str = "raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json; exit 1 on an error. `raea goal check` is its old name)
        raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|- | raea goal tasks [DIR] --put PUT.json|-   (the brief's plan as the brief's run gives it: open tasks by id, or all as JSON; --apply writes edits by task id back where each task is written, refusing one made by code; a project with no plan gets plan.ts, imported by brief.ts; --put {plan, base} writes the whole plan back only while the brief's is still base)
-       raea goal seen FILE [\"what you see and would change\"] [--surprise \"SECONDS s: what it is\"]   (FILE's contact sheet beside it, to look at every frame; with words, what was seen of FILE as it is now)
-       raea goal judge [--goal NAME] [--by claude|kimi]   (a goal's `says` rules judged by a fresh critic that only reads; review/judge/NAME.json)
        raea goal next [DIR]   (the two or three useful next steps for the project, from its brief, its goals, compositions, renders and checks)";
 
 /// One of GOAL_TS's verbs (or `make place`): printed as it says, and the process exits with its code (1 on an
@@ -27,7 +44,7 @@ pub fn goal_ts(args: &[String]) -> Result<String, String> {
 
 /// The render moment (docs/goal.feature MK34): `raea goal check OUT --at render` on the video a render just wrote, its
 /// findings printed after the render's, 1 on an error. Not for a render inside another (RAEA_RECORD=off: a review's
-/// tiles, a quick check's stills) or one on raea cloud's farm (RAEA_GOAL_RENDER=0: the box that sent it runs it).
+/// tiles) or one on raea cloud's farm (RAEA_GOAL_RENDER=0: the box that sent it runs it).
 pub fn render_moment(args: &[String]) -> i32 {
     let off = |k: &str| std::env::var(k).is_ok_and(|v| v == "0" || v == "off");
     if args.first().map(String::as_str) != Some("render") || off("RAEA_GOAL_RENDER") || off("RAEA_RECORD") {
@@ -42,14 +59,12 @@ pub fn render_moment(args: &[String]) -> i32 {
         a.extend(["--manifest".into(), m]);
     }
     match goal_run(&a) {
-        Ok(1) => {
-            println!("fix every ERROR above, then render again");
-            1
-        }
+        // an ERROR is a fault in the deliverable: fix its cause in the composition before this render is handed over
+        Ok(1) => 1,
         Ok(_) => 0,
         // no runner (an install without the SDK): the render stands, and says so
         Err(e) => {
-            println!("raea goal check: {e}");
+            println!("raea check: {e}");
             0
         }
     }
@@ -99,10 +114,7 @@ pub fn regroup(args: Vec<String>) -> Result<Vec<String>, String> {
     match (a0, a1) {
         (Some("make"), Some(t)) if MAKE_TOOLS.contains(&t) => Ok(args[1..].to_vec()),
         (Some(t), _) if MAKE_TOOLS.contains(&t) => Err(format!("raea {t} is now raea make {t}: the asset tools are under make, the loop under goal (raea help)")),
-        (Some("part"), _) => Err("raea part is gone: raea make component add NAME".into()),
-        (Some("next"), _) => Err(concat!("raea ", "next is now raea goal next").into()),
-        (Some("make"), Some(v @ ("check" | "seen" | "look" | "judge" | "gates"))) => Err(format!("raea make {v} is now raea goal {}: make is the asset tools, goal the loop that checks them", if v == "look" { "seen" } else { v })),
-        (Some("make"), Some("plan")) => Err(concat!("raea make ", "plan is now raea make blockout; a project's tasks are raea goal tasks").into()),
+        (Some("make"), Some(v @ ("check" | "seen" | "look" | "judge" | "gates"))) => Err(format!("raea make {v} is gone: `raea check` is the one check, and make is the asset tools (raea help)")),
         _ => Ok(args),
     }
 }

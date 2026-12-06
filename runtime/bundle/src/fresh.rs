@@ -104,10 +104,10 @@ pub fn stamps() -> bool {
 pub fn bundle_fresh(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Option<&Path>) -> R<()> {
     let t0 = std::time::Instant::now();
     let dir = tsx.parent().unwrap().to_path_buf();
-    // one at a time: the work folder is the process's (void's stage re-bakes on a worker while another object opens)
-    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-    let work = std::env::temp_dir().join(format!("raea-cli-b{}", std::process::id()));
+    // a work folder per bundle: bundles run side by side on threads of one process (void's stage re-bakes on a worker
+    // while another object opens)
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let work = std::env::temp_dir().join(format!("raea-cli-b{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     remove_work(&work);
     copy_dir(&dir, &work.join("src"), 0)?;
     drop_tsconfigs(&work.join("src"), 0);
@@ -170,6 +170,11 @@ pub fn bundle_fresh(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Option<&P
         if rewritten != was {
             std::fs::write(&p, rewritten).map_err(|e| e.to_string())?;
         }
+    }
+    // `import { css } from "./styles.gen"`: compiled into the edit's copy here, over the project's own declaration
+    if let Some(m) = styles::module(&dir)? {
+        let at = work.join("src").join(styles::FILE);
+        std::fs::write(&at, m).map_err(|e| format!("{}: {e}", at.display()))?;
     }
     let js = raea_io_home::home().join("sdk/react/js");
     link_node_modules(&js, &work)?;

@@ -7,6 +7,7 @@
 #   tools/frame-pure-3d.sh [REPRO.tsx...]      (RAEA_BIN: the raea to render with; default target/release/raea)
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 R=${RAEA_BIN:-$ROOT/target/release/raea}
 BAR0=${FRAME_PURE_BAR:-0.999}
 BAR=$BAR0
@@ -17,9 +18,6 @@ W=$(mktemp -d "${TMPDIR:-/tmp}/frame-pure-3d.XXXX")
 trap 'rm -rf "$W"' EXIT
 [ $# -gt 0 ] || set -- "$ROOT"/engine/render/tests/diag/*.tsx
 fail=0
-ssim() {
-  ffmpeg -v info -i "$1" -i "$2" -lavfi "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -oE 'All:[0-9.]+' | cut -d: -f2
-}
 # pixels that differ by more than 96 of 255 levels, in patches: SSIM over a whole frame hides one small part (a cut
 # letter scored 0.9996), and this doesn't. An erosion first drops lone pixels, the edge noise of a glyph drawn from
 # another place in the atlas (17 of them along two revealed words), and keeps a patch (a cut letter: 318)

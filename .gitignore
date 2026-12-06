@@ -107,5 +107,7 @@ sdk/raea/.scratch-*/
 # examples/materials/wear: its house is made by make-house.ts (media/) and baked at render time (assets/wear/)
 /examples/materials/wear/media/
 /examples/materials/wear/assets/
+# a playable example's generated sounds, made beside it the first time it's rendered or exported (raea's asset store)
+/examples/playables/assets/
 # tools/bevy-parity links each example folder's assets/ to Bevy's checkout at run time (an absolute, per-machine path)
 /sdk/raea/bench/bevy-parity/**/assets

@@ -1,6 +1,7 @@
 // Placement from perception, and the proof (spec: "Placement from perception", "The proof").
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { useClockState, type Perception, type Rect } from "@raea/app/clock";
+import { rightZone, uiZones } from "./zones";
 
 export type RegionName = "auto" | "top" | "bottom" | "center" | "full";
 const NAMES: readonly RegionName[] = ["auto", "top", "bottom", "center", "full"];
@@ -28,11 +29,19 @@ interface Band {
   bottom: number;
 }
 
+/** How far in from the app's top and bottom zones a band stops, as a share of the composition's height. */
+export const ZONE_INSET = 0.012;
+
 /** Works out the vertical band each name stands for, given perception and the composition size. */
 export function regionBand(name: RegionName, width: number, height: number, perception: Perception, margin = 0.06): Band {
   const m = Math.round(margin * width);
-  const edgeTop = perception.safe?.top ?? MIN_BAND * height;
-  const edgeBottom = perception.safe?.bottom ?? (height > width ? 0.8 : 0.92) * height;
+  // the app's UI zones, the same the check holds text to (./zones): a part placed here is never in them
+  const z = uiZones(width, height);
+  // a little in from the zones, so a line's descenders and shadow stay out of them too (12-05: captions flush on the
+  // bottom zone's edge reached 1 px into it, and the check failed every caption)
+  const inset = Math.round(ZONE_INSET * height);
+  const edgeTop = Math.max(perception.safe?.top ?? 0, z.top + inset, MIN_BAND * height);
+  const edgeBottom = Math.min(perception.safe?.bottom ?? height, height - z.bottom - inset);
   const face = perception.face;
   const top: Band = { name: "top", top: edgeTop, bottom: face ? face.y - m : 0.45 * height };
   const bottom: Band = { name: "bottom", top: face ? face.y + face.h + m : 0.55 * height, bottom: edgeBottom };
@@ -85,7 +94,11 @@ export function Region({ name = "auto", margin = 0.06, style, className, childre
   const face = clock.perception.face;
   const band = regionBand(name, width, height, clock.perception, margin);
   const m = Math.round(margin * width);
-  const box: RegionBox = { name, x: m, y: band.top, w: width - 2 * m, h: band.bottom - band.top };
+  // the sides keep the margin and the app's side zones: the right one (its buttons) where the band reaches them
+  const z = uiZones(width, height);
+  const left = Math.max(m, z.left);
+  const right = Math.max(m, rightZone(z, height, band.bottom));
+  const box: RegionBox = { name, x: left, y: band.top, w: width - left - right, h: band.bottom - band.top };
 
   const attrs = {
     className,

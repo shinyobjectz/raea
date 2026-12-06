@@ -3,7 +3,7 @@
 A kit is a set of objects that belong together (a 1970s flight desk's phone, clock, ashtray and lamp) and land as
 components any project can import. It holds together because every reference comes from the same style images and
 paragraph, every model is picked on clay from two generators, and the whole set is checked on one sheet before
-anything costs much. This is AnyKit's loop (MIT), each step on a `raea make` verb; `raea goal check` holds you to it
+anything costs much. This is AnyKit's loop (MIT), each step on a `raea make` verb; `raea check` holds you to it
 and the Stop hook won't let you end before it says done.
 
 ## What to do
@@ -31,10 +31,9 @@ and the Stop hook won't let you end before it says done.
    project's `components/KIT/`): one component per object (`RotaryPhone.tsx`, importing its model and LOD from
    beside it, `lod` for when it's small on screen), `lineup.tsx` (every piece at its real size beside a 1 m bar),
    `cover.png`, `thumbs/` and `kit.json`. Import it as `@shared/components/KIT/RotaryPhone`.
-7. **Review and judge.** `raea render shared/components/KIT/lineup.tsx --review review/rN`, then
-   `raea judge review/rN --kind kit --by claude --brief brief.ts --json`. The kit rubric: cohesion, reference
-   fidelity, the brief, mesh (clay), texture, assembly (clay), scale (clay), labels. Fix its blocking defects or
-   answer them in NOTES.md, and keep going until `raea goal check` passes.
+7. **Review.** `raea render shared/components/KIT/lineup.tsx --review review/rN`, and look at every tile yourself:
+   the pieces belong together, match their references and the brief, hold their form in clay, and stand at their real
+   size. Fix every ERROR the render's check names; keep a list of what you'd still change.
 
 Cost: a six-piece kit is about $8-10 (references about $0.25 each, Tripo H3.1 and Meshy about $0.60-0.80 each).
 `--dry` on refs and gen says the price first; ask before going over $10.

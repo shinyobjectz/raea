@@ -1,7 +1,7 @@
 //! A composition's TSX made into one script the engine runs: the edit's folder, raea's SDK packages and the media it
 //! imports copied into a work folder and rewritten (rewrite.rs), the entry that steps its Clock (entry.rs), bundled by
 //! raea-bundle's library (fresh.rs) with what it imports from outside its folder (outside.rs), kept by what it was made
-//! from (cache.rs), with its styles.gen.ts written first (styles.rs). Also the options a render takes for it
+//! from (cache.rs), with its styles.gen.ts compiled into the work folder (styles.rs). Also the options a render takes for it
 //! (`CompOpts`) and the CSS a page gets beside it.
 
 use std::path::{Path, PathBuf};
@@ -202,13 +202,9 @@ pub fn props_arg(given: &str) -> R<Value> {
     if v.is_object() { Ok(v) } else { Err(format!("--props takes a JSON object ({{\"n\": 2}}) or a file of one, not {v}")) }
 }
 
-/// What the command line gave this run's composition (`--props`, `--scale`), for the render's manifest: a check of
-/// the file knows what it was rendered with.
-pub static GIVEN: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
-
 pub fn comp_opts(args: &[String]) -> R<CompOpts> {
     let n = |k: &str| -> R<Option<f64>> { flag(args, k).map(|v| v.parse::<f64>().map_err(|_| format!("{k} takes a number"))).transpose() };
-    let o = CompOpts {
+    Ok(CompOpts {
         composition: flag(args, "--composition"),
         w: n("--w")?.unwrap_or(1080.0) as u32,
         h: n("--h")?.unwrap_or(1920.0) as u32,
@@ -223,11 +219,7 @@ pub fn comp_opts(args: &[String]) -> R<CompOpts> {
         scale: n("--scale")?.map(|s| if s > 0.0 && s <= 8.0 { Ok(s) } else { Err(format!("--scale takes a number above 0, 8 at most (0.5 draws a half-size draft), not {s}")) }).transpose()?,
         lite: args.iter().any(|a| a == "--lite"),
         comps: args.iter().any(|a| a == "--comps"),
-    };
-    if o.props.is_some() || o.scale.is_some() || o.hold.is_some() {
-        *GIVEN.lock().unwrap() = Some(json!({"props": o.props, "scale": o.scale, "hold": o.hold}));
-    }
-    Ok(o)
+    })
 }
 
 /// A composition bundled for the engine (raea-bundle's library: Rolldown, on the Mac): the edit's folder and the SDK beside the engine's
@@ -235,8 +227,6 @@ pub fn comp_opts(args: &[String]) -> R<CompOpts> {
 /// into its media/ and the bundle names it relatively, so the two travel together (to the iPhone).
 pub fn bundle_composition(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Option<&Path>) -> R<()> {
     let dir = tsx.parent().unwrap().to_path_buf();
-    // `import { css } from "./styles.gen"`: written (or brought up to date) before the bundler looks for it
-    styles::ensure(&dir)?;
     jsx_escape_lint(&dir);
     // a bundle made from these same inputs before is copied instead of bundled again (lightspeed F5): the copying and
     // bundling on every open, render and play. Not a portable one (it copies media beside it)
@@ -247,8 +237,8 @@ pub fn bundle_composition(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Opt
     }
     bundle_fresh(tsx, out_js, o, portable)?;
     if let Some(c) = cached {
-        // written whole, then moved in
-        let tmp = c.with_extension(format!("{}.tmp", std::process::id()));
+        // written whole, then moved in (a name of this thread's own: two threads may bundle the same edit at once)
+        let tmp = c.with_extension(format!("{}-{:?}.tmp", std::process::id(), std::thread::current().id()));
         if let Some(d) = c.parent() && std::fs::create_dir_all(d).is_ok() && std::fs::copy(out_js, &tmp).is_ok() && std::fs::rename(&tmp, &c).is_ok() {
             prune_cache(d, "js", 64);
         } else {

@@ -38,14 +38,20 @@ function describe(kind: AssetKind, prompt: string, seconds: number): GeneratedAs
   return { kind, prompt, seconds, id, src: `asset:${kind}/${id}` };
 }
 
+/** Every asset described so far, by src (`raea playable` makes each one at export and carries it in the page, PA6) */
+export function describedAssets(): Map<string, GeneratedAsset> {
+  return ((globalThis as { __raeaGeneratedAssets?: Map<string, GeneratedAsset> }).__raeaGeneratedAssets ??= new Map());
+}
+const described = (a: GeneratedAsset) => (describedAssets().set(a.src, a), a);
+
 /** Music an older edit generated (30 seconds by default). Retired: a take already made plays, a new one is refused. */
 export function lyria(prompt: string, options: { seconds?: number } = {}): GeneratedAsset {
-  return describe("lyria", prompt, options.seconds ?? 30);
+  return described(describe("lyria", prompt, options.seconds ?? 30));
 }
 
 /** A sound effect to generate (2 seconds by default). */
 export function sao(prompt: string, options: { seconds?: number } = {}): GeneratedAsset {
-  return describe("sao", prompt, options.seconds ?? 2);
+  return described(describe("sao", prompt, options.seconds ?? 2));
 }
 
 /** Retired on 2026-11-05: Fish narration is no longer part of raea. Narrate with `<Speech text start>` from
@@ -63,7 +69,7 @@ export function tokensynthNote(timbre: string, midi: number, options: { seconds?
   // params, so the cache key says which precision made the note
   const o = { midi, velocity: options.velocity ?? 100, seed: options.seed ?? 1234, device: "cpu", precision: options.precision ?? "fp16" };
   const key = `${a.id}:${midi}:${o.velocity}:${o.seed}:${o.precision}`;
-  return { ...a, id: key, src: `asset:tokensynth/${key}`, options: o };
+  return described({ ...a, id: key, src: `asset:tokensynth/${key}`, options: o });
 }
 
 /** Whether a value is a generated asset (what sao, tokensynthNote and lyria return), not a file path. */

@@ -1,19 +1,20 @@
 // The browser host a playable export runs a raea game in (docs/playables.feature PA1): the game's registered
 // composition (the one nearest the screen's shape, so a portrait and a landscape one can both ship) put on a stage
 // scaled uniformly into the screen, a Clock stepped 1/fps at a time off requestAnimationFrame with the person's input
-// recorded per frame, and its 3D drawn by three.js under the page. It starts when the network says the ad is
-// viewable, pauses while it isn't, and ends on the game's own EndCard or, at the composition's last frame, on one of
-// its own.
+// recorded per frame, and its 3D, if it has any, drawn under the page by the drawer the export bundled with it
+// (draw3d.ts; none for a 2D game, PA15), and its sound, if it has any, played after the first touch by the player the
+// export bundled (sound.ts, PA6). It starts when the network says the ad is viewable, pauses while it isn't,
+// and ends on the game's own EndCard or, at the composition's last frame, on one of its own.
+// The export's entry calls start(): `raea playable` (apps/playable) writes it after the game's import.
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import * as THREE from "three";
 import { Clock, getCompositions, type InputTimeline, type RegisteredComposition } from "raea";
 import { EndCard } from "../cards";
 import { network, onAdEvent, whenReady } from "../network";
+import type { MakeDraw3d } from "./draw3d";
+import type { MakeSound } from "./sound";
 import { Input } from "./input";
-import { Scene3d } from "./scene";
 import { UNDER, backgroundUnder3d } from "@raea/r3f/three/page";
-import { Tonemap } from "./tonemap";
 
 declare const __RAEA_PLAYABLE__: { title?: string; cta?: string } | undefined;
 const config = typeof __RAEA_PLAYABLE__ === "object" && __RAEA_PLAYABLE__ ? __RAEA_PLAYABLE__ : {};
@@ -26,7 +27,7 @@ function pick(comps: RegisteredComposition[]): RegisteredComposition {
 
 /** The 3D is drawn under the page, so the page elements holding it are cleared and the innermost solid background
  *  among them becomes the 3D's clear colour, as the native engine shows the page's background behind the 3D. */
-function boot() {
+function boot(make3d?: MakeDraw3d, makeSound?: MakeSound) {
   const comps = getCompositions();
   if (!comps.length) throw new Error("raea playable: the game registered no composition (registerRoot)");
   // a still (tools/parity.ts): one composition at one frame, no one playing, as `raea render --frame` draws it
@@ -43,12 +44,12 @@ function boot() {
   stage.append(canvas, page);
   document.body.append(stage);
 
-  // the 3D is tone-mapped by its own pass (antialiased in its target) and left transparent where nothing was drawn
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const tonemap = new Tonemap(renderer);
-  const scene = new Scene3d();
+  const d3 = make3d?.(canvas);
+  // a still is silent
+  const sound = fixed ? undefined : makeSound?.();
+  // raea/tone's graph and events, which the native entry renders beside the composition (runtime/bundle entry.rs)
+  const ToneOut = (globalThis as { __raeaToneOut?: () => null }).__raeaToneOut;
+  if (!d3) canvas.style.visibility = "hidden";
 
   const layout = () => {
     if (comps.length > 1 && !fixed) comp = pick(comps);
@@ -60,11 +61,7 @@ function boot() {
       top: `${(innerHeight - comp.height * s) / 2}px`,
       transform: `scale(${s})`,
     });
-    // the canvas is drawn at the screen's pixels, not the composition's
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1) * s);
-    renderer.setSize(comp.width, comp.height, false);
-    tonemap.resize();
-    scene.fit(comp.width, comp.height);
+    d3?.fit(comp.width, comp.height, s);
   };
   layout();
   addEventListener("resize", layout);
@@ -89,28 +86,41 @@ function boot() {
   };
   onAdEvent((e) => {
     events.push(e.kind);
-    if (e.kind === "end") over = true;
+    if (e.kind === "end") {
+      over = true;
+      sound?.end();
+    }
     tell(e.kind);
   });
   // the player took over from the game's own hand
-  input.onFirstTouch(() => tell("touch"));
+  input.onFirstTouch(() => {
+    sound?.unlock();
+    tell("touch");
+  });
 
-  const draw = () => {
+  // the page at this frame, and its sound
+  const render = () => {
     const C = comp.component;
     flushSync(() =>
       root.render(
         <Clock frame={frame} fps={comp.fps} width={comp.width} height={comp.height} durationInFrames={comp.durationInFrames} input={timeline} defaultProps={comp.defaultProps}>
           <C {...comp.defaultProps} />
+          {ToneOut ? <ToneOut /> : null}
           <EndCard show={timedOut} title={config.title} cta={config.cta} />
         </Clock>,
       ),
     );
-    scene.sync(page, frame / comp.fps);
-    const clear = backgroundUnder3d(page);
-    // the page's own background colour behind the 3D, untouched by the tone curve as natively
-    stage.style.background = clear ?? "#000000";
-    canvas.style.visibility = scene.any ? "visible" : "hidden";
-    if (scene.any) tonemap.render(scene.scene, scene.camera);
+    sound?.frame(page, frame / comp.fps);
+  };
+  const draw = () => {
+    render();
+    if (d3) {
+      const any = d3.sync(page, frame / comp.fps);
+      // the page's own background colour behind the 3D, untouched by the tone curve as natively
+      stage.style.background = backgroundUnder3d(page) ?? "#000000";
+      canvas.style.visibility = any ? "visible" : "hidden";
+      if (any) d3.draw();
+    }
     // a preview build says when its first frame was drawn (tools/check.ts reads it: startup on a slow phone)
     if (!firstDrawn && network === "preview") console.info(`raea playable: first frame at ${Math.round(performance.now())} ms`);
     firstDrawn = true;
@@ -132,10 +142,14 @@ function boot() {
       timeline[frame] = input.now();
       if (frame + 1 >= comp.durationInFrames) {
         timedOut = true;
+        sound?.end();
         break;
       }
       frame++;
       stepped = true;
+      // a frame stepped past without being drawn (a slow phone): its page still renders when the game has sound, so an
+      // <Sfx> that fires on it sounds
+      if (sound && acc >= step && !over) render();
     }
     if (stepped || (timedOut && !shown)) {
       shown = timedOut;
@@ -159,10 +173,15 @@ function boot() {
     (on) => {
       if (on !== visible) tell(on ? "viewable" : "hidden");
       visible = on;
+      sound?.visible(on);
     },
   );
   requestAnimationFrame(tick);
 }
 
-if (document.readyState === "loading") addEventListener("DOMContentLoaded", boot);
-else boot();
+/** Plays the registered game, its 3D drawn by `make3d` (none for a 2D game) and its sound by `makeSound` (none for a
+ *  silent one) */
+export function start(make3d?: MakeDraw3d, makeSound?: MakeSound) {
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => boot(make3d, makeSound));
+  else boot(make3d, makeSound);
+}

@@ -24,11 +24,19 @@ NAMES=(
   'runtime/(cut|goal)-plan => sdk/goal/src/packs/ (cut.ts, goal.ts)'
   'raea-runtime-(cut|goal)-plan => sdk/goal (raea/goal)'
   'naming-check\.ts => raea/goal'"'"'s naming pack'
-  'raea make (check|seen|look|judge|gates)\b => raea goal check|seen|judge|gates (MK45: goal is the loop, make the asset tools)'
+  'raea make (check|seen|look|judge|gates)\b => raea check (the one check; make is the asset tools)'
+  'raea ask\b => raea check (docs/check.feature: a model'"'"'s opinion is no check)'
+  'raea judge\b => raea check (docs/check.feature: a model'"'"'s opinion is no check)'
+  'raea goal (seen|judge|gates)\b => raea check (docs/check.feature: the one check)'
+  'check( [^ `]+)? --quick\b => render, then raea check OUT.mp4 (nothing runs after a save)'
+  '([Tt]he|raea'"'"'s) quick[- ]check\b => raea check: nothing is checked after a save, and a render checks its own output'
+  '(["'"'"'`]@?raea/ask["'"'"'`]|sdk/raea/src/ask)\b => nothing: raea/ask is gone (a model'"'"'s opinion is no check; raea check)'
+  '"make", *"(check|seen|look|judge|gates)" => ["goal", "check", ...]: a spawned raea make check is refused with exit 2'
   'raea make plan\b => raea make blockout (a project'"'"'s tasks: raea goal tasks)'
   'raea next\b => raea goal next'
   'raea (clothes|motion|solid|wear|splat|physics|bake|sao|tokensynth|sounds|component)( |`|$) => raea make clothes, motion, solid... (MK45: the asset tools are under make)'
   'raea part (add|list) => raea make component add|list'
+  'raea controller\b => taste.ts for a standing rule, a feed post with an ask for a decision, the composition for a piece'"'"'s settings'
   '(@?raea/make|sdk/make)\b => raea/goal (sdk/goal)'
   'make\.feature => docs/goal.feature'
   'review/make\.json => review/goal.json'
@@ -47,6 +55,14 @@ NAMES=(
   'text/org => text/typescript (a plan is plan.ts)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
+  # the one check's spec, which names what it removed; ask's spec, kept as the record of what was built; and the
+  # refusals themselves (gone(), regroup())
+  ':!docs/check.feature' ':!docs/ask.feature' ':!engine/cli/goal/src/lib.rs'
+  # the copy of sdk/goal raea cloud's image lays over the release its boxes pin, which goes when they pin a newer one
+  ':!sdk/cloud/image/sdk-overlay/**'
+  # raea-skills' snapshot of the released raea its skills are checked against (just sync-raea writes it, never by hand):
+  # what that release printed, which a later raea removes
+  ':!upstream/raea/**'
   # the one move from Org to plan.ts (MK40): sdk/task's, the raea app's, raea cloud's and their tests, and the plan
   # spec's history of it
   # (a pathspec's * crosses folders), and runs an agent recorded before it (test fixtures)
@@ -63,6 +79,10 @@ scan() {
   local dir=$1 sub=${2:-}
   for entry in "${NAMES[@]}"; do
     local re=${entry%% => *} say=${entry#* => }
+    # a Mac's git grep -E has no \b (BSD regex, so every entry with one matched nothing there): a boundary is spelled
+    # as the characters around it
+    [[ $re == *'\b' ]] && re="${re%\\b}([^[:alnum:]_]|\$)"
+    re=${re//\\b/(^|[^[:alnum:]_])}
     while IFS= read -r hit; do
       [ -n "$hit" ] || continue
       printf 'FAIL legacy name: %s%s: "%s" is gone; say %s\n' "${dir:+$dir/}" "$(cut -d: -f1,2 <<<"$hit")" "$(grep -oE "$re" <<<"$hit" | head -1)" "$say"

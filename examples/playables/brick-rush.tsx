@@ -3,7 +3,7 @@
 // the paddle, three misses or a cleared wall ends it on an EndCard that opens the store. One game, two compositions
 // (portrait and landscape) so each network's either orientation gets its own layout. Rendered with `raea render`, no
 // one touches it: the paddle follows the ball, and the same file is the video ad.
-import { AbsoluteFill, Composition, registerRoot, useCurrentFrame, useGameState, useVideoConfig, type FrameInput } from "raea";
+import { AbsoluteFill, Audio, Composition, Sequence, registerRoot, sao, useCurrentFrame, useGameState, useVideoConfig, type FrameInput } from "raea";
 import { Sphere } from "raea/3d";
 import { LinearRgba, Srgba } from "raea/color";
 import { StandardMaterial } from "raea/pbr";
@@ -12,6 +12,7 @@ import { AmbientLight, DirectionalLight } from "raea/light";
 import { Transform } from "raea/transform";
 import { Camera3d } from "raea/camera";
 import { EndCard } from "raea/playable";
+import { Sfx, Synth } from "raea/tone";
 
 const FPS = 30;
 const COLS = 6, ROWS = 4, LIVES = 3;
@@ -21,6 +22,12 @@ const COLORS = ["#ef476f", "#f78c6b", "#06d6a0", "#118ab2"];
 
 interface Game { px: number; bx: number; by: number; vx: number; vy: number; alive: boolean[]; broke: number[]; hit: number; missed: number; lives: number; touched: boolean; over: "" | "won" | "lost" }
 const INITIAL: Game = { px: 0, bx: 0, by: 0.6, vx: 0.06, vy: 0.1, alive: Array(COLS * ROWS).fill(true), broke: Array(COLS * ROWS).fill(-99), hit: -99, missed: -99, lives: LIVES, touched: false, over: "" };
+// its sound (docs/playables.feature PA6): a square blip on the paddle and each brick, a low one on a miss, and a
+// generated crack under each brick that breaks
+const blip = new Synth({ oscillator: { type: "square" }, envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05 }, volume: -14 }).toDestination();
+const CRACK = sao("short dry ceramic brick crack, arcade game hit, no reverb", { seconds: 0.6 });
+const NOTES = ["E6", "C6", "A5", "E5"];
+
 const brickPos = (i: number): [number, number] => [(i % COLS - (COLS - 1) / 2) * (W / COLS), TOP - 0.5 - Math.floor(i / COLS) * 0.5];
 
 /** The camera's distance that fits the whole field on a screen of this aspect */
@@ -101,6 +108,15 @@ function BrickRush() {
         <div style={{ position: "absolute", left: 0, right: 0, bottom: height * 0.12, textAlign: "center", fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 64 * s, color: "#ffffff", opacity: 0.6 + 0.4 * Math.sin(now / 5) ** 2 }}>
           {`👆 Drag to play`}
         </div>
+      ) : null}
+      {/* the state shown at a frame is the step's of the frame before (useGameState), so an event stamped f shows at f + 1 */}
+      <Sfx name="paddle" when={g.hit === now - 1} play={(t) => blip.triggerAttackRelease("C5", "32n", t)} />
+      <Sfx name="brick" when={last === now - 1} play={(t) => blip.triggerAttackRelease(NOTES[Math.floor(g.broke.indexOf(last) / COLS)] ?? "E5", "16n", t)} />
+      <Sfx name="miss" when={g.missed === now - 1} play={(t) => blip.triggerAttackRelease("C3", "8n", t, 0.8)} />
+      {last >= 0 ? (
+        <Sequence key={last} from={last}>
+          <Audio src={CRACK} volume={0.5} />
+        </Sequence>
       ) : null}
       <EndCard show={!!g.over} title={g.over === "won" ? "Wall cleared!" : "So close!"} subtitle={g.over === "won" ? "300 more levels inside" : "Can you clear the wall?"} cta={g.over === "won" ? "Keep playing" : "Try again"} />
     </AbsoluteFill>

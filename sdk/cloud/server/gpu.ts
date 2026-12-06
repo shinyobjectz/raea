@@ -40,9 +40,24 @@ export function parseSummary(text: string): Gpu[] {
 
 const RANK = { discrete: 0, integrated: 1, virtual: 2, other: 3, cpu: 4 }
 
-export function pick(gpus: Gpu[]): Pick<Device, "renders" | "name"> {
+/** The device raea renders on: the best Vulkan device that isn't the CPU's, or on a Mac its own GPU (`mac`, the chip's
+ *  name), which wgpu reaches through Metal with no Vulkan loader to list it (12-05: the desktop's local box said it
+ *  "renders on the CPU (llvmpipe)" on an M5 Pro) */
+export function pick(gpus: Gpu[], mac?: string): Pick<Device, "renders" | "name"> {
   const best = [...gpus].sort((a, b) => RANK[a.type] - RANK[b.type])[0]
-  return best && best.type !== "cpu" ? { renders: "gpu", name: best.name } : { renders: "cpu", name: best?.name || "llvmpipe" }
+  if (best && best.type !== "cpu") return { renders: "gpu", name: best.name }
+  if (mac) return { renders: "gpu", name: `${mac} (Metal)` }
+  return { renders: "cpu", name: best?.name || "llvmpipe" }
+}
+
+/** the Mac's chip ("Apple M5 Pro"), or undefined off a Mac */
+function macChip(): string | undefined {
+  if (process.platform !== "darwin") return undefined
+  try {
+    return execFileSync("sysctl", ["-n", "machdep.cpu.brand_string"], { encoding: "utf8", timeout: 5_000 }).trim() || "Apple GPU"
+  } catch {
+    return "Apple GPU"
+  }
 }
 
 let cached: Device | undefined
@@ -64,6 +79,6 @@ export function device(env: NodeJS.ProcessEnv): Device {
   } catch {
     // not an NVIDIA host
   }
-  cached = { ...pick(gpus), gpus, nvidia }
+  cached = { ...pick(gpus, macChip()), gpus, nvidia }
   return cached
 }

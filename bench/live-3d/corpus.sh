@@ -16,7 +16,6 @@ mkdir -p "$OUT"
 export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
 expected() { case $1 in
   examples/games/animated-character.tsx) echo "its media/RobotExpressive.glb was deleted" ;;
-  examples/playables/brick-rush.tsx) echo "RAEA_LIVE3D_CHECK panics on frame 1: the fast rows carry the sun's rotation and the full rows don't (runtime/scene/src/live.rs; docs/playables.feature PA18)" ;;
   sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx) echo "clearcoat textures need raea-sys-material's multi-layer feature, off by default (as bench/bevy-parity/runs.tsv leaves it out)" ;;
 esac; }
 SAME=0 DIFF=0 ERR=0 SKIP=0

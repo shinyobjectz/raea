@@ -9,31 +9,18 @@ fix everything they show, then render and look again.
 
 ## Verify
 
-Before you say a piece is done, every line here is true of the last render, not of the code:
+`raea check` holds what can be measured: text clipped, cramped, too small, low in contrast or under a platform's
+buttons, flashing, frozen stretches, reading time and loudness. A render runs it at its end. `<Region>` and
+`<Captions>` place text inside the platforms' safe zones (`motion/placement` lists them). Before you say a piece is
+done, these it can't measure are true of the last render, not of the code:
 
-- **Text fits.** No word runs off the frame, off its card or into the next line. Text that has to be read is at
-  least 60 px at 1080 wide (scale with width), with at least 3:1 contrast against the pixels behind each glyph.
-- **Text stays out of the app's buttons.** In a vertical frame with the platform unknown, keep the top 220 px, the
-  bottom 420, the right 140 and the left 60 clear (TikTok: top 108, bottom 320, right 120; Reels: top 210, bottom 310,
-  right 84; Shorts: top 120, bottom 300, right 96). A 4:5 feed frame needs top 110, bottom 170, sides 60; a 1:1 frame
-  top 70, bottom 120, sides 60; 16:9 top and bottom 120, sides 60. These zones are only where text can't go. Where it
-  should go is a design choice.
-- **Nothing flashes past the limit.** No more than three flashes in any one second over a sizable part of the frame
-  (WCAG 2.3.1): past that, flashing can cause seizures. A strobe or a fast flicker needs slowing, shrinking or less contrast.
 - **Cues land on their words.** A cut, a move or a caption tied to speech starts on the word, timed from the
   transcript's word times. Never place one by eye or at a fixed tempo.
 - **Every name the voice says is on screen when it says it.** If the narration says "the brief", the brief is visible.
-- **Nothing stands still for three seconds** unless the stillness is the point. A held frame needs a reason the viewer
-  can feel.
-- **Reading time.** About 0.3 s a word, and at least a second for anything that has to be read, counted while it can
-  be read: faded, covered or lost against its ground doesn't count, and `raea check` says which frames were lost. A
-  number gets time to land before the next thing replaces it.
-- **The mix.** -14 LUFS integrated (±1), true peak at or below -1 dBTP, and the voice clear over everything.
-  Changing the target needs the person's say-so.
+- **Text placed with intent.** The safe areas say only where text can't go. Where it should go is a design choice.
+- **The voice is clear over everything.** Changing the loudness target needs the person's say-so.
 - **Names are spelled right.** People, products and places are spelled as the brief has them, never as the
   transcript heard them.
-- **You looked.** You have seen the frames at the moments that matter, at the size it ships, and opened the whole
-  export, not just a shot.
 - **A note got its move.** Before any edit for a note, you picked the move it asks for (`raea guide router` lists
   them) and read that move's guide (`raea guide layout`, `raea guide quieter`, ...).
 - **The last version is still there.** Each version renders to a new file beside the old (`card-v2.mp4` next to
@@ -79,7 +66,7 @@ No reason makes these right:
 - **Invented facts.** No number, result, price, quote, customer or comparison that the brief, the person or the
   footage didn't give you. If the piece needs proof you don't have, make it without the proof and say what would help.
 - **Generated images or video.** Pictures come from real footage, stock in the project's media, or are built:
-  components, drawn shapes, 3D. Generated sound is allowed: TokenSynth instruments, SAO foley and Pocket TTS
-  narration (all local).
+  components, drawn shapes, 3D. Generated sound is allowed: the music bed from `raea gen music`, SAO foley and
+  Pocket TTS narration.
 - **Redrawn logos.** Use the real files.
 - **Calling it done without looking.** A render nobody looked at isn't finished.

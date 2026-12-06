@@ -15,7 +15,8 @@
     "react": "file:../raea/node_modules/react",
     "react-dom": "file:../raea/node_modules/react-dom",
     "scheduler": "file:../raea/node_modules/scheduler",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "tone": "15.1.22"
   },
   "devDependencies": {
     "@types/bun": "1.4.3",

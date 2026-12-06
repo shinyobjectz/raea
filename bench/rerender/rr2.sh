@@ -30,7 +30,7 @@ export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
 mkdir -p "$OUT"
 fail=0
 
-ssim() { ffmpeg -hide_banner -nostats -i "$1" -i "$2" -lavfi ssim -f null - 2>&1 | sed -n 's/.*All:\([0-9.]*\).*/\1/p'; }
+. bench/lib/compare.sh
 lower() { echo "$1 $2" | awk '{print ($2 < $1) ? $2 : $1}'; }
 now() { perl -MTime::HiRes=time -e 'printf "%.3f", time'; }
 png() { echo "$1/frame-$(printf %05d "$2").png"; }

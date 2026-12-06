@@ -71,6 +71,14 @@ pub fn backend_unsigned(name: &str) -> R<Box<dyn Backend>> {
 pub mod sign;
 pub use sign::signs;
 
+/// `file`'s decoder: the first of `preferred` that opens it, else what each said. A WebM is read by ffmpeg alone (#113:
+/// it was refused, "no video track", where the platform's was the only one asked).
+pub fn open_video(file: &Path) -> Result<Box<dyn VideoDecoder>, String> {
+    let mut why = Vec::new();
+    let d = preferred().into_iter().find_map(|b| b.open_video(file).map_err(|e| why.push(format!("{}: {e}", b.name()))).ok());
+    d.ok_or_else(|| format!("{}: no backend reads it ({})", file.display(), why.join("; ")))
+}
+
 /// The backends to try for a file, in order: RAEA_MEDIA's, the platform's, the portable one, then the ffmpeg CLI
 /// (which reads what the others don't: VP9 WebM).
 pub fn preferred() -> Vec<Box<dyn Backend>> {

@@ -19,8 +19,7 @@ sound: voice, music, foley and the master.
 ## Change
 - The voice first; duck music and foley under it.
 - Sound marks moments: a hit on the cut that matters, silence before the drop. Remove what only fills.
-- Music: composed for the cut (`motion/music`) on recorded instruments first; TokenSynth takes are curated, not
-  trusted. Under a voice, thin the arrangement and let the tune answer between lines.
+- Music: one instrumental bed from `raea gen music` (`motion/music`), ducked under the voice.
 - Effects: layered (a transient, a body, a tail), with repeats varied (`motion/sound`).
 - Master at -14 LUFS integrated, true peak at or below -1 dBTP.
 

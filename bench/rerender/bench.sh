@@ -54,9 +54,9 @@ stats() {
   times=$(grep -m1 '^{"direct"' "$OUT/$id.log" || echo '{}')
   # the last "first frame" mark: a piece with 3D starts again once it meets its first 3D frame
   first=$(grep "the fed render's first frame" "$OUT/$id.log" | tail -1 | awk '{print $3}')
-  # RAEA_FRAME_LOG: frame, react, sync, draw3d, gpu3d, page, gpupage, gpu (ms); frame 0 is the cold one
-  frames=$(awk -F'\t' 'NR == 2 { r0 = $2; s0 = $3; g0 = $8 }
-    NR > 2 { n++; r += $2; s += $3; g += $8 }
+  # RAEA_FRAME_LOG: frame, react, sync, gpu (ms); frame 0 is the cold one
+  frames=$(awk -F'\t' 'NR == 2 { r0 = $2; s0 = $3; g0 = $4 }
+    NR > 2 { n++; r += $2; s += $3; g += $4 }
     END { printf "{\"first\":{\"react\":%.2f,\"sync\":%.2f,\"gpu\":%.2f},\"rest_mean\":{\"react\":%.2f,\"sync\":%.2f,\"gpu\":%.2f},\"rows\":%d}", r0, s0, g0, (n ? r / n : 0), (n ? s / n : 0), (n ? g / n : 0), n + 1 }' "$OUT/$id.tsv" 2> /dev/null || echo '{}')
   jq -n --arg id "$id" --argjson wall "$(cat "$OUT/$id.wall")" --argjson first "${first:-null}" --argjson times "$times" --argjson log "$frames" \
     '{id: $id, wall_s: $wall, first_frame_ms: $first, frames: $times.frames, encoder: $times.video,

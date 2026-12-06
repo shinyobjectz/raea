@@ -13,8 +13,7 @@ pub use raea_core_scene::{Node3, hex_of, num, see_through};
 
 /// A composition bundled (raea_runtime_bundle), its folder first named as where its models' calls read from
 pub fn bundle_composition(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Option<&Path>) -> R<()> {
-    #[cfg(feature = "ml")]
-    crate::native::ml::set_dir(tsx.parent().unwrap());
+    *crate::native::ASSET_DIR.lock().unwrap() = Some(tsx.parent().unwrap().to_path_buf());
     raea_runtime_bundle::bundle_composition(tsx, out_js, o, portable)
 }
 

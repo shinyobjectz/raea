@@ -62,16 +62,15 @@ Read the files a task needs with `raea guide motion/NAME`, one or two at a time,
    `useWords()` gives the words that captions are built from. `raea render` passes the cut's words.json for you.
 6. **Place from perception.** Put text over a person in a `<Region>`, which keeps clear of the face and inside the
    platform's safe area. `raea check --perception perception.json` flags text over more than 8% of the face.
-7. **Theme from the brand.** `<style>{css}</style>` (from `./styles.gen`, which `raea render` writes from
+7. **Theme from the brand.** `<style>{css}</style>` (from `./styles.gen`, which `raea render` compiles from
    brand/brand.css) loads the brand's variables and the project's Tailwind. Style with the brand classes
    (`text-brand-accent`, `bg-brand-surface`, `font-brand`, `text-title`, `rounded-brand` and the rest in AGENTS.md),
    or `var(--brand-*)` where a class can't reach. Never write a hex palette of your own. A role the kit leaves empty
    is yours to decide from the brand's own colours (`motion/brand`).
 8. **Sound is part of the edit.** Decide what each scene is heard as (silence, its own sound, source music, score,
-   effects) before placing any; music is composed for the cut, never a bed by default. Each sound goes in its own
-   `<Sequence from layout="none">`. Use `gainDb` for levels, Tone.js for music (`motion/music`: sample-library or
-   TokenSynth instruments in a Sampler, playing a motif, chords that move and a rhythm) and `sao()` for foley, and
-   put one `<Mix lufs={-14} />` in the composition. Put the sounds in the tree in time order.
+   effects) before placing any; whether it has music is the brief's or its method's call. Each sound goes in its own
+   `<Sequence from layout="none">`. Use `gainDb` for levels, one instrumental bed from `raea gen music` for music
+   (`motion/music`) and `sao()` for foley, and put one `<Mix lufs={-14} />` in the composition. Put the sounds in the tree in time order.
 9. **Keep animated styles present on every frame.** The engine keeps a style property that React stops sending.
    Write `transform: scale(1)` and `opacity: 1` rather than leaving them out when an animation settles. Always set
    `fontFamily`, because the engine's default face is a serif.

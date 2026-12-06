@@ -83,18 +83,7 @@ fn encode_at(src: &Path, part: &Path, range: Option<(usize, usize)>, p: &Probe, 
         Some((a, b)) => (a as f64 * p.frame_secs(), (b + 1) as f64 * p.frame_secs()),
         None => (0.0, p.secs),
     };
-    let mut why = Vec::new();
-    let mut dec = None;
-    for b in crate::preferred() {
-        match b.open_video(src) {
-            Ok(d) => {
-                dec = Some(d);
-                break;
-            }
-            Err(e) => why.push(format!("{}: {e}", b.name())),
-        }
-    }
-    let mut dec = dec.ok_or_else(|| format!("{}: no backend reads it ({})", src.display(), why.join("; ")))?;
+    let mut dec = crate::open_video(src)?;
     let info = dec.info().clone();
     if info.width % 2 == 1 || info.height % 2 == 1 {
         return Err(format!("{}: {}x{} has an odd side (H.264's 4:2:0 wants even ones)", src.display(), info.width, info.height));

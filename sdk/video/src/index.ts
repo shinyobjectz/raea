@@ -8,6 +8,8 @@ export * from "./nudge";
 export * from "./speed";
 export * from "./transition";
 export * from "./words";
+export * from "./captions";
+export * from "./airgaps";
 export * from "./region";
 export * from "./overlay";
 export * from "./panel";

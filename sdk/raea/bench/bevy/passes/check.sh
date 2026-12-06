@@ -13,6 +13,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 BIN=${1:-${RAEA_BIN:-$ROOT/target/release/raea}}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-passes-check.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
@@ -53,7 +54,6 @@ done
 ink=$(magick "$OUT/seq/frame-00000.png" -crop 140x60+200+150 +repage -colorspace gray -threshold 25% -negate -format '%[fx:int(mean*w*h)]' info:)
 [ "$ink" -ge 300 ] || fail "paint: only $ink ink pixels where the character stands over the page"
 
-ssim() { ffmpeg -nostats -i "$1" -i "$2" -lavfi "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2; }
 s=$(ssim "$OUT/seq/frame-00001.png" "$OUT/alone20/frame-00000.png")
 [ "$(echo "${s:-0} >= 0.9999" | bc)" = 1 ] || fail "pure: frame 20 in the run vs alone SSIM ${s:-none}"
 

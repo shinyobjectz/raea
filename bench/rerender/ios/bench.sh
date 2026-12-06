@@ -91,8 +91,8 @@ stats() {
   local id=$1 times first frames
   times=$(grep -m1 '^{.*"fps_incl_encode"' "$OUT/$id.log" 2> /dev/null || echo '{}')
   first=$(grep "the fed render's first frame" "$OUT/$id.log" 2> /dev/null | tail -1 | awk '{print $3}')
-  frames=$(awk -F'\t' 'NR == 2 { r0 = $2; s0 = $3; g0 = $8 }
-    NR > 2 { n++; r += $2; s += $3; g += $8 }
+  frames=$(awk -F'\t' 'NR == 2 { r0 = $2; s0 = $3; g0 = $4 }
+    NR > 2 { n++; r += $2; s += $3; g += $4 }
     END { printf "{\"first\":{\"react\":%.2f,\"sync\":%.2f,\"gpu\":%.2f},\"rest_mean\":{\"react\":%.2f,\"sync\":%.2f,\"gpu\":%.2f},\"rows\":%d}", r0, s0, g0, (n ? r / n : 0), (n ? s / n : 0), (n ? g / n : 0), n + 1 }' "$OUT/$id.tsv" 2> /dev/null || echo '{}')
   jq -n --arg id "$id" --argjson app "$(cat "$OUT/$id.json" 2> /dev/null || echo '{}')" --argjson launch "$(cat "$OUT/$id.launch")" \
     --argjson first "${first:-null}" --argjson times "$times" --argjson log "$frames" \

@@ -5,6 +5,7 @@
 #   sdk/raea/tools/media-vs-ffmpeg.sh VIDEO.mp4    (RAEA_MOTION=raea)
 set -u
 here=${0:A:h}/..
+. $here/../../bench/lib/compare.sh
 in=${1:A}
 M=${RAEA_MOTION:-$here/../react/target/release/raea}
 R=$M
@@ -93,7 +94,7 @@ for tool in ffprobe "$R ffprobe"; do
 done
 # the still: SSIM against ffmpeg's and raea-render's
 ffmpeg -v error -y -ss 1 -i $in -frames:v 1 $W/ff.png; $R ffmpeg -v error -y -ss 1 -i $in -frames:v 1 $W/rdb.png
-for ref in ff rdb; do s=$(ffmpeg -i $W/still.png -i $W/$ref.png -lavfi ssim -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2); python3 -I -c "import sys; sys.exit(${s:-0} < 0.98)" && ok "still SSIM $s against $ref" || bad "still SSIM ${s:-none} against $ref"; done
+for ref in ff rdb; do s=$(ssim $W/still.png $W/$ref.png); python3 -I -c "import sys; sys.exit(${s:-0} < 0.98)" && ok "still SSIM $s against $ref" || bad "still SSIM ${s:-none} against $ref"; done
 # the trim: frames and length against ffmpeg's and raea-render's trims; the pictures by SSIM
 ffmpeg -v error -y -ss 1 -t 2 -i $in $W/ff-trim.mp4; $R ffmpeg -v error -y -ss 1 -t 2 -i $in $W/rdb-trim.mp4
 # a file's video as it's shown: width,height (a 90/270 rotation swaps them),frames

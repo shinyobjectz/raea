@@ -2,7 +2,7 @@
 # The check every release archive passes (tools/release.sh runs it on the archive it just made; release.yml's
 # windows-verify job runs it again on a fresh Windows runner, from the archive alone): unpacked into a fresh folder,
 # with RAEA_NO_TREE=1 so it can't be reading a checkout, its raea renders a frame (and a 3D one), has the plugin catalog, prints a
-# craft guide, writes styles.gen.ts and maps a song; its binaries name none of raea's API, nothing in it looks like a
+# craft guide, compiles styles.gen into its bundle and maps a song; its binaries name none of raea's API, nothing in it looks like a
 # key, and a Windows archive holds no Microsoft file (the CRT comes from the VC++ redistributable;
 # docs/handoff/ports.md).
 #
@@ -116,8 +116,9 @@ TS
 (cd "$check/p" && RAEA_NO_TREE=1 "$raea" guide music | grep -q "music") || fail "the unpacked raea has no craft guides"
 if [ -z "$nogpu" ]; then
 mkdir -p "$check/styled" && { echo 'import { css } from "./styles.gen";'; cat "$check/p/hello.tsx"; echo 'void css;'; } > "$check/styled/hello.tsx"
-(cd "$check/styled" && RAEA_NO_TREE=1 "$raea" render hello.tsx --frame 1 -o hello.png > render.log 2>&1 && [ -s styles.gen.ts ]) \
-  || { tail -20 "$check/styled/render.log" >&2; fail "the unpacked raea didn't write styles.gen.ts"; }
+# styles.gen is compiled into the bundle, never written beside the edit: the render draws only if the compile ran
+(cd "$check/styled" && RAEA_NO_TREE=1 "$raea" render hello.tsx --frame 1 -o hello.png > render.log 2>&1 && [ -s hello.png ] && [ ! -e styles.gen.ts ]) \
+  || { tail -20 "$check/styled/render.log" >&2; fail "the unpacked raea didn't compile styles.gen (or wrote it into the edit's folder)"; }
 # the app targets (docs/targets.feature T1c, T1e, T1f): an app importing react, @raea/ui and @raea/rune, bundled by the
 # release's own raea (no bun), checked headless on each target with one press: its frames, the press drawn (the
 # frame after it differs from the mount's) and an empty unmapped.json; filmed on native, the public engine's MP4 says
@@ -195,6 +196,14 @@ if [ -f "$check/raea/bin/raea.exe" ]; then
   done
   "$check/raea/bin/uv.exe" --version 2>&1 | grep -q '^uv ' || fail "bin/uv.exe doesn't run"
 fi
+# a project whose brief.ts imports React, as its scenes do, and has no node_modules: a render's own checks load brief.ts,
+# and a render that was applied ended "Cannot find package 'react'" and "render again" (#278). The checks' verdict on
+# an empty project isn't the point here: that brief.ts ran is
+mkdir -p "$check/brief" && cp "$check/p/hello.tsx" "$check/brief/hello.tsx"
+printf '%s\n' 'import { useMemo } from "react"' 'import { goal } from "raea/goal"' 'export const hook = useMemo' 'export default goal({ title: "Check", make: "one short video" })' > "$check/brief/brief.ts"
+(cd "$check/brief" && RAEA_NO_TREE=1 "$raea" goal check > check.log 2>&1) || true
+[ -s "$check/brief/check.log" ] || fail "raea goal check said nothing beside a brief.ts that imports react"
+! grep -q "Cannot find package\|doesn't run" "$check/brief/check.log" || { tail -20 "$check/brief/check.log" >&2; fail "a brief.ts that imports react doesn't run: a package raea ships wasn't found"; }
 # RAEA_CHECK_HARD=1 (tools/release-machines.sh, on real machines: a PC's own GPU, the Linux box): what reports from
 # other systems needed and a runner's one pass doesn't show.
 if [ "${RAEA_CHECK_HARD:-}" = 1 ]; then

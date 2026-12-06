@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn stills_far_apart_are_each_judged_but_say_nothing_of_time() {
-        // raea check --quick's three stills: small type in each is said; half revealed in each says nothing of the reveal
+        // three stills far apart: small type in each is said; half revealed in each says nothing of the reveal
         let at = [75i64, 150, 299];
         let small: Vec<Vec<Item>> = at.iter().map(|_| vec![cam([0.0, 0.0, 10.0], [0.0; 3]), words("Placement wall", 0.1, Mat4::IDENTITY, 1.0)]).collect();
         assert!(check(&small, &at, 1920, 1080, 30.0, "test").iter().any(|f| f.check == "type-small"));

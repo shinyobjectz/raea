@@ -1,8 +1,8 @@
 //! A goal (docs/goal.feature): one step of the work, on a project's brief.ts as `goal:` (one, or several in order: a
-//! workflow), written with `cut()`, `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief" before anything is
-//! built, and read here. Each kind turns its packs on: a scene (a dressed, lit place), a kit (props that belong
-//! together), a shot (stills or camera moves of a built scene), a cut (ads from footage to a client's brief), and
-//! rules (any other work: only its own rules). Any goal can carry `rules` and an `aim`. Every object carries its real
+//! workflow), written with `cut()`, `shot()`, `kit()`, `scene()`, `playable()` or `rules()` from "raea/brief" before
+//! anything is built, and read here. Each kind turns its packs on: a scene (a dressed, lit place), a kit (props that
+//! belong together), a shot (stills or camera moves of a built scene), a cut (ads from footage to a client's brief), a
+//! playable (a game exported as a playable ad, playable.rs), and rules (any other work: only its own rules). Any goal can carry `rules` and an `aim`. Every object carries its real
 //! size and whether it came from the reference or was invented; every dial its value, where the value came from, and
 //! what it meant here. `raea goal check` (sdk/goal) holds each goal to it.
 
@@ -25,6 +25,9 @@ pub enum Kind {
     Cut,
     /// any other work, held only to its rules: commands that must pass, files that must exist, words a critic judges
     Rules,
+    /// a game exported as a playable ad by `raea playable`: each network's page, the preview, both orientations unless
+    /// the brief says one (playable.rs, docs/playables.feature PA19)
+    Playable,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -70,16 +73,18 @@ pub struct Goal {
     #[serde(default)]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub deliverables: Vec<String>,
-    /// the most critic rounds the job gets; at the cap it is delivered with what's still missing (8 by default)
+    /// read by nothing: the critic rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
     pub rounds: Option<u32>,
     /// a cut job's contract: the brief as rules (cut.rs)
     pub cut: Option<crate::cut::Cut>,
+    /// a playable job's game, networks and orientation (playable.rs)
+    pub playable: Option<crate::playable::Playable>,
     /// what the job shows but never delivers, relative to the brief (pictures, render tests, examples): each a file or a
     /// `dir/` (review/ and previews/ when left out). Deliverables are what it hands over; previews are how it got there
     #[serde(default)]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub previews: Vec<String>,
-    /// raea's packs switched by name over the kind's defaults (`{ surprise: true, place: false }`): which of
+    /// raea's packs switched by name over the kind's defaults (`{ voice: true, place: false }`): which of
     /// raea/goal's rules hold this goal (docs/goal.feature)
     #[serde(default)]
     #[ts(as = "Option<BTreeMap<String, bool>>", optional)]
@@ -224,10 +229,10 @@ pub struct Shot {
 }
 
 impl Kind {
-    /// as brief.ts writes it, and as raea judge's rubrics are named
+    /// as brief.ts writes it
     pub fn name(self) -> &'static str {
         // in the enum's order
-        ["scene", "kit", "shot", "cut", "rules"][self as usize]
+        ["scene", "kit", "shot", "cut", "rules", "playable"][self as usize]
     }
 }
 
@@ -239,11 +244,9 @@ pub fn dials(kind: Kind) -> &'static [&'static str] {
         Kind::Shot => &["res", "seconds", "lens", "handheld", "look"],
         Kind::Cut => &["look"],
         Kind::Rules => &[],
+        Kind::Playable => &["look"],
     }
 }
-
-/// The round cap when the plan names none: AnyKit's and raea judge's 8.
-pub const ROUNDS: u32 = 8;
 
 /// What must exist when the goal is done, relative to the brief's folder: its own list, else its kind's; and each of
 /// its `file` rules.
@@ -276,6 +279,7 @@ fn by_kind(m: &Goal) -> Vec<String> {
         Kind::Cut => m.cut.as_ref().map(crate::cut::deliverables).unwrap_or_default(),
         // only its `file` rules, added above
         Kind::Rules => vec![],
+        Kind::Playable => m.playable.as_ref().map(crate::playable::deliverables).unwrap_or_default(),
     }
 }
 
@@ -305,6 +309,12 @@ pub fn doctor(m: &Goal) -> Vec<String> {
         (Some(c), Kind::Cut) => out.extend(crate::cut::doctor(c)),
         (None, Kind::Cut) => out.push("no `cut`: the brief as rules (count, cuts, say, never, cta, open), each quoting it".into()),
         (Some(_), k) => out.push(format!("`cut` is for a cut job, not a {k:?}: drop it, or make this `cut({{...}})`")),
+        _ => {}
+    }
+    match (&m.playable, m.kind) {
+        (Some(p), Kind::Playable) => out.extend(crate::playable::doctor(p)),
+        (None, Kind::Playable) => out.push("no `playable`: the game's TSX (`game`), and its networks and orientation when the brief names them".into()),
+        (Some(_), k) => out.push(format!("`playable` is for a playable job, not a {k:?}: drop it, or make this `playable({{...}})`")),
         _ => {}
     }
     out.extend(crate::rules::doctor(&m.rules));

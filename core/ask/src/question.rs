@@ -5,13 +5,12 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use ts_rs::TS;
 
 /// The five levels a `grade` reads over unless it names its own (the rubric's, and checks.rs's "score").
 pub const LEVELS: [&str; 5] = ["poor", "weak", "acceptable", "strong", "excellent"];
 
 /// clef's question types: `yes` is its noul, `choose` and `grade` its choice, `rate` its score.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     /// the probability of yes
@@ -26,7 +25,7 @@ pub enum Kind {
 }
 
 /// What of the picture a question looks at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Sees {
     /// the moving picture (2 frames a second, at most a minute)
@@ -39,7 +38,7 @@ pub enum Sees {
 }
 
 /// Its options are the files it's given, in order (first, second ...), or all but the first, which is the reference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Picks {
     All,
@@ -47,12 +46,10 @@ pub enum Picks {
 }
 
 /// What a piece must be for a question to be asked of it. Unset is any.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
-#[ts(optional_fields)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct When {
     /// the brief's modes it's for (pitch, story, explain, play, tool); empty is every mode
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<String>>", optional)]
     pub modes: Vec<String>,
     /// true: only when someone is heard speaking; false: only when no one is
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -63,8 +60,7 @@ pub struct When {
 }
 
 /// The seconds a question looks at; unset ends are the file's.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, TS)]
-#[ts(optional_fields)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct Window {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub from: Option<f64>,
@@ -73,8 +69,7 @@ pub struct Window {
 }
 
 /// How well a question's answers separate work with the problem from work without it, on labels (AK7).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(optional_fields)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Calibration {
     pub auc: f64,
     pub n: u32,
@@ -89,43 +84,34 @@ pub struct Calibration {
 }
 
 /// A question, as the standard sets, a taste line, a batch file or the command line write it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[ts(optional_fields)]
 pub struct Question {
     /// letters, digits, `_`, `.` and `-`
     pub id: String,
     /// the question in words, as clef reads it
     pub ask: String,
     #[serde(rename = "type", default)]
-    #[ts(rename = "type", as = "Option<Kind>", optional)]
     pub kind: Kind,
     /// choose: its options; grade and rate: its levels, lowest first (a grade's are LEVELS unless given)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<String>>", optional)]
     pub options: Vec<String>,
     /// what an option (or yes and no) means, when its name alone doesn't say
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[ts(as = "Option<BTreeMap<String, String>>", optional)]
     pub means: BTreeMap<String, String>,
     /// the answers that mean a problem: yes's "yes" (the default) or "no"; choose's options (none: a pick, no problem)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<String>>", optional)]
     pub flags: Vec<String>,
     #[serde(default)]
-    #[ts(as = "Option<Sees>", optional)]
     pub sees: Sees,
     /// whether it listens to the sound (true unless set)
     #[serde(default = "yes", skip_serializing_if = "is_true")]
-    #[ts(as = "Option<bool>", optional)]
     pub hears: bool,
     /// what the state tells clef beside the media: brief, words (heard), screen-words, measures, brand, platform; and
     /// with: it compares the file with the files set beside it, so it isn't asked without them
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<String>>", optional)]
     pub uses: Vec<String>,
     #[serde(default, skip_serializing_if = "When::is_any")]
-    #[ts(as = "Option<When>", optional)]
     pub when: When,
     /// the question asked in its place when `when` doesn't hold (sound -> sound-silent)
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -136,7 +122,6 @@ pub struct Question {
     pub picks: Option<Picks>,
     /// words in a person's note that mean they saw this problem (AK6)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<String>>", optional)]
     pub label_words: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub calibration: Option<Calibration>,

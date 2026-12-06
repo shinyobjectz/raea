@@ -7,17 +7,19 @@ import { cut, packsOf, rules } from "../src/contract.ts"
 import { goalCheck } from "../src/run.ts"
 import { project } from "./project.ts"
 
-test("a cut holds the craft by default, surprise only when asked", () => {
+test("a cut holds only the rules that catch real faults (docs/check.feature CK2)", () => {
   const on = packsOf(cut({ cut: { brief: "b.txt" } }))
-  for (const p of ["words", "sound", "frames", "place", "seen", "naming", "sizes", "say", "cta"] as const) expect(on).toContain(p)
-  expect(on).not.toContain("surprise")
-  expect(packsOf(cut({ cut: { brief: "b.txt" }, packs: { surprise: true, place: false } }))).toContain("surprise")
+  for (const p of ["words", "sound", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open"] as const) expect(on).toContain(p)
+  for (const p of ["voice", "reading", "hook", "airgaps", "quotes"] as const) expect(on).not.toContain(p)
+  expect(packsOf(cut({ cut: { brief: "b.txt" }, packs: { voice: true, place: false } }))).toContain("voice")
+  // a pack raea took out is skipped, never a crash (12-06: montage)
+  expect(packsOf(cut({ cut: { brief: "b.txt" }, packs: { montage: true } })) as string[]).not.toContain("montage")
   expect(packsOf(cut({ cut: { brief: "b.txt" }, packs: { place: false } }))).not.toContain("place")
-  expect(packsOf(rules({ aim: "x" }))).toEqual(["deliverables", "stills"])
-  expect(packsOf(rules({ aim: "x", rules: [{ id: "t", run: "true" }, { id: "w", says: "it reads" }] }))).toEqual(["deliverables", "stills", "run", "says"])
+  expect(packsOf(rules({ aim: "x" }))).toEqual(["deliverables", "render"])
+  expect(packsOf(rules({ aim: "x", rules: [{ id: "t", run: "true" }, { id: "w", says: "it reads" }] }))).toEqual(["deliverables", "render", "run"])
   expect(packsOf(cut({ cut: { brief: "b.txt" }, rules: [{ id: "t", run: "true" }] }))).toContain("run")
   // no contract: the floor every made video is held to
-  expect(packsOf(null)).toEqual(["frames", "floor", "seen", "stills"])
+  expect(packsOf(null)).toEqual(["frames", "place", "captions", "floor", "render"])
 })
 
 test("a project's own check runs at its moments", async () => {

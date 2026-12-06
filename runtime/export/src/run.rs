@@ -64,12 +64,12 @@ pub fn scene_program(js: &Path, dir: &Path) -> R<Option<raea_core_program::ir::P
 /// `scene_program` stepped through frame `upto - 1` at least: a game's frame past the composition's length (it plays on
 /// past it, live) has its 3D, not the base pose a frame past the program's last shows.
 pub(crate) fn scene_program_to(js: &Path, dir: &Path, upto: i64) -> R<Option<raea_core_program::ir::Program>> {
-    Ok(scene_frames_to(js, dir, upto)?.map(|(frames, w, h, fps)| program(&frames, w, h, fps)))
+    Ok(scene_frames_to(js, dir, upto)?.map(|(frames, w, h, fps)| program(&frames, w, h, fps, false)))
 }
 
 /// A render's 3D rows as `scene_program_to` makes them, and the 3D parts that pass through each other on screen in
 /// `wanted` (one frame, a still; else all): said on stderr, and kept for the render's manifest (FED_CLIPPING).
-pub(crate) fn scene_program_checked(js: &Path, dir: &Path, upto: i64, wanted: Option<&[i64]>) -> R<Option<raea_core_program::ir::Program>> {
+pub(crate) fn scene_program_checked(js: &Path, dir: &Path, upto: i64, wanted: Option<&[i64]>, alpha: bool) -> R<Option<raea_core_program::ir::Program>> {
     // stills: the frames asked for looked at first, each on its own (frames are pure). When none of them shows 3D,
     // their render needs no rows, and a 2D piece's still skips stepping its whole timeline (an 80 s film's still took
     // 16 s here, all of it the rows' pass finding no 3D)
@@ -90,7 +90,7 @@ pub(crate) fn scene_program_checked(js: &Path, dir: &Path, upto: i64, wanted: Op
     let Some((frames, w, h, fps)) = got else { return Ok(None) };
     // the count too: tools/bevy-parity charges raea the time a frame takes to step (docs/control.feature FC0a)
     raea_runtime_react::startup_mark(&format!("the 3D's rows: {} frames stepped", frames.len()));
-    let p = program(&frames, w, h, fps);
+    let p = program(&frames, w, h, fps, alpha);
     raea_runtime_react::startup_mark("the 3D's rows: program made");
     // a still or an --at list: its own frames (the rest are only stepped, or copies: scene_frames)
     let frames: Vec<(i64, Frame)> = match wanted.map(|w| w.iter().copied().collect::<std::collections::HashSet<i64>>()) {

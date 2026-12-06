@@ -6,7 +6,7 @@
 #
 #   tools/skills.sh gen     write skills/skills/raea/reference/{cli,feed,files,sdk,app,platforms}.md, and copy the craft guides
 #                           (sdk/guides/craft, what `raea guide` prints) into the skill (copies() below: bevy/ as 3d/,
-#                           motion.md and motion/, and the router, floor, rubric, modes/, verbs/ and checks/ under craft/), so a
+#                           motion.md and motion/, and the router, floor, modes/, verbs/ and checks/ under craft/), so a
 #                           clone of raea-skills reads whole without raea; commit them in raea-skills, then the pointer here
 #   tools/skills.sh check   the drift gate (SK3, in L0): fails on a stale reference, a retired word, a flag a verb
 #                           doesn't take, a RAEA_* variable nothing reads, or a relative link that goes nowhere, each
@@ -44,7 +44,7 @@ copies() {
   for g in sdk/guides/craft/bevy/*.md sdk/guides/craft/bevy/NOTICE; do printf '%s\t3d/%s\n' "$g" "${g##*/}"; done
   printf '%s\tmotion.md\n' sdk/guides/craft/motion.md
   for g in sdk/guides/craft/motion/*.md; do printf '%s\tmotion/%s\n' "$g" "${g##*/}"; done
-  for g in ROUTER.md floor.md rubric.md NOTICE; do printf '%s\tcraft/%s\n' "sdk/guides/craft/$g" "$g"; done
+  for g in ROUTER.md floor.md NOTICE; do printf '%s\tcraft/%s\n' "sdk/guides/craft/$g" "$g"; done
   # building anything as components (raea guide components; docs/components.md): at the skill's root, beside its routers
   printf '%s\tcomponents.md\n' sdk/guides/craft/components.md
   for g in sdk/guides/craft/modes/*.md; do printf '%s\tcraft/modes/%s\n' "$g" "${g##*/}"; done
@@ -216,7 +216,7 @@ gen_files() {
     echo "A field marked ? may be left out."
     echo
     echo '```ts'
-    grep -v '^// Generated' "$ROOT/sdk/raea/src/brief.gen.ts" | sed '/^$/d'
+    cat "$ROOT/sdk/raea/src/brief.gen.ts" "$ROOT/sdk/raea/src/brief-goal.gen.ts" | grep -vE '^(// Generated|import type|export type \* from)' | sed '/^$/d'
     echo '```'
   }
   rm -rf "$tmp"

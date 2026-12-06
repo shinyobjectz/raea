@@ -83,7 +83,7 @@ pub struct CutPlan {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(optional_fields)]
-#[ts(rename = "Beat")]
+#[ts(rename = "CutBeat")]
 pub struct Beat {
     /// where it starts, in seconds from the cut's start (0 for the first)
     pub at: f64,

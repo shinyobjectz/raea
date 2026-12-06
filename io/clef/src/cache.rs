@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 use crate::client::Call;
 
-/// raea ask's own folder: answers, kept media and this cache.
+/// The ask record's folder (apps/ask): answers, kept media and this cache.
 pub fn dir() -> PathBuf {
     raea_io_home::env_path("RAEA_ASK_DIR", ".raea/ask")
 }

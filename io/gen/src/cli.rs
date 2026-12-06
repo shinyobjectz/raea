@@ -49,11 +49,31 @@ fn write_or_print(v: &J, out: Option<&str>) -> Result<String, String> {
     }
 }
 
-fn runner<'a>(args: &[String], base: &Path, local: Option<&'a dyn Local>) -> Run<'a> {
+/// The flags a verb that spends takes, each with whether a value follows it. Anything else is refused, so a misspelt
+/// guard (`--no-tripoo`) or a cap that doesn't read (`--max-cents 2.50`) stops the run instead of spending past it.
+const RUN_FLAGS: &[(&str, bool)] = &[("-o", true), ("--max-cents", true), ("--exact", false), ("--comfy-on-replicate", false), ("--no-local", false), ("--no-tripo", false)];
+const MAKE_FLAGS: &[(&str, bool)] = &[("--model", true), ("--image", true), ("--seconds", true), ("--aspect", true), ("--plan", false), ("--h", true), ("--dims", true), ("--turn", true), ("--faces", true)];
+
+/// args (after the verb's positional ones, from `from`) refused when any isn't one of `known`, or a flag's value is missing.
+fn only(args: &[String], from: usize, known: &[&[(&str, bool)]]) -> Result<(), String> {
+    let mut i = from;
+    while let Some(a) = args.get(i) {
+        let Some(&(_, takes)) = known.iter().flat_map(|k| k.iter()).find(|(f, _)| f == a) else {
+            return Err(format!("raea gen {}: {a:?} isn't one of its flags\n{USAGE}", args[0]));
+        };
+        if takes && args.get(i + 1).is_none() {
+            return Err(format!("raea gen {}: {a} takes a value", args[0]));
+        }
+        i += if takes { 2 } else { 1 };
+    }
+    Ok(())
+}
+
+fn runner<'a>(args: &[String], base: &Path, local: Option<&'a dyn Local>) -> Result<Run<'a>, String> {
     let dir = flag(args, "-o").map(PathBuf::from).unwrap_or_else(|| base.join("gen"));
     let mut r = Run::new(dir, base.to_path_buf());
-    if let Some(c) = flag(args, "--max-cents").and_then(|c| c.parse().ok()) {
-        r.max_cents = c;
+    if let Some(c) = flag(args, "--max-cents") {
+        r.max_cents = c.parse().map_err(|_| format!("--max-cents takes whole cents (250 for $2.50), got {c:?}"))?;
     }
     r.policy.exact = args.iter().any(|a| a == "--exact");
     r.policy.comfy_on_replicate = args.iter().any(|a| a == "--comfy-on-replicate") || crate::setting("RAEA_COMFY_ON") .as_deref() == Some("replicate");
@@ -63,7 +83,7 @@ fn runner<'a>(args: &[String], base: &Path, local: Option<&'a dyn Local>) -> Run
         r.policy.local = l.names();
         r.local = Some(l);
     }
-    r
+    Ok(r)
 }
 
 pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, String> {
@@ -89,9 +109,10 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
         }
         "plan" | "run" => {
             let path = args.get(1).ok_or(USAGE)?;
+            only(args, 2, &[RUN_FLAGS])?;
             let flow = read_flow(path)?;
             let base = Path::new(path).parent().map(Path::to_path_buf).unwrap_or_default();
-            let r = runner(args, &base, local);
+            let r = runner(args, &base, local)?;
             if verb == "plan" {
                 return write_or_print(&r.plan(&flow)?, None);
             }
@@ -101,6 +122,7 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
         }
         "image" | "video" | "music" | "sfx" | "speech" | "mesh" | "text" => {
             let prompt = args.get(1).filter(|p| !p.starts_with("--")).ok_or(USAGE)?;
+            only(args, 2, &[RUN_FLAGS, MAKE_FLAGS])?;
             let images: Vec<&str> = args.windows(2).filter(|w| w[0] == "--image").map(|w| w[1].as_str()).collect();
             let mut flow = Flow::default();
             for (k, f) in images.iter().enumerate() {
@@ -149,7 +171,7 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
             flow.out = vec!["out".into()];
             flow.check()?;
             let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
-            let r = runner(args, &cwd, local);
+            let r = runner(args, &cwd, local)?;
             if args.iter().any(|a| a == "--plan") {
                 return write_or_print(&r.plan(&flow)?, None);
             }

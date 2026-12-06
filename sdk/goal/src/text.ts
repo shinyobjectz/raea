@@ -64,3 +64,18 @@ export function inOrder(want: string[], got: string[]): number {
   }
   return row[got.length] / want.length
 }
+
+// A finding's quoted text, safe to print. 12-05, Dutch run 9: a caption's text cut at 40 UTF-16 units split an emoji, the
+// report held half of it, and printing it broke the check ("Conversion from string failed: invalid utf-8 sequence").
+
+/** a lone half of a surrogate pair: no character, and nothing UTF-8 can hold */
+const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
+
+/** `s` with any half character replaced by U+FFFD */
+export const wellFormed = (s: string): string => s.replace(LONE, "�")
+
+/** `s` cut to at most `n` characters (whole code points, never half an emoji), with "..." when it was longer */
+export function quote(s: string, n: number): string {
+  const cs = Array.from(s)
+  return cs.length > n ? `${cs.slice(0, n).join("")}...` : s
+}

@@ -1,4 +1,4 @@
-//! The paint look's worlds on the camera row (a <Look cuts>): split from lib.rs, which is at its 500-line limit.
+//! The paint look's worlds on the camera row (a <Look cuts>).
 use super::*;
 
 /// The paint look's worlds (a <Look cuts>: raea-render's paint.rs, paint_world.wesl): each of up to four cuts' centre,

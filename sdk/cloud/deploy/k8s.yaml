@@ -39,7 +39,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: raea
-          image: ghcr.io/YOUR-ORG/raea-cloud:0.1.1
+          image: ghcr.io/YOUR-ORG/raea-cloud:YOUR-RAEA-VERSION
           ports:
             - containerPort: 8080
           envFrom:

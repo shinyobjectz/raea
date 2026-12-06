@@ -135,7 +135,7 @@ pub const KEEP_BUFFER_AT: usize = 1 << 16;
 /// (buffers/NAME.json, NAME its content's BLAKE3), so what holds the shape holds 40 characters
 /// (docs/render-memory.feature RM8). halcyon's palms were 263 MB of vertex arrays as text, held by the React scene,
 /// every frame's program row, the store and the evaluator: two of them 51 MB each. None for a short one, one already
-/// kept, or when the caches folder can't be written (the text then goes as it is).
+/// kept, or when the caches folder can't be written (the text then goes as it is). The folder is pruned (kept.rs).
 pub fn kept_buffer(expr: &str) -> Option<String> {
     let json = expr.strip_prefix("buffer:")?;
     if json.len() < KEEP_BUFFER_AT || json.starts_with('@') {
@@ -145,7 +145,10 @@ pub fn kept_buffer(expr: &str) -> Option<String> {
     let name = &hex.as_str()[..32];
     let dir = crate::kept::caches()?.join("buffers");
     let p = dir.join(format!("{name}.json"));
-    if !p.exists() {
+    if p.exists() {
+        crate::kept::touch(&p);
+    } else {
+        crate::kept::prune_once(&dir);
         let part = dir.join(format!(".{name}.{}.part", std::process::id()));
         std::fs::create_dir_all(&dir).ok()?;
         std::fs::write(&part, json).ok()?;
@@ -161,7 +164,9 @@ pub fn buffer_json(b: &str) -> Result<std::borrow::Cow<'_, str>, String> {
         return Err(format!("buffer:@{name}: not a kept buffer's name"));
     }
     let p = crate::kept::caches().ok_or("no caches folder for a kept buffer")?.join("buffers").join(format!("{name}.json"));
-    std::fs::read_to_string(&p).map(std::borrow::Cow::Owned).map_err(|e| format!("buffer:@{name}: {}: {e}", p.display()))
+    let json = std::fs::read_to_string(&p).map_err(|e| format!("buffer:@{name}: {}: {e}", p.display()))?;
+    crate::kept::touch(&p);
+    Ok(std::borrow::Cow::Owned(json))
 }
 
 #[cfg(test)]

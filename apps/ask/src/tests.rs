@@ -11,7 +11,7 @@ use crate::prepare::{self, Piece, VOICE};
 use crate::runner::{self, Answer, Entry, Event, Opts};
 
 fn rubric() -> String {
-    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/guides/craft/rubric.md")).expect("the craft rubric")
+    std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/guides/craft/verbs/critique.md")).expect("the critique guide")
 }
 
 pub(crate) fn setup() {
@@ -165,10 +165,4 @@ fn a_pool_spent_partway_keeps_what_came_and_the_rest_waits() {
     assert_eq!((sum.calls, sum.answered, sum.waiting), (2, 2, 2));
     assert_eq!(got.iter().filter(|a| a.waits.as_deref().is_some_and(|w| w.contains("used up"))).count(), 2);
     assert_eq!(CALLS.load(Ordering::SeqCst), 3, "nothing is sent after the pool is spent");
-}
-
-#[test]
-fn own_words_keep_their_id() {
-    assert_eq!(crate::verbs::own_id("Does the music fight the voice?"), "own-does-the-music-fight-the-voice");
-    assert_eq!(crate::verbs::own_id("Does the music fight the voice?"), crate::verbs::own_id("does the MUSIC fight the voice"));
 }

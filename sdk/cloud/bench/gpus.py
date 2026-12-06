@@ -1,6 +1,7 @@
 # raea cloud's GPU bench (docs/cloud-render.feature CR2): the same raea renders and Blender Cycles scenes on each
 # Modal GPU kind, so a render's price per frame is measured, not guessed. From sdk/cloud:
 #
+#   export RAEA_VERSION=X.Y.Z                                        # the raea release to measure: no default
 #   MODAL_PROFILE=raea modal run bench/gpus.py                       # every kind in KINDS
 #   MODAL_PROFILE=raea modal run bench/gpus.py --gpus L4,L40S        # some
 #   MODAL_PROFILE=raea modal run bench/gpus.py --gpus none           # the CPU only (llvmpipe, Cycles on CPU)
@@ -24,7 +25,10 @@ import modal
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(CLOUD))
-RAEA = os.environ.get("RAEA_VERSION", "0.1.6")
+# the release is named at a run, and the image carries it to the containers (.env below), whose results record it
+RAEA = os.environ.get("RAEA_VERSION", "")
+if modal.is_local() and not RAEA:
+    raise SystemExit("bench: set RAEA_VERSION to the raea release to measure")
 BLENDER = "5.3.0"
 LAUNCHER = "https://download.blender.org/release/BlenderBenchmark2.0/launcher/benchmark-launcher-cli-3.3.0-linux.tar.gz"
 KINDS = ["T4", "L4", "A10", "L40S", "RTX-PRO-6000", "A100-40GB", "H100"]
@@ -51,7 +55,7 @@ image = (
     )
     # NVIDIA's Vulkan driver by the library the container runtime mounts (Modal passes no ICD file in)
     .add_local_file(os.path.join(CLOUD, "image", "nvidia_icd.json"), "/usr/share/vulkan/icd.d/nvidia_icd.json", copy=True)
-    .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all"})
+    .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all", "RAEA_VERSION": RAEA})
     .add_local_file(os.path.join(CLOUD, "test", "gpu", "edit.tsx"), "/opt/scenes/edit.tsx")
     .add_local_file(os.path.join(REPO, "bench", "realtime", "cases", "solari.tsx"), "/opt/scenes/solari.tsx")
     .add_local_file(os.path.join(CLOUD, "deploy", "modal", "prices.py"), "/opt/bench/prices.py")
@@ -69,7 +73,7 @@ def sh(cmd, env=None, timeout=1800):
 
 
 def frame_log(path):
-    # RAEA_FRAME_LOG: frame, react, sync, draw3d, gpu3d, page, gpupage, gpu (ms), tab-separated
+    # RAEA_FRAME_LOG: frame, react, sync, gpu (ms), tab-separated
     try:
         rows = [[float(x) for x in l.split("\t")] for l in open(path) if l.strip() and l[0].isdigit()]
     except OSError:
@@ -77,7 +81,7 @@ def frame_log(path):
     if not rows:
         return None
     mean = lambda i: round(sum(r[i] for r in rows) / len(rows), 2)
-    cols = ["react", "sync", "draw3d", "gpu3d", "page", "gpupage", "gpu"]
+    cols = ["react", "sync", "gpu"]
     return {"frames": len(rows), **{c: mean(i + 1) for i, c in enumerate(cols) if i + 1 < len(rows[0])}}
 
 

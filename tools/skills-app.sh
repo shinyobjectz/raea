@@ -1,4 +1,4 @@
-# Sourced by tools/skills.sh (its feed app, split out to keep it under 500 lines): where the feed app's files are read
+# Sourced by tools/skills.sh (its feed app): where the feed app's files are read
 # from, as APP and APP_REV, and app_show and app_grep to read them. The app is the one in this tree when the tree has it
 # (apps/app is raea's own since 11-16, docs/public-first.feature), read as its files are, so what's generated follows the
 # commit being checked. A tree without it (before 11-16) reads RAEA_APP, the app's own checkout (default apps/app; L0

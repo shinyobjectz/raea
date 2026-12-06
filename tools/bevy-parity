@@ -2,8 +2,9 @@
 # Bevy's own examples against their TSX ports (docs/control.feature FC0a): each example runs as Bevy wrote it
 # (bench/bevy-parity's host, raea's Bevy, a fixed 60 fps clock) and as sdk/raea/bench/bevy-parity/<path>.tsx through
 # raea, the same parity probe (systems/parity) in both, and they're compared three ways at each listed frame:
-#   pixels  SSIM of the two frames (P26's ffmpeg ssim), passes at 0.98; and the worst 32 px tile's mean grey difference
-#           (0-255), passes at 24: whole-frame SSIM forgives a small subject (a sprite on the wrong cell scored 0.989)
+#   pixels  SSIM of the two frames (bench/lib/compare.sh, P26's), passes at 0.98; and the worst 32 px tile's mean grey
+#           difference (0-255), passes at 24: whole-frame SSIM forgives a small subject (a sprite on the wrong cell
+#           scored 0.989)
 #   cost    batch_keys (distinct mesh+material pairs drawn, about a draw call each), entities, frame_ms: passes when
 #           raea's batch_keys and frame time are at most 1.25x the example's (wall time is this machine's, same run);
 #           raea's frame time is its update's (frame_ms) plus React's step of a frame for its 3D (step_ms)
@@ -21,6 +22,7 @@
 # BEVY_SRC (~/.cache/raea-vendor/bevy-0.20.0).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+. "$ROOT/bench/lib/compare.sh"
 cd "$ROOT" || exit 2
 BEVY_SRC=${BEVY_SRC:-$HOME/.cache/raea-vendor/bevy-0.20.0}
 HOST=${RAEA_PARITY_HOST:-$ROOT/target/release/raea-bevy-parity}
@@ -47,8 +49,9 @@ report() {
     excluded=$(grep -c '^[^#]' docs/bevy-parity/excluded.tsv 2>/dev/null || echo 0)
     echo "Examples: **$total**, ported **$ported**, passing **$pass**, excluded **$excluded** (docs/bevy-parity/excluded.tsv), left **$((total - pass - excluded))**."
     echo
-    echo "raea's frame ms is its update's plus the time React takes to step a frame for its 3D (step), which the example"
-    echo "doesn't pay."
+    echo "Frame ms on both sides is the probe's (systems/parity): the median update after the App's first five, so"
+    echo "neither side's load or screenshot readback counts. raea's is its update's plus the time React takes to step a"
+    echo "frame for its 3D (step), which the example doesn't pay."
     echo
     echo "| example | frame | ssim | worst tile | batch keys (bevy / raea) | entities (bevy / raea) | meshes (bevy / raea) | materials (bevy / raea) | frame ms (bevy / raea = update + step) | pass | why |"
     echo "|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|"
@@ -99,6 +102,7 @@ for row in "${rows[@]}"; do
   [ -d "$(dirname "$tsx")" ] && ln -sfn "$BEVY_SRC/assets" "$(dirname "$tsx")/assets"
   for f in ${frames//,/ }; do
     why=""
+    # the example's line at frame f: its counts, and its time measured as raea's below (the probe's steady median)
     b=$(jq -c "select(.frame == $f)" "$d/bevy.jsonl" 2>/dev/null | tail -1)
     [ -z "$b" ] && b='{"batch_keys":null,"entities":null,"meshes":null,"materials":null,"frame_ms":null}' && why="the example wrote no frame $f"
     r='{"batch_keys":null,"entities":null,"meshes":null,"materials":null,"frame_ms":null}'
@@ -113,9 +117,9 @@ for row in "${rows[@]}"; do
         --snapshot "$(perl -e "printf '%.4f', $f / 60")" "$d/raea/$f.png" --seconds "$(perl -e "printf '%.4f', ($f + 14) / 60")" > "$d/raea-play-$f.log" 2>&1; then
       why="${why:+$why; }raea play failed: $(grep -iE 'error|refused|panick' "$d/raea-play-$f.log" | tail -1 | cut -c1-140)"
     else
-      # the counts from the last update before the readback; its time the median update after the first five (the
-      # last line holds the readback's stall, the first the load)
-      r=$(jq -s -c 'if length == 0 then null else (.[-1] + {frame_ms: ((.[5:] // .) | map(.frame_ms) | sort | .[length / 2 | floor])}) end' "$d/raea-$f.jsonl" 2>/dev/null)
+      # the counts and the time from the last update before the readback; the time is the probe's, as on Bevy's side:
+      # the median update after the App's first five (systems/parity), so the load and the readback's stall are out
+      r=$(jq -s -c '.[-1]' "$d/raea-$f.jsonl" 2>/dev/null)
       [ -z "$r" ] || [ "$r" = null ] && r='{"batch_keys":null,"entities":null,"meshes":null,"materials":null,"frame_ms":null}'
       # and what a frame costs before Bevy sees it: React stepped through it for its 3D (the startup trace's marks over
       # the frames stepped after frame 0, whose step is the mount, as Bevy's setup is out of its frame time), which
@@ -123,7 +127,7 @@ for row in "${rows[@]}"; do
       step=$(perl -ne '$a = $1 if /startup:\s+([\d.]+) ms  the 3D.s rows: frame 0 stepped/; ($b, $n) = ($1, $2) if /startup:\s+([\d.]+) ms  the 3D.s rows: (\d+) frames stepped/; END { printf "%.3f", ($b - $a) / ($n - 1) if $n > 1 && defined $a }' "$d/raea-$f.log")
       r=$(jq -c --argjson s "${step:-null}" '. + {step_ms: $s, cost_ms: (if .frame_ms == null then null else ((.frame_ms + ($s // 0)) * 1000 | round / 1000) end)}' <<< "$r")
       if [ -f "$d/bevy/$f.png" ] && [ -f "$d/raea/$f.png" ]; then
-        s=$(ffmpeg -hide_banner -nostats -i "$d/bevy/$f.png" -i "$d/raea/$f.png" -lavfi "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]ssim" -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)
+        s=$(ssim "$d/bevy/$f.png" "$d/raea/$f.png")
         s=${s:-null}
         # the worst tile: the two frames' difference, grey, averaged over 32 px squares, its largest value
         t=$(ffmpeg -hide_banner -loglevel error -i "$d/bevy/$f.png" -i "$d/raea/$f.png" -filter_complex "[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]blend=all_mode=difference,format=gray,scale=iw/32:ih/32:flags=area" -f rawvideo -pix_fmt gray - | od -An -tu1 -v | tr -s ' ' '\n' | sort -n | tail -1)

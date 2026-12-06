@@ -218,7 +218,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And a part's plan is its own `lod` (Mesh3d, Model, and every part inside an Entity with a transform or a Group
         that has one), else the `lod` of the plan's object of its name
       When a frame shows a planned part at a finer level than its plan (raea-runtime-lod-plan)
-      Then the render's end checks, `raea scene stage` and `raea check --quick` say `lod-closer`: the part, its plan,
+      Then the render's end checks and `raea scene stage` say `lod-closer`: the part, its plan,
         the level it is seen at, how much of the frame it spans at its largest and on which frame, how many frames it
         is closer on, and the fix (build it for that level and plan it there, or keep the camera off it)
       And one level finer is a warning, two or more an error, which fails the render as any error does
@@ -318,7 +318,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given a goal job
       Then `raea goal check` runs every `run` rule at every status, the Stop hook's included, and holds the job on one
         that fails or outlives its timeout, with its exit code and last line ("run")
-      And a `says` rule is clear only when review/judge/NAME.json, written by `raea goal judge [DIR] [--by claude|kimi]`
+      And a `says` rule is clear only when review/judge/NAME.json, written by `raea goal judge [DIR] [--by claude|kimi|clef]`
         (a fresh session that may only read: Read, Grep and Glob), found it true at a time no earlier than the work's
         newest file, the job's own review/, .raea/, NOTES.md, .git and node_modules left out, compared at whole seconds
         ("says")
@@ -431,8 +431,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       When it saves a composition, brief.ts or a check
       Then the hook runs `raea goal check FILE --at edit` on a saved composition, or on any file under a brief with a
         `make` job, and hands back what it found when it fails
-      And the quick check is the stills pack (`at: ["edit"]`), which reads apps/check's three-stills measure; the hook
-        has no path of its own to it
+      # Removed with the stills pack (docs/check.feature CK1): nothing is checked after a save; a render checks its
+      # own output at its end
 
     @needs:MK32
     Scenario: MK34. Render: every render ends with the render moment
@@ -456,6 +456,10 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And the seen pack holds it until its contact sheet has been shown since its last render (FILE.seen.json: the
         render's time and size, what the agent said it sees and would change, at least 80 characters), and the
         surprise pack, when on, until it names its moment in seconds and what it is
+      And it holds a video until its design is judged too, on its frames at full size (FILE.looks/, six through the
+        cut, made by `raea goal seen FILE`): `--look "..."`, at least 80 characters on its type, captions, cards and
+        end beside a reference and what was changed, since a sheet's tiles show what happens and never how it looks
+        (12-01, Shane on Dutch: "why do components not look good. is it even proofing or reviewing the work?")
       And on a Mac the same packs hold through `raea goal seen FILE` (the sheet, shown in the raea app with
         `raea show`) and `raea goal seen FILE "WHAT I SEE AND WOULD CHANGE"`, which write FILE.seen.json; raea cloud's
         publish tool writes it through the same command
@@ -520,8 +524,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         check`, `raea sound check`, `raea frames place`, `--plan`, plan.org, the hook's quick path, runtime/cut-plan and
         runtime/goal-plan, sdk/cloud/server's check code, raea cloud's make-checks logic, publish gate, naming and count
         checks, and the method paragraphs (RAEA, SOUND, CRAFT, NAMING, SIZES)
-      And `raea check` stays a top-level instrument (MK45): its VIDEO and --quick measures are what the floor and stills
-        packs read, and its taste lines are held by the taste pack (MK47); it never decides done
+      And `raea check` stays a top-level instrument (MK45): its VIDEO measures are what the floor pack reads (--quick and
+        --taste are gone, MK47); it never decides done
       And every project's first message carries one paragraph on the loop: write the contract, work, run
         `raea goal check`, fix what it names, until it says done
       And `rg` over raea, raea-platform, raea-skills and raea-feed finds none of the gone names outside this file and
@@ -576,9 +580,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         or shot goal's steps (`make blockout|refs|gen|pick-sheet|pick|prep|kit|framing|lenschart|place`)
       And the instruments stay top-level, shared by every goal: `check`, `world`, `ask`, `judge`, `findings`, `scene`,
         `media`, `words`, `song`, `track`; they measure and never decide done
-      And an old name is refused with where it went (`raea make check` is now `raea goal check`; `raea clothes` is now
-        `raea make clothes`; `raea make plan` is now `raea make blockout`; `raea next` is now `raea goal next`; `raea
-        part` is gone), never run under it
+      And an old name is refused with where it went (`raea make check` is gone, `raea check` is the one check; `raea
+        clothes` is now `raea make clothes`), never run under it; a name older than the release before is no verb at all
       And docs/make.feature is this file, and the help, the manual, the guides and the skill teach only the new names
 
     @needs:MK31
@@ -597,13 +600,12 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And core/brief's doctor says a name given twice and an `after` naming no goal
       And core/brief tests and sdk/goal/test/contract.test.ts hold it
 
-    @needs:MK43 @needs:MK45
-    Scenario: MK47. Every rule a project registers runs inside the loop
-      Given taste lines (the person's, the workspace's, the project's) with checks, and a person's signed asks (raea notes)
-      Then the taste pack runs them through `raea check`'s rules at the moments they name, and their findings are the
-        goal check's, so no registered rule runs only when an agent remembers an instrument
-      And the story SDK's checks (raea/story `storyCheck`) are taste-line checks or a goal's `checks`, never a file of
-        their own that nothing runs
+    @done
+    Scenario: MK47. No rule a project registers runs inside an agent's loop
+      Given taste lines (the person's, the workspace's, the project's) and a person's signed asks
+      Then none runs inside an agent's loop: the taste pack is gone and `raea check --taste` is refused (engine/cli/goal
+        gone()), so the one check (check.feature) is the only check an agent's work meets
+      And the story SDK's checks are a goal's `checks`, never a file of their own
 
 
   Rule: The cut, read as an editor reads it (Shane, 11-29: Kuleshov, Eisenstein's methods of montage, Murch's Rule of Six)
@@ -612,40 +614,30 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     # in fMRI), Eisenstein's collision of shots, Murch's six reasons for a cut weighed emotion 51%, story 23%, rhythm
     # 10%, eye trace 7%, the screen's plane 5%, its 3D space 4%, given up from the bottom. Murch's weights are his
     # judgment, not measurements: raea uses them as an order, never as a score. The story SDK says what a piece is
-    # about; these say what each cut does to it. Status 11-29: built in raea #269 (sdk/goal packs/montage.ts,
-    # test/montage.test.ts; core/brief cut.rs Beat).
+    # about; these say what each cut does to it. Status 11-29: built in raea #269. 12-06: the montage pack and the beat
+    # critic are out (check.feature: one check, nothing grades an agent's plan); the craft stays in the guide.
 
-    Scenario: MK48. A cut plan's beats say what each part must make the viewer feel and understand, before it's cut
-      Given a cut goal's plan (`cut({ cuts: [{ id, beats: [...] }] })`)
-      Then each beat has `at` (seconds from the cut's start, the first at 0, in order) and `feel` in the person's words,
-        and may say `story` (what the viewer understands by its end), `asl` (its average shot length in seconds) and
-        `tempo` ("build": shots shorter as it goes, "release": longer, "hold": even)
-      And core/brief's doctor says a beat out of order, one with no feel, a tempo that isn't one of the three and an asl
-        that isn't above 0
-      And Dutch's cuts fail today: none says what any of its parts should make anyone feel
+    @done
+    Scenario: MK48. A cut's beats are the agent's plan, in its notes, never brief.ts
+      Given an agent planning a cut beat by beat (what each part makes the viewer feel and understand, and its pace)
+      Then the plan is in its notes, never in brief.ts, which holds only what the brief asks (check.feature), and the
+        guides say so (craft/story/montage.md, craft/motion/brief.md)
+      And a brief.ts that still has `beats` is read as before (core/brief keeps the field) and nothing grades them
 
-    Scenario: MK49. Emotion and story are judged on the cut in sequence, by a fresh critic
-      Given a cut goal whose plans have beats
-      Then each beat is a `says` rule (`beat_<cut>_<n>`, contract.ts saysOf): "in out/cuts/<cut>_<W>x<H>.mp4, from A s
-        to B s, watched in sequence as cut, the viewer feels <feel>, and by its end understands <story>", judged by
-        `raea goal judge` with the goal's own `says` rules and held by the says pack at done
-      And it's asked of the shots as cut, never one by one: what a shot means comes from its neighbours (Kuleshov)
-      And no measure stands in for them: they're Murch's top two, 74% of his weight
+    @done
+    Scenario: MK49. No critic judges a cut's emotion or story
+      Given a cut
+      Then no model is asked whether it makes the viewer feel its beats: `raea goal judge` is gone (engine/cli/goal
+        gone()), and emotion and story stay the editor's, from the guide, never a score
 
-    Scenario: MK50. Each beat's pace is its plan (Eisenstein's metric montage)
-      Given a delivered cut whose plan's beats say `asl` or `tempo`
-      Then the montage pack finds its hard cuts in its own frames (one ffmpeg pass, 48 pixels wide) and, for each beat,
-        its shots must average within a third of its asl, and a build's shot lengths must shorten (Kendall's tau under
-        -0.2), a release's lengthen (over 0.2), with three shots or more; each miss is an error naming the beat's feel,
-        the lengths it has and which way to go
-      And sdk/goal/test/montage.test.ts holds it
+    @done
+    Scenario: MK50. No pack measures a cut against the agent's own plan
+      Given a brief.ts that names the montage pack (`packs: { montage: true }`)
+      Then the pack is skipped and the check's doctor says it's gone and why (sdk/goal run.ts GONE_PACKS), never a crash
+      And sdk/goal/test/contract.test.ts holds it
 
-    Scenario: MK51. Eye trace, screen direction and tone across every cut, in Murch's order
-      Given any delivered cut (`packs: { montage: false }` switches it off)
-      Then at each cut: the focal point on the two sides (the largest face the scene reader finds, else where the
-        frame's contrast gathers) more than 0.4 of the frame's diagonal apart is an eye-trace warning; sideways motion
-        on both sides (over 0.15 widths a second) in opposite directions is a screen-direction warning; a jump in
-        brightness over 0.25 or warmth over 0.08 where no beat starts is a tonal warning
-      And each finding names its Murch weight, so a fix never gives up a higher reason for a lower one
-      And one of them broken at more than half a file's cuts is an error: a habit of the cut, not a choice
-      And a cut on a word stays the sound pack's (edit-on-sound), so no rule is held twice
+    @done
+    Scenario: MK51. Eye trace, screen direction and tone are the editor's, in Murch's order
+      Given any cut
+      Then the guide gives Murch's order for what to give up first (craft/story/montage.md), and no check measures eye
+        trace, screen direction or tone; a cut on a word stays the one check's (sound)

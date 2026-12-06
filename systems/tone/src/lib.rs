@@ -7,3 +7,4 @@ pub mod dsp;
 pub mod fx;
 pub mod tone;
 pub mod tonegraph;
+pub mod defaults;

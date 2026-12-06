@@ -17,6 +17,10 @@ test("a bad id fails", () => {
   expect(() => registerRoot(() => <Composition id="ad 1" component={Uses} width={1080} height={1920} fps={30} durationInFrames={90} />)).toThrow();
 });
 
+test("a deliverable's name is an id: underscores pass (12-05)", () => {
+  expect(() => registerRoot(() => <Composition id="client_concept_hook_v1" component={() => null} width={1080} height={1920} fps={30} durationInFrames={9} />)).not.toThrow();
+});
+
 test("registering twice fails", () => {
   registerRoot(() => <Composition id="a" component={Uses} width={1080} height={1920} fps={30} durationInFrames={9} />);
   expect(() => registerRoot(() => null)).toThrow();

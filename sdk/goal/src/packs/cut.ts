@@ -7,12 +7,14 @@
 //   say      every phrase each cut must say, heard or shown; `every: false` phrases once across the cuts
 //   never    no banned phrase heard or shown
 //   cta      each cut ends on the CTA (in its last `within` seconds, 8 by default), heard or shown
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
 import type { CutGoal, CutPlan } from "raea/brief.gen"
 import type { FileFacts, Job, Manifest } from "../facts.ts"
 import { has, inOrder, joined, norm, SAY_GAP, saidAt } from "../text.ts"
+import { quote } from "../text.ts"
+import { asDigits } from "./numbers.ts"
 
 export const CTA_WITHIN = 8
 /** how much of the CTA a run of words must have, in order */
@@ -60,6 +62,21 @@ export function shown(m: Manifest | null): [string, number][] {
   return out
 }
 
+/** what each frame from `from` (s) on shows, its texts read together in the order drawn: an end card draws its CTA as
+ *  lines (12-04, Elfster run 4: "Make your Wishlist and organize your Gift Exchange on Elfster." over "It's free.", each
+ *  alone under the CTA's share, and a cut ending on its CTA was failed for none) */
+export function shownTogether(m: Manifest | null, from: number): string[] {
+  if (!m) return []
+  const fps = m.fps && m.fps > 0 ? m.fps : 30
+  const out = new Set<string>()
+  for (const fr of m.frames ?? []) {
+    if (fr.frame / fps < from) continue
+    const s = (fr.text ?? []).filter((t) => (t.opacity ?? 1) > 0.05).map((t) => norm(t.text ?? "")).filter(Boolean).join(" ")
+    if (s) out.add(s)
+  }
+  return [...out]
+}
+
 const cutJob = (j: Job) => (j.contract?.kind === "cut" ? (j.contract.cut ?? null) : null)
 const cutFile = (f: FileFacts) => {
   const c = f.contract?.kind === "cut" ? f.contract.cut : undefined
@@ -69,10 +86,11 @@ const cutFile = (f: FileFacts) => {
 
 /** what a cut says and shows */
 async function heardOf(f: FileFacts) {
-  const words = await f.words()
-  const spoken = words.map((w) => norm(w.text)).filter(Boolean)
-  const times = words.filter((w) => norm(w.text)).map((w) => w)
-  return { spoken, times, screen: shown(f.manifest) }
+  // numbers said in words as the brief writes them ("pets sixty" is PETS60, "sixty dollars" $60): 12-05, Dutch run 10
+  // one word heard can be two as the brief writes it, and the brief's line is split on its spaces: "Dutch.com" is "dutch
+  // com", "$60" is "60 dollars" (12-06, Dutch: the whole CTA said, read as 73% of it, so every such cut was an ERROR)
+  const words = asDigits(await f.words()).flatMap((w) => norm(w.text).split(" ").filter(Boolean).map((text) => ({ ...w, text })))
+  return { spoken: words.map((w) => w.text), times: words, screen: shown(f.manifest) }
 }
 const onScreen = (s: string, p: string, gap: number) => saidAt(s.split(" "), p, gap) !== null
 
@@ -83,7 +101,7 @@ export const quotesPack = check<Job>({ id: "quotes", text: "every rule quotes th
   if (!existsSync(file)) return found({ says: `no brief text at ${c.brief}: pdftotext -layout BRIEF.pdf ${c.brief}`, fix: `pdftotext -layout BRIEF.pdf ${c.brief}` })
   const text = norm(readFileSync(file, "utf8"))
   const unfound = quotes(c).filter(([, from]) => !has(text, norm(from)))
-  if (unfound.length) found({ says: `not in the brief's text, word for word: ${unfound.map(([what, from]) => `${what} ("${from.slice(0, 60)}")`).join("; ")}` })
+  if (unfound.length) found({ says: `not in the brief's text, word for word: ${unfound.map(([what, from]) => `${what} ("${quote(from, 60)}")`).join("; ")}` })
 })
 
 export const countPack = check<Job>({ id: "count", text: "as many cuts as the brief asks for, or a person's answer saying why not", over: "job", at: ["edit", "done"] }, async (j) => {
@@ -117,8 +135,9 @@ export const shapePack = check<FileFacts>({ id: "shape", text: "each cut in its 
 export const sayPack = check<FileFacts>({ id: "say", text: "every phrase the brief says each cut says, heard or shown", over: "file", at: ["render", "publish", "done"], needs: "words" }, async (f) => {
   const at = cutFile(f)
   if (!at?.c.say?.length) return
-  const { spoken, screen } = await heardOf(f)
-  const on = (p: string) => saidAt(spoken, p, SAY_GAP) !== null || screen.some(([s]) => onScreen(s, p, SAY_GAP))
+  const { spoken } = await heardOf(f)
+  const together = shownTogether(f.manifest, 0)
+  const on = (p: string) => saidAt(spoken, p, SAY_GAP) !== null || together.some((s) => onScreen(s, p, SAY_GAP))
   const missing = at.c.say.filter((p) => p.every !== false && !on(norm(p.text)))
   if (missing.length) found({ says: `never says or shows: ${missing.map((m) => `"${m.text}"`).join(", ")}` })
 })
@@ -143,7 +162,7 @@ export const ctaPack = check<FileFacts>({ id: "cta", text: "each cut ends on the
   const at = cutFile(f)
   const cta = at?.c.cta
   if (!cta) return
-  const { times, screen } = await heardOf(f)
+  const { times } = await heardOf(f)
   const within = cta.within ?? CTA_WITHIN
   const end = f.seconds ?? times[times.length - 1]?.end ?? 0
   const last = times.filter((w) => w.end >= end - within).map((w) => norm(w.text))
@@ -155,9 +174,56 @@ export const ctaPack = check<FileFacts>({ id: "cta", text: "each cut ends on the
   const heard = lines.map((l) => share(l, last))
   const best = Math.max(0, ...heard)
   const line = best > 0 ? lines[heard.indexOf(best)] : cta.text
-  const shownLate = screen.some(([s, t]) => t >= end - within && lines.some((l) => share(l, s.split(" ")) >= CTA_SHARE))
-  if (best < CTA_SHARE && !shownLate) found({ says: `no CTA in its last ${within.toFixed(0)} s (${(best * 100).toFixed(0)}% of the nearest one's words heard there): "${line}"`, seconds: [Math.max(0, end - within), end] })
+  // said and shown together: 12-05, Dutch run 10, the host said "use code PETS60 for sixty dollars off your first" as the
+  // end card showed "Code PETS60: $60 off your first year", and neither alone was 85% of the line
+  const late = shownTogether(f.manifest, end - within)
+  const shownLate = late.some((s) => lines.some((l) => share(l, s.split(" ")) >= CTA_SHARE || share(l, [...last, ...s.split(" ")]) >= CTA_SHARE || share(l, [...s.split(" "), ...last]) >= CTA_SHARE))
+  if (best < CTA_SHARE && !shownLate) {
+    // the takes that say it, so the fix is one `raea cut` away (12-05, a street interview run: every cut ended on a host take
+    // that says "download the app", while two other takes say the brief's "Go to the site" line word for word)
+    const takes = takesSaying(f.root, lines)
+    const where = takes.length ? `; said in ${takes.map((t) => `${t.take} at ${t.at.toFixed(1)} s`).join(", ")}: cut it from there` : "; no take says it: show it on the end card"
+    found({ says: `no CTA in its last ${within.toFixed(0)} s (${(best * 100).toFixed(0)}% of the nearest one's words heard there): "${line}"${where}`, seconds: [Math.max(0, end - within), end] })
+  }
 })
+
+/** the takes in footage/ whose words say one of `lines` (CTA_SHARE of its words in order, inside a window a little longer
+ *  than it), the closest first, three at most */
+export function takesSaying(root: string, lines: string[]): { take: string; at: number; share: number }[] {
+  const dir = path.join(root, "footage")
+  if (!existsSync(dir)) return []
+  const out: { take: string; at: number; share: number }[] = []
+  let names: string[] = []
+  try {
+    names = readdirSync(dir).filter((n) => n.endsWith(".words.json"))
+  } catch {
+    return []
+  }
+  const wants = lines.map((l) => norm(l).split(" ").filter(Boolean)).filter((w) => w.length)
+  for (const n of names) {
+    let ws: { text: string; start_ms: number; end_ms?: number }[] = []
+    try {
+      ws = JSON.parse(readFileSync(path.join(dir, n), "utf8"))
+    } catch {
+      continue
+    }
+    if (!Array.isArray(ws)) continue
+    const heard = asDigits(ws.map((w) => ({ text: String(w.text ?? ""), start: w.start_ms / 1000, end: (w.end_ms ?? w.start_ms) / 1000 })))
+    // one token per word of norm's (it makes "acme.com" two), each at its word's time
+    const flat = heard.flatMap((w) => norm(w.text).split(" ").filter(Boolean).map((t) => ({ t, start: w.start })))
+    const toks = flat.map((x) => x.t)
+    let best: { at: number; share: number } | null = null
+    for (const want of wants)
+      for (let i = 0; i < toks.length; i++) {
+        if (!want.includes(toks[i])) continue
+        const win = toks.slice(i, i + want.length + 3)
+        const sh = inOrder(want, joined(win, want).map(([w]) => w))
+        if (sh >= CTA_SHARE && (!best || sh > best.share)) best = { at: flat[i].start, share: sh }
+      }
+    if (best) out.push({ take: n.replace(/\.words\.json$/, ""), ...best })
+  }
+  return out.sort((a, b) => b.share - a.share).slice(0, 3)
+}
 
 /** a phrase one cut is enough for (`every: false`): some delivered cut says or shows it */
 export const sayOncePack = check<Job>({ id: "say-once", text: "each phrase one cut is enough for, said or shown by one", over: "job", at: ["publish", "done"], needs: "words" }, async (j) => {
@@ -165,10 +231,10 @@ export const sayOncePack = check<Job>({ id: "say-once", text: "each phrase one c
   const once = (c?.say ?? []).filter((p) => p.every === false)
   if (!c || !once.length) return
   const cuts = j.files.filter((f) => cutOf(c, f.path))
-  const heard = await Promise.all(cuts.map(heardOf))
+  const heard = await Promise.all(cuts.map(async (f) => ({ ...(await heardOf(f)), together: shownTogether(f.manifest, 0) })))
   for (const p of once) {
     const n = norm(p.text)
-    const by = heard.some(({ spoken, screen }) => saidAt(spoken, n, SAY_GAP) !== null || screen.some(([s]) => onScreen(s, n, SAY_GAP)))
+    const by = heard.some(({ spoken, together }) => saidAt(spoken, n, SAY_GAP) !== null || together.some((s) => onScreen(s, n, SAY_GAP)))
     if (!by) found({ says: `no cut says or shows "${p.text}" (brief: "${p.from}")` })
   }
 })

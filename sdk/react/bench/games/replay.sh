@@ -4,6 +4,7 @@
 # must be the same pixels. Prints SSIM per frame and PASS when every frame is >= 0.999.
 #   sdk/react/bench/games/replay.sh [GAME...]     (default pong, platformer and arena3d, whose 3D is drawn live)
 cd "$(dirname "$0")/../.."
+. ../../bench/lib/compare.sh
 # pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels: 0.997 for 1.0)
 export RAEA_SIGN=0 RAEA_MARK=0
 GAMES=${*:-pong platformer arena3d}
@@ -42,7 +43,7 @@ for g in $GAMES; do
     if [ ! -f "$OUT/$g-play-$s.png" ]; then line="$line $f:unreached"; worst=0; continue; fi
     RAEA_READBACK=rgba target/release/raea render "bench/games/$g/edit.tsx" --frame "$f" --input "$OUT/$g-input.json" -o "$OUT/$g-render-$s.png" > "$OUT/$g-render.log" 2>&1 \
       || { echo "$g: the render of frame $f failed (see $OUT/$g-render.log)"; status=1; continue 2; }
-    v=$(ffmpeg -i "$OUT/$g-play-$s.png" -i "$OUT/$g-render-$s.png" -lavfi ssim -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)
+    v=$(ssim "$OUT/$g-play-$s.png" "$OUT/$g-render-$s.png")
     line="$line $f:$v"
     worst=$(minf "$worst" "$v")
   done

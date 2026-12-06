@@ -20,6 +20,8 @@
     "./cutout": "./src/cutout.ts",
     "./adjust": "./src/adjust.ts",
     "./words": "./src/words.tsx",
+    "./captions": "./src/captions.tsx",
+    "./airgaps": "./src/airgaps.ts",
     "./region": "./src/region.tsx",
     "./overlay": "./src/overlay.tsx",
     "./panel": "./src/panel.ts",

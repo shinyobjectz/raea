@@ -23,7 +23,7 @@ B. a box and a worker     agent + raea (CPU, always on, cheap) ── raea rende
 ```bash
 cd sdk/cloud
 docker build --platform linux/amd64 -f image/Dockerfile \
-  --build-arg RAEA_VERSION=0.1.1 --build-arg AGENTS="kimi-code" -t raea-cloud .
+  --build-arg RAEA_VERSION=X.Y.Z --build-arg AGENTS="kimi-code" -t raea-cloud .
 export RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)
 docker run -d -p 127.0.0.1:8080:8080 -e RAEA_CLOUD_TOKEN -v raea-home:/home/raea raea-cloud
 curl -H "authorization: Bearer $RAEA_CLOUD_TOKEN" localhost:8080/v1/health
@@ -74,7 +74,8 @@ once by default (the container is the sandbox); pass `onPermission` to decide th
 | `POST /v1/run` `{args, cwd}` | `raea ARGS` in the workspace; NDJSON `{out}`, `{err}`, then `{exit}` |
 | `POST /v1/jobs?args=JSON` | a render job: the body is a project as a tar (zstd, gzip or none), `raea ARGS` runs on it; `{id}` |
 | `GET /v1/jobs/ID?from=N` | the job's output since line N (held up to 20 s for more), and `exit` once it's done |
-| `GET /v1/jobs/ID/out?as=zst` | the files the job made or changed, as a tar (`zst`, `gz` or `tar`); the job is dropped |
+| `GET /v1/jobs/ID/out?as=zst` | the files the job made or changed, as a tar (`zst`, `gz` or `tar`), as often as asked |
+| `DELETE /v1/jobs/ID` | the finished job dropped, once its files have arrived (one nobody drops goes an hour after it ends) |
 | `POST /v1/login?agent=ID` | an agent's terminal sign-in: `{url, code, state}`; `GET` says where it is |
 | `WS /v1/acp?agent=ID` | one agent per socket; each text frame is one ACP JSON-RPC message |
 
@@ -145,7 +146,8 @@ folder, or the nearest one above with `package.json`, `raea.lock` or `brief.ts`;
 worker as a job, prints its output as it comes and lands the files it made back in the project. Every other raea
 command runs on the box. An input outside the project renders on the box, with a line saying why;
 `RAEA_CLOUD_GPU_ROOT` sends a wider folder. A worker that doesn't answer fails the render, unless
-`RAEA_CLOUD_GPU_FALLBACK=cpu`. The project's `out/` goes to the worker empty, and raea renders only into a folder
+`RAEA_CLOUD_GPU_FALLBACK=cpu`; so does one on another raea version than the box, naming both, unless
+`RAEA_CLOUD_GPU_ANY_VERSION=1`. The project's `out/` goes to the worker empty, and raea renders only into a folder
 that exists, so render into `out/` or another folder the project has.
 
 The same jobs work from your own code: `cloud.job(["render", "edit.tsx", "-o", "out/a.mp4"], projectTar)`.
@@ -155,7 +157,7 @@ The same jobs work from your own code: `cloud.job(["render", "edit.tsx", "-o", "
 ```bash
 cd sdk/cloud
 modal secret create raea-cloud RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)
-modal deploy deploy/modal/raea_cloud.py                      # an L4, else A10G, else T4; RAEA_CLOUD_GPU=L40S (or a list) for others
+RAEA_VERSION=X.Y.Z modal deploy deploy/modal/raea_cloud.py   # an L4, else A10G, else T4; RAEA_CLOUD_GPU=L40S (or a list) for others
 ```
 
 Modal builds the image from `image/Dockerfile`. One container takes every request (a job is followed on the
@@ -173,5 +175,9 @@ for the minutes it renders.
 
 ## Test it
 
-`test/smoke.sh 0.1.1` builds the image, starts it with a stand-in agent (test/echo-agent.mjs) and checks the token,
+`npm test` runs the parts that need no container or farm: the server's pure parts (test/units.ts), the memory guard,
+what a render sends the farm (unused-media, farm-blobs), and the farm's planner, media and volume gate (test/farm_*.py,
+with ffmpeg on the PATH). CI runs it on every pull request.
+
+`test/smoke.sh X.Y.Z` builds the image (with that raea release), starts it with a stand-in agent (test/echo-agent.mjs) and checks the token,
 the path rules, a render through `/v1/run` and an ACP turn.

@@ -45,6 +45,8 @@ raea-sys-light-meter = { path = "../../systems/light-meter" }
 raea-runtime-scene3d = { path = "../scene3d" }
 # --review: the fixed cameras
 raea-core-review = { path = "../../core/review" }
+# render --review's tiles and sheets
+raea-runtime-review = { path = "../review" }
 raea-sys-mix = { path = "../../systems/mix" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app"] }
 image = { version = "0.25", default-features = false, features = ["png", "hdr"] }

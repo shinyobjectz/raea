@@ -22,6 +22,7 @@ cd "$(dirname "$0")/../.." || exit 2
 # pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels: 0.997 for 1.0)
 export RAEA_SIGN=0 RAEA_MARK=0
 REPO=$(cd .. && pwd)
+. "$REPO/bench/lib/compare.sh"
 LIST=${1:-bench/corpus/list.txt}
 FILTER=${2:-}
 BIN=$PWD/target/release/raea
@@ -70,11 +71,6 @@ run() {
   if [ -z "$CRASH" ] && [ -n "$d" ] && [ -s "$d/crash.txt" ]; then CRASH="crash: $(head -c 300 "$d/crash.txt" | tr '\n' ' ')"; fi
   if [ -z "$CRASH" ] && grep -q "panicked at" "$log"; then CRASH="panic: $(grep -m1 -A1 'panicked at' "$log" | tr '\n' ' ' | head -c 300)"; fi
   if grep -q "raea-corpus: killed" "$log"; then CRASH="hung: killed after ${limit} s${CRASH:+; }$CRASH"; fi
-}
-
-# ssim A B: SSIM of two images as RGB ("" when ffmpeg couldn't compare them, e.g. different sizes)
-ssim() {
-  ffmpeg -v error -i "$1" -i "$2" -filter_complex "[0]format=rgb24[a];[1]format=rgb24[b];[a][b]ssim=stats_file=-" -f null - 2>&1 | grep -o 'All:[0-9.]*' | tail -1 | cut -d: -f2
 }
 
 # why LOG: the line of a failed run's log that says why

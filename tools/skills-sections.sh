@@ -1,4 +1,4 @@
-# Sourced by tools/skills.sh (its sections, split out to keep it under 500 lines): the hand-written sections of the
+# Sourced by tools/skills.sh (its sections): the hand-written sections of the
 # skill and the craft guides that name their sources (`<!-- sources: PATH ... -->`), cochange()'s SK4 warning when a
 # change touches a section's sources and leaves the section alone (check runs it), and stale(), every such section by
 # how many commits to its sources it has missed (`tools/skills.sh stale`). Reads SK and texts() from skills.sh.

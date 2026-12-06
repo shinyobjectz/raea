@@ -144,8 +144,9 @@ const SMALL = 256 << 10
 
 /** the farm's cache of media (farm.py POST /v1/blobs/have, PUT /v1/blobs/OID), over its own token */
 export interface FarmBlobs {
-  /** which of these it holds; null when this farm has no cache (an older one): the media goes in the tar */
-  have(objects: { oid: string; size: number }[]): Promise<Set<string> | null>
+  /** which of these it holds, and whether it fetches an original of unknown size by its link; null when this farm has
+   *  no cache (an older one): the media goes in the tar */
+  have(objects: { oid: string; size: number }[]): Promise<{ held: Set<string>; links: boolean } | null>
   put(file: string, oid: string, size: number): Promise<void>
 }
 
@@ -156,7 +157,8 @@ export function farmBlobs(url: string, token: string): FarmBlobs {
       const r = await fetch(`${url}/v1/blobs/have`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ objects }) })
       if (r.status === 404) return null
       if (!r.ok) throw new Error(`the farm's media cache answered ${r.status}: ${(await r.text()).slice(0, 200)}`)
-      return new Set(((await r.json()) as { have: string[] }).have)
+      const j = (await r.json()) as { have: string[]; links?: number }
+      return { held: new Set(j.have), links: j.links === 1 }
     },
     async put(file, oid, size) {
       // streamed from the disk: a file is never held in memory (a project's interviews are gigabytes)
@@ -199,7 +201,7 @@ function hashes(file: string) {
  *  farm's cache and named in the job's manifest with no href, so a render's tar holds the code and not the footage
  *  (StreetTalk's 1.9 GB of interviews went in every render's tar, even one frame's). null when the farm has no cache.
  *  `skip`: the tar's excludes. Links are left to the tar, as before. */
-export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string) => boolean = () => false, said: (s: string) => void = () => {}, store = path.join(os.homedir(), ".cache", "raea-offload", "hashes.json")): Promise<{ media: Media[]; sent: number } | null> {
+export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string) => boolean = () => false, said: (s: string) => void = () => {}, store = path.join(os.homedir(), ".cache", "raea-offload", "hashes.json"), instead: Map<string, string> = new Map()): Promise<{ media: Media[]; sent: number; links: boolean } | null> {
   const found: { path: string; abs: string; id: string; size: number; mtime: number }[] = []
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -208,29 +210,104 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
       if (skip(rel)) continue
       if (e.isDirectory()) walk(abs)
       else if (e.isFile()) {
-        const st = statSync(abs)
+        // `instead`: a light copy whose original is here goes as that file, under the light copy's path (originals.ts)
+        const file = instead.get(rel) ?? abs
+        const st = statSync(file)
         const ext = e.name.includes(".") ? e.name.split(".").pop()!.toLowerCase() : ""
-        if (st.size >= LARGE || (st.size >= SMALL && MEDIA.has(ext))) found.push({ path: rel, abs, id: `${st.dev}:${st.ino}`, size: st.size, mtime: st.mtimeMs })
+        if (st.size >= LARGE || (st.size >= SMALL && MEDIA.has(ext))) found.push({ path: rel, abs: file, id: `${st.dev}:${st.ino}`, size: st.size, mtime: st.mtimeMs })
       }
     }
   }
   walk(root)
-  if (!found.length) return { media: [], sent: 0 }
+  if (!found.length) {
+    const can = await farm.have([])
+    return can ? { media: [], sent: 0, links: can.links } : null
+  }
   const h = hashes(store)
   const media: (Media & { abs: string })[] = []
   for (const f of found) media.push({ path: f.path, oid: await h.of(f.abs, f.id, f.size, f.mtime), size: f.size, abs: f.abs })
   h.save()
-  const have = await farm.have(media.map(({ oid, size }) => ({ oid, size })))
-  if (!have) return null
+  const can = await farm.have(media.map(({ oid, size }) => ({ oid, size })))
+  if (!can) return null
+  const have = can.held
   let sent = 0
   const todo = media.filter((m, i) => !have.has(m.oid) && media.findIndex((x) => x.oid === m.oid) === i)
   if (todo.length) said(`sending ${todo.length} media files (${(todo.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) to the farm's cache, once`)
-  for (const m of todo) {
-    await farm.put(m.abs, m.oid, m.size)
-    sent += m.size
+  // four at a time: one by one, 50 takes took minutes on a box whose uplink sits mostly idle
+  let next = 0
+  const one = async () => {
+    for (let i = next++; i < todo.length; i = next++) {
+      await farm.put(todo[i].abs, todo[i].oid, todo[i].size)
+      sent += todo[i].size
+    }
   }
-  return { media: media.map(({ abs: _, ...m }) => m), sent }
+  await Promise.all(Array.from({ length: Math.min(4, todo.length) }, one))
+  return { media: media.map(({ abs: _, ...m }) => m), sent, links: can.links }
+}
+
+/** the project's video and audio that no source file names, which a render doesn't need: neither sent to the farm nor
+ *  packed. 12-03: footage/originals/ (the full-size takes, several GB) went to the farm on the first render of every
+ *  StreetTalk run, a still included, and the render ran past its 5 minutes. A file is named by its path, its file name,
+ *  or its stem with its folder's name ("originals/" + `${id}.mov`). When no source names any, all of it is used, as
+ *  before; RAEA_CLOUD_GPU_ALL_MEDIA=1 sends it all regardless */
+export function unusedMedia(root: string, skip: (p: string) => boolean = () => false): string[] {
+  if (process.env.RAEA_CLOUD_GPU_ALL_MEDIA === "1") return []
+  const AV = new Set(["mp4", "mov", "m4v", "webm", "mkv", "mxf", "avi", "wav", "mp3", "m4a", "aac", "flac", "ogg"])
+  const SRC = new Set(["tsx", "ts", "jsx", "js", "mjs", "json", "css"])
+  // folders of what's made for the agent or by a render, not what a composition reads from (footage/index.json lists
+  // every take)
+  const NOT_SOURCE = new Set(["footage", "brief_docs", "review", "out", "node_modules", "previews"])
+  const av: string[] = []
+  let text = ""
+  const walk = (dir: string, source: boolean) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, e.name)
+      const rel = path.relative(root, abs).split(path.sep).join("/")
+      if (skip(rel) || e.name === ".git" || e.name.startsWith(".raea-cloud")) continue
+      const ext = e.name.includes(".") ? e.name.split(".").pop()!.toLowerCase() : ""
+      if (e.isDirectory()) walk(abs, source && !(dir === root && NOT_SOURCE.has(e.name)))
+      else if (e.isFile() && AV.has(ext)) av.push(rel)
+      else if (e.isFile() && source && SRC.has(ext) && statSync(abs).size < 2 << 20) text += readFileSync(abs, "utf8") + "\n"
+    }
+  }
+  walk(root, true)
+  // the source's string pieces: a name built from them (12-06, Body Shop: `A2 + "Broll3"` with A2 "TheBodyShop_Angle2_")
+  // names no file whole, so its b-roll stayed here and the farm's render of it failed, twice
+  const pieces = new Set<string>()
+  for (const m of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.){2,200})\1/g)) for (const p of m[2].split(/\$\{[^}]*\}/)) if (p.length >= 2) pieces.add(p)
+  const built = (stem: string, depth = 0): boolean =>
+    pieces.has(stem) || (depth < 2 && [...pieces].some((p) => p.length < stem.length && stem.startsWith(p) && built(stem.slice(p.length), depth + 1)))
+  const named = (rel: string) => {
+    const name = rel.split("/").pop()!
+    const stem = name.replace(/\.[^.]+$/, "")
+    const folder = rel.includes("/") ? rel.split("/").slice(-2, -1)[0] + "/" : ""
+    return text.includes(rel) || text.includes(name) || ((!folder || text.includes(folder)) && stem.length >= 3 && (text.includes(stem) || built(stem)))
+  }
+  const used = av.filter(named)
+  // footage/originals/ (the full-size takes, gigabytes) goes only when a source names it, even when none names anything
+  // (12-05 review): an original by its file goes in its light copy's place (originals.ts), not as itself
+  return used.length ? av.filter((f) => !used.includes(f)) : av.filter((f) => f.startsWith("footage/originals/"))
 }
 
 /** tar's exclude-from lines for paths that go by hash: each matched as written (glob characters escaped) */
 export const excludes = (media: Media[]) => media.map((m) => "./" + m.path.replace(/[\\*?[\]]/g, (c) => "\\" + c)).join("\n") + "\n"
+
+/** A farm render's manifest with its sound clips named as this machine has them (12-03). Media that went by hash is a
+ *  link on the farm to its cache, so the farm's manifest names each take by the cache's file (.../blobs/OID): raea goal
+ *  check's sound pack found none of them here and checked no edit point of any farm render, so words cut off at a
+ *  clip's end passed every check (StreetTalk's Elfster: "really goo-", "ever sin-"). Each such source becomes the path
+ *  the take has in the project; anything else is left as it is. The count of clips renamed. */
+export function localSources(manifest: { sounds?: { clips?: { src: string }[] } }, media: Pick<Media, "path" | "oid">[], root: string): number {
+  const byOid = new Map(media.map((m) => [m.oid, m.path]))
+  let n = 0
+  for (const c of manifest.sounds?.clips ?? []) {
+    // the farm's blob (blobs/OID) or the same under its own name (blobs/named/OID/NAME)
+    const oid = /(?:^|\/)(?:blobs\/)?(?:named\/)?([0-9a-f]{64})(?:\/[^/]+)?$/.exec(c.src)?.[1]
+    const p = oid ? byOid.get(oid) : undefined
+    if (p) {
+      c.src = path.join(root, p)
+      n++
+    }
+  }
+  return n
+}

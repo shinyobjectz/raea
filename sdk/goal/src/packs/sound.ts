@@ -29,6 +29,10 @@ const GAP_LEAST = 8
 const FLOOR_Q = 0.1
 /** how far either side of a cut point a gap is looked for (s) */
 const NEAR = 0.4
+/** sound this close to a word (s) at a cut is the word's, cut; further off it's another sound */
+const WORD_NEAR = 0.6
+/** a quiet this long (s) between a word and a cut means the word is whole: the sound at the cut is another one */
+const APART = 0.03
 /** lines this far apart (dB) are an error, a warning */
 const LEVEL_ERROR = 6
 const LEVEL_WARN = 4
@@ -36,13 +40,26 @@ const LEVEL_WARN = 4
 const SFX_UNDER = 10
 /** music: further under than this isn't heard, closer than this fights the words */
 const MUSIC_LOST = 26
-const MUSIC_FIGHTS = 6
+const MUSIC_FIGHTS = 10
 
 export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string }
 
 const MUSIC = /music|bed|score/i
 const SFX = /sfx|fx|effect|foley|sting/i
-export const busOf = (c: Clip): "voice" | "music" | "sfx" => (c.bus && MUSIC.test(c.bus) ? "music" : c.bus && SFX.test(c.bus) ? "sfx" : c.bus === "voice" || !c.bus ? (SFX.test(path.basename(c.src)) ? "sfx" : MUSIC.test(path.basename(c.src)) ? "music" : "voice") : "voice")
+/** a sound with no bus, as raea's default mix routes it (systems/mix default_bus, 11-30): footage and voice files are the
+ *  talking, effects stay effects, any other audio file is the music, ducked DEFAULT_DUCK under the talking */
+const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv|avi|mxf)$/i
+const VOICE_NAME = /voice|narrat|dialog|speech|_vo|vo_|-vo|vo-|interview/i
+const SFX_NAME = /sfx|foley|whoosh|swoosh|sting|riser|impact|click|_fx|fx_/i
+export const busOf = (c: Clip): "voice" | "music" | "sfx" => {
+  if (c.bus) return MUSIC.test(c.bus) ? "music" : SFX.test(c.bus) ? "sfx" : "voice"
+  const name = path.basename(c.src)
+  if (VIDEO_EXT.test(name) || VOICE_NAME.test(name)) return "voice"
+  if (SFX_NAME.test(name) || SFX.test(name)) return "sfx"
+  return "music"
+}
+/** how far raea's default mix ducks a music file with no bus under the talking (dB, systems/mix DEFAULT_DUCK_DB) */
+export const DEFAULT_DUCK = -6
 
 const pct = (xs: number[], q: number) => {
   if (!xs.length) return -100
@@ -64,6 +81,14 @@ export function speechLevel(l: Levels, a: number, b: number, words: Word[]): num
   const frames: number[] = []
   for (let t = a; t < b; t += 0.01) if (!inWords.length || inWords.some((w) => t >= w.start && t <= w.end)) frames.push(at(l, t))
   return pct(frames, SPEECH_Q)
+}
+
+/** a line's level: its speech level inside its words, or over the whole clip where that's louder. A transcript's words
+ *  can sit in the pause beside the speech (12-05, run 28: Elfster's "Santa gift you've ever gotten?" timed 0.8 s late,
+ *  in the silence after it was said, read -28 dB where the speech ran at -10, and a line the mix had evened was called
+ *  "19 dB under the cut's other lines"); a clip that's mostly pause around a short word keeps its word's level. */
+export function lineLevel(l: Levels, a: number, b: number, words: Word[]): number {
+  return Math.max(speechLevel(l, a, b, words), speechLevel(l, a, b, []))
 }
 
 /** the nearest time to `t` (within NEAR, never past `limit` on the clip's inside) that is a gap: 40 ms around it at
@@ -89,6 +114,25 @@ export function nearestGap(l: Levels, t: number, ref: number, words: Word[], ins
   return null
 }
 
+/** whether the take falls quiet (under `under`) for APART in a row between a and b */
+export function quietBetween(l: Levels, a: number, b: number, under: number): boolean {
+  let run = 0
+  for (let t = a; t <= b + 1e-9; t += 0.01) {
+    run = at(l, t) <= under ? run + 0.01 : 0
+    if (run >= APART - 1e-9) return true
+  }
+  return false
+}
+
+/** whether any 10 ms of the take between a and b is quiet (under `under`) */
+export function dipsBetween(l: Levels, a: number, b: number, under: number): boolean {
+  for (let t = a; t <= b + 1e-9; t += 0.01) if (at(l, t) <= under) return true
+  return false
+}
+
+/** the longest a spoken word runs (s): a drawn-out "sooo" is under it */
+export const WORD_MAX = 2.5
+
 /** how close (s) a cut is to a boundary between two words that run together to count as on it (word timings are good
  *  to about 30 ms) */
 const SEAM = 0.03
@@ -99,6 +143,27 @@ export function seams(words: Word[]): { at: number; before: string; after: strin
     const a = words[i - 1]
     const b = words[i]
     if (b.start - a.end < 0.08) out.push({ at: Math.round(((a.end + b.start) / 2) * 1000) / 1000, before: a.text, after: b.text })
+  }
+  return out
+}
+
+/** a manifest's clips with every seam that isn't an edit joined: a take that plays straight on across two clips (the
+ *  same source and level, touching in the cut and in the take, no fade between) is one clip, so its seam is never read
+ *  as an edit point. A composition splits a clip that way when it reframes or restyles a shot mid-clip */
+export function joined(clips: Clip[], fps: number): Clip[] {
+  const out: Clip[] = []
+  const frame = 1.5 / fps
+  for (const c of [...clips].sort((p, q) => p.from - q.from)) {
+    const prev = out.findLast((p) => p.src === c.src && Math.abs(p.to - c.from) <= 1)
+    const on =
+      prev &&
+      (prev.gainDb ?? 0) === (c.gainDb ?? 0) &&
+      prev.bus === c.bus &&
+      !prev.fadeOut &&
+      !c.fadeIn &&
+      Math.abs(prev.at + (prev.to - prev.from) / fps - c.at) <= frame
+    if (prev && on) Object.assign(prev, { to: c.to, fadeOut: c.fadeOut })
+    else out.push({ ...c })
   }
   return out
 }
@@ -114,14 +179,26 @@ export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Find
   for (const [edge, t, cutAt, inside] of [["in", tin, c.from / fps, 1], ["out", tout, c.to / fps, -1]] as const) {
     const where = `the ${edge === "in" ? "start" : "end"} of the clip at ${secs(cutAt)} (${name} ${secs(t)})`
     // speech that runs on with no pause still has its boundaries between words: a cut on one is tight, not a cut word
-    const seam = seams(words).find((x) => Math.abs(x.at - t) <= SEAM)
+    // and so are two words the take runs straight on between, whatever gap the transcript times there (12-05, run 39:
+    // "Everyone" 16.40-16.88 s and "is" from 16.96, never under -24 dB between them where quiet is -30, and an in point at
+    // 16.90 was called "Everyone"'s first sound cut)
+    // the two neighbouring words with the cut between them (none when it's inside a word)
+    const ni = words.findIndex((w) => w.start >= t - 1e-9)
+    const next = ni > 0 ? words[ni] : undefined
+    const prev = next && words[ni - 1].end <= t + 1e-9 ? words[ni - 1] : undefined
+    // (where the take dips to quiet at all between them there was a place to cut: 59.53 s in run 39's Dutch, 30 ms past a
+    // dip to -32 dB, on "I" at -9, stays a cut word)
+    const runOn = prev && next && next.start - prev.end <= NEAR && !dipsBetween(l, prev.end, next.start, quietUnder(l, ref)) ? { at: t, before: prev.text, after: next.text } : undefined
+    const seam = seams(words).find((x) => Math.abs(x.at - t) <= SEAM) ?? runOn
     if (seam) {
       const here = edge === "in" ? peak(l, t, t + 0.01) : peak(l, t - 0.01, t)
       if (here >= ref - ON_SOUND)
         out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${where} is between “${seam.before}” and “${seam.after}” with no pause: a tight cut. Look at it on the waveform, or move it to a pause if one is near` })
       continue
     }
-    const word = words.find((w) => w.start + 0.02 < t && w.end - 0.02 > t)
+    // a "word" longer than WORD_MAX is a transcriber's timing gone wrong, not a word (12-04, Elfster run 5: "secret"
+    // timed 143.28-166.96 s, and a cut 15 s into it was called a word cut in two): the sound there is read instead
+    const word = words.find((w) => w.start + 0.02 < t && w.end - 0.02 > t && w.end - w.start <= WORD_MAX)
     const gap = nearestGap(l, t, ref, words, inside, inside === 1 ? tout - 0.1 : tin + 0.1)
     const ms = (x: number) => `${x >= t ? "+" : ""}${Math.round((x - t) * 1000)} ms`
     const bound = gap === null ? seams(words).filter((x) => Math.abs(x.at - t) <= NEAR && (inside === 1 ? x.at < tout - 0.1 : x.at > tin + 0.1)).sort((p, q) => Math.abs(p.at - t) - Math.abs(q.at - t))[0] : undefined
@@ -139,7 +216,25 @@ export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Find
     const here = edge === "in" ? peak(l, t, t + 0.01) : peak(l, t - 0.01, t)
     if (here >= Math.max(ref - ON_SOUND, pct(l.db, FLOOR_Q) + GAP_FLOOR + 2)) {
       const near = words.reduce<Word | null>((b, w) => (Math.min(Math.abs(w.start - t), Math.abs(w.end - t)) < (b ? Math.min(Math.abs(b.start - t), Math.abs(b.end - t)) : 9) ? w : b), null)
-      out.push({ level: "error", kind: "edit-on-sound", at: cutAt, says: `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech${near ? `, ${Math.round(Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) * 1000)} ms from “${near.text}”` : ""}: the word's ${edge === "in" ? "first sound" : "tail"} is cut. ${move[0].toUpperCase()}${move.slice(1)}` })
+      // sound with no word near it isn't a word cut (12-05, run 12: a cut "5397 ms from" the nearest word was an
+      // error): a laugh, a noise, or speech the transcript missed, for the ear: a warning
+      const off = near ? Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) : Infinity
+      const under = `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech`
+      const Move = `${move[0].toUpperCase()}${move.slice(1)}`
+      // the word is whole when the take falls quiet between it and the cut, on either side of the cut (12-05, Dutch run 38:
+      // "$149." ended at 8.30 s, the street fell to its floor for 50 ms, and an out point at 8.37 s, 20 ms into a sound the
+      // transcript missed, was called the word's tail cut; run 39: "it." ended at 22.94 s, quiet to 23.01, and an in point
+      // at 23.03 on the next sound was called "it."'s first sound cut): what's cut is another sound, for the ear
+      const inClip = near && (edge === "out" ? near.end <= t : near.start >= t)
+      const beyond = near && (edge === "out" ? near.start >= t : near.end <= t)
+      const span: [number, number] | null = !near ? null : inClip ? (edge === "out" ? [near.end, t] : [t, near.start]) : beyond ? (edge === "out" ? [t, near.start] : [near.end, t]) : null
+      if (near && span && quietBetween(l, span[0], span[1], quietUnder(l, ref))) {
+        out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${under}, with a pause between it and “${near.text}”: the word is whole, and what's cut is a breath, a noise or a word the transcript missed. ${Move}` })
+        continue
+      }
+      // a word beyond the cut that runs into it: a sliver of it is heard in the clip
+      const what = near && beyond ? `a sliver of “${near.text}” is heard as the clip ${edge === "in" ? "starts" : "ends"}` : `the word's ${edge === "in" ? "first sound" : "tail"} is cut`
+      out.push({ level: off <= WORD_NEAR ? "error" : "warn", kind: "edit-on-sound", at: cutAt, says: `${under}${near ? `, ${Math.round(off * 1000)} ms from “${near.text}”` : ""}: ${what}. ${Move}` })
     }
   }
   return out
@@ -165,7 +260,8 @@ export function balance(heard: Heard[], fps: number): Finding[] {
       out.push({ level: "error", kind: "effect-unheard", at: h.clip.from / fps, says: `the effect at ${secs(h.clip.from / fps)} (${path.basename(h.clip.src)}) peaks ${(-d).toFixed(0)} dB under the voice: no one hears it. Set its gainDb to about ${((h.clip.gainDb ?? 0) - d - 4).toFixed(1)} (4 dB under the voice), or cut it` })
   }
   for (const h of heard.filter((x) => x.kind === "music")) {
-    const d = h.level - mid
+    // a music file on no bus is ducked under the talking by the default mix, so it's heard that much lower
+    const d = h.level - mid + (h.clip.bus ? 0 : DEFAULT_DUCK)
     if (d < -MUSIC_LOST) out.push({ level: "warn", kind: "music", at: h.clip.from / fps, says: `the music (${path.basename(h.clip.src)}) sits ${(-d).toFixed(0)} dB under the voice: it's barely there. A bed under speech sits 12 to 20 dB under: gainDb about ${((h.clip.gainDb ?? 0) - d - 16).toFixed(1)}` })
     else if (d > -MUSIC_FIGHTS) out.push({ level: "warn", kind: "music", at: h.clip.from / fps, says: `the music (${path.basename(h.clip.src)}) is within ${MUSIC_FIGHTS} dB of the voice: it fights the words. gainDb about ${((h.clip.gainDb ?? 0) - d - 16).toFixed(1)}` })
   }
@@ -186,11 +282,15 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
     out.push({ level: "error", kind: "manifest", at: null, says: `its render manifest holds ${frames} of the cut's ${length} frames, so its edit can't be checked: render the cut again` })
   const heard: Heard[] = []
   let voice = 0
-  for (const c of m.sounds?.clips ?? []) {
+  for (const c of joined(m.sounds?.clips ?? [], fps)) {
     const kind = busOf(c)
     const file = f.take(c.src)
     if (!file) {
-      out.push({ level: "warn", kind: "manifest", at: c.from / fps, says: `${c.src} isn't on this machine: its clip at ${secs(c.from / fps)} isn't checked` })
+      // a voice clip, or one named only by a hash (a farm's cache: its kind can't be told), that can't be found here is
+      // an edit point no one checked: an error (12-03: every farm render's takes were "not on this machine" warnings, so
+      // words cut off at clips' ends passed)
+      const hashed = /(?:^|\/)[0-9a-f]{64}$/.test(c.src)
+      out.push(kind === "voice" || hashed ? { level: "error", kind: "manifest", at: c.from / fps, says: `${hashed ? "a take named only by its hash" : c.src} isn't on this machine, so its clip at ${secs(c.from / fps)} has edit points no one checked: render with the project's takes in the project (raea cloud's render names them), then check again` } : { level: "warn", kind: "manifest", at: c.from / fps, says: `${c.src} isn't on this machine: its clip at ${secs(c.from / fps)} isn't checked` })
       continue
     }
     const dur = (c.to - c.from) / fps
@@ -199,7 +299,10 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       const words = await f.takeWords(file)
       const l = f.levels(c.at - NEAR - 0.1, c.at + dur + NEAR + 0.1, file)
       out.push(...editPoints(c, fps, words, l))
-      heard.push({ clip: c, kind, level: speechLevel(l, c.at, c.at + dur, words) + (c.gainDb ?? 0) })
+      // a line is a clip a word is said in: one with none, or only a transcriber's broken timing (a "word" 90 s long,
+      // 12-05 run 12), is a pause or a reaction, never "a line 51 dB under the others"
+      const said = words.filter((w) => w.end - w.start <= WORD_MAX && w.end > c.at && w.start < c.at + dur)
+      if (said.length) heard.push({ clip: c, kind, level: lineLevel(l, c.at, c.at + dur, said) + (c.gainDb ?? 0) })
     } else {
       const l = f.levels(c.at, c.at + Math.min(dur, kind === "sfx" ? 2 : 20), file)
       const level = kind === "sfx" ? pct(l.db, 0.98) : pct(l.db.filter((x) => x > -70), 0.5)

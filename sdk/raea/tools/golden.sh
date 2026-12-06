@@ -9,6 +9,7 @@
 # Usage: sdk/raea/tools/golden.sh [CASE_DIR ...]   (default: every case)
 set -u
 here=${0:A:h}/..
+. $here/../../bench/lib/compare.sh
 cases=("$@"); (( ${#cases} )) || cases=($here/conformance/golden/*(/))
 if [ -z "${RAEA_RENDER:-}" ]; then
   echo "golden: waiting for the SDK's renderer (set RAEA_RENDER); ${#cases} cases ready"; exit 0
@@ -24,7 +25,7 @@ for c in $cases; do
     [ -f $want ] || { echo "FAIL  ${c:t} frame $f: no reference frame ($want)"; fail=1; continue; }
     cp $want $out/want.png
     $=RAEA_RENDER $c/edit.tsx --frame $f -o $out/got.png >/dev/null 2>&1 || { echo "FAIL  ${c:t} frame $f: the SDK didn't render"; fail=1; continue; }
-    s=$(ffmpeg -hide_banner -i $out/got.png -i $out/want.png -lavfi ssim -f null - 2>&1 | grep -o 'All:[0-9.]*' | cut -d: -f2)
+    s=$(ssim $out/got.png $out/want.png)
     if python3 -I -c "import sys; sys.exit(0 if float('${s:-0}') >= $floor else 1)"; then echo "PASS  ${c:t} frame $f  ssim $s"
     else echo "FAIL  ${c:t} frame $f  ssim ${s:-none} < $floor"; fail=1; fi
   done

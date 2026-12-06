@@ -52,8 +52,8 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
         9x16 or 16x9; its length), and for each tag who said it and why
     Scenario: IG6. raea's model reads first; the workspace's agent when there's none
       (built 11-24 with raea's model as a vision model on OpenRouter, tagger.ts: description, role, client, tags with
-      why, on the item and its turbopuffer rows; raea ask's clef model takes its place when it's deployed)
-      Given the workspace's plan has raea's ask model (raea ask, docs/ask.feature: clef-omni on the plan's pool)
+      why, on the item and its turbopuffer rows; the clef model (io/clef) takes its place when it's deployed)
+      Given the workspace's plan has raea's ask model (io/clef, docs/ask.feature: clef-omni on the plan's pool)
       Then the files are read by it, batched, the spend on the pool
       Otherwise they are read by the workspace's own connected agent on raea cloud's box (Claude Code on its Claude, or
         Antigravity on its Google AI plan), as a background job that never takes a project's turn
@@ -99,3 +99,27 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
       When StreetTalk's four Drive syncs run from empty
       Then every file has a picture, a description and tags; the three client folders are related to their client
         libraries; a search for a shot finds it by what's in it; and the run says its time and what it cost
+
+  Rule: every video has a light copy to watch and cut from
+    Scenario: IG14. A video's proxy is made once, from the download its index already makes
+      (built 12-02: raea-platform index-run.ts submitProxy/proxyDue, sdk/cloud/deploy/modal/proxy.py)
+      Given a video in a library, uploaded or synced from Drive
+      Then raea makes a 540p proxy of it on Modal (540 lines on the short side and never more than the original,
+        H.264 CRF 28 with a keyframe every second, AAC 96 kbps, faststart) from the same address its index job
+        fetches, so a synced file is downloaded through its tool once for both
+      And the proxy is kept in R2 by the original's SHA-256, written through a ticket for the workspace's proxies
+        alone (the job holds no raea credential), so footage kept twice is made once
+      And an original already that light (H.264 in MP4, 540 lines or fewer, under 2.5 Mbps) is its own proxy
+      And a library indexed before proxies gets them a few at a time, 8 running a workspace
+
+    Scenario: IG15. People watch the proxy
+      When a person opens a video in the library
+      Then it plays from its proxy: no copy of a Drive original through its tool, and no 4K HEVC in the browser
+      And its original stays one click away (Open)
+
+    Scenario: IG16. Agents look and cut from proxies, and finish from originals
+      When an agent searches its libraries for footage
+      Then it finds videos by what's in them (what's seen, heard and said, with the seconds where) and by name
+      And each video comes with its proxy, whose times are the original's, to fetch, watch, transcribe and rough-cut
+      And the original (an upload's link, or a synced file through library_original) is fetched only for the master
+      And drafts on the farm read clip copies at the size they're drawn (CR36); masters read the originals

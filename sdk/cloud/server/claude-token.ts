@@ -8,7 +8,7 @@
 //   POST /v1/claude-token/check {token} {ok, said}: one short turn on a token
 import { type ChildProcess, spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -48,7 +48,9 @@ while True:
         os.write(fd, b)
 os.kill(pid, 9) if os.waitpid(pid, os.WNOHANG) == (0, 0) else None
 `
-const CLAUDE = process.env.RAEA_CLAUDE_BIN ?? "claude"
+// Claude Code where the image installs it (~/.local/bin, the agents' own), not only on the server's PATH, which holds the
+// system's folders alone: 12-05, a sign-in link answered "No such file or directory" and no one could connect Claude
+const CLAUDE = process.env.RAEA_CLAUDE_BIN ?? [path.join(process.env.HOME ?? "/home/raea", ".local/bin/claude"), "/home/raea/.local/bin/claude"].find((p) => existsSync(p)) ?? "claude"
 const TOKEN = /sk-ant-oat01-[A-Za-z0-9_-]{20,}/
 
 /** the text a terminal shows, with its escapes gone; OSC 8 links keep their address */

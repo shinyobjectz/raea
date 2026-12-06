@@ -52,7 +52,7 @@ pub fn stop(v: &Value) -> Option<String> {
     let cwd = PathBuf::from(v["cwd"].as_str()?);
     let brief = brief_with_job(&cwd)?;
     let exe = std::env::current_exe().ok()?;
-    let out = std::process::Command::new(exe).args(["goal", "check", "--at", "done", "--json"]).current_dir(brief.parent()?).env("RAEA_RECORD", "off").output().ok()?;
+    let out = std::process::Command::new(exe).args(["check", "--at", "done", "--json"]).current_dir(brief.parent()?).env("RAEA_RECORD", "off").output().ok()?;
     let r: Value = serde_json::from_slice(&out.stdout).ok()?;
     let home = raea_io_home::user_home()?;
     let session = v["session_id"].as_str().unwrap_or("");
@@ -67,7 +67,7 @@ pub fn stop(v: &Value) -> Option<String> {
     }
     let goals: Vec<String> = r["goals"].as_array().into_iter().flatten().filter(|g| g["passed"] != true).filter_map(|g| g["name"].as_str().map(String::from)).collect();
     let open = if goals.is_empty() { String::new() } else { format!("goal {}, ", goals.join(", ")) };
-    Some(format!("Not done ({open}{}): {items}. Keep going: `raea goal check` lists each with its fix; review/goal.json holds them all.", brief.display()))
+    Some(format!("Not done ({open}{}): {items}. Fix each in its composition and render it again (its check runs at the render's end): `raea check --at done` lists them with their fixes, and review/goal.json holds them all.", brief.display()))
 }
 
 /// The open items, one line each: each error-level finding (its check and file), then each check that broke.

@@ -1,8 +1,8 @@
 // The edit: a React composition rendered by raea (`raea render`). The clips come from cuts.ts (`raea cut` writes it),
 // the parts from components/ (`raea make component add` copies them in; they're yours to change), the look from brand/brand.css.
 // Change anything here: layout, timing, what plays when. `raea check` renders it and says what's wrong.
-import { AbsoluteFill, Audio, Composition, Series, Video, registerRoot } from "raea";
-import { cuts, edit, frames, total } from "./cuts";
+import { AbsoluteFill, Audio, Composition, Sequence, Series, Video, registerRoot } from "raea";
+import { cutaways, cuts, edit, frames, punchIn, total } from "./cuts";
 import { css } from "./styles.gen";
 
 // Before any cuts: a card saying what comes next, three seconds long. Its colours are its own on purpose, not a brand's
@@ -29,13 +29,20 @@ function Edit() {
             {/* a talking take: <FaceFrame>; a screen recording: <ScreenFit> (`raea frame TAKE` says which); a take with
                 sound alone (a voice recording) plays under whatever you put in its place */}
             {c.kind === "audio" ? (
-              <Audio src={c.src} startFrom={Math.round(c.from * edit.fps)} endAt={Math.round(c.to * edit.fps)} />
+              <Audio src={c.src} startFrom={Math.round(c.from * edit.fps)} endAt={Math.round(c.to * edit.fps)} gainDb={c.gainDb} />
             ) : (
-              <Video src={c.src} startFrom={Math.round(c.from * edit.fps)} endAt={Math.round(c.to * edit.fps)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              // a jump cut (c.jump: the same take with time skipped) reframes: punchIn(i) alternates 1 and 1.15
+              <Video src={c.src} startFrom={Math.round(c.from * edit.fps)} endAt={Math.round(c.to * edit.fps)} gainDb={c.gainDb} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${punchIn(i)})` }} />
             )}
           </Series.Sequence>
         ))}
       </Series>
+      {/* cutaways (raea cut --cutaway): a picture over a join, muted, while the lines' sound runs under it */}
+      {cutaways.map((c, i) => (
+        <Sequence key={`away${i}`} from={c.start} durationInFrames={frames(c)}>
+          <Video src={c.src} muted startFrom={Math.round(c.from * edit.fps)} endAt={Math.round(c.to * edit.fps)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 }

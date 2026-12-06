@@ -5,7 +5,8 @@
 - Write one file (usually `edit.tsx` at the space's root) that exports the piece's component as its default and
   ends with `registerRoot(Root)`. `Root` returns one `<Composition>` per output.
 - Give each `<Composition>` an `id`, its `component`, `width`, `height`, `fps` and `durationInFrames`:
-  - `id` uses letters, digits and hyphens only (no spaces, no underscores) and is unique in the root.
+  - `id` uses letters, digits, hyphens and underscores only (no spaces) and is unique in the root: a deliverable's
+    name (client_concept_variant_v1) is a good id.
   - `width`, `height` and `durationInFrames` are positive whole numbers, and `fps` is a positive number.
   - `defaultProps` (optional) is a plain object of JSON values, which the component receives as its props.
   - `controls` (optional) says which of those props a person may tune: see "Controls" below.

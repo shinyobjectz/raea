@@ -73,9 +73,13 @@ function aboveRail(x: Measured): Measured | null {
   if (!m || +m[1] + +m[2] > RAIL * +m[3]) return x
   return / more like it/.test(x.says) ? { ...x, level: x.level === "error" ? "warn" : x.level } : null
 }
+/** where a cut's brand kit came from is a note for the person, never an error in the cut (12-05, run 39: all four of Body
+ *  Shop's cuts held one for a thin fetch of its site; raea from before then calls it P1) */
+const PROVENANCE = /styled from a placeholder kit/
 export const faultsOf = (xs: Measured[]) =>
   xs
     .filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says)))
+    .map((x) => (x.level === "error" && PROVENANCE.test(x.says) ? { ...x, level: "warn" as const } : x))
     .map((x) => (x.level === "error" && UNTOLD.test(x.says) ? { ...x, level: "warn" as const } : x))
     .map(aboveRail)
     .filter((x): x is Measured => !!x)

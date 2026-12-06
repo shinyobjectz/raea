@@ -113,7 +113,10 @@ function CaptionLine({ g, saying, px, accent, style, className, children }: { g:
             fontWeight: 800,
             fontSize: px,
             lineHeight: 1.05,
-            color: "var(--brand-text, #fff)",
+            // white on the plate, never the brand's text colour: a website's text is dark on light, and 12-05's Dutch kit
+            // (--brand-text #000) put black words on the black plate. The render manifest records this colour, so it's
+            // the one the contrast check measures; a brand's `style` restyles it
+            color: "#fff",
             // a dark plate under the line: the words hold 3:1 over a white wall, a sky or a lit window. A shadow alone
             // darkened only the letters' edges, and 12-05's street cuts read 2.4-2.9:1 over bright walls. The brand's
             // `style` restyles it (its colour, or a darker one); 60% black keeps white 5.7:1 and the accent yellow 4:1
@@ -129,7 +132,7 @@ function CaptionLine({ g, saying, px, accent, style, className, children }: { g:
           {children
             ? children(g, saying)
             : g.map((w, j) => (
-                <span key={j} style={accent && j === saying ? { color: "var(--brand-accent, #ffd400)" } : undefined}>
+                <span key={j} style={accent && j === saying ? { color: "#ffd400" } : undefined}>
                   {w.text + (j < g.length - 1 ? " " : "")}
                 </span>
               ))}

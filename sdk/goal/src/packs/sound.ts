@@ -124,6 +124,12 @@ export function quietBetween(l: Levels, a: number, b: number, under: number): bo
   return false
 }
 
+/** whether any 10 ms of the take between a and b is quiet (under `under`) */
+export function dipsBetween(l: Levels, a: number, b: number, under: number): boolean {
+  for (let t = a; t <= b + 1e-9; t += 0.01) if (at(l, t) <= under) return true
+  return false
+}
+
 /** the longest a spoken word runs (s): a drawn-out "sooo" is under it */
 export const WORD_MAX = 2.5
 
@@ -173,7 +179,17 @@ export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Find
   for (const [edge, t, cutAt, inside] of [["in", tin, c.from / fps, 1], ["out", tout, c.to / fps, -1]] as const) {
     const where = `the ${edge === "in" ? "start" : "end"} of the clip at ${secs(cutAt)} (${name} ${secs(t)})`
     // speech that runs on with no pause still has its boundaries between words: a cut on one is tight, not a cut word
-    const seam = seams(words).find((x) => Math.abs(x.at - t) <= SEAM)
+    // and so are two words the take runs straight on between, whatever gap the transcript times there (12-05, run 39:
+    // "Everyone" 16.40-16.88 s and "is" from 16.96, never under -24 dB between them where quiet is -30, and an in point at
+    // 16.90 was called "Everyone"'s first sound cut)
+    // the two neighbouring words with the cut between them (none when it's inside a word)
+    const ni = words.findIndex((w) => w.start >= t - 1e-9)
+    const next = ni > 0 ? words[ni] : undefined
+    const prev = next && words[ni - 1].end <= t + 1e-9 ? words[ni - 1] : undefined
+    // (where the take dips to quiet at all between them there was a place to cut: 59.53 s in run 39's Dutch, 30 ms past a
+    // dip to -32 dB, on "I" at -9, stays a cut word)
+    const runOn = prev && next && next.start - prev.end <= NEAR && !dipsBetween(l, prev.end, next.start, quietUnder(l, ref)) ? { at: t, before: prev.text, after: next.text } : undefined
+    const seam = seams(words).find((x) => Math.abs(x.at - t) <= SEAM) ?? runOn
     if (seam) {
       const here = edge === "in" ? peak(l, t, t + 0.01) : peak(l, t - 0.01, t)
       if (here >= ref - ON_SOUND)
@@ -205,15 +221,20 @@ export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Find
       const off = near ? Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) : Infinity
       const under = `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech`
       const Move = `${move[0].toUpperCase()}${move.slice(1)}`
-      // the word inside the clip is whole when the take falls quiet between it and the cut (12-05, Dutch run 38: "$149."
-      // ended at 8.30 s, the street fell to its floor for 50 ms, and an out point at 8.37 s, 20 ms into a sound the
-      // transcript missed, was called the word's tail cut): what's cut is another sound, for the ear
-      const whole = near && (edge === "out" ? near.end <= t && quietBetween(l, near.end, t, quietUnder(l, ref)) : near.start >= t && quietBetween(l, t, near.start, quietUnder(l, ref)))
-      if (near && whole) {
-        out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${under}, ${edge === "out" ? "past the pause after" : "ahead of the pause before"} “${near.text}”: the word is whole, and what's cut is a breath, a noise or a word the transcript missed. ${Move}` })
+      // the word is whole when the take falls quiet between it and the cut, on either side of the cut (12-05, Dutch run 38:
+      // "$149." ended at 8.30 s, the street fell to its floor for 50 ms, and an out point at 8.37 s, 20 ms into a sound the
+      // transcript missed, was called the word's tail cut; run 39: "it." ended at 22.94 s, quiet to 23.01, and an in point
+      // at 23.03 on the next sound was called "it."'s first sound cut): what's cut is another sound, for the ear
+      const inClip = near && (edge === "out" ? near.end <= t : near.start >= t)
+      const beyond = near && (edge === "out" ? near.start >= t : near.end <= t)
+      const span: [number, number] | null = !near ? null : inClip ? (edge === "out" ? [near.end, t] : [t, near.start]) : beyond ? (edge === "out" ? [t, near.start] : [near.end, t]) : null
+      if (near && span && quietBetween(l, span[0], span[1], quietUnder(l, ref))) {
+        out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${under}, with a pause between it and “${near.text}”: the word is whole, and what's cut is a breath, a noise or a word the transcript missed. ${Move}` })
         continue
       }
-      out.push({ level: off <= WORD_NEAR ? "error" : "warn", kind: "edit-on-sound", at: cutAt, says: `${under}${near ? `, ${Math.round(off * 1000)} ms from “${near.text}”` : ""}: the word's ${edge === "in" ? "first sound" : "tail"} is cut. ${Move}` })
+      // a word beyond the cut that runs into it: a sliver of it is heard in the clip
+      const what = near && beyond ? `a sliver of “${near.text}” is heard as the clip ${edge === "in" ? "starts" : "ends"}` : `the word's ${edge === "in" ? "first sound" : "tail"} is cut`
+      out.push({ level: off <= WORD_NEAR ? "error" : "warn", kind: "edit-on-sound", at: cutAt, says: `${under}${near ? `, ${Math.round(off * 1000)} ms from “${near.text}”` : ""}: ${what}. ${Move}` })
     }
   }
   return out

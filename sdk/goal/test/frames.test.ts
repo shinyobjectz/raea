@@ -20,7 +20,7 @@ test("the frames pack's measures", () => {
   const guest = [260, 300, 110, 130, 0.95]
   f = cutFaces([fr([[0, 598, 41, 82, 0.79], guest]), fr([[0, 594, 40, 84, 0.65], guest]), fr([guest])])
   assert.deepEqual(f.map((x) => x.level), ["warn"])
-  f = cutFaces([fr([[0, 280, 100, 128, 0.74], guest]), fr([[0, 282, 98, 127, 0.61], guest]), fr([guest])])
+  f = cutFaces([fr([[-40, 280, 100, 128, 0.74], guest]), fr([[-40, 282, 98, 127, 0.61], guest]), fr([guest])])
   assert.deepEqual(f.map((x) => [x.level, x.at, x.until]), [["error", 0, 1]])
   assert.doesNotMatch(f[0].says, /sure/)
   // a split screen: a lone line held; a caption's box (two lines close together) isn't one
@@ -71,4 +71,20 @@ test("a face at the top edge that lost only its forehead isn't cut; one that los
   assert.equal(brow.length, 0, JSON.stringify(brow))
   const eyes = cutFaces([fr([[218.5, 0.1, 104.1, 60, 0.941]]), fr([[149, 0.4, 99.9, 58, 0.941]]), fr([[150, 0.2, 100, 61, 0.94]])])
   assert.ok(eyes.some((f) => f.level === "error" && f.says.includes("top edge")), JSON.stringify(eyes))
+})
+
+test("a face at a side edge is cut when more than 15% of its box is past it; its box's margin and a cheek aren't (12-05, run 39 Body Shop)", () => {
+  const fr = (faces: number[][]) => ({ w: 540, h: 960, faces, seams: [] as [string, number, number][] })
+  const guest = [243, 308, 89, 122, 0.9]
+  // the reader's own boxes for the interviewer at 9.0-10.0 s: 2-5 px of a 72-75 px box past the left edge
+  const margin = [[-4.6, 304, 74.5, 105.4, 0.92], [-4.3, 312, 74, 101.4, 0.92], [9.5, 304, 72.8, 107.4, 0.91]]
+  assert.deepEqual(cutFaces(margin.map((m) => fr([m, guest]))), [])
+  // the same face a third past the edge, and one past the right edge: cut
+  const third = cutFaces([0, 1, 2].map(() => fr([[-25, 304, 74, 105, 0.92], guest])))
+  assert.deepEqual(third.map((x) => [x.level, x.says.includes("left edge")]), [["error", true]])
+  const right = cutFaces([0, 1, 2].map(() => fr([[500, 304, 74, 105, 0.92], guest])))
+  assert.ok(right.length === 1 && right[0].says.includes("right edge"), JSON.stringify(right))
+  // a reader that holds its box to the frame: a whole face's width for its height touches it, a narrow one is cut
+  assert.deepEqual(cutFaces([0, 1, 2].map(() => fr([[0, 304, 74, 105, 0.92], guest]))), [])
+  assert.equal(cutFaces([0, 1, 2].map(() => fr([[0, 304, 40, 105, 0.92], guest])))[0]?.level, "error")
 })

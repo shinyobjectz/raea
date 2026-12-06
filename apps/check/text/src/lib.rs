@@ -73,8 +73,10 @@ impl Run {
 }
 
 /// The brand kit the cut was styled from (brand/ at or above the manifest's or the video's folder, as render finds
-/// brand.css): a kit `raea brand` read from a thin fetch that nobody corrected by hand is a placeholder, P1; a brand.css
-/// with no brand.json beside it wasn't read from the brand at all, P2
+/// brand.css): a kit `raea brand` read from a thin fetch that nobody corrected by hand is a placeholder, and a brand.css
+/// with no brand.json beside it wasn't read from the brand at all, both P2: where a kit came from is a note for the person
+/// at sign-off, not a fault in the cut (12-05, run 39: all four of Body Shop's cuts held an error for a fetch of the
+/// brand's site that read 40 of its 95 colour and face variables)
 pub fn brand_kit(near: &[&str], issues: &mut Vec<Issue>, passed: &mut Vec<String>) {
     let mut seen = std::collections::HashSet::new();
     for start in near.iter().filter(|p| !p.is_empty()) {
@@ -95,7 +97,7 @@ pub fn brand_kit(near: &[&str], issues: &mut Vec<Issue>, passed: &mut Vec<String
                 let thin: Vec<&str> = kit["source"]["thin"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
                 let by_hand = kit["source"]["by_hand"].as_object().is_some_and(|o| !o.is_empty());
                 if !thin.is_empty() && !by_hand {
-                    issues.push(Issue { rule: "brand", p: 1, at: None, says: format!("styled from a placeholder kit: raea brand's fetch of {} was thin ({}) and nothing in brand.json's source.by_hand says it was checked; read the live site in a browser and fix the kit (raea guide brand, \"When the fetch was thin\")", kit["domain"].as_str().unwrap_or("the site"), thin.join("; ")) });
+                    issues.push(Issue { rule: "brand", p: 2, at: None, says: format!("styled from a placeholder kit: raea brand's fetch of {} was thin ({}) and nothing in brand.json's source.by_hand says it was checked; read the live site in a browser and fix the kit (raea guide brand, \"When the fetch was thin\")", kit["domain"].as_str().unwrap_or("the site"), thin.join("; ")) });
                 } else {
                     passed.push(format!("brand: the cut is styled from {}'s kit{}", kit["domain"].as_str().unwrap_or("the brand"), if by_hand { ", checked by hand" } else { "" }));
                 }

@@ -52,12 +52,33 @@ test("the sound pack's measures", async () => {
   const after: number[] = db.map((x, i) => (i >= 285 && i < 300 ? -24 : x))
   const whole = editPoints(clip(1.95, 0.92), fps, words, { start: 0, db: after })
   assert.deepEqual(whole.map((x) => x.level), ["warn"], JSON.stringify(whole))
-  assert.match(whole[0].says, /past the pause after “next”: the word is whole/)
+  assert.match(whole[0].says, /with a pause between it and “next”: the word is whole/)
   const runsOn: number[] = db.map((x, i) => (i >= 280 && i < 300 ? -24 : x))
   const tail = editPoints(clip(1.95, 0.92), fps, words, { start: 0, db: runsOn })
   assert.deepEqual(tail.map((x) => x.level), ["error"], JSON.stringify(tail))
   assert.match(tail[0].says, /the word's tail is cut/)
   ok("a cut on a sound past a pause after a whole word is a warning; on the word's own tail, an error")
+
+  // 12-05, run 39: an in point 230 ms after "next" ends, past a pause, 30 ms into a sound the transcript missed: "next" is
+  // whole, a warning (Dutch's 23.03 s, called "it."'s first sound cut)
+  const missed: number[] = db.map((x, i) => (i >= 300 && i < 340 ? -22 : x))
+  const fresh = editPoints(clip(3.03, 0.6), fps, words, { start: 0, db: missed })
+  assert.deepEqual(fresh.map((x) => x.level), ["warn"], JSON.stringify(fresh))
+  assert.match(fresh[0].says, /with a pause between it and “next”: the word is whole/)
+  // two words the take runs straight on between (never quiet), 80 ms apart in the transcript: a cut between them is tight,
+  // a warning (Body Shop's "Everyone" / "is" at 16.90 s); where the take dips to quiet between them and the cut lands past
+  // the dip on the next word's sound, the word's first sound is cut, an error (Dutch's "if" / "I" at 59.53 s)
+  const pair = [{ text: "every", start: 1.0, end: 1.48 }, { text: "is", start: 1.56, end: 1.8 }]
+  const runs: number[] = []
+  for (let t = 0; t < 4; t += 0.01) runs.push(t >= 0.995 && t <= 1.805 ? (t > 1.475 && t < 1.555 ? -26 : -20) : -50)
+  const tightCut = editPoints(clip(1.5, 0.6), fps, pair, { start: 0, db: runs })
+  assert.deepEqual(tightCut.map((x) => x.level), ["warn"], JSON.stringify(tightCut))
+  assert.match(tightCut[0].says, /between “every” and “is” with no pause: a tight cut/)
+  const dipped = runs.map((x, i) => (i >= 149 && i <= 150 ? -45 : i >= 151 && i < 156 ? -20 : x))
+  const onIs = editPoints(clip(1.53, 0.6), fps, pair, { start: 0, db: dipped })
+  assert.deepEqual(onIs.map((x) => x.level), ["error"], JSON.stringify(onIs))
+  assert.match(onIs[0].says, /“is”: the word's first sound is cut/)
+  ok("a cut past a pause before an unheard sound is a warning; between words that run on, tight; past a dip, on the next word, an error")
 
   // "loud" and "next" run together with no pause: a cut on their boundary is tight (a warning), not a cut word
   const run = [{ text: "say", start: 1.0, end: 1.4 }, { text: "so", start: 1.42, end: 1.7 }, { text: "then", start: 1.72, end: 2.0 }]

@@ -31,6 +31,22 @@ export const FACE_LIKE = 0.75
  *  0.9 has lost more than a third and the eyes with it (12-05, run 35: Dutch's speaker at the top edge read 1.05-1.07,
  *  eyes, mouth and chin all in the picture, and was an error) */
 export const TOP_KEEPS = 0.9
+/** a face at a side edge is cut when more than this share of its box is past the edge: the reader's box runs past the
+ *  face on each side, and the eyes sit about 30% in from each side, so less is a cheek or the box's margin (12-05, run 39:
+ *  Body Shop's interviewer at the left edge, 2-5 px of a 65-75 px box past it, both eyes, mouth and chin in the picture,
+ *  was an error) */
+export const SIDE_OUT = 0.15
+/** a box a reader holds to the frame (flush with the edge, nothing past it): one this narrow for its height has lost more
+ *  than SIDE_OUT (the reader's whole faces read 0.62-0.80 wide for their height) */
+export const SIDE_KEEPS = 0.55
+/** which side edge cuts a face's box, if one does */
+export function sideCut(x: number, fw: number, fh: number, w: number): "the left edge" | "the right edge" | null {
+  for (const [by, past, flush] of [["the left edge", -x, x <= 1], ["the right edge", x + fw - w, x + fw >= w - 1]] as const) {
+    if (!flush) continue
+    if (past > 1 ? past / fw > SIDE_OUT : fw / fh < SIDE_KEEPS) return by
+  }
+  return null
+}
 /** least font sizes, in pixels of a frame 1080 wide (its shorter side): the Direct Response skill's table */
 export const TEXT_ERROR = 40
 export const TEXT_WARN = 48
@@ -62,9 +78,10 @@ function cutBy(fr: NonNullable<Faces>, splits: Split[]): { by: string; score: nu
   const faces = big(fr)
   for (const [x, y, fw, fh, s] of faces) {
     const score = Number.isFinite(s) ? s : 1
+    const side = sideCut(x, fw, fh, fr.w)
     const by =
-      x <= 1 ? "the left edge"
-      : x + fw >= fr.w - 1 ? "the right edge"
+      side ? side
+      : x <= 1 || x + fw >= fr.w - 1 ? null
       : y <= 1 && fh / fw < TOP_KEEPS ? "the top edge"
       : y + fh >= fr.h - 1 ? "the bottom edge"
       : splits.some((sp) => {

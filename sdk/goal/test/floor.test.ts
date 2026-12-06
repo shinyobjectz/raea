@@ -69,3 +69,8 @@ test("text at the right edge above the app's buttons isn't in its UI zone; below
   const top = { level: "error" as const, says: "“Hook” sits in the app's UI zone at the top (keep 220 px clear): its letters 86,150 908x196 in 1080x1920" }
   expect(faultsOf([top])).toEqual([top])
 })
+
+test("where a cut's brand kit came from is a warning for the person, never an error in the cut (12-05, run 39 Body Shop)", () => {
+  const kit = { level: "error" as const, says: "styled from a placeholder kit: raea brand's fetch of acme.test was thin (55 of the 95 variables its colours and faces use are set by script, not in its CSS)" }
+  expect(faultsOf([kit])).toEqual([{ ...kit, level: "warn" }])
+})

@@ -22,7 +22,7 @@ fn a_placeholder_brand_kit_is_flagged() {
         brand_kit(&["", video.to_str().unwrap()], &mut issues, &mut passed);
         (issues.iter().map(|i| i.p).collect::<Vec<_>>(), passed.len())
     };
-    assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":["no font-family in its CSS"]}}"#)), (vec![1], 0));
+    assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":["no font-family in its CSS"]}}"#)), (vec![2], 0));
     assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":["x"],"by_hand":{"palette.accent":"hero button"}}}"#)), (vec![], 1));
     assert_eq!(rules(Some(r#"{"domain":"acme.test","source":{"thin":[]}}"#)), (vec![], 1));
     assert_eq!(rules(None), (vec![2], 0));

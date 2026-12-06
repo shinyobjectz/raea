@@ -64,7 +64,9 @@ export function logo(on: "light" | "dark" = "dark"): string | null {
 
 /** the caption style every cut takes: the brand's heading font, white with a shadow, the word being said and the key
  *  words in the accent */
-export const CAPTION = { size: 84, accent: COLORS.accent, color: "var(--brand-text, #fff)" };
+// white with a yellow lit word, on raea's dark caption plate: never the website's text and accent colours, which are
+// dark on light (12-05, Dutch's kit: --brand-text and --brand-accent both #000, black words on the black plate)
+export const CAPTION = { size: 84, accent: "#ffd400", color: "#fff" };
 
 /** the app's UI zones (its header, buttons, caption and bar), px at this size: the same table raea's check and Region
  *  hold text to (the box image's sdk/video zones.ts), so nothing placed here lands where the check says it can't */

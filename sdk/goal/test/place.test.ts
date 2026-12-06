@@ -81,3 +81,20 @@ test("a video's scene reading is kept beside it and read again only when the vid
   // a reading at named seconds is never the whole file's
   await assert.rejects(scene(cut, [1, 2]), /no scene reader/)
 })
+
+test("a face the reader doubts doesn't make a caption over a coat an error (12-05, run 34 Dutch: 0.675 on the gloves)", () => {
+  // a speaker filling a 9:16 frame (540x960 scene), her face high; a caption low, over her coat, where the reader also
+  // saw a "face" at 0.675. Over the body alone the caption is a warning; the same box read at 0.95 is an error
+  const cols = 9, rows = 16
+  const people = Array.from({ length: rows }, (_, r) => (r >= 2 ? "9".repeat(cols) : "0".repeat(cols)))
+  const sceneWith = (score: number) => ({
+    w: 540, h: 960, grid: { cols, rows, people },
+    things: [[0.6, 72.1, 526.1, 879.6, "person", 0.912]],
+    faces: [[197.5, 175.1, 131.8, 188.8, "face", 0.947], [5, 522.2, 203.4, 291.7, "face", score]],
+  }) as any
+  const manifest = { width: 1080, height: 1920, fps: 30, frames: [{ frame: 0, text: [{ text: "that's still your", box: [100, 1420, 880, 110], ink: [120, 1430, 840, 90] }] }] }
+  const doubted = textOver(manifest, [sceneWith(0.675)], 2)
+  const sure = textOver(manifest, [sceneWith(0.95)], 2)
+  assert.ok(!doubted.some((f) => f.level === "error"), JSON.stringify(doubted))
+  assert.ok(sure.some((f) => f.level === "error" && f.says.includes("a face")), JSON.stringify(sure))
+})

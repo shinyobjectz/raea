@@ -18,6 +18,7 @@ import { check, found } from "raea/check"
 import { footageIn, type FileFacts } from "../facts.ts"
 import { RATE } from "../media.ts"
 import { quote } from "../text.ts"
+import { FACE_SURE } from "./frames.ts"
 
 /** a frame's scene, as the farm reads it (deploy/modal/farm_scene.py), in the pixels of the frame it was sent */
 /** the scene reader's reading of a frame's text: [x, y, w, h, text, score] a line (the captions pack) */
@@ -191,6 +192,9 @@ const px = (v: number, dim: number) => Math.round(v * dim)
 /** each text the render's manifest shows, against the scenes of the frames it's on (sampled `rate` a second): one
  *  finding a text, when it covers a face, a thing or a person and a clearer place of its size exists */
 export function textOver(manifest: any, scenes: Scene[], rate: number): Finding[] {
+  // a face the reader doubts (under FACE_SURE, as frames.ts holds a cut face) isn't one here either: 12-05, run 34's
+  // Dutch caption over a coat was an error for a "face" at 0.675 on the gloves, beside the speaker's at 0.947
+  scenes = scenes.map((s) => s && { ...s, faces: s.faces.filter((f) => !Number.isFinite(Number(f[5])) || Number(f[5]) >= FACE_SURE) })
   const W = Number(manifest?.width) || 1080
   const H = Number(manifest?.height) || 1920
   const fps = Number(manifest?.fps) || 30

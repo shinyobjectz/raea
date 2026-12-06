@@ -65,13 +65,25 @@ def edges(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[d
 
 
 def pcm(mp3: bytes, rate: int = 16000) -> np.ndarray:
-    """the sound as mono samples in [-1, 1] at `rate`, decoded by ffmpeg; raises with ffmpeg's words when it can't"""
+    """the sound as mono samples in [-1, 1] at `rate`, decoded by ffmpeg; raises with ffmpeg's words when it can't.
+    File in, file out, no pipes: on Modal (gVisor) a piece fed to ffmpeg's stdin by subprocess.run(input=...) stalled
+    once it passed a pipe's buffer, so every 60 s piece hung the farm's /v1/words until the box gave up (12-06)."""
+    import os
     import subprocess
+    import tempfile
 
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", str(rate), "-f", "s16le", "pipe:1"], input=mp3, capture_output=True)
-    if r.returncode != 0:
-        raise RuntimeError(f"ffmpeg couldn't decode the sound: {r.stderr.decode('utf8', 'replace')[-300:]}")
-    return np.frombuffer(r.stdout, dtype=np.int16).astype(np.float32) / 32768
+    with tempfile.TemporaryDirectory() as d:
+        src, raw = os.path.join(d, "piece.mp3"), os.path.join(d, "piece.raw")
+        with open(src, "wb") as f:
+            f.write(mp3)
+        cmd = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-ac", "1", "-ar", str(rate), "-f", "s16le", raw]
+        try:
+            r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("ffmpeg took over 60 s to decode the sound") from None
+        if r.returncode != 0:
+            raise RuntimeError(f"ffmpeg couldn't decode the sound: {r.stderr.decode('utf8', 'replace')[-300:]}")
+        return np.fromfile(raw, dtype="<i2").astype(np.float32) / 32768
 
 
 def widen(mp3: bytes, words: list[dict]) -> list[dict]:

@@ -223,13 +223,15 @@ pub(crate) fn contrast(video: &str, runs: &[Run], w: f64, h: f64, probe: &Probe,
             continue;
         }
         // the same measure `raea world` joins to a text from its render (raea-sys-measure, DR2)
-        let color = r.middle_color();
-        let ratio = if crate::read::native() { crate::read::contrast(video, t, crop, color) } else { raea_sys_measure::contrast(std::path::Path::new(video), t, crop, color) };
-        let Some(ratio) = ratio else { continue };
+        // each colour its words are drawn in (an accent word's beside the line's), held to the lowest
+        let measure = |color: &str| if crate::read::native() { crate::read::contrast(video, t, crop, color) } else { raea_sys_measure::contrast(std::path::Path::new(video), t, crop, color) };
+        let worst = r.middle_inks().into_iter().filter_map(|c| measure(c).map(|v| (v, c))).min_by(|a, b| a.0.total_cmp(&b.0));
+        let Some((ratio, color)) = worst else { continue };
+        let word = if color == r.middle_color() { String::new() } else { format!(" (its words in {color})") };
         measured += 1;
         if ratio < 3.0 {
             low += 1;
-            issues.push(Issue { rule: "contrast", p: 1, at: Some(t), says: format!("{} is {:.2}:1 against what's behind it; make it at least 3:1 (a band, a shadow for separation, or another colour)", quote(&r.text), (ratio * 100.0).floor() / 100.0) });
+            issues.push(Issue { rule: "contrast", p: 1, at: Some(t), says: format!("{}{word} is {:.2}:1 against what's behind it; make it at least 3:1 (a band, a shadow for separation, or another colour)", quote(&r.text), (ratio * 100.0).floor() / 100.0) });
         }
     }
     if measured > 0 && low == 0 {

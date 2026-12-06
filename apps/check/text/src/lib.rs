@@ -46,6 +46,9 @@ pub struct Run {
     /// its colour on each of those frames, beside `boxes`: a text can change colour while it reads the same (a step
     /// chip lighting up, grey on dark to dark on yellow), and its contrast is its colour on the frame it's measured at
     pub colors: Vec<String>,
+    /// the colours its words are drawn in on each of those frames, beside `colors`, when any differs from the line's (the
+    /// manifest's `inks`: a caption's accent word); empty when every word is in the line's colour
+    pub inks: Vec<Vec<String>>,
     /// its colour on its last frame
     pub color: String,
     pub size: f64,
@@ -69,6 +72,20 @@ impl Run {
             Some(c) if n > 1 && self.colors.len() == n => c,
             _ => &self.color,
         }
+    }
+
+    /// Every colour its words are drawn in on that frame: the line's, and an accent span's beside it (12-06: a line
+    /// recorded only by its own colour hid a dark word on a dark plate)
+    pub fn middle_inks(&self) -> Vec<&str> {
+        let n = self.boxes.len();
+        let mut all = vec![self.middle_color()];
+        let at = if n > 1 && self.inks.len() == n { self.inks.get(n / 2) } else { self.inks.last() };
+        for i in at.into_iter().flatten() {
+            if !all.contains(&i.as_str()) {
+                all.push(i);
+            }
+        }
+        all
     }
 }
 
@@ -129,18 +146,21 @@ pub fn text_runs(manifest: &Value) -> Vec<Run> {
             });
             let mut r = match found {
                 Some(i) => open.remove(i),
-                None => Run { text: text.clone(), from: t, to: t, box_: b, boxes: Vec::new(), colors: Vec::new(), color: String::new(), size: 0.0 },
+                None => Run { text: text.clone(), from: t, to: t, box_: b, boxes: Vec::new(), colors: Vec::new(), inks: Vec::new(), color: String::new(), size: 0.0 },
             };
             let color = x["color"].as_str().unwrap_or("rgb(255, 255, 255)").to_string();
+            let inks: Vec<String> = x["inks"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default();
             if text.len() > r.text.len() {
                 r.boxes.clear();
                 r.colors.clear();
+                r.inks.clear();
             }
             if text.len() >= r.text.len() {
                 r.text = text;
                 r.box_ = b;
                 r.boxes.push(ink.unwrap_or(b));
                 r.colors.push(color.clone());
+                r.inks.push(inks);
             }
             r.to = t + 1.0 / fps;
             r.color = color;
@@ -347,5 +367,18 @@ mod tests {
         assert_eq!(runs.len(), 1);
         assert_eq!(runs[0].color, "rgb(10, 10, 11)", "its last colour");
         assert_eq!(runs[0].middle_color(), "rgb(169, 169, 174)", "the frame contrast measures is still grey");
+    }
+
+    #[test]
+    fn a_line_with_an_accent_word_is_measured_in_both_colours() {
+        // a white caption with one word in dark red: the manifest's line colour alone hid the red word
+        let m = json!({"fps": 10.0, "frames": (0..4).map(|f| json!({"frame": f, "text": [
+            {"text": "Stay out longer.", "box": [100, 1400, 880, 90], "size": 84, "color": "rgb(255, 255, 255)", "inks": ["rgb(255, 255, 255)", "rgb(120, 0, 0)"]}
+        ]})).collect::<Vec<_>>()});
+        let runs = text_runs(&m);
+        assert_eq!(runs[0].middle_inks(), vec!["rgb(255, 255, 255)", "rgb(120, 0, 0)"]);
+        // a line drawn in its own colour only has no inks, and is measured in that colour alone
+        let plain = json!({"fps": 10.0, "frames": [{"frame": 0, "text": [{"text": "raea", "box": [0, 0, 10, 10], "size": 40, "color": "rgb(1, 2, 3)"}]}]});
+        assert_eq!(text_runs(&plain)[0].middle_inks(), vec!["rgb(1, 2, 3)"]);
     }
 }

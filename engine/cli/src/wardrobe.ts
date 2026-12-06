@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { gradeToHead } from "./grade";
-import { settings, sew, wearSewn } from "./sewn";
+import { garmentPython, pythonEnv, settings, sew, wearSewn } from "./sewn";
 
 type Env = Record<string, string | undefined>;
 type Said = { said: string };
@@ -31,12 +31,14 @@ function tool(raea: string, env: Env, file: string): string {
   return found;
 }
 
-/** A tools/clothes script in a windowless Blender (`raea blender run`); the lines it says for raea ("clothes: ...") */
-function blender(raea: string, env: Env, file: string, args: string[]): string[] {
-  const r = spawnSync(raea, ["blender", "run", tool(raea, env, file), ...args], { encoding: "utf8", maxBuffer: 256 << 20 });
+/** A tools/clothes script in the sewing environment's Python (sewn.ts pythonEnv), no Blender (sheet3d plan I1, 11-29);
+ * the lines it says for raea ("clothes: ...") */
+function python(raea: string, env: Env, file: string, args: string[]): string[] {
+  const py = garmentPython(env, modelsDir(env)), made = pythonEnv(py);
+  const r = spawnSync(py, ["-I", tool(raea, env, file), ...args], { encoding: "utf8", maxBuffer: 256 << 20, env: env as NodeJS.ProcessEnv });
   const all = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-  if (r.status !== 0) throw new Error(`tools/clothes/${file} failed in Blender:\n${all.trim().split("\n").slice(-12).join("\n")}`);
-  return all.split("\n").filter((l) => l.startsWith("clothes: ")).map((l) => l.slice(9));
+  if (r.status !== 0) throw new Error(`tools/clothes/${file} failed:\n${all.trim().split("\n").slice(-12).join("\n")}`);
+  return [...made, ...all.split("\n").filter((l) => l.startsWith("clothes: ")).map((l) => l.slice(9))];
 }
 
 /** SOMA-X's body files and licence in raea's models folder, fetched the first time and checked by their SHA-256 */
@@ -65,7 +67,8 @@ function somaX(dir: string): { rig: string; shapes: string } {
 function soma(raea: string, env: Env): { rig: string; body: string; made: string[] } {
   const dir = join(modelsDir(env), "soma"), x = somaX(dir), made: string[] = [];
   const body = join(dir, "body");
-  if (!["body.glb", "skeleton.json", "joint.glb"].every((f) => existsSync(join(body, f)))) made.push(...blender(raea, env, "body.py", [x.rig, x.shapes, body]));
+  // read from SOMA's USD and written in numpy (tools/clothes/body_np.py): the folder body.py made in Blender, to 0.1 mm
+  if (!["body.glb", "skeleton.json", "joint.glb"].every((f) => existsSync(join(body, f)))) made.push(...python(raea, env, "body_np.py", [x.rig, x.shapes, body]));
   return { rig: x.rig, body, made };
 }
 
@@ -102,7 +105,7 @@ function wear(raea: string, cwd: string, env: Env, a: { out: string; garments: s
   const s = soma(raea, env), body = a.body ? at(a.body) : s.body, out = at(a.out);
   if (!existsSync(join(body, "body.glb"))) throw new Error(`${a.body}: not a body folder (no body.glb)`);
   mkdirSync(out, { recursive: true });
-  const said = blender(raea, env, "garment.py", ["wear", join(body, "body.glb"), s.rig, out, ...onSkin]);
+  const said = python(raea, env, "garment_np.py", ["wear", join(body, "body.glb"), s.rig, out, ...onSkin]);
   if (sewn.length) said.push(...wearSewn(raea, cwd, env, out, sewn));
   // the dressed body is a body folder of its own: its skeleton, its joints' stand-in and a headless body's collar
   for (const f of ["skeleton.json", "joint.glb", "collar.json"]) if (existsSync(join(body, f))) copyFileSync(join(body, f), join(out, f));

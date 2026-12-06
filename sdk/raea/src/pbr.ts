@@ -5,6 +5,8 @@ export { SurfaceShader, ThreeShaderMaterial, type ThreeShaderMaterialProps, Refi
 export * from "@raea/render/splat";
 export * from "@raea/render/paint";
 export { StandardMaterial, ExtendedMaterial, ToonMaterial, type ToonMaterialProps, GridExtension, PaintExtension, WearExtension, ProceduralExtension, ToonExtension, ShaderExtension, type StandardMaterialProps, type StandardMaterialAnimate, type ToonExtensionAnimate, type ExtendedMaterialProps, type GridExtensionProps, type PaintExtensionProps, type WearExtensionProps, type ProceduralExtensionProps, type ToonExtensionProps, type ShaderExtensionProps, type AlphaMode, type SampledImage, type MetallicRoughnessMaps } from "@raea/render/bevy3d";
+// raea's water: waves, refraction to the bed, absorption, the caustic net (sdk/guides/craft/bevy/water.md)
+export { waterExtension, waterSource, WATER_KINDS, type WaterProps, type WaterLight } from "@raea/render/bevy3d";
 // FogFalloff (bevy_pbr::fog): Bevy's falloff constructors, for a <Fog> inside the <Camera3d>
 export { FogFalloff } from "@raea/render/bevy3d";
 // Lightmap (bevy_pbr::lightmap): a bake on a <Model>'s glTF meshes, by the mesh's name

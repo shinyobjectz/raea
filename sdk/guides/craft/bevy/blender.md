@@ -137,6 +137,20 @@ Points and boxes are in raea's frame (metres, y up, z toward the viewer, the mod
   Also writes `OUT.settled.glb`. A flat sheet lands flat: a rag wants `--stiff 1 --bend 0.01 --crumple 0.035` (soft,
   dropped in loose folds).
 
+- `geonodes.py FILE.blend OUT.glb (--object NAME | --group NAME) [--set INPUT=VALUE ...] [--frame N] [--list]`: a
+  geometry-nodes setup (a scatter, ivy, cables, a facade kit) evaluated with the inputs given, as one `.glb`. `--set`
+  takes the input's name as Blender shows it: a number, `true`, `"x,y,z"`, `"#rrggbb"`, or an object or material by
+  name. `--list` prints the inputs. The inputs used are recorded in the sidecar.
+- `look.py IN.blend OUT.blend [--hdri F --strength S --rotation R] [--tone agx] [--exposure EV] [--focus M --fstop F]
+  [--engine cycles|eevee] [--samples 256] [--frame N --still OUT.png]`: gives a scene from `raea blender open` the
+  composition's sky, tone curve and lens in raea's units (the same numbers as `<Environment>`, `<ToneMapping>`,
+  `<DepthOfField>`), and `--still` renders a frame in Cycles or EEVEE. That still is the truth to check a raea frame
+  against (`bevy/realism`).
+- `lightbake.py IN.blend OUT.glb [--maps DIR] [--samples 512] [--only NAMES] [--with-sun]`: Cycles' light (sky, lamps,
+  every bounce) baked into a lightmap for each mesh of a set that doesn't move, the sun left out so it stays live in
+  raea. Prints the `<Model>` with each `<Lightmap>` and its `lightmap_exposure`. Run it on look.py's output, so the
+  bake has the composition's sky. Leave `<AmbientLight>` off baked meshes.
+
 In the scene, raea decides when a clip plays: `<Model src="media/lamp.glb" animation="Reach" time={t} loop={false}>`
 eases in over the clip and holds its last pose past the end. Timing is the Sequence's, never Blender's.
 

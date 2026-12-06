@@ -280,7 +280,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
 }
 
 /// Whether a composition is lit by traced light: its file, or a .tsx beside it or a folder down, names SolariLighting.
-fn traced(tsx: &Path) -> bool {
+pub(crate) fn traced(tsx: &Path) -> bool {
     let mut files = vec![tsx.to_path_buf()];
     let tsxs = |d: &Path| -> Vec<PathBuf> { std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).collect() };
     if let Some(dir) = tsx.parent() {

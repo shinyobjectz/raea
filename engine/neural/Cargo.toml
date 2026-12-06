@@ -4,9 +4,14 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea neural: DLSS 5 neural rendering on a `render --aov` folder through the user's own MLX-DLSS (docs/raytracing.feature RT2)"
+description = "raea neural: DLSS 5 neural rendering on a `render --aov` folder (the user's own MLX-DLSS, docs/raytracing.feature RT2), and a generated cut scored against the scene's passes"
 
 [dependencies]
+# raea neural score: its three models (RT-DETRv2, DINOv2, Depth Anything V2 small) on ONNX Runtime, the cut decoded by
+# raea's own backends, its report as JSON
+raea-sys-ml = { path = "../../systems/ml" }
+raea-io-media = { path = "../../io/media" }
+serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 # the CLI's flag reader and result type
 raea-runtime-bundle = { path = "../../runtime/bundle" }

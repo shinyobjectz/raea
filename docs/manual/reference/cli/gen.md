@@ -14,6 +14,7 @@ as a flow, export a flow as one, or run a workflow as it is.
 ```sh
 raea gen models --kind image
 raea gen image "a ceramic mug on a sunlit table, product photo" --aspect 4:5 -o media/
+raea gen video "ivy climbs the columns; nothing else changes" --video plate.mp4 --model wan_3_reference_edit --resolution 720p --plan
 raea gen mesh "a mid-century armchair" --h 0.8
 raea gen check chair.glb --h 0.8 --solid -o chair-fixed.glb
 raea gen plan flow.ts && raea gen run flow.ts --max-cents 200
@@ -27,7 +28,7 @@ raea gen balance
 
 ```sh
 raea gen models [--kind image|video|audio] [--query WORDS] | balance | types [-o FILE] | flow FLOW.ts [-o FLOW.json]
-raea gen image|video|music|sfx|speech|mesh|text "PROMPT" [--model M] [--image FILE]... [--seconds S] [--aspect W:H] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)
+raea gen image|video|music|sfx|speech|mesh|text "PROMPT" [--model M] [--image FILE]... [--video FILE] [--seconds S] [--aspect W:H] [--resolution R] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)
 raea gen mesh "PROMPT" [--image FILE] [--h METRES] [--dims W,D,H] [--turn DEG]   (the model checked and fitted: its real height, origin at the bottom centre)
 raea gen check MODEL.glb [--h METRES] [--dims W,D,H] [--turn DEG] [--faces N | --seen METRES] [--parts a,b] [--rig] [--solid] [-o FIXED.glb] [--json]
 raea gen plan FLOW.json|FLOW.ts [--exact] | raea gen run FLOW.json|FLOW.ts [-o DIR] [--max-cents N] [--exact] [--comfy-on-replicate] [--no-local] [--no-tripo]

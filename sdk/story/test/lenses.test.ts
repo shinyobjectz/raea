@@ -87,3 +87,44 @@ test("the launch lens reads the launch fixture and says its priors as notes", ()
   expect(r.map.trouble.length + r.map.works.length).toBeGreaterThan(0);
   expect(r.findings.every((f) => f.level !== "error")).toBe(true);
 });
+
+test("a world with two endings: each telling's crisis and climax are the ones it shows", () => {
+  const branched = story({
+    values: { home: value("lost", "home") },
+    agents: { kid: { want: "get home", mask: "hero" } },
+    world: {
+      lost: { who: "kid", does: "gets lost in the fair", turns: { home: -2 } },
+      fork: { who: "kid", does: "reaches the gate", because: "lost", turns: { home: -1 } },
+      waits: { who: "kid", does: "waits by the gate", because: "fork", dilemma: ["wait", "walk"], turns: { home: 1 } },
+      found: { who: "kid", does: "is found by her father", because: "waits", turns: { home: 3 } },
+      walks: { who: "kid", does: "walks home alone in the dark", because: "fork", dilemma: ["wait", "walk"], turns: { home: 1 } },
+      home: { who: "kid", does: "gets home, and nobody noticed she'd gone", because: "walks", turns: { home: 2 } },
+    },
+    tellings: {
+      wait: [{ id: "a", shows: ["lost"] }, { id: "b", shows: ["fork"] }, { id: "c", shows: ["waits"] }, { id: "d", shows: ["found"] }],
+      walk: [{ id: "a", shows: ["lost"] }, { id: "b", shows: ["fork"] }, { id: "c", shows: ["walks"] }, { id: "d", shows: ["home"] }],
+    },
+  });
+  for (const t of ["wait", "walk"] as const) {
+    const m = readThrough(branched, [LENSES.mckee], t)[0];
+    expect([t, m.map.crisis, m.map.climax]).toEqual([t, ["c"], ["d"]]);
+    expect(m.findings.filter((f) => f.level === "error")).toEqual([]);
+  }
+});
+
+test("Propp's lack is the first turn down the telling shows, not an earlier one it leaves off screen", () => {
+  const offscreen = story({
+    values: { v: value("poor", "rich") },
+    agents: { boy: { want: "bread", mask: "hero" }, old: { mask: "mentor" } },
+    world: {
+      war: { who: "boy", does: "loses his village in a war nobody shows", turns: { v: -2 } },
+      hungry: { who: "boy", does: "goes hungry in the city", because: "war", turns: { v: -1 } },
+      gift: { who: "old", with: ["boy"], does: "gives him a loaf", because: "hungry", turns: { v: 2 } },
+      eats: { who: "boy", does: "eats and goes home", because: "gift", turns: { v: 2 } },
+    },
+    tellings: { t: [{ id: "a", shows: ["hungry"] }, { id: "b", shows: ["gift"] }, { id: "c", shows: ["eats"] }] },
+  });
+  const r = readThrough(offscreen, [LENSES.propp], "t")[0];
+  expect(r.map.lack).toEqual(["a"]);
+  expect(r.findings.some((f) => f.check === "propp:lack")).toBe(false);
+});

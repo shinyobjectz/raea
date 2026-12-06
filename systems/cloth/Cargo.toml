@@ -1,0 +1,15 @@
+[package]
+name = "raea-sys-cloth"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "Clothes simulated live on a moving body: links in colours on every core, held near where the skin carries them, out of the body and the garments under them (sheet3d plan I3)"
+
+[dependencies]
+# the glam Bevy 0.20 uses, so positions pass to the engine as they are
+glam = "0.33"
+rayon = "1"
+
+[dev-dependencies]
+serde_json = "1"

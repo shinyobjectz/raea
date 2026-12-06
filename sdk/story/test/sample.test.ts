@@ -50,3 +50,18 @@ test("a telling compiles to a Script, the world to storylets a drama manager pla
   const withLines = { ...launch, tellings: { "30s": [{ shows: ["tries" as const], says: [{ who: "team" as const, says: "Fine. One recipe.", means: "I don't believe it" }] }] } };
   expect(toInk(withLines, "30s")).toContain("team: Fine. One recipe. // means: I don't believe it");
 });
+
+test("the drama manager plays a storylet whose need was only learned, not made true", () => {
+  const told = story({
+    values: { v: value("in the dark", "knowing") },
+    facts: { secret: "the key is under the mat" },
+    agents: { ann: { mask: "hero" }, bob: {} },
+    world: {
+      hides: { who: "bob", does: "hides the key under the mat" },
+      tells: { who: "bob", with: ["ann"], does: "tells Ann where it is", because: "hides", learns: ["secret"], turns: { v: 1 } },
+      opens: { who: "ann", does: "opens the door with it", because: "tells", needs: ["secret"], turns: { v: 2 } },
+    },
+    tellings: { t: [{ id: "a", shows: ["tells"] }, { id: "b", shows: ["opens"] }] },
+  });
+  expect(dramaManager(compileStorylets(told), [0, 0.5, 1])).toEqual(["hides", "tells", "opens"]);
+});

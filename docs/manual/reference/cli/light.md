@@ -7,7 +7,7 @@ sources: ["engine/light/src/lib.rs", "engine/light/src/metric.rs", "engine/rende
 
 `raea light check` is the bar raea's lighting is held to (docs/realism.feature LT1). Each scene in a list is
 rendered on each light path (raster as the composition has it; `traced-ao`, raster with traced occlusion in place of
-SSAO on a camera with `<AmbientOcclusion>`; Solari; and `gi`, raster with raea GI's probes traced, its GPU
+SSAO on a camera with `<AmbientOcclusion>`; Solari; and `gi`, raster with raealism's probes traced, its GPU
 milliseconds a frame reported beside the frame's) and against its reference: the same frames path-traced, each
 drawn `--spp` times so it converges. For each path it reports:
 

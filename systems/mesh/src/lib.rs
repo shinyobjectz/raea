@@ -203,6 +203,35 @@ pub fn buffer_corners(v: &serde_json::Value, verts: usize) -> Vec<usize> {
 
 /// Texture coordinates for a Manifold mesh (it has none): each vertex projected along its face's main axis onto the
 /// mesh's bounds, so a picture map covers each side of a box once, the right way round seen from outside.
+/// Box UVs in metres (a <Mesh3d uv="metres">): each face projected on its two axes as box_uvs does, the same way up,
+/// but in metres from the shape's corner rather than spread 0..1 over each axis, so a picture map keeps one scale on
+/// every face whatever the shape's proportions (box_uvs stretches it on a long or flat part: a tabletop's grain drawn
+/// out 5 to 1 along a span its height doesn't share). A material's uv_transform of 1/T repeats the map every T metres.
+pub fn box_uvs_metres(pos: &[[f32; 3]], nor: &[[f32; 3]]) -> Vec<[f32; 2]> {
+    let mut lo = [f32::MAX; 3];
+    let mut hi = [f32::MIN; 3];
+    for p in pos {
+        for k in 0..3 {
+            lo[k] = lo[k].min(p[k]);
+            hi[k] = hi[k].max(p[k]);
+        }
+    }
+    let a = |p: &[f32; 3], k: usize| p[k] - lo[k];
+    let b = |p: &[f32; 3], k: usize| hi[k] - p[k];
+    pos.iter().zip(nor).map(|(p, n)| {
+        let (ax, ay, az) = (n[0].abs(), n[1].abs(), n[2].abs());
+        if ax >= ay && ax >= az {
+            if n[0] > 0.0 { [b(p, 2), b(p, 1)] } else { [a(p, 2), b(p, 1)] }
+        } else if ay >= az {
+            if n[1] > 0.0 { [a(p, 0), a(p, 2)] } else { [a(p, 0), b(p, 2)] }
+        } else if n[2] > 0.0 {
+            [a(p, 0), b(p, 1)]
+        } else {
+            [b(p, 0), b(p, 1)]
+        }
+    }).collect()
+}
+
 pub fn box_uvs(pos: &[[f32; 3]], nor: &[[f32; 3]]) -> Vec<[f32; 2]> {
     let mut lo = [f32::MAX; 3];
     let mut hi = [f32::MIN; 3];
@@ -253,6 +282,11 @@ pub fn welded(pos: &[[f32; 3]], nor: &[[f32; 3]]) -> (Vec<[f32; 3]>, Vec<[f32; 3
 /// indices, normals, uvs, colors}") its own vertex buffers; anything else Manifold's, flat-shaded. `uvs` gives it
 /// texture coordinates (a picture map, a grid's outline) and `tangents` tangents made from them (a normal map).
 pub fn shape_mesh(id: &str, expr: &str, uvs: bool, tangents: bool) -> Result<Mesh, String> {
+    shape_mesh_uv(id, expr, uvs, tangents, false)
+}
+
+/// shape_mesh, its box UVs in metres when `metres` (box_uvs_metres; a <Mesh3d uv="metres">)
+pub fn shape_mesh_uv(id: &str, expr: &str, uvs: bool, tangents: bool, metres: bool) -> Result<Mesh, String> {
     let ball = raea_core_shape::sphere_of(expr).map(|s| match s {
         raea_core_shape::SphereOf::Ico { radius, subdivisions } => Sphere::new(radius).mesh().ico(subdivisions).map_err(|e| format!("mesh {id}: {e}")),
         raea_core_shape::SphereOf::Uv { radius, sectors, stacks } => Ok(Sphere::new(radius).mesh().uv(sectors, stacks)),
@@ -304,7 +338,7 @@ pub fn shape_mesh(id: &str, expr: &str, uvs: bool, tangents: bool) -> Result<Mes
         m.insert_attribute(Mesh::ATTRIBUTE_COLOR, c);
     }
     if own_uvs.is_some() || uvs {
-        m.insert_attribute(Mesh::ATTRIBUTE_UV_0, own_uvs.unwrap_or_else(|| box_uvs(&pos, &nor)));
+        m.insert_attribute(Mesh::ATTRIBUTE_UV_0, own_uvs.unwrap_or_else(|| if metres { box_uvs_metres(&pos, &nor) } else { box_uvs(&pos, &nor) }));
         if tangents {
             m.generate_tangents().map_err(|e| format!("mesh {id}: normalMap: its tangents: {e}"))?;
         }
@@ -340,5 +374,18 @@ mod tests {
         let t = raea_core_shape::cached("minus(box(2, 2, 2), cylinder(0.5, 3))").unwrap();
         assert_eq!(m.indices().unwrap().len(), t.positions.len(), "every triangle kept");
         assert!(m.count_vertices() < t.positions.len(), "fewer vertices than corners: {} of {}", m.count_vertices(), t.positions.len());
+    }
+
+    #[test]
+    fn metres_uvs_keep_one_scale_on_a_flat_part() {
+        // a tabletop 2 m by 0.5 m, 4 cm thick: its top's UVs run 2 m and 0.5 m, not 0..1 each way
+        let m = shape_mesh_uv("t", "minus(box(2, 0.04, 0.5), box(0.1, 0.1, 0.1))", true, false, true).unwrap();
+        let Some(bevy::mesh::VertexAttributeValues::Float32x2(uv)) = m.attribute(Mesh::ATTRIBUTE_UV_0) else { panic!("no uvs") };
+        let (mut umax, mut vmax) = (0f32, 0f32);
+        for u in uv {
+            umax = umax.max(u[0]);
+            vmax = vmax.max(u[1]);
+        }
+        assert!((umax - 2.0).abs() < 1e-4 && (vmax - 0.5).abs() < 1e-4, "{umax} {vmax}");
     }
 }

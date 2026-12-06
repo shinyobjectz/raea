@@ -1,8 +1,11 @@
 //! `raea media lod MODEL.glb [--level 1] [--texture 1024] -o OUT.glb`: a model at a lower level of detail
 //! (docs/preview.feature PV3c). Each level halves the triangles of every mesh (meshoptimizer's simplifier, on the
 //! mesh's own vertices, so skins, morph targets, UVs and materials are untouched: only the index lists are replaced)
-//! and its embedded pictures are made at most `--texture` px on their longer side. What nothing uses any more leaves
-//! the file. A .glb with its buffer inside it only: a .gltf's separate files are left to their own tools.
+//! and its embedded pictures are made at most `--texture` px on their longer side. With `--no-morphs` the level has no
+//! morph targets and its clips no morph weights (a talking face's or a body's correctives, seen at a size where they
+//! move nothing: sheet3d's person carried 206, 38 of its 42 MB, and Bevy holds them whole on every level).
+//! What nothing uses any more leaves the file. A .glb with its buffer inside it only: a .gltf's separate files are
+//! left to their own tools.
 
 use std::path::Path;
 
@@ -163,6 +166,100 @@ fn shrink_pictures(doc: &mut Value, bin: &mut Vec<u8>, max: u32) -> usize {
     made
 }
 
+/// The morph targets taken off every mesh, and the clips' weights channels (their samplers numbered again); the
+/// accessors nothing reads any more taken out (the rest numbered again), so `compact` drops their bytes. The targets
+/// taken.
+fn drop_morphs(doc: &mut Value) -> usize {
+    let mut taken = 0;
+    for m in doc["meshes"].as_array_mut().into_iter().flatten() {
+        if let Some(o) = m.as_object_mut() {
+            o.remove("weights");
+            if let Some(x) = o.get_mut("extras").and_then(Value::as_object_mut) {
+                x.remove("targetNames");
+            }
+        }
+        for p in m["primitives"].as_array_mut().into_iter().flatten() {
+            if let Some(t) = p.as_object_mut().and_then(|o| o.remove("targets")) {
+                taken = taken.max(t.as_array().map_or(0, Vec::len));
+            }
+        }
+    }
+    for a in doc["animations"].as_array_mut().into_iter().flatten() {
+        let chans: Vec<Value> = a["channels"].as_array().cloned().unwrap_or_default().into_iter().filter(|c| c["target"]["path"] != "weights").collect();
+        let samplers = a["samplers"].as_array().cloned().unwrap_or_default();
+        let mut to = vec![usize::MAX; samplers.len()];
+        let mut kept = Vec::new();
+        let chans: Vec<Value> = chans
+            .into_iter()
+            .filter_map(|mut c| {
+                let s = n(&c, "sampler").filter(|s| *s < samplers.len())?;
+                if to[s] == usize::MAX {
+                    to[s] = kept.len();
+                    kept.push(samplers[s].clone());
+                }
+                c["sampler"] = json!(to[s]);
+                Some(c)
+            })
+            .collect();
+        a["channels"] = Value::Array(chans);
+        a["samplers"] = Value::Array(kept);
+    }
+    // what still reads an accessor: attributes, indices, skins, the clips
+    let mut read = vec![false; doc["accessors"].as_array().map_or(0, Vec::len)];
+    let mut mark = |v: &Value| {
+        if let Some(i) = v.as_u64().map(|i| i as usize).filter(|i| *i < read.len()) {
+            read[i] = true;
+        }
+    };
+    for m in doc["meshes"].as_array().into_iter().flatten() {
+        for p in m["primitives"].as_array().into_iter().flatten() {
+            p["attributes"].as_object().into_iter().flatten().for_each(|(_, v)| mark(v));
+            mark(&p["indices"]);
+        }
+    }
+    doc["skins"].as_array().into_iter().flatten().for_each(|s| mark(&s["inverseBindMatrices"]));
+    for a in doc["animations"].as_array().into_iter().flatten() {
+        for s in a["samplers"].as_array().into_iter().flatten() {
+            mark(&s["input"]);
+            mark(&s["output"]);
+        }
+    }
+    // the rest numbered again in order (an accessor with no data is zeros by the spec, but the gltf crate Bevy reads
+    // with refuses one: "accessors[5].bufferView: Missing data"), so `compact` then drops their bytes
+    let mut to = vec![usize::MAX; read.len()];
+    let mut kept = Vec::new();
+    for (i, a) in doc["accessors"].as_array().cloned().unwrap_or_default().into_iter().enumerate().filter(|(i, _)| read[*i]) {
+        to[i] = kept.len();
+        kept.push(a);
+    }
+    doc["accessors"] = Value::Array(kept);
+    let re = |v: &mut Value| {
+        if let Some(i) = v.as_u64().map(|i| i as usize).filter(|i| *i < to.len()) {
+            *v = json!(to[i]);
+        }
+    };
+    for m in doc["meshes"].as_array_mut().into_iter().flatten() {
+        for p in m["primitives"].as_array_mut().into_iter().flatten() {
+            p["attributes"].as_object_mut().into_iter().flatten().for_each(|(_, v)| re(v));
+            if p.get("indices").is_some() {
+                re(&mut p["indices"]);
+            }
+        }
+    }
+    for sk in doc["skins"].as_array_mut().into_iter().flatten() {
+        if sk.get("inverseBindMatrices").is_some() {
+            re(&mut sk["inverseBindMatrices"]);
+        }
+    }
+    for an in doc["animations"].as_array_mut().into_iter().flatten() {
+        for sm in an["samplers"].as_array_mut().into_iter().flatten() {
+            re(&mut sm["input"]);
+            re(&mut sm["output"]);
+        }
+    }
+    taken
+}
+
 /// The buffer with only the views something still uses, the views numbered again.
 fn compact(doc: &mut Value, bin: &[u8]) -> Vec<u8> {
     let views = doc["bufferViews"].as_array().cloned().unwrap_or_default();
@@ -231,22 +328,44 @@ fn compact(doc: &mut Value, bin: &[u8]) -> Vec<u8> {
     out
 }
 
-pub fn lod(path: &Path, level: u32, texture: u32, out: &Path) -> R<Value> {
+pub fn lod(path: &Path, level: u32, texture: u32, no_morphs: bool, out: &Path) -> R<Value> {
     let (mut doc, mut bin) = read(path)?;
     if doc["buffers"].as_array().is_some_and(|b| b.len() > 1 || b.iter().any(|x| x.get("uri").is_some())) {
         return Err(format!("{}: its buffers are separate files; raea media lod reads a .glb with its buffer inside it", path.display()));
     }
     let (before, after) = simplify(&mut doc, &mut bin, 0.5f32.powi(level.max(1) as i32));
     let pictures = shrink_pictures(&mut doc, &mut bin, texture.max(16));
+    let morphs = if no_morphs { drop_morphs(&mut doc) } else { 0 };
     let bin = compact(&mut doc, &bin);
     write(out, &doc, &bin)?;
     let bytes = |p: &Path| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
-    Ok(json!({"wrote": out, "level": level.max(1), "triangles": [before, after], "pictures_made_smaller": pictures, "bytes": [bytes(path), bytes(out)]}))
+    Ok(json!({"wrote": out, "level": level.max(1), "triangles": [before, after], "pictures_made_smaller": pictures, "morph_targets_taken": morphs, "bytes": [bytes(path), bytes(out)]}))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// --no-morphs: the targets, the mesh's weights and the clip's weights channel leave; the other channel keeps its
+    /// sampler (numbered again) and the accessors nothing reads leave, the rest numbered again.
+    #[test]
+    fn no_morphs_takes_the_targets_and_their_weights_and_keeps_the_rest() {
+        let acc = |v: usize| json!({"bufferView": v, "componentType": 5126, "count": 1, "type": "VEC3"});
+        let mut doc = json!({
+            "accessors": [acc(0), acc(1), acc(2), acc(3), acc(4), acc(5)],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "targets": [{"POSITION": 2}]}], "weights": [0.0], "extras": {"targetNames": ["jaw"]}}],
+            "animations": [{"samplers": [{"input": 3, "output": 5}, {"input": 3, "output": 4}],
+                            "channels": [{"sampler": 0, "target": {"node": 1, "path": "weights"}}, {"sampler": 1, "target": {"node": 0, "path": "rotation"}}]}]
+        });
+        assert_eq!(drop_morphs(&mut doc), 1);
+        let m = &doc["meshes"][0];
+        assert!(m.get("weights").is_none() && m["primitives"][0].get("targets").is_none() && m["extras"].get("targetNames").is_none());
+        assert_eq!(doc["animations"][0]["channels"], json!([{"sampler": 0, "target": {"node": 0, "path": "rotation"}}]));
+        let views: Vec<Value> = doc["accessors"].as_array().unwrap().iter().map(|a| a["bufferView"].clone()).collect();
+        assert_eq!(views, vec![json!(0), json!(1), json!(3), json!(4)]);
+        assert_eq!(doc["meshes"][0]["primitives"][0]["indices"], json!(1));
+        assert_eq!(doc["animations"][0]["samplers"], json!([{"input": 2, "output": 3}]));
+    }
 
     /// A flat grid of `n` by `n` squares as a .glb: positions and u16 indices, and a picture nothing shrinks.
     fn grid(n: u16) -> (Value, Vec<u8>) {
@@ -288,7 +407,7 @@ mod tests {
         let (doc, bin) = grid(16);
         let (src, out) = (dir.join("grid.glb"), dir.join("grid.lod1.glb"));
         write(&src, &doc, &bin).unwrap();
-        let said = lod(&src, 1, 1024, &out).unwrap();
+        let said = lod(&src, 1, 1024, false, &out).unwrap();
         let (before, after) = (said["triangles"][0].as_u64().unwrap(), said["triangles"][1].as_u64().unwrap());
         assert_eq!(before, 512);
         assert!(after <= 256 && after >= 12, "{after} triangles");
@@ -299,7 +418,7 @@ mod tests {
         assert_eq!((ic as u64, ty), (after * 3, 5125));
         assert!((0..ic).all(|i| u32::from_le_bytes(bin[io + i * 4..io + i * 4 + 4].try_into().unwrap()) < 289));
         assert_eq!(doc["accessors"][0]["count"], 289);
-        let two = lod(&src, 2, 1024, &dir.join("grid.lod2.glb")).unwrap();
+        let two = lod(&src, 2, 1024, false, &dir.join("grid.lod2.glb")).unwrap();
         assert!(two["triangles"][1].as_u64().unwrap() <= 128);
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -308,7 +427,7 @@ mod tests {
     fn a_file_that_is_not_a_glb_is_refused() {
         let p = std::env::temp_dir().join(format!("raea-lod-not-{}.glb", std::process::id()));
         std::fs::write(&p, b"plain text").unwrap();
-        assert!(lod(&p, 1, 1024, &p.with_extension("out.glb")).unwrap_err().contains("not a .glb"));
+        assert!(lod(&p, 1, 1024, false, &p.with_extension("out.glb")).unwrap_err().contains("not a .glb"));
         std::fs::remove_file(&p).ok();
     }
 }

@@ -21,6 +21,8 @@ export { ConicalFrustum, type ConicalFrustumProps } from "./3d/shapes";
 export { TextureView } from "./layers";
 // your own Material (docs/control.feature FC2a)
 export { Material, type MaterialProps } from "./bevy3d/all";
+// raea's water: one surface shader for every pool, lake and sea (bevy3d/water.tsx), as an ExtendedMaterial's extension
+export { waterExtension, waterSource, WATER_KINDS, type WaterProps, type WaterLight } from "./bevy3d/water";
 // bevy_color's other spaces (docs/control.feature FC1f)
 export { Hsla, Okhsla, Oklaba, Oklcha, Xyza } from "./bevy3d/all";
 // FogFalloff, Bevy's constructors, for a <Fog> inside the <Camera3d> (docs/control.feature FC0a)

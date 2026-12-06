@@ -293,3 +293,79 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
       And 11-11: on BL38's .blend, contents.py listed its meshes and materials, and take.py wrote crate and ball as a
         67 KB .glb of 2 meshes. Before, take.py wrote an empty .glb (132 bytes) whenever a taken object had a parent:
         glTF's export walks down from the scene's top objects, so it now links each one's parents into its scene
+
+  Rule: Blender's renderers inside raea: Cycles' light in a raea frame, Cycles as the truth a frame is checked against
+    Shane, 2026-11-22: "complete the full blender inherent in raea ... examples of how people get such good results
+    with 3js ... i can never get the same results". The research is docs/blender-research.md; the guide is
+    bevy/realism. Blender is GPL, so it stays a separate program raea runs (raea setup blender), never linked or
+    bundled; Cycles' kernel is Apache-2.0 and is ported function by function (tools/cycles-port). The TSX still owns
+    the lights: a bake or a Cycles still mirrors them, it never adds its own.
+
+    Scenario: BL41. Scene export carries the composition's look, so Blender sees what raea draws
+      Then scene.json holds the <Environment> (its file copied into DIR/, intensity, rotation, background), the
+        <ToneMapping> mode and exposure, the Camera3d's focus and its <DepthOfField> aperture, and the <Grade>
+      And each material's uv_transform (scale, offset, turn), its metallic-roughness or ARM texture (G roughness, B
+        metal, R occlusion), its occlusion map and its emissive strength cross, so a tiled photo texture isn't
+        stretched in Blender or in a bake of it
+      And raea/blender (scene.ts) builds them: the world from the panorama at intensity x 1000/683 turned pi/2 -
+        rotation about Blender's Z (raea's panorama middle is -Z, Blender's -X), the view transform and exposure, the
+        camera's DoF on an 18.66 mm vertical sensor (Bevy's), a Mapping node for uv_transform, a Separate Color for ARM
+      And then look.py (BL42) needs no --hdri, --strength, --rotation, --tone, --focus or --fstop for an exported scene
+      And 11-22: today the export drops all of these (apps/interchange/src/export.rs material() maps only map,
+        normalMap, roughnessMap, metalnessMap and emissiveMap); look.py gives them by hand
+
+    @done
+    Scenario: BL42. look.py gives an exported scene the composition's sky, tone curve and lens, and renders it in Cycles or EEVEE
+      Then `raea blender run blender/look.py IN.blend OUT.blend [--hdri F --strength S --rotation R] [--no-background]
+        [--tone agx|aces|neutral|none] [--exposure EV] [--focus M --fstop F] [--engine cycles|eevee] [--samples N]
+        [--size WxH] [--frame N --still OUT.png]` sets the world, view transform, camera and engine in raea's units and
+        saves; --still renders one frame (Cycles with OIDN)
+      And 11-22: on a table set (concrete, wood, a chrome ball, a ceramic vase, a Poly Haven sky), the chrome ball's
+        reflection matched raea's at the same rotation once the panorama was turned pi/2 - rotation; Cycles at 256
+        samples, 1280x720, rendered in under a minute on the M5 Pro. The view transform enum is filled at run time,
+        so look.py tries each name (the RNA lists only NONE)
+
+    @done
+    Scenario: BL43. lightbake.py bakes Cycles' light into each mesh's <Lightmap>, with the sun left live
+      Then `raea blender run blender/lightbake.py IN.blend OUT.glb [--maps DIR] [--texels 128] [--samples 512]
+        [--clamp 10] [--smooth 2] [--only NAMES] [--with-sun]` lays out a second UV set, bakes each mesh's diffuse
+        light (sky, lamps, every bounce) in Cycles, subtracts the suns' direct light unless --with-sun, writes each map
+        as a 16-bit linear PNG in DIR (Bevy reads png and ktx2, not hdr or exr), and writes OUT.glb with both UV sets
+      And it prints the <Model> with a <Lightmap mesh image> and a <StandardMaterial material lightmap_exposure> for each
+        mesh, lightmap_exposure = the map's scale x 683 (Bevy multiplies the lightmap by it, then by the view's
+        exposure); a mesh with no diffuse light (a metal) is left unbaked and said so
+      And 11-22: on the table set, RMSE against the same scene in Cycles was 0.154 with the guides' sun + ambient,
+        0.074 with bevy/realism's sky, sun, AO, lens and grade, and 0.040 with the bake on top (flat colours; textured
+        0.171 / 0.081 / 0.036). The floor in the table's shadow: 0.61 sky only, 0.70 baked, 0.72 Cycles. 9 meshes
+        baked in about 20 s
+
+    @done
+    Scenario: BL44. geonodes.py evaluates a geometry-nodes setup with inputs from the command line into a .glb
+      Then `raea blender run blender/geonodes.py FILE.blend OUT.glb (--object NAME | --group NAME) [--set INPUT=VALUE
+        ...] [--frame N] [--list]` sets each named group input (number, bool, "x,y,z", "#rrggbb", an object or
+        material by name), evaluates, and writes the result with its materials and the licence sidecar, the inputs
+        recorded in it; --list prints the inputs; an unknown input, a value of the wrong kind or an empty result fails
+        with the reason
+      And 11-22: a pebble-scatter group (Density, Size, Seed) gave 6,408 triangles at its own inputs and 64,008 at
+        Density=200 Size=0.03 Seed=7, placed with <Model> in raea. Blender 5 keeps a modifier's inputs at
+        modifier.properties.inputs.<id>.value, not as ID properties; geonodes.py reads either
+
+    Scenario: BL45. `raea render EDIT.tsx --engine cycles|eevee` renders the composition's 3D in Blender
+      Given BL41's export and BL42's look
+      Then each frame's 3D is drawn by Blender at the composition's size and the 2D layers are laid over it as raea
+        draws them, so the film is the same edit with Blender's light; --samples sets Cycles' samples
+      And `raea check light` (realism.feature) can take a Cycles frame as its reference: the RMSE and the regions
+        (shadows, highlights, a metal's reflection) where raea's frame differs
+
+    Scenario: BL46. <BlenderGeometry file group inputs> places a geometry-nodes result in a scene
+      Then the component runs geonodes.py when the file or the inputs change (cached by their hash in out/), and places
+        the .glb as a <Model> does; inputs may come from the frame, re-evaluated per frame only when they change
+
+    Scenario: BL47. Cycles' shading code is ported to WESL a function at a time, each held to Cycles' own output
+      Then tools/cycles-port/oracle.sh builds Cycles' kernel at a pinned commit on the CPU and runs the functions on
+        4,096 fixed cases; check.ts runs the WGSL port on the GPU through WebGPU (wgpu) and fails on drift
+      And raealism (realism.feature LT5, LT11) takes its microfacet, Fresnel and sampling code from the port, with
+        Cycles' Apache-2.0 notice in NOTICE
+      And 11-22: ported and passing on an M5 Pro: GGX and Beckmann D, G2 and lambda, dielectric Fresnel and its
+        average, the F82 conductor model, GGX visible-normal sampling (worst relative error 3e-7 to 9e-5; lambda's 9e-3
+        only on values near zero, inside 2e-6 absolute; the sampled direction 1.2e-5 absolute). Left: multiscatter tables, sheen, Oren-Nayar, hair, subsurface, the light tree

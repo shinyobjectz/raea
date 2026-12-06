@@ -10,7 +10,7 @@ use crate::made::Made;
 use crate::run::{Local, Run};
 
 pub const USAGE: &str = "raea gen models [--kind image|video|audio] [--query WORDS] | balance | types [-o FILE] | flow FLOW.ts [-o FLOW.json]
-       raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" [--model M] [--image FILE]... [--seconds S] [--aspect W:H] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)
+       raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" [--model M] [--image FILE]... [--video FILE] [--seconds S] [--aspect W:H] [--resolution R] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)
        raea gen mesh \"PROMPT\" [--image FILE] [--h METRES] [--dims W,D,H] [--turn DEG]   (the model checked and fitted: its real height, origin at the bottom centre)
        raea gen check MODEL.glb [--h METRES] [--dims W,D,H] [--turn DEG] [--faces N | --seen METRES] [--parts a,b] [--rig] [--solid] [-o FIXED.glb] [--json]
        raea gen plan FLOW.json|FLOW.ts [--exact] | raea gen run FLOW.json|FLOW.ts [-o DIR] [--max-cents N] [--exact] [--comfy-on-replicate] [--no-local] [--no-tripo]
@@ -130,11 +130,23 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
                 flow.steps.insert(format!("in{k}"), Step::new("media.load", json!({"path": abs})));
             }
             let refs: Vec<J> = (0..images.len()).map(|k| json!(format!("@in{k}"))).collect();
+            // --video: the clip a video is edited from (video.edit, the images its references), or that sound is made for
+            let clip = flag(args, "--video");
+            if let Some(f) = clip {
+                if !matches!(verb, "video" | "sfx") {
+                    return Err(format!("raea gen {verb} takes no --video (video edits one, sfx scores one)"));
+                }
+                let abs = dunce::canonicalize(f).map_err(|e| format!("{f}: {e}"))?;
+                flow.steps.insert("clip".into(), Step::new("media.load", json!({"path": abs})));
+            }
             let (op, mut inputs) = match verb {
                 "image" if refs.is_empty() => ("image.generate", json!({"prompt": prompt})),
                 "image" => ("image.edit", json!({"prompt": prompt, "image": if refs.len() == 1 { refs[0].clone() } else { J::Array(refs.clone()) }})),
+                "video" if clip.is_some() && refs.is_empty() => ("video.edit", json!({"prompt": prompt, "video": "@clip"})),
+                "video" if clip.is_some() => ("video.edit", json!({"prompt": prompt, "video": "@clip", "refs": refs})),
                 "video" => ("video.generate", match refs.len() { 0 => json!({"prompt": prompt}), 1 => json!({"prompt": prompt, "start_image": refs[0]}), _ => json!({"prompt": prompt, "start_image": refs[0], "end_image": refs[1]}) }),
                 "music" => ("audio.music", json!({"prompt": prompt})),
+                "sfx" if clip.is_some() => ("audio.sfx", json!({"prompt": prompt, "video": "@clip"})),
                 "sfx" => ("audio.sfx", json!({"prompt": prompt})),
                 "speech" => ("audio.speech", json!({"text": prompt})),
                 "mesh" => ("mesh.generate", if refs.is_empty() { json!({"prompt": prompt}) } else { json!({"prompt": prompt, "image": refs[0]}) }),
@@ -145,6 +157,9 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
             }
             if let Some(a) = flag(args, "--aspect") {
                 inputs["aspect_ratio"] = json!(a);
+            }
+            if let Some(r) = flag(args, "--resolution") {
+                inputs["resolution"] = json!(r);
             }
             // a mesh's fit: its real height and box, and a turn to face +z (raea gen check, after it's made)
             if verb == "mesh" {

@@ -88,20 +88,25 @@ fn kept(args: &[String]) -> Vec<String> {
     out
 }
 
+/// One more raea rendering `file` as the render did, for pictures to compare: its own errors let through, nothing
+/// recorded, and no clipping or staging check (nothing here reads them, and they cost the film's 44 stills 1.6 GB
+/// beside the render that's still held: SG4a, its 8.6 GB peak).
+fn again(file: &str, args: &[String]) -> Result<Command, String> {
+    let mut c = Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
+    c.arg("render").arg(file).args(kept(args)).env("RAEA_RECORD", "off").env("RAEA_FRAME_PURE", "0").env("RAEA_DESPITE", "all: frame-pure's own stills").env("RAEA_CLIP_CHECK", "0").env("RAEA_STAGE_CHECK", "0");
+    Ok(c)
+}
+
 /// One more raea rendering `file` at `at` into `dir` (its stills, frame-00000.png on, in `at`'s order, and its
 /// manifest); its own errors are let through, since these are pictures to compare, not the render. Stills past 3,600
 /// frames make their 3D live at each (render_bundle's LIVE_PAST): 64 of a 13,175-frame film reached by rows went past
 /// 30 GB and were killed.
 fn stills(file: &str, args: &[String], at: &[u64], dir: &Path) -> Result<Value, String> {
-    let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let list: Vec<String> = at.iter().map(u64::to_string).collect();
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let manifest = dir.join("stills.json");
     let (flag, out) = if at.len() == 1 { ("--frame", dir.join("frame-00000.png").display().to_string()) } else { ("--at", format!("{}/", dir.display())) };
-    let o = Command::new(me).arg("render").arg(file).args(kept(args)).args([flag, &list.join(","), "-o", &out, "--manifest"]).arg(&manifest).env("RAEA_RECORD", "off").env("RAEA_FRAME_PURE", "0").env("RAEA_DESPITE", "all: frame-pure's own stills")
-        // nothing here reads the stills' clipping or staging, only their pictures and parts on screen: the checks cost
-        // the film's 44 stills 1.6 GB, beside the render that's still held (SG4a: its 8.6 GB peak)
-        .env("RAEA_CLIP_CHECK", "0").env("RAEA_STAGE_CHECK", "0").output().map_err(|e| e.to_string())?;
+    let o = again(file, args)?.args([flag, &list.join(","), "-o", &out, "--manifest"]).arg(&manifest).output().map_err(|e| e.to_string())?;
     let m = std::fs::read(&manifest).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
     m.ok_or_else(|| format!("the stills didn't render: {}", String::from_utf8_lossy(&o.stderr).lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no message")))
 }
@@ -148,9 +153,75 @@ pub fn check(args: &[String], out: &Path, manifest: &Value) -> Vec<Finding> {
         return Vec::new();
     }
     let dir = std::env::temp_dir().join(format!("raea-frame-pure-{}", std::process::id()));
-    let found = run(file, args, out, &at, fps, &dir).unwrap_or_else(|e| vec![Finding::new("frame-pure", Level::Note, format!("frame purity wasn't checked: {e}"), BY)]);
+    let traced = crate::check::traced(Path::new(file));
+    if traced && args.iter().any(|a| a == "--hold") {
+        return Vec::new();
+    }
+    let found = if traced { held(file, args, out, &at, fps, &dir) } else { run(file, args, out, &at, fps, &dir) }.unwrap_or_else(|e| vec![Finding::new("frame-pure", Level::Note, format!("frame purity wasn't checked: {e}"), BY)]);
     let _ = std::fs::remove_dir_all(&dir);
     found
+}
+
+/// How many stops brighter `a` is than `b` (two pictures of one frame): the median over a 16 x 12 grid of squares of
+/// their mean light, the squares either picture has near black or white left out.
+pub(crate) fn stops(a: &[u8], b: &[u8], w: usize, h: usize) -> f64 {
+    let (bw, bh) = ((w / 16).max(1), (h / 12).max(1));
+    let light = |p: &[u8], x0: usize, y0: usize| -> (f64, f64) {
+        let (mut sum, mut top) = (0.0, 0f64);
+        for y in y0..y0 + bh {
+            for x in x0..x0 + bw {
+                let i = (y * w + x) * 4;
+                let l = (0.2126 * p[i] as f64 + 0.7152 * p[i + 1] as f64 + 0.0722 * p[i + 2] as f64) / 255.0;
+                sum += l.powf(2.2);
+                top = top.max(l);
+            }
+        }
+        (sum / (bw * bh) as f64, top)
+    };
+    let (mut r, mut all): (Vec<f64>, (f64, f64)) = (Vec::new(), (1e-6, 1e-6));
+    for y0 in (0..h.saturating_sub(bh - 1)).step_by(bh) {
+        for x0 in (0..w.saturating_sub(bw - 1)).step_by(bw) {
+            let ((la, ta), (lb, tb)) = (light(a, x0, y0), light(b, x0, y0));
+            all = (all.0 + la, all.1 + lb);
+            if la.min(lb) > 0.002 && ta.max(tb) < 0.97 {
+                r.push((la / lb).log2());
+            }
+        }
+    }
+    r.sort_by(f64::total_cmp);
+    // with one of them mostly white (or black) few squares are left: the whole frames' light then, which says less
+    // than the truth (white holds no more) and still says which way
+    if r.len() < 16 { (all.0 / all.1).log2() } else { r[r.len() / 2] }
+}
+
+/// Traced light is built over frames, so a frame reached by a jump is noise and nothing like the video's. HELD of the
+/// samples are held still instead (`--hold F:HOLD`: the same frame drawn until its light has settled) and only the
+/// level is compared: the video's frame over STOPS brighter or darker than the frame held read a value an earlier
+/// frame left (11-25: a pass's exposure uniform kept its first frame's through MALL RAT's takes, 3 stops over).
+const HELD: usize = 6;
+const HOLD: u64 = 24;
+const STOPS: f64 = 0.5;
+
+fn held(file: &str, args: &[String], out: &Path, at: &[u64], fps: f64, dir: &Path) -> Result<Vec<Finding>, String> {
+    let mut video = raea_io_media::preferred().into_iter().find_map(|b| b.open_video(out).ok()).ok_or_else(|| format!("{}: no decoder opens it", out.display()))?;
+    let n = HELD.min(at.len());
+    let mut found = Vec::new();
+    for f in (0..n).map(|k| at[k * at.len() / n]) {
+        let d = dir.join(format!("held-{f}"));
+        std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+        again(file, args)?.args(["--hold", &format!("{f}:{HOLD}"), "-o", &format!("{}/", d.display())]).output().map_err(|e| e.to_string())?;
+        let Some((still, w, h)) = png(&d.join(format!("frame-{:05}.png", HOLD - 1))) else { continue };
+        let v = video.frame_at((f as f64 + 0.5) / fps)?;
+        if (v.width as usize, v.height as usize) != (w, h) {
+            return Err(format!("the video is {}x{}, its held frames {w}x{h}", v.width, v.height));
+        }
+        let s = stops(&v.rgba, &still, w, h);
+        if s.abs() > STOPS {
+            found.push(Finding::new("frame-pure", Level::Error, format!("frame {f} of the video is {:.1} stops {} than the same frame held still for {HOLD} frames: something it reads kept an earlier frame's value (a pass's uniform, an exposure, a light's power)", s.abs(), if s > 0.0 { "brighter" } else { "darker" }), BY).frames(f as i64, f as i64 + 1).measure("level", s, "stops", Some(STOPS))
+                .fix(format!("hold that frame (raea render --hold {f}:{HOLD}) beside the video's, and make one input constant at a time until they agree; `raea bug` with both when it's raea's")));
+        }
+    }
+    Ok(found)
 }
 
 fn run(file: &str, args: &[String], out: &Path, at: &[u64], fps: f64, dir: &Path) -> Result<Vec<Finding>, String> {
@@ -239,5 +310,17 @@ mod tests {
         let m = serde_json::json!({"parts": [{"frame": 600, "parts": [["floor", [0.0, 500.0, 1920.0, 1080.0]], ["counter", [800.0, 300.0, 1000.0, 400.0]], ["sky", [0.0, 0.0, 1920.0, 200.0]]]}]});
         assert_eq!(under(&m, 600, [850, 350, 1000, 520]), ["counter", "floor"]);
         assert!(under(&m, 300, [850, 350, 1000, 520]).is_empty());
+    }
+
+    #[test]
+    fn a_frame_brighter_than_the_frame_held_reads_in_stops() {
+        let (w, h) = (64usize, 48usize);
+        let pic = |k: f64| -> Vec<u8> { (0..w * h).flat_map(|i| { let v = ((40 + (i % w) * 2) as f64 / 255.0 * k).min(1.0); [(v.powf(1.0 / 2.2) * 255.0) as u8; 4] }).collect() };
+        // the same picture, and one at four times the light: 0 and 2 stops (its white squares left out)
+        assert!(stops(&pic(0.2), &pic(0.2), w, h).abs() < 0.05);
+        let s = stops(&pic(0.8), &pic(0.2), w, h);
+        assert!((s - 2.0).abs() < 0.15, "{s}");
+        // blown out to white nearly everywhere: still over a stop brighter
+        assert!(stops(&pic(6.0), &pic(0.2), w, h) > 1.0);
     }
 }

@@ -11,8 +11,12 @@
 //! and reads its uniforms as `u_NAME()` and its textures as `tex_NAME` / `samp_NAME`, with `view` and `globals` imported.
 //! The textures share one sampler, the first texture's (the fragment stage has 16, and the standard surface uses 13).
 //!
-//! Only the main pass runs it: ExtendedMaterial falls back to the standard material's prepass, shadow and deferred
-//! shaders, and `specialize` swaps a fragment shader only where it is PLACEHOLDER, so those pipelines are untouched.
+//! The main pass runs it, and so does the deferred G-buffer pass where the source has a `surface` hook (and no own
+//! @fragment): the module is written for both pipelines (`@if(PREPASS_PIPELINE)`, as Bevy's pbr.wesl is), and
+//! `specialize` swaps it in for the deferred pass's fragment, so a deferred surface (what Solari lights, traces and
+//! reflects) takes the hook's normal, colour, roughness and emissive. `lit` runs in the main pass only (deferred
+//! lighting is the deferred pass's own). The depth and normal prepass and the shadow pass stay the standard
+//! material's.
 
 use std::collections::HashMap;
 
@@ -84,6 +88,8 @@ pub struct ShaderExt {
     #[texture(109, dimension = "2d_array")]
     arr: Option<Handle<Image>>,
     shader: u128,
+    /// its module also writes the deferred G-buffer (a `surface` hook, no own @fragment): see the module's doc
+    deferred: bool,
     /// how a frame's uniforms repack `slots` (own_live.rs: a ShaderExtension's uniforms that change over the frames)
     #[reflect(ignore)]
     repack: Option<std::sync::Arc<Repack>>,
@@ -119,11 +125,12 @@ impl ShaderExt {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ExtKey {
     shader: u128,
+    deferred: bool,
 }
 
 impl From<&ShaderExt> for ExtKey {
     fn from(m: &ShaderExt) -> Self {
-        ExtKey { shader: m.shader }
+        ExtKey { shader: m.shader, deferred: m.deferred }
     }
 }
 
@@ -137,9 +144,11 @@ impl MaterialExtension for ShaderExt {
         _layout: &bevy::mesh::MeshVertexBufferLayoutRef,
         key: MaterialExtensionKey<Self>,
     ) -> Result<(), bevy::render::render_resource::SpecializedMeshPipelineError> {
+        let ours = || Handle::Uuid(bevy::asset::uuid::Uuid::from_u128(key.bind_group_data.shader), core::marker::PhantomData);
         if let Some(f) = descriptor.fragment.as_mut() {
-            if f.shader.id() == PLACEHOLDER.id() {
-                f.shader = Handle::Uuid(bevy::asset::uuid::Uuid::from_u128(key.bind_group_data.shader), core::marker::PhantomData);
+            let deferred = f.shader_defs.iter().any(|d| matches!(d, ShaderDefVal::Bool(n, true) if n == "DEFERRED_PREPASS"));
+            if f.shader.id() == PLACEHOLDER.id() || (deferred && key.bind_group_data.deferred) {
+                f.shader = ours();
             }
         }
         Ok(())
@@ -178,10 +187,17 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
     let mut m = String::from(
         "import bevy_pbr::render::pbr_types::{PbrInput, STANDARD_MATERIAL_FLAGS_UNLIT_BIT};\n\
          import bevy_pbr::render::pbr_fragment::pbr_input_from_standard_material;\n\
-         import bevy_pbr::render::pbr_functions::{alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing};\n\
-         import bevy_pbr::render::forward_io::{VertexOutput, FragmentOutput};\n\
-         import bevy_pbr::render::mesh_view_bindings::{view, globals};\n\
-         @if(VISIBILITY_RANGE_DITHER) import bevy_pbr::render::pbr_functions::visibility_range_dither;\n\n",
+         import bevy_pbr::render::pbr_functions::alpha_discard;\n\
+         @if(!PREPASS_PIPELINE) import bevy_pbr::render::pbr_functions::{apply_pbr_lighting, main_pass_post_lighting_processing};\n\
+         @if(!PREPASS_PIPELINE) import bevy_pbr::render::forward_io::{VertexOutput, FragmentOutput};\n\
+         @if(PREPASS_PIPELINE) import bevy_pbr::prepass::io::{VertexOutput, FragmentOutput};\n\
+         @if(PREPASS_PIPELINE) import bevy_pbr::deferred::functions::deferred_output;\n\
+         import bevy_pbr::render::mesh_view_bindings::view;\n\
+         @if(!PREPASS_PIPELINE) import bevy_pbr::render::mesh_view_bindings::globals;\n\
+         @if(PREPASS_PIPELINE) import bevy_render::globals::Globals;\n\
+         @if(VISIBILITY_RANGE_DITHER) import bevy_pbr::render::pbr_functions::visibility_range_dither;\n\
+         // the prepass's view group binds globals at 1 (the main pass's at 11)\n\
+         @if(PREPASS_PIPELINE) @group(0) @binding(1) var<uniform> globals: Globals;\n\n",
     );
     m += &format!("struct RaeaSlots {{ s: array<vec4<f32>, 16> }};\n@group({group}) @binding(100) var<uniform> raea_slots: RaeaSlots;\n");
     if !textures.is_empty() || array.is_some() {
@@ -211,6 +227,10 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
          \x20   var pbr_input = pbr_input_from_standard_material(in, is_front);\n\
          \x20   pbr_input.material.base_color = alpha_discard(pbr_input.material.flags, pbr_input.material.alpha_cutoff, pbr_input.material.base_color);\n\
          {surface}\
+         \x20   @if(PREPASS_PIPELINE) {{\n\
+         \x20       return deferred_output(in, pbr_input);\n\
+         \x20   }}\n\
+         \x20   @if(!PREPASS_PIPELINE) {{\n\
          \x20   var color = pbr_input.material.base_color;\n\
          \x20   if (pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_UNLIT_BIT) == 0u {{\n\
          \x20       color = apply_pbr_lighting(pbr_input);\n\
@@ -219,6 +239,7 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
          \x20   var out: FragmentOutput;\n\
          \x20   out.color = main_pass_post_lighting_processing(pbr_input, color);\n\
          \x20   return out;\n\
+         \x20   }}\n\
          }}\n"
     );
     m
@@ -364,9 +385,16 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
     };
     let (names, first) = ins.uniforms.iter().map(|u| (u.name.clone(), u.value)).unzip();
     let repack = (!ins.uniforms.is_empty()).then(|| std::sync::Arc::new(Repack { names, first, fields }));
+    let deferred = !file && !ins.src.contains("@fragment") && defines(&ins.src, "surface") && fields_none(&src, &ins.src);
     let id = register(world, src, &ins.defs, "raea surface shader", "raea_sys_shader");
     let mut t = tex.into_iter();
-    Ok(ShaderExt { slots, tex0: t.next().flatten(), tex1: t.next().flatten(), tex2: t.next().flatten(), tex3: t.next().flatten(), arr: ins.array.map(|a| a.1), shader: id, repack })
+    Ok(ShaderExt { slots, tex0: t.next().flatten(), tex1: t.next().flatten(), tex2: t.next().flatten(), tex3: t.next().flatten(), arr: ins.array.map(|a| a.1), shader: id, deferred, repack })
+}
+
+/// Whether the module is the one `module` wrote round the source (not the source as written, which has its own
+/// struct and its own entry: those run in the main pass only).
+fn fields_none(module_src: &str, source: &str) -> bool {
+    module_src != source
 }
 
 /// A mesh row's shader put on its part: a <Material>'s own (own.rs) or a ShaderExtension over its standard material.
@@ -432,7 +460,7 @@ mod tests {
     fn a_frame_s_uniforms_repack_the_slots_they_change() {
         use bevy::math::Vec4;
         let repack = super::Repack { names: vec!["glow".into(), "tint".into()], first: vec![Vec4::ZERO, Vec4::new(1.0, 0.5, 0.0, 0.0)], fields: None };
-        let mut ext = super::ShaderExt { slots: [Vec4::ZERO; super::SLOTS], tex0: None, tex1: None, tex2: None, tex3: None, arr: None, shader: 0, repack: Some(std::sync::Arc::new(repack)) };
+        let mut ext = super::ShaderExt { slots: [Vec4::ZERO; super::SLOTS], tex0: None, tex1: None, tex2: None, tex3: None, arr: None, shader: 0, deferred: false, repack: Some(std::sync::Arc::new(repack)) };
         ext.slots[1] = Vec4::new(1.0, 0.5, 0.0, 0.0);
         // frame 0's values are the ones it holds: nothing to write
         assert_eq!(ext.slots_for(serde_json::json!({ "glow": 0.0 }).as_object().unwrap()).unwrap(), None);

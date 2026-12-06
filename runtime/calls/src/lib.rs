@@ -28,6 +28,9 @@ type R<T> = Result<T, String>;
 /// ml.* and speech.* (raea-sys-ml, raea-sys-speech), registered with the rest
 #[cfg(feature = "ml")]
 pub mod ml;
+/// text.* (EmbeddingGemma 2 through raea-sys-columns): words as meaning, registered with ml.*
+#[cfg(feature = "ml")]
+pub mod text;
 // ECS worlds on Bevy's own ECS (/ecs)
 pub mod ecs;
 /// raea/blender's batches, to the Blender `raea blender run SCRIPT.ts` started (sdk/blender)

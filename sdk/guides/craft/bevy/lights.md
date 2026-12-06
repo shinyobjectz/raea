@@ -20,8 +20,6 @@ with `.lookingAt(point)`.
   surface (Bevy's default is 10,000). A PointLight or SpotLight of `intensity` 900,000 lumens lights a surface 3 m
   away about as brightly; it falls off with distance squared, so a bulb 6 m away needs about 3,600,000. `range` is how
   far it reaches at all (20 m by default).
-- Under `<Look mode="paint">` (or cartoon) only the suns shade, unless a PointLight or SpotLight has `paint`: then it
-  paints a hard band of its colour out to about `6 * sqrt(intensity / 900000)` metres (post.md).
 - Shadows: a light casts them with `shadow_maps_enabled` (Bevy's default is none, so write it on the sun). Point and
   spot lights cast them the same way. Every mesh casts and receives. A floor (a wide thin Cuboid) is what makes
   shadows read. A Mesh3d's `shadow={false}` casts none; `shadow="only"` casts its shadow (and blocks the sun's shafts

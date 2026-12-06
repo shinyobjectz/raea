@@ -1,6 +1,6 @@
 # People: characters, poses, goals and motion matching
 
-People in a scene are Anny bodies (`raea/character`) in the playtest's graph paper, so a film's paint look shades
+People in a scene are Anny bodies (`raea/character`) in the playtest's graph paper, so a film's own look shades
 them like everything else. A body's pose comes from one place: a held pose, a clip of motion capture at the frame's
 time, or a performance the motion matcher works out from where the scene sends the body. Goals on top of the pose put
 its hands, feet, gaze and seat on the scene's real things, said in the scene's coordinates.

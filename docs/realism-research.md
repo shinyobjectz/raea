@@ -1,4 +1,4 @@
-# raea Light: what real-time renderers do, and what raea should take from them
+# raealism: what real-time renderers do, and what raea should take from them
 
 Research for [realism.feature](realism.feature) (LT2-LT14), written 2026-11-17. The target is this Mac's M5 Pro on
 Metal, through wgpu 30 and Bevy 0.20. Windows and Linux RTX and RDNA cards come second. raea draws live games and

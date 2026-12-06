@@ -5,7 +5,7 @@ Feature: LightBench: a small Rust + Bevy renderer that proves raea's lighting an
   rank what LightBench works on. Native desktop, one perspective camera, static opaque geometry and dynamic point
   lights; Bevy for the ECS, the window, assets and render integration, with LightBench's own passes in WGSL on Bevy's
   wgpu. No Bevy fork and no hardware ray tracing: its shadow rays go through its own triangle BVH, so it is also the
-  path for GPUs without ray queries. A technique proven here moves into raea Light (docs/realism.feature).
+  path for GPUs without ray queries. A technique proven here moves into raealism (docs/realism.feature).
 
   The crate is bench/lightbench (`lightbench --help`). Every claim below is a run of it, at a fixed resolution and seed,
   whose numbers are written down beside the scenario.

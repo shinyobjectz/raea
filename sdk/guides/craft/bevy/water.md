@@ -17,7 +17,22 @@
   - **A baked liquid**: `<Goo solver="sph">` for pours, splashes and spills (`bevy/liquids`).
   - `Neopallium/bevy_water` (vertex waves, a height query for floating things, tiles) is a crate for Bevy 0.18; raea
     is on 0.20. Take its wave set and its height query, not the crate.
-- In raea a water surface is a flat `Plane3d` with `<ExtendedMaterial base={<StandardMaterial ...
+- **Start from raea's water, not your own shader.** `waterExtension` (from "raea/pbr") is one surface shader for
+  every pool, pond, lake and sea: the wave spectrum (32 trains at their real speeds about the `wind`, each filtered
+  out as it nears a pixel so far water doesn't boil), Fresnel at 1.33, the view ray refracted to the bed `depth` below,
+  absorption by `kind` (`pool`, `lake`, `sea`, `murky`), the caustic net from the waves above the bed, light scattered
+  round `lights` under the surface, and the sky's light coming down. What's the site's own comes in as WESL:
+  `bed` (`fn water_bed(q: vec2<f32>, fw: f32) -> vec3<f32>`, the bed's albedo), `walls` (`fn water_walls(xz) -> f32`,
+  a signed distance, negative inside) and `wall` (`fn water_wall(p: vec3<f32>, fw: f32) -> vec3<f32>`). Halcyon's
+  pool (projects/halcyon-motel/components/water.ts) is the worked example: a kidney wall, a mosaic floor, two lamps.
+
+  ```tsx
+  <Mesh3d name="water"><Cuboid half_size={[8, 0.01, 6]} />
+    <ExtendedMaterial base={<StandardMaterial base_color="#000000" perceptual_roughness={0.02} reflectance={0.35} opaque_render_method="Deferred" />}
+      extension={waterExtension({ time: frame / fps, level: 0, depth: 1.5, kind: "pool", steepness: 0.013 })} />
+  </Mesh3d>
+  ```
+- Under the hood a water surface is a flat `Plane3d` with `<ExtendedMaterial base={<StandardMaterial ...
   opaque_render_method="Forward" />} extension={<ShaderExtension wesl={SRC} uniforms={...} />} />`. Its
   `fn surface(in, pbr)` sets the normal (`(*pbr).N`), the colour, the roughness and the emissive per pixel; read
   uniforms as `u_NAME()`, and the time as `globals.time`. The hook can't move vertices and a `Plane3d` has no

@@ -61,6 +61,11 @@ export interface FrameInput {
   gamepads?: { buttons: string[]; axes: Record<string, number> }[];
   /** the fingers down, in composition px */
   touches?: { id: number; x: number; y: number }[];
+  /** raea/hear: the phrases the microphone heard whose turn ended this frame (Parakeet's words), in order */
+  heard?: string[];
+  /** raea/hear: where the microphone stands this frame: listening (models loaded), the person speaking, its loudness
+   *  in dBFS as it last came, and off when the listener failed */
+  mic?: { ready: boolean; speaking: boolean; level?: number; off?: boolean };
 }
 
 /** Recorded input by composition frame; frames without an entry had no input. */

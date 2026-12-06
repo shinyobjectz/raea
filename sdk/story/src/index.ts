@@ -19,3 +19,5 @@ export { toData, fromData, shapeErrors, storySchema, beatSchema, beatShape, keys
 export { toLines, fromLines, scriptOf } from "./lines.ts";
 export { stateAt, stateIn, stateLines, windowAt, type State } from "./state.ts";
 export { asker, questionsAt, findingsByBeat, CHECK_QUESTIONS, type Question, type Answer, type Asked, type AskOptions } from "./questions.ts";
+export * from "./stage/index.ts";
+export * from "./footage/index.ts";

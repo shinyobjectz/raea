@@ -1,4 +1,4 @@
-//! raea GI's world radiance cache, its first form (RAEA_GI=1; docs/realism.feature LT2): what a frame of probe rays
+//! raealism's world radiance cache, its first form (RAEA_GI=1; docs/realism.feature LT2): what a frame of probe rays
 //! costs on this GPU, and the light they give through Bevy's irradiance volume. A grid of probes around the camera
 //! (RAEA_GI_GRID, 32x16x32 by default; RAEA_GI_SPACING metres apart, 2) is refreshed by a ray budget a frame
 //! (RAEA_GI_RAYS, 131072): 64 rays a probe, so the budget sets how many probes a frame (gi.wesl). The grid moves with
@@ -77,7 +77,7 @@ pub fn install(app: &mut App) {
     if std::env::var("RAEA_GI_SHOW").as_deref() == Ok("volume") {
         app.world_mut().spawn((Name::new("raea gi"), LightProbe::default(), IrradianceVolume { voxels: voxels.clone(), intensity: 1.0, affects_lightmapped_meshes: false }, Transform::from_scale(res.as_vec3() * spacing)));
     } else {
-        eprintln!("raea gi: effect dropped (gi-not-shown): the probes are traced and timed but light nothing; Bevy's irradiance volume would take a 17th fragment sampler on Metal (RAEA_GI_SHOW=volume tries it)");
+        eprintln!("raealism: effect dropped (gi-not-shown): the probes are traced and timed but light nothing; Bevy's irradiance volume would take a 17th fragment sampler on Metal (RAEA_GI_SHOW=volume tries it)");
     }
     app.insert_resource(Grid { center: Vec3::ZERO, eye: Vec3::ZERO, spacing, res, voxels, sky: None, sun: Vec4::ZERO, sun_light: Vec3::ZERO })
         .add_plugins(ExtractResourcePlugin::<Grid>::default())
@@ -188,6 +188,8 @@ pub fn layout() -> BindGroupLayoutDescriptor {
                 storage_buffer_sized(false, None),
                 // each instance's record (records.rs)
                 storage_buffer_read_only_sized(false, None),
+                // every emitting triangle, by power (emitters.rs, LT6)
+                storage_buffer_read_only_sized(false, None),
             ),
         ),
     )
@@ -246,6 +248,7 @@ fn update(
     grid: Option<Res<Grid>>,
     scene: Option<Res<crate::Scene>>,
     records: Option<Res<crate::Records>>,
+    emitters: Option<Res<crate::emitters::EmitterBuf>>,
     images: Res<RenderAssets<GpuImage>>,
     fallback: Res<FallbackImage>,
     p: Option<Res<Pipeline>>,
@@ -254,7 +257,7 @@ fn update(
     queue: Res<RenderQueue>,
     mut state: ResMut<State>,
 ) {
-    let (Some(grid), Some(scene), Some(records), Some(p)) = (grid, scene, records, p) else { return };
+    let (Some(grid), Some(scene), Some(records), Some(emitters), Some(p)) = (grid, scene, records, emitters, p) else { return };
     let (Some(pipeline), Some(resolve)) = (cache.get_compute_pipeline(p.id), cache.get_compute_pipeline(p.resolve)) else { return };
     let Some(passes) = p.cache.0.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else { return };
     let Ok(passes) = <[&ComputePipeline; 6]>::try_from(passes) else { return };
@@ -302,7 +305,7 @@ fn update(
     let group = device.create_bind_group(
         "raea_gi",
         &cache.get_bind_group_layout(&p.layout),
-        &BindGroupEntries::sequential((uniform.binding().unwrap(), scene.0.as_binding(), sky, sky_diffuse, &p.sampler, cubes.as_entire_binding(), &voxels.texture_view, tags.as_entire_binding(), records.0.as_entire_binding())),
+        &BindGroupEntries::sequential((uniform.binding().unwrap(), scene.0.as_binding(), sky, sky_diffuse, &p.sampler, cubes.as_entire_binding(), &voxels.texture_view, tags.as_entire_binding(), records.0.as_entire_binding(), emitters.0.as_entire_binding())),
     );
     commands.insert_resource(WorldCache { group: cache_group.clone(), rays: group.clone(), sun_dir: grid.sun.truncate(), sun_light: grid.sun_light });
     // a steady frame is timed when the last one's times are in

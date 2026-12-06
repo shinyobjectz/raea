@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "snapshot": {
+    "root_packages": {
+      "three@0.185.0": {
+        "nv": "three@0.185.0",
+        "peer_dependencies": []
+      }
+    },
+    "packages": [
+      {
+        "id": {
+          "nv": "three@0.185.0",
+          "peer_dependencies": []
+        },
+        "os": [],
+        "cpu": [],
+        "dist": {
+          "tarball": "https://registry.npmjs.org/three/-/three-0.185.0.tgz",
+          "shasum": "1b60dc42a042712a79961b2a654617fd6bb2503b",
+          "integrity": "sha512-+yRrcRO2iZa8uzvNNl0d7cL4huhgKgBvVJ0njcTe8xFqZ6DMAFZdCKDP91SEAuj25bNAj7k1QQdf+srZywVK6w=="
+        },
+        "dependencies": {},
+        "optional_dependencies": [],
+        "optional_peer_dependencies": [],
+        "bin": null,
+        "scripts": {},
+        "deprecated": null,
+        "is_deprecated": false,
+        "has_bin": false,
+        "has_scripts": false
+      }
+    ]
+  }
+}

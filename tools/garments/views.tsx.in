@@ -1,0 +1,34 @@
+// A sewn garment's pictures (tools/garments/sew.sh), drawn by raea's own renderer, no Blender (sheet3d plan I1,
+// 11-29): the garment alone on a pale ground, one frame a view, turned as bake_batch.py's cameras saw it: front,
+// three-quarter, side, back. sew.sh writes __GLB__ and the framing (__CX__ and on: the garment's bounds) in and renders it to NAME_front.png and the rest.
+import { AbsoluteFill, Composition, registerRoot, staticFile, useCurrentFrame } from "raea";
+import { Model } from "raea/3d";
+import { AmbientLight, DirectionalLight } from "raea/light";
+import { Transform } from "raea/transform";
+import { Camera3d } from "raea/camera";
+
+const TURN = [0, -Math.PI / 4, -Math.PI / 2, Math.PI];
+// turned about its own middle (its bounds' centre, __CX__ __CY__ __CZ__), not the body's feet
+const C: [number, number, number] = [__CX__, __CY__, __CZ__];
+
+function Transform3dTurn({ f }: { f: number }) {
+  const a = TURN[f] ?? 0, c = Math.cos(a), s = Math.sin(a);
+  const at: [number, number, number] = [C[0] - (c * C[0] + s * C[2]), 0, C[2] - (-s * C[0] + c * C[2])];
+  return <Model name="garment" src={staticFile("__GLB__")} position={at} rotation={[0, a, 0]} />;
+}
+
+function Views() {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: "#e9e6df" }}>
+      <>
+        <Camera3d transform={Transform.fromXyz(__CX__, __CY__, __CZ__ + __DIST__).lookingAt([__CX__, __CY__, __CZ__])} projection={{ Perspective: { fov: 0.62 } }} />
+        <AmbientLight brightness={160} />
+        <DirectionalLight transform={Transform.fromXyz(2, 4, 3).lookingAt([0, 1, 0])} illuminance={7000} shadow_maps_enabled />
+        <DirectionalLight transform={Transform.fromXyz(-3, 2, -2).lookingAt([0, 1, 0])} illuminance={2500} />
+        <Transform3dTurn f={f} />
+      </>
+    </AbsoluteFill>
+  );
+}
+registerRoot(() => <Composition id="views" component={Views} width={720} height={960} fps={30} durationInFrames={4} />);

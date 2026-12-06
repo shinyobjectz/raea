@@ -59,10 +59,14 @@ export function structure(w: World): Structure {
   // the inciting incident: the first event on screen, not routine, that changes anything
   const inciting = pinned(INCITING) ?? events.find((x) => shownEv.has(x.key) && size(x.ev.turns) >= 1 && !x.ev.routine)?.key ?? events.find((x) => size(x.ev.turns) >= 2 && !x.ev.routine)?.key;
   const incOrder = events.find((x) => x.key === inciting)?.order ?? 0;
-  // the crisis: the last dilemma after the inciting incident (an early one is a refusal or a debate, not the crisis)
-  const crisis = pinned(["crisis"]) ?? [...events].reverse().find((x) => x.order >= incOrder && (x.ev.dilemma?.length ?? 0) >= 2)?.key;
+  // the crisis: the last dilemma after the inciting incident (an early one is a refusal or a debate, not the crisis).
+  // A world can hold several endings (a game's branches, each a telling): the telling's own events come first, so a
+  // branch's crisis and climax are the ones it shows, not another branch's later in story order.
+  const shownFirst = <T extends { key: string }>(xs: T[]) => [...xs.filter((x) => shownEv.has(x.key)), ...xs.filter((x) => !shownEv.has(x.key))];
+  const crisis = pinned(["crisis"]) ?? shownFirst([...events].reverse()).find((x) => x.order >= incOrder && (x.ev.dilemma?.length ?? 0) >= 2)?.key;
   const crisisOrder = events.find((x) => x.key === crisis)?.order ?? incOrder;
-  const after = events.filter((x) => x.order > crisisOrder);
+  const later = events.filter((x) => x.order > crisisOrder);
+  const after = later.some((x) => shownEv.has(x.key)) ? later.filter((x) => shownEv.has(x.key)) : later;
   const climax = pinned(CLIMAX) ?? (after.length ? after.reduce((best, x) => (Math.abs(focusTurn(x.ev.turns as Record<string, number> ?? {})) > Math.abs(focusTurn(best.ev.turns as Record<string, number> ?? {})) ? x : best)).key : undefined);
   const firstShowing = (ev: string | undefined) => (ev ? beats.find((b) => b.beat.shows.includes(ev))?.key : undefined);
   const lastShowing = (ev: string | undefined) => (ev ? [...beats].reverse().find((b) => b.beat.shows.includes(ev))?.key : undefined);

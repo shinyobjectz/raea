@@ -13,7 +13,10 @@ export const propp = lens({
   stages: ["lack", "departure", "test", "gift", "struggle", "liquidation", "return", "recognition"],
   read: (_w, s) => {
     const f: Finding[] = [];
-    const lackEv = s.events.find((x) => s.focusTurn((x.ev.turns ?? {}) as Record<string, number>) < 0)?.key;
+    // the lack: the first turn down the telling shows (a world can hold events no telling puts on screen)
+    const shown = new Set(s.beats.flatMap((b) => b.beat.shows as string[]));
+    const down = (x: (typeof s.events)[number]) => s.focusTurn((x.ev.turns ?? {}) as Record<string, number>) < 0;
+    const lackEv = (s.events.find((x) => shown.has(x.key) && down(x)) ?? s.events.find(down))?.key;
     const lack = s.firstShowing(lackEv);
     const donor = mentorOf(s), villain = masked(s, "shadow");
     const departure = beatsWith(s, s.hero).find((b) => b.index > at(s, lack) && b.linked)?.key;

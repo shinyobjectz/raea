@@ -1,11 +1,11 @@
-// raea GI's probes (gi.rs; docs/realism.feature LT2, LT3): a grid of probes around the camera, each refreshed by 64
+// raealism's probes (gi.rs; docs/realism.feature LT2, LT3): a grid of probes around the camera, each refreshed by 64
 // rays through the scene's TLAS. A ray that misses sees the sky (the camera's environment); one that hits sees its
 // instance's record (records.rs, LT4's first tier: averaged albedo and emission; the surface faces the ray), lit by what the world cache has
 // learned there (cache.wesl: the sun and every bounce, the sky shadowed by what's around), or, where its cell is new,
 // by the sun through one shadow ray and the sky's diffuse light, unshadowed. Each probe keeps a running mean of its
 // ambient cube (the light arriving along +-x, +-y, +-z) and writes it into Bevy's irradiance volume, which every
 // standard material samples in place of its environment's diffuse light. `learn` and `blend` are the cache's update.
-import raea_sys_rt::cache::{read, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, upkeep, LIFE};
+import raea_sys_rt::cache::{read, read_soft, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, upkeep, LIFE};
 
 enable wgpu_ray_query;
 
@@ -38,10 +38,20 @@ struct Params {
 // each TLAS instance's record at its custom index (records.rs): its averaged albedo, and its emission (the radiance
 // raster draws it with)
 struct Record {
+    /// rgb its albedo, w its perceptual roughness
     albedo: vec4<f32>,
     emission: vec4<f32>,
 }
 @group(0) @binding(8) var<storage, read> records: array<Record>;
+// every emitting triangle (emitters.rs, LT6): a corner and its alias threshold, two edges and the area, the second
+// edge's w its own power, and the radiance it sends and its alias (bits); then a trailer whose a.w is the power in all
+struct Emitter {
+    a: vec4<f32>,
+    e1: vec4<f32>,
+    e2: vec4<f32>,
+    light: vec4<f32>,
+}
+@group(0) @binding(9) var<storage, read> emitters: array<Emitter>;
 
 const PI = 3.14159265;
 const RAYS = 64u;
@@ -100,7 +110,9 @@ fn fib(i: u32, n: u32) -> vec3<f32> {
 }
 
 // The queries live in functions of their own, a fresh one each call (traced_ao.wesl: Metal can't reassign one).
-// the first surface along a ray: how far (-1 where the ray reaches the sky), and its instance's record
+// the first surface along a ray: how far (-1 where the ray reaches the sky), and its record: its instance's custom
+// index plus the geometry it hit (lib.rs's merged cells keep one geometry, and one record, per piece they hold; any
+// other instance has one geometry)
 struct Hit {
     t: f32,
     rec: u32,
@@ -113,7 +125,19 @@ fn first_hit(o: vec3<f32>, d: vec3<f32>) -> Hit {
     if (h.kind == RAY_QUERY_INTERSECTION_NONE) {
         return Hit(-1.0, 0u);
     }
-    return Hit(h.t, h.instance_custom_data);
+    return Hit(h.t, h.instance_custom_data + h.geometry_index);
+}
+// the first hit between t0 and t1 along d: a ray whose depth is already known (a pixel's own surface) meets only what
+// stands near it, so the traversal skips the rest of the scene
+fn hit_between(o: vec3<f32>, d: vec3<f32>, t0: f32, t1: f32) -> Hit {
+    var rq: ray_query;
+    rayQueryInitialize(&rq, tlas, RayDesc(0u, ALL, t0, t1, o, d));
+    rayQueryProceed(&rq);
+    let h = rayQueryGetCommittedIntersection(&rq);
+    if (h.kind == RAY_QUERY_INTERSECTION_NONE) {
+        return Hit(-1.0, 0u);
+    }
+    return Hit(h.t, h.instance_custom_data + h.geometry_index);
 }
 // whether a point sees the sun: only what casts shadows stops it (lib.rs's CASTS), as the shadow maps have it
 fn sees_sun(o: vec3<f32>, d: vec3<f32>) -> bool {
@@ -121,6 +145,92 @@ fn sees_sun(o: vec3<f32>, d: vec3<f32>) -> bool {
     rayQueryInitialize(&rq, tlas, RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, CASTS, 0.01, 10000.0, o, d));
     rayQueryProceed(&rq);
     return rayQueryGetCommittedIntersection(&rq).kind == RAY_QUERY_INTERSECTION_NONE;
+}
+
+// whether anything stands between o and a point t along d: any hit will do, so the query stops at the first
+fn blocked(o: vec3<f32>, d: vec3<f32>, t: f32) -> bool {
+    var rq: ray_query;
+    rayQueryInitialize(&rq, tlas, RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, ALL, 0.01, t, o, d));
+    rayQueryProceed(&rq);
+    return rayQueryGetCommittedIntersection(&rq).kind != RAY_QUERY_INTERSECTION_NONE;
+}
+
+// the emitters' power in all (the trailer's); 0 when the scene has none
+fn emitter_power() -> f32 {
+    return emitters[arrayLength(&emitters) - 1u].a.w;
+}
+// how many emitting triangles there are (the trailer isn't one)
+fn emitter_count() -> u32 {
+    return arrayLength(&emitters) - 1u;
+}
+
+// an emitter picked by its power from one uniform u in [0, 1): its slot, then the slot or its alias by the fraction
+// left (Vose's alias table, emitters.rs `alias`), one look where a search over 150k running sums took 17
+fn pick(u: f32) -> u32 {
+    let n = emitter_count();
+    let x = u * f32(n);
+    let i = min(u32(x), n - 1u);
+    let t = emitters[i];
+    return select(bitcast<u32>(t.light.w), i, x - f32(i) < t.a.w);
+}
+
+// candidates an estimate weighs before its one shadow ray
+const CANDIDATES = 8u;
+
+// The light arriving at a surface at o facing n from the emitters (irradiance, lux), one shadow ray (D7, LT6):
+// CANDIDATES points are drawn on emitters picked by their power, one is kept in proportion to the light it would give
+// here unshadowed (resampled importance sampling), and it alone is tested. Two-sided: a tube's far side is shadowed by
+// its near one.
+fn emitted(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
+    let total = emitter_power();
+    if (total <= 0.0) {
+        return vec3(0.0);
+    }
+    var kept = vec3(0.0);
+    var at = vec3(0.0);
+    var chosen = 0.0;
+    var sum = 0.0;
+    for (var k = 0u; k < CANDIDATES; k++) {
+        let t = emitters[pick(rand(seed))];
+        var b1 = rand(seed);
+        var b2 = rand(seed);
+        if (b1 + b2 > 1.0) {
+            b1 = 1.0 - b1;
+            b2 = 1.0 - b2;
+        }
+        let x = t.a.xyz + t.e1.xyz * b1 + t.e2.xyz * b2;
+        let w = x - o;
+        let dd = max(dot(w, w), 1e-4);
+        let l = w * inverseSqrt(dd);
+        let face = normalize(cross(t.e1.xyz, t.e2.xyz));
+        // what this point gives here, unshadowed: radiance times both cosines over the distance squared, a unit of area
+        // one-sided: from a triangle's front only (direct.wesl `gives`)
+        let f = t.light.rgb * (max(dot(n, l), 0.0) * max(-dot(face, l), 0.0) / dd);
+        let p = luma(f);
+        // drawn with probability its power's share, then uniformly over its area
+        let w_k = p / (t.e2.w / total / t.e1.w);
+        sum += w_k;
+        if (w_k > 0.0 && rand(seed) * sum < w_k) {
+            kept = f;
+            at = x;
+            chosen = p;
+        }
+    }
+    if (chosen <= 0.0) {
+        return vec3(0.0);
+    }
+    let w = at - o;
+    let d = length(w);
+    if (blocked(o, w / d, d * 0.999 - 0.01)) {
+        return vec3(0.0);
+    }
+    return kept * (sum / f32(CANDIDATES) / chosen);
+}
+
+// 1 where an emitter's light is counted by `emitted`, so a ray that meets one adds no more of it (none counted twice);
+// 0 when the scene lists none, and a ray meeting an emitter brings its light as before
+fn met_emission() -> f32 {
+    return select(1.0, 0.0, emitter_power() > 0.0);
 }
 
 // a world direction in the sky cubemap's frame, as Bevy's environment_map.wesl turns it (cubemaps are left-handed)
@@ -146,12 +256,18 @@ fn sky_irradiance(n: vec3<f32>) -> vec3<f32> {
 // The light arriving at a stand-in surface (irradiance, lux): what the cache has learned there, or where its cell is
 // new, the sun through one shadow ray and the sky's diffuse light, unshadowed (LT2's stand-in).
 fn irradiance_at(hit: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec3<f32> {
-    let cached = read(hit, n, keep, seed);
+    return irradiance_with(read(hit, n, keep, seed), hit, n, seed);
+}
+// irradiance_at from the filtered read (cache.wesl `read_soft`): smooth from one look, for a reflection's hit
+fn irradiance_soft(hit: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec3<f32> {
+    return irradiance_with(read_soft(hit, n, keep, seed), hit, n, seed);
+}
+fn irradiance_with(cached: vec4<f32>, hit: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
     if (cached.a > 0.0) {
         return cached.rgb;
     }
     let ndl = dot(n, p.sun_dir.xyz);
-    var e = PI * sky_irradiance(n);
+    var e = PI * sky_irradiance(n) + emitted(hit + n * 0.02, n, seed);
     if (ndl > 0.0 && sees_sun(hit + n * 0.02, p.sun_dir.xyz)) {
         e += p.sun.xyz * ndl;
     }
@@ -276,6 +392,8 @@ fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
         e = p.sun.xyz * ndl;
         seen = 1.0;
     }
+    // the emitters' light, aimed at (LT6)
+    e += emitted(o, n, &seed);
     let d = cosine(n, &seed);
     let h = first_hit(o, d);
     if (h.t < 0.0) {
@@ -283,9 +401,9 @@ fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
         e += PI * sky_radiance(d);
     } else {
         // what the surface met sends back, its albedo of the light the cell met there has learned (that cell lives as
-        // long as the one reading it), and its own light
+        // long as the one reading it), and its own light where `emitted` doesn't count it
         let r = records[h.rec];
-        e += r.albedo.rgb * irradiance_at(o + d * h.t, -d, atomicLoad(&life[cell]), &seed) + PI * r.emission.rgb;
+        e += r.albedo.rgb * irradiance_at(o + d * h.t, -d, atomicLoad(&life[cell]), &seed) + PI * r.emission.rgb * met_emission();
     }
     // the light (rgb) and whether the sun was seen (a)
     learned[id.x] = vec4(e, seen);

@@ -1,4 +1,4 @@
-// raea GI's screen pass (lib.rs; docs/realism.feature LT8): each pixel's indirect diffuse light, from the four screen
+// raealism's screen pass (lib.rs; docs/realism.feature LT8): each pixel's indirect diffuse light, from the four screen
 // probes around it (probes.wesl, filtered), each weighed by how near the pixel lies to it on the screen, how alike their normals
 // are and how near the pixel is to the probe's plane, so light doesn't cross an edge. Where no probe is on the pixel's
 // surface (a thing smaller than a probe's tile), the world cache is read at the pixel's own surface with the sun's
@@ -6,7 +6,8 @@
 // over pi), and 1 in alpha where there was light to take; 0 where the pixel is sky, outside the view, or its cell is
 // new, so the main pass draws Bevy's own light there.
 import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, LIFE, NONE};
-import raea_sys_gi::frame::{surface, view, soft, out_tex, p, TILE};
+import raea_sys_rt::gi::first_hit;
+import raea_sys_gi::frame::{surface, view, soft, out_tex, p, TILE, res_light};
 
 const PI: f32 = 3.14159265;
 
@@ -24,6 +25,20 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let at = s.at.xyz;
     let n = s.n;
+    // the emitters' light on this pixel itself (direct.wesl), over pi as the rest is written
+    let part = bitcast<u32>(p.sun_dir.w);
+    let lit = res_light[u32(px.x) + u32(px.y) * u32(view.viewport.z)];
+    let direct = vec3(unpack2x16float(lit.x), unpack2x16float(lit.y).x) / PI * select(1.0, 0.0, part == 2u);
+    let rest = select(1.0, 0.0, part == 1u);
+    // RAEA_GI_VIEW=up, the ray scene's check: red where a ray from the camera through the pixel hits, green where it
+    // hits at the raster's depth, blue where a ray along the pixel's normal hits (so yellow is right, white is under cover)
+    if (part == 3u) {
+        let w = at - view.world_position;
+        let h = first_hit(view.world_position, normalize(w));
+        let up = first_hit(at + n * 0.01, n);
+        textureStore(out_tex, px, vec4(select(0.0, 3e4, h.t > 0.0), select(0.0, 3e4, abs(h.t - length(w)) < 0.05), select(0.0, 3e4, up.t > 0.0), 1.0));
+        return;
+    }
     let reach = 0.05 + 0.02 * length(at - view.world_position);
     let tiles = vec2<i32>(p.run.yz);
     // where the pixel lies between the middles of the tiles around it
@@ -49,7 +64,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         best = max(best, same);
     }
     if (best > 0.1) {
-        textureStore(out_tex, px, vec4(sum / weight / PI, 1.0));
+        textureStore(out_tex, px, vec4(sum / weight / PI * rest + direct, 1.0));
         return;
     }
     var seed = hash(id.x * 1973u + id.y * 9277u + p.run.x);
@@ -65,5 +80,5 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     // the sun as the cell saw it: on its own side, the share of its learning the sun was in view
     let sun = p.sun.xyz * max(dot(cells[c].n.xyz, p.sun_dir.xyz), 0.0) * sunlit[c];
-    textureStore(out_tex, px, vec4(max(r.rgb - sun, vec3(0.0)) / PI, 1.0));
+    textureStore(out_tex, px, vec4(max(r.rgb - sun, vec3(0.0)) / PI * rest + direct, 1.0));
 }

@@ -36,7 +36,7 @@
   y, density })` makes the placements: seeded (the same every frame, render and play), at least `spacing` apart, off
   the `avoid` boxes, on the ground height `y(x, z)`, kept where `density(x, z)` says. Call it once at module level.
 - `<Grass area height density patch size tints>` is a lawn or a meadow the engine grows itself from functions of the
-  ground, cut into tiles with detail by distance; under `<Look mode="paint" wind>` the wind bends it.
+  ground, cut into tiles with detail by distance.
 
 ## Organic shapes and growth: `sdf` and `grow` (`raea/3d`)
 

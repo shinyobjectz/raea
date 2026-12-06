@@ -67,6 +67,71 @@
 - A workflow that needs node packs or model weights: `raea gen comfy needs workflow.json -o needs.json`, then
   `tools/comfy/setup.sh needs needs.json` (this Mac) or the Modal lines in tools/comfy/modal_comfy.py (hosted).
 
+## Effects on real footage (a generated effect over a shot someone filmed)
+
+A video model that edits a clip redraws every pixel of it. Faces, mouths and words on screen come back slightly
+different and slightly late (measured on a street interview: one burned-in caption dropped, another 0.5 s late, the
+lips off the sound). So choose the route by what the shot holds.
+
+| The shot | Route |
+|---|---|
+| someone talks to camera, or it has captions or other words | **a layer:** generate the effect alone, cut it out, lay it over the untouched take |
+| nobody talks and nothing is written (a street, a product, a pet, b-roll) | **an edit:** `video.edit` on the shot itself |
+| someone talks and the effect has to pass behind them or touch the scene | an edit, then only the effect's own area laid back over the untouched take |
+
+- **A layer.** Three steps, on the raw take, before captions.
+  1. Generate the element alone on a flat key colour, one the element doesn't hold (magenta for most things):
+
+     ```sh
+     raea gen video "a smartphone floating upright, centred, on a perfectly flat, uniform, solid magenta (#FF00FF) \
+       background with nothing else in frame; on its screen a vet in blue scrubs waves; the phone gently bobs; \
+       no hands, no shadow, no text, static camera" --model gemini_omni_flash_1_2 --aspect 9:16 --resolution 720p \
+       --seconds 4 -o media/gen --plan
+     ```
+
+     `gemini_omni_flash_1_2` gave a flat backdrop that keys; `seedance_2_0_mini` gave a studio floor with a gradient
+     and a shadow, which doesn't. Say "no shadow" and "static camera", and keep the entrance out of the prompt: the
+     composition moves the layer in.
+  2. Cut it out as a transparent movie. Read the backdrop's real colour off a corner pixel (the model's magenta was
+     #DC53B3, not #FF00FF), key in RGB, and crop to the element so its shadow falls outside:
+
+     ```sh
+     raea media ffmpeg -i media/gen/phone.mp4 -vf "crop=340:640:190:330,format=rgba,colorkey=0xDC53B3:0.13:0.06" \
+       -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le -an media/gen/phone.mov
+     ```
+
+     `chromakey` (which keys on hue alone) removed the phone with the backdrop; `colorkey` kept it. A backdrop that
+     won't key means another take of step 1, not a rescue: made's `bria_video_background_removal` ($0.05 a second)
+     cut the element out cleanly but answered with it on black and no alpha, with `x_background_color: "Transparent"`
+     too, and a dark element can't be keyed off black.
+  3. Lay it over the take as its own `<Video muted>`, written after the take and before the captions, in a
+     `<Sequence>` that starts on the word it pays off. Its place, size and entrance are yours: put it beside the
+     speaker, never over the face or where the captions sit.
+
+     ```tsx
+     <Video src={staticFile("take.mp4")} />
+     <Sequence from={16} layout="none">
+       <Video muted src={staticFile("gen/phone.mov")} style={{ position: "absolute", left: x, top: 270, width: 310 }} />
+     </Sequence>
+     ```
+
+  A doodle, an arrow, a counter or a card needs no model: draw it in the composition (`motion/graphics`). Generate
+  only what would be hard to animate by hand.
+- **An edit.** `raea gen video "PROMPT" --video SHOT.mp4 --model gemini_omni_flash_1_2_edit --resolution 720p`
+  (a flow's `video.edit`). Open the prompt with what stays ("Keep this exact footage: same camera, same people, same
+  light, photoreal and unchanged. Add one thing: ..."), then say how the effect starts, grows and ends, and what
+  passes in front of it. It is priced by the input's seconds, so send the shot, not the cut.
+  - `gemini_omni_flash_1_2_edit` (about $0.09 a second at 720p) and `wan_3_reference_edit` kept the plate and added
+    the effect with people passing in front of it. `seedance_2_0_mini_video_reference` kept it too but adds less,
+    and needs `aspect_ratio: "9:16"` on vertical footage or it answers in 16:9 with a scene of its own.
+    `kling_4_flash_edit` redrew the whole frame in the effect's style.
+  - The answer is 720p or 1080p at 24 fps, and small print in the shot (a sign, a banner) changes. Keep the take's
+    own sound: `<Video muted>` for the edit, the take's audio under it.
+- **An edit with the take put back.** When the effect must sit in the scene of a talking shot, make the edit, then
+  take from it only the area the effect covers and lay that over the untouched take (a difference between the two,
+  inside a feathered box, as the mask). It holds when the effect stays beside the speaker; an effect that crosses the
+  speaker or the captions leaves ghosts, so prompt it to one side.
+
 ## Never
 
 - Never run a paid step without its plan's number in front of you. Never raise the cap to get past a refusal without
@@ -74,3 +139,5 @@
 - Never generate what the footage, the brand kit or a built 3D scene already has. A generated face, product or logo
   stands in for the real one only when the brief says so.
 - Never rely on a generated clip for words on screen. Set type in the composition.
+- Never put a talking face or a captioned shot through a video model and use its frames: the mouth and the words
+  drift off the sound. The effect goes over the untouched take ("Effects on real footage").

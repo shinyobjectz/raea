@@ -28,6 +28,7 @@ members = [
     "systems/animate",
     "systems/framepass",
     "systems/compute",
+    "systems/cloth",
     "systems/phase",
     "systems/shader/wgsl",
     "systems/sampler",

@@ -26,10 +26,10 @@ const Glow = () => (
 <!-- generated:begin by tools/manual-ref/sdk.ts from the SDK's exports and doc comments; edit outside this block -->
 
 ```ts
-import { AntiAliasing, Bloom, Compute, DepthOfField } from "raea/post_process"
+import { AntiAliasing, Bloom, Compute, defineLook } from "raea/post_process"
 ```
 
-`raea/post_process` exports 12 components, 1 function, 1 value, 15 types. Bevy's counterpart: `bevy_post_process, bevy_anti_alias`. Source: [sdk/raea/src/post_process.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/post_process.ts).
+`raea/post_process` exports 12 components, 2 functions, 1 value, 17 types. Bevy's counterpart: `bevy_post_process, bevy_anti_alias`. Source: [sdk/raea/src/post_process.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/post_process.ts).
 
 ## Components
 
@@ -101,8 +101,9 @@ Takes [`LensDistortionProps`](3d.md#lensdistortionprops)'s props.
 
 ### `Look`
 
-The whole frame drawn as a model's look draws its model: every part of the scene in the one grain, its bloom,
-fog and blur inside it. Put it inside the Canvas3D. mode="paint" or "cartoon" draws every standard material as
+Looks raea once shipped, kept so the pieces made with them render as they did. A new piece writes its own look with
+defineLook. The whole frame drawn as a model's look draws its
+model: every part of the scene in the one grain, its bloom, fog and blur inside it. Put it inside the Canvas3D. mode="paint" or "cartoon" draws every standard material as
 paint (engine/render paint.rs):
 
 Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::paint::Paint>>`.
@@ -135,6 +136,16 @@ Bevy: `bevy_render::view::Tonemapping`, `bevy_camera::camera::Exposure`.
 Takes [`ToneMappingProps`](3d.md#tonemappingprops)'s props.
 
 ## Functions
+
+### `defineLook`
+
+A look of the piece's own as a component: `const Chalk = defineLook({ name: "chalk", surface, frame })`, then
+`<Chalk dust={0.3} />` in each shot. Its props reach `surface`, `frame` and `effects` with the frame, so any of it
+can move.
+
+```ts
+function defineLook<P extends object = Record<string, never>>(def: LookDefinition<P>): (props: P) => ReactNode
+```
 
 ### `gradeLook`
 
@@ -276,6 +287,32 @@ type GradeLook = "clean" | "cinematic" | "gritty" | "vintage"
 | `zoom` | `number` | by default just enough for a barrel's corners to stay inside the picture (1 for pincushion) |
 | `edges` | `"clamp" \| "black"` | what shows where the lens looks past the picture: its edge pixels ("clamp", the default) or "black" |
 | `animate` | `Animate3d` | declared animation of its numbers (strength, fov, k1, k2, zoom) |
+
+### `LookDefinition`
+
+A look written for a piece: what it does to every lit surface, the passes it runs over the
+frame and the effects it sets, each a function of the look's own props and the frame. defineLook makes it a
+component a project keeps in its components/ and every shot places once, inside the Canvas3D.
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `name` (required) | `string` | the look's name, in its errors |
+| `defaults` | `Partial<P>` | the props a placement leaves out |
+| `surface` | `SurfaceShaderSpec \| ((props: P, at: LookFrame) => SurfaceShaderSpec \| undefined)` | one shader over every lit standard surface without its own (<SurfaceShader>: `fn surface` before the light, `fn lit` after it) |
+| `frame` | `FramePassProps[] \| ((props: P, at: LookFrame) => FramePassProps[])` | shaders over the whole frame, in order (<FramePass>: `fn shade`, reading frame(uv), and depth(uv) and normal(uv) with `prepass`) |
+| `effects` | `(props: P, at: LookFrame) => ReactNode` | the effects it sets beside them: <ToneMapping>, <Grade>, <Outline>, <Bloom>, <Fog> |
+
+### `LookFrame`
+
+Where a written look is drawn: the frame, its time and the frame's size in pixels.
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `frame` (required) | `number` | – |
+| `fps` (required) | `number` | – |
+| `time` (required) | `number` | seconds: frame / fps |
+| `width` (required) | `number` | – |
+| `height` (required) | `number` | – |
 
 ### `LookProps`
 

@@ -403,6 +403,10 @@ export interface MeshProps extends PointerHandlers3d {
    * its bounds, normals octahedral, u16 indices): smaller on the GPU, and a shader of your own reads its positions
    * under VERTEX_POSITIONS_COMPRESSED */
   compressed?: boolean;
+  /** "metres": its box UVs (a CSG shape's, which Manifold doesn't give) in metres on every face, so a material's
+   *  uv_transform of 1/T repeats a map every T metres whatever the shape's proportions. By default ("box") each face's
+   *  UVs run 0..1 over the shape's span on its two axes, which stretches a map on a long or flat part */
+  uv?: "box" | "metres";
   /** the render layers it's on ([0] by default; Bevy's RenderLayers): a camera draws it only when they share a layer,
    * and only lights sharing a layer light it */
   layers?: number[];

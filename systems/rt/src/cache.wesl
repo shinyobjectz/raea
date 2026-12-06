@@ -1,4 +1,4 @@
-// raea GI's world cache (cache.rs; docs/realism.feature LT3): a hash grid of cells on the surfaces rays hit, each
+// raealism's world cache (cache.rs; docs/realism.feature LT3): a hash grid of cells on the surfaces rays hit, each
 // holding the light arriving at it (irradiance, lux: an albedo over pi turns it into the light the surface sends
 // back), learned over frames. A cell is found by its place, quantised by a size that doubles with distance from the
 // eye, and by its side (the normal, quantised to an octant), so a wall's two faces and a corner's two walls don't
@@ -105,6 +105,68 @@ fn read(at: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec
         return vec4(0.0);
     }
     return radiance[k];
+}
+
+/// The cell at a grid point (a corner of `size`'s grid) and side, if it's there: kept alive `keep` frames; never claims.
+fn peek(at: vec3<f32>, n: vec3<f32>, size: f32, keep: u32) -> u32 {
+    let kc = key_of(at, n, size);
+    var key = kc.x;
+    for (var i = 0u; i < SEARCH; i++) {
+        let now = atomicLoad(&checksums[key]);
+        if (now == kc.y) {
+            if (atomicLoad(&life[key]) < keep) {
+                atomicMax(&life[key], keep);
+            }
+            return key;
+        }
+        if (now == EMPTY) {
+            return NONE;
+        }
+        key = (key + 1u) & (CELLS - 1u);
+    }
+    return NONE;
+}
+
+/// The cache's light at a place and side, filtered rather than jittered (docs/realism.feature LT8, raealism's step 3):
+/// the cells around it at its distance's level, blended (bilinearly across the surface, the nearest layer along its
+/// normal: four looks), so a reflection or a far read is smooth from one look. Cells not there yet are left out of the blend; where none is, a plain `read` claims one to learn.
+fn read_soft(at: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec4<f32> {
+    let lod = log2(1.0 + distance(upkeep.eye.xyz, at) / upkeep.size.y);
+    let size = upkeep.size.x * exp2(floor(lod));
+    let g = at / size - 0.5;
+    let base = floor(g);
+    let f = g - base;
+    var sum = vec3(0.0);
+    var weight = 0.0;
+    var frames = 0.0;
+    // a surface's light barely changes along its normal: the nearest layer along the normal's main axis, and the
+    // four corners across the other two (half the lookups of all eight)
+    let an = abs(n);
+    let ax = select(select(2u, 1u, an.y >= an.z), 0u, an.x >= an.y && an.x >= an.z);
+    for (var c = 0u; c < 4u; c++) {
+        let u = f32(c & 1u);
+        let v = f32((c >> 1u) & 1u);
+        let near = round(f[ax]);
+        var o = select(select(vec3(u, v, near), vec3(u, near, v), ax == 1u), vec3(near, u, v), ax == 0u);
+        let k = peek((base + o + 0.5) * size, n, size, keep);
+        if (k == NONE) {
+            continue;
+        }
+        let r = radiance[k];
+        if (r.a <= 0.0) {
+            continue;
+        }
+        var w3 = mix(1.0 - f, f, o);
+        w3[ax] = 1.0;
+        let w = w3.x * w3.y * w3.z;
+        sum += r.rgb * w;
+        frames += r.a * w;
+        weight += w;
+    }
+    if (weight < 0.05) {
+        return read(at, n, keep, seed);
+    }
+    return vec4(sum / weight, frames / weight);
 }
 
 /// The cell at a place and side, kept alive `keep` frames: NONE for one claimed new this frame, or none to be had.

@@ -8,7 +8,7 @@ description = "A composition's native calls answered in Rust: Manifold solids, E
 
 [features]
 # ONNX models and Pocket TTS speech for compositions (raea-sys-ml and raea-sys-speech: raea/ml and /speech)
-ml = ["dep:raea-sys-ml", "dep:raea-sys-speech"]
+ml = ["dep:raea-sys-ml", "dep:raea-sys-speech", "dep:raea-sys-columns"]
 
 [dependencies]
 raea-runtime-plugins = { path = "../plugins" }
@@ -28,6 +28,8 @@ raea-sys-grab = { path = "../../systems/grab" }
 raea-sys-fonts = { path = "../../systems/fonts" }
 raea-sys-ml = { path = "../../systems/ml", optional = true }
 raea-sys-speech = { path = "../../systems/speech", optional = true }
+# text.* : EmbeddingGemma 2 (its gemma.rs and model files), words as meaning
+raea-sys-columns = { path = "../../systems/columns", optional = true }
 manifold-rust = "0.16.0"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["png", "hdr"] }

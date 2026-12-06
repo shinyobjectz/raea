@@ -39,6 +39,38 @@ pub enum Pass {
     Sun,
     /// how much of each point's hemisphere is open (cosine-weighted, rays out to RAEA_PASS_REACH, 50 m), traced: 255 open
     Sky,
+    /// roughness and metallic, a byte each (surface.rs)
+    Material,
+    /// which mesh, 24 bits; RAEA_PASS_IDS names them (surface.rs)
+    Id,
+    /// the first UV set, 12 bits each (surface.rs)
+    Uv,
+    /// where on the mesh before it's posed, across its bounds, a byte an axis (surface.rs)
+    Rest,
+    /// the light alone: every standard surface white and matte-metal-free, lit and tonemapped as the frame is
+    Light,
+}
+
+impl Pass {
+    /// Drawn over the frame after the post-processing from what the scene drew before it (passes.rs's `kept`).
+    fn kept(self) -> bool {
+        matches!(self, Pass::Albedo | Pass::Material | Pass::Id | Pass::Uv | Pass::Rest)
+    }
+    fn traced(self) -> bool {
+        matches!(self, Pass::Sun | Pass::Sky)
+    }
+    fn from_u32(v: u32) -> Option<Pass> {
+        [Pass::Depth, Pass::Normal, Pass::Albedo, Pass::Sun, Pass::Sky, Pass::Material, Pass::Id, Pass::Uv, Pass::Rest, Pass::Light].into_iter().find(|p| *p as u32 == v)
+    }
+}
+
+/// The surface passes' cameras clear to black: what isn't a surface reads 0 (no id, no uv).
+fn black_clear(mut cams: Query<&mut Camera, With<Camera3d>>) {
+    for mut c in &mut cams {
+        if !matches!(c.clear_color, ClearColorConfig::Custom(k) if k == Color::BLACK) {
+            c.clear_color = ClearColorConfig::Custom(Color::BLACK);
+        }
+    }
 }
 
 /// The pass the channel pass asks for (`pass=depth` from TypeScript's stats.on, or RAEA_PASS), if any.
@@ -49,6 +81,11 @@ pub fn wanted() -> Option<Pass> {
         Some("albedo") => Some(Pass::Albedo),
         Some("sun") => Some(Pass::Sun),
         Some("sky") => Some(Pass::Sky),
+        Some("material") => Some(Pass::Material),
+        Some("id") => Some(Pass::Id),
+        Some("uv") => Some(Pass::Uv),
+        Some("rest") => Some(Pass::Rest),
+        Some("light") => Some(Pass::Light),
         _ => None,
     }
 }
@@ -94,8 +131,12 @@ pub fn install(app: &mut App) {
     let Some(pass) = wanted() else { return };
     bevy::asset::embedded_asset!(app, "passes.wesl");
     bevy::asset::embedded_asset!(app, "passes_rt.wesl");
-    if matches!(pass, Pass::Sun | Pass::Sky) {
+    if pass.traced() {
         super::rt::install(app);
+    }
+    super::surface::install(app, pass);
+    if super::surface::mode(pass).is_some() {
+        app.add_systems(PostUpdate, black_clear);
     }
     app.add_plugins(ExtractComponentPlugin::<PassView>::default()).add_systems(PostUpdate, move |commands: Commands, cams: Query<Entity, (With<Camera3d>, Without<PassView>)>, mats: ResMut<Assets<StandardMaterial>>| mark(pass, commands, cams, mats));
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
@@ -112,8 +153,28 @@ fn mark(pass: Pass, mut commands: Commands, cams: Query<Entity, (With<Camera3d>,
         let mut c = commands.entity(e);
         // single-sampled on every frame, whatever the camera's row asks (#159)
         c.insert((PassView(pass as u32), DepthPrepass, NormalPrepass, Msaa::Off, PrepassRead));
-        if pass == Pass::Albedo {
+        if pass.kept() {
             c.insert((Tonemapping::None, super::bevy_api::Untonemapped)).remove::<DistanceFog>().remove::<bevy::post_process::bloom::Bloom>().remove::<bevy::render::view::ColorGrading>();
+        }
+        // the surface passes: what isn't a surface reads 0 (no sky drawn behind)
+        if super::surface::mode(pass).is_some() {
+            c.remove::<bevy::core_pipeline::Skybox>();
+        }
+    }
+    if pass == Pass::Light {
+        // (only those not yet white, so the assets aren't marked changed every frame)
+        let white = |m: &StandardMaterial| m.base_color.to_srgba().red == 1.0 && m.base_color.to_srgba().green == 1.0 && m.base_color.to_srgba().blue == 1.0 && m.base_color_texture.is_none() && m.metallic == 0.0 && m.metallic_roughness_texture.is_none() && m.emissive == LinearRgba::BLACK;
+        let ids: Vec<_> = mats.iter().filter(|(_, m)| !white(m)).map(|(id, _)| id).collect();
+        for id in ids {
+            if let Some(mut m) = mats.get_mut(id) {
+                let a = m.base_color.alpha();
+                m.base_color = Color::srgba(1.0, 1.0, 1.0, a);
+                m.base_color_texture = None;
+                m.metallic = 0.0;
+                m.metallic_roughness_texture = None;
+                m.emissive = LinearRgba::BLACK;
+                m.emissive_texture = None;
+            }
         }
     }
     if pass == Pass::Albedo {
@@ -180,7 +241,7 @@ struct Kept(CachedTexture);
 
 fn prepare(mut commands: Commands, mut cache: ResMut<TextureCache>, device: Res<RenderDevice>, views: Query<(Entity, &ViewTarget, &ExtractedView, &PassView)>) {
     for (e, target, view, pass) in &views {
-        if pass.0 != Pass::Albedo as u32 {
+        if !Pass::from_u32(pass.0).is_some_and(Pass::kept) {
             continue;
         }
         let size = target.main_texture().size();
@@ -215,7 +276,12 @@ fn draw(view: ViewQuery<(&ViewTarget, &ExtractedView, &PassView, Option<&ViewPre
     let Some(p) = p else { return };
     let (target, extracted, pass, prepass, kept) = view.into_inner();
     let format = target.main_texture_format();
-    let traced = pass.0 >= Pass::Sun as u32;
+    let Some(this) = Pass::from_u32(pass.0) else { return };
+    // the light pass is the frame itself
+    if this == Pass::Light {
+        return;
+    }
+    let traced = this.traced();
     if traced && scene.is_none() {
         return;
     }
@@ -226,7 +292,7 @@ fn draw(view: ViewQuery<(&ViewTarget, &ExtractedView, &PassView, Option<&ViewPre
             vertex: p.fullscreen.clone(),
             fragment: Some(FragmentState {
                 shader: if traced { p.rt_shader.clone() } else { p.shader.clone() },
-                entry_point: Some(["depth", "normal", "albedo", "sun", "sky"][pass.0 as usize].into()),
+                entry_point: Some(match this { Pass::Depth => "depth", Pass::Normal => "normal", Pass::Sun => "sun", Pass::Sky => "sky", _ => "albedo" }.into()),
                 targets: vec![Some(ColorTargetState { format, blend: None, write_mask: ColorWrites::ALL })],
                 ..default()
             }),

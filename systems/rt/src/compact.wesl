@@ -1,4 +1,4 @@
-// raea GI's world cache, its upkeep each frame (cache.rs; docs/realism.feature LT3): every cell ages a frame, one no
+// raealism's world cache, its upkeep each frame (cache.rs; docs/realism.feature LT3): every cell ages a frame, one no
 // ray has read for LIFE frames empties, and the live ones are listed for the update (cache_update.wesl) to walk. The
 // list is a prefix sum over the cells' liveness in two levels: within each block of 1024 cells, then over the blocks'
 // totals (CELLS is 1024 blocks of 1024). From vendor/bevy_solari's world_cache_compact.wesl, made raea's.

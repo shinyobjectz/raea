@@ -1,5 +1,5 @@
 {
-  "about": "raea Light's reference scenes (docs/realism.feature LT1), for `raea light check bench/light/scenes.json -o DIR`",
+  "about": "raealism's reference scenes (docs/realism.feature LT1), for `raea light check bench/light/scenes.json -o DIR`",
   "scenes": [
     {
       "name": "gambit-street",

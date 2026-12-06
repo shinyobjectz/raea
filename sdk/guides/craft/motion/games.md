@@ -24,6 +24,11 @@
 - Read the state at the current frame with `useGameState(initial, step)`. It is `initial` at frame 0, and at frame
   `f` it is `step` applied to each earlier frame in order. Draw the frame from that state.
 - Read this frame's input with `useInput()` (`{keys: []}` when there is none), for example to light the keys on screen.
+- A game played by voice imports `raea/hear`: `heard(input)` is the phrases whose turn ended on this frame (Parakeet, on
+  this computer), `mic(input)` whether the person is speaking, `said(input, "next slide")` a phrase's words in order.
+  They arrive as marked keys (`Heard:WORDS`), so a played run logs and renders back the same, and a script can say
+  them. What a phrase means is `similar(a, b)` from `raea/meaning` (EmbeddingGemma, pure on the CPU). Both are in
+  sdk/raea/docs/hear.md.
 - Cue sound from what happens in the game with `useGameEvents(initial, step, isEvent)`. It runs the same fold to
   the end of the composition and returns, in order, every frame at which `isEvent(before, after)` holds. Each frame
   is the first one that shows the new state. Then place one sound per event:

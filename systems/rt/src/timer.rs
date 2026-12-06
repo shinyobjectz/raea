@@ -1,5 +1,5 @@
 //! A traced pass's GPU time, read back without waiting on the GPU: its timestamps resolved into a buffer that's mapped
-//! once the frame's work is done, and read on a later frame. raea GI's probes and the far sun's traces use it.
+//! once the frame's work is done, and read on a later frame. raealism's probes and the far sun's traces use it.
 
 use std::sync::{
     atomic::{AtomicBool, Ordering},

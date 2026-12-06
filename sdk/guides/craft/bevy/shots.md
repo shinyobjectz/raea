@@ -46,8 +46,8 @@ before it says done.
    a wall.
 5. **Clearance.** `raea scene stage SHOT.tsx --clearance 0.45` holds the camera 0.45 m (a carried camera) off every solid part on every frame
    (`--clearance 0.15` for a camera on a rig). Glass, decals, volumes and parts under 5 cm are passed over.
-6. **Grade.** `<Grade {...gradeLook("cinematic")} />` from `raea/post_process`: clean, cinematic, gritty or vintage,
-   each a starting point to change (`gradeLook("vintage", { vignette: 0.2 })`).
+6. **Grade.** A `<Grade>` written for the piece from its references (`bevy/post`), the same across its shots; when the
+   piece has a look of its own, it's part of that look (`bevy/looks`).
 7. **Finals** go to `out/shots/NAME.mp4` (or `.png` for a still), long ones on the render farm.
 
 ## Why

@@ -12,5 +12,7 @@ use raea_sys_rt as rt;
 
 pub mod compose;
 pub mod passes;
+// the passes that read each surface's own data: material, id, uv, rest (surface.rs)
+pub mod surface;
 // each frame's motion vectors and depth read back for a pass after the render (RT1)
 pub mod aov;

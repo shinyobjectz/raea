@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea GI's screen side: each pixel's indirect diffuse light from the world cache, read by the main pass"
+description = "raealism's screen side: each pixel's indirect diffuse light from the world cache, read by the main pass"
 
 [dependencies]
 raea-sys-rt = { path = "../rt" }

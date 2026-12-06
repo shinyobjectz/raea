@@ -13,6 +13,8 @@ use serde_json::{json, Value};
 use raea_runtime_react::{ReactOutbox, ReactPlugin};
 
 mod open;
+/// raea/hear: the microphone's phrases as marked keys
+mod hear;
 mod sound;
 mod pointer;
 mod pick3d;
@@ -59,8 +61,11 @@ pub struct Live {
     live3d: Option<raea_runtime_react::scene::LiveScene>,
     /// the frame last stepped (what the 3D draws)
     frame: i64,
-    /// the gamepads' marked keys the last frame was given beside its input ("Pad0:South"), for its input log
+    /// the gamepads' marked keys the last frame was given beside its input ("Pad0:South"), and raea/hear's
+    /// ("Heard:WORDS", "Mic:ready"), for its input log
     pads: Vec<String>,
+    /// raea/hear's listener (hear.rs), when the game imports it and plays live
+    hearing: Option<hear::Hearing>,
     /// the keys an app screen took from the last frame (the page didn't get them), left out of its input log, which
     /// keeps them under `apps` (`app_input`)
     taken: Vec<String>,
@@ -229,7 +234,14 @@ impl Live {
         } else {
             // the gamepads the 3D's Bevy App sees (bevy_gilrs reads them into its Gamepad entities each update), as the
             // live wire's marked keys "Pad0:South", "Pad0:LeftStickX=0.42" (docs/bevy-ts.feature G3b)
-            let pads = self.scene.as_mut().map(|e| e.gamepad_keys()).unwrap_or_default();
+            let mut pads = self.scene.as_mut().map(|e| e.gamepad_keys()).unwrap_or_default();
+            // raea/hear: what the microphone heard since the last frame, marked as the pads are (hear.rs); a live
+            // step only, so a props pass or the opening step takes none of it
+            if sound {
+                if let Some(h) = self.hearing.as_mut() {
+                    pads.extend(h.keys());
+                }
+            }
             self.pads = pads.iter().filter(|p| !keys.contains(p)).cloned().collect();
             let with_pads: Option<Vec<String>> = (!pads.is_empty()).then(|| keys.iter().cloned().chain(pads.into_iter().filter(|p| !keys.contains(p))).collect());
             let keys = with_pads.as_deref().unwrap_or(keys);

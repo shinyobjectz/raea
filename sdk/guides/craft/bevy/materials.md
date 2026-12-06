@@ -8,7 +8,7 @@ material sits inside the `Mesh3d` it covers.
 - A finish used more than once is a component that returns its material (`<BrushedSteel grain={0.6} />`, or a
   project's `<Mat job="carpet" />`), placed inside the Mesh3d after its shape: `raea guide components`, "Materials as
   components".
-- Each Mesh3d holds one material (toon shading: see "Toon" below):
+- Each Mesh3d holds one material:
   - `<StandardMaterial>`: physically based, Bevy's fields: `base_color`, `perceptual_roughness`, `metallic`,
     `emissive`, `base_color_texture`, `normal_map_texture`, `metallic_roughness_texture`, `occlusion_texture`,
     `emissive_texture`, `uv_transform`, `alpha_mode`, `unlit`, `double_sided`, `cull_mode`. `perceptual_roughness` 0
@@ -47,73 +47,6 @@ material sits inside the `Mesh3d` it covers.
   glow brighter than white is LinearRgba keys of one colour, `emissive: track({ 0: E.mul(0), 30: E.mul(2.5) })` with
   `E = LinearRgba.from(Srgba.hex("#ff4070"))`.
 
-## Toon (cel) shading and ink outlines
-
-- `<ToonMaterial base_color steps shadow_color rim highlight outline>`: flat bands of colour instead of smooth
-  shading, the look of a cartoon (Bevy's shape for it is `<ExtendedMaterial base={<StandardMaterial base_color />}
-  extension={<ToonExtension ... />} />`, the same material). `steps` is how many bands (2 is classic cel, 3-4 softer);
-  the top band is `base_color`, the bottom `shadow_color` (by default a darker, slightly violet-shifted `base_color`,
-  never grey), the ones between mixed. The bands follow the scene's own lights and shadows; lights pick the band,
-  they don't brighten it, so a bright sun doesn't wash the colour out. More AmbientLight flattens the bands
-  (`brightness` 80-160 for a strong terminator).
-- For the palette exactly as written, add `<ToneMapping mode="none" />` (`bevy/post`): the default tone mapping mutes
-  saturated colours (a `#3aa0ff` lit band shows as `#488fd3`), on toon surfaces as on every other.
-- One part toon in a standard scene is this; the whole frame as a cartoon (every part, a boiling line) is `<Look
-  mode="cartoon">` (`bevy/post`).
-- `outline={{ width: 3 }}` draws an ink line round the silhouette and along creases, `width` in pixels of the
-  composition (the same near and far); `color` defaults to a very dark version of the surface colour. 2-4 px at
-  1080p reads as a cartoon line.
-- `rim={{ intensity: 0.6, width: 0.25 }}` a crisp light band at the edge (white unless `color`); `highlight={{ size:
-  0.2 }}` a hard specular spot. `true` takes the defaults.
-- An explicit ramp: `bands={[{ at: 0, color: "#3b2a5c" }, { at: 0.35 }, { at: 0.8, color: "#fff4c2" }]}`, darkest
-  first; `at` is how much of the light a point faces (0-1) where the band starts.
-- A glTF character: put `<ToonMaterial outline={{ width: 3 }} />` inside the `<Model>`: every material of the file
-  goes toon with its own colours and textures (rigged and animated models included). Several, each with `material=
-  "Skin"` (the glTF material's name from Blender), give parts their own; one without a name covers the rest.
-- Animate `base_color`, `shadow_color`, `emissive`, `rim_intensity`, `highlight_intensity` and `outline_width` (an
-  outline popping in) from the frame or with `animate`: in an ExtendedMaterial, the base StandardMaterial's `animate`
-  takes `base_color` and `emissive`, ToonExtension's the other four. The bands, rim, highlight and outline themselves
-  are the first frame's.
-
-```tsx
-// cel-shaded: a Manifold banana with two bands, a rim and an ink line, and a rigged glTF robot gone toon (its own
-// colours kept), waving
-import { AbsoluteFill, Composition, registerRoot, staticFile, useCurrentFrame } from "raea";
-import { Model, ToneMapping, manifold } from "raea/3d";
-import { ToonMaterial } from "raea/pbr";
-import { Mesh3d } from "raea/mesh";
-import { AmbientLight, DirectionalLight } from "raea/light";
-import { Quat, Transform } from "raea/transform";
-import { Camera3d } from "raea/camera";
-
-// a banana: a smoothed sphere stretched long, bent along an arc and pinched at the ends
-const BANANA = manifold.sphere(1).smooth({ refine: 4 }).scale(1.1, 0.27, 0.27).refineToLength(0.06).warp((x, y, z) => {
-  const t = x / 1.1;
-  const pinch = 1 - 0.35 * t * t * t * t;
-  return [x, y * pinch + 0.5 * t * t, z * pinch];
-});
-
-function Toon() {
-  const f = useCurrentFrame();
-  return (
-    <AbsoluteFill style={{ background: "#fdf3dc" }}>
-      <Camera3d transform={Transform.fromXyz(0, 1.6, 7).lookingAt([0, 1, 0])} projection={{ Perspective: { fov: (40 * Math.PI) / 180 } }} />
-      <AmbientLight brightness={120} />
-      <DirectionalLight transform={Transform.fromXyz(3, 5, 4).lookingAt([0, 0, 0])} illuminance={9600} shadow_maps_enabled />
-      <ToneMapping mode="none" />
-      <Mesh3d transform={Transform.fromXyz(-1.6, 1, 0).withRotation(Quat.fromEuler("XYZ", 0.2, f * 0.05, 0.3))} shape={BANANA}>
-        <ToonMaterial base_color="#ffd23f" steps={2} rim={{ intensity: 0.7, color: "#fff6c8", width: 0.22 }} outline={{ width: 3 }} />
-      </Mesh3d>
-      <Model src={staticFile("models/robot-expressive/RobotExpressive.glb")} animation="Wave" position={[1.4, 0, 0]} scale={0.45} rotation={[0, -0.5, 0]}>
-        <ToonMaterial steps={2} outline={{ width: 2.5 }} />
-      </Model>
-    </AbsoluteFill>
-  );
-}
-
-registerRoot(() => <Composition id="toon" component={Toon} width={1280} height={720} fps={30} durationInFrames={60} />);
-```
-
 ## Decals: pictures pressed onto surfaces
 
 - `<Decal src={staticFile("label.png")} position={...} normal={[0, 0, 1]} size={[w, h]} />` lays a picture onto
@@ -142,8 +75,8 @@ registerRoot(() => <Composition id="toon" component={Toon} width={1280} height={
   their seams.
 - Edges chip because they curve sharply, so a rounded box's edges and a disc's rim wear and broad faces stay mostly
   painted. Give paint a WearExtension; leave lenses, rubber and polished steel without it, or use a small amount.
-- Graph paper for a greybox (`GridExtension`) and the paint look's breakup (`PaintExtension`) go in `extension` the
-  same way; two extensions nest, an ExtendedMaterial as the base of another.
+- Graph paper for a greybox (`GridExtension`) and a shader of your own (`ShaderExtension`, `bevy/looks`) go in
+  `extension` the same way; two extensions nest, an ExtendedMaterial as the base of another.
 
 ## Procedural surfaces: wood, stone, brick, tiles and use over them
 
@@ -185,8 +118,7 @@ registerRoot(() => <Composition id="toon" component={Toon} width={1280} height={
 
 ## Why
 
-Materials become Bevy's StandardMaterial on each mesh (a toon one extends it with its own lighting, and its outline is
-the mesh drawn a second time, inside out and pushed out a few pixels). Its values are columns keyed per frame, so a
+Materials become Bevy's StandardMaterial on each mesh (an ExtendedMaterial adds its extension's shader to it). Its values are columns keyed per frame, so a
 colour sweep or a glow pulse plays exactly as it renders.
 
 ## Common mistakes
@@ -195,10 +127,8 @@ colour sweep or a glow pulse plays exactly as it renders.
 - `roughness`, `metalness`, `color`, `map` on a StandardMaterial: those are the old material's names; Bevy's are
   `perceptual_roughness`, `metallic`, `base_color`, `base_color_texture`.
 - A roughness map with no `perceptual_roughness={1}`: Bevy's default 0.5 halves it, and the surface looks wet.
-- Faking toon shading by splitting a mesh along the light or by placing black copies behind parts: use
-  `ToonMaterial` with `outline` instead.
-- A toon `outline` on a see-through part: the line fades with it, but the part shows its own hull through itself.
-  Turn the outline off (`outline_width` 0) while it's faded.
+- A cartoon or painted surface faked by splitting a mesh along the light or by black copies behind parts: band the
+  light in a `lit` hook and draw lines with `<Outline>` or a `<FramePass>` (`bevy/looks`).
 - A colour as a CSS variable or a Tailwind class: hex only (names like "white" and `rgb()` are converted).
 - Expecting an emissive object to light the room: add a PointLight at it for that.
 - Everything at `metallic={1}` with no `<Environment>`: metal shows only what it reflects, and without a panorama

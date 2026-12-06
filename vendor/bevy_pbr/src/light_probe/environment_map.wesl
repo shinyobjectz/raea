@@ -14,6 +14,8 @@ const FLOAT_MAX: f32 = 3.40282347e+38;
 struct EnvironmentMapLight {
     diffuse: vec3<f32>,
     specular: vec3<f32>,
+    // raea: what the specular radiance is multiplied by (FssEss), so raealism's traced reflection can stand in for it
+    ss: vec3<f32>,
 };
 
 struct EnvironmentMapRadiances {
@@ -386,6 +388,7 @@ fn environment_map_light(
     }
 
     out.specular = FssEss * radiances.radiance;
+    out.ss = FssEss;
 
     @if(STANDARD_MATERIAL_CLEARCOAT)
     environment_map_light_clearcoat(

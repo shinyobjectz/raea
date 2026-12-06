@@ -18,24 +18,26 @@ pieces; then write the file. Each file's example is a complete composition you c
 |---|---|
 | setting up a scene: the Canvas3D, the camera, camera moves, groups, 2D over 3D | `bevy/scene` |
 | lighting: sun, bulbs, spots, ambient, shadows, how bright | `bevy/lights` |
-| surfaces: colour, metal, glass, glow, clearcoat, pictures on surfaces, toon (cel) shading and ink outlines, decals (labels, stains, tiles), a model's materials repainted | `bevy/materials` |
+| surfaces: colour, metal, glass, glow, clearcoat, pictures on surfaces, decals (labels, stains, tiles), a model's materials repainted | `bevy/materials` |
 | people: bodies posed by goals (a hand on the mouse, sat, looking at the screen), motion capture, walking round the furniture to a spot | `bevy/characters` |
 | interiors: rooms, cabinets along walls, windows and bays, chairs turned to tables, layout checks, wall decor, the garden outside, daylight, sounds placed in the scene | `bevy/rooms` |
 | a whole scene to build and make believable: the brief, which tool makes which object, build order, review sheets, the judge, when to stop | `bevy/scenes` |
 | a kit of props in one style: references from style images, a reference sheet, Tripo and Meshy picked on clay, LODs, landed as components with a lineup | `bevy/kits` |
-| shots of a built set from a crew's words: moves, walkthroughs from the floor plan, handheld, focus pulls, lens charts, framing sheets, camera clearance, grade looks | `bevy/shots` |
+| shots of a built set from a crew's words: moves, walkthroughs from the floor plan, handheld, focus pulls, lens charts, framing sheets, camera clearance | `bevy/shots` |
 | the words to paste for a whole scene: the brief template, the builder prompt, the judge prompt | `bevy/prompts` |
 | a Godot project: its scenes and resources scripted from TypeScript, run headless, recorded as frames to use as footage | `bevy/godot` |
 | shapes: boxes to modelled solids, blended organic bodies (`sdf`), trees, terrain, rocks and plants (`grow`), 3D letters, lines and curves drawn on (`Line3d`, `Tube`) | `bevy/meshes` |
 | moving things: spins, springs, reveals, things arriving later, model clips | `bevy/animation` |
 | a 3D game: state, input, many entities, collisions, state machines | `bevy/games` |
 | glTF models, pictures in space, where files go | `bevy/assets` |
-| an asset to fix in Blender first (scale, pivot, heavy mesh, FBX/OBJ, rig, bake); never a whole scene | `bevy/blender` |
+| Blender: an asset to fix (scale, pivot, heavy mesh, FBX/OBJ, rig, bake), geometry nodes, a set's light baked in Cycles, a Cycles still to check against; the TSX stays the scene | `bevy/blender` |
 | a real scene or object from footage as gaussian splats, and animating them (assemble, disperse, morph...) | `bevy/splats` |
 | liquids and goo: coffee dumped from a mug, a tap's stream, honey, things melting | `bevy/liquids` |
 | water: seas, lakes and pools; waves, reflection, refraction, absorption, caustics, foam | `bevy/water` |
 | ray-traced light (Solari): what it lights and traces, glowing lamps, rooms that don't leak, cuts, metering | `bevy/solari` |
+| making it look real (a photograph, not a render): sky light, the sun against it, Cycles' light baked in, a lens and grade, checking against Cycles | `bevy/realism` |
 | bloom, fog, tone mapping, exposure, fisheye and lens distortion, motion blur | `bevy/post` |
+| a look: painted, drawn, pixel art, a tape, anything but the plain lit frame, written as the piece's own shaders | `bevy/looks` |
 | three.js work: an R3F scene (`<R3F>`, useFrame, drei), a plain three.js page (`<Three program>`), TSL, three's shaders | `bevy/r3f` |
 | how much the scene can hold, what isn't there yet | `bevy/limits` |
 
@@ -45,7 +47,7 @@ Bevy's names, with Bevy's fields and units: `Camera3d {transform, projection}` (
 and `Quat` (`raea/transform`: `Transform.fromXyz(0, 2, 7).lookingAt([0, 0.5, 0])`), `Mesh3d {name, transform}`
 holding one shape (`Cuboid`, `Sphere`, `Plane3d`, `Cylinder`, `Cone`, `Torus`, `Capsule3d`: `raea/mesh`; `Text3D`, or
 `shape={manifold...}`) and one material (`StandardMaterial` with `base_color`, `perceptual_roughness`, `metallic`,
-`emissive`, `unlit`, clearcoat and transmission as its fields; `ToonMaterial` for cel shading and ink outlines;
+`emissive`, `unlit`, clearcoat and transmission as its fields;
 `ExtendedMaterial` for a shader of your own: `raea/pbr`), `Entity {transform}` to group parts, the lights in lux and lumens
 (`DirectionalLight {illuminance}`, `PointLight`, `SpotLight`, `RectLight {intensity}`, `AmbientLight {brightness}`,
 and `light_consts` for Bevy's named values: `raea/light`), `Model {src, animation, time}`, `ImagePlane {src, width}`,

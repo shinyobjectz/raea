@@ -28,13 +28,15 @@ export function compileScript(s: AnyStory, telling?: string, seed = 0): Script &
   return { title: info.title ?? "Untitled", ...(info.premise ? { logline: info.premise } : {}), scenes, beats: beatsOf(w).map((b) => b.key) };
 }
 
-export type Storylet = { id: string; who: string; does: string; after: string[]; needs: string[]; sets: string[]; unsets: string[]; weight: number };
+/** One event as a storylet. `needs` are facts its agent must hold: made true by an earlier storylet (`sets`) or
+ *  only come to know (`learns`: a secret told, a thing seen). */
+export type Storylet = { id: string; who: string; does: string; after: string[]; needs: string[]; sets: string[]; unsets: string[]; learns: string[]; weight: number };
 
 /** The world as storylets: each event playable once its causes have played and its agent holds what it needs. */
 export function compileStorylets(s: AnyStory, seed = 0): Storylet[] {
   const r = resolved(s, seed);
   return Object.entries(r.world).map(([id, ev]) => ({
-    id, who: ev.who, does: ev.does as string, after: causesOf(ev), needs: ev.needs ?? [], sets: ev.sets ?? [], unsets: ev.unsets ?? [],
+    id, who: ev.who, does: ev.does as string, after: causesOf(ev), needs: ev.needs ?? [], sets: ev.sets ?? [], unsets: ev.unsets ?? [], learns: ev.learns ?? [],
     weight: Object.values(ev.turns ?? {}).reduce<number>((a, d) => a + Math.abs(d ?? 0), 0),
   }));
 }
@@ -52,7 +54,7 @@ export function dramaManager(storylets: Storylet[], target: number[], seed = 0):
     const want = (target[Math.min(step, target.length - 1)] ?? 0.5) * heaviest;
     const best = open.map((x) => ({ x, d: Math.abs(x.weight - want) + r() * 1e-6 })).sort((a, b) => a.d - b.d)[0].x;
     done.add(best.id); played.push(best.id);
-    for (const f of best.sets) facts.add(f);
+    for (const f of [...best.sets, ...(best.learns ?? [])]) facts.add(f);
     for (const f of best.unsets) facts.delete(f);
   }
   return played;

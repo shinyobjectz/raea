@@ -16,18 +16,21 @@ use bevy::{
     render::render_resource::TextureFormat,
 };
 
-/// one instance's record, gi.wesl's Record: albedo (rgb), emission (rgb, the radiance raster's units give it)
+/// one instance's record, gi.wesl's Record: albedo (rgb) and perceptual roughness (w, raealism's reflections lobe),
+/// emission (rgb, the radiance raster's units give it)
 pub type Record = [f32; 8];
 
 /// LT2's stand-in: a flat 0.5, no emission
-pub const STAND_IN: Record = [0.5, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0];
+pub const STAND_IN: Record = [0.5, 0.5, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0];
 
 /// The record of an instance drawn with `m`; `means` keeps each texture's mean colour.
 pub fn record(m: &StandardMaterial, images: &Assets<Image>, means: &mut HashMap<AssetId<Image>, Vec3>) -> Record {
     let mut mean = |h: &Option<Handle<Image>>| h.as_ref().map_or(Vec3::ONE, |h| *means.entry(h.id()).or_insert_with(|| images.get(h).map_or(Vec3::ONE, texture_mean)));
     let base = Vec3::from_slice(&m.base_color.to_linear().to_f32_array()[..3]) * mean(&m.base_color_texture) * (1.0 - m.metallic);
     let emission = Vec3::new(m.emissive.red, m.emissive.green, m.emissive.blue) * mean(&m.emissive_texture);
-    [base.x, base.y, base.z, 0.0, emission.x, emission.y, emission.z, 0.0]
+    // a roughness texture's mean green, its roughness (glTF's metallic-roughness packing)
+    let rough = (m.perceptual_roughness * mean(&m.metallic_roughness_texture).y).clamp(0.0, 1.0);
+    [base.x, base.y, base.z, rough, emission.x, emission.y, emission.z, 0.0]
 }
 
 /// An image's mean linear colour, from at most 4096 of its texels; white where its texels aren't on the CPU or aren't

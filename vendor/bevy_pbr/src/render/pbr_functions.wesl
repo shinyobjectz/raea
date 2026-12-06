@@ -707,9 +707,10 @@ fn apply_pbr_lighting(
     found_diffuse_indirect = true;
 }
 
-    // raea: raea GI's indirect diffuse at this pixel (mesh_view_bindings.rs RaeaGiScreen), where it holds any: in place
+    // raea: raealism's indirect diffuse at this pixel (mesh_view_bindings.rs RaeaGiScreen), where it holds any: in place
     // of the irradiance volume, the environment map's diffuse and the ambient light (raea's docs/realism.feature LT8)
     var raea_gi_found = false;
+    var raea_gi_light = vec3(0.0);
     if (!found_diffuse_indirect) {
         let gi_size = vec2<i32>(textureDimensions(view_bindings::raea_gi));
         let gi = textureLoad(view_bindings::raea_gi, min(vec2<i32>(in.frag_coord.xy), gi_size - 1), 0);
@@ -717,6 +718,7 @@ fn apply_pbr_lighting(
             indirect_light += gi.rgb * diffuse_color * diffuse_occlusion;
             found_diffuse_indirect = true;
             raea_gi_found = true;
+            raea_gi_light = gi.rgb;
         }
     }
 
@@ -761,7 +763,17 @@ fn apply_pbr_lighting(
 
     indirect_light += environment_light.diffuse * diffuse_occlusion;
     if (!use_ssr) {
-        indirect_light += environment_light.specular * specular_occlusion;
+        var env_specular = environment_light.specular;
+        // raea: under raealism the sky is reflected only where it's seen: a glossy surface takes the traced mirror ray's
+        // light, a rough one the light arriving from all round (the GI's irradiance over pi), mixed by roughness (LT9)
+        if (raea_gi_found) {
+            let rf_size = vec2<i32>(textureDimensions(view_bindings::raea_gi_reflect));
+            let rf = textureLoad(view_bindings::raea_gi_reflect, min(vec2<i32>(in.frag_coord.xy), rf_size - 1), 0);
+            let gloss = 1.0 - smoothstep(0.2, 0.6, perceptual_roughness);
+            let along = select(raea_gi_light, rf.rgb, rf.a > 0.0);
+            env_specular = environment_light.ss * mix(raea_gi_light, along, gloss);
+        }
+        indirect_light += env_specular * specular_occlusion;
     }
 }
 

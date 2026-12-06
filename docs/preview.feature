@@ -143,6 +143,9 @@ Feature: Preview: anything in a project opens at once, in its space, with its pr
     Scenario: PV3c. A model's levels of detail
       Then a heavy model gets lower levels (triangles halved per level, textures at most 1024 px), and its preview
         opens on one and draws the full model once the view has stood a moment
+      And `--no-morphs` makes a level without its morph targets or the clips' weights for them (a talking person's
+        206 targets were 38 of its 42 MB, and Bevy holds and reads them on every level): sheet3d's person, its
+        coarse levels 3.0, 2.7 and 2.4 MB, a hundred of them 10 -> 53 fps at 1080p (plan I5)
 
   Rule: PV4. One preview (app)
     # Status 11-09: built in the raea app, checked in its headless window on a scratch project (raea-feed

@@ -55,41 +55,8 @@ Put these beside the camera, once each:
   `<Camera3d>`, as Bevy has it, a component on the camera: a lens's depth of field. What's nearer or farther than
   `focal_distance` (metres, 10 by default) blurs. `aperture_f_stops` is the f-number: 1.4 dreamy, 2.8 cinematic, 8
   nearly sharp. Pull focus by animating `focal_distance`: it changes every frame, as the fov does.
-- `<Look mode pixelSize theme color lift gain />`: the whole frame in a model look's grain (`bevy/assets`): `"site"`
-  (raea.io's six greys, Bayer-dithered) or `"pixel"`, a cell to `pixelSize` pixels. Bloom, fog and depth of field
-  happen inside the grain. `color` (0..1, 1 by default) is how much of each cell's hue its grey keeps, so emissive
-  colours stay coloured. `lift` 0 keeps black black. Use it instead of a model's own `look` when the world should
-  share the model's grain; raea's cat in `content/cat3d/cinematic.tsx` (in a raea
-  checkout, not the release) is the worked example.
-- `<Look mode="paint" />`: the frame as a flat editorial illustration. Every surface is lit by the suns
-  (DirectionalLights only, and point lights that ask: `paint` below) in `bands` flat tones: lit is its own colour,
-  turned from the sun its colour times `mid` (form shadow), in a cast shadow its colour times `shadow`; 4+ bands step
-  the lit side. Cast shadows are cut hard, so they read as shapes: give it one sun and a tight `<Shadows distance
-  firstCascade cascades={1} />`. Then every edge wanders `rag` pixels (`ragScale` across; `boil` frames re-seeds it),
-  a fixed paper `grain` lies over it, `sky` (one colour or `[top, bottom]`) fills wherever nothing's drawn, and
-  `palette` (up to 16 colours) snaps every pixel to the nearest. `bands`, `grain`, `rag` and the seed are keyed per
-  frame; the rest is the first frame's, so it's one painting a composition. Light colours: a white surface takes
-  exactly `mid`/`shadow` (`shadow="#b4b6bc" mid="#cfa7a2"` is ref-4's cool grey and warm pink).
-  A PointLight or SpotLight with `paint` paints a band of its own colour where it reaches (a CRT's glow on a face):
-  out to about `6 * sqrt(intensity / 900000)` metres on a surface facing it (`intensity={45000}` about 1.3 m; `range`
-  and a spot's cone cut it shorter; `shadow_maps_enabled` gives it a hard shadow), the surface its own colour times the light's
-  colour scaled to white's brightness, in place of the `mid`/`shadow` shade (on a sunlit surface it adds only its
-  hue), and at about half that distance a band a quarter brighter. Lights without `paint` still change nothing, and
-  at most 8 paint a frame: `<PointLight transform={Transform.fromXyz(0, 1.5, 0.5)} intensity={45000} color="#4a7dff" paint />`.
-- `<Look mode="cartoon" />`: paint's cartoon preset: two bands (a fill and one blush shade, `shadow="#f2c7b8"`), a
-  thick even outline round silhouettes (`outline` colour, `outlineWidth` px, 6), and the line boiling on twos (`boil`
-  2, `rag` 1.5). Lines come where the depth steps by 4% or more. `content/anything/paint/demo.tsx` (in a raea
-  checkout) is the worked example of paint (three shots, 16:9 and 9:16).
-
-```tsx
-<>
-  <Camera3d transform={Transform.fromXyz(8, 10, 8).lookingAt([0, 1.4, 0])} projection={{ Perspective: { fov: (34 * Math.PI) / 180 } }} />
-  <Look mode="paint" bands={3} shadow="#b4b6bc" mid="#cfa7a2" grain={0.35} rag={2.2} sky="#5b9497" />
-  <DirectionalLight transform={Transform.fromXyz(-5, 3.2, 6).lookingAt([0, 0, 0])} illuminance={9600} shadow_maps_enabled />
-  <Shadows distance={40} firstCascade={30} cascades={1} mapSize={4096} />
-  {/* ... */}
-</>
-```
+- A look (painted, drawn, pixel art, a tape): raea has none built in. Write the piece's own, as a `<FramePass>` and
+  surface shaders in the project (`bevy/looks`).
 - `<Grade temperature tint saturation shadows midtones highlights vignette aberration />`: one colour grade over every
   scene, so a film of many shots looks of a piece. `shadows`/`midtones`/`highlights` each take `{saturation, contrast,
   gamma, gain, lift}` (1, 1, 1, 1, 0 keep it); `temperature` warms (+) or cools (-) by about 0.03 a step; `vignette` is
@@ -100,17 +67,13 @@ Put these beside the camera, once each:
 
 ## Composition passes: leaving part of the frame out of an effect
 
-The frame-wide effects (the `<Look>`s, `<Outline>`, `<Bloom>`, `<Grade>`) work on everything by default. To keep
+The frame-wide effects (`<Outline>`, `<Bloom>`, `<Grade>`) work on everything by default. To keep
 something out of them, such as a website on a `<Screen>` that has to read as the crisp page it is while the character
-in front of it stays painted, put it in its own pass and have the effects skip that pass:
+in front of it stays graded, put it in its own pass and have the effects skip that pass:
 
 - `pass="ui"` on a `<Mesh3d>`, `<Model>`, `<Screen>`, `<Character>` (its skin and hull), `<RichText>` or an `<Entity>`
   (everything inside it that doesn't name its own). Passes are just names. Everything else is in `"scene"`, and a
   piece can have at most 3 other passes. A part's pass is keyed per frame.
-- `<Look mode="paint" skip={["ui"]} />`: the skipped pass's pixels come out as drawn, with no bands, rag, grain,
-  palette, edge or strokes, and its surfaces keep their own materials. `passes={{ ui: { rag: 0, grain: 0.05, bands: 4,
-  stroke: 0, palette: false } }}` gives a pass its own settings (`rag`, `grain`, `palette`, `bands`, `edge`, `stroke`,
-  `saturate`, `wash`) instead of skipping it. On the "site" and "pixel" looks, `skip` leaves a pass out of the grain.
 - `<Outline skip={["ui"]} />`: no lines on the skipped pass and no creases against it. A scene object's silhouette in
   front of it still draws, on the object.
 - `<Bloom skip={["ui"]} />`: the skipped pass doesn't glow. `passes={{ ui: 0.5 }}` gives it half the glow.
@@ -118,13 +81,12 @@ in front of it stays painted, put it in its own pass and have the effects skip t
   `<ToneMapping mode="none" />` its temperature and grading are held back too; on a tone-mapped camera they happen
   inside the tone curve and still apply.
 
-A pixel's pass is the nearest surface's, so a character in front of the page is painted and the page behind it isn't.
-Under `<DepthOfField>` the pass's edge blurs with the frame, so a blurred page gets no hard painted halo.
+A pixel's pass is the nearest surface's, so a character in front of the page is graded and the page behind it isn't.
+Under `<DepthOfField>` the pass's edge blurs with the frame, so a blurred page gets no hard halo.
 `sdk/raea/bench/bevy/passes` is the fixture, and `content/anything/intro/opening-build.tsx` in a raea
 checkout (the site's screens under the film's look) is the worked example.
 
 ```tsx
-<Look mode="paint" bands={3} grain={0.1} rag={0.5} skip={["ui"]} />
 <Outline color="#2a2030" skip={["ui"]} />
 <Bloom intensity={0.3} skip={["ui"]} />
 <Grade vignette={0.2} aberration={0.01} skip={["ui"]} />
@@ -148,7 +110,7 @@ of Bloom and Grade that skips something. A scene with no pass pays nothing.
   animates per frame, unlike the effects above. The lens's vignette and colour fringes are `<Grade>`'s.
 - The page (HTML over the 3D: titles, captions, kinetic type) is never bent: the lens is a pass over the 3D only. To
   put words through the lens, make them 3D (`Text3D`, or a picture on an `ImagePlane`).
-- Ink outlines (`ToonMaterial outline`) are drawn before the lens, so a fisheye fattens them in the middle and thins
+- `<Outline>` lines are drawn before the lens, so a fisheye fattens them in the middle and thins
   them towards the edges (by about the lens's squeeze there).
 
 ## Motion blur
@@ -156,7 +118,7 @@ of Bloom and Grade that skips something. A scene with no pass pays nothing.
 - `<MotionBlur shutterAngle={0.5} samples={4} />`: fast moves smear (0.5 is a film camera's 180-degree shutter; 1 a
   whole frame). It animates per frame, and a frame without the element has none, so `{fast ? <MotionBlur /> : null}`
   blurs only the whip. `kind="bevy"` swaps raea's shutter for Bevy's own blur, to compare the two.
-- It blurs inside moving parts and whole-frame camera moves; a part's silhouette over a still background, and toon ink
+- It blurs inside moving parts and whole-frame camera moves; a part's silhouette over a still background, and outline
   lines, stay sharp (Bevy's method).
 - With it, each frame is drawn after the one before it, so a frame's blur is the same in a render, a seek and play.
   That costs a second draw a frame.
@@ -257,7 +219,7 @@ room sits in a red murk (the grid scatters the ambient light by the fog's densit
 ```tsx
 import { AbsoluteFill, Composition, registerRoot, track, useCurrentFrame } from "raea";
 import { Fisheye, MotionBlur, Sphere } from "raea/3d";
-import { ExtendedMaterial, StandardMaterial, ToonExtension } from "raea/pbr";
+import { StandardMaterial } from "raea/pbr";
 import { Cuboid, Mesh3d } from "raea/mesh";
 import { AmbientLight, DirectionalLight } from "raea/light";
 import { Transform } from "raea/transform";
@@ -274,10 +236,10 @@ function Room() {
       <DirectionalLight transform={Transform.fromXyz(4, 6, 5).lookingAt([0, 0, 0])} illuminance={12800} shadow_maps_enabled />
       <Fisheye strength={0} fov={110} animate={LENS} />
       <MotionBlur shutterAngle={1} />
-      <Mesh3d transform={Transform.fromXyz(0, -0.15, 0)}><Cuboid half_size={[5, 0.15, 7]} /><ExtendedMaterial base={<StandardMaterial base_color="#8a6a52" />} extension={<ToonExtension steps={2} />} /></Mesh3d>
-      <Mesh3d transform={Transform.fromXyz(0, 3, -5)}><Cuboid half_size={[5, 3, 0.15]} /><ExtendedMaterial base={<StandardMaterial base_color="#454c64" />} extension={<ToonExtension steps={2} />} /></Mesh3d>
-      <Mesh3d transform={Transform.fromXyz(0.3, 1, 0)}><Sphere radius={0.8} /><ExtendedMaterial base={<StandardMaterial base_color="#ffd23f" />} extension={<ToonExtension steps={2} outline={{ width: 3 }} />} /></Mesh3d>
-      <Mesh3d transform={Transform.fromXyz(4 - f * 0.15, 0.5, 2)} name="ball"><Sphere radius={0.4} /><ExtendedMaterial base={<StandardMaterial base_color="#3aa0ff" />} extension={<ToonExtension steps={2} outline={{ width: 3 }} />} /></Mesh3d>
+      <Mesh3d transform={Transform.fromXyz(0, -0.15, 0)}><Cuboid half_size={[5, 0.15, 7]} /><StandardMaterial base_color="#8a6a52" /></Mesh3d>
+      <Mesh3d transform={Transform.fromXyz(0, 3, -5)}><Cuboid half_size={[5, 3, 0.15]} /><StandardMaterial base_color="#454c64" /></Mesh3d>
+      <Mesh3d transform={Transform.fromXyz(0.3, 1, 0)}><Sphere radius={0.8} /><StandardMaterial base_color="#ffd23f" /></Mesh3d>
+      <Mesh3d transform={Transform.fromXyz(4 - f * 0.15, 0.5, 2)} name="ball"><Sphere radius={0.4} /><StandardMaterial base_color="#3aa0ff" /></Mesh3d>
     </AbsoluteFill>
   );
 }
@@ -331,8 +293,7 @@ shows the sun's shafts breaking through the gaps between clouds (god rays). No e
   round the clouds and under them. A low sun behind the clouds from the camera shows the shafts best.
 - The shadow is where the volume has stopped half the sun: its dense body, not its faint wisps. `shadow` on a volume
   (on by default) scales the density it sees: `1` as drawn, more reaches into thinner parts (a fatter shadow; up to
-  `4`, a thin contrail's made to show), less keeps to the dense cores, `false` none. Under a paint look the shadow is
-  the painted shape.
+  `4`, a thin contrail's made to show), less keeps to the dense cores, `false` none. 
 - Soften the shadow's edge with the sun's `softShadow` (2-4 for clouds): a cloud far above its shadow gets a wide soft
   edge, as a real one does.
 - The shadows fall where the sun's cascades reach (`<Shadows distance>`); a cloud far above still casts into them.

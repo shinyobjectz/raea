@@ -33,7 +33,8 @@ function inputAt(timeline: InputTimeline, frame: number): FrameInput {
 
 /** A live host's input beyond keys and the pointer, which reaches the page as marked keys, made fields:
  *  "Mouse:Right" a button held; "Wheel:Y DY" (and "Wheel:X DX") the wheel's turn this frame; "Pad0:South" a
- *  gamepad's button, "Pad0:LeftStickX=0.42" its axis; "Touch:ID:X:Y" a finger. A scripted entry (render --input) can
+ *  gamepad's button, "Pad0:LeftStickX=0.42" its axis; "Touch:ID:X:Y" a finger; raea/hear's "Heard:WORDS" a phrase
+ *  heard and "Mic:ready", "Mic:speaking", "Mic:-37.5", "Mic:off" the microphone. A scripted entry (render --input) can
  *  give the fields themselves. */
 export function wireKeys(input: FrameInput): FrameInput {
   if (!input.keys.some((k) => k.includes(":"))) return input;
@@ -56,6 +57,14 @@ export function wireKeys(input: FrameInput): FrameInput {
     } else if (k.startsWith("Touch:")) {
       const [id, x, y] = k.slice(6).split(":").map(Number);
       (input.touches ??= []).push({ id, x, y });
+    } else if (k.startsWith("Heard:")) (input.heard ??= []).push(k.slice(6));
+    else if (k.startsWith("Mic:")) {
+      const m = (input.mic ??= { ready: false, speaking: false });
+      const v = k.slice(4);
+      if (v === "ready") m.ready = true;
+      else if (v === "speaking") m.speaking = true;
+      else if (v === "off") m.off = true;
+      else if (Number.isFinite(Number(v))) m.level = Number(v);
     } else keys.push(k);
   }
   input.keys = keys;

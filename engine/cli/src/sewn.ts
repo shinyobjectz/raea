@@ -30,6 +30,29 @@ function tools(raea: string, env: Env): string {
   return found;
 }
 
+/** The sewing environment's Python (raea's models folder garments/venv, or GARMENT_PY), made the first time by uv
+ * from PACKAGES; what was made. Sewing, wearing and SOMA's body folder (tools/clothes/body_np.py) all run in it, with
+ * no Blender (sheet3d plan I1, 11-29). */
+export function pythonEnv(py: string): string[] {
+  const made: string[] = [];
+  if (!existsSync(py)) {
+    const venv = dirname(dirname(py));
+    const v = run("uv", ["venv", "--quiet", "--python", "3.11", venv]);
+    if (v.error) throw new Error("sewing needs uv to make its Python environment (https://docs.astral.sh/uv: brew install uv), or GARMENT_PY naming one that has tools/garments/README.md's packages");
+    if (v.status !== 0) throw new Error(`couldn't make the sewing environment: ${tail(v)}`);
+    const p = run("uv", ["pip", "install", "--quiet", "--python", py, ...PACKAGES]);
+    if (p.status !== 0) {
+      rmSync(venv, { recursive: true, force: true });
+      throw new Error(`couldn't install the sewing environment's packages: ${tail(p)}`);
+    }
+    made.push(`made the sewing environment (Python 3.11, ${PACKAGES.length} packages): ${venv}`);
+  }
+  return made;
+}
+
+/** the sewing environment's Python for this machine: GARMENT_PY, or raea's models folder garments/venv */
+export const garmentPython = (env: Env, models: string) => env.GARMENT_PY ?? join(models, "garments", "venv/bin/python");
+
 /** What sewing runs on, set up the first time; `made` says what was fetched or built */
 function setup(raea: string, env: Env, models: string, body: string): { env: Env; model: string | undefined; made: string[] } {
   const dir = join(models, "garments"), made: string[] = [], t = tools(raea, env);
@@ -46,18 +69,7 @@ function setup(raea: string, env: Env, models: string, body: string): { env: Env
     }
     made.push(`fetched GarmentCode (MIT) at ${GARMENTCODE.slice(0, 7)}: ${gc}`);
   }
-  if (!existsSync(py)) {
-    const venv = dirname(dirname(py));
-    const v = run("uv", ["venv", "--quiet", "--python", "3.11", venv]);
-    if (v.error) throw new Error("sewing needs uv to make its Python environment (https://docs.astral.sh/uv: brew install uv), or GARMENT_PY naming one that has tools/garments/README.md's packages");
-    if (v.status !== 0) throw new Error(`couldn't make the sewing environment: ${tail(v)}`);
-    const p = run("uv", ["pip", "install", "--quiet", "--python", py, ...PACKAGES]);
-    if (p.status !== 0) {
-      rmSync(venv, { recursive: true, force: true });
-      throw new Error(`couldn't install the sewing environment's packages: ${tail(p)}`);
-    }
-    made.push(`made the sewing environment (Python 3.11, ${PACKAGES.length} packages): ${venv}`);
-  }
+  made.push(...pythonEnv(py));
   const sdf = join(dir, "soma_sdf.npz");
   if (!existsSync(sdf)) {
     mkdirSync(dir, { recursive: true });

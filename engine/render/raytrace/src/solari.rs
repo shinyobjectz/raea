@@ -5,8 +5,9 @@
 //! has them; where it doesn't, Solari's plugins say so and the scene draws with raster lighting.
 //!
 //! Solari traces a mesh only in one layout (positions, normals, UV 0, tangents, nothing else, u32 indices), so each
-//! mesh gets a copy in that layout for its RaytracingMesh3d, made once per mesh. Skinned and morphed meshes (a
-//! <Character>) are left raster-lit, as Solari 0.20 can't trace them (RT5).
+//! mesh gets a copy in that layout for its RaytracingMesh3d, made once per mesh. Solari 0.20 can't trace a skinned or
+//! morphed mesh (a <Character>, a talking face): with `dynamic` on, a skinned one (with its morph targets or without)
+//! gets a twin posed on the CPU each frame (RT5); else it is left raster-lit.
 
 use super::*;
 use bevy::camera::CameraMainTextureUsages;
@@ -45,9 +46,13 @@ fn dynamic(mut d: ResMut<Dynamic>, cams: Query<Option<&super::SolariSettings>, O
     }
 }
 
-/// A skinned mesh's traced twin: the mesh's bind pose in Solari's layout and its skin, and the joints last posed from.
+/// A skinned mesh's traced twin: the mesh's bind pose in Solari's layout and its skin, its morph targets (each target's
+/// moved vertices only: a face's targets move a few thousand of a body's tens of thousands), and the joints and
+/// weights last posed from.
 #[derive(Component)]
 struct SkinTwin {
+    morphs: Vec<Vec<(u32, Vec3, Vec3)>>,
+    last_w: Vec<f32>,
     twin: Handle<Mesh>,
     pos: Vec<Vec3>,
     nrm: Vec<Vec3>,
@@ -59,7 +64,10 @@ struct SkinTwin {
 
 /// The twin of a skinned `src`: its copy in Solari's layout, with the bind pose and skin kept to pose it from.
 fn skin_twin(src: &Mesh, mapped: bool) -> Option<(Mesh, SkinTwin)> {
-    let Some(Traceable::Copy(mesh)) = traceable(src, mapped) else { return None };
+    let Some(Traceable::Copy(mut mesh)) = traceable(src, mapped) else { return None };
+    // posed again each frame on the CPU: its data kept in the main world too (the copy is the GPU's alone, and the
+    // second pose panicked: "Mesh has been extracted to RenderWorld")
+    mesh.asset_usage = bevy::asset::RenderAssetUsages::MAIN_WORLD | bevy::asset::RenderAssetUsages::RENDER_WORLD;
     let v3 = |a: &VertexAttributeValues| match a {
         VertexAttributeValues::Float32x3(v) => Some(v.iter().map(|p| Vec3::from(*p)).collect::<Vec<_>>()),
         _ => None,
@@ -78,19 +86,35 @@ fn skin_twin(src: &Mesh, mapped: bool) -> Option<(Mesh, SkinTwin)> {
     if nrm.len() != n || tan.len() != n || joints.len() != n || weights.len() != n {
         return None;
     }
-    Some((mesh, SkinTwin { twin: Handle::default(), pos, nrm, tan, joints, weights: weights.clone(), last: Vec::new() }))
+    // Bevy keeps a mesh's morph targets target after target, each over every vertex (bevy_gltf's loader)
+    let morphs = match src.get_morph_targets() {
+        Some(all) if !all.is_empty() && all.len() % n == 0 => all
+            .chunks(n)
+            .map(|t| {
+                t.iter()
+                    .enumerate()
+                    .filter(|(_, a)| a.position != Vec3::ZERO || a.normal != Vec3::ZERO)
+                    .map(|(v, a)| (v as u32, a.position, a.normal))
+                    .collect()
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    Some((mesh, SkinTwin { morphs, last_w: Vec::new(), twin: Handle::default(), pos, nrm, tan, joints, weights: weights.clone(), last: Vec::new() }))
 }
 
-/// Each skinned mesh's twin in this frame's pose: every vertex by its joints' places, as Bevy's skinning shader does
-/// (a joint's world place times its inverse bind pose, blended by weight), brought into the mesh entity's own space,
-/// since the traced instance is placed by that entity's transform and the skin ignores it.
+/// Each skinned mesh's twin in this frame's pose: its morph targets added by this frame's weights (in bind space, as
+/// Bevy's vertex shader adds them before it skins), then every vertex by its joints' places, as Bevy's skinning shader
+/// does (a joint's world place times its inverse bind pose, blended by weight), brought into the mesh entity's own
+/// space, since the traced instance is placed by that entity's transform and the skin ignores it.
 fn skin_twins(
-    mut q: Query<(&GlobalTransform, &bevy::mesh::skinning::SkinnedMesh, &mut SkinTwin), With<RaytracingMesh3d>>,
+    mut q: Query<(&GlobalTransform, &bevy::mesh::skinning::SkinnedMesh, &mut SkinTwin, Option<&bevy::mesh::morph::MeshMorphWeights>), With<RaytracingMesh3d>>,
+    shared: Query<&bevy::mesh::morph::MorphWeights>,
     places: Query<&GlobalTransform>,
     binds: Res<Assets<bevy::mesh::skinning::SkinnedMeshInverseBindposes>>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
-    for (gt, skin, mut tw) in &mut q {
+    for (gt, skin, mut tw, mw) in &mut q {
         let Some(inv) = binds.get(&skin.inverse_bindposes) else { continue };
         let to_local = gt.affine().inverse();
         let mats: Vec<Mat4> = skin
@@ -102,10 +126,26 @@ fn skin_twins(
                 Mat4::from(to_local * g) * inv.get(i).copied().unwrap_or(Mat4::IDENTITY)
             })
             .collect();
-        if mats == tw.last {
+        use bevy::mesh::morph::MeshMorphWeights;
+        let w: Vec<f32> = match mw {
+            _ if tw.morphs.is_empty() => Vec::new(),
+            Some(MeshMorphWeights::Value { weights }) => weights.clone(),
+            Some(MeshMorphWeights::Reference(e)) => shared.get(*e).map(|m| m.weights().to_vec()).unwrap_or_default(),
+            None => Vec::new(),
+        };
+        if mats == tw.last && w == tw.last_w {
             continue;
         }
         let n = tw.pos.len();
+        let (mut bp, mut bn) = (tw.pos.clone(), tw.nrm.clone());
+        for (t, &k) in tw.morphs.iter().zip(&w) {
+            if k != 0.0 {
+                for &(v, dp, dn) in t {
+                    bp[v as usize] += dp * k;
+                    bn[v as usize] += dn * k;
+                }
+            }
+        }
         let (mut pos, mut nrm, mut tan) = (Vec::with_capacity(n), Vec::with_capacity(n), Vec::with_capacity(n));
         for v in 0..n {
             let (ji, w) = (tw.joints[v], tw.weights[v]);
@@ -123,8 +163,8 @@ fn skin_twins(
                 m = Mat4::IDENTITY;
             }
             let m3 = Mat3::from_mat4(m);
-            pos.push(m.transform_point3(tw.pos[v]).to_array());
-            nrm.push((m3 * tw.nrm[v]).normalize_or(Vec3::Y).to_array());
+            pos.push(m.transform_point3(bp[v]).to_array());
+            nrm.push((m3 * bn[v]).normalize_or(Vec3::Y).to_array());
             tan.push((m3 * tw.tan[v].truncate()).normalize_or(Vec3::X).extend(tw.tan[v].w).to_array());
         }
         if let Some(mut mesh) = meshes.get_mut(&tw.twin) {
@@ -133,6 +173,7 @@ fn skin_twins(
             mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, tan);
         }
         tw.last = mats;
+        tw.last_w = w;
     }
 }
 
@@ -208,7 +249,7 @@ fn meshes(
             None => continue,
             Some(true) => {}
         }
-        if skinned && !morphed && dynamic.0 {
+        if skinned && dynamic.0 {
             let mapped = mats.get(&mat.0).is_some_and(|m| m.normal_map_texture.is_some());
             let Some(twin) = assets.get(&m.0).map(|src| skin_twin(src, mapped)) else { continue };
             match twin {
@@ -225,7 +266,7 @@ fn meshes(
         if skinned || morphed {
             if !*said {
                 *said = true;
-                eprintln!("raea: <SolariLighting>: a skinned or morphed mesh (a <Character>) draws raster-lit; Bevy 0.20's Solari can't trace it (docs/raytracing.feature RT5)");
+                eprintln!("raea: <SolariLighting>: a skinned or morphed mesh (a <Character>) draws raster-lit; <SolariLighting dynamic> traces a skinned one, morphs and all (docs/raytracing.feature RT5)");
             }
             cmd.entity(e).insert(Done);
             continue;
@@ -266,7 +307,7 @@ struct MapsOff;
 fn shadow_maps(
     mut cmd: Commands,
     cams: Query<(&Camera, Has<SolariLighting>, Has<Pathtracer>), With<Camera3d>>,
-    raster: Query<(), Or<(With<bevy::mesh::skinning::SkinnedMesh>, With<bevy::mesh::morph::MeshMorphWeights>)>>,
+    raster: Query<(), (Or<(With<bevy::mesh::skinning::SkinnedMesh>, With<bevy::mesh::morph::MeshMorphWeights>)>, Without<SkinTwin>)>,
     mut dir: Query<(Entity, &mut DirectionalLight, Has<MapsOff>, Has<bevy::light::VolumetricLight>)>,
     mut point: Query<(Entity, &mut PointLight, Has<MapsOff>, Has<bevy::light::VolumetricLight>)>,
     mut spot: Query<(Entity, &mut SpotLight, Has<MapsOff>, Has<bevy::light::VolumetricLight>)>,
@@ -434,6 +475,21 @@ mod tests {
         // additive dust cards traced as opaque shaded a sunlit wall; opaque, masked and blended surfaces stay traced
         assert!(!traced_alpha(AlphaMode::Add) && !traced_alpha(AlphaMode::Multiply));
         assert!(traced_alpha(AlphaMode::Opaque) && traced_alpha(AlphaMode::Blend) && traced_alpha(AlphaMode::Mask(0.5)));
+    }
+
+    /// A skinned mesh's twin keeps each morph target's moved vertices (and only those), and its data stays in the main
+    /// world, so the next frame's pose can be written into it (it was the GPU's alone: the second pose panicked).
+    #[test]
+    fn a_skinned_twin_keeps_its_morph_targets_and_can_be_posed_again() {
+        use bevy::mesh::morph::MorphAttributes;
+        let mut m = quad(RenderAssetUsages::default());
+        m.insert_attribute(Mesh::ATTRIBUTE_JOINT_INDEX, VertexAttributeValues::Uint16x4(vec![[0; 4]; 3]));
+        m.insert_attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT, vec![[1.0f32, 0.0, 0.0, 0.0]; 3]);
+        let (z, lip) = (MorphAttributes::default(), MorphAttributes::new(Vec3::new(0.0, 0.0, 0.1), Vec3::new(0.0, 0.2, 0.0), Vec3::ZERO));
+        m.set_morph_targets(vec![z, lip, z, z, z, z]); // two targets, target after target over the three vertices
+        let (twin, tw) = skin_twin(&m, false).expect("a skinned triangle has a twin");
+        assert!(twin.asset_usage.contains(RenderAssetUsages::MAIN_WORLD));
+        assert_eq!(tw.morphs, vec![vec![(1, Vec3::new(0.0, 0.0, 0.1), Vec3::new(0.0, 0.2, 0.0))], vec![]]);
     }
 
     #[test]

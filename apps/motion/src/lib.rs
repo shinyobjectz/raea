@@ -137,16 +137,16 @@ fn make(ask: Ask) -> R<String> {
         ));
     }
     let keys = ask.keys.as_ref().map(std::path::Path::new);
-    let (stats, sk) = (Stats::load(&t.checkpoint).map_err(|e| format!("raea motion: {e}"))?, Skeleton::soma().map_err(|e| format!("raea motion: {e}"))?);
+    let (stats, sk) = (Stats::load(&t.checkpoint).map_err(|e| format!("raea make motion: {e}"))?, Skeleton::soma().map_err(|e| format!("raea make motion: {e}"))?);
     let mut takes = Vec::new();
     let mut last = None;
     for s in ask.seed..ask.seed + ask.seeds as u64 {
         let job = torch::Job { line: &ask.words, frames: ask.frames, seed: s, steps: ask.steps, keys, cfg: (2.0, 2.0) };
-        let made = t.make(&job).map_err(|e| format!("raea motion: {e}"))?;
+        let made = t.make(&job).map_err(|e| format!("raea make motion: {e}"))?;
         takes.push((s, decode::decode(&made.features, &stats, &sk)));
         last = Some(made);
     }
-    let made = last.ok_or("raea motion: no take")?;
+    let made = last.ok_or("raea make motion: no take")?;
     let (seed, motion, sc, report) = keep_best(takes, &sk);
     let info = &made.info;
     let clean = info["line"].as_str().unwrap_or(&ask.words).to_string();
@@ -188,14 +188,14 @@ fn make(ask: Ask) -> R<String> {
     }
     let t0 = std::time::Instant::now();
     let mut progress = fetching();
-    let mut k = raea_sys_kimodo::Kimodo::fetch(&mut progress).map_err(|e| format!("raea motion: {e}"))?;
-    let (clean, emb) = k.encode(&ask.words).map_err(|e| format!("raea motion: {e}"))?;
+    let mut k = raea_sys_kimodo::Kimodo::fetch(&mut progress).map_err(|e| format!("raea make motion: {e}"))?;
+    let (clean, emb) = k.encode(&ask.words).map_err(|e| format!("raea make motion: {e}"))?;
     let load_s = t0.elapsed().as_secs_f64();
     let t1 = std::time::Instant::now();
     let mut takes = Vec::new();
     for s in ask.seed..ask.seed + ask.seeds as u64 {
         let made_from = raea_sys_kimodo::Ask { line: &ask.words, frames: ask.frames, seed: s, steps: ask.steps, constraints: ask.constraints.as_ref(), cfg: (2.0, 2.0) };
-        takes.push((s, k.make(&made_from, emb.as_deref(), None).map_err(|e| format!("raea motion: {e}"))?.motion));
+        takes.push((s, k.make(&made_from, emb.as_deref(), None).map_err(|e| format!("raea make motion: {e}"))?.motion));
     }
     let gen_s = t1.elapsed().as_secs_f64();
     let (seed, motion, sc, report) = keep_best(takes, &k.skeleton);
@@ -223,7 +223,7 @@ fn fetching() -> impl FnMut(&str, u64) {
     let mut shown = std::collections::HashMap::<String, u64>::new();
     move |file: &str, n: u64| {
         if shown.insert(file.to_string(), n >> 29) != Some(n >> 29) {
-            eprintln!("raea motion: fetching {file}: {} MB", n >> 20);
+            eprintln!("raea make motion: fetching {file}: {} MB", n >> 20);
         }
     }
 }
@@ -263,9 +263,9 @@ fn setup_here(check: bool) -> R<String> {
     }
     let ready = now.iter().all(|m| m.2);
     let head = match (check, ready) {
-        (true, true) => "CHECKED  raea motion's models",
-        (true, false) => "CHECKED  raea motion's models (some missing)",
-        _ => "APPLIED  raea motion's models ready",
+        (true, true) => "CHECKED  raea make motion's models",
+        (true, false) => "CHECKED  raea make motion's models (some missing)",
+        _ => "APPLIED  raea make motion's models ready",
     };
     Ok(format!("{head}\n{}", lines.join("\n")))
 }
@@ -303,9 +303,9 @@ fn setup_here(check: bool) -> R<String> {
         lines.push(format!("  missing      the {}: raea setup motion makes it (needs uv: https://docs.astral.sh/uv)", now.join(", the ")));
     }
     let head = match (check, now.is_empty()) {
-        (true, true) => "CHECKED  raea motion's PyTorch environment",
-        (true, false) => "CHECKED  raea motion's PyTorch environment (not set up)",
-        _ => "APPLIED  raea motion's PyTorch environment ready",
+        (true, true) => "CHECKED  raea make motion's PyTorch environment",
+        (true, false) => "CHECKED  raea make motion's PyTorch environment (not set up)",
+        _ => "APPLIED  raea make motion's PyTorch environment ready",
     };
     Ok(format!("{head}\n{}", lines.join("\n")))
 }

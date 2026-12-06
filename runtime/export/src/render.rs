@@ -21,6 +21,48 @@ pub(crate) fn out_ext(out: &Path) -> String {
 /// `raea render EDIT.tsx -o OUT ...`: the edit bundled with the words and perception beside it (a flag wins), its
 /// export options set, then rendered, or cloned from the export cache when a whole video was made from the same inputs
 pub fn render(args: &[String]) -> R<String> {
+    let said = render_one(args)?;
+    // --aov: the picture with its motion and depth (render_one), then each surface pass (raea-sys-compose's passes.rs,
+    // surface.rs) rendered again into DIR/<pass>/, a child render a pass, as a PNG a frame, lossless (RAEA_READBACK=rgba)
+    if !args.iter().any(|a| a == "--aov") || raea_io_trace::stat_value("RAEA_PASS").is_some() {
+        return Ok(said);
+    }
+    let out = PathBuf::from(flag(args, "-o").unwrap_or_default());
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let mut done = Vec::new();
+    for pass in AOV_PASSES {
+        let dir = out.join(pass);
+        std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let mut child_args: Vec<String> = Vec::new();
+        let mut skip = false;
+        for a in args.iter().skip(1) {
+            if std::mem::take(&mut skip) {
+                continue;
+            }
+            match a.as_str() {
+                "--aov" => {}
+                "-o" => skip = true,
+                _ => child_args.push(a.clone()),
+            }
+        }
+        let mut cmd = std::process::Command::new(&exe);
+        cmd.arg("render").args(&child_args).arg("-o").arg(format!("{}/", dir.display())).env("RAEA_PASS", pass).env("RAEA_READBACK", "rgba");
+        if pass == "id" {
+            cmd.env("RAEA_PASS_IDS", out.join("ids.json"));
+        }
+        let st = cmd.status().map_err(|e| format!("the {pass} pass: {e}"))?;
+        if !st.success() {
+            return Err(format!("{said}\nthe {pass} pass's render failed ({st}); the passes before it are in {}", out.display()));
+        }
+        done.push(pass);
+    }
+    Ok(format!("{said}\n--aov passes: {} in {}/<pass>/ (ids.json names the id pass's ids)", done.join(", "), out.display()))
+}
+
+/// The passes --aov renders after the picture, each into DIR/<pass>/ (docs/video-model-research.md section 2).
+pub const AOV_PASSES: [&str; 7] = ["normal", "albedo", "material", "id", "uv", "rest", "light"];
+
+fn render_one(args: &[String]) -> R<String> {
     // --review DIR: the fixed cameras in colour and clay, stitched (review.rs); --clay: every standard surface grey
     // while this render runs (ClayRender), so one with --clay leaves the next in the process in colour
     if let Some(d) = flag(args, "--review") {

@@ -106,6 +106,11 @@ fn over(base: &StandardMaterial, s: &Surface) -> StandardMaterial {
     if has("emissive") || has("emissive_k") {
         m.emissive = s.made.emissive;
     }
+    // its emissive picture (a TV's screen, a lit sign's face): before this a glb re-covered with one glowed its flat
+    // colour and dropped the picture (11-27, halcyon's TV)
+    if has("emissive_map") {
+        m.emissive_texture = s.made.emissive_texture.clone();
+    }
     if has("repeat_u") || has("repeat_v") {
         m.uv_transform = s.made.uv_transform;
     }

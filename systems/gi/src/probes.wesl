@@ -1,4 +1,4 @@
-// raea GI's screen probes (lib.rs; docs/realism.feature LT8, D6): one every 16 pixels, on the surface its tile's middle
+// raealism's screen probes (lib.rs; docs/realism.feature LT8, D6): one every 16 pixels, on the surface its tile's middle
 // pixel shows (or where that is sky, the first of its quarters' middles that isn't). Each traces 16 rays a frame by the
 // cosine about its normal through the ray scene, as raea-sys-rt's gi.wesl does: a hit sees its instance's record, lit
 // by what the world cache has learned there; a miss sees the sky. The light arriving (irradiance, lux; the sun on the
@@ -7,7 +7,7 @@
 // the same surface. `pool` then takes each probe with its neighbours on its own surface (probe space, D6), and the
 // screen pass (screen.wesl) fills the pixels between by depth and normal.
 import raea_sys_rt::cache::{hash, LIFE};
-import raea_sys_rt::gi::{first_hit, irradiance_at, sky_radiance, cosine, records};
+import raea_sys_rt::gi::{first_hit, irradiance_at, sky_radiance, cosine, records, met_emission};
 import raea_sys_gi::frame::{surface, view, now, then, soft, p, Probe, Surface, TILE};
 
 enable wgpu_ray_query;
@@ -63,7 +63,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
             l = sky_radiance(d);
         } else {
             let r = records[h.rec];
-            l = r.albedo.rgb / PI * irradiance_at(o + d * h.t, -d, LIFE, &seed) + r.emission.rgb;
+            l = r.albedo.rgb / PI * irradiance_at(o + d * h.t, -d, LIFE, &seed) + r.emission.rgb * met_emission();
         }
     }
     light[li] = l;

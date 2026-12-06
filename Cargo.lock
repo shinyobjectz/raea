@@ -14906,7 +14906,10 @@ name = "raea-neural"
 version = "0.1.0"
 dependencies = [
  "image",
+ "raea-io-media",
  "raea-runtime-bundle",
+ "raea-sys-ml",
+ "serde_json",
 ]
 
 [[package]]
@@ -15348,6 +15351,7 @@ dependencies = [
  "raea-runtime-ecs",
  "raea-runtime-plugins",
  "raea-runtime-wear",
+ "raea-sys-columns",
  "raea-sys-fonts",
  "raea-sys-grab",
  "raea-sys-mix",
@@ -16018,6 +16022,15 @@ dependencies = [
  "tiny-skia 0.12.0",
  "ttf-parser",
  "usvg 0.48.1",
+]
+
+[[package]]
+name = "raea-sys-cloth"
+version = "0.1.0"
+dependencies = [
+ "glam 0.33.12",
+ "rayon",
+ "serde_json",
 ]
 
 [[package]]

@@ -17,8 +17,8 @@
   (interpolate between neighbours for a smooth move). The splat is sharpest from where it was shot; far off that path
   it smears.
 - Meshes and models stand in it: a `<Mesh3d>` or `<Model>` in front hides the splat behind it, and a splat in front of a
-  mesh shows over it. The frame's `<Look>` (pixel, ink, paint, cartoon) applies to splats too; under paint and cartoon
-  their light falls into flat bands (`bands` to set your own).
+  mesh shows over it. A `<FramePass>` (`bevy/looks`) works on splats as on
+  everything else in the frame.
 - Animate it with props, every one a value of the frame (keyed per frame):
   - `reveal` 0..1: splats scale in as a front passes, out from `revealFrom` (a point; the centre by default) or along
     `revealAxis` (a plane sweeping through, `[0, 1, 0]` from the ground up); `revealSoft` (0.15) is the front's width,
@@ -34,8 +34,6 @@
   - `pulse` (a value you pass, e.g. a beat's envelope) with `pulseScale` (0.15) and `pulseGlow` (0).
   - Grade: `brightness`, `saturation`, `contrast`, `tint`, `opacity`; `splatScale` (below 1 breaks it into points);
     `crop` (metres from the centre past which nothing draws: trims a trained scene's floaters).
-  - `paint` 0..1: the splats themselves painted, flat bands of light (`bands`, 4), each splat grown into a
-    hard-edged dab. Use it for a painted shot in a timeline whose frame `<Look>` isn't paint.
   - `seed` picks the randomness of the scatter and jitter.
 - Beats from the song map, never a BPM constant: `const s = songAt(map, frame / fps)` (sdk/raea/src/song.tsx) and
   `pulse={Math.pow(1 - s.phase, 3)}`.

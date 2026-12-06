@@ -67,6 +67,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
     Then a texture a frame names (halcyon's pool: water/n-NN.png, g-NN.jpg, 96 of each) is let go, CPU and GPU, once
       no part shows it, so a sequence holds the frames in view and not every frame it passed
     And a pool shot's sequence (its caustics) holds as many textures at its last frame as at its first
+    And done by RM6 (the pool's maps swapped on one material): caustics 87 images at its first frame, 93 at its last (not yet done: the six named first)
 
   # 11-26, later: Shane widened the goal ("reduce rendering memory footprint as much as possible ... no boiling and
   # amazing rendering realism ... the fastest, best looking, most efficient rendering engine for gametime performance
@@ -113,10 +114,16 @@ Feature: Render memory: a realistic set renders well under 16 GB
       the shape text (977 MB of clones, RM8 and the store), the names cache (297 MB, RM8)
 
   @needs:RM4
-  Scenario: RM6. A picture sequence is one texture, streamed
-    Then a map whose picture changes each frame (a water normal map, a caustic) is one GPU texture written each frame
-      from the frame's file (decoded ahead on a thread), not one texture per picture made at load
-    And a pool shot's sequence holds one texture per such map, its GPU bytes flat from its first frame to its last
+  Scenario: RM6. A picture sequence is one part and one material, its picture made when a frame shows it
+    Then a map whose picture changes each frame (a water normal map, a caustic) keeps the part one row and one
+      material (raea-sys-material swapped.rs): the frame's picture is made when the frame names another, and the one
+      it showed goes with its last holder, where each picture once cut the part into a row of its own, spawned with its
+      own material and textures at load
+    And the caustics shot holds 87 images (733 MB) at its first frame and 93 (788 MB) at its last, where it held 277
+      (2.47 GB) the whole shot; the six more are not yet named (the pictures in flight while the render world lets the
+      last ones go, or a holder)
+    And still open: one GPU texture written in place each frame, its picture decoded ahead on a thread (today each is
+      decoded on the main thread as the frame shows it, and uploaded as a new texture)
 
   @needs:RM1 @done
   Scenario: RM7. A mesh as few vertices as its corners need

@@ -2,7 +2,65 @@
 import { useCurrentFrame, useVideoConfig } from "@raea/app/clock";
 import type { World } from "@raea/app/ecs";
 import { toHex } from "../colour";
-import { AmbientLight, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, node3d } from "./all";
+import type { ReactNode } from "react";
+import { AmbientLight, DirectionalLight, FramePass, Mesh, MeshStandardMaterial, PerspectiveCamera, SurfaceShader, node3d, type FramePassProps, type SurfaceShaderSpec } from "./all";
+
+/** Where a written look is drawn: the frame, its time and the frame's size in pixels. */
+export interface LookFrame {
+  frame: number;
+  fps: number;
+  /** seconds: frame / fps */
+  time: number;
+  width: number;
+  height: number;
+}
+
+/** A look written for a piece (docs/looks.feature LK1): what it does to every lit surface, the passes it runs over the
+ * frame and the effects it sets, each a function of the look's own props and the frame. defineLook makes it a
+ * component a project keeps in its components/ and every shot places once, inside the Canvas3D. */
+export interface LookDefinition<P> {
+  /** the look's name, in its errors */
+  name: string;
+  /** the props a placement leaves out */
+  defaults?: Partial<P>;
+  /** one shader over every lit standard surface without its own (<SurfaceShader>: `fn surface` before the light, `fn lit`
+   * after it) */
+  surface?: SurfaceShaderSpec | ((props: P, at: LookFrame) => SurfaceShaderSpec | undefined);
+  /** shaders over the whole frame, in order (<FramePass>: `fn shade`, reading frame(uv), and depth(uv) and normal(uv) with
+   * `prepass`) */
+  frame?: FramePassProps[] | ((props: P, at: LookFrame) => FramePassProps[]);
+  /** the effects it sets beside them: <ToneMapping>, <Grade>, <Outline>, <Bloom>, <Fog> */
+  effects?: (props: P, at: LookFrame) => ReactNode;
+}
+
+/** A look of the piece's own as a component: `const Chalk = defineLook({ name: "chalk", surface, frame })`, then
+ * `<Chalk dust={0.3} />` in each shot. Its props reach `surface`, `frame` and `effects` with the frame, so any of it
+ * can move. */
+export function defineLook<P extends object = Record<string, never>>(def: LookDefinition<P>): (props: P) => ReactNode {
+  if (typeof def !== "object" || def === null) throw new TypeError("defineLook: give it { name, surface, frame, effects }");
+  if (typeof def.name !== "string" || !def.name.trim()) throw new TypeError("defineLook: a look has a name");
+  for (const k of Object.keys(def)) if (!["name", "defaults", "surface", "frame", "effects"].includes(k)) throw new TypeError(`defineLook ${def.name}: a look has name, defaults, surface, frame and effects, not ${JSON.stringify(k)}`);
+  if (def.surface === undefined && def.frame === undefined && def.effects === undefined) throw new TypeError(`defineLook ${def.name}: a look does something: give it a surface, a frame or effects`);
+  if (def.effects !== undefined && typeof def.effects !== "function") throw new TypeError(`defineLook ${def.name}: effects is (props, at) => elements`);
+  function Written(given: P): ReactNode {
+    const frame = useCurrentFrame();
+    const { fps, width, height } = useVideoConfig();
+    const at: LookFrame = { frame, fps, time: frame / fps, width, height };
+    const props = { ...(def.defaults ?? {}), ...given } as P;
+    const surface = typeof def.surface === "function" ? def.surface(props, at) : def.surface;
+    const passes = typeof def.frame === "function" ? def.frame(props, at) : def.frame ?? [];
+    if (!Array.isArray(passes)) throw new TypeError(`${def.name}: frame is a list of passes`);
+    return (
+      <>
+        {surface ? <SurfaceShader {...surface} /> : null}
+        {passes.map((p, i) => <FramePass key={i} {...p} />)}
+        {def.effects ? def.effects(props, at) : null}
+      </>
+    );
+  }
+  Object.defineProperty(Written, "name", { value: def.name });
+  return Written;
+}
 
 export interface LookProps {
   /** "site" (raea.io's grain: each cell's light ordered-dithered into the site's six greys), "pixel" (each cell
@@ -227,8 +285,9 @@ const PAINT = { bands: 3, grain: 0.3, rag: 2, boil: 0 };
 
 const CARTOON = { bands: 2, grain: 0.06, rag: 1.5, boil: 2, shadow: "#f2c7b8" };
 
-/** The whole frame drawn as a model's look draws its model: every part of the scene in the one grain, its bloom,
- * fog and blur inside it. Put it inside the Canvas3D. mode="paint" or "cartoon" draws every standard material as
+/** Looks raea once shipped, kept so the pieces made with them render as they did. A new piece writes its own look with
+ * defineLook (sdk/guides/craft/bevy/looks.md, docs/looks.feature). The whole frame drawn as a model's look draws its
+ * model: every part of the scene in the one grain, its bloom, fog and blur inside it. Put it inside the Canvas3D. mode="paint" or "cartoon" draws every standard material as
  * paint (engine/render paint.rs):
  * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::paint::Paint>>
  */

@@ -94,7 +94,8 @@ case $cmd in
         patch)
           [ -n "$src" ] || say "$n is a patch but changes no source (a bump?)"
           for f in $src; do grep -rqE "$MARK" "$p/$f" 2>/dev/null || say "$n: $f differs from upstream with no raea: mark"; done ;;
-        *) say "$n: kind is $k (bump or patch)" ;;
+        fork) [ "$(field "$n" exit)" = none ] || say "$n is a fork, so its exit is none" ;;  # ours now: changes needn't be marked
+        *) say "$n: kind is $k (bump, patch or fork)" ;;
       esac
     done
     [ $fail = 0 ] && echo "vendor: ok ($(names | wc -l | tr -d ' ') crates)"

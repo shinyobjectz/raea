@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 
 use raea_runtime_bundle::{R, flag};
 
-pub const USAGE: &str = "raea neural mlxdlss DIR -o OUT [--model M.dlssmodel] [--intensity X] [--profile P] [--skin-structure X] [--local-structure X] [--steady A]";
+mod score;
+
+pub const USAGE: &str = "raea neural mlxdlss DIR -o OUT [--model M.dlssmodel] [--intensity X] [--profile P] [--skin-structure X] [--local-structure X] [--steady A] | raea neural score CUT.mp4 --aov DIR [--person NAME] [--start F] [--every N] [--same X] [--sheet DIR] [-o REPORT.json]";
 
 fn tool_and_model(args: &[String]) -> R<(PathBuf, PathBuf)> {
     let bin = std::env::var_os("RAEA_MLXDLSS").map(PathBuf::from).filter(|p| p.is_file()).ok_or(
@@ -53,6 +55,9 @@ fn write_f32s(p: &Path, v: impl Iterator<Item = f32>) -> R<()> {
 }
 
 pub fn neural(args: &[String]) -> R<String> {
+    if args.first().map(String::as_str) == Some("score") {
+        return score::score(args);
+    }
     if args.first().map(String::as_str) != Some("mlxdlss") || args.len() < 2 {
         return Err(format!("usage: {USAGE}"));
     }

@@ -48,14 +48,13 @@
   low thousands.
 - Know what it traces: each `Mesh3d` and `Model` part whose material is a plain `StandardMaterial`. These are drawn
   raster-lit after the denoiser instead:
-  - an `ExtendedMaterial` (a `ShaderExtension`, a toon or paint extension);
-  - a `ToonMaterial`;
+  - an `ExtendedMaterial` (a `ShaderExtension` or another extension);
   - a skinned or morphed mesh (a `<Character>`).
 
   The sun's shadow map and the Environment light them, and they reflect only the panorama. The rays pass through
   them, so they cast no traced shadow, stop no light, bounce none, and their glow lights nothing.
 - Where light must stop, back an untraced surface with a traced one: a traced floor under shader water, a box behind
-  a toon facade. Keep `shadow_maps_enabled` on the sun, so the untraced parts still get shadows and volumetric fog
+  a shader facade. Keep `shadow_maps_enabled` on the sun, so the untraced parts still get shadows and volumetric fog
   still gets its shafts.
 - Build closed, thick rooms: walls as boxes, not planes, meeting at the corners. Light leaks through gaps and single
   faces. The bounce cache's cells are 15 cm, so a wall thinner than that next to a bright light leaks too.
@@ -109,8 +108,8 @@ view without them.
 Boiling is what real-time path tracing's leftover noise looks like once a denoiser has smoothed it: soft patches tens of
 pixels across that crawl over floors, walls and reflections in a shot that should hold still, each frame a little
 different. A still frame can look clean while the shot boils, so judge it held, never from one frame. It's the industry's
-word (NVIDIA's NRD and RTXDI, AMD's GI-1.0, the ReSTIR papers, Lumen's guides), and raea uses it for this alone. A toon
-look's line boil (`boil`, a drawn line wobbling on twos) is a different thing; say "light boiling" when both are about.
+word (NVIDIA's NRD and RTXDI, AMD's GI-1.0, the ReSTIR papers, Lumen's guides), and raea uses it for this alone. Line boil
+(a drawn look's line wobbling on twos, on purpose) is a different thing; say "light boiling" when both are about.
 
 Tell it from its neighbours:
 - **flicker**: a region's brightness jumps (a light count changing, exposure hunting), rather than patches crawling;

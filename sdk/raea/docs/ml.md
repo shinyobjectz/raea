@@ -75,6 +75,12 @@ freed 30 s after its last release (`release(true)`: at once), and `loadModel` lo
 raea-runtime-react's `ml` feature (on by default) carries all of this; the legacy app builds raea-runtime-react without it, and its voice uses
 raea-sys-ml directly.
 
+## Words in a game
+
+A game's words go through two native calls rather than `loadModel`: what the microphone heard is input
+(`raea/hear`), and what words mean is `similar(a, b)` from `raea/meaning`, EmbeddingGemma 2 with its own tokenizer
+(sdk/raea/docs/hear.md).
+
 ## A small language model, later
 
 The pieces for a local language model writing lines at run time: sessions and seeded jobs exist. Still missing are a

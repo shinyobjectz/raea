@@ -211,13 +211,14 @@ def index_job(url: str, name: str, kind: str) -> dict:
 
 
 # a GPU only while there's work: five idle minutes and the container goes
-@app.function(image=server_image, cpu=4, memory=12288, secrets=[secret], timeout=3600, scaledown_window=300)
+@app.function(image=server_image, cpu=4, memory=12288, secrets=[secret, groq_secret], timeout=3600, scaledown_window=300)
 @modal.concurrent(max_inputs=4)
 @modal.web_server(8080, startup_timeout=180)
 def indexer():
     import subprocess as sp
 
-    sp.Popen(["node", "/app/cloud-server.mjs"], cwd="/app", env={**os.environ, "PORT": "8080"})
+    # what's said, if POST /v1/index is ever called: Groq only, as index_job (Linux would otherwise fall to local Whisper)
+    sp.Popen(["node", "/app/cloud-server.mjs"], cwd="/app", env={**os.environ, "PORT": "8080", "RAEA_LIBRARY_WORDS": "groq"})
 
 
 # the GPU checked: RAEA_INDEX_GPU=L4 MODAL_PROFILE=raea modal run deploy/modal/ingest.py::gpu_probe. EmbeddingGemma 2

@@ -71,8 +71,8 @@ raea/clap	cloud	ships	ONNX Runtime	Xenova/clap-htsat-unfused (q8; fp32 for bench
 raea/clap	desktop	ships	ONNX Runtime (systems/columns models.rs)	Xenova/clap-htsat-unfused (q8; fp32 for benches)	~/.cache/raea-feed/models/clap-htsat-unfused	Apache-2.0	2026-12-06	
 raea/embeddinggemma-2	cloud	ships	ONNX Runtime	onnx-community/embeddinggemma-2-ONNX (quantized)	volume raea-models:/library (models.sh --all)	Gemma terms	2026-12-06	
 raea/embeddinggemma-2	desktop	ships	ONNX Runtime (systems/columns models.rs, the app library)	onnx-community/embeddinggemma-2-ONNX (quantized)	~/.raea/models or the feed cache	Gemma terms	2026-12-06	
-raea/parakeet	cloud	ships	ONNX Runtime	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	volume raea-models:/feed (models.sh --all)	CC BY 4.0	2026-12-06	
-raea/parakeet	desktop	ships	ONNX Runtime (apps/voice asr.rs)	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	~/.cache/raea-feed/models/parakeet-tdt-0.6b-v3	CC BY 4.0	2026-12-06	
+raea/parakeet	cloud	none	ONNX Runtime	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	volume raea-models:/feed (models.sh --all)	CC BY 4.0	2026-12-06	Shane 12-03/12-06: in the cloud only Groq Whisper transcribes; the Parakeet app (raea-words) is gone (#372). models.sh --all still copies the file to raea-models:/feed: to stop
+raea/parakeet	desktop	ships	ONNX Runtime (apps/voice asr.rs)	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	~/.cache/raea-feed/models/parakeet-tdt-0.6b-v3	CC BY 4.0	2026-12-06	the desktop keeps Parakeet (Shane 12-06); the cloud is Groq Whisper only
 raea/pocket-tts	cloud	ships	ONNX Runtime	kyutai/pocket-tts-without-voice-cloning english_2026-04 (int8) + voice embeddings; mlx-community/pocket-tts tokenizer	volume raea-models:/feed (models.sh --all)	unread here	2026-12-06	
 raea/pocket-tts	desktop	ships	ONNX Runtime (systems/speech pocket)	kyutai/pocket-tts-without-voice-cloning english_2026-04 (int8) + voice embeddings; mlx-community/pocket-tts tokenizer	~/.cache/raea-feed/models/pocket-tts	unread here	2026-12-06	
 raea/smart-turn	cloud	ships	ONNX Runtime	smart-turn-v3	volume raea-models:/feed (models.sh --all)	unread here	unverified	
@@ -103,4 +103,5 @@ raea/qwen3-0.6b	cloud+desktop	found	-	Qwen/Qwen3-0.6B	-	Apache-2.0	unverified	in
 raea/dinov2-small	cloud+desktop	found	-	onnx-community/dinov2-small	-	Apache-2.0	unverified	in code, use not traced
 raea/depth-anything-v2-small	cloud+desktop	found	-	onnx-community/depth-anything-v2-small	-	Apache-2.0	unverified	in code, use not traced
 raea/sam2.1-small	cloud+desktop	found	-	facebook/sam2.1-hiera-small	-	Apache-2.0	unverified	in code, use not traced
-raea/whisper-hosted	cloud+desktop	ships	hosted API, not delivered by us (apps/app/host/library/words.ts; farm.py: OpenRouter, Groq)	openai/whisper-large-v3	the provider's	MIT	2026-12-06	words for the app library and the farm
+raea/whisper-hosted	cloud	ships	hosted API, Groq only (sdk/cloud/deploy/modal/farm.py, server/words.ts; #372)	openai/whisper-large-v3	the provider's	MIT	2026-12-06	the only transcriber in the cloud (Shane 12-03/12-06): no Parakeet, no OpenRouter fallback; rate limits and 5xx retried 3 times
+raea/whisper-hosted	desktop	ships	hosted API (apps/app/host/library/words.ts)	openai/whisper-large-v3	the provider's	MIT	2026-12-06	the app's library words; on-device words are Parakeet (raea/parakeet desktop)

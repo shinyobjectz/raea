@@ -47,6 +47,18 @@ test("the sound pack's measures", async () => {
   assert.ok(away.length >= 1 && away.every((x) => x.level === "warn"), JSON.stringify(away))
   ok("a cut on a sound far from any word is a warning, not a word cut")
 
+  // an out point 70 ms after "next" ends, past 50 ms of street, 20 ms into a sound the transcript missed: the word is
+  // whole (12-05, Dutch run 38, "$149." at 8.30 s and a cut at 8.37 s); the same cut where "next" runs on to it is a tail cut
+  const after: number[] = db.map((x, i) => (i >= 285 && i < 300 ? -24 : x))
+  const whole = editPoints(clip(1.95, 0.92), fps, words, { start: 0, db: after })
+  assert.deepEqual(whole.map((x) => x.level), ["warn"], JSON.stringify(whole))
+  assert.match(whole[0].says, /past the pause after “next”: the word is whole/)
+  const runsOn: number[] = db.map((x, i) => (i >= 280 && i < 300 ? -24 : x))
+  const tail = editPoints(clip(1.95, 0.92), fps, words, { start: 0, db: runsOn })
+  assert.deepEqual(tail.map((x) => x.level), ["error"], JSON.stringify(tail))
+  assert.match(tail[0].says, /the word's tail is cut/)
+  ok("a cut on a sound past a pause after a whole word is a warning; on the word's own tail, an error")
+
   // "loud" and "next" run together with no pause: a cut on their boundary is tight (a warning), not a cut word
   const run = [{ text: "say", start: 1.0, end: 1.4 }, { text: "so", start: 1.42, end: 1.7 }, { text: "then", start: 1.72, end: 2.0 }]
   const runDb: number[] = []

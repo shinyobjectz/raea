@@ -31,6 +31,8 @@ const FLOOR_Q = 0.1
 const NEAR = 0.4
 /** sound this close to a word (s) at a cut is the word's, cut; further off it's another sound */
 const WORD_NEAR = 0.6
+/** a quiet this long (s) between a word and a cut means the word is whole: the sound at the cut is another one */
+const APART = 0.03
 /** lines this far apart (dB) are an error, a warning */
 const LEVEL_ERROR = 6
 const LEVEL_WARN = 4
@@ -112,6 +114,16 @@ export function nearestGap(l: Levels, t: number, ref: number, words: Word[], ins
   return null
 }
 
+/** whether the take falls quiet (under `under`) for APART in a row between a and b */
+export function quietBetween(l: Levels, a: number, b: number, under: number): boolean {
+  let run = 0
+  for (let t = a; t <= b + 1e-9; t += 0.01) {
+    run = at(l, t) <= under ? run + 0.01 : 0
+    if (run >= APART - 1e-9) return true
+  }
+  return false
+}
+
 /** the longest a spoken word runs (s): a drawn-out "sooo" is under it */
 export const WORD_MAX = 2.5
 
@@ -191,7 +203,17 @@ export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Find
       // sound with no word near it isn't a word cut (12-05, run 12: a cut "5397 ms from" the nearest word was an
       // error): a laugh, a noise, or speech the transcript missed, for the ear: a warning
       const off = near ? Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) : Infinity
-      out.push({ level: off <= WORD_NEAR ? "error" : "warn", kind: "edit-on-sound", at: cutAt, says: `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech${near ? `, ${Math.round(Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) * 1000)} ms from “${near.text}”` : ""}: the word's ${edge === "in" ? "first sound" : "tail"} is cut. ${move[0].toUpperCase()}${move.slice(1)}` })
+      const under = `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech`
+      const Move = `${move[0].toUpperCase()}${move.slice(1)}`
+      // the word inside the clip is whole when the take falls quiet between it and the cut (12-05, Dutch run 38: "$149."
+      // ended at 8.30 s, the street fell to its floor for 50 ms, and an out point at 8.37 s, 20 ms into a sound the
+      // transcript missed, was called the word's tail cut): what's cut is another sound, for the ear
+      const whole = near && (edge === "out" ? near.end <= t && quietBetween(l, near.end, t, quietUnder(l, ref)) : near.start >= t && quietBetween(l, t, near.start, quietUnder(l, ref)))
+      if (near && whole) {
+        out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${under}, ${edge === "out" ? "past the pause after" : "ahead of the pause before"} “${near.text}”: the word is whole, and what's cut is a breath, a noise or a word the transcript missed. ${Move}` })
+        continue
+      }
+      out.push({ level: off <= WORD_NEAR ? "error" : "warn", kind: "edit-on-sound", at: cutAt, says: `${under}${near ? `, ${Math.round(off * 1000)} ms from “${near.text}”` : ""}: the word's ${edge === "in" ? "first sound" : "tail"} is cut. ${Move}` })
     }
   }
   return out

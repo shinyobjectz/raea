@@ -106,8 +106,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: ffmpeg and numpy
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-numpy
       - name: sdk/cloud tests
         working-directory: sdk/cloud
         run: npm ci --no-fund --no-audit --loglevel=error && npm test

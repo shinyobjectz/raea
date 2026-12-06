@@ -168,7 +168,7 @@ if os.path.isdir(os.path.join(OVERLAY, "video")):
         "cp $O/raea/src/index.tsx $S/raea/src/index.tsx && echo 'overlay: zones'; fi"
     )
 # last: files added without copy (these) can't be followed by a build step
-image = image.add_local_python_source("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy")
+image = image.add_local_python_source("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words")
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)
@@ -722,6 +722,13 @@ def api():
         if code != 200:
             raise HTTPException(502, f"Groq Whisper said {code}: {got.get('error', '')}")
         ws = [{"text": w.get("word", "").strip(), "start": float(w.get("start", 0)), "end": float(w.get("end", w.get("start", 0)))} for w in got.get("words") or [] if w.get("word", "").strip()]
+        # each word widened onto its sound (farm_words.py): Whisper's edges sit inside it, and cuts are put on them
+        import farm_words
+
+        try:
+            ws = await asyncio.to_thread(farm_words.widen, mp3, ws)
+        except RuntimeError as e:
+            raise HTTPException(400, f"the words' edges need the sound decoded: {e}")
         return {"model": f"groq/{GROQ_WHISPER}", "duration": got.get("duration"), "text": got.get("text", ""), "words": ws}
 
     # a finished job nobody removed (a box too old to send DELETE, or one that stopped first) goes after this, as

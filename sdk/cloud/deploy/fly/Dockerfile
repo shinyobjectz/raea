@@ -64,6 +64,10 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/goal.ts; \
 # whole was an ERROR (raea #367)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/cut.ts; \
     if grep -q 'const spoken = words.map((w) => norm(w.text)).filter(Boolean)' "$f"; then cp image/sdk-overlay/goal/src/packs/cut.ts "$f" && echo "overlay: cut.ts"; fi
+# 12-06: 0.1.17's check asked the farm for a cut's words (66 s, a cold transcriber), then for its scene, one after the
+# other; they're asked together now
+RUN f=/opt/raea/share/raea/sdk/goal/src/run.ts; \
+    if ! grep -q 'asked of the farm together' "$f"; then cp image/sdk-overlay/goal/src/run.ts "$f" && echo "overlay: run.ts"; fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

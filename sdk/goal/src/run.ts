@@ -214,6 +214,9 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     const brokeBefore = broke.length
     const j = job(contract, deliverables, files)
     const kept = new Map(files.map((f) => [f.path, REUSED.includes(at) ? keptCheck(f.abs) : null]))
+    // a cut's words and its scene asked of the farm together, before its checks run one by one (12-06: a cut's check
+    // waited 66 s for its words, then asked for its scene; both are kept on the file's facts, so each check reads them)
+    if (contract?.kind === "cut") for (const f of files) if (f.kind === "video" && !kept.get(f.path)) for (const p of [f.words(), f.scene()]) p.catch(() => {})
     for (const c of checks) {
       if (c.over === "job") keep(contract ? name : null, null, await runOnce([{ check: c, on: j }]))
       else

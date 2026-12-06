@@ -369,6 +369,9 @@ def timed(r, n):
 def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None, bill=None, cpu_render=None):
     bill = bill or Bill()
     id = opts["id"]
+    # when the job began here, so the log says how long the steps before the drawing took (12-06: a 29 s cut's job took
+    # 188 s, of which its containers drew for at most 55 s, and nothing said where the rest went)
+    began = time.time()
     rest, out = split_out(args)
     # the render's own --manifest is written here once it's done (from frame 0's): left in, the probe's run had two and
     # wrote its own where the render's went, so it said no length and the job stopped unexplained (11-25: StreetTalk's
@@ -477,7 +480,13 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     got = [r0] if r0 else []
     calls = [(id, rest, f, at, False, video, *([True] if nv and not flat else [])) for a, b, share in farm_keys.spans(gaps, n0, k * m) for f, at in runs(a, b, share, warm)] if left else []
     again = [] if flat else None
+    if calls:
+        log(f"raea farm: drawing starts {time.time() - began:.1f} s into the job (its keys read in {keys_s:.1f} s)")
+    drew = time.time()
     code = (hedged if quick else spread)(render, kind, calls, log, "frames", bill, k, got, again) if calls else 0
+    if calls:
+        slowest = max([r.get("s") or 0 for r in got if r is not r0] or [0])
+        log(f"raea farm: {len(calls)} runs drawn in {time.time() - drew:.1f} s, the slowest raea run {slowest:.1f} s of it (the rest is containers starting and the volume)")
     if again:
         # what a container with no GPU couldn't draw, or drew 3D in (on a software rasteriser): a GPU draws it again
         log(f"raea farm: {len(again)} of {len(calls)} runs go to a GPU (they failed without one, or have 3D in them)")

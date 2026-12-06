@@ -271,11 +271,17 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
     }
   }
   walk(root, true)
+  // the source's string pieces: a name built from them (12-06, Body Shop: `A2 + "Broll3"` with A2 "TheBodyShop_Angle2_")
+  // names no file whole, so its b-roll stayed here and the farm's render of it failed, twice
+  const pieces = new Set<string>()
+  for (const m of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.){2,200})\1/g)) for (const p of m[2].split(/\$\{[^}]*\}/)) if (p.length >= 2) pieces.add(p)
+  const built = (stem: string, depth = 0): boolean =>
+    pieces.has(stem) || (depth < 2 && [...pieces].some((p) => p.length < stem.length && stem.startsWith(p) && built(stem.slice(p.length), depth + 1)))
   const named = (rel: string) => {
     const name = rel.split("/").pop()!
     const stem = name.replace(/\.[^.]+$/, "")
     const folder = rel.includes("/") ? rel.split("/").slice(-2, -1)[0] + "/" : ""
-    return text.includes(rel) || text.includes(name) || (stem.length >= 3 && text.includes(stem) && (!folder || text.includes(folder)))
+    return text.includes(rel) || text.includes(name) || ((!folder || text.includes(folder)) && stem.length >= 3 && (text.includes(stem) || built(stem)))
   }
   const used = av.filter(named)
   // footage/originals/ (the full-size takes, gigabytes) goes only when a source names it, even when none names anything

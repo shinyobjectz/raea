@@ -41,7 +41,11 @@ ALIGNS = {"en": "English", "zh": "Chinese", "yue": "Cantonese", "fr": "French", 
 # 12-05, run 8: three projects' 8-at-once transcriptions queued on 2 of each, and Elfster's 51 takes took 6.5 minutes
 # (its wait for them ran past the fetch step's 4). Hear 4 and Align 3 hold 7 of the account's 10 GPUs at a run's start,
 # before its renders, which draw on CPUs and use the GPUs only for each cut's first frame
-@app.cls(gpu="L4", image=align_image, volumes={"/models": models}, timeout=900, max_containers=3, scaledown_window=60)
+# kept up 15 minutes after a call, and up to 8 at once (12-06): a cut's check asks for its words as its render ends, and
+# at 60 s every check paid a cold start (Parakeet and the aligner loading, 33-91 s a cut; a full pass of four cuts
+# waited on them one after another past 4 at once)
+WARM_S = 900
+@app.cls(gpu="L4", image=align_image, volumes={"/models": models}, timeout=900, max_containers=6, scaledown_window=WARM_S)
 class Align:
     @modal.enter()
     def load(self):
@@ -83,7 +87,7 @@ def aligned(heard: list, got: list) -> "list | None":
 FULL_S = 180
 
 
-@app.cls(gpu="T4", image=image, volumes={"/models": models}, timeout=900, max_containers=4, scaledown_window=60)
+@app.cls(gpu="T4", image=image, volumes={"/models": models}, timeout=900, max_containers=8, scaledown_window=WARM_S)
 class Hear:
     @modal.enter()
     def load(self):

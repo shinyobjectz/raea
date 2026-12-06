@@ -273,7 +273,8 @@ SCALEDOWN = 2
 # is about $0.06, which a job's own bill (farm_plan.Bill) leaves out: the next job may be the one that uses it. 180 since
 # 12-03: an agent renders all its cuts at once, then each one its fix touched a minute or two later, and every one of
 # those started cold at 60 (Shane: "no workflow should take more than 20 minutes")
-CPU_SCALEDOWN = 180
+# 300 since 12-06: an agent's passes over its cuts came about four minutes apart, so each pass started its containers cold
+CPU_SCALEDOWN = 300
 
 
 def on(gpus, job):

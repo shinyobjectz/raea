@@ -38,4 +38,7 @@ same(unusedMedia(project({ ...takes, "cut_a.tsx": "const src = (id: string) => `
 // nothing names any media: all of it is used, as before, but footage/originals/ (gigabytes; each original goes in its
 // light copy's place when it goes at all: originals.ts)
 same(unusedMedia(project({ ...takes, "cut_a.tsx": "export default () => null" })), ["footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov"], "no source names any")
+// a name built from the source's pieces (12-06, Body Shop: `A2 + "Broll3"`): the take goes, the others stay
+same(unusedMedia(project({ ...takes, "cut_a.tsx": `const A1 = "Angle1-"; const clips = [c(A1 + "Take2", 1, 2)]; <Video src={\`footage/\${clip}.mp4\`} />` })),
+  ["footage/Angle1-Take1.mp4", "footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a name built from pieces")
 console.log("ok")

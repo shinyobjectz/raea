@@ -20,6 +20,7 @@ import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
 import * as media from "./media.ts"
 import { loadProject, type Project } from "./project.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
+import { renderAlone } from "./packs/render.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
 import { placeReport } from "./packs/place.ts"
@@ -144,7 +145,10 @@ function madeUnder(root: string): string[] {
 
 /** the checks that hold a goal at a moment: its packs', then its own */
 export function checksOf(contract: Contract | null, at: Moment, only?: string[]): Check[] {
-  const all = [...packsOf(contract).flatMap((p) => PACK_CHECKS[p]), ...((contract?.checks ?? []) as Check[])]
+  const packs = packsOf(contract)
+  // the render's own UI-zone lines are the floor pack's to measure when it runs, else the render pack keeps them
+  const of = (p: (typeof packs)[number]) => (p === "render" && !packs.includes("floor") ? [renderAlone as Check] : PACK_CHECKS[p])
+  const all = [...packs.flatMap(of), ...((contract?.checks ?? []) as Check[])]
   const seen = new Set<string>()
   return all.filter((c) => {
     if (!c?.id || seen.has(c.id) || !c.once) return false

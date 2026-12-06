@@ -3,8 +3,8 @@ import { expect, test } from "bun:test"
 import { mkdtempSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { renderFindings } from "../src/packs/render.ts"
-import { collapse, keptCheck } from "../src/run.ts"
+import { renderAlone, renderFindings } from "../src/packs/render.ts"
+import { checksOf, collapse, keptCheck } from "../src/run.ts"
 
 const at = (s: number, says = "a caption under the app's buttons") => ({ goal: null, check: "floor", file: "a.mp4", level: "error" as const, says, seconds: [s, s + 1] as [number, number] })
 
@@ -36,6 +36,16 @@ test("CK2: the render's own findings, one line a kind; safe-area is measured on 
   ] })
   expect(said).toHaveLength(1)
   expect(said[0].says).toBe("font-missing: Inter isn't installed (and 1 more like it)")
+})
+
+test("CK2b: with no floor pack to measure the app's buttons, the render's own safe-area line is kept (12-06)", () => {
+  const m = { findings: [{ check: "safe-area", level: "warn", says: "SUNMELT sits in the app's UI zone at the right" }] }
+  expect(renderFindings(m, false).map((x) => x.says)).toEqual(["safe-area: SUNMELT sits in the app's UI zone at the right"])
+  // a title card's goal (rules) holds no floor pack, so its render pack keeps the line; a cut's holds both, and drops it
+  const ids = (c: any) => checksOf(c, "render").filter((k) => k.id === "render" || k.id === "floor").map((k) => k.id)
+  expect(ids({ kind: "rules", rules: [] })).toEqual(["render"])
+  expect(checksOf({ kind: "rules", rules: [] } as any, "render").find((k) => k.id === "render")).toBe(renderAlone as any)
+  expect(checksOf({ kind: "cut" } as any, "render").find((k) => k.id === "render")).not.toBe(renderAlone as any)
 })
 
 test("CK3: one line a rule a file across levels: the worst leads, the rest counted under it (12-05, run 5)", () => {

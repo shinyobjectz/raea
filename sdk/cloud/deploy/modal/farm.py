@@ -298,12 +298,26 @@ def run(cmd, cwd=None, env=None, timeout=6 * 3600):
     return r.returncode, r.stdout + r.stderr, s
 
 
-def snapshot(d):
+def unread(args):
+    """the job folder's top folders its command never writes, left out of its snapshots: .git always, and a render's
+    footage/ (12-07: of a Dutch cut's 308 files, 134 were its footage and 59 its .git, and listing the folder took 2.7 s
+    as the job began and 5.5 s as it ended; `raea words` writes its words beside the footage, so it keeps footage/)"""
+    out = {".git"}
+    if args[:1] == ["render"] and not any(a.startswith("footage") for a in args):
+        out.add("footage")
+    return out
+
+
+def snapshot(d, skip=frozenset()):
     # each file's stat is a trip to the volume (about 19 ms): one after another, 511 files took 9.7 s at each end of
     # every job, drawn or not (12-01). Asked 32 at once
     from concurrent.futures import ThreadPoolExecutor
 
-    paths = [os.path.join(base, f) for base, _, files in os.walk(d) for f in files]
+    paths = []
+    for base, dirs, files in os.walk(d):
+        if base == d:
+            dirs[:] = [x for x in dirs if x not in skip]
+        paths += [os.path.join(base, f) for f in files]
 
     def one(p):
         try:
@@ -604,7 +618,7 @@ def coordinate(id: str, args: list[str], opts: dict):
     t_start.append(time.time())
     vol.commit()
     t_start.append(time.time())
-    before = snapshot(work)
+    before = snapshot(work, unread(args))
     t_start.append(time.time())
     # where a job's start goes, said when it's slow, as its end is
     if t_start[-1] - t_start[0] > 5:
@@ -639,7 +653,7 @@ def coordinate(id: str, args: list[str], opts: dict):
             else:
                 time.sleep(pause)
     t_end.append(time.time())
-    after = snapshot(work)
+    after = snapshot(work, unread(args))
     t_end.append(time.time())
     changed = [p for p, v in after.items() if before.get(p) != v]
     if opts.get("media"):

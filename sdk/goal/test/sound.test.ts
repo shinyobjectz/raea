@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { Clip } from "../src/facts.ts"
 import type { Levels } from "../src/media.ts"
-import { balance, busOf, editPoints, joined, lineLevel, nearestGap, soundOf, type Heard } from "../src/packs/sound.ts"
+import { balance, busOf, editPoints, joined, lineLevel, nearestGap, seams, soundOf, type Heard } from "../src/packs/sound.ts"
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
@@ -91,6 +91,25 @@ test("the sound pack's measures", async () => {
   assert.equal(cutSo[0]?.level, "error")
   assert.match(cutSo[0].says, /no pause within 400 ms; the nearest boundary between words is 1\.71 s/)
   ok("a cut on the boundary of words that run together is a warning; inside one, the nearest boundary is said")
+
+  // two voices over each other (round 42's Body Shop, listed by speaker, not time): the middle of "Okay." and "Come" is
+  // inside both, so it's never offered as a boundary; the nearest place no one speaks is, before "Cover"
+  const two = [
+    { text: "ears.", start: 26.28, end: 26.47 },
+    { text: "Cover", start: 27.07, end: 27.26 },
+    { text: "them.", start: 27.26, end: 28.03 },
+    { text: "Okay.", start: 28.2, end: 28.86 },
+    { text: "Come", start: 27.98, end: 28.6 },
+    { text: "here.", start: 28.6, end: 29.18 },
+    { text: "So", start: 28.7, end: 29.22 },
+  ]
+  const twoDb: number[] = []
+  for (let t = 0; t < 31; t += 0.01) twoDb.push(t >= 26 && t <= 29.3 && !(t > 26.48 && t < 27.06) ? -20 : -50)
+  assert.ok(!seams(two).some((x) => x.at > 27.98 && x.at < 28.86), JSON.stringify(seams(two)))
+  const overlap = editPoints(clip(25.5, 2.6), fps, two, { start: 0, db: twoDb })
+  assert.deepEqual(overlap.map((x) => [x.level, x.kind]), [["error", "edit-in-word"]], JSON.stringify(overlap))
+  assert.match(overlap[0].says, /cuts “Come”.*two voices overlap here.*the nearest place no one speaks is 26\.77 s.*between “ears\.” and “Cover”/)
+  ok("where two voices overlap, no boundary inside a word is offered, and the nearest place no one speaks is")
 
   assert.equal(nearestGap(take, 1.7, -20, words, -1, 1.0), 1.45)
   assert.equal(nearestGap({ start: 0, db: db.map(() => -20) }, 1.7, -20, [], -1, 0), null)

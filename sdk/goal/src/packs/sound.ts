@@ -136,16 +136,42 @@ export const WORD_MAX = 2.5
 /** how close (s) a cut is to a boundary between two words that run together to count as on it (word timings are good
  *  to about 30 ms) */
 const SEAM = 0.03
-/** boundaries between words with no pause (under 80 ms) between them */
+/** whether t is inside a word (by more than 10 ms) */
+const inWord = (words: Word[], t: number) => words.some((w) => w.start + 0.01 < t && w.end - 0.01 > t)
+
+/** boundaries between words with no pause (under 80 ms) between them, inside no word: where two voices overlap, the
+ *  middle of two words is inside both (12-06, round 42's Body Shop: "Okay." 28.20-28.86 s over "Come" 27.98-28.60 s, and
+ *  the check offered 28.42 s as a boundary, so the cut moved there still cut "Come") */
 export function seams(words: Word[]): { at: number; before: string; after: string }[] {
   const out: { at: number; before: string; after: string }[] = []
-  for (let i = 1; i < words.length; i++) {
-    const a = words[i - 1]
-    const b = words[i]
-    if (b.start - a.end < 0.08) out.push({ at: Math.round(((a.end + b.start) / 2) * 1000) / 1000, before: a.text, after: b.text })
+  const ws = [...words].sort((p, q) => p.start - q.start)
+  for (let i = 1; i < ws.length; i++) {
+    const a = ws[i - 1]
+    const b = ws[i]
+    const at = Math.round(((a.end + b.start) / 2) * 1000) / 1000
+    if (b.start - a.end < 0.08 && !inWord(ws, at)) out.push({ at, before: a.text, after: b.text })
   }
   return out
 }
+
+/** the places no word covers between two words: each a gap's middle, with the words either side */
+export function clear(words: Word[]): { at: number; before: string; after: string }[] {
+  const ws = [...words].sort((p, q) => p.start - q.start)
+  const out: { at: number; before: string; after: string }[] = []
+  let end = -Infinity
+  let last = ""
+  for (const w of ws) {
+    if (w.start > end && end > -Infinity) out.push({ at: Math.round(((end + w.start) / 2) * 1000) / 1000, before: last, after: w.text })
+    if (w.end > end) {
+      end = w.end
+      last = w.text
+    }
+  }
+  return out
+}
+
+/** how far (s) the check looks for a place no one speaks when the speech overlaps at the cut */
+const CLEAR_FAR = 3
 
 /** a manifest's clips with every seam that isn't an edit joined: a take that plays straight on across two clips (the
  *  same source and level, touching in the cut and in the take, no fade between) is one clip, so its seam is never read
@@ -169,8 +195,10 @@ export function joined(clips: Clip[], fps: number): Clip[] {
 }
 
 /** a voice clip's in and out: inside a word, or on sound */
-export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Finding[] {
+export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Finding[] {
   const out: Finding[] = []
+  // a transcript of two voices lists their words by speaker, not by time
+  const words = [...given].sort((p, q) => p.start - q.start)
   const dur = (c.to - c.from) / fps
   const tin = c.at
   const tout = c.at + dur
@@ -202,12 +230,21 @@ export function editPoints(c: Clip, fps: number, words: Word[], l: Levels): Find
     const gap = nearestGap(l, t, ref, words, inside, inside === 1 ? tout - 0.1 : tin + 0.1)
     const ms = (x: number) => `${x >= t ? "+" : ""}${Math.round((x - t) * 1000)} ms`
     const bound = gap === null ? seams(words).filter((x) => Math.abs(x.at - t) <= NEAR && (inside === 1 ? x.at < tout - 0.1 : x.at > tin + 0.1)).sort((p, q) => Math.abs(p.at - t) - Math.abs(q.at - t))[0] : undefined
+    // overlapping voices: no boundary near the cut is inside no word, so the nearest place no one speaks, further off
+    const free = clear(words)
+      .filter((x) => Math.abs(x.at - t) <= CLEAR_FAR && (inside === 1 ? x.at < tout - 0.1 : x.at > tin + 0.1))
+      .sort((p, q) => Math.abs(p.at - t) - Math.abs(q.at - t))[0]
+    const over = words.some((w) => w.start < t && w.end > t && words.some((v) => v !== w && v.start < w.end && v.end > w.start))
+    const why = over ? `two voices overlap here, so there's no pause or word boundary within ${NEAR * 1000} ms` : `no pause or word boundary within ${NEAR * 1000} ms`
+    const nowhere = free
+      ? `${why}; the nearest place no one speaks is ${secs(free.at)} in ${name} (${ms(free.at)}, between “${free.before}” and “${free.after}”): cut there, or take another line`
+      : `${why}: cut at another pause, or take another line`
     const move =
       gap !== null
         ? `move it to ${secs(gap)} in ${name} (${ms(gap)}), the gap ${edge === "in" ? "before" : "after"} the words`
         : bound
           ? `there's no pause within ${NEAR * 1000} ms; the nearest boundary between words is ${secs(bound.at)} in ${name} (${ms(bound.at)}, between “${bound.before}” and “${bound.after}”): cut there, or at another pause`
-          : `no pause or word boundary within ${NEAR * 1000} ms: cut at another pause, or take another line`
+          : nowhere
     if (word) {
       out.push({ level: "error", kind: "edit-in-word", at: cutAt, says: `${where} cuts “${word.text}” (${secs(word.start)}–${secs(word.end)}) in two: ${move}` })
       continue

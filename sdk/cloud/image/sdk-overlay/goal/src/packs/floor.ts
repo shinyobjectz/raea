@@ -169,10 +169,21 @@ export const unheardStop = (says: string) => {
   return !!m && Number(m[1]) < HEARD_DB
 }
 
+/** a text in the UI zone measured by a box the size of the whole frame: its element fills the frame (a centred
+ *  AbsoluteFill), the render read no box of its letters, so where they sit wasn't measured; a warning for the person, not
+ *  an ERROR that sends a run back (12-07, round 55: a motion job's "Acme Lemonade acmelemonade.com ... its box 0,0
+ *  1080x1920 in 1080x1920" cost it a run) */
+const WHOLE = /in the app's UI zone .*: its box 0,0 ([0-9]+)x([0-9]+) in ([0-9]+)x([0-9]+)/
+export const wholeFrame = (says: string) => {
+  const m = WHOLE.exec(says)
+  return !!m && m[1] === m[3] && m[2] === m[4]
+}
+
 export const faultsOf = (xs: Measured[]) =>
   xs
     .filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says)))
     .filter((x) => !unheardStop(x.says))
+    .map((x) => (x.level === "error" && wholeFrame(x.says) ? { ...x, level: "warn" as const } : x))
     .map((x) => (x.level === "error" && PROVENANCE.test(x.says) ? { ...x, level: "warn" as const } : x))
     .map((x) => (x.level === "error" && UNTOLD.test(x.says) ? { ...x, level: "warn" as const } : x))
     .map(aboveRail)

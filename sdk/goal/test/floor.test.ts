@@ -116,3 +116,9 @@ test("a dead stop too quiet to hear isn't a fault; one that's heard still is (12
   expect(faultsOf([stop(-73)])).toEqual([])
   expect(faultsOf([stop(-38)]).length).toBe(1)
 })
+
+test("text in the UI zone by a box the size of the whole frame is a warning: its letters weren't measured (12-07, round 55)", () => {
+  const zone = (box: string): Measured => ({ level: "error", frames: [10, 10], says: `“Acme Lemonade acmelemonade.com” sits in the app's UI zone at the top (keep 220 px clear): its ${box} in 1080x1920` })
+  expect(faultsOf([zone("box 0,0 1080x1920")]).map((x) => x.level)).toEqual(["warn"])
+  expect(faultsOf([zone("letters 86,40 907x202")]).map((x) => x.level)).toEqual(["error"])
+})

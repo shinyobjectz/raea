@@ -463,25 +463,3 @@ with tempfile.TemporaryDirectory() as d:
     assert tp is not None and tp <= fp.CEILING_DBTP, tp
     assert fp.true_peak(f"{d}/sound.wav", run) > fp.CEILING_DBTP - 0.5
 ok(f"a joined render's sound is held at {fp.CEILING_DBTP:g} dBTP after AAC (came back at {tp:.2f})")
-
-# a still goes to a container with no GPU (no GPU's cold start); one that won't draw there draws on a GPU; a named GPU keeps it
-class Whole:
-    def __init__(self, code): self.code, self.calls = code, []
-    def remote(self, id, args, *a, **kw):
-        self.calls.append(list(args))
-        return {"code": self.code, "out": "drew" if not self.code else "Error: no ray queries", "s": 2.0}
-    def with_options(self, **kw): return self
-still = ["render", "scene.tsx", "--at", "0", "-o", "out"]
-for cpu_code, gpu_calls in ((0, 0), (1, 1)):
-    cpu, gpu, lines = Whole(cpu_code), Whole(0), []
-    code = fp.dispatch(still, {"id": "s1"}, "/tmp", lambda m, err=False: lines.append((m, err)), gpu, None, {}, run, cpu_render=cpu)
-    assert code == 0 and len(cpu.calls) == 1 and len(gpu.calls) == gpu_calls, (cpu.calls, gpu.calls)
-    assert (not gpu_calls) or any("didn't draw without a GPU" in m for m, _ in lines), lines
-cpu, gpu = Whole(0), Whole(0)
-fp.dispatch(still, {"id": "s2", "gpu": "L4"}, "/tmp", lambda m, err=False: None, gpu, gpu, {}, run, cpu_render=cpu)
-assert not cpu.calls and len(gpu.calls) == 1
-cpu, gpu = Whole(0), Whole(0)
-fp.dispatch(["words", "take.mp4"], {"id": "s3"}, "/tmp", lambda m, err=False: None, gpu, None, {}, run, cpu_render=cpu)
-assert not cpu.calls and len(gpu.calls) == 1
-assert not fp.still(["render", "x.tsx", "-o", "x.mp4"]) and fp.still(["render", "x.tsx", "--frame", "3", "-o", "x.png"])
-ok("a still draws on a container with no GPU, on a GPU when it can't there or one is named; other commands keep the GPU")

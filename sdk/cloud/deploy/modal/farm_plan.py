@@ -39,11 +39,6 @@ def drop_flag(args, flag):
     return args[:i] + args[i + 2 :], args[i + 1] if i + 1 < len(args) else None
 
 
-def still(args):
-    """A `raea render` of some frames as pictures (--at or --frame), not a video: drawn whole by one container."""
-    return bool(args) and args[0] == "render" and any(a in args for a in ("--at", "--frame")) and not any(a in args for a in ("--review", "--bundle", "--audio"))
-
-
 def splittable(args):
     """A `raea render` of a composition to a video or a folder, every frame: the farm can split it."""
     if not args or args[0] != "render" or any(a in args for a in ("--frame", "--at", "--review", "--bundle", "--audio")):
@@ -733,16 +728,6 @@ def dispatch(args, opts, work, log, render, blender_render, cpu_env, run, reload
     bill = Bill()
     if splittable(args):
         code = raea_render(args, opts, work, log, render, cpu_env, run, reload, bill, cpu_render)
-    elif still(args) and cpu_render and not opts.get("gpu"):
-        # a still on a container with no GPU: it starts in seconds where a GPU's cold start took most of a still's time
-        # (12-06, round 42: a Dutch still 82 s on the farm, the 3D run's ten stills 15-180 s each), and lavapipe draws
-        # one frame of 3D in about 2.5 s. One that won't draw there (a path tracer's ray queries) draws on a GPU
-        r = bill.add(waited(cpu_render, log, opts["id"], args))
-        if r["code"]:
-            log(f"raea farm: the still didn't draw without a GPU ({_said(r['out'])}), so it draws on one", err=True)
-            r = bill.add(waited(render, log, opts["id"], args))
-        log(r["out"], err=bool(r["code"]))
-        code = r["code"]
     else:
         r = bill.add(waited(render, log, opts["id"], args))
         log(r["out"], err=bool(r["code"]))

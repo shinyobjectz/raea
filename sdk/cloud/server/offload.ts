@@ -114,8 +114,21 @@ export function plan(args: string[], cwd: string, root?: string): Plan | string 
   return { root: r, args: out, moves }
 }
 
+/** `--at 10 40 400` read as `--at 10,40,400`: frames after --at given with spaces (or "10, 40") are one list. raea
+ *  render takes one argument besides its flags and refused the rest (12-07, round 53: a Body Shop agent's stills call
+ *  failed on "40"), a call any agent can make that has only one meaning */
+export function joinAt(args: string[]): string[] {
+  const i = args.indexOf("--at")
+  if (args[0] !== "render" || i < 0) return args
+  let j = i + 1
+  while (j < args.length && /^[\d.,-]+$/.test(args[j]) && /\d/.test(args[j])) j++
+  if (j - (i + 1) < 2) return args
+  const list = args.slice(i + 1, j).join(",").replace(/,+/g, ",").replace(/^,|,$/g, "")
+  return [...args.slice(0, i + 1), list, ...args.slice(j)]
+}
+
 async function main() {
-  const args = process.argv.slice(2)
+  const args = joinAt(process.argv.slice(2))
   // a video's render manifest (every text's size and place, every sound clip) beside it, for raea goal check's frames,
   // place and sound packs, unless the render already asks for one
   {

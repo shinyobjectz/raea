@@ -218,13 +218,46 @@ def join(frames_dir, out, sound, run, seconds=None):
         if track:
             f.write(f"ffconcat version 1.0\nstream\nexact_stream_id {track}\n")
         f.writelines(f"file '{n}'\n" for n in runs_)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing]
-    if sound and os.path.exists(sound) and os.path.getsize(sound) > 44:
-        cmd += ["-i", sound, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k"]
-    if seconds:
-        cmd += ["-t", f"{seconds:.6f}"]
-    cmd += ["-c:v", "copy", "-movflags", "+faststart", out]
-    return run(cmd)
+    heard = bool(sound and os.path.exists(sound) and os.path.getsize(sound) > 44)
+
+    def mux(gain_db=0.0):
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing]
+        if heard:
+            cmd += ["-i", sound, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k"]
+            if gain_db:
+                cmd += ["-af", f"volume={gain_db:.2f}dB"]
+        if seconds:
+            cmd += ["-t", f"{seconds:.6f}"]
+        cmd += ["-c:v", "copy", "-movflags", "+faststart", out]
+        return run(cmd)
+
+    r = mux()
+    # the sound's true peak held at CEILING_DBTP in the file, after the encoder: raea masters it to -1 dBTP, but AAC
+    # adds a few tenths (12-06, round 41's motion job came back at -0.8 dBTP and failed raea's own check; on a Mac raea
+    # masters through an AAC round trip, elsewhere it can't yet). Lowered by the overshoot and encoded again, twice at most
+    gain = 0.0
+    for _ in range(2):
+        if r[0] or not heard:
+            break
+        tp = true_peak(out, run)
+        if tp is None or tp <= CEILING_DBTP:
+            break
+        gain -= tp - CEILING_DBTP + 0.1
+        r = mux(gain)
+    return r
+
+
+# the true peak a delivery's sound is held at (dBTP): raea check's own line (apps/check/src/sound.rs)
+CEILING_DBTP = -1.0
+
+
+def true_peak(path, run):
+    """a file's sound's true peak (dBTP), by ffmpeg's ebur128; None when it can't say"""
+    c, o, _ = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-"])
+    m = re.findall(r"Peak:\s+(-?[\d.]+|-inf) dBFS", o or "")
+    if c or not m or m[-1] == "-inf":
+        return None
+    return float(m[-1])
 
 
 def video_track(path, run):

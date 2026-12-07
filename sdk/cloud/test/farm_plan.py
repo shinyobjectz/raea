@@ -439,3 +439,16 @@ said = fp._said("[WARN symphonia_format_isomp4::atoms::stbl] ignoring ctts atom.
 assert said == "thread 'main' panicked at x.rs:1", said
 assert fp._said("[WARN a]\n") == "it printed nothing but warnings"
 ok("a failed run says its last lines, the decoders' warnings left out")
+
+# the joined file's sound is held at -1 dBTP after AAC: a sound hotter than that comes back at or under it
+with tempfile.TemporaryDirectory() as d:
+    frames = f"{d}/frames"
+    os.makedirs(frames)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=30", "-t", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p", f"{frames}/run-00000.mp4"], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "aevalsrc=0.95*sin(2*PI*3000*t)|0.95*sin(2*PI*3000*t):s=48000", "-t", "2", f"{d}/sound.wav"], check=True)
+    c, o, _ = fp.join(frames, f"{d}/out.mp4", f"{d}/sound.wav", run, 2.0)
+    assert c == 0, o
+    tp = fp.true_peak(f"{d}/out.mp4", run)
+    assert tp is not None and tp <= fp.CEILING_DBTP, tp
+    assert fp.true_peak(f"{d}/sound.wav", run) > fp.CEILING_DBTP - 0.5
+ok(f"a joined render's sound is held at {fp.CEILING_DBTP:g} dBTP after AAC (came back at {tp:.2f})")

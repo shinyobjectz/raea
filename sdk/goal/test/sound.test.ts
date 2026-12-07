@@ -111,6 +111,22 @@ test("the sound pack's measures", async () => {
   assert.match(overlap[0].says, /cuts “Come”.*two voices overlap here.*the nearest place no one speaks is 26\.77 s.*between “ears\.” and “Cover”/)
   ok("where two voices overlap, no boundary inside a word is offered, and the nearest place no one speaks is")
 
+  // one voice's words timed 20 ms over each other (round 44's Dutch): their boundary is a boundary, and a cut on it
+  // isn't a word cut in two
+  const jit = [
+    { text: "She's", start: 38.62, end: 38.88 },
+    { text: "a", start: 38.88, end: 39.0 },
+    { text: "sassy", start: 39.0, end: 39.28 },
+    { text: "lady.", start: 39.28, end: 40.1 },
+    { text: "Hello.", start: 40.08, end: 40.85 },
+  ]
+  assert.ok(seams(jit).some((x) => Math.abs(x.at - 40.09) < 0.005), JSON.stringify(seams(jit)))
+  const jitDb: number[] = []
+  for (let t = 0; t < 42; t += 0.01) jitDb.push(t >= 38.6 && t <= 40.85 ? -20 : -50)
+  const onIt = editPoints(clip(37.5, 2.6), fps, jit, { start: 0, db: jitDb })
+  assert.ok(!onIt.some((x) => x.kind === "edit-in-word"), JSON.stringify(onIt))
+  ok("words timed a little over each other keep their boundary: a cut there is tight, not a word cut in two")
+
   assert.equal(nearestGap(take, 1.7, -20, words, -1, 1.0), 1.45)
   assert.equal(nearestGap({ start: 0, db: db.map(() => -20) }, 1.7, -20, [], -1, 0), null)
   ok("the nearest gap is found, and a take with none says so")

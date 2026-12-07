@@ -136,6 +136,8 @@ export const WORD_MAX = 2.5
 /** how close (s) a cut is to a boundary between two words that run together to count as on it (word timings are good
  *  to about 30 ms) */
 const SEAM = 0.03
+/** how far (s) two words in a row may be timed over each other and still be one voice's, the transcript's error */
+const JITTER = 0.04
 /** whether t is inside a word (by more than 10 ms) */
 const inWord = (words: Word[], t: number) => words.some((w) => w.start + 0.01 < t && w.end - 0.01 > t)
 
@@ -149,7 +151,11 @@ export function seams(words: Word[]): { at: number; before: string; after: strin
     const a = ws[i - 1]
     const b = ws[i]
     const at = Math.round(((a.end + b.start) / 2) * 1000) / 1000
-    if (b.start - a.end < 0.08 && !inWord(ws, at)) out.push({ at, before: a.text, after: b.text })
+    // two words timed over each other by no more than the timings' own error are one voice's words in a row: they
+    // don't hide their own boundary (12-07, round 44's Dutch: "lady." to 40.10 s and "Hello." from 40.08 s, an out point
+    // at 40.10 called "Hello." cut in two where two voices overlap, and the cut left as it was)
+    const others = a.end - b.start <= JITTER ? ws.filter((w) => w !== a && w !== b) : ws
+    if (b.start - a.end < 0.08 && !inWord(others, at)) out.push({ at, before: a.text, after: b.text })
   }
   return out
 }

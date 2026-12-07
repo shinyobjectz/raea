@@ -494,6 +494,65 @@ def stills_run(args, frames, first, work, env, seg, man):
     return c, out + o, s
 
 
+def _sha(path):
+    import hashlib
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def share_bundle(id):
+    """the coordinator's bundles (its keys were read with them) into the job's folder, each with its sha256, committed
+    with its ready mark: one writer, before any run reads them. 12-07, round 46: each run on a new container bundled the
+    composition again, 17-50 s of a run that drew its frames in 11 s, while a container's second run started in 1.5 s.
+    raea keys a bundle by the folder's files (their paths and times) and its own build, so a run hits only reading the
+    job's work folder where the coordinator did, and misses (bundling itself) otherwise"""
+    src, dest = CACHES["RAEA_BUNDLE_CACHE"], f"{JOBS}/{id}/bundles"
+    if not os.path.isdir(src):
+        return
+    os.makedirs(dest, exist_ok=True)
+    sums = {}
+    for n in os.listdir(src):
+        if n.endswith(".js") and os.path.isfile(f"{src}/{n}"):
+            shutil.copyfile(f"{src}/{n}", f"{dest}/{n}")
+            sums[n] = _sha(f"{dest}/{n}")
+    with open(f"{dest}/sums.json", "w") as f:
+        json.dump(sums, f)
+
+
+def took_bundle(id):
+    """the job's bundles (share_bundle) onto this container's own disk, where raea looks for them (RAEA_BUNDLE_CACHE):
+    each only whole, its sha256 as the coordinator wrote it. A volume read mid-commit came back as zeros once (12-05,
+    "bundle.js: String contained internal null bytes"); a bundle that doesn't match is left out, and raea bundles itself"""
+    src, dest = f"{JOBS}/{id}/bundles", CACHES["RAEA_BUNDLE_CACHE"]
+    try:
+        with open(f"{src}/sums.json") as f:
+            sums = json.load(f)
+    except (OSError, ValueError):
+        return None
+    os.makedirs(dest, exist_ok=True)
+    took = 0
+    for n, want in sums.items():
+        if os.path.exists(f"{dest}/{n}"):
+            continue
+        try:
+            tmp = f"{dest}/.{n}.part"
+            shutil.copyfile(f"{src}/{n}", tmp)
+            if _sha(tmp) == want:
+                os.replace(tmp, f"{dest}/{n}")
+                took += 1
+            else:
+                os.remove(tmp)
+        except OSError:
+            pass
+    return took
+
+
+def bundled_here(before):
+    """how many bundles raea wrote on this container during a run: 0 when the shared one was a hit"""
+    d = CACHES["RAEA_BUNDLE_CACHE"]
+    return len([n for n in os.listdir(d) if n.endswith(".js")]) - before if os.path.isdir(d) else None
+
+
 def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=None):
     # where a part's time goes besides raea's own frames, said in the job's log (farm_plan._landed): 12-06, a round's
     # 36-frame parts took 20-58 s each while raea drew the same 36 frames in under 10 s on a box, and nothing said where
@@ -505,6 +564,9 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
     if probe or frames is None or not os.path.exists(f"{JOBS}/{id}/ready"):
         vol.reload()
     reload_s = time.time() - began
+    took = took_bundle(id) if frames is not None and not probe else None
+    d = CACHES["RAEA_BUNDLE_CACHE"]
+    before = len([n for n in os.listdir(d) if n.endswith(".js")]) if os.path.isdir(d) else 0
     if probe:
         code, out, s = run(["raea", *args, "--frame", "0", "-o", "/tmp/probe.png", "--manifest", "/tmp/probe.json"], cwd=work, env=env)
         code, out = lavapipe_failed(code, out, env)
@@ -550,7 +612,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
             m = json.load(open(man))
         except Exception:
             m = None
-        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m,
+        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m, "bundle": None if took is None else {"took": took, "made": bundled_here(before)},
                 "began": began, "reload_s": reload_s, "seg": body, "sigill": HOST_CPU if code == -4 else None, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)
@@ -649,7 +711,7 @@ def coordinate(id: str, args: list[str], opts: dict):
         # its clips read from copies at the size they're drawn (farm_proxy.py, made on containers with no GPU)
         exe = os.path.realpath(raea_path())
         st = os.stat(exe)
-        opts = {**opts, "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit, "commit": vol.commit,
+        opts = {**opts, "share_bundle": lambda: share_bundle(id), "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit, "commit": vol.commit,
                 "proxy_make": lambda todo: raea_proxy.starmap(todo, order_outputs=False, return_exceptions=True)}
         code = farm_plan.dispatch(args, {**opts, "id": id}, work, log, raea_run, blender_run, CPU_ENV, run, vol.reload, raea_cpu_run if opts.get("cpus") else None)
     except Exception as e:  # the job's own failure, said in its log; the farm goes on

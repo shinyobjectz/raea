@@ -321,7 +321,9 @@ def _split(r):
     if r.get("work_ms") is None or r.get("reload_s") is None:
         return ""
     own = r["work_ms"] / 1000
-    return f" (its frames {own:.1f} s, raea's start and end {max(0.0, r['s'] - own):.1f} s, reloading the volume {r['reload_s']:.1f} s)"
+    b = r.get("bundle")
+    shared = "" if not b else (", the job's bundle used" if not b.get("made") else ", bundled again here (the job's missed)")
+    return f" (its frames {own:.1f} s, raea's start and end {max(0.0, r['s'] - own):.1f} s, reloading the volume {r['reload_s']:.1f} s{shared})"
 
 
 def landed_segments(got, frames):
@@ -554,6 +556,8 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         # the mark that says all a run reads is on the volume (the media, the proxies, frame 0's work), so a container
         # that sees it runs without reloading (farm.py raea_frames)
         t0 = time.time()
+        # the bundle the keys were read with, for every run to start from instead of bundling again (farm.py)
+        opts.get("share_bundle", lambda: None)()
         open(f"{os.path.dirname(work)}/ready", "w").close()
         opts.get("commit", lambda: None)()
         if time.time() - t0 >= 1:

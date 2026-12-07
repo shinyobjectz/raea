@@ -104,6 +104,10 @@ FLAT_FRAME_S = 0.6
 # a run still out once this share of a job's runs are in, and after HEDGE_AFTER times the slowest finished one (or
 # HEDGE_MIN_S more than it), is sent again to another container, and the first answer is kept (12-03: one of 21 runs took
 # 81 s where the others took 11-15, and the whole render waited on it)
+# 12-07, a Body Shop cut's 32 runs: each waited 3-17 s to start (median 9) and drew in 6-22 s, but one slow container
+# took 58.8 s and the job waited on it. Measured against the slowest finished run (44 s, a second slow one), its copy
+# would have gone at 65 s; against the median it would go near 37 s and save about 12 s. If round logs show such
+# stragglers often, measure against the median.
 HEDGE_SHARE = 0.7
 HEDGE_AFTER = 1.5
 HEDGE_MIN_S = 8.0

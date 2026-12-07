@@ -146,14 +146,13 @@ def runs(first, last, k, warm=0):
 # (11-30), the same picture at SSIM 0.9999, for about half the price a frame.
 RESERVED = {"raea": (2, 8), "blender": (4, 16), "cpu": (4, 8)}
 CPU = "CPU"  # a container with no GPU, as a run's kind
-# 3D is drawn in software (lavapipe), never by the farm's NVIDIA GPUs: on driver 620.70.06 (every GPU Modal has: T4,
-# A10, L4, L40S, A100, H100; 12-06) every raea from 0.1.10 to 0.1.17 drew a mesh's depth wrong there, the farther
-# surface over the nearer (a table over the cup on it, a mug's inside wall over its logo), with Vulkan's validation
-# layer finding nothing wrong. Bevy's own device asking for WebGPU's features only (RAEA_SHARED_DEVICE=0,
-# WGPU_SETTINGS_PRIO=webgpu) draws test/gpu/depth.tsx right but still loses the cubes of examples/games/lighting.tsx
-# under the floor, so it isn't the fix. Lavapipe draws them right, at about 2.5 s a 1080p frame on 4 cores. True
-# again once depth.tsx and lighting.tsx both draw right on a GPU
-THREE_D_ON_GPU = False
+# 3D is drawn by the farm's NVIDIA GPUs only with a raea whose shared device goes without INDIRECT_FIRST_INSTANCE on
+# NVIDIA (gpu/device features_for, 12-07): with it, driver 620.70.06 drew depth wrong on every GPU Modal has (T4 to
+# H100), the farther surface over the nearer (a table over the cup on it, a mug's inside wall over its logo, the cubes
+# of examples/games/lighting.tsx under its floor), with Vulkan's validation layer finding nothing wrong. A deploy whose
+# raea has the fix says so with RAEA_FARM_3D_GPU=1 (farm.py); without it 3D goes to lavapipe, about 2.5 s a 1080p frame
+# on 4 cores. Check a new raea or driver with test/gpu/depth.tsx and examples/games/lighting.tsx on a GPU
+THREE_D_ON_GPU = os.environ.get("RAEA_FARM_3D_GPU") == "1"
 
 
 def price(kind, seconds, cpu=None, memory_gib=None, busy=0.0):

@@ -158,6 +158,8 @@ image = (
     # a test farm's own raea (deploy/modal/build.py: an engine change built into the volume, timed here before a release
     # carries it): RAEA_FARM_BUILD=NAME at the deploy. The live farm has none, and runs the release above
     .env({"RAEA_FARM_BUILD": os.environ.get("RAEA_FARM_BUILD", "")})
+    # 3D drawn on the GPUs (farm_plan.THREE_D_ON_GPU): only with a raea that has the NVIDIA depth fix
+    .env({"RAEA_FARM_3D_GPU": os.environ.get("RAEA_FARM_3D_GPU", "")})
 )
 # raea's SDK files the box image overlays on the release (image/sdk-overlay, deploy/fly/Dockerfile), here too: the farm
 # bundles each composition it's sent with its own SDK, so the box's zone-aware <Region> never reached a render (12-05,

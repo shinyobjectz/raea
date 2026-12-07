@@ -98,7 +98,7 @@ jobs:
     # sdk/cloud's tests that need no container or farm (its npm test): the box server's pure parts and memory guard,
     # what a render sends the farm, and the farm's planner (its encode on ffmpeg), media and volume gate
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,7 +107,12 @@ jobs:
         with:
           node-version: 24
       - name: ffmpeg and numpy
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-numpy
+        # a mirror that hangs is dropped and asked again, inside 4 minutes a try (12-07: #421's job ran out its 10 minutes
+        # twice in apt-get, before a test ran)
+        run: |
+          A="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          for i in 1 2; do timeout 240 sh -c "sudo apt-get $A update -q && sudo apt-get $A install -y -q ffmpeg python3-numpy" && exit 0; echo "apt try $i failed"; done
+          exit 1
       - name: sdk/cloud tests
         working-directory: sdk/cloud
         run: npm ci --no-fund --no-audit --loglevel=error && npm test

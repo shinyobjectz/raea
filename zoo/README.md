@@ -65,6 +65,10 @@ dev = zoo.device()                  # cuda in the cloud, mps on a Mac
 A Modal image that runs zoo-managed code adds the folder: `.add_local_dir(Path.home() / "raea" / "zoo", "/root/zoo")`
 and `RAEA_ZOO=/root/zoo`.
 
-Not models, so not here: data files that ship beside them (`fixes/fixes-library.db`, packed by the release), and chat or
-image services reached over the network (Gemini, GPT, fal), which are the providers'. Hosted models we call for a
-pipeline result (Whisper on OpenRouter or Groq) are rows, with their target's `where` naming the provider.
+Hosted models are rows too (Shane 12-06: "all models need to be in zoo and their apis"): every model raea sends a
+request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, kimi.com, Replicate) has a row whose
+runtime starts `hosted API, <provider>` and whose `where` is the provider's. `zoo/check.sh --code` fails a provider host
+found in code with no such row. A catalog the person picks from (io/gen-comfy api_nodes.rs) is one row naming the file.
+
+Not models, so not here: data files that ship beside them (`fixes/fixes-library.db`, packed by the release), and
+usage-report APIs (apps/site/cloud harness/coding.ts reads Anthropic's and OpenAI's billing, not a model).

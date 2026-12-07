@@ -3,7 +3,7 @@
 #
 #   zoo/check.sh            the rules: fails on a broken one
 #   zoo/check.sh --code     also lists model ids found in code (raea, and projects/unrender when it's here) that no
-#                           row names; --strict makes any of those a failure too
+#                           row names, and hosted providers the code calls that no row names; --strict makes any of those a failure too
 #
 # Rules: every row has 9 columns, known targets and a known state; each key's rows (with its project's project/* row
 # for the targets they leave) cover cloud, mac, windows and linux once each; all of a key's own rows carry the same
@@ -64,15 +64,34 @@ awk -F'\t' '
 listed=$(awk -F'\t' '!/^#/ && NF { print $5 " " $6 }' "$tsv")
 roots=()
 raea=$(cd "$here/.." && pwd)
-for d in systems io runtime engine apps sdk core; do [ -d "$raea/$d" ] && roots+=("$raea/$d"); done
+for d in systems io runtime engine apps sdk core tools ai; do [ -d "$raea/$d" ] && roots+=("$raea/$d"); done
 unrender=${UNRENDER:-$HOME/Documents/raea/raea/projects/unrender}
 for d in footage tools people; do [ -d "$unrender/$d" ] && roots+=("$unrender/$d"); done
-orgs='onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote'
+orgs='stabilityai|atauser001|mlboydaisuke|timm|black-forest-labs|diffusers|speridlabs|moonshotai|z-ai|onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote'
 missing=$(grep -rhoE "\"($orgs)/[A-Za-z0-9._-]+\"" --include='*.rs' --include='*.ts' --include='*.py' --include='*.sh' \
-            --exclude-dir=node_modules --exclude-dir=target --exclude-dir=vendor --exclude-dir=.venv "${roots[@]}" 2>/dev/null |
-          tr -d '"' | sort -u | while read -r id; do grep -qF "$id" <<<"$listed" || echo "$id"; done)
-# chat and image APIs reached over the network are services, not models we deliver
-missing=$(grep -vE '^(google/gemini|openai/gpt|fal-ai/)' <<<"$missing" || true)
+            --exclude-dir=node_modules --exclude-dir=target --exclude-dir=vendor --exclude-dir=.venv --exclude-dir=cycles-port "${roots[@]}" 2>/dev/null |
+          tr -d '"' | grep -vE '^nvidia/cuda$' | sort -u | while read -r id; do grep -qF "$id" <<<"$listed" || echo "$id"; done)
+# hosted models are rows too (12-06, Shane: "all models need to be in zoo and their apis"): every provider host the
+# code calls needs a row whose runtime says "hosted API" and names the provider
+hosted=$(awk -F'\t' '!/^#/ && NF && $4 ~ /hosted API/ { print $4 }' "$tsv")
+while IFS='|' read -r host name; do
+  grep -rqF "$host" --include='*.rs' --include='*.ts' --include='*.py' --include='*.sh' --exclude-dir=node_modules \
+    --exclude-dir=target --exclude-dir=vendor --exclude-dir=.venv --exclude-dir=test --exclude-dir=tests "${roots[@]}" 2>/dev/null || continue
+  grep -qiF "$name" <<<"$hosted" || missing="$missing${missing:+$'\n'}$host (hosted: no row names $name)"
+done <<'EOF2'
+api.groq.com|Groq
+openrouter.ai|OpenRouter
+fal.run|fal
+api.replicate.com|Replicate
+made.app/api|made.app
+api.fish.audio|Fish
+api.minimax.io|MiniMax
+api.kimi.com|kimi.com
+api.elevenlabs.io|ElevenLabs
+generativelanguage.googleapis.com|Gemini
+api.openai.com/v1/chat|OpenAI
+api.anthropic.com/v1/messages|Anthropic
+EOF2
 if [ -n "$missing" ]; then
   echo "zoo: in code, named by no row:"
   sed 's/^/  /' <<<"$missing"

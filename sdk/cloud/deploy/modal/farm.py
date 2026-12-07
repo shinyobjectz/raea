@@ -86,9 +86,12 @@ JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "8"))
 # workspace limit holds these back as it does GPUs
 # 32 since 12-01: at 8, a 34 s ad's 16 parts ran two after another on each container, 53 s of a 104 s render, and
 # at 16 a 35 s one still drew for 73 s beside another job; the containers' seconds, and so the bill, are the same
-# 48 since 12-07 (Team's 800): a StreetTalk cut of 1,143-1,270 frames went out as 32 runs of 36-40 frames, the slowest
-# 55-66 s of a 62-113 s draw (round 45); at 48, each run holds FLAT_PART's 24, for about the same containers' seconds
-JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "48"))
+# Not 48 (12-07, round 46): with three projects' cuts out at once, about 190 containers started together, and each run's
+# raea start and end (the bundle, the fonts, each full-size take opened and read on from its keyframe, all off the
+# volume) went from 28-34 s to 58-80 s against 10 s of its own frames. The slowest run rose from 55-66 s to 88 s, the
+# keys read in 25-33 s instead of 8-10, and the first stops came later (Dutch 13.0 min, was 10.0). A run's start is
+# paid per run, and runs contend, so more of them is slower
+JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
 # 800 since 12-07: a round of three street-interview projects asks for 576 at once (18 cuts of 32 parts). At 200 (Modal
 # Starter's 250 in all) round 44's Dutch cuts drew in 147-200 s, their slowest part 46-93 s and the rest waiting for
 # containers. Modal Team holds a workspace to 5,000 or more; a part costs the same however many run at once

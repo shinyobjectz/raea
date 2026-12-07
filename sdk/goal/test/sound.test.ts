@@ -33,6 +33,10 @@ test("the sound pack's measures", async () => {
   assert.match(inWord[0].says, /“loud”/)
   assert.match(inWord[0].says, /move it to 1\.4\d s/)
   ok("an out point inside a word is an error, with the gap before it to move to")
+  // and it says how to test a new point without rendering: the take as the manifest names it, and the clip's own span
+  assert.equal(inWord[0].fix, "test each new in and out before rendering again: raea check take.mov IN-OUT (seconds in the take, like 0.90-1.70; about 2 s, no render)")
+  assert.match(editPoints(clip(0.9, 0.8, { src: "footage/take.mov" }), fps, words, take)[0].fix ?? "", /raea check footage\/take\.mov IN-OUT/)
+  ok("a cut word's fix names raea check TAKE IN-OUT, with the take's path as the manifest gives it")
 
   // in at 1.01: a hair past the start of "very" (inside the 20 ms grace), so it's on sound, not inside the word
   const onSound = editPoints(clip(1.01, 1.0), fps, words, take)

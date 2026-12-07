@@ -42,7 +42,7 @@ const SFX_UNDER = 10
 const MUSIC_LOST = 26
 const MUSIC_FIGHTS = 10
 
-export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string }
+export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string; fix?: string }
 
 const MUSIC = /music|bed|score/i
 const SFX = /sfx|fx|effect|foley|sting/i
@@ -252,7 +252,10 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
           ? `there's no pause within ${NEAR * 1000} ms; the nearest boundary between words is ${secs(bound.at)} in ${name} (${ms(bound.at)}, between “${bound.before}” and “${bound.after}”): cut there, or at another pause`
           : nowhere
     if (word) {
-      out.push({ level: "error", kind: "edit-in-word", at: cutAt, says: `${where} cuts “${word.text}” (${secs(word.start)}–${secs(word.end)}) in two: ${move}` })
+      // a new point is tested in seconds, not by the next render (12-07: round 46's Dutch agent moved four cut words to new
+      // ones over three render passes of about 4 minutes each)
+      const take = path.isAbsolute(c.src) ? name : c.src
+      out.push({ level: "error", kind: "edit-in-word", at: cutAt, says: `${where} cuts “${word.text}” (${secs(word.start)}–${secs(word.end)}) in two: ${move}`, fix: `test each new in and out before rendering again: raea check ${take} IN-OUT (seconds in the take, like ${tin.toFixed(2)}-${tout.toFixed(2)}; about 2 s, no render)` })
       continue
     }
     // the 10 ms just inside the cut: a word's onset a frame or two after an in point is a tight cut, not a cut one
@@ -366,6 +369,6 @@ export default check<FileFacts>(
       return
     }
     const { findings } = await soundOf(f)
-    for (const x of findings) found({ level: x.level, says: x.says, seconds: x.at ?? undefined })
+    for (const x of findings) found({ level: x.level, says: x.says, seconds: x.at ?? undefined, ...(x.fix ? { fix: x.fix } : {}) })
   },
 )

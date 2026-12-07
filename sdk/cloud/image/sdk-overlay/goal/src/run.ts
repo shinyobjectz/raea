@@ -24,6 +24,7 @@ import { renderAlone } from "./packs/render.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
 import { placeReport } from "./packs/place.ts"
+import { editPoints } from "./packs/sound.ts"
 import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
 
@@ -291,10 +292,12 @@ const positional = (a: string[], valued: string[]) => a.filter((x, i) => !x.star
 
 const USAGE = `raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
-raea make place FILE [--at S[,S...]] [--box WxH]`
+raea make place FILE [--at S[,S...]] [--box WxH]
+raea check TAKE IN-OUT [IN-OUT...]`
 
 export async function main(argv: string[]): Promise<number> {
   const [verb, ...a] = argv
+  if (verb === "check" && a.some((x) => SPAN.test(x))) return pointsMain(a)
   if (verb === "check") {
     const at = (flag(a, "--at") ?? "done") as Moment
     if (!MOMENTS.includes(at)) {
@@ -337,6 +340,40 @@ export async function main(argv: string[]): Promise<number> {
     return 0
   }
   return usage()
+}
+
+/** a clip's span in its take's own seconds, like 85.01-91.40 */
+const SPAN = /^\d+(\.\d+)?-\d+(\.\d+)?$/
+
+/** `raea check TAKE IN-OUT [IN-OUT...]`: whether a clip of TAKE from IN to OUT (seconds in TAKE) starts and
+ *  ends between words, judged as the render check's sound pack judges a cut's clips, before anything is rendered. 12-07:
+ *  round 46's Dutch agent moved four cut words to new cut words over three render passes of about 4 minutes each,
+ *  learning whether each new point was clean only from the next render. Exit 1 when a point cuts a word. */
+async function pointsMain(a: string[]): Promise<number> {
+  const take = a.find((x) => !x.startsWith("-") && !SPAN.test(x))
+  const spans = a.filter((x) => SPAN.test(x)).map((x) => x.split("-").map(Number)).filter(([i, o]) => o > i)
+  if (!take || !existsSync(take) || !spans.length) {
+    console.error("raea check TAKE IN-OUT [IN-OUT...]: seconds in TAKE, like raea check footage/Interview2.mp4 85.01-91.40")
+    return 2
+  }
+  const abs = path.resolve(take)
+  let words: media.Word[]
+  try {
+    words = await media.words(abs, true)
+  } catch (e) {
+    console.error(`raea check ${path.basename(take)}: ${(e as Error).message}`)
+    return 2
+  }
+  const FPS = 1000
+  let bad = 0
+  for (const [tin, tout] of spans) {
+    const found = editPoints({ src: abs, from: 0, to: Math.round((tout - tin) * FPS), at: tin }, FPS, words, media.levels(abs, tin - 0.5, tout + 0.5))
+    const errors = found.filter((x) => x.level === "error")
+    bad += errors.length
+    console.log(`${errors.length ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
+    for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
+  }
+  return bad ? 1 : 0
 }
 
 function usage(): number {

@@ -464,18 +464,68 @@ with tempfile.TemporaryDirectory() as d:
     assert fp.true_peak(f"{d}/sound.wav", run) > fp.CEILING_DBTP - 0.5
 ok(f"a joined render's sound is held at {fp.CEILING_DBTP:g} dBTP after AAC (came back at {tp:.2f})")
 
-# a clip whose take isn't in the project stops the job once its keys are read, naming the takes nearest its name
-# (12-07, round 52: footage/TheBodyShop_Angle1_Broll1.mp4, built from pieces, isn't in the library; every run failed on it)
+# a CPU run refused for an input that isn't in the job ends the job at once, the nearest names said, and nothing goes to
+# a GPU; a SIGILL, or a file that's there but won't decode, still goes back to one (12-07, round 52 and #415's farm test)
 with tempfile.TemporaryDirectory() as d:
-    os.makedirs(f"{d}/footage")
-    for n in ["Acme_Angle1_Broll2.mp4", "Acme_Angle2_Broll1.mp4", "Acme_Angle2_Broll3.mp4", "Acme_Angle1_Interview2.mp4"]:
-        open(f"{d}/footage/{n}", "wb").close()
-    clips = [{"src": "footage/Acme_Angle1_Interview2.mp4"}, {"src": "footage/Acme_Angle1_Broll1.mp4"}, {"src": "footage/Acme_Angle1_Broll1.mp4"},
-             {"src": "media/bed.mp3"}, {"src": "https://cdn.test/x.mp4"}]
-    gone = fp.absent({"sounds": {"clips": clips}}, d)
-    assert len(gone) == 1, gone
-    assert gone[0].startswith("footage/Acme_Angle1_Broll1.mp4 isn't in the project"), gone
-    assert "Acme_Angle1_Broll2.mp4" in gone[0] and "Acme_Angle2_Broll1.mp4" in gone[0], gone
-    assert fp.absent({"sounds": {"clips": clips[:1]}}, d) == []
-    assert fp.absent(None, d) == [] and fp.absent({"sounds": None}, d) == []
-ok("a clip whose take isn't in the project stops the job after its keys, naming the nearest takes")
+    os.makedirs(f"{d}/work/footage")
+    for n in ["Acme_Angle1_Broll2.mp4", "Acme_Angle2_Broll1.mp4", "Acme_Angle1_Interview2.mp4", "faces.json"]:
+        open(f"{d}/work/footage/{n}", "wb").close()
+    gone = f"{d}/work/footage/Acme_Angle1_Broll1.mp4"
+    refused = (f"[WARN symphonia] x\nREFUSED  {gone}: no backend reads it (ffmpeg: {gone}: no video frames; soft: {gone}: "
+               "No such file or directory (os error 2))\nThe file is unchanged since raea last refused it")
+    bad = (f"REFUSED  {d}/work/footage/Acme_Angle2_Broll1.mp4: no backend reads it (ffmpeg: moov atom not found; soft: "
+           "unsupported codec)")
+
+    class Runs:
+        def __init__(self, answers):
+            self.answers, self.taken = answers, 0
+
+        def starmap(self, calls, order_outputs=False, return_exceptions=True):
+            for a in self.answers:
+                self.taken += 1
+                yield a
+
+    calls = [("r", i, None, i * 30) for i in range(4)]
+    run = lambda first, code, out: {"code": code, "out": out, "s": 1.0, "frames": 30, "first": first, "kind": "CPU", "cpu": "AMD"}
+    lines, again = [], [("old",)]
+    fn = Runs([run(0, 0, ""), run(30, 1, refused), run(60, 0, ""), run(90, 1, refused)])
+    code = fp.spread(fn, "CPU", calls, lambda m, err=False: lines.append((m, err)), "frames", got=[], again=again)
+    said = " ".join(m for m, _ in lines)
+    assert code == 1 and again == [] and fn.taken == 2, (code, again, fn.taken)
+    assert "footage/Acme_Angle1_Broll1.mp4 isn't in the project" in said and "frames from 30" in said and "no GPU" in said, said
+    assert "Acme_Angle1_Broll2.mp4" in said and "Acme_Angle2_Broll1.mp4" in said and "faces.json" not in said, said
+    assert any(e for _, e in lines)
+    # not stopped: a file there that won't decode, and a SIGILL, each go back to a GPU as before
+    for out, code_ in ((bad, 1), ("", -4)):
+        again = []
+        fn = Runs([run(0, code_, out), run(30, 0, "")])
+        assert fp.spread(fn, "CPU", calls[:2], lambda m, err=False: None, "frames", got=[], again=again) == 0 and fn.taken == 2
+        assert again == [calls[0]], again
+    assert fp.missing(refused) == gone and fp.missing(bad) is None and fp.missing("") is None
+    # hedged() the same: the first refusal ends it, every run still out cancelled
+    class Handle:
+        def __init__(self, r):
+            self.r, self.cancelled = r, False
+
+        def get(self, timeout=None):
+            if self.r is None:
+                raise TimeoutError()
+            return self.r
+
+        def cancel(self):
+            self.cancelled = True
+
+    class Spawns:
+        def __init__(self, answers):
+            self.answers, self.handles = list(answers), []
+
+        def spawn(self, *c):
+            self.handles.append(Handle(self.answers.pop(0)))
+            return self.handles[-1]
+
+    lines, again = [], []
+    fn = Spawns([run(0, 0, ""), run(30, 1, refused), None, None])
+    code = fp.hedged(fn, "CPU", calls, lambda m, err=False: lines.append((m, err)), "frames", got=[], again=again, pause=lambda s: None)
+    assert code == 1 and again == [] and [h.cancelled for h in fn.handles[2:]] == [True, True], (code, again)
+    assert "isn't in the project" in " ".join(m for m, _ in lines)
+ok("a CPU run refused for an input that isn't in the job ends it at once with the nearest names; a SIGILL or a bad file still goes to a GPU")

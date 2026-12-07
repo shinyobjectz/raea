@@ -308,6 +308,10 @@ def spread(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
     # an exception doesn't say which call raised it, so with `again` every call that didn't land goes back
     left = {c[3]: c for c in calls if len(c) > 3} if again is not None else {}
     for r in fn.starmap(calls, order_outputs=False, return_exceptions=True):
+        if again is not None and stops_missing(r, log, again):
+            if bill and isinstance(r, dict):
+                bill.add(r)
+            return 1
         c = _landed(r, kind, log, what, bill, got, again)
         if c is None:
             continue
@@ -341,30 +345,37 @@ def landed_segments(got, frames):
                 f.write(body)
 
 
-CLIP_VIDEO = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
+# raea's refusal of an input that isn't there: the file's path, then ffmpeg's and raea's own reader both saying so. Only
+# this ends a job at its first run; a SIGILL, a driver fault or a file a reader can't decode still goes to a GPU
+MISSING = re.compile(r"^REFUSED\s+(\S+): no backend reads it \(.*No such file or directory", re.M)
 
 
-def absent(keyed, work):
-    """The video clips the piece's keys name whose file isn't in the job, each said with the takes nearest its name;
-    [] when every one is there, or the keys name none. A missing sound file only plays as silence (raea says so), so
-    only video is held."""
+def missing(out):
+    """the input a failed run's output says isn't there (MISSING), or None"""
+    m = MISSING.search(out or "")
+    return m.group(1) if m else None
+
+
+def stops_missing(r, log, again):
+    """A CPU run that came back refusing an input that isn't in the job ends the job here, its file and the nearest
+    names in its folder said, and nothing goes to a GPU: every other run reads the same file (12-07, round 52: Body
+    Shop named footage/TheBodyShop_Angle1_Broll1.mp4, a take the library hasn't got; its 32 runs failed on it, 6 failed
+    again on GPUs, and the agent heard after 178 s). True when it did. The keys can't catch it first: they leave a
+    clip whose file is missing out of their sounds (raea: "no sound file ..., so it's silent")."""
     import difflib
 
-    clips = ((keyed or {}).get("sounds") or {}).get("clips") or []
-    srcs = sorted({c.get("src") for c in clips if isinstance(c, dict) and isinstance(c.get("src"), str)})
-    out = []
-    for src in srcs:
-        if "://" in src or src.startswith("data:") or not src.lower().endswith(CLIP_VIDEO):
-            continue
-        p = src if os.path.isabs(src) else os.path.join(work, src)
-        if os.path.exists(p):
-            continue
-        folder = os.path.dirname(p)
-        there = sorted(n for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.lower().endswith(CLIP_VIDEO))
-        near = difflib.get_close_matches(os.path.basename(src), there, n=3, cutoff=0.5)
-        out.append(f"{src} isn't in the project (no such file), so its clips can't draw: the job stops here."
-                   + (f" Its nearest takes: {', '.join(near)}" if near else f" {os.path.dirname(src) or '.'}/ holds {len(there)} videos"))
-    return out
+    path = missing(r.get("out")) if isinstance(r, dict) and r.get("code") else None
+    if not path:
+        return False
+    rel = path.split("/work/", 1)[1] if "/work/" in path else path
+    folder = os.path.dirname(path)
+    there = sorted(n for n in (os.listdir(folder) if os.path.isdir(folder) else []) if "." in n and not n.endswith(".json"))
+    near = difflib.get_close_matches(os.path.basename(path), there, n=3, cutoff=0.5)
+    log(f"raea farm: {rel} isn't in the project (no such file), so no frame that reads it can draw: the job stops at its "
+        f"first run (frames from {r.get('first')}), and no GPU draws it again."
+        + (f" The nearest names there: {', '.join(near)}" if near else f" {os.path.dirname(rel) or '.'}/ holds {len(there)} files"), err=True)
+    again.clear()
+    return True
 
 
 def _said(out, n=3):
@@ -440,6 +451,16 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
                     pass
             del out[first]
             took.append(clock() - o["at"])
+            if again is not None and stops_missing(r, log, again):
+                if bill and isinstance(r, dict):
+                    bill.add(r)
+                for rest in out.values():
+                    for h in rest["h"]:
+                        try:
+                            h.cancel()
+                        except Exception:
+                            pass
+                return 1
             c = _landed(r, kind, log, what, bill, got, again)
             if c is None:
                 again.append(o["call"])
@@ -487,14 +508,6 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     can_flat = bool(video and cpu_render and not opts.get("gpu") and opts.get("nv") != "1")
     # what each frame draws, as a key (farm_keys.py): read here with nothing drawn, when this raea has --keys
     keyed, keys_s = farm_keys.read(rest, work, run, cpu_env, f"/tmp/{id}-keys.json") if video and opts.get("keys") else (None, 0)
-    # a clip whose take isn't in the project stops the job here, its keys read, rather than after every run has drawn to
-    # it and failed (12-07, round 52: Body Shop built footage/TheBodyShop_Angle1_Broll1.mp4, a take the library doesn't
-    # have; its 32 runs and 6 GPU runs failed on it, and the agent heard after 178 s)
-    gone = absent(keyed, work)
-    if gone:
-        for g in gone:
-            log(f"raea farm: {g}", err=True)
-        return 1
 
     def probed():
         p = bill.add(waited(render, log, id, rest, probe=True))

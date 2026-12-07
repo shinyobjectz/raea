@@ -177,6 +177,10 @@ if os.path.isdir(os.path.join(OVERLAY, "video")):
         "$O/video/src/registry.tsx $S/video/src/ && cp $O/video/package.json $S/video/package.json && "
         "cp $O/raea/src/index.tsx $S/raea/src/index.tsx && echo 'overlay: zones'; fi"
     )
+    # the floor pack, always: a farm run's after-render check read the release's, whose fallback to `raea check`
+    # measured again inside itself, 28-80 s of every 40-88 s run (12-07, round 46; raea #402 fixed the overlay's)
+    if os.path.isfile(os.path.join(OVERLAY, "goal", "src", "packs", "floor.ts")):
+        image = image.run_commands("cp /opt/sdk-overlay/goal/src/packs/floor.ts /opt/raea/share/raea/sdk/goal/src/packs/floor.ts && echo 'overlay: floor'")
 # last: files added without copy (these) can't be followed by a build step
 image = image.add_local_python_source("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words")
 

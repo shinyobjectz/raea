@@ -2,7 +2,7 @@
 // with its render manifest): clipped text, contrast, safe areas, freezes, flashing, cues, loudness, blotching, a
 // placeholder brand kit
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { check, found } from "raea/check"
@@ -73,11 +73,28 @@ export function floorAhead(f: FileFacts): void {
   const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
   const key = aheadKey(f.abs, m)
   if (ahead.has(key) || keptFloor(f.abs, m)) return
+  sweepAhead()
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-ahead-"))
   const args = [f.abs, ...(m ? ["--manifest", m] : [])]
-  const bg = 'B="$1"; D="$2"; shift 2; ("$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
+  // bounded as floorAheadOr's wait is (10 minutes), where the machine has timeout: a check that ends before the floor's
+  // turn (an early stop, a throw) leaves no measure running on
+  const bg = 'B="$1"; D="$2"; shift 2; T=; command -v timeout > /dev/null && T="timeout 600"; ($T "$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
   const r = spawnSync("sh", ["-c", bg, "sh", RAEA, dir, ...args], { cwd: f.root, env: { ...process.env, RAEA_RECORD: "off", [MEASURING]: "1" } })
   if (r.status === 0) ahead.set(key, dir)
+}
+
+/** floorAhead's folders an earlier check left behind (it ended before the floor's turn): gone after 15 minutes */
+function sweepAhead(): void {
+  const tmp = os.tmpdir()
+  try {
+    for (const n of readdirSync(tmp)) {
+      if (!n.startsWith("raea-floor-ahead-")) continue
+      const d = path.join(tmp, n)
+      try {
+        if (Date.now() - statSync(d).mtimeMs > 15 * 60_000) rmSync(d, { recursive: true, force: true })
+      } catch {}
+    }
+  } catch {}
 }
 
 /** floorOf, reading a measure floorAhead started when there is one: waited for (up to 10 minutes), then its report, or

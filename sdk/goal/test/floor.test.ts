@@ -3,7 +3,8 @@ import { expect, test } from "bun:test"
 import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { faultsOf, floorOf, type Measured } from "../src/packs/floor.ts"
+import { blacks, dropped, faultsOf, floorOf, type Measured } from "../src/packs/floor.ts"
+import { spawnSync } from "node:child_process"
 
 test("a floor report is kept: measured once, again when the video is newer, and always while it holds an error", () => {
   const d = mkdtempSync(path.join(tmpdir(), "raea-floor-kept-"))
@@ -55,4 +56,24 @@ test("text at the right edge above the app's buttons isn't in its UI zone; below
 test("where a cut's brand kit came from is a warning for the person, never an error in the cut (12-05, run 39 Body Shop)", () => {
   const kit = { level: "error" as const, says: "styled from a placeholder kit: raea brand's fetch of acme.test was thin (55 of the 95 variables its colours and faces use are set by script, not in its CSS)" }
   expect(faultsOf([kit])).toEqual([{ ...kit, level: "warn" }])
+})
+
+test("black picture where the edit shows clips and text is dropped drawing, an error; a cut to black is not (12-07)", () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-floor-black-"))
+  try {
+    // 1 s of picture, 1.5 s of black, 1 s of picture, then 1 s of black the edit means (nothing shown)
+    const v = path.join(d, "b.mp4")
+    const lit = "testsrc=size=64x64:rate=30:d=1"
+    const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", lit, "-f", "lavfi", "-i", "color=c=black:s=64x64:r=30:d=1.5", "-f", "lavfi", "-i", lit, "-f", "lavfi", "-i", "color=c=black:s=64x64:r=30:d=1",
+      "-filter_complex", "[0][1][2][3]concat=n=4:v=1:a=0", "-c:v", "libx264", "-pix_fmt", "yuv420p", v])
+    expect(r.status).toBe(0)
+    const found = blacks(v)
+    expect(found.length).toBe(2)
+    const frames = Array.from({ length: 135 }, (_, frame) => ({ frame, videos: frame < 105 ? [{ opacity: 1 }] : [], text: [] }))
+    const out = dropped(found, { fps: 30, frames })
+    expect(out.map((x) => x.level)).toEqual(["error"])
+    expect(out[0].says).toMatch(/black from 1\.0\d s to 2\.5\d s, where the edit shows its clips and text/)
+  } finally {
+    rmSync(d, { recursive: true, force: true })
+  }
 })

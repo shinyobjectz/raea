@@ -72,6 +72,10 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/run.ts; \
 # and told round 42's Body Shop agent to cut there ("Come" stayed cut in two)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
     if grep -q 'if (b.start - a.end < 0.08) out.push' "$f"; then cp image/sdk-overlay/goal/src/packs/sound.ts "$f" && echo "overlay: sound.ts"; fi
+# 12-07: 0.1.17's check read a stretch of black picture (lavapipe drew no page) only as "nothing changes"; the floor pack
+# now says where the picture is black while the edit shows its clips and text
+RUN f=/opt/raea/share/raea/sdk/goal/src/packs/floor.ts; \
+    if ! grep -q 'export function dropped' "$f"; then cp image/sdk-overlay/goal/src/packs/floor.ts "$f" && echo "overlay: floor.ts"; fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

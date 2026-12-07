@@ -84,8 +84,40 @@ export const faultsOf = (xs: Measured[]) =>
     .map(aboveRail)
     .filter((x): x is Measured => !!x)
 
+/** a stretch shorter than this (s) of black picture isn't read: a cut's own dip to black */
+export const BLACK_MIN = 0.5
+/** the stretches (s) a video's picture is black: ffmpeg's blackdetect, 98% of its pixels under 10% light */
+export function blacks(abs: string): [number, number][] {
+  const r = spawnSync("ffmpeg", ["-nostdin", "-hide_banner", "-i", abs, "-vf", `blackdetect=d=${BLACK_MIN}:pix_th=0.10`, "-an", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 26 })
+  return [...String(r.stderr ?? "").matchAll(/black_start:([\d.]+) black_end:([\d.]+)/g)].map((m) => [+m[1], +m[2]] as [number, number])
+}
+type Shown = { videos?: { opacity?: number }[]; text?: { opacity?: number }[] }
+/** a frame the render's manifest says shows a clip or a text (at half opacity or more) */
+const shows = (f: Shown | undefined) => !!f && [...(f.videos ?? []), ...(f.text ?? [])].some((x) => (x.opacity ?? 1) >= 0.5)
+/** black stretches where the manifest says most frames show something: drawing the renderer dropped, not a cut to black
+ *  (12-07, raea-farm-m: lavapipe without 16-bit floats compiled no page shader, and a Dutch cut was black from 22 s to
+ *  30.5 s, read only as "nothing changes for 10.5 s") */
+export function dropped(stretches: [number, number][], manifest: { fps?: number; frames?: ({ frame: number } & Shown)[] } | undefined): Measured[] {
+  const fps = manifest?.fps || 30
+  const at = new Map((manifest?.frames ?? []).map((f) => [f.frame, f]))
+  const out: Measured[] = []
+  for (const [a, b] of stretches) {
+    const frames = Array.from({ length: Math.max(1, Math.round((b - a) * fps)) }, (_, i) => Math.round(a * fps) + i)
+    if (frames.filter((n) => shows(at.get(n))).length * 2 < frames.length) continue
+    out.push({ level: "error", frames: [frames[0], frames[frames.length - 1]], says: `the picture is black from ${a.toFixed(2)} s to ${b.toFixed(2)} s, where the edit shows its clips and text: the renderer dropped their drawing`, fix: "render it again; if it comes back black, say so (it's raea's fault, not the edit's)" })
+  }
+  return out
+}
+
 export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["render", "publish", "done"] }, async (f) => {
   if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
   const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
   for (const x of faultsOf(floorOf(f.abs, m, f.root))) say(x)
+  if (m) {
+    let manifest
+    try {
+      manifest = JSON.parse(readFileSync(m, "utf8"))
+    } catch {}
+    for (const x of dropped(blacks(f.abs), manifest)) say(x)
+  }
 })

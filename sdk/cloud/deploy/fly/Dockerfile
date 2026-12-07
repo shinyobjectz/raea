@@ -68,6 +68,10 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/cut.ts; \
 # other; they're asked together now
 RUN f=/opt/raea/share/raea/sdk/goal/src/run.ts; \
     if ! grep -q 'asked of the farm together' "$f"; then cp image/sdk-overlay/goal/src/run.ts "$f" && echo "overlay: run.ts"; fi
+# 12-06: 0.1.17's sound check took the middle of two overlapping voices' words as a boundary between words, inside both,
+# and told round 42's Body Shop agent to cut there ("Come" stayed cut in two)
+RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
+    if grep -q 'if (b.start - a.end < 0.08) out.push' "$f"; then cp image/sdk-overlay/goal/src/packs/sound.ts "$f" && echo "overlay: sound.ts"; fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

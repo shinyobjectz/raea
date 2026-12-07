@@ -20,6 +20,7 @@ import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
 import * as media from "./media.ts"
 import { loadProject, type Project } from "./project.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
+import { floorAhead } from "./packs/floor.ts"
 import { renderAlone } from "./packs/render.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
@@ -216,7 +217,13 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     const kept = new Map(files.map((f) => [f.path, REUSED.includes(at) ? keptCheck(f.abs) : null]))
     // a cut's words and its scene asked of the farm together, before its checks run one by one (12-06: a cut's check
     // waited 66 s for its words, then asked for its scene; both are kept on the file's facts, so each check reads them)
-    if (contract?.kind === "cut") for (const f of files) if (f.kind === "video" && !kept.get(f.path)) for (const p of [f.words(), f.scene()]) p.catch(() => {})
+    // its floor first, in the background: the longest of its checks (44 s of a 78 s check, 12-07), measured while the rest run
+    if (checks.some((c) => c.id === "floor")) for (const f of files) if (!kept.get(f.path)?.checks.includes("floor")) floorAhead(f)
+    const asked: Promise<unknown>[] = []
+    if (contract?.kind === "cut") for (const f of files) if (f.kind === "video" && !kept.get(f.path)) for (const p of [f.words(), f.scene()]) asked.push(p.catch(() => {}))
+    // and waited for before any check runs: raea's runtime moves no fetch on while a check holds the thread in a spawnSync
+    // (12-07: the words and scene waited out the floor's 44 s, then took their own 23 s), while the floor started above runs
+    await Promise.all(asked)
     for (const c of checks) {
       if (c.over === "job") keep(contract ? name : null, null, await runOnce([{ check: c, on: j }]))
       else

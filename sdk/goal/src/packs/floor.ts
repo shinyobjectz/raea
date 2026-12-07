@@ -60,6 +60,64 @@ export function floorOf(abs: string, manifest: string | undefined, cwd: string, 
   return findings
 }
 
+/** a floor measure started in the background (floorAhead): its folder holds check.json, its log, and `done` when over */
+const ahead = new Map<string, string>()
+const aheadKey = (abs: string, manifest: string | undefined) => `${abs}|${manifest ?? ""}`
+
+/** A made video's floor measure, started in the background before the check's words and scene are waited on (run.ts);
+ *  its findings are read when the floor check's turn comes (floorAheadOr). 12-07: a StreetTalk cut's check took 78 s on
+ *  a box, 44 s of it the floor, measured only when its turn came. raea's runtime has no async spawn, so the measure runs
+ *  through sh, detached from the check. */
+export function floorAhead(f: FileFacts): void {
+  if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
+  const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
+  const key = aheadKey(f.abs, m)
+  if (ahead.has(key) || keptFloor(f.abs, m)) return
+  const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-ahead-"))
+  const args = [f.abs, ...(m ? ["--manifest", m] : [])]
+  const bg = 'B="$1"; D="$2"; shift 2; ("$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
+  const r = spawnSync("sh", ["-c", bg, "sh", RAEA, dir, ...args], { cwd: f.root, env: { ...process.env, RAEA_RECORD: "off", [MEASURING]: "1" } })
+  if (r.status === 0) ahead.set(key, dir)
+}
+
+/** floorOf, reading a measure floorAhead started when there is one: waited for (up to 10 minutes), then its report, or
+ *  a refusal as a note; anything else is measured here, as floorOf would */
+export function floorAheadOr(abs: string, manifest: string | undefined, cwd: string): Measured[] {
+  const key = aheadKey(abs, manifest)
+  const dir = ahead.get(key)
+  if (!dir) return floorOf(abs, manifest, cwd)
+  ahead.delete(key)
+  try {
+    for (let i = 0; i < 2400 && !existsSync(path.join(dir, "done")); i++) spawnSync("sleep", ["0.25"])
+    const out = path.join(dir, "check.json")
+    let findings: Measured[] | null = null
+    if (existsSync(out)) findings = (JSON.parse(readFileSync(out, "utf8")).findings ?? []) as Measured[]
+    else {
+      const said = existsSync(path.join(dir, "log")) ? readFileSync(path.join(dir, "log"), "utf8").trim() : ""
+      if (/\bREFUSED\b/.test(said)) findings = [{ level: "note", says: `raea floor couldn't measure ${path.basename(abs)}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}` }]
+    }
+    if (!findings) return floorOf(abs, manifest, cwd)
+    try {
+      writeFileSync(`${stem(abs)}.${FLOOR_EXT}`, `${JSON.stringify({ raea: raeaVersion(), findings })}\n`)
+    } catch {}
+    return findings
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** whether floorOf would use the kept report for this video as it stands */
+function keptFloor(abs: string, manifest: string | undefined): boolean {
+  try {
+    const kept = `${stem(abs)}.${FLOOR_EXT}`
+    const k = JSON.parse(readFileSync(kept, "utf8")) as { raea: string; findings: Measured[] }
+    const fresh = when(kept) >= when(abs) && (!manifest || when(kept) >= when(manifest))
+    return fresh && k.raea === raeaVersion() && !k.findings.some((x) => x.level === "error")
+  } catch {
+    return false
+  }
+}
+
 const say = (x: Measured) => found({ level: x.level, says: x.says, fix: x.fix ?? undefined, frames: x.frames ?? undefined })
 
 /** what the floor reports that isn't a fault in the delivery (12-04, round 26: 48 of Elfster's 85 floor lines were
@@ -120,7 +178,7 @@ export function dropped(stretches: [number, number][], manifest: { fps?: number;
 export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["render", "publish", "done"] }, async (f) => {
   if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
   const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
-  for (const x of faultsOf(floorOf(f.abs, m, f.root))) say(x)
+  for (const x of faultsOf(floorAheadOr(f.abs, m, f.root))) say(x)
   if (m) {
     let manifest
     try {

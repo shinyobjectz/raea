@@ -18,9 +18,12 @@ place(6.73, p, false, fps) === 205 || fail(`end 6.73 -> frame ${place(6.73, p, f
 // a point inside a place stays on its own frame
 place(41, p, true, fps) === 1230 || fail("a start inside a place stays")
 // a place no frame falls in is passed over (9.50-9.51 holds no 1/30 s frame)
-place(9.5, p, false, fps) === 205 || place(9.5, p, false, fps) === null || fail("a place with no frame inside is never used")
+{ const f = place(9.5, p, false, fps); (f === null || f / fps < 9.51 || f / fps > 9.52) || fail("a place with no frame inside is never used") }
 place(9.5, { in: [], out: [[9.51, 9.52]] }, false, fps) === null || fail("no frame inside: none")
-// nothing within 0.8 s, or no places for the take: null (Cut.tsx then keeps the words-only clear)
+// round 55: Body Shop's start at 147.23, inside an overlap, goes to its place at 148.02-148.04 (frame 4441, 0.803 s on)
+place(147.23, { in: [[144.12, 144.14], [148.02, 148.04]], out: [] }, true, fps) === 4441 || fail("start 147.23 -> 148.03, 0.803 s on")
+// nothing within REACH (2.5 s), or no places for the take: null (Cut.tsx then keeps the words-only clear)
 place(20, p, true, fps) === null || fail("nothing near: null")
+place(43.6, p, true, fps) === 1260 || fail("a place 1.6 s off is reached")
 place(20, undefined, true, fps) === null || fail("no places: null")
 console.log("ok")

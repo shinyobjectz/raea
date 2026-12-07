@@ -281,7 +281,10 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
     const name = rel.split("/").pop()!
     const stem = name.replace(/\.[^.]+$/, "")
     const folder = rel.includes("/") ? rel.split("/").slice(-2, -1)[0] + "/" : ""
-    return text.includes(rel) || text.includes(name) || ((!folder || text.includes(folder)) && stem.length >= 3 && (text.includes(stem) || built(stem)))
+    // or the path built whole (12-07, Body Shop: `footage/TheBodyShop_${n}.mp4` with n "Angle1_Broll2": its pieces
+    // make the path, never the stem, so both b-roll files stayed here and the agent cut them from the edit)
+    const bare = rel.replace(/\.[^.]+$/, "")
+    return text.includes(rel) || text.includes(name) || ((!folder || text.includes(folder)) && stem.length >= 3 && (text.includes(stem) || built(stem) || built(bare) || built(rel)))
   }
   const used = av.filter(named)
   // footage/originals/ (the full-size takes, gigabytes) goes only when a source names it, even when none names anything

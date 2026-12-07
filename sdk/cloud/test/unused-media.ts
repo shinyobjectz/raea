@@ -41,4 +41,8 @@ same(unusedMedia(project({ ...takes, "cut_a.tsx": "export default () => null" })
 // a name built from the source's pieces (12-06, Body Shop: `A2 + "Broll3"`): the take goes, the others stay
 same(unusedMedia(project({ ...takes, "cut_a.tsx": `const A1 = "Angle1-"; const clips = [c(A1 + "Take2", 1, 2)]; <Video src={\`footage/\${clip}.mp4\`} />` })),
   ["footage/Angle1-Take1.mp4", "footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a name built from pieces")
+// a path built whole by a helper (12-07, Body Shop: `footage/TheBodyShop_${n}.mp4` called with "Angle1_Broll2"): the
+// pieces make the path, not the file's stem, so the b-roll stayed here, the farm refused it, and the agent dropped it
+same(unusedMedia(project({ ...takes, "data.ts": 'const T = (n: string) => `footage/Angle1-${n}.mp4`; const B = (take: string, asset: string) => ({ src: T(take), asset: T(asset) }); B("Take1", "Take2")' })),
+  ["footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a path built whole by a helper")
 console.log("ok")

@@ -23,9 +23,11 @@ fn said(e: rolldown_error::BatchedBuildDiagnostic) -> String {
 
 /// a rendered diagnostic (`full`) led by its place, from the frame's head "╭─[ PATH:LINE:COL ]", and the source there
 fn lead(msg: &str, full: &str) -> String {
-    let Some(place) = full.lines().find_map(|l| l.split_once("─[ ").and_then(|(_, r)| r.trim_end().strip_suffix(']')).map(str::trim)) else {
+    let Some(at) = full.find("─[ ") else {
         return full.to_string();
     };
+    let rest = &full[at + "─[ ".len()..];
+    let place = rest[..rest.find(']').unwrap_or(rest.len())].trim();
     let mut parts = place.rsplitn(3, ':');
     let (col, line, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or(place));
     // a path the frame wrote from outside the folder raea runs in (../../..) is named by its file

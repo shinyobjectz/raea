@@ -831,8 +831,10 @@ def read_scenes(frames):
 # A cut's frames went through the API's one core one after another, inside its event loop: 70 frames of a 35 s ad took
 # 37-47 s, and for that long every other call waited (a render's start 48 s, /v1/health 41 s, each job's follow; 12-01).
 # More than SCENE_HERE frames are shared out to these, SCENE_PART each; fewer are read in the API on a thread.
-SCENE_HERE = 4
-SCENE_PART = 6
+# A frame takes about 1.3 s (five models), so a part of 6 is about 9 s even warm: a 28 s cut's 57 frames took 8.9 s warm
+# and 12.3 s cold, and each cut's check waited on it (12-07, round 58: Dutch's four publishes 85-93 s each). Parts of 2.
+SCENE_HERE = 2
+SCENE_PART = 2
 
 
 # A finished job's files packed (GET out) and the job removed (DELETE), each in a container of its own, one request at a
@@ -855,7 +857,8 @@ def drop_job(id: str):
     vol.commit()
 
 
-@app.function(cpu=2, memory=4096, timeout=600, max_containers=CPUS, scaledown_window=60)
+# kept up as the CPU runs are (CPU_SCALEDOWN): a round checks its cuts minutes apart, and each check met cold ones
+@app.function(cpu=2, memory=4096, timeout=600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
 def scene_run(frames: list[str]) -> list:
     return read_scenes(frames)
 

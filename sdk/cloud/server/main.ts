@@ -145,8 +145,9 @@ export function socketEnv(headers: Record<string, string | string[] | undefined>
  *  (11-21: a render backgrounded, the turn ended, the project stopped with nothing to show), and a render through
  *  raea's MCP tools or in the shell gets half an hour. Every MCP tool's schema is in the prompt from the start
  *  (ENABLE_TOOL_SEARCH=false): deferred, they cost a ToolSearch step each, and a call made before it guessed its input
- *  (12-07, round 43's playable: generate without its model, "This tool's input schema was not in your prompt") */
-const RUN_DEFAULTS: Record<string, string> = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", BASH_DEFAULT_TIMEOUT_MS: "1800000", BASH_MAX_TIMEOUT_MS: "3600000", MCP_TOOL_TIMEOUT: "1800000", ENABLE_TOOL_SEARCH: "false" }
+ *  (12-07, round 43's playable: generate without its model, "This tool's input schema was not in your prompt"), and a silent MCP call isn't cut at
+ *  300 s (CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT; 12-07, round 43's renders aborted at 300-329 s while the farm drew) */
+const RUN_DEFAULTS: Record<string, string> = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", BASH_DEFAULT_TIMEOUT_MS: "1800000", BASH_MAX_TIMEOUT_MS: "3600000", MCP_TOOL_TIMEOUT: "1800000", ENABLE_TOOL_SEARCH: "false", CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT: "1800000" }
 
 /** the container's environment less every model key: a socket with its own sign-in never falls back to the box's */
 const withoutKeys = (env: NodeJS.ProcessEnv) => {

@@ -24,6 +24,10 @@ place(9.5, { in: [], out: [[9.51, 9.52]] }, false, fps) === null || fail("no fra
 place(147.23, { in: [[144.12, 144.14], [148.02, 148.04]], out: [] }, true, fps) === 4441 || fail("start 147.23 -> 148.03, 0.803 s on")
 // nothing within REACH (2.5 s), or no places for the take: null (Cut.tsx then keeps the words-only clear)
 place(20, p, true, fps) === null || fail("nothing near: null")
-place(43.6, p, true, fps) === 1260 || fail("a place 1.6 s off is reached")
+// a place 1.6 s off is reached, MARGIN (60 ms) inside its end: 41.94 s -> frame 1258
+place(43.6, p, true, fps) === 1258 || fail(`a place 1.6 s off is reached, 60 ms in: ${place(43.6, p, true, fps)}`)
+// rounds 56 and 57: Elfster's out at 365.20 s, the first frame of 365.18-365.26, cut "I'm" when the export was heard
+// again; a place under 120 ms wide is entered at its middle (365.22 s -> frame 10957, 365.233 s)
+place(365.2, { in: [], out: [[365.18, 365.26]] }, false, fps) === 10957 || fail(`365.20 -> ${place(365.2, { in: [], out: [[365.18, 365.26]] }, false, fps)}, not 10957`)
 place(20, undefined, true, fps) === null || fail("no places: null")
 console.log("ok")

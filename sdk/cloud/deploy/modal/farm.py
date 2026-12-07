@@ -39,6 +39,7 @@ import time
 import uuid
 
 import modal
+import modal.experimental
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(os.path.dirname(HERE))
@@ -446,9 +447,20 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
 def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
     """raea_run on a container with no GPU (lavapipe draws), for a video with no 3D in it: the planner sends those
     here after frame 0 (farm_plan.raea_render), and a run that fails here or has 3D in it goes back to a GPU."""
+    global LAVAPIPE
     if not LAVAPIPE:
         return refused(probe, frames, first)
-    return raea_frames(id, args, frames, first, probe, video, CPU_ENV)
+    r = raea_frames(id, args, frames, first, probe, video, CPU_ENV)
+    if r.get("code") == -4:
+        # this host's lavapipe dies of SIGILL every time it draws (Zen 3 under gVisor, farm-parts-volume-sigill): it
+        # takes no more runs, so the coordinator's retry on another CPU container can't land here (12-07, round 57: a
+        # Body Shop cut's crashed runs all went to the GPUs, and its pass took 435 s)
+        LAVAPIPE = False
+        try:
+            modal.experimental.stop_fetching_inputs()
+        except Exception:
+            pass
+    return r
 
 
 @app.function(cpu=8, memory=8 * 1024, volumes={ROOT: vol}, timeout=3600, max_containers=CPUS, scaledown_window=SCALEDOWN)
@@ -679,7 +691,13 @@ def blender_run(id: str, blend: str, start: int, end: int, opts: dict) -> dict:
 COORD_CPU = float(os.environ.get("RAEA_FARM_COORD_CPU", "8"))
 
 
-@app.function(cpu=COORD_CPU, memory=8192, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret])
+# spare coordinators kept warm while any job runs, and each kept up a while after its job: a job's coordinator otherwise
+# starts cold behind the hundreds of part containers a round's cuts ask for (12-07, round 57: of 15 jobs, 7 heard
+# their coordinator's first line 15-222 s after the farm took them, the others in under 1 s)
+COORD_BUFFER = int(os.environ.get("RAEA_FARM_COORD_BUFFER", "4"))
+
+
+@app.function(cpu=COORD_CPU, memory=8192, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret], buffer_containers=COORD_BUFFER, scaledown_window=CPU_SCALEDOWN)
 def coordinate(id: str, args: list[str], opts: dict):
     import farm_media
     import farm_plan

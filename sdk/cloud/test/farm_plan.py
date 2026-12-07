@@ -535,3 +535,46 @@ with tempfile.TemporaryDirectory() as d:
     assert code == 1 and again == [] and [h.cancelled for h in fn.handles[2:]] == [True, True], (code, again)
     assert "isn't in the project" in " ".join(m for m, _ in lines)
 ok("a CPU run refused for an input that isn't in the job ends it at once with the nearest names; a SIGILL or a bad file still goes to a GPU")
+
+
+def _cpu_again():
+    class Handle:
+        def __init__(self, r):
+            self.r = r
+
+        def get(self, timeout=None):
+            return self.r
+
+        def cancel(self):
+            pass
+
+    class Spawns:
+        def __init__(self, answers):
+            self.answers, self.spawned = list(answers), []
+
+        def spawn(self, *c):
+            self.spawned.append(c)
+            return Handle(self.answers.pop(0))
+
+    calls = [("r", i, None, i * 30) for i in range(2)]
+    run = lambda first, code: {"code": code, "out": "", "s": 1.0, "frames": 30, "first": first, "kind": "CPU", "cpu": "AMD 25/1"}
+    # a SIGILL goes to another CPU container first, and lands there: no GPU
+    lines, again, got = [], [], []
+    fn = Spawns([run(0, -4), run(30, 0), run(0, 0)])
+    assert fp.hedged(fn, "CPU", calls, lambda m, err=False: lines.append(m), "frames", got=got, again=again, pause=lambda s: None) == 0
+    assert again == [] and len(fn.spawned) == 3 and sorted(r["first"] for r in got) == [0, 30], (again, fn.spawned)
+    assert any("another CPU container" in m for m in lines), lines
+    # crashed twice, or refused (75) and then crashed: a GPU's
+    again = []
+    fn = Spawns([run(0, 75), run(30, 0), run(0, -4)])
+    assert fp.hedged(fn, "CPU", calls, lambda m, err=False: None, "frames", got=[], again=again, pause=lambda s: None) == 0
+    assert again == [calls[0]] and len(fn.spawned) == 3, again
+    # any other failure goes to a GPU at once, as before
+    again = []
+    fn = Spawns([run(0, 1), run(30, 0)])
+    assert fp.hedged(fn, "CPU", calls, lambda m, err=False: None, "frames", got=[], again=again, pause=lambda s: None) == 0
+    assert again == [calls[0]] and len(fn.spawned) == 2, again
+
+
+_cpu_again()
+ok("a CPU run whose host crashed (SIGILL) or refused it goes to another CPU container once, then to a GPU")

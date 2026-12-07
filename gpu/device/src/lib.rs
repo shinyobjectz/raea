@@ -102,6 +102,11 @@ fn make() -> Result<Handles, String> {
     if adapter.get_info().device_type == wgpu::DeviceType::DiscreteGpu {
         features.remove(wgpu::Features::MAPPABLE_PRIMARY_BUFFERS);
     }
+    let info = adapter.get_info();
+    let features = features_for(features, info.vendor, info.backend, std::env::var("RAEA_GPU_FEATURES").ok().as_deref());
+    if std::env::var_os("RAEA_GPU_FEATURES_LOG").is_some() {
+        eprintln!("raea gpu features: {}", features.iter_names().map(|(n, _)| n).collect::<Vec<_>>().join(" "));
+    }
     let limits = adapter.limits();
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("raea shared"),
@@ -124,6 +129,46 @@ fn make() -> Result<Handles, String> {
     Ok((instance, adapter, device, queue))
 }
 
+/// NVIDIA's PCI vendor id
+const NVIDIA: u32 = 0x10de;
+
+/// The features the shared device asks for, of those the adapter has.
+///
+/// On NVIDIA under Vulkan it goes without INDIRECT_FIRST_INSTANCE, so Bevy batches its draws on the CPU instead of
+/// drawing them indirectly from the GPU: with it, driver 620.70.06 drew 3D depth wrong on every GPU Modal has (T4 to
+/// H100, 12-06), the farther surface over the nearer (a table over the cube on it, examples/games/lighting.tsx's cubes
+/// under its floor), and Vulkan's validation layer found nothing wrong. Dropped one at a time, every other feature left
+/// it wrong, and only it or IMMEDIATES (which Bevy's indirect path needs too) drew both scenes as lavapipe does.
+///
+/// RAEA_GPU_FEATURES changes it, item by item: "webgpu" keeps WebGPU's features alone, "-NAME" drops one and "+NAME"
+/// keeps one the rule above would drop (wgpu's SCREAMING_SNAKE names); "-experimental" drops every EXPERIMENTAL_ one.
+pub fn features_for(mut features: wgpu::Features, vendor: u32, backend: wgpu::Backend, env: Option<&str>) -> wgpu::Features {
+    let have = features;
+    if vendor == NVIDIA && backend == wgpu::Backend::Vulkan {
+        features.remove(wgpu::Features::INDIRECT_FIRST_INSTANCE);
+    }
+    for item in env.unwrap_or("").split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        if item == "webgpu" {
+            features &= wgpu::Features::all_webgpu_mask();
+        } else if item == "-experimental" {
+            for (name, f) in features.iter_names().collect::<Vec<_>>() {
+                if name.starts_with("EXPERIMENTAL_") {
+                    features.remove(f);
+                }
+            }
+        } else if let Some(f) = item.get(1..).and_then(wgpu::Features::from_name) {
+            if item.starts_with('-') {
+                features.remove(f);
+            } else if item.starts_with('+') {
+                features |= f & have;
+            }
+        } else {
+            eprintln!("raea: RAEA_GPU_FEATURES: no wgpu feature {item}");
+        }
+    }
+    features
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,6 +184,21 @@ mod tests {
         assert!(indirect_validation_off(false, false, all, None), "a Mac or Linux release");
         assert!(!indirect_validation_off(false, false, all, Some("1")), "RAEA_WGPU_INDIRECT_VALIDATION=1");
         assert!(!indirect_validation_off(true, false, all, None), "a debug build");
+    }
+
+    // NVIDIA under Vulkan draws without indirect first instance (its driver drew depth wrong with it); RAEA_GPU_FEATURES
+    // drops or keeps by name
+    #[test]
+    fn nvidia_vulkan_goes_without_indirect_first_instance() {
+        use wgpu::{Backend, Features as F};
+        let have = F::INDIRECT_FIRST_INSTANCE | F::IMMEDIATES | F::TIMESTAMP_QUERY;
+        assert_eq!(features_for(have, NVIDIA, Backend::Vulkan, None), F::IMMEDIATES | F::TIMESTAMP_QUERY);
+        assert_eq!(features_for(have, NVIDIA, Backend::Dx12, None), have, "NVIDIA on DX12 is untouched");
+        assert_eq!(features_for(have, AMD, Backend::Vulkan, None), have, "another vendor is untouched");
+        assert_eq!(features_for(have, NVIDIA, Backend::Vulkan, Some("+INDIRECT_FIRST_INSTANCE")), have, "kept by name");
+        assert_eq!(features_for(have, AMD, Backend::Vulkan, Some("-IMMEDIATES, -TIMESTAMP_QUERY")), F::INDIRECT_FIRST_INSTANCE);
+        assert_eq!(features_for(F::IMMEDIATES, AMD, Backend::Vulkan, Some("+INDIRECT_FIRST_INSTANCE")), F::IMMEDIATES, "+ keeps only what the adapter has");
+        assert_eq!(features_for(have | F::POLYGON_MODE_LINE, AMD, Backend::Vulkan, Some("webgpu")), have, "a native-only feature goes");
     }
 
     // an Intel or AMD GPU on Windows goes on DX12 unless WGPU_BACKEND says otherwise; NVIDIA alone and every other system

@@ -817,6 +817,26 @@ SCENE_HERE = 4
 SCENE_PART = 6
 
 
+# A finished job's files packed (GET out) and the job removed (DELETE), each in a container of its own, one request at a
+# time: its reload has nothing open to wait for. In the API they waited behind its gate, which holds a reload until no
+# upload is in the volume: with six runs sending folders a finished cut waited up to 100 s, a 503, and again (12-07,
+# round 54: Dutch's cuts ended at 88-173 s and their files reached the box at 122-217 s)
+@app.function(cpu=2, memory=4096, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+def pack_out(id: str, pack: list[str]) -> bytes:
+    vol.reload()
+    r = subprocess.run(["tar", *pack, "-cf", "-", "-C", f"{JOBS}/{id}/work", "--verbatim-files-from", "-T", f"{JOBS}/{id}/changed.txt"], capture_output=True)
+    if r.returncode:
+        raise RuntimeError(f"the results didn't pack: {r.stderr.decode().strip()}")
+    return r.stdout
+
+
+@app.function(cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+def drop_job(id: str):
+    vol.reload()
+    shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
+    vol.commit()
+
+
 @app.function(cpu=2, memory=4096, timeout=600, max_containers=CPUS, scaledown_window=60)
 def scene_run(frames: list[str]) -> list:
     return read_scenes(frames)
@@ -1100,13 +1120,12 @@ def api():
         check(req)
         if await logs.get.aio(f"{id}:exit") is None:
             raise HTTPException(404, "no such finished job")
-        await reloaded()
         pack = {"zst": ["--zstd"], "gz": ["--gzip"], "tar": []}.get(req.query_params.get("as", "zst"), ["--zstd"])
-        async with gate.use():
-            r = await asyncio.to_thread(subprocess.run, ["tar", *pack, "-cf", "-", "-C", f"{JOBS}/{id}/work", "--verbatim-files-from", "-T", f"{JOBS}/{id}/changed.txt"], capture_output=True)
-        if r.returncode:
-            raise HTTPException(500, f"the results didn't pack: {r.stderr.decode().strip()}")
-        return Response(r.stdout, media_type="application/octet-stream")
+        try:
+            out = await pack_out.remote.aio(id, pack)
+        except RuntimeError as e:
+            raise HTTPException(500, str(e))
+        return Response(out, media_type="application/octet-stream")
 
     # GET out reads and never removes: when it removed the job before its answer was sent, an answer lost on the way
     # lost the render. The box removes it here once the files have arrived whole
@@ -1115,10 +1134,8 @@ def api():
         check(req)
         if await logs.get.aio(f"{id}:exit") is None:
             raise HTTPException(404, "no such finished job")
-        await reloaded()
-        async with gate.use():
-            shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
-            await vol.commit.aio()
+        # removed in a container of its own, the answer not held for it (the box waits on this answer before it goes on)
+        await drop_job.spawn.aio(id)
         await forget([id])
         return {"id": id, "dropped": True}
 

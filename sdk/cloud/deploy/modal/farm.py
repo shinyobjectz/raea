@@ -75,7 +75,9 @@ BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 # L40S or an RTX PRO 6000 (an A100 or H100 has no RT cores: a quarter of that). L4s were scarce (a 254 s start).
 RAEA_GPUS = os.environ.get("RAEA_FARM_RAEA_GPUS", "T4,A10,L4").split(",")
 BLENDER_GPUS = os.environ.get("RAEA_FARM_BLENDER_GPUS", "L40S,RTX-PRO-6000,L4").split(",")
-GPUS = int(os.environ.get("RAEA_FARM_GPUS", "10"))  # Modal Starter's GPU limit; Team's is 50
+# Modal Team's GPU limit is 50 for the workspace, and each GPU function (raea's, Blender's) has this cap: 24 each.
+# At Starter's 10, round 44 (12-07) queued a Dutch cut's 31 SIGILL'd parts behind the other cuts' for minutes
+GPUS = int(os.environ.get("RAEA_FARM_GPUS", "24"))
 # one job's GPUs unless it asks for more: a 1,150-frame cut took all 10 (each drawing 10-20 s), so every other render in
 # the workspace queued behind it with nothing said (11-30, StreetTalk's three agents); 4 lets two or three render at once
 JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "4"))
@@ -84,10 +86,10 @@ JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "4"))
 # 32 since 12-01: at 8, a 34 s ad's 16 parts ran two after another on each container, 53 s of a 104 s render, and
 # at 16 a 35 s one still drew for 73 s beside another job; the containers' seconds, and so the bill, are the same
 JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
-# 200 since 12-06: a round of three street-interview projects asked for 576 at once (18 cuts of 32 parts) and, at 128,
-# each cut's parts ran 30-60 s but the cut took 282 s, waiting for containers (its first stop at 11.5 minutes). Modal's
-# Starter plan holds a workspace to 250 containers in all (its GPUs, the API and the indexer are in that too)
-CPUS = int(os.environ.get("RAEA_FARM_CPUS", "200"))
+# 800 since 12-07: a round of three street-interview projects asks for 576 at once (18 cuts of 32 parts). At 200 (Modal
+# Starter's 250 in all) round 44's Dutch cuts drew in 147-200 s, their slowest part 46-93 s and the rest waiting for
+# containers. Modal Team holds a workspace to 5,000 or more; a part costs the same however many run at once
+CPUS = int(os.environ.get("RAEA_FARM_CPUS", "800"))
 ROOT = "/farm"
 JOBS = f"{ROOT}/jobs"
 # finished jobs the sweep moved aside, emptied outside the volume gate (a rename is quick; removing a job's GBs of frames

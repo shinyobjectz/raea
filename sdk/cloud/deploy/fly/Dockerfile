@@ -12,8 +12,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # what setup.sh installed: raea's runtime libraries and Mesa's lavapipe (the box draws previews on its CPU; its renders
 # go to the farm), ffmpeg and the PDF tools (12-02: every agent installed them itself at each project's start), Python
 # (the footage prep's transcript file), the sign-in browser's display, and sudo for an agent that needs a package
+# zip: a playable for every network ships as a ZIP too (12-07, round 59: "zip: command not found"; #431 put it in
+# image/Dockerfile, the self-hosted image, by mistake)
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
-      ca-certificates curl git git-lfs zstd xz-utils bzip2 unzip procps less ripgrep openssl sudo python3 \
+      ca-certificates curl git git-lfs zstd xz-utils bzip2 zip unzip procps less ripgrep openssl sudo python3 \
       libasound2t64 libfontconfig1 libvulkan1 mesa-vulkan-drivers vulkan-tools ffmpeg poppler-utils \
       xvfb x11vnc xdotool fonts-noto-color-emoji python3-opencv python3-pil > /dev/null \
     && for f in fonts-inter fonts-roboto fonts-open-sans fonts-lato fonts-montserrat fonts-noto-core fonts-ibm-plex \

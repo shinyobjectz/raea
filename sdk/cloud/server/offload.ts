@@ -61,6 +61,22 @@ export function projectRoot(composition: string, cwd: string, stop = os.homedir(
   }
 }
 
+/** the most stills a render draws here, on the box's CPU, instead of on the farm (RAEA_CLOUD_STILLS_HERE; 0 sends all) */
+const STILLS_HERE = Number(process.env.RAEA_CLOUD_STILLS_HERE ?? 12)
+
+/** Why a render of a few stills is drawn here, or null for one that goes to the farm. 12-07, round 50: five of Dutch's
+ *  stills drew in 0.6 s on the farm and came back after 104.8 s (the job sent, started and fetched back), and every run
+ *  looked at stills once to three times before its first cut; drawn here they took 14.7 s. A still is a look for the
+ *  agent (review/), never published, so it reads the light copies here. */
+export function stillsHere(args: string[], most = STILLS_HERE): string | null {
+  if (args[0] !== "render" || most <= 0) return null
+  const o = args[args.indexOf("-o") + 1] ?? ""
+  if (args.includes("-o") && /\.(mp4|mov|m4v|webm|gif)$/i.test(o)) return null
+  const at = args.indexOf("--at")
+  const n = at >= 0 ? (/^\d+(\.\d+)?(,\d+(\.\d+)?)*$/.test(args[at + 1] ?? "") ? args[at + 1].split(",").length : Infinity) : args.includes("--frame") ? 1 : Infinity
+  return n <= most ? `${n} still${n === 1 ? "" : "s"} draw quicker here than the farm sends them back` : null
+}
+
 export interface Plan {
   root: string
   args: string[]
@@ -113,6 +129,8 @@ async function main() {
   if (!url) local(args)
   const p = plan(args, process.cwd(), process.env.RAEA_CLOUD_GPU_ROOT)
   if (typeof p === "string") local(args, p)
+  const few = stillsHere(args)
+  if (few) local(args, few, p.root)
 
   const tmp = mkdtempSync(path.join(os.tmpdir(), "raea-offload-"))
   try {

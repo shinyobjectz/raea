@@ -440,6 +440,13 @@ assert said == "thread 'main' panicked at x.rs:1", said
 assert fp._said("[WARN a]\n") == "it printed nothing but warnings"
 ok("a failed run says its last lines, the decoders' warnings left out")
 
+# a run that died of SIGILL and drew again with SSE4.1 is kept, and the log says which CPU to add to SSE_ONLY
+lines, got = [], []
+r = {"code": 0, "out": "", "s": 9.0, "frames": 35, "first": 70, "kind": "CPU", "sigill": "AMD family 25 model 2, AVX2, lavapipe at avx"}
+assert fp._landed(r, "CPU", lambda m, err=False: lines.append((m, err)), "frames", got=got, again=[]) == 0 and got == [r]
+assert any("from 70 died of SIGILL on AMD family 25 model 2" in m and err for m, err in lines), lines
+ok("a run that died of SIGILL and drew again is kept, and the log names its CPU as a fault")
+
 # the joined file's sound is held at -1 dBTP after AAC: a sound hotter than that comes back at or under it
 with tempfile.TemporaryDirectory() as d:
     frames = f"{d}/frames"

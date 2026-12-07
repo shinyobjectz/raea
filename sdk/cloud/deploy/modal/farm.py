@@ -186,11 +186,31 @@ secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_SECRET", "raea-farm"))
 groq_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_GROQ_SECRET", "raea-farm-groq"))
 GROQ_WHISPER = os.environ.get("RAEA_GROQ_WHISPER", "whisper-large-v3")
 # a CPU render (the coordinator's sound pass) on lavapipe, with EGL's vendors hidden (docs/cloud.feature CL13)
-# lavapipe's shaders compiled for AVX2, never AVX-512 (GALLIUM_OVERRIDE_CPU_CAPS=avx): LLVM before 22 miscompiles them
-# on AVX-512 hosts it tunes as Zen 4/5 (ymm16-31 in VEX-encoded instructions; llvm-project #169009, mesa#16702), and
-# 12-06 one to two of every 32 CPU parts died of SIGILL, printing nothing, on hosts that said AVX-512 (trixie's Mesa
-# is built with LLVM 19). Zen 4 runs AVX-512 on a 256-bit path anyway, so the draw loses little
-CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent", "GALLIUM_OVERRIDE_CPU_CAPS": "avx"}
+# lavapipe's shaders compiled for at most AVX2, never AVX-512 (GALLIUM_OVERRIDE_CPU_CAPS): LLVM before 22 miscompiles
+# them on AVX-512 hosts it tunes as Zen 4/5 (ymm16-31 in VEX-encoded instructions; llvm-project #169009, mesa#16702;
+# trixie's Mesa is built with LLVM 19). And on AMD family 25 model 1 (Zen 3, EPYC Milan) under Modal's gVisor, its AVX
+# code dies of SIGILL every time, printing nothing, while SSE4.1 draws the same frames (12-06, round 42: 10-30 of a
+# Dutch cut's 32 parts; each one drew again on the same container with sse4.1, and failed with avx, 128-bit vectors or
+# no cap at all). So: SSE4.1 there, AVX everywhere else, and a run that still dies of SIGILL draws again with SSE4.1
+def cpu_id():
+    """(vendor, family, model, flags) of this container's CPU, from its first /proc/cpuinfo entry"""
+    try:
+        info = open("/proc/cpuinfo").read().split("\n\n")[0]
+    except OSError:
+        return "", "", "", []
+    get = lambda k: next((l.split(":", 1)[1].strip() for l in info.splitlines() if l.startswith(k)), "")
+    return get("vendor_id"), get("cpu family"), get("model"), get("flags").split()
+
+
+SSE_ONLY = {("AuthenticAMD", "25", "1")}
+
+
+def lavapipe_caps(cpu=None):
+    vendor, family, model, _ = cpu or cpu_id()
+    return "sse4.1" if (vendor, family, model) in SSE_ONLY else "avx"
+
+
+CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent", "GALLIUM_OVERRIDE_CPU_CAPS": lavapipe_caps()}
 
 
 # NVIDIA's shader cache and Cycles' kernels on the farm's volume, so a GPU's start reuses what an earlier one compiled
@@ -218,15 +238,13 @@ USED = {}
 
 
 def host_cpu():
-    """this container's CPU model and whether it says AVX-512 (12-06: 1-2 of every 32 CPU parts died of SIGILL with
-    nothing printed, so which hosts do is the first thing to know)"""
-    try:
-        info = open("/proc/cpuinfo").read()
-    except OSError:
+    """this container's CPU as the job's log names it: its vendor, family and model (under gVisor every model name is
+    "unknown"), its widest vector set, and the lavapipe cap it draws with (12-06: which hosts die of SIGILL)"""
+    vendor, family, model, flags = cpu_id()
+    if not vendor:
         return ""
-    name = next((l.split(":", 1)[1].strip() for l in info.splitlines() if l.startswith("model name")), "?")
-    flags = next((l.split(":", 1)[1].split() for l in info.splitlines() if l.startswith("flags")), [])
-    return f"{name}{', AVX-512' if 'avx512f' in flags else ''}"
+    wide = "AVX-512" if "avx512f" in flags else "AVX2" if "avx2" in flags else "no AVX2"
+    return f"{vendor.replace('Authentic', '').replace('Genuine', '')} family {family} model {model}, {wide}, lavapipe at {lavapipe_caps((vendor, family, model, flags))}"
 
 
 HOST_CPU = host_cpu()
@@ -453,6 +471,11 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         # encoded here into the run's H.264 part, as a Blender run's are
         if code and "not recognized as an image format" in out:
             code, out, s = stills_run(args, frames, first, work, env, seg, man)
+        sigill = None
+        if code == -4 and env and env.get("VK_DRIVER_FILES") and env.get("GALLIUM_OVERRIDE_CPU_CAPS") != "sse4.1":
+            sigill = HOST_CPU
+            code, out, s2 = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work, env={**env, "GALLIUM_OVERRIDE_CPU_CAPS": "sse4.1", "RAEA_TIMES": "1"})
+            s += s2
         # the run comes back as bytes with the answer, written into the job's frames by the coordinator
         # (farm_plan.landed_segments), never committed to the volume here: 12-06, six cuts at once (192 parts), a part
         # spent 40 s on average reloading and committing the volume against 1-5 s on a quiet farm, more than its raea run
@@ -467,7 +490,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         except Exception:
             m = None
         return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m,
-                "began": began, "reload_s": reload_s, "seg": body, **life()}
+                "began": began, "reload_s": reload_s, "seg": body, "sigill": sigill, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)
     # raea names --at's stills in order (frame-00000.png is the first frame asked for), beside its manifest
@@ -525,7 +548,9 @@ def blender_run(id: str, blend: str, start: int, end: int, opts: dict) -> dict:
     return {"code": code, "out": out[-2000:], "s": s, "frames": end - start + 1, "render_s": times, "kind": kind(), **life()}
 
 
-@app.function(cpu=2, memory=4096, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret])
+# 8 cores: the coordinator reads every frame's keys while it mixes the sound, then joins the runs and measures the
+# true peak. On 2 (12-06, round 42) the keys took 7-22 s a cut and the job 1 minute to start drawing
+@app.function(cpu=8, memory=8192, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret])
 def coordinate(id: str, args: list[str], opts: dict):
     import farm_media
     import farm_plan

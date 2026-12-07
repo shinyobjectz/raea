@@ -146,12 +146,13 @@ def runs(first, last, k, warm=0):
 # (11-30), the same picture at SSIM 0.9999, for about half the price a frame.
 RESERVED = {"raea": (2, 8), "blender": (4, 16), "cpu": (4, 8)}
 CPU = "CPU"  # a container with no GPU, as a run's kind
-# 3D is drawn in software (lavapipe), never by the farm's NVIDIA GPUs: on driver 620.70.06 (T4 and A10, 12-06) every
-# raea from 0.1.10 to 0.1.17 drew a mesh's depth wrong there, the farther surface over the nearer (a table over the cup
-# on it, a mug's inside wall over its logo), with Vulkan's validation layer finding nothing wrong in what raea asked.
-# Lavapipe draws it right, and on a container with no GPU a 4-core run drew a 1080p mug shot at 2.5 s a frame, so a
-# 3D video goes out to those containers like a flat one (and farm.py's GPU runs draw with lavapipe too). True again
-# once a driver draws depth right: render test/gpu/depth.tsx on a GPU and look
+# 3D is drawn in software (lavapipe), never by the farm's NVIDIA GPUs: on driver 620.70.06 (every GPU Modal has: T4,
+# A10, L4, L40S, A100, H100; 12-06) every raea from 0.1.10 to 0.1.17 drew a mesh's depth wrong there, the farther
+# surface over the nearer (a table over the cup on it, a mug's inside wall over its logo), with Vulkan's validation
+# layer finding nothing wrong. Bevy's own device asking for WebGPU's features only (RAEA_SHARED_DEVICE=0,
+# WGPU_SETTINGS_PRIO=webgpu) draws test/gpu/depth.tsx right but still loses the cubes of examples/games/lighting.tsx
+# under the floor, so it isn't the fix. Lavapipe draws them right, at about 2.5 s a 1080p frame on 4 cores. True
+# again once depth.tsx and lighting.tsx both draw right on a GPU
 THREE_D_ON_GPU = False
 
 
@@ -359,6 +360,9 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
     if got is not None:
         got.append(r)
     at = f" from {r['first']}" if r.get("first") is not None else ""
+    if r.get("sigill"):
+        # a host whose lavapipe dies of SIGILL is a fault to fix (farm.py SSE_ONLY), even when its run drew again
+        log(f"raea farm: frames{at} died of SIGILL on {r['sigill']} and drew again with SSE4.1: add this CPU to farm.py SSE_ONLY", err=True)
     log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind}{at} in {r['s']:.1f} s{_split(r)}")
     if r["code"]:
         log(r["out"], err=True)

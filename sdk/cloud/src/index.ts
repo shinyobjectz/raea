@@ -118,6 +118,11 @@ async function again<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
+/** A render job's moments, as the box sees them (job's onStage): the farm took it (its POST answered), its first line
+ *  came (its coordinator started), its end was seen, its media went to R2, its files arrived. 12-07, round 50: six cuts
+ *  at once came back 77, 166 and 234 s after their farm job's own clock had ended, and nothing said where that went. */
+export type JobStage = "taken" | "first" | "ended" | "media" | "files"
+
 export class RaeaCloud {
   readonly url: string
   private token: string
@@ -222,8 +227,11 @@ export class RaeaCloud {
    *  dropped follow request (a platform's proxy, a cold start) is tried again, up to five times in a row. With
    *  `media` (and farm.media), the job's media outputs are handed to it first: it answers where in R2 each goes, the
    *  farm sends them there, and they come back in `media`, not in `files`. */
-  async job(args: string[], folder: Uint8Array, o: { onOutput?: (text: string, stream: "out" | "err") => void; signal?: AbortSignal; as?: "zst" | "gz" | "tar"; farm?: Farm; media?: (m: Media[]) => Promise<Media[]> } = {}): Promise<{ exit: number; files: Uint8Array; media: Media[] }> {
+  async job(args: string[], folder: Uint8Array, o: { onOutput?: (text: string, stream: "out" | "err") => void; signal?: AbortSignal; as?: "zst" | "gz" | "tar"; farm?: Farm; media?: (m: Media[]) => Promise<Media[]>; onStage?: (stage: JobStage, seconds: number) => void } = {}): Promise<{ exit: number; files: Uint8Array; media: Media[] }> {
+    const t0 = performance.now()
+    const stage = (st: JobStage) => o.onStage?.(st, (performance.now() - t0) / 1000)
     const id = await this.startJob(args, folder, o.signal, o.farm)
+    stage("taken")
     let from = 0
     for (let misses = 0; ; ) {
       let f: JobLog
@@ -235,18 +243,23 @@ export class RaeaCloud {
         await new Promise((ok) => setTimeout(ok, 1000 * misses))
         continue
       }
+      if (from === 0 && f.log.length) stage("first")
       for (const l of f.log) "out" in l ? o.onOutput?.(l.out, "out") : o.onOutput?.(l.err, "err")
       from = f.next
       if (f.exit === undefined) continue
+      stage("ended")
       let media: Media[] = []
       if (o.farm?.media && o.media) {
         const made = await this.jobMedia(id)
         if (made.length) {
           media = await o.media(made)
           await this.sendMedia(id, media)
+          stage("media")
         }
       }
-      return { exit: f.exit, files: await this.jobFiles(id, o.as), media }
+      const files = await this.jobFiles(id, o.as)
+      stage("files")
+      return { exit: f.exit, files, media }
     }
   }
 

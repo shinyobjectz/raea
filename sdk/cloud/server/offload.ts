@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { RaeaCloud } from "../src/index.ts"
+import { RaeaCloud, type JobStage } from "../src/index.ts"
 import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs, unusedMedia } from "./media.ts"
 import { lightCopies, originalsRecord, recordOriginals, resolveOriginals, settle, withOriginals } from "./originals.ts"
 
@@ -218,7 +218,9 @@ async function main() {
     }
     // what the job said, kept to spot a file it wanted that stayed here (out/ isn't sent: it's renders)
     let said = ""
-    const { exit, files } = await cloud.job(p.args, folder, { as: gnu ? "zst" : "gz", farm, media, onOutput: (t, s) => ((said = (said + t).slice(-20000)), (s === "out" ? process.stdout : process.stderr).write(t)) })
+    const stamps: string[] = []
+    const onStage = (st: JobStage, sec: number) => stamps.push(`${st} ${sec.toFixed(1)}`)
+    const { exit, files } = await cloud.job(p.args, folder, { as: gnu ? "zst" : "gz", farm, media, onStage, onOutput: (t, s) => ((said = (said + t).slice(-20000)), (s === "out" ? process.stdout : process.stderr).write(t)) })
 
     const back = path.join(tmp, "out.tar")
     writeFileSync(back, files)
@@ -249,6 +251,9 @@ async function main() {
       say(`its media (${(bytes / 1e6).toFixed(1)} MB) went from the farm to R2; here it's pointers (git lfs pull PATH brings one here)`)
     }
     say(`done on the GPU worker in ${((performance.now() - t0) / 1000).toFixed(1)} s, exit ${exit}`)
+    // where the time went, as this box saw it (a job's own clock starts in its coordinator): taken, its first line,
+    // its end, its media, its files, each in seconds from the send
+    say(`the job's moments here: ${stamps.join(", ")} s`)
     // 11-25: an agent kept its words in out/words/ and four renders failed on "No such file" with no reason given
     const missed = exit ? /(?:^|[\s/])(out\/[^\s:]+): No such file/m.exec(said) : null
     if (missed && excludes.includes("./out/*")) say(`${missed[1]} wasn't sent: out/ stays here, as it holds renders. Keep what a composition reads (words, data, stills it uses) in media/ or beside the composition`)

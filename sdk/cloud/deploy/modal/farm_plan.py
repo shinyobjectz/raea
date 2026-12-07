@@ -365,7 +365,9 @@ def stops_missing(r, log, again):
     import difflib
 
     path = missing(r.get("out")) if isinstance(r, dict) and r.get("code") else None
-    if not path:
+    # the run saw the volume as it was when it started; the file there now means that view was stale (a reload it
+    # missed): the job goes on, the run back to a GPU as any failed run is
+    if not path or os.path.exists(path):
         return False
     rel = path.split("/work/", 1)[1] if "/work/" in path else path
     folder = os.path.dirname(path)

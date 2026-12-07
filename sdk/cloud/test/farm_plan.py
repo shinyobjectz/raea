@@ -502,6 +502,12 @@ with tempfile.TemporaryDirectory() as d:
         assert fp.spread(fn, "CPU", calls[:2], lambda m, err=False: None, "frames", got=[], again=again) == 0 and fn.taken == 2
         assert again == [calls[0]], again
     assert fp.missing(refused) == gone and fp.missing(bad) is None and fp.missing("") is None
+    # a run's stale view: the file it called missing is there now (the coordinator sees it), so nothing stops
+    there = refused.replace("Acme_Angle1_Broll1.mp4", "Acme_Angle1_Broll2.mp4")
+    again = []
+    fn = Runs([run(0, 1, there), run(30, 0, "")])
+    assert fp.spread(fn, "CPU", calls[:2], lambda m, err=False: None, "frames", got=[], again=again) == 0 and fn.taken == 2
+    assert again == [calls[0]], again
     # hedged() the same: the first refusal ends it, every run still out cancelled
     class Handle:
         def __init__(self, r):

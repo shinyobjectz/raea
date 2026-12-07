@@ -52,7 +52,7 @@ COPY src src
 COPY image image
 # OpenCV's YuNet face detector (232 KB, MIT), for image/faces.py: prep finds each take's faces and components/Framed.tsx
 # crops on them (12-05: agents guessed each 9:16 crop and cut the speaker off at the edge); prep also copies the cut
-# components beside it (image/Cut.tsx, Shot, crop, Said, EndCard, brand, Title)
+# components beside it (image/Cut.tsx, Shot, crop, Said, EndCard, brand, Title, places)
 RUN curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx \
     && python3 -c "import cv2; cv2.FaceDetectorYN.create('/opt/yunet.onnx', '', (640, 360))" && chmod +x image/faces.py
 # raea's SDK files fixed after the release the image installs (image/sdk-overlay, by their path under share/raea/sdk),

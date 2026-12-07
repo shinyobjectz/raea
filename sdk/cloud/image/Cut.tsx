@@ -20,6 +20,10 @@ import EndCard from "./EndCard";
 import Said from "./Said";
 import Shot, { facesOn, type Layout } from "./Shot";
 import Title from "./Title";
+// each take's places to start and end a clip, by the render check's own rule (prep's `raea check footage/T.mp4 -o
+// footage/T.points.json`, gathered here; {} until they're made)
+import points from "./points.json";
+import { place, type Places } from "./places";
 
 type Who = number | string;
 type Word = { text: string; from: number; to: number };
@@ -110,8 +114,11 @@ export function clearEdges(ms: Moment[], words: Record<string, readonly Timed[]>
     if (!m.src || m.endAt === undefined) continue;
     const ws = words[m.src.split("/").pop()!.replace(/\.[^.]+$/, "")];
     if (!ws?.length) continue;
-    const a = Math.max(0, Math.round(clear((m.startFrom ?? 0) / fps, ws, true) * fps));
-    const b = Math.round(clear(m.endAt / fps, ws, false) * fps);
+    const p = (points as Record<string, Places>)[m.src.split("/").pop()!.replace(/\.[^.]+$/, "")];
+    const s0 = (m.startFrom ?? 0) / fps;
+    const e0 = m.endAt / fps;
+    const a = Math.max(0, place(s0, p, true, fps) ?? Math.round(clear(s0, ws, true) * fps));
+    const b = place(e0, p, false, fps) ?? Math.round(clear(e0, ws, false) * fps);
     if (b - a >= 1) Object.assign(m, { startFrom: a, endAt: b });
   }
   return ms;

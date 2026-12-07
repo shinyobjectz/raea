@@ -191,7 +191,10 @@ GROQ_WHISPER = os.environ.get("RAEA_GROQ_WHISPER", "whisper-large-v3")
 # trixie's Mesa is built with LLVM 19). And on AMD family 25 model 1 (Zen 3, EPYC Milan) under Modal's gVisor, its AVX
 # code dies of SIGILL every time, printing nothing, while SSE4.1 draws the same frames (12-06, round 42: 10-30 of a
 # Dutch cut's 32 parts; each one drew again on the same container with sse4.1, and failed with avx, 128-bit vectors or
-# no cap at all). So: SSE4.1 there, AVX everywhere else, and a run that still dies of SIGILL draws again with SSE4.1
+# no cap at all). SSE4.1 draws there but is no answer: without F16C lavapipe has no 16-bit floats, so wgpu gives its
+# shaders no unpack2x16float and Vello's page shader won't compile, and every page drew black (12-07, raea-farm-m: a
+# Dutch cut black from 22 s, its parts all "drawn"). So lavapipe draws at AVX, and a host it can't draw on refuses its
+# CPU runs at once (they go to a GPU, farm_plan._landed) and draws a GPU container's soft frames on the GPU itself
 def cpu_id():
     """(vendor, family, model, flags) of this container's CPU, from its first /proc/cpuinfo entry"""
     try:
@@ -202,15 +205,41 @@ def cpu_id():
     return get("vendor_id"), get("cpu family"), get("model"), get("flags").split()
 
 
-SSE_ONLY = {("AuthenticAMD", "25", "1")}
+NO_LAVAPIPE = {("AuthenticAMD", "25", "1")}
 
 
-def lavapipe_caps(cpu=None):
+def lavapipe_here(cpu=None):
+    """whether lavapipe can draw raea on this container's CPU"""
     vendor, family, model, _ = cpu or cpu_id()
-    return "sse4.1" if (vendor, family, model) in SSE_ONLY else "avx"
+    return (vendor, family, model) not in NO_LAVAPIPE
 
 
-CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent", "GALLIUM_OVERRIDE_CPU_CAPS": lavapipe_caps()}
+LAVAPIPE = lavapipe_here()
+CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent", "GALLIUM_OVERRIDE_CPU_CAPS": "avx"}
+# what lavapipe says when a shader it was given won't compile (the frame is "drawn", black: above), and what raea says
+# of a frame that came out black where its page shows something (12-07, raea-farm-m: a Dutch cut's first 36 frames,
+# drawn on a CPU host that isn't Zen 3, came back black with this warning and the run "drawn")
+SHADER_FAILED = re.compile(r"Shader requires capability|ShaderModule with '[^']*' label is invalid")
+DREW_BLACK = re.compile(r"drew all black on two draws, though the page shows")
+
+
+def lavapipe_failed(code, out, env):
+    """a run lavapipe drew black (a shader that wouldn't compile here, or frames raea says came out black while its page
+    shows something) as a failure, so it draws again on a GPU: (code, out)"""
+    if code or not (env and env.get("VK_DRIVER_FILES")):
+        return code, out
+    if SHADER_FAILED.search(out or ""):
+        return 76, f"lavapipe couldn't compile a shader on {HOST_CPU}, so its frames came out black\n{out}"
+    if DREW_BLACK.search(out or ""):
+        return 77, f"lavapipe drew frames black on {HOST_CPU} where the page shows something\n{out}"
+    return code, out
+
+
+def refused(probe=False, frames=None, first=0):
+    """a CPU run on a host lavapipe can't draw on, refused before it starts, so it goes to a GPU"""
+    out = f"lavapipe can't draw raea on {HOST_CPU} (farm.py NO_LAVAPIPE): refused here so it draws on a GPU"
+    return {"code": 75, "out": out, "s": 0.0, "frames": len(frames or []), "first": first, "kind": "CPU", "manifest": None, "seg": None, "sigill": None,
+            **({"length": None, "fps": None, "w": None, "h": None} if probe else {}), **life()}
 
 
 # NVIDIA's shader cache and Cycles' kernels on the farm's volume, so a GPU's start reuses what an earlier one compiled
@@ -244,7 +273,7 @@ def host_cpu():
     if not vendor:
         return ""
     wide = "AVX-512" if "avx512f" in flags else "AVX2" if "avx2" in flags else "no AVX2"
-    return f"{vendor.replace('Authentic', '').replace('Genuine', '')} family {family} model {model}, {wide}, lavapipe at {lavapipe_caps((vendor, family, model, flags))}"
+    return f"{vendor.replace('Authentic', '').replace('Genuine', '')} family {family} model {model}, {wide}{'' if lavapipe_here((vendor, family, model, flags)) else ', no lavapipe'}"
 
 
 HOST_CPU = host_cpu()
@@ -376,7 +405,7 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
     # NVIDIA's driver draws 3D depth wrong (farm_plan.THREE_D_ON_GPU): what a GPU container still draws (frame 0, stills,
     # a run sent back, a render run whole) is drawn by lavapipe, its encoder and decoder still NVIDIA's. Only a render:
     # another raea command run whole here keeps the GPU for what it computes
-    soft = not farm_plan.THREE_D_ON_GPU and args[:1] == ["render"]
+    soft = not farm_plan.THREE_D_ON_GPU and args[:1] == ["render"] and LAVAPIPE
     env = {**(CPU_ENV if soft else {}), **({"RAEA_NV": "1"} if nv else {})}
     return raea_frames(id, args, frames, first, probe, video, env or None)
 
@@ -385,6 +414,8 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
 def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
     """raea_run on a container with no GPU (lavapipe draws), for a video with no 3D in it: the planner sends those
     here after frame 0 (farm_plan.raea_render), and a run that fails here or has 3D in it goes back to a GPU."""
+    if not LAVAPIPE:
+        return refused(probe, frames, first)
     return raea_frames(id, args, frames, first, probe, video, CPU_ENV)
 
 
@@ -444,6 +475,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
     reload_s = time.time() - began
     if probe:
         code, out, s = run(["raea", *args, "--frame", "0", "-o", "/tmp/probe.png", "--manifest", "/tmp/probe.json"], cwd=work, env=env)
+        code, out = lavapipe_failed(code, out, env)
         m = json.load(open("/tmp/probe.json")) if os.path.exists("/tmp/probe.json") else {}
         # what frame 0 brought up to date in the work folder, for the parts after it: a raea before the poteto audit
         # (0.1.17-rc4 and older, what the farm runs until the next release) writes styles.gen.ts there when it's older
@@ -455,6 +487,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
     if frames is None:
         # with the env too (12-06: a one-frame still went this way and NVIDIA still drew it, depth wrong, after #381)
         code, out, s = run(["raea", *args], cwd=work, env=env)
+        code, out = lavapipe_failed(code, out, env)
         vol.commit()
         models.commit()  # what raea fetched on first use (RAEA_FEED_MODELS), for every container after
         return {"code": code, "out": out[-4000:], "s": s}
@@ -471,11 +504,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         # encoded here into the run's H.264 part, as a Blender run's are
         if code and "not recognized as an image format" in out:
             code, out, s = stills_run(args, frames, first, work, env, seg, man)
-        sigill = None
-        if code == -4 and env and env.get("VK_DRIVER_FILES") and env.get("GALLIUM_OVERRIDE_CPU_CAPS") != "sse4.1":
-            sigill = HOST_CPU
-            code, out, s2 = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work, env={**env, "GALLIUM_OVERRIDE_CPU_CAPS": "sse4.1", "RAEA_TIMES": "1"})
-            s += s2
+        code, out = lavapipe_failed(code, out, env)
         # the run comes back as bytes with the answer, written into the job's frames by the coordinator
         # (farm_plan.landed_segments), never committed to the volume here: 12-06, six cuts at once (192 parts), a part
         # spent 40 s on average reloading and committing the volume against 1-5 s on a quiet farm, more than its raea run
@@ -490,9 +519,10 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         except Exception:
             m = None
         return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m,
-                "began": began, "reload_s": reload_s, "seg": body, "sigill": sigill, **life()}
+                "began": began, "reload_s": reload_s, "seg": body, "sigill": HOST_CPU if code == -4 else None, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)
+    code, out = lavapipe_failed(code, out, env)
     # raea names --at's stills in order (frame-00000.png is the first frame asked for), beside its manifest
     made = sorted(n for n in os.listdir(tmp) if re.fullmatch(r"frame-\d+\.png", n)) if os.path.isdir(tmp) else []
     # a frame's time from when the stills were written (raea's stills path doesn't say it), the start excluded

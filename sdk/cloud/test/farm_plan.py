@@ -440,12 +440,16 @@ assert said == "thread 'main' panicked at x.rs:1", said
 assert fp._said("[WARN a]\n") == "it printed nothing but warnings"
 ok("a failed run says its last lines, the decoders' warnings left out")
 
-# a run that died of SIGILL and drew again with SSE4.1 is kept, and the log says which CPU to add to SSE_ONLY
-lines, got = [], []
-r = {"code": 0, "out": "", "s": 9.0, "frames": 35, "first": 70, "kind": "CPU", "sigill": "AMD family 25 model 2, AVX2, lavapipe at avx"}
-assert fp._landed(r, "CPU", lambda m, err=False: lines.append((m, err)), "frames", got=got, again=[]) == 0 and got == [r]
-assert any("from 70 died of SIGILL on AMD family 25 model 2" in m and err for m, err in lines), lines
-ok("a run that died of SIGILL and drew again is kept, and the log names its CPU as a fault")
+# a CPU run that died of SIGILL goes back to a GPU, and the log names its CPU as a fault; one refused on a host lavapipe
+# can't draw on (farm.py NO_LAVAPIPE) goes back too, said without the fault
+for code, out, fault in ((-4, "", True), (75, "lavapipe can't draw raea on AMD family 25 model 1, AVX2, no lavapipe (farm.py NO_LAVAPIPE)", False)):
+    lines, got, again = [], [], []
+    r = {"code": code, "out": out, "s": 0.5, "frames": 35, "first": 70, "kind": "CPU", "cpu": "AMD family 25 model 2, AVX2"}
+    assert fp._landed(r, "CPU", lambda m, err=False: lines.append((m, err)), "frames", got=got, again=again) is None and not got
+    said = " ".join(m for m, _ in lines)
+    assert "frames from 70 didn't draw without a GPU" in said, lines
+    assert ("SIGILL on AMD family 25 model 2" in said and "NO_LAVAPIPE" in said and any(e for _, e in lines)) == fault, lines
+ok("a CPU run that died of SIGILL or was refused goes back to a GPU; a SIGILL names its CPU as a fault")
 
 # the joined file's sound is held at -1 dBTP after AAC: a sound hotter than that comes back at or under it
 with tempfile.TemporaryDirectory() as d:
@@ -459,3 +463,25 @@ with tempfile.TemporaryDirectory() as d:
     assert tp is not None and tp <= fp.CEILING_DBTP, tp
     assert fp.true_peak(f"{d}/sound.wav", run) > fp.CEILING_DBTP - 0.5
 ok(f"a joined render's sound is held at {fp.CEILING_DBTP:g} dBTP after AAC (came back at {tp:.2f})")
+
+# a still goes to a container with no GPU (no GPU's cold start); one that won't draw there draws on a GPU; a named GPU keeps it
+class Whole:
+    def __init__(self, code): self.code, self.calls = code, []
+    def remote(self, id, args, *a, **kw):
+        self.calls.append(list(args))
+        return {"code": self.code, "out": "drew" if not self.code else "Error: no ray queries", "s": 2.0}
+    def with_options(self, **kw): return self
+still = ["render", "scene.tsx", "--at", "0", "-o", "out"]
+for cpu_code, gpu_calls in ((0, 0), (1, 1)):
+    cpu, gpu, lines = Whole(cpu_code), Whole(0), []
+    code = fp.dispatch(still, {"id": "s1"}, "/tmp", lambda m, err=False: lines.append((m, err)), gpu, None, {}, run, cpu_render=cpu)
+    assert code == 0 and len(cpu.calls) == 1 and len(gpu.calls) == gpu_calls, (cpu.calls, gpu.calls)
+    assert (not gpu_calls) or any("didn't draw without a GPU" in m for m, _ in lines), lines
+cpu, gpu = Whole(0), Whole(0)
+fp.dispatch(still, {"id": "s2", "gpu": "L4"}, "/tmp", lambda m, err=False: None, gpu, gpu, {}, run, cpu_render=cpu)
+assert not cpu.calls and len(gpu.calls) == 1
+cpu, gpu = Whole(0), Whole(0)
+fp.dispatch(["words", "take.mp4"], {"id": "s3"}, "/tmp", lambda m, err=False: None, gpu, None, {}, run, cpu_render=cpu)
+assert not cpu.calls and len(gpu.calls) == 1
+assert not fp.still(["render", "x.tsx", "-o", "x.mp4"]) and fp.still(["render", "x.tsx", "--frame", "3", "-o", "x.png"])
+ok("a still draws on a container with no GPU, on a GPU when it can't there or one is named; other commands keep the GPU")

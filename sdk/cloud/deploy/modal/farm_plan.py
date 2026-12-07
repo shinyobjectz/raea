@@ -39,6 +39,11 @@ def drop_flag(args, flag):
     return args[:i] + args[i + 2 :], args[i + 1] if i + 1 < len(args) else None
 
 
+def still(args):
+    """A `raea render` of some frames as pictures (--at or --frame), not a video: drawn whole by one container."""
+    return bool(args) and args[0] == "render" and any(a in args for a in ("--at", "--frame")) and not any(a in args for a in ("--review", "--bundle", "--audio"))
+
+
 def splittable(args):
     """A `raea render` of a composition to a video or a folder, every frame: the farm can split it."""
     if not args or args[0] != "render" or any(a in args for a in ("--frame", "--at", "--review", "--bundle", "--audio")):
@@ -355,14 +360,12 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
         bill.add(r)
     if again is not None and (r["code"] or (THREE_D_ON_GPU and (r.get("manifest") or {}).get("has3d"))):
         why = "it drew 3D" if not r["code"] else f"exit {r['code']}{' (SIGILL on ' + (r.get('cpu') or '?') + ')' if r['code'] == -4 else ''}: " + _said(r.get("out"))
-        log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
+        # a host whose lavapipe dies of SIGILL is a fault to fix: farm.py NO_LAVAPIPE refuses its runs before they start
+        log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why}){': add its CPU to farm.py NO_LAVAPIPE' if r['code'] == -4 else ''}"[:600], err=r["code"] == -4)
         return None
     if got is not None:
         got.append(r)
     at = f" from {r['first']}" if r.get("first") is not None else ""
-    if r.get("sigill"):
-        # a host whose lavapipe dies of SIGILL is a fault to fix (farm.py SSE_ONLY), even when its run drew again
-        log(f"raea farm: frames{at} died of SIGILL on {r['sigill']} and drew again with SSE4.1: add this CPU to farm.py SSE_ONLY", err=True)
     log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind}{at} in {r['s']:.1f} s{_split(r)}")
     if r["code"]:
         log(r["out"], err=True)
@@ -730,6 +733,16 @@ def dispatch(args, opts, work, log, render, blender_render, cpu_env, run, reload
     bill = Bill()
     if splittable(args):
         code = raea_render(args, opts, work, log, render, cpu_env, run, reload, bill, cpu_render)
+    elif still(args) and cpu_render and not opts.get("gpu"):
+        # a still on a container with no GPU: it starts in seconds where a GPU's cold start took most of a still's time
+        # (12-06, round 42: a Dutch still 82 s on the farm, the 3D run's ten stills 15-180 s each), and lavapipe draws
+        # one frame of 3D in about 2.5 s. One that won't draw there (a path tracer's ray queries) draws on a GPU
+        r = bill.add(waited(cpu_render, log, opts["id"], args))
+        if r["code"]:
+            log(f"raea farm: the still didn't draw without a GPU ({_said(r['out'])}), so it draws on one", err=True)
+            r = bill.add(waited(render, log, opts["id"], args))
+        log(r["out"], err=bool(r["code"]))
+        code = r["code"]
     else:
         r = bill.add(waited(render, log, opts["id"], args))
         log(r["out"], err=bool(r["code"]))

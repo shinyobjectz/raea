@@ -468,7 +468,7 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
                 # a run whose CPU host crashed (SIGILL) or refused it goes to another CPU container once before any GPU:
                 # only some hosts crash, the one that did takes no more runs (farm.py raea_cpu_run), and the GPUs are
                 # few (12-07, round 57: about 10 of a Body Shop cut's runs crashed, waited for GPUs, and its pass took 435 s)
-                out[first] = {"call": o["call"], "h": [fn.spawn(*o["call"])], "at": clock(), "again": False, "cpu_again": True}
+                out[first] = {"call": o["call"], "h": [fn.spawn(*o["call"])], "at": clock(), "again": False, "cpu_again": o.get("cpu_again", 0) + 1}
                 log(f"raea farm: frames from {first} sent to another CPU container first")
             elif c is None:
                 again.append(o["call"])
@@ -487,9 +487,15 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
     return code
 
 
+# the other CPU containers a run whose host crashed is sent to before a GPU: a GPU under a round's load waits minutes for a
+# container (12-07, round 58: of an Elfster cut's 32 runs 11 crashed, 10 drew on the next CPU, and the one that crashed
+# twice waited about 6 minutes for a T4 that drew it in 16 s; the cut's job took 563 s, its frames 133)
+CPU_AGAIN = 3
+
+
 def cpu_again(r, o):
-    """whether a CPU run's failure is its host's (SIGILL, or a host that refuses lavapipe: code 75), not yet tried again"""
-    return isinstance(r, dict) and r.get("code") in (-4, 75) and not o.get("cpu_again")
+    """whether a CPU run's failure is its host's (SIGILL, or a host that refuses lavapipe: code 75), with CPU tries left"""
+    return isinstance(r, dict) and r.get("code") in (-4, 75) and o.get("cpu_again", 0) < CPU_AGAIN
 
 
 def timed(r, n):

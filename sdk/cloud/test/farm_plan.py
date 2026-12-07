@@ -564,11 +564,16 @@ def _cpu_again():
     assert fp.hedged(fn, "CPU", calls, lambda m, err=False: lines.append(m), "frames", got=got, again=again, pause=lambda s: None) == 0
     assert again == [] and len(fn.spawned) == 3 and sorted(r["first"] for r in got) == [0, 30], (again, fn.spawned)
     assert any("another CPU container" in m for m in lines), lines
-    # crashed twice, or refused (75) and then crashed: a GPU's
+    # crashed on CPU_AGAIN more hosts (refused, 75, counts): a GPU's
     again = []
-    fn = Spawns([run(0, 75), run(30, 0), run(0, -4)])
+    fn = Spawns([run(0, 75), run(30, 0)] + [run(0, -4)] * fp.CPU_AGAIN)
     assert fp.hedged(fn, "CPU", calls, lambda m, err=False: None, "frames", got=[], again=again, pause=lambda s: None) == 0
-    assert again == [calls[0]] and len(fn.spawned) == 3, again
+    assert again == [calls[0]] and len(fn.spawned) == 2 + fp.CPU_AGAIN, again
+    # crashed twice, then drew on a third host: no GPU
+    again, got = [], []
+    fn = Spawns([run(0, -4), run(30, 0), run(0, -4), run(0, 0)])
+    assert fp.hedged(fn, "CPU", calls, lambda m, err=False: None, "frames", got=got, again=again, pause=lambda s: None) == 0
+    assert again == [] and len(got) == 2, again
     # any other failure goes to a GPU at once, as before
     again = []
     fn = Spawns([run(0, 1), run(30, 0)])
@@ -577,4 +582,4 @@ def _cpu_again():
 
 
 _cpu_again()
-ok("a CPU run whose host crashed (SIGILL) or refused it goes to another CPU container once, then to a GPU")
+ok("a CPU run whose host crashed (SIGILL) or refused it goes to up to CPU_AGAIN other CPU containers, then to a GPU")

@@ -46,10 +46,19 @@ pub fn rendered(args: &[String]) -> i32 {
     let manifest = raea_runtime_bundle::flag(args, "--manifest").map(PathBuf::from).or_else(|| Some(raea_runtime_world::manifest_for(out.as_deref()?, std::path::Path::new(args.get(1)?))));
     if let Some(m) = manifest {
         if let Some(mut v) = std::fs::read(&m).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+            let ext = out.as_deref().and_then(|o| o.extension().and_then(|x| x.to_str())).map(str::to_ascii_lowercase);
             // a video's text, held to the check's text rules as it finishes, a check's round sooner
-            if let Some(o) = out.as_deref().filter(|o| matches!(o.extension().and_then(|x| x.to_str()), Some("mp4" | "mov"))) {
+            if let Some(o) = out.as_deref().filter(|_| matches!(ext.as_deref(), Some("mp4" | "mov"))) {
                 // and a sample of its frames rendered again, each held to the video's (SG9, pure.rs)
                 for f in text_found(&v).into_iter().chain(crate::pure::check(args, o, &v)) {
+                    println!("{}", f.line());
+                    found.push(f);
+                }
+            } else if out.is_some() && matches!(ext.as_deref(), None | Some("png" | "jpg" | "jpeg" | "webp")) {
+                // stills (a folder or one picture) hold their text off the frame too: the look an agent takes before a
+                // render pass. 12-07, round 51: Dutch's end card ran off the frame; a still at it drew in 7 s with the
+                // line's box at x -77.5 in its manifest and said 0 errors, so two cuts failed a 4-minute farm render
+                for f in still_text_found(&v) {
                     println!("{}", f.line());
                     found.push(f);
                 }
@@ -91,6 +100,12 @@ fn text_found(manifest: &Value) -> Vec<Finding> {
     found
 }
 
+/// What a stills render's text breaks: only text off the frame (an error, as a video's). The UI zones and reading time
+/// are a whole video's to judge, not a still's.
+fn still_text_found(manifest: &Value) -> Vec<Finding> {
+    text_found(manifest).into_iter().filter(|f| f.check == "clipped").collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,6 +129,24 @@ mod tests {
         assert_eq!(got, vec![("clipped", Level::Error), ("safe-area", Level::Warn)], "{found:?}");
         assert!(found[1].says.contains("--platform"));
         assert_eq!(found[0].frames, Some([0, 1]));
+    }
+
+    /// A still's text off the frame is an error, as a video's is (12-07, round 51: Dutch's end card at x -77.5); text in
+    /// a UI zone isn't a still's to judge
+    #[test]
+    fn a_stills_render_holds_its_text_off_the_frame() {
+        let text = |t: &str, b: [f64; 4]| json!({"text": t, "box": b, "opacity": 1.0, "size": 44.0, "color": "rgb(0, 0, 0)"});
+        let frames = vec![json!({"frame": 1060, "videos": [], "text": [
+            text("Price Matched Prescriptions", [-77.5, 1342.0, 562.0, 66.0]),
+            text("Per month", [700.0, 1233.0, 318.0, 44.0]),
+            text("Vet care that's always there.", [120.0, 900.0, 840.0, 70.0]),
+        ]})];
+        let found = still_text_found(&json!({"width": 1080, "height": 1920, "fps": 30, "frames": frames}));
+        let got: Vec<(&str, Level)> = found.iter().map(|f| (f.check.as_str(), f.level)).collect();
+        assert_eq!(got, vec![("clipped", Level::Error)], "{found:?}");
+        assert!(found[0].says.contains("Price Matched Prescriptions"));
+        let inside = vec![json!({"frame": 0, "videos": [], "text": [text("Per month", [700.0, 1233.0, 318.0, 44.0])]})];
+        assert!(still_text_found(&json!({"width": 1080, "height": 1920, "fps": 30, "frames": inside})).is_empty());
     }
 
     #[test]

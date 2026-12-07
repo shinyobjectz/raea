@@ -207,7 +207,11 @@ def cpu_id():
     return get("vendor_id"), get("cpu family"), get("model"), get("flags").split()
 
 
-NO_LAVAPIPE = {("AuthenticAMD", "25", "1")}
+# hosts whose CPU runs are refused before they start: none. Zen 3 (AMD family 25 model 1) dies of SIGILL at AVX on some
+# hosts only (round 42: 3-4 of a cut's 32 parts), and under load nearly every CPU container is one: refused, 30-32 of
+# each Dutch cut's 32 parts went to the 10 GPUs and a cut took 189-384 s (12-07, round 43). A run that dies of SIGILL
+# goes to a GPU (farm_plan._landed), and one lavapipe drew black is a failure too (lavapipe_failed)
+NO_LAVAPIPE = set()
 
 
 def lavapipe_here(cpu=None):

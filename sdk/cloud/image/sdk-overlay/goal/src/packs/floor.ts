@@ -12,15 +12,23 @@ import { bookkeeping } from "./naming.ts"
 
 export type Measured = { level: "error" | "warn" | "note"; says: string; fix?: string | null; frames?: [number, number] | null }
 
+/** set in the raea a measure runs: a measure inside it never falls back to `raea check`, which would measure again */
+const MEASURING = "RAEA_FLOOR_MEASURING"
+
 /** raea's measure of a file, its findings as it wrote them (-o) */
-function measure(args: string[], cwd: string): Measured[] {
+export function measure(args: string[], cwd: string, spawn: typeof spawnSync = spawnSync): Measured[] {
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-"))
   try {
     const out = path.join(dir, "check.json")
-    const run = (verb: string) => spawnSync(RAEA, [verb, ...args, "-o", out], { cwd, encoding: "utf8", env: { ...process.env, RAEA_RECORD: "off" }, maxBuffer: 1 << 24 })
-    // `raea floor` since 12-04; a raea from before it measures as `raea check VIDEO`
+    const run = (verb: string) => spawn(RAEA, [verb, ...args, "-o", out], { cwd, encoding: "utf8", env: { ...process.env, RAEA_RECORD: "off", [MEASURING]: "1" }, maxBuffer: 1 << 24 })
+    // `raea floor` since 12-04; a raea from before it measures as `raea check VIDEO`. Only then: a floor that ran and
+    // refused (12-07: "flashing can't be screened" on a farm run's 24 frames) answered, and `raea check` is the goal
+    // check, whose floor pack measured again, and again: on raea 0.1.17 each farm run's check nested `raea check` in
+    // `raea check` until its container's time ran out (28-80 s of a 40-88 s run; on a box, until it was killed)
     let r = run("floor")
-    if (!existsSync(out)) r = run("check")
+    const said = String(r.stderr || r.stdout || "").trim()
+    if (!existsSync(out) && /\bREFUSED\b/.test(said)) return [{ level: "note", says: `raea floor couldn't measure ${path.basename(args[0])}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}` }]
+    if (!existsSync(out) && !process.env[MEASURING]) r = run("check")
     if (!existsSync(out)) throw new Error(`raea floor ${args[0]} wrote no report: ${String(r.stderr || r.stdout).trim().slice(-200)}`)
     return (JSON.parse(readFileSync(out, "utf8")).findings ?? []) as Measured[]
   } finally {

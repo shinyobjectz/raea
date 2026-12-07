@@ -1,9 +1,9 @@
 // A made video's floor report is kept beside it and measured again only for cause (packs/floor.ts)
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { blacks, dropped, faultsOf, floorOf, type Measured } from "../src/packs/floor.ts"
+import { blacks, dropped, faultsOf, floorOf, measure, type Measured } from "../src/packs/floor.ts"
 import { spawnSync } from "node:child_process"
 
 test("a floor report is kept: measured once, again when the video is newer, and always while it holds an error", () => {
@@ -76,4 +76,37 @@ test("black picture where the edit shows clips and text is dropped drawing, an e
   } finally {
     rmSync(d, { recursive: true, force: true })
   }
+})
+
+// 12-07: a floor that refused (a farm run's 24 frames: "flashing can't be screened") fell back to `raea check`, the goal
+// check, whose floor pack measured again, nesting `raea check` in `raea check` until the container's time ran out
+describe("a floor that refuses is answered, never measured again", () => {
+  const said = (stderr: string, calls: string[]) =>
+    ((_bin: string, args: readonly string[]) => (calls.push(args[0]), { stdout: "", stderr, status: 2 })) as never
+
+  test("REFUSED is a note, and `raea check` isn't run", () => {
+    const calls: string[] = []
+    const got = measure(["/tmp/run-00600.mp4"], "/tmp", said("REFUSED  /tmp/run-00600.mp4: flashing can't be screened, FFmpeg decoded 24 frames", calls))
+    expect(calls).toEqual(["floor"])
+    expect(got).toHaveLength(1)
+    expect(got[0].level).toBe("note")
+    expect(got[0].says).toContain("flashing can't be screened")
+  })
+
+  test("inside a measure, a floor that wrote nothing doesn't fall back to `raea check`", () => {
+    const calls: string[] = []
+    process.env.RAEA_FLOOR_MEASURING = "1"
+    try {
+      expect(() => measure(["/tmp/a.mp4"], "/tmp", said("", calls))).toThrow("wrote no report")
+    } finally {
+      delete process.env.RAEA_FLOOR_MEASURING
+    }
+    expect(calls).toEqual(["floor"])
+  })
+
+  test("a raea without `floor` still measures with `raea check`, once", () => {
+    const calls: string[] = []
+    expect(() => measure(["/tmp/a.mp4"], "/tmp", said("unknown command floor", calls))).toThrow("wrote no report")
+    expect(calls).toEqual(["floor", "check"])
+  })
 })

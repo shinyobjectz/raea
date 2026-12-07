@@ -161,4 +161,21 @@ u = fm.upload(out, send, log=lambda _: None)
 assert u == {"uploaded": 1, "bytes": len(render)}, u
 assert open(os.path.join(r2, found[0]["oid"]), "rb").read() == render
 ok("the render went to its signed URL in R2; an object R2 already has (no href) wasn't sent")
+w = tempfile.mkdtemp()
+blob = os.path.join(w, "blob")
+open(blob, "wb").write(b"old still")
+os.makedirs(os.path.join(w, "review/s2"))
+os.makedirs(os.path.join(w, "footage"))
+for rel in ("review/frame-00000.png", "review/s2/frame-00001.png", "footage/take.mp4", "out/cut.mp4"):
+    os.makedirs(os.path.dirname(os.path.join(w, rel)), exist_ok=True)
+    os.symlink(blob, os.path.join(w, rel))
+open(os.path.join(w, "review/notes.txt"), "w").write("mine")
+n = fm.unlink_written(w, ["render", "edit.tsx", "--at", "0,1", "-o", "review", "--manifest", "out/cut.json"], log=lambda _: None)
+assert n == 2, n
+assert not os.path.lexists(os.path.join(w, "review/frame-00000.png")) and not os.path.lexists(os.path.join(w, "review/s2/frame-00001.png"))
+assert os.path.islink(os.path.join(w, "footage/take.mp4")) and os.path.islink(os.path.join(w, "out/cut.mp4")), "a link the command only reads stays"
+assert open(os.path.join(w, "review/notes.txt")).read() == "mine" and open(blob, "rb").read() == b"old still"
+assert fm.unlink_written(w, ["render", "edit.tsx", "-o", "out/cut.mp4"], log=lambda _: None) == 1 and not os.path.lexists(os.path.join(w, "out/cut.mp4"))
+assert fm.unlink_written(w, ["render", "edit.tsx", "-o", "../elsewhere"], log=lambda _: None) == 0
+ok("links into the cache where the command writes (its -o folder or file) are taken out first; those it only reads stay, and the cache's blob is untouched")
 srv.shutdown()

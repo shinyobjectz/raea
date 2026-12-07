@@ -135,6 +135,36 @@ def fetch(work, cache, log=print, download=get, check=probe):
     return {"objects": len(objects), "fetched": fetched, "cached": cached}
 
 
+# the flags of a raea command that name a file or folder it writes
+WRITES = ("-o", "--out", "--audio", "--manifest")
+
+
+def unlink_written(work, args, log=print):
+    """Each link into the cache at a path the command writes (its -o file or folder, --audio, --manifest) taken out of
+    the job before it runs, so it writes a file of its own. A file the box had there already (last render's stills in
+    review/) came by hash as a link to the cache: the render wrote through the link into the cache's blob, so the cache
+    held new bytes under the old hash, and the link went back to the box, which found no such file (12-07, round 44's 3D
+    run: review/frame-0000N.png -> /farm/blobs/named/..., five reads failed). The number taken out."""
+    n = 0
+    for flag, value in zip(args, args[1:]):
+        if flag not in WRITES or not inside(work, value):
+            continue
+        p = os.path.join(work, value)
+        if os.path.islink(p):
+            os.remove(p)
+            n += 1
+        elif os.path.isdir(p):
+            for base, _, files in os.walk(p):
+                for f in files:
+                    q = os.path.join(base, f)
+                    if os.path.islink(q):
+                        os.remove(q)
+                        n += 1
+    if n:
+        log(f"raea farm: {n} files the command writes were links to the cache, taken out first")
+    return n
+
+
 def named(cache, oid, path):
     """the blob under the take's own name, cache/named/OID/NAME: a hard link (the same file, no space), else the blob"""
     blob = os.path.join(cache, oid)

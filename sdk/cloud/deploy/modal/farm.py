@@ -613,6 +613,7 @@ def coordinate(id: str, args: list[str], opts: dict):
     work = f"{JOBS}/{id}/work"
     try:
         farm_media.fetch(work, f"{ROOT}/blobs", log)
+        farm_media.unlink_written(work, args, log)
     except Exception as e:  # a file that didn't come, or came back as another: the job doesn't run
         log(f"raea farm: {e}", err=True)
         open(f"{JOBS}/{id}/changed.txt", "w").close()  # nothing made: /out answers with an empty tar

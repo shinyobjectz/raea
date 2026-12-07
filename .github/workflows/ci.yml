@@ -107,12 +107,17 @@ jobs:
         with:
           node-version: 24
       - name: ffmpeg and numpy
-        # a mirror that hangs is dropped and asked again, inside 4 minutes a try (12-07: #421's job ran out its 10 minutes
-        # twice in apt-get, before a test ran)
+        # the runner's EC2 mirror trickles (12-07: about 100 kB/s, #421's job ran out its 10 minutes twice here before a
+        # test ran), so apt reads Ubuntu's archive first and Azure's mirror after it, as tools-ffmpeg.yml has since 11-19
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          NEEDRESTART_MODE: a
         run: |
-          A="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
-          for i in 1 2; do timeout 240 sh -c "sudo apt-get $A update -q && sudo apt-get $A install -y -q ffmpeg python3-numpy" && exit 0; echo "apt try $i failed"; done
-          exit 1
+          printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
+          o="-o Acquire::Retries=5 -o Acquire::http::Timeout=30"
+          sudo -E apt-get $o update -q
+          sudo -E apt-get $o install -y -q --no-install-recommends ffmpeg python3-numpy
+        timeout-minutes: 8
       - name: sdk/cloud tests
         working-directory: sdk/cloud
         run: npm ci --no-fund --no-audit --loglevel=error && npm test

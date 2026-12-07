@@ -19,8 +19,9 @@ FROM node:24-trixie-slim
 # libx11-6 it loads but gives the Vulkan loader no vkCreateInstance (driver 610.57 on Modal's T4 and A10G, 11-10).
 # python3-pil: agents look at a render's frames side by side with PIL, out of habit; without it the call fails and the
 # next reads a sheet that was never made (12-07, round 46's playable: two of its three failed calls)
+# zip: a playable for every network ships as a ZIP too (Google Ads takes one); round 59's playable met "zip: command not found"
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-      ca-certificates curl git zstd xz-utils bzip2 unzip procps less ripgrep \
+      ca-certificates curl git zstd xz-utils bzip2 zip unzip procps less ripgrep \
       libasound2t64 libfontconfig1 libvulkan1 mesa-vulkan-drivers vulkan-tools \
       libxext6 libx11-6 libgl1 libegl1 \
       python3-pil \

@@ -110,3 +110,9 @@ describe("a floor that refuses is answered, never measured again", () => {
     expect(calls).toEqual(["floor", "check"])
   })
 })
+
+test("a dead stop too quiet to hear isn't a fault; one that's heard still is (12-07, round 54's Elfster)", () => {
+  const stop = (db: number): Measured => ({ level: "error", frames: [10, 10], says: `the highs: a steady sound at ${db} dBFS stops dead in 10 ms: its source ran out (make it as long as its Sequence), or a Sequence cut it with no fadeOut or one too short to hear (fade a bed out over 100 ms or more)` })
+  expect(faultsOf([stop(-73)])).toEqual([])
+  expect(faultsOf([stop(-38)]).length).toBe(1)
+})

@@ -159,9 +159,20 @@ function aboveRail(x: Measured): Measured | null {
 /** where a cut's brand kit came from is a note for the person, never an error in the cut (12-05, run 39: all four of Body
  *  Shop's cuts held one for a thin fetch of its site; raea from before then calls it P1) */
 const PROVENANCE = /styled from a placeholder kit/
+/** a steady sound under this (dBFS) is heard by no one, so its stop isn't a fault (12-07, round 54: Elfster's highs at -73
+ *  dBFS stopping "dead" sent a finished cut back for 9 minutes; the engine's own floor for the whole mix is -50) */
+export const HEARD_DB = -60
+const DEAD = /a steady sound at (-?[0-9.]+) dBFS stops dead/
+/** a dead stop of a sound too quiet to hear */
+export const unheardStop = (says: string) => {
+  const m = DEAD.exec(says)
+  return !!m && Number(m[1]) < HEARD_DB
+}
+
 export const faultsOf = (xs: Measured[]) =>
   xs
     .filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says)))
+    .filter((x) => !unheardStop(x.says))
     .map((x) => (x.level === "error" && PROVENANCE.test(x.says) ? { ...x, level: "warn" as const } : x))
     .map((x) => (x.level === "error" && UNTOLD.test(x.says) ? { ...x, level: "warn" as const } : x))
     .map(aboveRail)

@@ -27,8 +27,8 @@ unrender/yunet	cloud	dev	OpenCV DNN, CPU	face_detection_yunet_2023mar.onnx	volum
 unrender/yunet	mac	dev	OpenCV DNN, CPU	face_detection_yunet_2023mar.onnx	~/.cache/raea/yunet	MIT	2026-12-06	
 unrender/sface	cloud	dev	OpenCV DNN, CPU	face_recognition_sface_2021dec.onnx	volume raea-unrender-models:/face/sface	Apache-2.0	2026-12-06	
 unrender/sface	mac	dev	OpenCV DNN, CPU	face_recognition_sface_2021dec.onnx	~/.cache/raea/sface	Apache-2.0	2026-12-06	
-unrender/vjepa	cloud	dev	PyTorch CUDA (footage/camera.py, footage/vjmask.py)	V-JEPA 2.1 ViT-B encoder_fp16.pt + camera_heads.npz + code	volume raea-unrender-models:/raea-models/vjepa2_1-vitb	MIT (heads: CameraBench CC BY 4.0)	2026-12-06	
-unrender/vjepa	mac	dev	PyTorch MPS	encoder_fp16.pt + camera_heads.npz	~/.local/share/raea-models/vjepa2_1-vitb	MIT (heads: CameraBench CC BY 4.0)	2026-12-06	
+unrender/vjepa	cloud	dev	PyTorch CUDA (footage/camera.py, footage/vjmask.py)	V-JEPA 2.1 ViT-B encoder_fp16.pt + camera_heads.npz + code	volume raea-unrender-models:/raea-models/vjepa2_1-vitb	MIT (heads: CameraBench CC BY 4.0; since 12-07 the still head is also fit on 343 dev shots: raea renders and 30 swipe-graph eval ads, internal use only, never shipped in a release)	2026-12-07	
+unrender/vjepa	mac	dev	PyTorch MPS	encoder_fp16.pt + camera_heads.npz	~/.local/share/raea-models/vjepa2_1-vitb	MIT (heads: CameraBench CC BY 4.0; since 12-07 the still head is also fit on 343 dev shots: raea renders and 30 swipe-graph eval ads, internal use only, never shipped in a release)	2026-12-07	
 unrender/moge2	cloud	dev	PyTorch CUDA, in-process (people/moge_modal.py Geo)	Ruicheng/moge-2-vitl-normal	volume raea-molmo3:/hf	MIT	2026-12-06	
 unrender/moge2	mac	dev	PyTorch MPS (moge_local)	Ruicheng/moge-2-vitl-normal	HF cache	MIT	2026-12-06	
 unrender/qwen3vl-4b	cloud	dev	transformers bf16 CUDA (footage/vlm.py)	Qwen/Qwen3-VL-4B-Instruct	volume raea-molmo3:/hf	Apache-2.0	2026-12-06	on its way out (12-06): the text head moved to SigLIP; left: shot nouns (SigLIP lost, recall 0.44 vs 0.61), text re-read

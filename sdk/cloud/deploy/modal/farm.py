@@ -674,7 +674,12 @@ def blender_run(id: str, blend: str, start: int, end: int, opts: dict) -> dict:
 
 # 8 cores: the coordinator reads every frame's keys while it mixes the sound, then joins the runs and measures the
 # true peak. On 2 (12-06, round 42) the keys took 7-22 s a cut and the job 1 minute to start drawing
-@app.function(cpu=8, memory=8192, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret])
+# the coordinator's reserved CPU (a floor it can burst over): its keys read on it, CPU-bound (12-07 crowd test: 5-7 s alone,
+# 20-31 s among other pieces' jobs, on twice the CPU-seconds)
+COORD_CPU = float(os.environ.get("RAEA_FARM_COORD_CPU", "8"))
+
+
+@app.function(cpu=COORD_CPU, memory=8192, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret])
 def coordinate(id: str, args: list[str], opts: dict):
     import farm_media
     import farm_plan
@@ -682,6 +687,15 @@ def coordinate(id: str, args: list[str], opts: dict):
     log = Log(id)
     log(f"raea farm: raea {' '.join(args)}")
     t_start = [time.time()]
+    # CPU beside each step's wall time: a step whose wall grows with the farm's crowd while its CPU stays flat waits
+    # on the volume, not on this container (12-07, round 52: media 5 s alone, 17-19 s with a box's cuts at once)
+    import resource
+
+    def cpu_now():
+        a, b = resource.getrusage(resource.RUSAGE_SELF), resource.getrusage(resource.RUSAGE_CHILDREN)
+        return a.ru_utime + a.ru_stime + b.ru_utime + b.ru_stime
+
+    c_start = [cpu_now()]
     vol.reload()
     t_start.append(time.time())
     work = f"{JOBS}/{id}/work"
@@ -697,6 +711,7 @@ def coordinate(id: str, args: list[str], opts: dict):
     # the media just linked (or fetched) into the job, committed before any GPU container reloads to render it: without
     # this a still on this container found the footage and every GPU run of a video didn't ("No such file", 11-25)
     t_start.append(time.time())
+    c_start.append(cpu_now())
     vol.commit()
     t_start.append(time.time())
     before = snapshot(work, unread(args))
@@ -704,7 +719,7 @@ def coordinate(id: str, args: list[str], opts: dict):
     # where a job's start goes, said when it's slow, as its end is
     if t_start[-1] - t_start[0] > 5:
         d = [b - a for a, b in zip(t_start, t_start[1:])]
-        log(f"raea farm: the job's start took {sum(d):.0f} s: reloading {d[0]:.1f} s, its media {d[1]:.1f} s, saving {d[2]:.1f} s, listing its files {d[3]:.1f} s")
+        log(f"raea farm: the job's start took {sum(d):.0f} s: reloading {d[0]:.1f} s, its media {d[1]:.1f} s (CPU {c_start[1] - c_start[0]:.1f} s), saving {d[2]:.1f} s, listing its files {d[3]:.1f} s")
     try:
         # a video's frames' keys (farm_keys.py): its runs kept by them under the raea that drew them (a release's
         # version and the build's own file, so a new engine starts a store of its own; kept=0 draws every frame), and

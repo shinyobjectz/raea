@@ -460,7 +460,15 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     video = out.endswith(VIDEO)
     can_flat = bool(video and cpu_render and not opts.get("gpu") and opts.get("nv") != "1")
     # what each frame draws, as a key (farm_keys.py): read here with nothing drawn, when this raea has --keys
+    # the keys' own CPU (raea's, as a child): wall over CPU is waiting, on the volume or on a host shared with other
+    # coordinators (the host's load reads 0.0 in Modal's sandbox, so it isn't said) (12-07, round 52: 7 s alone, 26-43 s with a box's cuts at once)
+    import resource
+
+    kc0 = resource.getrusage(resource.RUSAGE_CHILDREN)
     keyed, keys_s = farm_keys.read(rest, work, run, cpu_env, f"/tmp/{id}-keys.json") if video and opts.get("keys") else (None, 0)
+    kc1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+    keys_cpu = (kc1.ru_utime + kc1.ru_stime) - (kc0.ru_utime + kc0.ru_stime)
+    load = ""
 
     def probed():
         p = bill.add(waited(render, log, id, rest, probe=True))
@@ -476,7 +484,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         # its keys say the length, the size and that there's no 3D in it: no frame 0 on a GPU first
         p = {"code": 0, "length": keyed["length"], "fps": keyed["fps"], "w": keyed["width"], "h": keyed["height"], "s": 0.0, "keys": True,
              "manifest": {k: keyed[k] for k in ("width", "height", "fps", "length", "has3d")}}
-        log(f"raea farm: {p['length']} frames at {p['w']}x{p['h']}, {p['fps'] or 30} fps; its frames' keys read in {keys_s:.1f} s, no 3D in it")
+        log(f"raea farm: {p['length']} frames at {p['w']}x{p['h']}, {p['fps'] or 30} fps; its frames' keys read in {keys_s:.1f} s (raea's CPU {keys_cpu:.1f} s{load}), no 3D in it")
     else:
         p, code = probed()
         if code:

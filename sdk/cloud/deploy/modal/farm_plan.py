@@ -567,8 +567,11 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     # the clips read from copies no larger than the page draws them (farm_proxy.py), after the store's name is read
     # from the originals: a draft at half size reads most of a 4K cut's footage at a quarter of its pixels
     if keyed and keyed.get("drawn") and opts.get("proxies") and gaps:
+        t0 = time.time()
         if farm_proxy.use(farm_proxy.plan(keyed["drawn"], work, run, opts["proxies"]), opts["proxy_make"], log, reload):
             opts.get("proxy_commit", lambda: None)()
+        if time.time() - t0 >= 1:
+            log(f"raea farm: the clips' copies (which to read at the size they're drawn) took {time.time() - t0:.1f} s")
     todo = sum(b - a + 1 for a, b in gaps)
     n0, at0 = min(todo, FIRST, gaps[0][1] - gaps[0][0] + 1 if gaps else 0), gaps[0][0] if gaps else 0
     # a video with no 3D in it (frame 0's manifest says) is drawn by containers with no GPU: the page, the clips and

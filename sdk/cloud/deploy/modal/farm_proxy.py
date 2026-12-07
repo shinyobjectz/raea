@@ -47,12 +47,16 @@ def source_id(path):
 
 def plan(drawn, work, run, store):
     """The clips worth reading from a copy: [(path in the job, its source, copy w, copy h, copy path, matrix)]"""
+    from concurrent.futures import ThreadPoolExecutor
+
     out = []
-    for rel, size in (drawn or {}).items():
-        path = os.path.join(work, rel)
-        if not size or not os.path.isfile(path) or not os.path.realpath(path).startswith("/"):
-            continue
-        p = probe(path, run)
+    clips = [(rel, size, os.path.join(work, rel)) for rel, size in (drawn or {}).items()]
+    clips = [(rel, size, path) for rel, size, path in clips if size and os.path.isfile(path) and os.path.realpath(path).startswith("/")]
+    # every clip's probe at once: one after another, a cut's 30 takes on the volume took about 40 s before its drawing
+    # started, unsaid, with no copy made at the end (12-07, round 58: Dutch's textresponse, drawing 101 s into the job)
+    with ThreadPoolExecutor(16) as pool:
+        probes = list(pool.map(lambda c: probe(c[2], run), clips))
+    for (rel, size, path), p in zip(clips, probes):
         if not p or p[3]:  # (a rotated clip's drawn size is in its turned frame: left as it is)
             continue
         w, h, matrix, _ = p

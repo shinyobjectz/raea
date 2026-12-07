@@ -11,6 +11,31 @@ use rolldown::{AttachDebugInfo, Bundler, BundlerOptions, ExperimentalOptions, In
 use rolldown_common::{ModuleType, Output};
 use rolldown_plugin::{HookBuildEndArgs, HookLoadArgs, HookLoadOutput, HookLoadReturn, HookNoopReturn, HookUsage, Plugin, PluginContext, Pluginable, SharedLoadPluginContext};
 use std::borrow::Cow;
+
+/// what a bundle's errors say, each with its file, line and column and the source there: their Display is the message
+/// alone, and "couldn't bundle game.tsx: Unexpected token" sent an agent looking for a compiler of its own to find the
+/// line (12-07, round 44's playable: three renders and a minute and a half)
+/// Each leads with "PATH:LINE:COL: message" and the source on that line, then the whole frame: the callers keep only a
+/// message's first lines, and the frame can open on another line (an unclosed `{` shows where it opened first)
+fn said(e: rolldown_error::BatchedBuildDiagnostic) -> String {
+    e.into_vec().iter().map(|d| lead(&d.to_string(), &d.to_diagnostic().convert_to_string(false))).collect::<Vec<_>>().join("\n")
+}
+
+/// a rendered diagnostic (`full`) led by its place, from the frame's head "╭─[ PATH:LINE:COL ]", and the source there
+fn lead(msg: &str, full: &str) -> String {
+    let Some(place) = full.lines().find_map(|l| l.split_once("─[ ").and_then(|(_, r)| r.trim_end().strip_suffix(']')).map(str::trim)) else {
+        return full.to_string();
+    };
+    let mut parts = place.rsplitn(3, ':');
+    let (col, line, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or(place));
+    // a path the frame wrote from outside the folder raea runs in (../../..) is named by its file
+    let path = if path.contains("../") { Path::new(path).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_else(|| path.to_string()) } else { path.to_string() };
+    let src = full.lines().find_map(|l| l.trim_start().strip_prefix(&format!("{line} │")).map(str::trim));
+    match src {
+        Some(s) => format!("{path}:{line}:{col}: {msg}\n    {line} | {s}\n{full}"),
+        None => format!("{path}:{line}:{col}: {msg}\n{full}"),
+    }
+}
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -105,8 +130,8 @@ pub fn bundle_with(entry: &Path, o: Options) -> Result<Bundle, String> {
                 if let Some(e) = o.edit {
                     plugins.push(Pluginable::new_shared(edit::EditResolve::new(e)));
                 }
-                let mut b = Bundler::with_plugins(opts, plugins).map_err(|e| e.to_string())?;
-                let out = b.generate().await.map_err(|e| e.to_string())?;
+                let mut b = Bundler::with_plugins(opts, plugins).map_err(said)?;
+                let out = b.generate().await.map_err(said)?;
                 out.assets
                     .iter()
                     .find_map(|a| match a {

@@ -44,6 +44,20 @@ fn reports_a_missing_import() {
     assert!(e.contains("nowhere"), "names what it couldn't find: {e}");
 }
 
+#[test]
+fn a_syntax_error_says_its_line_and_the_source_there() {
+    // 12-07, round 44's playable: "couldn't bundle game.tsx: Unexpected token" and nothing more
+    let d = folder("syntax");
+    std::fs::write(d.join("entry.tsx"), "const a = 1;\nconst b = {\n  c: a a,\n};\n(globalThis as any).out = b;\n").unwrap();
+    let e = raea_bundle::bundle(Path::new(&d.join("entry.tsx"))).expect_err("doesn't parse");
+    let _ = std::fs::remove_dir_all(&d);
+    assert!(e.contains("entry.tsx:3:"), "the file and line: {e}");
+    assert!(e.contains("c: a a"), "the source there: {e}");
+    // the callers keep its first 6-8 lines: the place and the source are among them
+    let head = e.lines().filter(|l| !l.trim().is_empty()).take(6).collect::<Vec<_>>().join(" | ");
+    assert!(head.contains("entry.tsx:3:") && head.contains("c: a a"), "in the lines kept: {head}");
+}
+
 /// CSS (A2): a global stylesheet with an @import and nesting, and a CSS module with `composes`, imported by the entry
 fn css_folder(name: &str) -> PathBuf {
     let d = folder(name);

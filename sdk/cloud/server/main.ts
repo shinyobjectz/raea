@@ -143,8 +143,10 @@ export function socketEnv(headers: Record<string, string | string[] | undefined>
 /** what a socket signed in as one of raea cloud's clients runs with: its agent works one turn at a time for a caller
  *  that ends the run when the turn ends, so Claude Code mustn't background a command and end its turn to wait for it
  *  (11-21: a render backgrounded, the turn ended, the project stopped with nothing to show), and a render through
- *  raea's MCP tools or in the shell gets half an hour */
-const RUN_DEFAULTS: Record<string, string> = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", BASH_DEFAULT_TIMEOUT_MS: "1800000", BASH_MAX_TIMEOUT_MS: "3600000", MCP_TOOL_TIMEOUT: "1800000" }
+ *  raea's MCP tools or in the shell gets half an hour. Every MCP tool's schema is in the prompt from the start
+ *  (ENABLE_TOOL_SEARCH=false): deferred, they cost a ToolSearch step each, and a call made before it guessed its input
+ *  (12-07, round 43's playable: generate without its model, "This tool's input schema was not in your prompt") */
+const RUN_DEFAULTS: Record<string, string> = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", BASH_DEFAULT_TIMEOUT_MS: "1800000", BASH_MAX_TIMEOUT_MS: "3600000", MCP_TOOL_TIMEOUT: "1800000", ENABLE_TOOL_SEARCH: "false" }
 
 /** the container's environment less every model key: a socket with its own sign-in never falls back to the box's */
 const withoutKeys = (env: NodeJS.ProcessEnv) => {

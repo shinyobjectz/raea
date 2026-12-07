@@ -649,6 +649,11 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     if calls:
         slowest = max([r.get("s") or 0 for r in got if r is not r0] or [0])
         log(f"raea farm: {len(calls)} runs drawn in {time.time() - drew:.1f} s, the slowest raea run {slowest:.1f} s of it (the rest is containers starting and the volume)")
+        # where the slowest run's time went, by raea's own clocks (RAEA_TIMES): a run's start was a median 21 s against 12 s
+        # of frames, and nothing said what the start was (12-07, rounds 58-59)
+        sr = max((r for r in got if r is not r0), key=lambda r: r.get("s") or 0, default=None)
+        if sr and sr.get("times"):
+            log(f"raea farm: the slowest run by raea's clocks ({sr.get('frames')} frames from {sr.get('first')}): {'; '.join(sr['times'])}"[:900])
     if again:
         # what a container with no GPU couldn't draw, or drew 3D in (on a software rasteriser): a GPU draws it again
         log(f"raea farm: {len(again)} of {len(calls)} runs go to a GPU (they failed without one, or have 3D in them)")

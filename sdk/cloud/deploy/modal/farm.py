@@ -624,7 +624,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
             m = json.load(open(man))
         except Exception:
             m = None
-        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m, "bundle": None if took is None else {"took": took, "made": bundled_here(before)},
+        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "times": [l.strip()[len("raea times: "):] for l in out.splitlines() if l.startswith("raea times: ")][:12], "kind": kind(), "manifest": m, "bundle": None if took is None else {"took": took, "made": bundled_here(before)},
                 "began": began, "reload_s": reload_s, "seg": body, "sigill": HOST_CPU if code == -4 else None, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)

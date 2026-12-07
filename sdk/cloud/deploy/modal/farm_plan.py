@@ -282,6 +282,33 @@ def spread(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
     return code
 
 
+def _split(r):
+    """where a run's time went besides raea's own frames (farm.py raea_frames): its frames by raea's clocks, the rest of
+    the raea process (its start: the bundle, the fonts, the clips opened), and the volume's reload before it"""
+    if r.get("work_ms") is None or r.get("reload_s") is None:
+        return ""
+    own = r["work_ms"] / 1000
+    return f" (its frames {own:.1f} s, raea's start and end {max(0.0, r['s'] - own):.1f} s, reloading the volume {r['reload_s']:.1f} s)"
+
+
+def landed_segments(got, frames):
+    """Each video run's segment, sent back as bytes with its answer (farm.py raea_frames), into the job's frames as
+    run-FIRST.mp4, where a kept run and the join read it; the bytes then dropped from the answer"""
+    os.makedirs(frames, exist_ok=True)
+    for r in got:
+        body = r.pop("seg", None)
+        if body:
+            with open(f"{frames}/run-{r.get('first', 0):05d}.mp4", "wb") as f:
+                f.write(body)
+
+
+def _said(out, n=3):
+    """a failed run's last lines, the decoders' WARN lines left out (12-06: five CPU parts exited -4 and their log line
+    held only symphonia's "ignoring ctts atom" warnings, so nothing said why)"""
+    lines = [l for l in (out or "").strip().splitlines() if l.strip() and not l.startswith("[WARN")]
+    return " | ".join(lines[-n:]) or "it printed nothing but warnings"
+
+
 def _landed(r, kind, log, what, bill=None, got=None, again=None):
     """One run's answer (`r`, or the exception it raised) as spread() and hedged() take it: said in the log, billed, and
     kept in `got`. Its code (1 for an exception), or None when, with `again`, its call goes back for a GPU instead: it
@@ -293,12 +320,13 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
     if bill:
         bill.add(r)
     if again is not None and (r["code"] or (THREE_D_ON_GPU and (r.get("manifest") or {}).get("has3d"))):
-        why = "it drew 3D" if not r["code"] else f"exit {r['code']}: " + " | ".join((r.get("out") or "").strip().splitlines()[-3:])
+        why = "it drew 3D" if not r["code"] else f"exit {r['code']}{' (SIGILL on ' + (r.get('cpu') or '?') + ')' if r['code'] == -4 else ''}: " + _said(r.get("out"))
         log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
         return None
     if got is not None:
         got.append(r)
-    log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind} in {r['s']:.1f} s")
+    at = f" from {r['first']}" if r.get("first") is not None else ""
+    log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind}{at} in {r['s']:.1f} s{_split(r)}")
     if r["code"]:
         log(r["out"], err=True)
     return r["code"]
@@ -489,6 +517,13 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     calls = [(id, rest, f, at, False, video, *([True] if nv and not flat else [])) for a, b, share in farm_keys.spans(gaps, n0, k * m) for f, at in runs(a, b, share, warm)] if left else []
     again = [] if flat else None
     if calls:
+        # the mark that says all a run reads is on the volume (the media, the proxies, frame 0's work), so a container
+        # that sees it runs without reloading (farm.py raea_frames)
+        t0 = time.time()
+        open(f"{os.path.dirname(work)}/ready", "w").close()
+        opts.get("commit", lambda: None)()
+        if time.time() - t0 >= 1:
+            log(f"raea farm: marking the job ready took {time.time() - t0:.1f} s")
         log(f"raea farm: drawing starts {time.time() - began:.1f} s into the job (its keys read in {keys_s:.1f} s)")
     drew = time.time()
     code = (hedged if quick else spread)(render, kind, calls, log, "frames", bill, k, got, again) if calls else 0
@@ -514,9 +549,12 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         t.join()
         took("the sound", t0)
     t0 = time.time()
-    reload()  # the other containers' frames
+    reload()  # what the other containers wrote (a stills run's frames; a video run's come back with its answer)
     took("reloading the volume", t0)
     frames = f"{os.path.dirname(work)}/frames"
+    t0 = time.time()
+    landed_segments(got, frames)
+    took("writing the runs drawn", t0)
     # (a run that drew 3D after all isn't kept: its frames can hang on the frames before them)
     if store and not any((r.get("manifest") or {}).get("has3d") for r in got):
         t0 = time.time()

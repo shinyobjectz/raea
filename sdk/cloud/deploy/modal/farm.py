@@ -186,7 +186,11 @@ secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_SECRET", "raea-farm"))
 groq_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_GROQ_SECRET", "raea-farm-groq"))
 GROQ_WHISPER = os.environ.get("RAEA_GROQ_WHISPER", "whisper-large-v3")
 # a CPU render (the coordinator's sound pass) on lavapipe, with EGL's vendors hidden (docs/cloud.feature CL13)
-CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent"}
+# lavapipe's shaders compiled for AVX2, never AVX-512 (GALLIUM_OVERRIDE_CPU_CAPS=avx): LLVM before 22 miscompiles them
+# on AVX-512 hosts it tunes as Zen 4/5 (ymm16-31 in VEX-encoded instructions; llvm-project #169009, mesa#16702), and
+# 12-06 one to two of every 32 CPU parts died of SIGILL, printing nothing, on hosts that said AVX-512 (trixie's Mesa
+# is built with LLVM 19). Zen 4 runs AVX-512 on a 256-bit path anyway, so the draw loses little
+CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent", "GALLIUM_OVERRIDE_CPU_CAPS": "avx"}
 
 
 # NVIDIA's shader cache and Cycles' kernels on the farm's volume, so a GPU's start reuses what an earlier one compiled
@@ -213,8 +217,23 @@ BOOTED = time.time()
 USED = {}
 
 
+def host_cpu():
+    """this container's CPU model and whether it says AVX-512 (12-06: 1-2 of every 32 CPU parts died of SIGILL with
+    nothing printed, so which hosts do is the first thing to know)"""
+    try:
+        info = open("/proc/cpuinfo").read()
+    except OSError:
+        return ""
+    name = next((l.split(":", 1)[1].strip() for l in info.splitlines() if l.startswith("model name")), "?")
+    flags = next((l.split(":", 1)[1].split() for l in info.splitlines() if l.startswith("flags")), [])
+    return f"{name}{', AVX-512' if 'avx512f' in flags else ''}"
+
+
+HOST_CPU = host_cpu()
+
+
 def life():
-    return {"task": os.environ.get("MODAL_TASK_ID", ""), "boot": BOOTED, "end": time.time(), **USED}
+    return {"task": os.environ.get("MODAL_TASK_ID", ""), "boot": BOOTED, "end": time.time(), "cpu": HOST_CPU, **USED}
 
 
 def run(cmd, cwd=None, env=None, timeout=6 * 3600):
@@ -395,8 +414,16 @@ def stills_run(args, frames, first, work, env, seg, man):
 
 
 def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=None):
-    vol.reload()
+    # where a part's time goes besides raea's own frames, said in the job's log (farm_plan._landed): 12-06, a round's
+    # 36-frame parts took 20-58 s each while raea drew the same 36 frames in under 10 s on a box, and nothing said where
+    began = time.time()
     work = f"{JOBS}/{id}/work"
+    # reloaded only while this container can't see the job's `ready` mark (farm_plan.raea_render commits it once all a
+    # run reads is on the volume): a new container mounts the volume as it stands, and a run here writes nothing back to
+    # it. 12-06, six cuts at once: with every part reloading, a part's reload took 68 s on average, more than its raea run
+    if probe or frames is None or not os.path.exists(f"{JOBS}/{id}/ready"):
+        vol.reload()
+    reload_s = time.time() - began
     if probe:
         code, out, s = run(["raea", *args, "--frame", "0", "-o", "/tmp/probe.png", "--manifest", "/tmp/probe.json"], cwd=work, env=env)
         m = json.load(open("/tmp/probe.json")) if os.path.exists("/tmp/probe.json") else {}
@@ -426,15 +453,21 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         # encoded here into the run's H.264 part, as a Blender run's are
         if code and "not recognized as an image format" in out:
             code, out, s = stills_run(args, frames, first, work, env, seg, man)
+        # the run comes back as bytes with the answer, written into the job's frames by the coordinator
+        # (farm_plan.landed_segments), never committed to the volume here: 12-06, six cuts at once (192 parts), a part
+        # spent 40 s on average reloading and committing the volume against 1-5 s on a quiet farm, more than its raea run
+        body = None
         if os.path.exists(seg):
-            shutil.move(seg, f"{dest}/run-{first:05d}.mp4")
-        vol.commit()
+            with open(seg, "rb") as f:
+                body = f.read()
+            os.remove(seg)
         ms = re.search(r"([\d.]+) ms a frame", out)
         try:
             m = json.load(open(man))
         except Exception:
             m = None
-        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m, **life()}
+        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "kind": kind(), "manifest": m,
+                "began": began, "reload_s": reload_s, "seg": body, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)
     # raea names --at's stills in order (frame-00000.png is the first frame asked for), beside its manifest
@@ -528,7 +561,7 @@ def coordinate(id: str, args: list[str], opts: dict):
         # its clips read from copies at the size they're drawn (farm_proxy.py, made on containers with no GPU)
         exe = os.path.realpath(raea_path())
         st = os.stat(exe)
-        opts = {**opts, "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit,
+        opts = {**opts, "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit, "commit": vol.commit,
                 "proxy_make": lambda todo: raea_proxy.starmap(todo, order_outputs=False, return_exceptions=True)}
         code = farm_plan.dispatch(args, {**opts, "id": id}, work, log, raea_run, blender_run, CPU_ENV, run, vol.reload, raea_cpu_run if opts.get("cpus") else None)
     except Exception as e:  # the job's own failure, said in its log; the farm goes on

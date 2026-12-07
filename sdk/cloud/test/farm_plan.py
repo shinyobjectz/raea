@@ -425,3 +425,17 @@ assert now[0] < 100, now
 assert any("sent again" in l for l in lines), lines
 assert [c.cancelled for f, c in st.spawned if f == 40] == [True, True]
 ok("a run that hangs back while the rest are in is sent again, and the first answer kept: the render doesn't wait on it")
+
+# a video run's segment comes back as bytes with its answer and is written into the job's frames, not the volume
+with tempfile.TemporaryDirectory() as d:
+    got = [{"first": 0, "frames": 36, "seg": b"one"}, {"first": 36, "frames": 36, "seg": b"two"}, {"first": 72, "kept": True}]
+    fp.landed_segments(got, f"{d}/frames")
+    assert open(f"{d}/frames/run-00000.mp4", "rb").read() == b"one"
+    assert open(f"{d}/frames/run-00036.mp4", "rb").read() == b"two"
+    assert not os.path.exists(f"{d}/frames/run-00072.mp4") and all("seg" not in r for r in got), got
+ok("a video run's segment comes back with its answer and lands in the job's frames, the volume untouched")
+
+said = fp._said("[WARN symphonia_format_isomp4::atoms::stbl] ignoring ctts atom.\nthread 'main' panicked at x.rs:1\n[WARN symphonia] again\n")
+assert said == "thread 'main' panicked at x.rs:1", said
+assert fp._said("[WARN a]\n") == "it printed nothing but warnings"
+ok("a failed run says its last lines, the decoders' warnings left out")

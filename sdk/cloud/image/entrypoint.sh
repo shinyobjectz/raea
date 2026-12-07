@@ -16,6 +16,9 @@ fi
 
 "$here/image/state.sh" restore
 mkdir -p "${RAEA_CLOUD_WORK:-$HOME/work}"
+# a home volume's .bashrc binds keys with no line editor in an agent's shell, and every command's output began with two
+# "bind: warning: line editing not enabled" lines (12-07, round 44's traces): its binds run only where a shell is interactive
+[ -f "$HOME/.bashrc" ] && sed -i 's/^bind /[[ $- == *i* ]] \&\& bind /' "$HOME/.bashrc"
 
 # the device raea renders on (CL13). auto: NVIDIA's Vulkan driver when the host passed a GPU in and the driver opens
 # it (the host's ICD file, else the image's, which names the library the NVIDIA runtime mounts), else Mesa (llvmpipe

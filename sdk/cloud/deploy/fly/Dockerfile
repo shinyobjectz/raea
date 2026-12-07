@@ -76,6 +76,10 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
 # now says where the picture is black while the edit shows its clips and text
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/floor.ts; \
     if ! grep -q 'export function dropped' "$f"; then cp image/sdk-overlay/goal/src/packs/floor.ts "$f" && echo "overlay: floor.ts"; fi
+# 12-07: 0.1.17's frames check took a text's size from the element owning its line, so an 84 px wordmark in an
+# inline-block pill read as its card's 16 px and held a finished cut (round 53's motion job)
+RUN f=/opt/raea/share/raea/sdk/goal/src/packs/frames.ts; \
+    if ! grep -q 'inks.includes(t?.color)' "$f"; then cp image/sdk-overlay/goal/src/packs/frames.ts "$f" && echo "overlay: frames.ts"; fi
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

@@ -164,6 +164,11 @@ export function smallText(manifest: any): Finding[] {
     for (const t of (fr?.text ?? []) as any[]) {
       const text = String(t?.text ?? "").trim()
       if (!text || (t?.opacity ?? 1) <= 0.05) continue
+      // a text whose words are all drawn in other colours than its line's owner (inks, none its colour) is set in an
+      // element of its own inside that owner (an inline-block pill in a card): its size is the owner's, not the words',
+      // so it says nothing of how big they are (12-07, round 53: an 84 px wordmark in a pill read "16 px", the card's,
+      // and held a finished motion cut through four sends back). Its words' size isn't in this manifest: not judged
+      if (Array.isArray(t?.inks) && t.inks.length > 0 && !t.inks.includes(t?.color)) continue
       const px = Number(t?.size) * scale
       if (!Number.isFinite(px) || px <= 0) continue
       const was = seen.get(text)

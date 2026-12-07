@@ -39,6 +39,12 @@ test("the frames pack's measures", () => {
   assert.equal(smallText(m(1080, 28))[0].level, "error")
   assert.equal(smallText(m(720, 28))[0].level, "warn")
   assert.deepEqual(smallText(m(1080, 64)), [])
+  // 12-07, round 53: an 84 px wordmark in an inline-block pill read as its card's 16 px: its words are drawn in another
+  // colour than the card's (inks, none its colour), so the size isn't theirs and isn't judged; an accent span in a line
+  // (inks holding the line's own colour too) is still held to its size
+  const owned = (inks: string[]) => ({ width: 1080, height: 1920, fps: 30, frames: [{ frame: 180, text: [{ text: "Acme Lemonade", size: 16, opacity: 1, color: "rgb(0, 0, 0)", inks }] }] })
+  assert.deepEqual(smallText(owned(["rgb(18, 51, 47)"])), [])
+  assert.equal(smallText(owned(["rgb(0, 0, 0)", "rgb(18, 51, 47)"]))[0].level, "error")
 
 })
 

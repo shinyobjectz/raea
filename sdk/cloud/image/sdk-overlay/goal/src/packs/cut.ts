@@ -138,9 +138,28 @@ export const sayPack = check<FileFacts>({ id: "say", text: "every phrase the bri
   const { spoken } = await heardOf(f)
   const together = shownTogether(f.manifest, 0)
   const on = (p: string) => saidAt(spoken, p, SAY_GAP) !== null || together.some((s) => onScreen(s, p, SAY_GAP))
-  const missing = at.c.say.filter((p) => p.every !== false && !on(norm(p.text)))
+  let missing = at.c.say.filter((p) => p.every !== false && !on(norm(p.text)))
+  // what no manifest text holds is read off the frames: a 3D shot's lettering (a Text3d, a logo on a mug) is drawn, not
+  // laid out (12-07, round 53: "ACME" across the mug, in full view at 7.5 s, was "never says or shows"). Only when a
+  // phrase is still missing, from the reading the frames and place packs keep beside the file
+  if (missing.length) {
+    const read = await readOf(f)
+    missing = missing.filter((p) => !read.some((r) => r.includes(lettersOf(p.text)) && lettersOf(p.text).length > 0))
+  }
   if (missing.length) found({ says: `never says or shows: ${missing.map((m) => `"${m.text}"`).join(", ")}` })
 })
+
+/** a line's letters and digits, as the frame reader gives them (it drops spaces: "ACMEMUG") */
+const lettersOf = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "")
+/** each frame's text read off the export, as letters; none when nothing here reads frames */
+async function readOf(f: FileFacts): Promise<string[]> {
+  try {
+    const sc = await f.scene()
+    return sc.scenes.map((x) => lettersOf(((x as { texts?: unknown[][] } | null)?.texts ?? []).map((l) => String(l[4] ?? "")).join(" ")))
+  } catch {
+    return []
+  }
+}
 
 export const neverPack = check<FileFacts>({ id: "never", text: "no banned phrase heard or shown", over: "file", at: ["render", "publish", "done"], needs: "words" }, async (f) => {
   const at = cutFile(f)

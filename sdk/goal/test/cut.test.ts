@@ -93,6 +93,20 @@ test("a delivered cut is held to its words and shape", async () => {
   expect(of(r3, "say", S1)).toHaveLength(1)
 })
 
+test("a phrase drawn in 3D, in no manifest text, is read off the frames", async () => {
+  // 12-07, round 53: "ACME" across a 3D mug in full view was "never says or shows"
+  const d = project(contract({ cuts: [{ id: "a1_s1" }], say: [{ text: "Acme", from: 'Use the phrase "free, fun, and easy."' }] }))
+  put(d, "media/brief.txt", BRIEF)
+  deliver(d, S1, "a quiet morning with coffee")
+  expect(of(await run(d), "say", S1)).toHaveLength(1)
+  const frame = (texts: unknown[]) => ({ w: 540, h: 304, things: [], faces: [], texts })
+  put(d, S1.replace(/\.mp4$/, ".scene.json"), JSON.stringify({ rate: 2, side: 540, faces: [null, null], scenes: [frame([]), frame([[120, 140, 200, 50, "ACME", 0.97]])] }))
+  expect(of(await run(d), "say", S1)).toEqual([])
+  // read, but not the phrase: still missing
+  put(d, S1.replace(/\.mp4$/, ".scene.json"), JSON.stringify({ rate: 2, side: 540, faces: [null], scenes: [frame([[120, 140, 200, 50, "ACNE MUGS", 0.5]])] }))
+  expect(of(await run(d), "say", S1)).toHaveLength(1)
+})
+
 test("the wrong shape is named", async () => {
   const d = project(contract({ cuts: [{ id: "a1_s1", formats: ["9:16"], seconds: [20, 30] }] }))
   put(d, "media/brief.txt", BRIEF)

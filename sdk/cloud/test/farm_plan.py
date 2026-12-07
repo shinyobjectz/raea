@@ -463,3 +463,19 @@ with tempfile.TemporaryDirectory() as d:
     assert tp is not None and tp <= fp.CEILING_DBTP, tp
     assert fp.true_peak(f"{d}/sound.wav", run) > fp.CEILING_DBTP - 0.5
 ok(f"a joined render's sound is held at {fp.CEILING_DBTP:g} dBTP after AAC (came back at {tp:.2f})")
+
+# a clip whose take isn't in the project stops the job once its keys are read, naming the takes nearest its name
+# (12-07, round 52: footage/TheBodyShop_Angle1_Broll1.mp4, built from pieces, isn't in the library; every run failed on it)
+with tempfile.TemporaryDirectory() as d:
+    os.makedirs(f"{d}/footage")
+    for n in ["Acme_Angle1_Broll2.mp4", "Acme_Angle2_Broll1.mp4", "Acme_Angle2_Broll3.mp4", "Acme_Angle1_Interview2.mp4"]:
+        open(f"{d}/footage/{n}", "wb").close()
+    clips = [{"src": "footage/Acme_Angle1_Interview2.mp4"}, {"src": "footage/Acme_Angle1_Broll1.mp4"}, {"src": "footage/Acme_Angle1_Broll1.mp4"},
+             {"src": "media/bed.mp3"}, {"src": "https://cdn.test/x.mp4"}]
+    gone = fp.absent({"sounds": {"clips": clips}}, d)
+    assert len(gone) == 1, gone
+    assert gone[0].startswith("footage/Acme_Angle1_Broll1.mp4 isn't in the project"), gone
+    assert "Acme_Angle1_Broll2.mp4" in gone[0] and "Acme_Angle2_Broll1.mp4" in gone[0], gone
+    assert fp.absent({"sounds": {"clips": clips[:1]}}, d) == []
+    assert fp.absent(None, d) == [] and fp.absent({"sounds": None}, d) == []
+ok("a clip whose take isn't in the project stops the job after its keys, naming the nearest takes")

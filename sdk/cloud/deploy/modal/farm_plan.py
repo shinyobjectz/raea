@@ -341,6 +341,32 @@ def landed_segments(got, frames):
                 f.write(body)
 
 
+CLIP_VIDEO = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
+
+
+def absent(keyed, work):
+    """The video clips the piece's keys name whose file isn't in the job, each said with the takes nearest its name;
+    [] when every one is there, or the keys name none. A missing sound file only plays as silence (raea says so), so
+    only video is held."""
+    import difflib
+
+    clips = ((keyed or {}).get("sounds") or {}).get("clips") or []
+    srcs = sorted({c.get("src") for c in clips if isinstance(c, dict) and isinstance(c.get("src"), str)})
+    out = []
+    for src in srcs:
+        if "://" in src or src.startswith("data:") or not src.lower().endswith(CLIP_VIDEO):
+            continue
+        p = src if os.path.isabs(src) else os.path.join(work, src)
+        if os.path.exists(p):
+            continue
+        folder = os.path.dirname(p)
+        there = sorted(n for n in (os.listdir(folder) if os.path.isdir(folder) else []) if n.lower().endswith(CLIP_VIDEO))
+        near = difflib.get_close_matches(os.path.basename(src), there, n=3, cutoff=0.5)
+        out.append(f"{src} isn't in the project (no such file), so its clips can't draw: the job stops here."
+                   + (f" Its nearest takes: {', '.join(near)}" if near else f" {os.path.dirname(src) or '.'}/ holds {len(there)} videos"))
+    return out
+
+
 def _said(out, n=3):
     """a failed run's last lines, the decoders' WARN lines left out (12-06: five CPU parts exited -4 and their log line
     held only symphonia's "ignoring ctts atom" warnings, so nothing said why)"""
@@ -461,6 +487,14 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     can_flat = bool(video and cpu_render and not opts.get("gpu") and opts.get("nv") != "1")
     # what each frame draws, as a key (farm_keys.py): read here with nothing drawn, when this raea has --keys
     keyed, keys_s = farm_keys.read(rest, work, run, cpu_env, f"/tmp/{id}-keys.json") if video and opts.get("keys") else (None, 0)
+    # a clip whose take isn't in the project stops the job here, its keys read, rather than after every run has drawn to
+    # it and failed (12-07, round 52: Body Shop built footage/TheBodyShop_Angle1_Broll1.mp4, a take the library doesn't
+    # have; its 32 runs and 6 GPU runs failed on it, and the agent heard after 178 s)
+    gone = absent(keyed, work)
+    if gone:
+        for g in gone:
+            log(f"raea farm: {g}", err=True)
+        return 1
 
     def probed():
         p = bill.add(waited(render, log, id, rest, probe=True))

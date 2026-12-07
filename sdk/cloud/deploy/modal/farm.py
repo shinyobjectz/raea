@@ -80,12 +80,15 @@ BLENDER_GPUS = os.environ.get("RAEA_FARM_BLENDER_GPUS", "L40S,RTX-PRO-6000,L4").
 GPUS = int(os.environ.get("RAEA_FARM_GPUS", "24"))
 # one job's GPUs unless it asks for more: a 1,150-frame cut took all 10 (each drawing 10-20 s), so every other render in
 # the workspace queued behind it with nothing said (11-30, StreetTalk's three agents); 4 lets two or three render at once
-JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "4"))
+# 8 since 12-07 (Team's 24 GPUs a function): a 3D job's parts no longer queue behind a cap set for Starter's 10
+JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "8"))
 # the containers with no GPU a job's video with no 3D is drawn on at once (raea_cpu_run), and the farm's in all: no
 # workspace limit holds these back as it does GPUs
 # 32 since 12-01: at 8, a 34 s ad's 16 parts ran two after another on each container, 53 s of a 104 s render, and
 # at 16 a 35 s one still drew for 73 s beside another job; the containers' seconds, and so the bill, are the same
-JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
+# 48 since 12-07 (Team's 800): a StreetTalk cut of 1,143-1,270 frames went out as 32 runs of 36-40 frames, the slowest
+# 55-66 s of a 62-113 s draw (round 45); at 48, each run holds FLAT_PART's 24, for about the same containers' seconds
+JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "48"))
 # 800 since 12-07: a round of three street-interview projects asks for 576 at once (18 cuts of 32 parts). At 200 (Modal
 # Starter's 250 in all) round 44's Dutch cuts drew in 147-200 s, their slowest part 46-93 s and the rest waiting for
 # containers. Modal Team holds a workspace to 5,000 or more; a part costs the same however many run at once

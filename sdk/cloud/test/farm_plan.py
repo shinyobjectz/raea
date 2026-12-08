@@ -619,3 +619,42 @@ def _cpu_again():
 
 _cpu_again()
 ok("a CPU run whose host crashed (SIGILL) or refused it goes to up to CPU_AGAIN other CPU containers, then to a GPU")
+
+
+def _gpu_again():
+    class Handle:
+        def __init__(self, r):
+            self.r = r
+
+        def get(self, timeout=None):
+            return self.r
+
+        def cancel(self):
+            pass
+
+    class Spawns:
+        def __init__(self, answers):
+            self.answers, self.spawned = list(answers), []
+
+        def spawn(self, *c):
+            self.spawned.append(c)
+            return Handle(self.answers.pop(0))
+
+    calls = [("r", i, None, i * 58) for i in range(2)]
+    run = lambda first, code, out="": {"code": code, "out": out, "s": 1.0, "frames": 58, "first": first, "kind": "T4"}
+    # a GPU run that died of SIGABRT is drawn again once, and the job goes on
+    lines, got = [], []
+    fn = Spawns([run(0, -6, "/tmp/run-00000.mp4 (58 frames) in 5.79s\nfree(): chunks in smallbin corrupted"), run(58, 0), run(0, 0)])
+    assert fp.hedged(fn, "T4", calls, lambda m, err=False: lines.append(m), "frames", got=got, pause=lambda s: None) == 0, lines
+    assert len(fn.spawned) == 3 and sorted(r["first"] for r in got) == [0, 58], fn.spawned
+    assert any("died of signal 6" in m and "smallbin" in m for m in lines), lines
+    # twice: the job fails with it, as before
+    fn = Spawns([run(0, -6), run(58, 0), run(0, -6)])
+    assert fp.hedged(fn, "T4", calls, lambda m, err=False: None, "frames", got=[], pause=lambda s: None) == -6
+    # a run that failed with an exit of its own (a fault in the piece) isn't drawn again
+    fn = Spawns([run(0, 1), run(58, 0)])
+    assert fp.hedged(fn, "T4", calls, lambda m, err=False: None, "frames", got=[], pause=lambda s: None) == 1 and len(fn.spawned) == 2
+
+
+_gpu_again()
+ok("a GPU run killed by a signal is drawn once more on another container; twice, or an exit of its own, fails the job as before")

@@ -488,6 +488,16 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
             if isinstance(r, dict):
                 # when it was asked for, for _split's wait for a container (began and boot are the container's clocks)
                 r.setdefault("spawned", o["at"])
+            if again is None and gpu_again(r, o):
+                # a GPU run killed by a signal (SIGABRT, SIGSEGV) is drawn once more on another container: the crash is the
+                # engine's on that container, mostly as it tears down (12-08, round 62's 3D scene: "free(): chunks in
+                # smallbin corrupted" after its 58 frames were written, twice, and each time the whole job failed, exit -6,
+                # 87-102 s spent and the agent rendering again)
+                if bill:
+                    bill.add(r)
+                out[first] = {"call": o["call"], "h": [fn.spawn(*o["call"])], "at": clock(), "again": False, "gpu_again": 1}
+                log(f"raea farm: frames from {first} died of signal {-r['code']} on a {r.get('kind') or kind} ({_said(r.get('out'), 1)}): sent to another container once")
+                continue
             c = _landed(r, kind, log, what, bill, got, again)
             if c is None and cpu_again(r, o):
                 # a run whose CPU host crashed (SIGILL) or refused it goes to another CPU container once before any GPU:
@@ -516,6 +526,11 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
 # container (12-07, round 58: of an Elfster cut's 32 runs 11 crashed, 10 drew on the next CPU, and the one that crashed
 # twice waited about 6 minutes for a T4 that drew it in 16 s; the cut's job took 563 s, its frames 133)
 CPU_AGAIN = 3
+
+
+def gpu_again(r, o):
+    """whether a GPU run died of a signal (a negative exit) and hasn't been sent again for one"""
+    return isinstance(r, dict) and (r.get("code") or 0) < 0 and not o.get("gpu_again")
 
 
 def cpu_again(r, o):

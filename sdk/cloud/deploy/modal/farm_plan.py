@@ -571,7 +571,14 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     import resource
 
     kc0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-    keyed, keys_s = farm_keys.read(rest, work, run, cpu_env, f"/tmp/{id}-keys.json") if video and opts.get("keys") else (None, 0)
+    # the job's folder on the coordinator's own disk (farm.copy_here), where its keys are read and its runs draw: a run then
+    # takes it with the bundle the keys made, and waits on the volume only for the media its links reach
+    t0 = time.time()
+    at = (opts.get("here") or (lambda: None))() if video and opts.get("keys") else None
+    if at and time.time() - t0 >= 1:
+        log(f"raea farm: copying the job's folder here took {time.time() - t0:.1f} s")
+    at = at or work
+    keyed, keys_s = farm_keys.read(rest, at, run, cpu_env, f"/tmp/{id}-keys.json") if video and opts.get("keys") else (None, 0)
     kc1 = resource.getrusage(resource.RUSAGE_CHILDREN)
     keys_cpu = (kc1.ru_utime + kc1.ru_stime) - (kc0.ru_utime + kc0.ru_stime)
     load = ""
@@ -611,7 +618,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     # from the originals: a draft at half size reads most of a 4K cut's footage at a quarter of its pixels
     if keyed and keyed.get("drawn") and opts.get("proxies") and gaps:
         t0 = time.time()
-        if farm_proxy.use(farm_proxy.plan(keyed["drawn"], work, run, opts["proxies"]), opts["proxy_make"], log, reload):
+        if farm_proxy.use(farm_proxy.plan(keyed["drawn"], at, run, opts["proxies"]), opts["proxy_make"], log, reload):
             opts.get("proxy_commit", lambda: None)()
         if time.time() - t0 >= 1:
             log(f"raea farm: the clips' copies (which to read at the size they're drawn) took {time.time() - t0:.1f} s")
@@ -681,11 +688,13 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         # that sees it runs without reloading (farm.py raea_frames)
         t0 = time.time()
         # the bundle the keys were read with, for every run to start from instead of bundling again (farm.py)
-        opts.get("share_bundle", lambda: None)()
-        open(f"{os.path.dirname(work)}/ready", "w").close()
-        opts.get("commit", lambda: None)()
+        # (the folder and the bundle handed to the runs by value: nothing to commit, farm.hand_on)
+        handed = opts.get("share_bundle", lambda: None)()
+        if not handed:
+            open(f"{os.path.dirname(work)}/ready", "w").close()
+            opts.get("commit", lambda: None)()
         if time.time() - t0 >= 1:
-            log(f"raea farm: marking the job ready took {time.time() - t0:.1f} s")
+            log(f"raea farm: {'handing the job on' if handed else 'marking the job ready'} took {time.time() - t0:.1f} s")
         log(f"raea farm: drawing starts {time.time() - began:.1f} s into the job (its keys read in {keys_s:.1f} s)")
     drew = time.time()
     code = (hedged if quick else spread)(render, kind, calls, log, "frames", bill, k, got, again) if calls else 0

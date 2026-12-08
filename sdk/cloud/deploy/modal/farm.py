@@ -515,12 +515,175 @@ def _sha(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+# a job's folder handed to its runs by value (12-08, round 65): a run on a warm container couldn't see the job's `ready`
+# mark until it reloaded the volume (17-39 s of a Dutch cut's runs, 32 runs a cut), and the coordinator's commit of the
+# mark took 13-89 s with a round's cuts at once, while the folder itself is 3-5 MB of code, words and links into the
+# media cache. The coordinator copies it to its own disk at here(id), reads the keys there, and puts the copy and its
+# bundles in this Dict; each run writes it out at the same path (raea keys a bundle by the folder's absolute paths and
+# times), so the bundle hits and nothing waits on the volume but the media the links reach
+folders = modal.Dict.from_name("raea-farm-folders", create_if_missing=True)
+HERE = "/tmp/raea-jobs"
+# a folder bigger than this goes the old way: its runs reload the volume and read it there
+FOLDER_MOST = 48 << 20
+# a file bigger than this stays on the volume, and the copy holds a link to it
+BIG_FILE = 16 << 20
+
+
+def here(id):
+    return f"{HERE}/{id}/work"
+
+
+def copy_here(id):
+    """the job's folder on this container's own disk at here(id): every file but .git's and out/'s, a link as the same
+    link, a file over BIG_FILE as a link to it on the volume. None when it's over FOLDER_MOST (here(id) removed)"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    src, dest = f"{JOBS}/{id}/work", here(id)
+    if os.path.isdir(dest):
+        shutil.rmtree(dest)
+    todo = []
+    for base, dirs, files in os.walk(src):
+        rel = os.path.relpath(base, src)
+        if rel == ".":
+            dirs[:] = [d for d in dirs if d not in (".git", "out")]
+        os.makedirs(os.path.normpath(os.path.join(dest, rel)), exist_ok=True)
+        for d in [d for d in dirs if os.path.islink(os.path.join(base, d))]:
+            dirs.remove(d)
+            files.append(d)
+        todo += [(os.path.join(base, f), os.path.normpath(os.path.join(dest, rel, f))) for f in files]
+    os.makedirs(f"{dest}/out", exist_ok=True)
+
+    # each file a trip to the volume (about 19 ms): 32 at once, as snapshot() lists them
+    def one(pq):
+        p, q = pq
+        if os.path.islink(p):
+            os.symlink(os.readlink(p), q)
+            return 0
+        if os.path.getsize(p) > BIG_FILE:
+            os.symlink(p, q)
+            return 0
+        shutil.copy2(p, q)
+        return os.path.getsize(q)
+
+    with ThreadPoolExecutor(32) as pool:
+        total = sum(pool.map(one, todo))
+    if total > FOLDER_MOST:
+        shutil.rmtree(dest)
+        return None
+    return dest
+
+
+def hand_on(id):
+    """here(id) as it is now (its keys read, its clips pointed at their copies) and the bundles it was read with, put
+    where the job's runs take them (took_folder): False when there's no copy here, or the Dict refused it"""
+    dest = here(id)
+    if not os.path.isdir(dest):
+        return False
+    entries = []
+    for base, dirs, files in os.walk(dest):
+        rel = os.path.relpath(base, dest)
+        entries.append((rel, "dir", None, None))
+        for d in [d for d in dirs if os.path.islink(os.path.join(base, d))]:
+            dirs.remove(d)
+            files.append(d)
+        for f in files:
+            p, r = os.path.join(base, f), os.path.normpath(os.path.join(rel, f))
+            if os.path.islink(p):
+                # whether it reached a file here: a run checks only those (a box's kits/ link reaches nothing anywhere)
+                entries.append((r, "link", os.readlink(p), os.path.exists(p)))
+            else:
+                with open(p, "rb") as fh:
+                    entries.append((r, "file", fh.read(), os.stat(p).st_mtime_ns))
+    bundles = {}
+    src = CACHES["RAEA_BUNDLE_CACHE"]
+    if os.path.isdir(src):
+        for n in os.listdir(src):
+            if n.endswith(".js") and os.path.isfile(f"{src}/{n}"):
+                with open(f"{src}/{n}", "rb") as fh:
+                    bundles[n] = fh.read()
+    try:
+        folders[id] = {"entries": entries, "bundles": bundles}
+    except Exception:
+        return False
+    return True
+
+
+def took_folder(id):
+    """the job's folder written out at here(id) from what hand_on put (once on a container), its bundles where raea looks
+    for them: (path, bundles taken), or (None, None) when the job didn't hand one on"""
+    dest = here(id)
+    if os.path.exists(f"{HERE}/{id}/.whole"):
+        return dest, 0
+    try:
+        v = folders.get(id)
+    except Exception:
+        v = None
+    if not v:
+        return None, None
+    # what earlier jobs left on this container
+    if os.path.isdir(HERE):
+        for n in os.listdir(HERE):
+            p = f"{HERE}/{n}"
+            if n != id and time.time() - os.path.getmtime(p) > 3600:
+                shutil.rmtree(p, ignore_errors=True)
+    tmp = f"{HERE}/{id}/.part-{uuid.uuid4().hex}"
+    os.makedirs(f"{HERE}/{id}", exist_ok=True)
+    with open(f"{HERE}/{id}/.reach.json", "w") as fh:
+        json.dump([rel for rel, kind_, _, reached in v["entries"] if kind_ == "link" and reached], fh)
+    for rel, kind_, body, ns in sorted(v["entries"], key=lambda e: e[1] != "dir"):
+        q = os.path.normpath(os.path.join(tmp, rel))
+        if kind_ == "dir":
+            os.makedirs(q, exist_ok=True)
+        elif kind_ == "link":
+            os.symlink(body, q)
+        else:
+            with open(q, "wb") as fh:
+                fh.write(body)
+            os.utime(q, ns=(ns, ns))
+    if os.path.isdir(dest):
+        shutil.rmtree(tmp, ignore_errors=True)
+    else:
+        os.replace(tmp, dest)
+    open(f"{HERE}/{id}/.whole", "w").close()
+    took = 0
+    d = CACHES["RAEA_BUNDLE_CACHE"]
+    os.makedirs(d, exist_ok=True)
+    for n, body in (v.get("bundles") or {}).items():
+        if not os.path.exists(f"{d}/{n}"):
+            with open(f"{d}/.{n}.part", "wb") as fh:
+                fh.write(body)
+            os.replace(f"{d}/.{n}.part", f"{d}/{n}")
+            took += 1
+    return dest, took
+
+
+def links_reach(dest):
+    """every link of the folder that reached a file on the coordinator reaches one on this container's view of the
+    volume (a take sent since it mounted doesn't, until it reloads)"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    with open(f"{os.path.dirname(dest)}/.reach.json") as fh:
+        links = [os.path.join(dest, rel) for rel in json.load(fh)]
+    with ThreadPoolExecutor(32) as pool:
+        return all(pool.map(os.path.exists, links))
+
+
+def forget_folder(id):
+    shutil.rmtree(f"{HERE}/{id}", ignore_errors=True)
+    try:
+        folders.pop(id)
+    except Exception:
+        pass
+
+
 def share_bundle(id):
     """the coordinator's bundles (its keys were read with them) into the job's folder, each with its sha256, committed
     with its ready mark: one writer, before any run reads them. 12-07, round 46: each run on a new container bundled the
     composition again, 17-50 s of a run that drew its frames in 11 s, while a container's second run started in 1.5 s.
     raea keys a bundle by the folder's files (their paths and times) and its own build, so a run hits only reading the
     job's work folder where the coordinator did, and misses (bundling itself) otherwise"""
+    if hand_on(id):
+        return True
     src, dest = CACHES["RAEA_BUNDLE_CACHE"], f"{JOBS}/{id}/bundles"
     if not os.path.isdir(src):
         return
@@ -576,10 +739,18 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
     # reloaded only while this container can't see the job's `ready` mark (farm_plan.raea_render commits it once all a
     # run reads is on the volume): a new container mounts the volume as it stands, and a run here writes nothing back to
     # it. 12-06, six cuts at once: with every part reloading, a part's reload took 68 s on average, more than its raea run
-    if probe or frames is None or not os.path.exists(f"{JOBS}/{id}/ready"):
+    local, took = took_folder(id) if video and frames is not None and not probe else (None, None)
+    if local and not links_reach(local):
+        vol.reload()
+        if not links_reach(local):
+            local = None
+    elif not local and (probe or frames is None or not os.path.exists(f"{JOBS}/{id}/ready")):
         vol.reload()
     reload_s = time.time() - began
-    took = took_bundle(id) if frames is not None and not probe else None
+    if local:
+        work = local
+    elif frames is not None and not probe:
+        took = took_bundle(id)
     d = CACHES["RAEA_BUNDLE_CACHE"]
     before = len([n for n in os.listdir(d) if n.endswith(".js")]) if os.path.isdir(d) else 0
     if probe:
@@ -747,12 +918,13 @@ def coordinate(id: str, args: list[str], opts: dict):
         # its clips read from copies at the size they're drawn (farm_proxy.py, made on containers with no GPU)
         exe = os.path.realpath(raea_path())
         st = os.stat(exe)
-        opts = {**opts, "share_bundle": lambda: share_bundle(id), "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit, "commit": vol.commit,
+        opts = {**opts, "share_bundle": lambda: share_bundle(id), "here": lambda: copy_here(id), "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit, "commit": vol.commit,
                 "proxy_make": lambda todo: raea_proxy.starmap(todo, order_outputs=False, return_exceptions=True)}
         code = farm_plan.dispatch(args, {**opts, "id": id}, work, log, raea_run, blender_run, CPU_ENV, run, vol.reload, raea_cpu_run if opts.get("cpus") else None)
     except Exception as e:  # the job's own failure, said in its log; the farm goes on
         log(f"raea farm: {e!r}", err=True)
         code = 1
+    forget_folder(id)
     t_end = [time.time()]
     vol.commit()
     t_end.append(time.time())

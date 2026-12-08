@@ -14,6 +14,7 @@ import path from "node:path"
 import { check, found } from "raea/check"
 import type { Clip, FileFacts } from "../facts.ts"
 import type { Levels, Word } from "../media.ts"
+import { withUse } from "./clean.ts"
 
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
@@ -346,7 +347,8 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       voice++
       const words = await f.takeWords(file)
       const l = f.levels(c.at - NEAR - 0.1, c.at + dur + NEAR + 0.1, file)
-      out.push(...editPoints(c, fps, words, l))
+      // a cut word's finding ends in the span to use for its clip (clean.ts)
+      out.push(...withUse(editPoints(c, fps, words, l), c, fps, words, (a, b) => f.levels(a, b, file), editPoints))
       // a line is a clip a word is said in: one with none, or only a transcriber's broken timing (a "word" 90 s long,
       // 12-05 run 12), is a pause or a reaction, never "a line 51 dB under the others"
       const said = words.filter((w) => w.end - w.start <= WORD_MAX && w.end > c.at && w.start < c.at + dur)

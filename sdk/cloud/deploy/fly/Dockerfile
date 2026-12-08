@@ -73,8 +73,11 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/run.ts; \
 RUN f=/opt/raea/share/raea/sdk/goal/src/snap.ts; [ -f "$f" ] || { cp image/sdk-overlay/goal/src/snap.ts "$f" && echo "overlay: snap.ts"; }
 # 12-06: 0.1.17's sound check took the middle of two overlapping voices' words as a boundary between words, inside both,
 # and told round 42's Body Shop agent to cut there ("Come" stayed cut in two)
+# 12-08: a cut word's finding ends in the span to use for its clip (clean.ts; round 88's Dutch: four prechecks found the
+# same 20 cut words its own snapping never fixed)
+RUN f=/opt/raea/share/raea/sdk/goal/src/packs/clean.ts; [ -f "$f" ] || { cp image/sdk-overlay/goal/src/packs/clean.ts "$f" && echo "overlay: clean.ts"; }
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
-    if grep -q 'if (b.start - a.end < 0.08) out.push' "$f"; then cp image/sdk-overlay/goal/src/packs/sound.ts "$f" && echo "overlay: sound.ts"; fi
+    if ! grep -q 'withUse' "$f"; then cp image/sdk-overlay/goal/src/packs/sound.ts "$f" && echo "overlay: sound.ts"; fi
 # 12-07: 0.1.17's check read a stretch of black picture (lavapipe drew no page) only as "nothing changes"; the floor pack
 # now says where the picture is black while the edit shows its clips and text
 # media.ts with floor.ts, whose black stretches come from the scene reader's decode (media.ts decode, 12-08)

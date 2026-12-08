@@ -185,6 +185,9 @@ if os.path.isdir(os.path.join(OVERLAY, "video")):
     # measured again inside itself, 28-80 s of every 40-88 s run (12-07, round 46; raea #402 fixed the overlay's)
     if os.path.isfile(os.path.join(OVERLAY, "goal", "src", "packs", "floor.ts")):
         image = image.run_commands("cp /opt/sdk-overlay/goal/src/packs/floor.ts /opt/raea/share/raea/sdk/goal/src/packs/floor.ts && echo 'overlay: floor'")
+    # with the media.ts its floor.ts reads its black stretches from (decode, 12-08)
+    if os.path.isfile(os.path.join(OVERLAY, "goal", "src", "media.ts")):
+        image = image.run_commands("cp /opt/sdk-overlay/goal/src/media.ts /opt/raea/share/raea/sdk/goal/src/media.ts && echo 'overlay: media'")
 # last: files added without copy (these) can't be followed by a build step
 image = image.add_local_python_source("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words")
 

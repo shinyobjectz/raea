@@ -1,8 +1,9 @@
 // A made video's floor report is kept beside it and measured again only for cause (packs/floor.ts)
 import { describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { decode } from "../src/media.ts"
 import { blacks, dropped, faultsOf, floorOf, measure, type Measured } from "../src/packs/floor.ts"
 import { spawnSync } from "node:child_process"
 
@@ -121,4 +122,26 @@ test("text in the UI zone by a box the size of the whole frame is a warning: its
   const zone = (box: string): Measured => ({ level: "error", frames: [10, 10], says: `“Acme Lemonade acmelemonade.com” sits in the app's UI zone at the top (keep 220 px clear): its ${box} in 1080x1920` })
   expect(faultsOf([zone("box 0,0 1080x1920")]).map((x) => x.level)).toEqual(["warn"])
   expect(faultsOf([zone("letters 86,40 907x202")]).map((x) => x.level)).toEqual(["error"])
+})
+
+test("one decode gives both the black stretches and the scene reader's stills, and is read once a process (12-08)", () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-floor-decode-"))
+  try {
+    // 1 s of picture, 1.5 s of black, 1 s of picture: one stretch, and 7 stills at 2 a second
+    const v = path.join(d, "c.mp4")
+    const lit = "testsrc=size=64x96:rate=30:d=1"
+    const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", lit, "-f", "lavfi", "-i", "color=c=black:s=64x96:r=30:d=1.5", "-f", "lavfi", "-i", lit,
+      "-filter_complex", "[0][1][2]concat=n=3:v=1:a=0", "-c:v", "libx264", "-pix_fmt", "yuv420p", v])
+    expect(r.status).toBe(0)
+    const both = decode(v, true)
+    expect(both.blacks.length).toBe(1)
+    expect(both.blacks[0][0]).toBeCloseTo(1, 1)
+    expect(both.blacks[0][1]).toBeCloseTo(2.5, 1)
+    expect(readdirSync(both.dir!).filter((n) => n.endsWith(".jpg")).length).toBe(7)
+    // floor.ts's question, asked after: the same decode, not another
+    expect(decode(v, false)).toBe(both)
+    rmSync(both.dir!, { recursive: true, force: true })
+  } finally {
+    rmSync(d, { recursive: true, force: true })
+  }
 })

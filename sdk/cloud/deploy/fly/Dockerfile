@@ -76,8 +76,11 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
     if grep -q 'if (b.start - a.end < 0.08) out.push' "$f"; then cp image/sdk-overlay/goal/src/packs/sound.ts "$f" && echo "overlay: sound.ts"; fi
 # 12-07: 0.1.17's check read a stretch of black picture (lavapipe drew no page) only as "nothing changes"; the floor pack
 # now says where the picture is black while the edit shows its clips and text
+# media.ts with floor.ts, whose black stretches come from the scene reader's decode (media.ts decode, 12-08)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/floor.ts; \
-    if ! grep -q 'export function dropped' "$f"; then cp image/sdk-overlay/goal/src/packs/floor.ts "$f" && echo "overlay: floor.ts"; fi
+    if ! grep -q 'decode(abs' "$f"; then cp image/sdk-overlay/goal/src/packs/floor.ts "$f" && echo "overlay: floor.ts"; fi
+RUN f=/opt/raea/share/raea/sdk/goal/src/media.ts; \
+    if ! grep -q 'export function decode' "$f"; then cp image/sdk-overlay/goal/src/media.ts "$f" && echo "overlay: media.ts"; fi
 # 12-07: 0.1.17's frames check took a text's size from the element owning its line, so an 84 px wordmark in an
 # inline-block pill read as its card's 16 px and held a finished cut (round 53's motion job)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/frames.ts; \

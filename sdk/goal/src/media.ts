@@ -224,6 +224,41 @@ export async function words(file: string, anyAge = false): Promise<Word[]> {
 /** frames read a second for the scene, and the width they're read at (places are in shares of the picture) */
 export const RATE = 2
 const SIDE = 540
+/** the scene reader's stills: SIDE on the short side */
+const SCALE = `scale='if(gt(iw,ih),-2,${SIDE})':'if(gt(iw,ih),${SIDE},-2)'`
+/** a stretch shorter than this (s) of black picture isn't read: a cut's own dip to black */
+export const BLACK_MIN = 0.5
+/** what one decode of a whole video gave, by file, for this process: the scene reader's stills (RATE a second, SCALE,
+ *  in a folder of their own until scene() has read them) and the stretches its picture is black */
+const decoded = new Map<string, { at: number; dir: string | null; blacks: [number, number][] }>()
+/** one decode of a whole video for both of what a check reads from its every frame: the stretches its picture is black
+ *  (ffmpeg's blackdetect at the video's own rate, 98% of its pixels under 10% light: floor.ts) and, with `stills`, the
+ *  scene reader's stills (scene()). 12-08, round 64: each decoded a delivered 1080x1920 cut whole, 24 and 25 CPU-s,
+ *  where one decode giving both took 25, and a round's six cuts are checked at once on one box */
+export function decode(file: string, stills: boolean): { dir: string | null; blacks: [number, number][] } {
+  const at = changed(file)
+  const had = decoded.get(file)
+  if (had && had.at === at && (had.dir || !stills)) return had
+  const dir = stills ? mkdtempSync(path.join(os.tmpdir(), "raea-scene-")) : null
+  const black = `blackdetect=d=${BLACK_MIN}:pix_th=0.10`
+  const out = dir ? ["-filter_complex", `[0:v]split[a][b];[a]${black},nullsink;[b]fps=${RATE},${SCALE}[s]`, "-map", "[s]", "-q:v", "4", path.join(dir, "f%05d.jpg")] : ["-vf", black, "-an", "-f", "null", "-"]
+  const args = ["-nostdin", "-hide_banner", "-nostats", "-y", "-i", file, ...out]
+  // the system's ffmpeg first, as floor.ts read blackdetect's lines from it; raea's own when there's none
+  let r = spawnSync("ffmpeg", args, { encoding: "utf8", maxBuffer: 1 << 26 })
+  if (r.status !== 0) r = spawnSync(RAEA, ["media", "ffmpeg", ...args], { encoding: "utf8", maxBuffer: 1 << 26 })
+  if (r.status !== 0) {
+    if (dir) rmSync(dir, { recursive: true, force: true })
+    throw new Error(`ffmpeg couldn't decode ${path.basename(file)}: ${String(r.stderr ?? "").slice(-300)}`)
+  }
+  const blacks = [...String(r.stderr ?? "").matchAll(/black_start:([\d.]+) black_end:([\d.]+)/g)].map((m) => [+m[1], +m[2]] as [number, number])
+  const got = { at, dir, blacks }
+  decoded.set(file, got)
+  return got
+}
+/** the stills folder of a decode nobody read (a check that ran floor.ts and not the scene reader), gone with the process */
+process.on?.("exit", () => {
+  for (const d of decoded.values()) if (d.dir) rmSync(d.dir, { recursive: true, force: true })
+})
 /** a video's scene reading, kept beside it */
 export const SCENE_EXT = "scene.json"
 
@@ -242,12 +277,11 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
     } catch {}
   }
   if (!farm()) throw new Unmet(`no scene reader on this machine for ${path.basename(file)} (people, faces and things are read by raea cloud's farm: set RAEA_CLOUD_GPU_URL)`)
-  const dir = mkdtempSync(path.join(os.tmpdir(), "raea-scene-"))
+  // a whole video's stills come from the decode floor.ts's black stretches come from (decode), once for both
+  const dir = whole ? decode(file, true).dir! : mkdtempSync(path.join(os.tmpdir(), "raea-scene-"))
   try {
-    const scale = `scale='if(gt(iw,ih),-2,${SIDE})':'if(gt(iw,ih),${SIDE},-2)'`
-    if (/\.(png|jpe?g|webp)$/i.test(file)) ffmpeg(["-v", "error", "-y", "-i", file, "-vf", scale, "-q:v", "4", path.join(dir, "f00001.jpg")])
-    else if (at?.length) at.forEach((s, i) => ffmpeg(["-v", "error", "-y", "-ss", String(s), "-i", file, "-frames:v", "1", "-vf", scale, "-q:v", "4", path.join(dir, `f${String(i + 1).padStart(5, "0")}.jpg`)]))
-    else ffmpeg(["-v", "error", "-y", "-i", file, "-vf", `fps=${RATE},${scale}`, "-q:v", "4", path.join(dir, "f%05d.jpg")])
+    if (/\.(png|jpe?g|webp)$/i.test(file)) ffmpeg(["-v", "error", "-y", "-i", file, "-vf", SCALE, "-q:v", "4", path.join(dir, "f00001.jpg")])
+    else if (at?.length) at.forEach((s, i) => ffmpeg(["-v", "error", "-y", "-ss", String(s), "-i", file, "-frames:v", "1", "-vf", SCALE, "-q:v", "4", path.join(dir, `f${String(i + 1).padStart(5, "0")}.jpg`)]))
     const jpgs = readdirSync(dir).filter((n) => n.endsWith(".jpg")).sort()
     const faces: Faces[] = []
     const scenes: Scene[] = []
@@ -275,6 +309,8 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
     return { rate: at?.length ? 0 : RATE, faces, scenes }
   } finally {
     rmSync(dir, { recursive: true, force: true })
+    const d = decoded.get(file)
+    if (d) d.dir = null
   }
 }
 

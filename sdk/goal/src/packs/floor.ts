@@ -7,7 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import { RAEA, stem } from "../media.ts"
+import { decode, freshBeside, RAEA, SCENE_EXT, stem } from "../media.ts"
 import { bookkeeping } from "./naming.ts"
 
 export type Measured = { level: "error" | "warn" | "note"; says: string; fix?: string | null; frames?: [number, number] | null }
@@ -189,12 +189,14 @@ export const faultsOf = (xs: Measured[]) =>
     .map(aboveRail)
     .filter((x): x is Measured => !!x)
 
-/** a stretch shorter than this (s) of black picture isn't read: a cut's own dip to black */
-export const BLACK_MIN = 0.5
-/** the stretches (s) a video's picture is black: ffmpeg's blackdetect, 98% of its pixels under 10% light */
+/** the stretches (s) a video's picture is black (media.ts decode): with the scene reader's stills from the same decode
+ *  when the scene will be read (a farm to read it, and no reading beside the video newer than it), else alone */
 export function blacks(abs: string): [number, number][] {
-  const r = spawnSync("ffmpeg", ["-nostdin", "-hide_banner", "-i", abs, "-vf", `blackdetect=d=${BLACK_MIN}:pix_th=0.10`, "-an", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 26 })
-  return [...String(r.stderr ?? "").matchAll(/black_start:([\d.]+) black_end:([\d.]+)/g)].map((m) => [+m[1], +m[2]] as [number, number])
+  try {
+    return decode(abs, !!process.env.RAEA_CLOUD_GPU_URL && !freshBeside(abs, SCENE_EXT)).blacks
+  } catch {
+    return []
+  }
 }
 type Shown = { videos?: { opacity?: number }[]; text?: { opacity?: number }[] }
 /** a frame the render's manifest says shows a clip or a text (at half opacity or more) */

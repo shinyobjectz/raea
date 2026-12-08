@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "deploy", "modal"))
 import farm_plan as fp  # noqa: E402
@@ -677,3 +678,37 @@ def _answers():
 
 _answers()
 ok("the runs' answers are timed against their own ends: the last run's end into the drawing, the median and most lag")
+
+
+def _polled_together():
+    # 32 runs that have all answered, each poll a slow call (as a call to Modal that brings a segment): a pass asks them
+    # together, so their answers come in about one poll's time, not 32 (12-08, round 89: a median 51 s after the runs ended)
+    class Done:
+        def __init__(self, first):
+            self.r = {"code": 0, "s": 1.0, "frames": 1, "first": first}
+
+        def get(self, timeout=None):
+            time.sleep(0.2)
+            return self.r
+
+        def cancel(self):
+            pass
+
+    class Fn:
+        def with_options(self, **kw):
+            return self
+
+        def spawn(self, id, args, frames, first, *rest):
+            return Done(first)
+
+    calls = [("jp", ["render"], [a], a, False, True) for a in range(32)]
+    got = []
+    t = time.time()
+    assert fp.hedged(Fn(), "CPU", calls, lambda m, err=False: None, "frames", got=got, again=[], pause=lambda s: None) == 0
+    took = time.time() - t
+    assert sorted(r["first"] for r in got) == list(range(32)), got
+    assert took < 2.0, took
+
+
+_polled_together()
+ok("a pass over the runs still out asks them together: 32 answered runs whose polls take 0.2 s each come in one poll's time")

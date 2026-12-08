@@ -459,6 +459,23 @@ def _ready(h):
         return e
 
 
+# a pass over the runs still out asks each whether it has answered, all at once: one at a time, each a call to Modal that
+# brings a finished run's segment with it, a pass over 32 runs took tens of seconds, and a run's answer came a median
+# 51 s after it ended (12-08, round 89: a Dutch cut's runs ended 35 s into the drawing, which took 122 s)
+_POLL = None
+
+
+def _ready_all(hs):
+    """each handle's _ready, asked together: {id(handle): answer or None}"""
+    global _POLL
+    if len(hs) < 2:
+        return {id(h): _ready(h) for h in hs}
+    if _POLL is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _POLL = ThreadPoolExecutor(64, thread_name_prefix="farm-poll")
+    return dict(zip(map(id, hs), _POLL.map(_ready, hs)))
+
+
 def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=None, clock=time.time, pause=None, wait_s=0.5):
     """`calls` on `fn` as spread() runs them, each spawned at once (at most `most` containers), and a run still out
     once HEDGE_SHARE of them are in and it has taken HEDGE_AFTER times the slowest finished one (HEDGE_MIN_S more at
@@ -474,11 +491,13 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
     out = {c[3]: {"call": c, "h": [fn.spawn(*c)], "at": t0, "again": False} for c in calls}
     took = []
     while out:
+        ready = _ready_all([h for o in out.values() for h in o["h"]])
         for first in list(out):
             o = out[first]
             r = None
             for h in o["h"]:
-                r = _ready(h)
+                # a run sent again in this pass has no answer in it yet
+                r = ready.get(id(h))
                 if r is not None:
                     break
             if r is None:

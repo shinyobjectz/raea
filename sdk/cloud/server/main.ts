@@ -50,6 +50,7 @@ import { stopWhenIdle } from "./idle.ts"
 import { WebSocketServer } from "ws"
 import { installed, spawnFor } from "./agents.ts"
 import { guard } from "./memguard.ts"
+import { keepRoom } from "./room.ts"
 import { device } from "./gpu.ts"
 import * as jobs from "./jobs.ts"
 import { checkClaude, finishClaudeSignIn, startClaudeSignIn } from "./claude-token.ts"
@@ -480,6 +481,8 @@ if (existsSync("/proc/meminfo") && process.env.RAEA_CLOUD_MEMGUARD !== "0")
     process.stderr.write(line + "\n")
     for (const ws of agentSockets) if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/stderr", params: { text: line + "\n" } }))
   })
+// the volume kept from filling with delivered cuts (room.ts): idle threads' videos go when it's over 75% used
+if (process.env.RAEA_CLOUD_ROOM !== "0") keepRoom(path.join(WORK, "threads"), (line) => process.stderr.write(line + "\n"))
 // a box on a Fly Machine stops itself when nothing is going on, and Fly's proxy starts it at the next request (idle.ts)
 const idleMin = Number(process.env.RAEA_CLOUD_IDLE_STOP_MIN ?? 0)
 const idle =

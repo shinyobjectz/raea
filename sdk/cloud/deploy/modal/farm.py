@@ -188,8 +188,26 @@ if os.path.isdir(os.path.join(OVERLAY, "video")):
     # with the media.ts its floor.ts reads its black stretches from (decode, 12-08)
     if os.path.isfile(os.path.join(OVERLAY, "goal", "src", "media.ts")):
         image = image.run_commands("cp /opt/sdk-overlay/goal/src/media.ts /opt/raea/share/raea/sdk/goal/src/media.ts && echo 'overlay: media'")
-# last: files added without copy (these) can't be followed by a build step
-image = image.add_local_python_source("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words")
+# a test farm's build (RAEA_FARM_BUILD) in the image itself, copied from the volume as the image is built: run from the
+# volume, its 733 MB raea was read a page at a time over the network by every container, and when a cut's 32 runs
+# started at once each one's page took 20-35 s to open where a warm container's took 1 s (12-08, round 68's startup
+# marks: bundling 3.5-10 s, the page 20-35 s, the compositing 14-24 s, against 0.1, 0.7-1.3 and 2.6-5 s warm)
+FARM_BUILD = os.environ.get("RAEA_FARM_BUILD", "")
+BUILT = "/opt/raea-build"
+
+
+def take_build():
+    shutil.copytree(f"{ROOT}/builds/{os.environ['RAEA_FARM_BUILD']}", BUILT, symlinks=True)
+    print(f"raea farm: build {os.environ['RAEA_FARM_BUILD']} in the image: {sorted(os.listdir(BUILT))}")
+
+
+# the farm's own modules: copied in before the build's step when there is one, since that step imports this module and
+# its reserved() reads farm_plan; else added last, without a copy (and so no build step after them)
+SOURCES = ("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words")
+if FARM_BUILD:
+    image = image.add_local_python_source(*SOURCES, copy=True).run_function(take_build, volumes={ROOT: modal.Volume.from_name("raea-farm", version=2)})
+else:
+    image = image.add_local_python_source(*SOURCES)
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)
@@ -312,7 +330,7 @@ def run(cmd, cwd=None, env=None, timeout=6 * 3600):
     build = os.environ.get("RAEA_FARM_BUILD")
     if build and cmd[0] == "raea":
         # the build's raea, with the release's own files as its home
-        cmd, env = [f"{ROOT}/builds/{build}/raea", *cmd[1:]], {"RAEA_HOME": "/opt/raea/share/raea", **(env or {})}
+        cmd, env = [built_raea(build), *cmd[1:]], {"RAEA_HOME": "/opt/raea/share/raea", **(env or {})}
     u0 = resource.getrusage(resource.RUSAGE_CHILDREN)
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env={**os.environ, "HOME": "/tmp/home", **CACHES, **(env or {})}, timeout=timeout)
     u1, s = resource.getrusage(resource.RUSAGE_CHILDREN), time.time() - t
@@ -402,10 +420,16 @@ def reserved(job):
 farm_cpu = reserved("cpu")
 
 
+def built_raea(build):
+    """a farm build's raea: the image's copy (take_build), else the volume's"""
+    here = f"{BUILT}/raea"
+    return here if os.path.isfile(here) else f"{ROOT}/builds/{build}/raea"
+
+
 def raea_path():
     """The raea a job runs: a test farm's build (RAEA_FARM_BUILD), else the release in the image"""
     build = os.environ.get("RAEA_FARM_BUILD")
-    return f"{ROOT}/builds/{build}/raea" if build else shutil.which("raea") or "/usr/local/bin/raea"
+    return built_raea(build) if build else shutil.which("raea") or "/usr/local/bin/raea"
 
 
 def kind():

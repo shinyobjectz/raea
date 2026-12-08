@@ -84,6 +84,18 @@ assert open(os.path.join(ws, "media/int1.MOV"), "rb").read() == sent and os.path
 real = os.path.realpath(os.path.join(ws, "media/int1.MOV"))
 assert os.path.basename(real) == "int1.MOV" and os.path.samefile(real, os.path.join(cache, soid)), real
 assert ss == {"objects": 1, "fetched": 0, "cached": len(sent)} and hits["GET"] == gets, ss
+# a job's own folder (JOB/work): its takes' names in JOB/named, made there, not in the cache's folder of them, whose
+# folder for each take was read again from the volume after every reload (12-08, round 82: 52 takes, 13 s)
+jw = os.path.join(tempfile.mkdtemp(), "work")
+os.makedirs(jw)
+with open(os.path.join(jw, fm.MANIFEST), "w") as f:
+    json.dump({"objects": [{"path": "media/int1.MOV", "oid": soid, "size": len(sent)}, {"path": "b/int1.MOV", "oid": soid, "size": len(sent)}]}, f)
+fm.fetch(jw, cache, log=lambda _: None)
+for rel in ("media/int1.MOV", "b/int1.MOV"):
+    real = os.path.realpath(os.path.join(jw, rel))
+    assert real == os.path.realpath(os.path.join(os.path.dirname(jw), "named", soid, "int1.MOV")), real
+    assert os.path.samefile(real, os.path.join(cache, soid)) and open(real, "rb").read() == sent
+print("ok a job's takes are named in its own folder (JOB/named/OID/NAME), the same file as the cache's, twice over")
 try:
     fm.fetch(job([{"path": "media/gone.MOV", "oid": "ab" * 32, "size": 10}]), cache, log=lambda _: None)
     raise AssertionError("footage never sent was used")

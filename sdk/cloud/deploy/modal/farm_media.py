@@ -50,6 +50,14 @@ def inside(work, rel):
 UNKNOWN_MAX = 40 << 30
 
 
+def size_of(path):
+    """a file's size, None when there's none: one stat, where exists() and getsize() were two"""
+    try:
+        return os.stat(path).st_size
+    except OSError:
+        return None
+
+
 def get(href, header, dest, limit=None):
     req = urllib.request.Request(href, headers={**AGENT, **(header or {})})
     with urllib.request.urlopen(req, timeout=600) as r, open(dest, "wb") as f:
@@ -96,10 +104,10 @@ def fetch(work, cache, log=print, download=get, check=probe):
         oid, path, size = o["oid"], o["path"], int(o["size"])
         if len(oid) != 64 or any(c not in "0123456789abcdef" for c in oid) or not inside(work, path):
             raise ValueError(f"media: {path!r} ({oid}) isn't a path in the job or an object id")
-        blob = os.path.join(cache, oid)
         # size 0: a library original whose size raea cloud doesn't know (it comes with its link); its hash alone says
         # it's the one. What the box sent (no link) is held only at its own size
-        held[id(o)] = os.path.exists(blob) and (os.path.getsize(blob) == size or (size <= 0 and bool(o.get("href"))))
+        have = size_of(os.path.join(cache, oid))
+        held[id(o)] = have is not None and (have == size or (size <= 0 and bool(o.get("href"))))
     # a hash alone doesn't open the cache: the job's URL, signed for its account, has to answer for each file it holds.
     # All at once: one after another, a Dutch cut's 37 takes took 33 s of its job's start (12-08, round 75)
     probes = [o for o in objects if o.get("href") and held[id(o)]]
@@ -108,6 +116,12 @@ def fetch(work, cache, log=print, download=get, check=probe):
         with ThreadPoolExecutor(max_workers=min(16, len(probes))) as pool:
             list(pool.map(lambda o: check(o["href"], o.get("header")), probes))
         log(f"raea farm: {len(probes)} cached media files' links answered in {time.time() - t:.1f} s")
+    # each take under its own name in a folder of the job's beside its work (JOB/named/OID/NAME), made here: in the
+    # cache's own (cache/named/OID/NAME) each take's folder was read again from the volume after every reload, 20-55 ms
+    # a take, and a Body Shop cut's 52 takes, all already here, took 13 s of its job's start (12-08, round 82: 366
+    # stats in 10.6 s, profiled on a fresh container; asked 32 at once they took as long, at 240 s of CPU)
+    job = os.path.abspath(work)
+    names = os.path.join(os.path.dirname(job), "named") if os.path.basename(job) == "work" else None
     for o in objects:
         oid, path, size = o["oid"], o["path"], int(o["size"])
         blob = os.path.join(cache, oid)
@@ -117,7 +131,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
                 raise ValueError(f"media: {path} ({oid[:12]}…) was never sent to the farm")
             cached += size
         elif held[id(o)]:
-            cached += os.path.getsize(blob)
+            cached += size if size > 0 else os.path.getsize(blob)
         else:
             tmp = f"{blob}.part-{uuid.uuid4().hex}"
             try:
@@ -134,14 +148,16 @@ def fetch(work, cache, log=print, download=get, check=probe):
             os.replace(tmp, blob)
         dest = os.path.join(work, path)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        if os.path.lexists(dest):
+        try:
             os.remove(dest)
+        except FileNotFoundError:
+            pass
         # a link into the cache, not a copy: a project's footage is gigabytes, the same across every job (11-25); every
         # container of the job mounts the volume at the same place, so the link resolves on the GPUs too. It ends at a
-        # file with the take's own name (cache/named/OID/NAME, a hard link to the blob): a bundler follows the link, and
+        # file with the take's own name (JOB/named/OID/NAME, a hard link to the blob): a bundler follows the link, and
         # a composition that knows its takes by name (Framed's faces) found only a hash and framed every shot centred
         try:
-            os.symlink(named(cache, oid, path), dest)
+            os.symlink(named(cache, oid, path, names), dest)
         except OSError:
             shutil.copyfile(blob, dest)
     # with its own wall and CPU: a box's four cuts at once took 9-18 s of CPU here with nothing from R2 (round 80), where
@@ -181,14 +197,22 @@ def unlink_written(work, args, log=print):
     return n
 
 
-def named(cache, oid, path):
-    """the blob under the take's own name, cache/named/OID/NAME: a hard link (the same file, no space), else the blob"""
+def named(cache, oid, path, names=None):
+    """the blob under the take's own name, NAMES/OID/NAME (the job's own folder of them; cache/named when none is given):
+    a hard link (the same file, no space), else the blob"""
     blob = os.path.join(cache, oid)
-    out = os.path.join(cache, "named", oid, os.path.basename(path))
-    if os.path.exists(out) and os.path.getsize(out) == os.path.getsize(blob):
-        return out
+    out = os.path.join(names or os.path.join(cache, "named"), oid, os.path.basename(path))
     try:
         os.makedirs(os.path.dirname(out), exist_ok=True)
+        os.link(blob, out)
+        return out
+    except FileExistsError:
+        pass
+    except OSError:
+        return blob
+    try:
+        if os.path.samefile(out, blob):
+            return out
         tmp = f"{out}.part-{uuid.uuid4().hex}"
         os.link(blob, tmp)
         os.replace(tmp, out)

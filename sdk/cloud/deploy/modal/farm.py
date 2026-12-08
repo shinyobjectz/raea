@@ -778,7 +778,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         # the run's own manifest (its frames, each sound cut to them): the coordinator joins the runs' into the render's
         # (farm_plan.joined), so a cut's whole edit comes back, not frame 0's alone (11-29, Dutch)
         man = f"/tmp/run-{first:05d}.json"
-        code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work, env={**(env or {}), "RAEA_TIMES": "1"})
+        code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work, env={**(env or {}), "RAEA_TIMES": "1", "RAEA_STARTUP_TRACE": f"{time.time() * 1000:.0f}"})
         # a piece whose --at draws only stills (a game's, 12-05: "/tmp/run-00024.mp4: The file extension .mp4 was not
         # recognized as an image format" on every run, and a playable's capture never came back): its frames as stills,
         # encoded here into the run's H.264 part, as a Blender run's are
@@ -798,7 +798,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
             m = json.load(open(man))
         except Exception:
             m = None
-        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "times": [l.strip()[len("raea times: "):] for l in out.splitlines() if l.startswith("raea times: ")][:12], "kind": kind(), "manifest": m, "bundle": None if took is None else {"took": took, "made": bundled_here(before)},
+        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "times": [l.strip()[len("raea times: "):] for l in out.splitlines() if l.startswith("raea times: ")][:12], "startup": [re.sub(r"\s+", " ", l.strip()[len("raea startup: "):]).replace(" (gpu -1.0 MB)", "") for l in out.splitlines() if l.startswith("raea startup: ")][:24], "kind": kind(), "manifest": m, "bundle": None if took is None else {"took": took, "made": bundled_here(before)},
                 "began": began, "reload_s": reload_s, "seg": body, "sigill": HOST_CPU if code == -4 else None, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)

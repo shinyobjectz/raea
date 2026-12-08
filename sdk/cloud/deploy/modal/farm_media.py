@@ -89,6 +89,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
         objects = json.load(f)["objects"]
     os.remove(m)
     os.makedirs(cache, exist_ok=True)
+    t0, c0 = time.time(), time.process_time()
     fetched = cached = 0
     held = {}
     for o in objects:
@@ -143,7 +144,10 @@ def fetch(work, cache, log=print, download=get, check=probe):
             os.symlink(named(cache, oid, path), dest)
         except OSError:
             shutil.copyfile(blob, dest)
-    log(f"raea farm: {len(objects)} media files by hash, {fetched / 1e6:.1f} MB from R2, {cached / 1e6:.1f} MB already here")
+    # with its own wall and CPU: a box's four cuts at once took 9-18 s of CPU here with nothing from R2 (round 80), where
+    # the same lookups on an idle farm take hundredths of a second
+    log(f"raea farm: {len(objects)} media files by hash, {fetched / 1e6:.1f} MB from R2, {cached / 1e6:.1f} MB already here,"
+        f" in {time.time() - t0:.1f} s (CPU {time.process_time() - c0:.1f} s)")
     return {"objects": len(objects), "fetched": fetched, "cached": cached}
 
 

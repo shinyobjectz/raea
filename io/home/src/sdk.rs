@@ -56,8 +56,12 @@ pub fn modules(sdk: &Path) -> Vec<String> {
         let Ok(rd) = std::fs::read_dir(sdk.join(dir)) else { continue };
         for f in rd.flatten() {
             let name = f.file_name().to_string_lossy().into_owned();
-            let stem = name.strip_suffix(".tsx").or_else(|| name.strip_suffix(".ts")).filter(|s| !s.ends_with(".d") && !s.contains('.'));
-            if let Some(stem) = stem {
+            let stem = match name.strip_suffix(".tsx") {
+                Some(s) => s,
+                None => name.strip_suffix(".ts").unwrap_or(""),
+            };
+            // a module's file: not a declaration (x.d.ts) or a test (x.test.ts)
+            if !stem.is_empty() && !stem.contains('.') {
                 out.push(format!("{prefix}{stem}"));
             }
         }
@@ -71,8 +75,14 @@ pub fn modules(sdk: &Path) -> Vec<String> {
 /// raea/post_process), at most five
 pub fn nearest(sdk: &Path, spec: &str) -> Vec<String> {
     let want = spec.strip_prefix("raea/").unwrap_or(spec).to_lowercase();
-    let tail = |m: &str| m.strip_prefix("raea/").unwrap_or(m).to_lowercase();
-    modules(sdk).into_iter().filter(|m| !want.is_empty() && (tail(m).contains(&want) || want.contains(&tail(m)))).take(5).collect()
+    let mut out = vec![];
+    for m in modules(sdk) {
+        let have = m.trim_start_matches("raea/").to_lowercase();
+        if !want.is_empty() && out.len() < 5 && (have.contains(&want) || want.contains(&have)) {
+            out.push(m);
+        }
+    }
+    out
 }
 
 #[cfg(test)]

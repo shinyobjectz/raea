@@ -1044,6 +1044,8 @@ def floor_here(args, work, log):
         os.makedirs(aside)
         shutil.copyfile(out, f"{aside}/cut.mp4")
         shutil.copyfile(man, f"{aside}/cut.render.json")
+        # saved now, not with the job's end (5-21 s later with four cuts at once, round 80), so floor_run finds it at once
+        vol.commit()
         call = floor_run.spawn(aside)
         with open(os.path.splitext(out)[0] + ".floor-call", "w") as f:
             f.write(call.object_id)
@@ -1074,8 +1076,9 @@ def floor_run(aside: str) -> dict:
         os.makedirs(tmp)
         shutil.copyfile(f"{aside}/cut.mp4", f"{tmp}/cut.mp4")
         shutil.copyfile(f"{aside}/cut.render.json", f"{tmp}/cut.render.json")
-        # the release's raea by its own path (the box reads only a report of its own version)
-        r = subprocess.run(["/opt/raea/bin/raea", "floor", "cut.mp4", "--manifest", "cut.render.json", "-o", "floor.json"], cwd=tmp, capture_output=True, text=True, timeout=500,
+        # the farm's own raea (a build of main when it has one: its floor reads every text's contrast in one pass, #461,
+        # where the release's seeks once per text, 41 of a cut's 57 s), its report named as the release the box runs
+        r = subprocess.run([raea_path(), "floor", "cut.mp4", "--manifest", "cut.render.json", "-o", "floor.json"], cwd=tmp, capture_output=True, text=True, timeout=500,
                            env={**os.environ, "HOME": "/tmp/home", "RAEA_RECORD": "off", "RAEA_FLOOR_MEASURING": "1"})
         if not os.path.isfile(f"{tmp}/floor.json"):
             return {"refused": (r.stderr or r.stdout).strip()[-300:] or f"raea floor exited {r.returncode}"}

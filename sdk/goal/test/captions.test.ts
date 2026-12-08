@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { captionsOf, compare, fit, letters, uncaptioned } from "../src/packs/captions.ts"
+import { captionsOf, compare, fit, letters, placedWords, uncaptioned } from "../src/packs/captions.ts"
 import { voice } from "../src/packs/voice.ts"
 
 // what the reader saw, two frames a second: phrase captions in one row (y 120 of 960), as Elfster's cut 1 had them
@@ -114,4 +114,24 @@ test("words said but uncaptioned that the take's own words have captioned are a 
   expect(compare(shown, said, said).filter((x) => x.kind === "dropped" && x.says.includes("okay, this is")).length).toBe(1)
   // "okay, this is" is in the take's words too: still a fault
   expect(compare(shown, again, said).some((x) => x.kind === "dropped" && x.says.includes("okay, this is"))).toBe(true)
+})
+
+// 12-08, round 68: a take's words where the edit plays them, on the cut's clock. Dutch's clip played the take's 12.07 to
+// 17.07 s at 35.1 s of the cut; its words were read over the take's 35.1 to 40.1 s and moved back 23 s instead
+test("placedWords puts a take's words where its clip plays them in the cut", async () => {
+  const take = [w("before", 11.0, 11.5), w("Code", 12.2, 12.5), w("PETS60", 12.5, 13.1), w("for", 13.2, 13.4), w("after", 17.5, 17.9), w("late", 36.0, 36.4)]
+  const f = {
+    manifest: { fps: 30, sounds: { fps: 30, clips: [{ src: "/tmp/raea-jobs/j/work/footage/T.mp4", at: 35.1, from: 362, to: 512, bus: "voice" }] } },
+    take: (src: string) => (src.endsWith("/footage/T.mp4") ? "footage/T.mp4" : null),
+    takeWords: async () => take,
+  }
+  const got = await placedWords(f as never)
+  expect(got.map((x) => x.text)).toEqual(["Code", "PETS60", "for"])
+  const shift = 362 / 30 - 35.1
+  expect(got[2].start).toBeCloseTo(13.2 - shift, 5)
+  expect(got[2].start).toBeGreaterThan(35.1)
+  // so a second hearing that wrote "PETS60 for" as one number doesn't make "for" a word that wasn't said
+  const heard = [w("Code", 35.23, 35.53), w("PETS64", 35.53, 36.43)]
+  const shown = [{ text: "Code PETS60 for", key: letters("Code PETS60 for"), from: 35.2, to: 36.4, y: 0.8 }]
+  expect(compare(shown as never, heard, got).filter((x) => x.kind === "shown")).toEqual([])
 })

@@ -476,16 +476,17 @@ assert said == "thread 'main' panicked at x.rs:1", said
 assert fp._said("[WARN a]\n") == "it printed nothing but warnings"
 ok("a failed run says its last lines, the decoders' warnings left out")
 
-# a CPU run that died of SIGILL goes back to a GPU, and the log names its CPU as a fault; one refused on a host lavapipe
-# can't draw on (farm.py NO_LAVAPIPE) goes back too, said without the fault
-for code, out, fault in ((-4, "", True), (75, "lavapipe can't draw raea on AMD family 25 model 1, AVX2, no lavapipe (farm.py NO_LAVAPIPE)", False)):
+# a CPU run that died of SIGILL goes back, the log naming its CPU in a note (Zen 3 dies on some hosts only: the farm's
+# own, never an error in the render's answer for the agent); one refused on a host lavapipe can't draw on (farm.py
+# NO_LAVAPIPE) goes back too
+for code, out, sigill in ((-4, "", True), (75, "lavapipe can't draw raea on AMD family 25 model 1, AVX2, no lavapipe (farm.py NO_LAVAPIPE)", False)):
     lines, got, again = [], [], []
     r = {"code": code, "out": out, "s": 0.5, "frames": 35, "first": 70, "kind": "CPU", "cpu": "AMD family 25 model 2, AVX2"}
     assert fp._landed(r, "CPU", lambda m, err=False: lines.append((m, err)), "frames", got=got, again=again) is None and not got
     said = " ".join(m for m, _ in lines)
     assert "frames from 70 didn't draw without a GPU" in said, lines
-    assert ("SIGILL on AMD family 25 model 2" in said and "NO_LAVAPIPE" in said and any(e for _, e in lines)) == fault, lines
-ok("a CPU run that died of SIGILL or was refused goes back to a GPU; a SIGILL names its CPU as a fault")
+    assert ("SIGILL on AMD family 25 model 2" in said) == sigill and not any(e for _, e in lines), lines
+ok("a CPU run that died of SIGILL or was refused goes back; a SIGILL names its CPU in a note, never an error")
 
 # the joined file's sound is held at -1 dBTP after AAC: a sound hotter than that comes back at or under it
 with tempfile.TemporaryDirectory() as d:

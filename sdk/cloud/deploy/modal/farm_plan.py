@@ -421,8 +421,10 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
         bill.add(r)
     if again is not None and (r["code"] or (THREE_D_ON_GPU and (r.get("manifest") or {}).get("has3d"))):
         why = "it drew 3D" if not r["code"] else f"exit {r['code']}{' (SIGILL on ' + (r.get('cpu') or '?') + ')' if r['code'] == -4 else ''}: " + _said(r.get("out"))
-        # a host whose lavapipe dies of SIGILL is a fault to fix: farm.py NO_LAVAPIPE refuses its runs before they start
-        log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why}){': add its CPU to farm.py NO_LAVAPIPE' if r['code'] == -4 else ''}"[:600], err=r["code"] == -4)
+        # a host whose lavapipe dies of SIGILL (Zen 3 on some hosts only, so farm.py NO_LAVAPIPE leaves it in) is the farm's
+        # own: its run goes elsewhere, and the line is a note, not an error in the render's output for the agent to act on
+        # (12-08, round 65's playable: "add its CPU to farm.py NO_LAVAPIPE" twice in its render tool's answer)
+        log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
         return None
     if got is not None:
         got.append(r)

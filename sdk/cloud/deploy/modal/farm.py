@@ -29,6 +29,7 @@
 #   of a render than its frames (bench/gpus.py)
 
 import json
+import hashlib
 import os
 import re
 import resource
@@ -246,6 +247,15 @@ def cpu_id():
     return get("vendor_id"), get("cpu family"), get("model"), get("flags").split()
 
 
+
+def cpu_key(cpu=None):
+    """a folder name for this kind of CPU: vendor, family, model and its flags (what LLVM tunes a shader for), so code
+    compiled on one kind of host is never read on another"""
+    vendor, family, model, flags = cpu or cpu_id()
+    if not vendor:
+        return "unknown"
+    return f"{vendor}-{family}-{model}-{hashlib.sha1(' '.join(sorted(flags)).encode()).hexdigest()[:8]}"
+
 # hosts whose CPU runs are refused before they start: none. Zen 3 (AMD family 25 model 1) dies of SIGILL at AVX on some
 # hosts only (round 42: 3-4 of a cut's 32 parts), and under load nearly every CPU container is one: refused, 30-32 of
 # each Dutch cut's 32 parts went to the 10 GPUs and a cut took 189-384 s (12-07, round 43). A run that dies of SIGILL
@@ -294,9 +304,12 @@ CACHES = {"__GL_SHADER_DISK_CACHE": "1", "__GL_SHADER_DISK_CACHE_PATH": f"{ROOT}
           # another's. Its default, one database file under XDG_CACHE_HOME, every part's container rewrote at once, and
           # the volume kept one copy from 11-30: a new CPU container compiled Vello's shaders again as it opened the page,
           # 17-26 s of a part's 22-28 s start against 3-4 s from the cache (12-08, round 70: Dutch's 32-part cuts, each
-          # one's slowest run opening the page 14-23 s after its settings arrived). Keyed by the host's CPU, so each kind
-          # of host compiles once
-          "MESA_SHADER_CACHE_DIR": f"{ROOT}/cache/mesa", "MESA_DISK_CACHE_MULTI_FILE": "1", "MESA_SHADER_CACHE_MAX_SIZE": "1G",
+          # one's slowest run opening the page 14-23 s after its settings arrived). One folder for each kind of CPU
+          # (cpu_key): lavapipe's own key is the same on every host under GALLIUM_OVERRIDE_CPU_CAPS, but LLVM still tunes
+          # a shader for the CPU it compiles on, so a Zen 4 or Intel host's shaders hold GFNI (vgf2p8affineqb), and a Zen 3
+          # host that read them from the shared folder died of SIGILL on its first frame (12-08, round 74: 29-56 crashed
+          # runs a Dutch cut; the same cut drew on Zen 3 with no cache, and crashed once Intel and Zen 5 had filled it)
+          "MESA_SHADER_CACHE_DIR": f"{ROOT}/cache/mesa-cpu/{cpu_key()}", "MESA_DISK_CACHE_MULTI_FILE": "1", "MESA_SHADER_CACHE_MAX_SIZE": "1G",
           # but a composition's bundle on this container's own disk (12-05, Dutch run 6: a job's 32 parts each missed the
           # shared cache at once, wrote the same file and committed it, and parts that read it mid-commit got zeros:
           # "bundle.js: String contained internal null bytes", up to 23 of a cut's 32 parts sent back to the 10 GPUs)

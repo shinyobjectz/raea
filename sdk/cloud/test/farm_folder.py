@@ -45,8 +45,17 @@ assert os.readlink(f"{at}/big.bin") == f"{w}/big.bin", "a big file is a link to 
 assert os.stat(f"{at}/edit.tsx").st_mtime_ns == 1_700_000_000_123_456_789, "times kept"
 os.makedirs(farm.CACHES["RAEA_BUNDLE_CACHE"])
 open(f"{farm.CACHES['RAEA_BUNDLE_CACHE']}/k1.js", "w").write("bundle")
+# an earlier job's bundle on this warm coordinator (before this one began) and one from hours ago: neither handed on
+old_js, stale_js = (f"{farm.CACHES['RAEA_BUNDLE_CACHE']}/{n}" for n in ("k0.js", "kstale.js"))
+open(old_js, "w").write("an earlier job's")
+open(stale_js, "w").write("hours old")
+os.utime(old_js, (farm.BEGAN[id] - 60, farm.BEGAN[id] - 60))
+os.utime(stale_js, (farm.BEGAN[id] - 7200, farm.BEGAN[id] - 7200))
 open(f"{at}/styles.gen.ts", "w").write("gen")  # what the keys' raea wrote
 assert farm.hand_on(id) is True and id in farm.folders
+assert list(farm.folders[id]["bundles"]) == ["k1.js"], list(farm.folders[id]["bundles"])
+assert not os.path.exists(stale_js) and os.path.exists(old_js), "an hour-old bundle is removed, a newer one kept"
+print("ok only the bundles made since the job began are handed on; an hour-old one is removed")
 
 # the coordinator's copy here, as a GPU container: gone (another container), so the run writes it out
 coord = f"{t}/coord-copy"

@@ -585,10 +585,40 @@ def here(id):
     return f"{JOBS_HERE}/{id}/work"
 
 
+# when each job began on this container (copy_here): its bundles are the ones raea wrote since (own_bundles)
+BEGAN = {}
+
+
+def own_bundles(id):
+    """the .js bundles in this container's cache written since the job began here, and any over an hour old removed.
+    raea keys a bundle by its folder's paths, which hold the job's id, so an earlier job's bundle is never this one's.
+    12-08, round 87: a warm coordinator handed each job every earlier job's bundles too (its cache was never pruned),
+    all 32 runs of a cut took them from the Dict, and the Dict's 5 Gbps ran out with a round's cuts at once"""
+    src, now = CACHES["RAEA_BUNDLE_CACHE"], time.time()
+    if not os.path.isdir(src):
+        return []
+    since, out = BEGAN.get(id, 0) - 2, []
+    for n in sorted(os.listdir(src)):
+        p = f"{src}/{n}"
+        if not (n.endswith(".js") and os.path.isfile(p)):
+            continue
+        at = os.path.getmtime(p)
+        if now - at > 3600:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+        elif at >= since:
+            out.append(n)
+    return out
+
+
 def copy_here(id):
     """the job's folder on this container's own disk at here(id): every file but .git's and out/'s, a link as the same
     link, a file over BIG_FILE as a link to it on the volume. None when it's over FOLDER_MOST (here(id) removed)"""
     from concurrent.futures import ThreadPoolExecutor
+
+    BEGAN[id] = time.time()
 
     src, dest = f"{JOBS}/{id}/work", here(id)
     if os.path.isdir(dest):
@@ -651,11 +681,9 @@ def hand_on(id):
                     entries.append((r, "file", fh.read(), os.stat(p).st_mtime_ns))
     bundles = {}
     src = CACHES["RAEA_BUNDLE_CACHE"]
-    if os.path.isdir(src):
-        for n in os.listdir(src):
-            if n.endswith(".js") and os.path.isfile(f"{src}/{n}"):
-                with open(f"{src}/{n}", "rb") as fh:
-                    bundles[n] = fh.read()
+    for n in own_bundles(id):
+        with open(f"{src}/{n}", "rb") as fh:
+            bundles[n] = fh.read()
     try:
         folders[id] = {"entries": entries, "bundles": bundles}
     except Exception as e:
@@ -745,10 +773,9 @@ def share_bundle(id):
         return handed
     os.makedirs(dest, exist_ok=True)
     sums = {}
-    for n in os.listdir(src):
-        if n.endswith(".js") and os.path.isfile(f"{src}/{n}"):
-            shutil.copyfile(f"{src}/{n}", f"{dest}/{n}")
-            sums[n] = _sha(f"{dest}/{n}")
+    for n in own_bundles(id):
+        shutil.copyfile(f"{src}/{n}", f"{dest}/{n}")
+        sums[n] = _sha(f"{dest}/{n}")
     with open(f"{dest}/sums.json", "w") as f:
         json.dump(sums, f)
     return handed
@@ -1154,13 +1181,18 @@ def pack_out(id: str, pack: list[str]):
     id it packs nothing: a coordinator's call to have a container up when its job ends (warm_pack)"""
     if id is None:
         return
+    t0 = time.time()
     vol.reload()
+    t1 = time.time()
     out = f"/tmp/{uuid.uuid4().hex}.tar"
     try:
         with open(out, "wb") as f:
             r = subprocess.run(["tar", *pack, "-cf", "-", "-C", f"{JOBS}/{id}/work", "--verbatim-files-from", "-T", f"{JOBS}/{id}/changed.txt"], stdout=f, stderr=subprocess.PIPE)
         if r.returncode:
             raise RuntimeError(f"the results didn't pack: {r.stderr.decode().strip()}")
+        # where a slow one's time went (12-08, round 87: two cuts' files took 144 and 152 s to answer, most 1-30 s)
+        if time.time() - t0 > 20:
+            print(f"pack_out {id}: reload {t1 - t0:.1f} s, tar {time.time() - t1:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB", flush=True)
         with open(out, "rb") as f:
             while piece := f.read(8 << 20):
                 yield piece

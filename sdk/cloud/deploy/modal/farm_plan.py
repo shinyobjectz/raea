@@ -331,7 +331,29 @@ def _split(r):
     own = r["work_ms"] / 1000
     b = r.get("bundle")
     shared = "" if not b else (", the job's bundle used" if not b.get("made") else ", bundled again here (the job's missed)")
-    return f" (its frames {own:.1f} s, raea's start and end {max(0.0, r['s'] - own):.1f} s, reloading the volume {r['reload_s']:.1f} s{shared})"
+    return f" ({_waited(r)}its frames {own:.1f} s, raea's start and end {max(0.0, r['s'] - own):.1f} s, reloading the volume {r['reload_s']:.1f} s{shared})"
+
+
+# a container that booted less than this before its run began was started for it (a cold start), not a warm one reused
+FRESH_S = 5
+
+
+def _waited(r):
+    """how long a run waited for a container before it began, and whether the container was started for it: 12-07, round
+    60, a Dutch cut's 32 runs were drawn in 140 s with no reload over 5 s and the slowest run 37 s, and nothing said where
+    the other 100 s went"""
+    if not all(isinstance(r.get(k), (int, float)) for k in ("spawned", "began", "boot")):
+        return ""
+    return f"waited {max(0.0, r['began'] - r['spawned']):.1f} s for {'a new' if r['began'] - r['boot'] < FRESH_S else 'a warm'} container, "
+
+
+def waits(got):
+    """the runs' waits for a container, new and warm apart: [(how many, median s, most s)] for each, for the job's log"""
+    out = {}
+    for r in got:
+        if isinstance(r, dict) and all(isinstance(r.get(k), (int, float)) for k in ("spawned", "began", "boot")):
+            out.setdefault("new" if r["began"] - r["boot"] < FRESH_S else "warm", []).append(max(0.0, r["began"] - r["spawned"]))
+    return {k: (len(v), sorted(v)[len(v) // 2], max(v)) for k, v in out.items()}
 
 
 def landed_segments(got, frames):
@@ -463,6 +485,9 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
                         except Exception:
                             pass
                 return 1
+            if isinstance(r, dict):
+                # when it was asked for, for _split's wait for a container (began and boot are the container's clocks)
+                r.setdefault("spawned", o["at"])
             c = _landed(r, kind, log, what, bill, got, again)
             if c is None and cpu_again(r, o):
                 # a run whose CPU host crashed (SIGILL) or refused it goes to another CPU container once before any GPU:
@@ -649,6 +674,9 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     if calls:
         slowest = max([r.get("s") or 0 for r in got if r is not r0] or [0])
         log(f"raea farm: {len(calls)} runs drawn in {time.time() - drew:.1f} s, the slowest raea run {slowest:.1f} s of it (the rest is containers starting and the volume)")
+        w = waits([r for r in got if r is not r0])
+        if w:
+            log("raea farm: the runs' wait for a container: " + "; ".join(f"{n} {k}, {med:.1f} s median, {most:.1f} s at most" for k, (n, med, most) in sorted(w.items())))
         # where the slowest run's time went, by raea's own clocks (RAEA_TIMES): a run's start was a median 21 s against 12 s
         # of frames, and nothing said what the start was (12-07, rounds 58-59)
         sr = max((r for r in got if r is not r0), key=lambda r: r.get("s") or 0, default=None)

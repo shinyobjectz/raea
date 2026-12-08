@@ -15,6 +15,13 @@ test("CK2: one fault found at many moments is one line, distinct faults keep the
   expect(xs.filter((x) => x.check === "playable")).toHaveLength(2)
 })
 
+test("CK2: each clip edge that cuts a word keeps its own line, its own point to move to; the sound warnings are counted under the first (12-08, round 83)", () => {
+  const cut = (s: number, w: string) => ({ goal: null, check: "sound", file: "a.mp4", level: "error" as const, says: `the start of the clip at ${s} s cuts “${w}” in two`, seconds: [s, s] as [number, number] })
+  const quiet = (s: number) => ({ goal: null, check: "sound", file: "a.mp4", level: "warn" as const, says: `the end of the clip at ${s} s lands on sound 7 dB under the speech`, seconds: [s, s] as [number, number] })
+  const xs = collapse([cut(1, "well?"), cut(4, "this"), cut(9, "Okay."), quiet(2), quiet(5), quiet(7)] as never)
+  expect(xs.map((x) => x.says)).toEqual(["the start of the clip at 1 s cuts “well?” in two (and 3 lesser)", "the start of the clip at 4 s cuts “this” in two", "the start of the clip at 9 s cuts “Okay.” in two"])
+})
+
 test("CK1: a kept check stands while it's no older than the file and its manifest", () => {
   const d = mkdtempSync(path.join(tmpdir(), "raea-kept-"))
   const v = path.join(d, "a.mp4")

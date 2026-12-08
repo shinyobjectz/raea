@@ -16,7 +16,7 @@
 // fails, so a box meant to render on a GPU never quietly renders on its CPU.
 
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
@@ -262,6 +262,18 @@ async function main() {
     if (finish) {
       const bytes = await finish()
       say(`its media (${(bytes / 1e6).toFixed(1)} MB) went from the farm to R2; here it's pointers (git lfs pull PATH brings one here)`)
+    }
+    // the cut's floor, measured on the farm as its render ended (farm.py floor_here) and come back in this job's files:
+    // newer than the cut here, which came after it, so the check reads it rather than measure again (goal floor.ts floorOf)
+    {
+      const oi = args.indexOf("-o")
+      const out = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
+      const floor = out ? `${out.slice(0, out.length - path.extname(out).length)}.floor.json` : ""
+      const came = floor ? spawnSync("tar", ["-tf", back], { encoding: "utf8" }).stdout.split("\n").some((l) => l && path.resolve(p.root, l) === floor) : false
+      if (came && existsSync(out) && existsSync(floor)) {
+        const now = new Date()
+        utimesSync(floor, now, now)
+      }
     }
     say(`done on the GPU worker in ${((performance.now() - t0) / 1000).toFixed(1)} s, exit ${exit}`)
     // where the time went, as this box saw it (a job's own clock starts in its coordinator): taken, its first line,

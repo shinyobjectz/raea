@@ -981,6 +981,8 @@ def coordinate(id: str, args: list[str], opts: dict):
     except Exception as e:  # the job's own failure, said in its log; the farm goes on
         log(f"raea farm: {e!r}", err=True)
         code = 1
+    if code == 0:
+        floor_here(args, work, log)
     forget_folder(id)
     t_end = [time.time()]
     vol.commit()
@@ -1021,6 +1023,42 @@ def coordinate(id: str, args: list[str], opts: dict):
         log(f"raea farm: the job's end took {sum(d):.0f} s: saving {d[0]:.1f} s, reloading {d[1]:.1f} s, listing what changed {d[2]:.1f} s, clearing its frames {d[3]:.1f} s, saving again {d[4]:.1f} s")
     log.end(code)
 
+
+
+def floor_here(args, work, log):
+    """A cut's floor (`raea floor CUT --manifest M`: its clipped text, contrast, freezes, flashing, loudness, blotching)
+    measured here as its render ends, and kept beside it as raea goal check keeps it (CUT-stem.floor.json, {raea,
+    findings}: sdk/goal packs/floor.ts floorOf), with the release raea a box checks with, so the box's check reads it and
+    doesn't measure again. On a box it was most of a cut's check: 44 s and 135 s of CPU (12-08, Body Shop's cut on an
+    idle box), and with a batch's six cuts checking at once on 8 cores each check took 94-132 s, longer than the render's
+    answer waits for them (round 77's Dutch). The coordinator has 8 cores and nothing else to do then. Anything that
+    stops it leaves the box to measure, as before"""
+    a = args[1:] if args and args[0] == "raea" else args
+    if not a or a[0] != "render" or "-o" not in a or "--manifest" not in a:
+        return
+    out, man = (os.path.join(work, a[a.index(f) + 1]) for f in ("-o", "--manifest"))
+    if not out.endswith(".mp4") or not os.path.isfile(out) or not os.path.isfile(man):
+        return
+    t = time.time()
+    tmp = f"/tmp/floor-{uuid.uuid4().hex[:8]}.json"
+    try:
+        # the release's raea by its own path: run() would swap "raea" for a build's, and the box reads only a report of
+        # its own version
+        r = subprocess.run(["/opt/raea/bin/raea", "floor", out, "--manifest", man, "-o", tmp], cwd=work, capture_output=True, text=True, timeout=300,
+                           env={**os.environ, "HOME": "/tmp/home", "RAEA_RECORD": "off", "RAEA_FLOOR_MEASURING": "1"})
+        if not os.path.exists(tmp):
+            log(f"raea farm: its floor wasn't measured here (the box measures it): {(r.stderr or r.stdout).strip()[-200:]}")
+            return
+        with open(tmp) as f:
+            findings = json.load(f).get("findings", [])
+        with open(os.path.splitext(out)[0] + ".floor.json", "w") as f:
+            json.dump({"raea": RAEA, "findings": findings}, f)
+        log(f"raea farm: its floor measured here in {time.time() - t:.1f} s, kept beside it for the box's check")
+    except Exception as e:  # the box measures it
+        log(f"raea farm: its floor wasn't measured here (the box measures it): {e!r}")
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 def seams(g):
     """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a

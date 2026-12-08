@@ -969,6 +969,10 @@ def coordinate(id: str, args: list[str], opts: dict):
     if t_start[-1] - t_start[0] > 5:
         d = [b - a for a, b in zip(t_start, t_start[1:])]
         log(f"raea farm: the job's start took {sum(d):.0f} s: reloading {d[0]:.1f} s, its media {d[1]:.1f} s (CPU {c_start[1] - c_start[0]:.1f} s), saving {d[2]:.1f} s, listing its files {d[3]:.1f} s")
+    # a container to pack its files warmed now, in the background: the box asks for them as the job ends, and a pack_out
+    # started cold then held a cut's files 23 s (12-08, round 81: packed 1.5 s after the end on a warm one). It stays up
+    # CPU_SCALEDOWN after, longer than a job takes, at about half a cent of idle container a job
+    threading.Thread(target=warm_pack, daemon=True).start()
     try:
         # a video's frames' keys (farm_keys.py): its runs kept by them under the raea that drew them (a release's
         # version and the build's own file, so a new engine starts a store of its own; kept=0 draws every frame), and
@@ -1039,6 +1043,7 @@ def floor_here(args, work, log):
     out, man = (os.path.join(work, a[a.index(f) + 1]) for f in ("-o", "--manifest"))
     if not out.endswith(".mp4") or not os.path.isfile(out) or not os.path.isfile(man):
         return
+    t0 = time.time()
     try:
         aside = f"{ROOT}/floor/{uuid.uuid4().hex}"
         os.makedirs(aside)
@@ -1049,7 +1054,7 @@ def floor_here(args, work, log):
         call = floor_run.spawn(aside)
         with open(os.path.splitext(out)[0] + ".floor-call", "w") as f:
             f.write(call.object_id)
-        log(f"raea farm: its floor is measured beside the job's end ({call.object_id}), for the box's check")
+        log(f"raea farm: its floor is measured beside the job's end ({call.object_id}), for the box's check; started in {time.time() - t0:.1f} s")
     except Exception as e:  # the box measures it
         log(f"raea farm: its floor wasn't started here (the box measures it): {e!r}")
 
@@ -1145,7 +1150,10 @@ SCENE_PART = 2
 @app.function(image=SMALL, cpu=2, memory=4096, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
 def pack_out(id: str, pack: list[str]):
     """the job's packed files in 8 MB pieces, as the API sends them on: whole, one 100 MB cut took 4 s more to come back
-    from here than to pack (12-08). Packed to a file first, so a tar that fails says so before the first piece"""
+    from here than to pack (12-08). Packed to a file first, so a tar that fails says so before the first piece. With no
+    id it packs nothing: a coordinator's call to have a container up when its job ends (warm_pack)"""
+    if id is None:
+        return
     vol.reload()
     out = f"/tmp/{uuid.uuid4().hex}.tar"
     try:
@@ -1159,6 +1167,15 @@ def pack_out(id: str, pack: list[str]):
     finally:
         if os.path.exists(out):
             os.remove(out)
+
+
+def warm_pack():
+    """pack_out called with nothing to pack, so a container of it is up for the job's files (coordinate)"""
+    try:
+        for _ in pack_out.remote_gen(None, []):
+            pass
+    except Exception:
+        pass
 
 
 @app.function(image=SMALL, cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)

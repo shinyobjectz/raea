@@ -659,3 +659,21 @@ def _gpu_again():
 
 _gpu_again()
 ok("a GPU run killed by a signal is drawn once more on another container; twice, or an exit of its own, fails the job as before")
+
+
+def _answers():
+    # three runs: ended 10, 20 and 30 s into a drawing begun at 100, their answers here 1, 2 and 40 s after
+    got = [{"end": 110.0, "landed": 111.0}, {"end": 120.0, "landed": 122.0}, {"end": 130.0, "landed": 170.0}, {"code": 0}, RuntimeError("x")]
+    assert fp.answers(got, 100.0) == (30.0, 2.0, 40.0), fp.answers(got, 100.0)
+    assert fp.answers([{"code": 0}], 100.0) is None
+    # _landed stamps when an answer came, keeping one already there
+    r = {"code": 0, "first": 0, "s": 1.0, "landed": 5.0}
+    fp._landed(r, "cpu", lambda m, err=False: None, "frames")
+    assert r["landed"] == 5.0
+    r2 = {"code": 0, "first": 0, "s": 1.0}
+    fp._landed(r2, "cpu", lambda m, err=False: None, "frames")
+    assert isinstance(r2.get("landed"), float)
+
+
+_answers()
+ok("the runs' answers are timed against their own ends: the last run's end into the drawing, the median and most lag")

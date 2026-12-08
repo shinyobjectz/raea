@@ -356,6 +356,17 @@ def waits(got):
     return {k: (len(v), sorted(v)[len(v) // 2], max(v)) for k, v in out.items()}
 
 
+def answers(got, drew):
+    """when the runs ended and how long their answers took to come here after: (last run's end, median lag, most lag) in
+    seconds from `drew`, or None. 12-08, round 81: a Body Shop cut's 32 runs were drawn in 111 s, its slowest run 47 s
+    and its longest wait for a container 12 s, and nothing said where the other 50 s went"""
+    rs = [r for r in got if isinstance(r, dict) and isinstance(r.get("end"), (int, float)) and isinstance(r.get("landed"), (int, float))]
+    if not rs:
+        return None
+    lags = sorted(max(0.0, r["landed"] - r["end"]) for r in rs)
+    return max(r["end"] for r in rs) - drew, lags[len(lags) // 2], lags[-1]
+
+
 def landed_segments(got, frames):
     """Each video run's segment, sent back as bytes with its answer (farm.py raea_frames), into the job's frames as
     run-FIRST.mp4, where a kept run and the join read it; the bytes then dropped from the answer"""
@@ -417,6 +428,8 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
         # (with `again`, said too: 11-30 a run went back to a GPU and nothing said why)
         log(f"raea farm: a run failed{' without a GPU' if again is not None else ''}: {r!r}"[:600], err=again is None)
         return None if again is not None else 1
+    # when its answer was here, for answers(): the run's own end is its container's clock (farm.py life)
+    r.setdefault("landed", time.time())
     if bill:
         bill.add(r)
     if again is not None and (r["code"] or (THREE_D_ON_GPU and (r.get("manifest") or {}).get("has3d"))):
@@ -705,6 +718,9 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     if calls:
         slowest = max([r.get("s") or 0 for r in got if r is not r0] or [0])
         log(f"raea farm: {len(calls)} runs drawn in {time.time() - drew:.1f} s, the slowest raea run {slowest:.1f} s of it (the rest is containers starting and the volume)")
+        a = answers([r for r in got if r is not r0], drew)
+        if a:
+            log(f"raea farm: the last run ended {a[0]:.1f} s into the drawing; the runs' answers came here {a[1]:.1f} s (median), {a[2]:.1f} s at most after they ended")
         w = waits([r for r in got if r is not r0])
         if w:
             log("raea farm: the runs' wait for a container: " + "; ".join(f"{n} {k}, {med:.1f} s median, {most:.1f} s at most" for k, (n, med, most) in sorted(w.items())))

@@ -111,6 +111,15 @@ except Exception as e:
     assert "404" in str(e), e
 ok("a cached file goes only to a job whose own signed URL opens it")
 
+# a job's cached files have their links checked at once, not one after another (12-08, round 75: 37 takes, 33 s)
+import time as _t
+many = [dict(obj, path=f"footage/take{i}.mov") for i in range(12)]
+slow = lambda href, header: _t.sleep(0.3)
+t0 = _t.time()
+fm.fetch(job(many), cache, log=lambda _: None, check=slow)
+assert _t.time() - t0 < 1.5, _t.time() - t0
+ok("12 cached files' links are checked at once: 0.3 s each, the job's media under 1.5 s")
+
 bad = dict(obj, oid="0" * 64)
 try:
     fm.fetch(job([bad]), tempfile.mkdtemp(), log=lambda _: None)

@@ -16,7 +16,9 @@ import hashlib
 import json
 import os
 import shutil
+import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 MANIFEST = ".raea-cloud-media.json"
 # media by type, whatever the size, and anything at or over LARGE (the app's host/repo.ts MEDIA and LARGE)
@@ -88,6 +90,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
     os.remove(m)
     os.makedirs(cache, exist_ok=True)
     fetched = cached = 0
+    held = {}
     for o in objects:
         oid, path, size = o["oid"], o["path"], int(o["size"])
         if len(oid) != 64 or any(c not in "0123456789abcdef" for c in oid) or not inside(work, path):
@@ -95,15 +98,24 @@ def fetch(work, cache, log=print, download=get, check=probe):
         blob = os.path.join(cache, oid)
         # size 0: a library original whose size raea cloud doesn't know (it comes with its link); its hash alone says
         # it's the one. What the box sent (no link) is held only at its own size
-        held = os.path.exists(blob) and (os.path.getsize(blob) == size or (size <= 0 and bool(o.get("href"))))
+        held[id(o)] = os.path.exists(blob) and (os.path.getsize(blob) == size or (size <= 0 and bool(o.get("href"))))
+    # a hash alone doesn't open the cache: the job's URL, signed for its account, has to answer for each file it holds.
+    # All at once: one after another, a Dutch cut's 37 takes took 33 s of its job's start (12-08, round 75)
+    probes = [o for o in objects if o.get("href") and held[id(o)]]
+    if probes:
+        t = time.time()
+        with ThreadPoolExecutor(max_workers=min(16, len(probes))) as pool:
+            list(pool.map(lambda o: check(o["href"], o.get("header")), probes))
+        log(f"raea farm: {len(probes)} cached media files' links answered in {time.time() - t:.1f} s")
+    for o in objects:
+        oid, path, size = o["oid"], o["path"], int(o["size"])
+        blob = os.path.join(cache, oid)
         if not o.get("href"):
             # sent by the box over the farm's own token (PUT /v1/blobs), checked against its hash as it came
-            if not held:
+            if not held[id(o)]:
                 raise ValueError(f"media: {path} ({oid[:12]}…) was never sent to the farm")
             cached += size
-        elif held:
-            # a hash alone doesn't open the cache: the job's URL, signed for its account, has to answer
-            check(o["href"], o.get("header"))
+        elif held[id(o)]:
             cached += os.path.getsize(blob)
         else:
             tmp = f"{blob}.part-{uuid.uuid4().hex}"

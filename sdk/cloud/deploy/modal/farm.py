@@ -285,6 +285,13 @@ def refused(probe=False, frames=None, first=0):
 # NVIDIA's shader cache and Cycles' kernels on the farm's volume, so a GPU's start reuses what an earlier one compiled
 CACHES = {"__GL_SHADER_DISK_CACHE": "1", "__GL_SHADER_DISK_CACHE_PATH": f"{ROOT}/cache/nvidia", "__GL_SHADER_DISK_CACHE_SKIP_CLEANUP": "1",
           "__GL_SHADER_DISK_CACHE_SIZE": str(4 << 30), "XDG_CACHE_HOME": f"{ROOT}/cache/xdg",
+          # lavapipe's compiled shaders, one file each, so every container's commit adds its own and none overwrites
+          # another's. Its default, one database file under XDG_CACHE_HOME, every part's container rewrote at once, and
+          # the volume kept one copy from 11-30: a new CPU container compiled Vello's shaders again as it opened the page,
+          # 17-26 s of a part's 22-28 s start against 3-4 s from the cache (12-08, round 70: Dutch's 32-part cuts, each
+          # one's slowest run opening the page 14-23 s after its settings arrived). Keyed by the host's CPU, so each kind
+          # of host compiles once
+          "MESA_SHADER_CACHE_DIR": f"{ROOT}/cache/mesa", "MESA_DISK_CACHE_MULTI_FILE": "1", "MESA_SHADER_CACHE_MAX_SIZE": "1G",
           # but a composition's bundle on this container's own disk (12-05, Dutch run 6: a job's 32 parts each missed the
           # shared cache at once, wrote the same file and committed it, and parts that read it mid-commit got zeros:
           # "bundle.js: String contained internal null bytes", up to 23 of a cut's 32 parts sent back to the 10 GPUs)
@@ -325,7 +332,7 @@ def life():
 
 def run(cmd, cwd=None, env=None, timeout=6 * 3600):
     t = time.time()
-    for d in (CACHES["__GL_SHADER_DISK_CACHE_PATH"], CACHES["XDG_CACHE_HOME"], CACHES["RAEA_BUNDLE_CACHE"]):
+    for d in (CACHES["__GL_SHADER_DISK_CACHE_PATH"], CACHES["XDG_CACHE_HOME"], CACHES["MESA_SHADER_CACHE_DIR"], CACHES["RAEA_BUNDLE_CACHE"]):
         os.makedirs(d, exist_ok=True)
     build = os.environ.get("RAEA_FARM_BUILD")
     if build and cmd[0] == "raea":

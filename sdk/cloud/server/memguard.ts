@@ -87,3 +87,6 @@ export function guard(said: (line: string) => void, o: { root?: number; everyMs?
   t.unref()
   return { stop: () => clearInterval(t) }
 }
+
+/** the box's disk, kept as its memory is (room.ts) */
+export { keepRoom } from "./room.ts"

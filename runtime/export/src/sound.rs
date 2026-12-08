@@ -32,11 +32,10 @@ pub(crate) fn core_bounce(frames: &[(i64, Frame)], notes: &[raea_sys_mix::ToneCu
 
 /// A render that would have no sound although the edit writes an <Audio> that always plays (raea_runtime_sound::
 /// always_plays_audio, read from its bundle): an error, not a silent file. A wrapper that drops its children (a <Mix>
-/// did, 2026-10-18: a 20 s ad rendered with no audio track), a sound that's never on screen, or a generated sound that
-/// was never made all end here. The folder's .tsx files were read before, so a sibling's <Audio> refused an edit with
-/// none (10-24); and an <Audio> behind a condition refused the starter edit before it had cuts.
-pub(crate) fn no_sound_but_declared(js: &Path) -> R<()> {
-    if raea_runtime_sound::always_plays_audio(&std::fs::read_to_string(js).unwrap_or_default()) {
+/// did, 10-18), a sound never on screen, or a generated sound never made end here; an <Audio> behind a condition and a
+/// sibling .tsx's don't (10-24). The whole piece only: a farm run's slice with no sound isn't silent (whole_piece).
+pub(crate) fn no_sound_but_declared(js: &Path, wanted: &[i64], total: i64) -> R<()> {
+    if raea_runtime_sound::whole_piece(wanted, total) && raea_runtime_sound::always_plays_audio(&std::fs::read_to_string(js).unwrap_or_default()) {
         return Err("the edit has <Audio> but no sound reached the render, so the file would be silent: is an <Audio> inside a component that doesn't render its children, outside every frame's Sequence, or a generated sound that wasn't made? (an <Audio> inside <Mix>...</Mix> was dropped before 2026-10-18)".into());
     }
     Ok(())

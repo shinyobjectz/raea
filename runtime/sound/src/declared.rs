@@ -30,6 +30,13 @@ pub fn always_plays_audio(bundle: &str) -> bool {
     })
 }
 
+/// Whether `wanted` (the frames a render draws) is every frame of a piece of `total`. A farm run draws a slice of it
+/// (`--at` its frames) while the coordinator mixes the piece's sound, so a slice with no sound of its own isn't a silent
+/// render (12-08, round 89: a Dutch cut's end card, after its music, refused six cuts as silent after a farm pass, twice).
+pub fn whole_piece(wanted: &[i64], total: i64) -> bool {
+    wanted.iter().filter(|f| (0..total).contains(*f)).collect::<std::collections::BTreeSet<_>>().len() as i64 >= total
+}
+
 #[cfg(test)]
 mod tests {
     use super::always_plays_audio;
@@ -44,5 +51,13 @@ mod tests {
         assert!(always_plays_audio(r#"return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AbsoluteFill, { children: [(0, import_jsx_runtime.jsx)(Audio, { src: "a.wav" })] })"#));
         // the component's own definition and a type check aren't calls of it
         assert!(!always_plays_audio("function Audio(props) {}\nif (c.type === Audio) {}"));
+    }
+
+    #[test]
+    fn a_farm_runs_slice_is_not_the_whole_piece() {
+        assert!(super::whole_piece(&(0..100).collect::<Vec<_>>(), 100));
+        assert!(!super::whole_piece(&(971..1003).collect::<Vec<_>>(), 1035));
+        assert!(!super::whole_piece(&[0, 0, 1, 2, 5], 4));
+        assert!(super::whole_piece(&[3, 2, 1, 0], 4));
     }
 }

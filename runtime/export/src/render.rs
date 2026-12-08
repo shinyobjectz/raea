@@ -438,7 +438,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     let pictures = png || ext.is_empty();
     let sound = if !pictures { core_bounce(&frames, &tones, fps, &p, &rows, dir)? } else { None };
     if !pictures && sound.is_none() && !rows.iter().any(|t| t.kind == "audio") {
-        no_sound_but_declared(js)?;
+        no_sound_but_declared(js, &wanted, total)?;
     }
     let opts = raea_runtime_encode::RenderOpts { frames: if png { Some(vec![0]) } else { None }, sound, ..a.encode_opts() };
     let tr = std::time::Instant::now();

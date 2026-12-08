@@ -16,7 +16,7 @@ export type Clip = { key?: string; from: number; to: number; src: string; at: nu
 /** a text on a frame, in render pixels: its layout box and its ink */
 export type ManifestText = { text: string; box?: number[]; ink?: number[]; opacity?: number; size?: number }
 /** `raea render --manifest`: the frames with their texts, and the sound's clips */
-export type Manifest = { width?: number; height?: number; fps?: number; length?: number; frames?: { frame: number; text?: ManifestText[]; videos?: unknown[] }[]; sounds?: { fps?: number; clips?: Clip[] } }
+export type Manifest = { width?: number; height?: number; fps?: number; length?: number; frames?: { frame: number; text?: ManifestText[]; videos?: unknown[] }[]; keys?: string[]; sounds?: { fps?: number; clips?: Clip[] } }
 
 /** whether a render shows footage, as far as its manifest says (a video on some frame): a 3D shot or motion graphics
  *  drawn whole by raea has no one in it for a scene reader to find, and its texts are the manifest's own (12-05: a

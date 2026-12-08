@@ -177,6 +177,13 @@ test("a voice clip, or a take named only by a farm cache's hash, that isn't here
   assert.match(findings[0].says, /^a take named only by its hash isn't on this machine/)
 })
 
+test("a keys pass's manifest (every frame keyed, none drawn) is a whole cut's edit, a 1-frame still's isn't (12-08, round 60)", async () => {
+  const f = (m: object) => ({ manifest: { fps: 30, length: 300, sounds: { clips: [] }, ...m }, take: () => null }) as never
+  const holds = async (m: object) => (await soundOf(f(m))).findings.some((x) => x.says.startsWith("its render manifest holds"))
+  assert.equal(await holds({ keys: Array(300).fill("k") }), false)
+  assert.equal(await holds({ frames: [{ frame: 0 }] }), true)
+})
+
 test("a word timed longer than a word runs is no word to cut in two (12-04, Elfster run 5: \"secret\" over 23.7 s)", () => {
   const words = [{ text: "secret", start: 1.0, end: 24.7 }]
   const db: number[] = []

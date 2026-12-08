@@ -323,7 +323,9 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
   const fps = m.sounds?.fps ?? m.fps ?? 30
   const out: Finding[] = []
   const length = m.length ?? 0
-  const frames = m.frames?.length ?? 0
+  // a keys pass (raea render --keys) steps every frame for its sounds and draws none: its keys are every frame, so a
+  // pre-check reads a cut's edit and levels in about 40 s, before a farm pass (12-08, round 60)
+  const frames = m.frames?.length ?? m.keys?.length ?? 0
   if (length > 1 && frames < length * 0.9)
     out.push({ level: "error", kind: "manifest", at: null, says: `its render manifest holds ${frames} of the cut's ${length} frames, so its edit can't be checked: render the cut again` })
   const heard: Heard[] = []

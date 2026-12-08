@@ -134,3 +134,25 @@ export function onScreen(p: Pick<Person, "cx" | "ey" | "fw" | "fh">, win: Win, x
   const top = p.ey - 0.4 * p.fh; // the eyes sit about 0.4 of the way down a face's box (YuNet's)
   return [x + (p.cx - p.fw / 2 - win.left) * sx, y + (top - win.top) * sy, p.fw * sx, p.fh * sy];
 }
+
+/** the sizes a top title tries, largest first, before it may lie on a face (placeTop) */
+export const TITLE_SCALES = [1, 0.9, 0.8, 0.7];
+
+/** Where a top title goes clear of the faces under it (px boxes [x, y, w, h], each padded a third of its height for hair
+ *  and chin), at the largest of TITLE_SCALES that's clear: over the highest face, under the app's top zone (`top`), else
+ *  under the lowest face and over the caption band (`floor`, the first px of it). `need(s)` is the title's height at
+ *  scale s. Where no size is clear, the smallest goes where it covers the least of the faces; null without faces.
+ *  12-08, round 78: a long hook over a face low in the shot was clamped above the captions, back onto the face, twice */
+export function placeTop(faces: [number, number, number, number][], top: number, floor: number, H: number, need: (s: number) => number): { y: number; scale: number } | null {
+  if (!faces.length) return null;
+  const m = 0.02 * H;
+  const hi = Math.min(...faces.map((f) => f[1] - f[3] / 3));
+  const lo = Math.max(...faces.map((f) => f[1] + (f[3] * 4) / 3));
+  for (const s of TITLE_SCALES) if (hi - m - top >= need(s)) return { y: top, scale: s };
+  for (const s of TITLE_SCALES) if (lo + m + need(s) <= floor) return { y: lo + m, scale: s };
+  const s = TITLE_SCALES[TITLE_SCALES.length - 1];
+  const n = need(s);
+  const covers = (y: number) => faces.reduce((a, f) => a + Math.max(0, Math.min(y + n, f[1] + f[3]) - Math.max(y, f[1])), 0);
+  const below = Math.max(top, Math.min(lo + m, floor - n));
+  return { y: covers(below) < covers(top) ? below : top, scale: s };
+}

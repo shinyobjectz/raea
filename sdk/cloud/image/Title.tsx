@@ -5,6 +5,7 @@
 import type React from "react";
 import { Region, useRegion, useVideoConfig } from "raea";
 import { zones } from "./brand";
+import { placeTop } from "./crop";
 
 type Props = {
   children: React.ReactNode;
@@ -15,23 +16,10 @@ type Props = {
   /** merged over the title's own style (colour, font, a backing box); not its place */
   style?: React.CSSProperties;
   /** the faces on screen under it (px boxes, Shot's facesOn): a top title stays at the top when the room above the
-   *  highest face holds it, else under the lowest, over the body. Without them <Region> places it, clear of the faces only
+   *  highest face holds it, else under the lowest, over the body, shrunk to 70% before it lies on one (crop.ts placeTop). Without them <Region> places it, clear of the faces only
    *  where raea cut recorded them (perception.json) */
   faces?: [number, number, number, number][];
 };
-
-/** the top of a top title `need` px tall, clear of `faces` (each padded by a third of its height: hair, chin): at the
- *  top when the room under the app's top zone and over the highest face holds it, else under the lowest, kept above the caption band (the bottom
- *  16%); null without faces. 12-05: hooks drew across faces in every street cut whose agent skipped raea cut */
-export function clearTop(W: number, H: number, faces: [number, number, number, number][], need: number): number | null {
-  if (!faces.length) return null;
-  const z = zones(W, H);
-  const m = 0.02 * H;
-  const top = Math.min(...faces.map((f) => f[1] - f[3] / 3));
-  const bottom = Math.max(...faces.map((f) => f[1] + (f[3] * 4) / 3));
-  if (top - m - z.top >= need) return z.top;
-  return Math.min(bottom + m, H - z.bottom - 0.16 * H - need);
-}
 
 /** how tall the title's lines are in a box `w` px wide: about 0.56 em a letter in a bold face, its line height and the
  *  backing box's padding (`pad`, px top and bottom together) */
@@ -74,22 +62,22 @@ export default function Title({ children, region = "top", size = 64, style, face
   // shared by the two bands in this frame's render: the top one draws first and says whether it held the hook
   const seen: { top?: boolean } = {};
   const text = textOf(children);
-  const el = (
+  const el = (scale = 1) => (
     <div
       style={{
         maxWidth: "100%",
         textAlign: "center",
         fontFamily: "var(--brand-font-heading, var(--brand-font, inherit))",
         fontWeight: 800,
-        fontSize: size,
+        fontSize: size * scale,
         lineHeight: 1.1,
         // white on its own dark plate, as raea's captions are (brand.ts CAPTION): never the website's text colour, which
         // is dark for a light page (12-06, Dutch on rc5: every hook black on the plate, 1.3:1, five floor errors)
         color: "#fff",
         // a dark plate, as raea's captions have: a hook over a beige coat or a sky read under 3:1 with a shadow alone
         background: "rgba(0,0,0,0.6)",
-        padding: `${Math.round(px * 0.08)}px ${Math.round(px * 0.3)}px`,
-        borderRadius: Math.round(px * 0.18),
+        padding: `${Math.round(px * scale * 0.08)}px ${Math.round(px * scale * 0.3)}px`,
+        borderRadius: Math.round(px * scale * 0.18),
         textShadow: "0 0 2px rgba(0,0,0,0.9)",
         ...style,
         position: undefined,
@@ -103,26 +91,27 @@ export default function Title({ children, region = "top", size = 64, style, face
   if (region === "top" && faces?.length) {
     const z = zones(width, height);
     const w = width - z.left - z.right;
-    const y = clearTop(width, height, faces, heightIn(text, w, px, pad));
-    if (y !== null)
-      return <div style={{ position: "absolute", left: z.left, top: y, width: w, display: "flex", justifyContent: "center" }}>{el}</div>;
+    // its height counts the plate's own padding (8% of the size, top and bottom)
+    const at = placeTop(faces, z.top, height - z.bottom - 0.16 * height, height, (s) => heightIn(text, w, px * s, pad + 2 * Math.round(px * s * 0.08)));
+    if (at)
+      return <div style={{ position: "absolute", left: z.left, top: at.y, width: w, display: "flex", justifyContent: "center" }}>{el(at.scale)}</div>;
   }
   if (region !== "top")
     return (
       <Region name={region} style={{ display: "flex", flexDirection: "column", justifyContent: align(region), alignItems: "center" }}>
-        {el}
+        {el()}
       </Region>
     );
   return (
     <>
       <Region name="top" style={{ display: "flex", flexDirection: "column", justifyContent: "flex-start", alignItems: "center" }}>
         <FitTop text={text} px={px} pad={pad} seen={seen}>
-          {el}
+          {el()}
         </FitTop>
       </Region>
       <Region name="center" style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
         <Fit need={0} seen={seen} when="else">
-          {el}
+          {el()}
         </Fit>
       </Region>
     </>

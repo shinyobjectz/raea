@@ -7,11 +7,21 @@
 /** how far an edge may move to reach a clean place (s): past it the line said is no longer the one meant */
 export const REACH = 2
 
-/** the nearest point to `t` inside any of `ranges` ([from, to] seconds), or null when none is within REACH */
+/** a render puts a clip's edge on a frame (30 fps), up to half a frame off the seconds given: a point is kept a frame
+ *  inside its clean range and on that grid. 12-08, round 85: Body Shop's USE ends at 12.12 s and 37.88 s rendered at
+ *  12.13 s and 37.87 s, each inside a word, and three prechecks found them again */
+export const FRAME = 1 / 30
+
+/** the nearest point to `t` inside any of `ranges` ([from, to] seconds), a frame clear of each range's ends and on the
+ *  frame grid where the range is wide enough, or null when none is within REACH */
 export function nearest(t: number, ranges: number[][]): number | null {
   let best: number | null = null
   for (const [a, b] of ranges) {
-    const c = Math.min(b, Math.max(a, t))
+    const m = Math.min(FRAME, (b - a) / 2)
+    let c = Math.min(b - m, Math.max(a + m, t))
+    const g = Math.round(c / FRAME) * FRAME
+    if (g >= a + m - 1e-9 && g <= b - m + 1e-9) c = g
+    c = Math.round(c * 1000) / 1000
     if (Math.abs(c - t) <= REACH && (best === null || Math.abs(c - t) < Math.abs(best - t))) best = c
   }
   return best

@@ -288,7 +288,9 @@ async function main() {
     // before anyone reviews it. Its findings print here and an error fails the render
     const oi = args.indexOf("-o")
     const made = oi >= 0 ? path.resolve(process.cwd(), args[oi + 1] ?? "") : ""
-    if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made) && process.env.RAEA_CLOUD_CHECK !== "0") {
+    // 12-08, round 89: a delivery's renders run with RAEA_CLOUD_CHECK=0 and their check after; its manifest kept the
+    // farm's paths for its takes, and that check refused every clip ("isn't on this machine") five times running
+    if (!exit && /\.(mp4|mov|m4v|webm)$/i.test(made) && existsSync(made)) {
       // the manifest where the runner reads it: OUT.render.json beside the video
       const mi = args.indexOf("--manifest")
       const man = mi >= 0 ? path.resolve(process.cwd(), args[mi + 1] ?? "") : ""
@@ -304,7 +306,7 @@ async function main() {
           say(`${path.basename(beside)}: ${(e as Error).message}`)
         }
       }
-      const code = checkRender(REAL, made)
+      const code = process.env.RAEA_CLOUD_CHECK === "0" ? 0 : checkRender(REAL, made)
       if (code) process.exitCode = code
     }
   } finally {

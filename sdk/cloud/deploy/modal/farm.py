@@ -210,6 +210,11 @@ else:
     image = image.add_local_python_source(*SOURCES)
 
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
+# a finished job's packing and its removal: tar and zstd on the volume, and none of raea, Vulkan or Blender. On the
+# farm's own image a cold pack_out took 21 s to answer where a warm one took 5.6 s and its reload and tar 1.5 s
+# (12-08, round 70: Dutch's 100 MB cuts reached the box 13-84 s after their job ended, the box waiting 12-32 s for
+# the first byte). Its modules and RAEA_VERSION too: this file imports them, and reads the version, in every container
+SMALL = modal.Image.debian_slim(python_version="3.12").apt_install("zstd").env({"RAEA_VERSION": RAEA}).add_local_python_source(*SOURCES)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)
 # raea's Linux models (deploy/modal/models.sh), read where raea looks for them
 models = modal.Volume.from_name("raea-models", create_if_missing=True, version=2)
@@ -1048,16 +1053,26 @@ SCENE_PART = 2
 # time: its reload has nothing open to wait for. In the API they waited behind its gate, which holds a reload until no
 # upload is in the volume: with six runs sending folders a finished cut waited up to 100 s, a 503, and again (12-07,
 # round 54: Dutch's cuts ended at 88-173 s and their files reached the box at 122-217 s)
-@app.function(cpu=2, memory=4096, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
-def pack_out(id: str, pack: list[str]) -> bytes:
+@app.function(image=SMALL, cpu=2, memory=4096, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+def pack_out(id: str, pack: list[str]):
+    """the job's packed files in 8 MB pieces, as the API sends them on: whole, one 100 MB cut took 4 s more to come back
+    from here than to pack (12-08). Packed to a file first, so a tar that fails says so before the first piece"""
     vol.reload()
-    r = subprocess.run(["tar", *pack, "-cf", "-", "-C", f"{JOBS}/{id}/work", "--verbatim-files-from", "-T", f"{JOBS}/{id}/changed.txt"], capture_output=True)
-    if r.returncode:
-        raise RuntimeError(f"the results didn't pack: {r.stderr.decode().strip()}")
-    return r.stdout
+    out = f"/tmp/{uuid.uuid4().hex}.tar"
+    try:
+        with open(out, "wb") as f:
+            r = subprocess.run(["tar", *pack, "-cf", "-", "-C", f"{JOBS}/{id}/work", "--verbatim-files-from", "-T", f"{JOBS}/{id}/changed.txt"], stdout=f, stderr=subprocess.PIPE)
+        if r.returncode:
+            raise RuntimeError(f"the results didn't pack: {r.stderr.decode().strip()}")
+        with open(out, "rb") as f:
+            while piece := f.read(8 << 20):
+                yield piece
+    finally:
+        if os.path.exists(out):
+            os.remove(out)
 
 
-@app.function(cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+@app.function(image=SMALL, cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
 def drop_job(id: str):
     vol.reload()
     shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
@@ -1079,7 +1094,7 @@ def api():
     import farm_gate
 
     from fastapi import FastAPI, HTTPException, Request
-    from fastapi.responses import JSONResponse, PlainTextResponse, Response
+    from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
     web = FastAPI()
     token = os.environ["RAEA_CLOUD_TOKEN"]
@@ -1349,11 +1364,21 @@ def api():
         if await logs.get.aio(f"{id}:exit") is None:
             raise HTTPException(404, "no such finished job")
         pack = {"zst": ["--zstd"], "gz": ["--gzip"], "tar": []}.get(req.query_params.get("as", "zst"), ["--zstd"])
+        # sent on as its pieces come, the first awaited here so a tar that failed is a 500, not a cut-off answer
+        pieces = pack_out.remote_gen.aio(id, pack)
         try:
-            out = await pack_out.remote.aio(id, pack)
+            first = await pieces.__anext__()
+        except StopAsyncIteration:
+            first = b""
         except RuntimeError as e:
             raise HTTPException(500, str(e))
-        return Response(out, media_type="application/octet-stream")
+
+        async def body():
+            yield first
+            async for piece in pieces:
+                yield piece
+
+        return StreamingResponse(body(), media_type="application/octet-stream")
 
     # GET out reads and never removes: when it removed the job before its answer was sent, an answer lost on the way
     # lost the render. The box removes it here once the files have arrived whole

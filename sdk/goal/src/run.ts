@@ -62,10 +62,8 @@ const RANK: Record<Said["level"], number> = { error: 0, warn: 1, note: 2 }
 export function collapse(xs: Said[]): Said[] {
   const firsts = new Map<string, { x: Said; same: number; lesser: number; to: number | null }>()
   for (const x of xs) {
-    // a fault found at many moments (located in time) is one line; distinct faults with no moment each keep theirs, and
-    // so does each clip edge that cuts a word (a sound ERROR): each has its own point to move to. 12-08, round 83: Body
-    // Shop's pre-check named one cut word a cut "and 9 more like it, to the same fix", and the agent fixed them over
-    // three passes of about a minute each, one word at a time
+    // a fault found at many moments is one line; a fault with no moment, or a clip edge cutting a word (a sound ERROR,
+    // its own point to move to; 12-08, round 83: fixed one a pass over three passes), keeps its own
     const own = !x.seconds || (x.check === "sound" && x.level === "error")
     const key = `${x.goal ?? ""}\u0000${x.file ?? ""}\u0000${x.check}\u0000${own ? `${x.level}\u0000${x.says}` : ""}`
     const had = firsts.get(key)
@@ -81,8 +79,7 @@ export function collapse(xs: Said[]): Said[] {
       if (x.seconds && (had.to === null || x.seconds[1] > had.to)) had.to = x.seconds[1]
     }
   }
-  // a rule's lesser findings at moments go under the first line of its own (a cut word's), as one line a rule a file has
-  // them: the cut words each keep a line, the sound warnings beside them are counted under the first
+  // a rule's lesser findings at moments are counted under its first line of its own (the first cut word's)
   for (const [k, g] of firsts) {
     if (g.x.level === "error" || !g.x.seconds) continue
     const head = [...firsts.entries()].find(([k2, h]) => k2 !== k && h.x.level === "error" && h.x.seconds && h.x.check === g.x.check && h.x.file === g.x.file && h.x.goal === g.x.goal)?.[1]

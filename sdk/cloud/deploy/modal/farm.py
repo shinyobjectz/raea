@@ -1175,13 +1175,17 @@ SCENE_PART = 2
 # upload is in the volume: with six runs sending folders a finished cut waited up to 100 s, a 503, and again (12-07,
 # round 54: Dutch's cuts ended at 88-173 s and their files reached the box at 122-217 s)
 @app.function(image=SMALL, cpu=2, memory=4096, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
-def pack_out(id: str, pack: list[str]):
+def pack_out(id: str, pack: list[str], asked: float = 0.0):
     """the job's packed files in 8 MB pieces, as the API sends them on: whole, one 100 MB cut took 4 s more to come back
     from here than to pack (12-08). Packed to a file first, so a tar that fails says so before the first piece. With no
     id it packs nothing: a coordinator's call to have a container up when its job ends (warm_pack)"""
     if id is None:
         return
     t0 = time.time()
+    # how long the call waited for this container (12-08, round 88: a cut's files took 150 s to start coming, and the
+    # pack itself wasn't the slow part)
+    if asked and t0 - asked > 10:
+        print(f"pack_out {id}: waited {t0 - asked:.0f} s for a container", flush=True)
     vol.reload()
     t1 = time.time()
     out = f"/tmp/{uuid.uuid4().hex}.tar"
@@ -1512,17 +1516,22 @@ def api():
     @web.get("/v1/jobs/{id}/out")
     async def out(id: str, req: Request):
         check(req)
+        t0 = time.time()
         if await logs.get.aio(f"{id}:exit") is None:
             raise HTTPException(404, "no such finished job")
+        t1 = time.time()
         pack = {"zst": ["--zstd"], "gz": ["--gzip"], "tar": []}.get(req.query_params.get("as", "zst"), ["--zstd"])
         # sent on as its pieces come, the first awaited here so a tar that failed is a 500, not a cut-off answer
-        pieces = pack_out.remote_gen.aio(id, pack)
+        pieces = pack_out.remote_gen.aio(id, pack, time.time())
         try:
             first = await pieces.__anext__()
         except StopAsyncIteration:
             first = b""
         except RuntimeError as e:
             raise HTTPException(500, str(e))
+        # where a slow first piece's time went (12-08, round 88: 150 s before a cut's files began)
+        if time.time() - t0 > 20:
+            print(f"out {id}: its exit read in {t1 - t0:.1f} s, its first piece {time.time() - t1:.1f} s after", flush=True)
 
         async def body():
             yield first

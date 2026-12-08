@@ -522,7 +522,8 @@ def _sha(path):
 # bundles in this Dict; each run writes it out at the same path (raea keys a bundle by the folder's absolute paths and
 # times), so the bundle hits and nothing waits on the volume but the media the links reach
 folders = modal.Dict.from_name("raea-farm-folders", create_if_missing=True)
-HERE = "/tmp/raea-jobs"
+# (not HERE: that is this file's own folder, which on() and reserved() put on sys.path)
+JOBS_HERE = "/tmp/raea-jobs"
 # a folder bigger than this goes the old way: its runs reload the volume and read it there
 FOLDER_MOST = 48 << 20
 # a file bigger than this stays on the volume, and the copy holds a link to it
@@ -532,7 +533,7 @@ WHY = {}
 
 
 def here(id):
-    return f"{HERE}/{id}/work"
+    return f"{JOBS_HERE}/{id}/work"
 
 
 def copy_here(id):
@@ -617,7 +618,7 @@ def took_folder(id):
     """the job's folder written out at here(id) from what hand_on put (once on a container), its bundles where raea looks
     for them: (path, bundles taken), or (None, None) when the job didn't hand one on"""
     dest = here(id)
-    if os.path.exists(f"{HERE}/{id}/.whole"):
+    if os.path.exists(f"{JOBS_HERE}/{id}/.whole"):
         return dest, 0
     try:
         v = folders.get(id)
@@ -626,14 +627,14 @@ def took_folder(id):
     if not v:
         return None, None
     # what earlier jobs left on this container
-    if os.path.isdir(HERE):
-        for n in os.listdir(HERE):
-            p = f"{HERE}/{n}"
+    if os.path.isdir(JOBS_HERE):
+        for n in os.listdir(JOBS_HERE):
+            p = f"{JOBS_HERE}/{n}"
             if n != id and time.time() - os.path.getmtime(p) > 3600:
                 shutil.rmtree(p, ignore_errors=True)
-    tmp = f"{HERE}/{id}/.part-{uuid.uuid4().hex}"
-    os.makedirs(f"{HERE}/{id}", exist_ok=True)
-    with open(f"{HERE}/{id}/.reach.json", "w") as fh:
+    tmp = f"{JOBS_HERE}/{id}/.part-{uuid.uuid4().hex}"
+    os.makedirs(f"{JOBS_HERE}/{id}", exist_ok=True)
+    with open(f"{JOBS_HERE}/{id}/.reach.json", "w") as fh:
         json.dump([rel for rel, kind_, _, reached in v["entries"] if kind_ == "link" and reached], fh)
     for rel, kind_, body, ns in sorted(v["entries"], key=lambda e: e[1] != "dir"):
         q = os.path.normpath(os.path.join(tmp, rel))
@@ -649,7 +650,7 @@ def took_folder(id):
         shutil.rmtree(tmp, ignore_errors=True)
     else:
         os.replace(tmp, dest)
-    open(f"{HERE}/{id}/.whole", "w").close()
+    open(f"{JOBS_HERE}/{id}/.whole", "w").close()
     took = 0
     d = CACHES["RAEA_BUNDLE_CACHE"]
     os.makedirs(d, exist_ok=True)
@@ -674,7 +675,7 @@ def links_reach(dest):
 
 
 def forget_folder(id):
-    shutil.rmtree(f"{HERE}/{id}", ignore_errors=True)
+    shutil.rmtree(f"{JOBS_HERE}/{id}", ignore_errors=True)
     try:
         folders.pop(id)
     except Exception:

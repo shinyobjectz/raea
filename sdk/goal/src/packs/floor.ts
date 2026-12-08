@@ -82,12 +82,49 @@ export function floorAhead(f: FileFacts): void {
   sweepAhead()
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-ahead-"))
   const args = [f.abs, ...(m ? ["--manifest", m] : [])]
+  // the farm's measure of this cut, made beside its render's end (sdk/cloud farm.py floor_here), fetched rather than
+  // measured here: its call is named beside the cut, newer than it
+  const call = `${stem(f.abs)}.floor-call`
+  const url = process.env.RAEA_CLOUD_GPU_URL?.replace(/\/$/, "")
+  const id = url && existsSync(call) && when(call) >= when(f.abs) ? readFileSync(call, "utf8").trim() : ""
+  if (url && /^[A-Za-z0-9_-]+$/.test(id)) {
+    writeFileSync(path.join(dir, "fetch.sh"), FETCH_SH)
+    // the token in a header file, never on a command line
+    writeFileSync(path.join(dir, "head"), `authorization: Bearer ${process.env.RAEA_CLOUD_GPU_TOKEN ?? ""}\n`, { mode: 0o600 })
+  }
   // bounded as floorAheadOr's wait is (10 minutes), where the machine has timeout: a check that ends before the floor's
   // turn (an early stop, a throw) leaves no measure running on
-  const bg = 'B="$1"; D="$2"; shift 2; T=; command -v timeout > /dev/null && T="timeout 600"; ($T "$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
-  const r = spawnSync("sh", ["-c", bg, "sh", RAEA, dir, ...args], { cwd: f.root, env: { ...process.env, RAEA_RECORD: "off", [MEASURING]: "1" } })
+  const bg = id && url
+    ? '(sh "$2/fetch.sh" "$@") > /dev/null 2>&1 < /dev/null &'
+    : 'B="$1"; D="$2"; shift 4; T=; command -v timeout > /dev/null && T="timeout 600"; ($T "$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
+  const r = spawnSync("sh", ["-c", bg, "sh", RAEA, dir, url ?? "", id, ...args], { cwd: f.root, env: { ...process.env, RAEA_RECORD: "off", [MEASURING]: "1" } })
   if (r.status === 0) ahead.set(key, dir)
 }
+
+/** sh fetch.sh RAEA DIR URL CALL VIDEO [--manifest M]: the farm's floor for CALL into DIR/check.json (or a refusal into
+ *  DIR/log), as raea floor would write them, then DIR/done. The farm holds each ask up to a minute and answers 202 while
+ *  it measures; any other answer, or 9 asks, and the cut is measured here as before */
+export const FETCH_SH = `B="$1"; D="$2"; U="$3"; C="$4"; shift 4
+n=0; s=202
+while [ "$s" = 202 ] && [ $n -lt 9 ]; do
+  s=$(curl -s -m 75 -o "$D/r.json" -w '%{http_code}' -H @"$D/head" "$U/v1/floor/$C" 2>/dev/null || echo 0)
+  n=$((n + 1))
+done
+if [ "$s" = 200 ] && python3 - "$D" <<'RAEA_PY'
+import json, os, sys
+d = sys.argv[1]
+j = json.load(open(os.path.join(d, "r.json")))
+if isinstance(j.get("refused"), str):
+    open(os.path.join(d, "log"), "w").write("REFUSED " + j["refused"])
+elif isinstance(j.get("findings"), list):
+    json.dump({"findings": j["findings"]}, open(os.path.join(d, "check.json"), "w"))
+else:
+    sys.exit(1)
+RAEA_PY
+then echo 0 > "$D/done"; exit 0; fi
+T=; command -v timeout > /dev/null && T="timeout 600"
+$T "$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done"
+`
 
 /** floorAhead's folders an earlier check left behind (it ended before the floor's turn): gone after 15 minutes */
 function sweepAhead(): void {

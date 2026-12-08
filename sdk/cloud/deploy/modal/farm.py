@@ -1027,38 +1027,66 @@ def coordinate(id: str, args: list[str], opts: dict):
 
 def floor_here(args, work, log):
     """A cut's floor (`raea floor CUT --manifest M`: its clipped text, contrast, freezes, flashing, loudness, blotching)
-    measured here as its render ends, and kept beside it as raea goal check keeps it (CUT-stem.floor.json, {raea,
-    findings}: sdk/goal packs/floor.ts floorOf), with the release raea a box checks with, so the box's check reads it and
-    doesn't measure again. On a box it was most of a cut's check: 44 s and 135 s of CPU (12-08, Body Shop's cut on an
-    idle box), and with a batch's six cuts checking at once on 8 cores each check took 94-132 s, longer than the render's
-    answer waits for them (round 77's Dutch). The coordinator has 8 cores and nothing else to do then. Anything that
-    stops it leaves the box to measure, as before"""
+    measured on the farm beside the job's end rather than in it: the cut and its manifest copied aside on the volume,
+    floor_run spawned on them, and its call named beside the cut (CUT-stem.floor-call), which comes back to the box with
+    the job's files. The box's check fetches the findings (GET /v1/floor/CALL, sdk/goal packs/floor.ts floorAhead) while
+    it hears and sees the cut, and measures them itself when that fails. 12-08: measured on the box it was most of a
+    cut's check (94-132 s with six at once, round 77); measured in the job (#456) it held each job 84-90 s on a
+    coordinator before the box had its cut (round 78's Body Shop), as long as it saved"""
     a = args[1:] if args and args[0] == "raea" else args
     if not a or a[0] != "render" or "-o" not in a or "--manifest" not in a:
         return
     out, man = (os.path.join(work, a[a.index(f) + 1]) for f in ("-o", "--manifest"))
     if not out.endswith(".mp4") or not os.path.isfile(out) or not os.path.isfile(man):
         return
-    t = time.time()
-    tmp = f"/tmp/floor-{uuid.uuid4().hex[:8]}.json"
     try:
-        # the release's raea by its own path: run() would swap "raea" for a build's, and the box reads only a report of
-        # its own version
-        r = subprocess.run(["/opt/raea/bin/raea", "floor", out, "--manifest", man, "-o", tmp], cwd=work, capture_output=True, text=True, timeout=300,
-                           env={**os.environ, "HOME": "/tmp/home", "RAEA_RECORD": "off", "RAEA_FLOOR_MEASURING": "1"})
-        if not os.path.exists(tmp):
-            log(f"raea farm: its floor wasn't measured here (the box measures it): {(r.stderr or r.stdout).strip()[-200:]}")
-            return
-        with open(tmp) as f:
-            findings = json.load(f).get("findings", [])
-        with open(os.path.splitext(out)[0] + ".floor.json", "w") as f:
-            json.dump({"raea": RAEA, "findings": findings}, f)
-        log(f"raea farm: its floor measured here in {time.time() - t:.1f} s, kept beside it for the box's check")
+        aside = f"{ROOT}/floor/{uuid.uuid4().hex}"
+        os.makedirs(aside)
+        shutil.copyfile(out, f"{aside}/cut.mp4")
+        shutil.copyfile(man, f"{aside}/cut.render.json")
+        call = floor_run.spawn(aside)
+        with open(os.path.splitext(out)[0] + ".floor-call", "w") as f:
+            f.write(call.object_id)
+        log(f"raea farm: its floor is measured beside the job's end ({call.object_id}), for the box's check")
     except Exception as e:  # the box measures it
-        log(f"raea farm: its floor wasn't measured here (the box measures it): {e!r}")
+        log(f"raea farm: its floor wasn't started here (the box measures it): {e!r}")
+
+
+# the copy aside is committed by its coordinator as the job ends, after this was spawned: seen within FLOOR_SEEN_S
+FLOOR_SEEN_S = 120
+
+
+@app.function(cpu=8, memory=8192, volumes={ROOT: vol}, timeout=600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+def floor_run(aside: str) -> dict:
+    """floor_here's measure: the release raea's floor on the cut copied aside, as {raea, findings} (the shape the box's
+    check keeps), or {refused} when raea floor said why it couldn't. The copy is gone after"""
+    try:
+        seen = False
+        for _ in range(FLOOR_SEEN_S):
+            vol.reload()
+            if os.path.isfile(f"{aside}/cut.mp4") and os.path.isfile(f"{aside}/cut.render.json"):
+                seen = True
+                break
+            time.sleep(1)
+        if not seen:
+            return {"refused": "the cut never reached the farm's volume"}
+        tmp = f"/tmp/floor-{uuid.uuid4().hex[:8]}"
+        os.makedirs(tmp)
+        shutil.copyfile(f"{aside}/cut.mp4", f"{tmp}/cut.mp4")
+        shutil.copyfile(f"{aside}/cut.render.json", f"{tmp}/cut.render.json")
+        # the release's raea by its own path (the box reads only a report of its own version)
+        r = subprocess.run(["/opt/raea/bin/raea", "floor", "cut.mp4", "--manifest", "cut.render.json", "-o", "floor.json"], cwd=tmp, capture_output=True, text=True, timeout=500,
+                           env={**os.environ, "HOME": "/tmp/home", "RAEA_RECORD": "off", "RAEA_FLOOR_MEASURING": "1"})
+        if not os.path.isfile(f"{tmp}/floor.json"):
+            return {"refused": (r.stderr or r.stdout).strip()[-300:] or f"raea floor exited {r.returncode}"}
+        with open(f"{tmp}/floor.json") as f:
+            return {"raea": RAEA, "findings": json.load(f).get("findings", [])}
     finally:
-        if os.path.exists(tmp):
-            os.remove(tmp)
+        shutil.rmtree(aside, ignore_errors=True)
+        try:
+            vol.commit()
+        except Exception:
+            pass
 
 def seams(g):
     """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a
@@ -1186,6 +1214,19 @@ def api():
     # Groq. The body is one MP3 piece (16 kHz mono,
     # at most 10 minutes; the box cuts the pieces), the answer its words in the piece's own seconds. 11-25, Shane: "give
     # it whatever we use for indexing and libraries and sync", so agents check the words their cuts say.
+
+    @web.get("/v1/floor/{call}")
+    async def floor(call: str, req: Request):
+        """a cut's floor measured beside its job's end (floor_here): {raea, findings}, or {refused}; 202 while it's still
+        measured (ask again), 404 for a call that isn't one"""
+        check(req)
+        try:
+            fc = modal.FunctionCall.from_id(call)
+            return await fc.get.aio(timeout=60)
+        except (TimeoutError, getattr(modal.exception, "TimeoutError", TimeoutError)):
+            return JSONResponse({"measuring": True}, status_code=202)
+        except Exception as e:  # modal.exception.OutputExpiredError, NotFoundError, the function's own failure
+            raise HTTPException(404, f"no floor for {call}: {e!r}"[:300])
 
     @web.post("/v1/scene")
     async def scene(req: Request):

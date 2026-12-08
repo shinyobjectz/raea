@@ -11,7 +11,7 @@
   },
   "files": ["src", "server", "image", "deploy", "README.md"],
   "scripts": {
-    "test": "node test/units.ts && node test/memguard.ts && node test/unused-media.ts && node test/stills-here.ts && node test/room.ts && node test/job-stages.ts && node test/farm-blobs.ts && python3 test/farm_plan.py && python3 test/farm_media.py && python3 test/farm_gate.py && python3 test/farm_words.py"
+    "test": "node test/units.ts && node test/memguard.ts && node test/unused-media.ts && node test/stills-here.ts && node test/room.ts && node test/job-stages.ts && node test/farm-blobs.ts && node test/words-at.ts && python3 test/farm_plan.py && python3 test/farm_media.py && python3 test/farm_gate.py && python3 test/farm_words.py"
   },
   "engines": {
     "node": ">=22.19"

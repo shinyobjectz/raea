@@ -5,6 +5,10 @@
 //   raea words FILE [-o OUT.words.json] [--language en]
 //       FILE's sound heard on the farm (POST /v1/words: Whisper large-v3 on Groq, the only transcriber in the cloud)
 //       into FILE's words.json beside it ([{text, start_ms, end_ms}], what `raea cut`, captions and --words read)
+//   raea words FILE --at A-B
+//       the words FILE says between A and B seconds, a line each with its start and end, from its words.json (heard
+//       first if it has none). 12-08: agents read words.json with Python of their own, guessed its keys ('from') and
+//       failed; this is that read, in seconds
 //
 // The sound goes as 16 kHz mono MP3 in 10-minute pieces (`raea media ffmpeg`), to RAEA_CLOUD_GPU_URL with its token.
 import { spawnSync } from "node:child_process"
@@ -92,12 +96,49 @@ function flag(args: string[], name: string): string | undefined {
   return i >= 0 ? args[i + 1] : undefined
 }
 
+const USAGE =
+  "usage: raea words FILE [-o OUT.words.json] [--language en] | raea words FILE --at A-B   (--at: the words between A and B s, each with its times, from FILE's words.json; a cut held to its lines: raea goal check CUT.mp4, with CUT.lines.txt beside it)"
+
+/** a words.json as raea writes it ([{text, start_ms, end_ms}]), or {words: [...]}, or in seconds ({start, end}) */
+export function readWords(file: string): Word[] {
+  const j = JSON.parse(readFileSync(file, "utf8"))
+  const ws: Record<string, unknown>[] = Array.isArray(j) ? j : Array.isArray(j?.words) ? j.words : []
+  const n = (v: unknown) => (typeof v === "number" ? v : Number.NaN)
+  return ws
+    .map((w) => ({
+      text: String(w.text ?? w.word ?? ""),
+      start: Number.isFinite(n(w.start_ms)) ? n(w.start_ms) / 1000 : n(w.start),
+      end: Number.isFinite(n(w.end_ms)) ? n(w.end_ms) / 1000 : n(w.end),
+    }))
+    .filter((w) => w.text && Number.isFinite(w.start) && Number.isFinite(w.end))
+}
+
+/** the words that overlap A-B, a line each: "START-END text" */
+export function wordsAt(ws: Word[], a: number, b: number): string[] {
+  return ws.filter((w) => w.end > a && w.start < b).map((w) => `${w.start.toFixed(2)}-${w.end.toFixed(2)} ${w.text}`)
+}
+
 export async function main(args: string[]): Promise<number> {
   const language = flag(args, "--language")
-  const file = args.find((a, i) => !a.startsWith("-") && args[i - 1] !== "-o" && args[i - 1] !== "--language")
+  const at = flag(args, "--at")
+  const named = args.find((a, i) => !a.startsWith("-") && !["-o", "--language", "--at"].includes(args[i - 1]))
+  // a take named without its extension (footage/NAME) reads footage/NAME.words.json
+  const file = named && !existsSync(named) && at !== undefined && existsSync(`${named}.words.json`) ? `${named}.words.json` : named
   if (!file || !existsSync(file)) {
-    console.error("usage: raea words FILE [-o OUT.words.json] [--language en]   (a cut held to its lines: raea goal check CUT.mp4, with CUT.lines.txt beside it)")
+    console.error(USAGE)
     return 2
+  }
+  if (at !== undefined) {
+    const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(at)
+    if (!m || Number(m[2]) <= Number(m[1])) {
+      console.error(`raea words: --at takes A-B in seconds, A before B (as 12.5-20), not ${at}`)
+      return 2
+    }
+    const src = file.endsWith(".words.json") ? file : wordsPath(file)
+    if (!existsSync(src)) writeFileSync(src, `${JSON.stringify(asRaea(await hear(file, language)))}\n`)
+    const lines = wordsAt(readWords(src), Number(m[1]), Number(m[2]))
+    console.log(lines.length ? lines.join("\n") : `no words between ${m[1]} and ${m[2]} s in ${src}`)
+    return 0
   }
   const heard = await hear(file, language)
   const o = flag(args, "-o") ?? wordsPath(file)

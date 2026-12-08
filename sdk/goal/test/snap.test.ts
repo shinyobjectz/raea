@@ -31,3 +31,28 @@ test("an edge with no clean place in reach, or a span that would be gone, has no
   expect(snapped(1.5, 30, { start: false, end: true }, gaps)).toBeNull()
   expect(snapped(4.0, 4.2, { start: true, end: true }, { in: [[4.1, 4.1]], out: [[4.2, 4.2]] })).toBeNull()
 })
+
+test("a take's clean places are found once and read back while the take and its words are unchanged", async () => {
+  const { keptGaps } = await import("../src/snap.ts")
+  const { mkdtempSync, writeFileSync, rmSync, utimesSync } = await import("node:fs")
+  const os = await import("node:os")
+  const path = await import("node:path")
+  const d = mkdtempSync(path.join(os.tmpdir(), "kept-gaps-"))
+  try {
+    const take = path.join(d, "Take.mp4")
+    writeFileSync(take, "x")
+    writeFileSync(path.join(d, "Take.words.json"), "[]")
+    let found = 0
+    const find = async () => (found++, gaps)
+    expect(await keptGaps(take, find, path.join(d, "kept"))).toEqual(gaps)
+    expect(await keptGaps(take, find, path.join(d, "kept"))).toEqual(gaps)
+    expect(found).toBe(1)
+    // words heard again: found again
+    writeFileSync(path.join(d, "Take.words.json"), '[{"text":"hi","start_ms":0,"end_ms":100}]')
+    utimesSync(path.join(d, "Take.words.json"), new Date(), new Date(Date.now() + 5000))
+    await keptGaps(take, find, path.join(d, "kept"))
+    expect(found).toBe(2)
+  } finally {
+    rmSync(d, { recursive: true, force: true })
+  }
+})

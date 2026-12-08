@@ -4,6 +4,11 @@
 // read each ERROR's "nearest boundary" back into their data, and ran them for minutes (Body Shop: three passes that
 // never settled, about 4 minutes).
 
+import { createHash } from "node:crypto"
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import os from "node:os"
+import path from "node:path"
+
 /** how far an edge may move to reach a clean place (s): past it the line said is no longer the one meant */
 export const REACH = 2
 
@@ -34,4 +39,24 @@ export function snapped(tin: number, tout: number, bad: { start: boolean; end: b
   const b = bad.end ? nearest(tout, gaps.out) : tout
   if (a === null || b === null || b - a < 0.3) return null
   return [a, b]
+}
+
+/** a take's clean places (`find`, takeGaps), kept on disk under the take's path, size and time and its words' size
+ *  and time, so a second `raea check TAKE IN-OUT` on the same take reads them. 12-08, round 89: Body Shop's agent
+ *  checked about 20 clips a call each, each call finding its take's places again (8.7 s of a call's 8.7 s; three spans
+ *  in one call 9.8 s), and its step passed 3 minutes and was stopped */
+export async function keptGaps(abs: string, find: (abs: string) => Promise<{ in: number[][]; out: number[][] }>, dir = path.join(os.tmpdir(), "raea-take-points")) {
+  const words = `${abs.slice(0, abs.length - path.extname(abs).length)}.words.json`
+  const mark = (f: string) => (existsSync(f) ? `${statSync(f).size}:${statSync(f).mtimeMs}` : "-")
+  const file = path.join(dir, `${createHash("sha1").update(`${abs}|${mark(abs)}|${mark(words)}`).digest("hex")}.json`)
+  try {
+    const g = JSON.parse(readFileSync(file, "utf8"))
+    if (Array.isArray(g?.in) && Array.isArray(g?.out)) return g as { in: number[][]; out: number[][] }
+  } catch {}
+  const g = await find(abs)
+  try {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(file, JSON.stringify(g))
+  } catch {}
+  return g
 }

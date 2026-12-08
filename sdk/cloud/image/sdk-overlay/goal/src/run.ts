@@ -21,7 +21,7 @@ import * as media from "./media.ts"
 import { loadProject, type Project } from "./project.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
 import { floorAhead } from "./packs/floor.ts"
-import { snapped } from "./snap.ts"
+import { keptGaps, snapped } from "./snap.ts"
 import { renderAlone } from "./packs/render.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
@@ -394,7 +394,7 @@ async function pointsMain(a: string[]): Promise<number> {
     bad += errors.length
     console.log(`${errors.length ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
     for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
-    const u = errors.length ? snapped(tin, tout, { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) }, (gaps ??= await takeGaps(abs))) : null
+    const u = errors.length ? snapped(tin, tout, { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) }, (gaps ??= await keptGaps(abs, takeGaps))) : null
     if (u) console.log(`  USE   ${path.basename(take)} ${u[0].toFixed(2)}-${u[1].toFixed(2)} s: both edges where no word is cut; put it in place of ${tin.toFixed(2)}-${tout.toFixed(2)}`)
   }
   return bad ? 1 : 0

@@ -699,6 +699,10 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     return finish(frames, os.path.join(work, out), out, sound, run, log, video, length / fps)
 
 
+# what a clip's pieces on either side of a run's seam share; two clips back to back differ in one of these
+SAME_CLIP = ("gainDb", "rate", "bus")
+
+
 def joined(probe, parts):
     """The render's manifest from its runs' own (each holds its frames, and each sound cut to them, a clip's `at` its
     source time at the run's first frame): every frame, and each clip made whole again where one run's piece ends on the
@@ -730,7 +734,11 @@ def joined(probe, parts):
             # the same source carried on across a run's seam, whatever its React key: each run numbers its nodes its own
             # way (12-04, StreetTalk round 22: Body Shop's clips came back keyed n3 and n11 by turns, split at frames 60,
             # 420, 720 and 807, and the sound check called each seam a cut inside a word)
-            prev = next((p for p in reversed(clips) if p.get("src") == c.get("src") and p.get("to") == c.get("from")), None)
+            # ... and only a piece of the same clip: two clips of one take back to back in its source time (a line split into
+            # two moments) keep their own gains (12-08, round 60's Body Shop: a +1.1 dB clip ran on into a -10.3 dB one,
+            # joined as one 13 s clip at +1.1, and the sound check called the line 8 dB over the others; the agent's
+            # "fix" turned a level line 7 dB down)
+            prev = next((p for p in reversed(clips) if p.get("src") == c.get("src") and p.get("to") == c.get("from") and all(p.get(k) == c.get(k) for k in SAME_CLIP)), None)
             if prev is not None and abs(prev.get("at", 0) + (prev["to"] - prev["from"]) / fps - c.get("at", 0)) < 1.5 / fps:
                 prev["to"] = c["to"]
                 if "fadeOut" in c:

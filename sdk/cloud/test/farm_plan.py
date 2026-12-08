@@ -136,6 +136,15 @@ m2 = fp.joined({"frames": []}, [
 ])
 assert [(c["src"], c["from"], c["to"]) for c in m2["sounds"]["clips"]] == [("t.mp4", 0, 90)], m2["sounds"]["clips"]
 ok("a clip carried across a run's seam under another key is joined whole")
+# 12-08 (round 60's Body Shop): two clips of one take back to back in its source time, with their own gains, stay two;
+# joined, the second played at the first's gain in the manifest and the sound check called the line 8 dB over
+m3 = fp.joined({"frames": []}, [
+    {"frames": [{"frame": 247}], "sounds": {"fps": 30, "clips": [{"key": "n39", "src": "t.mp4", "from": 247, "to": 487, "at": 98.933, "gainDb": 1.1}]}},
+    {"frames": [{"frame": 487}], "sounds": {"fps": 30, "clips": [{"key": "n51", "src": "t.mp4", "from": 487, "to": 520, "at": 106.933, "gainDb": -10.3}]}},
+    {"frames": [{"frame": 520}], "sounds": {"fps": 30, "clips": [{"key": "n2", "src": "t.mp4", "from": 520, "to": 644, "at": 108.033, "gainDb": -10.3}]}},
+])
+assert [(c["from"], c["to"], c.get("gainDb")) for c in m3["sounds"]["clips"]] == [(247, 487, 1.1), (487, 644, -10.3)], m3["sounds"]["clips"]
+ok("two clips of one take back to back in its source time keep their own gains; a clip's own pieces still join")
 
 lines.clear()
 long = FakeGpu(root, length=1000)

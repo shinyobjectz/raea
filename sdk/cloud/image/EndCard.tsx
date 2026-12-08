@@ -30,8 +30,11 @@ export default function EndCard({ cta, offer, logo, asset, style }: Props) {
   const mark = logo === undefined ? brandLogo("dark") : logo;
   // the card's inner width: inside the app's zones and the card's own margin
   const inner = W - z.left - Math.max(z.left, z.right) - 80 * s;
+  // each part comes on whole on its frame and slides up into place: never faded in, so no frame shows a half-clear
+  // button whose words read against the card through it (12-08, round 67: the render's stills caught Body Shop's offer
+  // mid-fade at 2.57:1, the check refused it three times, and the agent changed its words and the brand's colours)
   const rise = (d: number) => ({
-    opacity: interpolate(f, [d, d + 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+    opacity: f >= d ? 1 : 0,
     transform: `translateY(${interpolate(f, [d, d + 10], [24 * s, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}px)`,
   });
   return (

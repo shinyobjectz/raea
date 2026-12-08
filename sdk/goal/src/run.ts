@@ -21,6 +21,7 @@ import * as media from "./media.ts"
 import { loadProject, type Project } from "./project.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
 import { floorAhead } from "./packs/floor.ts"
+import { snapped } from "./snap.ts"
 import { renderAlone } from "./packs/render.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
@@ -386,12 +387,15 @@ async function pointsMain(a: string[]): Promise<number> {
   }
   const FPS = 1000
   let bad = 0
+  let gaps: Awaited<ReturnType<typeof takeGaps>> | undefined
   for (const [tin, tout] of spans) {
     const found = editPoints({ src: abs, from: 0, to: Math.round((tout - tin) * FPS), at: tin }, FPS, words, media.levels(abs, tin - 0.5, tout + 0.5))
     const errors = found.filter((x) => x.level === "error")
     bad += errors.length
     console.log(`${errors.length ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
     for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
+    const u = errors.length ? snapped(tin, tout, { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) }, (gaps ??= await takeGaps(abs))) : null
+    if (u) console.log(`  USE   ${path.basename(take)} ${u[0].toFixed(2)}-${u[1].toFixed(2)} s: both edges where no word is cut; put it in place of ${tin.toFixed(2)}-${tout.toFixed(2)}`)
   }
   return bad ? 1 : 0
 }
@@ -399,10 +403,8 @@ async function pointsMain(a: string[]): Promise<number> {
 /** `raea check TAKE [TAKE...] -o NAME.points.json`: where in each take a clip may start and where it may end, as
  *  {"TAKE": {"in": [[a, b], ...], "out": [[a, b], ...]}} in the take's seconds (TAKE its name without the extension):
  *  every point the render check's own rule (editPoints, on the take's words and its level) passes, in 20 ms steps near a
- *  word and 100 ms in a long quiet, kept where two or more run together. A clip's in and out moved into the nearest of them never
- *  reaches a render with a word cut in two. 12-07, round 54: agents typed their points, the word-only snap left six cut
- *  words in Dutch and four in Elfster (each 0.2-0.3 s short of where the sound ends), and each was found only by a
- *  render of about 4 minutes and fixed in the next run */
+ *  word and 100 ms in a long quiet, kept where two or more run together (12-07, round 54: typed points cut six words
+ *  that only a render of about 4 minutes found). raea check TAKE IN-OUT's USE span is made from them (snap.ts) */
 async function gapsMain(a: string[]): Promise<number> {
   const o = flag(a, "-o")!
   const takes = positional(a, ["-o"]).filter((x) => VIDEO.test(x))

@@ -69,6 +69,8 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/cut.ts; \
 # other; they're asked together now
 RUN f=/opt/raea/share/raea/sdk/goal/src/run.ts; \
     if ! grep -q 'asked of the farm together' "$f"; then cp image/sdk-overlay/goal/src/run.ts "$f" && echo "overlay: run.ts"; fi
+# 12-08: raea check TAKE IN-OUT says the span to use in place of one that cuts a word (snap.ts, which run.ts imports)
+RUN f=/opt/raea/share/raea/sdk/goal/src/snap.ts; [ -f "$f" ] || { cp image/sdk-overlay/goal/src/snap.ts "$f" && echo "overlay: snap.ts"; }
 # 12-06: 0.1.17's sound check took the middle of two overlapping voices' words as a boundary between words, inside both,
 # and told round 42's Body Shop agent to cut there ("Come" stayed cut in two)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \

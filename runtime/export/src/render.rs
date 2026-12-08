@@ -289,10 +289,13 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     // when it's two hours stale. On 2026-10-17, 169 left behind (several GB each with fast pages) filled the disk
     let _gone = Gone(work.clone());
     sweep_stale_work();
+    raea_runtime_react::startup_mark("the work folder made");
     // React on V8 inside Bevy: the first commit says the composition's size and length
     let mut app = App::new();
     app.add_plugins(MinimalPlugins).add_plugins(ReactPlugin::new(js.to_path_buf()));
+    raea_runtime_react::startup_mark("React's runtime added");
     let conf = settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
+    raea_runtime_react::startup_mark("the composition's settings arrived");
     let (mut w, mut h) = (num(&conf, "width").unwrap_or(1080.0) as u32, num(&conf, "height").unwrap_or(1920.0) as u32);
     // --stage WxH: the page at the stage's size, the composition told it (raea-size), as live.rs opens it for the legacy app
     if let Some((sw, sh)) = a.stage {
@@ -304,6 +307,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     let wanted = wanted.unwrap_or_else(|| (0..total).collect());
     raea_gpu_device::check::mem_fits(w, h, None)?;
     let mut page = raea_runtime_page::BevyPage::new(w, h, dir)?;
+    raea_runtime_react::startup_mark("the page opened");
     let mut cx = Ctx { args: a.clone(), dir, work: &work, sounds: Vec::new(), scene: Vec::new(), clear: None, marker: None, mix: None, audible: HashMap::new(), brand: page_css(dir, w, js), manifest: a.manifest.as_ref().map(|_| Vec::new()), now: 0, said: Default::default(), made: HashMap::new(), scene3d: None, live3d: None };
     if let Some(to) = &a.keys {
         return crate::keys::write(to, &mut app, &mut page, &mut cx, (w, h, fps, total));
@@ -373,6 +377,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     }
     let mut frames = Vec::new();
     let mut tones: Vec<raea_sys_mix::ToneCue> = Vec::new();
+    raea_runtime_react::startup_mark("the frames begin");
     let t0 = std::time::Instant::now();
     // RAEA_TIMES: where a render's frames go (React's commit, the page recorded and submitted, the page before
     // collected and stored), totals in ms
@@ -449,6 +454,9 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
         let _ = std::fs::remove_dir_all(&work);
     }
     drop(page);
+    // with the marks before the frames, a run's whole life (12-08: a farm run's 37 frames took 11-13 s by raea's clocks
+    // and its process 30-40 s, the marks then ending 3.6-12 s in, at the export cache)
+    raea_runtime_react::startup_mark("the render done, the page closed");
     Ok(format!("APPLIED  {} frames rendered to {} ({react_ms:.0} ms a frame in React and bevy_ui)", frames.len(), out.display()))
 }
 

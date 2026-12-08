@@ -692,11 +692,13 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         # the bundle the keys were read with, for every run to start from instead of bundling again (farm.py)
         # (the folder and the bundle handed to the runs by value: nothing to commit, farm.hand_on)
         handed = opts.get("share_bundle", lambda: None)()
-        if not handed:
+        if isinstance(handed, str):
+            log(f"raea farm: the job's folder goes to its runs by the volume: {handed}")
+        if handed is not True:
             open(f"{os.path.dirname(work)}/ready", "w").close()
             opts.get("commit", lambda: None)()
         if time.time() - t0 >= 1:
-            log(f"raea farm: {'handing the job on' if handed else 'marking the job ready'} took {time.time() - t0:.1f} s")
+            log(f"raea farm: {'handing the job on' if handed is True else 'marking the job ready'} took {time.time() - t0:.1f} s")
         log(f"raea farm: drawing starts {time.time() - began:.1f} s into the job (its keys read in {keys_s:.1f} s)")
     drew = time.time()
     code = (hedged if quick else spread)(render, kind, calls, log, "frames", bill, k, got, again) if calls else 0

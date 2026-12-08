@@ -527,6 +527,8 @@ HERE = "/tmp/raea-jobs"
 FOLDER_MOST = 48 << 20
 # a file bigger than this stays on the volume, and the copy holds a link to it
 BIG_FILE = 16 << 20
+# why a job's folder went by the volume instead, for its log (12-08, round 66: every Dutch cut went the old way, unsaid)
+WHY = {}
 
 
 def here(id):
@@ -566,8 +568,11 @@ def copy_here(id):
         return os.path.getsize(q)
 
     with ThreadPoolExecutor(32) as pool:
-        total = sum(pool.map(one, todo))
+        sizes = list(pool.map(one, todo))
+    total = sum(sizes)
     if total > FOLDER_MOST:
+        big = sorted(zip(sizes, (os.path.relpath(p, src) for p, _ in todo)), reverse=True)[:3]
+        WHY[id] = f"its folder copied is {total / 1e6:.0f} MB, over {FOLDER_MOST >> 20} MB (most: {', '.join(f'{r} {n / 1e6:.1f} MB' for n, r in big)})"
         shutil.rmtree(dest)
         return None
     return dest
@@ -578,7 +583,7 @@ def hand_on(id):
     where the job's runs take them (took_folder): False when there's no copy here, or the Dict refused it"""
     dest = here(id)
     if not os.path.isdir(dest):
-        return False
+        return WHY.pop(id, "its folder wasn't copied here")
     entries = []
     for base, dirs, files in os.walk(dest):
         rel = os.path.relpath(base, dest)
@@ -603,8 +608,8 @@ def hand_on(id):
                     bundles[n] = fh.read()
     try:
         folders[id] = {"entries": entries, "bundles": bundles}
-    except Exception:
-        return False
+    except Exception as e:
+        return f"the Dict refused its {sum(len(b) for _, k, b, _ in entries if k == 'file') / 1e6:.1f} MB folder: {e!r}"[:300]
     return True
 
 
@@ -682,11 +687,12 @@ def share_bundle(id):
     composition again, 17-50 s of a run that drew its frames in 11 s, while a container's second run started in 1.5 s.
     raea keys a bundle by the folder's files (their paths and times) and its own build, so a run hits only reading the
     job's work folder where the coordinator did, and misses (bundling itself) otherwise"""
-    if hand_on(id):
+    handed = hand_on(id)
+    if handed is True:
         return True
     src, dest = CACHES["RAEA_BUNDLE_CACHE"], f"{JOBS}/{id}/bundles"
     if not os.path.isdir(src):
-        return
+        return handed
     os.makedirs(dest, exist_ok=True)
     sums = {}
     for n in os.listdir(src):
@@ -695,6 +701,7 @@ def share_bundle(id):
             sums[n] = _sha(f"{dest}/{n}")
     with open(f"{dest}/sums.json", "w") as f:
         json.dump(sums, f)
+    return handed
 
 
 def took_bundle(id):

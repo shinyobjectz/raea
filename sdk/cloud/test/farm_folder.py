@@ -88,7 +88,9 @@ print("ok a job with no folder handed on: its runs go the old way")
 # over FOLDER_MOST: no copy, nothing handed on
 farm.FOLDER_MOST = 10
 assert farm.copy_here(id) is None and not os.path.exists(farm.here(id))
-print("ok a folder over FOLDER_MOST isn't copied, and its runs read it on the volume")
+why = farm.hand_on(id)
+assert isinstance(why, str) and "over 0 MB" in why and "edit.tsx" in why, why
+print("ok a folder over FOLDER_MOST isn't copied, its runs read it on the volume, and hand_on says why:", why)
 
 farm.forget_folder(id)
 assert id not in farm.folders and not os.path.exists(f"{farm.HERE}/{id}")

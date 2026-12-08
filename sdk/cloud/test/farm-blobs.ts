@@ -11,6 +11,7 @@ import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { excluded, farmBlobs, farmInputs } from "../server/media.ts"
+import { existsSync } from "node:fs"
 
 const ok = (m: string) => console.log(`ok ${m}`)
 const assert = (c: unknown, m: string) => {
@@ -20,6 +21,7 @@ const assert = (c: unknown, m: string) => {
 const held = new Map<string, number>()
 let puts = 0
 let cache = true
+let slow = 0
 const farm = createServer((req, res) => {
   const u = new URL(req.url!, "http://x")
   if (req.headers.authorization !== "Bearer farm-token") return void res.writeHead(401).end()
@@ -38,9 +40,11 @@ const farm = createServer((req, res) => {
     let n = 0
     req.on("data", (c: Buffer) => (h.update(c), (n += c.length))).on("end", () => {
       if (h.digest("hex") !== m[1] || n !== Number(u.searchParams.get("size"))) return void res.writeHead(400).end("wrong hash")
-      held.set(m[1], n)
-      puts++
-      res.writeHead(200).end("{}")
+      setTimeout(() => {
+        held.set(m[1], n)
+        puts++
+        res.writeHead(200).end("{}")
+      }, slow)
     })
     return
   }
@@ -91,6 +95,30 @@ assert(linked!.sent === 0 && linked!.media[0].oid === first!.media.find((m) => m
 const known = JSON.parse(readFileSync(store, "utf8")) as Record<string, unknown>
 assert(Object.keys(known).length === 4, `one entry a file (logo.png rewritten in place is the same file), not a path: ${Object.keys(known).length}`)
 ok("a new folder that links the same footage hashes and sends nothing again")
+
+// a batch's renders asking at once (each its own process on a box; here one process, the same claims): each file is
+// sent by one of them, and the others wait for it (12-08, round 77: five cuts each sent the same 138 MB)
+const batch = mkdtempSync(path.join(tmpdir(), "farm-blobs-batch-"))
+mkdirSync(path.join(batch, "media"))
+for (let i = 0; i < 3; i++) writeFileSync(path.join(batch, "media", `take${i}.MOV`), Buffer.alloc(1 << 20, 20 + i))
+slow = 150
+const before = puts
+const five = await Promise.all(Array.from({ length: 5 }, () => farmInputs(batch, blobs, skip, () => {}, store)))
+assert(puts - before === 3, `each file sent once by the batch: ${puts - before} puts`)
+assert(five.reduce((n, r) => n + r!.sent, 0) === 3 << 20, `the bytes counted by the one that sent them: ${five.map((r) => r!.sent)}`)
+assert(!existsSync(path.join(path.dirname(store), "sending", `${five[0]!.media[0].oid}.sending`)), "no claim left behind")
+ok("a batch's renders asking at once send each file once; the others wait for it")
+
+// a claim left by a sender that died is taken over
+writeFileSync(path.join(batch, "media", "take9.MOV"), Buffer.alloc(1 << 20, 99))
+const oid9 = createHash("sha256").update(Buffer.alloc(1 << 20, 99)).digest("hex")
+mkdirSync(path.join(path.dirname(store), "sending", `${oid9}.sending`), { recursive: true })
+writeFileSync(path.join(path.dirname(store), "sending", `${oid9}.sending`, "pid"), "999999")
+const after = puts
+const took = await farmInputs(batch, blobs, skip, () => {}, store)
+assert(puts - after === 1 && took!.sent === 1 << 20, `a dead sender's claim is taken over: ${puts - after} puts`)
+ok("a claim whose sender died is taken over")
+slow = 0
 
 cache = false
 assert((await farmInputs(root, blobs, skip, () => {}, store)) === null, "an older farm")

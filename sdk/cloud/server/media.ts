@@ -10,7 +10,7 @@
 
 import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { Readable } from "node:stream"
@@ -227,22 +227,88 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
   const media: (Media & { abs: string })[] = []
   for (const f of found) media.push({ path: f.path, oid: await h.of(f.abs, f.id, f.size, f.mtime), size: f.size, abs: f.abs })
   h.save()
+  const asked = Date.now()
   const can = await farm.have(media.map(({ oid, size }) => ({ oid, size })))
   if (!can) return null
   const have = can.held
   let sent = 0
   const todo = media.filter((m, i) => !have.has(m.oid) && media.findIndex((x) => x.oid === m.oid) === i)
   if (todo.length) said(`sending ${todo.length} media files (${(todo.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) to the farm's cache, once`)
-  // four at a time: one by one, 50 takes took minutes on a box whose uplink sits mostly idle
+  // four at a time: one by one, 50 takes took minutes on a box whose uplink sits mostly idle; each by one render of
+  // this machine's at a time (sendOnce)
+  const claims = path.join(path.dirname(store), "sending")
   let next = 0
   const one = async () => {
     for (let i = next++; i < todo.length; i = next++) {
-      await farm.put(todo[i].abs, todo[i].oid, todo[i].size)
-      sent += todo[i].size
+      const m = todo[i]
+      if (await sendOnce(claims, m.oid, asked, () => farm.put(m.abs, m.oid, m.size))) sent += m.size
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, one))
   return { media: media.map(({ abs: _, ...m }) => m), sent, links: can.links }
+}
+
+/** A hash sent to the farm by one render of this machine's at a time, true when this one sent it. A batch's renders
+ *  are processes of their own, and each asked the farm what it holds before any had sent anything: 12-08, round 77,
+ *  Dutch's five cuts each sent the same 62 files (138 MB), 690 MB at once up one box's link, 43 s before each job left,
+ *  and their files came back 40 s late. The first to claim a hash (a folder made in `dir`: atomic) sends it and marks it
+ *  sent; the others wait for the claim to go, and skip it when it was sent after they asked the farm (`asked`). A claim
+ *  whose sender has died is taken over, and past `waitMs` a render sends it itself. */
+export async function sendOnce(dir: string, oid: string, asked: number, put: () => Promise<void>, waitMs = 15 * 60_000): Promise<boolean> {
+  const claim = path.join(dir, `${oid}.sending`)
+  const done = path.join(dir, `${oid}.sent`)
+  const t0 = Date.now()
+  mkdirSync(dir, { recursive: true })
+  const sentSince = () => {
+    try {
+      return statSync(done).mtimeMs >= asked
+    } catch {
+      return false
+    }
+  }
+  for (;;) {
+    if (sentSince()) return false
+    try {
+      mkdirSync(claim)
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e
+      if (Date.now() - t0 < waitMs && !claimDead(claim)) {
+        await new Promise((r) => setTimeout(r, 250))
+        continue
+      }
+      rmSync(claim, { recursive: true, force: true })
+      continue
+    }
+    try {
+      writeFileSync(path.join(claim, "pid"), String(process.pid))
+      await put()
+      writeFileSync(done, "")
+      return true
+    } finally {
+      rmSync(claim, { recursive: true, force: true })
+    }
+  }
+}
+
+/** a claim whose sender is gone: its process isn't running, or it never wrote its pid (it died making the claim) */
+function claimDead(claim: string): boolean {
+  let pid = 0
+  try {
+    pid = Number(readFileSync(path.join(claim, "pid"), "utf8"))
+  } catch {}
+  if (!pid) {
+    try {
+      return Date.now() - statSync(claim).mtimeMs > 30_000
+    } catch {
+      return false
+    }
+  }
+  try {
+    process.kill(pid, 0)
+    return false
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "ESRCH"
+  }
 }
 
 /** the project's video and audio that no source file names, which a render doesn't need: neither sent to the farm nor

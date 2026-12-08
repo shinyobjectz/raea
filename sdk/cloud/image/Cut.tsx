@@ -15,6 +15,11 @@
 //
 // A moment lasts its take's span (endAt - startFrom), or `frames` when it has no take. `said` is the cut's words in its
 // own frames, as `raea cut` gives them for these spans in this order.
+//
+// The composition's length is cutFrames(moments, words, fps), never spans() of moments built afresh: <Cut> draws each
+// take with its edges moved off words (clearEdges, which saidOf calls), and a length counted before that ends the cut
+// where the last take's end was typed, inside its word.
+//   <Composition ... durationInFrames={cutFrames(build(id), WORDS, fps)} />
 import { Audio, Sequence, useCurrentFrame, useVideoConfig } from "raea";
 import EndCard from "./EndCard";
 import Said from "./Said";
@@ -122,6 +127,15 @@ export function clearEdges(ms: Moment[], words: Record<string, readonly Timed[]>
     if (b - a >= 1) Object.assign(m, { startFrom: a, endAt: b });
   }
   return ms;
+}
+
+/** the cut's length in frames as <Cut> draws it: its moments' spans after their edges are moved off words (clearEdges,
+ *  in place). The composition's durationInFrames. 12-08, round 81: Body Shop's reaction cut counted its length from the
+ *  moments as typed, while saidOf moved its last take's end from 4.67 s to 5.10 s (past "off"): the cut ended inside
+ *  "off", and the stills check sent it back over and over in both its runs (about 6 minutes) until the agent found why */
+export function cutFrames(ms: Moment[], words: Record<string, readonly Timed[]>, fps: number): number {
+  const sp = spans(clearEdges(ms, words, fps));
+  return sp.length ? sp[sp.length - 1].from + sp[sp.length - 1].len : 1;
 }
 
 /** the cut's words in its frames, from each heard take's words (footage/NAME.words.json, by the take's name): the words

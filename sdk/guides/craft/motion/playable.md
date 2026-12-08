@@ -104,13 +104,18 @@ carried for you, as the video ad draws them. Any other family named but not impo
 ```sh
 raea add three@0.185.0                     # once per project with 3D: it reads the scene for the playable
 raea add tone@15.1.22                      # once per project, if it uses raea/tone
-raea render game.tsx -o out/video-ad.mp4   # the video ad
+raea render game.tsx -o out/video-ad.mp4   # the video ad: the game playing itself, as nobody touches it
 raea playable game.tsx -o out/playable --ios https://apps.apple.com/app/id123 --android https://play.google.com/store/apps/details?id=com.example
 ```
 
 It prints each network's file and its size against the 5 MB cap. A 2D game's page is about 400 KB; 3D adds about
 1 MB (three.js's scene graph and Bevy's shaders) and Tone.js about 360 KB for raea/tone, and the rest is the game's own pictures and sounds. `--networks applovin,google,preview` makes fewer, `--title` and `--cta` set the host's own card, and
 `--orientation` sets what Google and TikTok are told.
+
+`raea playable` takes every composition the file registers (it has no `--composition`) and the page plays the one
+nearest the screen's shape. So the video ad is the game's own composition rendered as it plays itself, never a second
+composition of the same shape (a scripted play-through beside the game): a phone could be handed that one instead of
+the game. One composition a shape, portrait and landscape.
 
 Play the `preview` page yourself before handing it over: open it at a phone's size, drag, lose, and tap the card. In
 raea's own checkout, `bun sdk/playable/tools/check.ts PAGE.html OUT` plays it in WebKit, as an iPhone's ad view does,

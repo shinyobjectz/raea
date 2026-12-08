@@ -143,11 +143,20 @@ export const sayPack = check<FileFacts>({ id: "say", text: "every phrase the bri
   // laid out (12-07, round 53: "ACME" across the mug, in full view at 7.5 s, was "never says or shows"). Only when a
   // phrase is still missing, from the reading the frames and place packs keep beside the file
   if (missing.length) {
-    const read = await readOf(f)
+    const read = [...drawn3d(f.manifest), ...(await readOf(f))]
     missing = missing.filter((p) => !read.some((r) => r.includes(lettersOf(p.text)) && lettersOf(p.text).length > 0))
   }
   if (missing.length) found({ says: `never says or shows: ${missing.map((m) => `"${m.text}"`).join(", ")}` })
 })
+
+/** the words of each Text3D the render found in view (its type checks name the mesh by its shape, text3d("WORDS", ...)),
+ *  as letters: 12-08, round 86, cream "ACME" raised on a cream mug wasn't read off the frames, and a cut that ends on it
+ *  was sent back as "never says or shows" */
+export function drawn3d(m: Manifest | null): string[] {
+  const out = new Set<string>()
+  for (const x of (m?.findings ?? []).filter((x) => x.check?.startsWith("type-") && x.check !== "type-hidden")) for (const g of (x.says ?? "").matchAll(/text3d\(\\?"((?:[^"\\]|\\.)+?)\\?"/g)) out.add(lettersOf(g[1]))
+  return [...out].filter(Boolean)
+}
 
 /** a line's letters and digits, as the frame reader gives them (it drops spaces: "ACMEMUG") */
 const lettersOf = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "")

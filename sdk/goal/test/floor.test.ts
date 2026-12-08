@@ -32,6 +32,19 @@ test("a floor report is kept: measured once, again when the video is newer, and 
   utimesSync(path.join(d, "a.floor.json"), new Date(Date.now() + 240_000), new Date(Date.now() + 240_000))
   floorOf(v, undefined, d, by)
   expect(runs).toBe(4)
+  // the video's own error (blotching) stands until the video changes; the brand kit's is measured again (12-08)
+  utimesSync(v, new Date(Date.now() + 300_000), new Date(Date.now() + 300_000))
+  out = [{ level: "error", check: "blotching", says: "blocky patches in dark areas" }]
+  floorOf(v, undefined, d, by)
+  utimesSync(path.join(d, "a.floor.json"), new Date(Date.now() + 360_000), new Date(Date.now() + 360_000))
+  expect(floorOf(v, undefined, d, by)).toEqual(out)
+  expect(runs).toBe(5)
+  utimesSync(v, new Date(Date.now() + 420_000), new Date(Date.now() + 420_000))
+  out = [{ level: "error", check: "brand", says: "styled from a placeholder kit" }]
+  floorOf(v, undefined, d, by)
+  utimesSync(path.join(d, "a.floor.json"), new Date(Date.now() + 480_000), new Date(Date.now() + 480_000))
+  floorOf(v, undefined, d, by)
+  expect(runs).toBe(7)
   rmSync(d, { recursive: true, force: true })
 })
 

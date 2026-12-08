@@ -10,7 +10,7 @@ import type { FileFacts } from "../facts.ts"
 import { decode, freshBeside, RAEA, SCENE_EXT, stem } from "../media.ts"
 import { bookkeeping } from "./naming.ts"
 
-export type Measured = { level: "error" | "warn" | "note"; says: string; fix?: string | null; frames?: [number, number] | null }
+export type Measured = { level: "error" | "warn" | "note"; says: string; fix?: string | null; frames?: [number, number] | null; check?: string }
 
 /** set in the raea a measure runs: a measure inside it never falls back to `raea check`, which would measure again */
 const MEASURING = "RAEA_FLOOR_MEASURING"
@@ -43,15 +43,18 @@ const raeaVersion = () => (version ??= String(spawnSync(RAEA, ["--version"], { e
 const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
 
 /** A made video's floor findings: kept beside it (FILE.floor.json) and measured again only when the video or its
- *  manifest is newer, raea is another version, or the kept report holds an error. The measure took 26 s a cut and ran
- *  again on the same file at publish and at done (12-01). An error is always measured again, since what it names (a
- *  placeholder brand kit) can be put right without the video changing, and a kept error would hold a finished run. */
+ *  manifest is newer, raea is another version, or the kept report holds a brand kit error. The measure took 26 s a cut
+ *  and ran again on the same file at publish and at done (12-01). A brand kit error is always measured again, since a
+ *  placeholder kit can be put right without the video changing, and a kept error would hold a finished run; every other
+ *  error is the video's own (blotching, clipped text), and stands until the video or its manifest changes. 12-08: the
+ *  farm measures each cut's floor as its render ends, and 3 of round 77's 10 cuts held a blotching error, so measuring
+ *  every error again had their box measure all over (44 s a cut). */
 export function floorOf(abs: string, manifest: string | undefined, cwd: string, by: (args: string[], cwd: string) => Measured[] = measure): Measured[] {
   const kept = `${stem(abs)}.${FLOOR_EXT}`
   try {
     const k = JSON.parse(readFileSync(kept, "utf8")) as { raea: string; findings: Measured[] }
     const fresh = when(kept) >= when(abs) && (!manifest || when(kept) >= when(manifest))
-    if (fresh && k.raea === raeaVersion() && !k.findings.some((x) => x.level === "error")) return k.findings
+    if (fresh && k.raea === raeaVersion() && !k.findings.some(remeasured)) return k.findings
   } catch {}
   const findings = by([abs, ...(manifest ? ["--manifest", manifest] : [])], cwd)
   try {
@@ -59,6 +62,9 @@ export function floorOf(abs: string, manifest: string | undefined, cwd: string, 
   } catch {}
   return findings
 }
+
+/** a kept error that may have been put right without the video changing: the brand kit's, or one that doesn't say */
+const remeasured = (x: Measured) => x.level === "error" && (x.check ?? "brand") === "brand"
 
 /** a floor measure started in the background (floorAhead): its folder holds check.json, its log, and `done` when over */
 const ahead = new Map<string, string>()
@@ -129,7 +135,7 @@ function keptFloor(abs: string, manifest: string | undefined): boolean {
     const kept = `${stem(abs)}.${FLOOR_EXT}`
     const k = JSON.parse(readFileSync(kept, "utf8")) as { raea: string; findings: Measured[] }
     const fresh = when(kept) >= when(abs) && (!manifest || when(kept) >= when(manifest))
-    return fresh && k.raea === raeaVersion() && !k.findings.some((x) => x.level === "error")
+    return fresh && k.raea === raeaVersion() && !k.findings.some(remeasured)
   } catch {
     return false
   }

@@ -78,7 +78,7 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
 # now says where the picture is black while the edit shows its clips and text
 # media.ts with floor.ts, whose black stretches come from the scene reader's decode (media.ts decode, 12-08)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/floor.ts; \
-    if ! grep -q 'decode(abs' "$f"; then cp image/sdk-overlay/goal/src/packs/floor.ts "$f" && echo "overlay: floor.ts"; fi
+    if ! grep -q 'const remeasured' "$f"; then cp image/sdk-overlay/goal/src/packs/floor.ts "$f" && echo "overlay: floor.ts"; fi
 RUN f=/opt/raea/share/raea/sdk/goal/src/media.ts; \
     if ! grep -q 'export function decode' "$f"; then cp image/sdk-overlay/goal/src/media.ts "$f" && echo "overlay: media.ts"; fi
 # 12-07: 0.1.17's frames check took a text's size from the element owning its line, so an 84 px wordmark in an

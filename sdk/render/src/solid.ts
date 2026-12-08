@@ -23,6 +23,16 @@ export interface Section {
   polygons: [number, number][][];
 }
 
+/** (x, y, z) given as three numbers or as one [x, y, z] (12-08, round 75's 3D run: `.move([0, 0, 0.2])` and then
+ *  `.rotate([-90, 0, 0])` each refused a render; the vectors raea/3d's props take are arrays) */
+function xyz(owner: string, x: number | readonly number[], y?: number, z?: number): number[] {
+  if (Array.isArray(x)) {
+    if (x.length !== 3 || y !== undefined) throw new TypeError(`${owner}: (x, y, z) or one [x, y, z], got ${JSON.stringify([x, y, z].filter((v) => v !== undefined))}`);
+    return finite(owner, x);
+  }
+  return finite(owner, [x, y, z]);
+}
+
 function finite(owner: string, ns: unknown[]): number[] {
   for (const n of ns) {
     if (typeof n !== "number" || !Number.isFinite(n)) throw new TypeError(`${owner}: numbers only, got ${JSON.stringify(n)}`);
@@ -68,13 +78,17 @@ export class Solid {
   hull(...others: Solid[]): Solid {
     return Solid.made(native("solid.combine", { fn: "hull", ids: [this.id, ...others.map((o) => o.id)] }));
   }
-  /** Moved by (x, y, z). */
-  move(x: number, y: number, z: number): Solid {
-    return Solid.made(native("solid.move", { id: this.id, fn: "move", args: finite("move", [x, y, z]) }));
+  /** Moved by (x, y, z), or by one [x, y, z]. */
+  move(x: number, y: number, z: number): Solid;
+  move(xyz: readonly [number, number, number]): Solid;
+  move(x: number | readonly number[], y?: number, z?: number): Solid {
+    return Solid.made(native("solid.move", { id: this.id, fn: "move", args: xyz("move", x, y, z) }));
   }
-  /** Turned by x, y and z degrees. */
-  rotate(x: number, y: number, z: number): Solid {
-    return Solid.made(native("solid.move", { id: this.id, fn: "rotate", args: finite("rotate", [x, y, z]) }));
+  /** Turned by x, y and z degrees, or by one [x, y, z]. */
+  rotate(x: number, y: number, z: number): Solid;
+  rotate(xyz: readonly [number, number, number]): Solid;
+  rotate(x: number | readonly number[], y?: number, z?: number): Solid {
+    return Solid.made(native("solid.move", { id: this.id, fn: "rotate", args: xyz("rotate", x, y, z) }));
   }
   /** Scaled uniformly, or per axis. */
   scale(s: number, y?: number, z?: number): Solid {

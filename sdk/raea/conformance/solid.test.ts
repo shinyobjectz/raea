@@ -13,6 +13,17 @@ describe("solids: arguments", () => {
     expect(() => manifold.sphere(Infinity)).toThrow(/sphere: numbers only/);
     expect(() => manifold.cylinder(1, "2" as unknown as number)).toThrow(TypeError);
   });
+  test("move and rotate take (x, y, z) or one [x, y, z]; anything else is refused before the engine is asked", () => {
+    const s = new Solid(1, "box(1, 1, 1)");
+    const past = engine ? undefined : /needs the raea engine/;
+    if (past) {
+      expect(() => s.move([0, 0, 0.2])).toThrow(past);
+      expect(() => s.rotate([-90, 0, 0])).toThrow(past);
+      expect(() => s.move(0, 0, 0.2)).toThrow(past);
+    }
+    expect(() => s.move([0, 0] as unknown as [number, number, number])).toThrow(/move: \(x, y, z\) or one \[x, y, z\]/);
+    expect(() => s.rotate([0, Number.NaN, 0])).toThrow(/rotate: numbers only/);
+  });
   test("text3d needs text", () => {
     expect(() => manifold.text3d("", 1, 1)).toThrow(/give the text/);
   });

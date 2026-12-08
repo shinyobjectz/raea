@@ -267,3 +267,27 @@ fn a_package_importing_the_sdk_gets_the_work_folders_copy() {
     assert_eq!(b.js.matches("WORK_PRELUDE").count(), 1, "{}", b.js);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// A composition importing a raea module the SDK hasn't got is refused by name, with the nearest it has, not bundled
+/// as an outside module that draws as an undefined global at its first frame (12-08, round 75's 3D run: `from
+/// "raea/post"`, then "raea_post is not defined")
+#[test]
+fn a_raea_module_the_sdk_hasnt_got_is_refused_by_name() {
+    let d = std::env::temp_dir().join(format!("raea-bundle-nomodule-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    let w = |p: &str, s: &str| {
+        let f = d.join(p);
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(f, s).unwrap();
+    };
+    w("sdk/tsconfig.base.json", r#"{ "compilerOptions": { "paths": { "raea/3d": ["./render/src/3d.ts"], "raea/*": ["./raea/src/*"] } } }"#);
+    w("sdk/render/src/3d.ts", "export const Bloom = 'BLOOM';\n");
+    w("sdk/raea/src/post_process.ts", "export const Grade = 'GRADE';\n");
+    w("sdk/react/js/node_modules/.keep", "");
+    w("work/src/edit.tsx", "import { Bloom } from 'raea/post';\n(globalThis as any).out = Bloom;\n");
+    w("work/entry.ts", "import './src/edit.tsx';\n");
+    let edit = raea_bundle::edit::Edit { dir: d.join("edit"), js: d.join("sdk/react/js"), work: d.join("work") };
+    let e = raea_bundle::bundle_with(&d.join("work/entry.ts"), raea_bundle::Options { edit: Some(edit), ..Default::default() }).expect_err("refused");
+    let _ = std::fs::remove_dir_all(&d);
+    assert!(e.contains("raea has no module \"raea/post\"") && e.contains("raea/post_process"), "named, with its nearest: {e}");
+}

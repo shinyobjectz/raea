@@ -189,6 +189,18 @@ impl Plugin for EditResolve {
                 return Ok(Some(HookResolveIdOutput::from_id(f.to_string_lossy().as_ref())));
             }
         }
+        // a raea module the SDK hasn't got: refused here by name, not left to the bundle as an outside module, which
+        // drew as a global that isn't defined (12-08, round 75's 3D run: `from "raea/post"`, then at its first frame
+        // "raea_post is not defined")
+        if spec.starts_with("raea/") {
+            if let Some(sdk) = e.js.ancestors().nth(2).filter(|sdk| !raea_io_home::sdk::paths(sdk).is_empty()) {
+                if raea_io_home::sdk::resolve(sdk, spec).is_none() {
+                    let near = raea_io_home::sdk::nearest(sdk, spec);
+                    let hint = if near.is_empty() { "sdk/tsconfig.base.json's paths list them".to_string() } else { format!("nearest: {}", near.join(", ")) };
+                    anyhow::bail!("raea has no module \"{spec}\" (imported by {imp}); {hint}");
+                }
+            }
+        }
         let bare = spec.starts_with('@') || spec.starts_with(|c: char| c.is_ascii_lowercase());
         if !bare || spec.starts_with("@raea/") || spec.contains(':') {
             return Ok(None);

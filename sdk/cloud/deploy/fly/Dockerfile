@@ -94,6 +94,9 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/facts.ts; \
 # ended it early and a word said inside it was an ERROR (round 73's Dutch: "code PETS60 for", sent back past 20 minutes)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/captions.ts; \
     if grep -q 'letters(text).length >= 4).length > BUSY) return' "$f"; then cp image/sdk-overlay/goal/src/packs/captions.ts "$f" && echo "overlay: captions.ts"; fi
+# a solid's move and rotate take one [x, y, z] as well (12-08, round 75's 3D run: two renders refused at frame 0)
+RUN f=/opt/raea/share/raea/sdk/render/src/solid.ts; \
+    if grep -q 'args: finite("move", \[x, y, z\])' "$f"; then cp image/sdk-overlay/render/src/solid.ts "$f" && echo "overlay: solid.ts"; fi
 # the playable examples the playable guide names (sdk/guides/craft/motion/playable.md: examples/playables/star-catch.tsx),
 # at the release's own tag, until a release carries them in share/raea (tools/release.sh). 12-08, rounds 63 and 64:
 # both playable agents looked for them under /opt/raea (find, ls) and found nothing

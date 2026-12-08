@@ -82,6 +82,12 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/floor.ts; \
 # inline-block pill read as its card's 16 px and held a finished cut (round 53's motion job)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/frames.ts; \
     if ! grep -q 'inks.includes(t?.color)' "$f"; then cp image/sdk-overlay/goal/src/packs/frames.ts "$f" && echo "overlay: frames.ts"; fi
+# the playable examples the playable guide names (sdk/guides/craft/motion/playable.md: examples/playables/star-catch.tsx),
+# at the release's own tag, until a release carries them in share/raea (tools/release.sh). 12-08, rounds 63 and 64:
+# both playable agents looked for them under /opt/raea (find, ls) and found nothing
+RUN d=/opt/raea/share/raea/examples/playables; [ -d "$d" ] || { mkdir -p "$d" && for f in star-catch.tsx brick-rush.tsx; do \
+      curl -fsSL -o "$d/$f" "https://raw.githubusercontent.com/$RAEA_REPO/v$RAEA_VERSION/examples/playables/$f"; done; } \
+    && ls "$d"
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

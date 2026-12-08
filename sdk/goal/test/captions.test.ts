@@ -47,6 +47,30 @@ test("captions that change or drop words are found; the same words pass", () => 
   expect(compare(captionsOf(fr2, 2, said), said).filter((x) => x.level === "error")).toEqual([])
 })
 
+test("a caption stays up through frames an end card fills: a busy frame ends no caption already showing", () => {
+  // 12-08, round 73's Dutch: "code PETS60 for" went up at 36.4 s and the end card's lines came at 36.8 while it was still
+  // up; every frame of more than BUSY lines was dropped, the caption read as ending at 36.8, and "for" (said at 37.3)
+  // was called shown but never said: a false ERROR that sent a delivered cut back for a 4-minute fix pass
+  const words = "okay so here is what you need to know about this offer because it is a good one and here is the deal you get the code today and the code works for sixty days".split(" ").map((t, i) => w(t, 0.2 + i * 0.3, 0.45 + i * 0.3))
+  const caps: [number, number, string][] = words.reduce<[number, number, string][]>((a, x, i) => (i % 4 === 0 ? [...a, [x.start, words[Math.min(i + 3, words.length - 1)].end, words.slice(i, i + 4).map((y) => y.text).join(" ")]] : a), [])
+  const last = caps.at(-1)!
+  const card = (t: number) => (t >= last[0] + 0.4 ? ["Go to the site", "Code FALL60", "60 off your first year", "Free delivery"].map((x, k) => [60, 500 + k * 60, 420, 26, x, 0.95] as [number, number, number, number, string, number]) : [])
+  const fps = 30
+  const fr = Array.from({ length: Math.ceil((last[1] + 0.5) * fps) }, (_, i) => {
+    const t = i / fps
+    const l = caps.find(([a, b]) => t >= a && t < b)
+    return { h: 960, lines: [...card(t), ...(l ? [[60, 110, 420, 26, l[2], 0.95] as [number, number, number, number, string, number]] : [])] }
+  })
+  const shown = captionsOf(fr, fps, words)
+  // the last caption is held for as long as it's up, card or no card
+  expect(shown.at(-1)?.text).toBe(last[2])
+  expect(shown.at(-1)!.to).toBeGreaterThan(last[1] - 0.1)
+  expect(compare(shown, words).filter((x) => x.level === "error")).toEqual([])
+  // and a line that only shows up inside the card's frames still isn't a caption
+  const fr3 = fr.map((f, i) => (i / fps >= last[0] + 0.5 ? { ...f, lines: [...f.lines, [60, 300, 420, 26, "Limited time only", 0.95] as [number, number, number, number, string, number]] } : f))
+  expect(captionsOf(fr3, fps, words).some((x) => x.text === "Limited time only")).toBe(false)
+})
+
 test("hook text alone isn't a caption track", () => {
   const hook = Array.from({ length: 27 }, (_, i) => ({ h: 960, lines: i < 6 ? [[60, 110, 420, 26, "Everyone has a fake 'I love it' face", 0.95] as [number, number, number, number, string, number]] : [] }))
   expect(captionsOf(hook, 2, said)).toEqual([])

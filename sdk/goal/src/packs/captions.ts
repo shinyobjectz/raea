@@ -98,8 +98,11 @@ export function captionsOf(frames: Frame[], rate: number, heard: Word[]): Shown[
   const all: (Shown & { caps: boolean })[] = []
   frames.forEach((fr, i) => {
     const t = i / rate
-    // a frame full of text is a screen or a card (an app, an end card, a product's label), not a caption over the picture
-    if (fr.lines.filter(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4).length > BUSY) return
+    // a frame full of text is a screen or a card (an app, an end card, a product's label): no caption starts in it. A
+    // caption already up goes on through it (12-08, round 73's Dutch: the end card came in under "code PETS60 for" while
+    // it was up, every frame from there was dropped, the caption read as ending 0.9 s early, and "for", said inside
+    // it, was called shown and never said)
+    const busy = fr.lines.filter(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4).length > BUSY
     for (const [, y, , h, text, score] of fr.lines) {
       const key = letters(digitsIn(text))
       if (score < LEAST || key.length < 4) continue
@@ -109,7 +112,7 @@ export function captionsOf(frames: Frame[], rate: number, heard: Word[]): Shown[
         last.to = t + 1 / rate
         // the longest reading of the line is kept (a frame mid-fade reads part of it)
         if (key.length > last.key.length) Object.assign(last, { text, key })
-      } else all.push({ text, key, from: t, to: t + 1 / rate, y: mid, caps: false })
+      } else if (!busy) all.push({ text, key, from: t, to: t + 1 / rate, y: mid, caps: false })
     }
   })
   const caps = (t: string) => /[A-Z]/.test(t) && !/[a-z]/.test(t)

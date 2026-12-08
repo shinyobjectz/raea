@@ -90,6 +90,10 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/frames.ts; \
 # heard as "Is she": five of round 69's six render ERRORs)
 RUN f=/opt/raea/share/raea/sdk/goal/src/facts.ts; \
     if grep -q 'const rel = src.includes("/work/") ? src.slice' "$f"; then cp image/sdk-overlay/goal/src/facts.ts "$f" && echo "overlay: facts.ts"; fi
+# 12-08: 0.1.17's captions check dropped every frame of more than three lines, so an end card coming in under a caption
+# ended it early and a word said inside it was an ERROR (round 73's Dutch: "code PETS60 for", sent back past 20 minutes)
+RUN f=/opt/raea/share/raea/sdk/goal/src/packs/captions.ts; \
+    if grep -q 'letters(text).length >= 4).length > BUSY) return' "$f"; then cp image/sdk-overlay/goal/src/packs/captions.ts "$f" && echo "overlay: captions.ts"; fi
 # the playable examples the playable guide names (sdk/guides/craft/motion/playable.md: examples/playables/star-catch.tsx),
 # at the release's own tag, until a release carries them in share/raea (tools/release.sh). 12-08, rounds 63 and 64:
 # both playable agents looked for them under /opt/raea (find, ls) and found nothing

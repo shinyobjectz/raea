@@ -277,10 +277,8 @@ export function framesOfManifest(manifest: unknown): { frames: Frame[]; rate: nu
 }
 
 /** the takes' own words where the edit placed them, on the cut's clock: each voice clip of the manifest's sound, its
- *  take's words over the stretch it plays (`from` to `to`, frames of the take) moved to where it plays in the cut
- *  (`at`, seconds). A take that isn't here adds none. 12-08, round 68: the take's words were read over the cut's seconds
- *  and moved the wrong way, so none fell where they're heard, and four captions in three cuts whose words a second
- *  hearing wrote otherwise ("PETS60 for" heard as one number) were ERRORs for showing a word that wasn't said */
+ *  take's words over the stretch it plays (`at`: seconds into the take; `from` and `to`: frames of the cut), moved
+ *  to where the cut plays them. A take that isn't here adds none */
 export async function placedWords(f: FileFacts): Promise<Word[]> {
   const m = f.manifest
   const fps = m?.sounds?.fps ?? m?.fps ?? 30
@@ -290,11 +288,10 @@ export async function placedWords(f: FileFacts): Promise<Word[]> {
     const file = f.take(c.src)
     if (!file) continue
     const words = await f.takeWords(file).catch(() => [] as Word[])
-    // the stretch of the take it plays, and how far the cut's clock is behind the take's there
-    const a = c.from / fps
-    const b = c.to / fps
-    const shift = a - c.at
-    for (const w of words) if (w.end > a && w.start < b) out.push({ ...w, start: Math.max(a, w.start) - shift, end: Math.min(b, w.end) - shift })
+    const a = c.at
+    const b = c.at + (c.to - c.from) / fps
+    const shift = c.from / fps - c.at
+    for (const w of words) if (w.end > a && w.start < b) out.push({ ...w, start: Math.max(a, w.start) + shift, end: Math.min(b, w.end) + shift })
   }
   return out.sort((x, y) => x.start - y.start)
 }

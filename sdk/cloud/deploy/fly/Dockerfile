@@ -85,11 +85,11 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/media.ts; \
 # inline-block pill read as its card's 16 px and held a finished cut (round 53's motion job)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/frames.ts; \
     if ! grep -q 'inks.includes(t?.color)' "$f"; then cp image/sdk-overlay/goal/src/packs/frames.ts "$f" && echo "overlay: frames.ts"; fi
-# 12-08: 0.1.17's captions check read a take's words over the cut's seconds and moved them the wrong way, so the takes'
-# own words never vouched for a caption, and a word a second hearing wrote otherwise was an ERROR ("PETS60 for" heard
-# as one number; four of round 68's six render ERRORs)
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/captions.ts; \
-    if grep -q 'const shift = c.from / fps - c.at' "$f"; then cp image/sdk-overlay/goal/src/packs/captions.ts "$f" && echo "overlay: captions.ts"; fi
+# 12-08: 0.1.17's checks didn't find a take a farm's manifest names from inside its job's folder ("work/footage/T.mp4"),
+# so the takes' own words never vouched for a caption, and a word a second hearing wrote otherwise was an ERROR ("It's"
+# heard as "Is she": five of round 69's six render ERRORs)
+RUN f=/opt/raea/share/raea/sdk/goal/src/facts.ts; \
+    if grep -q 'const rel = src.includes("/work/") ? src.slice' "$f"; then cp image/sdk-overlay/goal/src/facts.ts "$f" && echo "overlay: facts.ts"; fi
 # the playable examples the playable guide names (sdk/guides/craft/motion/playable.md: examples/playables/star-catch.tsx),
 # at the release's own tag, until a release carries them in share/raea (tools/release.sh). 12-08, rounds 63 and 64:
 # both playable agents looked for them under /opt/raea (find, ls) and found nothing

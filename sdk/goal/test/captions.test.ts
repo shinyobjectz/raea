@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { onMachine } from "../src/facts.ts"
 import { captionsOf, compare, fit, letters, placedWords, uncaptioned } from "../src/packs/captions.ts"
 import { voice } from "../src/packs/voice.ts"
 
@@ -116,22 +120,38 @@ test("words said but uncaptioned that the take's own words have captioned are a 
   expect(compare(shown, again, said).some((x) => x.kind === "dropped" && x.says.includes("okay, this is"))).toBe(true)
 })
 
-// 12-08, round 68: a take's words where the edit plays them, on the cut's clock. Dutch's clip played the take's 12.07 to
-// 17.07 s at 35.1 s of the cut; its words were read over the take's 35.1 to 40.1 s and moved back 23 s instead
-test("placedWords puts a take's words where its clip plays them in the cut", async () => {
-  const take = [w("before", 11.0, 11.5), w("Code", 12.2, 12.5), w("PETS60", 12.5, 13.1), w("for", 13.2, 13.4), w("after", 17.5, 17.9), w("late", 36.0, 36.4)]
+// 12-08, round 69: a take's words where the edit plays them, on the cut's clock: a clip's at is seconds into its take,
+// its from and to frames of the cut; and a farm's manifest names the take from inside its job's folder
+test("placedWords puts a take's words where the cut plays them, the take named as a farm names it", async () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "raea-placed-"))
+  mkdirSync(path.join(root, "footage"))
+  writeFileSync(path.join(root, "footage", "T.mp4"), "")
+  const take = [w("great.", 10.0, 10.4), w("It's", 10.5, 10.8), w("hard", 10.8, 11.2), w("getting", 11.2, 11.6), w("late", 14.0, 14.4)]
+  // the cut's frames 220 to 307 (7.33 to 10.23 s) play the take from 10.0 s
+  const clips = [{ src: "work/footage/T.mp4", at: 10.0, from: 220, to: 307 }]
   const f = {
-    manifest: { fps: 30, sounds: { fps: 30, clips: [{ src: "/tmp/raea-jobs/j/work/footage/T.mp4", at: 35.1, from: 362, to: 512, bus: "voice" }] } },
-    take: (src: string) => (src.endsWith("/footage/T.mp4") ? "footage/T.mp4" : null),
+    manifest: { fps: 30, sounds: { fps: 30, clips } },
+    take: (src: string) => onMachine(src, [root]),
     takeWords: async () => take,
   }
   const got = await placedWords(f as never)
-  expect(got.map((x) => x.text)).toEqual(["Code", "PETS60", "for"])
-  const shift = 362 / 30 - 35.1
-  expect(got[2].start).toBeCloseTo(13.2 - shift, 5)
-  expect(got[2].start).toBeGreaterThan(35.1)
-  // so a second hearing that wrote "PETS60 for" as one number doesn't make "for" a word that wasn't said
-  const heard = [w("Code", 35.23, 35.53), w("PETS64", 35.53, 36.43)]
-  const shown = [{ text: "Code PETS60 for", key: letters("Code PETS60 for"), from: 35.2, to: 36.4, y: 0.8 }]
+  expect(got.map((x) => x.text)).toEqual(["great.", "It's", "hard", "getting"])
+  expect(got[1].start).toBeCloseTo(10.5 - 10.0 + 220 / 30, 5)
+  // so a second hearing that wrote "It's" as "Is she" doesn't make "It's" a word that wasn't said
+  const t = got[1].start
+  const heard = [w("Is", t + 0.4, t + 0.6), w("she", t + 0.6, t + 0.8), w("hard", t + 0.9, t + 1.2), w("getting", t + 1.3, t + 1.6)]
+  const shown = [{ text: "It's hard getting", key: letters("It's hard getting"), from: t, to: t + 1.4, y: 0.8 }]
   expect(compare(shown as never, heard, got).filter((x) => x.kind === "shown")).toEqual([])
+  expect(compare(shown as never, heard, []).filter((x) => x.kind === "shown").length).toBeGreaterThan(0)
+  rmSync(root, { recursive: true, force: true })
+})
+
+test("onMachine reads a farm's take under the project however the farm named it", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "raea-onmachine-"))
+  mkdirSync(path.join(root, "footage"))
+  writeFileSync(path.join(root, "footage", "T.mp4"), "")
+  const want = path.join(root, "footage", "T.mp4")
+  for (const src of ["work/footage/T.mp4", "/work/footage/T.mp4", "/farm/jobs/j1/work/footage/T.mp4", "/tmp/raea-jobs/j1/work/footage/T.mp4", "footage/T.mp4"]) expect(onMachine(src, [root])).toBe(want)
+  expect(onMachine("work/footage/none.mp4", [root])).toBeNull()
+  rmSync(root, { recursive: true, force: true })
 })

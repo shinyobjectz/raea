@@ -89,10 +89,15 @@ export function manifestOf(abs: string): Manifest | null {
   }
 }
 
-/** a source a manifest names, on this machine: its own path, or the part after a farm job's work/ under the project */
+/** a source a manifest names, on this machine: its own path, or the part after a farm job's work/ under the project.
+ *  A farm's manifest names a take by its job's folder ("/farm/jobs/ID/work/footage/T.mp4", "/work/footage/T.mp4") or
+ *  from inside it ("work/footage/T.mp4"): 12-08, round 69, the last went unread, the takes' own words never vouched
+ *  for a caption, and five captions in three runs a second hearing wrote otherwise ("It's" heard as "Is she") were
+ *  ERRORs for showing a word that wasn't said */
 export function onMachine(src: string, roots: string[]): string | null {
   if (existsSync(src)) return src
-  const rel = src.includes("/work/") ? src.slice(src.lastIndexOf("/work/") + 6) : src.replace(/^\/+/, "")
+  const at = src.startsWith("work/") ? 5 : src.includes("/work/") ? src.lastIndexOf("/work/") + 6 : -1
+  const rel = at >= 0 ? src.slice(at) : src.replace(/^\/+/, "")
   for (const r of roots) {
     const p = path.resolve(r, rel)
     if (existsSync(p)) return p

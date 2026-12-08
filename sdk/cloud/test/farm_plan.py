@@ -263,6 +263,33 @@ open(os.path.join(w, "logo.png"), "ab").write(b"x")
 assert b1 != fp.farm_keys.base("test", ["a"], k, w) != fp.farm_keys.base("other", ["a"], k, w)
 ok("a changed image, or another raea, keeps nothing from the store before it")
 
+# a take linked into the media cache is known by the hash it's kept under, the blob's or its named link's, and read for
+# none: the same as its content's hash, so a store made before the named links is the same store
+cache = os.path.join(root, "cache")
+body = b"take" * 1000
+import hashlib as _h
+oid = _h.sha256(body).hexdigest()
+os.makedirs(os.path.join(cache, "named", oid))
+open(os.path.join(cache, oid), "wb").write(body)
+os.link(os.path.join(cache, oid), os.path.join(cache, "named", oid, "take.mp4"))
+wl = os.path.join(root, "jobs", "jk4", "work")
+os.makedirs(os.path.join(wl, "footage"))
+os.symlink(os.path.join(cache, "named", oid, "take.mp4"), os.path.join(wl, "footage", "take.mp4"))
+os.symlink(os.path.join(cache, oid), os.path.join(wl, "footage", "blob.mp4"))
+shutil.copyfile(os.path.join(cache, oid), os.path.join(wl, "footage", "copy.mp4"))
+got = dict(fp.farm_keys.files(wl))
+assert got == {"footage/take.mp4": oid, "footage/blob.mp4": oid, "footage/copy.mp4": oid}, got
+real_open = open
+read = []
+def counting(f, *a, **kw):
+    read.append(str(f))
+    return real_open(f, *a, **kw)
+fp.farm_keys.open = counting
+fp.farm_keys.files(wl)
+del fp.farm_keys.open
+assert [r for r in read if r.endswith("copy.mp4")] and not [r for r in read if "take.mp4" in r or "blob.mp4" in r or r.endswith(oid)], read
+ok("a take linked into the media cache, by its name or as the blob, is known by its hash and not read")
+
 # a piece with 3D keeps its GPU, and its runs use NVIDIA's encoder and decoder (CR34); a 2D piece's GPU runs don't
 lines.clear()
 os.makedirs(os.path.join(root, "jobs", "jn", "work"))

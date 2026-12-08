@@ -584,8 +584,11 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     # the runs an earlier render of the piece left (kept by their frames' keys), and the frames no kept run holds
     store, hits, gaps = None, [], [(0, length - 1)]
     if keyed and not keyed["has3d"] and keyed["length"] == length and opts.get("kept", True):
+        t0 = time.time()
         store = f"{opts['keys']}/{farm_keys.base(opts.get('raea'), rest, keyed, work)}"
         hits, gaps = farm_keys.cover(store, keyed["keys"])
+        if time.time() - t0 >= 1:
+            log(f"raea farm: the runs kept from earlier renders (the job's files by content, then the store) took {time.time() - t0:.1f} s")
         if hits:
             held = sum(n for _, n, _ in hits)
             log(f"raea farm: {len(hits)} runs kept from an earlier render hold {held} of {length} frames, so {length - held} are drawn")

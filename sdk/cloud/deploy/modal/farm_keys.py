@@ -58,9 +58,8 @@ def files(work):
         if True:
             if ext in SOUND or ext in SKIP or not os.path.isfile(p) or (ext == "json" and os.path.normpath(p) in imported):
                 continue
-            real = os.path.realpath(p)
-            oid = os.path.basename(real)
-            if not (os.path.islink(p) and len(oid) == 64):
+            oid = hashed(p)
+            if not oid:
                 h = hashlib.sha256()
                 with open(p, "rb") as f:
                     for b in iter(lambda: f.read(1 << 20), b""):
@@ -68,6 +67,21 @@ def files(work):
                 oid = h.hexdigest()
             out.append([os.path.relpath(p, work), oid])
     return sorted(out)
+
+
+def hashed(p):
+    """a link into the farm's media cache, by the sha256 it's kept under (farm_media checks a blob's content against it):
+    the blob itself (cache/OID) or the take under its own name (cache/named/OID/NAME, since 12-07); None for anything
+    else. 12-08, round 61: links that end at a take's name were read whole and hashed again, every job, 2.7 GB of a
+    street interview's takes off the volume, 25-35 s before a cut's drawing started"""
+    if not os.path.islink(p):
+        return None
+    real = os.path.realpath(p)
+    up = os.path.dirname(real)
+    for oid in (os.path.basename(real), os.path.basename(up) if os.path.basename(os.path.dirname(up)) == "named" else ""):
+        if len(oid) == 64 and all(c in "0123456789abcdef" for c in oid):
+            return oid
+    return None
 
 
 def base(raea, args, k, work):

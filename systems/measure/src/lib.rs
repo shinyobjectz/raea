@@ -4,7 +4,8 @@
 //! with its own limit; nothing here decides.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::io::Read;
+use std::process::{Command, Output, Stdio};
 
 /// Frames are read at this size: enough to see light and movement, small enough that a two-minute video reads in
 /// seconds. Mean light and mean change don't depend on the frame's shape.
@@ -95,6 +96,49 @@ pub fn contrast(file: &Path, at: f64, crop: [u32; 4], color: &str) -> Option<f64
     let vf = format!("crop={w}:{h}:{x}:{y}");
     let out = ffmpeg(&["-ss", &format!("{at:.3}"), "-i", name(file).ok()?, "-frames:v", "1", "-vf", &vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).ok()?;
     (out.stdout.len() >= (w * h * 3) as usize).then(|| ratio_behind(&out.stdout, lum(rgb_of(color)))).flatten()
+}
+
+/// Each of `texts` (seconds, crop, colour), as `contrast` measures one, from one pass over a video of `w`x`h` at `fps`:
+/// the frames they're on picked out by number (the one `-ss` lands on), each crop read as its frame goes by. None where
+/// a crop falls outside the frame or its frame never came. 12-08: `contrast` per text, a seek and a decode each, took
+/// 41 s of a StreetTalk cut's 57 s floor (54 texts, 8 cores); one pass over the cut decodes it in 5 s.
+pub fn contrasts(file: &Path, fps: f64, w: u32, h: u32, texts: &[(f64, [u32; 4], &str)]) -> Vec<Option<f64>> {
+    let mut found = vec![None; texts.len()];
+    let Ok(path) = name(file) else { return found };
+    if texts.is_empty() || fps <= 0.0 || w == 0 || h == 0 {
+        return found;
+    }
+    let frame = |t: f64| ((t * fps) - 1e-3).ceil().max(0.0) as u64;
+    let mut wanted: Vec<u64> = texts.iter().map(|t| frame(t.0)).collect();
+    wanted.sort_unstable();
+    wanted.dedup();
+    let select = format!("select='{}'", wanted.iter().map(|n| format!("eq(n,{n})")).collect::<Vec<_>>().join("+"));
+    let args = ["-v", "error", "-nostdin", "-i", path, "-an", "-vf", &select, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"];
+    let Ok(mut child) = Command::new("ffmpeg").args(args).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return found };
+    let Some(mut out) = child.stdout.take() else { return found };
+    let (fw, fh) = (w as usize, h as usize);
+    let mut buf = vec![0u8; fw * fh * 3];
+    for n in &wanted {
+        if out.read_exact(&mut buf).is_err() {
+            break;
+        }
+        for (i, (at, crop, color)) in texts.iter().enumerate() {
+            if frame(*at) != *n {
+                continue;
+            }
+            // even sizes and offsets, as `contrast` crops a 4:2:0 frame
+            let [x, y, cw, ch] = [crop[0] & !1, crop[1] & !1, crop[2].max(2) & !1, crop[3].max(2) & !1].map(|v| v as usize);
+            if x + cw > fw || y + ch > fh {
+                continue;
+            }
+            let rgb: Vec<u8> = (y..y + ch).flat_map(|r| buf[(r * fw + x) * 3..(r * fw + x + cw) * 3].iter().copied()).collect();
+            found[i] = ratio_behind(&rgb, lum(rgb_of(color)));
+        }
+    }
+    drop(out);
+    let _ = child.kill();
+    let _ = child.wait();
+    found
 }
 
 /// The mix's integrated loudness in LUFS and its true peak in dBTP (EBU R128, ffmpeg's ebur128). None when the file

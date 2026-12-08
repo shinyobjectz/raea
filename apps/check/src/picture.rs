@@ -254,12 +254,16 @@ pub(crate) fn contrast(video: &str, runs: &[Run], w: f64, h: f64, probe: &Probe,
         })
         .collect();
     // the same measure `raea world` joins to a text from its render (raea-sys-measure, DR2), of each colour its words
-    // are drawn in (an accent word's beside the line's). Each is a seek and a decode of its own: 12-08, a StreetTalk
-    // cut's 40 texts took 28 s of its 38 s floor one after another, so they're measured a few at a time
+    // are drawn in (an accent word's beside the line's)
     let jobs: Vec<(usize, f64, [u32; 4], &str)> = texts.iter().enumerate().flat_map(|(i, (r, t, crop))| r.middle_inks().into_iter().map(move |c| (i, *t, *crop, c))).collect();
-    let native = crate::read::native();
-    let measure = |&(_, t, crop, color): &(usize, f64, [u32; 4], &str)| if native { crate::read::contrast(video, t, crop, color) } else { raea_sys_measure::contrast(std::path::Path::new(video), t, crop, color) };
-    let ratios = at_once(&jobs, CONTRAST_AT_ONCE, measure);
+    // with ffmpeg, all of them from one pass over the video (raea_sys_measure::contrasts: 54 texts in about the 5 s a
+    // decode takes, where a seek each took 41 s); without it, raea's own decoder a few at a time
+    let ratios = if crate::read::native() {
+        at_once(&jobs, CONTRAST_AT_ONCE, |&(_, t, crop, color)| crate::read::contrast(video, t, crop, color))
+    } else {
+        let texts: Vec<(f64, [u32; 4], &str)> = jobs.iter().map(|&(_, t, crop, color)| (t, crop, color)).collect();
+        raea_sys_measure::contrasts(std::path::Path::new(video), probe.fps, probe.w as u32, probe.h as u32, &texts)
+    };
     for (i, (r, t, _)) in texts.iter().enumerate() {
         let t = *t;
         // held to the lowest

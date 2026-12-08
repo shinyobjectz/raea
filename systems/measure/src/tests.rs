@@ -55,3 +55,31 @@ fn a_sound_is_heard_where_the_mix_rises_and_not_under_a_louder_bed() {
     aac.extend(vec![-24.0; 30]);
     assert_eq!(onset(&aac, 1.0), Some(1.0));
 }
+
+#[test]
+fn contrasts_in_one_pass_read_what_contrast_reads_one_by_one() {
+    if Command::new("ffmpeg").arg("-version").output().is_err() {
+        return;
+    }
+    // half a second of black, then half of white, at 30 fps: a white text is 21:1 on the first, 1:1 on the second
+    let dir = std::env::temp_dir().join(format!("raea-measure-contrasts-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let v = dir.join("bw.mp4");
+    let made = Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-filter_complex", "color=black:s=64x64:r=30:d=0.5[a];color=white:s=64x64:r=30:d=0.5[b];[a][b]concat=n=2:v=1,format=yuv420p", "-c:v", "libx264", "-qp", "0", v.to_str().unwrap()])
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let white = "rgb(255, 255, 255)";
+    let texts = [(0.1, [8, 8, 32, 16], white), (0.8, [8, 8, 32, 16], white), (0.2, [0, 0, 16, 16], white), (0.5, [40, 40, 64, 64], white)];
+    let all = contrasts(&v, 30.0, 64, 64, &texts);
+    assert!((all[0].unwrap() - 21.0).abs() < 0.5, "{:?}", all[0]);
+    assert!((all[1].unwrap() - 1.0).abs() < 0.05, "{:?}", all[1]);
+    assert!(all[3].is_none(), "a crop outside the frame");
+    for (i, (at, crop, color)) in texts.iter().enumerate().take(3) {
+        let one = contrast(&v, *at, *crop, color);
+        assert!((one.unwrap() - all[i].unwrap()).abs() < 0.05, "text {i}: one by one {one:?}, in one pass {:?}", all[i]);
+    }
+    assert!(contrasts(&v, 30.0, 64, 64, &[]).is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}

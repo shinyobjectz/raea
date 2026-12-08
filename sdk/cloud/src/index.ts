@@ -119,9 +119,10 @@ async function again<T>(f: () => Promise<T>): Promise<T> {
 }
 
 /** A render job's moments, as the box sees them (job's onStage): the farm took it (its POST answered), its first line
- *  came (its coordinator started), its end was seen, its media went to R2, its files arrived. 12-07, round 50: six cuts
+ *  came (its coordinator started), its end was seen, its media went to R2, its files were packed (the answer's headers), its
+ *  files arrived. 12-07, round 50: six cuts
  *  at once came back 77, 166 and 234 s after their farm job's own clock had ended, and nothing said where that went. */
-export type JobStage = "taken" | "first" | "ended" | "media" | "files"
+export type JobStage = "taken" | "first" | "ended" | "media" | "packed" | "files"
 
 export class RaeaCloud {
   readonly url: string
@@ -205,8 +206,13 @@ export class RaeaCloud {
   /** A finished job's files: the ones its run made or changed, as a tar (zstd unless `as` says gz or tar). Reading
    *  them changes nothing on the server, so a failed or cut-off read is asked again; once they have arrived whole the
    *  job is dropped (DELETE). A server too old for that answers 404 or 405, and its own sweep removes the job. */
-  async jobFiles(id: string, as: "zst" | "gz" | "tar" = "zst"): Promise<Uint8Array> {
-    const files = await again(async () => new Uint8Array(await (await this.fetch(`/v1/jobs/${id}/out?as=${as}`)).arrayBuffer()))
+  async jobFiles(id: string, as: "zst" | "gz" | "tar" = "zst", onPacked?: () => void): Promise<Uint8Array> {
+    // the answer's headers come once the farm has packed them (its first piece in hand): the rest is their way here
+    const files = await again(async () => {
+      const r = await this.fetch(`/v1/jobs/${id}/out?as=${as}`)
+      onPacked?.()
+      return new Uint8Array(await r.arrayBuffer())
+    })
     await this.fetch(`/v1/jobs/${id}`, { method: "DELETE" }).catch(() => undefined)
     return files
   }
@@ -257,7 +263,7 @@ export class RaeaCloud {
           stage("media")
         }
       }
-      const files = await this.jobFiles(id, o.as)
+      const files = await this.jobFiles(id, o.as, () => stage("packed"))
       stage("files")
       return { exit: f.exit, files, media }
     }

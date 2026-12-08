@@ -209,6 +209,32 @@ pub(crate) fn blotching_from(video: &str, probe: &Probe, scores: &[Option<f64>],
     }
 }
 
+/// how many texts' frames the contrast rule reads at once: each is an ffmpeg (or a decoder) of its own, seeking from its
+/// keyframe, mostly one core's work
+const CONTRAST_AT_ONCE: usize = 4;
+
+/// `f` of each item, `n` at a time on threads of their own, in the items' order
+fn at_once<T: Sync, U: Send>(items: &[T], n: usize, f: impl Fn(&T) -> U + Sync) -> Vec<U> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut done: Vec<(usize, U)> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..n.clamp(1, items.len().max(1)))
+            .map(|_| {
+                s.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(item) = items.get(i) else { break mine };
+                        mine.push((i, f(item)));
+                    }
+                })
+            })
+            .collect();
+        workers.into_iter().flat_map(|w| w.join().unwrap_or_default()).collect()
+    });
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, u)| u).collect()
+}
+
 /// Caption contrast: at each text's middle frame, the pixels behind it where it is on that frame against its colour, at
 /// least 3:1. The pixels
 /// behind are the half of the box least like the text.
@@ -216,16 +242,28 @@ pub(crate) fn contrast(video: &str, runs: &[Run], w: f64, h: f64, probe: &Probe,
     let (sx, sy) = (probe.w / w, probe.h / h);
     let mut low = 0;
     let mut measured = 0;
-    for r in runs.iter().filter(|r| r.size >= 20.0).take(80) {
-        let (t, [x, y, bw, bh]) = r.middle(probe.fps);
-        let crop = [(x * sx).max(0.0) as u32, (y * sy).max(0.0) as u32, (bw * sx) as u32, (bh * sy) as u32];
-        if crop[0] + crop[2] > probe.w as u32 || crop[1] + crop[3] > probe.h as u32 {
-            continue;
-        }
-        // the same measure `raea world` joins to a text from its render (raea-sys-measure, DR2)
-        // each colour its words are drawn in (an accent word's beside the line's), held to the lowest
-        let measure = |color: &str| if crate::read::native() { crate::read::contrast(video, t, crop, color) } else { raea_sys_measure::contrast(std::path::Path::new(video), t, crop, color) };
-        let worst = r.middle_inks().into_iter().filter_map(|c| measure(c).map(|v| (v, c))).min_by(|a, b| a.0.total_cmp(&b.0));
+    // each text on its middle frame, in its frame's pixels, where it's inside the frame
+    let texts: Vec<(&Run, f64, [u32; 4])> = runs
+        .iter()
+        .filter(|r| r.size >= 20.0)
+        .take(80)
+        .filter_map(|r| {
+            let (t, [x, y, bw, bh]) = r.middle(probe.fps);
+            let crop = [(x * sx).max(0.0) as u32, (y * sy).max(0.0) as u32, (bw * sx) as u32, (bh * sy) as u32];
+            (crop[0] + crop[2] <= probe.w as u32 && crop[1] + crop[3] <= probe.h as u32).then_some((r, t, crop))
+        })
+        .collect();
+    // the same measure `raea world` joins to a text from its render (raea-sys-measure, DR2), of each colour its words
+    // are drawn in (an accent word's beside the line's). Each is a seek and a decode of its own: 12-08, a StreetTalk
+    // cut's 40 texts took 28 s of its 38 s floor one after another, so they're measured a few at a time
+    let jobs: Vec<(usize, f64, [u32; 4], &str)> = texts.iter().enumerate().flat_map(|(i, (r, t, crop))| r.middle_inks().into_iter().map(move |c| (i, *t, *crop, c))).collect();
+    let native = crate::read::native();
+    let measure = |&(_, t, crop, color): &(usize, f64, [u32; 4], &str)| if native { crate::read::contrast(video, t, crop, color) } else { raea_sys_measure::contrast(std::path::Path::new(video), t, crop, color) };
+    let ratios = at_once(&jobs, CONTRAST_AT_ONCE, measure);
+    for (i, (r, t, _)) in texts.iter().enumerate() {
+        let t = *t;
+        // held to the lowest
+        let worst = jobs.iter().zip(&ratios).filter(|(j, _)| j.0 == i).filter_map(|(j, v)| v.map(|v| (v, j.3))).min_by(|a, b| a.0.total_cmp(&b.0));
         let Some((ratio, color)) = worst else { continue };
         let word = if color == r.middle_color() { String::new() } else { format!(" (its words in {color})") };
         measured += 1;

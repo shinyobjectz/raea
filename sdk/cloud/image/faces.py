@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A take's faces, twice a second, for framing it (12-05, Shane: "the ai fucks up the composition of subjects in frame all
 the time"). The agent placed each 9:16 crop by a number it guessed (objectPosition), and cut the speaker off at the edge
-while the middle held a bench. This finds where the faces are, so components/Framed.tsx places the crop on them.
+while the middle held a bench. This finds where the faces are (footage/faces.json), so the agent places its crops on them.
 
   faces.py TAKE... -o OUT.json     one JSON object, by each take's name without its extension:
                                    {"w": W, "h": H, "t": [seconds, ...], "s": [[[cx, ey, fw, fh, score], ...], ...]}

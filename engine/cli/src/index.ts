@@ -124,13 +124,10 @@ Time: useCurrentFrame() (frames, from 0 inside the nearest Sequence), useVideoCo
 durationInFrames}, interpolate(frame, [in...], [out...], {extrapolateLeft, extrapolateRight: "clamp", easing}),
 spring({frame, fps, config}), Easing.bezier(a, b, c, d) / Easing.inOut(...).
 Layout: <AbsoluteFill>, <Sequence from durationInFrames>, <Series><Series.Sequence durationInFrames>, <Loop>, <Freeze>.
-Media: <Video src startFrom endAt volume playbackRate muted punchIn style>; a take cropped to another shape goes
-through components/Framed.tsx when the project has it (<Framed src startFrom endAt at? punchIn?>: the crop on the
-person's face, from footage/faces.json; at picks a face), else an objectPosition you
-measured on the take, never a guess. A cut of footage is composed whole with components/Cut.tsx when the project
-has it: <Cut moments={fromCuts(cuts, edit.fps, punchIn)} said={words.json} keys? hook? bed? />, each moment's show
-(speaker, two, product, broll, screen, wide, end) and who, asset or cta set by you; it frames, splits, places the
-product clear of faces, captions every word, lays the music bed under the voices at the level the check wants, and ends on the brand's card. <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
+Media: <Video src startFrom endAt volume playbackRate muted punchIn style>; a take cropped to another shape is placed on its
+people: footage/faces.json, when the project has it, says where each face is in each take ({"TAKE": {w, h,
+t: [seconds], s: [[[cx, eyeY, faceW, faceH, score], ...] at each t]}, shares of the frame}), else measure it on
+the take, never a guess. <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
 <Img src>. Media files import as modules: import take from
 "./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, effects, music), and make
 it as \`raea guide sound\` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.

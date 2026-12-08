@@ -389,7 +389,7 @@ async function pointsMain(a: string[]): Promise<number> {
 /** `raea check TAKE [TAKE...] -o NAME.points.json`: where in each take a clip may start and where it may end, as
  *  {"TAKE": {"in": [[a, b], ...], "out": [[a, b], ...]}} in the take's seconds (TAKE its name without the extension):
  *  every point the render check's own rule (editPoints, on the take's words and its level) passes, in 20 ms steps near a
- *  word and 100 ms in a long quiet, kept where two or more run together. components/Cut.tsx moves each clip's in and out into the nearest of them, so a cut never
+ *  word and 100 ms in a long quiet, kept where two or more run together. A clip's in and out moved into the nearest of them never
  *  reaches a render with a word cut in two. 12-07, round 54: agents typed their points, the word-only snap left six cut
  *  words in Dutch and four in Elfster (each 0.2-0.3 s short of where the sound ends), and each was found only by a
  *  render of about 4 minutes and fixed in the next run */

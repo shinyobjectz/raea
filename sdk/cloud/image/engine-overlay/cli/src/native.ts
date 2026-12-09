@@ -398,6 +398,12 @@ function brand(a: { brand: string }): string {
     try {
       if (l.svg) writeFileSync(at(file), l.svg.includes("xmlns") ? l.svg : l.svg.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"'));
       else curl(l.url, { out: at(file) });
+      // a page the site sent in a logo's place (its 404 or login page, saved as .png) isn't a logo: 12-09, round 104's
+      // Elfster had three such files in media/brand, its ffmpeg read them as broken PNGs and its contact sheet never came
+      if (!l.svg && !isImage(at(file))) {
+        rmSync(at(file), { force: true });
+        continue;
+      }
       logos.push({ file, type: l.type, ...sizeOf(at(file)) });
     } catch {
       // a logo the site won't give is left out, not guessed
@@ -478,3 +484,11 @@ function playable(a: { file: string }): { page: string } {
   return { page: `${out}/${page}` };
 }
 
+/** the file's first bytes are an image's (PNG, JPEG, GIF, WebP, ICO, or an SVG that isn't an HTML page) */
+export function isImage(p: string): boolean {
+  const b = readFileSync(p).subarray(0, 512);
+  const s = b.toString("latin1");
+  if (/<!doctype html|<html[\s>]/i.test(s)) return false;
+  return (b[0] === 0x89 && s.startsWith("PNG", 1)) || (b[0] === 0xff && b[1] === 0xd8) || s.startsWith("GIF8") ||
+    (s.startsWith("RIFF") && s.slice(8, 12) === "WEBP") || (b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0) || /<svg[\s>]/i.test(s);
+}

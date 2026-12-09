@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { onMachine } from "../src/facts.ts"
-import { captionsOf, compare, fit, letters, placedWords, uncaptioned } from "../src/packs/captions.ts"
+import { captionsOf, compare, fit, lead, letters, placedWords, uncaptioned } from "../src/packs/captions.ts"
 import { digitsIn } from "../src/packs/numbers.ts"
 import { voice } from "../src/packs/voice.ts"
 
@@ -204,4 +204,18 @@ test("a caption gone before its words are said is early, said with when, never a
   const f = compare([{ text, key: letters(digitsIn(text)), from: 29.2, to: 30.0, y: 0.7 }], heard).filter((x) => x.kind === "shown")
   expect(f.map((x) => x.says)).toEqual([`the caption "code PETS60 for $60" at 29.2 s is gone at 30.0 s before all its words are said: “for 60 dollars” come at 30.2 s. Keep each caption up until its last word is said (a card or end card that cuts in while someone speaks takes their words off with it)`])
   expect(f[0].level).toBe("error")
+})
+
+test("captions that come up before their words are said say the cut's lead, not one caption to hold (12-09, round 111)", () => {
+  const w = (text: string, start: number, end: number) => ({ text, start, end })
+  // Body Shop's texthook: the export's words, and the captions as its manifest showed them
+  const heard = [w("couple", 19.5, 19.74), w("this", 19.74, 20.0), w("knows", 20.38, 20.6), w("each", 20.62, 20.84), w("other", 20.86, 21.02), w("very", 21.04, 21.3), w("well!", 21.6, 22.0), w("Ding,", 22.22, 22.44), w("ding,", 22.46, 22.68), w("ding!", 22.7, 22.88), w("Easy,", 22.9, 23.2), w("easy", 23.24, 23.5), w("one.", 23.52, 23.9)]
+  const cap = (text: string, from: number, to: number) => ({ text, key: letters(text), from, to, y: 0.7 })
+  const shown = [cap("couple knows each", 19.0, 20.67), cap("other very well!", 20.67, 21.03), cap("Ding, ding, ding!", 21.03, 22.03), cap("Easy, easy one.", 22.03, 23.4)]
+  expect(lead(shown, heard)).toBeGreaterThan(0.5)
+  const f = compare(shown, heard).filter((x) => x.kind === "shown" && x.says.includes("before all its words are said"))
+  expect(f.length).toBeGreaterThan(0)
+  expect(f[0].says).toContain("this cut's captions come up about")
+  // captions on their words: no lead
+  expect(lead([cap("other very well!", 20.86, 22.2), cap("Ding, ding, ding!", 22.22, 22.9), cap("Easy, easy one.", 22.9, 23.9)], heard)).toBe(0)
 })

@@ -153,11 +153,30 @@ function wholeWord(text: string, key: string, i: number, j: number): boolean {
 }
 
 /** the captions held to what's heard: letters shown that weren't said, and words said that no caption up then shows */
+/** how far the captions run ahead of the speech over a cut (s): the median, over the captions whose first word is heard
+ *  near, of when it's said less when the caption comes up; 0 under 0.3 s or with fewer than 3 to go on. 12-09, round 111:
+ *  Body Shop's captions came up 0.2-1.2 s before their words (a clip's in point moved after they were timed), each
+ *  was said as "gone before all its words are said", and the agent held the last one longer twice; the lead was the fault */
+export function lead(shown: Shown[], heard: Word[]): number {
+  const d: number[] = []
+  for (const s of shown) {
+    const k = letters(s.text.split(/\s+/)[0] ?? "")
+    if (k.length < 2) continue
+    const w = heard.filter((w) => letters(w.text) === k && w.start >= s.from - 1 && w.start <= s.from + LATE).sort((a, b) => Math.abs(a.start - s.from) - Math.abs(b.start - s.from))[0]
+    if (w) d.push(w.start - s.from)
+  }
+  if (d.length < 3) return 0
+  d.sort((a, b) => a - b)
+  const m = d[Math.floor(d.length / 2)]
+  return m >= 0.3 ? m : 0
+}
+
 export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Finding[] {
   heard = asDigits(heard)
   placed = asDigits(placed)
   if (!shown.length) return []
   const out: Finding[] = []
+  const ahead = lead(shown, heard)
   // shown, not said: a run of three letters or more in a caption that the stretch of speech it fits doesn't have, in
   // the export as heard again or in its takes' own words where the edit placed them (what captions are built from):
   // 12-05, run 11, a second hearing of the same speech wrote "That's" and "take" otherwise, and right captions read as
@@ -187,7 +206,7 @@ export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Fin
     if (early.length) {
       const after = heard.filter((w) => w.start > s.to && w.start <= s.to + LATE && letters(w.text) && s.key.includes(letters(w.text)))
       const when = after.length ? `: “${after.map((w) => w.text).join(" ")}” ${after.length > 1 ? "come" : "comes"} at ${after[0].start.toFixed(1)} s` : ""
-      out.push({ level: "error", kind: "shown", at: s.from, says: `the caption "${s.text}" at ${s.from.toFixed(1)} s is gone at ${s.to.toFixed(1)} s before all its words are said${when}. Keep each caption up until its last word is said (a card or end card that cuts in while someone speaks takes their words off with it)` })
+      out.push({ level: "error", kind: "shown", at: s.from, says: ahead ? `the caption "${s.text}" at ${s.from.toFixed(1)} s is gone at ${s.to.toFixed(1)} s before all its words are said${when}: this cut's captions come up about ${ahead.toFixed(1)} s before their words are said. Time each caption from its own words' times where the clip now sits in the cut (a clip's in point moved after the captions were timed shifts them all), rather than holding one longer` : `the caption "${s.text}" at ${s.from.toFixed(1)} s is gone at ${s.to.toFixed(1)} s before all its words are said${when}. Keep each caption up until its last word is said (a card or end card that cuts in while someone speaks takes their words off with it)` })
     }
   }
   // said, not shown: a heard word while a caption is up whose letters none of the captions up around it holds

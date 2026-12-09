@@ -32,10 +32,12 @@ try {
     assert.equal(await main([take, "--at", "39-41"]), 0)
     assert.equal(await main([path.join(dir, "Take.words.json"), "--at", "2.5-3"]), 0)
     assert.equal(await main([path.join(dir, "Take"), "--at", "0-1"]), 0)
+    // a start before the take's (a clip's in less a margin) reads from 0
+    assert.equal(await main([take, "--at", "-2.1-3"]), 0)
   } finally {
     console.log = log
   }
-  assert.deepEqual(said, ["39.28-40.10 lady.", "2.61-2.90 Alright,\n2.95-3.10 so", `no words between 0 and 1 s in ${path.join(dir, "Take.words.json")}`])
+  assert.deepEqual(said, ["39.28-40.10 lady.", "2.61-2.90 Alright,\n2.95-3.10 so", `no words between 0 and 1 s in ${path.join(dir, "Take.words.json")}`, "2.61-2.90 Alright,\n2.95-3.10 so"])
   const err = console.error
   console.error = () => {}
   try {

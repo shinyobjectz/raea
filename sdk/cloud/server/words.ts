@@ -129,15 +129,18 @@ export async function main(args: string[]): Promise<number> {
     return 2
   }
   if (at !== undefined) {
-    const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(at)
-    if (!m || Number(m[2]) <= Number(m[1])) {
+    // a start before the take's own (a clip's in less a margin, as -2.1-10.75) reads from 0: 12-09, round 111, an
+    // agent's script asked for 4 s around each clip and its first clip started at 1.9 s, and the refusal stopped it
+    const m = /^(-?\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(at)
+    const a = m ? Math.max(0, Number(m[1])) : 0
+    if (!m || Number(m[2]) <= a) {
       console.error(`raea words: --at takes A-B in seconds, A before B (as 12.5-20), not ${at}`)
       return 2
     }
     const src = file.endsWith(".words.json") ? file : wordsPath(file)
     if (!existsSync(src)) writeFileSync(src, `${JSON.stringify(asRaea(await hear(file, language)))}\n`)
-    const lines = wordsAt(readWords(src), Number(m[1]), Number(m[2]))
-    console.log(lines.length ? lines.join("\n") : `no words between ${m[1]} and ${m[2]} s in ${src}`)
+    const lines = wordsAt(readWords(src), a, Number(m[2]))
+    console.log(lines.length ? lines.join("\n") : `no words between ${a} and ${m[2]} s in ${src}`)
     return 0
   }
   const heard = await hear(file, language)

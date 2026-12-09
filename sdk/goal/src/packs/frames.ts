@@ -153,6 +153,18 @@ export function cutFaces(frames: Faces[], rate = RATE): Finding[] {
   return out
 }
 
+/** a reported size this many times under what its letters' width says is a misreading (a real 16 px line is about 16
+ *  px by its letters too) */
+const INK_OVER = 2.5
+/** the text's size as its drawn letters' width says (ink width times lines over its letters at 0.55 em each), or 0 when
+ *  the manifest has no letters' box */
+export function inkSize(t: any, text: string): number {
+  const w = Array.isArray(t?.ink) ? Number(t.ink[2]) : NaN
+  const lines = Math.max(1, Number(t?.lines) || 1)
+  const n = text.replace(/\s+/g, " ").length
+  return Number.isFinite(w) && w > 0 && n > 0 ? (w * lines) / (n * 0.55) : 0
+}
+
 /** texts under the size floor, from a render manifest: each text once, at its first frame */
 export function smallText(manifest: any): Finding[] {
   const w = Number(manifest?.width) || 1080
@@ -169,6 +181,11 @@ export function smallText(manifest: any): Finding[] {
       // so it says nothing of how big they are (12-07, round 53: an 84 px wordmark in a pill read "16 px", the card's,
       // and held a finished motion cut through four sends back). Its words' size isn't in this manifest: not judged
       if (Array.isArray(t?.inks) && t.inks.length > 0 && !t.inks.includes(t?.color)) continue
+      // a size its own letters can't have been drawn at isn't the text's: its letters' width over its lines, at an
+      // average letter of 0.55 em, makes it far bigger (12-09, round 103: Dutch's five 64 px hooks, two lines 727 px wide,
+      // read "16 px", CSS's default, in two renders and 64 in the next render of the same files; the five ERRORs went to
+      // sign-off and cost a render after it). Its size isn't known then: not judged
+      if (inkSize(t, text) > Number(t?.size) * INK_OVER) continue
       const px = Number(t?.size) * scale
       if (!Number.isFinite(px) || px <= 0) continue
       const was = seen.get(text)

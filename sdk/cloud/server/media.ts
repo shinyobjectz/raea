@@ -346,8 +346,12 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
   walk(root, true)
   // the source's string pieces: a name built from them (12-06, Body Shop: `A2 + "Broll3"` with A2 "TheBodyShop_Angle2_")
   // names no file whole, so its b-roll stayed here and the farm's render of it failed, twice
+  // Every string matched, whatever its length: one shorter than two (`{"t": "a"}`, a word in a cut's data) once went
+  // unmatched, so its closing quote opened the next string and every piece after it on the line was the text between
+  // strings (12-08, round 92: Body Shop's cutdata.ts named its takes after a word list, the farm was sent one of
+  // eleven, and its render failed on footage/TheBodyShop_Angle1_Interview4_Hostline3.mp4)
   const pieces = new Set<string>()
-  for (const m of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.){2,200})\1/g)) for (const p of m[2].split(/\$\{[^}]*\}/)) if (p.length >= 2) pieces.add(p)
+  for (const m of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) for (const p of m[2].split(/\$\{[^}]*\}/)) if (p.length >= 2) pieces.add(p)
   const built = (stem: string, depth = 0): boolean =>
     pieces.has(stem) || (depth < 2 && [...pieces].some((p) => p.length < stem.length && stem.startsWith(p) && built(stem.slice(p.length), depth + 1)))
   const named = (rel: string) => {

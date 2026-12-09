@@ -45,6 +45,13 @@ same(unusedMedia(project({ ...takes, "cut_a.tsx": `const A1 = "Angle1-"; const c
 // pieces make the path, not the file's stem, so the b-roll stayed here, the farm refused it, and the agent dropped it
 same(unusedMedia(project({ ...takes, "data.ts": 'const T = (n: string) => `footage/Angle1-${n}.mp4`; const B = (take: string, asset: string) => ({ src: T(take), asset: T(asset) }); B("Take1", "Take2")' })),
   ["footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a path built whole by a helper")
+// takes named in data after a one-letter string (12-08, round 92, Body Shop's cutdata.ts, its words before the next
+// clip's take): the strings stay paired, so every take the data names goes
+// (its words' keys "t", "a" and "b": a one-letter string's closing quote opened the next string, so "Take1" was the text
+// between strings and only an earlier take went)
+const data = '{"clips": [{"take": "Take2", "words": [{"t": "well?", "a": -0.01, "b": 0.65}]}, {"take": "Take1", "from_": 9.8}]}'
+same(unusedMedia(project({ ...takes, "cutdata.ts": `export const data = ${data}`, "edit.tsx": "<Video src={`footage/Angle1-${c.take}.mp4`} />" })),
+  ["footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "takes named after a one-letter string")
 console.log("ok")
 
 // a render's default excludes: the stills a look draws stay on the box (12-08, round 90: Dutch's 237 MB of them timed

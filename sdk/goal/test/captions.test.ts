@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { onMachine } from "../src/facts.ts"
 import { captionsOf, compare, fit, letters, placedWords, uncaptioned } from "../src/packs/captions.ts"
+import { digitsIn } from "../src/packs/numbers.ts"
 import { voice } from "../src/packs/voice.ts"
 
 // what the reader saw, two frames a second: phrase captions in one row (y 120 of 960), as Elfster's cut 1 had them
@@ -194,4 +195,13 @@ test("a caption word the takes say right there passes where two voices overlap a
   // a word the takes don't say there is still found
   const typed = [{ text: "Four years. Yeah.", key: letters("Four years. Yeah."), from: 16.6, to: 17.6, y: 0.7 }]
   expect(compare(typed, heard, placed).some((x) => x.kind === "shown" && x.says.includes("four"))).toBe(true)
+})
+
+test("a caption gone before its words are said is early, said with when, never as letters not said (12-09, round 108)", () => {
+  const w = (text: string, start: number, end: number) => ({ text, start, end })
+  const heard = [w("in", 28.7, 28.86), w("between.", 28.88, 29.3), w("Code", 29.34, 29.54), w("PETS60", 29.54, 30.1), w("for", 30.18, 30.6), w("$60", 30.67, 31.1), w("off", 31.16, 31.5)]
+  const text = "code PETS60 for $60"
+  const f = compare([{ text, key: letters(digitsIn(text)), from: 29.2, to: 30.0, y: 0.7 }], heard).filter((x) => x.kind === "shown")
+  expect(f.map((x) => x.says)).toEqual([`the caption "code PETS60 for $60" at 29.2 s is gone at 30.0 s before all its words are said: “for 60 dollars” come at 30.2 s. Keep each caption up until its last word is said (a card or end card that cuts in while someone speaks takes their words off with it)`])
+  expect(f[0].level).toBe("error")
 })

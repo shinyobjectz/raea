@@ -63,6 +63,8 @@ export function fit(cap: string, said: string): { dist: number; bad: boolean[]; 
   return { dist, bad, from: j, to }
 }
 
+/** how long after a caption is gone its words may still be said and count as said early (s) */
+const LATE = 2.5
 /** the heard words whose time falls in [a, b] */
 const heardIn = (heard: Word[], a: number, b: number) => heard.filter((w) => w.end >= a && w.start <= b)
 
@@ -169,12 +171,23 @@ export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Fin
     // two voices overlap the placed words come out of order (12-08, rounds 97-101, Body Shop: the take's "years." under
     // another voice's "For years. Yeah.", and "Ding, ding, ding!"), and the caption's "for" was called not said
     const own = new Set(near.map((w) => letters(w.text)))
+    // letters said just after the caption is gone are early, not made up: said as one finding, with when. 12-09, round
+    // 108: Dutch's "code PETS60 for $60" was up 29.2-29.9 s, "for" said at 30.18 and "$60" at 30.67 under the end card,
+    // and the finding read "shows "or60d", which isn't said there"; the agent took the caption for garbled
+    const later = fit(s.key, heardIn(heard, s.from - 0.8, s.to + LATE).map((w) => letters(w.text)).join(""))
+    const early: number[] = []
     for (let i = 0; i < f.bad.length; ) {
       if (!f.bad[i]) { i++; continue }
       let j = i
       while (j < f.bad.length && f.bad[j]) j++
-      if (j - i >= 3 && !(wholeWord(s.text, s.key, i, j) && own.has(s.key.slice(i, j)))) out.push({ level: (j - i >= 5 || wholeWord(s.text, s.key, i, j)) && !SOFT.has(s.key.slice(i, j)) ? "error" : "warn", kind: "shown", at: s.from, says: `the caption "${s.text}" at ${s.from.toFixed(1)} s shows "${s.key.slice(i, j)}", which isn't said there: a caption is the speaker's exact words, built from the words file, never retyped` })
+      if (j - i >= 3 && !later.bad.slice(i, j).some(Boolean)) early.push(i)
+      else if (j - i >= 3 && !(wholeWord(s.text, s.key, i, j) && own.has(s.key.slice(i, j)))) out.push({ level: (j - i >= 5 || wholeWord(s.text, s.key, i, j)) && !SOFT.has(s.key.slice(i, j)) ? "error" : "warn", kind: "shown", at: s.from, says: `the caption "${s.text}" at ${s.from.toFixed(1)} s shows "${s.key.slice(i, j)}", which isn't said there: a caption is the speaker's exact words, built from the words file, never retyped` })
       i = j
+    }
+    if (early.length) {
+      const after = heard.filter((w) => w.start > s.to && w.start <= s.to + LATE && letters(w.text) && s.key.includes(letters(w.text)))
+      const when = after.length ? `: “${after.map((w) => w.text).join(" ")}” ${after.length > 1 ? "come" : "comes"} at ${after[0].start.toFixed(1)} s` : ""
+      out.push({ level: "error", kind: "shown", at: s.from, says: `the caption "${s.text}" at ${s.from.toFixed(1)} s is gone at ${s.to.toFixed(1)} s before all its words are said${when}. Keep each caption up until its last word is said (a card or end card that cuts in while someone speaks takes their words off with it)` })
     }
   }
   // said, not shown: a heard word while a caption is up whose letters none of the captions up around it holds

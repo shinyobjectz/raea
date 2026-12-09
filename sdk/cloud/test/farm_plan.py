@@ -463,6 +463,31 @@ assert any("sent again" in l for l in lines), lines
 assert [c.cancelled for f, c in st.spawned if f == 40] == [True, True]
 ok("a run that hangs back while the rest are in is sent again, and the first answer kept: the render doesn't wait on it")
 
+# a slow finished run doesn't hold a straggler's copy back: measured against the median too (12-08, round 92: the
+# slowest finished run took 93 s, so the straggler's copy went at 140 s; against the median it goes once the 70% are in)
+class SlowOne(Straggly):
+    """runs that answer after 10 s, but frames 60-80 after 60 s and the first try of frame 40's after 500 s"""
+
+    def spawn(self, id, args, frames, first, *rest):
+        late = first == 40 and not any(f == 40 for f, _ in self.spawned)
+        c = Call(self.clock() + (500 if late else 60 if first in (60, 70, 80) else 10), {"code": 0, "s": 10.0, "frames": len(frames), "first": first}, self.clock)
+        self.spawned.append((first, c))
+        return c
+
+
+now[0] = 0.0
+so = SlowOne(clock)
+lines.clear()
+calls = [("jh", ["render"], list(range(a, a + 10)), a, False, True) for a in range(0, 100, 10)]
+got = []
+assert fp.hedged(so, "CPU", calls, log, "frames", got=got, again=[], clock=clock, pause=tick) == 0, lines
+assert sorted(r["first"] for r in got) == list(range(0, 100, 10)), got
+# the 70% are in at 60 s; measured against the slowest finished run alone (60 s) the copy would wait for 90 s
+assert [f for f, _ in so.spawned].count(40) == 2 and all([f for f, _ in so.spawned].count(f) == 1 for f in (60, 70, 80)), so.spawned
+sent = next(l for l in lines if "frames from 40 still out" in l)
+assert int(sent.split("after ")[1].split(" s")[0]) <= 65, sent
+ok("a straggler's copy goes against the median as well as the slowest run: one slow finished run doesn't hold it back")
+
 # a video run's segment comes back as bytes with its answer and is written into the job's frames, not the volume
 with tempfile.TemporaryDirectory() as d:
     got = [{"first": 0, "frames": 36, "seg": b"one"}, {"first": 36, "frames": 36, "seg": b"two"}, {"first": 72, "kept": True}]

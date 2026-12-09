@@ -108,8 +108,14 @@ FLAT_FRAME_S = 0.6
 # took 58.8 s and the job waited on it. Measured against the slowest finished run (44 s, a second slow one), its copy
 # would have gone at 65 s; against the median it would go near 37 s and save about 12 s. If round logs show such
 # stragglers often, measure against the median.
+# 12-08, round 92, a Body Shop cut's 32 runs: most were in 15-25 s after they were asked for, the slowest finished one
+# 93 s (cold starts, and an answer that came 66 s after its run ended), and one run waited 140 s for a container before
+# its copy went, which drew it in 15 s: the cut's job took 187 s, the render call 231. A run is now sent again at
+# whichever comes first, HEDGE_AFTER times the slowest finished run or HEDGE_MEDIAN times the median one (that run's
+# copy at about 66 s); a run sent again costs a CPU container's few seconds, and the first answer is kept.
 HEDGE_SHARE = 0.7
 HEDGE_AFTER = 1.5
+HEDGE_MEDIAN = 3.0
 HEDGE_MIN_S = 8.0
 # a video part's start is never planned at less than this (s): the timed run's own start is measured on a warm
 # container with the clips' first frames, and came out at 2.8-3.6 s where the parts after it paid about 5
@@ -478,8 +484,8 @@ def _ready_all(hs):
 
 def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=None, clock=time.time, pause=None, wait_s=0.5):
     """`calls` on `fn` as spread() runs them, each spawned at once (at most `most` containers), and a run still out
-    once HEDGE_SHARE of them are in and it has taken HEDGE_AFTER times the slowest finished one (HEDGE_MIN_S more at
-    least) sent once more: the first answer of the two is kept and the other cancelled. A run draws the same frames
+    once HEDGE_SHARE of them are in and it has taken HEDGE_AFTER times the slowest finished one or HEDGE_MEDIAN times
+    the median one, whichever comes first (HEDGE_MIN_S more at least) sent once more: the first answer of the two is kept and the other cancelled. A run draws the same frames
     to the same files wherever it runs, so either answer is the run's."""
     if not calls:
         return 0
@@ -547,11 +553,13 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
             break
         if took and len(calls) - len(out) >= HEDGE_SHARE * len(calls):
             slow = max(took)
+            med = sorted(took)[len(took) // 2]
+            late = min(max(slow * HEDGE_AFTER, slow + HEDGE_MIN_S), max(med * HEDGE_MEDIAN, med + HEDGE_MIN_S))
             for first, o in out.items():
-                if not o["again"] and clock() - o["at"] > max(slow * HEDGE_AFTER, slow + HEDGE_MIN_S):
+                if not o["again"] and clock() - o["at"] > late:
                     o["again"] = True
                     o["h"].append(fn.spawn(*o["call"]))
-                    log(f"raea farm: frames from {first} still out after {clock() - o['at']:.0f} s (the others took {slow:.0f} s at most): sent again, the first answer kept")
+                    log(f"raea farm: frames from {first} still out after {clock() - o['at']:.0f} s (the others took {med:.0f} s median, {slow:.0f} s at most): sent again, the first answer kept")
         pause(wait_s)
     return code
 

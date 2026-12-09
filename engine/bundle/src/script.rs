@@ -39,7 +39,7 @@ const STUB: &str = "\0raea-node-stub:";
 
 /// Files a script imports as their path (sdk/react's MEDIA_EXTS, as a composition imports them), plus models and fonts
 /// (an @font-face's url(), so a playable can carry the same font: inline.rs).
-const MEDIA: &[&str] = &["mp4", "mov", "m4v", "mp3", "wav", "m4a", "png", "jpg", "jpeg", "webp", "gif", "glb", "gltf", "ttf", "otf", "woff", "woff2"];
+const MEDIA: &[&str] = &["mp4", "mov", "m4v", "mp3", "wav", "m4a", "png", "jpg", "jpeg", "webp", "gif", "svg", "glb", "gltf", "ttf", "otf", "woff", "woff2"];
 
 
 #[derive(Debug)]

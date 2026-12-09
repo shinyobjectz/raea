@@ -113,5 +113,8 @@ fn an_edit_s_sources_leave_out_hidden_folders_and_packages() {
     got.sort();
     assert_eq!(got, vec![PathBuf::from("a.tsx"), PathBuf::from("parts/b.ts")]);
     assert!(rewrite_into("import m from \"./phone.glb\";", &d, &raea_io_home::home().join("sdk/raea/src"), "../motion", None).unwrap().contains("phone.glb\""));
+    // a logo raea brand saved (an .svg) imports as its path too
+    std::fs::write(d.join("logo.svg"), "<svg/>").unwrap();
+    assert!(rewrite_into("import logo from \"./logo.svg\";", &d, &raea_io_home::home().join("sdk/raea/src"), "../motion", None).unwrap().contains("const logo = \""));
     let _ = std::fs::remove_dir_all(&d);
 }

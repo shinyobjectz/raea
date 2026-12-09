@@ -74,8 +74,7 @@ function heard(src: TakeSource): { text: string; start: number; end: number }[] 
       start: w.start ?? (w.start_ms ?? NaN) / 1000,
       end: w.end ?? (w.end_ms ?? NaN) / 1000,
     }))
-    .filter((w) => Number.isFinite(w.start) && Number.isFinite(w.end))
-    .sort((a, b) => a.start - b.start);
+    .filter((w) => Number.isFinite(w.start) && Number.isFinite(w.end));
 }
 
 /** places off the words alone, for a take with no points: where one word ends and the next hasn't begun, a little past
@@ -118,6 +117,19 @@ export function place(at: number, ranges: number[][], fps: number, reach: number
   return side ? sided : best;
 }
 
+/** the longest a word is taken to last, for its caption (s) */
+export const WORD_MAX = 1;
+
+/** the shortest clean range that's a pause, not two words touching (s) */
+export const PAUSE = 0.1;
+
+/** place(), in a pause when one is in reach: a point where two words touch is clean by the check's rule, but the render
+ *  carries a breath of the word beyond, which a transcript of the cut hears (12-09: a take() cut's check heard "your" at
+ *  a clip's start, the tail of "other's", and "this" after one's end, each with no caption) */
+export function pause(at: number, ranges: number[][], fps: number, reach: number, side: -1 | 0 | 1 = 0): number | null {
+  return place(at, ranges.filter(([a, b]) => b - a >= PAUSE), fps, reach, side) ?? place(at, ranges, fps, reach, side);
+}
+
 /** the nearest places on either side of `at`, for a refusal to name */
 function nearest(at: number, ranges: number[][]): string {
   let before = -Infinity;
@@ -144,7 +156,7 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     const ws = heard(src);
     const own = src.points ?? points[name];
     const rough = !own || (!own.in.length && !own.out.length);
-    const places = rough ? roughPlaces(ws) : own!;
+    const places = rough ? roughPlaces([...ws].sort((x, y) => x.start - y.start)) : own!;
     // a phrase's first word's start, or its last word's end (findPhrase works in whole units: milliseconds here)
     const ms = ws.map((w) => ({ text: w.text, from: Math.round(w.start * 1000), to: Math.round(w.end * 1000) }));
     const at = (e: Edge, edge: "start" | "end") => {
@@ -162,8 +174,8 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     const b = at(to, "end");
     if (!(b > a)) throw new RangeError(`take("${name}", ${JSON.stringify(from)}, ${JSON.stringify(to)}): it ends (${b.toFixed(2)} s) before it starts (${a.toFixed(2)} s)`);
     // a phrase's edge moves outward only, so its first and last words stay whole; seconds move to the nearest place
-    const s = place(a, places.in, fps, reach, typeof from === "string" ? -1 : 0);
-    const e = place(b, places.out, fps, reach, typeof to === "string" ? 1 : 0);
+    const s = pause(a, places.in, fps, reach, typeof from === "string" ? -1 : 0);
+    const e = pause(b, places.out, fps, reach, typeof to === "string" ? 1 : 0);
     // a phrase's edge with no clean place on its outer side: the words there run on (two people talking over each other),
     // so it's refused with the choices, never moved inward over a word of the line asked for
     const where = (t: number, r: number[][], what: string, e: Edge) =>
@@ -175,7 +187,10 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     if (e <= s) throw new RangeError(`take("${name}"): its edges met at ${(s / fps).toFixed(2)} s once moved off the words; give it a longer span`);
     // a word is the clip's when its middle plays in it (an edge on a clean place can still overlap a word's transcript
     // time by a frame or two: two people talking, or a transcriber's loose end)
+    // a word a transcriber stretched over the silence after it ("test." timed 21.1-25.5 s, said in half a second) is
+    // taken as its first second, as the check reads such a word by its sound
     const words = ws
+      .map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) }))
       .filter((w) => ((w.start + w.end) / 2) * fps >= s && ((w.start + w.end) / 2) * fps < e)
       .map((w) => ({ text: w.text, from: Math.max(0, Math.round(w.start * fps) - s), to: Math.min(e - s, Math.round(w.end * fps) - s) }));
     return { name, src: src.src, startFrom: s, endAt: e, frames: e - s, words, seconds: [s / fps, e / fps], rough };

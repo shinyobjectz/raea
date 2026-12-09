@@ -77,3 +77,19 @@ test("place: the nearest frame inside a range, on the asked side when one is in 
   expect(place(1.0, [[3, 4]], 30, 0.8)).toBe(null)
   expect(roughPlaces([{ start: 1, end: 2 }, { start: 2.5, end: 3 }, { start: 3, end: 4 }, { start: 3.5, end: 5 }]).in).toEqual([[0, 0.95], [2.25, 2.45], [3, 3], [5.25, 1e6]])
 })
+
+test("a clip prefers a pause to two words touching, and keeps the transcript's order where voices overlap", () => {
+  // two words touching at 6.2 s ([6.2, 6.22]) and a pause at 5.06-5.8: 5.9 s goes to the pause's end, not the touch
+  const c = take(T, 5.9, 8.0)
+  expect(c.startFrom).toBe(174)
+  // the order the transcript gives, even where two voices' times interleave
+  const t = takes({ X: { src: "x", words: [{ text: "one", start: 0.5, end: 1.4 }, { text: "two", start: 0.6, end: 0.9 }, { text: "three", start: 1.5, end: 1.8 }] } })
+  expect(t("X", 0.2, 2.2).words.map((w) => w.text)).toEqual(["one", "two", "three"])
+})
+
+test("a word stretched over the silence after it is captioned for its first second", () => {
+  const t = takes({ X: { src: "x", words: [{ text: "the", start: 0.5, end: 0.7 }, { text: "test.", start: 0.8, end: 5.2 }], points: { in: [[0, 0.4]], out: [[1.9, 2.1]] } } })
+  const c = t("X", 0.2, 2.0)
+  expect(c.words.map((w) => w.text)).toEqual(["the", "test."])
+  expect(c.words[1].to).toBe(Math.round(1.8 * 30) - c.startFrom)
+})

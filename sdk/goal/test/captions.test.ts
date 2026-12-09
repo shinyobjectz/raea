@@ -177,5 +177,9 @@ test("onMachine reads a farm's take under the project however the farm named it"
   const want = path.join(root, "footage", "T.mp4")
   for (const src of ["work/footage/T.mp4", "/work/footage/T.mp4", "/farm/jobs/j1/work/footage/T.mp4", "/tmp/raea-jobs/j1/work/footage/T.mp4", "footage/T.mp4"]) expect(onMachine(src, [root])).toBe(want)
   expect(onMachine("work/footage/none.mp4", [root])).toBeNull()
+  // the farm's cache copy, as a manifest made with its check off kept it: the project's take by its name
+  const hash = "5c6e5e9d71719561f9719e00aff466c2232a5c5bf127bc57203a3a574d694d0c"
+  expect(onMachine(`/__modal/volumes/vo-x/jobs/j2/named/${hash}/T.mp4`, [root])).toBe(want)
+  expect(onMachine(`/__modal/volumes/vo-x/jobs/j2/named/${hash}/none.mp4`, [root])).toBeNull()
   rmSync(root, { recursive: true, force: true })
 })

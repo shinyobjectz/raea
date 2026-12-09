@@ -74,6 +74,13 @@ const isPointer = (file: string) => {
   }
 }
 
+/** what a render never sends to the farm (RAEA_CLOUD_GPU_EXCLUDE sends another list): kits/ (raea-game-kit) is a link
+ *  into the box's shared cache, hundreds of MB, that the farm can't follow (11-21: the dangling link hung farm jobs); the
+ *  stills a look draws (the render tool's look before the farm in .raea-precheck/, the agent's in review/stills/) are
+ *  for the agent alone. 12-08, round 90: Dutch's .raea-precheck held 237 MB of PNGs, more than its footage, and every
+ *  render sent them; six cuts' uploads at once timed out at the farm (408) and the whole render failed */
+export const FARM_EXCLUDES = "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies ./.raea-precheck ./review/stills"
+
 /** tar --exclude patterns (./out/*, ./.git) as a test of a path in the project, the way tar applies them: its
  *  wildcards cross /, and a folder left out takes its files with it */
 export function excluded(patterns: string[]): (p: string) => boolean {

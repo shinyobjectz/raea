@@ -21,7 +21,7 @@ import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { RaeaCloud, type JobStage } from "../src/index.ts"
-import { excluded, excludes as mediaExcludes, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs, unusedMedia } from "./media.ts"
+import { excluded, excludes as mediaExcludes, FARM_EXCLUDES, farmBlobs, farmInputs, inputs, lfsOf, localSources, outputs, unusedMedia } from "./media.ts"
 import { lightCopies, originalsRecord, recordOriginals, resolveOriginals, settle, withOriginals } from "./originals.ts"
 
 const REAL = process.env.RAEA_REAL ?? "/opt/raea/bin/raea"
@@ -162,9 +162,8 @@ async function main() {
       if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} ${other}`, p.root)
       throw new Error(`the GPU worker at ${url} ${other} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
     }
-    // kits/ (raea-game-kit) is a link into the box's shared cache, hundreds of MB, that the farm can't follow: a
-    // composition uses copies of the kit files it needs in its own folder (11-21: the dangling link hung farm jobs)
-    const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies").split(/\s+/).filter(Boolean)
+    // a composition uses copies of the kit files it needs in its own folder (media.ts FARM_EXCLUDES)
+    const excludes = (process.env.RAEA_CLOUD_GPU_EXCLUDE ?? FARM_EXCLUDES).split(/\s+/).filter(Boolean)
     // zstd with GNU tar (the image's); gzip with another tar (a Mac's), whose zstd needs a program of its own
     const gnu = spawnSync("tar", ["--version"], { encoding: "utf8" }).stdout?.includes("GNU")
     const sent = path.join(tmp, "in.tar")

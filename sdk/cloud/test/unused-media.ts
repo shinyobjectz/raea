@@ -4,7 +4,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { unusedMedia } from "../server/media.ts"
+import { excluded, FARM_EXCLUDES, unusedMedia } from "../server/media.ts"
 
 const fail = (m: string): never => {
   console.error(`FAIL ${m}`)
@@ -46,3 +46,9 @@ same(unusedMedia(project({ ...takes, "cut_a.tsx": `const A1 = "Angle1-"; const c
 same(unusedMedia(project({ ...takes, "data.ts": 'const T = (n: string) => `footage/Angle1-${n}.mp4`; const B = (take: string, asset: string) => ({ src: T(take), asset: T(asset) }); B("Take1", "Take2")' })),
   ["footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a path built whole by a helper")
 console.log("ok")
+
+// a render's default excludes: the stills a look draws stay on the box (12-08, round 90: Dutch's 237 MB of them timed
+// out six uploads at once), and what a render reads still goes
+const unsent = excluded(FARM_EXCLUDES.split(" "))
+if (!unsent(".raea-precheck/cut_9x16/frame-00009.png") || !unsent("review/stills/cut/frame-00001.png") || !unsent("kits/x.png")) fail("a look's stills go to the farm")
+if (unsent("media/plate.png") || unsent("footage/take.mp4") || unsent("review/goal.json") || unsent("edit.tsx")) fail("the farm excludes leave out what a render reads")

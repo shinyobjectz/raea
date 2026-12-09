@@ -288,6 +288,10 @@ ${Array.from({ length: 40 }, (_, i) => `.u${i} { margin: ${i}px; }`).join("\n")}
       const band = { safe: { top: 220, bottom: 1500 } };
       // 160x120 covering 1080x1920 is 16x, centred: x 0.25*160*16 - 740, y 0.25*120*16, w 0.5*160*16, h 0.5*120*16
       expect(JSON.parse(readFileSync(join(dir, "perception.json"), "utf8"))).toEqual({ "0": band, "33": { ...band, face: { x: -100, y: 480, w: 1280, h: 960 } } });
+      // raea frame reads the same faces, with no raea-perceive: a talking take at 2 s, none at 1 s
+      const f = run("frame", "take01", "--at", "2");
+      expect(f.stdout + f.stderr).toContain("a face at x 50% y 50%, 50% of the height: a talking take");
+      expect(run("frame", "take01", "--at", "1").stdout).toContain("no face, and wider than the edit");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

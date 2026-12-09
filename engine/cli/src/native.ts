@@ -304,7 +304,10 @@ function frame(a: { take: string; at?: number }): string {
   const { dur, sw, sh } = probeOf(file);
   const t = Math.min(Math.max(a.at ?? dur / 2, 0), Math.max(dur - 0.1, 0));
   const edit = shape();
-  const face = faceAt(file, t);
+  // faces.json's when it holds the take (raea cut's perception reads it so), else a still of it read here: a box has no
+  // raea-perceive (12-08, round 91: Elfster's raea frame on four takes was REFUSED on its box, its faces in faces.json)
+  const kept = faceKept(file, t);
+  const face = kept ? kept.face : faceAt(file, t);
   const [aspect, editAspect] = [sw / Math.max(sh, 1), edit.width / edit.height];
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const lines = [`${file} at ${t.toFixed(1)} s: ${sw}x${sh} (${aspect.toFixed(2)}:1); the edit is ${edit.width}x${edit.height}`];

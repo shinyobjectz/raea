@@ -42,6 +42,7 @@ export {
 } from "@raea/video/media";
 export { word, useWords, findPhrase, type WordOptions } from "@raea/video/words";
 export { Captions, groupWords, captionAt, type CaptionsProps } from "@raea/video/captions";
+export { takes, Clip, type Take, type TakeSource, type TakeOptions, type ClipProps, type Places } from "@raea/video/take";
 // names a project moving from another React video tool uses (#176)
 export { random, interpolateColors, OffthreadVideo, type OffthreadVideoProps } from "./random-colors";
 export {

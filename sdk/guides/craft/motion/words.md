@@ -2,6 +2,15 @@
 
 ## What to do
 
+- Cut footage with `take()`: `take(TAKE, from, to)` gives a clip of a take, its in and out moved to the nearest
+  place the render check passes (never inside a word, even where its sound runs on past the transcript's word).
+  `from` and `to` are seconds or the first and last words of the line (`take("Interview2", "we started", "every
+  day")`). A Sequence holding it is `clip.frames` long, so a Series of clips has no gap. Play it with
+  `<Clip of={clip}>`, and put `<Captions>` inside it: they get the clip's words with nothing passed, and follow its
+  edges. Design them through `<Captions>`'s children, `(words, saying) => ...`. On raea cloud, prep writes
+  `footage/takes.ts` (`import { take } from "./footage/takes"`); elsewhere, `takes({ NAME: { src, words } },
+  points)` with the take's words.json and the places from `raea check TAKE... -o NAME.points.json`. A line whose edge
+  has no clean place outside it (two people talking over each other) is refused with the choices.
 - Cue parts on what is said. `word(phrase, {occurrence = 1, edge = "start"})` returns the composition frame where the
   phrase starts. `edge: "end"` gives the frame after its last word ends, and `occurrence: 2` the second time it is
   said. Matching is on words and ignores case and punctuation, so `word("sleep study")` finds "Sleep study,".

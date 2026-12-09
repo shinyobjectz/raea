@@ -1,0 +1,79 @@
+// take(): a clip's edges moved to where the render check passes them, its length from the same edges, its words with it.
+// The fixture is the first 12 s of a real street interview, its words swapped for others with the same times: its Whisper times and the places `raea check TAKE -o
+// T.points.json` found for it on a box (12-09).
+import { expect, test } from "bun:test"
+import fx from "./fixtures/take-interview.json"
+import { place, roughPlaces, takes } from "../src/take"
+
+const T = "Interview2"
+const take = takes({ [T]: { src: "footage/Interview2.mp4", words: fx.words } }, { [T]: fx.points })
+
+test("typed seconds inside a word move to the nearest frame the check passes", () => {
+  // 8.0 s is inside "knows" (7.88-8.16): the nearest clean end is 7.867 s (frame 236), before it
+  const c = take(T, 3.5, 8.0)
+  expect(c.startFrom).toBe(105)
+  expect(c.endAt).toBe(236)
+  expect(c.frames).toBe(c.endAt - c.startFrom)
+  expect(c.rough).toBe(false)
+  for (const [s, side] of [[c.startFrom, "in"], [c.endAt, "out"]] as const)
+    expect(fx.points[side].some(([a, b]) => s / 30 >= a - 1 / 60 && s / 30 <= b + 1 / 60)).toBe(true)
+})
+
+test("a line given by its words keeps its first and last words whole", () => {
+  const c = take(T, "we're asking", "each question")
+  // "We're" starts at 5.8 s: the start stays at or before it; "question." ends at 8.68 s: the end moves on to 8.767 s
+  expect(c.startFrom).toBe(174)
+  expect(c.endAt).toBe(263)
+  // the clean end after "question." lies past "Can", whose transcript time overlaps it: the clip's words say so
+  expect(c.words.map((w) => w.text).join(" ")).toBe("We're asking how fast these two friends answer each question. Can")
+  expect(c.words[0].from).toBe(0)
+  for (const w of c.words) {
+    expect(w.from).toBeGreaterThanOrEqual(0)
+    expect(w.to).toBeLessThanOrEqual(c.frames)
+  }
+})
+
+test("the words come with the clip, in its own frames, the overlapping ones too", () => {
+  // nothing clean starts between "each question." and "Can" (two people over each other): the start keeps "Can" whole
+  const c = take(T, "can you both say", "you answer each question")
+  const text = c.words.map((w) => w.text).join(" ")
+  expect(text).toContain("Can you both say you answer each question")
+  const first = fx.words.find((w) => w.text === "Can")!
+  const d = c.words.find((w) => w.text === "Can")!
+  expect(d.from).toBe(Math.round((first.start_ms / 1000) * 30) - c.startFrom)
+})
+
+test("a line's edge with no clean place outside it is refused, never moved in over its word", () => {
+  // "fast?" ends at 10.46 s and the answer runs straight on until 11.6 s
+  expect(() => take(T, "can you both say", "really fast")).toThrow(/no clean place to end at or after "really fast" \(10.46 s\).*the nearest: 9.82 or 11.60 s/)
+})
+
+test("an edge with no clean place in reach is refused, naming the nearest", () => {
+  const far = takes({ [T]: { src: "x.mp4", words: fx.words, points: { in: [[0, 0.02]], out: [[11.96, 11.98]] } } })
+  expect(() => far(T, 5, 11.9)).toThrow(/no clean place to start within 0.8 s of 5.00 s; the nearest: 0.02 s/)
+})
+
+test("an unknown take or a phrase never said is refused, saying what there is", () => {
+  expect(() => take("Interview9", 1, 2)).toThrow(/no take of that name; the takes are Interview2/)
+  expect(() => take(T, "the moon landing", "each question")).toThrow(/never said in Interview2/)
+  expect(() => take(T, 8, 3)).toThrow(/ends .* before it starts/)
+})
+
+test("a take with no points is cut off its words alone, and says so", () => {
+  const rough = takes({ [T]: { src: "x.mp4", words: fx.words } })
+  const c = rough(T, "we're asking", "each question")
+  expect(c.rough).toBe(true)
+  // never inside a word, and its tail a little past the last word's end
+  for (const w of fx.words) {
+    expect(c.startFrom / 30 > w.start_ms / 1000 + 0.001 && c.startFrom / 30 < w.end_ms / 1000 - 0.001).toBe(false)
+  }
+  expect(c.endAt / 30).toBeGreaterThanOrEqual(8.68)
+})
+
+test("place: the nearest frame inside a range, on the asked side when one is in reach", () => {
+  expect(place(1.0, [[0.5, 0.6], [1.3, 1.4]], 30, 0.8)).toBe(39)
+  expect(place(1.0, [[0.5, 0.6], [1.3, 1.4]], 30, 0.8, -1)).toBe(18)
+  expect(place(1.0, [[0.5, 0.6]], 30, 0.8, 1)).toBe(null)
+  expect(place(1.0, [[3, 4]], 30, 0.8)).toBe(null)
+  expect(roughPlaces([{ start: 1, end: 2 }, { start: 2.5, end: 3 }, { start: 3, end: 4 }, { start: 3.5, end: 5 }]).in).toEqual([[0, 0.95], [2.25, 2.45], [3, 3], [5.25, 1e6]])
+})

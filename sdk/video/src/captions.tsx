@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useClockState, useCurrentFrame, type TimelineWord } from "@raea/app/clock";
 import { Region, type RegionName } from "./region";
-import { useWords } from "./words";
+import { useWordSource } from "./words";
 
 export interface CaptionsProps {
   /** the band they sit in (Region): "bottom" by default, "top" when something owns the bottom */
@@ -62,8 +62,11 @@ const spell = (fix: Record<string, string> | undefined, text: string) => {
 export function Captions({ region = "bottom", said, words: max = 3, pause = 8, fix, size = 84, accent = true, style, className, children }: CaptionsProps) {
   const f = useCurrentFrame();
   const { width } = useClockState("Captions").config;
-  const own = useWords();
-  const groups = groupWords([...(said ?? own)], max, pause);
+  const own = useWordSource("Captions");
+  // no words anywhere is a mistake, said at once: a caption track that drew nothing shipped four cuts uncaptioned (12-09,
+  // round 112). Inside a <Clip> with nothing said (a B-roll clip, a pause) it draws nothing, as it should
+  if (!said && own.source === "none") throw new Error("Captions has no words: place it inside a <Clip> (take() gives the clip its take's words), or pass said");
+  const groups = groupWords([...(said ?? own.words)], max, pause);
   const i = captionAt(groups, f, pause);
   const g = i < 0 ? null : groups[i].map((w) => ({ ...w, text: spell(fix, w.text) }));
   const saying = g ? g.findIndex((w) => f >= w.from && f < Math.max(w.to, w.from + 4)) : -1;

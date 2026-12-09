@@ -172,23 +172,20 @@ image = (
     .env({"RAEA_FARM_3D_GPU": os.environ.get("RAEA_FARM_3D_GPU", "")})
 )
 # raea's SDK files the box image overlays on the release (image/sdk-overlay, deploy/fly/Dockerfile), here too: the farm
-# bundles each composition it's sent with its own SDK, so the box's zone-aware <Region> never reached a render (12-05,
-# run 17: titles through <Title> still landed at y=154, inside the app's top 220 px). Only while the release lacks them
+# bundles each composition it's sent with its own SDK, so a component the box's SDK has and the release's hasn't never
+# reached a render (12-05, run 17: the zone-aware <Region>). Each only while the release lacks it
 OVERLAY = os.path.join(CLOUD, "image", "sdk-overlay")
-if os.path.isdir(os.path.join(OVERLAY, "video")):
+TAKE_OVERLAY = ("video/src/take.tsx", "video/src/words.tsx", "video/src/captions.tsx", "video/src/index.ts", "video/package.json", "raea/src/index.tsx")
+if os.path.isfile(os.path.join(OVERLAY, "video", "src", "take.tsx")):
+    # take() and <Clip> (12-09), as the box has them: an edit made with them bundles here as it did there
     image = image.add_local_dir(OVERLAY, "/opt/sdk-overlay", copy=True).run_commands(
-        "set -e; S=/opt/raea/share/raea/sdk; O=/opt/sdk-overlay; if [ ! -f $S/video/src/zones.ts ]; then "
-        "cp $O/video/src/captions.tsx $O/video/src/index.ts $O/video/src/region.tsx $O/video/src/zones.ts "
-        "$O/video/src/registry.tsx $S/video/src/ && cp $O/video/package.json $S/video/package.json && "
-        "cp $O/raea/src/index.tsx $S/raea/src/index.tsx && echo 'overlay: zones'; fi"
+        "set -e; S=/opt/raea/share/raea/sdk; O=/opt/sdk-overlay; if ! grep -q ClipWordsContext $S/video/src/words.tsx; then "
+        + " && ".join(f"cp $O/{f} $S/{f}" for f in TAKE_OVERLAY)
+        + " && echo 'overlay: take'; fi"
     )
-    # the floor pack, always: a farm run's after-render check read the release's, whose fallback to `raea check`
-    # measured again inside itself, 28-80 s of every 40-88 s run (12-07, round 46; raea #402 fixed the overlay's)
-    if os.path.isfile(os.path.join(OVERLAY, "goal", "src", "packs", "floor.ts")):
-        image = image.run_commands("cp /opt/sdk-overlay/goal/src/packs/floor.ts /opt/raea/share/raea/sdk/goal/src/packs/floor.ts && echo 'overlay: floor'")
-    # with the media.ts its floor.ts reads its black stretches from (decode, 12-08)
-    if os.path.isfile(os.path.join(OVERLAY, "goal", "src", "media.ts")):
-        image = image.run_commands("cp /opt/sdk-overlay/goal/src/media.ts /opt/raea/share/raea/sdk/goal/src/media.ts && echo 'overlay: media'")
+# The floor pack and its media.ts (raea #402) are not laid over here. Their copy sat inside a block that ran only while
+# the overlay held the old zones files, gone since 12-05, so the farm has measured with the release's floor since then;
+# turning them on changes what the farm measures, and is its own change, tested on its own (12-09)
 # a test farm's build (RAEA_FARM_BUILD) in the image itself, copied from the volume as the image is built: run from the
 # volume, its 733 MB raea was read a page at a time over the network by every container, and when a cut's 32 runs
 # started at once each one's page took 20-35 s to open where a warm container's took 1 s (12-08, round 68's startup

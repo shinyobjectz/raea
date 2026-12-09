@@ -377,10 +377,13 @@ exit 0
   console.log("ok a box refuses a worker on another raea")
 }
 
+// take() and <Clip>, and the words they give <Captions> (raea: clips that can't cut a word), laid over 0.1.17 on the box and the farm
+const TAKE_OVERLAY = ["video/src/take.tsx", "video/src/words.tsx", "video/src/captions.tsx", "video/src/index.ts", "video/package.json", "raea/src/index.tsx"]
+
 // each file the box image lays over the release's SDK (image/sdk-overlay, deploy/fly/Dockerfile) is the repo's own, so an
 // overlay never carries an older copy of a fix (12-06: the CTA check's cut.ts, raea #367)
 {
-  for (const f of ["goal/src/packs/cut.ts", "goal/src/run.ts", "goal/src/snap.ts", "goal/src/packs/sound.ts", "goal/src/packs/clean.ts"]) {
+  for (const f of ["goal/src/packs/cut.ts", "goal/src/run.ts", "goal/src/snap.ts", "goal/src/packs/sound.ts", "goal/src/packs/clean.ts", ...TAKE_OVERLAY]) {
     const over = readFileSync(new URL(`../image/sdk-overlay/${f}`, import.meta.url), "utf8")
     const repo = readFileSync(new URL(`../../${f}`, import.meta.url), "utf8")
     assert.equal(over, repo, `image/sdk-overlay/${f} isn't sdk/${f}`)

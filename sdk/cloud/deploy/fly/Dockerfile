@@ -104,6 +104,12 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/captions.ts; \
 # a solid's move and rotate take one [x, y, z] as well (12-08, round 75's 3D run: two renders refused at frame 0)
 RUN f=/opt/raea/share/raea/sdk/render/src/solid.ts; \
     if grep -q 'args: finite("move", \[x, y, z\])' "$f"; then cp image/sdk-overlay/render/src/solid.ts "$f" && echo "overlay: solid.ts"; fi
+# 12-09: take() and <Clip>: a clip's edges moved to where the check passes them, its length from them, its words given to
+# the <Captions> inside it (video/src/take.tsx, words.tsx, captions.tsx and the exports). Agents typed clip seconds by
+# hand and built each caption track's timing themselves: 40-80 faults at a cut's first look, most a word cut in two
+RUN S=/opt/raea/share/raea/sdk; \
+    if ! grep -q 'ClipWordsContext' "$S/video/src/words.tsx"; then \
+      for f in video/src/take.tsx video/src/words.tsx video/src/captions.tsx video/src/index.ts video/package.json raea/src/index.tsx; do cp "image/sdk-overlay/$f" "$S/$f"; done && echo "overlay: take"; fi
 # raea frame reads footage/faces.json as raea cut does (image/engine-overlay, by its path under share/raea/engine): a box
 # has no raea-perceive, and frame read a still of the take with it and was refused (12-08, round 91)
 RUN f=/opt/raea/share/raea/engine/cli/src/native.ts; \

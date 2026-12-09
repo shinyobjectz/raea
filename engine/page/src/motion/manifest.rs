@@ -20,7 +20,7 @@ impl BlitzPage {
         let stamps = |n: blitz_dom::NodeId, entry: &mut serde_json::Value| stamps(doc, n, entry);
         let (mut videos, mut text, mut pictures) = (Vec::new(), Vec::new(), Vec::new());
         // each owner's words, and the colour each is drawn in (its text node's parent's: a caption's accent span)
-        let mut owned: Vec<(blitz_dom::NodeId, Vec<String>, Vec<String>)> = Vec::new();
+        let mut owned: Vec<(blitz_dom::NodeId, Vec<String>, Vec<String>, Vec<(blitz_dom::NodeId, usize)>)> = Vec::new();
         // the whole document: a composition's sequences and screens are pages of their own under the root's
         let mut stack = vec![doc.root_node().id];
         while let Some(n) = stack.pop() {
@@ -123,18 +123,27 @@ impl BlitzPage {
                 continue;
             }
             let ink = node.parent.and_then(|p| doc.get_node(p)).and_then(|x| x.primary_styles()).filter(|_| !words.trim().is_empty()).map(|s| css(s.clone_color()));
-            match owned.iter_mut().find(|(o, _, _)| *o == owner) {
-                Some((_, ws, inks)) => {
+            // the element that styles these words, and how many letters it sets: the line's own style when the owner
+            // has none of its words (setter below)
+            let set = node.parent.filter(|_| !words.trim().is_empty()).map(|p| (p, words.trim().chars().count()));
+            match owned.iter_mut().find(|(o, _, _, _)| *o == owner) {
+                Some((_, ws, inks, sets)) => {
                     ws.push(words.to_string());
                     inks.extend(ink);
+                    sets.extend(set);
                 }
-                None => owned.push((owner, vec![words.to_string()], ink.into_iter().collect())),
+                None => owned.push((owner, vec![words.to_string()], ink.into_iter().collect(), set.into_iter().collect())),
             }
         }
-        for (owner, words, inks) in owned {
+        for (owner, words, inks, sets) in owned {
             let Some(words) = run_text(&words) else { continue };
             let (Some(b), Some(node)) = (rect(owner), doc.get_node(owner)) else { continue };
-            let Some(s) = node.primary_styles() else { continue };
+            // its colour, size, weight and face: the owner's when any of its words are its own, else those of the element
+            // that sets most of its letters. 12-08, round 94: a hook in a pill (an inline-block span at 64 px, weight 900,
+            // the brand's face) inside an unstyled div read as the div's 16 px Inter, and raea check held three hooks as
+            // "16 px: under 40 px no one reads it", sending the agent back to fix what was right
+            let setter = if sets.iter().any(|(p, _)| *p == owner) { owner } else { setter(&sets).unwrap_or(owner) };
+            let Some(s) = doc.get_node(setter).and_then(|x| x.primary_styles()) else { continue };
             let color = css(s.clone_color());
             let font = s.get_font();
             let align = match s.clone_text_align() {
@@ -419,6 +428,19 @@ fn svg_runs(g: &usvg::Group, a: f64) -> Vec<(String, usvg::Rect, f64)> {
     out
 }
 
+/// The element that sets most of a line's letters (its words' parents, each with the letters it set), the first of
+/// those tied; None for a line with no words
+fn setter<N: Copy + PartialEq>(sets: &[(N, usize)]) -> Option<N> {
+    let mut by: Vec<(N, usize)> = Vec::new();
+    for &(p, n) in sets {
+        match by.iter_mut().find(|(q, _)| *q == p) {
+            Some((_, m)) => *m += n,
+            None => by.push((p, n)),
+        }
+    }
+    by.iter().fold(None, |best: Option<(N, usize)>, &(p, n)| if best.is_none_or(|(_, m)| n > m) { Some((p, n)) } else { best }).map(|(p, _)| p)
+}
+
 /// A computed colour as CSS (`rgb(…)`, or `rgba(…)` when it isn't opaque), as the manifest writes text colours
 fn css(c: style::color::AbsoluteColor) -> String {
     let c = c.to_color_space(style::color::ColorSpace::Srgb);
@@ -442,7 +464,37 @@ fn run_text(pieces: &[String]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::run_text;
+    use super::{run_text, setter};
+
+    #[test]
+    fn a_line_is_styled_by_the_element_that_sets_most_of_its_letters() {
+        assert_eq!(setter(&[(7usize, 4), (9, 10), (7, 3)]), Some(9), "9 sets 10 letters, 7 sets 7");
+        assert_eq!(setter(&[(7usize, 5), (9, 5)]), Some(7), "a tie goes to the first");
+        assert_eq!(setter::<usize>(&[]), None);
+    }
+
+    /// 12-08, round 94: a hook in a pill (an inline-block span at 64 px, weight 900) inside an unstyled div read as the
+    /// div's 16 px, and raea check held it as too small to read
+    #[test]
+    fn words_in_a_pill_inside_a_plain_block_carry_the_pill_s_size() {
+        let d = std::env::temp_dir().join(format!("raea-manifest-pill-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("pill.html");
+        std::fs::write(&f, r#"<html><body style="margin:0"><div style="text-align:center"><span style="display:inline-block;font-size:64px;font-weight:900;color:#000;background:#fff100">What do dogs think? 🐶</span></div><p style="font-size:30px;color:#fff">own <b>words</b></p></body></html>"#).unwrap();
+        let mut page = crate::motion::BlitzPage::new_on(1080, 1920, None, None).unwrap();
+        page.open_html(&f, None).unwrap();
+        page.draw();
+        let (_, text, _) = page.manifest();
+        let _ = std::fs::remove_dir_all(&d);
+        let of = |w: &str| text.iter().find(|t| t["text"].as_str().is_some_and(|s| s.starts_with(w))).cloned().unwrap_or_else(|| panic!("no {w:?} in {text:?}"));
+        let hook = of("What do dogs");
+        assert_eq!(hook["size"].as_f64(), Some(64.0), "{hook}");
+        assert_eq!(hook["weight"].as_f64(), Some(900.0), "{hook}");
+        // a line with words of its own keeps its own style, a bold word in it notwithstanding
+        let own = of("own");
+        assert_eq!(own["size"].as_f64(), Some(30.0), "{own}");
+        assert_eq!(own["color"].as_str(), Some("rgb(255, 255, 255)"), "{own}");
+    }
 
     #[test]
     fn letters_set_one_a_span_read_as_their_words() {

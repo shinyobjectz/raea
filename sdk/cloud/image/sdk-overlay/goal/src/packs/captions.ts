@@ -165,11 +165,15 @@ export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Fin
     const near = heardIn(placed, s.from - 0.8, s.to + 0.4)
     const f1 = near.length ? fit(s.key, near.map((w) => letters(w.text)).join("")) : null
     const f = f1 ? { ...f0, bad: f0.bad.map((b, i) => b && !!f1.bad[i]) } : f0
+    // a run that is a whole word the takes say right there is said there, though the alignment couldn't place it: where
+    // two voices overlap the placed words come out of order (12-08, rounds 97-101, Body Shop: the take's "years." under
+    // another voice's "For years. Yeah.", and "Ding, ding, ding!"), and the caption's "for" was called not said
+    const own = new Set(near.map((w) => letters(w.text)))
     for (let i = 0; i < f.bad.length; ) {
       if (!f.bad[i]) { i++; continue }
       let j = i
       while (j < f.bad.length && f.bad[j]) j++
-      if (j - i >= 3) out.push({ level: (j - i >= 5 || wholeWord(s.text, s.key, i, j)) && !SOFT.has(s.key.slice(i, j)) ? "error" : "warn", kind: "shown", at: s.from, says: `the caption "${s.text}" at ${s.from.toFixed(1)} s shows "${s.key.slice(i, j)}", which isn't said there: a caption is the speaker's exact words, built from the words file, never retyped` })
+      if (j - i >= 3 && !(wholeWord(s.text, s.key, i, j) && own.has(s.key.slice(i, j)))) out.push({ level: (j - i >= 5 || wholeWord(s.text, s.key, i, j)) && !SOFT.has(s.key.slice(i, j)) ? "error" : "warn", kind: "shown", at: s.from, says: `the caption "${s.text}" at ${s.from.toFixed(1)} s shows "${s.key.slice(i, j)}", which isn't said there: a caption is the speaker's exact words, built from the words file, never retyped` })
       i = j
     }
   }

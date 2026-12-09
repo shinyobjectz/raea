@@ -183,3 +183,15 @@ test("onMachine reads a farm's take under the project however the farm named it"
   expect(onMachine(`/__modal/volumes/vo-x/jobs/j2/named/${hash}/none.mp4`, [root])).toBeNull()
   rmSync(root, { recursive: true, force: true })
 })
+
+test("a caption word the takes say right there passes where two voices overlap and their words come out of order (12-08, Body Shop)", () => {
+  const shown = [{ text: "For years. Yeah.", key: letters("For years. Yeah."), from: 16.6, to: 17.6, y: 0.7 }]
+  // the export heard one voice; the takes' words, placed, overlap: "years." under the other voice's "For years. Yeah."
+  const heard = [w("years.", 16.2, 17.0), w("Yeah.", 16.7, 17.6)]
+  const placed = [w("years.", 16.2, 17.0), w("Yeah.", 16.68, 17.6), w("For", 16.7, 16.87), w("years.", 16.87, 17.04)]
+  expect(compare(shown, heard).some((x) => x.kind === "shown" && x.level === "error")).toBe(true)
+  expect(compare(shown, heard, placed).some((x) => x.kind === "shown" && x.level === "error")).toBe(false)
+  // a word the takes don't say there is still found
+  const typed = [{ text: "Four years. Yeah.", key: letters("Four years. Yeah."), from: 16.6, to: 17.6, y: 0.7 }]
+  expect(compare(typed, heard, placed).some((x) => x.kind === "shown" && x.says.includes("four"))).toBe(true)
+})

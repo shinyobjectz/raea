@@ -13,9 +13,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # go to the farm), ffmpeg and the PDF tools (12-02: every agent installed them itself at each project's start), Python
 # (the footage prep's transcript file), the sign-in browser's display, and sudo for an agent that needs a package
 # zip: a playable for every network ships as a ZIP too (12-07, round 59: "zip: command not found"; #431 put it in
-# image/Dockerfile, the self-hosted image, by mistake)
+# image/Dockerfile, the self-hosted image, by mistake). file, jq and xxd: what a file is, a JSON file read, its first bytes
+# (12-08, round 95: Elfster's "file media/brand/*logo*" ended its call with exit 127)
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
-      ca-certificates curl git git-lfs zstd xz-utils bzip2 zip unzip procps less ripgrep openssl sudo python3 \
+      ca-certificates curl git git-lfs zstd xz-utils bzip2 zip unzip procps less ripgrep openssl sudo python3 file jq xxd \
       libasound2t64 libfontconfig1 libvulkan1 mesa-vulkan-drivers vulkan-tools ffmpeg poppler-utils \
       xvfb x11vnc xdotool fonts-noto-color-emoji python3-opencv python3-pil > /dev/null \
     && for f in fonts-inter fonts-roboto fonts-open-sans fonts-lato fonts-montserrat fonts-noto-core fonts-ibm-plex \

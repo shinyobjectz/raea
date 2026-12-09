@@ -21,7 +21,7 @@ FROM node:24-trixie-slim
 # next reads a sheet that was never made (12-07, round 46's playable: two of its three failed calls)
 # zip: a playable for every network ships as a ZIP too (Google Ads takes one); round 59's playable met "zip: command not found"
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-      ca-certificates curl git zstd xz-utils bzip2 zip unzip procps less ripgrep \
+      ca-certificates curl git zstd xz-utils bzip2 zip unzip procps less ripgrep file jq xxd \
       libasound2t64 libfontconfig1 libvulkan1 mesa-vulkan-drivers vulkan-tools \
       libxext6 libx11-6 libgl1 libegl1 \
       python3-pil \

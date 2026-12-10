@@ -9,7 +9,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
-. "$ROOT/bench/lib/compare.sh"
+. "$ROOT/tools/bench/lib/compare.sh"
 BIN=${1:-${RAEA_BIN:-$ROOT/target/release/raea}}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-encode-check.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT

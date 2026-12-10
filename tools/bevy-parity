@@ -22,7 +22,7 @@
 # BEVY_SRC (~/.cache/raea-vendor/bevy-0.20.0).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-. "$ROOT/bench/lib/compare.sh"
+. "$ROOT/tools/bench/lib/compare.sh"
 cd "$ROOT" || exit 2
 BEVY_SRC=${BEVY_SRC:-$HOME/.cache/raea-vendor/bevy-0.20.0}
 HOST=${RAEA_PARITY_HOST:-$ROOT/target/release/raea-bevy-parity}

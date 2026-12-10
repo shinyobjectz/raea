@@ -18,7 +18,7 @@
 set -u
 cd "$(dirname "$0")/../../../.." || exit 2
 ROOT=$PWD
-H=$ROOT/bench/rerender/ios
+H=$ROOT/tools/bench/rerender/ios
 APPD=$H/app
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${1:-${TMPDIR:-/tmp}/raea-rerender-ios}
@@ -35,7 +35,7 @@ if [ "${BUILD:-1}" = 1 ]; then
   [ -x "$BIN" ] || { echo "bench: no raea at $BIN (set RAEA_BIN)"; exit 2; }
   # one wrapper a composition, each importing the film's shots.tsx
   mkdir -p "$OUT/src" "$APPD/Bundle"
-  cp "$ROOT/bench/rerender/shots.tsx" "$OUT/src/shots.tsx"
+  cp "$ROOT/tools/bench/rerender/shots.tsx" "$OUT/src/shots.tsx"
   for k in 1 2 3 4 5 6; do
     printf '%s\n' 'import { Composition, registerRoot } from "raea";' 'import { FPS, SHOT, one } from "./shots";' \
       "registerRoot(() => <Composition id=\"shot-$k\" component={one($((k - 1)))} width={1920} height={1080} fps={FPS} durationInFrames={SHOT} />);" > "$OUT/src/shot-$k.tsx"

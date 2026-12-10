@@ -21,11 +21,11 @@ ROOT=$PWD
 export RAEA_AUDIO_MUTE=1 RAEA_HOME=$ROOT
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 HOST=${RAEA_PAGE_HOST_BIN:-$ROOT/target/release/raea-page-host}
-ROWS=${RT_ROWS:-$ROOT/bench/realtime/stage.tsv}
+ROWS=${RT_ROWS:-$ROOT/tools/bench/realtime/stage.tsv}
 PORT=${RT_PORT:-7631}
 OUT=${RT_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/raea-rt-stage.XXXXXX")}
 mkdir -p "$OUT"
-bun "$ROOT/bench/realtime/stage/build.ts" "$OUT/page.js" || { echo "FAIL the stage page didn't build"; exit 1; }
+bun "$ROOT/tools/bench/realtime/stage/build.ts" "$OUT/page.js" || { echo "FAIL the stage page didn't build"; exit 1; }
 . tools/bench/lib/compare.sh
 dim() { grep '<Composition' "$1" | head -1 | grep -oE "$2=\{[0-9]+\}" | head -1 | tr -dc 0-9; }
 host=""
@@ -73,7 +73,7 @@ while IFS=$'\t' read -r path prop a b frame updates seed seq; do
   host=$!
   curl -s --retry 120 --retry-connrefused --retry-delay 1 --retry-max-time 120 -o /dev/null "http://127.0.0.1:$PORT/" || { echo "FAIL $path: the window didn't start: $(tail -2 "$dir/page.log")"; exit 1; }
   # its progress a line a capture on stderr (kept in stage.err), so a long converging row is seen moving
-  if ! node "$ROOT/bench/realtime/stage.mjs" "$PORT" "$dir" "$src" "$copy" "$prop" "$b" "$frame" "$w" "$h" "${updates:-3}" > "$dir/stage.out" 2> >(tee "$dir/stage.err" >&2); then
+  if ! node "$ROOT/tools/bench/realtime/stage.mjs" "$PORT" "$dir" "$src" "$copy" "$prop" "$b" "$frame" "$w" "$h" "${updates:-3}" > "$dir/stage.out" 2> >(tee "$dir/stage.err" >&2); then
     echo "FAIL $path: the stage: $(grep -m1 FAIL "$dir/stage.err" | cut -c1-240)"; fail=$((fail + 1)); continue
   fi
   # each capture against the renders: columns k, a~render-a, ab~render-b, abs~render-b, abs~b, b~render-b, and with

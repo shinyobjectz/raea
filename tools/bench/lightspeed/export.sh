@@ -22,9 +22,9 @@
 . "$(dirname "$0")/lib.sh"
 H=tools/bench/lightspeed/export.sh
 TS1=$FIXTURES/ts1/edit.tsx
-T3D=$ROOT/bench/lightspeed/t3d600/edit.tsx
+T3D=$ROOT/tools/bench/lightspeed/t3d600/edit.tsx
 TITLES=$ROOT/sdk/react/bench/timelines/titles/edit.tsx
-COLOUR=$ROOT/bench/lightspeed/colour/edit.tsx
+COLOUR=$ROOT/tools/bench/lightspeed/colour/edit.tsx
 
 runs=3; only=T1,T2,T4,Q3
 while [ $# -gt 0 ]; do

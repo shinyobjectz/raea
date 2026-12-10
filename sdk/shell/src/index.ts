@@ -3,7 +3,7 @@
 // folder through raea-native (RaeaFs: nothing outside the folder, every command an action row, any command undone or
 // redone), and raea's own tools (raea, solid, ecs, media) are commands that call the engine natively.
 import { Bash, defineCommand, getCommandNames, getNetworkCommandNames, type CustomCommand } from "just-bash/browser";
-import { raeaHandler, type Host } from "../../../engine/cli/src/index";
+import { raeaHandler, type Host } from "../../../apps/cli/src/index";
 import { engine, nativeFetch, raeaCommands, wasiCommands } from "./commands";
 import { native } from "raea/native";
 import { RaeaFs } from "./fs";

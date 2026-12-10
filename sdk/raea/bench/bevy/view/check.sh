@@ -7,7 +7,7 @@
 #   sh sdk/raea/bench/bevy/view/check.sh [RAEA_BIN]     exits 1 on any failure
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../../../.." && pwd)
-. "$root/bench/lib/compare.sh"
+. "$root/tools/bench/lib/compare.sh"
 bin=${1:-${RAEA_BIN:-$root/target/release/raea}}
 out=$(mktemp -d "${TMPDIR:-/tmp}/raea-view-check-XXXXXX")
 trap 'rm -rf "$out"' EXIT

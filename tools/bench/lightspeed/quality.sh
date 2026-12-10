@@ -45,7 +45,7 @@ gate() {
   status=PASS; [ $rc = 0 ] || status=FAIL
   CI_DATE=$(date +%Y-%m-%dT%H:%M:%S) CI_COMMIT="" CI_TIER=lightspeed \
     jq -nc --arg gate "$name" --arg status $status --arg secs "$secs" --arg log "$log" --rawfile text "$log" \
-      -f "$ROOT/bench/ci/record.jq" > "$TMP/$name.rec"
+      -f "$ROOT/tools/bench/ci/record.jq" > "$TMP/$name.rec"
   jq -c --arg s "$ST_START" --arg e "$ST_END" --argjson q "$ST_QUIET" --argjson o "$ST_OTHERS" \
     '{status, numbers: (.numbers // {}), lines: (.lines // []), st: {start: $s, end: $e, quiet: $q, others: $o}}' "$TMP/$name.rec" > "$TMP/$name.json"
   say "$name: $status  $(jq -r '.lines[:4] | join(" | ")' "$TMP/$name.json")"

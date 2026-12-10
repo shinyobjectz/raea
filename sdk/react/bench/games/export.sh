@@ -14,7 +14,7 @@
 cd "$(dirname "$0")/../.." || exit 1
 REACT=$(pwd)
 ROOT=$(cd .. && pwd)
-. "$ROOT/bench/lib/compare.sh"
+. "$ROOT/tools/bench/lib/compare.sh"
 SECS=${SECS:-5}
 # outside the repo, and away from TMPDIR's other users
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/raea-game-export.XXXXXX")

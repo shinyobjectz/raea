@@ -7,7 +7,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
-. "$ROOT/bench/lib/compare.sh"
+. "$ROOT/tools/bench/lib/compare.sh"
 export RAEA_BIN="$HERE/motion.sh"
 OUT=${TMPDIR:-/tmp}/raea-bevy-check
 mkdir -p "$OUT"

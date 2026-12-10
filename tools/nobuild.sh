@@ -82,7 +82,7 @@ causes() {
   # what the scan can't find, written down as it's found (docs/nobuild/manual.tsv)
   [ -f docs/nobuild/manual.tsv ] && grep -v '^#' docs/nobuild/manual.tsv
   # Bevy plugins a project may declare (engine/runtime/bevy-plugins' declared features: each needs tools/bevy-plugins.sh build)
-  awk '/>>> declared features/{p=1; next} /<<< declared features/{p=0} p && /^[a-z0-9_-]+ *=/{split($0, a, " "); print "plugin\t" a[1] "\tengine/bevy-plugins/Cargo.toml:" NR}' engine/runtime/bevy-plugins/Cargo.toml
+  awk '/>>> declared features/{p=1; next} /<<< declared features/{p=0} p && /^[a-z0-9_-]+ *=/{split($0, a, " "); print "plugin\t" a[1] "\tengine/runtime/bevy-plugins/Cargo.toml:" NR}' engine/runtime/bevy-plugins/Cargo.toml
 }
 
 scan() {

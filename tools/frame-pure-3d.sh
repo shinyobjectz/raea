@@ -7,7 +7,7 @@
 #   tools/frame-pure-3d.sh [REPRO.tsx...]      (RAEA_BIN: the raea to render with; default target/release/raea)
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-. "$ROOT/bench/lib/compare.sh"
+. "$ROOT/tools/bench/lib/compare.sh"
 R=${RAEA_BIN:-$ROOT/target/release/raea}
 BAR0=${FRAME_PURE_BAR:-0.999}
 BAR=$BAR0

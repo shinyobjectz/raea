@@ -2,7 +2,7 @@
 # The bench checks' frame comparison, sourced by every script that scores two frames by SSIM so that all of them
 # measure the same thing. POSIX sh: sh, bash and zsh scripts source it alike.
 #
-#   . "$ROOT/bench/lib/compare.sh"
+#   . "$ROOT/tools/bench/lib/compare.sh"
 #   s=$(ssim A B [FILTER_A [FILTER_B]])
 #
 # ssim prints ffmpeg's SSIM of two images, both read as 8-bit RGB (an alpha channel is dropped, not blended): the

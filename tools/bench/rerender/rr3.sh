@@ -19,7 +19,7 @@ BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${1:-${TMPDIR:-/tmp}/raea-rr3}
 CHECKS=${2:-equal join page}
 Q=${QUALITY:-high}
-FILM=$ROOT/bench/rerender/film.tsx
+FILM=$ROOT/tools/bench/rerender/film.tsx
 # segments on (RAEA_SEGMENTS=1, while RR3 is opt-in); the one-run render turns them off with RAEA_SEGMENTS=0
 export RAEA_EXPORT_CACHE=0 RAEA_SEGMENTS=1 RAEA_SEGMENTS_TRACE=1 RAEA_AUDIO_MUTE=1
 mkdir -p "$OUT"
@@ -67,7 +67,7 @@ join() {
 
 page() {
   local t n got
-  t=$(render "$ROOT/bench/rerender/pages.tsx" pages "$OUT/pages.mp4") || return 1
+  t=$(render "$ROOT/tools/bench/rerender/pages.tsx" pages "$OUT/pages.mp4") || return 1
   read -r n _ <<< "$(segs "$OUT/pages.mp4.log")"
   got=$(frames "$OUT/pages.mp4")
   printf '{"segments": %s, "frames": %s, "seconds": %s}\n' "${n:-0}" "$got" "$t" | tee "$OUT/page.json"

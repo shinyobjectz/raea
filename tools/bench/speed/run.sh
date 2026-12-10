@@ -18,7 +18,7 @@
 # machine is slower: read the range before the median, and the load printed with each line.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-HERE=$ROOT/bench/p26-baseline
+HERE=$ROOT/tools/bench/p26-baseline
 # shellcheck source=tools/bench/p26-baseline/lib.sh
 . "$HERE/lib.sh"
 BIN=${1:-${RAEA_BIN:-$ROOT/target/release/raea}}

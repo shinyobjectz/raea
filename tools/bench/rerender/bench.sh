@@ -23,7 +23,7 @@ BIN=${RAEA_BIN:-$ROOT/target/release/$EXE}
 OUT=${1:-${TMPDIR:-/tmp}/raea-rerender-bench}
 P=${P:-3}
 MODES=${MODES:-chunked one}
-FILM=$ROOT/bench/rerender/film.tsx
+FILM=$ROOT/tools/bench/rerender/film.tsx
 [ -x "$BIN" ] || { echo "bench: no raea at $BIN (set RAEA_BIN)"; exit 2; }
 command -v jq > /dev/null || { echo "bench: needs jq"; exit 2; }
 mkdir -p "$OUT"

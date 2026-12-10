@@ -27,7 +27,7 @@ case $arch in
   *) die "RAEA_WIN_ARCH is $arch: x64 or arm64" ;;
 esac
 root=$(cd "$(dirname "$0")/../.." && pwd)
-setup=$root/io/assets/src/setup.rs
+setup=$root/engine/io/assets/src/setup.rs
 const() { sed -n "s/^const $1: &str = \"\\(.*\\)\";$/\\1/p" "$setup"; }
 sha() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
 fetch() { curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$2" "$1" || die "couldn't download $1"; [ "$(sha "$2")" = "$3" ] || die "$1 isn't the $3 pinned"; }

@@ -20,7 +20,7 @@
 # Build first: lane build -- cargo build --release -p raea-cli.
 cd "$(dirname "$0")/../.." || exit 2
 REPO=$(cd .. && pwd)
-. "$REPO/bench/lib/compare.sh"
+. "$REPO/tools/bench/lib/compare.sh"
 LIST=${1:-bench/corpus/list.txt}
 FILTER=${2:-}
 BIN=$PWD/target/release/raea

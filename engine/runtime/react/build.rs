@@ -9,7 +9,7 @@ use std::process::Command;
 fn main() {
     println!("cargo:rerun-if-changed=../../../apps/bundle/src");
     println!("cargo:rerun-if-changed=../../../apps/bundle/Cargo.toml");
-    println!("cargo:rerun-if-changed=../../engine/bundle/Cargo.lock");
+    println!("cargo:rerun-if-changed=../../../apps/bundle/Cargo.lock");
     println!("cargo:rerun-if-env-changed=RAEA_BUNDLE_SKIP");
     let name = match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("macos") => "libraea_bundle.dylib",

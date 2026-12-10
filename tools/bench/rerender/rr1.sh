@@ -20,7 +20,7 @@ ROOT=$PWD
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${1:-${TMPDIR:-/tmp}/raea-rr1}
 CHECKS=${2:-equal ramp play}
-FILM=$ROOT/bench/rerender/film.tsx
+FILM=$ROOT/tools/bench/rerender/film.tsx
 export RAEA_EXPORT_CACHE=0
 mkdir -p "$OUT"
 fail=0
@@ -56,7 +56,7 @@ equal() {
 }
 
 ramp() {
-  local src=$ROOT/bench/rerender/ramp.tsx same=0 diff=0 worst=1 i s v end
+  local src=$ROOT/tools/bench/rerender/ramp.tsx same=0 diff=0 worst=1 i s v end
   rm -rf "${OUT:?}/ramp"; mkdir -p "$OUT/ramp/stills"
   "$BIN" render "$src" --composition ramp -o "$OUT/ramp/piece" > "$OUT/ramp.log" 2>&1 || { echo "ramp: the piece failed: $(grep -E 'REFUSED|error' "$OUT/ramp.log" | head -2)"; return 1; }
   : > "$OUT/ramp-differ.txt"

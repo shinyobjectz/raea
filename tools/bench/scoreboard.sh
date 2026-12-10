@@ -3,7 +3,7 @@
 # weighted by feel. The harnesses that fill it are tools/bench/lightspeed/*.sh (tools/bench/lightspeed/all.sh runs them all); the
 # table itself is tools/bench/lightspeed/scoreboard.jq.
 #   tools/bench/scoreboard.sh [--json]
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 RESULTS=$HOME/Library/Logs/raea/lightspeed/results.jsonl
 CI=$HOME/Library/Logs/raea/ci/history.jsonl
 json=0
@@ -24,5 +24,5 @@ behind=$(jq -Rsr '[split("\n")[] | fromjson? | select(type == "object" and .quie
   done | jq -Rsc '[split("\n")[] | select(. != "") | split(" ") | {(.[0]): (.[1] | tonumber)}] | add // {}')
 
 if [ $json = 1 ]; then out=(--indent 1); else out=(-r); fi
-jq -n "${out[@]}" -L "$ROOT/bench/lightspeed" --rawfile results "$RESULTS" --rawfile ci "$CI" --argjson evals "$evals" \
-  --argjson behind "$behind" --arg json $json -f "$ROOT/bench/lightspeed/scoreboard.jq"
+jq -n "${out[@]}" -L "$ROOT/tools/bench/lightspeed" --rawfile results "$RESULTS" --rawfile ci "$CI" --argjson evals "$evals" \
+  --argjson behind "$behind" --arg json $json -f "$ROOT/tools/bench/lightspeed/scoreboard.jq"

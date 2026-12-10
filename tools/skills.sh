@@ -162,7 +162,7 @@ hand serves 7477 unless RAEA_PAGE_MCP_PORT says otherwise (0: none). The conform
 the app through `input` and `ui`.
 
 MD
-  perl -0ne 'while (/\{"name": "([a-z_]+)", "description": (?:"((?:[^"\\]|\\.)*)"|format!\("((?:[^"\\]|\\.)*)")/g) { my ($n, $d) = ($1, $2 // $3); $d =~ s/\\"/"/g; $d =~ s/\{\}/page/g; print "## $n\n\n$d\n\n" }' "$ROOT/engine/page/host/src/mcp.rs"
+  perl -0ne 'while (/\{"name": "([a-z_]+)", "description": (?:"((?:[^"\\]|\\.)*)"|format!\("((?:[^"\\]|\\.)*)")/g) { my ($n, $d) = ($1, $2 // $3); $d =~ s/\\"/"/g; $d =~ s/\{\}/page/g; print "## $n\n\n$d\n\n" }' "$ROOT/engine/runtime/blitz/host/src/mcp.rs"
 }
 
 gen_files() {
@@ -269,7 +269,7 @@ help_stale() {
   local built newest
   built=$(stat -f %m "$R" 2>/dev/null || stat -c %Y "$R")
   # the history is the binary's own checkout's (an L0 export has none)
-  local co; co=$(cd "$(dirname "$(realpath "$R")")/../.." 2>/dev/null && pwd); [ -f "$co/engine/cli/src/cli.rs" ] || co=$ROOT
+  local co; co=$(cd "$(dirname "$(realpath "$R")")/../.." 2>/dev/null && pwd); [ -f "$co/apps/cli/src/cli.rs" ] || co=$ROOT
   newest=$(git -C "$co" log -1 --no-merges --format=%at -- apps/cli/src apps/check/src apps/game/src apps/tools/src apps/engines/src engine/runtime/react/src/scene.rs engine/runtime/react/src/scene 2>/dev/null)
   [ -n "$newest" ] && [ "$built" -lt "$newest" ]
 }

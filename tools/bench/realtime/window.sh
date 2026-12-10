@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../../.." || exit 2
 ROOT=$PWD
 export RAEA_AUDIO_MUTE=1 RAEA_HOME=$ROOT RAEA_EXPORT_CACHE=0 RAEA_STARTUP_TRACE=1 RAEA_BAKE_TRACE=1
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
-ROWS=${RT_WINDOW_ROWS:-$ROOT/bench/realtime/window.tsv}
+ROWS=${RT_WINDOW_ROWS:-$ROOT/tools/bench/realtime/window.tsv}
 RUNS=${RUNS:-2}
 OUT=${RT_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/raea-rt-window.XXXXXX")}
 mkdir -p "$OUT"

@@ -7,7 +7,7 @@
 # Build first: lane build -- cargo build --release -p raea-cli -j 6
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
-. "$ROOT/bench/lib/compare.sh"
+. "$ROOT/tools/bench/lib/compare.sh"
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${TMPDIR:-/tmp}/raea-bevy-check
 mkdir -p "$OUT"

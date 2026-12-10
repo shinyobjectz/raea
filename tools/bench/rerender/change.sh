@@ -21,8 +21,8 @@ span() { echo "$1 $2" | awk '{printf "%.3f", $2 - $1}'; }
 # the note: shot 4 warmer, a little colour back, harder, under a stronger sun
 NOTE=$OUT/note
 mkdir -p "$NOTE"
-cp "$ROOT/bench/rerender/film.tsx" "$NOTE/film.tsx"
-sed 's/^export const NOIR = .*/export const NOIR = { saturation: 0.25, contrast: 1.5, temperature: 0.04, sun: 45000, ambient: 250 };/' "$ROOT/bench/rerender/shots.tsx" > "$NOTE/shots.tsx"
+cp "$ROOT/tools/bench/rerender/film.tsx" "$NOTE/film.tsx"
+sed 's/^export const NOIR = .*/export const NOIR = { saturation: 0.25, contrast: 1.5, temperature: 0.04, sun: 45000, ambient: 250 };/' "$ROOT/tools/bench/rerender/shots.tsx" > "$NOTE/shots.tsx"
 grep -q 'saturation: 0.25, contrast: 1.5' "$NOTE/shots.tsx" || { echo "change: shots.tsx's NOIR line wasn't found to change"; exit 1; }
 
 status=0

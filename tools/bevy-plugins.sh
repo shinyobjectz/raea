@@ -55,16 +55,16 @@
 # authors import as raea/plugins/<name> (docs/plugins.feature PL1).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-CRATE=$ROOT/engine/bevy-plugins
+CRATE=$ROOT/engine/runtime/bevy-plugins
 TOML=$CRATE/Cargo.toml
 DECLARED=$CRATE/src/declared.rs
 # most calls live in their own crate (raea-bevy-calls): a declaration's "calls" module is there when its file is,
 # else in this one (calls that need the bridge, avian's)
-CALLS=$ROOT/engine/bevy-calls
+CALLS=$ROOT/engine/runtime/bevy-calls
 CALLS_TOML=$CALLS/Cargo.toml
 # and most adapters in theirs (raea-bevy-adapters), the same way: there when the file is, else in this crate (the ones
 # that need its bridge, lightyear's)
-ADAPTERS=$ROOT/engine/bevy-adapters
+ADAPTERS=$ROOT/engine/runtime/bevy-adapters
 ADAPTERS_TOML=$ADAPTERS/Cargo.toml
 SDK=$ROOT/target/release/raea-bevy-sdk
 

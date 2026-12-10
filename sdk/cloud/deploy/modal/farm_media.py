@@ -109,7 +109,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
         have = size_of(os.path.join(cache, oid))
         held[id(o)] = have is not None and (have == size or (size <= 0 and bool(o.get("href"))))
     # a hash alone doesn't open the cache: the job's URL, signed for its account, has to answer for each file it holds.
-    # All at once: one after another, a Dutch cut's 37 takes took 33 s of its job's start (12-08, round 75)
+    # All at once: one after another, a client D cut's 37 takes took 33 s of its job's start (12-08, round 75)
     probes = [o for o in objects if o.get("href") and held[id(o)]]
     if probes:
         t = time.time()
@@ -118,7 +118,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
         log(f"raea farm: {len(probes)} cached media files' links answered in {time.time() - t:.1f} s")
     # each take under its own name in a folder of the job's beside its work (JOB/named/OID/NAME), made here: in the
     # cache's own (cache/named/OID/NAME) each take's folder was read again from the volume after every reload, 20-55 ms
-    # a take, and a Body Shop cut's 52 takes, all already here, took 13 s of its job's start (12-08, round 82: 366
+    # a take, and a client B cut's 52 takes, all already here, took 13 s of its job's start (12-08, round 82: 366
     # stats in 10.6 s, profiled on a fresh container; asked 32 at once they took as long, at 240 s of CPU)
     job = os.path.abspath(work)
     names = os.path.join(os.path.dirname(job), "named") if os.path.basename(job) == "work" else None

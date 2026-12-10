@@ -1,6 +1,6 @@
 """What's in a frame, for raea goal check's frames and place packs (sdk/goal): where people are (a mask, hands and arms included),
 their faces, and the things a person holds or a shot is about (a dog, a phone, a cup), so text isn't laid over them and
-a clear place for it can be found (11-29, Shane on Dutch: "text being weirdly placed over footage where it blocks a
+a clear place for it can be found (11-29, Shane on client D: "text being weirdly placed over footage where it blocks a
 person or place, dont we have methods of correctly guessing where text needs to go based on the scene?").
 
 Four small ONNX models from OpenCV's zoo, on the CPU through cv2.dnn, each pinned by its hash in farm.py's image:

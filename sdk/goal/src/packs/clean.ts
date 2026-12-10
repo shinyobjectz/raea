@@ -1,6 +1,6 @@
 // A clip that cuts a word, said with the span to use in its place: the nearest frames where each bad edge cuts nothing,
 // found with the render check's own test (editPoints, as takeGaps runs it over a whole take), so the agent puts the
-// numbers in and is done. 12-08, round 88: Dutch's agent snapped its clips with its own rule (a word's start less 60 ms,
+// numbers in and is done. 12-08, round 88: client D's agent snapped its clips with its own rule (a word's start less 60 ms,
 // its end plus 40 ms), which lands inside the next word where words run on, and four prechecks of about 80 s each found
 // the same 20 cut words; the faults named a boundary, and the USE span only `raea check TAKE IN-OUT` prints.
 import path from "node:path"

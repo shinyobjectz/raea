@@ -21,7 +21,7 @@ export type Word = { text: string; from: number; to: number };
 
 /** A transcript's words less the runs it squeezed: three or more words each SQUEEZED s long or less, all starting within
  *  50 ms of the first. No one says three words in 50 ms; a transcriber writes them when it hears a phrase twice and
- *  times the copy at one instant (12-05, run 28: Body Shop's "Sign up for the news, sign up for the newsletter" came
+ *  times the copy at one instant (12-05, run 28: client B's "Sign up for the news, sign up for the newsletter" came
  *  as "Sign up for the news sign up for the newsletter" with "up for the news sign" all at 10.32-10.34 s, raea cut took
  *  the line from that "sign", and the CTA clip started inside "up") */
 export const SQUEEZED = 0.03;

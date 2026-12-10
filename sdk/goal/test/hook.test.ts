@@ -10,7 +10,7 @@ const levels = (words: { start: number; end: number }[], secs: number, on = -18,
   Array.from({ length: Math.ceil(secs * 100) }, (_, i) => (words.some((w) => i / 100 >= w.start && i / 100 < w.end) ? on : off))
 
 test("Voted's opening: 1.5 s of a silent whiteboard before the first word is dead air", () => {
-  const words = W([["Do", 1.54, 1.6], ["you", 1.6, 1.76], ["use", 1.76, 2.0], ["Elfster?", 2.0, 2.46]])
+  const words = W([["Do", 1.54, 1.6], ["you", 1.6, 1.76], ["use", 1.76, 2.0], ["client E?", 2.0, 2.46]])
   const { hook } = hookAndGaps(words, levels(words, 4))
   expect(hook).toHaveLength(1)
   expect(hook[0].level).toBe("error")
@@ -32,13 +32,13 @@ test("gaps: tight in the hook, only long ones after it", () => {
 })
 
 test("tighten() cuts only between words, leaves a pad on each, and the lead-in down to a pad", () => {
-  const words = W([["Do", 1.54, 1.6], ["you", 1.6, 1.76], ["use", 1.76, 2.0], ["Elfster?", 2.0, 2.46], ["I", 3.4, 3.5], ["do", 3.5, 3.7]])
+  const words = W([["Do", 1.54, 1.6], ["you", 1.6, 1.76], ["use", 1.76, 2.0], ["client E?", 2.0, 2.46], ["I", 3.4, 3.5], ["do", 3.5, 3.7]])
   const { keep, cuts } = tighten(words)
   expect(cuts[0]).toEqual({ from: 0, to: 1.46 })
   // every word lies whole inside what's kept
   for (const w of words) expect(keep.some((k) => k.from <= w.start - 0.079 && k.to >= w.end + 0.079 - 1e-9 || (k.from <= w.start && k.to >= w.end))).toBe(true)
-  // the 0.94 s gap after "Elfster?" (past the 3 s hook? no: it starts at 2.46) is left at the hook's 0.16 s
-  const left = airGaps(words).find((g) => g.after === "Elfster?")!
+  // the 0.94 s gap after "client E?" (past the 3 s hook? no: it starts at 2.46) is left at the hook's 0.16 s
+  const left = airGaps(words).find((g) => g.after === "client E?")!
   const taken = cuts.filter((c) => c.from >= left.from && c.to <= left.to).reduce((n, c) => n + c.to - c.from, 0)
   expect(+(left.seconds - taken).toFixed(2)).toBe(0.16)
 })

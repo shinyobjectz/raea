@@ -64,7 +64,7 @@ export function projectRoot(composition: string, cwd: string, stop = os.homedir(
 /** the most stills a render draws here, on the box's CPU, instead of on the farm (RAEA_CLOUD_STILLS_HERE; 0 sends all) */
 const STILLS_HERE = Number(process.env.RAEA_CLOUD_STILLS_HERE ?? 12)
 
-/** Why a render of a few stills is drawn here, or null for one that goes to the farm. 12-07, round 50: five of Dutch's
+/** Why a render of a few stills is drawn here, or null for one that goes to the farm. 12-07, round 50: five of client D's
  *  stills drew in 0.6 s on the farm and came back after 104.8 s (the job sent, started and fetched back), and every run
  *  looked at stills once to three times before its first cut; drawn here they took 14.7 s. A still is a look for the
  *  agent (review/), never published, so it reads the light copies here. */
@@ -105,7 +105,7 @@ export function plan(args: string[], cwd: string, root?: string): Plan | string 
     if (inside(r, abs)) out.push(path.relative(r, abs) || ".")
     else if (WRITES.has(flag)) {
       // a file at the top of the project, not in a folder: the folder isn't sent, and a still's writer (unlike a video's
-      // encoder) doesn't make one, so a PNG made outside the project was never written (11-25, StreetTalk's storyboards)
+      // encoder) doesn't make one, so a PNG made outside the project was never written (11-25, the agency's storyboards)
       const rel = `.raea-cloud-out-${moves.length}-${path.basename(abs)}`
       moves.push({ from: rel, to: abs })
       out.push(rel)
@@ -115,7 +115,7 @@ export function plan(args: string[], cwd: string, root?: string): Plan | string 
 }
 
 /** `--at 10 40 400` read as `--at 10,40,400`: frames after --at given with spaces (or "10, 40") are one list. raea
- *  render takes one argument besides its flags and refused the rest (12-07, round 53: a Body Shop agent's stills call
+ *  render takes one argument besides its flags and refused the rest (12-07, round 53: a client B agent's stills call
  *  failed on "40"), a call any agent can make that has only one meaning */
 export function joinAt(args: string[]): string[] {
   const i = args.indexOf("--at")

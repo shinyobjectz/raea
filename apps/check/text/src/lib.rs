@@ -92,7 +92,7 @@ impl Run {
 /// The brand kit the cut was styled from (brand/ at or above the manifest's or the video's folder, as render finds
 /// brand.css): a kit `raea brand` read from a thin fetch that nobody corrected by hand is a placeholder, and a brand.css
 /// with no brand.json beside it wasn't read from the brand at all, both P2: where a kit came from is a note for the person
-/// at sign-off, not a fault in the cut (12-05, run 39: all four of Body Shop's cuts held an error for a fetch of the
+/// at sign-off, not a fault in the cut (12-05, run 39: all four of client B's cuts held an error for a fetch of the
 /// brand's site that read 40 of its 95 colour and face variables)
 pub fn brand_kit(near: &[&str], issues: &mut Vec<Issue>, passed: &mut Vec<String>) {
     let mut seen = std::collections::HashSet::new();
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn the_right_zone_starts_where_the_apps_buttons_do() {
         let right = |y: f64| {
-            let m = serde_json::json!({"fps": 1.0, "frames": [{"frame": 0, "text": [{"text": "THE BODY SHOP", "box": [134.0, y, 812.0, 112.0]}]}]});
+            let m = serde_json::json!({"fps": 1.0, "frames": [{"frame": 0, "text": [{"text": "SAMPLE BRAND", "box": [134.0, y, 812.0, 112.0]}]}]});
             let (mut issues, mut passed) = (vec![], vec![]);
             text_rules(&text_runs(&m), None, 1080.0, 1920.0, None, None, &mut issues, &mut passed);
             issues.into_iter().filter(|i| i.rule == "safe-area").map(|i| i.says).collect::<String>()

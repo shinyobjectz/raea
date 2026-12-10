@@ -78,10 +78,10 @@ BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 RAEA_GPUS = os.environ.get("RAEA_FARM_RAEA_GPUS", "T4,A10,L4").split(",")
 BLENDER_GPUS = os.environ.get("RAEA_FARM_BLENDER_GPUS", "L40S,RTX-PRO-6000,L4").split(",")
 # Modal Team's GPU limit is 50 for the workspace, and each GPU function (raea's, Blender's) has this cap: 24 each.
-# At Starter's 10, round 44 (12-07) queued a Dutch cut's 31 SIGILL'd parts behind the other cuts' for minutes
+# At Starter's 10, round 44 (12-07) queued a client D cut's 31 SIGILL'd parts behind the other cuts' for minutes
 GPUS = int(os.environ.get("RAEA_FARM_GPUS", "24"))
 # one job's GPUs unless it asks for more: a 1,150-frame cut took all 10 (each drawing 10-20 s), so every other render in
-# the workspace queued behind it with nothing said (11-30, StreetTalk's three agents); 4 lets two or three render at once
+# the workspace queued behind it with nothing said (11-30, the agency's three agents); 4 lets two or three render at once
 # 8 since 12-07 (Team's 24 GPUs a function): a 3D job's parts no longer queue behind a cap set for Starter's 10
 JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "8"))
 # the containers with no GPU a job's video with no 3D is drawn on at once (raea_cpu_run), and the farm's in all: no
@@ -91,11 +91,11 @@ JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "8"))
 # Not 48 (12-07, round 46): with three projects' cuts out at once, about 190 containers started together, and each run's
 # raea start and end (the bundle, the fonts, each full-size take opened and read on from its keyframe, all off the
 # volume) went from 28-34 s to 58-80 s against 10 s of its own frames. The slowest run rose from 55-66 s to 88 s, the
-# keys read in 25-33 s instead of 8-10, and the first stops came later (Dutch 13.0 min, was 10.0). A run's start is
+# keys read in 25-33 s instead of 8-10, and the first stops came later (client D 13.0 min, was 10.0). A run's start is
 # paid per run, and runs contend, so more of them is slower
 JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
 # 800 since 12-07: a round of three street-interview projects asks for 576 at once (18 cuts of 32 parts). At 200 (Modal
-# Starter's 250 in all) round 44's Dutch cuts drew in 147-200 s, their slowest part 46-93 s and the rest waiting for
+# Starter's 250 in all) round 44's client D cuts drew in 147-200 s, their slowest part 46-93 s and the rest waiting for
 # containers. Modal Team holds a workspace to 5,000 or more; a part costs the same however many run at once
 CPUS = int(os.environ.get("RAEA_FARM_CPUS", "800"))
 ROOT = "/farm"
@@ -163,7 +163,7 @@ image = (
           "RAEA_SAO": "/models/sao",
           # a video's runs encoded by the ffmpeg CLI's libx264 at the quality's CRF (master 11), not openh264 at a
           # bitrate: openh264's near-blacks stepped into blocks even at master's 37.7 Mbps, raea check's blotching
-          # failed every Dutch cut, and its agent re-encoded each one with x264 after the render (11-30)
+          # failed every client D cut, and its agent re-encoded each one with x264 after the render (11-30)
           "RAEA_MEDIA": "ffmpeg"})
     # a test farm's own raea (deploy/modal/build.py: an engine change built into the volume, timed here before a release
     # carries it): RAEA_FARM_BUILD=NAME at the deploy. The live farm has none, and runs the release above
@@ -210,7 +210,7 @@ else:
 app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
 # a finished job's packing and its removal: tar and zstd on the volume, and none of raea, Vulkan or Blender. On the
 # farm's own image a cold pack_out took 21 s to answer where a warm one took 5.6 s and its reload and tar 1.5 s
-# (12-08, round 70: Dutch's 100 MB cuts reached the box 13-84 s after their job ended, the box waiting 12-32 s for
+# (12-08, round 70: client D's 100 MB cuts reached the box 13-84 s after their job ended, the box waiting 12-32 s for
 # the first byte). Its modules and RAEA_VERSION too: this file imports them, and reads the version, in every container
 SMALL = modal.Image.debian_slim(python_version="3.12").apt_install("zstd").env({"RAEA_VERSION": RAEA}).add_local_python_source(*SOURCES)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)
@@ -221,7 +221,7 @@ logs = modal.Dict.from_name("raea-farm-logs", create_if_missing=True)
 secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_SECRET", "raea-farm"))
 # GROQ_API_KEY: /v1/words is Whisper large-v3 on Groq and nothing else (12-06, Shane: "in the cloud we ONLY use groq
 # whisper ONLY"). Parakeet on Modal (raea-words) was tried first from 12-03; on 12-06 its aligner stalled for every
-# take of a StreetTalk round, the box's calls timed out, and no run could cut
+# take of an agency round, the box's calls timed out, and no run could cut
 groq_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_GROQ_SECRET", "raea-farm-groq"))
 GROQ_WHISPER = os.environ.get("RAEA_GROQ_WHISPER", "whisper-large-v3")
 # a CPU render (the coordinator's sound pass) on lavapipe, with EGL's vendors hidden (docs/cloud.feature CL13)
@@ -229,10 +229,10 @@ GROQ_WHISPER = os.environ.get("RAEA_GROQ_WHISPER", "whisper-large-v3")
 # them on AVX-512 hosts it tunes as Zen 4/5 (ymm16-31 in VEX-encoded instructions; llvm-project #169009, mesa#16702;
 # trixie's Mesa is built with LLVM 19). And on AMD family 25 model 1 (Zen 3, EPYC Milan) under Modal's gVisor, its AVX
 # code dies of SIGILL every time, printing nothing, while SSE4.1 draws the same frames (12-06, round 42: 10-30 of a
-# Dutch cut's 32 parts; each one drew again on the same container with sse4.1, and failed with avx, 128-bit vectors or
+# client D cut's 32 parts; each one drew again on the same container with sse4.1, and failed with avx, 128-bit vectors or
 # no cap at all). SSE4.1 draws there but is no answer: without F16C lavapipe has no 16-bit floats, so wgpu gives its
 # shaders no unpack2x16float and Vello's page shader won't compile, and every page drew black (12-07, raea-farm-m: a
-# Dutch cut black from 22 s, its parts all "drawn"). So lavapipe draws at AVX, and a host it can't draw on refuses its
+# client D cut black from 22 s, its parts all "drawn"). So lavapipe draws at AVX, and a host it can't draw on refuses its
 # CPU runs at once (they go to a GPU, farm_plan._landed) and draws a GPU container's soft frames on the GPU itself
 def cpu_id():
     """(vendor, family, model, flags) of this container's CPU, from its first /proc/cpuinfo entry"""
@@ -255,7 +255,7 @@ def cpu_key(cpu=None):
 
 # hosts whose CPU runs are refused before they start: none. Zen 3 (AMD family 25 model 1) dies of SIGILL at AVX on some
 # hosts only (round 42: 3-4 of a cut's 32 parts), and under load nearly every CPU container is one: refused, 30-32 of
-# each Dutch cut's 32 parts went to the 10 GPUs and a cut took 189-384 s (12-07, round 43). A run that dies of SIGILL
+# each client D cut's 32 parts went to the 10 GPUs and a cut took 189-384 s (12-07, round 43). A run that dies of SIGILL
 # goes to a GPU (farm_plan._landed), and one lavapipe drew black is a failure too (lavapipe_failed)
 NO_LAVAPIPE = set()
 
@@ -269,7 +269,7 @@ def lavapipe_here(cpu=None):
 LAVAPIPE = lavapipe_here()
 CPU_ENV = {"VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/lvp_icd.json", "__EGL_VENDOR_LIBRARY_DIRS": "/nonexistent", "GALLIUM_OVERRIDE_CPU_CAPS": "avx"}
 # what lavapipe says when a shader it was given won't compile (the frame is "drawn", black: above), and what raea says
-# of a frame that came out black where its page shows something (12-07, raea-farm-m: a Dutch cut's first 36 frames,
+# of a frame that came out black where its page shows something (12-07, raea-farm-m: a client D cut's first 36 frames,
 # drawn on a CPU host that isn't Zen 3, came back black with this warning and the run "drawn")
 SHADER_FAILED = re.compile(r"Shader requires capability|ShaderModule with '[^']*' label is invalid")
 DREW_BLACK = re.compile(r"drew all black on two draws, though the page shows")
@@ -300,14 +300,14 @@ CACHES = {"__GL_SHADER_DISK_CACHE": "1", "__GL_SHADER_DISK_CACHE_PATH": f"{ROOT}
           # lavapipe's compiled shaders, one file each, so every container's commit adds its own and none overwrites
           # another's. Its default, one database file under XDG_CACHE_HOME, every part's container rewrote at once, and
           # the volume kept one copy from 11-30: a new CPU container compiled Vello's shaders again as it opened the page,
-          # 17-26 s of a part's 22-28 s start against 3-4 s from the cache (12-08, round 70: Dutch's 32-part cuts, each
+          # 17-26 s of a part's 22-28 s start against 3-4 s from the cache (12-08, round 70: client D's 32-part cuts, each
           # one's slowest run opening the page 14-23 s after its settings arrived). One folder for each kind of CPU
           # (cpu_key): lavapipe's own key is the same on every host under GALLIUM_OVERRIDE_CPU_CAPS, but LLVM still tunes
           # a shader for the CPU it compiles on, so a Zen 4 or Intel host's shaders hold GFNI (vgf2p8affineqb), and a Zen 3
           # host that read them from the shared folder died of SIGILL on its first frame (12-08, round 74: 29-56 crashed
-          # runs a Dutch cut; the same cut drew on Zen 3 with no cache, and crashed once Intel and Zen 5 had filled it)
+          # runs a client D cut; the same cut drew on Zen 3 with no cache, and crashed once Intel and Zen 5 had filled it)
           "MESA_SHADER_CACHE_DIR": f"{ROOT}/cache/mesa-cpu/{cpu_key()}", "MESA_DISK_CACHE_MULTI_FILE": "1", "MESA_SHADER_CACHE_MAX_SIZE": "1G",
-          # but a composition's bundle on this container's own disk (12-05, Dutch run 6: a job's 32 parts each missed the
+          # but a composition's bundle on this container's own disk (12-05, client D run 6: a job's 32 parts each missed the
           # shared cache at once, wrote the same file and committed it, and parts that read it mid-commit got zeros:
           # "bundle.js: String contained internal null bytes", up to 23 of a cut's 32 parts sent back to the 10 GPUs)
           "RAEA_BUNDLE_CACHE": "/tmp/raea-bundles"}
@@ -362,7 +362,7 @@ def run(cmd, cwd=None, env=None, timeout=6 * 3600):
 
 def unread(args):
     """the job folder's top folders its command never writes, left out of its snapshots: .git always, and a render's
-    footage/ (12-07: of a Dutch cut's 308 files, 134 were its footage and 59 its .git, and listing the folder took 2.7 s
+    footage/ (12-07: of a client D cut's 308 files, 134 were its footage and 59 its .git, and listing the folder took 2.7 s
     as the job began and 5.5 s as it ended; `raea words` writes its words beside the footage, so it keeps footage/)"""
     out = {".git"}
     if args[:1] == ["render"] and not any(a.startswith("footage") for a in args):
@@ -503,7 +503,7 @@ def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, firs
     if r.get("code") == -4:
         # this host's lavapipe dies of SIGILL every time it draws (Zen 3 under gVisor, farm-parts-volume-sigill): it
         # takes no more runs, so the coordinator's retry on another CPU container can't land here (12-07, round 57: a
-        # Body Shop cut's crashed runs all went to the GPUs, and its pass took 435 s)
+        # client B cut's crashed runs all went to the GPUs, and its pass took 435 s)
         LAVAPIPE = False
         try:
             modal.experimental.stop_fetching_inputs()
@@ -562,7 +562,7 @@ def _sha(path):
 
 
 # a job's folder handed to its runs by value (12-08, round 65): a run on a warm container couldn't see the job's `ready`
-# mark until it reloaded the volume (17-39 s of a Dutch cut's runs, 32 runs a cut), and the coordinator's commit of the
+# mark until it reloaded the volume (17-39 s of a client D cut's runs, 32 runs a cut), and the coordinator's commit of the
 # mark took 13-89 s with a round's cuts at once, while the folder itself is 3-5 MB of code, words and links into the
 # media cache. The coordinator copies it to its own disk at here(id), reads the keys there, and puts the copy and its
 # bundles in this Dict; each run writes it out at the same path (raea keys a bundle by the folder's absolute paths and
@@ -574,7 +574,7 @@ JOBS_HERE = "/tmp/raea-jobs"
 FOLDER_MOST = 48 << 20
 # a file bigger than this stays on the volume, and the copy holds a link to it
 BIG_FILE = 16 << 20
-# why a job's folder went by the volume instead, for its log (12-08, round 66: every Dutch cut went the old way, unsaid)
+# why a job's folder went by the volume instead, for its log (12-08, round 66: every client D cut went the old way, unsaid)
 WHY = {}
 
 
@@ -841,7 +841,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         # what frame 0 brought up to date in the work folder, for the parts after it: a raea before the poteto audit
         # (0.1.17-rc4 and older, what the farm runs until the next release) writes styles.gen.ts there when it's older
         # than the code. Uncommitted, every part's container rewrote it on the volume at once, truncating it under the
-        # others, and 14 of a Dutch cut's parts refused with "couldn't bundle edit.tsx: Unterminated string" (12-05,
+        # others, and 14 of a client D cut's parts refused with "couldn't bundle edit.tsx: Unterminated string" (12-05,
         # run 19: the cut was lost). A raea that compiles it into each bundle's own folder leaves nothing to commit here
         vol.commit()
         return {"code": code, "out": out[-3000:], "s": s, "length": m.get("length"), "fps": m.get("fps"), "w": m.get("width"), "h": m.get("height"), "kind": kind(), "manifest": m, **life()}
@@ -857,7 +857,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
     if video:
         seg = f"/tmp/run-{first:05d}.mp4"
         # the run's own manifest (its frames, each sound cut to them): the coordinator joins the runs' into the render's
-        # (farm_plan.joined), so a cut's whole edit comes back, not frame 0's alone (11-29, Dutch)
+        # (farm_plan.joined), so a cut's whole edit comes back, not frame 0's alone (11-29, client D)
         man = f"/tmp/run-{first:05d}.json"
         code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", seg, "--manifest", man], cwd=work, env={**(env or {}), "RAEA_TIMES": "1", "RAEA_STARTUP_TRACE": f"{time.time() * 1000:.0f}"})
         # a piece whose --at draws only stills (a game's, 12-05: "/tmp/run-00024.mp4: The file extension .mp4 was not
@@ -1060,7 +1060,7 @@ def floor_here(args, work, log):
     the job's files. The box's check fetches the findings (GET /v1/floor/CALL, sdk/goal packs/floor.ts floorAhead) while
     it hears and sees the cut, and measures them itself when that fails. 12-08: measured on the box it was most of a
     cut's check (94-132 s with six at once, round 77); measured in the job (#456) it held each job 84-90 s on a
-    coordinator before the box had its cut (round 78's Body Shop), as long as it saved"""
+    coordinator before the box had its cut (round 78's client B), as long as it saved"""
     a = args[1:] if args and args[0] == "raea" else args
     if not a or a[0] != "render" or "-o" not in a or "--manifest" not in a:
         return
@@ -1162,7 +1162,7 @@ def read_scenes(frames):
 # 37-47 s, and for that long every other call waited (a render's start 48 s, /v1/health 41 s, each job's follow; 12-01).
 # More than SCENE_HERE frames are shared out to these, SCENE_PART each; fewer are read in the API on a thread.
 # A frame takes about 1.3 s (five models), so a part of 6 is about 9 s even warm: a 28 s cut's 57 frames took 8.9 s warm
-# and 12.3 s cold, and each cut's check waited on it (12-07, round 58: Dutch's four publishes 85-93 s each). Parts of 2.
+# and 12.3 s cold, and each cut's check waited on it (12-07, round 58: client D's four publishes 85-93 s each). Parts of 2.
 SCENE_HERE = 2
 SCENE_PART = 2
 
@@ -1170,7 +1170,7 @@ SCENE_PART = 2
 # A finished job's files packed (GET out) and the job removed (DELETE), each in a container of its own, one request at a
 # time: its reload has nothing open to wait for. In the API they waited behind its gate, which holds a reload until no
 # upload is in the volume: with six runs sending folders a finished cut waited up to 100 s, a 503, and again (12-07,
-# round 54: Dutch's cuts ended at 88-173 s and their files reached the box at 122-217 s)
+# round 54: client D's cuts ended at 88-173 s and their files reached the box at 122-217 s)
 @app.function(image=SMALL, cpu=2, memory=4096, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
 def pack_out(id: str, pack: list[str], asked: float = 0.0):
     """the job's packed files in 8 MB pieces, as the API sends them on: whole, one 100 MB cut took 4 s more to come back
@@ -1418,7 +1418,7 @@ def api():
         await coordinate.spawn.aio(id, args, opts)
         return {"id": id}
 
-    # a project's footage by hash, sent once (11-25: StreetTalk's 1.9 GB of interviews went in every render's tar, even
+    # a project's footage by hash, sent once (11-25: The agency's 1.9 GB of interviews went in every render's tar, even
     # one frame's, and three at once ran the box out of memory): the box asks which the farm has, PUTs the rest, and a
     # job's .raea-cloud-media.json names them with no href (farm_media.fetch uses them from the cache)
     @web.post("/v1/blobs/have")

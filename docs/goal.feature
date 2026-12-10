@@ -252,12 +252,12 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And a job that plans a level and whose render found none shows the gate clear
 
   Rule: cuts from a client's brief (MK25-MK27)
-    Shane, 11-25, on StreetTalk's street interview ads, cut by raea cloud agents from three clients' PDF briefs: "you
+    Shane, 11-25, on the agency's street interview ads, cut by raea cloud agents from three clients' PDF briefs: "you
     need to make the process of ingesting the brief more direct, or else it's just context that gets lost. It needs to
     be written as a brief typescript rule that is then enforced ... I need raea make to be the standard". The agents had
-    read the briefs and still shipped what a contract catches: held to one written from Elfster's brief, Gemini's four
+    read the briefs and still shipped what a contract catches: held to one written from client E's brief, Gemini's four
     delivered solos (eight files) had "free, fun, and easy" missing from three, the CTA rewritten in one ("Download
-    Elfster for free in the App Store") and missing from another, no frames check on any final file, and four of the
+    client E for free in the App Store") and missing from another, no frames check on any final file, and four of the
     ten cuts the brief asks for in its out/ folder.
 
     @needs:MK0
@@ -344,7 +344,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         bytes are under 600 KB), and a raea.heartbeat every 20 s repeats the milestones so far for anyone who joins late
 
   Rule: one make, every rule in TypeScript, at four moments (MK30-MK42)
-    Shane, 11-29, after Dutch (StreetTalk, 7 cuts delivered by a raea cloud agent: 5-10 edit points per cut inside a
+    Shane, 11-29, after client D (the agency, 7 cuts delivered by a raea cloud agent: 5-10 edit points per cut inside a
     word, a guest's line 15 dB under the host's, effects 14-20 dB under the voice, a checklist laid on a woman's lap
     and a caption on the dog the shot is about, contact sheets looked at for 3 of the 7 cuts): "we want everything to
     be in TypeScript ... the structure of make and goal as a construct of repeating and working and iterating until
@@ -441,8 +441,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       When the export is written
       Then `raea goal check OUT.mp4 --at render` runs on it with its manifest, and its findings end the render's
         output with the line "fix every ERROR above, then render again" when there's one
-      And on Dutch's cut dutch_angle2_dogroast_gigi_hookb (the box's copy, not in git) it says: an edit point inside a
-        word with the pause to move it to, Gigi's line 15 dB under with the gainDb that evens it, each effect 18 dB
+      And on a client D hook cut (the box's copy, not in git) it says: an edit point inside a
+        word with the pause to move it to, a guest's line 15 dB under with the gainDb that evens it, each effect 18 dB
         under the voice, and the caption over the dog with the clear place under it
       And the box's offload.ts runs nothing of its own after a render: its words, frames and sound calls are gone
 
@@ -459,7 +459,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And it holds a video until its design is judged too, on its frames at full size (FILE.looks/, six through the
         cut, made by `raea goal seen FILE`): `--look "..."`, at least 80 characters on its type, captions, cards and
         end beside a reference and what was changed, since a sheet's tiles show what happens and never how it looks
-        (12-01, Shane on Dutch: "why do components not look good. is it even proofing or reviewing the work?")
+        (12-01, Shane on client D: "why do components not look good. is it even proofing or reviewing the work?")
       And on a Mac the same packs hold through `raea goal seen FILE` (the sheet, shown in the raea app with
         `raea show`) and `raea goal seen FILE "WHAT I SEE AND WOULD CHANGE"`, which write FILE.seen.json; raea cloud's
         publish tool writes it through the same command
@@ -498,7 +498,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK30
     Scenario: MK39. raea cloud's gates are packs: naming, sizes, seen, surprise
       Given raea cloud's naming check (client_concept_variant_v#_size), its one-size-first rule, the publish gate's look
-        and the surprise asked for after Dutch
+        and the surprise asked for after client D
       Then each is a pack: naming and sizes on for a cut, seen on for a cut, surprise off unless the brief turns it on
       And raea cloud's own copies of them are gone
 
@@ -534,10 +534,10 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And tools/legacy-names.sh is that search, run by CI's gates
 
     @needs:MK41
-    Scenario: MK42. Released, then Dutch re-cut on it
+    Scenario: MK42. Released, then client D re-cut on it
       Given the release that carries MK30-MK41 (published when Shane says "publish", docs/release.feature RL5) on the
         boxes and the farm
-      When Dutch (StreetTalk, project t-ev5errj2) is reopened with a note
+      When client D (the agency, project t-ev5errj2) is reopened with a note
       Then its agent re-cuts all 7, and each passes `raea goal check --at publish` before it reaches the review
 
     # The composable brief, the goal/make split and workflows (Shane 11-29)

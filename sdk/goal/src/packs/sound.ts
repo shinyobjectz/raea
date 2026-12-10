@@ -1,6 +1,6 @@
 // The sound pack (docs/goal.feature MK37; the box's sound check of 11-29): what a cut's sound gets wrong that a listener
 // hears at once, measured from the edit itself (its render manifest) against each source take's own words and level, so
-// it can't be passed by editing what the cut is "meant" to say (Shane on Dutch: "a lot of it is audio cuts, fading out
+// it can't be passed by editing what the cut is "meant" to say (Shane on client D: "a lot of it is audio cuts, fading out
 // words, putting in audio that is too low to hear but whisper picks up ... i dont really hear any sound effects").
 //
 //   edit points: each voice clip's in and out against its take's words and level every 10 ms. A clip that starts or ends
@@ -85,7 +85,7 @@ export function speechLevel(l: Levels, a: number, b: number, words: Word[]): num
 }
 
 /** a line's level: its speech level inside its words, or over the whole clip where that's louder. A transcript's words
- *  can sit in the pause beside the speech (12-05, run 28: Elfster's "Santa gift you've ever gotten?" timed 0.8 s late,
+ *  can sit in the pause beside the speech (12-05, run 28: client E's "Santa gift you've ever gotten?" timed 0.8 s late,
  *  in the silence after it was said, read -28 dB where the speech ran at -10, and a line the mix had evened was called
  *  "19 dB under the cut's other lines"); a clip that's mostly pause around a short word keeps its word's level. */
 export function lineLevel(l: Levels, a: number, b: number, words: Word[]): number {
@@ -143,7 +143,7 @@ const JITTER = 0.04
 const inWord = (words: Word[], t: number) => words.some((w) => w.start + 0.01 < t && w.end - 0.01 > t)
 
 /** boundaries between words with no pause (under 80 ms) between them, inside no word: where two voices overlap, the
- *  middle of two words is inside both (12-06, round 42's Body Shop: "Okay." 28.20-28.86 s over "Come" 27.98-28.60 s, and
+ *  middle of two words is inside both (12-06, round 42's client B: "Okay." 28.20-28.86 s over "Come" 27.98-28.60 s, and
  *  the check offered 28.42 s as a boundary, so the cut moved there still cut "Come") */
 export function seams(words: Word[]): { at: number; before: string; after: string }[] {
   const out: { at: number; before: string; after: string }[] = []
@@ -153,7 +153,7 @@ export function seams(words: Word[]): { at: number; before: string; after: strin
     const b = ws[i]
     const at = Math.round(((a.end + b.start) / 2) * 1000) / 1000
     // two words timed over each other by no more than the timings' own error are one voice's words in a row: they
-    // don't hide their own boundary (12-07, round 44's Dutch: "lady." to 40.10 s and "Hello." from 40.08 s, an out point
+    // don't hide their own boundary (12-07, round 44's client D: "lady." to 40.10 s and "Hello." from 40.08 s, an out point
     // at 40.10 called "Hello." cut in two where two voices overlap, and the cut left as it was)
     const others = a.end - b.start <= JITTER ? ws.filter((w) => w !== a && w !== b) : ws
     if (b.start - a.end < 0.08 && !inWord(others, at)) out.push({ at, before: a.text, after: b.text })
@@ -221,7 +221,7 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
     const ni = words.findIndex((w) => w.start >= t - 1e-9)
     const next = ni > 0 ? words[ni] : undefined
     const prev = next && words[ni - 1].end <= t + 1e-9 ? words[ni - 1] : undefined
-    // (where the take dips to quiet at all between them there was a place to cut: 59.53 s in run 39's Dutch, 30 ms past a
+    // (where the take dips to quiet at all between them there was a place to cut: 59.53 s in run 39's client D, 30 ms past a
     // dip to -32 dB, on "I" at -9, stays a cut word)
     const runOn = prev && next && next.start - prev.end <= NEAR && !dipsBetween(l, prev.end, next.start, quietUnder(l, ref)) ? { at: t, before: prev.text, after: next.text } : undefined
     const seam = seams(words).find((x) => Math.abs(x.at - t) <= SEAM) ?? runOn
@@ -231,7 +231,7 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
         out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${where} is between “${seam.before}” and “${seam.after}” with no pause: a tight cut. Look at it on the waveform, or move it to a pause if one is near` })
       continue
     }
-    // a "word" longer than WORD_MAX is a transcriber's timing gone wrong, not a word (12-04, Elfster run 5: "secret"
+    // a "word" longer than WORD_MAX is a transcriber's timing gone wrong, not a word (12-04, client E run 5: "secret"
     // timed 143.28-166.96 s, and a cut 15 s into it was called a word cut in two): the sound there is read instead
     const word = words.find((w) => w.start + 0.02 < t && w.end - 0.02 > t && w.end - w.start <= WORD_MAX)
     const gap = nearestGap(l, t, ref, words, inside, inside === 1 ? tout - 0.1 : tin + 0.1)
@@ -253,7 +253,7 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
           ? `there's no pause within ${NEAR * 1000} ms; the nearest boundary between words is ${secs(bound.at)} in ${name} (${ms(bound.at)}, between “${bound.before}” and “${bound.after}”): cut there, or at another pause`
           : nowhere
     if (word) {
-      // a new point is tested in seconds, not by the next render (12-07: round 46's Dutch agent moved four cut words to new
+      // a new point is tested in seconds, not by the next render (12-07: round 46's client D agent moved four cut words to new
       // ones over three render passes of about 4 minutes each)
       const take = path.isAbsolute(c.src) ? name : c.src
       out.push({ level: "error", kind: "edit-in-word", at: cutAt, says: `${where} cuts “${word.text}” (${secs(word.start)}–${secs(word.end)}) in two: ${move}`, fix: `test each new in and out before rendering again: raea check ${take} IN-OUT (seconds in the take, like ${tin.toFixed(2)}-${tout.toFixed(2)}; about 2 s, no render)` })
@@ -268,7 +268,7 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
       const off = near ? Math.min(Math.abs(near.start - t), Math.abs(near.end - t)) : Infinity
       const under = `${where} lands on sound ${Math.max(0, ref - here).toFixed(0)} dB under the speech`
       const Move = `${move[0].toUpperCase()}${move.slice(1)}`
-      // the word is whole when the take falls quiet between it and the cut, on either side of the cut (12-05, Dutch run 38:
+      // the word is whole when the take falls quiet between it and the cut, on either side of the cut (12-05, client D run 38:
       // "$149." ended at 8.30 s, the street fell to its floor for 50 ms, and an out point at 8.37 s, 20 ms into a sound the
       // transcript missed, was called the word's tail cut; run 39: "it." ended at 22.94 s, quiet to 23.01, and an in point
       // at 23.03 on the next sound was called "it."'s first sound cut): what's cut is another sound, for the ear

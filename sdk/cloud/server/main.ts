@@ -183,7 +183,7 @@ async function body(req: IncomingMessage): Promise<Buffer> {
 
 /** An NDJSON answer's headers sent at once, and an empty line ({}) every KEEPALIVE_MS until it ends: the box sits
  *  behind Cloudflare, which answers 524 when nothing comes back for 100 s, and `raea goal check --json` over seven
- *  cuts prints nothing until it's done (11-30, Dutch's stop at Client sign-off was sent back on it). Readers skip a
+ *  cuts prints nothing until it's done (11-30, client D's stop at Client sign-off was sent back on it). Readers skip a
  *  line with no out, err or exit. */
 const KEEPALIVE_MS = 30_000
 function streamOpen(res: ServerResponse) {

@@ -63,7 +63,7 @@ export function shown(m: Manifest | null): [string, number][] {
 }
 
 /** what each frame from `from` (s) on shows, its texts read together in the order drawn: an end card draws its CTA as
- *  lines (12-04, Elfster run 4: "Make your Wishlist and organize your Gift Exchange on Elfster." over "It's free.", each
+ *  lines (12-04, client E run 4: "Make your Wishlist and organize your Gift Exchange on client E." over "It's free.", each
  *  alone under the CTA's share, and a cut ending on its CTA was failed for none) */
 export function shownTogether(m: Manifest | null, from: number): string[] {
   if (!m) return []
@@ -86,9 +86,9 @@ const cutFile = (f: FileFacts) => {
 
 /** what a cut says and shows */
 async function heardOf(f: FileFacts) {
-  // numbers said in words as the brief writes them ("pets sixty" is PETS60, "sixty dollars" $60): 12-05, Dutch run 10
-  // one word heard can be two as the brief writes it, and the brief's line is split on its spaces: "Dutch.com" is "dutch
-  // com", "$60" is "60 dollars" (12-06, Dutch: the whole CTA said, read as 73% of it, so every such cut was an ERROR)
+  // numbers said in words as the brief writes them ("save sixty" is SAVE60, "sixty dollars" $60): 12-05, client D run 10
+  // one word heard can be two as the brief writes it, and the brief's line is split on its spaces: "example.com" is "example
+  // com", "$60" is "60 dollars" (12-06, client D: the whole CTA said, read as 73% of it, so every such cut was an ERROR)
   const words = asDigits(await f.words()).flatMap((w) => norm(w.text).split(" ").filter(Boolean).map((text) => ({ ...w, text })))
   return { spoken: words.map((w) => w.text), times: words, screen: shown(f.manifest) }
 }
@@ -202,8 +202,8 @@ export const ctaPack = check<FileFacts>({ id: "cta", text: "each cut ends on the
   const heard = lines.map((l) => share(l, last))
   const best = Math.max(0, ...heard)
   const line = best > 0 ? lines[heard.indexOf(best)] : cta.text
-  // said and shown together: 12-05, Dutch run 10, the host said "use code PETS60 for sixty dollars off your first" as the
-  // end card showed "Code PETS60: $60 off your first year", and neither alone was 85% of the line
+  // said and shown together: 12-05, client D run 10, the host said "use code SAVE60 for sixty dollars off your first" as the
+  // end card showed "Code SAVE60: $60 off your first year", and neither alone was 85% of the line
   const late = shownTogether(f.manifest, end - within)
   const shownLate = late.some((s) => lines.some((l) => share(l, s.split(" ")) >= CTA_SHARE || share(l, [...last, ...s.split(" ")]) >= CTA_SHARE || share(l, [...s.split(" "), ...last]) >= CTA_SHARE))
   if (best < CTA_SHARE && !shownLate) {

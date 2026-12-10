@@ -1,5 +1,5 @@
 // The naming pack (from raea cloud's naming check, #112/#115, now here alone): every video and still made is named
-// client_concept_variant_v#_size (`dutch_grandma_hook2_v1_9x16.mp4`), so a person and the review read what's delivered
+// client_concept_variant_v#_size (`acme_grandma_hook2_v1_9x16.mp4`), so a person and the review read what's delivered
 // from the names alone: an ad is a name without its version and size, its versions and sizes live inside it, its
 // concept is the part its ads share (11-28, Shane: "it didn't create or use any naming conventions for the files").
 // A higher-quality export of the same cut adds `_master`. What was handed over (media/) and what the job writes about
@@ -39,6 +39,6 @@ export default check<FileFacts>(
   async (f) => {
     if (!f.made || bookkeeping(f.path) || (f.kind !== "video" && f.kind !== "image")) return
     const p = nameProblem(f.path)
-    if (p) found({ says: `${path.basename(f.path)} ${p}: name it client_concept_variant_v#_size, like dutch_grandma_hook2_v1_9x16.mp4`, fix: "rename it, and keep the convention for every file in the project" })
+    if (p) found({ says: `${path.basename(f.path)} ${p}: name it client_concept_variant_v#_size, like acme_grandma_hook2_v1_9x16.mp4`, fix: "rename it, and keep the convention for every file in the project" })
   },
 )

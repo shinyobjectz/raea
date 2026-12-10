@@ -77,7 +77,7 @@ const isPointer = (file: string) => {
 /** what a render never sends to the farm (RAEA_CLOUD_GPU_EXCLUDE sends another list): kits/ (raea-game-kit) is a link
  *  into the box's shared cache, hundreds of MB, that the farm can't follow (11-21: the dangling link hung farm jobs); the
  *  stills a look draws (the render tool's look before the farm in .raea-precheck/, the agent's in review/stills/) are
- *  for the agent alone. 12-08, round 90: Dutch's .raea-precheck held 237 MB of PNGs, more than its footage, and every
+ *  for the agent alone. 12-08, round 90: client D's .raea-precheck held 237 MB of PNGs, more than its footage, and every
  *  render sent them; six cuts' uploads at once timed out at the farm (408) and the whole render failed */
 export const FARM_EXCLUDES = "./.git ./out/* ./.raea-cloud-out ./.raea-cloud-out-* ./kits ./.raea-cloud/proxies ./.raea-precheck ./review/stills"
 
@@ -177,7 +177,7 @@ export function farmBlobs(url: string, token: string): FarmBlobs {
 }
 
 /** each file's hash, kept by the file itself (its device and inode) with its size and time, so a project's footage is
- *  hashed once, not on every render, nor again in a new thread's folder that links the same files (11-25: StreetTalk's
+ *  hashed once, not on every render, nor again in a new thread's folder that links the same files (11-25: The agency's
  *  restart hard-linked its 1.9 GB of interviews into a new folder, and they were hashed again) */
 function hashes(file: string) {
   let known: Record<string, { size: number; mtime: number; oid: string }> = {}
@@ -206,7 +206,7 @@ function hashes(file: string) {
 
 /** A project's media when it isn't in raea's LFS (11-25): each media or large file by its hash, sent once into the
  *  farm's cache and named in the job's manifest with no href, so a render's tar holds the code and not the footage
- *  (StreetTalk's 1.9 GB of interviews went in every render's tar, even one frame's). null when the farm has no cache.
+ *  (the agency's 1.9 GB of interviews went in every render's tar, even one frame's). null when the farm has no cache.
  *  `skip`: the tar's excludes. Links are left to the tar, as before. */
 export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string) => boolean = () => false, said: (s: string) => void = () => {}, store = path.join(os.homedir(), ".cache", "raea-offload", "hashes.json"), instead: Map<string, string> = new Map()): Promise<{ media: Media[]; sent: number; links: boolean } | null> {
   const found: { path: string; abs: string; id: string; size: number; mtime: number }[] = []
@@ -257,7 +257,7 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
 
 /** A hash sent to the farm by one render of this machine's at a time, true when this one sent it. A batch's renders
  *  are processes of their own, and each asked the farm what it holds before any had sent anything: 12-08, round 77,
- *  Dutch's five cuts each sent the same 62 files (138 MB), 690 MB at once up one box's link, 43 s before each job left,
+ *  client D's five cuts each sent the same 62 files (138 MB), 690 MB at once up one box's link, 43 s before each job left,
  *  and their files came back 40 s late. The first to claim a hash (a folder made in `dir`: atomic) sends it and marks it
  *  sent; the others wait for the claim to go, and skip it when it was sent after they asked the farm (`asked`). A claim
  *  whose sender has died is taken over, and past `waitMs` a render sends it itself. */
@@ -320,7 +320,7 @@ function claimDead(claim: string): boolean {
 
 /** the project's video and audio that no source file names, which a render doesn't need: neither sent to the farm nor
  *  packed. 12-03: footage/originals/ (the full-size takes, several GB) went to the farm on the first render of every
- *  StreetTalk run, a still included, and the render ran past its 5 minutes. A file is named by its path, its file name,
+ *  The agency run, a still included, and the render ran past its 5 minutes. A file is named by its path, its file name,
  *  or its stem with its folder's name ("originals/" + `${id}.mov`). When no source names any, all of it is used, as
  *  before; RAEA_CLOUD_GPU_ALL_MEDIA=1 sends it all regardless */
 export function unusedMedia(root: string, skip: (p: string) => boolean = () => false): string[] {
@@ -344,12 +344,12 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
     }
   }
   walk(root, true)
-  // the source's string pieces: a name built from them (12-06, Body Shop: `A2 + "Broll3"` with A2 "TheBodyShop_Angle2_")
+  // the source's string pieces: a name built from them (12-06, client B: `A2 + "Broll3"` with A2 "ClientB_Angle2_")
   // names no file whole, so its b-roll stayed here and the farm's render of it failed, twice
   // Every string matched, whatever its length: one shorter than two (`{"t": "a"}`, a word in a cut's data) once went
   // unmatched, so its closing quote opened the next string and every piece after it on the line was the text between
-  // strings (12-08, round 92: Body Shop's cutdata.ts named its takes after a word list, the farm was sent one of
-  // eleven, and its render failed on footage/TheBodyShop_Angle1_Interview4_Hostline3.mp4)
+  // strings (12-08, round 92: client B's cutdata.ts named its takes after a word list, the farm was sent one of
+  // eleven, and its render failed on footage/ClientB_Angle1_Interview4_Hostline3.mp4)
   const pieces = new Set<string>()
   for (const m of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) for (const p of m[2].split(/\$\{[^}]*\}/)) if (p.length >= 2) pieces.add(p)
   const built = (stem: string, depth = 0): boolean =>
@@ -358,7 +358,7 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
     const name = rel.split("/").pop()!
     const stem = name.replace(/\.[^.]+$/, "")
     const folder = rel.includes("/") ? rel.split("/").slice(-2, -1)[0] + "/" : ""
-    // or the path built whole (12-07, Body Shop: `footage/TheBodyShop_${n}.mp4` with n "Angle1_Broll2": its pieces
+    // or the path built whole (12-07, client B: `footage/ClientB_${n}.mp4` with n "Angle1_Broll2": its pieces
     // make the path, never the stem, so both b-roll files stayed here and the agent cut them from the edit)
     const bare = rel.replace(/\.[^.]+$/, "")
     return text.includes(rel) || text.includes(name) || ((!folder || text.includes(folder)) && stem.length >= 3 && (text.includes(stem) || built(stem) || built(bare) || built(rel)))
@@ -375,7 +375,7 @@ export const excludes = (media: Media[]) => media.map((m) => "./" + m.path.repla
 /** A farm render's manifest with its sound clips named as this machine has them (12-03). Media that went by hash is a
  *  link on the farm to its cache, so the farm's manifest names each take by the cache's file (.../blobs/OID): raea goal
  *  check's sound pack found none of them here and checked no edit point of any farm render, so words cut off at a
- *  clip's end passed every check (StreetTalk's Elfster: "really goo-", "ever sin-"). Each such source becomes the path
+ *  clip's end passed every check (the agency's client E: "really goo-", "ever sin-"). Each such source becomes the path
  *  the take has in the project; anything else is left as it is. The count of clips renamed. */
 export function localSources(manifest: { sounds?: { clips?: { src: string }[] } }, media: Pick<Media, "path" | "oid">[], root: string): number {
   const byOid = new Map(media.map((m) => [m.oid, m.path]))

@@ -36,7 +36,7 @@ const GONE_PACKS: Record<string, string> = {
 }
 
 /** the checks every project is held to once, whatever its goals: none in the loop (12-04: `registered`, how brief.ts
- *  imports files, failed every Dutch cut, and the taste check waits on every box; neither is a fault in the work) */
+ *  imports files, failed every client D cut, and the taste check waits on every box; neither is a fault in the work) */
 const ALWAYS: Check[] = []
 
 /** the moments a deliverable's own check, run once after its render, stands for: publish and done read it, never run it again */
@@ -252,7 +252,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     verdicts.push({ name, kind: contract?.kind ?? "floor", step: contract?.step ?? null, after: contract?.after ?? [], passed: errors === 0 && broke.length === brokeBefore, errors, warnings: mine.filter((x) => x.level === "warn").length, checks: checks.map((c) => c.id), files: files.map((f) => f.path) })
   }
   findings.sort((a, b) => (a.file ?? "").localeCompare(b.file ?? "") || (a.seconds?.[0] ?? -1) - (b.seconds?.[0] ?? -1))
-  // printed and saved whole: no finding holds half a character (12-05, Dutch run 9: one broke the check as it printed)
+  // printed and saved whole: no finding holds half a character (12-05, client D run 9: one broke the check as it printed)
   findings.splice(0, findings.length, ...collapse(findings).map((x) => ({ ...x, says: wellFormed(x.says), fix: x.fix && wellFormed(x.fix) })))
   const errors = findings.filter((x) => x.level === "error").length
   return {
@@ -368,7 +368,7 @@ const SPAN = /^\d+(\.\d+)?-\d+(\.\d+)?$/
 /** `raea check TAKE IN-OUT [IN-OUT...]
 raea check TAKE [TAKE...] -o NAME.points.json`: whether a clip of TAKE from IN to OUT (seconds in TAKE) starts and
  *  ends between words, judged as the render check's sound pack judges a cut's clips, before anything is rendered. 12-07:
- *  round 46's Dutch agent moved four cut words to new cut words over three render passes of about 4 minutes each,
+ *  round 46's client D agent moved four cut words to new cut words over three render passes of about 4 minutes each,
  *  learning whether each new point was clean only from the next render. Exit 1 when a point cuts a word. */
 async function pointsMain(a: string[]): Promise<number> {
   const take = a.find((x) => !x.startsWith("-") && !SPAN.test(x))

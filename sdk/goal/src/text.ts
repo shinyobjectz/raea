@@ -65,7 +65,7 @@ export function inOrder(want: string[], got: string[]): number {
   return row[got.length] / want.length
 }
 
-// A finding's quoted text, safe to print. 12-05, Dutch run 9: a caption's text cut at 40 UTF-16 units split an emoji, the
+// A finding's quoted text, safe to print. 12-05, client D run 9: a caption's text cut at 40 UTF-16 units split an emoji, the
 // report held half of it, and printing it broke the check ("Conversion from string failed: invalid utf-8 sequence").
 
 /** a lone half of a surrogate pair: no character, and nothing UTF-8 can hold */

@@ -1,6 +1,6 @@
 // The hook and air-gap packs (11-30, Shane), on the export's own words and levels.
 //
-//   hook: the first seconds have sound and picture working together. Elfster's Voted cut opened on 1.5 s of whiteboard
+//   hook: the first seconds have sound and picture working together. client E's Voted cut opened on 1.5 s of whiteboard
 //     with nothing said (-27 dB): "a whiteboard people will read as the hook ... that's not a hook, a hook really should
 //     have audio and video stimulation". The first word later than LEAD_ERROR into the cut, with nothing loud under the
 //     opening either, is an error; later than LEAD_WARN, a warning. Sound alone (a hit, a song's first beat) under a

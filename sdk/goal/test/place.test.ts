@@ -9,7 +9,7 @@ import { placeReport, textOver } from "../src/packs/place.ts"
 test("the place pack's model", async () => {
   // Text placement (server/place.ts) on three frames of street interviews, read by the farm's scene models
   // (deploy/modal/farm_scene.py; the fixture holds only their boxes and grids): node test/place.ts
-  // 11-29 (Dutch): a caption laid over the dog the shot is about, a checklist on a woman's lap, beside a sign that is the
+  // 11-29 (client D): a caption laid over the dog the shot is about, a checklist on a woman's lap, beside a sign that is the
   // ad's own hook
 
   const ok = (m: string) => console.log(`ok ${m}`)
@@ -43,7 +43,7 @@ test("the place pack's model", async () => {
   assert.ok(pa.places.every((p) => p.top >= 220), JSON.stringify(pa.places))
   ok("raea make place keeps a caption off the sign in the shot")
 
-  // a caption over a sign's top edge, its words all read, is a warning (12-05, run 28's Dutch: "Would" and "this." on
+  // a caption over a sign's top edge, its words all read, is a warning (12-05, run 28's client D: "Would" and "this." on
   // the edge of a handwritten sign): 30% of the words' box hidden makes it "words in the shot", an error
   const signed = { w: 540, h: 960, grid: { cols: 27, rows: 48, people: Array(48).fill("0".repeat(27)) }, faces: [], things: [[60, 520, 420, 70, "text", 0.95], [60, 600, 420, 70, "text", 0.95]] }
   const onEdge = textOver(man([t("Would", 400, 950, 280, 110)]), [signed], 1)
@@ -85,7 +85,7 @@ test("a video's scene reading is kept beside it and read again only when the vid
   await assert.rejects(scene(cut, [1, 2]), /no scene reader/)
 })
 
-test("a face the reader doubts doesn't make a caption over a coat an error (12-05, run 34 Dutch: 0.675 on the gloves)", () => {
+test("a face the reader doubts doesn't make a caption over a coat an error (12-05, run 34 client D: 0.675 on the gloves)", () => {
   // a speaker filling a 9:16 frame (540x960 scene), her face high; a caption low, over her coat, where the reader also
   // saw a "face" at 0.675. Over the body alone the caption is a warning; the same box read at 0.95 is an error
   const cols = 9, rows = 16

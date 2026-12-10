@@ -59,7 +59,7 @@ test("blocky darks are an error only when the encode added them; untraced, a war
 })
 
 test("text at the right edge above the app's buttons isn't in its UI zone; below them it is (12-05)", () => {
-  const at = (y: number, more = "") => ({ level: "error" as const, says: `“THE BODY SHOP” sits in the app's UI zone at the right (keep 140 px clear): its box 134,${y} 812x112 in 1080x1920${more}` })
+  const at = (y: number, more = "") => ({ level: "error" as const, says: `“SAMPLE BRAND” sits in the app's UI zone at the right (keep 140 px clear): its box 134,${y} 812x112 in 1080x1920${more}` })
   expect(faultsOf([at(682)])).toEqual([])
   expect(faultsOf([at(1290)])).toEqual([at(1290)])
   expect(faultsOf([at(682, " (and 1 more like it)")])[0].level).toBe("warn")
@@ -67,7 +67,7 @@ test("text at the right edge above the app's buttons isn't in its UI zone; below
   expect(faultsOf([top])).toEqual([top])
 })
 
-test("where a cut's brand kit came from is a warning for the person, never an error in the cut (12-05, run 39 Body Shop)", () => {
+test("where a cut's brand kit came from is a warning for the person, never an error in the cut (12-05, run 39 client B)", () => {
   const kit = { level: "error" as const, says: "styled from a placeholder kit: raea brand's fetch of acme.test was thin (55 of the 95 variables its colours and faces use are set by script, not in its CSS)" }
   expect(faultsOf([kit])).toEqual([{ ...kit, level: "warn" }])
 })
@@ -125,7 +125,7 @@ describe("a floor that refuses is answered, never measured again", () => {
   })
 })
 
-test("a dead stop too quiet to hear isn't a fault; one that's heard still is (12-07, round 54's Elfster)", () => {
+test("a dead stop too quiet to hear isn't a fault; one that's heard still is (12-07, round 54's client E)", () => {
   const stop = (db: number): Measured => ({ level: "error", frames: [10, 10], says: `the highs: a steady sound at ${db} dBFS stops dead in 10 ms: its source ran out (make it as long as its Sequence), or a Sequence cut it with no fadeOut or one too short to hear (fade a bed out over 100 ms or more)` })
   expect(faultsOf([stop(-73)])).toEqual([])
   expect(faultsOf([stop(-38)]).length).toBe(1)

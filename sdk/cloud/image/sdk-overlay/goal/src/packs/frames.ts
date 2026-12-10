@@ -6,10 +6,10 @@
 //     (no one reads it on a phone), under 48 px a warning.
 //   faces: frames two a second through the scene reader (raea cloud's farm). A face of a person in the shot (5% of the
 //     frame's height or more) touching an edge or a split screen's seam: a second or more is an error, shorter a
-//     warning. The reader takes a hand or a bag at the edge for a face now and then (12-05, run 28: Elfster's "face cut by
+//     warning. The reader takes a hand or a bag at the edge for a face now and then (12-05, run 28: client E's "face cut by
 //     the left edge" was a hand at 0.79 then 0.65, where the people in the shot read 0.92 and over), so a run it's less
 //     than FACE_SURE sure of, and smaller than FACE_LIKE of the other faces in its frames, is a warning, never an error
-//     (the hand was 0.64 of the faces beside it; Body Shop's interviewer, cut by the edge at 0.74 and 0.61, was 0.98 of
+//     (the hand was 0.64 of the faces beside it; client B's interviewer, cut by the edge at 0.74 and 0.61, was 0.98 of
 //     them, and stays an error). A split screen with a face in one half only is a warning.
 //   A face at the edge that's meant (someone walking out of shot) is said, with its reason, in OUT.despite.txt beside
 //   the video: its findings are then warnings.
@@ -28,12 +28,12 @@ export const FACE_SURE = 0.8
 export const FACE_LIKE = 0.75
 /** a face at the top edge whose box is still this tall for its width has only lost its forehead (a close-up's usual
  *  framing): the reader's whole face is 1.4 times as tall as wide, and its eyes sit about 40% down it, so a box under
- *  0.9 has lost more than a third and the eyes with it (12-05, run 35: Dutch's speaker at the top edge read 1.05-1.07,
+ *  0.9 has lost more than a third and the eyes with it (12-05, run 35: client D's speaker at the top edge read 1.05-1.07,
  *  eyes, mouth and chin all in the picture, and was an error) */
 export const TOP_KEEPS = 0.9
 /** a face at a side edge is cut when more than this share of its box is past the edge: the reader's box runs past the
  *  face on each side, and the eyes sit about 30% in from each side, so less is a cheek or the box's margin (12-05, run 39:
- *  Body Shop's interviewer at the left edge, 2-5 px of a 65-75 px box past it, both eyes, mouth and chin in the picture,
+ *  client B's interviewer at the left edge, 2-5 px of a 65-75 px box past it, both eyes, mouth and chin in the picture,
  *  was an error) */
 export const SIDE_OUT = 0.15
 /** a box a reader holds to the frame (flush with the edge, nothing past it): one this narrow for its height has lost more
@@ -182,7 +182,7 @@ export function smallText(manifest: any): Finding[] {
       // and held a finished motion cut through four sends back). Its words' size isn't in this manifest: not judged
       if (Array.isArray(t?.inks) && t.inks.length > 0 && !t.inks.includes(t?.color)) continue
       // a size its own letters can't have been drawn at isn't the text's: its letters' width over its lines, at an
-      // average letter of 0.55 em, makes it far bigger (12-09, round 103: Dutch's five 64 px hooks, two lines 727 px wide,
+      // average letter of 0.55 em, makes it far bigger (12-09, round 103: client D's five 64 px hooks, two lines 727 px wide,
       // read "16 px", CSS's default, in two renders and 64 in the next render of the same files; the five ERRORs went to
       // sign-off and cost a render after it). Its size isn't known then: not judged
       if (inkSize(t, text) > Number(t?.size) * INK_OVER) continue

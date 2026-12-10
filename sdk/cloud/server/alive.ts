@@ -1,6 +1,6 @@
 // An agent socket kept alive, and ended when its caller is gone (the /v1/acp socket, main.ts).
 // A message every 20 s, so the socket is never idle: between raea cloud and the box it's closed after about two minutes
-// without traffic, and an agent waiting on a long render sends nothing (11-25: five of StreetTalk's seven "socket
+// without traffic, and an agent waiting on a long render sends nothing (11-25: five of the agency's seven "socket
 // closed" ends came 114-125 s into a silence). raea cloud skips notifications it doesn't know; the agent never sees it.
 // And a ping with it: a caller that answers none for CALLER_GONE_MS is gone though its half of the socket stayed open
 // (an API restart), and the socket is ended, which stops its agent (12-03: a stopped project's Gemini, busy, so never

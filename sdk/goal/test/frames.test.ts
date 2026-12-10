@@ -15,7 +15,7 @@ test("the frames pack's measures", () => {
   f = cutFaces([fr([[0, 598, 41, 82, 0.79]]), fr([[0, 594, 40, 84, 0.65]]), fr([whole])])
   assert.deepEqual(f.map((x) => [x.level, x.at, x.until]), [["warn", 0, 1]])
   assert.match(f[0].says, /72% sure it's a face/)
-  // beside a person's face 130 px tall the hand (0.63 of it) is still doubted; Body Shop's interviewer, cut by the edge
+  // beside a person's face 130 px tall the hand (0.63 of it) is still doubted; client B's interviewer, cut by the edge
   // at 0.74 and 0.61 but as tall as the face beside him (0.98), is a face: an error
   const guest = [260, 300, 110, 130, 0.95]
   f = cutFaces([fr([[0, 598, 41, 82, 0.79], guest]), fr([[0, 594, 40, 84, 0.65], guest]), fr([guest])])
@@ -76,7 +76,7 @@ test("a file with no sound track has no words, so the brief's lines are read off
   assert.deepEqual(await words(f), [])
 })
 
-test("a face at the top edge that lost only its forehead isn't cut; one that lost its eyes is (12-05, run 35 Dutch)", () => {
+test("a face at the top edge that lost only its forehead isn't cut; one that lost its eyes is (12-05, run 35 client D)", () => {
   // the reader's boxes in a 540x960 scene, two a second for 1.5 s: the speaker's head cut above the brows reads 1.05-1.07
   // tall for its width (a whole face reads 1.4); a box half that tall has lost the eyes
   const fr = (faces: number[][]) => ({ w: 540, h: 960, faces, seams: [] })
@@ -86,7 +86,7 @@ test("a face at the top edge that lost only its forehead isn't cut; one that los
   assert.ok(eyes.some((f) => f.level === "error" && f.says.includes("top edge")), JSON.stringify(eyes))
 })
 
-test("a face at a side edge is cut when more than 15% of its box is past it; its box's margin and a cheek aren't (12-05, run 39 Body Shop)", () => {
+test("a face at a side edge is cut when more than 15% of its box is past it; its box's margin and a cheek aren't (12-05, run 39 client B)", () => {
   const fr = (faces: number[][]) => ({ w: 540, h: 960, faces, seams: [] as [string, number, number][] })
   const guest = [243, 308, 89, 122, 0.9]
   // the reader's own boxes for the interviewer at 9.0-10.0 s: 2-5 px of a 72-75 px box past the left edge

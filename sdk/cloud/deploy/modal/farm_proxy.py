@@ -53,7 +53,7 @@ def plan(drawn, work, run, store):
     clips = [(rel, size, os.path.join(work, rel)) for rel, size in (drawn or {}).items()]
     clips = [(rel, size, path) for rel, size, path in clips if size and os.path.isfile(path) and os.path.realpath(path).startswith("/")]
     # every clip's probe at once: one after another, a cut's 30 takes on the volume took about 40 s before its drawing
-    # started, unsaid, with no copy made at the end (12-07, round 58: Dutch's textresponse, drawing 101 s into the job)
+    # started, unsaid, with no copy made at the end (12-07, round 58: client D's textresponse, drawing 101 s into the job)
     with ThreadPoolExecutor(16) as pool:
         probes = list(pool.map(lambda c: probe(c[2], run), clips))
     for (rel, size, path), p in zip(clips, probes):

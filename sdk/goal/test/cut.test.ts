@@ -11,7 +11,7 @@ beforeAll(() => {
   delete process.env.RAEA_CLOUD_GPU_URL
 })
 
-const BRIEF = 'Deliverables: 10 total videos (4 solos / 1 mashup per angle).\nUse the phrase "free, fun, and easy."\nDon\'t let it read as White Elephant.\nEnd on the CTA: "Make your Wishlist and organize your Gift Exchange on Elfster. It\'s free."\nCTV specs from the client [TO CONFIRM]\n'
+const BRIEF = 'Deliverables: 10 total videos (4 solos / 1 mashup per angle).\nUse the phrase "free, fun, and easy."\nDon\'t let it read as White Elephant.\nEnd on the CTA: "Make your Wishlist and organize your Gift Exchange on client E. It\'s free."\nCTV specs from the client [TO CONFIRM]\n'
 const contract = (cut: Record<string, unknown> = {}) => ({
   kind: "cut",
   packs: { words: false, sound: false, frames: false, place: false, captions: false, floor: false, render: false, naming: false, sizes: false, quotes: true },
@@ -23,11 +23,11 @@ const contract = (cut: Record<string, unknown> = {}) => ({
     cuts: [{ id: "a1_s1", angle: "1", hook: "Direct Problem", text: "captions" }, { id: "a1_s2" }],
     say: [{ text: "free, fun, and easy", from: 'Use the phrase "free, fun, and easy."' }],
     never: [{ text: "white elephant", from: "Don't let it read as White Elephant." }],
-    cta: { text: "Make your Wishlist and organize your Gift Exchange on Elfster. It's free.", from: "End on the CTA" },
+    cta: { text: "Make your Wishlist and organize your Gift Exchange on client E. It's free.", from: "End on the CTA" },
     ...cut,
   },
 })
-const GOOD = "So it draws the names for you it's free fun and easy to set up and everyone makes a wishlist so nobody draws their own name ever again Make your Wishlist and organize your Gift Exchange on Elfster It's free"
+const GOOD = "So it draws the names for you it's free fun and easy to set up and everyone makes a wishlist so nobody draws their own name ever again Make your Wishlist and organize your Gift Exchange on client E It's free"
 const S1 = "out/cuts/a1_s1_16x9.mp4"
 const S2 = "out/cuts/a1_s2_16x9.mp4"
 
@@ -119,10 +119,10 @@ test("the wrong shape is named", async () => {
 })
 
 test("heard the way people say it", async () => {
-  // Gemini's Elfster A1 solo (11-25): the transcript splits "Wishlist" and the speaker fills the phrase out
+  // Gemini's client E A1 solo (11-25): the transcript splits "Wishlist" and the speaker fills the phrase out
   const d = project(contract({ cuts: [{ id: "a1_s1" }] }))
   put(d, "media/brief.txt", BRIEF)
-  const line = "so it draws the names for you and everyone gets a gift they want It's free it's fun and it's easy so set it up tonight with your whole family Make your wish list and organize your gift exchange on Elfster It's free"
+  const line = "so it draws the names for you and everyone gets a gift they want It's free it's fun and it's easy so set it up tonight with your whole family Make your wish list and organize your gift exchange on client E It's free"
   deliver(d, S1, line)
   const r = await run(d)
   expect([...of(r, "say"), ...of(r, "cta")]).toEqual([])
@@ -132,53 +132,53 @@ test("heard the way people say it", async () => {
 })
 
 test("a rotated CTA lands on any of its lines", async () => {
-  // Dutch's hosts rotate "See a vet today at Dutch.com." and "Download the Dutch app and book a call for your dog or cat."
-  const cta = { text: "Make your Wishlist and organize your Gift Exchange on Elfster. It's free.", from: "End on the CTA", also: ["See a vet today at Dutch.com."] }
+  // client D's hosts rotate "See a vet today at example.com." and "Download the client D app and book a call for your dog or cat."
+  const cta = { text: "Make your Wishlist and organize your Gift Exchange on client E. It's free.", from: "End on the CTA", also: ["See a vet today at example.com."] }
   const d = project(contract({ cta, cuts: [{ id: "a1_s1" }] }))
-  put(d, "media/brief.txt", `${BRIEF}"See a vet today at Dutch.com."\n`)
-  deliver(d, S1, "it draws the names it's free fun and easy so See a vet today at Dutch com")
+  put(d, "media/brief.txt", `${BRIEF}"See a vet today at example.com."\n`)
+  deliver(d, S1, "it draws the names it's free fun and easy so See a vet today at client D com")
   const r = await run(d)
   expect([...of(r, "cta"), ...of(r, "quotes")]).toEqual([])
   // a rotated line the brief doesn't have is held like any other rule
-  const d2 = project(contract({ cta: { ...cta, also: [...cta.also, "Book now at Dutch.com"] }, cuts: [{ id: "a1_s1" }] }))
-  put(d2, "media/brief.txt", `${BRIEF}"See a vet today at Dutch.com."\n`)
+  const d2 = project(contract({ cta: { ...cta, also: [...cta.also, "Book now at example.com"] }, cuts: [{ id: "a1_s1" }] }))
+  put(d2, "media/brief.txt", `${BRIEF}"See a vet today at example.com."\n`)
   expect(of(await run(d2), "quotes")).toHaveLength(1)
 })
 
-test("an end card's lines are read together: a CTA drawn as two lines is shown (12-04, Elfster run 4)", async () => {
+test("an end card's lines are read together: a CTA drawn as two lines is shown (12-04, client E run 4)", async () => {
   const d = project(contract({ cuts: [{ id: "a1_s1" }] }))
   put(d, "media/brief.txt", BRIEF)
   // nothing of the CTA is said; the end card draws it as two lines at the clip's end
   deliver(d, S1, "so it draws the names for you and everyone gets a gift they want")
   const card = (lines: string[]) => JSON.stringify({ fps: 30, frames: [{ frame: 0, text: lines.map((text) => ({ text, opacity: 1 })) }] })
-  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Elfster", "Make your Wishlist and organize your Gift Exchange on Elfster.", "It's free."]))
+  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["client E", "Make your Wishlist and organize your Gift Exchange on client E.", "It's free."]))
   expect(of(await run(d), "cta")).toEqual([])
   // its first line alone isn't the CTA
-  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Make your Wishlist and organize your Gift Exchange on Elfster."]))
+  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Make your Wishlist and organize your Gift Exchange on client E."]))
   expect(of(await run(d), "cta")).toHaveLength(1)
 })
 
-test("a CTA said in part and shown in part lands, numbers said in words included (12-05, Dutch run 10)", async () => {
-  const cta = { text: "Go to Dutch.com and use code PETS60 for $60 off your first year.", from: "Go to Dutch.com and use code PETS60 for $60 off your first year." }
+test("a CTA said in part and shown in part lands, numbers said in words included (12-05, client D run 10)", async () => {
+  const cta = { text: "Go to example.com and use code SAVE60 for $60 off your first year.", from: "Go to example.com and use code SAVE60 for $60 off your first year." }
   const d = project(contract({ cta, cuts: [{ id: "a1_s1" }] }))
-  put(d, "media/brief.txt", `${BRIEF}"Go to Dutch.com and use code PETS60 for $60 off your first year."\n`)
-  // the host's words (Dutch.com misheard), cut before "year"; the end card shows the offer
-  deliver(d, S1, "go visit Dodge com and use code pets sixty for sixty dollars off your first")
+  put(d, "media/brief.txt", `${BRIEF}"Go to example.com and use code SAVE60 for $60 off your first year."\n`)
+  // the host's words (example.com misheard), cut before "year"; the end card shows the offer
+  deliver(d, S1, "go visit Dodge com and use code save sixty for sixty dollars off your first")
   const card = (lines: string[]) => JSON.stringify({ fps: 30, frames: [{ frame: 0, text: lines.map((text) => ({ text, opacity: 1 })) }] })
-  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Code PETS60: $60 off your first year"]))
+  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Code SAVE60: $60 off your first year"]))
   expect(of(await run(d), "cta")).toEqual([])
   // with no end card it's 79%, and still held
-  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["Dutch"]))
+  put(d, S1.replace(/\.mp4$/, ".render.json"), card(["client D"]))
   expect(of(await run(d), "cta")).toHaveLength(1)
 })
 
-test("a CTA heard whole lands when a heard word is two of the brief's: Dutch.com, $60 (12-06, Dutch)", async () => {
-  const cta = { text: "Go to Dutch.com today and use code PETS60 for $60 off your first year.", from: "Go to Dutch.com today and use code PETS60 for $60 off your first year." }
+test("a CTA heard whole lands when a heard word is two of the brief's: example.com, $60 (12-06, client D)", async () => {
+  const cta = { text: "Go to example.com today and use code SAVE60 for $60 off your first year.", from: "Go to example.com today and use code SAVE60 for $60 off your first year." }
   const d = project(contract({ cta, cuts: [{ id: "a1_s1" }] }))
-  put(d, "media/brief.txt", `${BRIEF}"Go to Dutch.com today and use code PETS60 for $60 off your first year."\n`)
+  put(d, "media/brief.txt", `${BRIEF}"Go to example.com today and use code SAVE60 for $60 off your first year."\n`)
   // as the box's transcript wrote it: the site one word, the money in digits, the code misheard
-  deliver(d, S1, "go to Dutch.com today and use code PET60 for $60 off for your first year")
-  put(d, S1.replace(/\.mp4$/, ".render.json"), JSON.stringify({ fps: 30, frames: [{ frame: 0, text: [{ text: "Dutch", opacity: 1 }] }] }))
+  deliver(d, S1, "go to example.com today and use code PET60 for $60 off for your first year")
+  put(d, S1.replace(/\.mp4$/, ".render.json"), JSON.stringify({ fps: 30, frames: [{ frame: 0, text: [{ text: "client D", opacity: 1 }] }] }))
   expect(of(await run(d), "cta")).toEqual([])
 })
 

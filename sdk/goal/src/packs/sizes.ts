@@ -3,7 +3,7 @@
 // (11-28, Shane: "always does all concepts first in one size or aspect ratio ... and then once approved we can then do
 // any other resizes ... generally lean toward 9:16 first"). The approval is the brief's `open` item about "sizes",
 // answered by the person (`by`).
-// And every size by the end (11-30, Shane: "it will show completed but what about doing all the resizes"): Dutch
+// And every size by the end (11-30, Shane: "it will show completed but what about doing all the resizes"): client D
 // finished on its 9:16 masters alone, the brief's 4:5, 1:1 and 16:9 never made. At done, every ad's newest version is
 // there in every format its brief names (brief.ts cut `formats`), unless a person's answer to the open item about "sizes"
 // says fewer.

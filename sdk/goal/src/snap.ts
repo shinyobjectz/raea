@@ -1,7 +1,7 @@
 // A clip of a take moved off the words it cuts: `raea check TAKE IN-OUT` says, under a span that cuts a word, the span
 // with each bad edge at the nearest place a clip may start or end (takeGaps, the render check's own rule), so the
 // agent puts that span in and is done. 12-08, round 83/84: agents wrote their own loops of raea check over every clip,
-// read each ERROR's "nearest boundary" back into their data, and ran them for minutes (Body Shop: three passes that
+// read each ERROR's "nearest boundary" back into their data, and ran them for minutes (client B: three passes that
 // never settled, about 4 minutes).
 
 import { createHash } from "node:crypto"
@@ -13,7 +13,7 @@ import path from "node:path"
 export const REACH = 2
 
 /** a render puts a clip's edge on a frame (30 fps), up to half a frame off the seconds given: a point is kept a frame
- *  inside its clean range and on that grid. 12-08, round 85: Body Shop's USE ends at 12.12 s and 37.88 s rendered at
+ *  inside its clean range and on that grid. 12-08, round 85: client B's USE ends at 12.12 s and 37.88 s rendered at
  *  12.13 s and 37.87 s, each inside a word, and three prechecks found them again */
 export const FRAME = 1 / 30
 
@@ -42,7 +42,7 @@ export function snapped(tin: number, tout: number, bad: { start: boolean; end: b
 }
 
 /** a take's clean places (`find`, takeGaps), kept on disk under the take's path, size and time and its words' size
- *  and time, so a second `raea check TAKE IN-OUT` on the same take reads them. 12-08, round 89: Body Shop's agent
+ *  and time, so a second `raea check TAKE IN-OUT` on the same take reads them. 12-08, round 89: client B's agent
  *  checked about 20 clips a call each, each call finding its take's places again (8.7 s of a call's 8.7 s; three spans
  *  in one call 9.8 s), and its step passed 3 minutes and was stopped */
 export async function keptGaps(abs: string, find: (abs: string) => Promise<{ in: number[][]; out: number[][] }>, dir = path.join(os.tmpdir(), "raea-take-points")) {

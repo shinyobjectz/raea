@@ -3,7 +3,7 @@
 use std::path::Path;
 
 /// How far the default mix ducks a music file under the talking (dB): slight, enough that the voice sits on top
-/// (11-30, Shane: the StreetTalk cuts' music was "about 4 or 5 decibels too loud ... move audio down in the mix
+/// (11-30, Shane: the the agency cuts' music was "about 4 or 5 decibels too loud ... move audio down in the mix
 /// especially while talking, but a CTA or something with no audio, that's fine"). It lets go where nobody talks.
 pub const DEFAULT_DUCK_DB: f64 = -6.0;
 

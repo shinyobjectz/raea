@@ -327,7 +327,7 @@ export function sheet(file: string): string {
 export const LOOKS = 6
 
 /** a video's frames at full size beside it (FILE.looks/1.jpg ...), made again when older than the video. Type, cards
- *  and captions are judged on these: a contact sheet's tiles are too small to judge design on (12-01, Shane on Dutch:
+ *  and captions are judged on these: a contact sheet's tiles are too small to judge design on (12-01, Shane on client D:
  *  "why do components not look good. is it even proofing or reviewing the work?") */
 export function looks(file: string): string[] {
   const dir = `${stem(file)}.looks`

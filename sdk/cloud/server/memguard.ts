@@ -1,4 +1,4 @@
-// The box's memory, kept from running out (11-25): StreetTalk's agent, its renders failing on the farm, found raea's
+// The box's memory, kept from running out (11-25): The agency's agent, its renders failing on the farm, found raea's
 // own binary and rendered a cut of 4K interviews on the box's CPU; the 8 GB box ran out and stopped answering, every
 // agent's socket with it. A box is a VM whose processes share one cgroup that can't be split, so there's no kernel
 // cap to set: like earlyoom, this looks at the box's free memory every second and, when it runs low, kills the

@@ -7,7 +7,7 @@ import { captionsOf, compare, fit, lead, letters, placedWords, uncaptioned } fro
 import { digitsIn } from "../src/packs/numbers.ts"
 import { voice } from "../src/packs/voice.ts"
 
-// what the reader saw, two frames a second: phrase captions in one row (y 120 of 960), as Elfster's cut 1 had them
+// what the reader saw, two frames a second: phrase captions in one row (y 120 of 960), as client E's cut 1 had them
 const w = (text: string, start: number, end: number) => ({ text, start, end })
 const said = "Everyone has a fake I love it face when they get a bad gift. How bad is yours? Thanks. Oh my, like how did you know? Now I know for sure, okay, this is what they wanted, and everyone's happy."
   .split(" ").map((t, i) => w(t, 0.2 + i * 0.3, 0.45 + i * 0.3))
@@ -49,7 +49,7 @@ test("captions that change or drop words are found; the same words pass", () => 
 })
 
 test("a caption stays up through frames an end card fills: a busy frame ends no caption already showing", () => {
-  // 12-08, round 73's Dutch: "code PETS60 for" went up at 36.4 s and the end card's lines came at 36.8 while it was still
+  // 12-08, round 73's client D: "code SAVE60 for" went up at 36.4 s and the end card's lines came at 36.8 while it was still
   // up; every frame of more than BUSY lines was dropped, the caption read as ending at 36.8, and "for" (said at 37.3)
   // was called shown but never said: a false ERROR that sent a delivered cut back for a 4-minute fix pass
   const words = "okay so here is what you need to know about this offer because it is a good one and here is the deal you get the code today and the code works for sixty days".split(" ").map((t, i) => w(t, 0.2 + i * 0.3, 0.45 + i * 0.3))
@@ -101,7 +101,7 @@ test("the voice pack: dialogue on top of the mix, every line even", () => {
 })
 
 test("captions are a must: a cut that talks with only a text hook up fails, a bare stretch fails, captioned talking passes", () => {
-  // Elfster's 2 AM cut: a text hook over the open, no captions after it
+  // client E's 2 AM cut: a text hook over the open, no captions after it
   const hook = Array.from({ length: 27 }, (_, i) => ({ h: 960, lines: i < 6 ? [[60, 110, 420, 26, "POV: it's 2 AM and you're still guessing gifts", 0.95] as [number, number, number, number, string, number]] : [] }))
   const none = uncaptioned(captionsOf(hook, 2, said), said)
   expect(none.map((x) => [x.kind, x.level])).toEqual([["uncaptioned", "error"]])
@@ -119,7 +119,7 @@ test("captions are a must: a cut that talks with only a text hook up fails, a ba
   expect(uncaptioned(captionsOf(hookThenCaps, 2, said), said, hookUp)).toEqual([])
   // text up all through doesn't stand in for captions after the opening
   expect(uncaptioned(track, said, () => true).map((x) => x.level)).toEqual(["error"])
-  // the bare stretch said on an end card the render drew (12-05, run 28's Elfster): the card says it, nothing more
+  // the bare stretch said on an end card the render drew (12-05, run 28's client E): the card says it, nothing more
   const card = new Set(said.filter((w) => w.start >= 7).map((w) => w.text))
   expect(uncaptioned(track, said, () => false, (w) => card.has(w.text))).toEqual([])
   // a cut with hardly any talking needs none
@@ -185,7 +185,7 @@ test("onMachine reads a farm's take under the project however the farm named it"
   rmSync(root, { recursive: true, force: true })
 })
 
-test("a caption word the takes say right there passes where two voices overlap and their words come out of order (12-08, Body Shop)", () => {
+test("a caption word the takes say right there passes where two voices overlap and their words come out of order (12-08, client B)", () => {
   const shown = [{ text: "For years. Yeah.", key: letters("For years. Yeah."), from: 16.6, to: 17.6, y: 0.7 }]
   // the export heard one voice; the takes' words, placed, overlap: "years." under the other voice's "For years. Yeah."
   const heard = [w("years.", 16.2, 17.0), w("Yeah.", 16.7, 17.6)]
@@ -199,16 +199,16 @@ test("a caption word the takes say right there passes where two voices overlap a
 
 test("a caption gone before its words are said is early, said with when, never as letters not said (12-09, round 108)", () => {
   const w = (text: string, start: number, end: number) => ({ text, start, end })
-  const heard = [w("in", 28.7, 28.86), w("between.", 28.88, 29.3), w("Code", 29.34, 29.54), w("PETS60", 29.54, 30.1), w("for", 30.18, 30.6), w("$60", 30.67, 31.1), w("off", 31.16, 31.5)]
-  const text = "code PETS60 for $60"
+  const heard = [w("in", 28.7, 28.86), w("between.", 28.88, 29.3), w("Code", 29.34, 29.54), w("SAVE60", 29.54, 30.1), w("for", 30.18, 30.6), w("$60", 30.67, 31.1), w("off", 31.16, 31.5)]
+  const text = "code SAVE60 for $60"
   const f = compare([{ text, key: letters(digitsIn(text)), from: 29.2, to: 30.0, y: 0.7 }], heard).filter((x) => x.kind === "shown")
-  expect(f.map((x) => x.says)).toEqual([`the caption "code PETS60 for $60" at 29.2 s is gone at 30.0 s before all its words are said: “for 60 dollars” come at 30.2 s. Keep each caption up until its last word is said (a card or end card that cuts in while someone speaks takes their words off with it)`])
+  expect(f.map((x) => x.says)).toEqual([`the caption "code SAVE60 for $60" at 29.2 s is gone at 30.0 s before all its words are said: “for 60 dollars” come at 30.2 s. Keep each caption up until its last word is said (a card or end card that cuts in while someone speaks takes their words off with it)`])
   expect(f[0].level).toBe("error")
 })
 
 test("captions that come up before their words are said say the cut's lead, not one caption to hold (12-09, round 111)", () => {
   const w = (text: string, start: number, end: number) => ({ text, start, end })
-  // Body Shop's texthook: the export's words, and the captions as its manifest showed them
+  // client B's texthook: the export's words, and the captions as its manifest showed them
   const heard = [w("couple", 19.5, 19.74), w("this", 19.74, 20.0), w("knows", 20.38, 20.6), w("each", 20.62, 20.84), w("other", 20.86, 21.02), w("very", 21.04, 21.3), w("well!", 21.6, 22.0), w("Ding,", 22.22, 22.44), w("ding,", 22.46, 22.68), w("ding!", 22.7, 22.88), w("Easy,", 22.9, 23.2), w("easy", 23.24, 23.5), w("one.", 23.52, 23.9)]
   const cap = (text: string, from: number, to: number) => ({ text, key: letters(text), from, to, y: 0.7 })
   const shown = [cap("couple knows each", 19.0, 20.67), cap("other very well!", 20.67, 21.03), cap("Ding, ding, ding!", 21.03, 22.03), cap("Easy, easy one.", 22.03, 23.4)]

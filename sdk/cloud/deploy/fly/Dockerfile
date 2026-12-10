@@ -14,7 +14,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # (the footage prep's transcript file), the sign-in browser's display, and sudo for an agent that needs a package
 # zip: a playable for every network ships as a ZIP too (12-07, round 59: "zip: command not found"; #431 put it in
 # image/Dockerfile, the self-hosted image, by mistake). file, jq and xxd: what a file is, a JSON file read, its first bytes
-# (12-08, round 95: Elfster's "file media/brand/*logo*" ended its call with exit 127)
+# (12-08, round 95: client E's "file media/brand/*logo*" ended its call with exit 127)
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
       ca-certificates curl git git-lfs zstd xz-utils bzip2 zip unzip procps less ripgrep openssl sudo python3 file jq xxd \
       libasound2t64 libfontconfig1 libvulkan1 mesa-vulkan-drivers vulkan-tools ffmpeg poppler-utils \
@@ -62,7 +62,7 @@ RUN curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/open
 # goal.ts named-imports spawn, which raea's runtime hasn't got, and every raea goal check on a box died (raea #329)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/goal.ts; \
     if grep -q 'import { spawn } from "node:child_process"' "$f"; then cp image/sdk-overlay/goal/src/packs/goal.ts "$f" && echo "overlay: goal.ts"; fi
-# 12-06: 0.1.17-rc5's CTA check read "Dutch.com" and "$60" heard as one word each against the brief's two, so a CTA said
+# 12-06: 0.1.17-rc5's CTA check read "example.com" and "$60" heard as one word each against the brief's two, so a CTA said
 # whole was an ERROR (raea #367)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/cut.ts; \
     if grep -q 'const spoken = words.map((w) => norm(w.text)).filter(Boolean)' "$f"; then cp image/sdk-overlay/goal/src/packs/cut.ts "$f" && echo "overlay: cut.ts"; fi
@@ -75,8 +75,8 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/run.ts; \
 RUN f=/opt/raea/share/raea/sdk/goal/src/snap.ts; \
     if ! grep -q 'export async function keptGaps' "$f" 2>/dev/null; then cp image/sdk-overlay/goal/src/snap.ts "$f" && echo "overlay: snap.ts"; fi
 # 12-06: 0.1.17's sound check took the middle of two overlapping voices' words as a boundary between words, inside both,
-# and told round 42's Body Shop agent to cut there ("Come" stayed cut in two)
-# 12-08: a cut word's finding ends in the span to use for its clip (clean.ts; round 88's Dutch: four prechecks found the
+# and told round 42's client B agent to cut there ("Come" stayed cut in two)
+# 12-08: a cut word's finding ends in the span to use for its clip (clean.ts; round 88's client D: four prechecks found the
 # same 20 cut words its own snapping never fixed)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/clean.ts; [ -f "$f" ] || { cp image/sdk-overlay/goal/src/packs/clean.ts "$f" && echo "overlay: clean.ts"; }
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
@@ -98,7 +98,7 @@ RUN f=/opt/raea/share/raea/sdk/goal/src/packs/frames.ts; \
 RUN f=/opt/raea/share/raea/sdk/goal/src/facts.ts; \
     if grep -q 'const rel = src.includes("/work/") ? src.slice' "$f"; then cp image/sdk-overlay/goal/src/facts.ts "$f" && echo "overlay: facts.ts"; fi
 # 12-08: 0.1.17's captions check dropped every frame of more than three lines, so an end card coming in under a caption
-# ended it early and a word said inside it was an ERROR (round 73's Dutch: "code PETS60 for", sent back past 20 minutes)
+# ended it early and a word said inside it was an ERROR (round 73's client D: "code SAVE60 for", sent back past 20 minutes)
 RUN f=/opt/raea/share/raea/sdk/goal/src/packs/captions.ts; \
     if grep -q 'letters(text).length >= 4).length > BUSY) return' "$f"; then cp image/sdk-overlay/goal/src/packs/captions.ts "$f" && echo "overlay: captions.ts"; fi
 # a solid's move and rotate take one [x, y, z] as well (12-08, round 75's 3D run: two renders refused at frame 0)

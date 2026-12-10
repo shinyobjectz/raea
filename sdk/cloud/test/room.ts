@@ -1,6 +1,6 @@
 // The box's volume kept from filling (server/room.ts): over ROOM_HIGH used, the videos and stills prechecks of the
 // threads idle longest go, a day's idle first, until it's under ROOM_LOW; a thread worked in lately keeps everything,
-// and nothing but videos and prechecks goes. 12-08, round 79: raea-box-4 full of delivered cuts, Dutch's render ENOSPC.
+// and nothing but videos and prechecks goes. 12-08, round 79: raea-box-4 full of delivered cuts, client D's render ENOSPC.
 // Run: node test/room.ts (prints ok, or FAIL and exits 1)
 import { existsSync, mkdirSync, mkdtempSync, statSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"

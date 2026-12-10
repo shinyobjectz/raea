@@ -101,7 +101,7 @@ pub fn contrast(file: &Path, at: f64, crop: [u32; 4], color: &str) -> Option<f64
 /// Each of `texts` (seconds, crop, colour), as `contrast` measures one, from one pass over a video of `w`x`h` at `fps`:
 /// the frames they're on picked out by number (the one `-ss` lands on), each crop read as its frame goes by. None where
 /// a crop falls outside the frame or its frame never came. 12-08: `contrast` per text, a seek and a decode each, took
-/// 41 s of a StreetTalk cut's 57 s floor (54 texts, 8 cores); one pass over the cut decodes it in 5 s.
+/// 41 s of an agency cut's 57 s floor (54 texts, 8 cores); one pass over the cut decodes it in 5 s.
 pub fn contrasts(file: &Path, fps: f64, w: u32, h: u32, texts: &[(f64, [u32; 4], &str)]) -> Vec<Option<f64>> {
     let mut found = vec![None; texts.len()];
     let Ok(path) = name(file) else { return found };

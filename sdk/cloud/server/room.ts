@@ -2,7 +2,7 @@
 // prechecks (.raea-precheck/) of the threads idle longest go, oldest first, until it's under ROOM_LOW. A cut was sent to
 // the API's storage when it was published, so its link and its review keep working; a later turn on that thread renders
 // what it needs again. Threads idle a day go first; ones idle 2 hours only when that isn't enough.
-// 12-08, round 79: raea-box-4's 98 GB held 562 delivered cuts (53 GB) in 97 threads, and Dutch's render failed on
+// 12-08, round 79: raea-box-4's 98 GB held 562 delivered cuts (53 GB) in 97 threads, and client D's render failed on
 // ENOSPC sending its bundle
 import { readdirSync, rmSync, statfsSync, statSync } from "node:fs"
 import path from "node:path"

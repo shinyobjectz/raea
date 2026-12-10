@@ -69,7 +69,7 @@ export function voice(db: number[], heard: Word[]): Finding[] {
   }
   const S = pct(speech, Q)
   // enough of the bed to judge: a tightly cut take has few gaps, and one of them is often still a hum or a breath
-  // (11-30: Body Shop's host hook read 1.5 dB off a single 0.34 s gap between two "Mmm"s)
+  // (11-30: client B's host hook read 1.5 dB off a single 0.34 s gap between two "Mmm"s)
   if (gaps >= BED_GAPS && bed.length >= BED_FRAMES) {
     const B = pct(bed, Q)
     const over = S - B

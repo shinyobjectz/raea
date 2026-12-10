@@ -5,7 +5,7 @@
 //
 //   by its link   .raea-cloud/originals.json, written by raea cloud at the run's start and again before each render:
 //                 {"footage/NAME.mp4": {"sha256", "bytes", "url", "expires"}}. The farm fetches the original from the
-//                 library itself and keeps it by its hash, so the box never downloads it or sends it on (12-05, Dutch
+//                 library itself and keeps it by its hash, so the box never downloads it or sends it on (12-05, client D
 //                 run 24: each run's box fetched 2.4 GB of originals and hashed and sent them to the farm again)
 //   by its file   footage/originals/NAME.EXT, fetched onto the box for a take the library has no hash for: sent in the
 //                 light copy's place, by its own hash

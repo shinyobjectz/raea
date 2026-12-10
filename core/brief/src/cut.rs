@@ -1,5 +1,5 @@
 //! A cut goal's contract (docs/goal.feature MK25): `goal: cut({...})` on brief.ts, the client's brief made into rules
-//! before anything is planned or cut. A brief read as context gets lost (11-25, Shane, on StreetTalk's street interview
+//! before anything is planned or cut. A brief read as context gets lost (11-25, Shane, on the agency's street interview
 //! ads: "you need to make the process of ingesting the brief more direct, or else it's just context that gets lost. It
 //! needs to be written as a brief typescript rule that is then enforced"). Every rule quotes the brief line it came
 //! from (`from`), and raea/goal's quotes pack (sdk/goal) finds each quote in the brief's text, so a rule can't be

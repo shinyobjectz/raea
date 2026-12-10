@@ -32,7 +32,7 @@ pub fn always_plays_audio(bundle: &str) -> bool {
 
 /// Whether `wanted` (the frames a render draws) is every frame of a piece of `total`. A farm run draws a slice of it
 /// (`--at` its frames) while the coordinator mixes the piece's sound, so a slice with no sound of its own isn't a silent
-/// render (12-08, round 89: a Dutch cut's end card, after its music, refused six cuts as silent after a farm pass, twice).
+/// render (12-08, round 89: a client D cut's end card, after its music, refused six cuts as silent after a farm pass, twice).
 pub fn whole_piece(wanted: &[i64], total: i64) -> bool {
     wanted.iter().filter(|f| (0..total).contains(*f)).collect::<std::collections::BTreeSet<_>>().len() as i64 >= total
 }

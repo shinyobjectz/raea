@@ -1,4 +1,4 @@
-// Where text can go in a shot, and text laid where it hides what the shot is about (11-29, Shane on Dutch: "text being
+// Where text can go in a shot, and text laid where it hides what the shot is about (11-29, Shane on client D: "text being
 // weirdly placed over footage where it blocks a person or place, dont we have methods of correctly guessing where text
 // needs to go based on the scene? ... the rule of thirds, and placement of things over the scene").
 //
@@ -132,7 +132,7 @@ function thingsUnder(s: NonNullable<Scene>, b: Box, ours: Box[] = []): string[] 
     const iy = Math.max(0, Math.min(b[1] + b[3], y + h) - Math.max(b[1], y))
     if (!(ix * iy > 0.12 * Math.min(w * h, b[2] * b[3]))) continue
     // words in the shot are covered when a good part of them is hidden; a caption over a sign's top edge leaves them read
-    // (12-05, run 28: Dutch's "Would" and "this." sat on the edge of a handwritten sign, its words all clear)
+    // (12-05, run 28: client D's "Would" and "this." sat on the edge of a handwritten sign, its words all clear)
     if (t[4] === "text") out.add(ix * iy >= SIGN_HIDDEN * w * h ? "words in the shot (a sign)" : "the edge of a sign")
     else out.add(t[4] === "person" ? "a person in the shot" : t[4] === "face" ? "a face" : `a ${t[4].replace(/_/g, " ")}`)
   }
@@ -197,7 +197,7 @@ const px = (v: number, dim: number) => Math.round(v * dim)
  *  finding a text, when it covers a face, a thing or a person and a clearer place of its size exists */
 export function textOver(manifest: any, scenes: Scene[], rate: number): Finding[] {
   // a face the reader doubts (under FACE_SURE, as frames.ts holds a cut face) isn't one here either: 12-05, run 34's
-  // Dutch caption over a coat was an error for a "face" at 0.675 on the gloves, beside the speaker's at 0.947
+  // client D caption over a coat was an error for a "face" at 0.675 on the gloves, beside the speaker's at 0.947
   scenes = scenes.map((s) => s && { ...s, faces: s.faces.filter((f) => !Number.isFinite(Number(f[5])) || Number(f[5]) >= FACE_SURE) })
   const W = Number(manifest?.width) || 1080
   const H = Number(manifest?.height) || 1920

@@ -6,7 +6,7 @@ import { balance, busOf, editPoints, joined, lineLevel, nearestGap, seams, sound
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
-  // 11-29 (Dutch): words cut in two at a clip's edge, a guest's line 15 dB under the host's, effects 18 dB under the voice
+  // 11-29 (client D): words cut in two at a clip's edge, a guest's line 15 dB under the host's, effects 18 dB under the voice
 
   const ok = (m: string) => console.log(`ok ${m}`)
 
@@ -52,7 +52,7 @@ test("the sound pack's measures", async () => {
   ok("a cut on a sound far from any word is a warning, not a word cut")
 
   // an out point 70 ms after "next" ends, past 50 ms of street, 20 ms into a sound the transcript missed: the word is
-  // whole (12-05, Dutch run 38, "$149." at 8.30 s and a cut at 8.37 s); the same cut where "next" runs on to it is a tail cut
+  // whole (12-05, client D run 38, "$149." at 8.30 s and a cut at 8.37 s); the same cut where "next" runs on to it is a tail cut
   const after: number[] = db.map((x, i) => (i >= 285 && i < 300 ? -24 : x))
   const whole = editPoints(clip(1.95, 0.92), fps, words, { start: 0, db: after })
   assert.deepEqual(whole.map((x) => x.level), ["warn"], JSON.stringify(whole))
@@ -64,14 +64,14 @@ test("the sound pack's measures", async () => {
   ok("a cut on a sound past a pause after a whole word is a warning; on the word's own tail, an error")
 
   // 12-05, run 39: an in point 230 ms after "next" ends, past a pause, 30 ms into a sound the transcript missed: "next" is
-  // whole, a warning (Dutch's 23.03 s, called "it."'s first sound cut)
+  // whole, a warning (client D's 23.03 s, called "it."'s first sound cut)
   const missed: number[] = db.map((x, i) => (i >= 300 && i < 340 ? -22 : x))
   const fresh = editPoints(clip(3.03, 0.6), fps, words, { start: 0, db: missed })
   assert.deepEqual(fresh.map((x) => x.level), ["warn"], JSON.stringify(fresh))
   assert.match(fresh[0].says, /with a pause between it and “next”: the word is whole/)
   // two words the take runs straight on between (never quiet), 80 ms apart in the transcript: a cut between them is tight,
-  // a warning (Body Shop's "Everyone" / "is" at 16.90 s); where the take dips to quiet between them and the cut lands past
-  // the dip on the next word's sound, the word's first sound is cut, an error (Dutch's "if" / "I" at 59.53 s)
+  // a warning (client B's "Everyone" / "is" at 16.90 s); where the take dips to quiet between them and the cut lands past
+  // the dip on the next word's sound, the word's first sound is cut, an error (client D's "if" / "I" at 59.53 s)
   const pair = [{ text: "every", start: 1.0, end: 1.48 }, { text: "is", start: 1.56, end: 1.8 }]
   const runs: number[] = []
   for (let t = 0; t < 4; t += 0.01) runs.push(t >= 0.995 && t <= 1.805 ? (t > 1.475 && t < 1.555 ? -26 : -20) : -50)
@@ -96,7 +96,7 @@ test("the sound pack's measures", async () => {
   assert.match(cutSo[0].says, /no pause within 400 ms; the nearest boundary between words is 1\.71 s/)
   ok("a cut on the boundary of words that run together is a warning; inside one, the nearest boundary is said")
 
-  // two voices over each other (round 42's Body Shop, listed by speaker, not time): the middle of "Okay." and "Come" is
+  // two voices over each other (round 42's client B, listed by speaker, not time): the middle of "Okay." and "Come" is
   // inside both, so it's never offered as a boundary; the nearest place no one speaks is, before "Cover"
   const two = [
     { text: "ears.", start: 26.28, end: 26.47 },
@@ -115,7 +115,7 @@ test("the sound pack's measures", async () => {
   assert.match(overlap[0].says, /cuts “Come”.*two voices overlap here.*the nearest place no one speaks is 26\.77 s.*between “ears\.” and “Cover”/)
   ok("where two voices overlap, no boundary inside a word is offered, and the nearest place no one speaks is")
 
-  // one voice's words timed 20 ms over each other (round 44's Dutch): their boundary is a boundary, and a cut on it
+  // one voice's words timed 20 ms over each other (round 44's client D): their boundary is a boundary, and a cut on it
   // isn't a word cut in two
   const jit = [
     { text: "She's", start: 38.62, end: 38.88 },
@@ -135,7 +135,7 @@ test("the sound pack's measures", async () => {
   assert.equal(nearestGap({ start: 0, db: db.map(() => -20) }, 1.7, -20, [], -1, 0), null)
   ok("the nearest gap is found, and a take with none says so")
 
-  // levels: three lines at -14, one guest at -29 (15 dB under: Gigi's hook B); an effect at -32; music at -50
+  // levels: three lines at -14, one guest at -29 (15 dB under: a guest's hook); an effect at -32; music at -50
   const line = (from: number, level: number, extra: Partial<Clip> = {}): Heard => ({ clip: { ...clip(1, 2), from, to: from + 60, ...extra }, kind: "voice", level })
   const heard: Heard[] = [
     line(0, -14),
@@ -184,7 +184,7 @@ test("a keys pass's manifest (every frame keyed, none drawn) is a whole cut's ed
   assert.equal(await holds({ frames: [{ frame: 0 }] }), true)
 })
 
-test("a word timed longer than a word runs is no word to cut in two (12-04, Elfster run 5: \"secret\" over 23.7 s)", () => {
+test("a word timed longer than a word runs is no word to cut in two (12-04, client E run 5: \"secret\" over 23.7 s)", () => {
   const words = [{ text: "secret", start: 1.0, end: 24.7 }]
   const db: number[] = []
   for (let t = 0; t < 30; t += 0.01) db.push(-50)

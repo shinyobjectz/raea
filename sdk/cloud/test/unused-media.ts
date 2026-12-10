@@ -1,5 +1,5 @@
 // What a render leaves on the box (server/media.ts unusedMedia): video and audio no source file names. 12-03: every
-// StreetTalk run's first render sent footage/originals/ (several GB) to the farm, a still included, and ran past its
+// The agency run's first render sent footage/originals/ (several GB) to the farm, a still included, and ran past its
 // 5 minutes. Run: node test/unused-media.ts (prints ok, or FAIL and exits 1)
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -38,14 +38,14 @@ same(unusedMedia(project({ ...takes, "cut_a.tsx": "const src = (id: string) => `
 // nothing names any media: all of it is used, as before, but footage/originals/ (gigabytes; each original goes in its
 // light copy's place when it goes at all: originals.ts)
 same(unusedMedia(project({ ...takes, "cut_a.tsx": "export default () => null" })), ["footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov"], "no source names any")
-// a name built from the source's pieces (12-06, Body Shop: `A2 + "Broll3"`): the take goes, the others stay
+// a name built from the source's pieces (12-06, client B: `A2 + "Broll3"`): the take goes, the others stay
 same(unusedMedia(project({ ...takes, "cut_a.tsx": `const A1 = "Angle1-"; const clips = [c(A1 + "Take2", 1, 2)]; <Video src={\`footage/\${clip}.mp4\`} />` })),
   ["footage/Angle1-Take1.mp4", "footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a name built from pieces")
-// a path built whole by a helper (12-07, Body Shop: `footage/TheBodyShop_${n}.mp4` called with "Angle1_Broll2"): the
+// a path built whole by a helper (12-07, client B: `footage/ClientB_${n}.mp4` called with "Angle1_Broll2"): the
 // pieces make the path, not the file's stem, so the b-roll stayed here, the farm refused it, and the agent dropped it
 same(unusedMedia(project({ ...takes, "data.ts": 'const T = (n: string) => `footage/Angle1-${n}.mp4`; const B = (take: string, asset: string) => ({ src: T(take), asset: T(asset) }); B("Take1", "Take2")' })),
   ["footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a path built whole by a helper")
-// takes named in data after a one-letter string (12-08, round 92, Body Shop's cutdata.ts, its words before the next
+// takes named in data after a one-letter string (12-08, round 92, client B's cutdata.ts, its words before the next
 // clip's take): the strings stay paired, so every take the data names goes
 // (its words' keys "t", "a" and "b": a one-letter string's closing quote opened the next string, so "Take1" was the text
 // between strings and only an earlier take went)
@@ -54,7 +54,7 @@ same(unusedMedia(project({ ...takes, "cutdata.ts": `export const data = ${data}`
   ["footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "takes named after a one-letter string")
 console.log("ok")
 
-// a render's default excludes: the stills a look draws stay on the box (12-08, round 90: Dutch's 237 MB of them timed
+// a render's default excludes: the stills a look draws stay on the box (12-08, round 90: client D's 237 MB of them timed
 // out six uploads at once), and what a render reads still goes
 const unsent = excluded(FARM_EXCLUDES.split(" "))
 if (!unsent(".raea-precheck/cut_9x16/frame-00009.png") || !unsent("review/stills/cut/frame-00001.png") || !unsent("kits/x.png")) fail("a look's stills go to the farm")

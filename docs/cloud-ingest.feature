@@ -12,9 +12,9 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
   Today (11-24) a sync lists its folder through Composio and adds each file as a link item, all in one flat folder,
   named and typed from its name and mime type only. Search embeds words (Workers AI's bge-small) and nothing else; no
   file is tagged; pictures came from drive.google.com in the viewer's browser, so a viewer signed out of Google saw
-  none. The first real client demo is StreetTalk's: workspace streettalk, its Main library's "raea test — StreetTalk
-  samples (Nov 2026)" Drive folder (54 files: 47 videos, 6 documents, 1 picture) and three client libraries (Dutch,
-  Elfster, The Body Shop), each with a Drive folder of its own.
+  none. The first real client demo is the agency's: workspace agency, its Main library's "raea test — the agency
+  samples (Nov 2026)" Drive folder (54 files: 47 videos, 6 documents, 1 picture) and three client libraries (client D,
+  client E, client B), each with a Drive folder of its own.
 
   Background:
     Given a workspace with Google Drive (or Box, Dropbox, Frame.io, Slack) connected through Composio
@@ -84,7 +84,7 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
     Scenario: IG10. A folder about a client goes with that client's library
       Given a synced folder whose name, or most of whose files, are about one of the workspace's clients
       Then the sync is related to that client's library (or its files are, when the folder is the workspace's), shown
-        with the reason ("47 of 54 files show The Body Shop's products"), and undone in one click
+        with the reason ("47 of 54 files show client B's products"), and undone in one click
     Scenario: IG11. A disorganized folder is sorted file by file
       Given a folder of files with no useful subfolders
       Then raea proposes folders (by client, then by kind: Raw, B-roll, Finals, Briefs) with each file's place and
@@ -95,8 +95,8 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
     Scenario: IG12. The left panel says what a sync is doing
       Then a sync bringing files in turns in the left panel, on its row and its library's (built 11-24), then says
         "Reading 12 of 54" while files are read, and its card shows the tags as they come
-    Scenario: IG13. Proven on StreetTalk's demo
-      When StreetTalk's four Drive syncs run from empty
+    Scenario: IG13. Proven on the agency's demo
+      When the agency's four Drive syncs run from empty
       Then every file has a picture, a description and tags; the three client folders are related to their client
         libraries; a search for a shot finds it by what's in it; and the run says its time and what it cost
 

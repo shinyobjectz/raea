@@ -71,7 +71,7 @@ const ahead = new Map<string, string>()
 const aheadKey = (abs: string, manifest: string | undefined) => `${abs}|${manifest ?? ""}`
 
 /** A made video's floor measure, started in the background before the check's words and scene are waited on (run.ts);
- *  its findings are read when the floor check's turn comes (floorAheadOr). 12-07: a StreetTalk cut's check took 78 s on
+ *  its findings are read when the floor check's turn comes (floorAheadOr). 12-07: an agency cut's check took 78 s on
  *  a box, 44 s of it the floor, measured only when its turn came. raea's runtime has no async spawn, so the measure runs
  *  through sh, detached from the check. */
 export function floorAhead(f: FileFacts): void {
@@ -180,11 +180,11 @@ function keptFloor(abs: string, manifest: string | undefined): boolean {
 
 const say = (x: Measured) => found({ level: x.level, says: x.says, fix: x.fix ?? undefined, frames: x.frames ?? undefined })
 
-/** what the floor reports that isn't a fault in the delivery (12-04, round 26: 48 of Elfster's 85 floor lines were
+/** what the floor reports that isn't a fault in the delivery (12-04, round 26: 48 of client E's 85 floor lines were
  *  "3 words need 1.0 s to read" on captions, which follow speech at its own pace, and 4 a brand kit's provenance): a
  *  text's reading time is a brief's to ask for (the reading pack), where its kit came from is the brand step's */
 export const NOT_A_FAULT = [/ words? need [0-9.]+ s to read/, /wasn't read from the brand/, /blocky patches in dark areas.*: the picture's own/]
-/** blocky darks the floor couldn't trace to the encode (12-04, Body Shop: an ERROR on a 17 Mbps cut whose frame shows no
+/** blocky darks the floor couldn't trace to the encode (12-04, client B: an ERROR on a 17 Mbps cut whose frame shows no
  *  blocks at full size; the footage's own compression, a phone's): an error only when it measured that the encode added
  *  them, a warning otherwise */
 const UNTOLD = /blocky patches in dark areas.*(or the footage holds them|couldn't be told)/
@@ -192,7 +192,7 @@ const UNTOLD = /blocky patches in dark areas.*(or the footage holds them|couldn'
 const RAIL = 0.45
 const RIGHT = /in the app's UI zone at the right \(keep [0-9]+ px clear\): its (?:box|letters) -?[0-9]+,(-?[0-9]+) [0-9]+x([0-9]+) in [0-9]+x([0-9]+)/
 /** a raea from before the rail (12-05) held the right zone the whole height: text in it above the buttons isn't a fault
- *  (Body Shop's centred end card at 35% down was an error). Where more texts like it were found it's a warning, since
+ *  (client B's centred end card at 35% down was an error). Where more texts like it were found it's a warning, since
  *  one of those may reach the buttons */
 function aboveRail(x: Measured): Measured | null {
   const m = RIGHT.exec(x.says)
@@ -202,7 +202,7 @@ function aboveRail(x: Measured): Measured | null {
 /** where a cut's brand kit came from is a note for the person, never an error in the cut (12-05, run 39: all four of Body
  *  Shop's cuts held one for a thin fetch of its site; raea from before then calls it P1) */
 const PROVENANCE = /styled from a placeholder kit/
-/** a steady sound under this (dBFS) is heard by no one, so its stop isn't a fault (12-07, round 54: Elfster's highs at -73
+/** a steady sound under this (dBFS) is heard by no one, so its stop isn't a fault (12-07, round 54: client E's highs at -73
  *  dBFS stopping "dead" sent a finished cut back for 9 minutes; the engine's own floor for the whole mix is -50) */
 export const HEARD_DB = -60
 const DEAD = /a steady sound at (-?[0-9.]+) dBFS stops dead/
@@ -245,7 +245,7 @@ type Shown = { videos?: { opacity?: number }[]; text?: { opacity?: number }[] }
 /** a frame the render's manifest says shows a clip or a text (at half opacity or more) */
 const shows = (f: Shown | undefined) => !!f && [...(f.videos ?? []), ...(f.text ?? [])].some((x) => (x.opacity ?? 1) >= 0.5)
 /** black stretches where the manifest says most frames show something: drawing the renderer dropped, not a cut to black
- *  (12-07, raea-farm-m: lavapipe without 16-bit floats compiled no page shader, and a Dutch cut was black from 22 s to
+ *  (12-07, raea-farm-m: lavapipe without 16-bit floats compiled no page shader, and a client D cut was black from 22 s to
  *  30.5 s, read only as "nothing changes for 10.5 s") */
 export function dropped(stretches: [number, number][], manifest: { fps?: number; frames?: ({ frame: number } & Shown)[] } | undefined): Measured[] {
   const fps = manifest?.fps || 30

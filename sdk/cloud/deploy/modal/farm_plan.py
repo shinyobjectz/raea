@@ -48,7 +48,7 @@ def splittable(args):
 
 
 # how often a job's log says it's still waiting on a GPU run: from outside, a run queued behind the workspace's GPU
-# limit and one still drawing look the same, and a silent wait read as a stall (11-30: StreetTalk's agents said "stalled
+# limit and one still drawing look the same, and a silent wait read as a stall (11-30: The agency's agents said "stalled
 # before frame 0" while another app held all 10 of the workspace's GPUs)
 WAIT_SAY_S = 30
 
@@ -104,11 +104,11 @@ FLAT_FRAME_S = 0.6
 # a run still out once this share of a job's runs are in, and after HEDGE_AFTER times the slowest finished one (or
 # HEDGE_MIN_S more than it), is sent again to another container, and the first answer is kept (12-03: one of 21 runs took
 # 81 s where the others took 11-15, and the whole render waited on it)
-# 12-07, a Body Shop cut's 32 runs: each waited 3-17 s to start (median 9) and drew in 6-22 s, but one slow container
+# 12-07, a client B cut's 32 runs: each waited 3-17 s to start (median 9) and drew in 6-22 s, but one slow container
 # took 58.8 s and the job waited on it. Measured against the slowest finished run (44 s, a second slow one), its copy
 # would have gone at 65 s; against the median it would go near 37 s and save about 12 s. If round logs show such
 # stragglers often, measure against the median.
-# 12-08, round 92, a Body Shop cut's 32 runs: most were in 15-25 s after they were asked for, the slowest finished one
+# 12-08, round 92, a client B cut's 32 runs: most were in 15-25 s after they were asked for, the slowest finished one
 # 93 s (cold starts, and an answer that came 66 s after its run ended), and one run waited 140 s for a container before
 # its copy went, which drew it in 15 s: the cut's job took 187 s, the render call 231. A run is now sent again at
 # whichever comes first, HEDGE_AFTER times the slowest finished run or HEDGE_MEDIAN times the median one (that run's
@@ -346,7 +346,7 @@ FRESH_S = 5
 
 def _waited(r):
     """how long a run waited for a container before it began, and whether the container was started for it: 12-07, round
-    60, a Dutch cut's 32 runs were drawn in 140 s with no reload over 5 s and the slowest run 37 s, and nothing said where
+    60, a client D cut's 32 runs were drawn in 140 s with no reload over 5 s and the slowest run 37 s, and nothing said where
     the other 100 s went"""
     if not all(isinstance(r.get(k), (int, float)) for k in ("spawned", "began", "boot")):
         return ""
@@ -364,7 +364,7 @@ def waits(got):
 
 def answers(got, drew):
     """when the runs ended and how long their answers took to come here after: (last run's end, median lag, most lag) in
-    seconds from `drew`, or None. 12-08, round 81: a Body Shop cut's 32 runs were drawn in 111 s, its slowest run 47 s
+    seconds from `drew`, or None. 12-08, round 81: a client B cut's 32 runs were drawn in 111 s, its slowest run 47 s
     and its longest wait for a container 12 s, and nothing said where the other 50 s went"""
     rs = [r for r in got if isinstance(r, dict) and isinstance(r.get("end"), (int, float)) and isinstance(r.get("landed"), (int, float))]
     if not rs:
@@ -397,8 +397,8 @@ def missing(out):
 
 def stops_missing(r, log, again):
     """A CPU run that came back refusing an input that isn't in the job ends the job here, its file and the nearest
-    names in its folder said, and nothing goes to a GPU: every other run reads the same file (12-07, round 52: Body
-    Shop named footage/TheBodyShop_Angle1_Broll1.mp4, a take the library hasn't got; its 32 runs failed on it, 6 failed
+    names in its folder said, and nothing goes to a GPU: every other run reads the same file (12-07, round 52: client
+    B named footage/ClientB_Angle1_Broll1.mp4, a take the library hasn't got; its 32 runs failed on it, 6 failed
     again on GPUs, and the agent heard after 178 s). True when it did. The keys can't catch it first: they leave a
     clip whose file is missing out of their sounds (raea: "no sound file ..., so it's silent")."""
     import difflib
@@ -467,7 +467,7 @@ def _ready(h):
 
 # a pass over the runs still out asks each whether it has answered, all at once: one at a time, each a call to Modal that
 # brings a finished run's segment with it, a pass over 32 runs took tens of seconds, and a run's answer came a median
-# 51 s after it ended (12-08, round 89: a Dutch cut's runs ended 35 s into the drawing, which took 122 s)
+# 51 s after it ended (12-08, round 89: a client D cut's runs ended 35 s into the drawing, which took 122 s)
 _POLL = None
 
 
@@ -542,7 +542,7 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
             if c is None and cpu_again(r, o):
                 # a run whose CPU host crashed (SIGILL) or refused it goes to another CPU container once before any GPU:
                 # only some hosts crash, the one that did takes no more runs (farm.py raea_cpu_run), and the GPUs are
-                # few (12-07, round 57: about 10 of a Body Shop cut's runs crashed, waited for GPUs, and its pass took 435 s)
+                # few (12-07, round 57: about 10 of a client B cut's runs crashed, waited for GPUs, and its pass took 435 s)
                 out[first] = {"call": o["call"], "h": [fn.spawn(*o["call"])], "at": clock(), "again": False, "cpu_again": o.get("cpu_again", 0) + 1}
                 log(f"raea farm: frames from {first} sent to another CPU container first")
             elif c is None:
@@ -565,7 +565,7 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
 
 
 # the other CPU containers a run whose host crashed is sent to before a GPU: a GPU under a round's load waits minutes for a
-# container (12-07, round 58: of an Elfster cut's 32 runs 11 crashed, 10 drew on the next CPU, and the one that crashed
+# container (12-07, round 58: of a client E cut's 32 runs 11 crashed, 10 drew on the next CPU, and the one that crashed
 # twice waited about 6 minutes for a T4 that drew it in 16 s; the cut's job took 563 s, its frames 133)
 CPU_AGAIN = 3
 
@@ -597,7 +597,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     began = time.time()
     rest, out = split_out(args)
     # the render's own --manifest is written here once it's done (from frame 0's): left in, the probe's run had two and
-    # wrote its own where the render's went, so it said no length and the job stopped unexplained (11-25: StreetTalk's
+    # wrote its own where the render's went, so it said no length and the job stopped unexplained (11-25: The agency's
     # four cuts, each "exit 1" after frame 0); and every GPU run would have written one into the job's folder
     rest, manifest = drop_flag(rest, "--manifest")
     # the sound, on this CPU while the GPUs draw (a video's frames come back without it)
@@ -813,7 +813,7 @@ def joined(probe, parts):
     """The render's manifest from its runs' own (each holds its frames, and each sound cut to them, a clip's `at` its
     source time at the run's first frame): every frame, and each clip made whole again where one run's piece ends on the
     frame the next one's starts, at the source time it should. Frame 0's (the probe's) when no run brought one.
-    11-29 (Dutch): frame 0's alone was written, so a cut's edit was lost and nothing could check its edit points."""
+    11-29 (client D): frame 0's alone was written, so a cut's edit was lost and nothing could check its edit points."""
     parts = [m for m in parts if m]
     if not parts:
         return probe
@@ -838,10 +838,10 @@ def joined(probe, parts):
         clips = []
         for c in pieces:
             # the same source carried on across a run's seam, whatever its React key: each run numbers its nodes its own
-            # way (12-04, StreetTalk round 22: Body Shop's clips came back keyed n3 and n11 by turns, split at frames 60,
+            # way (12-04, an agency round, 22: client B's clips came back keyed n3 and n11 by turns, split at frames 60,
             # 420, 720 and 807, and the sound check called each seam a cut inside a word)
             # ... and only a piece of the same clip: two clips of one take back to back in its source time (a line split into
-            # two moments) keep their own gains (12-08, round 60's Body Shop: a +1.1 dB clip ran on into a -10.3 dB one,
+            # two moments) keep their own gains (12-08, round 60's client B: a +1.1 dB clip ran on into a -10.3 dB one,
             # joined as one 13 s clip at +1.1, and the sound check called the line 8 dB over the others; the agent's
             # "fix" turned a level line 7 dB down)
             prev = next((p for p in reversed(clips) if p.get("src") == c.get("src") and p.get("to") == c.get("from") and all(p.get(k) == c.get(k) for k in SAME_CLIP)), None)

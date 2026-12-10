@@ -305,7 +305,7 @@ function frame(a: { take: string; at?: number }): string {
   const t = Math.min(Math.max(a.at ?? dur / 2, 0), Math.max(dur - 0.1, 0));
   const edit = shape();
   // faces.json's when it holds the take (raea cut's perception reads it so), else a still of it read here: a box has no
-  // raea-perceive (12-08, round 91: Elfster's raea frame on four takes was REFUSED on its box, its faces in faces.json)
+  // raea-perceive (12-08, round 91: client E's raea frame on four takes was REFUSED on its box, its faces in faces.json)
   const kept = faceKept(file, t);
   const face = kept ? kept.face : faceAt(file, t);
   const [aspect, editAspect] = [sw / Math.max(sh, 1), edit.width / edit.height];
@@ -399,7 +399,7 @@ function brand(a: { brand: string }): string {
       if (l.svg) writeFileSync(at(file), l.svg.includes("xmlns") ? l.svg : l.svg.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"'));
       else curl(l.url, { out: at(file) });
       // a page the site sent in a logo's place (its 404 or login page, saved as .png) isn't a logo: 12-09, round 104's
-      // Elfster had three such files in media/brand, its ffmpeg read them as broken PNGs and its contact sheet never came
+      // client E had three such files in media/brand, its ffmpeg read them as broken PNGs and its contact sheet never came
       if (!l.svg && !isImage(at(file))) {
         rmSync(at(file), { force: true });
         continue;

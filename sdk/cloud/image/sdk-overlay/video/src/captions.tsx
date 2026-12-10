@@ -19,7 +19,7 @@ export interface CaptionsProps {
   words?: number;
   /** a pause longer than this many frames starts a new caption (8) */
   pause?: number;
-  /** how a misheard word is written on screen, keyed by how the transcript has it, case ignored ({ "dutch": "Dutch" }) */
+  /** how a misheard word is written on screen, keyed by how the transcript has it, case ignored ({ "acme": "ACME" }) */
   fix?: Record<string, string>;
   /** the size in px at 1080 wide, scaled with the frame's width (84; never under 60) */
   size?: number;
@@ -116,7 +116,7 @@ function CaptionLine({ g, saying, px, accent, style, className, children }: { g:
             fontWeight: 800,
             fontSize: px,
             lineHeight: 1.05,
-            // white on the plate, never the brand's text colour: a website's text is dark on light, and 12-05's Dutch kit
+            // white on the plate, never the brand's text colour: a website's text is dark on light, and 12-05's client D kit
             // (--brand-text #000) put black words on the black plate. The render manifest records this colour, so it's
             // the one the contrast check measures; a brand's `style` restyles it
             color: "#fff",

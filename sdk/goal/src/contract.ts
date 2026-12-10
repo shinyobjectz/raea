@@ -6,9 +6,9 @@
 //
 //   import { brief, cut, rules } from "raea/brief"
 //   import clearOfButtons from "./checks/clear.ts"
-//   export default brief({ title: "Dutch", goal: [
+//   export default brief({ title: "client D", goal: [
 //     cut({ name: "cut", step: "edit", cut: {...}, packs: { place: false }, checks: [clearOfButtons] }),
-//     rules({ name: "deliver", after: ["cut"], aim: "each size uploaded", rules: [{ id: "sizes", file: "out/dutch_4x5.mp4" }] }),
+//     rules({ name: "deliver", after: ["cut"], aim: "each size uploaded", rules: [{ id: "sizes", file: "out/acme_4x5.mp4" }] }),
 //   ] })
 import type { Check, Moment } from "raea/check"
 import type { Goal as Data, GoalKind } from "raea/brief.gen"

@@ -121,7 +121,7 @@ assert code == 0, lines
 assert all("--manifest" not in a and "--quality" in a for a in m.args), m.args
 assert json.load(open(os.path.join(root, "jobs", "jm", "work", "out", "a.render.json")))["length"] == 60
 ok("a render's own --manifest isn't passed to the GPUs (the probe would lose the length), and is written at the end")
-# 11-29 (Dutch): the manifest written was frame 0's alone, so a cut's edit (every clip, where it starts in its source) was
+# 11-29 (client D): the manifest written was frame 0's alone, so a cut's edit (every clip, where it starts in its source) was
 # lost and nothing could check its edit points. It's the runs' own manifests joined: every frame, each clip whole
 man = json.load(open(os.path.join(root, "jobs", "jm", "work", "out", "a.render.json")))
 assert [f["frame"] for f in man["frames"]] == list(range(60)), [f["frame"] for f in man["frames"]][:12]
@@ -129,7 +129,7 @@ clips = sorted(man["sounds"]["clips"], key=lambda c: c["from"])
 assert [(c["key"], c["from"], c["to"]) for c in clips] == [("n3", 0, 40), ("n8", 40, 60)], clips
 assert abs(clips[0]["at"] - 1.0) < 1e-6 and abs(clips[1]["at"] - 9.0) < 1e-6 and clips[0].get("fadeIn") == 0.012 and clips[1].get("fadeOut") == 0.012, clips
 ok("a split render's manifest is its runs' joined: all 60 frames, and each clip whole with its source time")
-# 12-04 (StreetTalk round 22): each run numbers its React nodes its own way, so one clip came back as n3 then n11 by
+# 12-04 (an agency round, 22): each run numbers its React nodes its own way, so one clip came back as n3 then n11 by
 # turns; joined only by key, it stayed in pieces and the sound check called every seam a cut inside a word
 m2 = fp.joined({"frames": []}, [
     {"frames": [{"frame": 0}], "sounds": {"fps": 30, "clips": [{"key": "n3", "src": "t.mp4", "from": 0, "to": 60, "at": 194.667}]}},
@@ -137,7 +137,7 @@ m2 = fp.joined({"frames": []}, [
 ])
 assert [(c["src"], c["from"], c["to"]) for c in m2["sounds"]["clips"]] == [("t.mp4", 0, 90)], m2["sounds"]["clips"]
 ok("a clip carried across a run's seam under another key is joined whole")
-# 12-08 (round 60's Body Shop): two clips of one take back to back in its source time, with their own gains, stay two;
+# 12-08 (round 60's client B): two clips of one take back to back in its source time, with their own gains, stay two;
 # joined, the second played at the first's gain in the manifest and the sound check called the line 8 dB over
 m3 = fp.joined({"frames": []}, [
     {"frames": [{"frame": 247}], "sounds": {"fps": 30, "clips": [{"key": "n39", "src": "t.mp4", "from": 247, "to": 487, "at": 98.933, "gainDb": 1.1}]}},

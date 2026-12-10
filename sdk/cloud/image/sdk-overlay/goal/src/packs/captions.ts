@@ -1,7 +1,7 @@
 // The captions pack (11-30, Shane: "running a transcription and ocr pass on the final output as fast as possible would
 // be helpful because it also helps catch if audio captions pick up something else that's not supposed to be there or if
 // we cut off words"): what an export SHOWS against what it SAYS, both read off the export itself, so it can't be passed
-// by what the edit meant to show. Elfster's captions, typed by hand, said "for a bad gift" (said: "when they get a bad
+// by what the edit meant to show. client E's captions, typed by hand, said "for a bad gift" (said: "when they get a bad
 // gift"), "Oh my god" (said: "Oh my"), dropped half a line and two words of the brief's own call to action; every
 // check passed them, since none read the picture.
 //
@@ -101,7 +101,7 @@ export function captionsOf(frames: Frame[], rate: number, heard: Word[]): Shown[
   frames.forEach((fr, i) => {
     const t = i / rate
     // a frame full of text is a screen or a card (an app, an end card, a product's label): no caption starts in it. A
-    // caption already up goes on through it (12-08, round 73's Dutch: the end card came in under "code PETS60 for" while
+    // caption already up goes on through it (12-08, round 73's client D: the end card came in under "code SAVE60 for" while
     // it was up, every frame from there was dropped, the caption read as ending 0.9 s early, and "for", said inside
     // it, was called shown and never said)
     const busy = fr.lines.filter(([, , , , text, score]) => score >= LEAST && letters(text).length >= 4).length > BUSY
@@ -155,7 +155,7 @@ function wholeWord(text: string, key: string, i: number, j: number): boolean {
 /** the captions held to what's heard: letters shown that weren't said, and words said that no caption up then shows */
 /** how far the captions run ahead of the speech over a cut (s): the median, over the captions whose first word is heard
  *  near, of when it's said less when the caption comes up; 0 under 0.3 s or with fewer than 3 to go on. 12-09, round 111:
- *  Body Shop's captions came up 0.2-1.2 s before their words (a clip's in point moved after they were timed), each
+ *  client B's captions came up 0.2-1.2 s before their words (a clip's in point moved after they were timed), each
  *  was said as "gone before all its words are said", and the agent held the last one longer twice; the lead was the fault */
 export function lead(shown: Shown[], heard: Word[]): number {
   const d: number[] = []
@@ -187,11 +187,11 @@ export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Fin
     const f1 = near.length ? fit(s.key, near.map((w) => letters(w.text)).join("")) : null
     const f = f1 ? { ...f0, bad: f0.bad.map((b, i) => b && !!f1.bad[i]) } : f0
     // a run that is a whole word the takes say right there is said there, though the alignment couldn't place it: where
-    // two voices overlap the placed words come out of order (12-08, rounds 97-101, Body Shop: the take's "years." under
+    // two voices overlap the placed words come out of order (12-08, rounds 97-101, client B: the take's "years." under
     // another voice's "For years. Yeah.", and "Ding, ding, ding!"), and the caption's "for" was called not said
     const own = new Set(near.map((w) => letters(w.text)))
     // letters said just after the caption is gone are early, not made up: said as one finding, with when. 12-09, round
-    // 108: Dutch's "code PETS60 for $60" was up 29.2-29.9 s, "for" said at 30.18 and "$60" at 30.67 under the end card,
+    // 108: client D's "code SAVE60 for $60" was up 29.2-29.9 s, "for" said at 30.18 and "$60" at 30.67 under the end card,
     // and the finding read "shows "or60d", which isn't said there"; the agent took the caption for garbled
     const later = fit(s.key, heardIn(heard, s.from - 0.8, s.to + LATE).map((w) => letters(w.text)).join(""))
     const early: number[] = []
@@ -261,7 +261,7 @@ const BARE = { error: { s: 3, words: 6 }, warn: { s: 1.5, words: 3 } }
 /** the opening a text hook may hold without captions under it (s) */
 const HOOK_S = 5
 
-/** captions are a must wherever someone talks (12-03, Shane: "captions are mandatory"; Elfster's cuts with a text hook
+/** captions are a must wherever someone talks (12-03, Shane: "captions are mandatory"; client E's cuts with a text hook
  *  had none, read from its brief's "captions OR a text hook"): a cut with talking and no captions at all is an error,
  *  and so is a stretch of talking with none up. A text hook may be on screen beside them; it doesn't stand in for them.
  *  A brief that wants no captions says so, and the render says it with --despite captions WHY */
@@ -277,7 +277,7 @@ export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) =
   const fix = "caption every line from the words file (whole phrases in the brand's caption style); a text hook goes with the captions, never instead of them. If the brief asks for no captions, render with --despite captions WHY"
   if (!shown.length) return [{ level: "error", kind: "uncaptioned", at: said[0].start, says: `no captions over the talking: ${said.length} words, ${(said[said.length - 1].end - said[0].start).toFixed(1)} s, and no caption track (captions one after another under ${Math.round(TRACK * 100)}% of what's said, or fewer than ${CARDS} of them). ${fix}` }]
   // a word is up when a caption is, or when text the render drew says it there (an end card with the line being said:
-  // captionsOf takes a frame full of text for a card, not captions; 12-05, run 28's Elfster end cards)
+  // captionsOf takes a frame full of text for a card, not captions; 12-05, run 28's client E end cards)
   const up = (w: Word) => shown.some((s) => w.end >= s.from - 0.6 && w.start <= s.to + 0.3) || onCard(w)
   const out: Finding[] = []
   for (let i = 0; i < said.length; ) {
@@ -343,7 +343,7 @@ export default check<FileFacts>(
     const heard = asDigits(await f.words())
     if (!heard.length) return
     // the render's own texts when its manifest is here: exactly what it drew, where, every frame, and never the footage's
-    // own text (12-04, round 26: Elfster's phone recordings read as "HO Nam Grou Too Ur", and its captions, drawn at the
+    // own text (12-04, round 26: client E's phone recordings read as "HO Nam Grou Too Ur", and its captions, drawn at the
     // top, weren't recognised as captions at all); else the export read frame by frame
     const own = f.manifest ? framesOfManifest(f.manifest) : null
     const sc = own ? null : await f.scene()

@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test"
 import { asDigits, digitsIn, numbersOf } from "../src/packs/numbers.ts"
 
-test("numbers said in words read as digits (12-05, Dutch run 9: \"twenty four seven\" captioned \"24-7\")", () => {
+test("numbers said in words read as digits (12-05, client D run 9: \"twenty four seven\" captioned \"24-7\")", () => {
   expect(numbersOf(["twenty", "four", "seven"])).toEqual(["24", "7"])
   expect(numbersOf(["one", "hundred", "forty", "nine"])).toEqual(["149"])
   expect(numbersOf(["one", "thousand"])).toEqual(["1000"])
@@ -23,7 +23,7 @@ test("a caption in words and one in digits both match what's heard", async () =>
   expect(letters(digitsIn("it's 24-7"))).toBe(letters(digitsIn("it's twenty-four seven")))
 })
 
-test("dollars written as $ match dollars said (12-05, Dutch run 10)", () => {
+test("dollars written as $ match dollars said (12-05, client D run 10)", () => {
   expect(digitsIn("for sixty dollars off")).toBe("for 60 dollars off")
   expect(digitsIn("for $60 off")).toBe("for 60 dollars off")
   const w = (t: string, i: number) => ({ text: t, start: i, end: i + 1 })

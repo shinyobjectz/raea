@@ -103,7 +103,7 @@ export function onMachine(src: string, roots: string[]): string | null {
     if (existsSync(p)) return p
   }
   // the farm's copy of a take (.../named/HASH/NAME), as a render's manifest keeps it when its box didn't name it back:
-  // the project's own NAME. 12-08, round 89: Dutch's cuts kept such names and every check after them said "isn't on
+  // the project's own NAME. 12-08, round 89: client D's cuts kept such names and every check after them said "isn't on
   // this machine" for 24 runs, its agent with nothing it could fix
   const named = /\/named\/[0-9a-f]{64}\/([^/]+)$/.exec(src)?.[1]
   for (const r of named ? roots : [])

@@ -88,3 +88,37 @@ pub fn body(model: &J, made: &J) -> Result<(String, J), String> {
     }
     Ok((endpoint, J::Object(out)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn made_requests_map_to_fal_fields() {
+        let model = json!({"id": "kling_3_pro_i2v", "provider": "fal", "workflowId": "fal-ai/kling-video/v3/pro/image-to-video",
+            "mediaRoles": {"start_image": "start_image_url", "end_image": "end_image_url"},
+            "inputMap": {"audio": {"field": "generate_audio"}, "duration": {"stringify": true}, "aspect_ratio": {"drop": true}},
+            "providerParams": {"cfg_scale": 0.5}});
+        let made = json!({"model": "kling_3_pro_i2v", "prompt": "push in", "duration": 5, "audio": false, "aspect_ratio": "16:9",
+            "medias": [{"value": "https://x/a.png", "role": "start_image"}], "request_id": "r", "max_cost_cents": 9});
+        let (endpoint, body) = body(&model, &made).unwrap();
+        assert_eq!(endpoint, "fal-ai/kling-video/v3/pro/image-to-video");
+        assert_eq!(body, json!({"prompt": "push in", "duration": "5", "generate_audio": false, "start_image_url": "https://x/a.png", "cfg_scale": 0.5}));
+        // list fields collect every media of their role; an edit endpoint is used when there's media
+        let nb = json!({"id": "nano_banana_2", "provider": "fal", "workflowId": "fal-ai/nano-banana-2", "editWorkflowId": "fal-ai/nano-banana-2/edit", "mediaRoles": {"image": "image_urls[]"}});
+        let (e, b) = super::body(&nb, &json!({"model": "nano_banana_2", "prompt": "p", "medias": [{"value": "u1", "role": "image"}, {"value": "u2", "role": "image"}]})).unwrap();
+        assert_eq!((e.as_str(), &b["image_urls"]), ("fal-ai/nano-banana-2/edit", &json!(["u1", "u2"])));
+        assert!(!possible(&json!({"provider": "reapi", "workflowId": "x"})));
+    }
+
+    #[test]
+    fn a_made_model_fal_also_serves_goes_to_its_twin() {
+        let model = json!({"id": "gpt_image_2_5_fast", "provider": "made_batch", "workflowId": "gpt-image-2.5-flare-low"});
+        assert!(possible(&model));
+        let (e, b) = body(&model, &json!({"model": "gpt_image_2_5_fast", "prompt": "a kite", "aspect_ratio": "16:9"})).unwrap();
+        assert_eq!(e, "openai/gpt-image-2.5/flare/text-to-image");
+        assert_eq!((b["quality"].as_str(), b["image_size"].as_str()), (Some("low"), Some("landscape_16_9")));
+        let (e, b) = body(&model, &json!({"prompt": "edit", "medias": [{"value": "https://x/a.png", "role": "image"}]})).unwrap();
+        assert_eq!((e.as_str(), &b["image_urls"]), ("openai/gpt-image-2.5/flare/edit", &json!(["https://x/a.png"])));
+    }
+}

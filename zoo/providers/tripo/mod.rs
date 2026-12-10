@@ -54,7 +54,7 @@ pub fn cents_per_credit() -> f64 {
 
 /// Whether this host can run Tripo itself: the CLI answers, and a key is set or `tripo login` saved one.
 pub fn available() -> bool {
-    let has_key = setting("TRIPO_API_KEY").is_some() || home_dir().join(".tripo/config.json").exists();
+    let has_key = setting(crate::env::TRIPO).is_some() || home_dir().join(".tripo/config.json").exists();
     has_key && Command::new(bin()).arg("--version").output().is_ok_and(|o| o.status.success())
 }
 
@@ -68,8 +68,8 @@ fn command() -> Command {
     if std::env::var_os("TRIPO_CLIENT_APP").is_none() {
         c.env("TRIPO_CLIENT_APP", "raea");
     }
-    if let Some(k) = setting("TRIPO_API_KEY") {
-        c.env("TRIPO_API_KEY", k);
+    if let Some(k) = setting(crate::env::TRIPO) {
+        c.env(crate::env::TRIPO, k);
     }
     if let Some(r) = setting("TRIPO_REGION") {
         c.env("TRIPO_REGION", r);
@@ -250,4 +250,14 @@ pub fn balance() -> Result<(u64, u64), String> {
     }
     let v = last_json(&o.stdout).ok_or("tripo balance printed no JSON")?;
     Ok((v["balance"].as_u64().unwrap_or(0), v["frozen"].as_u64().unwrap_or(0)))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_tripo_model_has_its_twin_on_fal() {
+        assert_eq!(super::fal_twin("", 0), "tripo3d/p2/text-to-3d");
+        assert_eq!(super::fal_twin("H3.1", 1), "tripo3d/h3.1/image-to-3d");
+        assert_eq!(super::fal_twin("tripo-p1", 3), "tripo3d/p1/multiview-to-3d");
+    }
 }

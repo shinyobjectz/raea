@@ -35,6 +35,7 @@ import re
 import resource
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -44,6 +45,10 @@ import modal.experimental
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(os.path.dirname(HERE))
+# the zoo's Groq client (zoo/providers/groq) and its typed keys (zoo/python/zoo_ids.py), found here at a deploy and
+# carried into the image with the farm's own modules (SOURCES)
+ZOO = os.path.join(os.path.dirname(os.path.dirname(CLOUD)), "zoo")
+sys.path += [d for d in (os.path.join(ZOO, "providers", "groq"), os.path.join(ZOO, "python")) if os.path.isdir(d) and d not in sys.path]
 
 
 def raea_version(env=os.environ, latest=None):
@@ -171,10 +176,10 @@ image = (
           "RAEA_PAGE_GOOGLE_FONTS": "1",
           "RAEA_MODELS": "/models/raea", "RAEA_FEED_MODELS": "/models/feed", "RAEA_LIBRARY_MODELS": "/models/library",
           # a render's sound pass, for a sound its project's store doesn't have yet: TokenSynth as
-          # deploy/modal/tokensynth.py installs it, its notes on the GPU (CR25); a model the volume doesn't have fails
+          # zoo/modal/tokensynth.py installs it, its notes on the GPU (CR25); a model the volume doesn't have fails
           # the job at once instead of installing it on a GPU's clock
           "RAEA_TOKENSYNTH": "/models/tokensynth", "RAEA_TOKENSYNTH_DEVICE": "cuda", "RAEA_AUDIO_AUTOSETUP": "0",
-          # Stable Audio Open small on ONNX Runtime with CUDA, as deploy/modal/sao.py installs it (CR25)
+          # Stable Audio Open small on ONNX Runtime with CUDA, as zoo/modal/sao.py installs it (CR25)
           "RAEA_SAO": "/models/sao",
           # a video's runs encoded by the ffmpeg CLI's libx264 at the quality's CRF (master 11), not openh264 at a
           # bitrate: openh264's near-blacks stepped into blocks even at master's 37.7 Mbps, raea check's blotching
@@ -201,7 +206,7 @@ def take_build():
 
 # the farm's own modules: copied in before the build's step when there is one, since that step imports this module and
 # its reserved() reads farm_plan; else added last, without a copy (and so no build step after them)
-SOURCES = ("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words")
+SOURCES = ("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words", "groq_words", "zoo_ids")
 if FARM_BUILD:
     image = image.add_local_python_source(*SOURCES, copy=True).run_function(take_build, volumes={ROOT: modal.Volume.from_name("raea-farm", version=2)})
 else:
@@ -214,16 +219,15 @@ app = modal.App(os.environ.get("RAEA_FARM_APP", "raea-farm"), image=image)
 # the first byte). Its modules and RAEA_VERSION too: this file imports them, and reads the version, in every container
 SMALL = modal.Image.debian_slim(python_version="3.12").apt_install("zstd").env({"RAEA_VERSION": RAEA}).add_local_python_source(*SOURCES)
 vol = modal.Volume.from_name("raea-farm", create_if_missing=True, version=2)
-# raea's Linux models (deploy/modal/models.sh), read where raea looks for them
+# raea's Linux models (zoo/modal/models.sh), read where raea looks for them
 models = modal.Volume.from_name("raea-models", create_if_missing=True, version=2)
 logs = modal.Dict.from_name("raea-farm-logs", create_if_missing=True)
 # the farm's token (RAEA_CLOUD_TOKEN), its own: a CPU box names it as RAEA_CLOUD_GPU_TOKEN
 secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_SECRET", "raea-farm"))
-# GROQ_API_KEY: /v1/words is Whisper large-v3 on Groq and nothing else (12-06, Shane: "in the cloud we ONLY use groq
+# Groq's key (zoo/providers/groq): /v1/words is Whisper large-v3 on Groq and nothing else (12-06, Shane: "in the cloud we ONLY use groq
 # whisper ONLY"). Parakeet on Modal (raea-words) was tried first from 12-03; on 12-06 its aligner stalled for every
 # take of an agency round, the box's calls timed out, and no run could cut
 groq_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_GROQ_SECRET", "raea-farm-groq"))
-GROQ_WHISPER = os.environ.get("RAEA_GROQ_WHISPER", "whisper-large-v3")
 # a CPU render (the coordinator's sound pass) on lavapipe, with EGL's vendors hidden (docs/cloud.feature CL13)
 # lavapipe's shaders compiled for at most AVX2, never AVX-512 (GALLIUM_OVERRIDE_CPU_CAPS): LLVM before 22 miscompiles
 # them on AVX-512 hosts it tunes as Zen 4/5 (ymm16-31 in VEX-encoded instructions; llvm-project #169009, mesa#16702;
@@ -1304,13 +1308,10 @@ def api():
 
     @web.post("/v1/words")
     async def words(req: Request):
-        import base64
-        import json as _json
-        import urllib.error
-        import urllib.request
+        import groq_words
 
         check(req)
-        groq = os.environ.get("GROQ_API_KEY", "")
+        groq = groq_words.key()
         if not groq:
             raise HTTPException(503, "the farm has no Groq key for words (Modal secret raea-farm-groq)")
         mp3 = await req.body()
@@ -1319,30 +1320,7 @@ def api():
         if len(mp3) > 24 << 20:
             raise HTTPException(413, "a piece is at most 24 MB: send 10-minute pieces at 32 kb/s")
 
-        def ask_groq():
-            fields = [("model", GROQ_WHISPER), ("response_format", "verbose_json"), ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")]
-            if req.query_params.get("language"):
-                fields.append(("language", req.query_params["language"]))
-            b = "raea" + os.urandom(12).hex()
-            data = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields)
-            data += f'--{b}\r\nContent-Disposition: form-data; name="file"; filename="piece.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n'.encode() + mp3 + f"\r\n--{b}--\r\n".encode()
-            r = urllib.request.Request("https://api.groq.com/openai/v1/audio/transcriptions", data=data, headers={"authorization": f"Bearer {groq}", "content-type": f"multipart/form-data; boundary={b}", "user-agent": "raea-farm"})
-            try:
-                with urllib.request.urlopen(r, timeout=120) as f:
-                    return 200, _json.load(f), 0
-            except urllib.error.HTTPError as e:
-                return e.code, {"error": e.read()[:500].decode("utf8", "replace")}, float(e.headers.get("retry-after") or 0)
-
-        def ask():
-            # a round's takes all at once meet Groq's rate limit: wait as long as it says, a few times, then fail
-            for n in range(4):
-                code, got, wait = ask_groq()
-                if code not in (429, 500, 502, 503) or n == 3:
-                    return code, got
-                print(f"words: Groq said {code}, asking again in {min(max(wait, 2 ** n), 20):.0f} s", flush=True)
-                time.sleep(min(max(wait, 2 ** n), 20))
-
-        code, got = await asyncio.to_thread(ask)
+        code, got = await asyncio.to_thread(groq_words.hear, groq, mp3, req.query_params.get("language"))
         if code != 200:
             raise HTTPException(502, f"Groq Whisper said {code}: {got.get('error', '')}")
         ws = [{"text": w.get("word", "").strip(), "start": float(w.get("start", 0)), "end": float(w.get("end", w.get("start", 0)))} for w in got.get("words") or [] if w.get("word", "").strip()]
@@ -1353,7 +1331,7 @@ def api():
             ws = await asyncio.to_thread(farm_words.widen, mp3, ws)
         except RuntimeError as e:
             raise HTTPException(400, f"the words' edges need the sound decoded: {e}")
-        return {"model": f"groq/{GROQ_WHISPER}", "duration": got.get("duration"), "text": got.get("text", ""), "words": ws}
+        return {"model": f"groq/{groq_words.MODEL}", "duration": got.get("duration"), "text": got.get("text", ""), "words": ws}
 
     # a finished job nobody removed (a box too old to send DELETE, or one that stopped first) goes after this, as
     # server/jobs.ts's KEEP_MS

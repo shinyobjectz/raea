@@ -17,9 +17,9 @@ pub enum Backend {
     Replicate(String),
     OpenRouter(String),
     Modal(String),
-    /// Fish Audio's text-to-speech, with the user's FISH_API_KEY (raea-io-gen-core's fish.rs)
+    /// Fish Audio's text-to-speech, with the user's own key (raea_zoo::fish)
     Fish(String),
-    /// Tripo 3D through its own CLI and the user's key (raea-io-gen-core's tripo.rs); the name is Tripo's model id or alias
+    /// Tripo 3D through its own CLI and the user's key (raea_zoo::tripo); the name is Tripo's model id or alias
     Tripo(String),
     Comfy,
     Local(String),
@@ -36,7 +36,7 @@ impl std::fmt::Display for Backend {
             Backend::Replicate(m) => write!(f, "replicate:{m}"),
             Backend::OpenRouter(m) => write!(f, "openrouter:{m}"),
             Backend::Modal(m) => write!(f, "modal:{m}"),
-            Backend::Fish(m) => write!(f, "fish:{}", if m.is_empty() { crate::fish::DEFAULT_MODEL } else { m }),
+            Backend::Fish(m) => write!(f, "fish:{}", if m.is_empty() { raea_zoo::fish::DEFAULT_MODEL } else { m }),
             Backend::Tripo(m) => write!(f, "tripo:{m}"),
             Backend::Comfy => write!(f, "comfy"),
             Backend::Local(m) => write!(f, "local:{m}"),
@@ -48,22 +48,23 @@ impl std::fmt::Display for Backend {
 
 /// made's model for an op when the step doesn't name one: a good default at a fair price, by what the step is given.
 pub fn made_default(s: &Step) -> Option<&'static str> {
+    use raea_zoo::raea::*;
     let has = |k: &str| s.inputs.contains_key(k);
     Some(match s.op.as_str() {
-        "image.generate" => "nano_banana_2",
-        "image.edit" => "nano_banana_2",
-        "image.upscale" => "topaz_upscale_image",
-        "image.remove_background" => "bria_background_removal",
-        "image.expand" => "flux_2_pro_outpaint",
-        "video.generate" if has("start_image") || has("end_image") => "kling_3_pro_i2v",
-        "video.generate" if has("refs") => "seedance_2_5_reference",
-        "video.generate" => "kling_3_pro",
-        "video.edit" => "kling_o3_edit_pro",
-        "video.upscale" => "seedvr_video_upscale",
-        "audio.music" => "elevenlabs_music_v2_5",
-        "audio.sfx" if has("video") => "mirelo_sfx_1_5",
-        "audio.sfx" => "elevenlabs_sound_effects_v2",
-        "audio.speech" => "elevenlabs_turbo_v2_5",
+        "image.generate" => nano_banana_2::MADE,
+        "image.edit" => nano_banana_2::MADE,
+        "image.upscale" => topaz_upscale_image::MADE,
+        "image.remove_background" => bria_background_removal::MADE,
+        "image.expand" => flux_2_pro_outpaint::MADE,
+        "video.generate" if has("start_image") || has("end_image") => kling_3_pro::MADE_I2V,
+        "video.generate" if has("refs") => seedance_2_5_reference::MADE,
+        "video.generate" => kling_3_pro::MADE,
+        "video.edit" => kling_o3_edit_pro::MADE,
+        "video.upscale" => seedvr_video_upscale::MADE,
+        "audio.music" => elevenlabs_music_v2_5::MADE,
+        "audio.sfx" if has("video") => mirelo_sfx_1_5::MADE,
+        "audio.sfx" => elevenlabs_sfx_v2::MADE,
+        "audio.speech" => elevenlabs_turbo_v2_5::MADE,
         _ => return None,
     })
 }
@@ -91,7 +92,7 @@ pub struct Policy {
     pub keys: Keys,
 }
 
-/// The picture services this host has a key for (MADE_API_KEY, FAL_KEY, OPENROUTER_API_KEY). With no made.app key, a
+/// The picture services this host has a key for (raea_zoo::env's MADE, FAL and OPENROUTER). With no made.app key, a
 /// picture step that names no model goes to fal, then OpenRouter (the app's Images and video offers all three; Shane
 /// 11-14: "maybe add openrouter and fal as other image options"). Default: made's, as before.
 #[derive(Clone, Debug)]
@@ -111,14 +112,14 @@ impl Keys {
     /// what this host has, from the environment and raea's env file
     pub fn here() -> Keys {
         let has = |k: &str| crate::setting(k).is_some_and(|v| !v.trim().is_empty());
-        Keys { made: has("MADE_API_KEY"), fal: has("FAL_KEY"), openrouter: has("OPENROUTER_API_KEY") }
+        Keys { made: has(raea_zoo::env::MADE), fal: has(raea_zoo::env::FAL), openrouter: has(raea_zoo::env::OPENROUTER) }
     }
 }
 
 /// fal's and OpenRouter's picture models, for a picture step on a host with no made.app key
-pub const FAL_IMAGE: &str = "fal-ai/nano-banana-2";
-pub const FAL_IMAGE_EDIT: &str = "fal-ai/nano-banana-2/edit";
-pub const OPENROUTER_IMAGE: &str = "google/gemini-3.1-flash-image";
+pub const FAL_IMAGE: &str = raea_zoo::raea::nano_banana_2::FAL;
+pub const FAL_IMAGE_EDIT: &str = raea_zoo::raea::nano_banana_2::FAL_EDIT;
+pub const OPENROUTER_IMAGE: &str = raea_zoo::raea::gemini_3_1_flash_image::OPENROUTER;
 
 /// A picture step where made.app has no key here: fal's nano-banana-2 (made's own default for pictures), else
 /// OpenRouter's Gemini image model; None for any other step, or with neither key.
@@ -155,9 +156,9 @@ pub fn route(s: &Step, p: &Policy) -> Result<(Backend, Option<String>), String> 
     match s.op.as_str() {
         "media.load" => return Ok((Backend::Load, None)),
         op if crate::native::OPS.contains(&op) => return Ok((Backend::Native, None)),
-        "comfy" if p.comfy_on_replicate => return Ok((Backend::Replicate(crate::replicate::COMFY.into()), None)),
+        "comfy" if p.comfy_on_replicate => return Ok((Backend::Replicate(raea_zoo::replicate::COMFY.into()), None)),
         "comfy" => return Ok((Backend::Comfy, None)),
-        "text.generate" => return Ok((Backend::OpenRouter(crate::setting("RAEA_GEN_TEXT_MODEL").unwrap_or_else(|| "moonshotai/kimi-k3.1-pro".into())), None)),
+        "text.generate" => return Ok((Backend::OpenRouter(crate::setting("RAEA_GEN_TEXT_MODEL").unwrap_or_else(|| raea_zoo::raea::kimi_k3_1_pro::OPENROUTER.into())), None)),
         "mesh.generate" => {
             // Tripo by default (hunyuan-3d rapid on fal errored three times running, 10-29): its CLI on the user's key when
             // the host has both, else fal's resale of the same model
@@ -165,7 +166,7 @@ pub fn route(s: &Step, p: &Policy) -> Result<(Backend, Option<String>), String> 
                 return Ok((Backend::Tripo(String::new()), None));
             }
             let views = usize::from(s.inputs.contains_key("image")) + s.inputs.get("refs").and_then(|r| r.as_array()).map_or(0, Vec::len);
-            return Ok((Backend::Fal(crate::tripo::fal_twin("", views)), Some("no tripo CLI with a key here (npm install -g tripo-cli; TRIPO_API_KEY): the same Tripo model on fal".into())));
+            return Ok((Backend::Fal(raea_zoo::tripo::fal_twin("", views)), Some(format!("no tripo CLI with a key here (npm install -g tripo-cli; {}): the same Tripo model on fal", raea_zoo::env::TRIPO))));
         }
         _ => {}
     }
@@ -277,7 +278,7 @@ pub fn made_body(s: &Step, model: &J, media: &dyn Fn(&J) -> Result<String, Strin
     if b.get("prompt").is_none() || b["prompt"].as_str().is_some_and(|p| p.trim().is_empty()) {
         b.as_object_mut().map(|o| o.remove("prompt"));
     }
-    let (fitted, dropped) = crate::made::fit(model, b);
+    let (fitted, dropped) = raea_zoo::made::fit(model, b);
     notes.extend(dropped.into_iter().map(|d| format!("{} doesn't take `{d}`; left out", model["id"])));
     Ok((fitted, notes))
 }

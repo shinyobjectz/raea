@@ -1,6 +1,6 @@
 //! A flow: generation steps by what they make, not by who runs them. Each step is an op from OPS (image.generate,
 //! video.generate, audio.sfx, …) with its inputs, literal or `@step` (another step's output); a step may name a model
-//! (`made:kling_3_pro_i2v`, `fal:<endpoint>`, `replicate:owner/name`, `openrouter:<model>`, `modal:<endpoint>`, `comfy`,
+//! (`made:<model>`, `fal:<endpoint>`, `replicate:owner/name`, `openrouter:<model>`, `modal:<endpoint>`, `comfy`,
 //! `local:sao`) or leave it to the router. A step the importer couldn't name keeps its
 //! ComfyUI nodes whole (`comfy`), so nothing is lost and it runs where ComfyUI runs.
 //!

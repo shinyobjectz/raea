@@ -56,9 +56,9 @@ export function sao(prompt: string, options: { seconds?: number } = {}): Generat
 
 /** Retired on 2026-11-05: Fish narration is no longer part of raea. Narrate with `<Speech text start>` from
  * raea/speech (Pocket TTS, on this computer), or make a line with a `raea gen` step on `fish:<model>` and your own
- * FISH_API_KEY. Kept as a name only, so an older edit says what to use instead of failing to bundle. */
+ * Fish Audio key. Kept as a name only, so an older edit says what to use instead of failing to bundle. */
 export function fish(text: string, _options: Record<string, unknown> = {}): never {
-  throw new Error(`fish("${String(text).slice(0, 24)}"): fish left raea on 2026-11-05. Narrate with <Speech text start> from "raea/speech", or a raea gen step on fish:<model> with your FISH_API_KEY`);
+  throw new Error(`fish("${String(text).slice(0, 24)}"): fish left raea on 2026-11-05. Narrate with <Speech text start> from "raea/speech", or a raea gen step on fish:<model> with your own Fish Audio key`);
 }
 
 /** One note of an instrument described in words, rendered by TokenSynth (local, CPU): a Sampler's root note. */

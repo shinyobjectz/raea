@@ -13,7 +13,7 @@ type Upload<'a> = Option<&'a dyn Fn(&std::path::Path) -> Result<String, String>>
 
 /// A made step's output as a value a hosted API reads.
 fn media(done: &BTreeMap<String, Made1>, v: &J, up: Upload) -> Result<Option<String>, String> {
-    let file = |f: &std::path::Path| match up { Some(u) => u(f), None => crate::fal::data_uri(f) };
+    let file = |f: &std::path::Path| match up { Some(u) => u(f), None => raea_zoo::fal::data_uri(f) };
     let Some(r) = reference(v) else { return Ok(None) };
     let up = done.get(r).ok_or(format!("@{r} isn't made yet"))?;
     if crate::flow::index(v).is_some() {
@@ -56,12 +56,12 @@ fn stems(run: &Run, key: &str, k: usize) -> std::path::PathBuf {
 
 impl Run<'_> {
     pub(crate) fn fal(&self, endpoint: &str, s: &Step, key: &str, done: &BTreeMap<String, Made1>) -> Result<Made1, String> {
-        let fal = crate::fal::Fal::from_settings()?;
+        let fal = raea_zoo::fal::Fal::from_settings()?;
         let upload = |f: &std::path::Path| fal.upload(f);
         let (lit, med) = split(s, done, Some(&upload))?;
-        let resp = fal.run(endpoint, &crate::fal::body(&lit, &med, &fal.inputs(endpoint)), self.stall)?;
+        let resp = fal.run(endpoint, &raea_zoo::fal::body(&lit, &med, &fal.inputs(endpoint)), self.stall)?;
         let mut urls = Vec::new();
-        crate::fal::urls(&resp, &mut urls);
+        raea_zoo::fal::urls(&resp, &mut urls);
         let files = if urls.is_empty() { vec![] } else { crate::run::save_all(&urls, &self.dir, key)? };
         if files.is_empty() {
             return Err(format!("fal {endpoint} answered with no files: {}", resp.to_string().chars().take(300).collect::<String>()));
@@ -72,7 +72,7 @@ impl Run<'_> {
     /// Replicate: the inputs by their own names (x_<name> as <name>; prompt, image, seed as they are), media inline.
     /// A comfy step on Replicate sends its graph as any-comfyui-workflow's workflow_json.
     pub(crate) fn replicate(&self, model: &str, s: &Step, key: &str, done: &BTreeMap<String, Made1>) -> Result<Made1, String> {
-        let rep = crate::replicate::Replicate::from_settings()?;
+        let rep = raea_zoo::replicate::Replicate::from_settings()?;
         let input = if s.op == "comfy" {
             if !s.needs().is_empty() {
                 return Err("a comfy step on Replicate can't read other steps' files yet (any-comfyui-workflow takes one input_file); run it on a ComfyUI server".into());
@@ -95,7 +95,7 @@ impl Run<'_> {
             b
         };
         let out = rep.run(model, &input, self.stall)?;
-        let urls = crate::replicate::urls(&out);
+        let urls = raea_zoo::replicate::urls(&out);
         let files = if urls.is_empty() { vec![] } else { crate::run::save_all(&urls, &self.dir, key)? };
         if files.is_empty() {
             return Err(format!("Replicate {model} gave no files: {out}"));
@@ -105,7 +105,7 @@ impl Run<'_> {
 
     /// OpenRouter: text.generate writes words (kept as .txt); image ops ask an image model for pictures.
     pub(crate) fn openrouter(&self, model: &str, s: &Step, key: &str, done: &BTreeMap<String, Made1>) -> Result<(Made1, u64), String> {
-        let or = crate::openrouter::OpenRouter::from_settings()?;
+        let or = raea_zoo::openrouter::OpenRouter::from_settings()?;
         let (lit, med) = split(s, done, None)?;
         let prompt = lit.get("prompt").or(lit.get("text")).and_then(|p| p.as_str()).unwrap_or("").to_string();
         let system = lit.get("system").and_then(|p| p.as_str());
@@ -118,7 +118,7 @@ impl Run<'_> {
             std::fs::write(&f, words.trim()).map_err(|e| format!("{}: {e}", f.display()))?;
             vec![f]
         } else {
-            pics.iter().enumerate().map(|(k, u)| crate::openrouter::save(u, &stems(self, key, k))).collect::<Result<Vec<_>, _>>()?
+            pics.iter().enumerate().map(|(k, u)| raea_zoo::openrouter::save(u, &stems(self, key, k))).collect::<Result<Vec<_>, _>>()?
         };
         if files.is_empty() {
             return Err(format!("OpenRouter {model} made no image (it said: {})", words.chars().take(200).collect::<String>()));
@@ -137,7 +137,7 @@ impl Run<'_> {
 
     /// A speech step on Fish Audio: its words (a text step's already put in by run), voice and speed.
     pub(crate) fn fish(&self, model: &str, s: &Step, key: &str) -> Result<(Made1, u64), String> {
-        let (file, cents) = crate::fish::run(model, &s.op, &s.inputs, &stems(self, key, 0))?;
+        let (file, cents) = raea_zoo::fish::run(model, &s.op, &s.inputs, &stems(self, key, 0))?;
         Ok((Made1 { files: vec![file], ..Default::default() }, cents))
     }
 }
@@ -145,11 +145,11 @@ impl Run<'_> {
 impl Run<'_> {
     /// A mesh step through the tripo CLI: a prompt, or its pictures as local files (the CLI uploads them; a step that
     /// made only a URL hands the URL on). Returns the model file and its preview, and the cost in cents.
-    pub(crate) fn tripo(&self, model: &str, s: &Step, key: &str, done: &BTreeMap<String, Made1>) -> Result<(Made1, u64), crate::tripo::Fail> {
-        let media = self.tripo_media(s, done).map_err(crate::tripo::Fail::Other)?;
+    pub(crate) fn tripo(&self, model: &str, s: &Step, key: &str, done: &BTreeMap<String, Made1>) -> Result<(Made1, u64), raea_zoo::tripo::Fail> {
+        let media = self.tripo_media(s, done).map_err(raea_zoo::tripo::Fail::Other)?;
         let lit: Map<String, J> = s.inputs.iter().filter(|(_, v)| reference(v).is_none() && !matches!(v, J::Array(a) if a.iter().any(|x| reference(x).is_some()))).map(|(k, v)| (k.clone(), v.clone())).collect();
-        let m = crate::tripo::run(model, &lit, &media, &stems(self, key, 0))?;
-        let cents = (m.credits as f64 * crate::tripo::cents_per_credit()).ceil() as u64;
+        let m = raea_zoo::tripo::run(model, &lit, &media, &stems(self, key, 0))?;
+        let cents = (m.credits as f64 * raea_zoo::tripo::cents_per_credit()).ceil() as u64;
         Ok((Made1 { files: m.files, job: m.task.map(|t| format!("tripo:{t}")), url: None }, cents))
     }
 

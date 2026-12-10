@@ -11,10 +11,10 @@ use std::time::Duration;
 use serde_json::{Value as J, json};
 
 use crate::comfy::server::Comfy;
-use crate::fal::Fal;
 use crate::flow::{Flow, Step, index, reference, substitute};
-use crate::made::{Made, outputs};
 use crate::route::{Backend, Policy, made_body, route};
+use raea_zoo::fal::Fal;
+use raea_zoo::made::{Made, outputs};
 
 /// A model the host runs on this machine (raea's sao): the step, its inputs' files, where to write.
 pub trait Local {
@@ -62,7 +62,7 @@ impl<'a> Run<'a> {
             let _ = std::io::Write::write_all(&mut f, format!("{line}\n").as_bytes());
         }
         if cents > 0 {
-            let spend = crate::made::cached("spend.jsonl");
+            let spend = raea_zoo::made::cached("spend.jsonl");
             if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(spend) {
                 let _ = std::io::Write::write_all(&mut f, format!("{line}\n").as_bytes());
             }
@@ -89,14 +89,14 @@ impl<'a> Run<'a> {
             } else if let (Backend::Made(m), Some(made)) = (&b, &made) {
                 let model = made.model(m)?;
                 // a quote reads the media's count, not its bytes: a stand-in URL prices it
-                let (body, fit) = made_body(s, &model, &|_| Ok("https://www.made.app/favicon.ico".into()))?;
+                let (body, fit) = made_body(s, &model, &|_| Ok(raea_zoo::made::STAND_IN.into()))?;
                 let by_length = model["inputSecondsPricing"]["usdPerSecondByResolution"].as_object().map(|r| {
                     let res = s.inputs.get("resolution").and_then(|v| v.as_str()).or(model["defaultResolution"].as_str()).unwrap_or("");
                     let per = r.get(res).and_then(|v| v.as_f64()).unwrap_or(0.0);
                     format!("priced by the input's length ({res}: ${per:.4} a second); made reads it when the run uploads it, so the run quotes it exactly before sending")
                 });
                 match by_length.map_or_else(|| made.cost(&body), Err) {
-                    Ok((c, p)) if p < c && crate::direct::possible(&model) && crate::setting("FAL_KEY").is_some() && crate::setting("RAEA_GEN_VIA").as_deref() != Some("made") => {
+                    Ok((c, p)) if p < c && raea_zoo::fal::direct::possible(&model) && crate::setting(raea_zoo::env::FAL).is_some() && crate::setting("RAEA_GEN_VIA").as_deref() != Some("made") => {
                         total += p;
                         row["cents"] = json!(p);
                         row["note"] = json!(format!("made would charge {c}¢ (a whole credit); fal's own {p}¢, so it goes to fal directly"));
@@ -117,15 +117,15 @@ impl<'a> Run<'a> {
                 }
             } else if let Backend::Fish(_) = &b {
                 // Fish bills the words' bytes: known before anything is sent
-                let c = crate::fish::quote(s.inputs.get("text").and_then(|t| t.as_str()).unwrap_or(""));
+                let c = raea_zoo::fish::quote(s.inputs.get("text").and_then(|t| t.as_str()).unwrap_or(""));
                 total += c;
                 row["cents"] = json!(c);
             } else if let Backend::Tripo(m) = &b {
                 // a plan uploads nothing: each picture input counts as one view
                 let views = ["image", "refs"].iter().map(|k| match s.inputs.get(*k) { Some(J::Array(a)) => a.len(), Some(_) => 1, None => 0 }).sum::<usize>();
                 let media: Vec<String> = (0..views).map(|k| format!("https://example.invalid/view{k}.png")).collect();
-                match crate::tripo::quote(m, &s.inputs, &media) {
-                    Ok(Some(c)) => { let cents = (c as f64 * crate::tripo::cents_per_credit()).ceil() as u64; total += cents; row["cents"] = json!(cents); row["credits"] = json!(c); }
+                match raea_zoo::tripo::quote(m, &s.inputs, &media) {
+                    Ok(Some(c)) => { let cents = (c as f64 * raea_zoo::tripo::cents_per_credit()).ceil() as u64; total += cents; row["cents"] = json!(cents); row["credits"] = json!(c); }
                     Ok(None) => row["quote"] = json!("Tripo publishes no estimate for this model (never zero)"),
                     Err(e) => row["quote"] = json!(e),
                 }
@@ -187,19 +187,19 @@ impl<'a> Run<'a> {
                 Backend::Tripo(m) => {
                     // the credits are known before sending (tripo make --dry-run): held to the run's cap like a made step
                     let media = self.tripo_media(s, &done)?;
-                    if let Some(c) = crate::tripo::quote(m, &s.inputs, &media).ok().flatten() {
-                        let charge = (c as f64 * crate::tripo::cents_per_credit()).ceil() as u64;
+                    if let Some(c) = raea_zoo::tripo::quote(m, &s.inputs, &media).ok().flatten() {
+                        let charge = (c as f64 * raea_zoo::tripo::cents_per_credit()).ceil() as u64;
                         if spent + charge > self.max_cents {
                             return Err(format!("{b} would cost {charge}¢ ({c} credits), past this run's cap of {}¢ ({spent}¢ spent): raise --max-cents or RAEA_GEN_MAX_CENTS", self.max_cents));
                         }
                     }
                     match self.tripo(m, s, key, &done) {
                         Ok((m1, c)) => { spent += c; (m1, c) }
-                        // no credits or no key: nothing was submitted, so the same model on fal (FAL_KEY) runs instead,
+                        // no credits or no key: nothing was submitted, so the same model on fal (its key set) runs instead,
                         // unless RAEA_TRIPO_FALLBACK=0
-                        Err(crate::tripo::Fail::Credits(e) | crate::tripo::Fail::Auth(e)) if crate::setting("FAL_KEY").is_some() && crate::setting("RAEA_TRIPO_FALLBACK").as_deref() != Some("0") => {
+                        Err(raea_zoo::tripo::Fail::Credits(e) | raea_zoo::tripo::Fail::Auth(e)) if crate::setting(raea_zoo::env::FAL).is_some() && crate::setting("RAEA_TRIPO_FALLBACK").as_deref() != Some("0") => {
                             let views = media.len();
-                            let twin = crate::tripo::fal_twin(m, views);
+                            let twin = raea_zoo::tripo::fal_twin(m, views);
                             eprintln!("raea gen: {id}: {e}\nraea gen: {id} runs on fal:{twin} instead (RAEA_TRIPO_FALLBACK=0 stops this)");
                             let mut m1 = self.fal(&twin, s, key, &done)?;
                             m1.job = Some(format!("fal:{twin}"));
@@ -213,7 +213,7 @@ impl<'a> Run<'a> {
                 Backend::Modal(m) => self.modal(m, &s, key, &done)?,
                 Backend::Fish(m) => {
                     // the words' price is known before sending: held to the run's cap like a made step
-                    let charge = crate::fish::quote(s.inputs.get("text").and_then(|t| t.as_str()).unwrap_or(""));
+                    let charge = raea_zoo::fish::quote(s.inputs.get("text").and_then(|t| t.as_str()).unwrap_or(""));
                     if spent + charge > self.max_cents {
                         return Err(format!("{b} would cost {charge}¢, past this run's cap of {}¢ ({spent}¢ spent): raise --max-cents or RAEA_GEN_MAX_CENTS", self.max_cents));
                     }
@@ -280,20 +280,20 @@ impl<'a> Run<'a> {
         // by its input's length (Seedance's video edit: per second of the source) is quoted with the real input,
         // which made has to read (a stand-in answers "couldn't read the source video")
         let by_length = model["inputSecondsPricing"].is_object();
-        let stand_in = |_: &J| -> Result<String, String> { Ok("https://www.made.app/favicon.ico".into()) };
+        let stand_in = |_: &J| -> Result<String, String> { Ok(raea_zoo::made::STAND_IN.into()) };
         let (probe, notes) = if by_length { made_body(s, &model, &media)? } else { made_body(s, &model, &stand_in)? };
         for n in notes {
             eprintln!("raea gen:   {n}");
         }
         let (cents, provider) = made.cost(&probe)?;
-        let direct = provider < cents && crate::direct::possible(&model) && crate::setting("RAEA_GEN_VIA").as_deref() != Some("made") && crate::setting("FAL_KEY").is_some();
+        let direct = provider < cents && raea_zoo::fal::direct::possible(&model) && crate::setting("RAEA_GEN_VIA").as_deref() != Some("made") && crate::setting(raea_zoo::env::FAL).is_some();
         let charge = if direct { provider } else { cents };
         if *spent + charge > self.max_cents {
             return Err(format!("{m} would cost {charge}¢, past this run's cap of {}¢ ({}¢ spent): raise --max-cents or RAEA_GEN_MAX_CENTS", self.max_cents, *spent));
         }
         if direct {
             eprintln!("raea gen:   made charges {cents}¢ for this (a whole credit), fal {provider}¢: sent to fal directly");
-            let fal = crate::fal::Fal::from_settings()?;
+            let fal = raea_zoo::fal::Fal::from_settings()?;
             let url = |v: &J| -> Result<String, String> {
                 let up = done.get(reference(v).ok_or("not a reference")?).ok_or("not made yet")?;
                 if index(v).is_some() {
@@ -306,10 +306,10 @@ impl<'a> Run<'a> {
                 }
             };
             let (body, _) = made_body(s, &model, &url)?;
-            let (endpoint, input) = crate::direct::body(&model, &body)?;
+            let (endpoint, input) = raea_zoo::fal::direct::body(&model, &body)?;
             let resp = fal.run(&endpoint, &input, self.stall)?;
             let mut urls = Vec::new();
-            crate::fal::urls(&resp, &mut urls);
+            raea_zoo::fal::urls(&resp, &mut urls);
             let files = if urls.is_empty() { vec![] } else { save_all(&urls, &self.dir, key)? };
             if files.is_empty() {
                 return Err(format!("fal {endpoint} answered with no files"));
@@ -448,17 +448,17 @@ fn name_output(dir: &Path, name: &str, files: &[PathBuf]) -> Result<Vec<PathBuf>
 /// (an OBJ's material and textures find each other by name), the main one first (a GLB, else an OBJ, else the first).
 pub(crate) fn save_all(urls: &[String], dir: &Path, key: &str) -> Result<Vec<PathBuf>, String> {
     let mut seen = std::collections::BTreeSet::new();
-    let urls: Vec<&String> = urls.iter().filter(|u| seen.insert(crate::http::redact(u).to_string())).collect();
+    let urls: Vec<&String> = urls.iter().filter(|u| seen.insert(raea_zoo::http::redact(u).to_string())).collect();
     if urls.len() == 1 {
-        return Ok(vec![crate::openrouter::save(urls[0], &dir.join(key))?]);
+        return Ok(vec![raea_zoo::openrouter::save(urls[0], &dir.join(key))?]);
     }
     let sub = dir.join(key);
     std::fs::create_dir_all(&sub).map_err(|e| format!("{}: {e}", sub.display()))?;
     let mut files = Vec::new();
     for (k, u) in urls.iter().enumerate() {
-        let name = Path::new(crate::http::redact(u)).file_name().and_then(|n| n.to_str()).map(|n| n.to_string()).unwrap_or(format!("file{k}"));
+        let name = Path::new(raea_zoo::http::redact(u)).file_name().and_then(|n| n.to_str()).map(|n| n.to_string()).unwrap_or(format!("file{k}"));
         let stem = sub.join(Path::new(&name).file_stem().and_then(|s| s.to_str()).unwrap_or("file"));
-        let f = crate::openrouter::save(u, &stem)?;
+        let f = raea_zoo::openrouter::save(u, &stem)?;
         // made and fal name some outputs by their content type only; keep the URL's own extension
         let want = sub.join(&name);
         if f != want && Path::new(&name).extension().is_some() {

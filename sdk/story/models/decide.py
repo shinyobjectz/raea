@@ -15,6 +15,7 @@ import argparse
 import json
 import math
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -22,6 +23,9 @@ import mlx.core as mx
 import mlx.nn as nn
 import mlx.optimizers as optim
 from mlx.utils import tree_flatten
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "zoo/python"))
+import zoo_ids  # noqa: E402
 
 SYSTEM = (
     "You read a story window and answer typed questions about one beat of it. Each question lists its options; "
@@ -221,7 +225,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["train", "predict"])
     ap.add_argument("--rows", default="~/.vd/story/rows/decide")
-    ap.add_argument("--base", default="Qwen/Qwen3-0.6B")
+    ap.add_argument("--base", default=zoo_ids.IDS["raea/qwen3-0.6b"]["hf"])
     ap.add_argument("--name", default="q06")
     ap.add_argument("--iters", type=int, default=3000)
     ap.add_argument("--accum", type=int, default=4)

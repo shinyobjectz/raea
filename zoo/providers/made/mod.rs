@@ -15,6 +15,8 @@ use crate::http::{Body, call, key_header, redact};
 use crate::setting;
 
 pub const BASE: &str = "https://www.made.app/api";
+/// A URL that stands in for a step's media when a request is only quoted (made reads none of it then)
+pub const STAND_IN: &str = "https://www.made.app/favicon.ico";
 
 /// Fields every generation takes; a model's catalog row adds its own (`allowedParams`, `inputMap`).
 const COMMON: [&str; 13] = ["model", "prompt", "aspect_ratio", "duration", "resolution", "audio", "medias", "count", "request_id", "max_cost_cents", "quality", "image_size", "characters"];
@@ -26,7 +28,7 @@ pub struct Made {
 
 impl Made {
     pub fn from_settings() -> Result<Made, String> {
-        let key = key_header("MADE_API_KEY", "Bearer", "made.app needs a key: put MADE_API_KEY=made_sk_… in ~/.raea/env (www.made.app/account/api-keys)")?;
+        let key = key_header(crate::env::MADE, "Bearer", "made.app needs a key: put MADE_API_KEY=made_sk_… in ~/.raea/env (www.made.app/account/api-keys)")?;
         Ok(Made { headers: vec![key], base: setting("MADE_API").unwrap_or_else(|| BASE.into()) })
     }
 

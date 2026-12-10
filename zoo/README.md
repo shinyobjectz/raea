@@ -7,7 +7,13 @@ here, side by side.
 | file | what |
 |---|---|
 | `zoo.tsv` | the catalog: one row per model and target. Nothing about a model (weights, runtime, where it lives, licence) is written down anywhere else |
-| `check.sh` | the rules below, checked; `--code` also lists model ids in code that no row names |
+| `ids.tsv` | the ids code sends to a vendor or fetches from Hugging Face, by zoo key (each one also in that key's weights column) |
+| `providers/` | one client per hosted vendor, a folder each (`providers.tsv` lists them with their hosts and key variables): the Rust ones are `raea-zoo`'s modules, beside a vendor's TypeScript or Python client where a bench or the farm needs one |
+| `modal/` | the Modal apps that serve or deliver raea's own models (SAO, TokenSynth, Hugging Face weights into a volume, `models.sh`); the render farm is a service and stays in `sdk/cloud/deploy/modal` |
+| `gen.py` | writes the typed keys from the three tables: `ids.rs` (Rust), `ids.ts` (TypeScript), `python/zoo_ids.py`; generated, never edited |
+| `lib.rs`, `Cargo.toml` | the `raea-zoo` crate: the typed keys and the Rust clients |
+| `check.sh` | the rules below, checked, and the typed keys up to date; `--code` also fails a vendor's host, key variable or model id written outside zoo/ |
+| `code.allow` | the files outside zoo/ that may still name one, each with why |
 | `python/raea_zoo.py` | the Python API: which model this target runs, from where, on what device; refuses a model with no row |
 | `rust/models.rs` | the Rust API, built into `raea-sys-ml` as `raea_sys_ml::models` (fetch once, the model folders) |
 
@@ -15,7 +21,7 @@ here, side by side.
 
 | target | what it is | where models live |
 |---|---|---|
-| `cloud` | Modal: the render farm and cloud boxes (`sdk/cloud/deploy/modal`), and projects' Modal apps (unrender's `raea-unrender`) | volume `raea-models` (`/raea`, `/feed`, `/library`, uploaded by `sdk/cloud/deploy/modal/models.sh`); a project's own volumes |
+| `cloud` | Modal: the render farm and cloud boxes (`sdk/cloud/deploy/modal`), and projects' Modal apps (unrender's `raea-unrender`) | volume `raea-models` (`/raea`, `/feed`, `/library`, uploaded by `zoo/modal/models.sh`); a project's own volumes |
 | `mac` | the desktop app and CLI on Apple silicon: Core ML and MLX allowed | `~/.local/share/raea-models` (perception), `~/.cache/raea-feed/models` (fetched on first use), `~/.raea/models` (the app library) |
 | `windows` | the desktop app and CLI on Windows | the same folders, ONNX Runtime from `onnxruntime.dll` beside the exe |
 | `linux` | the CLI on Linux | the same folders |
@@ -34,7 +40,15 @@ here, side by side.
    model, a different build (MLX for CUDA, int8 for bf16), or `none` or `planned` with the reason. Desktop work owes the
    cloud the same. A note with `parity owed` lists what's still open; `check.sh` prints them.
 4. **Delivery stays in its one place.** What a release packs is `tools/release/models.tsv` (URL and sha256); what goes
-   up to Modal is `sdk/cloud/deploy/modal/models.sh`. Both carry only models with a row here for that target.
+   up to Modal is `zoo/modal/models.sh`. Both carry only models with a row here for that target.
+
+5. **Nothing outside zoo/ names a vendor or a model id.** Code calls the vendor's client here (`raea_zoo::fal`,
+   `zoo/providers/openrouter/openrouter.ts`, ...) and names a model by its zoo key: `raea_zoo::raea::nano_banana_2::MADE`
+   in Rust, `raea.story_bench.openrouter_writer` in TypeScript, `zoo_ids.IDS["raea/glm-5.3-flash"]["openrouter"]` in
+   Python, so a typo fails to compile (or, in Python, to start). `check.sh --code` fails a vendor's host, the variable
+   its key is read from (providers.tsv) or a model id (ids.tsv's, and Hugging Face ids of the known orgs) written in
+   raea's files outside zoo/. Prose isn't read: Markdown and the broken register say these to people. A file that
+   must name one anyway is in `code.allow` with why, and that list only shrinks.
 
 ## Columns of zoo.tsv
 
@@ -50,7 +64,8 @@ here, side by side.
 ## Using it
 
 ```bash
-zoo/check.sh --code                                  # the rules, and model ids in code with no row
+zoo/check.sh --code                                  # the rules, nothing outside zoo/ names a vendor or id
+python3 zoo/gen.py                                   # the typed keys, after an edit to zoo.tsv, ids.tsv or providers.tsv
 python3 zoo/python/raea_zoo.py unrender               # unrender's models on this machine
 python3 zoo/python/raea_zoo.py unrender --target cloud
 ```
@@ -67,8 +82,9 @@ and `RAEA_ZOO=/root/zoo`.
 
 Hosted models are rows too (Shane 12-06: "all models need to be in zoo and their apis"): every model raea sends a
 request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, kimi.com, Replicate) has a row whose
-runtime starts `hosted API, <provider>` and whose `where` is the provider's. `zoo/check.sh --code` fails a provider host
-found in code with no such row. A catalog the person picks from (engine/io/gen-comfy api_nodes.rs) is one row naming the file.
+runtime starts `hosted API, <provider>` and whose `where` is the provider's, and its vendor is a row of
+`providers/providers.tsv`. A catalog the person picks from (`providers/comfy_nodes.rs`, ComfyUI's partner API nodes as
+made, fal and OpenRouter models) is one row naming the file.
 
 Not models, so not here: data files that ship beside them (`fixes/fixes-library.db`, packed by the release), and
 usage-report APIs (apps/site/cloud harness/coding.ts reads Anthropic's and OpenAI's billing, not a model).

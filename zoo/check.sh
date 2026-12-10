@@ -1,9 +1,10 @@
 #!/bin/bash
-# zoo/check.sh: the zoo's rules (zoo/README.md), checked on zoo/zoo.tsv.
+# zoo/check.sh: the zoo's rules (zoo/README.md), checked on zoo/zoo.tsv, zoo/ids.tsv and zoo/providers/providers.tsv.
 #
-#   zoo/check.sh            the rules: fails on a broken one
-#   zoo/check.sh --code     also lists model ids found in code (raea, and projects/unrender when it's here) that no
-#                           row names, and hosted providers the code calls that no row names; --strict makes any of those a failure too
+#   zoo/check.sh            the rules, and the typed keys (gen.py) up to date: fails on a broken one
+#   zoo/check.sh --code     also fails a vendor's host, its key's variable or a model id written in raea's files outside
+#                           zoo/ (code names a zoo key and calls the zoo's client), and lists model ids found in code
+#                           (raea, and projects/unrender when it's here) that no row names; --strict fails those too
 #
 # Rules: every row has 9 columns, known targets and a known state; each key's rows (with its project's project/* row
 # for the targets they leave) cover cloud, mac, windows and linux once each; all of a key's own rows carry the same
@@ -57,41 +58,53 @@ awk -F'\t' '
     exit bad
   }
 ' "$tsv"
+python3 "$here/gen.py" --check
+# hosted models are rows too (Shane: "all models need to be in zoo and their apis"): every vendor of providers.tsv has
+# a row whose runtime says "hosted API" and names it, once raea has its client (a host listed with no client is only
+# watched for, below)
+hosted=$(awk -F'\t' '!/^#/ && NF && $4 ~ /hosted API/ { print $4 }' "$tsv")
+while IFS=$'\t' read -r vendor name _ _ client; do
+  case $client in none*) continue ;; esac
+  grep -qiF "$name" <<<"$hosted" || { echo "zoo: providers.tsv's $vendor: no zoo.tsv row's runtime is a hosted API naming $name"; exit 1; }
+done < <(grep -v '^#' "$here/providers/providers.tsv" | grep .)
 
 [ $code = 1 ] || exit 0
+raea=$(cd "$here/.." && pwd)
+orgs='stabilityai|atauser001|mlboydaisuke|timm|black-forest-labs|diffusers|speridlabs|moonshotai|z-ai|onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote|fal-ai|tripo3d|meshy|anthropic|fofr|KevinAHM|McGill-NLP'
+
+# Outside zoo/, nothing names a vendor's host, the variable its key is read from, or a model id: code calls the zoo's
+# client (zoo/providers) and names a model by its zoo key (ids.rs, ids.ts, python/zoo_ids.py). Read in raea's own files
+# (git ls-files); prose (Markdown, the broken register) says these to people and isn't read. code.allow names the few
+# files that must, each with why.
+skip=(':!zoo' ':!*.md' ':!docs/system/*.tsv')
+while IFS=$'\t' read -r path why; do skip+=(":!$path"); done < <(grep -v '^#' "$here/code.allow" | grep .)
+# one pass over the files (a pattern each for hosts, key variables and model ids)
+hosts=() envs=()
+while IFS=$'\t' read -r vendor name host env client; do
+  IFS='|' read -ra hs <<<"$host"; hosts+=("${hs[@]}")
+  [ "$env" = - ] || envs+=("$env")
+done < <(grep -v '^#' "$here/providers/providers.tsv" | grep .)
+alt() { local IFS='|'; sed 's/[.+]/\\&/g' <<<"$*"; }
+ids=$(awk -F'\t' '!/^#/ && NF { print $4 }' "$here/ids.tsv" | paste -sd' ' -)
+outside=$(git -C "$raea" grep -n -I -E -e "($(alt "${hosts[@]}"))([/\"'\`:?]|$)" -e "(^|[^A-Za-z0-9_])($(alt "${envs[@]}"))([^A-Za-z0-9_]|$)" \
+  -e "[\"'\`]([a-z]+:)?($(alt $ids))([^A-Za-z0-9._-]|$)" -e "[\"'\`]([a-z]+:)?($orgs)/[A-Za-z0-9._-]+" -- . "${skip[@]}") || [ $? = 1 ] || { echo "zoo: git grep failed"; exit 1; }
+outside=$(grep -v -e '"nvidia/cuda"' <<<"$outside" | grep . || true)
+if [ -n "$outside" ]; then
+  echo "zoo: outside zoo/, a vendor's host, key variable or model id (call zoo/providers' client, name the zoo key):"
+  sed 's/^/  /' <<<"$outside"
+  exit 1
+fi
+echo "zoo: nothing outside zoo/ names a vendor's host, key variable or model id"
 
 # model ids in code that no row's weights column names: Hugging Face repo ids, and folders of the perception store
 listed=$(awk -F'\t' '!/^#/ && NF { print $5 " " $6 }' "$tsv")
 roots=()
-raea=$(cd "$here/.." && pwd)
-for d in systems io runtime engine apps sdk core tools ai; do [ -d "$raea/$d" ] && roots+=("$raea/$d"); done
+for d in engine apps sdk tools; do [ -d "$raea/$d" ] && roots+=("$raea/$d"); done
 unrender=${UNRENDER:-$HOME/Documents/raea/raea/projects/unrender}
 for d in footage tools people; do [ -d "$unrender/$d" ] && roots+=("$unrender/$d"); done
-orgs='stabilityai|atauser001|mlboydaisuke|timm|black-forest-labs|diffusers|speridlabs|moonshotai|z-ai|onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote'
 missing=$(grep -rhoE "\"($orgs)/[A-Za-z0-9._-]+\"" --include='*.rs' --include='*.ts' --include='*.py' --include='*.sh' \
-            --exclude-dir=node_modules --exclude-dir=target --exclude-dir=vendor --exclude-dir=.venv --exclude-dir=cycles-port "${roots[@]}" 2>/dev/null |
+            --exclude-dir=node_modules --exclude-dir=target --exclude-dir=vendor --exclude-dir=.venv "${roots[@]}" 2>/dev/null |
           tr -d '"' | grep -vE '^nvidia/cuda$' | sort -u | while read -r id; do grep -qF "$id" <<<"$listed" || echo "$id"; done)
-# hosted models are rows too (12-06, Shane: "all models need to be in zoo and their apis"): every provider host the
-# code calls needs a row whose runtime says "hosted API" and names the provider
-hosted=$(awk -F'\t' '!/^#/ && NF && $4 ~ /hosted API/ { print $4 }' "$tsv")
-while IFS='|' read -r host name; do
-  grep -rqF "$host" --include='*.rs' --include='*.ts' --include='*.py' --include='*.sh' --exclude-dir=node_modules \
-    --exclude-dir=target --exclude-dir=vendor --exclude-dir=.venv --exclude-dir=test --exclude-dir=tests "${roots[@]}" 2>/dev/null || continue
-  grep -qiF "$name" <<<"$hosted" || missing="$missing${missing:+$'\n'}$host (hosted: no row names $name)"
-done <<'EOF2'
-api.groq.com|Groq
-openrouter.ai|OpenRouter
-fal.run|fal
-api.replicate.com|Replicate
-made.app/api|made.app
-api.fish.audio|Fish
-api.minimax.io|MiniMax
-api.kimi.com|kimi.com
-api.elevenlabs.io|ElevenLabs
-generativelanguage.googleapis.com|Gemini
-api.openai.com/v1/chat|OpenAI
-api.anthropic.com/v1/messages|Anthropic
-EOF2
 if [ -n "$missing" ]; then
   echo "zoo: in code, named by no row:"
   sed 's/^/  /' <<<"$missing"

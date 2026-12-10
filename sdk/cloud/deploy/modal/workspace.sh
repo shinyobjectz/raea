@@ -7,9 +7,9 @@
 #                                                         latest, or up NAME, takes it to every box)
 #
 # What it makes in the workspace: the secrets raea-farm (its token: the one the workspace's farm already has, a new one
-# only at the first run or with rotate, so running it again changes nothing a box holds) and raea-made (MADE_API_KEY
-# from ~/.raea/env); the volume raea-models (models.sh); TripoSG in raea-headgen-weights, fetched inside Modal
-# (weights.py); and the apps raea-farm, raea-step and raea-comfy (CPU). Their URLs and the farm's token go in
+# only at the first run or with rotate, so running it again changes nothing a box holds) and raea-made (made.app's key
+# from ~/.raea/env); the volume raea-models (zoo/modal/models.sh); TripoSG in raea-headgen-weights, fetched inside Modal
+# (zoo/modal/weights.py); and the apps raea-farm, raea-step and raea-comfy (CPU). Their URLs and the farm's token go in
 # ~/.config/raea-cloud/modal-PROFILE.env (mode 600). On this machine,
 # once each answers, ~/.config/raea-cloud/farm.env names the new farm and ~/.raea/env's RAEA_MODAL_UPSCALE the new
 # raea-step. ComfyUI weights a workflow needs go in with `modal run tools/comfy/modal_comfy.py::needs` (gen.feature).
@@ -75,19 +75,21 @@ fi
 (umask 077 && echo "RAEA_CLOUD_TOKEN=$T" >"$tmp/farm.env")
 modal secret create --force raea-farm --from-dotenv "$tmp/farm.env" >/dev/null
 keep "$URLS" RAEA_FARM_TOKEN "$T"
-K=$(sed -n 's/^MADE_API_KEY=//p' "$ENVF" 2>/dev/null | tail -1)
+# made.app's key variable, by the zoo's name for it (zoo/providers/providers.tsv)
+MADE=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import zoo_ids; print(zoo_ids.ENV["made"])' "$ROOT/zoo/python")
+K=$(sed -n "s/^$MADE=//p" "$ENVF" 2>/dev/null | tail -1)
 if [ -n "$K" ]; then
-  (umask 077 && echo "MADE_API_KEY=$K" >"$tmp/made.env")
+  (umask 077 && echo "$MADE=$K" >"$tmp/made.env")
   modal secret create --force raea-made --from-dotenv "$tmp/made.env" >/dev/null
 else
-  say "no MADE_API_KEY in $ENVF, so raea-comfy goes up without made.app's nodes"
+  say "no $MADE in $ENVF, so raea-comfy goes up without made.app's nodes"
   export RAEA_MADE_SECRET=0
 fi
 say "secrets raea-farm and raea-made set"
 
 # raea's models (once: models.sh uploads them again on its own), and the head generator's weights (fetched inside Modal)
-if modal volume ls raea-models /raea 2>/dev/null | grep -q .; then say "raea-models already holds raea's models"; else deploy/modal/models.sh; fi
-RAEA_WEIGHTS_VOLUME=raea-headgen-weights modal run deploy/modal/weights.py --repo VAST-AI/TripoSG --dest TripoSG 2>&1 | grep --line-buffered -E "^weights:|rror"
+if modal volume ls raea-models /raea 2>/dev/null | grep -q .; then say "raea-models already holds raea's models"; else "$ROOT/zoo/modal/models.sh"; fi
+RAEA_WEIGHTS_VOLUME=raea-headgen-weights modal run "$ROOT/zoo/modal/weights.py" --repo VAST-AI/TripoSG --dest TripoSG 2>&1 | grep --line-buffered -E "^weights:|rror"
 
 # the apps
 farm=$(deploy deploy/modal/farm.py)

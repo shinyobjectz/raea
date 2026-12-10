@@ -12,7 +12,7 @@ use crate::http::{Body, call};
 use crate::setting;
 
 /// The model a bare `fish:` names.
-pub const DEFAULT_MODEL: &str = "s2.1-pro";
+pub const DEFAULT_MODEL: &str = crate::raea::fish_tts::FISH;
 
 /// Fish's price for a million UTF-8 bytes of text, in cents.
 const CENTS_PER_MILLION_BYTES: f64 = 1500.0;
@@ -47,7 +47,7 @@ pub fn run(name: &str, op: &str, inputs: &Map<String, J>, stem: &Path) -> Result
     if op != "audio.speech" {
         return Err(format!("fish:{name} makes speech (audio.speech), not {op}"));
     }
-    let key = setting("FISH_API_KEY").ok_or("fish needs your Fish Audio API key: put FISH_API_KEY=… in ~/.raea/env (fish.audio, API keys)")?;
+    let key = setting(crate::env::FISH).ok_or("fish needs your Fish Audio API key: put FISH_API_KEY=… in ~/.raea/env (fish.audio, API keys)")?;
     let body = body(inputs)?;
     let api = setting("RAEA_FISH_API").unwrap_or_else(|| "https://api.fish.audio".into());
     let out = stem.with_extension("mp3");

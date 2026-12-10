@@ -15,6 +15,8 @@
 //   bun tools/bench/ab.ts [--samples 2] [--only id,id] [--out DIR] [--writer M] [--jobs 8] [--reuse RUN_DIR] [--arms A,C,B,D,E]
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { raea } from "../../../zoo/ids.ts";
+import { chat } from "../../../zoo/providers/openrouter/openrouter.ts";
 import { join } from "node:path";
 import { checkStory, fromData, LENSES, readThrough, resolved, rng, scriptOf, toData, toLines, type AnyStory } from "../src/index.ts";
 import { launch } from "../test/fixture.ts";
@@ -23,14 +25,12 @@ const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); retur
 const SAMPLES = Number(arg("--samples", "2"));
 const ONLY = arg("--only", "").split(",").filter(Boolean);
 const OUT = arg("--out", join(homedir(), ".vd/story/ab", new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")));
-const WRITER = arg("--writer", "anthropic/claude-sonnet-5.5");
-const EXTRACTOR = arg("--extractor", "google/gemini-3.7-flash");
-const JUDGES = arg("--judges", "openai/gpt-5.4,google/gemini-3.1-pro-preview").split(",");
+const WRITER = arg("--writer", raea.story_bench.openrouter_writer);
+const EXTRACTOR = arg("--extractor", raea.story_bench.openrouter_extractor);
+const JUDGES = arg("--judges", `${raea.story_bench.openrouter_judge},${raea.story_bench.openrouter_judge2}`).split(",");
 const JOBS = Number(arg("--jobs", "8"));
 const REUSE = arg("--reuse", "");
 const ARMS = arg("--arms", "A,C,B,D,E").split(",");
-const KEY = readFileSync(join(homedir(), ".raea/env"), "utf8").match(/^OPENROUTER_API_KEY=(.+)$/m)?.[1]?.trim();
-if (!KEY) throw new Error("no OPENROUTER_API_KEY in ~/.raea/env");
 mkdirSync(OUT, { recursive: true });
 
 type J = Record<string, any>;
@@ -108,20 +108,10 @@ Answer with one JSON object: {"scores": {"${scripts.map(([l]) => l).join('": {..
 let spent = 0;
 async function ask(model: string, messages: J[], o: { tokens?: number; reasoning?: J } = {}): Promise<{ text: string; usd: number; ms: number; finish?: string }> {
   const t = performance.now();
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "X-Title": "story-ab" },
-      body: JSON.stringify({ model, messages, temperature: 1, max_tokens: o.tokens ?? 40000, ...(o.reasoning ? { reasoning: o.reasoning } : {}), response_format: { type: "json_object" }, usage: { include: true } }),
-    }).catch((e) => ({ status: 599, json: async () => ({ error: String(e) }), ok: false }) as unknown as Response);
-    if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 3000 * (attempt + 1))); continue; }
-    const j: J = await res.json();
-    if (!res.ok) throw new Error(`${model} ${res.status} ${JSON.stringify(j).slice(0, 300)}`);
-    const usd = j.usage?.cost ?? 0;
-    spent += usd;
-    return { text: j.choices?.[0]?.message?.content ?? "", usd, ms: performance.now() - t, finish: j.choices?.[0]?.finish_reason };
-  }
-  throw new Error(`${model} kept refusing`);
+  const j = await chat({ model, messages, temperature: 1, max_tokens: o.tokens ?? 40000, ...(o.reasoning ? { reasoning: o.reasoning } : {}), response_format: { type: "json_object" }, usage: { include: true } }, { title: "story-ab" });
+  const usd = j.usage?.cost ?? 0;
+  spent += usd;
+  return { text: j.choices?.[0]?.message?.content ?? "", usd, ms: performance.now() - t, finish: j.choices?.[0]?.finish_reason };
 }
 const parse = (t: string): J | null => { try { return JSON.parse(t.replace(/^\s*```(json)?/, "").replace(/```\s*$/, "").trim()); } catch { const m = t.match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch { return null; } } };
 const beatsOk = (j: J | null) => !!j && Array.isArray(j.beats) && j.beats.length > 0;

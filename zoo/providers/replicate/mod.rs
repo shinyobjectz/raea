@@ -11,7 +11,7 @@ use serde_json::{Value as J, json};
 use crate::http::{Body, call};
 use crate::setting;
 
-pub const COMFY: &str = "fofr/any-comfyui-workflow";
+pub const COMFY: &str = crate::raea::any_comfyui_workflow::REPLICATE;
 
 pub struct Replicate {
     token: String,
@@ -20,7 +20,7 @@ pub struct Replicate {
 
 impl Replicate {
     pub fn from_settings() -> Result<Replicate, String> {
-        let token = setting("REPLICATE_API_TOKEN").ok_or("Replicate needs REPLICATE_API_TOKEN in ~/.raea/env (replicate.com/account/api-tokens)")?;
+        let token = setting(crate::env::REPLICATE).ok_or("Replicate needs REPLICATE_API_TOKEN in ~/.raea/env (replicate.com/account/api-tokens)")?;
         let base = setting("RAEA_REPLICATE_API").unwrap_or_else(|| "https://api.replicate.com/v1".into()).trim_end_matches('/').to_string();
         Ok(Replicate { token, base })
     }

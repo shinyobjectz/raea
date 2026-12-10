@@ -4,3 +4,7 @@
 vendor/bevy_pbr/**/*.wesl text eol=lf
 vendor/bevy_pbr/**/*.wgsl text eol=lf
 skills/raea/reference/*.md linguist-generated=true
+# the zoo's typed keys, written by zoo/gen.py from its tables (zoo/README.md)
+zoo/ids.rs linguist-generated=true
+zoo/ids.ts linguist-generated=true
+zoo/python/zoo_ids.py linguist-generated=true

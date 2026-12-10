@@ -8,17 +8,17 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { raea } from "../../../zoo/ids.ts";
+import { chat } from "../../../zoo/providers/openrouter/openrouter.ts";
 import { checkStory, fromData, rng, toData, type AnyStory } from "../src/index.ts";
 import { launch } from "../test/fixture.ts";
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const N = Number(process.argv[2] ?? 10);
 const OUT = arg("--out", join(homedir(), ".vd/story"));
-const MODEL = arg("--model", "anthropic/claude-haiku-5.5");
+const MODEL = arg("--model", raea.story_bench.openrouter_corpus);
 const JOBS = Number(arg("--jobs", "16"));
 const SEED = Number(arg("--seed", "0"));
-const KEY = readFileSync(join(homedir(), ".raea/env"), "utf8").match(/^OPENROUTER_API_KEY=(.+)$/m)?.[1]?.trim();
-if (!KEY) throw new Error("no OPENROUTER_API_KEY in ~/.raea/env");
 mkdirSync(OUT, { recursive: true });
 
 // made-up names only (never a real brand)
@@ -69,20 +69,10 @@ ${JSON.stringify(toData(launch as AnyStory))}
 Answer with the JSON object only.`;
 
 async function ask(messages: { role: string; content: string }[]): Promise<{ text: string; usd: number }> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", "X-Title": "story-corpus" },
-      body: JSON.stringify({ model: MODEL, messages, temperature: 1, max_tokens: process.argv.includes("--long") ? 14000 : 9000, reasoning: process.argv.includes("--long") ? { enabled: false } : { max_tokens: 1500 }, response_format: { type: "json_object" }, usage: { include: true } }),
-    });
-    if (res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
-    const j: any = await res.json();
-    if (!res.ok) throw new Error(`${res.status} ${JSON.stringify(j).slice(0, 300)}`);
-    const text = j.choices?.[0]?.message?.content ?? "";
-    if (!text) appendFileSync(join(OUT, "empty.jsonl"), JSON.stringify({ finish: j.choices?.[0]?.finish_reason, native: j.choices?.[0]?.native_finish_reason, usage: j.usage, err: j.error }) + "\n");
-    return { text, usd: j.usage?.cost ?? 0 };
-  }
-  throw new Error("openrouter kept refusing");
+  const j = await chat({ model: MODEL, messages, temperature: 1, max_tokens: process.argv.includes("--long") ? 14000 : 9000, reasoning: process.argv.includes("--long") ? { enabled: false } : { max_tokens: 1500 }, response_format: { type: "json_object" }, usage: { include: true } }, { title: "story-corpus", tries: 3, backoffMs: 2000 });
+  const text = j.choices?.[0]?.message?.content ?? "";
+  if (!text) appendFileSync(join(OUT, "empty.jsonl"), JSON.stringify({ finish: j.choices?.[0]?.finish_reason, native: j.choices?.[0]?.native_finish_reason, usage: j.usage, err: j.error }) + "\n");
+  return { text, usd: j.usage?.cost ?? 0 };
 }
 
 const parse = (t: string) => { try { return JSON.parse(t.replace(/^```(json)?|```$/g, "").trim()); } catch { return null; } };

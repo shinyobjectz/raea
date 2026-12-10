@@ -8,14 +8,15 @@
 
 use anyhow::{Context, Result};
 use raea_sys_ml::models::{Spec, ensure, ensure_url};
+use raea_zoo::raea::{clap, embeddinggemma_2, siglip2_224};
 use std::path::{Path, PathBuf};
 
 const CLAP: Spec = Spec {
     name: "clap-htsat-unfused",
     files: &[
-        ("Xenova/clap-htsat-unfused", "onnx/audio_model_quantized.onnx", "audio_q8.onnx"),
-        ("Xenova/clap-htsat-unfused", "onnx/text_model_quantized.onnx", "text_q8.onnx"),
-        ("Xenova/clap-htsat-unfused", "tokenizer.json", "tokenizer.json"),
+        (clap::HF, "onnx/audio_model_quantized.onnx", "audio_q8.onnx"),
+        (clap::HF, "onnx/text_model_quantized.onnx", "text_q8.onnx"),
+        (clap::HF, "tokenizer.json", "tokenizer.json"),
     ],
 };
 
@@ -24,18 +25,18 @@ const CLAP: Spec = Spec {
 const CLAP_FP32: Spec = Spec {
     name: "clap-htsat-unfused-fp32",
     files: &[
-        ("Xenova/clap-htsat-unfused", "onnx/audio_model.onnx", "audio.onnx"),
-        ("Xenova/clap-htsat-unfused", "onnx/text_model.onnx", "text.onnx"),
-        ("Xenova/clap-htsat-unfused", "tokenizer.json", "tokenizer.json"),
+        (clap::HF, "onnx/audio_model.onnx", "audio.onnx"),
+        (clap::HF, "onnx/text_model.onnx", "text.onnx"),
+        (clap::HF, "tokenizer.json", "tokenizer.json"),
     ],
 };
 
 const SIGLIP: Spec = Spec {
     name: "siglip2-base-p16-224",
     files: &[
-        ("onnx-community/siglip2-base-patch16-224-ONNX", "onnx/vision_model.onnx", "vision_model.onnx"),
-        ("onnx-community/siglip2-base-patch16-224-ONNX", "onnx/text_model_fp16.onnx", "text_model_fp16.onnx"),
-        ("onnx-community/siglip2-base-patch16-224-ONNX", "tokenizer.json", "tokenizer.json"),
+        (siglip2_224::HF, "onnx/vision_model.onnx", "vision_model.onnx"),
+        (siglip2_224::HF, "onnx/text_model_fp16.onnx", "text_model_fp16.onnx"),
+        (siglip2_224::HF, "tokenizer.json", "tokenizer.json"),
     ],
 };
 
@@ -43,16 +44,16 @@ const SIGLIP: Spec = Spec {
 const GEMMA: Spec = Spec {
     name: "embeddinggemma-2",
     files: &[
-        ("onnx-community/embeddinggemma-2-ONNX", "onnx/model_quantized.onnx", "model_quantized.onnx"),
-        ("onnx-community/embeddinggemma-2-ONNX", "onnx/model_quantized.onnx_data", "model_quantized.onnx_data"),
-        ("onnx-community/embeddinggemma-2-ONNX", "tokenizer.json", "tokenizer.json"),
+        (embeddinggemma_2::HF, "onnx/model_quantized.onnx", "model_quantized.onnx"),
+        (embeddinggemma_2::HF, "onnx/model_quantized.onnx_data", "model_quantized.onnx_data"),
+        (embeddinggemma_2::HF, "tokenizer.json", "tokenizer.json"),
     ],
 };
 
 /// EmbeddingGemma 2's model and tokenizer where they already are: the app's library's copy (~/.raea/models), else
 /// raea's model cache
 pub fn gemma_here() -> Option<(PathBuf, PathBuf)> {
-    let lib = crate::under("RAEA_LIBRARY_MODELS", ".raea/models").join("onnx-community/embeddinggemma-2-ONNX");
+    let lib = crate::under("RAEA_LIBRARY_MODELS", ".raea/models").join(embeddinggemma_2::HF);
     let lib = (lib.join("onnx/model_quantized.onnx"), lib.join("tokenizer.json"));
     let cached = raea_sys_ml::models::root().join(GEMMA.name);
     let cached = (cached.join("model_quantized.onnx"), cached.join("tokenizer.json"));

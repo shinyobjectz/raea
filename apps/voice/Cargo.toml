@@ -11,6 +11,8 @@ name = "raea-voice"
 path = "src/main.rs"
 
 [dependencies]
+# its models' Hugging Face ids, by zoo key
+raea-zoo = { path = "../../zoo" }
 # Pocket TTS and its word clock
 raea-io-trace = { path = "../../engine/io/trace" }
 raea-sys-speech = { path = "../../engine/systems/speech" }

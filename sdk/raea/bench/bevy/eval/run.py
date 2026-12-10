@@ -9,10 +9,13 @@ three frames, its middle frame isn't blank, and its source uses what the brief a
 Tokens and cost come from OpenRouter's usage. Writes OUT/results.json and prints the table.
    run.py [--samples N] [--out DIR] [--only before|after]
 """
-import concurrent.futures as cf, json, os, pathlib, re, subprocess, sys, time, urllib.request
+import concurrent.futures as cf, json, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[5]
-MODEL = "z-ai/glm-5.3-flash"
+sys.path[:0] = [str(ROOT / "zoo/python"), str(ROOT / "zoo/providers/openrouter")]
+import openrouter_chat, zoo_ids  # noqa: E402
+
+MODEL = zoo_ids.IDS["raea/glm-5.3-flash"]["openrouter"]
 PRICE_IN, PRICE_OUT = 0.048e-6, 0.20e-6  # $ per token (OpenRouter, 2026-10-18)
 BEFORE_REV = "d565763"  # the rows path landed, the SDK and the library not yet
 BIN = ROOT / "target/release/raea"
@@ -69,27 +72,9 @@ def craft_files(cond):
     return files, router
 
 
-def key():
-    if os.environ.get("OPENROUTER_API_KEY"):
-        return os.environ["OPENROUTER_API_KEY"]
-    for line in (pathlib.Path.home() / ".raea/env").read_text().splitlines():
-        if line.startswith("OPENROUTER_API_KEY="):
-            return line.split("=", 1)[1].strip().strip('"')
-    raise SystemExit("no OPENROUTER_API_KEY")
-
-
 def chat(messages, tools):
     body = {"model": MODEL, "messages": messages, "tools": tools, "max_tokens": 65536, "temperature": 0.7}
-    req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=json.dumps(body).encode(),
-                                 headers={"Authorization": f"Bearer {key()}", "Content-Type": "application/json"})
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(req, timeout=600) as r:
-                return json.load(r)
-        except Exception as e:  # network or provider hiccup: retried, never counted as the model's failure
-            err = e
-            time.sleep(5 * (attempt + 1))
-    raise RuntimeError(f"OpenRouter failed: {err}")
+    return openrouter_chat.chat(body, timeout=600, tries=4, backoff=5)
 
 
 def write(cond, brief, k):

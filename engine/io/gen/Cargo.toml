@@ -10,6 +10,8 @@ description = "Generation flows: made.app's models at provider cost, ComfyUI wor
 dunce = "1"
 raea-io-gen-comfy = { path = "../gen-comfy" }
 raea-io-gen-core = { path = "../gen-core" }
+# the hosted vendors' clients and the zoo's keys
+raea-zoo = { path = "../../../zoo" }
 raea-io-home = { path = "../home" }
 # a generated model measured and fitted after its step (raea gen check)
 raea-io-gen-fit = { path = "../gen-fit" }

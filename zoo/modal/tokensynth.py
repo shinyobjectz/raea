@@ -1,9 +1,9 @@
 # TokenSynth on raea's Modal GPUs (docs/cloud-render.feature CR25): tools/tokensynth installed once into the volume
 # raea-models (/models/tokensynth, what the farm mounts as RAEA_TOKENSYNTH), then its notes on an NVIDIA GPU
-# (run.py --device cuda) measured against the CPU's in the same container. From sdk/cloud:
+# (run.py --device cuda) measured against the CPU's in the same container. From raea's root:
 #
-#   MODAL_PROFILE=raea modal run deploy/modal/tokensynth.py --setup-only         # the install (CPU, once)
-#   MODAL_PROFILE=raea modal run deploy/modal/tokensynth.py [--gpu L4] [--warm-only] --out DIR   # the check: times, CLAP, the wavs
+#   MODAL_PROFILE=raea modal run zoo/modal/tokensynth.py --setup-only         # the install (CPU, once)
+#   MODAL_PROFILE=raea modal run zoo/modal/tokensynth.py [--gpu L4] [--warm-only] --out DIR   # the check: times, CLAP, the wavs
 #
 # A note runs as raea runs one (a process each, the model loaded each time) and warm (one process, the runtime loaded
 # once, as a batch would). The GPU's notes are their own samples (its logits round differently), so they're judged as
@@ -20,7 +20,7 @@ import time
 import modal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "tools", "tokensynth"))
+TOOL = os.path.normpath(os.path.join(HERE, "..", "..", "tools", "tokensynth"))
 DIR = "/models/tokensynth"
 models = modal.Volume.from_name("raea-models", create_if_missing=True, version=2)
 image = (

@@ -15,14 +15,15 @@ import argparse
 import json
 import math
 import os
-import re
 import subprocess
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
 HOME = Path.home()
+ZOO = Path(__file__).resolve().parents[3] / "zoo"
+sys.path[:0] = [str(ZOO / "python"), str(ZOO / "providers/openrouter")]
+import openrouter_chat, zoo_ids  # noqa: E402
 
 SYSTEM = {
     "extract": (
@@ -303,7 +304,6 @@ def frontier(a):
     rd = rows_dir(a)
     schemas = json.load(open(rd / "schemas.json"))
     rows = read_jsonl(rd / a.task / f"{a.split}.jsonl")[: a.limit or None]
-    key_ = re.search(r"^OPENROUTER_API_KEY=(.+)$", open(HOME / ".raea/env").read(), re.M).group(1).strip()
     who = "frontier-" + a.model.split("/")[-1]
     out = rd / a.task / f"pred-{who}-{a.split}.jsonl"
     done = {json.loads(l)["key"] for l in open(out)} if out.exists() else set()
@@ -314,18 +314,13 @@ def frontier(a):
         key = f"{r['i']}:{r.get('at', r.get('kind', ''))}"
         body = {"model": a.model, "temperature": 0, "max_tokens": 4000, "usage": {"include": True}, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": SYSTEM[a.task]}, {"role": "user", "content": zero_shot_user(a.task, r, schemas)}]}
-        for attempt in range(3):
-            try:
-                req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=json.dumps(body).encode(),
-                                             headers={"Authorization": f"Bearer {key_}", "Content-Type": "application/json", "User-Agent": "story-eval"})
-                t = time.time()
-                j = json.load(urllib.request.urlopen(req, timeout=180))
-                return {"key": key, "i": r["i"], "at": r.get("at"), "kind": r.get("kind"), "pred": j["choices"][0]["message"]["content"] or "",
-                        "secs": round(time.time() - t, 2), "usd": j.get("usage", {}).get("cost", 0)}
-            except Exception as e:  # retried, then said
-                err = str(e)
-                time.sleep(2 * (attempt + 1))
-        return {"key": key, "i": r["i"], "at": r.get("at"), "kind": r.get("kind"), "pred": "", "error": err}
+        try:
+            t = time.time()
+            j = openrouter_chat.chat(body, title="story-eval", timeout=180, tries=3, backoff=2)
+            return {"key": key, "i": r["i"], "at": r.get("at"), "kind": r.get("kind"), "pred": j["choices"][0]["message"]["content"] or "",
+                    "secs": round(time.time() - t, 2), "usd": j.get("usage", {}).get("cost", 0)}
+        except Exception as e:  # asked again inside chat, then said
+            return {"key": key, "i": r["i"], "at": r.get("at"), "kind": r.get("kind"), "pred": "", "error": str(e)}
 
     todo = [r for r in rows if f"{r['i']}:{r.get('at', r.get('kind', ''))}" not in done]
     with open(out, "a") as f, ThreadPoolExecutor(8) as ex:
@@ -389,7 +384,7 @@ def main():
     ap.add_argument("cmd", choices=["train", "predict", "chain", "frontier", "export", "onnx"])
     ap.add_argument("task", choices=["extract", "steps", "generate", "critic"])
     ap.add_argument("--rows", default="~/.vd/story/rows")
-    ap.add_argument("--base", default="Qwen/Qwen3-0.6B")
+    ap.add_argument("--base", default=zoo_ids.IDS["raea/qwen3-0.6b"]["hf"])
     ap.add_argument("--name", default="q06")
     ap.add_argument("--adapter")
     ap.add_argument("--iters", type=int, default=600)
@@ -402,7 +397,7 @@ def main():
     ap.add_argument("--split", default="test")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--zero-shot", dest="zero_shot", action="store_true")
-    ap.add_argument("--model", default="anthropic/claude-sonnet-5.5")
+    ap.add_argument("--model", default=zoo_ids.IDS["raea/story-bench"]["openrouter_writer"])
     a = ap.parse_args()
     {"train": train, "predict": predict, "chain": chain, "frontier": frontier, "export": export, "onnx": onnx_predict}[a.cmd](a)
 

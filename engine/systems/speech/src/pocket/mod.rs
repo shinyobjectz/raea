@@ -23,8 +23,8 @@ use ort::session::{Session, SessionInputValue};
 use ort::value::{DynValue, Tensor};
 use serde_json::Value;
 
-const BUNDLE: &str = "KevinAHM/pocket-tts-onnx";
-const VOICE_REPO: &str = "kyutai/pocket-tts-without-voice-cloning";
+const BUNDLE: &str = raea_zoo::raea::pocket_tts::HF;
+const VOICE_REPO: &str = raea_zoo::raea::pocket_tts::HF_VOICES;
 
 /// Frames (80 ms each) decoded per chunk: small, so the first sound comes after 160 ms of audio is generated.
 const CHUNK_FRAMES: usize = 2;

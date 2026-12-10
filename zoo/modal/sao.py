@@ -1,10 +1,10 @@
 # Stable Audio Open Small on raea's Modal GPUs (docs/cloud-render.feature CR24, CR25): tools/sao installed once into the
 # volume raea-models with its ONNX backend (/models/sao, what the farm names as RAEA_SAO), then sounds made on an
 # NVIDIA GPU and on the CPU in the same container, each as raea makes one (a process each, run.py --times). From
-# sdk/cloud:
+# raea's root:
 #
-#   MODAL_PROFILE=raea modal run deploy/modal/sao.py --setup-only        # the install (CPU, once)
-#   MODAL_PROFILE=raea modal run deploy/modal/sao.py [--gpu L4] --out DIR   # times and the wavs
+#   MODAL_PROFILE=raea modal run zoo/modal/sao.py --setup-only        # the install (CPU, once)
+#   MODAL_PROFILE=raea modal run zoo/modal/sao.py [--gpu L4] --out DIR   # times and the wavs
 #
 # run.py's sampler is the same on every backend, from the same seed, so a wav here is compared with the Mac's Core ML
 # take of the same prompt and seed sample by sample (DIR/coreml-*.wav, made with tools/sao/run.py on the Mac).
@@ -19,7 +19,7 @@ import time
 import modal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "tools", "sao"))
+TOOL = os.path.normpath(os.path.join(HERE, "..", "..", "tools", "sao"))
 DIR = "/models/sao"
 models = modal.Volume.from_name("raea-models", create_if_missing=True, version=2)
 image = (

@@ -21,7 +21,10 @@ use crate::shots::raea;
 pub const SCAN: &str = "One object only, whole and centred, on a plain light grey background, soft even studio light, a three-quarter view from slightly above. Its own printed labels only, from the one maker named; no real brands, no text overlays.";
 /// The two generators every reference goes to (MK11).
 pub const TRIPO: &str = "tripo:H3.1";
-pub const MESHY: &str = "fal:meshy/v7.1/image-to-3d";
+/// Meshy 7.1 on fal, by its zoo key
+pub fn meshy() -> String {
+    format!("fal:{}", raea_zoo::raea::meshy_7_1::FAL)
+}
 /// Face limits: a hero, a small prop.
 const HERO_FACES: u32 = 150_000;
 const PROP_FACES: u32 = 60_000;

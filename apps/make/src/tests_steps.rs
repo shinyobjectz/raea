@@ -73,13 +73,13 @@ fn a_reference_prompt_is_style_object_and_scan() {
 #[test]
 fn both_generators_get_each_reference() {
     let m = kit();
-    let f = crate::kit::gen_flow(&m, &m.objects[0], std::path::Path::new("/r/rotary_phone.png"), crate::kit::TRIPO, crate::kit::MESHY);
+    let f = crate::kit::gen_flow(&m, &m.objects[0], std::path::Path::new("/r/rotary_phone.png"), crate::kit::TRIPO, &crate::kit::meshy());
     assert_eq!(f["out"], serde_json::json!(["tripo", "meshy"]));
     assert_eq!(f["steps"]["tripo"]["model"], "tripo:H3.1");
     assert_eq!(f["steps"]["tripo"]["in"]["x_face_limit"], 150000);
-    assert_eq!(f["steps"]["meshy"]["model"], "fal:meshy/v7.1/image-to-3d");
+    assert_eq!(f["steps"]["meshy"]["model"], crate::kit::meshy());
     assert_eq!(f["steps"]["meshy"]["in"]["image"], "@ref");
-    let small = crate::kit::gen_flow(&m, &m.objects[1], std::path::Path::new("/r/clock.png"), crate::kit::TRIPO, crate::kit::MESHY);
+    let small = crate::kit::gen_flow(&m, &m.objects[1], std::path::Path::new("/r/clock.png"), crate::kit::TRIPO, &crate::kit::meshy());
     assert_eq!(small["steps"]["tripo"]["in"]["x_face_limit"], 60000);
     assert_eq!(crate::kit::gen_file(r#"{"out": {"out": "/g/out.png"}, "cents": 4}"#), Some(PathBuf::from("/g/out.png")));
     assert_eq!(crate::kit::gen_file(r#"{"out": {"out": ["/g/a.png", "/g/b.png"]}}"#), Some(PathBuf::from("/g/a.png")));
@@ -186,8 +186,8 @@ fn positional_words_skip_flags() {
 
 #[test]
 fn a_quote_reads_as_one_line() {
-    let out = "raea: planning\n{\"steps\":[{\"op\":\"media.load\",\"runs_on\":\"load\",\"cents\":0},{\"op\":\"image\",\"runs_on\":\"made:nano_banana_2\",\"cents\":6}],\"cents\":6,\"cap_cents\":100}";
-    assert_eq!(crate::kit::quote(out), "made:nano_banana_2 (about 6¢)");
+    let out = "raea: planning\n{\"steps\":[{\"op\":\"media.load\",\"runs_on\":\"load\",\"cents\":0},{\"op\":\"image\",\"runs_on\":\"made:a_picture_model\",\"cents\":6}],\"cents\":6,\"cap_cents\":100}";
+    assert_eq!(crate::kit::quote(out), "made:a_picture_model (about 6¢)");
     assert_eq!(crate::kit::quote("not json  at all"), "not json at all");
 }
 

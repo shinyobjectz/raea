@@ -3,8 +3,8 @@
 # the farm's GPUs and a cloud box to mount instead of fetching them on each cold start:
 # (what's here is the cloud side of zoo/zoo.tsv: every model sent has a cloud row there, zoo/README.md)
 #
-#   MODAL_PROFILE=raea deploy/modal/models.sh            # stage and upload
-#   deploy/modal/models.sh --dry                                 # stage only, and list what would go
+#   MODAL_PROFILE=raea zoo/modal/models.sh               # stage and upload
+#   zoo/modal/models.sh --dry                                    # stage only, and list what would go
 #
 # /raea     perception's folder (RAEA_MODELS): the ONNX and data files no public source serves as raea runs them;
 #           Core ML and MLX ports stay on the Mac
@@ -61,7 +61,7 @@ find "$stage" \( -name '*.mlpackage' -o -name '*.mlmodelc' -o -name coreml -o -n
 
 du -sh "$stage"/* | sed "s|$stage/||"
 [ "$dry" = --dry ] && { find "$stage" -type f | sed "s|$stage/||" | sort; exit 0; }
-. "$(dirname "$0")/guard.sh"
+. "$(dirname "$0")/../../sdk/cloud/deploy/modal/guard.sh"
 modal_guard
 modal volume create raea-models --version 2 2>/dev/null || true
 for top in raea feed library; do

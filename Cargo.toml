@@ -73,6 +73,7 @@ members = [
     "engine/io/gen",
     "engine/io/gen-comfy",
     "engine/io/gen-core",
+    "zoo",
     "engine/io/gen-fit",
     "engine/io/home",
     "engine/io/soft",

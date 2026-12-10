@@ -6,8 +6,8 @@ use serde_json::{Value as J, json};
 
 use crate::comfy;
 use crate::flow::{Flow, Step};
-use crate::made::Made;
 use crate::run::{Local, Run};
+use raea_zoo::made::Made;
 
 pub const USAGE: &str = "raea gen models [--kind image|video|audio] [--query WORDS] | balance | types [-o FILE] | flow FLOW.ts [-o FLOW.json]
        raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" [--model M] [--image FILE]... [--seconds S] [--aspect W:H] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)
@@ -77,7 +77,7 @@ fn runner<'a>(args: &[String], base: &Path, local: Option<&'a dyn Local>) -> Res
     }
     r.policy.exact = args.iter().any(|a| a == "--exact");
     r.policy.comfy_on_replicate = args.iter().any(|a| a == "--comfy-on-replicate") || crate::setting("RAEA_COMFY_ON") .as_deref() == Some("replicate");
-    r.policy.tripo = !args.iter().any(|a| a == "--no-tripo") && crate::tripo::available();
+    r.policy.tripo = !args.iter().any(|a| a == "--no-tripo") && raea_zoo::tripo::available();
     r.policy.keys = crate::route::Keys::here();
     if let Some(l) = local.filter(|_| !args.iter().any(|a| a == "--no-local")) {
         r.policy.local = l.names();
@@ -103,8 +103,8 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
         }
         "balance" => {
             let made = Made::from_settings().and_then(|m| m.balance_cents()).map(|c| format!("{:.1} credits (${:.2}) on made.app", c as f64 / 10.0, c as f64 / 100.0)).unwrap_or_else(|e| format!("made.app: {e}"));
-            // a Tripo key's credits are its API wallet (developers.tripo3d.ai/en/billing), not the tripo3d.ai dashboard's
-            let tripo = crate::tripo::balance().map(|(b, f)| format!("{b} credits ({f} frozen) on Tripo's API wallet, {}", crate::tripo::BILLING)).unwrap_or_else(|e| format!("tripo: {e}"));
+            // a Tripo key's credits are its API wallet (raea_zoo::tripo::BILLING), not Tripo's app dashboard's
+            let tripo = raea_zoo::tripo::balance().map(|(b, f)| format!("{b} credits ({f} frozen) on Tripo's API wallet, {}", raea_zoo::tripo::BILLING)).unwrap_or_else(|e| format!("tripo: {e}"));
             Ok(format!("{made}\n{tripo}"))
         }
         "plan" | "run" => {
@@ -215,7 +215,7 @@ fn comfy_verb(args: &[String]) -> Result<String, String> {
             if let Some(u) = args.get(1) {
                 c.url = u.trim_end_matches('/').to_string();
             }
-            Ok(format!("{} node classes from {} kept in {}", c.save_schema()?, c.url, crate::made::cached(comfy::schema::CACHE_NAME).display()))
+            Ok(format!("{} node classes from {} kept in {}", c.save_schema()?, c.url, raea_zoo::made::cached(comfy::schema::CACHE_NAME).display()))
         }
         "up" => {
             let c = comfy::server::Comfy::from_settings();

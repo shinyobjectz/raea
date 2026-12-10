@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value as J, json};
 
-use crate::http::{Body, call};
+use raea_zoo::http::{Body, call};
 use crate::setting;
 
 /// The endpoint a step names: a URL, or a name whose URL is RAEA_MODAL_<NAME>.
@@ -39,10 +39,10 @@ pub fn run(name: &str, op: &str, inputs: &J, stem: &Path) -> Result<(Vec<PathBuf
     for (k, f) in v["files"].as_array().into_iter().flatten().enumerate() {
         let s = if k == 0 { stem.to_path_buf() } else { PathBuf::from(format!("{}-{k}", stem.display())) };
         if let Some(u) = f["url"].as_str() {
-            files.push(crate::made::download(u, &s)?);
+            files.push(raea_zoo::made::download(u, &s)?);
         } else if let Some(d) = f["data"].as_str() {
             let ext = f["ext"].as_str().unwrap_or("bin");
-            files.push(crate::openrouter::save(&format!("data:application/octet-stream;base64,{d}"), &s).and_then(|p| {
+            files.push(raea_zoo::openrouter::save(&format!("data:application/octet-stream;base64,{d}"), &s).and_then(|p| {
                 let to = p.with_extension(ext);
                 std::fs::rename(&p, &to).map(|_| to).map_err(|e| e.to_string())
             })?);

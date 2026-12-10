@@ -133,7 +133,7 @@ pub const CACHE_NAME: &str = "comfy-object-info.json";
 /// The schema this machine has: the cached /object_info over CORE.
 pub fn load() -> Schema {
     let mut s = core();
-    if let Some(v) = std::fs::read(raea_io_gen_core::made::cached(CACHE_NAME)).ok().and_then(|b| serde_json::from_slice::<J>(&b).ok()) {
+    if let Some(v) = std::fs::read(raea_zoo::made::cached(CACHE_NAME)).ok().and_then(|b| serde_json::from_slice::<J>(&b).ok()) {
         s.extend(from_object_info(&v));
     }
     s

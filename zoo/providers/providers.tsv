@@ -1,0 +1,20 @@
+# Every hosted vendor raea sends a model request to, and its client in zoo/providers/<vendor> (zoo/README.md).
+# Columns, tab-separated: vendor  name  hosts  env  client
+#   vendor  the folder under zoo/providers, and a flow's prefix for it (made:<id>, fal:<endpoint>, ...)
+#   name    how zoo.tsv's runtime column names it ("hosted API, <name>")
+#   hosts   where its API answers, |-joined: zoo/check.sh --code fails any of them written outside zoo/
+#   env     the variable its key is read from (the environment, then ~/.raea/env), or -: zoo/check.sh --code fails it outside zoo/ too
+#   client  what its folder holds
+groq	Groq	api.groq.com	GROQ_API_KEY	Python: the farm's words (Whisper large-v3, the cloud's only transcriber)
+openrouter	OpenRouter	openrouter.ai	OPENROUTER_API_KEY	Rust (raea gen's text and pictures), TypeScript and Python (the story and Bevy benches)
+fal	fal	fal.run|api.fal.ai|fal.ai/api|rest.alpha.fal.ai	FAL_KEY	Rust, with direct.rs: a made request sent to fal at fal's price
+replicate	Replicate	api.replicate.com	REPLICATE_API_TOKEN	Rust
+made	made.app	made.app/api|www.made.app	MADE_API_KEY	Rust
+fish	Fish	api.fish.audio	FISH_API_KEY	Rust
+tripo	Tripo	tripo3d.ai	TRIPO_API_KEY	Rust: its CLI on the user's key
+minimax	MiniMax	api.minimax.io	-	none here: raea cloud's agent (raea-platform)
+kimi	kimi.com	api.kimi.com	-	none here: the desktop feed's director (raea-platform)
+elevenlabs	ElevenLabs	api.elevenlabs.io	-	none: its models are reached through made.app
+gemini	Gemini	generativelanguage.googleapis.com	-	none
+openai	OpenAI	api.openai.com/v1/chat	-	none
+anthropic	Anthropic	api.anthropic.com/v1/messages	-	none

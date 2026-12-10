@@ -14,7 +14,7 @@ impl Pocket {
             // voice cloning: the encoder for clips, and the BOS embedding that goes before a clip's prompt
             (BUNDLE, "onnx/english_2026-04/mimi_encoder.onnx", "mimi_encoder.onnx"),
             (BUNDLE, "onnx/english_2026-04/bos_before_voice.npy", "bos_before_voice.npy"),
-            ("mlx-community/pocket-tts", "tokenizer.json", "tokenizer.json"),
+            (raea_zoo::raea::pocket_tts::HF_TOKENIZER, "tokenizer.json", "tokenizer.json"),
             (VOICE_REPO, "languages/english_2026-04/embeddings/alba.safetensors", "voice-alba.safetensors"),
             (VOICE_REPO, "languages/english_2026-04/embeddings/marius.safetensors", "voice-marius.safetensors"),
             (VOICE_REPO, "languages/english_2026-04/embeddings/javert.safetensors", "voice-javert.safetensors"),

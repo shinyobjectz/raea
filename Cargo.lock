@@ -13906,6 +13906,7 @@ dependencies = [
  "raea-core-brief",
  "raea-core-facts",
  "raea-core-review",
+ "raea-zoo",
  "resvg 0.48.1",
  "serde_json",
 ]
@@ -14073,6 +14074,7 @@ dependencies = [
  "raea-io-trace",
  "raea-sys-ml",
  "raea-sys-speech",
+ "raea-zoo",
  "serde_json",
 ]
 
@@ -14711,6 +14713,7 @@ dependencies = [
  "raea-io-gen-core",
  "raea-io-gen-fit",
  "raea-io-home",
+ "raea-zoo",
  "serde_json",
 ]
 
@@ -14719,6 +14722,7 @@ name = "raea-io-gen-comfy"
 version = "0.1.0"
 dependencies = [
  "raea-io-gen-core",
+ "raea-zoo",
  "serde_json",
 ]
 
@@ -14727,6 +14731,7 @@ name = "raea-io-gen-core"
 version = "0.1.0"
 dependencies = [
  "raea-io-home",
+ "raea-zoo",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -16050,6 +16055,7 @@ dependencies = [
  "raea-io-home",
  "raea-io-media",
  "raea-sys-ml",
+ "raea-zoo",
  "rustfft",
  "serde",
  "serde_json",
@@ -16837,6 +16843,7 @@ dependencies = [
  "ort",
  "raea-io-home",
  "raea-sys-ml",
+ "raea-zoo",
  "serde_json",
  "tokenizers",
 ]
@@ -17007,6 +17014,14 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "raea-zoo"
+version = "0.1.0"
+dependencies = [
+ "raea-io-home",
+ "serde_json",
 ]
 
 [[package]]

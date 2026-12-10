@@ -1,0 +1,49 @@
+# The model ids code sends to a vendor or fetches from Hugging Face, by zoo key (zoo/README.md). zoo/gen.py writes them
+# as typed keys (zoo/ids.rs, zoo/ids.ts, zoo/python/zoo_ids.py), and zoo/check.sh --code fails one written outside zoo/.
+# Columns, tab-separated: key  vendor  name  id
+#   key     a zoo.tsv key; each id here must also be written in that key's weights column there
+#   vendor  hf (Hugging Face weights) or a vendor of providers/providers.tsv
+#   name    - for the key's id at that vendor, else a word for another one (edit, i2v, writer, ...)
+#   id      what the vendor calls it
+raea/clap	hf	-	Xenova/clap-htsat-unfused
+raea/siglip2-224	hf	-	onnx-community/siglip2-base-patch16-224-ONNX
+raea/embeddinggemma-2	hf	-	onnx-community/embeddinggemma-2-ONNX
+raea/parakeet	hf	-	istupakov/parakeet-tdt-0.6b-v3-onnx
+raea/pocket-tts	hf	-	KevinAHM/pocket-tts-onnx
+raea/pocket-tts	hf	voices	kyutai/pocket-tts-without-voice-cloning
+raea/pocket-tts	hf	tokenizer	mlx-community/pocket-tts
+raea/kimodo	hf	-	nvidia/Kimodo-SOMA-RP-v1
+raea/kimodo-text	hf	-	meta-llama/Meta-Llama-3-8B-Instruct
+raea/kimodo-text	hf	mlx	mlx-community/Meta-Llama-3-8B-Instruct-8bit
+raea/kimodo-text	hf	mntp	McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp
+raea/kimodo-text	hf	supervised	McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised
+raea/whisper-base	hf	-	onnx-community/whisper-base
+raea/qwen3-0.6b	hf	-	Qwen/Qwen3-0.6B
+raea/whisper-hosted	groq	-	whisper-large-v3
+raea/nano-banana-2	made	-	nano_banana_2
+raea/nano-banana-2	fal	-	fal-ai/nano-banana-2
+raea/nano-banana-2	fal	edit	fal-ai/nano-banana-2/edit
+raea/meshy-7.1	fal	-	meshy/v7.1/image-to-3d
+raea/gemini-3.1-flash-image	openrouter	-	google/gemini-3.1-flash-image
+raea/topaz-upscale-image	made	-	topaz_upscale_image
+raea/bria-background-removal	made	-	bria_background_removal
+raea/flux-2-pro-outpaint	made	-	flux_2_pro_outpaint
+raea/kling-3-pro	made	-	kling_3_pro
+raea/kling-3-pro	made	i2v	kling_3_pro_i2v
+raea/seedance-2.5-reference	made	-	seedance_2_5_reference
+raea/kling-o3-edit-pro	made	-	kling_o3_edit_pro
+raea/seedvr-video-upscale	made	-	seedvr_video_upscale
+raea/elevenlabs-music-v2.5	made	-	elevenlabs_music_v2_5
+raea/elevenlabs-sfx-v2	made	-	elevenlabs_sound_effects_v2
+raea/mirelo-sfx-1.5	made	-	mirelo_sfx_1_5
+raea/elevenlabs-turbo-v2.5	made	-	elevenlabs_turbo_v2_5
+raea/kimi-k3.1-pro	openrouter	-	moonshotai/kimi-k3.1-pro
+raea/glm-5.3-flash	openrouter	-	z-ai/glm-5.3-flash
+raea/fish-tts	fish	-	s2.1-pro
+raea/fish-tts	fish	drama	drama-3
+raea/any-comfyui-workflow	replicate	-	fofr/any-comfyui-workflow
+raea/story-bench	openrouter	writer	anthropic/claude-sonnet-5.5
+raea/story-bench	openrouter	extractor	google/gemini-3.7-flash
+raea/story-bench	openrouter	judge	openai/gpt-5.4
+raea/story-bench	openrouter	judge2	google/gemini-3.1-pro-preview
+raea/story-bench	openrouter	corpus	anthropic/claude-haiku-5.5

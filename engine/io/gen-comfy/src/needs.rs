@@ -21,7 +21,7 @@ const KNOWN: &[(&str, &str)] = &[
 /// The ComfyUI registry's pack for a class, by its node search (api.comfy.org); None when it finds none or several.
 fn registry_pack(class: &str) -> Option<String> {
     let q: String = class.bytes().map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
-    let r = raea_io_gen_core::http::call("GET", &format!("https://api.comfy.org/nodes/search?comfy_node_search={q}&limit=2"), &[], raea_io_gen_core::http::Body::None, None, 30).ok()?;
+    let r = raea_zoo::http::call("GET", &format!("https://api.comfy.org/nodes/search?comfy_node_search={q}&limit=2"), &[], raea_zoo::http::Body::None, None, 30).ok()?;
     let v = r.json().ok()?;
     match v["nodes"].as_array()?.as_slice() {
         [one] => one["id"].as_str().map(str::to_string),
@@ -33,10 +33,10 @@ const NODE_MAP: &str = "https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manag
 
 /// ComfyUI-Manager's class → repo map (the first repo listing a class; several packs reuse some names).
 fn node_map() -> BTreeMap<String, String> {
-    let f = raea_io_gen_core::made::cached("comfy-extension-node-map.json");
+    let f = raea_zoo::made::cached("comfy-extension-node-map.json");
     if !f.is_file() {
         let _ = std::fs::create_dir_all(f.parent().unwrap_or(&f));
-        let _ = raea_io_gen_core::http::call("GET", NODE_MAP, &[], raea_io_gen_core::http::Body::None, Some(&f), 120);
+        let _ = raea_zoo::http::call("GET", NODE_MAP, &[], raea_zoo::http::Body::None, Some(&f), 120);
     }
     let v: J = std::fs::read(&f).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(J::Null);
     let mut m = BTreeMap::new();

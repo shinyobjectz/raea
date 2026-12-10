@@ -16,7 +16,7 @@ pub struct OpenRouter {
 
 impl OpenRouter {
     pub fn from_settings() -> Result<OpenRouter, String> {
-        let key = key_header("OPENROUTER_API_KEY", "Bearer", "OpenRouter needs OPENROUTER_API_KEY in ~/.raea/env (openrouter.ai/keys)")?;
+        let key = key_header(crate::env::OPENROUTER, "Bearer", "OpenRouter needs OPENROUTER_API_KEY in ~/.raea/env (openrouter.ai/keys)")?;
         Ok(OpenRouter { headers: vec![key, "X-Title: raea".to_string()] })
     }
 

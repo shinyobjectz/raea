@@ -1,4 +1,4 @@
-# Sourced by raea's Modal scripts (workspace.sh, models.sh): MODAL_PROFILE must name a profile whose token reaches the
+# Sourced by raea's Modal scripts (workspace.sh, zoo/modal/models.sh): MODAL_PROFILE must name a profile whose token reaches the
 # workspace of the same name (raea's is raea; sdk/cloud/deploy/login.sh makes the profile), and never a workspace
 # listed in private/cloud/modal-denied.txt (workspaces that belong to other businesses). The default profile is never
 # used and never changed. (No ${VAR:?message} here: a quote in its message hides the lines after it.)

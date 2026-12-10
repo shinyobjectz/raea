@@ -10,13 +10,15 @@ use serde_json::{Value as J, json};
 
 use crate::http::{Body, call, key_header};
 
+pub mod direct;
+
 pub struct Fal {
     headers: Vec<String>,
 }
 
 impl Fal {
     pub fn from_settings() -> Result<Fal, String> {
-        Ok(Fal { headers: vec![key_header("FAL_KEY", "Key", "fal needs FAL_KEY in ~/.raea/env (fal.ai/dashboard/keys)")?] })
+        Ok(Fal { headers: vec![key_header(crate::env::FAL, "Key", "fal needs FAL_KEY in ~/.raea/env (fal.ai/dashboard/keys)")?] })
     }
 
     fn json(&self, method: &str, url: &str, body: Option<&J>) -> Result<J, String> {

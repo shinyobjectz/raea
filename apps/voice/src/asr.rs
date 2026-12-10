@@ -9,7 +9,7 @@ use ort::session::Session;
 use ort::value::Tensor;
 use raea_sys_ml::models::Spec;
 
-const REPO: &str = "istupakov/parakeet-tdt-0.6b-v3-onnx";
+const REPO: &str = raea_zoo::raea::parakeet::HF;
 pub const SPEC: Spec = Spec {
     name: "parakeet-tdt-0.6b-v3",
     files: &[

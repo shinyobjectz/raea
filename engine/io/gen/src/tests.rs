@@ -1,5 +1,6 @@
 use serde_json::json;
 
+use raea_zoo::raea::{elevenlabs_sfx_v2, kling_3_pro, nano_banana_2};
 use crate::comfy::{lift::lift, read::read, schema, write::write};
 use crate::flow::{Flow, Step};
 use crate::route::{Backend, Policy, route};
@@ -40,7 +41,7 @@ fn weights_route_to_made_unless_exact() {
     let l = lift(&read(&sd_api(), &s).unwrap(), &s);
     let st = &l.flow.steps["n8"];
     let (b, note) = route(st, &Policy::default()).unwrap();
-    assert_eq!(b, Backend::Made("nano_banana_2".into()));
+    assert_eq!(b, Backend::Made(nano_banana_2::MADE.into()));
     assert!(note.unwrap().contains("sd_xl_base"));
     assert_eq!(route(st, &Policy { exact: true, ..Default::default() }).unwrap().0, Backend::Comfy);
 }
@@ -82,7 +83,7 @@ fn partner_nodes_become_made_steps() {
     let s = schema::load();
     let f = lift(&read(&g, &s).unwrap(), &s).flow;
     let st = &f.steps["n2"];
-    assert_eq!((st.op.as_str(), st.model.as_deref()), ("video.generate", Some("made:kling_3_pro")));
+    assert_eq!((st.op.as_str(), st.model.as_deref()), ("video.generate", Some(format!("made:{}", kling_3_pro::MADE).as_str())));
     assert_eq!((st.inputs["start_image"].as_str(), st.inputs["end_image"].as_str(), st.inputs["seconds"].as_u64()), (Some("@n1"), Some("@n1"), Some(5)));
     f.check().unwrap();
 }
@@ -155,7 +156,7 @@ fn a_loaded_file_changed_in_place_is_a_new_input() {
 
 #[test]
 fn made_bodies_fit_the_model() {
-    let model = json!({"id": "kling_3_pro_i2v", "durations": [3, 4, 5, 10], "mediaRoles": {"start_image": "x", "end_image": "y"}, "allowedParams": ["negative_prompt"], "inputMap": {"audio": {}}});
+    let model = json!({"id": kling_3_pro::MADE_I2V, "durations": [3, 4, 5, 10], "mediaRoles": {"start_image": "x", "end_image": "y"}, "allowedParams": ["negative_prompt"], "inputMap": {"audio": {}}});
     let s = Step::new("video.generate", json!({"prompt": "push in", "seconds": 6.2, "start_image": "@a", "seed": 3, "negative": "blur"}));
     let (b, notes) = crate::route::made_body(&s, &model, &|_| Ok("job_1".into())).unwrap();
     assert_eq!(b["duration"], 5);
@@ -194,26 +195,8 @@ fn local_models_run_and_cache() {
     // the second run finds it by key
     assert_eq!(r.run(&f).unwrap()["steps"][0]["cached"], true);
     // without the host's sao, effects go to made
-    assert_eq!(route(&f.steps["rain"], &Policy::default()).unwrap().0, Backend::Made("elevenlabs_sound_effects_v2".into()));
+    assert_eq!(route(&f.steps["rain"], &Policy::default()).unwrap().0, Backend::Made(elevenlabs_sfx_v2::MADE.into()));
     let _ = std::fs::remove_dir_all(dir);
-}
-
-#[test]
-fn made_requests_map_to_fal_fields() {
-    let model = json!({"id": "kling_3_pro_i2v", "provider": "fal", "workflowId": "fal-ai/kling-video/v3/pro/image-to-video",
-        "mediaRoles": {"start_image": "start_image_url", "end_image": "end_image_url"},
-        "inputMap": {"audio": {"field": "generate_audio"}, "duration": {"stringify": true}, "aspect_ratio": {"drop": true}},
-        "providerParams": {"cfg_scale": 0.5}});
-    let made = json!({"model": "kling_3_pro_i2v", "prompt": "push in", "duration": 5, "audio": false, "aspect_ratio": "16:9",
-        "medias": [{"value": "https://x/a.png", "role": "start_image"}], "request_id": "r", "max_cost_cents": 9});
-    let (endpoint, body) = crate::direct::body(&model, &made).unwrap();
-    assert_eq!(endpoint, "fal-ai/kling-video/v3/pro/image-to-video");
-    assert_eq!(body, json!({"prompt": "push in", "duration": "5", "generate_audio": false, "start_image_url": "https://x/a.png", "cfg_scale": 0.5}));
-    // list fields collect every media of their role; an edit endpoint is used when there's media
-    let nb = json!({"id": "nano_banana_2", "provider": "fal", "workflowId": "fal-ai/nano-banana-2", "editWorkflowId": "fal-ai/nano-banana-2/edit", "mediaRoles": {"image": "image_urls[]"}});
-    let (e, b) = crate::direct::body(&nb, &json!({"model": "nano_banana_2", "prompt": "p", "medias": [{"value": "u1", "role": "image"}, {"value": "u2", "role": "image"}]})).unwrap();
-    assert_eq!((e.as_str(), &b["image_urls"]), ("fal-ai/nano-banana-2/edit", &json!(["u1", "u2"])));
-    assert!(!crate::direct::possible(&json!({"provider": "reapi", "workflowId": "x"})));
 }
 
 #[test]
@@ -228,7 +211,7 @@ fn partner_3d_and_chat_nodes_route_to_fal_and_openrouter() {
     });
     let s = schema::load();
     let f = lift(&read(&g, &s).unwrap(), &s).flow;
-    assert_eq!((f.steps["n2"].op.as_str(), f.steps["n2"].model.as_deref()), ("mesh.generate", Some("fal:tripo3d/h3.1/image-to-3d")));
+    assert_eq!((f.steps["n2"].op.as_str(), f.steps["n2"].model.as_deref()), ("mesh.generate", Some(format!("fal:{}", raea_zoo::tripo::fal_twin("H3.1", 1)).as_str())));
     assert_eq!(f.steps["n2"].inputs["image"], "@n1");
     assert_eq!(f.steps["n4"].op, "text.generate");
     assert!(f.steps["n4"].model.as_deref().unwrap().starts_with("openrouter:"));
@@ -340,22 +323,22 @@ fn replicate_steps_run_through_the_predictions_api() {
     let (base, seen) = fake_replicate();
     // SAFETY: only this test reads these two settings
     unsafe {
-        std::env::set_var("REPLICATE_API_TOKEN", "r8_test");
+        std::env::set_var(raea_zoo::env::REPLICATE, "r8_test");
         std::env::set_var("RAEA_REPLICATE_API", format!("{base}/v1"));
     }
     let dir = std::env::temp_dir().join(format!("raea-gen-replicate-{}", std::process::id()));
     let mut f = Flow::default();
     let mut s = Step::new("image.generate", json!({"prompt": "a green square", "x_num_outputs": 1}));
-    s.model = Some("replicate:black-forest-labs/flux-schnell".into());
+    s.model = Some("replicate:someone/square-maker".into());
     f.steps.insert("sq".into(), s);
     f.out = vec!["sq".into()];
     let out = crate::run::Run::new(dir.clone(), dir.clone()).run(&f).unwrap();
-    assert_eq!(out["steps"][0]["runs_on"], "replicate:black-forest-labs/flux-schnell");
+    assert_eq!(out["steps"][0]["runs_on"], "replicate:someone/square-maker");
     let pic = image::open(out["out"]["sq"][0].as_str().unwrap()).unwrap().to_rgb8();
     assert_eq!(pic.get_pixel(0, 0).0, [10, 200, 10]);
     let seen = seen.lock().unwrap();
     // created on the model's own route with the token, its input as the step said; polled until it succeeded
-    assert!(seen[0].starts_with("POST /v1/models/black-forest-labs/flux-schnell/predictions HTTP/1.1 true"), "{seen:?}");
+    assert!(seen[0].starts_with("POST /v1/models/someone/square-maker/predictions HTTP/1.1 true"), "{seen:?}");
     assert!(seen[0].contains(r#""prompt":"a green square""#) && seen[0].contains(r#""num_outputs":1"#), "{seen:?}");
     assert_eq!(seen.iter().filter(|r| r.starts_with("GET /v1/predictions/p1")).count(), 2);
     let _ = std::fs::remove_dir_all(dir);
@@ -403,17 +386,6 @@ fn a_workflow_says_the_packs_and_weights_it_needs() {
     assert_eq!(n["repos"], json!(["https://github.com/filliptm/ComfyUI_Fill-Nodes"]));
     assert_eq!(n["models"][0]["directory"], "background_removal");
     assert_eq!(n["unknown"], json!([]));
-}
-
-#[test]
-fn a_made_model_fal_also_serves_goes_to_its_twin() {
-    let model = json!({"id": "gpt_image_2_5_fast", "provider": "made_batch", "workflowId": "gpt-image-2.5-flare-low"});
-    assert!(crate::direct::possible(&model));
-    let (e, b) = crate::direct::body(&model, &json!({"model": "gpt_image_2_5_fast", "prompt": "a kite", "aspect_ratio": "16:9"})).unwrap();
-    assert_eq!(e, "openai/gpt-image-2.5/flare/text-to-image");
-    assert_eq!((b["quality"].as_str(), b["image_size"].as_str()), (Some("low"), Some("landscape_16_9")));
-    let (e, b) = crate::direct::body(&model, &json!({"prompt": "edit", "medias": [{"value": "https://x/a.png", "role": "image"}]})).unwrap();
-    assert_eq!((e.as_str(), &b["image_urls"]), ("openai/gpt-image-2.5/flare/edit", &json!(["https://x/a.png"])));
 }
 
 #[test]
@@ -465,7 +437,7 @@ fn fish_speech_steps_send_the_users_key_and_words() {
     });
     // SAFETY: only this test reads these two settings
     unsafe {
-        std::env::set_var("FISH_API_KEY", "fish_test");
+        std::env::set_var(raea_zoo::env::FISH, "fish_test");
         std::env::set_var("RAEA_FISH_API", &base);
     }
     let dir = std::env::temp_dir().join(format!("raea-gen-fish-{}", std::process::id()));
@@ -476,7 +448,7 @@ fn fish_speech_steps_send_the_users_key_and_words() {
     f.out = vec!["vo".into()];
     let run = crate::run::Run::new(dir.clone(), dir.clone());
     let plan = run.plan(&f).unwrap();
-    assert_eq!((plan["steps"][0]["runs_on"].as_str(), plan["steps"][0]["cents"].as_u64()), (Some("fish:s2.1-pro"), Some(1)), "{plan}");
+    assert_eq!((plan["steps"][0]["runs_on"].as_str(), plan["steps"][0]["cents"].as_u64()), (Some(format!("fish:{}", raea_zoo::fish::DEFAULT_MODEL).as_str()), Some(1)), "{plan}");
     let out = run.run(&f).unwrap();
     assert_eq!(std::fs::read(out["out"]["vo"][0].as_str().unwrap()).unwrap(), b"ID3fake-mp3");
     assert_eq!(out["cents"], 1);

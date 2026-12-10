@@ -94,17 +94,9 @@ pub(crate) fn bevy_over_3d(world: &mut World, page: &mut raea_runtime_page::Bevy
     let view = if page.has_slot() { None } else { page.view_box() };
     e.set_view_box(view);
     let mats = page.set_ui_materials(e.world_mut())?;
-    // one draw a frame, as the fed render draws it (drawn again, a frame's auto exposure and temporal passes move on);
-    // <Pathtracer samples={N}> (or RAEA_LIGHT_SPP=N) draws it N times, the last kept, so a path-traced reference converges (docs/realism.feature LT1),
-    // its accumulation started afresh so the frame before isn't in it
-    let spp = raea_sys_rt::pathtracer::samples(e.world_mut());
-    if spp > 1 {
-        raea_render::restart_pathtracer(e.world_mut());
-    }
-    for _ in 1..spp {
-        e.draw(cx.now);
-    }
-    e.draw(cx.now);
+    // one draw a frame, as the fed render draws it (drawn again, a frame's auto exposure and temporal passes move on),
+    // with as many path-traced samples as <Pathtracer samples> asks, so a reference converges (docs/realism.feature LT1)
+    e.draw_samples(cx.now);
     raea_sys_frame::gpu::said(e.world_mut(), cx.now)?;
     let px = if mats { page.read_ui_materials(e.world()).and_then(|_| page.frame())? } else { px };
     let three = e.read_target()?;
@@ -216,7 +208,7 @@ pub(crate) fn bevy_fed_gpu(world: &mut World, page: &mut raea_runtime_page::Bevy
             }
         }
         let mats = page.set_ui_materials(e.world_mut())?;
-        e.draw(cx.now);
+        e.draw_samples(cx.now);
         raea_sys_frame::gpu::said(e.world_mut(), cx.now)?;
         if mats {
             page.place_ui_materials(e.world());

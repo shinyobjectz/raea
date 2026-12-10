@@ -65,6 +65,7 @@ use raea_sys_screen as screen;
 // the Engine's screens
 #[cfg(feature = "native")]
 mod screens;
+mod samples;
 // meshes that cast shadows without being drawn (<Mesh shadow="only">)
 use raea_sys_material::shadow_only;
 use raea_sys_material::shadow_catch;

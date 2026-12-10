@@ -155,6 +155,16 @@ pub fn restart_pathtracer(world: &mut World) {
     }
 }
 
+/// The path-traced samples a frame takes (<Pathtracer samples>, RAEA_LIGHT_SPP), its accumulation started again when
+/// it's more than one, so the frame before isn't in it
+pub fn fresh_samples(world: &mut World) -> u32 {
+    let spp = raea_sys_rt::pathtracer::samples(world);
+    if spp > 1 {
+        restart_pathtracer(world);
+    }
+    spp
+}
+
 /// A cut to another camera (docs/rerender.feature RR2): Solari's and the path tracer's history start again, as on their
 /// first frame, so the last shot's light isn't carried into this one (Bevy's `reset`, for "sudden camera cuts").
 pub fn cut(world: &mut World) {

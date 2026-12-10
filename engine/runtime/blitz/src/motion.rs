@@ -292,7 +292,8 @@ impl BlitzPage {
         })) {
             self.videos.forget(id);
             self.frames.remove(&id);
-            self.views.remove(&id);
+            // its Vello override let go too, as place_picture and unplace do (a <Screen>'s 3D-under element is remade each frame)
+            self.views.remove(&id).into_iter().for_each(|old| raea_sys_page::view(&mut self.app, old, None));
         }
         let mut docs = self.app.world_mut().non_send_mut::<Docs>();
         let doc = docs.0.get_mut(&self.page).expect("the page's document");

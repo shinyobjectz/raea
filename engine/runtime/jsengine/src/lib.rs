@@ -16,6 +16,7 @@ pub mod jsc;
 #[cfg(any(feature = "portable", not(target_vendor = "apple")))]
 mod quickjs;
 mod upkeep;
+mod v8host;
 pub use upkeep::{Upkeep, inspect};
 
 /// An argument to a global function.
@@ -133,6 +134,8 @@ pub fn watch(js: &mut dyn JsEngine, global: &str) -> Result<Watch, String> {
 /// The engines this build has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Engine {
+    /// V8 (the `v8` crate), every platform's default
+    V8,
     /// JavaScriptCore (Apple only)
     Jsc,
     /// QuickJS (rquickjs)
@@ -148,7 +151,7 @@ impl Default for Engine {
             Ok("quickjs") => return Engine::QuickJs,
             _ => {}
         }
-        if cfg!(all(target_vendor = "apple", not(feature = "portable"))) { Engine::Jsc } else { Engine::QuickJs }
+        Engine::V8
     }
 }
 
@@ -156,6 +159,7 @@ impl Engine {
     /// A fresh engine with no natives yet.
     pub fn start(self) -> Result<Box<dyn JsEngine>, String> {
         match self {
+            Engine::V8 => Ok(Box::new(v8host::V8::new()?)),
             #[cfg(target_vendor = "apple")]
             Engine::Jsc => Ok(Box::new(jsc::Jsc::new())),
             #[cfg(any(feature = "portable", not(target_vendor = "apple")))]
@@ -274,6 +278,13 @@ mod tests {
         // and on a Mac, as the engine there does
         #[cfg(target_vendor = "apple")]
         assert_eq!(got, intl(Engine::Jsc));
+    }
+
+    #[test]
+    fn v8() {
+        same(Engine::V8);
+        modules(Engine::V8);
+        assert_eq!(intl(Engine::V8), INTL.map(|(_, want)| want.to_string()));
     }
 
     #[cfg(target_vendor = "apple")]

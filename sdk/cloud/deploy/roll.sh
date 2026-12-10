@@ -11,6 +11,8 @@
 #                               says which; run it again once they've stopped). From sdk/cloud, with fly and modal
 #                               signed in to raea's org and workspace (CI: FLY_API_TOKEN, MODAL_TOKEN_ID/SECRET)
 set -euo pipefail
+# the tools it drives, refused up front (12-10: the first run had no `fly` and failed parsing empty JSON)
+for t in fly modal gh python3; do command -v "$t" >/dev/null || { echo "roll: $t isn't on PATH" >&2; exit 2; }; done
 REPO=shinyobjectz/raea
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$HERE"

@@ -46,6 +46,12 @@ jobs:
           lfs: false
       - uses: superfly/flyctl-actions/setup-flyctl@master
         if: steps.can.outputs.go
+      # the action installs `flyctl`; roll.sh and box.sh call it `fly`, as its own installer names it
+      - name: fly
+        if: steps.can.outputs.go
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && ln -sf "$(command -v flyctl)" "$RUNNER_TEMP/bin/fly"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-python@v5
         if: steps.can.outputs.go
         with:

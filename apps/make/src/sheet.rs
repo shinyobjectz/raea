@@ -26,10 +26,10 @@ fn options() -> usvg::Options<'static> {
     let (db, family) = DB.get_or_init(|| {
         let mut db = usvg::fontdb::Database::new();
         db.load_system_fonts();
-        let has = |name: &str| db.faces().any(|f| f.families.iter().any(|(n, _)| n == name));
+        use usvg::fontdb::{Family, Query};
         let family = ["Helvetica", "Arial", "Liberation Sans", "DejaVu Sans", "Noto Sans"]
             .into_iter()
-            .find(|f| has(f))
+            .find(|f| db.query(&Query { families: &[Family::Name(f)], ..Query::default() }).is_some())
             .map(str::to_string)
             .or_else(|| db.faces().next().and_then(|f| f.families.first()).map(|(n, _)| n.clone()))
             .unwrap_or_else(|| "Helvetica".into());

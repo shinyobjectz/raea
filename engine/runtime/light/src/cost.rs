@@ -1,17 +1,27 @@
 //! What a render cost beyond its seconds (renderer R0, ~/.claude/plans/renderer-one-path.md): each render of a check
-//! leaves its trace session in DIR/trace (RAEA_TRACE_DIR), with Bevy's passes timed (RAEA_BEVY_PASSES), and this reads
-//! back the memory it peaked at (resident, and the footprint, which on Apple's unified memory counts the GPU's
-//! allocations too) and what each pass took, as the trace last smoothed it. Timing the passes reads a statistics buffer
-//! back every frame, the same on every path, so the seconds stay comparable between paths.
+//! leaves its trace session in DIR/trace (RAEA_TRACE_DIR), and this reads back the memory it peaked at (resident, and
+//! the footprint, which on Apple's unified memory counts the GPU's allocations too) and, when the check runs with
+//! RAEA_BEVY_PASSES=1, what each of Bevy's passes took, as the trace last smoothed it. Passes aren't timed by default:
+//! on Metal the statistics need counter sample buffers, and one refused ("Cannot allocate sample buffer") lost the
+//! device mid-reference (12-10: four of the five benchmark scenes), for times that are only the CPU's encoding there.
 
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
-/// The switches that make a render into `out` leave its trace there, its passes timed (its old trace cleared first)
+/// The switch that makes a render into `out` leave its trace there (its old trace cleared first)
 pub fn traced(out: &Path) -> Vec<(&'static str, String)> {
     let dir = out.join("trace");
     let _ = std::fs::remove_dir_all(&dir);
-    vec![("RAEA_TRACE_DIR", dir.display().to_string()), ("RAEA_BEVY_PASSES", "1".into())]
+    vec![("RAEA_TRACE_DIR", dir.display().to_string())]
+}
+
+/// Why a render into `out` refused, as its trace has it (its last `refused` event), when it has one: a failed render's
+/// last lines of output are often a pass's warnings, not its error
+pub fn refusal(out: &Path) -> Option<String> {
+    let mut found = Vec::new();
+    sessions(&out.join("trace"), &mut found);
+    let refused = found.iter().flat_map(|d| lines(&d.join("events.jsonl"))).filter(|v| v["kind"] == "refused").last()?;
+    refused["error"].as_str().map(str::to_string)
 }
 
 /// Every session folder under `dir` (one holding a perf.jsonl or events.jsonl)

@@ -129,7 +129,8 @@ pub fn render_with(scene: &Scene, label: &str, env: &[(&str, String)], at: &[i64
     if !run.status.success() {
         let err = String::from_utf8_lossy(&run.stderr);
         let last: Vec<&str> = err.lines().rev().take(4).collect();
-        return Err(format!("{} on {label}: render failed: {}", scene.name, last.into_iter().rev().collect::<Vec<_>>().join(" | ")));
+        let why = cost::refusal(out).unwrap_or_else(|| last.into_iter().rev().collect::<Vec<_>>().join(" | "));
+        return Err(format!("{} on {label}: render failed: {why}", scene.name));
     }
     Ok(t.elapsed().as_secs_f64())
 }

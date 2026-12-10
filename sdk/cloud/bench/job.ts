@@ -2,7 +2,7 @@
 // from the submit, and what the farm said about it read back as numbers. RAEA_CLOUD_GPU_URL and RAEA_CLOUD_GPU_TOKEN
 // name the farm (~/.config/raea-cloud/farm.env), so the same job runs on the live farm and on a test deploy of it:
 //
-//   node bench/job.ts DIR OUT.json [--gpus N] [--keep FILE] -- render film.tsx --composition cut -o out/film.mp4
+//   node tools/bench/job.ts DIR OUT.json [--gpus N] [--keep FILE] -- render film.tsx --composition cut -o out/film.mp4
 //
 // OUT.json: wall (s from the submit to the video here, on disk), sent and back (bytes), frames, w, h, frame_ms and
 // start_s (the farm's timed first run), runs ([{frames, kind, s}]), join_s, billed_usd, up_s (its containers' life
@@ -56,7 +56,7 @@ function offload(dir: string, args: string[], gpus: string | undefined, cpus: st
 async function main() {
   const argv = process.argv.slice(2)
   const cut = argv.indexOf("--")
-  if (cut < 2) throw new Error("usage: node bench/job.ts DIR OUT.json [--gpus N] [--cpus N] [--kept 0] [--keep FILE] [--offload] -- ARGS")
+  if (cut < 2) throw new Error("usage: node tools/bench/job.ts DIR OUT.json [--gpus N] [--cpus N] [--kept 0] [--keep FILE] [--offload] -- ARGS")
   const [dir, outJson, ...flags] = argv.slice(0, cut)
   const args = argv.slice(cut + 1)
   const flag = (n: string) => (flags.includes(n) ? flags[flags.indexOf(n) + 1] : undefined)

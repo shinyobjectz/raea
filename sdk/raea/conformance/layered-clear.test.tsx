@@ -1,5 +1,5 @@
 // A layered Canvas3D's clearColor (docs/control.feature FC0a, 2d/transparency_2d): the 3D clears to it instead of
-// transparent, so its translucent parts blend over it as Bevy's do over its ClearColor, not over the page (runtime/react
+// transparent, so its translucent parts blend over it as Bevy's do over its ClearColor, not over the page (engine/runtime/react
 // holders.rs scene_clear). Runs where the release binary and ffmpeg are built.
 import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";

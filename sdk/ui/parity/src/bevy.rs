@@ -1,7 +1,7 @@
 //! The side under test: the case's bundle on @raea/ui's React adapter, run headless (its window an image the UI camera
 //! renders into, no window on screen), one process per case, driven over its Bevy Remote Protocol: input in, ui+watch
 //! (the tree after a frame), frame_png+watch and the probe's action `parity.read` (the trace) out. The host is
-//! raea-page-host (engine/page/host: `raea-page-host BUNDLE --css F --size WxH`, its methods under `page.`).
+//! raea-page-host (engine/runtime/blitz/host: `raea-page-host BUNDLE --css F --size WxH`, its methods under `page.`).
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -223,7 +223,7 @@ impl Host {
         let png = base64::engine::general_purpose::STANDARD.decode(shot["png"].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
         let png = image::load_from_memory(&png).map_err(|e| e.to_string())?.to_rgba8();
         let nodes = tree["nodes"].as_array().cloned().unwrap_or_default().iter().filter_map(|n| Some((n["id"].as_str()?.to_string(), bevy_node(n)))).collect();
-        // the AccessKit tree, read through accesskit_consumer (a11y: systems/a11y)
+        // the AccessKit tree, read through accesskit_consumer (a11y: engine/systems/a11y)
         let a11y = if self.a11y {
             let t = brp(self.port, &self.m("a11y"), json!({}), Duration::from_secs(20))?;
             Some(t["nodes"].as_object().cloned().unwrap_or_default().into_iter().collect())

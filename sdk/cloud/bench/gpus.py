@@ -2,11 +2,11 @@
 # Modal GPU kind, so a render's price per frame is measured, not guessed. From sdk/cloud:
 #
 #   export RAEA_VERSION=X.Y.Z                                        # the raea release to measure: no default
-#   MODAL_PROFILE=raea modal run bench/gpus.py                       # every kind in KINDS
-#   MODAL_PROFILE=raea modal run bench/gpus.py --gpus L4,L40S        # some
-#   MODAL_PROFILE=raea modal run bench/gpus.py --gpus none           # the CPU only (llvmpipe, Cycles on CPU)
+#   MODAL_PROFILE=raea modal run tools/bench/gpus.py                       # every kind in KINDS
+#   MODAL_PROFILE=raea modal run tools/bench/gpus.py --gpus L4,L40S        # some
+#   MODAL_PROFILE=raea modal run tools/bench/gpus.py --gpus none           # the CPU only (llvmpipe, Cycles on CPU)
 #
-# Each kind runs in its own container at once, and writes bench/results/KIND.json:
+# Each kind runs in its own container at once, and writes tools/bench/results/KIND.json:
 # - device: nvidia-smi's name, memory and driver; the Vulkan device raea opened
 # - start: seconds from the call to the container running (a cold start: image pulled, GPU attached)
 # - raea: wall seconds for test/gpu/edit.tsx (576 lit shadowed blocks, 1080p, 90 frames) and the realtime bench's
@@ -57,7 +57,7 @@ image = (
     .add_local_file(os.path.join(CLOUD, "image", "nvidia_icd.json"), "/usr/share/vulkan/icd.d/nvidia_icd.json", copy=True)
     .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all", "RAEA_VERSION": RAEA})
     .add_local_file(os.path.join(CLOUD, "test", "gpu", "edit.tsx"), "/opt/scenes/edit.tsx")
-    .add_local_file(os.path.join(REPO, "bench", "realtime", "cases", "solari.tsx"), "/opt/scenes/solari.tsx")
+    .add_local_file(os.path.join(REPO, "tools", "bench", "realtime", "cases", "solari.tsx"), "/opt/scenes/solari.tsx")
     .add_local_file(os.path.join(CLOUD, "deploy", "modal", "prices.py"), "/opt/bench/prices.py")
     .add_local_file(os.path.join(HERE, "frame.py"), "/opt/bench/frame.py")
 )

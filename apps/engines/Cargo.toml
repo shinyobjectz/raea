@@ -11,11 +11,11 @@ description = "The `raea` verbs that script other engines from TypeScript: Blend
 raea-app-tools = { path = "../tools" }
 # forma, a headless modeller (GPL-3.0-or-later), downloaded and run as its own program (apps/forma)
 raea-app-forma = { path = "../forma" }
-raea-io-home = { path = "../../io/home" }
+raea-io-home = { path = "../../engine/io/home" }
 # a TypeScript script bundled and run on raea's engine, posting raea/blender's batches to the bridge (blender.post)
-raea-runtime-bundle = { path = "../../runtime/bundle" }
-raea-runtime-export = { path = "../../runtime/export" }
-raea-runtime-calls = { path = "../../runtime/calls" }
+raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
+raea-runtime-export = { path = "../../engine/runtime/export" }
+raea-runtime-calls = { path = "../../engine/runtime/calls" }
 # a composition's 3D as scene.json, a Godot project from it, and changes read back (raea scene export, raea godot export|back,
 # raea blender open|back)
 raea-app-interchange = { path = "../interchange" }

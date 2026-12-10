@@ -1,4 +1,4 @@
-# Every commit on main, built as it is (system/map.md, "Services and what builds them"): raea's Linux build of the
+# Every commit on main, built as it is (docs/system/map.md, "Services and what builds them"): raea's Linux build of the
 # commit, by the release's own steps and checks (tools/release.sh with RAEA_MAIN_BUILD=1), kept 90 days as the run's
 # raea-linux artifact and never published. roll.yml then moves the farm and every box onto it together (sdk/cloud/deploy/
 # roll.sh); nothing is laid over a release any more, so a box and the farm run the same code, and each says its commit.

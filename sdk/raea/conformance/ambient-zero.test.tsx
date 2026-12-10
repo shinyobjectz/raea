@@ -1,5 +1,5 @@
 // An AmbientLight of brightness 0 turns the ambient off, as Bevy's does: it is not dropped for the camera's default 80
-// (runtime/look/src/camera.rs). Runs where the release binary and ffmpeg are built and on PATH.
+// (engine/runtime/look/src/camera.rs). Runs where the release binary and ffmpeg are built and on PATH.
 import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

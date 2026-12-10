@@ -1,6 +1,6 @@
 // Frame 0 of an HTML page applies its GSAP timeline's time-0 sets (issue #79). A paused timeline's playhead starts
 // at 0, so seeking it to 0 was a no-op and frame 0 showed the page's raw CSS. Uses GSAP from jsdelivr, as
-// bench/html-png does (html-run caches it under ~/Library/Caches/raea).
+// tools/bench/html-png does (html-run caches it under ~/Library/Caches/raea).
 import { expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

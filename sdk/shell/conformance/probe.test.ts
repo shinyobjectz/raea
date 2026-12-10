@@ -1,4 +1,4 @@
-// The sandbox probe's command set (engine/sandbox/wsx's suite: ls, wc, sort, head, grep, jq, a write and read back, the two
+// The sandbox probe's command set (engine/runtime/sandbox/wsx's suite: ls, wc, sort, head, grep, jq, a write and read back, the two
 // escapes, find, sed) and the rest of the shell's tools, run through @raea/shell on a fixed project; every command's
 // stdout and exit must equal probe-golden.json, recorded on the Mac.
 //   record: RAEA_PROBE_RECORD=1 raea test sdk/shell/conformance/probe.test.ts

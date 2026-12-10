@@ -17,13 +17,13 @@ NAMES='raea-void|void[-_](bevy|app|conform|shell)|RAEA_VOID_'
 KEYWORD='(:|=>|<|\||\(|,) *void\b|\bvoid *(0|\(|>|\||;|,|\)|\]|\{|=)|\bvoid [a-z_$][a-zA-Z0-9_$.]*\(|\bvoid [A-Za-z_$][A-Za-z0-9_$]*;|operators\.void|expressions/void|c_void|void\*|\bvoid main\b|no-void'
 # the fallback readers: they read RAEA_VOID_* and move ~/.raea-void for one release, so they must
 # name both; dropped from here when the fallback is
-SHIMS=(':!systems/ml/src/feed.rs')
+SHIMS=(':!engine/systems/ml/src/feed.rs')
 # text that isn't ours or is a record, kept as written:
 #   the fonts' OFL licence texts (the licence's own word, "void")
 #   a recorded SEO rankings file (the keywords searched that day)
 #   P26 baseline rows already taken (their notes name the composition as it was then)
 #   the component library (sdk/raea/library/components): other people's code, whose gradient shader is called "void"
-RECORDS=(':!*-OFL.txt' ':!apps/site/seo/rankings/*' ':!bench/p26-baseline/manifest.jsonl' ':!sdk/raea/library/components/*' ':!system/broken.tsv' ':!system/glossary.tsv')
+RECORDS=(':!*-OFL.txt' ':!apps/site/seo/rankings/*' ':!tools/bench/p26-baseline/manifest.jsonl' ':!sdk/raea/library/components/*' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv')
 # raea-skills (skills/) is its own repo: an export has its files, the live tree's git grep never reads them
 SKIP=("${SHIMS[@]}" "${RECORDS[@]}" ':!skills/*' ':!*.lock' ':!*pnpm-lock.yaml' ':!*package-lock.json' ':!*/vendor/*' ':!vendor/*' ':!**/node_modules/**' ':!tools/no-void.allow' ':!tools/no-void.sh' ':!docs/handoff/*' ':!docs/overhaul/audit/*' ':!*LICENSE*' ':!*LICENCE*' ':!*.png' ':!*.jpg' ':!*.mp4' ':!*.woff2' ':!*.glb' ':!*.wasm')
 

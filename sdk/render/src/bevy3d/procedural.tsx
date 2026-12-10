@@ -1,10 +1,10 @@
-// raea's procedural surface as a Bevy MaterialExtension (systems/procmat): an ExtendedMaterial's `extension`, its fields
+// raea's procedural surface as a Bevy MaterialExtension (engine/systems/procmat): an ExtendedMaterial's `extension`, its fields
 // snake_case as Bevy's are, turned into the old material's `procedural` prop (overlays.ts ProceduralSurface).
 import type { ReactNode } from "react";
 import type { ProceduralSurface } from "../overlays";
 
 /** raea's extension of StandardMaterial that draws a pattern on the GPU in place of its flat colour (the engine's
- *  Procedural MaterialExtension, systems/procmat): `pattern` (noise, wood, marble, stone, brick, tiles, fabric,
+ *  Procedural MaterialExtension, engine/systems/procmat): `pattern` (noise, wood, marble, stone, brick, tiles, fabric,
  *  brushed, plaster) in `colors` with roughness `rough_a`/`rough_b`, features `scale` metres across, a `bump`; brick
  *  and tiles in `tile` [w, h] metre cells with `gap` metre joints in `gap_color`. Over it, each 0-1: `dust` on what
  *  faces up, `dirt` in joints, hollows, undersides and the floor line, `edges` worn lighter. The pattern overrides the
@@ -42,7 +42,7 @@ export interface ProceduralExtensionProps {
   seed?: number;
 }
 
-/** raea's procedural surface over a StandardMaterial, as an ExtendedMaterial's extension (systems/procmat):
+/** raea's procedural surface over a StandardMaterial, as an ExtendedMaterial's extension (engine/systems/procmat):
  *
  *    <ExtendedMaterial base={<StandardMaterial />} extension={<ProceduralExtension pattern="brick" dirt={0.3} />} />
  *

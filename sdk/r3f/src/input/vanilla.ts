@@ -1,6 +1,6 @@
 // "three" as a composition's own code imports it in raea (docs/r3f.feature R3F19): three itself, its WebGLRenderer a
 // stand-in that draws nothing and records what it's asked to render into the <Three program> running it (program.ts).
-// raea's bundler resolves the composition's `import "three"` here (engine/bundle edit.rs); three's own modules, its
+// raea's bundler resolves the composition's `import "three"` here (apps/bundle edit.rs); three's own modules, its
 // addons and the SDK's import three as it is.
 import type * as THREE from "three";
 import { standIn } from "./program";

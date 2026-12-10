@@ -4,7 +4,7 @@
 // Bevy's icon) opaque and turning about Z by (sin(t) * 0.5 + 0.5) * TAU, a StandardMaterial of the icon masked at 1.0,
 // and the own Material blended (which the prepass leaves out); a shadow-casting PointLight at (4, 8, 4). In front of
 // the camera, a 20 m quad with the example's PrepassOutputMaterial (assets/shaders/show_prepass.wesl as written,
-// blended, no shadow) shows what the prepass wrote: Space (bench/bevy-parity/input/shader_prepass.json) steps it from
+// blended, no shadow) shows what the prepass wrote: Space (tools/bench/bevy-parity/input/shader_prepass.json) steps it from
 // transparent through depth, normals and motion vectors, as toggle_prepass_view does, and the label with it. In Bevy's
 // default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile, useCurrentFrame, useGameState, useInput } from "raea";

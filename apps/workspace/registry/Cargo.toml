@@ -8,9 +8,9 @@ description = "A raea project's compositions and components, read from their sou
 
 [dependencies]
 dunce = "1"
-# the version engine/bundle parses TSX with
+# the version apps/bundle parses TSX with
 oxc = { version = "=0.152.0", features = ["ast_visit"] }
-raea-io-home = { path = "../../../io/home" }
+raea-io-home = { path = "../../../engine/io/home" }
 serde_json = "1"
 # what the scan finds, as raea's one Finding (docs/direction.feature DR3)
-raea-core-facts = { path = "../../../core/facts" }
+raea-core-facts = { path = "../../../engine/core/facts" }

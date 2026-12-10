@@ -1,6 +1,6 @@
 //! The accessibility check (docs/ts-native.feature P16): every data-testid's node in the accessibility tree, as a
 //! canonical record, compared key for key. Chrome's side is CDP's Accessibility.getPartialAXTree for each element;
-//! Bevy's is raea-page-host's `page.a11y`, the AccessKit tree read through accesskit_consumer (systems/a11y),
+//! Bevy's is raea-page-host's `page.a11y`, the AccessKit tree read through accesskit_consumer (engine/systems/a11y),
 //! which writes the same record.
 //!
 //! The record: `role` (Chrome's role names; "hidden" for a node out of the tree: display none, visibility hidden,

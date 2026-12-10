@@ -26,7 +26,7 @@ test("the same seed gives the same story", () => {
 const tiny = (world: Record<string, any>, beats: any[], extra: Record<string, any> = {}) =>
   ({ kind: "story", values: { v: { neg: "low", pos: "high" } }, agents: { a: {} }, world, tellings: { t: beats }, ...extra }) as any;
 
-test("an event that unsets a fact takes it back from the audience and from a claim (bench/edges.ts)", () => {
+test("an event that unsets a fact takes it back from the audience and from a claim (tools/bench/edges.ts)", () => {
   const s = tiny(
     { says: { who: "a", does: "says he was home", sets: ["alibi"], turns: { v: 1 } }, cam: { who: "a", does: "a camera shows him leaving", because: "says", unsets: ["alibi"], turns: { v: -2 } },
       claim: { who: "a", does: "swears to it again", because: "cam", claim: "he was home", proof: ["alibi"], turns: { v: 1 } } },

@@ -1,7 +1,7 @@
 // Plugins in TypeScript as Bevy has them (docs/sdk.feature S6c): definePlugin, PluginGroup, BevyApp.open with Rust and
 // TypeScript plugins together, addPlugins, addSystems (Startup once before the first frame), insertResource and
 // addObserver. The engine's side is stubbed: a fake __raea_call records what the App asks for and answers as
-// bevy_remote would, so this runs under plain bun. The engine itself is checked by bench/bevy-ts/programs.
+// bevy_remote would, so this runs under plain bun. The engine itself is checked by tools/bench/bevy-ts/programs.
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { BevyApp, PluginGroup, Startup, Update, definePlugin, resource } from "raea/bevy";
 

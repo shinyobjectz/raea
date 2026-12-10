@@ -68,10 +68,10 @@ jobs:
           rustup show active-toolchain
           sudo apt-get update && sudo apt-get install -y ripgrep ffmpeg  # ffmpeg: the check's tests decode media
           # the versions L0 runs on the Mac, so a new release can't change the verdict (cargo-shear 1.14.1 calls
-          # engine/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
+          # apps/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
           cargo install --locked cargo-shear@1.14.0 cargo-dupes@0.2.1
       - name: gate
-        # the one list of repo-wide checks (tools/gate.sh), the same one agents run: system/'s register and census, the
+        # the one list of repo-wide checks (tools/gate.sh), the same one agents run: docs/system/'s register and census, the
         # zoo, names, layers, sizes, dependencies, tasks, SDK coverage and the check's own tests
         run: bash tools/gate.sh
 

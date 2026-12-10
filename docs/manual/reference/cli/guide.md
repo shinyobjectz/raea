@@ -2,7 +2,7 @@
 title: "raea guide"
 summary: "Print raea's craft guides: the floor read before any edit, the modes, the notes and the 3D guides."
 order: 122
-sources: ["engine/cli/src/guide.rs", "sdk/guides"]
+sources: ["apps/cli/src/guide.rs", "sdk/guides"]
 ---
 
 raea ships its craft as guides an agent reads before it works. `raea guide` alone lists them; `raea guide NAME`

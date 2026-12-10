@@ -293,7 +293,7 @@ function checkPortals(portals: unknown) {
  * frame; its src, intensity, rotation and background may change from frame to frame (a cut from a hall to a street).
  * With `room` in place of a panorama it is three.js's RoomEnvironment, soft studio light with no file.
  * Bevy's EnvironmentMapLight with maps already filtered is <EnvironmentMapLight>.
- * Its panorama is filtered by Bevy's generator and, with `background`, drawn as the sky (engine/render
+ * Its panorama is filtered by Bevy's generator and, with `background`, drawn as the sky (engine/runtime/render
  * environment.rs): @bevy bevy_light::probe::GeneratedEnvironmentMapLight. Bevy's Skybox from its own cubemap is <Skybox>. */
 export function Environment(props: EnvironmentProps) {
   if (props.room !== undefined && typeof props.room !== "boolean") throw new TypeError(`Environment: room is true or false, got ${JSON.stringify(props.room)}`);
@@ -429,7 +429,7 @@ export interface ShadowsProps {
 
 /** Shadow quality for every light in the Canvas3D: map size, the sun's cascades, biases, filtering. Put it inside the
  * Canvas3D, once; each frame's is its own. mapSize sets both shadow maps' size, filter the camera's
- * filtering, and the cascade props the sun's cascades (engine/render scene3d.rs):
+ * filtering, and the cascade props the sun's cascades (engine/runtime/render scene3d.rs):
  * @bevy bevy_light::directional_light::DirectionalLightShadowMap
  * @bevy bevy_light::point_light::PointLightShadowMap
  * @bevy bevy_light::ShadowFilteringMethod

@@ -1,4 +1,4 @@
-//! `ui-parity wpt`: an independent benchmark, WPT's CSS reftests (bench/wpt/fetch.sh pins the checkout and its areas)
+//! `ui-parity wpt`: an independent benchmark, WPT's CSS reftests (tools/bench/wpt/fetch.sh pins the checkout and its areas)
 //! drawn on the Bevy page. A reftest is a page and one or more references (`<link rel=match|mismatch>`) that must draw
 //! the same (or, for a mismatch, differently), within the test's `<meta name=fuzzy>`; each engine is judged against
 //! itself, as WPT judges a browser. Chrome (the pinned oracle) runs every test first, and the Bevy page is scored on
@@ -30,7 +30,7 @@ pub(crate) use shots::*;
 
 const W: u32 = 800;
 const H: u32 = 600;
-/// the areas run when `--area` names none (bench/wpt/fetch.sh also fetches css-fonts, css-masking and compositing)
+/// the areas run when `--area` names none (tools/bench/wpt/fetch.sh also fetches css-fonts, css-masking and compositing)
 pub const AREAS: &[&str] = &["css-flexbox", "css-grid", "css-text", "css-backgrounds", "css-borders", "css-transforms"];
 /// the share of Chrome's passes the Bevy page must pass in each area
 const TARGET: f64 = 0.95;
@@ -312,10 +312,10 @@ pub fn run(o: Opts) -> Result<i32, String> {
     let root = match o.wpt.clone() {
         Some(p) => p,
         None => {
-            let fetch = crate::repo().join("bench/wpt/fetch.sh");
+            let fetch = crate::repo().join("tools/bench/wpt/fetch.sh");
             let r = Command::new("bash").arg(&fetch).stderr(Stdio::inherit()).output().map_err(|e| format!("{}: {e}", fetch.display()))?;
             if !r.status.success() {
-                return Err("bench/wpt/fetch.sh failed".into());
+                return Err("tools/bench/wpt/fetch.sh failed".into());
             }
             PathBuf::from(String::from_utf8_lossy(&r.stdout).trim())
         }

@@ -1,6 +1,6 @@
 // TSL compute (docs/r3f.feature R3F22): a ComputeNode (`Fn(...)().compute(count)`) an app runs with gl.compute or
 // computeAsync is three's own WGSL, which its WGSLNodeBuilder writes against the stand-in renderer (tsl.ts), run by the
-// engine as a <Compute> kernel (systems/compute three.rs). Its storage buffers are the engine's shared buffers by
+// engine as a <Compute> kernel (engine/systems/compute three.rs). Its storage buffers are the engine's shared buffers by
 // their attributes' keys (tsl-storage.ts), so the node materials reading them see what it wrote; its uniform groups
 // (`object`, `render`) are packed by the engine from each dispatch's values, read as three's node updates leave them
 // when it was dispatched (a uniform set in useFrame before gl.compute is that frame's).
@@ -8,7 +8,7 @@
 // The renderer's dispatches are a list (Dispatches, on gl.__raea.computes) the scene's walk empties into one Compute
 // part a frame: the kernels so far, their shared buffers, and that frame's runs in the order dispatched. The engine runs
 // each frame's runs once, in order, before the cameras draw; a composition with a compute steps every frame from 0
-// (runtime/plugins steps()), so a still at frame F has run every frame's. `epoch` is this list's session (a seek back
+// (engine/runtime/plugins steps()), so a still at frame F has run every frame's. `epoch` is this list's session (a seek back
 // makes a new stand-in renderer), `fresh` its first part: the engine resets the buffers to their first contents for it.
 import type * as THREE from "three";
 import { NodeFrame, type WebGPURenderer } from "three/webgpu";

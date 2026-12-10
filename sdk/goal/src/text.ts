@@ -1,4 +1,4 @@
-// Words as a brief's rules compare them (from core/brief cut.rs and Rust's cut gates, now here alone).
+// Words as a brief's rules compare them (from engine/core/brief cut.rs and Rust's cut gates, now here alone).
 
 /** lower case, apostrophes dropped ("it's" one word, "its" another), every other run of non-letters one space */
 export function norm(s: string): string {

@@ -61,7 +61,7 @@ export interface CourseSpec {
   /** the run's speed between obstacles (m/s) */
   speed?: number;
   /** start from standing and stop at the end (by default the body runs in and runs on out, as a side-scroller's does:
-   * starting and stopping are the walks' to check, bench/character/lint.ts) */
+   * starting and stopping are the walks' to check, tools/bench/character/lint.ts) */
   stand?: boolean;
 }
 

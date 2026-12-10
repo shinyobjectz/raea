@@ -22,7 +22,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
   The model this file sets:
     1. One loop, three kinds of job: a scene (a dressed, lit place from references or a brief), a kit (a set of props
        that belong together, from style references) and a shot (stills or camera moves of a built scene, from words).
-    2. The plan is the contract: `goal` on the project's brief.ts (core/brief goal.rs), typed from Rust, written by the
+    2. The plan is the contract: `goal` on the project's brief.ts (engine/core/brief goal.rs), typed from Rust, written by the
        agent before it builds, and read by Rust. Every object carries its real size and whether it came from the
        reference or was invented; every dial its value, where the value came from, and what it meant here.
     3. Done is decided in code (`raea goal check`), never by the agent saying so, and enforced where the agent stops:
@@ -37,12 +37,12 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
   Background:
     Given raea's scene loop as advice (sdk/guides/craft/bevy/scenes.md, from the 11-06 research): brief, routing,
       build big to small, `raea render --review` (hero, front, right, top, iso and low cameras in colour and clay;
-      core/review), `raea judge` (frozen rubric; clef, kimi or claude; pass, done, stall in code; apps/judge),
+      engine/core/review), `raea judge` (frozen rubric; clef, kimi or claude; pass, done, stall in code; apps/judge),
       `raea scene lint` (raea-sys-contact) and `raea gen check`
     And `raea ask` (docs/ask.feature): typed clef questions with a ledger that calibrates each question on labels
     And the raea plugin's hooks (skills/skills/hooks/hooks.json -> `raea hook claude`, apps/check hook.rs), whose Stop
       branch already blocks a turn's end to hand over what the person sent from the app
-    And the project's record (.raea/record/, core/facts record.rs): what each render and check found, and when
+    And the project's record (.raea/record/, engine/core/facts record.rs): what each render and check found, and when
 
   Rule: the plan and done (MK0-MK3)
 
@@ -50,7 +50,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @done
     Scenario: MK0. The contract: `make` on brief.ts
       Given a brief.ts whose default export has `goal: kit({...})`, `scene({...})` or `shot({...})` (raea/brief)
-      Then core/brief reads it as `Make`: its kind, references, style (one paragraph: era, palette, materials, wear and
+      Then engine/core/brief reads it as `Make`: its kind, references, style (one paragraph: era, palette, materials, wear and
         one fictional maker), dials, objects, shots, deliverables and a round cap (8 by default)
       And each object has an id, a label, one size (`h`, `dims` [w, d, h] or `max` for things that lie flat), a route
         (solid, rule, gen, library, picture), a prompt, `source` (reference or invented), a `crop` in reference 0, a
@@ -101,7 +101,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given the judge's yes/no defects (apps/judge rubric.rs: floating, intersecting, blobby, stand_in, clones,
         flat_colour, plastic, ...) and the loop's own (a cohesion outlier on a reference sheet, a real brand, garbled
         hero text, a disconnected assembly, opaque glass, a camera through a wall)
-      Then each is an ask question with versioned words (core/ask), answered on the gate's sheet and kept in the ledger
+      Then each is an ask question with versioned words (engine/core/ask), answered on the gate's sheet and kept in the ledger
       And it gates once `raea ask calibrate` passes it on the person's labels (16 problem, 16 clean, held-out AUC 0.8);
         until then its answer shows in the status as advice
 
@@ -227,9 +227,9 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK21 @done
     Scenario: MK22. The plan carries each object's level
-      Given `lod: 0..4` on an object of `make` in brief.ts (core/brief make.rs; `doctor` refuses a level past 4)
+      Given `lod: 0..4` on an object of `make` in brief.ts (engine/core/brief make.rs; `doctor` refuses a level past 4)
       Then a render of a composition under that brief holds the parts named as the objects' ids to those levels
-        (runtime/lod-plan plan.rs reads the brief only when its words plan a level, once a version)
+        (engine/runtime/lod-plan plan.rs reads the brief only when its words plan a level, once a version)
       And `raea make blockout` labels each footprint with its level and writes each grey box with its object's id as its
         name and its `lod`, so the blockout is held to the plan it draws
 
@@ -264,7 +264,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK25. The brief as rules: `goal: cut({...})`
       Given a client's brief as text beside brief.ts (pdftotext -layout BRIEF.pdf media/brief.txt)
       When the agent writes `goal: cut({ cut: {...} })` before it plans a single cut
-      Then core/brief reads `cut` (cut.rs): `brief` (that text), `count` (how many cuts the brief asks for), `seconds`
+      Then engine/core/brief reads `cut` (cut.rs): `brief` (that text), `count` (how many cuts the brief asks for), `seconds`
         and `formats`, each cut (id, angle, solo or mashup, hook, captions or a text hook, its own formats and length),
         `say` (phrases every cut says or shows, or one cut with `every: false`), `never` (phrases no cut says or
         shows), `cta` (the line every cut ends on, within its last 8 s; `also`: the other lines a brief rotates, any
@@ -306,7 +306,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK28. A goal as rules: `goal: rules({...})`
       Given work that isn't a scene, kit, shot or cut (fix a bug, write a page, ship a change)
       When the agent writes `goal: rules({ aim: "the person's words", rules: [...] })` before it starts
-      Then core/brief reads `goal` (goal.rs): the goal as the person said it, and `rules`, each an id and exactly one of
+      Then engine/core/brief reads `goal` (goal.rs): the goal as the person said it, and `rules`, each an id and exactly one of
         `run` (a command that must exit 0 in the brief's folder, within `timeout` seconds, 300 by default), `file` (a
         file that must exist: a deliverable) or `says` (words that must be true of the work)
       And `doctor` names what it lacks: no goal, no rules, an id that isn't [a-z0-9_] or is listed twice, a rule with
@@ -404,7 +404,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And the person's and the workspace's taste lines and a person's signed asks (raea notes) are rules of the same
         contract, read where they're kept, never copied into brief.ts
       And brief.ts is read by importing it (its checks are functions); `raea spec` stays the reader of its data, which
-        Rust still checks against core/brief (`doctor`)
+        Rust still checks against engine/core/brief (`doctor`)
       And sdk/goal/test/contract.test.ts holds the defaults and the switches
 
     @needs:MK31
@@ -416,7 +416,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         picks the rules whose `at` has the moment, runs them over the files the moment names (the files given; at
         publish and done, every deliverable and every video or still made under out/), and prints each finding with
         its fix
-      And core/brief's doctor speaks first: Rust reads brief.ts's data as before and hands its lines to the runner
+      And engine/core/brief's doctor speaks first: Rust reads brief.ts's data as before and hands its lines to the runner
       And without brief.ts the contract is the floor (frames, floor, seen, stills)
       And what it found is kept beside each file (FILE.check.json: the moment, the rules run, the findings, when),
         and the whole run in review/goal.json, which raea cloud and the raea app read
@@ -485,9 +485,9 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK30
     Scenario: MK38. Rust's gates are packs: count, quotes, open, say, never, cta, shape, run, file, says
-      Given runtime/cut-plan's and runtime/goal-plan's gates and their tests
+      Given engine/runtime/cut-plan's and engine/runtime/goal-plan's gates and their tests
       Then each is a pack in TypeScript with the same tests, and Rust keeps only what reads a brief's data
-        (core/brief: the types, `doctor`) and the scene, kit and shot steps that make things (plan, refs, gen, kit,
+        (engine/core/brief: the types, `doctor`) and the scene, kit and shot steps that make things (plan, refs, gen, kit,
         framing, lenschart, judge)
       And the scene, kit and shot gates are packs too: deliverables and notes in TypeScript, the record and the
         critic's rounds reading `raea goal gates --json` (apps/make gates.rs: the record, the parts seen closer than
@@ -521,8 +521,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK33 @needs:MK34 @needs:MK35 @needs:MK36 @needs:MK37 @needs:MK38 @needs:MK39 @needs:MK40
     Scenario: MK41. What this made legacy is deleted, and nothing still points at it
       Then these are gone, with no alias: `raea make status`, `raea notes check`, `raea words check`, `raea frames
-        check`, `raea sound check`, `raea frames place`, `--plan`, plan.org, the hook's quick path, runtime/cut-plan and
-        runtime/goal-plan, sdk/cloud/server's check code, raea cloud's make-checks logic, publish gate, naming and count
+        check`, `raea sound check`, `raea frames place`, `--plan`, plan.org, the hook's quick path, engine/runtime/cut-plan and
+        engine/runtime/goal-plan, sdk/cloud/server's check code, raea cloud's make-checks logic, publish gate, naming and count
         checks, and the method paragraphs (RAEA, SOUND, CRAFT, NAMING, SIZES)
       And `raea check` stays a top-level instrument (MK45): its VIDEO measures are what the floor pack reads (--quick and
         --taste are gone, MK47); it never decides done
@@ -597,13 +597,13 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         (each a `rules()` goal named for its step, `after` the one before, its checks `says` rules), brief.ts imports it
         as its `goal`, and each stop is held to the goals of the steps it shows (raea-platform steps.ts workflowModule,
         goal-checks.ts stepGoalChecks)
-      And core/brief's doctor says a name given twice and an `after` naming no goal
-      And core/brief tests and sdk/goal/test/contract.test.ts hold it
+      And engine/core/brief's doctor says a name given twice and an `after` naming no goal
+      And engine/core/brief tests and sdk/goal/test/contract.test.ts hold it
 
     @done
     Scenario: MK47. No rule a project registers runs inside an agent's loop
       Given taste lines (the person's, the workspace's, the project's) and a person's signed asks
-      Then none runs inside an agent's loop: the taste pack is gone and `raea check --taste` is refused (engine/cli/goal
+      Then none runs inside an agent's loop: the taste pack is gone and `raea check --taste` is refused (apps/cli/goal
         gone()), so the one check (check.feature) is the only check an agent's work meets
       And the story SDK's checks are a goal's `checks`, never a file of their own
 
@@ -622,12 +622,12 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given an agent planning a cut beat by beat (what each part makes the viewer feel and understand, and its pace)
       Then the plan is in its notes, never in brief.ts, which holds only what the brief asks (check.feature), and the
         guides say so (craft/story/montage.md, craft/motion/brief.md)
-      And a brief.ts that still has `beats` is read as before (core/brief keeps the field) and nothing grades them
+      And a brief.ts that still has `beats` is read as before (engine/core/brief keeps the field) and nothing grades them
 
     @done
     Scenario: MK49. No critic judges a cut's emotion or story
       Given a cut
-      Then no model is asked whether it makes the viewer feel its beats: `raea goal judge` is gone (engine/cli/goal
+      Then no model is asked whether it makes the viewer feel its beats: `raea goal judge` is gone (apps/cli/goal
         gone()), and emotion and story stay the editor's, from the guide, never a score
 
     @done

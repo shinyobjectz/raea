@@ -1,5 +1,5 @@
 // bevy_feathers' constants.rs (docs/control.feature FC0a): its fonts and sizes. Its fonts are its own embedded files,
-// which raea bundles whole (core/fonts: Fira Sans and Fira Mono, as bevy_feathers 0.20.0 ships them), so each is
+// which raea bundles whole (engine/core/fonts: Fira Sans and Fira Mono, as bevy_feathers 0.20.0 ships them), so each is
 // named by its family here: Bevy resolves a font handle to its family too, and the TextFont's weight and style pick
 // the face.
 import { FontSource } from "../ui-font";

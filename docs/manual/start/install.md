@@ -2,7 +2,7 @@
 title: "Install raea"
 summary: "Install raea on macOS, Linux or Windows, update it, pin a version, and know which files it puts where."
 order: 1
-sources: ["apps/site/public/install", "apps/site/public/install.ps1", "engine/cli/src/skill.rs"]
+sources: ["apps/site/public/install", "apps/site/public/install.ps1", "apps/cli/src/skill.rs"]
 ---
 
 After this page you will have the `raea` command on your PATH and the raea skill installed for your coding agent.

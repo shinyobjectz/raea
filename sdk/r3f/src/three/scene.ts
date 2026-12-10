@@ -187,7 +187,7 @@ export class Scene3d {
       }
       case "Entities": {
         // a world's entities (World.scene(): world space, parents composed): each Mesh entity a mesh of its shape with
-        // a standard surface, as the engine reads them (runtime/react scene/read.rs); its lights aren't drawn there either
+        // a standard surface, as the engine reads them (engine/runtime/react scene/read.rs); its lights aren't drawn there either
         const g = (k.obj as THREE.Group | undefined) ?? new THREE.Group();
         this.hang(k, el, g);
         const kept = (k.entities ??= new Map());

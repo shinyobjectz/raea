@@ -49,13 +49,13 @@ in a cut composition that plays the rendered MP4s.
 
 ## The causes, checked in the code
 
-1. **A render holds one look and one camera.** `runtime/look/src/camera.rs` reads atmosphere, bloom, fog, depth of
+1. **A render holds one look and one camera.** `engine/runtime/look/src/camera.rs` reads atmosphere, bloom, fog, depth of
    field, grade, SSAO, anti-aliasing, shadows, volumetric fog and tonemapping "as the first frame that has each asks",
    once for the whole render. Only `<Grade aberration>` was moved to a per-frame column, and only after it bit someone
    ("it was the first frame's, for every frame"). The skill teaches agents the same rule: "One camera (the first), one
    set of effects (the first frame's)" (skills `3d.md` rule 6, `3d/limits.md`, `3d/post.md`). Any film whose look
    changes therefore has to be split into renders.
-2. **No partial re-render.** The export cache is keyed on the whole video (`runtime/bundle/src/cache.rs`), so changing
+2. **No partial re-render.** The export cache is keyed on the whole video (`engine/runtime/bundle/src/cache.rs`), so changing
    one shot redraws every frame. `raea render` has no frame range for a video (`--at` writes stills only). Agents got a
    range by making each chunk a `<Composition>` and a cache by keeping the chunk files.
 3. **Heavy 3D frames are slow, so partial redo matters.** Motion graphics are fast (a 20 s edit in 2.5 s, capped by
@@ -65,7 +65,7 @@ in a cut composition that plays the rendered MP4s.
 4. **No parallelism across a render.** One render is one process. Agents parallelize with `xargs -P`.
 5. **raea's join re-encodes.** `raea media concat` decodes and re-encodes (`apps/media/src/encode.rs`). ffmpeg's
    `-c copy` joins in a moment with no quality loss, so agents pick ffmpeg.
-6. **Off the Mac, raea encodes in software.** `io/media` has a hardware encoder only for Apple (VideoToolbox); on
+6. **Off the Mac, raea encodes in software.** `engine/io/media` has a hardware encoder only for Apple (VideoToolbox); on
    Windows and Linux H.264 is openh264 on the CPU ("other platforms slot in behind the same trait"). Windows renders
    are encoder-bound and lower quality, which gives agents another reason to reach for ffmpeg there.
 7. **Habit, and the skill points there.** The skill's share-copy line is an ffmpeg command (`SKILL.md:249`), and
@@ -90,7 +90,7 @@ rules to match.
 **S2. Shot-level incremental renders.** Key each shot (a `<Sequence>`, or a range between cuts) on what its frames
 depend on: the baked rows for those frames, the assets, the render settings. Encode each shot as its own segment
 starting on a keyframe, and assemble the MP4 by remuxing segments without re-encoding (raea has a remuxer in
-`io/codec` and muxide). A changed shot redraws only its frames, and the join takes milliseconds. This depends on frames
+`engine/io/codec` and muxide). A changed shot redraws only its frames, and the join takes milliseconds. This depends on frames
 being pure functions of their number, which raea already holds itself to (render = play).
 - Done when: changing one shot of a 120 s film costs that shot's frames plus under a second, and the result equals a
   full render.

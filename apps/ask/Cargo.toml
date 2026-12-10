@@ -8,17 +8,17 @@ description = "Questions about a piece's picture and sound, prepared from what r
 
 [dependencies]
 # the question format and the standard sets; the one clef client, routed to the person's plan first (docs/ask.feature)
-raea-core-ask = { path = "../../core/ask" }
-raea-io-clef = { path = "../../io/clef" }
-raea-io-home = { path = "../../io/home" }
+raea-core-ask = { path = "../../engine/core/ask" }
+raea-io-clef = { path = "../../engine/io/clef" }
+raea-io-home = { path = "../../engine/io/home" }
 # the fingerprint's AUC, quantile and gates, so a question is calibrated as an axis is (AK7)
-raea-sys-fingerprint = { path = "../../systems/fingerprint" }
+raea-sys-fingerprint = { path = "../../engine/systems/fingerprint" }
 # today's date for a calibration
-raea-io-trace = { path = "../../io/trace" }
+raea-io-trace = { path = "../../engine/io/trace" }
 dunce = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 
 [dev-dependencies]
-raea-io-assets = { path = "../../io/assets" }
+raea-io-assets = { path = "../../engine/io/assets" }

@@ -1,4 +1,4 @@
-# One Blender frame timed end to end (bench/gpus.py): the Open Data benchmark's classroom scene at 1920x1080 with its
+# One Blender frame timed end to end (tools/bench/gpus.py): the Open Data benchmark's classroom scene at 1920x1080 with its
 # own samples, denoised, on the launcher's Blender. Blender's start and the scene's load and BVH build are timed apart
 # from the render, since a frame split across many GPUs pays them once per container.
 

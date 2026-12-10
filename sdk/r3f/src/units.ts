@@ -1,5 +1,5 @@
 // Light in raea's units and in three.js's, both ways. The SDK's lights take an intensity of 1 as a sun of 8000 lux, a
-// bulb of 900,000 lumens and an ambient of 400 cd/m² (core/scene/src/props.rs), and Bevy draws them through the camera's
+// bulb of 900,000 lumens and an ambient of 400 cd/m² (engine/core/scene/src/props.rs), and Bevy draws them through the camera's
 // exposure, EV100 9.7 by default. three.js lights are in its physical units with no exposure (React Three Fiber's
 // default since v8), so a three light is what Bevy puts on screen: lux and candela (lumens over 4π) times the exposure,
 // and ambient times π (three's ambient is irradiance, lit by the Lambert 1/π; Bevy's is the radiance itself). The

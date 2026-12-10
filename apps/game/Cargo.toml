@@ -20,17 +20,17 @@ surfaces = ["raea-runtime-react/surfaces"]
 
 [dependencies]
 dunce = "1"
-raea-runtime-react = { path = "../../runtime/react", default-features = false }
-raea-runtime-page = { path = "../../runtime/page" }
-raea-runtime-export = { path = "../../runtime/export" }
-raea-runtime-live = { path = "../../runtime/live" }
+raea-runtime-react = { path = "../../engine/runtime/react", default-features = false }
+raea-runtime-page = { path = "../../engine/runtime/page" }
+raea-runtime-export = { path = "../../engine/runtime/export" }
+raea-runtime-live = { path = "../../engine/runtime/live" }
 # its switches (env_on)
-raea-io-home = { path = "../../io/home" }
+raea-io-home = { path = "../../engine/io/home" }
 serde_json = "1"
 winit = "=0.30.13"
-raea-gpu-device = { path = "../../gpu/device" }
-raea-io-media = { path = "../../io/media", default-features = false }
-raea-io-net = { path = "../../io/net" }
+raea-gpu-device = { path = "../../engine/gpu/device" }
+raea-io-media = { path = "../../engine/io/media", default-features = false }
+raea-io-net = { path = "../../engine/io/net" }
 regex = "1"
 base64 = "0.22"
 # a packaged file's name from its source path (xxHash3)

@@ -5,7 +5,7 @@
 //!   ffmpeg ARGS | ffprobe ARGS        ffmpeg and ffprobe command lines read as the media verbs (no ffmpeg involved)
 //!   render PAGE.html -o OUT.mp4|OUT.png|DIR [--at F,F] [--alpha] [--codec apple|soft|av1|ffmpeg] [--kbps K | --quality Q]
 //!   shots [--size WxH] [--root DIR]  plain HTML pages' first frames as PNGs, over white: stdin lines `PAGE\tOUT.png`,
-//!                                     one `ok OUT` or `err OUT: why` line each (bench/wpt's reftests)
+//!                                     one `ok OUT` or `err OUT: why` line each (tools/bench/wpt's reftests)
 
 use std::path::PathBuf;
 
@@ -67,7 +67,7 @@ fn run(args: Vec<String>) {
             let (size, root) = (size.unwrap_or((800, 600)), flag("--root").map(PathBuf::from));
             // Blitz parses and lays out each page, Vello paints it on the GPU (docs/blitz-bevy.feature B1e)
             match flag("--page").as_deref() {
-                Some("blitz") | None => raea_page::motion::shots(size, root.as_deref(), Some(&raea_io_home::home().join("core/fonts"))).unwrap_or_else(|e| fail(e)),
+                Some("blitz") | None => raea_page::motion::shots(size, root.as_deref(), Some(&raea_io_home::home().join("engine/core/fonts"))).unwrap_or_else(|e| fail(e)),
                 Some(other) => fail(format!("--page {other}: only blitz (bevy_ui's page went with B5d)")),
             }
         }

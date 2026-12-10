@@ -2,7 +2,7 @@
 title: "Rendering and checking"
 summary: "How to render stills, transparent frames and videos, set quality and bitrate, and check an export against the floor before anyone sees it."
 order: 2
-sources: ["engine/cli/src/usage.rs", "sdk/guides/craft/motion/rendering.md", "runtime/export/src"]
+sources: ["apps/cli/src/usage.rs", "sdk/guides/craft/motion/rendering.md", "engine/runtime/export/src"]
 ---
 
 raea renders the same tree the viewer gets, so a still from it is the truth about layout: fonts, footage, 3D and text

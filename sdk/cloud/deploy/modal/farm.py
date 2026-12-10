@@ -26,7 +26,7 @@
 # - anything else: `raea ARGS` whole, on one GPU
 # - max_usd: frame 0's price times the frames left; over it, the job stops before the rest start (exit 3)
 # - the clipping check (RAEA_CLIP_CHECK) is off on the GPUs: it is an agent's lint, and on a server's CPU it took more
-#   of a render than its frames (bench/gpus.py)
+#   of a render than its frames (tools/bench/gpus.py)
 
 import json
 import hashlib
@@ -82,7 +82,7 @@ RAEA = raea_version()
 BUILD = os.environ.get("RAEA_BUILD", "") if os.path.isfile(os.environ.get("RAEA_BUILD", "")) else ""
 COMMIT = os.environ.get("RAEA_COMMIT", "")
 BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
-# The GPUs each kind of job takes, the first Modal has free (bench/gpus.py, 11-17): raea's frames are bound by its CPU
+# The GPUs each kind of job takes, the first Modal has free (tools/bench/gpus.py, 11-17): raea's frames are bound by its CPU
 # (React on QuickJS), so a T4 or an A10 draws them for the least a frame; Cycles gets the most samples a dollar on an
 # L40S or an RTX PRO 6000 (an A100 or H100 has no RT cores: a quarter of that). L4s were scarce (a 254 s start).
 RAEA_GPUS = os.environ.get("RAEA_FARM_RAEA_GPUS", "T4,A10,L4").split(",")

@@ -8,14 +8,14 @@ description = "raea make solid info and raea make solid view: a solid file run, 
 
 [dependencies]
 dunce = "1"
-raea-core-solidinfo = { path = "../../core/solidinfo" }
+raea-core-solidinfo = { path = "../../engine/core/solidinfo" }
 # what solid info finds, as raea's one Finding (docs/direction.feature DR3)
-raea-core-facts = { path = "../../core/facts" }
+raea-core-facts = { path = "../../engine/core/facts" }
 serde_json = "1"
 # --set's and the CLI's flags, read as the bundler reads them
-raea-runtime-bundle = { path = "../../runtime/bundle" }
+raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 # a scene, kit or shot held to its plan (docs/goal.feature)
 raea-app-make = { path = "../make" }
-# `raea make solid export`: the solid built, written as .glb and read back (core/shape), named and coloured (core/meshcheck)
-raea-core-shape = { path = "../../core/shape" }
-raea-core-meshcheck = { path = "../../core/meshcheck" }
+# `raea make solid export`: the solid built, written as .glb and read back (engine/core/shape), named and coloured (engine/core/meshcheck)
+raea-core-shape = { path = "../../engine/core/shape" }
+raea-core-meshcheck = { path = "../../engine/core/meshcheck" }

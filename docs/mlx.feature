@@ -1,5 +1,5 @@
 @spec
-Feature: MLX: local models on Apple silicon's GPU (systems/mlx, raea-sys-mlx)
+Feature: MLX: local models on Apple silicon's GPU (engine/systems/mlx, raea-sys-mlx)
   Shane, 2026-11-10, told IDOL could run on MLX: "we should just do mlx anyway makes no sense not to support mlx
   generally going forward". Then, holding IDOL: "just have mlx support". On this M5 Pro Mac, ort's CPU kernels are the
   fastest ONNX path and too slow for big models. ort's Core ML provider has been slower still, and Core ML's GPU
@@ -28,7 +28,7 @@ Feature: MLX: local models on Apple silicon's GPU (systems/mlx, raea-sys-mlx)
     @done
     Scenario: MX2. Each layer matches the same maths written out on the CPU
       Then linear, layer norm, attention, GELU (tanh) and SiLU agree with plain Rust on the CPU
-        (systems/mlx/src/tests.rs)
+        (engine/systems/mlx/src/tests.rs)
       And the tolerance is 1e-5, or 3e-3 for an f32 matmul or attention, which MLX runs in TF32 on the GPU unless
         MLX_ENABLE_TF32=0 (with it set, all of them agree to 1e-5)
       And a Linear runs in its weight's dtype and a LayerNorm in f32, as PyTorch's do, so a model's mixed precision

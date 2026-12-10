@@ -19,7 +19,7 @@ passf() { awk -v w="$1" -v c="${2:-1}" 'BEGIN { print (w + 0 >= 0.999 && c == 1)
 at() { awk -v f="$1" -v fps="$fps" 'BEGIN { printf "%.17g", f / fps }'; }
 status=0
 for t in ${*:-titles}; do
-  edit="bench/timelines/$t/edit.tsx"
+  edit="tools/bench/timelines/$t/edit.tsx"
   fps=$(grep -o 'fps={[A-Z0-9]*}' "$edit" | head -1 | grep -o '[0-9]*' || true)
   [ -n "$fps" ] || fps=$(grep -o 'const FPS = [0-9]*' "$edit" | grep -o '[0-9]*$')
   frames="0 45 120 300 450 599"

@@ -17,12 +17,12 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
   The model this file sets:
     1. A bake is a pure function of what it's asked: the static parts (their geometry, materials and placement), the
        sky, the lights it carries and the settings. It is kept in the composition's asset store under that key, as
-       systems/bake keeps physics bakes (docs: systems/bake/src/lib.rs), so a render, a `render --at` and a play read
+       engine/systems/bake keeps physics bakes (docs: engine/systems/bake/src/lib.rs), so a render, a `render --at` and a play read
        the same bytes and nothing is baked twice.
     2. What is baked is the light that bounces: the sky, emissive surfaces and the lights marked baked, through every
        bounce, plus the sun's bounce. The sun's direct light stays live (as lightbake.py subtracts it), so anything
        that moves still casts its shadow and is lit as before.
-    3. It runs on systems/rt: the same BLAS and TLAS the traced shadows and raea GI read, through wgpu ray queries
+    3. It runs on engine/systems/rt: the same BLAS and TLAS the traced shadows and raea GI read, through wgpu ray queries
        (Metal on Apple silicon's ray hardware, Vulkan, DX12). Every OS raea ships on; never Mac-only. A device without
        ray queries is told so, with the reason, and the composition renders unbaked.
     4. Shading is Cycles', from tools/cycles-port (each function held to Cycles' own output), so the bake and the
@@ -30,11 +30,11 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     5. It lights raea's own meshes (Mesh3d, solids, raea/room) directly, as well as a <Model>'s, with no export.
 
   Background:
-    Given systems/rt (raea-sys-rt): BLAS per mesh from Bevy's own buffers, a TLAS of visible opaque instances,
+    Given engine/systems/rt (raea-sys-rt): BLAS per mesh from Bevy's own buffers, a TLAS of visible opaque instances,
       glass left out so sky and sun reach through windows; its traced AO, raea GI's world probes and cache (LT2, LT3)
     And tools/cycles-port/cycles_bsdf.wgsl: GGX/Beckmann D, G2, Fresnel, F82 conductors, VNDF sampling, passing against
       Cycles on an M5 Pro; diffuse and energy-conserving Oren-Nayar next
-    And <Lightmap> (sdk/render/src/bevy3d/lightmap.tsx, systems/material lightmap.rs): Bevy's lightmap on a <Model>'s
+    And <Lightmap> (sdk/render/src/bevy3d/lightmap.tsx, engine/systems/material lightmap.rs): Bevy's lightmap on a <Model>'s
       glTF meshes by name, sampled by the mesh's second UVs, scaled by its material's lightmap_exposure
     And lightbake.py (sdk/guides/craft/bevy/blender/): Cycles' DIFFUSE bake per mesh into a 16-bit PNG, smart-project
       lightmap UVs, sun subtracted, edges smoothed; the reference this file measures against
@@ -58,7 +58,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         0.040), no mesh off by more than a third of a stop on average, in under a quarter of lightbake.py's time
       And the numbers before any BK step lands are recorded in this file, as LT1's are in docs/realism.feature
       And built 11-23: `raea make bake light --compare DIR` (apps/lightbake), the sets in apps/lightbake/sets.json, their
-        compositions in bench/bake/ (each set's -cycles composition draws lightbake.py's maps from media/baked/). The
+        compositions in tools/bench/bake/ (each set's -cycles composition draws lightbake.py's maps from media/baked/). The
         atelier is listed but has no reference yet: its Manifold solids stop `raea blender open`, so it joins at BK5
         with its own tools/bake.sh bake as the comparison
       And measured 11-23 on the M5 Pro, before any bake code: Cycles at 1024 samples (look.py's still at 1280x720,
@@ -89,15 +89,15 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK1. Lightmap UVs for every static mesh
       Given the plan
         | crate               | file                              | lines | job                                                                 |
-        | raea-sys-weathering | systems/weathering/src/lib.rs     | 265   | `layout(glb, request)`: charts.rs's atlas alone, no causes traced: the model with TEXCOORD_1, the atlas's size and density, every texel's point |
-        | raea-sys-weathering | systems/weathering/src/tests.rs   | 351   | a layout alone is the bake's atlas, byte for byte |
+        | raea-sys-weathering | engine/systems/weathering/src/lib.rs     | 265   | `layout(glb, request)`: charts.rs's atlas alone, no causes traced: the model with TEXCOORD_1, the atlas's size and density, every texel's point |
+        | raea-sys-weathering | engine/systems/weathering/src/tests.rs   | 351   | a layout alone is the bake's atlas, byte for byte |
       Then every mesh a bake covers gets non-overlapping second UVs, charts at least 2 texels apart at its resolution
       And its texel density follows its world area (a 6 m wall and a 6 cm stapler at the same texels a metre, capped
         by `texels` and a per-bake atlas size), so nothing is stretched or wasted
       And the UVs are a pure function of the mesh: the same mesh gives the same atlas, cached with the bake
       And thin and degenerate triangles are measured: a chart under a texel is merged or flagged, never left unlit
       And one second UV set serves the lightmap and raea/wear's cause maps (Shane, 11-23: the bake works with the wear
-        SDK): systems/weathering (docs/wear.feature WR1) already lays TEXCOORD_1 out for its cause maps and refuses a
+        SDK): engine/systems/weathering (docs/wear.feature WR1) already lays TEXCOORD_1 out for its cause maps and refuses a
         material that reads it, so a second atlas would collide. The light bake lays its maps over weathering's atlas,
         `raea_sys_atlas::layout` (in raea-sys-weathering when BK1 landed; split out at BK2), with the request `raea make wear bake` takes: given the wear bake's own request, it
         is the wear bake's atlas byte for byte (the test says so); a light-only bake asks {env: {density: texels,
@@ -130,14 +130,14 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK2. Each texel's place in the world
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
-        | raea-sys-atlas     | systems/atlas/src/lib.rs             | 130   | the atlas both bakes share, split out of raea-sys-weathering (it was at 1999 of 2000 lines and a system may build only on a facility): Ask, layout() |
-        | raea-sys-atlas     | systems/atlas/src/scene.rs           | 323   | moved from raea-sys-weathering as it was                            |
-        | raea-sys-atlas     | systems/atlas/src/charts.rs          | 436   | moved                                                               |
-        | raea-sys-atlas     | systems/atlas/src/merge.rs           | 193   | moved                                                               |
-        | raea-sys-atlas     | systems/atlas/src/rays.rs            | 80    | the hidden-triangle step and the samples, moved from weathering's rays.rs |
-        | raea-sys-lightbake | systems/lightbake/src/lib.rs         | 20    | the crate: the bake over raea/wear's atlas                          |
-        | raea-sys-lightbake | systems/lightbake/src/texels.rs      | 160   | the layout's texels (BK1: weathering's world point, normal and triangle under each, an edge band of 0.75 of a texel) with their ray origins; the inside test; the model's world triangles |
-        | raea-sys-lightbake | systems/lightbake/src/texels/tests.rs | 160  | a slab with a block sunk in it and a box set on it by its node: points on the surface, the sunk part marked, the open not; the same texels twice; a worn model's request gives its wear atlas; the measured run |
+        | raea-sys-atlas     | engine/systems/atlas/src/lib.rs             | 130   | the atlas both bakes share, split out of raea-sys-weathering (it was at 1999 of 2000 lines and a system may build only on a facility): Ask, layout() |
+        | raea-sys-atlas     | engine/systems/atlas/src/scene.rs           | 323   | moved from raea-sys-weathering as it was                            |
+        | raea-sys-atlas     | engine/systems/atlas/src/charts.rs          | 436   | moved                                                               |
+        | raea-sys-atlas     | engine/systems/atlas/src/merge.rs           | 193   | moved                                                               |
+        | raea-sys-atlas     | engine/systems/atlas/src/rays.rs            | 80    | the hidden-triangle step and the samples, moved from weathering's rays.rs |
+        | raea-sys-lightbake | engine/systems/lightbake/src/lib.rs         | 20    | the crate: the bake over raea/wear's atlas                          |
+        | raea-sys-lightbake | engine/systems/lightbake/src/texels.rs      | 160   | the layout's texels (BK1: weathering's world point, normal and triangle under each, an edge band of 0.75 of a texel) with their ray origins; the inside test; the model's world triangles |
+        | raea-sys-lightbake | engine/systems/lightbake/src/texels/tests.rs | 160  | a slab with a block sunk in it and a box set on it by its node: points on the surface, the sunk part marked, the open not; the same texels twice; a worn model's request gives its wear atlas; the measured run |
       Then each mesh's atlas has, per texel, its world position, shading normal and whether it is covered, read from
         BK1's layout (charts.rs already rasterizes every triangle in its chart, a triangle under a texel included,
         and fills the edge band), not rasterized a second time
@@ -178,17 +178,17 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK3. The light that bounces, traced on raea's ray tracer
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
-        | raea-sys-lightbake | systems/lightbake/src/trace/tests.rs | 160   | a white furnace, a wall's form factor, a glowing box, a red wall's bleed, the same bytes twice; the measured run |
-        | raea-sys-lightbake | systems/lightbake/src/wgsl/diffuse.wgsl | 60 | the diffuse BSDF and the paths' random numbers, a module systems/rt and LT5's path tracer can include as it is |
-        | raea-sys-lightbake | systems/lightbake/src/trace.rs       | 260   | the passes: dispatch per atlas, samples accumulated over passes, progress, cancel |
-        | raea-sys-lightbake | systems/lightbake/src/wgsl/trace.wgsl | 320   | per texel: cosine-weighted paths against the bake's own TLAS; the sky from the composition's <Environment>, emissives, baked lights; Russian roulette; Cycles' BSDFs from cycles-port at each bounce |
+        | raea-sys-lightbake | engine/systems/lightbake/src/trace/tests.rs | 160   | a white furnace, a wall's form factor, a glowing box, a red wall's bleed, the same bytes twice; the measured run |
+        | raea-sys-lightbake | engine/systems/lightbake/src/wgsl/diffuse.wgsl | 60 | the diffuse BSDF and the paths' random numbers, a module engine/systems/rt and LT5's path tracer can include as it is |
+        | raea-sys-lightbake | engine/systems/lightbake/src/trace.rs       | 260   | the passes: dispatch per atlas, samples accumulated over passes, progress, cancel |
+        | raea-sys-lightbake | engine/systems/lightbake/src/wgsl/trace.wgsl | 320   | per texel: cosine-weighted paths against the bake's own TLAS; the sky from the composition's <Environment>, emissives, baked lights; Russian roulette; Cycles' BSDFs from cycles-port at each bounce |
       Then each texel integrates the incoming diffuse light over its hemisphere along paths of up to `bounces`
         (default 4) through a BLAS and TLAS the bake builds itself from the meshes raea draws, by the wgpu ray queries
-        systems/rt uses. (Not rt's own: a bake runs offline, before any frame, with no Bevy render world to hold them,
+        engine/systems/rt uses. (Not rt's own: a bake runs offline, before any frame, with no Bevy render world to hold them,
         and over rt its tests would be a cold engine build. What is shared is the WGSL, not the structures), the materials at each hit being the composition's
         StandardMaterials (base colour, its texture, roughness, metallic, emissive) as the raster reads them
       And the colour that bounces is the albedo raea draws at the hit, extensions included: ProceduralExtension's
-        patterns (systems/procmat, its dust, dirt and edges), WearExtension (systems/wear) and raea/wear's recipes over
+        patterns (engine/systems/procmat, its dust, dirt and edges), WearExtension (engine/systems/wear) and raea/wear's recipes over
         the cause maps (sdk/wear), so a grimy brick wall bounces grimy brick. The kernel evaluates them from one WGSL
         module shared with the raster, not a copy (Shane, 11-23); Blender's export drops these materials, so this is
         a bake Cycles' round trip can't make
@@ -214,8 +214,8 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK4. A clean map: denoised, dilated, no seams
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
-        | raea-sys-lightbake | systems/lightbake/src/clean.rs       | 220   | denoise guided by normal and position, dilation past chart edges, seam texels averaged, 16-bit out |
-        | raea-sys-lightbake | systems/lightbake/src/clean.wgsl     | 120   | the edge-aware filter (a-trous on normal, position and chart), as Godot's JNLM does it |
+        | raea-sys-lightbake | engine/systems/lightbake/src/clean.rs       | 220   | denoise guided by normal and position, dilation past chart edges, seam texels averaged, 16-bit out |
+        | raea-sys-lightbake | engine/systems/lightbake/src/clean.wgsl     | 120   | the edge-aware filter (a-trous on normal, position and chart), as Godot's JNLM does it |
       Then the noise at 512 samples a texel is filtered without blurring across a crease, a chart edge or a contact
         shadow (the filter's weights from normal, position and chart id)
       And every chart is dilated by its padding, so bilinear and mip sampling never reads an empty texel
@@ -229,8 +229,8 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK5. A bake in a composition: <LightBake> and `raea make bake light`
       Given the plan
         | crate              | file                                 | lines | job                                                                 |
-        | raea-sys-lightbake | systems/lightbake/src/lib.rs         | 200   | the bake as a pure function of its request, kept in the asset store by key; the native call |
-        | raea-sys-lightbake | systems/lightbake/src/apply.rs       | 160   | each baked mesh's lightmap and second UVs on raea's own Mesh3d and on a <Model>'s meshes |
+        | raea-sys-lightbake | engine/systems/lightbake/src/lib.rs         | 200   | the bake as a pure function of its request, kept in the asset store by key; the native call |
+        | raea-sys-lightbake | engine/systems/lightbake/src/apply.rs       | 160   | each baked mesh's lightmap and second UVs on raea's own Mesh3d and on a <Model>'s meshes |
         | @raea/render       | sdk/render/src/bevy3d/lightbake.tsx  | 120   | <LightBake samples bounces texels> around the static parts it bakes; re-exported from raea/3d |
       Then `<LightBake>` around a composition's static parts bakes them on the first frame a render, a play or a
         `render --at` needs it, and every later frame and run reads the kept bake

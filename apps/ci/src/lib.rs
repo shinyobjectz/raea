@@ -1,5 +1,5 @@
-//! `raea ci ...`: the sound measurements the CI's gates make (bench/games/audio.sh, bench/tone/check.sh,
-//! bench/speech/check.sh), where bash can't do the sample math:
+//! `raea ci ...`: the sound measurements the CI's gates make (tools/bench/games/audio.sh, tools/bench/tone/check.sh,
+//! tools/bench/speech/check.sh), where bash can't do the sample math:
 //!   ci bounce-vs-live BOUNCE.wav TAP.wav [--skip SECONDS] [--json OUT]
 //!       render equals play, for sound: the mixer core's bounce (RAEA_AUDIO_BOUNCE=OUT.wav on a render) held against
 //!       live play's tap of the same frames (RAEA_AUDIO_TAP=TAP.wav, with TAP.json beside it: where the timeline sat
@@ -17,9 +17,9 @@
 //! These replace the Python the gates ran before (bounce_vs_live.py, clicks.py, tone/check.sh's ducking): each does
 //! the same arithmetic in the same order, so their numbers are the same to the last bit.
 //!
-//! And the process measurements lightspeed's harnesses make (bench/lightspeed/*.sh, docs/lightspeed.feature), where bash
+//! And the process measurements lightspeed's harnesses make (tools/bench/lightspeed/*.sh, docs/lightspeed.feature), where bash
 //! can't time to the millisecond or read a process's counters. Each prints raw numbers as JSON; the harness rounds and
-//! records them (bench/lightspeed/lib.jq does Python's rounding, so the rows read as the Python harnesses' did):
+//! records them (tools/bench/lightspeed/lib.jq does Python's rounding, so the rows read as the Python harnesses' did):
 //!   ci time --to OUT.json -- CMD...
 //!       runs CMD (its output passed through) and writes {"start_unix_ms", "wall_s", "code"}: the wall clock just before
 //!       the spawn and the time to its exit. Exits with CMD's code.
@@ -343,4 +343,4 @@ fn duck(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-// ---- lightspeed's process measurements (bench/lightspeed/*.sh) ----
+// ---- lightspeed's process measurements (tools/bench/lightspeed/*.sh) ----

@@ -1,4 +1,4 @@
-// Gaussian splats in raea/3d (engine/render/src/engine/splat.rs + splat.wgsl draw them): a real scene or object
+// Gaussian splats in raea/3d (engine/runtime/render/src/engine/splat.rs + splat.wgsl draw them): a real scene or object
 // reconstructed from footage (`raea make splat train`) or any 3DGS .ply / .splat / .spz, placed like a Model and
 // animated by props. Every effect is a closed-form function of the props at the frame and a seed, so a render of
 // frame N equals frame N of play.

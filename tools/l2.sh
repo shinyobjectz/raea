@@ -16,7 +16,7 @@
 # - Before building, it sweeps ~/raea's stale debug caches if disk is short, and refuses under 8 GB.
 #
 # Output: one line per step ("L2 <step>: ..."), then "L2 <sha>: P26 a/b, ui-parity c/d, conformance e/f, ..., bench
-# checks g/h" (every check.sh but bench/l2-skip.txt's) and $OUT/summary.json. Run it under antsy with a stall of 20
+# checks g/h" (every check.sh but tools/bench/l2-skip.txt's) and $OUT/summary.json. Run it under antsy with a stall of 20
 # minutes or more (a heavy composition prints after rendering all its frames).
 set -uo pipefail
 ROOT=$HOME/raea
@@ -107,15 +107,15 @@ fi
 # P26, one composition at a time, skipping those already compared for this commit
 cd "$T" || exit 2
 # the plugin build's rows go last, after their binary is built, so a long plugin build doesn't hold up the rest
-jq -r 'select(.binary | test("bevy-plugins|bin-avian") | not) | .composition' bench/p26-baseline/manifest.jsonl | awk '!s[$0]++' > "$OUT/p26/all"
-jq -r 'select(.binary | test("bevy-plugins|bin-avian")) | .composition' bench/p26-baseline/manifest.jsonl | awk '!s[$0]++' > "$OUT/p26/plugin"
+jq -r 'select(.binary | test("bevy-plugins|bin-avian") | not) | .composition' tools/bench/p26-baseline/manifest.jsonl | awk '!s[$0]++' > "$OUT/p26/all"
+jq -r 'select(.binary | test("bevy-plugins|bin-avian")) | .composition' tools/bench/p26-baseline/manifest.jsonl | awk '!s[$0]++' > "$OUT/p26/plugin"
 p26_rows() { # LIST
 while IFS= read -r c; do
   n=$(echo "$c" | tr '/#' '__')
   [ -s "$OUT/p26/$n/results.jsonl" ] && continue
   rm -rf "$OUT/p26/$n"
   RAEA_HOME="$T" ONLY="$c" P26_PLUGIN_BIN="$OUT/bin/plugin.sh" P26_OUT="$OUT/p26/$n" \
-    bash bench/p26-baseline/compare.sh "$OUT/bin/raea" </dev/null > "$OUT/p26/$n.log" 2>&1
+    bash tools/bench/p26-baseline/compare.sh "$OUT/bin/raea" </dev/null > "$OUT/p26/$n.log" 2>&1
   grep -hE '^(ok|MISS)' "$OUT/p26/$n.log" | sed 's/^/L2 p26 /' | cut -c1-200
   rm -rf "$OUT/p26/$n/frames"
 done < "$1"
@@ -130,13 +130,13 @@ RAEA_FEED_AGENT=echo "$OUT/bin/conformance" --bin "$OUT/bin/raea-page-host" --su
 conf=$(jq -r '"\(.pass)/\(.cases)"' "$OUT/conformance/summary.json" 2>/dev/null || echo "no results")
 say "conformance: $conf"
 
-# the bench checks: every bench/**/check.sh and sdk/**/check.sh, and tools/settle-nudge.sh and tools/frame-pure-3d.sh
-# (checks named otherwise), but those bench/l2-skip.txt names with a reason, each run with this commit's raea. They test
+# the bench checks: every tools/bench/**/check.sh and sdk/**/check.sh, and tools/settle-nudge.sh and tools/frame-pure-3d.sh
+# (checks named otherwise), but those tools/bench/l2-skip.txt names with a reason, each run with this commit's raea. They test
 # what is right (a frame drawn alone or out of order agrees with the render), where P26 only compares with its baseline,
 # which can carry the same fault. A check that runs sdk/raea/bench/bevy-plugins/motion.sh (the plugin build) waits for
 # that build, below. Each check has L2_CHECK_SECONDS (default 1800): past it, it and all it started are stopped, a miss.
-git ls-files -- 'bench/*/check.sh' 'sdk/*/check.sh' tools/settle-nudge.sh tools/frame-pure-3d.sh |
-  grep -vxF -f <(awk '!/^(#|$)/ { print $1 }' bench/l2-skip.txt) > "$OUT/checks"
+git ls-files -- 'tools/bench/*/check.sh' 'sdk/*/check.sh' tools/settle-nudge.sh tools/frame-pure-3d.sh |
+  grep -vxF -f <(awk '!/^(#|$)/ { print $1 }' tools/bench/l2-skip.txt) > "$OUT/checks"
 xargs grep -l 'motion\.sh' < "$OUT/checks" > "$OUT/checks-plugin"
 grep -vxF -f "$OUT/checks-plugin" "$OUT/checks" > "$OUT/checks-main"
 # CMD in a process group of its own, stopped with everything it started once it has run SECS (exit 142), and anything
@@ -162,7 +162,7 @@ bench_rows "$OUT/checks-main"
 # the plugin build and its P26 rows go last: a long or refused plugin build holds up none of the suites above
 bindings="not built"
 cd "$ROOT" || exit 2
-# the plugin rows' binary, as tools/bevy-plugins.sh builds it for bench/bevy-plugins (motion.sh)
+# the plugin rows' binary, as tools/bevy-plugins.sh builds it for tools/bench/bevy-plugins (motion.sh)
 # it compiles every crate again with the plugins' features: 11-22 it filled a disk that had 8 GB free at its start
 if [ "$(free)" -lt 45 ]; then
   say "plugin build: not made, $(free) GB free (it needs about 40), so its $(wc -l < "$OUT/p26/plugin" | tr -d ' ') P26 compositions weren't compared"

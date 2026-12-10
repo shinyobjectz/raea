@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FFmpeg for Windows x64 as raea ships it (beside raea.exe) and fetches it (io/assets/src/setup.rs): FFmpeg's own
+# FFmpeg for Windows x64 as raea ships it (beside raea.exe) and fetches it (engine/io/assets/src/setup.rs): FFmpeg's own
 # release, cross-built with mingw-w64 on Linux, static, with only FFmpeg's own code, zlib and libvpx's decoders, so it
 # is LGPL 2.1 or later (no --enable-gpl: no x264, x265 or other GPL library) and its complete source is the tarballs and this
 # script. raea uses it to read what its own decoders can't (H.264 with B-frames, HEVC, VP9 in a phone's or a camera's
@@ -21,7 +21,7 @@ curl -fsSL --retry 5 --retry-all-errors -o "ffmpeg-$v.tar.xz" "https://ffmpeg.or
 echo "$sum  ffmpeg-$v.tar.xz" | sha256sum -c - >/dev/null || die "ffmpeg-$v.tar.xz isn't the tarball pinned here"
 tar -xJf "ffmpeg-$v.tar.xz"
 # libvpx's release (BSD 3-clause, with the WebM project's patent grant), decoders only: FFmpeg's own VP8 and VP9
-# decoders drop the alpha a WebM keeps beside its picture, so raea decodes such a stream with libvpx (io/ffmpeg, #113)
+# decoders drop the alpha a WebM keeps beside its picture, so raea decodes such a stream with libvpx (engine/io/ffmpeg, #113)
 vpx=1.17.0
 vpx_sum=1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a
 curl -fsSL --retry 5 --retry-all-errors -o "libvpx-$vpx.tar.gz" "https://github.com/webmproject/libvpx/archive/refs/tags/v$vpx.tar.gz" || die "couldn't download libvpx $vpx"
@@ -36,7 +36,7 @@ cd "ffmpeg-$v"
 # name. No network (raea reads files), no capture devices (a webcam's vfwcap, a screen's gdigrab: raea reads files,
 # and they pull in Windows' capture DLLs), no ffplay, no hardware decoders (raea decodes on the CPU here). Media
 # Foundation for its H.264 encoder (h264_mf, Windows' own, which FFmpeg loads at run time): FFmpeg has no H.264
-# encoder of its own and libx264 is GPL, and raea cuts a clip a person plays to H.264 (io/ffmpeg's h264()). Its
+# encoder of its own and libx264 is GPL, and raea cuts a clip a person plays to H.264 (engine/io/ffmpeg's h264()). Its
 # encoder is written against D3D11's types (libavcodec/mfenc.c), so D3D11VA comes with it; raea asks it for no
 # hardware decoding.
 conf=(--target-os=mingw32 --arch=x86_64 --cross-prefix=x86_64-w64-mingw32- --enable-cross-compile

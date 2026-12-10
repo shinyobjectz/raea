@@ -1,6 +1,6 @@
-// Reads an A/B run (bench/ab.ts) and says what it found: judges' ranks and scores by arm, blind-extracted findings per
+// Reads an A/B run (tools/bench/ab.ts) and says what it found: judges' ranks and scores by arm, blind-extracted findings per
 // beat, B's repair rounds, cost and time, per-prompt winners, judge agreement, and B against C pair by pair.
-//   bun bench/ab-report.ts ~/.vd/story/ab/run1 [--json]
+//   bun tools/bench/ab-report.ts ~/.vd/story/ab/run1 [--json]
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

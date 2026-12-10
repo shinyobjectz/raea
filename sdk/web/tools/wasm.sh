@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# raea-web's wasm (engine/web) built with the web profile and bound for the browser into sdk/web/wasm (not in git):
+# raea-web's wasm (engine/runtime/web) built with the web profile and bound for the browser into sdk/web/wasm (not in git):
 # raea_web.js and raea_web_bg.wasm, which @raea/web's loadRaea instantiates. Needs the wasm32 target and wasm-bindgen.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."

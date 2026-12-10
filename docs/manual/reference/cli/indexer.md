@@ -2,7 +2,7 @@
 title: "raea index"
 summary: "Make every picture on a folder or a drive searchable by words, embedded on this Mac's Neural Engine, and keep the index open for the raea app."
 order: 29
-sources: ["engine/cli/src/cli.rs"]
+sources: ["apps/cli/src/cli.rs"]
 ---
 
 Make every picture on a folder or a drive searchable by words, on this Mac. `add` lists the folder and embeds each

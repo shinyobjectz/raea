@@ -2,7 +2,7 @@
 title: "raea add"
 summary: "Add, remove and install npm packages for a project, with no Node or npm: raea.lock and node_modules."
 order: 26
-sources: ["io/npm/src/lib.rs"]
+sources: ["engine/io/npm/src/lib.rs"]
 ---
 
 A composition can import npm packages. `raea add` resolves them, fetches each tarball once into a store every project

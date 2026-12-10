@@ -40,7 +40,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
         sha256 comes with the deep pass, or when the original is read anyway. The fast pass never reads a whole
         original only to hash it
       And sustained, it runs at 150 pictures a second or better on an M-series Mac with nothing else heavy running
-        (bench/index), and says how fast it went
+        (tools/bench/index), and says how fast it went
 
     Scenario: IX2. A video's first pass is a few frames
       Then a video gets its poster and one frame every 4 s, at most 16, from the nearest sync frames (AVFoundation,
@@ -154,7 +154,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
       And the cloud index counts toward the plan: its thumbnails and vectors as storage bytes (about 20 KB an item),
         shown on Settings → Storage beside media; what each plan includes is Shane's call (open question 1)
       Status 11-15, built for the account's other Macs and going out in 0.1.5: the indexer hands out its rows and a
-        search's query vector (systems/index export.rs, serve's rows op and search vector: true; 0722ce3ae); raea-api
+        search's query vector (engine/systems/index export.rs, serve's rows op and search vector: true; 0722ce3ae); raea-api
         keeps each Mac's rows in turbopuffer, one namespace per account (a Team's org), a row taken only with a
         thumbnail the person has in storage, refused on Free (402) (private 3b99935, POST /v1/fast/rows, search,
         forget; test/fast.sh); the feed copies each run's new rows there and merges the other Macs' hits into the Index
@@ -184,7 +184,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
       Then turning a source on starts the fast pass at once and shows it: items found, items searchable, pictures a
         second, and the newest thumbnails landing as a wall; search works from the first batch
       And the first run on a library of 10,000 photos is searchable in about a minute on an M-series Mac
-      Measured 11-15 (IX14, bench/index on v0.1.5-rc4): 10,000 pictures searchable 55.7 to 57.1 s after `raea index
+      Measured 11-15 (IX14, tools/bench/index on v0.1.5-rc4): 10,000 pictures searchable 55.7 to 57.1 s after `raea index
         add` started, the first at 0.4 s, on an M5 Pro
       Status 11-15 (raea-feed #39): the counter, the rate and the wall move in raea's own window, not only in Chrome:
         the window has no EventSource, so /host/index/events also answers its long poll (?after=N). The Index spec
@@ -193,7 +193,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
   Rule: How it ships
 
     Scenario: IX13. Where the work runs
-      Then the engine does the work, in its own crate (systems/index, raea-sys-index: sources, decode, embed, store,
+      Then the engine does the work, in its own crate (engine/systems/index, raea-sys-index: sources, decode, embed, store,
         search) on raea-sys-vision's Core ML (CpuAndNe), and `raea index` drives it: add, status, search, serve (a
         resident process the feed's host keeps, JSON lines)
       And the feed shows it: the Index plugin (its sources' switches and the counter), Settings → Index, and search,
@@ -201,10 +201,10 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
       And agents reach it as they reach Libraries: `raea library search` and the feed's library tools read both passes
 
     Scenario: IX14. Measured, not guessed
-      Then bench/index runs the fast pass on a fixed public set (pictures and clips under permissive licences) and
+      Then tools/bench/index runs the fast pass on a fixed public set (pictures and clips under permissive licences) and
         prints pictures a second, video minutes a second, peak memory and recall@5 for a fixed list of queries; a
         release doesn't regress it
-      Status 11-15: bench/index/run.sh [RAEA] [N]. Pictures: the first N of Open Images V4's validation set by id (CC BY
+      Status 11-15: tools/bench/index/run.sh [RAEA] [N]. Pictures: the first N of Open Images V4's validation set by id (CC BY
         2.0, 1024 px JPEGs with no embedded preview; labels CC BY 4.0), downloaded once to ~/.cache/raea-bench/index.
         Videos: Elephants Dream and Tears of Steel (CC BY, 720p H.264) cut once into 47 clips of 30 s. Each run indexes
         into a new home. Unsplash's Lite set was read and dropped: its terms forbid publishing any of it and grant use

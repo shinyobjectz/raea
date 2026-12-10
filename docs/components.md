@@ -7,8 +7,8 @@ Written 11-23.
 
 ## Where it starts
 
-- `raea make component list | add NAME [--shared] [--force]` (engine/cli/src/index.ts, docs/layout.feature LY4) copies a
-  set or a single component from `REGISTRY`, which tools/pack.ts packs into engine/cli/src/registry.gen.ts from
+- `raea make component list | add NAME [--shared] [--force]` (apps/cli/src/index.ts, docs/layout.feature LY4) copies a
+  set or a single component from `REGISTRY`, which tools/pack.ts packs into apps/cli/src/registry.gen.ts from
   examples/parts. Two sets today, both 2D motion: `brand` (9 parts) and `reel`. Copy-in, owned by the project, never
   updated behind its back: shadcn's model already.
 - `--shared` puts it in the workspace's `shared/components/`, imported as `@shared/components/NAME`.
@@ -17,7 +17,7 @@ Written 11-23.
 - Each registry component has its own P26 row (docs/agents.md, L1).
 - shadcn's own components already run in raea as apps on a Blitz page (`<Screen app>`, app panels:
   sdk/guides/craft/motion/apps.md), and docs/targets.feature T3 holds shadcn-style apps to Chrome.
-- `raea brand` reads shadcn-style theme variables (engine/cli/src/scrape.ts).
+- `raea brand` reads shadcn-style theme variables (apps/cli/src/scrape.ts).
 
 What's missing: no 3D, material, shader or look items; no registries beyond the one compiled in; no assets with an
 item; no checks or fixture travelling with an item; nothing for a component's engine range; no way to publish.

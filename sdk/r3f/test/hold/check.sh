@@ -1,6 +1,6 @@
 #!/bin/bash
 # An <R3F> scene that suspends on its first frame (first-frame.tsx): frame 0 of an mp4 and a --frame 0 still must be
-# the red box. Before the frame hold (sdk/r3f hold.tsx, runtime/bundle entry.rs HOLD) frame 0 was the background
+# the red box. Before the frame hold (sdk/r3f hold.tsx, engine/runtime/bundle entry.rs HOLD) frame 0 was the background
 # alone, so a looping film opened on a blank frame. Exits 1 on a failure.
 #   sdk/r3f/test/hold/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
 cd "$(dirname "$0")/../../../.." || exit 2

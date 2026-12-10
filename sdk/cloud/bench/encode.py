@@ -2,8 +2,8 @@
 # frames of one project rendered on a GPU container sized as the farm's (farm_plan.RESERVED), once to PNGs (no video
 # encoder: the picture every encode is scored against) and once through each encoder, timed. From sdk/cloud:
 #
-#   MODAL_PROFILE=raea modal run bench/encode.py --dir ../../bench/rerender --args "render film.tsx --composition cut" --frames 0-299
-#   ... --encoders x264,soft,nvenc --out bench/results/encode-film.json
+#   MODAL_PROFILE=raea modal run tools/bench/encode.py --dir ../../tools/bench/rerender --args "render film.tsx --composition cut" --frames 0-299
+#   ... --encoders x264,soft,nvenc --out tools/bench/results/encode-film.json
 #   ... --gpu none --cpu 8 --gib 8     the same on a container with no GPU (lavapipe), sized as said: what a piece
 #                                      with no 3D costs where nothing waits on a graphics card
 #
@@ -30,7 +30,7 @@ import farm_plan  # noqa: E402
 app = modal.App("raea-farm-encode-bench", image=farm.image.add_local_python_source("farm"))
 CPU, GIB = farm_plan.RESERVED["raea"]
 
-# ffmpeg in the encoder's place: raea's ffmpeg backend names libx264 itself (io/ffmpeg), so the bench swaps the encoder
+# ffmpeg in the encoder's place: raea's ffmpeg backend names libx264 itself (engine/io/ffmpeg), so the bench swaps the encoder
 # where raea calls it. RAEA_BENCH_ENCODER holds the arguments that replace "-c:v libx264 -preset medium -crf N" ({q} is N)
 WRAP = r"""#!/usr/bin/env python3
 import json, os, sys

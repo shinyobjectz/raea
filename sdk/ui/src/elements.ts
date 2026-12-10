@@ -1,7 +1,7 @@
 // Elements the page host draws that React's JSX doesn't type, typed as raea's own so `<view3d>` and its parts check
-// in a space's TSX (tools/sdk-coverage counts them as typed). Each prop is what runtime/js view3d.rs reads
+// in a space's TSX (tools/sdk-coverage counts them as typed). Each prop is what engine/runtime/js view3d.rs reads
 // (clear_color, projection, eye, spawn_part, mesh_of); the Blitz page's host builds its views with the same functions
-// (engine/page view3d.rs, run from host.rs). A composition's render doesn't draw them: its 3D is raea/3d's
+// (engine/runtime/blitz view3d.rs, run from host.rs). A composition's render doesn't draw them: its 3D is raea/3d's
 // (a Camera3d and its parts). Vectors are [x, y, z]; angles are degrees; colours are CSS colours.
 import type { HTMLAttributes } from "react";
 

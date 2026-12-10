@@ -65,7 +65,7 @@ def plan(drawn, work, run, store):
             continue
         cw, ch = EVEN(w * need), EVEN(h * need)
         ext = os.path.splitext(rel)[1].lower() or ".mp4"
-        # untagged HD is read as BT.709 (io/ffmpeg's decoder, as Apple and browsers read it): the copy is tagged so,
+        # untagged HD is read as BT.709 (engine/io/ffmpeg's decoder, as Apple and browsers read it): the copy is tagged so,
         # or a copy under 720 lines would be read as BT.601 and shift its colours
         matrix = matrix if matrix in ("bt709", "bt470bg", "smpte170m", "bt2020nc") else ("bt709" if h >= 720 else "smpte170m")
         out.append((path, os.path.realpath(path), cw, ch, os.path.join(store, f"{source_id(path)}-{cw}x{ch}{ext}"), matrix))
@@ -108,7 +108,7 @@ def use(plans, make, log, reload=lambda: None):
 
 def keep_faces(path, copy):
     """A framed take's face track (TAKE.faces.json, made from the original by the keys pass) stamped for the copy, so
-    the page frames on the original's faces and doesn't find them again in the copy (runtime/page/src/faces.rs reads a
+    the page frames on the original's faces and doesn't find them again in the copy (engine/runtime/page/src/faces.rs reads a
     track only when its stamp is the take's own size and time)"""
     side = os.path.splitext(path)[0] + ".faces.json"
     if not os.path.exists(side):

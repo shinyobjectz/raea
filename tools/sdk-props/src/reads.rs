@@ -1,12 +1,12 @@
 //! The engine's readers scanned: every string literal that could be a prop's name in the Rust that turns a part's
-//! data-props into rows and entities (the runtime crates, engine/render, the systems crates and core/scene's helpers such as light_power; runtime/look reads
+//! data-props into rows and entities (the runtime crates, engine/runtime/render, the systems crates and engine/core/scene's helpers such as light_power; engine/runtime/look reads
 //! <Look>'s by name). A prop whose name is one of them is read; one whose name is none of them can't be.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Where data-props are read, from the repo's root
-pub const READERS: &[&str] = &["runtime", "engine/render/src", "systems", "core/scene/src"];
+pub const READERS: &[&str] = &["engine/runtime", "engine/systems", "engine/core/scene/src"];
 
 /// The identifier-shaped string literals (`"castShadow"`, `"x"`) in the readers' .rs files
 pub fn literals(root: &Path) -> BTreeSet<String> {

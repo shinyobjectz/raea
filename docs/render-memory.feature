@@ -29,7 +29,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
   Scenario: RM0. Each world's assets after every mark
     Given the plan
       | crate       | file                              | lines | job                                                                 |
-      | raea-sys-memtally | systems/memtally/src/lib.rs | 140   | after each mark (raea-render's `mem_mark`) one `mem_assets` line per App: its main world's meshes, images and storage buffers with their CPU bytes, its render world's meshes and images with their GPU bytes |
+      | raea-sys-memtally | engine/systems/memtally/src/lib.rs | 140   | after each mark (raea-render's `mem_mark`) one `mem_assets` line per App: its main world's meshes, images and storage buffers with their CPU bytes, its render world's meshes and images with their GPU bytes |
     When a render runs with RAEA_MEM_MARKS=1
     Then each mark is followed, at each App's next update, by "mem_assets app N main: meshes M (K on the CPU) X MB,
       images ... MB, buffers ... MB" and "mem_assets app N render: meshes M X MB, images M Y MB"
@@ -37,24 +37,24 @@ Feature: Render memory: a realistic set renders well under 16 GB
 
   @needs:RM0 @done
   Scenario: RM1. Meshes and maps on the GPU only, once nothing on the CPU reads them
-    Then a mesh raea builds (systems/mesh, its indexed buffers, meshseq) and a material's maps (systems/material maps.rs)
+    Then a mesh raea builds (engine/systems/mesh, its indexed buffers, meshseq) and a material's maps (engine/systems/material maps.rs)
       keep no main-world copy after they are uploaded, where nothing in the main world reads them after: their bounds
       are taken at spawn, and picking, the end checks' clipping, raea-sys-contact, LOD and Solari's traced copy are
       each checked to read what they need first
     And Solari's traced copy of a mesh is made from the CPU copy before that copy is let go, or the mesh is built in
-      Solari's layout from the start so one mesh serves both (engine/render/raytrace/src/solari.rs traceable)
+      Solari's layout from the start so one mesh serves both (engine/runtime/render/raytrace/src/solari.rs traceable)
     And the mem_assets lines show the main world's image bytes near zero once the scene has settled (r109: 19.5 MB,
       9 of 87 images, all of them pictures raea-sys-sampler and the page read back)
     And a mesh raea builds keeps its main-world copy, because main-world systems read meshes after their first frame:
-      picking (runtime/input pick.rs), a render's layers (systems/frame layer.rs), toon hulls (systems/material
-      toon.rs), the screen's UVs, sprite3d, and the GI lane's emitters and cells (systems/rt). What it keeps is welded
+      picking (engine/runtime/input pick.rs), a render's layers (engine/systems/frame layer.rs), toon hulls (engine/systems/material
+      toon.rs), the screen's UVs, sprite3d, and the GI lane's emitters and cells (engine/systems/rt). What it keeps is welded
       (RM7): r109's 618 meshes on the CPU hold 198 MB, where the 11-25 build's held 1.38 GB. Solari's traced copy
       (traceable's Copy) is on the GPU only
 
   @needs:RM0 @done
   Scenario: RM2. One 3D world at a time in a sequence
     Then a render never holds two 3D engines at once: where a camera in a page element makes the 3D's rows be stepped
-      again (runtime/export render.rs, fed.rs), the first engine is let go before the second opens
+      again (engine/runtime/export render.rs, fed.rs), the first engine is let go before the second opens
     And the mem_assets lines of a sequence show one 3D App's render world at a time (r109's sequence: app 0 alone)
 
   @needs:RM0
@@ -121,7 +121,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
   @needs:RM1 @done
   Scenario: RM7. A mesh as few vertices as its corners need
     Then a Manifold shape's mesh is indexed (U32) and welded where corners share a place and a normal exactly
-      (systems/mesh welded): halcyon's shapes had 4.65 corners to each vertex, so the raster mesh, its main-world copy
+      (engine/systems/mesh welded): halcyon's shapes had 4.65 corners to each vertex, so the raster mesh, its main-world copy
       and Solari's traced copy are each about a third of what they were (r109's main-world meshes 0.56 GB to 0.20 GB)
     And a shape with its own UVs or colours a corner (a <BufferMesh>) is left as it is; RAEA_NO_WELD=1 is the control
     And a frame held 96 frames settles to the same picture welded or not, with no more boiling (numbers above)
@@ -132,7 +132,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
   @needs:RM7 @done
   Scenario: RM8. A long BufferMesh is held as a name, its text kept on disk by its content
     Given a <BufferMesh> whose shape text is 64 KB or longer (raea-core-shape KEEP_BUFFER_AT)
-    Then the React read (runtime/react read.rs names3d) writes its JSON once to raea's caches (buffers/NAME.json, NAME
+    Then the React read (engine/runtime/react read.rs names3d) writes its JSON once to raea's caches (buffers/NAME.json, NAME
       its BLAKE3) and passes `buffer:@NAME` on, so the scene, every frame's row, the store and the evaluator hold 40
       characters, not the vertex arrays
     And the part is known again each frame by the text's length and xxh3 without naming it again

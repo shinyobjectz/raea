@@ -129,9 +129,9 @@ Feature: Telemetry: every raea we ship reports back, and only a source build sta
         | crate | file                              | lines | job                                                                                   |
         | -     | apps/site/public/install          | +15   | writes ~/.raea/install-id (random, once) and says in one line that raea sends usage statistics and crash reports, linking raea.io/privacy |
         | -     | apps/site/public/install.ps1      | +15   | the same on Windows |
-        | raea-io-telemetry (new) | io/telemetry/src/lib.rs | 160 | its own crate (raea-cli is near its 2,000 lines), a dependency only behind the `official` feature (TM6): a panic hook that writes the crash to ~/.raea/usage-queue.json; per verb run: cli_run {verb, ok, ms, exit code}; cli_open once a day with version, os, arch, chip, memory, cores, and whether the app is installed; sent in the background at most once a minute, never holding a command up; signed in, with the device token, else to /v1/usage/anon with the install id |
-        | -     | engine/cli/src/native.ts          | +20   | the JS host's uncaught errors go to the same queue |
-        | raea-cli | engine/cli/src/cli.rs          | +4    | under `official`: raea_io_telemetry's panic hook installed at start, and each verb's run handed to it |
+        | raea-io-telemetry (new) | engine/io/telemetry/src/lib.rs | 160 | its own crate (raea-cli is near its 2,000 lines), a dependency only behind the `official` feature (TM6): a panic hook that writes the crash to ~/.raea/usage-queue.json; per verb run: cli_run {verb, ok, ms, exit code}; cli_open once a day with version, os, arch, chip, memory, cores, and whether the app is installed; sent in the background at most once a minute, never holding a command up; signed in, with the device token, else to /v1/usage/anon with the install id |
+        | -     | apps/cli/src/native.ts          | +20   | the JS host's uncaught errors go to the same queue |
+        | raea-cli | apps/cli/src/cli.rs          | +4    | under `official`: raea_io_telemetry's panic hook installed at start, and each verb's run handed to it |
         | -     | apps/site/api/src/usage.ts        | +20   | cli_open and cli_run accepted; channel ci when the client says CI, GITHUB_ACTIONS or another CI's variable is set; internal for raea's own cloud workers (sdk/cloud and Modal set RAEA_INTERNAL_WORKER, checked against a worker token) |
       Then a fresh curl install on a Mac, a Windows irm install and a Linux install each show up in the TM0 report
         within a minute of their first command
@@ -142,10 +142,10 @@ Feature: Telemetry: every raea we ship reports back, and only a source build sta
     Scenario: TM6. A build from source has no telemetry in it
       Given the plan
         | crate | file                              | lines | job                                                                                   |
-        | -     | engine/cli/Cargo.toml             | +3    | an `official` feature, off by default; raea-io-telemetry and the endpoint are in the binary only under it |
+        | -     | apps/cli/Cargo.toml             | +3    | an `official` feature, off by default; raea-io-telemetry and the endpoint are in the binary only under it |
         | -     | .github/workflows/release.yml     | +4    | release builds (every platform, and promoted builds) turn `official` on; tools/release-check.sh fails a release whose binaries lack it |
         | -     | tools/raea-app/                   | +10   | the app sets RAEA_APP_VERSION and telemetry only in a packaged official build; `RAEA_TELEMETRY=0` is honoured only when not official (our own dev hosts); `RAEA_TELEMETRY=1` in a dev host marks rows internal |
-        | -     | engine/cli/tests/no_telemetry.rs  | 40    | a default `cargo build` binary contains no raea-api usage URL and makes no request while running a verb (checked with RAEA_API pointed at a local listener that fails the test on any connection) |
+        | -     | apps/cli/tests/no_telemetry.rs  | 40    | a default `cargo build` binary contains no raea-api usage URL and makes no request while running a verb (checked with RAEA_API pointed at a local listener that fails the test on any connection) |
       Then `git clone` + `cargo build` gives a raea that sends nothing, with nothing to configure
       And a downloaded release has no switch that turns telemetry off, except TM7's
 
@@ -155,7 +155,7 @@ Feature: Telemetry: every raea we ship reports back, and only a source build sta
       Given the plan
         | crate | file                                   | lines | job                                                                                   |
         | -     | apps/site/api/src/usage.ts             | +20   | anonymous installs: usage refused from consent countries until the install opts in (`raea telemetry on`, stored by install id); crashes follow the app's crash policy; signed in, shared() as today |
-        | raea-io-telemetry | io/telemetry/src/lib.rs | +30 | `raea telemetry` (raea-cli routes the verb to it) shows what's sent and the current choice; `on` and `off` work where the server allows (consent countries, Pro and Team) and otherwise say why not and how to build from source |
+        | raea-io-telemetry | engine/io/telemetry/src/lib.rs | +30 | `raea telemetry` (raea-cli routes the verb to it) shows what's sent and the current choice; `on` and `off` work where the server allows (consent countries, Pro and Team) and otherwise say why not and how to build from source |
         | -     | apps/site/src/privacy/                 | +20   | the privacy page names the CLI and the cloud image as senders, what each sends, and building from source as the way to send none |
         | -     | apps/site/api/src/usage.ts             | +2    | SHARING_NOTE names the CLI as well as the app |
       Then a person in Germany with the CLI sends crash reports and no usage statistics until they run `raea telemetry on`

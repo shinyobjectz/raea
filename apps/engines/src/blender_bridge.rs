@@ -1,7 +1,7 @@
 //! The Blender a TypeScript script drives (`raea blender run SCRIPT.ts`, sdk/blender): a headless Blender started with
 //! raea's bridge (sdk/blender/python/headless.py), which serves raea/blender's batches on 127.0.0.1 behind a token,
 //! and ends with this process. The CLI runs the script on raea's engine, posting each batch (the native call
-//! blender.post, runtime/calls/src/blender.rs); Node and Bun start their own (sdk/blender/src/launch.ts).
+//! blender.post, engine/runtime/calls/src/blender.rs); Node and Bun start their own (sdk/blender/src/launch.ts).
 
 use std::hash::{BuildHasher, Hasher};
 use std::io::{BufRead, BufReader};

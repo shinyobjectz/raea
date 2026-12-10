@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# raea/ecs's world as wasm for a playable (docs/playables.feature PA12): runtime/ecs built for wasm32-unknown-unknown
+# raea/ecs's world as wasm for a playable (docs/playables.feature PA12): engine/runtime/ecs built for wasm32-unknown-unknown
 # as a cdylib, size-optimised (wasm-opt -Oz when it's here), into sdk/playable/src/host/ecs.wasm, with the hash of what
-# it was built from beside it (ecs.wasm.from). apps/playable's test fails when runtime/ecs changes and this isn't run.
+# it was built from beside it (ecs.wasm.from). apps/playable's test fails when engine/runtime/ecs changes and this isn't run.
 # usage: bash sdk/playable/ecs/build.sh [TARGET_DIR]
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)

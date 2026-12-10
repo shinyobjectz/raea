@@ -39,11 +39,11 @@ one lags, raea can still move on a git pin to the plugin's merged port, or on a 
 
 | crate | pinned (at 0.20.0) | where |
 |---|---|---|
-| avian3d (physics) | =0.8.0 (no `f32` feature since 0.8: f32 is its default) | engine/bevy-plugins/Cargo.toml |
-| bevy_hanabi (GPU particles) | git rev 77630ff, the merge of djeedai/bevy_hanabi#576 (0.20 port), until a release | engine/bevy-plugins/Cargo.toml |
-| bevy_tweening | git rev 2341b0c, the merge of djeedai/bevy_tweening#176 (0.20 port), until a release | engine/bevy-plugins/Cargo.toml |
-| bevy_seedling (audio) | =0.8.0, vendored and ported to Bevy 0.20 (CorvusPrudens/bevy_seedling#134) | engine/seedling/Cargo.toml, vendor/bevy_seedling, root [patch] |
-| firewheel (the mixer core) | =0.12.1, its five crates vendored and ported (BillyDM/Firewheel#144) | systems/mix/Cargo.toml, engine/seedling/Cargo.toml, vendor/firewheel*, [patch] in the root |
+| avian3d (physics) | =0.8.0 (no `f32` feature since 0.8: f32 is its default) | engine/runtime/bevy-plugins/Cargo.toml |
+| bevy_hanabi (GPU particles) | git rev 77630ff, the merge of djeedai/bevy_hanabi#576 (0.20 port), until a release | engine/runtime/bevy-plugins/Cargo.toml |
+| bevy_tweening | git rev 2341b0c, the merge of djeedai/bevy_tweening#176 (0.20 port), until a release | engine/runtime/bevy-plugins/Cargo.toml |
+| bevy_seedling (audio) | =0.8.0, vendored and ported to Bevy 0.20 (CorvusPrudens/bevy_seedling#134) | engine/systems/seedling/Cargo.toml, vendor/bevy_seedling, root [patch] |
+| firewheel (the mixer core) | =0.12.1, its five crates vendored and ported (BillyDM/Firewheel#144) | engine/systems/mix/Cargo.toml, engine/systems/seedling/Cargo.toml, vendor/firewheel*, [patch] in the root |
 
 bevy_seedling is vendored without its cpal 0.18 paths, because cpal 0.18 can't link beside the legacy app's cpal 0.15. Take the new
 upstream release and apply that change again; at 0.20 the copy also carries the Bevy 0.20 port (marked `raea:`), which
@@ -62,10 +62,10 @@ left as Bevy's, because raea-sys-lod swaps it at load (its hash checked) to read
 
 All of these move in one commit. Mixed Bevy versions don't build, and mixed wgpu versions can't share a device.
 
-- `bevy = "=0.20.0"`: engine/render, sdk/react, core/animate, engine/bevy-plugins and engine/seedling (Cargo.toml in
+- `bevy = "=0.20.0"`: engine/runtime/render, sdk/react, engine/core/animate, engine/runtime/bevy-plugins and engine/systems/seedling (Cargo.toml in
   each), and apps/legacy/shell-bevy once it is in the tree. `bevy_clipboard` moves with it wherever it is used.
 - `bevy_ecs = "=0.20.0"`: engine/html.
-- `wgpu = "=30.0.1"`: engine/html, engine/render, apps/legacy/shell, systems/k and gpu/device (sdk/react reaches it through
+- `wgpu = "=30.0.1"`: engine/html, engine/runtime/render, apps/legacy/shell, engine/systems/k and engine/gpu/device (sdk/react reaches it through
   raea-render). It must equal the version the new Bevy uses, because quads, raea-render and Bevy draw on one device.
   engine/html/bench/gpu/raster (`wgpu = "30"`, outside the workspace) draws on its own device, so it is separate. The
   root lock also carries wgpu 29.0.4 for `pixels`, dioxus-native's iOS-simulator window renderer, which has its own
@@ -80,10 +80,10 @@ acquire no longer waits behind another thread's submit (the stall ad90377 patche
 `Occluded` at once for a hidden window, which quads already handles.
 
 Three of Bevy's shaders are still changed, all swapped in at load by `bevy_api::swap_embedded_shader`
-(engine/render/src/engine/bevy_api.rs). It checks Bevy's embedded shader against the FNV-1a hash of the one raea's change
+(engine/runtime/render/src/engine/bevy_api.rs). It checks Bevy's embedded shader against the FNV-1a hash of the one raea's change
 was taken from and panics at startup when a release changes or drops it, so a bump can't draw with a stale fork:
 
-- bevy_pbr/volumetric_fog/volumetric_fog.wesl: a full copy (engine/render/src/engine/volumetric_fog.wesl) with 12
+- bevy_pbr/volumetric_fog/volumetric_fog.wesl: a full copy (engine/runtime/render/src/engine/volumetric_fog.wesl) with 12
   `raea:` hunks: the march's dither seeded from the pixel and the film frame (Bevy seeds it from the frame count, so a
   render and a play differ), FOG_HALF's depth binding and raster scale for fog_half.rs, and the reference's whole-ray
   length and scattered ambient (RAEA_FOG_REFERENCE). Re-take it from the new release, apply the hunks again, and record
@@ -104,7 +104,7 @@ was taken from and panics at startup when a release changes or drops it, so a bu
   chromatic_aberration.wesl's sampling, then record the new hash.
 
 Two more are patched after they load, as assets, because Bevy loads them as libraries while its plugins build, before
-any swap can run (`prepass_pass` in engine/render/src/engine/compose.rs, hash-checked the same way, panicking on a
+any swap can run (`prepass_pass` in engine/runtime/render/src/engine/compose.rs, hash-checked the same way, panicking on a
 mismatch):
 
 - bevy_pbr/prepass/prepass.wesl and bevy_pbr/render/pbr_prepass.wesl: the normal prepass's alpha carries the mesh's
@@ -133,7 +133,7 @@ Expect a few days of migration per release. In order of size:
   something its likely what we need to adopt"). A default that changes how renders look is shown to Shane as
   before/after stills before it lands; until then the old value is put back in one place,
   `bevy_api::install_0_19_defaults`, and listed under "Pin-backs and forks kept" below. Don't pin a default silently.
-- react: live 3D for games (runtime/scene LiveScene), the DOM mirror's ECS (src/lib.rs), and Animato's
+- react: live 3D for games (engine/runtime/scene LiveScene), the DOM mirror's ECS (src/lib.rs), and Animato's
   sampling (src/animate.rs).
 - animate: the Bevy plugin (src/bevy.rs: FrameClock, TransformAnimation, AnimatePlugin).
 - bevy-plugins: the generic reflect rows. Regenerate their TypeScript with `raea-bevy-sdk`, and regenerate
@@ -151,12 +151,12 @@ Every check below must hold at the same values as before the bump (render = play
 - tools/bevy-pins.sh exits 0 (no lock mixes Bevy or wgpu versions, and Bevy's glam is plain).
 - sdk/raea/bench/bevy/check.sh: every 3D fixture, render against baked play, seeks included.
 - sdk/react/bench/games/replay.sh: pong, platformer and arena3d, render against live play.
-- engine/render: `cargo test --release --lib` passes (the substrate gate went with raea-render's SQL, 2026-10-23).
+- engine/runtime/render: `cargo test --release --lib` passes (the substrate gate went with raea-render's SQL, 2026-10-23).
 - sdk/react/bench/games/export.sh: exported players pass their self-tests and render 1.000000.
 - sdk/react/bench/games/audio.sh and sdk/react/bench/tone/check.sh: tap = bounce, difference 0 (seedling's fixture included).
 - the legacy app's conformance suite, headless (apps/legacy/shell/conformance, its bevy substrate at the full tier): the baseline's
   pass count (69/0/0 on 10-22). (apps/legacy/shell/bench/games_play.py drove the Dioxus window's MCP and went with it, 222ed773.)
-- bench/lightspeed/feel.sh: arena3d's frame work p99 and p99.9 paired before and after. A Bevy release can change
+- tools/bench/lightspeed/feel.sh: arena3d's frame work p99 and p99.9 paired before and after. A Bevy release can change
   render cost, and arena3d's frame is mostly Bevy's render (docs/lightspeed.feature, F2).
 
 ## Pin-backs and forks kept, and what lets each go

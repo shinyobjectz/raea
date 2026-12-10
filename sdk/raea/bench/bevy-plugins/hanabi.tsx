@@ -1,5 +1,5 @@
 // bevy_hanabi through the generated SDK (sdk/raea/docs/bevy-plugins.md): two fountains of GPU particles, one opaque and
-// one alpha-blended, on small pedestals. `Particles` is raea's hand-written reflected component (engine/bevy-plugins/src/
+// one alpha-blended, on small pedestals. `Particles` is raea's hand-written reflected component (engine/runtime/bevy-plugins/src/
 // hanabi.rs builds the effect asset from it); its TSX wrapper is generated like any other (raea/plugins/hanabi,
 // from tools/bevy-plugins.sh gen). Render and play are compared by sdk/raea/bench/bevy/check.sh with RAEA_BIN=bevy-plugins/motion.sh.
 import { AbsoluteFill, Composition, registerRoot } from "raea";

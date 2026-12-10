@@ -24,7 +24,7 @@ for g in $GAMES; do
   [ "$g" = platformer ] && keys="ArrowRight,ArrowRight+ArrowUp,ArrowRight,"
   [ "$g" = arena3d ] && keys="ArrowRight,ArrowUp,ArrowLeft+ArrowUp,ArrowDown,"
   [ "$g" = room3d ] && keys="ArrowRight,ArrowRight,ArrowUp,ArrowLeft,ArrowLeft,ArrowDown,"
-  RAEA_INPUT_KEYS="$keys" RAEA_AUDIO_MUTE=1 target/release/raea play "bench/games/$g/edit.tsx" --input --offscreen \
+  RAEA_INPUT_KEYS="$keys" RAEA_AUDIO_MUTE=1 target/release/raea play "tools/bench/games/$g/edit.tsx" --input --offscreen \
     --size 1280x720 --seconds "$SECONDS_RUN" --json "$OUT/$g.json" > "$OUT/$g.log" 2>&1 || { echo "$g: the run failed (see $OUT/$g.log)"; status=1; continue; }
   # the judgement, from the run's JSON: jq takes the numbers out (one tab-separated line), awk judges and prints
   jq -r '

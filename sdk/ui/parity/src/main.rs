@@ -77,7 +77,7 @@ struct Opts {
     chrome: Option<PathBuf>,
     /// raea-runtime-js's JS engine for the Bevy side: jsc or quickjs
     engine: String,
-    /// wpt: the raea whose `shots` draws the Bevy side, and the WPT checkout (else bench/wpt/fetch.sh's)
+    /// wpt: the raea whose `shots` draws the Bevy side, and the WPT checkout (else tools/bench/wpt/fetch.sh's)
     motion: PathBuf,
     wpt: Option<PathBuf>,
     /// wpt: the page `shots` draws on (blitz, the only one since docs/blitz-bevy.feature B5d)

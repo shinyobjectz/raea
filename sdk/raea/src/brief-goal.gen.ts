@@ -1,4 +1,4 @@
-// Generated from raea-core-brief (core/brief) by its `goal_declarations`; edit the Rust, not this.
+// Generated from raea-core-brief (engine/core/brief) by its `goal_declarations`; edit the Rust, not this.
 
 export type Goal = { kind: GoalKind, 
 /**

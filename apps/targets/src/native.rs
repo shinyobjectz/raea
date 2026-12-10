@@ -1,5 +1,5 @@
 //! The native target: raea-rune-host (docs/rune.feature), handed the verb, the app's script and its window. raea bundles
-//! the app (runtime/bundle/lib app.rs, the same script the web target runs), as the page host is handed its bundle:
+//! the app (engine/runtime/bundle/lib app.rs, the same script the web target runs), as the page host is handed its bundle:
 //! no bun (docs/targets.feature T1c).
 
 use std::path::{Path, PathBuf};
@@ -8,7 +8,7 @@ use crate::verbs::{Ask, Verb, find};
 
 const HOST: &str = "raea-rune-host";
 
-/// raea-rune-host beside raea, on PATH, or built in the checkout (engine/rune, into the workspace's target/)
+/// raea-rune-host beside raea, on PATH, or built in the checkout (engine/runtime/rune, into the workspace's target/)
 fn bin() -> Result<PathBuf, String> {
     let home = raea_io_home::home();
     let built: Vec<PathBuf> = ["release", "debug"].map(|p| home.join("target").join(p).join(HOST)).to_vec();

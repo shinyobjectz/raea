@@ -2,7 +2,7 @@
 title: "raea neural"
 summary: "Run DLSS 5 neural rendering over a render's frames on the Mac, through your own MLX-DLSS build and weights."
 order: 68
-sources: ["engine/neural/src/lib.rs"]
+sources: ["engine/runtime/neural/src/lib.rs"]
 ---
 
 `raea neural mlxdlss` feeds a render's frames, with the motion vectors and depth raea writes beside them, to

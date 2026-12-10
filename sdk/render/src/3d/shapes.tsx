@@ -201,7 +201,7 @@ export function Plane3d(props: Plane3dProps) {
   return args.length === 2 ? <Plane {...rest} args={args as [number, number]} /> : <Box {...rest} args={args as [number, number, number]} />;
 }
 
-// plane(nx, ny, nz, w, h): one face, as Bevy's PlaneMeshBuilder makes it (systems/material mesh.rs), where a box with no
+// plane(nx, ny, nz, w, h): one face, as Bevy's PlaneMeshBuilder makes it (engine/systems/material mesh.rs), where a box with no
 // depth has two (mesh_ray_cast's box of inward planes, seen from outside, drew its near walls); its Manifold is that box
 GEOMETRY_SHAPES.set(Plane3d, (props) => {
   const p = props as Plane3dProps;
@@ -463,7 +463,7 @@ function boundsFromChildren(children: ReactNode): LocalBounds | undefined {
  * on* props (onClick, onPointerDown, onPointerOver ...) are called as a page element's (events3d.tsx).
  * castShadow={false} and receiveShadow={false} put Bevy's markers on it
  * `layers` is its RenderLayers (a light's and a camera's too)
- * shadow="only" draws it with the shadow-only material (engine/render shadow_only.rs):
+ * shadow="only" draws it with the shadow-only material (engine/runtime/render shadow_only.rs):
  * @deprecated <Mesh3d>, raea/mesh (2D: <Mesh2d>, raea/sprite)
  */
 export function Mesh(props: MeshProps) {

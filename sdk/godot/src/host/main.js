@@ -1,4 +1,4 @@
-// The main loop of `raea godot run SCRIPT.ts` (engine/cli/src/godot.rs): Godot loads this with --script, from the
+// The main loop of `raea godot run SCRIPT.ts` (apps/cli/src/godot.rs): Godot loads this with --script, from the
 // project's .godot/raea/, beside the script's bundle (run.js). It runs on GodotJS, in Godot's own JavaScript engine
 // (JavaScriptCore on the Mac, QuickJS on Windows and Linux), so it is CommonJS as GodotJS's scripts are.
 //

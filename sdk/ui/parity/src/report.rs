@@ -105,7 +105,7 @@ pub(crate) fn write_latest(o: &Opts, results: &[(Case, Outcome, f64)], chrome_ve
         }
         cases.insert(c.case.clone(), e);
     }
-    let bevy_ver = std::fs::read_to_string(repo().join("engine/page/host/Cargo.toml"))
+    let bevy_ver = std::fs::read_to_string(repo().join("engine/runtime/blitz/host/Cargo.toml"))
         .ok()
         .and_then(|t| t.lines().find(|l| l.starts_with("bevy = "))?.split("version = \"=").nth(1)?.split('"').next().map(String::from))
         .unwrap_or_default();

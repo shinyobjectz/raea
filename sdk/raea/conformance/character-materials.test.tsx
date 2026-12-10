@@ -10,7 +10,7 @@ import { HAIR_WESL } from "@raea/character/character/hair";
 import { SKIN_WESL } from "@raea/character/character/skin";
 const html = (el: any) => renderFrame(el, { frame: 0, width: 320, height: 240, fps: 30, durationInFrames: 30 });
 const U = { a: 1, b: [1, 2] };
-// the nodes as the engine reads them: kind (runtime/scene reads MeshStandardMaterial and MeshPhysicalMaterial alike) and props
+// the nodes as the engine reads them: kind (engine/runtime/scene reads MeshStandardMaterial and MeshPhysicalMaterial alike) and props
 const nodes = (h: string) => [...h.matchAll(/data-3d="([^"]*)" data-props="([^"]*)"/g)].map((m) => [m[1] === "MeshPhysicalMaterial" ? "MeshStandardMaterial" : m[1], JSON.parse(m[2].replace(/&quot;/g, '"'))]);
 test("hair", () => {
   for (const extra of [{}, { color: "#aa7744" }, { alphaMode: "coverage" as const }]) {

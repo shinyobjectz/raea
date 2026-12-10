@@ -2,7 +2,7 @@
 // the deterministic font set (docs/ts-native.feature P27), as engine/html's fonts.rs did them: a page's
 // `font-family` gets the same faces whatever machine renders it. A system family is swapped for a bundled stand-in
 // (Helvetica, Arial, SF Pro, Avenir -> Inter; Georgia, Times -> EB Garamond; Menlo, Courier -> JetBrains Mono ...),
-// the bundle's weights (core/fonts) with Google Fonts' for the weights it lacks; any other family comes from Google
+// the bundle's weights (engine/core/fonts) with Google Fonts' for the weights it lacks; any other family comes from Google
 // Fonts; a value whose first family is generic (sans-serif, system-ui) gets Inter put first. The result is @font-face
 // text under the family names the page asks for, which raea-runtime-js's sheet registers.
 
@@ -169,7 +169,7 @@ const googleUrl = (family: string) =>
 export type FontEnv = {
   /** a URL's text (Google's stylesheets come back as Chrome is served them) */
   fetch: (url: string) => Promise<string | undefined>;
-  /** core/fonts' folder and its WOFF2 file names (`inter-700-normal.woff2`) */
+  /** engine/core/fonts' folder and its WOFF2 file names (`inter-700-normal.woff2`) */
   dir?: string;
   bundled: string[];
 };

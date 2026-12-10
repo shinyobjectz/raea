@@ -2,7 +2,7 @@
 title: "raea make splat"
 summary: "Train footage of a real place or thing into a 3D Gaussian splat for <Splat>, on this Mac's GPU."
 order: 107
-sources: ["apps/tools/src/splat.rs", "io/assets/src/splat.rs"]
+sources: ["apps/tools/src/splat.rs", "engine/io/assets/src/splat.rs"]
 ---
 
 `raea make splat train` turns a video, or a folder of photos, of a real place or object into a Gaussian splat that

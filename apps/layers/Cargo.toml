@@ -7,11 +7,11 @@ publish = false
 description = "`raea export layers`: a composition as its layers (captions, graphics, footage, under, sound) and the timeline that places them, layers.json, which every editor's export is written from (docs/layers.feature LA4)"
 
 [dependencies]
-raea-runtime-bundle = { path = "../../runtime/bundle" }
-raea-io-alpha = { path = "../../io/alpha" }
-raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
+raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
+raea-io-alpha = { path = "../../engine/io/alpha" }
+raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["soft-audio", "apple"] }
 # the renderer's own lookup of a staticFile path (/media/x), so the export finds the files the render drew
-raea-core-scene = { path = "../../core/scene" }
+raea-core-scene = { path = "../../engine/core/scene" }
 # canonicalize without Windows' \\?\ prefix, as the rest of raea does
 dunce = "1"
 serde = { version = "1", features = ["derive"] }

@@ -9,7 +9,7 @@
 cd "$(dirname "$0")/../.."
 OUT=${TMPDIR:-/tmp}/raea-audio-gate
 mkdir -p "$OUT"
-T=bench/games/tones
+T=tools/bench/games/tones
 M=target/release/raea
 # a bounce-vs-live report's numbers for one line (tab-separated), its live play's report as Python printed a dict
 SAME='def pyrepr: if type == "object" then "{" + ([to_entries[] | (.key | pyrepr) + ": " + (.value | pyrepr)] | join(", ")) + "}"
@@ -25,18 +25,18 @@ SAME='def pyrepr: if type == "object" then "{" + ([to_entries[] | (.key | pyrepr
 [ -f $T/tone-440.wav ] || ffmpeg -v error -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=4" -ac 2 -af volume=0.5 $T/tone-440.wav
 [ -f $T/tone-660.wav ] || ffmpeg -v error -f lavfi -i "sine=frequency=660:sample_rate=48000:duration=4" -ac 2 -af volume=0.5 $T/tone-660.wav
 status=0
-RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/pong-live.wav target/release/raea play bench/games/pong/edit.tsx --offscreen --size 1920x1080 --seconds 39 > $OUT/pong-play.log 2>&1 || { echo "pong: the play failed"; status=1; }
-RAEA_AUDIO_BOUNCE=$OUT/pong-bounce.wav target/release/raea render bench/games/pong/edit.tsx -o $OUT/pong-render.mp4 > $OUT/pong-render.log 2>&1 || { echo "pong: the render failed"; status=1; }
+RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/pong-live.wav target/release/raea play tools/bench/games/pong/edit.tsx --offscreen --size 1920x1080 --seconds 39 > $OUT/pong-play.log 2>&1 || { echo "pong: the play failed"; status=1; }
+RAEA_AUDIO_BOUNCE=$OUT/pong-bounce.wav target/release/raea render tools/bench/games/pong/edit.tsx -o $OUT/pong-render.mp4 > $OUT/pong-render.log 2>&1 || { echo "pong: the render failed"; status=1; }
 RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/tones-live.wav target/release/raea play $T/edit.tsx --offscreen --seconds 10.5 > $OUT/tones-play.log 2>&1 || { echo "tones: the play failed"; status=1; }
 RAEA_AUDIO_BOUNCE=$OUT/tones-bounce.wav target/release/raea render $T/edit.tsx -o $OUT/tones-render.mp4 > $OUT/tones-render.log 2>&1 || { echo "tones: the render failed"; status=1; }
-RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/music-live.wav target/release/raea play bench/games/music/edit.tsx --offscreen --seconds 8.5 > $OUT/music-play.log 2>&1 || { echo "music: the play failed"; status=1; }
-RAEA_AUDIO_BOUNCE=$OUT/music-bounce.wav target/release/raea render bench/games/music/edit.tsx -o $OUT/music-render.mp4 > $OUT/music-render.log 2>&1 || { echo "music: the render failed"; status=1; }
+RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/music-live.wav target/release/raea play tools/bench/games/music/edit.tsx --offscreen --seconds 8.5 > $OUT/music-play.log 2>&1 || { echo "music: the play failed"; status=1; }
+RAEA_AUDIO_BOUNCE=$OUT/music-bounce.wav target/release/raea render tools/bench/games/music/edit.tsx -o $OUT/music-render.mp4 > $OUT/music-render.log 2>&1 || { echo "music: the render failed"; status=1; }
 # pong on bevy_seedling (raea/seedling: its sounds are seedling's graph stepped beside the game, a chunk a
 # frame). A chunk is a new voice every frame, so a frame stepped later than the head loses its start (the loop's own
 # first frames come 25-50 ms late, and under load a few more): the head here (70 ms) is past any frame's lateness,
 # so what's held is the seedling path itself
-RAEA_AUDIO_HEAD_MS=70 RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/seedling-live.wav target/release/raea play bench/games/seedling/edit.tsx --offscreen --size 1920x1080 --seconds 39 > $OUT/seedling-play.log 2>&1 || { echo "seedling: the play failed"; status=1; }
-RAEA_AUDIO_BOUNCE=$OUT/seedling-bounce.wav target/release/raea render bench/games/seedling/edit.tsx -o $OUT/seedling-render.mp4 > $OUT/seedling-render.log 2>&1 || { echo "seedling: the render failed"; status=1; }
+RAEA_AUDIO_HEAD_MS=70 RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/seedling-live.wav target/release/raea play tools/bench/games/seedling/edit.tsx --offscreen --size 1920x1080 --seconds 39 > $OUT/seedling-play.log 2>&1 || { echo "seedling: the play failed"; status=1; }
+RAEA_AUDIO_BOUNCE=$OUT/seedling-bounce.wav target/release/raea render tools/bench/games/seedling/edit.tsx -o $OUT/seedling-render.mp4 > $OUT/seedling-render.log 2>&1 || { echo "seedling: the render failed"; status=1; }
 for n in pong tones music seedling; do
   $M ci bounce-vs-live $OUT/$n-bounce.wav $OUT/$n-live.wav --json $OUT/$n-same.json > /dev/null || { echo "$n: bounce against live failed"; status=1; }
 done

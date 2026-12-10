@@ -1,7 +1,7 @@
 // A TSL node material (three/webgpu: MeshBasicNodeMaterial with a colorNode, lettra's MSDF text, any library built on
 // TSL) as raea's ThreeShaderMaterial: three compiles the node graph to WGSL with its own WGSLNodeBuilder, run headless
 // against a stand-in WebGPURenderer (it is asked for features and a node library, never to draw), and the WGSL is
-// rewritten to the engine's contract (systems/three-shader):
+// rewritten to the engine's contract (engine/systems/three-shader):
 //   the vertex stage   fn three_vertex(v: ThreeVertex) -> ThreeVaryings
 //   the fragment stage fn three_fragment(in: ThreeVaryings, front: bool) -> vec4<f32>   (linear: `output: "linear"`)
 //   both declare       struct ThreeVaryings { @builtin(position) clip: vec4<f32>, @location(0) ... }
@@ -55,7 +55,7 @@ export interface ShaderSpec {
   textures: ShaderTexture[];
 }
 
-/** the engine's limits (systems/three-shader) */
+/** the engine's limits (engine/systems/three-shader) */
 export const SLOTS = 254;
 export const TEXTURES = 4;
 

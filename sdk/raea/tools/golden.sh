@@ -9,7 +9,7 @@
 # Usage: sdk/raea/tools/golden.sh [CASE_DIR ...]   (default: every case)
 set -u
 here=${0:A:h}/..
-. $here/../../bench/lib/compare.sh
+. $here/../../tools/bench/lib/compare.sh
 cases=("$@"); (( ${#cases} )) || cases=($here/conformance/golden/*(/))
 if [ -z "${RAEA_RENDER:-}" ]; then
   echo "golden: waiting for the SDK's renderer (set RAEA_RENDER); ${#cases} cases ready"; exit 0

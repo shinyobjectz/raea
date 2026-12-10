@@ -134,7 +134,7 @@ void gk_gkmcoreDestroy(gk_mcore_t **r_mcore, int showstats)
 
 
 /*************************************************************************/
-/*! This function allocate space from the core/heap 
+/*! This function allocate space from the engine/core/heap 
  */
 /*************************************************************************/
 void *gk_mcoreMalloc(gk_mcore_t *mcore, size_t nbytes)

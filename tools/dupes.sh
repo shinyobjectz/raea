@@ -3,7 +3,7 @@
 # than tools/dupes.max allows. When it finds fewer, it says so: lower the numbers in the same commit, so they only
 # go down. Vendored crates, the conformance runner (sdk/ui/conformance: a test tool in its own workspace, its
 # one-line closures matching other crates') and tests are left out: #[cfg(test)] modules and files named tests.rs (a
-# module's tests split into a file of their own, which cargo-dupes reads as code). So is engine/bevy-plugins/src/
+# module's tests split into a file of their own, which cargo-dupes reads as code). So is engine/runtime/bevy-plugins/src/
 # declared.rs, which tools/bevy-plugins.sh generates: one registration closure per catalog plugin, alike by design.
 #   tools/dupes.sh            the check (L0, tools/agents/check)
 #   tools/dupes.sh report     every group, to find what to fold together
@@ -12,7 +12,7 @@ set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
 # tools/rask and skills (raea-skills) are their own repositories (submodules, empty in a fresh export), so they never count
-X=(--exclude vendor --exclude target --exclude sdk/ui/conformance --exclude-tests --exclude tests.rs --exclude engine/bevy-plugins/src/declared.rs \
+X=(--exclude vendor --exclude target --exclude sdk/ui/conformance --exclude-tests --exclude tests.rs --exclude engine/runtime/bevy-plugins/src/declared.rs \
    --exclude tools/rask --exclude skills)
 command -v cargo-dupes >/dev/null || { echo "dupes: cargo-dupes isn't installed (cargo install cargo-dupes --locked)"; exit 1; }
 [ "${1:-}" = report ] && exec cargo dupes report "${X[@]}"

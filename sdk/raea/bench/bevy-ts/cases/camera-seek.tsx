@@ -2,7 +2,7 @@
 // A camera row that moves every frame, rendered by seeking straight to frame 30: the camera pans along x at 0.1 m a
 // frame, looking down -z, so at frame 30 it is at x = 3 and the red cube at (3, 0, -5) fills the middle (at frame 0
 // it is off to the right). The scene's camera sync writes a camera only when its row moves, and an entity's first
-// frame always writes: this is the seek that must still be exact (runtime/scene3d sync_camera).
+// frame always writes: this is the seek that must still be exact (engine/runtime/scene3d sync_camera).
 // frame: 30
 // probe: 32 32 r>150 g<80 b<80
 // probe: 4 32 r<30 g<30 b<30

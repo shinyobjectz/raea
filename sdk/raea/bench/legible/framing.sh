@@ -1,7 +1,7 @@
 #!/bin/sh
 # Framing lint, measured on the pictures: the subject's top cut by the frame (a head out of the top, a bust aimed at
 # its chest), a push ending lower on its subject than it began, the camera leaving its subject without a cut, and the
-# camera moving with nothing to look at (systems/layout/src/framing.rs says how each is measured). The subject is Vision's
+# camera moving with nothing to look at (engine/systems/layout/src/framing.rs says how each is measured). The subject is Vision's
 # attention blob and faces, filled out to the lit thing under it. Runs on a video, or renders a composition first
 # without its words (RAEA_TEXT=hidden, so captions don't draw the eye) to MP4. Samples at 960 wide every EVERY
 # seconds (default 0.5); shots are split at the cuts raea-perceive finds and at dips through black. Prints one line per

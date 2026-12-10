@@ -53,7 +53,7 @@ case's latency, which is frames from the input to the first tree where the expec
 
 ## CI
 
-`bench/ci.sh` builds raea-page-host and this runner and runs `conform:quick` on every push to main and `conform:full` nightly
+`tools/bench/ci.sh` builds raea-page-host and this runner and runs `conform:quick` on every push to main and `conform:full` nightly
 (`.github/workflows/ci.yml`, the m5pro runner). Results land in `~/Library/Logs/raea/ci/runs/<run>/conform/`.
 
 ## Disputed: awaiting decision

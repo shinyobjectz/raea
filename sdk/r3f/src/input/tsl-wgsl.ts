@@ -1,5 +1,5 @@
 // The WGSL text a TSL node material compiles to, read and rewritten (tsl.ts, docs/r3f.feature R3F21): its structs,
-// entry parameters and texture samples, words and indexed reads renamed to the engine's contract (systems/three-shader),
+// entry parameters and texture samples, words and indexed reads renamed to the engine's contract (engine/systems/three-shader),
 // and the contract's own vertex attributes and stored types.
 
 /** a refusal: what the graph needs that the engine's contract doesn't carry */

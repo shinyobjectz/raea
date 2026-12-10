@@ -105,7 +105,7 @@ Feature: the UI conformance suite: the bar the interface is held to
 
   Rule: The suite runs in CI and decides
     Scenario: CI
-      Then bench/ci.sh runs the suite in its quick tier on the m5pro runner against the current build, and the nightly
+      Then tools/bench/ci.sh runs the suite in its quick tier on the m5pro runner against the current build, and the nightly
         full tier at every responsive size
       And each substrate's run is recorded side by side (pass count, fail count, p50/p95 frames per area)
     Scenario: The decision

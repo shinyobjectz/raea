@@ -21,7 +21,7 @@ NAMES=(
   'raea frames place => raea make place'
   'raea sound check => raea goal check: its sound pack'
   '(frames|sound|words)-check\.json => FILE.check.json (raea goal check)'
-  'runtime/(cut|goal)-plan => sdk/goal/src/packs/ (cut.ts, goal.ts)'
+  'engine/runtime/(cut|goal)-plan => sdk/goal/src/packs/ (cut.ts, goal.ts)'
   'raea-runtime-(cut|goal)-plan => sdk/goal (raea/goal)'
   'naming-check\.ts => raea/goal'"'"'s naming pack'
   'raea make (check|seen|look|judge|gates)\b => raea check (the one check; make is the asset tools)'
@@ -54,10 +54,10 @@ NAMES=(
   'sdk/task/src/org\.ts => sdk/task/src/doc.ts and literal.ts'
   'text/org => text/typescript (a plan is plan.ts)'
 )
-SKIP=(':!tools/legacy-names.sh' ':!system/broken.tsv' ':!system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
+SKIP=(':!tools/legacy-names.sh' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the one check's spec, which names what it removed; ask's spec, kept as the record of what was built; and the
   # refusals themselves (gone(), regroup())
-  ':!docs/check.feature' ':!docs/ask.feature' ':!engine/cli/goal/src/lib.rs'
+  ':!docs/check.feature' ':!docs/ask.feature' ':!apps/cli/goal/src/lib.rs'
   # raea-skills' snapshot of the released raea its skills are checked against (just sync-raea writes it, never by hand):
   # what that release printed, which a later raea removes
   ':!upstream/raea/**'

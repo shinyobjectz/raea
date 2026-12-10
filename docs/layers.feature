@@ -20,9 +20,9 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
   What there is to build on (read 11-16):
     - apps/capcut: the manifest's frames grouped into runs of footage and sound (plan.rs), the overlay rendered with
       the footage hidden (RAEA_HIDE_MEDIA=1) and what's under it (RAEA_HIDE_MEDIA=under), written as a CapCut draft
-      (io/capcut). Its plan is written in CapCut's types, so no other editor can use it as it is.
-    - systems/layers: hide.rs hides layers by key (RAEA_HIDE_LAYERS) and the footage (RAEA_HIDE_MEDIA) as page CSS.
-    - io/alpha: transparent movies without ffmpeg (CC1): ProRes 4444, HEVC with alpha, QuickTime Animation, PNG.
+      (engine/io/capcut). Its plan is written in CapCut's types, so no other editor can use it as it is.
+    - engine/systems/layers: hide.rs hides layers by key (RAEA_HIDE_LAYERS) and the footage (RAEA_HIDE_MEDIA) as page CSS.
+    - engine/io/alpha: transparent movies without ffmpeg (CC1): ProRes 4444, HEVC with alpha, QuickTime Animation, PNG.
     - sdk/timeline: the captions operation (TL7c) puts lines on a track named Captions, and read.ts writes each line
       into the composition as a `text` op, the same op a title is written with, so once in the code a caption and a
       title can't be told apart.
@@ -53,7 +53,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
       Given words drawn as captions: lines the captions operation (TL7c) wrote, or a caption the SDK or an agent draws
       Then the element holding each caption's words carries data-raea-role="caption", and everything inside it is
         part of it (a word highlighted as it's said is part of its caption)
-      And the page keeps the mark (runtime/page elements.rs keeps only the data-raea- props it names)
+      And the page keeps the mark (engine/runtime/page elements.rs keeps only the data-raea- props it names)
       And the captions operation's `text` ops say they are captions (caption: true), so the code they write can keep
         the mark (raea-feed writes it) and a timeline read back from the code puts them on the Captions track again
       And the raea skill's caption guide says to mark captions this way
@@ -78,7 +78,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
         under the page draws it, and since --alpha clears the 3D's clear colour (the page's background over 3D) to
         nothing, that layer is rendered opaque, the bottom of every timeline
       And the 3D is Bevy's, not the page's, so a layer that draws none of it leaves its parts out of the frame's scene
-        (runtime/scene items_of) and keeps its cameras, which render an empty view
+        (engine/runtime/scene items_of) and keeps its cameras, which render an empty view
       And the under pass runs when there is footage or 3D (the manifest's has3d)
       And an element whose `:has()` was matched is matched again when a node is inserted or removed under it
         (vendor/blitz-dom mutator.rs), as Chrome does: a caption a <Sequence> put on the page at frame 10 stayed hidden
@@ -118,7 +118,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
         at each clip's first, middle and last frame
       And this is a test of the method, not of every export: apps/layers composite.rs, run by hand on a machine with a
         GPU (`cargo test -p raea-app-layers composite -- --ignored`, RAEA_BIN the raea), the fixtures in
-        apps/layers/fixtures, the footage engine/rune/media/tests/fixtures/clip.mp4; RAEA_LAYERS_KEEP_FRAMES keeps
+        apps/layers/fixtures, the footage engine/runtime/rune/media/tests/fixtures/clip.mp4; RAEA_LAYERS_KEEP_FRAMES keeps
         each pass's frames for it
       And on 11-16 (this Mac, M-series, a source build): highlight 33.0-35.1 dB, lower-third 34.1-35.1, pip-card
         33.2-33.5, three-d 39.1-39.8; the floor is 30 dB (the reference is H.264, and the footage is decoded and scaled

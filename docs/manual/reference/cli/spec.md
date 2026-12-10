@@ -2,7 +2,7 @@
 title: "raea spec"
 summary: "Print a spec file's default export as JSON, checked against its schema: briefs, scripts, taste and an object's parts."
 order: 25
-sources: ["engine/cli/src/spec.rs"]
+sources: ["apps/cli/src/spec.rs"]
 ---
 
 raea's specs are TypeScript files whose default export is data: `brief.ts`, `NAME.script.ts`, `taste.ts` and

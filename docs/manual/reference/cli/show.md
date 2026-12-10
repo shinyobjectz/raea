@@ -2,7 +2,7 @@
 title: "raea show"
 summary: "Show the person something in the raea app, as an item they can use and answer: stills, a video, a sound, a script, an interactive .tsx or a question."
 order: 126
-sources: ["engine/cli/src/show.ts", "engine/cli/src/held.ts"]
+sources: ["apps/cli/src/show.ts", "apps/cli/src/held.ts"]
 ---
 
 `raea show` is how an agent working outside the app, in a terminal session such as Claude Code or Codex, shows the

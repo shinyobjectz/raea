@@ -1,6 +1,6 @@
 # FFmpeg for Windows as raea ships it (tools/release/ffmpeg-win.sh): built on Linux with mingw-w64 and published once
 # as the prerelease tools-ffmpeg-<version>-lgpl, with FFmpeg's source tarball, its signature and the script, which are
-# its complete source (LGPL 2.1 or later). io/assets/src/setup.rs pins the zip by its
+# its complete source (LGPL 2.1 or later). engine/io/assets/src/setup.rs pins the zip by its
 # sha256, so a published zip is never replaced: a run whose release already holds one only builds it and says
 # whether its own sha256 differs.
 name: tools-ffmpeg

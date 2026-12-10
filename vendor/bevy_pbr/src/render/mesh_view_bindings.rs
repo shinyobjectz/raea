@@ -543,7 +543,7 @@ struct MeshPipelineViewLayoutParams {
 }
 
 /// Stores the view layouts entries for creating bind group layouts of pipeline keys.
-/// raea: the sun's far shadow map (raea's systems/rt far.rs traces it against its ray scene, and raea-sys-lod's
+/// raea: the sun's far shadow map (raea's engine/systems/rt far.rs traces it against its ray scene, and raea-sys-lod's
 /// shadows.wesl reads it past the last cascade; raea's docs/realism.feature LT21): an R32Float map, each texel how high
 /// along the sun its ray first hit, and its uniform (the sun's axes, the map's size and centre). Bound at 39 and 40
 /// of every mesh view group; where there's none, a stand-in and a uniform of zeros (a size of 0: lit, as Bevy draws).

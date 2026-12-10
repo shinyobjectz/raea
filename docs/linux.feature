@@ -5,7 +5,7 @@ Feature: The Linux engine, as fast as it can be in the cloud
   Mac minis are out (macOS's licence allows two VMs a Mac and no time-sharing), so cloud raea is Linux on NVIDIA
   graphics cards, the sdk/cloud image (docs/cloud.feature) on Modal first.
 
-  Where the time goes today, measured 11-11 (raea 0.1.1-rc3 in sdk/cloud's image on Modal, bench/rerender's film as one
+  Where the time goes today, measured 11-11 (raea 0.1.1-rc3 in sdk/cloud's image on Modal, tools/bench/rerender's film as one
   render: 900 frames at 1920x1080 with six looks, openh264, 8 cores; ms a frame, steady frames):
 
     | GPU (Modal $/h)  | wall    | a frame | GPU wait | React | sync | first frame | GPU $ a film |
@@ -18,7 +18,7 @@ Feature: The Linux engine, as fast as it can be in the cloud
   What that says:
   - On a graphics card the GPU is idle (a wait of 0.01-0.06 ms): a frame is all CPU. React on QuickJS (no JIT; the Mac
     runs JavaScriptCore at 1.0-1.7 ms for the same frames, docs/rerender.feature RR0) and sync (the page synced and
-    drawn and the 3D prepared: RAEA_FRAME_LOG's sync, runtime/export/src/fed.rs) are 83-85% of it, the rest more of the main
+    drawn and the 3D prepared: RAEA_FRAME_LOG's sync, engine/runtime/export/src/fed.rs) are 83-85% of it, the rest more of the main
     thread's own work (RAEA_TIMES' fed is 98% of the frame on the A10G).
   - So the host's CPU sets the speed, not the card: the L4 loses to the A10G on the CPU side alone, with the same idle
     GPU. Hosts under one GPU kind differ too: A10G hosts ran 1.52-2.11 s on one single-thread probe (Intel with AVX-512
@@ -30,31 +30,31 @@ Feature: The Linux engine, as fast as it can be in the cloud
     main thread and its render thread. Renders share a GPU well enough to fill a box: four at once on 16 cores made
     35 fps against one render's 14.4 (2.4x), but each frame's time outside the main thread grew from 17 to 60 ms.
   - The first frame takes 6-10 s: 0.4 s installing Bevy's plugins, 3.8 s of a page-only start thrown away when frame 0
-    holds 3D (runtime/export/src/render.rs, FED_3D), then 3 s starting again with the 3D.
+    holds 3D (engine/runtime/export/src/render.rs, FED_3D), then 3 s starting again with the 3D.
   - The clipping check can be most of a render: test/gpu/edit.tsx (576 blocks changing shape every frame, 90 frames)
-    took 132.6 s, 96.1 s of it the check (systems/contact voxelizes every part every frame on one thread). So the
+    took 132.6 s, 96.1 s of it the check (engine/systems/contact voxelizes every part every frame on one thread). So the
     "1229 ms a frame on an A10" recorded for that scene was mostly the check, not the GPU.
   - Agents' chunked renders cost double on Linux: six shot renders 3 at a time took 53.7 s plus a 56.6 s join (no ffmpeg
     in the image, so raea media concat re-encodes), each chunk's first frame 6.6-10.1 s.
   - A cold worker answers in 8.1 s (a T4: about 6 s Modal placing the container, 2 s our entrypoint).
 
-  Bars for every scenario: the numbers come from bench/linux (LX0) on Modal; a change is judged by LX1's paired A/B (old
+  Bars for every scenario: the numbers come from tools/bench/linux (LX0) on Modal; a change is judged by LX1's paired A/B (old
   and new builds interleaved on one host, at least two rounds each), never by runs on different hosts; the picture is
   unchanged (SSIM 1.000000 on decoded frames) unless a scenario says otherwise; a gate that can't be met goes to Shane with
   its measurements, never loosened in place; spend is logged with antsy (each round so far cost under $1).
 
   Rule: Measure on Linux, on the cloud's own machines
 
-    Scenario: LX0. bench/linux: the rows, on any GPU kind and core count
+    Scenario: LX0. tools/bench/linux: the rows, on any GPU kind and core count
       # Status 11-11: measured with a scratch version of bench.py (the table above and the findings); to commit.
       Given the plan
         | crate | file                  | lines | job                                                                                   |
-        | -     | bench/linux/bench.py  | 220   | a Modal app on sdk/cloud's image: per GPU kind and core count it runs the rows below and prints one JSON line each; each GPU kind's result is printed as it ends (a kind out of capacity mustn't hold the others) |
-        | -     | bench/linux/rows.sh   | 160   | the rows inside the container: the RR0 film as one render (bench/rerender/bench.sh MODES=one), N renders at once, the chunked film, test/gpu/edit.tsx, and a GPU-heavy scene; each with RAEA_TIMES, RAEA_FRAME_LOG, RAEA_STARTUP_TRACE, the clipping check's time, nvidia-smi's GPU and encoder use, and a single-thread probe of the host |
-      Then `modal run bench/linux/bench.py --gpus A10G,L40S,L4 --cores 8 --rows film,x4,edit,chunked` prints a row per
+        | -     | tools/bench/linux/bench.py  | 220   | a Modal app on sdk/cloud's image: per GPU kind and core count it runs the rows below and prints one JSON line each; each GPU kind's result is printed as it ends (a kind out of capacity mustn't hold the others) |
+        | -     | tools/bench/linux/rows.sh   | 160   | the rows inside the container: the RR0 film as one render (tools/bench/rerender/bench.sh MODES=one), N renders at once, the chunked film, test/gpu/edit.tsx, and a GPU-heavy scene; each with RAEA_TIMES, RAEA_FRAME_LOG, RAEA_STARTUP_TRACE, the clipping check's time, nvidia-smi's GPU and encoder use, and a single-thread probe of the host |
+      Then `modal run tools/bench/linux/bench.py --gpus A10G,L40S,L4 --cores 8 --rows film,x4,edit,chunked` prints a row per
         GPU kind and row with: wall, first frame, ms a frame split into React, sync, render thread, GPU wait, readback
         and encode, the clipping check, GPU and encoder use, the host's CPU (vendor, AVX-512, single-thread time)
-      And a GPU-heavy row (bench/linux/heavy.tsx: ray-traced light, volumetric fog, 4K) shows the card's share, so the
+      And a GPU-heavy row (tools/bench/linux/heavy.tsx: ray-traced light, volumetric fog, 4K) shows the card's share, so the
         GPU kind is chosen on both a CPU-bound and a GPU-bound scene
 
     @needs:LX0
@@ -62,9 +62,9 @@ Feature: The Linux engine, as fast as it can be in the cloud
       # Status 11-11: the paired run is proven (rc3 against rc5 interleaved on one A10G host); the builder isn't.
       Given the plan
         | crate | file                  | lines | job                                                                                   |
-        | -     | bench/linux/pair.sh   | 120   | two raea builds, A and B, run A B A B ... on one host, each row at least twice, and the median of each with its spread; a B that differs by less than the spread says "no change" |
-        | -     | bench/linux/build.py  | 160   | raea for x86_64 Linux built at any commit in a Modal CPU container, its cargo target on a Modal Volume (an incremental build after the first), the tarball kept on the Volume for pair.sh |
-      Then `bench/linux/pair.sh A=0.1.1-rc5 B=<commit>` builds B if needed and prints both builds' rows side by side from
+        | -     | tools/bench/linux/pair.sh   | 120   | two raea builds, A and B, run A B A B ... on one host, each row at least twice, and the median of each with its spread; a B that differs by less than the spread says "no change" |
+        | -     | tools/bench/linux/build.py  | 160   | raea for x86_64 Linux built at any commit in a Modal CPU container, its cargo target on a Modal Volume (an incremental build after the first), the tarball kept on the Volume for pair.sh |
+      Then `tools/bench/linux/pair.sh A=0.1.1-rc5 B=<commit>` builds B if needed and prints both builds' rows side by side from
         one host, with the host's single-thread time
       And every gate below is read from pair.sh, never from two separate runs
 
@@ -73,8 +73,8 @@ Feature: The Linux engine, as fast as it can be in the cloud
       # Modal runs containers under gVisor, where perf can't sample, so the split comes from raea's own spans.
       Given the plan
         | crate             | file                           | lines | job                                                                       |
-        | raea-io-trace     | io/trace/src/spans.rs          | 140   | RAEA_SPANS=FILE: a Chrome trace of each frame's main thread (React's commit, the page's sync, each Bevy system over 0.2 ms) and render thread (extract, prepare, queue, each render graph node, submit), from Bevy's own spans plus raea's, written by the flight recorder |
-        | -                 | bench/linux/spans.ts           | 120   | the trace folded into a table: each span's mean ms a frame, ranked, and its share of the frame (bun) |
+        | raea-io-trace     | engine/io/trace/src/spans.rs          | 140   | RAEA_SPANS=FILE: a Chrome trace of each frame's main thread (React's commit, the page's sync, each Bevy system over 0.2 ms) and render thread (extract, prepare, queue, each render graph node, submit), from Bevy's own spans plus raea's, written by the flight recorder |
+        | -                 | tools/bench/linux/spans.ts           | 120   | the trace folded into a table: each span's mean ms a frame, ranked, and its share of the frame (bun) |
       Then on the LX1 host the table names at least 90% of the main thread's and the render thread's ms a frame for the
         RR0 film and edit.tsx
       And the same trace taken on the Windows PC (the same portable path: QuickJS, Vulkan) agrees on the top five spans,
@@ -91,8 +91,8 @@ Feature: The Linux engine, as fast as it can be in the cloud
       # JSStringCreateWithUTF8CString) beside the GLib one; their licences are LGPL-2+ and LGPL-2.1.
       Given the plan
         | crate                 | file                                | lines | job                                                             |
-        | raea-runtime-jsengine | runtime/jsengine/src/jsc_c.rs       | 380   | JavaScriptCore through its C API (JSContextRef, JSEvaluateScript, JSObjectMakeFunctionWithCallback) from libjavascriptcoregtk, loaded at run time, as Engine::Jsc off Apple |
-        | raea-runtime-jsengine | runtime/jsengine/src/lib.rs         | 240   | Engine::default() on Linux: JavaScriptCore when the library loads, QuickJS when it doesn't (said once); BEVY_TSX_ENGINE still picks |
+        | raea-runtime-jsengine | engine/runtime/jsengine/src/jsc_c.rs       | 380   | JavaScriptCore through its C API (JSContextRef, JSEvaluateScript, JSObjectMakeFunctionWithCallback) from libjavascriptcoregtk, loaded at run time, as Engine::Jsc off Apple |
+        | raea-runtime-jsengine | engine/runtime/jsengine/src/lib.rs         | 240   | Engine::default() on Linux: JavaScriptCore when the library loads, QuickJS when it doesn't (said once); BEVY_TSX_ENGINE still picks |
         | -                     | sdk/cloud/image/Dockerfile          | 75    | libjavascriptcoregtk-6.0-1 in the image                         |
       Then the licence is cleared first: libjavascriptcoregtk is LGPL-2.1, linked at run time and not shipped in raea's
         tarball; Shane decides whether that fits before any code
@@ -121,13 +121,13 @@ Feature: The Linux engine, as fast as it can be in the cloud
       # 3.8 s of the RR0 film's 7 s first frame is a page-only start that ends at frame 0's 3D (FED_3D) and is redone.
       Given the plan
         | crate               | file                          | lines | job                                                                     |
-        | raea-runtime-export | runtime/export/src/render.rs  | 413   | a video whose first frame holds 3D starts with its 3D (frames_hold_3d on frame 0 first), so the page-only start and its FED_3D restart only happen for a piece whose 3D comes later; within the file's size today, as the crate is at its 2,000 lines |
+        | raea-runtime-export | engine/runtime/export/src/render.rs  | 413   | a video whose first frame holds 3D starts with its 3D (frames_hold_3d on frame 0 first), so the page-only start and its FED_3D restart only happen for a piece whose 3D comes later; within the file's size today, as the crate is at its 2,000 lines |
       Then on the LX1 host the RR0 film's first frame comes at least 3.5 s sooner, with identical frames
-      And a piece whose 3D starts later (bench/rerender's shot 3 alone) renders as before
+      And a piece whose 3D starts later (tools/bench/rerender's shot 3 alone) renders as before
 
     @needs:LX6,RR10
     Scenario: LX6b. The cloud keeps its pipeline cache, and the first frame comes in under 1.5 s
-      # RR10 owns the cache (gpu/device's pipelines.rs, Vulkan through wgpu's PipelineCache); this keeps it across the
+      # RR10 owns the cache (engine/gpu/device's pipelines.rs, Vulkan through wgpu's PipelineCache); this keeps it across the
       # cloud's containers, whose home folder starts empty each time.
       Given the plan
         | crate | file                                 | lines | job                                                                  |
@@ -139,17 +139,17 @@ Feature: The Linux engine, as fast as it can be in the cloud
     Scenario: LX7. The clipping check never makes a render wait
       Given the plan
         | crate            | file                          | lines | job                                                                          |
-        | raea-sys-clip    | systems/clip/src/broad.rs     | 160   | a broad phase before the voxels: parts whose boxes don't touch on a frame are never voxelized or tested; a part's voxels kept by its shape and scale, so an unchanged part is voxelized once a render |
-        | raea-sys-clip    | systems/clip/src/lib.rs       | 178   | the frames checked on the cores the render leaves idle: Clipping takes each frame as it's drawn since SG4a (docs/stage-guards.feature), so off the render's thread. The clipping check moves here from raea-sys-contact's clip.rs (11-29: contact plus a broad phase would pass 2000 lines), using contact's deepest, Hit and solid cache as its public interface |
+        | raea-sys-clip    | engine/systems/clip/src/broad.rs     | 160   | a broad phase before the voxels: parts whose boxes don't touch on a frame are never voxelized or tested; a part's voxels kept by its shape and scale, so an unchanged part is voxelized once a render |
+        | raea-sys-clip    | engine/systems/clip/src/lib.rs       | 178   | the frames checked on the cores the render leaves idle: Clipping takes each frame as it's drawn since SG4a (docs/stage-guards.feature), so off the render's thread. The clipping check moves here from raea-sys-contact's clip.rs (11-29: contact plus a broad phase would pass 2000 lines), using contact's deepest, Hit and solid cache as its public interface |
       Then edit.tsx's clipping check takes at most its frames' own time (from 96.1 s), and RR0's film's at most 300 ms
       And a render's wall with the check on is within 3% of RAEA_CLIP_CHECK=0
-      And the findings are identical on the RR0 film, edit.tsx and the contact fixtures (systems/contact's tests)
+      And the findings are identical on the RR0 film, edit.tsx and the contact fixtures (engine/systems/contact's tests)
 
     @needs:LX1
     Scenario: LX8. A raea built for the cloud's CPUs
       Given the plan
         | crate | file                          | lines | job                                                                         |
-        | -     | bench/linux/build.py          | 160   | the builder's variants: x86-64-v3 (every host measured has AVX2), fat LTO, and profile-guided (cargo-pgo, trained on the RR0 film and edit.tsx) |
+        | -     | tools/bench/linux/build.py          | 160   | the builder's variants: x86-64-v3 (every host measured has AVX2), fat LTO, and profile-guided (cargo-pgo, trained on the RR0 film and edit.tsx) |
       Then each variant is paired against the release build on one host, and a variant ships (as the image's raea, or
         as the Linux tarball) only where it's at least 10% faster a frame with identical frames
 

@@ -2,7 +2,7 @@
 title: "raea/note"
 summary: "A person's note as a file in the project: their words kept as written, and the asks the agent restates it as."
 order: 5
-sources: ["sdk/raea/src/note.ts", "core/facts/src/note.rs"]
+sources: ["sdk/raea/src/note.ts", "engine/core/facts/src/note.rs"]
 ---
 
 A note is a TypeScript module under `notes/<round>/<id>.ts` whose default export is data. [`raea notes

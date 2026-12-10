@@ -51,8 +51,8 @@ claims they support, and claims about the repo cite a path and line.
    - Lumen asks for fewer than 100k TLAS instances on consoles, because the TLAS is rebuilt every frame
      ([Lumen performance guide][lumen-perf]).
    - An early Battlefield V scene had 20,200 instances and 5,000 BLAS rebuilds, and took 64 ms ([GTC 2019][bfv]).
-   - systems/rt, by contrast, puts every visible Bevy mesh into the TLAS, with one BLAS per mesh asset
-     (`systems/rt/src/lib.rs:80-112`).
+   - engine/systems/rt, by contrast, puts every visible Bevy mesh into the TLAS, with one BLAS per mesh asset
+     (`engine/systems/rt/src/lib.rs:80-112`).
 
 6. **On Metal, wgpu's ray queries take Apple's slower path, and wgpu can't refit.**
    - naga 30 emits `intersection_query` (`naga-30.0.1/src/back/msl/ray.rs:23`). Apple says to prefer the
@@ -65,7 +65,7 @@ claims they support, and claims about the repo cite a path and line.
    - So the two or three hottest trace kernels should be raea's own MSL, through passthrough, the way docs/gpu.md
      already runs MetalFX.
 
-7. **systems/rt rebuilds its whole ray scene every frame, and its instances carry no data.**
+7. **engine/systems/rt rebuilds its whole ray scene every frame, and its instances carry no data.**
    - It calls `create_tlas` anew each frame (`lib.rs:202`) and gives every instance custom data 0 (`lib.rs:210`).
    - It builds each BLAS with `PREFER_FAST_TRACE` and doesn't compact it (`lib.rs:160`).
    - Every build is its own submit (`lib.rs:187`, `lib.rs:214`).
@@ -416,7 +416,7 @@ one bounce of screen-space indirect light ([paper][ssilvb]).
 **Cost.**
 - Lumen's hardware-traced bent normal took 1.75 ms, against 0.12 ms for the screen-space one ([UE 5.2 notes][ue52]).
 - raea's own traced AO shoots 128 rays per pixel by default and renders 90 frames of 1080p in 20 s
-  (`systems/rt/src/traced_ao.rs:6-8`). That makes it an offline effect, not a live one.
+  (`engine/systems/rt/src/traced_ao.rs:6-8`). That makes it an offline effect, not a live one.
 
 **Quality and failure modes.** M7's unexplained 7-8% brightening of a face is a known fault of raea's version
 (realism.feature, M7).
@@ -895,7 +895,7 @@ wrong, timid, or missing something.
     1.6-2.4 ms on it ([SIGGRAPH 2025][ij-hair]).
 
 13. **LT13 is wrong in part.** Removing the Solari renderer is right. Removing its world cache, light tiles and TLAS
-    setup is not: take those into systems/rt first (finding 3).
+    setup is not: take those into engine/systems/rt first (finding 3).
 
 14. **LT14 is right.** Add GPU ms per pass to the stops, so a commit that keeps the image but loses a millisecond
     shows it.

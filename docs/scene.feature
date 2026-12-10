@@ -50,7 +50,7 @@ Feature: Scenes that know where things meet
     Scenario: Still open
       Then crumbs hovering on each other read as mounted on each other
 
-  Rule: The lint (built: systems/contact/src/lint.rs)
+  Rule: The lint (built: engine/systems/contact/src/lint.rs)
     `raea scene lint|explain EDIT.tsx [--composition ID] [--frame N] [--json]` steps the composition's React to
     the frame without the engine (scene_frames_to, as the clipping check does) and measures every mesh and glTF model
     from its real triangles in the world. See-through, unlit, allowOverlap and animating parts aren't faulted but are
@@ -73,7 +73,7 @@ Feature: Scenes that know where things meet
       And the big part with nothing under it is the ground
     Scenario: Clipping anywhere
       Then two parts passing deep into each other are an error wherever they are, by the clipping check's own test
-        (systems/contact: deep for the smaller part's size, a real share of it, not resting contact, not a foot seated in what's
+        (engine/systems/contact: deep for the smaller part's size, a real share of it, not resting contact, not a foot seated in what's
         below); the render's check still says only those the camera sees
     Scenario: Tilted
       Then a part resting on a surface whose up leans more than 2° off the world's is a warning, unless it's `posed`
@@ -143,7 +143,7 @@ Feature: Scenes that know where things meet
       And a shot's exposure becomes the metered one plus a planned offset (a darker beat, a bright one), so a cut
         between two shots of one subject under one rig is the same brightness by construction
 
-    Scenario: Built: the meter (systems/light-meter), on the island shots (wreck.tsx a-h, 2026-10-21)
+    Scenario: Built: the meter (engine/systems/light-meter), on the island shots (wreck.tsx a-h, 2026-10-21)
       When `raea scene light kitchen/wreck.tsx --composition a,b,d,e,f,g,h` runs (62 s, CPU)
       Then each shot is metered at its first and last frames, on its subject and on the whole picture (a matrix meter:
         7 by 5 rays across the frame, the light where each lands averaged in stops), and each cut on the picture

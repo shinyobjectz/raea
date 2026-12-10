@@ -49,14 +49,14 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
 
   What was found (11-17, gambit's people-ingame.tsx, the four heroes in the baked city, four skies; this Mac, M5 Pro):
     M1. Five lighting paths, none whole: a flat AmbientLight (CityShot); Bevy's SSAO (a white veil and bright face
-        outlines on the heroes); raea's own traced AO (systems/rt; its pipeline failed to build on Metal, a ray query
+        outlines on the heroes); raea's own traced AO (engine/systems/rt; its pipeline failed to build on Metal, a ray query
         declared in a loop, fixed 11-17); Solari (FLOOR3, Stay and the anything films light every shot with it); a
         captured environment (gambit, by hand: six views a sky stitched into a panorama).
     M2. A surface hook runs in the forward pass only (SH0c, 10-28). Any pass that reads materials another way (a
         deferred G-buffer, a ray hit) sees StandardMaterial's raw values: gambit's world shaders keep a surface's kind
         in the vertex colour's alpha, so under Solari the snow drew teal and the windows red and cyan (posted
         i-acp-mwl90ova-102). procmat had the same gap (M10).
-    M3. Characters aren't in traced light: Solari skips skinned and morphed meshes (RT5); systems/rt takes them in
+    M3. Characters aren't in traced light: Solari skips skinned and morphed meshes (RT5); engine/systems/rt takes them in
         their bind pose (arms out). A trial (RAEA_SOLARI_DYNAMIC=1, another lane) poses CPU twins.
     M4. Nobody owned light: docs/control.feature lists ray tracing's owner as "-". Each project tunes its own light by
         eye (FLOOR3's light-jump rules, the kitchen's rig with a panel for "the bounce the renderer doesn't trace",
@@ -74,7 +74,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         PREPASS_PIPELINE branch already wrote the G-buffer, and the oilcloth kept its checks under Solari).
     M11. Solari is accurate but slow (LT1, FLOOR3 at 1080p): 0.96 stops from the reference against raster's 1.38,
         its error almost all one bias a stop dark; 47.6 ms a frame against raster's 18.0.
-    M12. systems/rt builds a BLAS a mesh from Bevy's own vertex buffers and a TLAS every frame, with a shadow mask
+    M12. engine/systems/rt builds a BLAS a mesh from Bevy's own vertex buffers and a TLAS every frame, with a shadow mask
         but no instance data: a ray learns where it hit, not the surface's normal or colour.
     M13. Bevy's irradiance volume is a 3D texture of ambient cubes (Rx, 2Ry, 3Rz: one colour each way a voxel) that
         every standard material samples, hooked ones included; it has no visibility test, so light can leak
@@ -90,8 +90,8 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         raster fakes: bounce light, occlusion, reflections, and the reference.
     D2. No Solari renderer. It goes from every live, render and reference path once raea's replaces each use (LT13),
         and vendor/bevy_solari with it. Three of its parts are raea's to keep: its hash-grid world cache, its light
-        tiles and its TLAS set up on the GPU are taken into systems/rt as raea's own code first (LT3, LT6).
-    D3. One ray scene: systems/rt's TLAS, kept from frame to frame and written on the GPU from an instance buffer,
+        tiles and its TLAS set up on the GPU are taken into engine/systems/rt as raea's own code first (LT3, LT6).
+    D3. One ray scene: engine/systems/rt's TLAS, kept from frame to frame and written on the GPU from an instance buffer,
         holding everything opaque, characters posed (LT7), and coarser than the raster scene: merged tiles, compacted
         static BLASes, builds budgeted inside the frame's own encoder, a proxy beyond a distance (Nanite and Snowdrop
         trace fallback meshes). Each instance's custom index points into a record table (its mesh's vertex and index
@@ -128,7 +128,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         land, fail or be turned off without breaking the frame. M7 is explained first.
     D10. Skin, hair and cloth are shading models (subsurface skin, two-lobe hair, sheen cloth) that direct light and
         the GI both go through.
-    D11. Ground truth is raea's own path tracer on systems/rt, with full materials at every bounce and never the GI's
+    D11. Ground truth is raea's own path tracer on engine/systems/rt, with full materials at every bounce and never the GI's
         caches: a reference that shares a cache can't measure it. Its first hit comes from the camera's G-buffer. Where
         a hook can't run at a hit yet, it uses D5's best tier and that error is measured on FLOOR3 against Bevy's
         <Pathtracer>. A white-furnace scene checks it conserves energy. The same tracer is the film tier: no history,
@@ -171,14 +171,14 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         season instead of fixing it to winter.
 
   Background:
-    Given Bevy 0.20 on wgpu with ray queries (Apple silicon on Metal; RTX and RDNA2+ on Vulkan), systems/rt's TLAS
+    Given Bevy 0.20 on wgpu with ray queries (Apple silicon on Metal; RTX and RDNA2+ on Vulkan), engine/systems/rt's TLAS
     And the house rules: builds through `lane build --`, commits through `but`, the shared raea-signed rebuilt only
       after telling the sessions that render with it, benches run on a copy of the binary in scratch
 
   Rule: The bar first
 
     Scenario: LT1. Reference scenes, a reference frame for each, and the numbers
-      Given four scenes (bench/light/scenes.json): Berlin, gambit's people-ingame (the street and faces, four skies),
+      Given four scenes (tools/bench/light/scenes.json): Berlin, gambit's people-ingame (the street and faces, four skies),
         the FLOOR3 room (interior, light jumps), a kitchen (gambit's first-person table, fp-lab-table: contact shadows,
         window light; the anything film's kitchen doesn't render on 11-17, every composition in content/anything
         throwing "Can't find variable: raea") and the glade (foliage, sun through leaves)
@@ -215,7 +215,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
 
     Scenario: LT15. The photo set
       Given D15
-      Then bench/light/photos.json lists each photo: its source page and file URL, author, licence, size, season,
+      Then tools/bench/light/photos.json lists each photo: its source page and file URL, author, licence, size, season,
         place, hour and weather, its EXIF (camera, focal length, shutter, aperture, ISO, time, position where given)
         and a checksum; `raea light photos` fetches the files into raea's cache, outside git
       And Berlin has at least 32, eight a season (snow, autumn, summer, wet): half where the model stands (the
@@ -256,7 +256,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
     LT2 on.
 
     Scenario: LT2. What a frame of rays costs on Berlin
-      Given a grid of probes around the camera, each tracing 64 rays a round through systems/rt, a hit shaded by a
+      Given a grid of probes around the camera, each tracing 64 rays a round through engine/systems/rt, a hit shaded by a
         flat stand-in (albedo 0.5, facing the ray) lit by the sun (one shadow ray) and the sky's diffuse light, a miss
         seeing the sky, each probe keeping a running mean: a measuring step, not the world cache (D6)
       Then the grid writes Bevy's irradiance volume (M13) each frame, behind RAEA_GI=1, nothing changed unset
@@ -267,8 +267,8 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
       And what a ray costs is mostly how many instance boxes it starts in (11-24, MALL RAT): set pieces baked in world
         space and merged by material span the mall (60-96 m boxes), so a point there sat inside 170-260 of them and a
         shadow ray cost 1.8 ns, five times one in a store and hundreds of times one in the unit scene. Splitting long
-        triangles changed nothing, nor did D18's own Metal kernel (`intersector`, any-hit, opaque: systems/gi
-        shade.metal, the same 3.3 ms as wgpu's WGSL). systems/rt lib.rs `cells` merges every instance whose box is
+        triangles changed nothing, nor did D18's own Metal kernel (`intersector`, any-hit, opaque: engine/systems/gi
+        shade.metal, the same 3.3 ms as wgpu's WGSL). engine/systems/rt lib.rs `cells` merges every instance whose box is
         over 12 m into 8 m cells by triangle centroid, one BLAS per cell and mask with a geometry per piece (a hit's
         record is the cell's custom index plus its geometry index); 154 pieces became 420 cells (2.3M triangles, 60 ms
         on the CPU, again only when a big piece changes). The shadow-ray stage went 3.3 to 0.5 ms at 1708x960, the
@@ -276,7 +276,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         measured equal
 
     Scenario: LT3. The ray scene, and the world cache
-      Then systems/rt keeps one TLAS from frame to frame, written on the GPU from an instance buffer (Solari's TLAS
+      Then engine/systems/rt keeps one TLAS from frame to frame, written on the GPU from an instance buffer (Solari's TLAS
         setup, made raea's); each instance's custom index points into a record table (D3); static BLASes are
         compacted; BLAS builds go in the frame's encoder on a budget; a streamed tile merges into a few BLASes; past a
         distance an instance is its proxy, and far off its tile's HLOD
@@ -341,7 +341,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         the scene's materials
       And Berlin's snow bounces white, and a lit window throws warm light into the street at dusk; a hook that can't
         run at a hit is named by D19's warning
-      And so far (11-18, the first tier): systems/rt keeps each TLAS instance's record at its custom index
+      And so far (11-18, the first tier): engine/systems/rt keeps each TLAS instance's record at its custom index
         (records.rs: its StandardMaterial's base colour times its texture's mean, less what is metal, and its emission
         as the radiance it sends, as the reference takes it), and the probes' and the cache's hits read it in place of
         LT2's stand-in. An instance with no StandardMaterial (a hook) keeps the stand-in. FLOOR3's lenses (4500 nits)
@@ -352,7 +352,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         exposure where Bevy draws it unexposed (emissive_exposure_weight 0, its default) made FLOOR3 3.2 stops bright
 
     Scenario: LT5. raea's path tracer, the reference and the film tier
-      Then a path tracer on systems/rt takes its first hit from the camera's G-buffer and runs full materials at every
+      Then a path tracer on engine/systems/rt takes its first hit from the camera's G-buffer and runs full materials at every
         bounce (D11), its lights as the GI's (D7), converging over RAEA_LIGHT_SPP draws; a white furnace checks it
       And `raea light check` uses it for every reference; Berlin, in its four skies, and the kitchen get theirs, and
         Bevy's <Pathtracer> leaves the check
@@ -463,7 +463,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         stand-in "bounce the renderer doesn't trace" panel can go
       And Berlin at dusk, with its gas lamps and lit windows, bounces as its reference does; stochastic direct light
         for the many lamps (MegaLights' way, or ReSTIR's direct-light reuse) is the step after
-      And so far (11-24, raealism's ReSTIR DI, systems/gi direct.wesl): each pixel keeps a reservoir (32 bytes: an
+      And so far (11-24, raealism's ReSTIR DI, engine/systems/gi direct.wesl): each pixel keeps a reservoir (32 bytes: an
         emitter's index, its barycentrics, W, the surface's point, normal and count). `presample` draws 128 light
         tiles of 1024 emitters by power (32 bytes each, edges as f16s); `initial` draws 8 candidates from its
         workgroup's tile in half the 8x8 workgroups a frame (a checkerboard of workgroups, since a SIMD group runs a

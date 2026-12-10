@@ -2,7 +2,7 @@
 title: "raea make"
 summary: "The asset tools: everything a project is made from, each a `raea make TOOL` (components, solids, clothes, motion, splats, physics, bakes, foley, instruments); and a scene, kit or shot goal's steps."
 order: 102
-sources: ["engine/cli/src/usage.rs", "apps/make/src/lib.rs", "apps/make/src/kit.rs", "apps/make/src/kitout.rs", "apps/make/src/shots.rs", "apps/make/src/floor.rs", "apps/make/src/sheet.rs"]
+sources: ["apps/cli/src/usage.rs", "apps/make/src/lib.rs", "apps/make/src/kit.rs", "apps/make/src/kitout.rs", "apps/make/src/shots.rs", "apps/make/src/floor.rs", "apps/make/src/sheet.rs"]
 ---
 
 `raea make` holds the tools that make things: each is `raea make TOOL`, with its own page. What the work is held to,

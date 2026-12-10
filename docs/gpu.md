@@ -26,15 +26,15 @@ backend stays an option for the Mac only, on a measured trigger.
 
 ## What raea already does natively
 
-- `gpu/device`: one shared wgpu device for Bevy, Vello and K kernels. On Apple it uses `objc2-metal` for the canary
+- `engine/gpu/device`: one shared wgpu device for Bevy, Vello and K kernels. On Apple it uses `objc2-metal` for the canary
   command buffer's status (`check.rs`) and its own `CAMetalLayer` (`present.rs`).
-- `engine/render/raytrace/src/metalfx.rs`: MetalFX's denoiser on Solari's light, in a command buffer of its own
+- `engine/runtime/render/raytrace/src/metalfx.rs`: MetalFX's denoiser on Solari's light, in a command buffer of its own
   recorded through wgpu's Metal backend. This is the pattern for every seam above.
 - Zero-copy video on Apple: decoder IOSurfaces wrapped by `CVMetalTextureCache` as wgpu textures
-  (`engine/render/docs/g8.feature`).
-- `systems/k`: K kernels compiled to WGSL, bit-exact against their CPU interpreter, so they already run on every
+  (`engine/runtime/render/docs/g8.feature`).
+- `engine/systems/k`: K kernels compiled to WGSL, bit-exact against their CPU interpreter, so they already run on every
   platform.
-- The native target (`engine/rune`) draws through Rune's own Metal backend on macOS (Rune's default features).
+- The native target (`engine/runtime/rune`) draws through Rune's own Metal backend on macOS (Rune's default features).
 
 ## The two precedents
 
@@ -108,7 +108,7 @@ NVIDIA, a plain resample elsewhere), for agents' look-checks and drafts. Full qu
 with its CPU interpreter as the reference. A kernel that needs hardware-specific operations (the neural-shading net:
 f16 matrix tiles on Apple, cooperative matrices or tensor cores elsewhere) is written once in Slang. Slang compiles to
 MSL, HLSL and SPIR-V, each loaded as wgpu passthrough on its backend, with a slow WGSL or CPU reference beside it. Every
-kernel runs on `gpu/device`'s device and queue.
+kernel runs on `engine/gpu/device`'s device and queue.
 - Done when, per kernel: it beats its reference by at least 1.5x on both the Mac and the Windows PC, or it's deleted.
 
 **G3. No cold pipeline compiles.** On Metal, capture the MSL naga writes for each pipeline a project uses (Rune's
@@ -136,7 +136,7 @@ pipelines (G3). Hardware ray tracing starts at A17 Pro / M3. A15 profiling waits
 
 ## Gotchas
 
-- One device: owned kernels and accelerators run on `gpu/device`'s device and queue, never a second device, or
+- One device: owned kernels and accelerators run on `engine/gpu/device`'s device and queue, never a second device, or
   textures can't be shared without copies.
 - wgpu's Metal backend reports no command-buffer error, and a GPU fault on this Mac has needed a reboot (10-26). Every
   owned command buffer checks its status, as `check.rs`'s canary does. Test failures by injecting them.

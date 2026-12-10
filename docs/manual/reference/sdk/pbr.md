@@ -104,7 +104,7 @@ Used in: [3d/fog_volumes](https://github.com/shinyobjectz/raea/blob/main/sdk/rae
 
 ### `GridExtension`
 
-raea's grid over a StandardMaterial, as an ExtendedMaterial's extension (engine/render grid.rs):
+raea's grid over a StandardMaterial, as an ExtendedMaterial's extension (engine/runtime/render grid.rs):
 
 Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::grid::Grid>>`.
 
@@ -144,7 +144,7 @@ Used in: [3d/lightmaps](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/
 
 ### `ProceduralExtension`
 
-raea's procedural surface over a StandardMaterial, as an ExtendedMaterial's extension (systems/procmat):
+raea's procedural surface over a StandardMaterial, as an ExtendedMaterial's extension (engine/systems/procmat):
 
   <ExtendedMaterial base={<StandardMaterial />} extension={<ProceduralExtension pattern="brick" dirt={0.3} />} />
 
@@ -265,7 +265,7 @@ Also takes the props of [`StandardMaterialProps`](#standardmaterialprops) (`mate
 A simulated volume: density and heat in a box, put in by its sources and puffs, lifted by heat, weighed down,
 carried by the wind and its own curls, drawn lit and shadowed by itself. Smoke, a cloud or a contrail is a choice of
 these (examples/volumes).
-Simulated and raymarched by engine/render volume.rs:
+Simulated and raymarched by engine/runtime/render volume.rs:
 
 Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::volume::VolumeMaterial>`.
 
@@ -439,7 +439,7 @@ The props of [`PaintExtension`](#paintextension), tabled there.
 ### `ProceduralExtensionProps`
 
 raea's extension of StandardMaterial that draws a pattern on the GPU in place of its flat colour (the engine's
-Procedural MaterialExtension, systems/procmat): `pattern` (noise, wood, marble, stone, brick, tiles, fabric,
+Procedural MaterialExtension, engine/systems/procmat): `pattern` (noise, wood, marble, stone, brick, tiles, fabric,
 brushed, plaster) in `colors` with roughness `rough_a`/`rough_b`, features `scale` metres across, a `bump`; brick
 and tiles in `tile` [w, h] metre cells with `gap` metre joints in `gap_color`. Over it, each 0-1: `dust` on what
 faces up, `dirt` in joints, hollows, undersides and the floor line, `edges` worn lighter. The pattern overrides the

@@ -1,4 +1,4 @@
-# bench/results/*.json as the cost tables in docs/cloud-render.md: python3 bench/report.py from sdk/cloud.
+# tools/bench/results/*.json as the cost tables in docs/cloud-render.md: python3 tools/bench/report.py from sdk/cloud.
 # Prices are a container of 4 cores and 16 GiB (what the farm gives each GPU) at Modal's list price.
 
 import glob

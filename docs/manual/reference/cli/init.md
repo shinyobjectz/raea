@@ -2,7 +2,7 @@
 title: "raea init"
 summary: "Add a project's starting files where they're missing: edit.tsx, cuts.ts, components/ and AGENTS.md."
 order: 22
-sources: ["engine/cli/src/index.ts"]
+sources: ["apps/cli/src/index.ts"]
 ---
 
 `raea init` writes the files a project starts from, in the current folder, and only the ones that aren't there yet:

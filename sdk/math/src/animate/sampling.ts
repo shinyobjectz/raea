@@ -3,7 +3,7 @@ import { Easing } from "../easing";
 import { spring as springValue, measureSpring } from "../spring";
 import type { AnimTrack, Animation } from "../animate.gen";
 
-// ---- sampling here, for plain bun (the engine does this in Rust: core/animate/src/spec.rs, the same rules) ----
+// ---- sampling here, for plain bun (the engine does this in Rust: engine/core/animate/src/spec.rs, the same rules) ----
 
 const BACK1 = 1.70158, BACK2 = BACK1 * 1.525, BACK3 = BACK1 + 1;
 

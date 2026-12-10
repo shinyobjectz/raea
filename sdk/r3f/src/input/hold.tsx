@@ -1,5 +1,5 @@
 // A frame held while its R3F scene waits on a load (drei's <Environment>, useGLTF, useTexture: whatever suspends). The
-// scene renders under a Suspense whose fallback opens a hold on raea's frame (the entry's HOLD, runtime/bundle
+// scene renders under a Suspense whose fallback opens a hold on raea's frame (the entry's HOLD, engine/runtime/bundle
 // entry.rs): the frame isn't marked done while one is open, so a render never takes a frame from before its loads came
 // (the first frame of a film was the 2D alone). The last release wakes the frame: <R3F> draws it again with what loaded.
 import { Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";

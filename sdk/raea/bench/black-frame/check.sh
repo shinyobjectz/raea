@@ -15,7 +15,7 @@
 # Prints a line per case and fault (PASS or MISS) and exits 1 when any misses.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-. "$HERE/../../../../bench/lib/compare.sh"
+. "$HERE/../../../../tools/bench/lib/compare.sh"
 BIN=${RAEA_BIN:-raea}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-black-frame.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT

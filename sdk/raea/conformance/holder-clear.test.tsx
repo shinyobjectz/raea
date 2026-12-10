@@ -1,5 +1,5 @@
 // The 3D clears to its nearest holder's background, and a holder's new background is seen on the frame it changes:
-// the holders are kept across frames and worked out again when a holder's props change (runtime/react holders.rs
+// the holders are kept across frames and worked out again when a holder's props change (engine/runtime/react holders.rs
 // HolderCache). Runs where the release binary and ffmpeg are built and on PATH.
 import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";

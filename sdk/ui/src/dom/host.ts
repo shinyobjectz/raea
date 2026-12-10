@@ -88,7 +88,7 @@ export function hostElement(id: number, type: string, props: Record<string, unkn
 }
 
 /** An SVG element whose name is also a host kind (text, image, title): its create says so (`$ns`), so the host makes
- *  it in SVG's namespace; outside an <svg> those names are the host's own (systems/page/src/ops.rs in_svg). */
+ *  it in SVG's namespace; outside an <svg> those names are the host's own (engine/systems/page/src/ops.rs in_svg). */
 const SVG_AMBIGUOUS = new Set(["text", "image", "title"]);
 
 export function svgNs(el: Element_, props: Record<string, unknown>): Record<string, unknown> {

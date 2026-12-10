@@ -2,7 +2,7 @@
 title: "raea context"
 summary: "Print what to read before working on a project: its taste, brief and look, the floor and its modes' guides."
 order: 124
-sources: ["engine/cli/src/guide.rs", "apps/workspace/src/doctor.rs"]
+sources: ["apps/cli/src/guide.rs", "apps/workspace/src/doctor.rs"]
 ---
 
 `raea context` gathers, in reading order, everything an agent should read before it touches a project: the person's

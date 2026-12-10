@@ -128,7 +128,7 @@ export class LinearRgba {
 
 // a StandardMaterial's emissive as the old material takes it: a colour and its intensity. One made from a colour goes
 // as that colour; raw floats go as their hue at full strength (8-bit, as any colour row) times their brightest channel.
-// Its strength is Bevy's, as written (`emissive_nits`, core/scene emissive_power), not a 3d.tsx material's relative
+// Its strength is Bevy's, as written (`emissive_nits`, engine/core/scene emissive_power), not a 3d.tsx material's relative
 // emissiveIntensity: Bevy's bloom_3d glows at LinearRgba 150 and 1000.
 export function emissiveOf(e: string | LinearRgba): { emissive?: string; emissive_nits?: number } {
   if (typeof e === "string") return { emissive: e, emissive_nits: 1 };

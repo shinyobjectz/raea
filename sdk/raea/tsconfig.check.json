@@ -1,5 +1,5 @@
 {
-  "//": "bench/tsc.sh's check (docs/sdk.feature S8a): the SDK's library sources and the committed compositions typed as bun runs them (bun's own types, declaration files not re-checked). The packages' tsconfig.json is unchanged by it.",
+  "//": "tools/bench/tsc.sh's check (docs/sdk.feature S8a): the SDK's library sources and the committed compositions typed as bun runs them (bun's own types, declaration files not re-checked). The packages' tsconfig.json is unchanged by it.",
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "skipLibCheck": true,

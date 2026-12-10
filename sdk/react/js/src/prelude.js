@@ -9,7 +9,7 @@
   let seq = 1; const timers = new Map();
   g.setTimeout = (fn, ms = 0, ...args) => { const id = seq++; timers.set(id, { at: __raea_now() + Math.max(0, ms), fn, args }); return id; };
   g.clearTimeout = (id) => { timers.delete(id); };
-  // an interval re-arms before it runs (as engine/native's js.rs does), so a clearInterval inside it still stops it;
+  // an interval re-arms before it runs (as engine/runtime/native's js.rs does), so a clearInterval inside it still stops it;
   // it re-armed after only while its id was in `timers`, which __raea_timers had just deleted, so it ran once
   g.setInterval = (fn, ms = 0, ...args) => { const id = seq++; const ev = Math.max(1, +ms || 0); const t = { at: __raea_now() + ev, fn: () => { t.at = __raea_now() + ev; timers.set(id, t); fn(...args); }, args: [] }; timers.set(id, t); return id; };
   g.clearInterval = g.clearTimeout;

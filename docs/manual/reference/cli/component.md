@@ -2,7 +2,7 @@
 title: "raea make component"
 summary: "Copy a ready-made component or set into the project's components/, or the workspace's shared/components/, to use and change as your own."
 order: 103
-sources: ["engine/cli/src/index.ts", "engine/cli/src/registry.gen.ts", "engine/cli/src/catalog.ts"]
+sources: ["apps/cli/src/index.ts", "apps/cli/src/registry.gen.ts", "apps/cli/src/catalog.ts"]
 ---
 
 Components are ready-made pieces of a composition (captions, lower thirds, end cards and the like) and sets of them.

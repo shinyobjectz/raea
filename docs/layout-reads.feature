@@ -22,14 +22,14 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
     same layout. A ref then reads what the render and the checks read.
 
   How it works today, which the design has to fit:
-  - A composition's JS runs on its own thread (runtime/react/src/thread.rs). bevy-react sends each commit's ops as one
+  - A composition's JS runs on its own thread (engine/runtime/react/src/thread.rs). bevy-react sends each commit's ops as one
     JSON batch from `resetAfterCommit`, which is before React runs the layout effects. `__raea_flush` puts the batch on
     a channel and counts it (FLUSHED).
-  - On the main thread, `settle` (runtime/react/src/scene/settle.rs) steps the React App: `apply_commits` turns the
+  - On the main thread, `settle` (engine/runtime/react/src/scene/settle.rs) steps the React App: `apply_commits` turns the
     batches into entities, and settle waits on FLUSHED until the frame's marker lands. The marker is held while
     `__raeaHold.n` > 0.
-  - Only after that does the host sync its BevyPage from the React World and lay it out (runtime/export/src/
-    bevy_frame.rs; runtime/live/src/draw.rs; runtime/world/src/page.rs). `BevyPage::client_box(id)` already reads one
+  - Only after that does the host sync its BevyPage from the React World and lay it out (engine/runtime/export/src/
+    bevy_frame.rs; engine/runtime/live/src/draw.rs; engine/runtime/world/src/page.rs). `BevyPage::client_box(id)` already reads one
     element's box by React id.
   - `__raea_call` handlers have no World and no page. `page.viewBox` answers from a static the last layout wrote.
   - The ref handle is bevy-react's, `{ id, type, kind }`, or BevyCanvasElement for a `<canvas>`. sdk/raea/src/
@@ -45,8 +45,8 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
 
     @done
     Scenario: LR0. A harness runs snapcn's measuring components in raea and in Chrome
-      Given bench/layout-reads/check.sh runs a corpus: a folder of modules each exporting Comp, conf and props
-      And its own corpus, bench/layout-reads/probes, is raea's: a composition per DOM read, #54's repro first
+      Given tools/bench/layout-reads/check.sh runs a corpus: a folder of modules each exporting Comp, conf and props
+      And its own corpus, tools/bench/layout-reads/probes, is raea's: a composition per DOM read, #54's repro first
       And snapcn's components (MIT, pinned at 18b973d7) are a corpus the private tree's adapter makes, pointing their
         imports of the package they're written for at raea's own API, a name the public tree doesn't hold
       Then each composition renders at its first, middle and last frames, in raea (`raea render --at`, with its
@@ -99,10 +99,10 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         - The page is a parameter: `settle_with(app, want, secs, answer)`, where `answer` lays the host's page out
           from the World. Plain `settle` answers "this host lays no page out", so every host is still a choice
           LR2 makes.
-        - Each runtime has its own ask (runtime/react/src/layout.rs: a LayoutAsk resource in its App, the same Arc
+        - Each runtime has its own ask (engine/runtime/react/src/layout.rs: a LayoutAsk resource in its App, the same Arc
           on its JS thread). One process runs several runtimes: a render's 3D-rows pre-pass, and a bake's workers
           on threads. A shared ask would let one runtime's page answer another's read.
-        - The answer is raea-sys-page's snapshot, the one an app page's DOM already reads (runtime/dom now uses
+        - The answer is raea-sys-page's snapshot, the one an app page's DOM already reads (engine/runtime/dom now uses
           it too). With offsets it adds `o`, from blitz-dom's offset_rect and offsetParent: offsetLeft, offsetTop,
           offsetWidth, offsetHeight, the offsetParent's React id, and whether the element is a non-atomic inline.
         - The render and export answer from their frame's page: the still loop, the 3D loop and the fed render.
@@ -111,7 +111,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           3D-rows pre-pass (raea-bake's step_frames).
         - sdk/raea/src/page-layout.ts parses the answer once and keeps it until the next op_flush or raea-frame.
           A composition that never reads makes no snapshot.
-        - With LR3's getters, bench/layout-reads/probes pass against Chrome. In repro, "here" is at x 342 as in
+        - With LR3's getters, tools/bench/layout-reads/probes pass against Chrome. In repro, "here" is at x 342 as in
           Chrome (Inter at 64 px). geometry prints each value it read, and all match Chrome's words.
 
     @needs:LR1
@@ -119,11 +119,11 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
     Scenario: LR2. Every host that runs a composition answers
       Then each host below answers LR1's call, or states plainly why it can't:
         | host                    | where                                  |
-        | render and export       | runtime/export/src/bevy_frame.rs       |
-        | preview and live play   | runtime/live/src/draw.rs               |
-        | the world's page        | runtime/world/src/page.rs              |
-        | bake                    | runtime/bake                           |
-        | the lite entry          | runtime/bundle/src/entry.rs            |
+        | render and export       | engine/runtime/export/src/bevy_frame.rs       |
+        | preview and live play   | engine/runtime/live/src/draw.rs               |
+        | the world's page        | engine/runtime/world/src/page.rs              |
+        | bake                    | engine/runtime/bake                           |
+        | the lite entry          | engine/runtime/bundle/src/entry.rs            |
         | the portable bundle     | the iPhone's player                    |
         | an exported game        | raea-app-game's player                 |
       And in live play a read costs at most one frame's wait, which is stated with its measurement
@@ -131,7 +131,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         - Render and export, a bundle drawn by render_bundle (the portable bundle's player) and the fed render answer
           from their frame's page (LR1). The sound pass and the 3D rows' pre-pass draw no page and answer with no
           boxes (layout::nothing_drawn).
-        - Live play (preview, raea play, the app's stage and an exported game, all runtime/live step_inner) answers
+        - Live play (preview, raea play, the app's stage and an exported game, all engine/runtime/live step_inner) answers
           from its live page: settle_with syncs the page to the World mid-settle, lays it out and snapshots it.
         - Live play runs on raea's lite runtime (sdk/react/js/lite), which set no refs, so a ref was null there and
           a canvas drawn through one drew nothing. Lite's hosts now keep bevy-react's nodes (BevyElement,
@@ -164,7 +164,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         - The read is answered only when nothing is queued (raea-runtime-react's queued); until then the loop takes
           a commit a pass and checks the marker. Settling's gone and nudge (raea-runtime-shared stall.rs) are the
           watchdog.
-        - runtime/bake/tests/reads.rs: a hand-written bundle steps frames 0 to 3 and reads after the last, all
+        - engine/runtime/bake/tests/reads.rs: a hand-written bundle steps frames 0 to 3 and reads after the last, all
           queued before settle looks. Before: "made no progress on frame 0 for 5 s, its marker at frame 3 (done 3)".
           After: each frame's settle returns at that frame, 0.4 s for the four.
         - A repro shaped like the report (2160x3840, 30 fps, 752 frames: Sequences, an @font-face font, Imgs, the
@@ -201,7 +201,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           offsetParent, and offsetParent is the nearest positioned ancestor or the composition's root for the body.
         - getClientRects answers one rect, so an inline element's line fragments come joined. Per-line rects come
           with LR7's Range.
-        - bench/layout-reads/probes/geometry.tsx prints every read as words, and they match Chrome's: offset, client
+        - tools/bench/layout-reads/probes/geometry.tsx prints every read as words, and they match Chrome's: offset, client
           and border of a padded, bordered box; the bounds of a rotated box; the offsets and offsetParent of a box
           inside it; a span's offsets with client 0; and a scroller's scroll sizes.
         - The bundle crate was at its 2000-line limit: the stylesheet url() rewriter moved to raea-runtime-cssurls.
@@ -227,7 +227,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           hid that, so the patch renames it `nodeId`. raea's own readers of it (canvas2d, dom-reads, useEntity)
           read nodeId, and fall back to id on an unpatched bridge.
         - classList reads only: add, remove and toggle change the class, which is LR5's writing to an element.
-        - bench/layout-reads/probes/tree.tsx walks and queries a list and prints each answer, and the words match
+        - tools/bench/layout-reads/probes/tree.tsx walks and queries a list and prints each answer, and the words match
           Chrome's: children and querySelectorAll counts, siblings, closest's id, matches with a child combinator
           and :not, nth-child(odd), classList, dataset, getAttribute, contains, textContent, and the SyntaxError.
 
@@ -242,7 +242,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           composition's writes over it. A write sends an update op (style, styleUnset) at once. React's own update
           to a property the composition wrote takes it back.
         - page.layout takes { styles: [ids] }. The snapshot then carries s: {id: {property: value}}, from stylo's
-          computed values (engine/page read.rs computed_style: display, position, fonts, spacing, box sizes,
+          computed values (engine/runtime/blitz read.rs computed_style: display, position, fonts, spacing, box sizes,
           transform and the rest), serialized as Chrome serializes them (18px, rgb(51, 85, 170)).
           getComputedStyle reads it once per element per commit (page-layout.ts computedOf). A property the page
           doesn't answer falls back to the element's own style.
@@ -262,11 +262,11 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         putImageData)
       And with the same font, the width is within 0.5 px of Chrome's
       And 11-12, built:
-        - systems/canvas measure.rs: measureText is the text shaped by usvg as the canvas draws it (canvas.measure),
+        - engine/systems/canvas measure.rs: measureText is the text shaped by usvg as the canvas draws it (canvas.measure),
           its advance and font box usvg's layout box, its ink the glyphs' outlines. getImageData draws the context's
           list on a bitmap of its own and reads it back (canvas.read); putImageData writes its pixels as they are.
           raea-runtime-canvas serves them as natives, reached through @raea/ui's wire (canvas2d.ts __ui_sync).
-        - raea's bundled faces (Inter and the rest) now reach usvg's font database too (systems/fonts), so a canvas
+        - raea's bundled faces (Inter and the rest) now reach usvg's font database too (engine/systems/fonts), so a canvas
           measures and draws in them, not a fallback: the probe's width had been 314.6 against Chrome's 368.8.
         - probes/measure.tsx matches Chrome: the width exactly, ink and font box within 0.8 px, the pixels read back
           equal. orb-swarm (putImageData) passes.
@@ -320,7 +320,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           A hold waiting on a size there could never end, so on that answer the pass's holds are released and later
           ones don't hold (hold.ts noPage).
         - The harness's Chrome ran no rendering step: a headless --dump-dom under --virtual-time-budget fires neither
-          requestAnimationFrame nor ResizeObserver. bench/layout-reads/chrome.ts drives the same Chrome through
+          requestAnimationFrame nor ResizeObserver. tools/bench/layout-reads/chrome.ts drives the same Chrome through
           Playwright in real time. probes/observe.tsx then matches Chrome (0.1 px).
 
   Rule: the frame waits for the measure
@@ -342,7 +342,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           the hold's own timeout. A frame whose marker is at the frame but not done now waits up to HOLD_SECS
           (120 s), then fails saying it was held. The same applies to <R3F> scenes that never finish loading,
           which used to fail at 20 s.
-        - bench/layout-reads/probes/hold.tsx holds its frame, sets its words after a 300 ms timer, and continues.
+        - tools/bench/layout-reads/probes/hold.tsx holds its frame, sets its words after a 300 ms timer, and continues.
           The frames match Chrome's words. A composition whose hold is never continued fails in 2.6 s with its
           label (timeout 2000 ms).
         - The manual has a page for it, docs/manual/reference/sdk/hold.md.

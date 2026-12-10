@@ -2,7 +2,7 @@
 title: "raea export"
 summary: "The composition as a CapCut draft ready in its timeline: its footage and sounds as clips of their own files at their trims and gains, everything raea draws as transparent overlay clips above them."
 order: 6
-sources: ["engine/cli/src/cli.rs"]
+sources: ["apps/cli/src/cli.rs"]
 ---
 
 The composition as a CapCut draft ready in its timeline: its footage and sounds as clips of their own files at their trims and gains, everything raea draws as transparent overlay clips above them.

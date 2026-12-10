@@ -2,7 +2,7 @@
 // (branding/bevy_bird_dark.png) as a Sprite in the middle with the example's SpriteMaterial<DissolveMaterial>, its
 // assets/shaders/sprite_material.wesl as written (simplex noise against `amount`, a burn edge 0.05 wide in
 // LinearRgba(1, 0.66, 0)), and "Space to dissolve" in Bevy's default font at the top left. Space (the input script,
-// bench/bevy-parity/input/sprite_material.json) starts it dissolving, and again appearing: dissolve_on_input and
+// tools/bench/bevy-parity/input/sprite_material.json) starts it dissolving, and again appearing: dissolve_on_input and
 // update_dissolve as the example runs them, `amount` the progress added up by each update's delta, in f32. A Camera2d
 // on Bevy's default clear colour, in Bevy's default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile, useGameState, useInput } from "raea";

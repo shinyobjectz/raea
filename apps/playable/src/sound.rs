@@ -1,5 +1,5 @@
 //! A playable's generated sounds (docs/playables.feature PA6). A game's `sao(...)` effects and TokenSynth notes are
-//! made by the native renderer the first time a render meets them (runtime/sound: raea's asset store, beside the edit).
+//! made by the native renderer the first time a render meets them (engine/runtime/sound: raea's asset store, beside the edit).
 //! A playable makes no requests, so the export makes each one the game describes (sdk/playable walk.ts lists them,
 //! each with its model, prompt, seed and params as the renderer passes them, so the store's cache is shared with
 //! renders) and carries it in the page as a data URL under its src (`asset:sao/...`), AAC at 64 kb/s mono when FFmpeg

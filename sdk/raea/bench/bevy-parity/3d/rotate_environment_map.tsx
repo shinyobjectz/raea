@@ -5,7 +5,7 @@
 // fov, HDR and AcesFitted, carrying Pisa's Skybox at brightness 5000 and its prefiltered EnvironmentMapLight at 2000.
 // rotate_skybox_and_environment_map turns both by Quat::from_rotation_y(0.2 * elapsed) every update. In Bevy's
 // default 1280 x 720 window. Its clearcoat normal map needs raea built with raea-sys-material's multi-layer feature
-// (Bevy's pbr_multi_layer_material_textures, off by default), so bench/bevy-parity/runs.tsv leaves it out until that
+// (Bevy's pbr_multi_layer_material_textures, off by default), so tools/bench/bevy-parity/runs.tsv leaves it out until that
 // is the default.
 import { Composition, registerRoot, staticFile, useCurrentFrame } from "raea";
 import { ToneMapping } from "raea/3d";

@@ -290,7 +290,7 @@ function put(k: string, v: unknown) {
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36";
 
 /** The navigator's words for the system raea's window runs on (globalThis.__raea_window.os, std's name, set before the
- *  page's bundle: raea engine/page/window chrome.rs); a Mac's when there's no window (a render). Until 0.1.8 a Windows
+ *  page's bundle: raea engine/runtime/blitz/window chrome.rs); a Mac's when there's no window (a render). Until 0.1.8 a Windows
  *  PC's page said MacIntel, and a library that picks ⌘ or Ctrl by navigator.platform (CodeMirror's and ProseMirror's
  *  Mod-) took Ctrl+Z, Ctrl+C and Ctrl+V as a Mac's. Read when asked, so the window's word, set later than this, counts. */
 export function navigatorSystem(os = (globalThis as { __raea_window?: { os?: string } }).__raea_window?.os): { userAgent: string; platform: string; data: string } {
@@ -437,11 +437,11 @@ export function install() {
   // a key the focused element doesn't hear (or with nothing focused) comes as the host's own keydown: to body
   wire.on("keydown", (v) => run(() => key(S.active ?? body, v)));
   wire.on("keyup", (v) => run(() => keyUp(S.active ?? body, v)));
-  // an img's, video's or audio's source loaded, decoded or seeked (runtime/js src/media_html.rs)
+  // an img's, video's or audio's source loaded, decoded or seeked (engine/runtime/js src/media_html.rs)
   wire.on("media", (v) => run(() => mediaNews(v as MediaNews & { id: number })));
-  // document.fonts: the host's word that no @font-face face is still loading (engine/page host.rs)
+  // document.fonts: the host's word that no @font-face face is still loading (engine/runtime/blitz host.rs)
   wire.on("fonts.ready", () => run(() => fontWaits.splice(0).forEach((done) => done())));
-  // the host's events for this root are Chrome's from now on (runtime/js host.rs: default actions after the
+  // the host's events for this root are Chrome's from now on (engine/runtime/js host.rs: default actions after the
   // handlers, keyup, a secondary press's pointerdown, moves on hover)
   wire.emit("dom", true);
   // the root hears what the document needs from the start (a press anywhere ends a focus, starts a click)

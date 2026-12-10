@@ -18,9 +18,9 @@ muxide: vendor/muxide, MIT OR Apache-2.0 (its LICENSE-MIT and LICENSE-APACHE).
 animato (MIT OR Apache-2.0), usvg and resvg (Apache-2.0 OR MIT), mediabunny (MPL-2.0, used unmodified), manifold-rust
 (Apache-2.0), Bevy (MIT OR Apache-2.0) and the other crates and packages in each Cargo.lock and package.json, each under its own licence.
 
-The Windows build (docs/ports.feature PT20) adds: junction 1.4.2 (MIT, node_modules' links in io/npm) and windows-sys
-0.61.2 (Microsoft, MIT OR Apache-2.0, in io/trace); every build has dunce 1.0.5 (CC0-1.0 OR MIT-0 OR Apache-2.0, plain
-paths for Windows in runtime/bundle). Its bin\ also carries, each with its licence beside it (tools/release/win-bundle.sh):
+The Windows build (docs/ports.feature PT20) adds: junction 1.4.2 (MIT, node_modules' links in engine/io/npm) and windows-sys
+0.61.2 (Microsoft, MIT OR Apache-2.0, in engine/io/trace); every build has dunce 1.0.5 (CC0-1.0 OR MIT-0 OR Apache-2.0, plain
+paths for Windows in engine/runtime/bundle). Its bin\ also carries, each with its licence beside it (tools/release/win-bundle.sh):
   Microsoft's Visual C++ runtime (vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll, msvcp140_1.dll), redistributed
   under Microsoft's Visual Studio licence terms; ONNX Runtime's onnxruntime.dll (Microsoft, MIT);
   FFmpeg 9.0.2 (ffmpeg.exe, ffprobe.exe; LGPL-2.1-or-later), built from FFmpeg's release with FFmpeg's own code, zlib
@@ -32,15 +32,15 @@ paths for Windows in runtime/bundle). Its bin\ also carries, each with its licen
   its licence terms (dxc-LICENSE-MS.txt; its LLVM parts under dxc-LICENSE-LLVM.txt and dxc-LICENSE-MIT.txt).
 The Windows app adds Git for Windows with Git LFS (dugite-native; GPLv2 and its parts' licences, in git\), which raea
 runs as a separate program; its complete corresponding source is published as the release tools-git-<tag>-sources.
-raea.exe, on a PC with no Git, fetches the same build once into its tools cache (io/assets git()).
+raea.exe, on a PC with no Git, fetches the same build once into its tools cache (engine/io/assets git()).
 The Windows and Linux builds' JavaScript engine, QuickJS (rquickjs, MIT), carries FormatJS's Intl polyfills (MIT,
 Copyright FormatJS) and the Unicode CLDR locale data they're made with (Unicode-3.0), packed in
-runtime/jsengine/js/intl.pack; both licences are in runtime/jsengine/js/intl/LICENSE-FormatJS.md and in the pack.
-The native target (engine/rune, docs/targets.feature) builds on Rune (https://github.com/anomalyco/rune, Copyright
+engine/runtime/jsengine/js/intl.pack; both licences are in engine/runtime/jsengine/js/intl/LICENSE-FormatJS.md and in the pack.
+The native target (engine/runtime/rune, docs/targets.feature) builds on Rune (https://github.com/anomalyco/rune, Copyright
 2026 Anomaly, MIT; LICENSES/rune-0.0.1/repository-LICENSE): rune, rune-kit and their crates, by a pinned rev.
 
 ---- the plugin catalog's crates (tools/licenses.sh; don't edit by hand) ----
-The plugin catalog (engine/bevy-plugins, built with tools/bevy-plugins.sh) and the native target's host (engine/rune,
+The plugin catalog (engine/runtime/bevy-plugins, built with tools/bevy-plugins.sh) and the native target's host (engine/runtime/rune,
 raea-rune-host) bring in these crates beyond raea's own build. Each is under its own licence, its files in
 LICENSES/<crate>-<version>/.
   accesskit_atspi_common 0.21.1: MIT OR Apache-2.0

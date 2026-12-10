@@ -1,6 +1,6 @@
 // Bevy v0.20.0 examples/movement/smooth_follow.rs in raea's TSX (docs/control.feature FC0a): a 12 m plane of
 // srgb(0.3, 0.15, 0.3) at y = -2.5, a blue 0.3 m sphere walking at 5 m/s to random points in a 4 m box and a red one
-// smooth_nudging after it (bench/bevy-parity/lib/smooth_follow.ts, bevy_math's run bit for bit), a shadowed
+// smooth_nudging after it (tools/bench/bevy-parity/lib/smooth_follow.ts, bevy_math's run bit for bit), a shadowed
 // 15 000 000 lm PointLight at (4, 8, 4), and the camera at (-2, 3, 5) looking at the origin, in Bevy's default
 // 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, useCurrentFrame } from "raea";

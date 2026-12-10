@@ -86,7 +86,7 @@ export function local(position: Vec3, rotation: Vec3, scale: number | Vec3, q?: 
   const ry: Mat4 = [cy, 0, -syr, 0, 0, 1, 0, 0, syr, 0, cy, 0, 0, 0, 0, 1];
   const rx: Mat4 = [1, 0, 0, 0, 0, cx, sxr, 0, 0, -sxr, cx, 0, 0, 0, 0, 1];
   const rz: Mat4 = [cz, szr, 0, 0, -szr, cz, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-  // Euler XYZ, as the engine composes a part's rotation (runtime/scene `local`)
+  // Euler XYZ, as the engine composes a part's rotation (engine/runtime/scene `local`)
   const r = mul(mul(rx, ry), rz);
   const s: Mat4 = [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, 0, 0, 0, 1];
   const m = mul(r, s);

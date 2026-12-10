@@ -10,10 +10,10 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
     - `raea project new` (apps/workspace/src/workspace.rs new_project) makes brief.ts, AGENTS.md, media/, brand/, out/.
       Compositions and components are loose .tsx at the project's root, told apart by `raea project scan` (PJ8).
     - Agents made parts/ by hand in stay and orientation (scene pieces); nothing scaffolds it. "Parts" is otherwise
-      raea's own sets: `raea make component add reel` copies examples/parts/reel into components/reel/ (engine/cli index.ts,
+      raea's own sets: `raea make component add reel` copies examples/parts/reel into components/reel/ (apps/cli index.ts,
       registry.gen.ts from tools/pack.ts).
     - The workspace root has controllers/ (PJ2) and artifacts/; 11-07 (docs/organize.md) made controllers per project.
-    - The engine's loader (engine/modules resolve) takes relative imports inside the space and prebuilt libraries by
+    - The engine's loader (engine/runtime/modules resolve) takes relative imports inside the space and prebuilt libraries by
       name; anything else is refused (UnknownLibrary, OutsideSpace). PJ8's lint flags a component imported from
       outside the project's folder.
 
@@ -55,8 +55,8 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
     Then the engine's loader resolves it to the workspace's shared/components/desk.tsx (walking up to .raea/workspace),
       as it resolves a relative import, with the same extensions and index files
     And a render, `raea check`, `raea context` and the app's Compositions page all read it the same way: the bundler
-      that copies an edit (runtime/bundle outside.rs) copies what it imports from shared/ beside it, and the one that
-      bundles a script where it lives (engine/bundle script.rs) resolves it from the importer (raea_io_home::shared).
+      that copies an edit (engine/runtime/bundle outside.rs) copies what it imports from shared/ beside it, and the one that
+      bundles a script where it lives (apps/bundle script.rs) resolves it from the importer (raea_io_home::shared).
       0.1.7's render left @shared/ to the bundler, which took it for a package: "Can't find variable:
       _shared_components_badge" before the first frame, though tsc passed and raea's skill says to import this way
     And TypeScript resolves it too: the project's tsconfig (made by `raea project new`, kept by `raea doctor --fix`)

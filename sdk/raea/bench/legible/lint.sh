@@ -1,7 +1,7 @@
 #!/bin/sh
 # Legibility lint for a render's words: every line WCAG AA readable against what's actually behind it, none on the
 # picture's focus, none in a letterbox bar, no box past the frame's edge and no centred line drawn off its centre
-# (systems/layout/src/legible.rs says how each is measured). Frames are sampled every EVERY seconds
+# (engine/systems/layout/src/legible.rs says how each is measured). Frames are sampled every EVERY seconds
 # (default 2) at 960x540, each painted twice: as rendered, and with its glyphs hidden (RAEA_TEXT=hidden); the
 # manifest says where each line is and its size. Prints one line per fault with its time, and exits 1 on any.
 #   sdk/raea/bench/legible/lint.sh EDIT.tsx FRAMES        (FRAMES: the composition's length in frames)

@@ -1,5 +1,5 @@
 //! A shot's frames made by another engine, numbered from DIR/0000.png (docs/blender.feature BL36, docs/godot.feature
-//! GD11): what <BlenderShot> and <GodotShot> show, made through their native calls (runtime/react's scene/shots.rs).
+//! GD11): what <BlenderShot> and <GodotShot> show, made through their native calls (engine/runtime/react's scene/shots.rs).
 //!   raea blender shot SCRIPT.ts|FILE.blend -o DIR --frames N [--fps F] [--size WxH] [--file FILE.blend]
 //!     [--engine eevee|cycles|workbench] [--samples S] [--transparent] [--timeout S] [-- ARGS]
 //!   raea godot shot SCRIPT.ts|res://SCENE.tscn [--project DIR] -o DIR --frames N [--fps F] [--size WxH] [--scene res://X]

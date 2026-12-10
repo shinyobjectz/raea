@@ -8,7 +8,7 @@
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The session's inbox, named as `raea show` names it (engine/cli/src/show.ts posterOf): the harness's name and the
+/// The session's inbox, named as `raea show` names it (apps/cli/src/show.ts posterOf): the harness's name and the
 /// first eight of its session id.
 pub fn name(agent: &str, v: &Value) -> Option<String> {
     let session = v["session_id"].as_str().map(String::from).or_else(|| std::env::var("CLAUDE_CODE_SESSION_ID").ok()).filter(|s| !s.is_empty())?;

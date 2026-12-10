@@ -314,7 +314,7 @@ mod tests {
             "WARNING: 3 RIDs of type \"CanvasItem\" were leaked.",
             "     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2678)",
             "WARNING: ObjectDB instances leaked at exit (run with --verbose for details).",
-            "     at: cleanup (core/object/object.cpp:2378)",
+            "     at: cleanup (engine/core/object/object.cpp:2378)",
         ] {
             assert_eq!(c.line(l), None, "{l}");
         }

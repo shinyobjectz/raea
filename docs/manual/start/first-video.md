@@ -2,7 +2,7 @@
 title: "Your first video"
 summary: "Write a composition in one TSX file, look at three of its frames, and render it to an MP4."
 order: 2
-sources: ["sdk/raea/src/index.tsx", "engine/cli/src/usage.rs"]
+sources: ["sdk/raea/src/index.tsx", "apps/cli/src/usage.rs"]
 ---
 
 After this page you will have written a three-second vertical video in TypeScript and React, looked at its frames,

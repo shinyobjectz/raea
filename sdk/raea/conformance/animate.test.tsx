@@ -1,5 +1,5 @@
 // Declared animation (<Animate>, moves, tracks, timelines): what crosses to the engine, and the same tracks sampled
-// here under plain bun. The engine samples them in Rust (core/animate/src/spec.rs); these expected values are the ones its
+// here under plain bun. The engine samples them in Rust (engine/core/animate/src/spec.rs); these expected values are the ones its
 // own tests check, so the two agree.
 import { describe, expect, test } from "bun:test";
 import {

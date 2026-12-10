@@ -112,7 +112,7 @@ const VISIBILITY_RANGE_UNIFORM_BUFFER_SIZE: u32 = 64u;
 @group(0) @binding(38) var dfg_lut_sampler: sampler;
 }
 
-// raea: the sun's far shadow map and where it lies (mesh_view_bindings.rs RaeaFarSun; raea's systems/rt far.rs), read
+// raea: the sun's far shadow map and where it lies (mesh_view_bindings.rs RaeaFarSun; raea's engine/systems/rt far.rs), read
 // past the last cascade by raea-sys-lod's shadows.wesl. Texel (i, j) is the column of the sun's view whose ray runs
 // through u (i + 0.5) + v (j + 0.5) texels, kept at (i mod n, j mod n), so the map follows the eye without moving what
 // it holds; each holds how high along the sun its ray first hit (-1e9: nothing).

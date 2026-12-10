@@ -1,5 +1,5 @@
 #!/bin/bash
-# The plugin catalog's and the native host's third-party crates' licences (docs/release.feature RL2). The catalog (engine/bevy-plugins, every
+# The plugin catalog's and the native host's third-party crates' licences (docs/release.feature RL2). The catalog (engine/runtime/bevy-plugins, every
 # declared plugin on) pulls in crates a plain raea build doesn't; each of those ships in the public tree with its own
 # licence files, copied from its source into LICENSES/<crate>-<version>/, and is listed in NOTICE between the markers
 # below, with its version and licence expression. A crate that ships no licence file gets LICENSE.txt naming the
@@ -19,7 +19,7 @@ END="---- end of the plugin catalog's crates ----"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-feats=$(sed -n '/^\[features\]/,/^\[/p' engine/bevy-plugins/Cargo.toml | grep -oE '^[a-z0-9_]+ =' | cut -d' ' -f1 | grep -v '^default$' | sed 's|^|raea-bevy-plugins/|' | paste -sd, -)
+feats=$(sed -n '/^\[features\]/,/^\[/p' engine/runtime/bevy-plugins/Cargo.toml | grep -oE '^[a-z0-9_]+ =' | cut -d' ' -f1 | grep -v '^default$' | sed 's|^|raea-bevy-plugins/|' | paste -sd, -)
 cargo metadata --format-version 1 --locked --offline --features "$feats" > "$tmp/all.json"
 cargo metadata --format-version 1 --locked --offline > "$tmp/base.json"
 
@@ -30,7 +30,7 @@ reach='(.resolve.nodes | map({key: .id, value: [.deps[]?.pkg]}) | from_entries) 
   | {seen: [$r], todo: [$r]}
   | until(.todo == []; ([.todo[] as $id | $n[$id][] | select(. != $s)] | unique) as $next | ($next - .seen) as $new | {seen: (.seen + $new), todo: $new})
   | .seen[]'
-# and the native target's host (engine/rune: Rune and its crates), which ships beside raea (docs/targets.feature T1f)
+# and the native target's host (engine/runtime/rune: Rune and its crates), which ships beside raea (docs/targets.feature T1f)
 { jq -r --arg root raea-bevy-plugins --arg skip - "$reach" "$tmp/all.json"; jq -r --arg root raea-rune-host --arg skip - "$reach" "$tmp/base.json"; } | sort -u > "$tmp/catalog"
 # raea's own build as Windows and Linux make it: the macOS raea carries the catalog too (docs/nobuild.feature NB4a),
 # and its crates keep their licence files here for it
@@ -86,7 +86,7 @@ mkdir -p "$out/LICENSES/texts"
 for keep in Apache-2.0.txt; do [ -f "LICENSES/$keep" ] && cp "LICENSES/$keep" "$out/LICENSES/"; done
 {
   echo "$BEGIN"
-  echo "The plugin catalog (engine/bevy-plugins, built with tools/bevy-plugins.sh) and the native target's host (engine/rune,"
+  echo "The plugin catalog (engine/runtime/bevy-plugins, built with tools/bevy-plugins.sh) and the native target's host (engine/runtime/rune,"
   echo "raea-rune-host) bring in these crates beyond raea's own build. Each is under its own licence, its files in"
   echo "LICENSES/<crate>-<version>/."
   while read -r c; do

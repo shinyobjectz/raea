@@ -95,7 +95,7 @@ Put these beside the camera, once each:
   gamma, gain, lift}` (1, 1, 1, 1, 0 keep it); `temperature` warms (+) or cools (-) by about 0.03 a step; `vignette` is
   0..1 or `{intensity, radius, smoothness, color}`; `aberration` 0.002–0.005 is a lens's fringe. Like every effect,
   it's each frame's own: keep one across a film so it looks of a piece, give a shot its own, or ramp it from the
-  frame. `bench/rerender/film.tsx` and its `shots.tsx` (in a raea checkout) are the worked example: six shots, each
+  frame. `tools/bench/rerender/film.tsx` and its `shots.tsx` (in a raea checkout) are the worked example: six shots, each
   with its own sky, fog, bloom, grade or depth of field, in one composition.
 
 ## Composition passes: leaving part of the frame out of an effect

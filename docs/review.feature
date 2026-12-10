@@ -11,7 +11,7 @@ Feature: Reviewing a video in raea's player: comments written on the picture, ev
       Posted pins show on the picture at every moment of the video, not at their own.
     - Select (P) picks from item.parts: one fixed box per part for the whole video. Only the demo fixtures fill it; a
       real render never does (canPick is true, the list is empty), so nothing can be picked.
-    - The render manifest (engine/page motion.rs) gives each text run and video a box per frame, and with E2's stamps
+    - The render manifest (engine/runtime/blitz motion.rs) gives each text run and video a box per frame, and with E2's stamps
       (docs/editing.feature, branch stamps-wip, parked) the JSX that drew it. 3D entities, images, shapes and plain
       elements aren't in it, and 3D JSX isn't stamped (stamp.rs leaves R3F and bevy-react tags alone).
 
@@ -34,8 +34,8 @@ Feature: Reviewing a video in raea's player: comments written on the picture, ev
 
   Background:
     Given the player's code is apps/app src/detail (Frame.tsx, views/Watch.tsx, player.tsx, blocks/Review.tsx), the
-      manifest's is engine/page (motion.rs), the 3D pass's is engine/render (engine/aov.rs is RT1's depth and motion),
-      and the stamps' is engine/bundle (stamp.rs, on stamps-wip)
+      manifest's is engine/runtime/blitz (motion.rs), the 3D pass's is engine/runtime/render (engine/aov.rs is RT1's depth and motion),
+      and the stamps' is apps/bundle (stamp.rs, on stamps-wip)
     And Rust changes go through the lanes' build rules (announce, `lane build --`, no edits under a peer's build)
 
   Rule: R1. Comments are written, read and answered on the picture (app only)
@@ -80,7 +80,7 @@ Feature: Reviewing a video in raea's player: comments written on the picture, ev
     # NAME.layers (v1: gzip, RAEALAYR, header JSON, per frame u32 N runs of u16 value + u16 count, N=0 repeats; a
     # parent as its key or index; "at" for a render of chosen moments), Select outlines a layer by its mask shape (text
     # by its box, and preferred within 2 mask px since its mask is glyph-exact), a pin follows its layer. The engine's
-    # first file (issues lane, stamps-wip: systems/layers, bench/layers/compare.sh) has the 12 page layers of the
+    # first file (issues lane, stamps-wip: engine/systems/layers, tools/bench/layers/compare.sh) has the 12 page layers of the
     # conformance composition at IoU >= 0.977 against the hide-and-diff oracle; the 3D half is next. `--layers` and its
     # manual entry land with stamps-wip; the app's export passes it once that raea ships (R2c's toggle).
 

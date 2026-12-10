@@ -92,7 +92,7 @@ surface (image-based lighting), and with `background` the panorama as the sky. P
 frame; its src, intensity, rotation and background may change from frame to frame (a cut from a hall to a street).
 With `room` in place of a panorama it is three.js's RoomEnvironment, soft studio light with no file.
 Bevy's EnvironmentMapLight with maps already filtered is <EnvironmentMapLight>.
-Its panorama is filtered by Bevy's generator and, with `background`, drawn as the sky (engine/render
+Its panorama is filtered by Bevy's generator and, with `background`, drawn as the sky (engine/runtime/render
 environment.rs):
 
 Bevy: `bevy_light::probe::GeneratedEnvironmentMapLight. Bevy's Skybox from its own cubemap is <Skybox>.`.
@@ -170,7 +170,7 @@ Used in: [3d/rect_light](https://github.com/shinyobjectz/raea/blob/main/sdk/raea
 
 Shadow quality for every light in the Canvas3D: map size, the sun's cascades, biases, filtering. Put it inside the
 Canvas3D, once; each frame's is its own. mapSize sets both shadow maps' size, filter the camera's
-filtering, and the cascade props the sun's cascades (engine/render scene3d.rs):
+filtering, and the cascade props the sun's cascades (engine/runtime/render scene3d.rs):
 
 Bevy: `bevy_light::directional_light::DirectionalLightShadowMap`, `bevy_light::point_light::PointLightShadowMap`, `bevy_light::ShadowFilteringMethod`, `bevy_light::cascade::CascadeShadowConfig`.
 
@@ -350,7 +350,7 @@ Used in: [3d/shadow_caster_receiver](https://github.com/shinyobjectz/raea/blob/m
 
 ### `UNITS`
 
-The engine's one relative unit left (core/scene props.rs ENV): an Environment of 1 is its panorama times 1000 cd/m².
+The engine's one relative unit left (engine/core/scene props.rs ENV): an Environment of 1 is its panorama times 1000 cd/m².
 Lights are given in Bevy's own units.
 
 ## Types

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flat <Screen>s (sdk/raea/src/screen.tsx) drawn as their pages: bench/screens/edit.tsx rendered as a folder of stills
+# Flat <Screen>s (sdk/raea/src/screen.tsx) drawn as their pages: tools/bench/screens/edit.tsx rendered as a folder of stills
 # (--at, the path that drew every screen as bare glass until 10-22), as one still, and played live, then checked:
 #   - frame 0's page at its own colours (#ff3030 under no tone curve), not black or the glass's grey-green
 #   - frames 2 and 3: a see-through page (#ffffff00) shows the blue screen behind it, its white card stays white, also
@@ -11,7 +11,7 @@ set -u
 cd "$(dirname "$0")/../.."
 . ../../bench/lib/compare.sh
 BIN=${RAEA_BIN:-../../target/release/raea}
-EDIT=bench/screens/edit.tsx
+EDIT=tools/bench/screens/edit.tsx
 OUT=${TMPDIR:-/tmp}/raea-screens-check
 rm -rf "$OUT" && mkdir -p "$OUT"
 status=0

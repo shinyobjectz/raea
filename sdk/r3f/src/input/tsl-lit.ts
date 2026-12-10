@@ -2,7 +2,7 @@
 // Lambert, Phong or toon one) with nodes of its own, lit by Bevy's lights and shadows instead of three's. three's
 // builder still writes the whole surface (colorNode, opacityNode, normalNode, roughnessNode, metalnessNode,
 // emissiveNode, the vertex moved by positionNode), but with no lights of three's: the material's output is replaced
-// (three's `context.getOutput`) by four values for the engine, which systems/three-shader's surface.rs hands to Bevy's
+// (three's `context.getOutput`) by four values for the engine, which engine/systems/three-shader's surface.rs hands to Bevy's
 // PbrInput and lights as raea's StandardMaterial is lit:
 //   base      the colour and opacity (three's DiffuseColor)
 //   normal    xyz the normal in view space (three's normalView), w the roughness three lights with (Roughness)

@@ -437,7 +437,7 @@ function escapeHtml(s: string) {
 }
 
 function setScroll(el: Element_, box: number[], prop: string, at: number, wrote: number) {
-  // held to a hundredth, as the host's geometry gives it back each frame (systems/page snapshot.rs), as Chrome snaps
+  // held to a hundredth, as the host's geometry gives it back each frame (engine/systems/page snapshot.rs), as Chrome snaps
   // a written offset to its pixels at once: read back finer, a write looked like a move the next frame took back, and a
   // spring that keeps what hasn't moved yet (use-stick-to-bottom's) threw its steps away and wrote every frame for good
   const v = Math.round(wrote * 100) / 100;

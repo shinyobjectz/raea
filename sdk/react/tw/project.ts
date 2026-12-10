@@ -1,6 +1,6 @@
 // bun project.ts SPACE THEME.css: the CSS for a raea project (`raea render`): the brand kit's variables (SPACE/brand/
 // brand.css, its @imports dropped: Blitz loads no remote CSS) then Tailwind 4.3.3 for every class any .tsx in the project
-// uses, with the brand theme (engine/cli/template/theme.css: class names onto --brand-* variables). Blitz honours an inline
+// uses, with the brand theme (apps/cli/template/theme.css: class names onto --brand-* variables). Blitz honours an inline
 // <style>, so the edit renders this as one (styles.gen.ts).
 import { compile } from "tailwindcss";
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";

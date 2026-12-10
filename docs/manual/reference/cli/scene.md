@@ -2,7 +2,7 @@
 title: "raea scene"
 summary: "Find floating, sunk and clipping 3D parts, say what each part rests on, meter a shot's light, hold every frame to the stage checks a render runs, and list each part's planned detail beside how large the frames show it."
 order: 47
-sources: ["apps/scene/src/lib.rs", "apps/scene/src/light.rs", "apps/scene/src/stage.rs", "apps/scene/src/lod.rs", "runtime/lod-plan/src/lib.rs", "runtime/lod-plan/src/report.rs", "runtime/lod-plan/src/plan.rs", "systems/stage/src/lib.rs", "systems/stage/src/clearance.rs", "systems/contact/src/lint.rs", "systems/contact/src/zfight.rs", "apps/scene/src/faults.rs", "apps/scene/src/seed.rs", "systems/notice/src/lib.rs", "apps/scene/src/motion.rs", "systems/motionfaults/src/lib.rs", "runtime/endchecks/src/faults.rs", "apps/scene/src/chars.rs"]
+sources: ["apps/scene/src/lib.rs", "apps/scene/src/light.rs", "apps/scene/src/stage.rs", "apps/scene/src/lod.rs", "engine/runtime/lod-plan/src/lib.rs", "engine/runtime/lod-plan/src/report.rs", "engine/runtime/lod-plan/src/plan.rs", "engine/systems/stage/src/lib.rs", "engine/systems/stage/src/clearance.rs", "engine/systems/contact/src/lint.rs", "engine/systems/contact/src/zfight.rs", "apps/scene/src/faults.rs", "apps/scene/src/seed.rs", "engine/systems/notice/src/lib.rs", "apps/scene/src/motion.rs", "engine/systems/motionfaults/src/lib.rs", "engine/runtime/endchecks/src/faults.rs", "apps/scene/src/chars.rs"]
 ---
 
 `raea scene` steps a composition's frames and measures its 3D scene without rendering pictures. `lint` reports
@@ -51,7 +51,7 @@ FAULT) and seen ones under that (maybe), counts the findings no camera sees, and
 with the finding's key. `--real KEY` and `--fine KEY` keep a verdict beside the project, and a finding the last run
 reported that is gone while both its parts remain is kept as fixed, so real. `raea scene faults train [FOLDER]` fits
 the model to every project's verdicts under FOLDER and keeps it in raea's models folder (notice/faults.json), which
-every run after uses. It reports how many verdicts it gets right fitted without each one's finding, and without each one's whole shot (a scene it hasn't seen). Until then it judges by a written prior (systems/notice/src/model.rs). See docs/notice.feature.
+every run after uses. It reports how many verdicts it gets right fitted without each one's finding, and without each one's whole shot (a scene it hasn't seen). Until then it judges by a written prior (engine/systems/notice/src/model.rs). See docs/notice.feature.
 
 `faults --clip` holds a character's motion to what a body does, frame by frame (raea-sys-motionfaults): a knee that
 gives and comes back in a snap while its foot stands (a buckle), a standing foot that slides or glides along the

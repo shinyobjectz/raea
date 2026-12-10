@@ -98,7 +98,7 @@ const note = (v: Verb) => (v.usage.map((u) => /\s{3}\((.*)\)\s*$/.exec(u)?.[1] ?
 function newHead(v: Verb): string {
   const s = note(v) || `What raea ${v.verb} does.`
   const sum = s.charAt(0).toUpperCase() + s.slice(1).replace(/\.?$/, ".")
-  return ["---", `title: ${JSON.stringify("raea " + typed(v))}`, `summary: ${JSON.stringify(sum)}`, `order: 0`, `sources: ${JSON.stringify(["engine/cli/src/cli.rs"])}`, "---", "", sum, "", ""].join("\n")
+  return ["---", `title: ${JSON.stringify("raea " + typed(v))}`, `summary: ${JSON.stringify(sum)}`, `order: 0`, `sources: ${JSON.stringify(["apps/cli/src/cli.rs"])}`, "---", "", sum, "", ""].join("\n")
 }
 
 const problems: string[] = []

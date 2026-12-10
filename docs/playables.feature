@@ -111,7 +111,7 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
     @done
     Scenario: PA4b. The tools resolve the SDK's names themselves
       Then sdk/playable/tools/alias.ts resolves raea, raea/<module> and @raea/<package> from sdk/tsconfig.base.json's
-        paths as engine/bundle's script.rs does, plus raea/playable and @raea/playable/*, as a Bun plugin for the bundle
+        paths as apps/bundle's script.rs does, plus raea/playable and @raea/playable/*, as a Bun plugin for the bundle
       And the lint's walk (tools/walk.ts) runs bundled after the game instead of imported by Bun's runtime, whose own
         tsconfig paths ("raea/*") catch raea/playable before any plugin
       And a game's own components in a project with no SDK tsconfig bundle as they render (mobile-ads' gates did not)
@@ -151,11 +151,11 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
     Scenario: PA8. Fonts inlined
       Given brick-rush's page asks for Inter, which a phone doesn't have (it fell back to a serif in the first check)
       Then the export inlines the subset of each font the page uses, as the native render draws it
-      # Status 12-03: built (apps/playable fonts.rs). The native page draws with core/fonts' faces (Fontsource latin
+      # Status 12-03: built (apps/playable fonts.rs). The native page draws with engine/core/fonts' faces (Fontsource latin
       #   subsets, Inter 400/700/900), each family it names aliased (Helvetica, Arial, SF Pro as Inter, Times as EB
       #   Garamond) and each weight drawn by the nearest face. The export inlines, for the page's default (Inter) and
       #   every family the game's script names that raea aliases, those same faces under that name, each face's weight
-      #   a range (Inter 1-550, 551-800, 801-1000) so the browser picks the face core/fonts `face` picks; a test holds
+      #   a range (Inter 1-550, 551-800, 801-1000) so the browser picks the face engine/core/fonts `face` picks; a test holds
       #   the two picks equal at every weight. Inter adds about 95 KB a page. Checked: brick-rush's weight-900 "Drag to
       #   play" draws the same face and weight in WebKit as in `raea render --frame` (it drew Inter SemiBold, then a
       #   serif, before); parity at frame 90 went from 8.4 to 6.1/255.
@@ -239,9 +239,9 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       Given Bevy's logic alone is 0.2 MB gzipped as wasm (PA0b)
       Then a game whose rules are Rust (raea/ecs's world, behind the ecs.* native calls) runs them in wasm in the
         playable, its world drawn by the light renderer
-      And the status (12-03): runtime/ecs builds as a cdylib for wasm32 (src/wasm.rs; sdk/playable/ecs/build.sh,
+      And the status (12-03): engine/runtime/ecs builds as a cdylib for wasm32 (src/wasm.rs; sdk/playable/ecs/build.sh,
         253 KB, 105 KB gzipped, no imports) into sdk/playable/src/host/ecs.wasm, with the hash of its sources beside it
-        (apps/playable's test fails when runtime/ecs changes and it isn't rebuilt). The lint's walk sees a World made;
+        (apps/playable's test fails when engine/runtime/ecs changes and it isn't rebuilt). The lint's walk sees a World made;
         the export carries the wasm and its entry loads host/ecs.ts before the game, so raea/ecs's calls (native.ts
         ecsCall) reach Bevy's world in the page as they reach it in the engine. World.copy() is a game's next state, and
         a store nothing holds frees its world. examples/playables/star-catch.tsx (spawn, aim and catch systems on a
@@ -252,7 +252,7 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
 
     @done
     Scenario: PA13. `raea playable`
-      Then the export is a raea CLI verb (apps/playable) on raea's own bundler, in process: engine/bundle gained
+      Then the export is a raea CLI verb (apps/playable) on raea's own bundler, in process: apps/bundle gained
         `minify` (Rolldown's minifier), `inline` (inline.rs: pictures, sounds, fonts and .glb as data URLs, a .bin as a
         Uint8Array) and package-folder aliases (`--alias three/=DIR`, three.js from the project's node_modules, else
         raea's own)
@@ -299,32 +299,32 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       #   from play.raea.io in a sandboxed frame in WebKit, ready and touch posted, the bytes as exported.
       #   Desktop: raea-feed #124: `raea show PAGE.html` posts a play item with a page, /host/playable serves it under
       #   the same policy, Playable.tsx draws it with pins. `raea show GAME.tsx --playable` exports the preview first
-      #   (engine/cli show.ts, native.ts). Checked: the real ACANA export served under the policy runs clean in WebKit.
+      #   (apps/cli show.ts, native.ts). Checked: the real ACANA export served under the policy runs clean in WebKit.
 
     Scenario: PA17. Video ad and playable side by side
       Then one shown game is both: its `raea render` (the video ad, played by its own hand) and its playable, one
         project in the review, so a creative test brief gets both formats from one file
 
     Scenario: PA18. brick-rush plays live in the native engine
-      Given bench/live-3d/corpus.sh skips brick-rush: under RAEA_LIVE3D_CHECK it panics on frame 1, because the fast
-        rows (runtime/scene/src/live.rs) carry the sun's rotation and the full rows don't
+      Given tools/bench/live-3d/corpus.sh skips brick-rush: under RAEA_LIVE3D_CHECK it panics on frame 1, because the fast
+        rows (engine/runtime/scene/src/live.rs) carry the sun's rotation and the full rows don't
       Then the fast and full rows agree on a light's transform, and brick-rush plays live and leaves the corpus's skips
-      # Status 12-03: the cause: the fast path (runtime/scene fast.rs `put`) rounded every column but a placement's
+      # Status 12-03: the cause: the fast path (engine/runtime/scene fast.rs `put`) rounded every column but a placement's
       #   to 6 decimals, a light's rotation quaternion too, while the full rows (parts.rs) write it exact; a sun that
       #   never moved differed on the first fast frame. A rotation and a colour column now go through exact on both.
-      #   runtime/scene/tests/live_light.rs panicked before the change and passes after; corpus.sh no longer skips
+      #   engine/runtime/scene/tests/live_light.rs panicked before the change and passes after; corpus.sh no longer skips
       #   brick-rush.
 
     @done
     Scenario: PA19. A brief that asks for a playable
       Given a brief's goal was a cut, a shot, a kit, a scene or rules, so a brief asking for a playable planned a cut
-      Then core/brief has a playable goal (playable.rs: the game's TSX, its name, networks, orientation, seconds, and the
+      Then engine/core/brief has a playable goal (playable.rs: the game's TSX, its name, networks, orientation, seconds, and the
         video ad too when asked) whose deliverables are what `raea playable` writes into out/playable/: each network's
         page or ZIP, the preview and the export's manifest (NAME.playable.json)
       And raea goal's playable pack reads that manifest at publish and done: every page under the 5 MB cap, the
         compositions in the orientations asked for (both unless the brief names one), every network written, and the
         game unchanged since its export
-      # Status 12-03: built (core/brief playable.rs, sdk/goal packs/playable.ts, `raea playable --name`, the manifest).
+      # Status 12-03: built (engine/core/brief playable.rs, sdk/goal packs/playable.ts, `raea playable --name`, the manifest).
       #   The generated declarations split in two to stay under 500 lines a file: brief.gen.ts re-exports
       #   brief-goal.gen.ts. raea cloud's Ideate and brief form write `playable({ playable: {...} })` (raea-platform).
 

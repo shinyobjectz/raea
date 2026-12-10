@@ -7,22 +7,22 @@ publish = false
 description = "raea scene lint|explain|faults|light|stage|lod: a composition's frames stepped without drawing and held to the contact, light and stage checks"
 
 [dependencies]
-raea-runtime-bundle = { path = "../../runtime/bundle" }
-raea-runtime-export = { path = "../../runtime/export" }
-raea-sys-contact = { path = "../../systems/contact" }
-raea-sys-light-meter = { path = "../../systems/light-meter" }
-raea-sys-stage = { path = "../../systems/stage" }
+raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
+raea-runtime-export = { path = "../../engine/runtime/export" }
+raea-sys-contact = { path = "../../engine/systems/contact" }
+raea-sys-light-meter = { path = "../../engine/systems/light-meter" }
+raea-sys-stage = { path = "../../engine/systems/stage" }
 # raea scene faults: whether a viewer would notice each lint finding, and the judge learning from verdicts
-raea-sys-notice = { path = "../../systems/notice" }
+raea-sys-notice = { path = "../../engine/systems/notice" }
 # raea scene faults --clip: a character's motion held to what a body does
-raea-sys-motionfaults = { path = "../../systems/motionfaults" }
-raea-sys-body = { path = "../../systems/body" }
+raea-sys-motionfaults = { path = "../../engine/systems/motionfaults" }
+raea-sys-body = { path = "../../engine/systems/body" }
 # each part's planned detail beside how large the frames show it (MK21, MK23)
-raea-runtime-lod-plan = { path = "../../runtime/lod-plan" }
+raea-runtime-lod-plan = { path = "../../engine/runtime/lod-plan" }
 # its results as Findings (docs/direction.feature DR3)
-raea-core-facts = { path = "../../core/facts" }
+raea-core-facts = { path = "../../engine/core/facts" }
 # camera clearance (MK16): the parts, their models' triangles, and the camera's point in space
-raea-core-scene = { path = "../../core/scene" }
+raea-core-scene = { path = "../../engine/core/scene" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
 dunce = "1"
 serde_json = "1"

@@ -1,5 +1,5 @@
 // A frame's 3D read from the page (docs/web-export.md M3): every `data-3d` element the SDK's components rendered, as
-// the tree raea-web reads (engine/web/src/scene.rs), in tree order. Each element keeps an id while it lives, and its
+// the tree raea-web reads (engine/runtime/web/src/scene.rs), in tree order. Each element keeps an id while it lives, and its
 // props and shape text go only when they changed since they were last sent: a ground's vertex buffer crosses once.
 
 export interface Part {

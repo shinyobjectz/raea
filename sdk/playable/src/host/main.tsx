@@ -47,7 +47,7 @@ function boot(make3d?: MakeDraw3d, makeSound?: MakeSound) {
   const d3 = make3d?.(canvas);
   // a still is silent
   const sound = fixed ? undefined : makeSound?.();
-  // raea/tone's graph and events, which the native entry renders beside the composition (runtime/bundle entry.rs)
+  // raea/tone's graph and events, which the native entry renders beside the composition (engine/runtime/bundle entry.rs)
   const ToneOut = (globalThis as { __raeaToneOut?: () => null }).__raeaToneOut;
   if (!d3) canvas.style.visibility = "hidden";
 

@@ -1,4 +1,4 @@
-# raea fix's own entries (read by systems/fixes, raea-sys-fixes): problems found and fixed in raea work,
+# raea fix's own entries (read by engine/systems/fixes, raea-sys-fixes): problems found and fixed in raea work,
 # searched before the library and shown first. Columns: problem, cause, fix, error text, domains, where and when found.
 # Add one when a fix was confirmed on a frame; remove one when the engine fixes its cause.
 Additive glow draws nothing	`unlit` shows only `base_color`, so an emissive on an unlit material is dropped	Leave `unlit` off an additive glow (`base_color="#000000" alpha_mode="Add" emissive=...`) and use `perceptual_roughness={1} reflectance={0}` instead.		raea 3d bevy	launch film, 11-09

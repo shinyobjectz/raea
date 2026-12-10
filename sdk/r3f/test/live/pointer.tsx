@@ -1,5 +1,5 @@
 // R3F's pointer events and drei's <OrbitControls> in a live play (docs/r3f.feature R3F27): the ball turns yellow under
-// the pointer and green once clicked, and a drag on the empty frame turns the camera. bench/render-play plays it with
+// the pointer and green once clicked, and a drag on the empty frame turns the camera. tools/bench/render-play plays it with
 // pointer.json's input and renders the input it logged: the same frames (render = play).
 import { useState } from "react";
 import { Composition, registerRoot } from "raea";

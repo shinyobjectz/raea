@@ -1,5 +1,5 @@
 // bevy_image's TextureAtlasBuilder: pictures packed into one atlas, which raea-sys-sprite builds with Bevy's own
-// builder (systems/sprite atlas.rs), each picture added in the order given (the packer's ties go by that order).
+// builder (engine/systems/sprite atlas.rs), each picture added in the order given (the packer's ties go by that order).
 import { samplerSpec, type SamplerSpec } from "./materials";
 
 /** What a <Sprite> takes to show a built atlas: the whole of it, or one of its pictures (`atlasPick`). */

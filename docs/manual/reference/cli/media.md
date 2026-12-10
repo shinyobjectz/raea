@@ -2,7 +2,7 @@
 title: "raea media"
 summary: "Probe, cut, measure and encode media natively, the same on the Mac and the iPhone, with no ffmpeg."
 order: 62
-sources: ["io/media/src", "engine/cli/src/cli.rs"]
+sources: ["engine/io/media/src", "apps/cli/src/cli.rs"]
 ---
 
 `raea media` does the media work agents used to reach for ffmpeg and ffprobe for, on raea's own decoders and

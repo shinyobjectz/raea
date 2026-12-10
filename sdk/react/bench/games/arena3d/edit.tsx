@@ -2,7 +2,7 @@
 // the sentries. The camera follows the player. The game is a pure fold: live arrow keys when someone plays, a scripted
 // run (an autopilot towards the nearest coin) when nobody does, so a render of a play's logged input is the same game.
 //
-// What it exercises in live 3D (runtime/scene LiveScene): a mesh moved, turned and squashed by keys, a
+// What it exercises in live 3D (engine/runtime/scene LiveScene): a mesh moved, turned and squashed by keys, a
 // colour that changes (hurt), a mesh that blinks out and back (the respawn blink), coins taken (despawned) and new ones
 // placed with fresh names (spawned), sentries on state machines (patrol, look round, chase, return), a point light
 // following the player, and a chase camera.

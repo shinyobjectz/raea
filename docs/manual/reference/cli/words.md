@@ -2,7 +2,7 @@
 title: "raea words"
 summary: "What FILE says, word by word, into its words.json beside it: parakeet-mlx on a Mac, the farm's Whisper on a raea cloud box."
 order: 63
-sources: ["engine/cli/src/cli.rs"]
+sources: ["apps/cli/src/cli.rs"]
 ---
 
 What FILE says, word by word, into its words.json beside it: parakeet-mlx on a Mac, the farm's Whisper on a raea cloud box.

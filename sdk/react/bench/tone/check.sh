@@ -22,18 +22,18 @@ SAME='def pyrepr: if type == "object" then "{" + ([to_entries[] | (.key | pyrepr
   [.max_abs_diff, (.max_abs_diff_db // "-inf"), .compared_s, ."samples_over_1e-6", (.best_lag_samples | pyrepr), (.live | pyrepr)]
   | map(tostring) | @tsv'
 rm -f "$OUT"/*-same.json
-G=bench/tone/game
+G=tools/bench/tone/game
 [ -f $G/media/voice.wav ] || { say -v Samantha -o "$OUT/voice.aiff" "Welcome back. The ball keeps bouncing while the music steps aside for my voice, then comes back up." && ffmpeg -v error -y -i "$OUT/voice.aiff" -ar 48000 -ac 2 $G/media/voice.wav; }
 # the gaps piece's impulse response: 1.2 s of seeded noise decaying 60 dB, a little wider on the right
 # (uniform noise from ffmpeg's seeded generator, each channel its own seed, at the RMS of a 0.3 sigma gaussian)
-[ -f bench/tone/gaps/media/ir.wav ] || ffmpeg -v error -f lavfi \
+[ -f tools/bench/tone/gaps/media/ir.wav ] || ffmpeg -v error -f lavfi \
   -i "aevalsrc='if(eq(n,0),st(0,7));0.52*(2*random(0)-1)*pow(10,-3*n/57600)|if(eq(n,0),st(0,8));0.52*(2*random(0)-1)*pow(10,-3*n/57600)':s=48000:d=1.2" \
-  -c:a pcm_s16le bench/tone/gaps/media/ir.wav
+  -c:a pcm_s16le tools/bench/tone/gaps/media/ir.wav
 status=0
 # the TokenSynth Sampler too when TokenSynth is installed (tools/tokensynth/setup.sh); its first render makes the roots
 pieces="song game gaps"; [ -x "${RAEA_TOKENSYNTH:-$HOME/.cache/raea-tokensynth}/.venv/bin/python" ] && pieces="$pieces tokensynth"
 for t in $pieces; do
-  edit=bench/tone/$t/edit.tsx
+  edit=tools/bench/tone/$t/edit.tsx
   RAEA_AUDIO_BOUNCE=$OUT/$t-bounce.wav $M render $edit -o $OUT/$t.mp4 > $OUT/$t-render.log 2>&1 || { echo "$t: the render failed"; status=1; continue; }
   baked=""; [ $t != game ] && baked=--baked
   RAEA_PLAY_WAIT_MASTER=60 RAEA_AUDIO_MUTE=1 RAEA_AUDIO_TAP=$OUT/$t-live.wav $M play $edit $baked --offscreen --seconds end > $OUT/$t-play.log 2>&1 || { echo "$t: the play failed"; status=1; continue; }

@@ -151,7 +151,7 @@ export interface VolumeProps extends VolumeCommon {
 /** A simulated volume: density and heat in a box, put in by its sources and puffs, lifted by heat, weighed down,
  * carried by the wind and its own curls, drawn lit and shadowed by itself. Smoke, a cloud or a contrail is a choice of
  * these (examples/volumes).
- * Simulated and raymarched by engine/render volume.rs: @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::volume::VolumeMaterial>
+ * Simulated and raymarched by engine/runtime/render volume.rs: @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::volume::VolumeMaterial>
  */
 export function Volume(props: VolumeProps) {
   const size = vec("Volume", "size", props.size);

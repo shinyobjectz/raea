@@ -2,7 +2,7 @@
 // context React would look through every part for (docs/control.feature FC1b, many_cubes): what reads the frame
 // subscribes instead. A reader its parent doesn't render again still moves on with the frame; one its parent does
 // render renders once a frame, not twice; and a host stepping frames back to back calls tickClocks in the frame's own
-// update (runtime/bundle entry.rs). Rendered through a reconciler frame by frame, as a bake steps them (R3F's here).
+// update (engine/runtime/bundle entry.rs). Rendered through a reconciler frame by frame, as a bake steps them (R3F's here).
 import { describe, expect, test } from "bun:test";
 import { memo } from "react";
 import { Clock, tickClocks, useCurrentFrame } from "@raea/app/clock";

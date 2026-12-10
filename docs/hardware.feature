@@ -17,22 +17,22 @@ Feature: Hardware: controls that feel like instruments, heard on raea's own mixe
       silent there.
     - raea/tone (sdk/audio/src/tone) is Tone.js's API on raea's one mixer core: instruments, effects and buses (one of
       them `ui`) as a graph (`<audio data-tone-graph>`) and events (`<audio data-tone-evs>`). Today only a composition
-      reaches the mixer: a render bounces it (systems/mix offline.rs) and the stage plays it live (systems/mix live.rs,
+      reaches the mixer: a render bounces it (engine/systems/mix offline.rs) and the stage plays it live (engine/systems/mix live.rs,
       `Live::sync` a frame at a time). A page's own interactions have no way in.
-    - The page's host calls (raea-runtime-js HostCalls; the stage's in engine/page/stage calls.rs), reached from a page
+    - The page's host calls (raea-runtime-js HostCalls; the stage's in engine/runtime/blitz/stage calls.rs), reached from a page
       as `__raea_engine.call(name, args)`.
 
   Status, 11-14: HW0 to HW4 built (engine lane `hardware`; the app's raea-feed branch `hardware`, src/hardware). HW0b
-  measured: 200 presses 15 ms apart through Live::fire, 0 late, 200 in the tap (systems/mix tests/fire.rs, ignored as
+  measured: 200 presses 15 ms apart through Live::fire, 0 late, 200 in the tap (engine/systems/mix tests/fire.rs, ignored as
   it opens a device); in raea's window, 40 presses on the kit's sheet fired 40 on the page's mixer, 0 late (raea-feed
   blitz/kit.sh, headless and muted). HW1b: the loudest voice, the primary key, peaks at -22 dB (raea-feed
-  bench/kit-voices.sh). HW2b: the sheet (#/kit, ui-parity screen 27-kit) drawn by raea's window matches Chrome's by eye,
+  tools/bench/kit-voices.sh). HW2b: the sheet (#/kit, ui-parity screen 27-kit) drawn by raea's window matches Chrome's by eye,
   and the switches' thumbs measure centred, 2 px all round, in both (Shane 11-14: "slightly off center": a thumb has no
   skirt, and its groove is shaded evenly, as a well's lit lip read a pixel low); the ui-parity run is still to do (it
   reads the app while it still shows its loading shapes). Shane 11-14: into 0.1.4. HW5 open.
 
   Background:
-    Given the engine's part is systems/mix (the mixer) and engine/page/sound (the page's call), the SDK's is
+    Given the engine's part is engine/systems/mix (the mixer) and engine/runtime/blitz/sound (the page's call), the SDK's is
       sdk/audio/src/tone (fire), and the app's is raea-feed src/hardware
 
   Rule: HW0. A page plays a sound now, on raea's mixer

@@ -268,7 +268,7 @@ source. Each cell is AUC at k = 4 / 16 / 32 labelled windows a class:
 - **Cost.** 33 ms a clip on the CPU.
 
 **FP1a. The Rust columns match, measured 11-12.** raea-sys-columns runs every encoder on ONNX Runtime's CPU kernels
-(raea-sys-ml), and its tests check it against the spike (systems/columns/src/tests.rs, run with --ignored):
+(raea-sys-ml), and its tests check it against the spike (engine/systems/columns/src/tests.rs, run with --ignored):
 - **SigLIP 2's image tower** against ONNX fp32 in Python on the same frames: cosine 1.000000.
 - **CLAP's audio tower**, fp32, its log-mel front end in Rust: mean and worst cosine 1.00000 over 260 clips. The q8
   copy came to a worst cosine of 0.9978, a difference between ONNX Runtime builds rather than the front end (fp32

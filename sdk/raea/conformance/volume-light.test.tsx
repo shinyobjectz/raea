@@ -1,5 +1,5 @@
 // Simulated volumes in the scene's light (spec/motion.feature, "3D: simulated volumes"): a <Volume> casts a shadow by
-// default (engine/render/src/engine/volume.rs draws it into the lights' shadow maps through volume_shadow.wesl, so it
+// default (engine/runtime/render/src/engine/volume.rs draws it into the lights' shadow maps through volume_shadow.wesl, so it
 // shadows meshes and stops the sun's shafts in the volumetric fog; the examples built on it, examples/volumes, set no
 // shadow of their own); `shadow` scales or turns that off and goes to the row as a number; a Mesh's `shadow="only"`
 // casts without being drawn.

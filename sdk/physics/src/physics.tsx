@@ -8,7 +8,7 @@
 //     </Body>
 //   </Physics>
 //
-// - Rigid bodies (<Physics>, <Body>): Rapier in the engine (systems/bake), stepped at fps x substeps
+// - Rigid bodies (<Physics>, <Body>): Rapier in the engine (engine/systems/bake), stepped at fps x substeps
 //   from rest, baked once per request (the bodies, their files, the events) into the composition's asset store and
 //   played back by the frame. A body is a glTF's nodes (`src` + `nodes`: cut out with physics.part, its collider their
 //   convex hull, its mass their volume x density) or a shape you give (`shape`, `centre`) drawn by its children.

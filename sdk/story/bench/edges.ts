@@ -1,6 +1,6 @@
 // Edge cases for raea/story: broken, extreme and odd stories, each with what the SDK should do, run, and what it did.
 // Not a test suite (a case can fail and the run goes on); the cases that hold become tests.
-//   bun bench/edges.ts [--json out.json]
+//   bun tools/bench/edges.ts [--json out.json]
 import { writeFileSync } from "node:fs";
 import {
   asker, checkStory, choose, compileScript, compileStorylets, dramaManager, fromData, fromLines, LENSES, mutants, readThrough,

@@ -9,9 +9,9 @@ Feature: Stage guards: a 3D render an agent can't break
   kept-props2.tsx, kept-props3.tsx, compositions/glyph-atlas-probe.tsx, and the measures tools/cam-diag.ts,
   tools/text-diag.ts and tools/at-diag.ts. Each repro renders in a second or two.
     1. A 3D part's shape and a RichText's words, size and colour are made once, when the part's row is first spawned
-       (engine/render/src/engine/spawn.rs, spawn_3d). A later frame's values reach the live row (apply_rows), but only
-       placement, visibility, material and pictures are applied from it (runtime/scene3d sync.rs sync_meshes and
-       sync_pictures; systems/text3d sync_texts).
+       (engine/runtime/render/src/engine/spawn.rs, spawn_3d). A later frame's values reach the live row (apply_rows), but only
+       placement, visibility, material and pictures are applied from it (engine/runtime/scene3d sync.rs sync_meshes and
+       sync_pictures; engine/systems/text3d sync_texts).
        - kept-props.tsx: over 30 frames, a Sphere's radius, a Cuboid's half_size and a RichText's words hold their
          first frame's values. Growth by the transform's scale follows the frame, and so does a part remounted each
          frame.
@@ -56,7 +56,7 @@ Feature: Stage guards: a 3D render an agent can't break
   Background:
     Given the repros above, each a few seconds to render, and their measures
     And frame purity as control.feature and blitz-bevy H10 state it: a frame is the same however it is reached
-    And the per-frame scene the contact check already reads (systems/contact: every part's kind, transform, shape and
+    And the per-frame scene the contact check already reads (engine/systems/contact: every part's kind, transform, shape and
       bounds; the camera)
 
   Rule: SG0. The bar first, before any fix
@@ -66,8 +66,8 @@ Feature: Stage guards: a 3D render an agent can't break
       Given the plan
         | crate              | file                                    | lines | job                                                                                  |
         | (script)           | tools/frame-pure-3d.sh                  | 50    | each repro rendered as one sequence (PNGs, one process) and four frames alone (--frame N); frame N of both compared, SSIM 0.999 or more, lossless; fails naming the repro and frame |
-        | raea-render (test) | engine/render/tests/diag/*.tsx          | 110   | kept-props, kept-props2 (its brand-logo picture row left out), kept-props3 moved in from the project, with what each shows |
-        | (L1)               | tools/agents/check                      | +4    | the "3d frame purity" step, when core/scene, runtime/scene(3d), runtime/live, engine/render's engine, systems/text3d or sdk/render/src/3d changes |
+        | raea-render (test) | engine/runtime/render/tests/diag/*.tsx          | 110   | kept-props, kept-props2 (its brand-logo picture row left out), kept-props3 moved in from the project, with what each shows |
+        | (L1)               | tools/agents/check                      | +4    | the "3d frame purity" step, when engine/core/scene, engine/runtime/scene(3d), engine/runtime/live, engine/runtime/render's engine, engine/systems/text3d or sdk/render/src/3d changes |
       Then the test fails on main today on radius, half_size, Text3D letters, RichText words, colour and size, the row
         taken over, and the atlas's cut glyph, and passes on transform scale, material colour, pictures and the reveal
       And every scenario below that the engine fixes turns one of its failures green
@@ -88,26 +88,26 @@ Feature: Stage guards: a 3D render an agent can't break
       a still's and RAEA_3D=program's rows are made from several frames at once (rows).
       Given the plan
         | crate                | file                                   | lines | job                                                                                  |
-        | raea-core-scene      | core/scene/src/kept.rs                 | 200   | kept_col: the columns a row keeps from its spawn, per kind; respawns; spawn_sig, a part's kept inputs as one number; split_kept; KeptInputs, the fast path's guard. The live column tables moved here from live.rs |
-        | raea-runtime-scene   | runtime/scene/src/live.rs              | +25   | diff: a row whose kept columns changed is dropped with the rows under it and spawned again; a glyph's colour sent as col_r/g/b, as a mesh's is |
-        | raea-runtime-scene   | runtime/scene/src/fast.rs              | +3    | the fast path takes the full path when a part's kept inputs changed                  |
-        | raea-runtime-scene   | runtime/scene/src/lib.rs               | +1    | a render's mesh, model, panel, decal and text tracks cut where their kept inputs change |
-        | raea-runtime-live    | runtime/live/tests/stage_guards.rs     | 160   | the tests: a shape spawned again, new words laid out again, a glyph's colour, a still's own shape and words |
+        | raea-core-scene      | engine/core/scene/src/kept.rs                 | 200   | kept_col: the columns a row keeps from its spawn, per kind; respawns; spawn_sig, a part's kept inputs as one number; split_kept; KeptInputs, the fast path's guard. The live column tables moved here from live.rs |
+        | raea-runtime-scene   | engine/runtime/scene/src/live.rs              | +25   | diff: a row whose kept columns changed is dropped with the rows under it and spawned again; a glyph's colour sent as col_r/g/b, as a mesh's is |
+        | raea-runtime-scene   | engine/runtime/scene/src/fast.rs              | +3    | the fast path takes the full path when a part's kept inputs changed                  |
+        | raea-runtime-scene   | engine/runtime/scene/src/lib.rs               | +1    | a render's mesh, model, panel, decal and text tracks cut where their kept inputs change |
+        | raea-runtime-live    | engine/runtime/live/tests/stage_guards.rs     | 160   | the tests: a shape spawned again, new words laid out again, a glyph's colour, a still's own shape and words |
       Then kept-props.tsx and kept-props2.tsx pass SG0
       And a Ribbon of 48 boxes drawn over 90 frames is solid in a sequence render, as it is frame by frame
       And a growing shape's cost is measured (one mesh a frame, cached): a 48-part curve drawn over 90 frames renders
         within 10% of the same frames alone
       # Status 11-21 (branch stage-guards): kept.rs, live.rs, fast.rs and the track cut are built, and
-      # runtime/live/tests/stage_guards.rs passes (5 tests; live_emissive and live_sheet still pass). Left: SG0's
+      # engine/runtime/live/tests/stage_guards.rs passes (5 tests; live_emissive and live_sheet still pass). Left: SG0's
       # renders of the repros, and a shader's `three` and `shader` columns, whose uniforms change every frame
       # (frozen uniforms keep their own fix rather than a part spawned each frame).
       # Status 11-21 (stage-guards-15): the `shader` column's uniforms follow the frame. A ShaderExtension whose uniform
       # was the frame over 89 (blue to red) drew frame 0's blue all video long on main, and SG9 failed it ("frame 89
       # card: 30136 pixels differ from the frame rendered alone"); now it goes blue, purple, red and SG9 passes. Its
-      # uniforms go as `own:uniforms` rows, as a <Material>'s do (runtime/look own_uniforms, `ext` for a 3D mesh), and
+      # uniforms go as `own:uniforms` rows, as a <Material>'s do (engine/runtime/look own_uniforms, `ext` for a 3D mesh), and
       # raea-sys-shader own_live.rs packs them into the shaded material's slots when they change (ShaderExt slots_for).
       # `three` sends its uniforms each frame as `three:uniforms` rows (R3F11).
-      # Status 11-22 (branch stage-guards-23): done. The Ribbon is engine/render/tests/diag/ribbon.tsx, a chain of 48
+      # Status 11-22 (branch stage-guards-23): done. The Ribbon is engine/runtime/render/tests/diag/ribbon.tsx, a chain of 48
       # boxes whose newest grows, drawn over 90 frames, in frame-pure-3d's set: on 0.1.9 frames 0, 30, 60 and 89 of the
       # sequence match the frames alone at SSIM 1.000, no pixel off. Its cost against the same 48 boxes whole from frame
       # 0 (640x360, three runs each, the median): 2.99 s against 2.88 s; with the 1.4 s start-up taken out, 1.59 s
@@ -120,22 +120,22 @@ Feature: Stage guards: a 3D render an agent can't break
       unmounted got the old one's row: the engine kept the old words and took the new glyphs' colours.
       Given the plan
         | crate              | file                                  | lines | job                                                                                  |
-        | raea-runtime-scene | runtime/scene/src/live.rs             | +3    | text blocks by identity, as the groups are; their glyphs follow their block's id     |
-        | raea-runtime-scene | runtime/scene/src/live.rs             | +10   | plates, splats, sequences, fog, fires and grass by identity                          |
-        | raea-runtime-scene | runtime/scene/src/lib.rs              | 0     | their tracks cut where what they take whole changes (split_kept)                     |
-        | raea-core-scene    | core/scene/src/kept.rs                | +18   | WHOLE: each kind's columns that say what it is, and the props they come from         |
-        | raea-runtime-live  | runtime/live/tests/stage_guards.rs    | +30   | a_new_plate_never_takes_an_old_ones_row                                              |
+        | raea-runtime-scene | engine/runtime/scene/src/live.rs             | +3    | text blocks by identity, as the groups are; their glyphs follow their block's id     |
+        | raea-runtime-scene | engine/runtime/scene/src/live.rs             | +10   | plates, splats, sequences, fog, fires and grass by identity                          |
+        | raea-runtime-scene | engine/runtime/scene/src/lib.rs              | 0     | their tracks cut where what they take whole changes (split_kept)                     |
+        | raea-core-scene    | engine/core/scene/src/kept.rs                | +18   | WHOLE: each kind's columns that say what it is, and the props they come from         |
+        | raea-runtime-live  | engine/runtime/live/tests/stage_guards.rs    | +30   | a_new_plate_never_takes_an_old_ones_row                                              |
       Then kept-props3.tsx passes: the new RichText draws its own words in its own colour, and the old one is gone
       And a part that unmounts while another mounts beside it changes nothing else's row
       # Status 11-21 (branch stage-guards): text blocks are rows by identity; a_new_text_never_takes_an_old_ones_row
       # passes. Branch stage-guards-6: plates, splats, mesh sequences, fog volumes, fires and grass are rows by identity
       # too, and what each takes whole from its first frame (a plate's clip, a splat's or a sequence's file, a fog's
-      # density texture, a fire's simulation, a field's grids) spawns it again when it changes (core/scene kept.rs
+      # density texture, a fire's simulation, a field's grids) spawns it again when it changes (engine/core/scene kept.rs
       # WHOLE): a_new_plate_never_takes_an_old_ones_row. An unnamed fire or fog has only its order to be known by, so
       # name the ones that come and go. Sprites, 2D shapes and bare entities keep their render ids, which components
       # target.
       # Status 11-22: done. kept-props3 passes SG0 on every sampled frame (SSIM 0.9998 or more), and
-      # runtime/live/tests/stage_guards.rs holds "changes nothing else's row" for words and plates in L1.
+      # engine/runtime/live/tests/stage_guards.rs holds "changes nothing else's row" for words and plates in L1.
 
     @done
     Scenario: SG3. The atlas allocates before it draws
@@ -145,7 +145,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | crate              | file                                        | lines | job                                                                              |
         | bevy_rich_text3d   | vendor/bevy_rich_text3d/src/tess.rs         | +5    | the atlas image's size read after the glyph is allocated, in both branches (stroked, filled) |
         | (workspace)        | Cargo.toml, vendor/vendor.toml              | +8    | the [patch] and the vendor entry: why, and the exit (an upstream release that reads the size after allocating) |
-        | raea-render (test) | engine/render/tests/diag/glyph-atlas-probe.tsx | 35 | "cold" (the film's glyph set into a fresh atlas) and "warm" (six Inter weights first, out of shot) |
+        | raea-render (test) | engine/runtime/render/tests/diag/glyph-atlas-probe.tsx | 35 | "cold" (the film's glyph set into a fresh atlas) and "warm" (six Inter weights first, out of shot) |
         | (script)           | tools/frame-pure-3d.sh                      | +25   | a repro with cold and warm compositions: the two frames must match            |
       Then glyph-atlas-probe.tsx draws every glyph whole with no warm-up text
       And projects/mobile-ads components/stage.tsx Warm() comes out once the project renders on a raea with SG3 (0.1.9)
@@ -158,9 +158,9 @@ Feature: Stage guards: a 3D render an agent can't break
       # respawn and when rows are forgotten, so a block no longer takes its glyphs' entities before their rows go.
       Given the plan
         | crate              | file                                  | lines | job                                                                              |
-        | raea-sys-frame     | systems/frame/src/store.rs            | +25   | despawn: try_despawn; a row whose entity had already gone leaves the store and is named (its kind and id) in the error; the store test |
-        | raea-render        | engine/render/src/engine/spawn.rs, engine.rs | +8 | remove_rows_from and Engine::remove_rows return it                           |
-        | raea-runtime-export | runtime/export/src/fed.rs, bevy_frame.rs | +4 | a render fails on it, with the frame                                             |
+        | raea-sys-frame     | engine/systems/frame/src/store.rs            | +25   | despawn: try_despawn; a row whose entity had already gone leaves the store and is named (its kind and id) in the error; the store test |
+        | raea-render        | engine/runtime/render/src/engine/spawn.rs, engine.rs | +8 | remove_rows_from and Engine::remove_rows return it                           |
+        | raea-runtime-export | engine/runtime/export/src/fed.rs, bevy_frame.rs | +4 | a render fails on it, with the frame                                             |
         | raea-runtime-react, raea-web | scene/plugin.rs, lib.rs       | +2    | a plain App and the web player pass it on                                        |
       Then "Could not despawn entity" is an error naming the part and the frame, never a log line
       # Status 11-21 (branch stage-guards-4): built ("frame N: Could not despawn entity: the text part 'quote' had
@@ -170,54 +170,54 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG4a. A long render's memory stays flat
       Given the plan
         | crate               | file                          | lines | job                                                                   |
-        | raea-runtime-export | runtime/export/src/program.rs | +5    | program_of: a frame's program with its 3D left out, for the sound alone |
-        | raea-runtime-export | runtime/export/src/fed.rs     | +22   | a live render's sound step leaves the 3D out; stills_live, one look at the wanted frames with frames_hold_3d |
-        | raea-runtime-export | runtime/export/src/render.rs  | +12   | a still past frame 3,600 made live (LIVE_PAST); stills keep their scenes for the end checks |
-        | raea-sys-stage      | systems/stage/src/manifest.rs | +8    | the remounts counted as the frames go, not all at once                |
-        | raea-core-scene     | core/scene/src/lib.rs         | +30   | spans_of: each part over the frames it's in; tracks_of built on it    |
-        | raea-sys-contact    | systems/contact/src/lib.rs    | 0     | the clipping check over spans; each pair's stretches kept as they come |
-        | raea-sys-contact    | systems/contact/src/model.rs  | +12   | forget: the files' triangles and the parts' solids let go             |
-        | raea-runtime-export | runtime/export/src/scene.rs   | +18   | told_taking: each frame's scene let go as its parts are made; forget and the memory marks after each end step |
-        | raea-core-shape     | core/shape/src/lib.rs         | +25   | cached: shapes held to 1 GB in memory, and only those that took 2 ms or more kept on disk |
-        | raea-io-codec       | io/codec/src/samples.rs       | +88   | Samples: an encoder's samples on disk as they come, read back one at a time |
-        | raea-io-codec       | io/codec/src/remux.rs         | +5    | annexb_mux_from: the mux reads each frame as it writes it             |
-        | raea-io-apple       | io/apple/src/vt.rs            | +7    | VideoToolbox's samples kept in Samples                                |
-        | raea-io-soft        | io/soft/src/h264.rs           | +6    | openh264's samples kept in Samples                                    |
-        | raea-io-av1         | io/av1/src/lib.rs             | +4    | rav1e's packets kept in Samples                                       |
-        | raea-sys-mix        | systems/mix/src/offline.rs    | +4    | the bounce fills each channel as the frames come, sized once from the frame count |
-        | raea-sys-share      | systems/share/src/lib.rs      | +43   | the mesh share (moved from runtime/scene3d) lets go of what no part holds |
-        | raea-sys-contact    | systems/contact/src/solid.rs  | +96   | Held: a shape's solid made at its part's first frame, let go after its last; occluders moved here |
-        | raea-sys-contact    | systems/contact/src/lib.rs    | 0     | the clipping check holds each part's solid over its frames only (Held), 3 lines shorter |
+        | raea-runtime-export | engine/runtime/export/src/program.rs | +5    | program_of: a frame's program with its 3D left out, for the sound alone |
+        | raea-runtime-export | engine/runtime/export/src/fed.rs     | +22   | a live render's sound step leaves the 3D out; stills_live, one look at the wanted frames with frames_hold_3d |
+        | raea-runtime-export | engine/runtime/export/src/render.rs  | +12   | a still past frame 3,600 made live (LIVE_PAST); stills keep their scenes for the end checks |
+        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | +8    | the remounts counted as the frames go, not all at once                |
+        | raea-core-scene     | engine/core/scene/src/lib.rs         | +30   | spans_of: each part over the frames it's in; tracks_of built on it    |
+        | raea-sys-contact    | engine/systems/contact/src/lib.rs    | 0     | the clipping check over spans; each pair's stretches kept as they come |
+        | raea-sys-contact    | engine/systems/contact/src/model.rs  | +12   | forget: the files' triangles and the parts' solids let go             |
+        | raea-runtime-export | engine/runtime/export/src/scene.rs   | +18   | told_taking: each frame's scene let go as its parts are made; forget and the memory marks after each end step |
+        | raea-core-shape     | engine/core/shape/src/lib.rs         | +25   | cached: shapes held to 1 GB in memory, and only those that took 2 ms or more kept on disk |
+        | raea-io-codec       | engine/io/codec/src/samples.rs       | +88   | Samples: an encoder's samples on disk as they come, read back one at a time |
+        | raea-io-codec       | engine/io/codec/src/remux.rs         | +5    | annexb_mux_from: the mux reads each frame as it writes it             |
+        | raea-io-apple       | engine/io/apple/src/vt.rs            | +7    | VideoToolbox's samples kept in Samples                                |
+        | raea-io-soft        | engine/io/soft/src/h264.rs           | +6    | openh264's samples kept in Samples                                    |
+        | raea-io-av1         | engine/io/av1/src/lib.rs             | +4    | rav1e's packets kept in Samples                                       |
+        | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +4    | the bounce fills each channel as the frames come, sized once from the frame count |
+        | raea-sys-share      | engine/systems/share/src/lib.rs      | +43   | the mesh share (moved from engine/runtime/scene3d) lets go of what no part holds |
+        | raea-sys-contact    | engine/systems/contact/src/solid.rs  | +96   | Held: a shape's solid made at its part's first frame, let go after its last; occluders moved here |
+        | raea-sys-contact    | engine/systems/contact/src/lib.rs    | 0     | the clipping check holds each part's solid over its frames only (Held), 3 lines shorter |
         | raea-app-direction  | apps/direction/src/pure.rs    | +3    | frame purity's stills skip the clipping and staging checks it never reads |
-        | raea-runtime-export | runtime/export/src/scene.rs   | +1    | a memory mark after what's on screen                                  |
-        | raea-io-kept        | io/kept/src/lib.rs            | +245  | Kept: a live render's parts on disk as its frames come, each props map, string and material once by its content, a part's own place left out but a camera's; read back for the end checks |
-        | raea-runtime-export | runtime/export/src/fed.rs     | +7    | a live render keeps its parts in Kept, not its scenes; a memory mark after its sound and video |
-        | raea-runtime-export | runtime/export/src/scene.rs   | +1    | the end checks over the kept parts as read back (checked, for fed.rs); the parts' count in the mark |
-        | raea-core-shape     | core/shape/src/lib.rs         | +34   | Held: shapes in two generations of 16 MB, what's asked for again kept |
+        | raea-runtime-export | engine/runtime/export/src/scene.rs   | +1    | a memory mark after what's on screen                                  |
+        | raea-io-kept        | engine/io/kept/src/lib.rs            | +245  | Kept: a live render's parts on disk as its frames come, each props map, string and material once by its content, a part's own place left out but a camera's; read back for the end checks |
+        | raea-runtime-export | engine/runtime/export/src/fed.rs     | +7    | a live render keeps its parts in Kept, not its scenes; a memory mark after its sound and video |
+        | raea-runtime-export | engine/runtime/export/src/scene.rs   | +1    | the end checks over the kept parts as read back (checked, for fed.rs); the parts' count in the mark |
+        | raea-core-shape     | engine/core/shape/src/lib.rs         | +34   | Held: shapes in two generations of 16 MB, what's asked for again kept |
         | muxide              | vendor/muxide/src/muxer/mp4.rs | +61  | Spill: the writer's samples in a temp file as they come, read back one at a time as the file is finished |
-        | raea-io-codec       | io/codec/src/resample.rs      | +55   | soft_resample_blocks: the resampled sound a block at a time, the same bits |
-        | raea-io-codec       | io/codec/src/audio.rs         | 0     | the true peak, its envelope and the loudness a block at a time, the same bits; the sound borrowed at 48 kHz (7 lines shorter) |
-        | raea-io-codec       | io/codec/src/audio/tests.rs   | +117  | audio.rs's tests, and the block-at-a-time ones against the whole     |
-        | raea-sys-mix-level  | systems/mix/level/src/joins.rs | +1   | filled: the sound itself when there's no gap, not a copy             |
-        | raea-sys-mix        | systems/mix/src/offline.rs    | +10   | master_mix hands back its passes' freed copies (give_back); Encode   |
-        | raea-io-trace       | io/trace/src/lib.rs           | +20   | give_back: the allocator's freed memory returned to the system now   |
-        | raea-io-home        | io/home/src/lib.rs            | +15   | scratch_file: a temp file gone when raea is (the encoder's samples, Kept's parts) |
-        | raea-io-codec       | io/codec/src/samples.rs       | 0     | Samples' temp file from scratch_file (8 lines shorter)                |
-        | raea-core-scene     | core/scene/src/lib.rs         | +12   | ids_of: a frame's parts with the ids spans_of follows them by; spans_of built on it |
-        | raea-sys-stage      | systems/stage/src/lib.rs      | +51   | Staging: the staging checks fed a frame at a time (push), their findings at the end; told and check_with feed it |
-        | raea-sys-stage      | systems/stage/src/text.rs     | +9    | Texts: each block of words' frames kept as they come                  |
-        | raea-sys-stage      | systems/stage/src/motion.rs   | +12   | Snaps: each named part's size and place on screen kept as they come   |
-        | raea-sys-stage      | systems/stage/src/framing.rs  | +14   | Framing: each frame's share covered, whether it can be judged, and its subject, as they come |
-        | raea-sys-stage      | systems/stage/src/page.rs     | +10   | Over: the page's words over the parts, as the frames come             |
-        | raea-sys-stage      | systems/stage/src/manifest.rs | +28   | Mounts: what the manifest says of the parts, a frame at a time         |
-        | raea-sys-contact    | systems/contact/src/clip.rs   | +175  | Clipping: each frame's pairs tested as it comes; an overlap's two parts and solids kept for its sentence |
-        | raea-sys-contact    | systems/contact/src/solid.rs  | +27   | Held: a part's solid made as it first shows, let go once it's been gone 120 frames (made again if it comes back) |
-        | raea-sys-contact    | systems/contact/src/lib.rs    | 0     | deepest, shared by the clipping check and the lint; the slice check and told gone (116 lines shorter) |
-        | raea-runtime-endchecks | runtime/endchecks/src/lib.rs | +55 | EndChecks: the clipping check, the staging and the parts on screen fed each frame's parts as it's drawn |
-        | raea-runtime-export | runtime/export/src/fed.rs     | +3    | a live render's frames go to EndChecks as they're drawn               |
-        | raea-runtime-export | runtime/export/src/scene.rs   | 0     | a still's frames go to EndChecks one at a time, its parts made and let go (3 lines shorter) |
-        | raea-sys-mix        | systems/mix/src/offline.rs    | +23   | Streamer: each frame's samples to a scratch file as they come, read back once after the last (13 KB a frame held before) |
-        | raea-runtime-export | runtime/export/src/fed.rs     | +1    | a render with nothing to hear lets its bounce go unread               |
+        | raea-io-codec       | engine/io/codec/src/resample.rs      | +55   | soft_resample_blocks: the resampled sound a block at a time, the same bits |
+        | raea-io-codec       | engine/io/codec/src/audio.rs         | 0     | the true peak, its envelope and the loudness a block at a time, the same bits; the sound borrowed at 48 kHz (7 lines shorter) |
+        | raea-io-codec       | engine/io/codec/src/audio/tests.rs   | +117  | audio.rs's tests, and the block-at-a-time ones against the whole     |
+        | raea-sys-mix-level  | engine/systems/mix/level/src/joins.rs | +1   | filled: the sound itself when there's no gap, not a copy             |
+        | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +10   | master_mix hands back its passes' freed copies (give_back); Encode   |
+        | raea-io-trace       | engine/io/trace/src/lib.rs           | +20   | give_back: the allocator's freed memory returned to the system now   |
+        | raea-io-home        | engine/io/home/src/lib.rs            | +15   | scratch_file: a temp file gone when raea is (the encoder's samples, Kept's parts) |
+        | raea-io-codec       | engine/io/codec/src/samples.rs       | 0     | Samples' temp file from scratch_file (8 lines shorter)                |
+        | raea-core-scene     | engine/core/scene/src/lib.rs         | +12   | ids_of: a frame's parts with the ids spans_of follows them by; spans_of built on it |
+        | raea-sys-stage      | engine/systems/stage/src/lib.rs      | +51   | Staging: the staging checks fed a frame at a time (push), their findings at the end; told and check_with feed it |
+        | raea-sys-stage      | engine/systems/stage/src/text.rs     | +9    | Texts: each block of words' frames kept as they come                  |
+        | raea-sys-stage      | engine/systems/stage/src/motion.rs   | +12   | Snaps: each named part's size and place on screen kept as they come   |
+        | raea-sys-stage      | engine/systems/stage/src/framing.rs  | +14   | Framing: each frame's share covered, whether it can be judged, and its subject, as they come |
+        | raea-sys-stage      | engine/systems/stage/src/page.rs     | +10   | Over: the page's words over the parts, as the frames come             |
+        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | +28   | Mounts: what the manifest says of the parts, a frame at a time         |
+        | raea-sys-contact    | engine/systems/contact/src/clip.rs   | +175  | Clipping: each frame's pairs tested as it comes; an overlap's two parts and solids kept for its sentence |
+        | raea-sys-contact    | engine/systems/contact/src/solid.rs  | +27   | Held: a part's solid made as it first shows, let go once it's been gone 120 frames (made again if it comes back) |
+        | raea-sys-contact    | engine/systems/contact/src/lib.rs    | 0     | deepest, shared by the clipping check and the lint; the slice check and told gone (116 lines shorter) |
+        | raea-runtime-endchecks | engine/runtime/endchecks/src/lib.rs | +55 | EndChecks: the clipping check, the staging and the parts on screen fed each frame's parts as it's drawn |
+        | raea-runtime-export | engine/runtime/export/src/fed.rs     | +3    | a live render's frames go to EndChecks as they're drawn               |
+        | raea-runtime-export | engine/runtime/export/src/scene.rs   | 0     | a still's frames go to EndChecks one at a time, its parts made and let go (3 lines shorter) |
+        | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +23   | Streamer: each frame's samples to a scratch file as they come, read back once after the last (13 KB a frame held before) |
+        | raea-runtime-export | engine/runtime/export/src/fed.rs     | +1    | a render with nothing to hear lets its bounce go unread               |
       Then a 13,000-frame 3D render's memory stays within 10% of its first minute's
       # Status 11-21 (branch stage-guards-8): the film (13,175 frames, 7:19) renders whole with every end check on, at
       # a 9.4 to 13.6 GB peak. Before, memguard killed it past 24 GB (28 to 33 GB) after its last frame. Four causes,
@@ -253,7 +253,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # in a temp file as they come, and the mux reads them back one at a time. The mesh share kept every shape it ever
       # made, and a part whose size changes each frame is a new shape each frame: 234,945 meshes a minute in (450 MB of
       # heap, and their GPU buffers), nearly all for shapes no part had any more; it lets go of what only it holds each
-      # time it doubles (raea-sys-share, out of runtime/scene3d, which is at 2,000 lines). The bounce held the whole
+      # time it doubles (raea-sys-share, out of engine/runtime/scene3d, which is at 2,000 lines). The bounce held the whole
       # sound twice at its end; it fills each channel as the frames come. The film with every check on: 2.4 GB at frame
       # 1,000 (3.4 before), 3.7 GB at 13,000 (5.75), the clipping check's 5.5 GB (6.5), a 8.6 GB peak (9.5); the same
       # findings and a video of 13,175 frames with its sound. Still not met: memory grows by about 45% after the first
@@ -392,11 +392,11 @@ Feature: Stage guards: a 3D render an agent can't break
       # subject (SG14).
 
   Rule: The render fails when a frame would look broken
-    Each check below reads the frame's scene (as systems/contact does) and the page's layout, runs in `raea render`
+    Each check below reads the frame's scene (as engine/systems/contact does) and the page's layout, runs in `raea render`
     and `raea check`, and reports the part, the frame and the fix, as P1 unless it says otherwise.
-    SG10, SG12, SG13 and SG14 are raea-sys-stage (systems/stage): they read each frame's parts through its camera
+    SG10, SG12, SG13 and SG14 are raea-sys-stage (engine/systems/stage): they read each frame's parts through its camera
     (view.rs; lib.rs finds the shots' cuts), run at the end of every render beside the clipping check
-    (runtime/export/src/scene.rs), and run without drawing in `raea scene stage`, which moved with lint, explain and
+    (engine/runtime/export/src/scene.rs), and run without drawing in `raea scene stage`, which moved with lint, explain and
     light out of raea-runtime-export into raea-app-scene (apps/scene) so the export crate keeps room under 2,000 lines.
 
     @done
@@ -450,24 +450,24 @@ Feature: Stage guards: a 3D render an agent can't break
         | crate               | file                         | lines | job                                                                    |
         | raea-app-direction  | apps/direction/src/pure.rs   | 234   | the sample, the stills and the alone frame, the patch, the parts under it, the findings |
         | raea-app-direction  | apps/direction/src/rendered.rs | +2  | a video render's end runs it beside the text rules                     |
-        | raea-sys-stage      | systems/stage/src/manifest.rs | +40  | the manifest's `parts` (stills) and `remounts` (longer renders)        |
-        | raea-runtime-export | runtime/export/src/lib.rs    | +4    | write_manifest takes them                                              |
-        | raea-sys-stage      | systems/stage/src/framing.rs | +12   | on_screen: each part's box on screen, named                            |
+        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | +40  | the manifest's `parts` (stills) and `remounts` (longer renders)        |
+        | raea-runtime-export | engine/runtime/export/src/lib.rs    | +4    | write_manifest takes them                                              |
+        | raea-sys-stage      | engine/systems/stage/src/framing.rs | +12   | on_screen: each part's box on screen, named                            |
 
     @done
     Scenario: SG10. 3D type that reads
       Given the plan
         | crate          | file                         | lines | job                                                                             |
-        | raea-sys-stage | systems/stage/src/view.rs    | 118   | the frame's camera (Camera3d's quaternion or a lookAt), a point and a box on screen |
-        | raea-sys-stage | systems/stage/src/lib.rs     | 183   | told and check, the frames as the checks read them, shots, runs, findings     |
-        | raea-sys-stage | systems/stage/src/text.rs    | 217   | each RichText's capitals on screen, its turn from the camera, its box against title-safe, its reveal, its reading time; `read={false}` for scenery |
+        | raea-sys-stage | engine/systems/stage/src/view.rs    | 118   | the frame's camera (Camera3d's quaternion or a lookAt), a point and a box on screen |
+        | raea-sys-stage | engine/systems/stage/src/lib.rs     | 183   | told and check, the frames as the checks read them, shots, runs, findings     |
+        | raea-sys-stage | engine/systems/stage/src/text.rs    | 217   | each RichText's capitals on screen, its turn from the camera, its box against title-safe, its reveal, its reading time; `read={false}` for scenery |
         | @raea/render   | sdk/render/src/3d/text.tsx   | +3    | RichText's `read` prop                                                          |
-        | raea-sys-stage | systems/stage/src/cover.rs   | 113   | parts in front of the words: a 3x3 grid's lines to the eye against each part's own box |
+        | raea-sys-stage | engine/systems/stage/src/cover.rs   | 113   | parts in front of the words: a 3x3 grid's lines to the eye against each part's own box |
         | @raea/render   | sdk/render/src/3d/shapes.tsx | +14   | Text3D's `read`, carried on its mesh                                            |
         | raea-app-scene | apps/scene/src/stage.rs      | 38    | `raea scene stage`: every frame stepped without drawing, the checks, errors fail it |
         | raea-app-scene | apps/scene/src/lib.rs        | 59    | `raea scene`, moved from raea-runtime-export (lint and explain) with light.rs  |
         | raea-app-scene | apps/scene/src/light.rs      | 58    | `raea scene light`, moved                                                       |
-        | raea-runtime-export | runtime/export/src/scene.rs | 35 | a render's items, and its end checks: clipping, then staging                    |
+        | raea-runtime-export | engine/runtime/export/src/scene.rs | 35 | a render's items, and its end checks: clipping, then staging                    |
       Then every RichText and Text3D is checked on every frame it shows:
         | measure                              | limit                                              |
         | cap height on screen                 | at least 22 px at 1080 (scaled to the frame)       |
@@ -478,7 +478,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | its reveal                           | finished before it unmounts                        |
       And on the film these flag the placement wall's labels (16 px), the floor labels (over 35°) and the store quote
         (a reveal that never starts)
-      # Status 11-21 (branch stage-guards-6): RichText is checked on every frame (systems/stage/src/text.rs): capitals
+      # Status 11-21 (branch stage-guards-6): RichText is checked on every frame (engine/systems/stage/src/text.rs): capitals
       # under 22 px at 1080 are an error; turned past 35° a warning, past 50° an error (squashed under 64%, a floor seen
       # low); outside title-safe a warning; a reveal never started or never finished an error; held still for less than
       # its reading time a warning. `read={false}` leaves scenery out. A still stepped alone (render
@@ -508,13 +508,13 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG11. 2D type stays off the parts
       Given the plan
         | crate               | file                          | lines | job                                                                   |
-        | raea-sys-stage      | systems/stage/src/page.rs     | 157   | each run of page words over a part's box on screen past 10%, the parts under them named |
-        | raea-sys-stage      | systems/stage/src/manifest.rs | 97    | each frame's page (words, videos, pictures) read from the manifest's frames; the parts and remounts written into it (moved from raea-runtime-export, at its 2,000 lines) |
-        | raea-sys-stage      | systems/stage/src/lib.rs      | +14   | check_with and told take each frame's page                            |
-        | raea-sys-stage      | systems/stage/src/framing.rs  | +16   | the backdrop rule shared; the page's words and videos fill the frame (SG14) |
-        | raea-runtime-export | runtime/export/src/run.rs     | +5    | a still's end checks wait for its page                                |
-        | raea-page           | engine/page/src/motion/manifest.rs | +45 | the manifest's pictures (img, svg, background image or colour) and words marked allowOverlap |
-        | raea-runtime-page   | runtime/page/src/bevy_page.rs | +2    | a frame's manifest entry carries them                                 |
+        | raea-sys-stage      | engine/systems/stage/src/page.rs     | 157   | each run of page words over a part's box on screen past 10%, the parts under them named |
+        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | 97    | each frame's page (words, videos, pictures) read from the manifest's frames; the parts and remounts written into it (moved from raea-runtime-export, at its 2,000 lines) |
+        | raea-sys-stage      | engine/systems/stage/src/lib.rs      | +14   | check_with and told take each frame's page                            |
+        | raea-sys-stage      | engine/systems/stage/src/framing.rs  | +16   | the backdrop rule shared; the page's words and videos fill the frame (SG14) |
+        | raea-runtime-export | engine/runtime/export/src/run.rs     | +5    | a still's end checks wait for its page                                |
+        | raea-page           | engine/runtime/blitz/src/motion/manifest.rs | +45 | the manifest's pictures (img, svg, background image or colour) and words marked allowOverlap |
+        | raea-runtime-page   | engine/runtime/page/src/bevy_page.rs | +2    | a frame's manifest entry carries them                                 |
       Then a page text box that covers more than 10% of a 3D part's projected box is an error, unless one of them says
         allowOverlap
       And on the film this flags the words over the curves at 2:08 and the headline on the AppLovin card at 6:40
@@ -542,7 +542,7 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG12. Nothing snaps
       Given the plan
         | crate          | file                         | lines | job                                                                             |
-        | raea-sys-stage | systems/stage/src/motion.rs  | 311   | cuts; a named part's size or place on screen jumping in one frame, alone; a growing chain of parts named NAME-i (SG6's flag) |
+        | raea-sys-stage | engine/systems/stage/src/motion.rs  | 311   | cuts; a named part's size or place on screen jumping in one frame, alone; a growing chain of parts named NAME-i (SG6's flag) |
       Then a part whose projected size changes by more than 25% from one frame to the next, with no cut, is an error
       And so is a RichText whose words change without a remount, until SG1 lands
       And on the film this flags the red dot at 1:10.06 and every chunk's first frame in a curve's drawing
@@ -563,7 +563,7 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG13. A camera that settles
       Given the plan
         | crate          | file                         | lines | job                                                                             |
-        | raea-sys-stage | systems/stage/src/motion.rs  | 311   | inside each shot, a speed kink in the camera's travel or turn (2x an error, 1.5x a warning), and a dolly or pan undone within 1.5 s |
+        | raea-sys-stage | engine/systems/stage/src/motion.rs  | 311   | inside each shot, a speed kink in the camera's travel or turn (2x an error, 1.5x a warning), and a dolly or pan undone within 1.5 s |
       Then the camera's speed changing by more than 2x within 3 frames, or its framing reversing (in then out, one way
         then the other) within 1.5 s, is an error, and 1.5x is a warning
       And a camera still moving while type is up past the type's reading time is a warning
@@ -593,11 +593,11 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG14. The frame is composed
       Given the plan
         | crate          | file                          | lines | job                                                                                                    |
-        | raea-sys-stage | systems/stage/src/framing.rs  | 314   | the share of the frame any part covers (a grid of their boxes), and the shot's subject cut by the edge |
-        | raea-sys-stage | systems/stage/src/manifest.rs | +17   | a CSS background over half the frame is the page's ground, not shown                                   |
+        | raea-sys-stage | engine/systems/stage/src/framing.rs  | 314   | the share of the frame any part covers (a grid of their boxes), and the shot's subject cut by the edge |
+        | raea-sys-stage | engine/systems/stage/src/manifest.rs | +17   | a CSS background over half the frame is the page's ground, not shown                                   |
         | @raea/render   | sdk/render/src/3d/label.tsx   | +2    | a Label writes its point (data-points)                                                                 |
-        | raea-page      | engine/page/src/motion/manifest.rs | +17 | the manifest carries a Label's point on its words (`points`)                                         |
-        | raea-sys-stage | systems/stage/src/framing.rs  | +20   | the named part nearest a Label's point is the shot's subject; its cut an error                         |
+        | raea-page      | engine/runtime/blitz/src/motion/manifest.rs | +17 | the manifest carries a Label's point on its words (`points`)                                         |
+        | raea-sys-stage | engine/systems/stage/src/framing.rs  | +20   | the named part nearest a Label's point is the shot's subject; its cut an error                         |
       Then the part a shot is about (one a Label or pin points at, else the nearest named part) cut by the frame's edge
         for more than 10 frames is an error
       And under 8% of the frame showing any part, for more than 1 s, is an error
@@ -644,11 +644,11 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG15. A broken render can't be posted
       Given the plan
         | crate    | file                              | lines | job                                                                       |
-        | -        | engine/cli/src/held.ts            | 82    | the newest render that wrote each file shown, from its project's record, and its errors less what was let through |
-        | -        | engine/cli/src/app.ts             | +6    | show refuses before it posts or opens anything; Here lists a folder        |
-        | -        | engine/cli/src/show.ts            | +14   | `--despite CHECK "why"`, and the why on the item's ask line                 |
-        | -        | engine/cli/conformance/held.test.ts | 69  | refused, cleared by a later render, let through either way, frames and absolute outs, the flag |
-        | raea-sys-stage | systems/stage/src/lib.rs    | +12   | a still stepped alone stands for its moment; reveals and reading times only over frames all stepped |
+        | -        | apps/cli/src/held.ts            | 82    | the newest render that wrote each file shown, from its project's record, and its errors less what was let through |
+        | -        | apps/cli/src/app.ts             | +6    | show refuses before it posts or opens anything; Here lists a folder        |
+        | -        | apps/cli/src/show.ts            | +14   | `--despite CHECK "why"`, and the why on the item's ask line                 |
+        | -        | apps/cli/conformance/held.test.ts | 69  | refused, cleared by a later render, let through either way, frames and absolute outs, the flag |
+        | raea-sys-stage | engine/systems/stage/src/lib.rs    | +12   | a still stepped alone stands for its moment; reveals and reading times only over frames all stepped |
       Then `raea show` refuses a render whose record holds an open SG9–SG14 error, naming each, unless the agent passes
         `--despite CHECK "why"`, which the person sees on the item
       And a render says SG10–SG14 at its end; nothing runs them after a save any more (docs/check.feature CK1)
@@ -691,11 +691,11 @@ Feature: Stage guards: a 3D render an agent can't break
       Then each animation is at the same place in both: from the composition's start outside a Sequence, from the
         Sequence's start inside one
       And L2 runs it on every release candidate with every other bench check (tools/l2.sh: each check.sh but those
-        bench/l2-skip.txt gives a reason for), each held to what is right, since P26's baseline carries a fault its
+        tools/bench/l2-skip.txt gives a reason for), each held to what is right, since P26's baseline carries a fault its
         raea had
       # Status 11-22: 0.1.9 drew anim.tsx's A at x 100, not 300, at frame 15 alone: a frame alone mounts every element in
       # one pass, and the page resolved them all at the earliest <Sequence> start (B's, frame 10), so A began there. On
-      # a page with no <Sequence>, every animation began on the frame itself. engine/page motion.rs now resolves at the
+      # a page with no <Sequence>, every animation began on the frame itself. engine/runtime/blitz motion.rs now resolves at the
       # earliest start, with an element outside any Sequence starting at 0, and moves each later element's animations
       # to its own start (blitz-dom delay_animations). P26 was blind to it: it renders `--at` from frame 0, where every
       # element mounts on its own frame, and its baseline is 0.1.9's. SG9 still samples only 3D renders: a CSS

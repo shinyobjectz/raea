@@ -28,16 +28,16 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
       VF4 with VF12 (the ranges, judged on the test bench). That pair is the gate: it passes on at least five of the
       person's sets before VF1b's platform pages or anything in VF9-VF11 is built.
     - New crates hold the work: raea-app-videoform (apps/videoform: ingest, rights, reading, the verbs, the bench),
-      raea-sys-videoform (systems/videoform: the maths over kept rows) and raea-io-resolve (io/resolve, VF1b). The
-      videoform section's types are core/brief's videoform.rs.
-    - Three small hooks into what exists: fingerprint.ts's optional `videoform` field (systems/fingerprint taxonomy.rs,
-      VF2), `raea context` printing a project's videoform (engine/cli guide.rs, VF2), and `raea check PROJECT` holding
+      raea-sys-videoform (engine/systems/videoform: the maths over kept rows) and raea-io-resolve (engine/io/resolve, VF1b). The
+      videoform section's types are engine/core/brief's videoform.rs.
+    - Three small hooks into what exists: fingerprint.ts's optional `videoform` field (engine/systems/fingerprint taxonomy.rs,
+      VF2), `raea context` printing a project's videoform (apps/cli guide.rs, VF2), and `raea check PROJECT` holding
       the rules of the fingerprint that judges the piece (apps/direction check.rs, VF8).
     - The bench (VF12) runs after every step, on every set, from the kept files alone; its numbers are the progress.
 
   Background:
-    Given the readers raea has: footage perception (systems/footage), Fingerprint's columns (systems/columns: SigLIP 2,
-      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (systems/song), OCR,
+    Given the readers raea has: footage perception (engine/systems/footage), Fingerprint's columns (engine/systems/columns: SigLIP 2,
+      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/song), OCR,
       Depth Anything 3, and raea check's one decode of the picture (raea-app-check-read once.rs)
     And Fingerprint's fingerprint.ts (`about`, `extends`, `applies`, axes, encoder pins), its profiles (FP6e: ranges by
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)
@@ -73,9 +73,9 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF1b. The resolver: yt-dlp, kept current by raea
       Given the plan
         | crate           | file                       | lines | job                                                                    |
-        | raea-io-resolve | io/resolve/src/lib.rs      | 60    | a page URL to its videos' stream URLs and headers                      |
-        | raea-io-resolve | io/resolve/src/fetch.rs    | 220   | the standalone yt-dlp for this platform fetched into ~/.raea/bin, checked against the release's SHA-256 sums; the pinned version, the daily move forward, the one before kept |
-        | raea-io-resolve | io/resolve/src/formats.rs  | 140   | `yt-dlp -J` read: the best stream at 1080p or under, its URL and headers; a playlist's or channel's entries |
+        | raea-io-resolve | engine/io/resolve/src/lib.rs      | 60    | a page URL to its videos' stream URLs and headers                      |
+        | raea-io-resolve | engine/io/resolve/src/fetch.rs    | 220   | the standalone yt-dlp for this platform fetched into ~/.raea/bin, checked against the release's SHA-256 sums; the pinned version, the daily move forward, the one before kept |
+        | raea-io-resolve | engine/io/resolve/src/formats.rs  | 140   | `yt-dlp -J` read: the best stream at 1080p or under, its URL and headers; a playlist's or channel's entries |
       Then yt-dlp (Unlicense) is used only to resolve, never to download, and is fetched on first use as FFmpeg is on
         Windows
       And each raea release pins the version it was tested with; between releases raea checks the latest at most once
@@ -90,8 +90,8 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF2. `videoform` in fingerprint.ts, and `raea videoform new`
       Given the plan
         | crate                | file                                 | lines | job                                                                    |
-        | raea-core-brief      | core/brief/src/videoform.rs          | 140   | the videoform section's types (context, references, vocabulary, template, rules), with their TypeScript |
-        | raea-sys-fingerprint | systems/fingerprint/src/taxonomy.rs  | 20    | the optional `videoform` field on a fingerprint                       |
+        | raea-core-brief      | engine/core/brief/src/videoform.rs          | 140   | the videoform section's types (context, references, vocabulary, template, rules), with their TypeScript |
+        | raea-sys-fingerprint | engine/systems/fingerprint/src/taxonomy.rs  | 20    | the optional `videoform` field on a fingerprint                       |
         | raea-app-videoform   | apps/videoform/src/lib.rs            | 120   | `raea videoform`: its usage, flags and the verbs' dispatch             |
         | raea-app-videoform   | apps/videoform/src/verbs.rs          | 240   | new, add, report and refresh                                           |
       When the person runs `raea videoform new NAME --context "…" [--extends FP] [--kinds K] [--tags T] [SOURCE...]`
@@ -109,7 +109,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
         | crate              | file                            | lines | job                                                                    |
         | raea-app-videoform | apps/videoform/src/pass.rs      | 300   | one decode of a file or a stream: shot bounds from the same pass, each shot's frames held until it ends, each reader fed |
         | raea-app-videoform | apps/videoform/src/readers.rs   | 260   | perception, columns, words, the voice's pauses, beats, stems, OCR and depth into per-shot rows |
-        | raea-sys-videoform | systems/videoform/src/rows.rs   | 160   | the kept rows: per shot its SigLIP 2 vector, its CLAP vector and its measures, f16, with the encoders' pins |
+        | raea-sys-videoform | engine/systems/videoform/src/rows.rs   | 160   | the kept rows: per shot its SigLIP 2 vector, its CLAP vector and its measures, f16, with the encoders' pins |
       Then each reference is decoded once, whether from the drive or a stream, and every reader takes its share
       And each shot gets its SigLIP 2 vector (a few frames pooled), its CLAP vector over its sound, and its measures:
         length, scale, camera move, caption boxes, light and colour, words, pauses at its edges, its place in the video
@@ -129,8 +129,8 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF4. The ranges, in the videoform's profile
       Given the plan
         | crate                    | file                                     | lines | job                                                                    |
-        | raea-sys-videoform       | systems/videoform/src/ranges.rs          | 220   | the measures across the references: shot lengths, cuts a minute, pauses inside a line, between lines and between sections, words a minute, cuts against beats and sentence ends, music under voice, caption size, place and words at once, talking head against cutaway |
-        | raea-sys-fingerprint-use | systems/fingerprint-use/src/profile.rs   | 30    | a profile's measures beyond the fixed ones, by name, ranged and critiqued like the rest |
+        | raea-sys-videoform       | engine/systems/videoform/src/ranges.rs          | 220   | the measures across the references: shot lengths, cuts a minute, pauses inside a line, between lines and between sections, words a minute, cuts against beats and sentence ends, music under voice, caption size, place and words at once, talking head against cutaway |
+        | raea-sys-fingerprint-use | engine/systems/fingerprint-use/src/profile.rs   | 30    | a profile's measures beyond the fixed ones, by name, ranged and critiqued like the rest |
       Then the videoform's profile holds every measure's range across the references, leave one out as FP6e checks it
       And `raea fingerprint score --profile NAME` critiques a cut against the new measures as against the old
       And a measure whose range is wide is recorded as free, not as part of the videoform
@@ -139,7 +139,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF5. The vocabulary, written by the person's AI
       Given the plan
         | crate              | file                              | lines | job                                                                    |
-        | raea-sys-videoform | systems/videoform/src/vocab.rs    | 180   | vocabulary.ts's terms against the kept rows: never fires, fires everywhere, confused pairs, recurring shots no term names |
+        | raea-sys-videoform | engine/systems/videoform/src/vocab.rs    | 180   | vocabulary.ts's terms against the kept rows: never fires, fires everywhere, confused pairs, recurring shots no term names |
       When the person's AI writes vocabulary.ts from the context (places, things in them with several phrasings,
         near-misses, OCR patterns for text on screen, things to ignore)
       Then its terms become the videoform's word heads (FP2e), embedded once by the text towers
@@ -149,7 +149,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF6. The shot vocabulary
       Given the plan
         | crate              | file                              | lines | job                                                                    |
-        | raea-sys-videoform | systems/videoform/src/kinds.rs    | 220   | the reference shots clustered on vectors and measures; each cluster named from the vocabulary, its ranges and how many references have it |
+        | raea-sys-videoform | engine/systems/videoform/src/kinds.rs    | 220   | the reference shots clustered on vectors and measures; each cluster named from the vocabulary, its ranges and how many references have it |
       Then every reference shot belongs to a shot kind, named in the vocabulary's words, with its scale, move and length
         ranges and the share of references that have it
 
@@ -157,7 +157,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF7. The structure, as a script template
       Given the plan
         | crate              | file                                 | lines | job                                                                    |
-        | raea-sys-videoform | systems/videoform/src/structure.rs   | 300   | the references aligned by their run of shot kinds and their script's meaning, into slots with their lengths and kinds; the template as NAME.script.ts |
+        | raea-sys-videoform | engine/systems/videoform/src/structure.rs   | 300   | the references aligned by their run of shot kinds and their script's meaning, into slots with their lengths and kinds; the template as NAME.script.ts |
       Then the videoform's slots (open, sections, close) each have a length range, their shot kinds and what's on screen
       And the template is a NAME.script.ts a project made to the videoform starts from, checked by `raea spec`
 
@@ -165,7 +165,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF8. Rules, with their strength, in the videoform's rules
       Given the plan
         | crate              | file                              | lines | job                                                                    |
-        | raea-sys-videoform | systems/videoform/src/rules.rs    | 240   | coverage, order and event rules from the kept rows, each with how strongly it holds; written into the section's `rules`, each a taste line with its check and values |
+        | raea-sys-videoform | engine/systems/videoform/src/rules.rs    | 240   | coverage, order and event rules from the kept rows, each with how strongly it holds; written into the section's `rules`, each a taste line with its check and values |
         | raea-app-direction | apps/direction/src/check.rs       | 15    | tastes(): the rules of the fingerprint `which` names for the project, after the person's, the workspace's and the project's taste |
       Then a rule that holds in most references (a punch-in when a number is said; a close-up of the counters in every
         kitchen) is a line in the section's `rules`, with its strength and its check
@@ -178,7 +178,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF8b. When it doesn't hold together
       Given the plan
         | crate              | file                              | lines | job                                                                    |
-        | raea-sys-videoform | systems/videoform/src/groups.rs   | 180   | too few references, references in groups, traits that vary, outliers  |
+        | raea-sys-videoform | engine/systems/videoform/src/groups.rs   | 180   | too few references, references in groups, traits that vary, outliers  |
       Then under five references every rule and range is weak, and nothing gates on it
       And references that fall into clear groups are reported, with a videoform offered for each, never averaged
       And one reference far from the others on several measures is named, for the person to keep or drop
@@ -187,7 +187,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     Scenario: VF8c. References added and removed; encoders upgraded
       Given the plan
         | crate              | file                              | lines | job                                                                    |
-        | raea-sys-videoform | systems/videoform/src/pins.rs     | 100   | the encoders' pins on the kept rows; what carries over an upgrade and what waits for refresh |
+        | raea-sys-videoform | engine/systems/videoform/src/pins.rs     | 100   | the encoders' pins on the kept rows; what carries over an upgrade and what waits for refresh |
       Then adding a reference reads only it and makes the videoform again from the kept rows, in seconds; removing one
         drops its rows; the person's evidence stays through both
       And a new encoder in raea leaves the videoform on its rows' pins, working as it was; the measures carry over; `raea

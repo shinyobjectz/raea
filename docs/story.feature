@@ -54,8 +54,8 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
       And a script's scene may carry beat: "<id>" (compileScript writes it)
       And the plan:
         | crate           | file                       | lines | job                         |
-        | raea-core-brief | core/brief/src/brief.rs    | 140   | Brief.story, kept as written |
-        | raea-core-brief | core/brief/src/script.rs   | 90    | Scene.beat                   |
+        | raea-core-brief | engine/core/brief/src/brief.rs    | 140   | Brief.story, kept as written |
+        | raea-core-brief | engine/core/brief/src/script.rs   | 90    | Scene.beat                   |
 
   Rule: ST1. Systems derive what's never written
 

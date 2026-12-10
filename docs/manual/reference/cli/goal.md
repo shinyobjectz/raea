@@ -2,7 +2,7 @@
 title: "raea goal"
 summary: "The loop: the brief's goals, every rule each is held to, run at four moments (while editing, a render's end, a hand-over, a stop) by `raea check`; the brief's plan by `raea goal tasks`; the next steps."
 order: 42
-sources: ["sdk/goal/src/run.ts", "sdk/goal/src/contract.ts", "sdk/goal/src/tasks.ts", "sdk/goal/src/packs/index.ts", "core/brief/src/goal.rs", "apps/check/src/hook.rs", "engine/cli/src/verbs.rs"]
+sources: ["sdk/goal/src/run.ts", "sdk/goal/src/contract.ts", "sdk/goal/src/tasks.ts", "sdk/goal/src/packs/index.ts", "engine/core/brief/src/goal.rs", "apps/check/src/hook.rs", "apps/cli/src/verbs.rs"]
 ---
 
 `raea goal check` holds the work to every rule it has, from what's on disk and never from what the agent says. The

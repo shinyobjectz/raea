@@ -15,9 +15,9 @@ BIN=${RAEA_BIN:-$PWD/../../target/release/raea}
 OUT=${TMPDIR:-/tmp}/raea-ml-check
 rm -rf "$OUT"; mkdir -p "$OUT"
 [ "${RAEA_ML_KEEP:-0}" = 1 ] || trap 'rm -rf "$OUT"' EXIT
-E=bench/ml/chaser/edit.tsx
+E=tools/bench/ml/chaser/edit.tsx
 # play opens an edit's first composition: the video has an edit of its own
-O=bench/ml/chaser/orbit.tsx
+O=tools/bench/ml/chaser/orbit.tsx
 FPS=60
 status=0
 compare() { # name frames...

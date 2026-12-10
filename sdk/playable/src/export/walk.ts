@@ -2,7 +2,7 @@
 // the game first, so its compositions are registered. Each composition is rendered at 12 frames through its length,
 // and every 3D kind it draws is held to what the playable host draws (kinds.ts). Returns its shapes and the kinds, and
 // its sound (PA6): whether it plays a raea/tone graph or media, and every generated sound it describes, with what the
-// asset store makes it from (the native renderer's params: its seconds and the generator's settings, runtime/sound
+// asset store makes it from (the native renderer's params: its seconds and the generator's settings, engine/runtime/sound
 // generated_params), so the export makes each one and carries it in the page.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

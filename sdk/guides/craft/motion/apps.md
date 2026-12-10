@@ -1,5 +1,5 @@
 # npm packages and React apps in a composition
-<!-- sources: io/npm/src -->
+<!-- sources: engine/io/npm/src -->
 
 What works today. The "not yet" list is the gaps: when one is built, delete its line here.
 

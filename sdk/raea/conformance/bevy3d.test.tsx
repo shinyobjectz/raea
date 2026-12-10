@@ -15,7 +15,7 @@ import { track } from "raea";
 
 const close = (a: number[], b: number[], eps = 1e-9) => a.every((x, i) => Math.abs(x - b[i]) < eps);
 const html = (el: React.ReactElement) => renderFrame(el, { frame: 0, width: 320, height: 240, fps: 30, durationInFrames: 30 });
-/** a Bevy StandardMaterial's emissive strength as written, which the old material takes as emissive_nits (core/scene emissive_power) */
+/** a Bevy StandardMaterial's emissive strength as written, which the old material takes as emissive_nits (engine/core/scene emissive_power) */
 const nits = (k: number) => ({ emissive_nits: k }) as object;
 
 describe("Quat and Transform", () => {
@@ -235,7 +235,7 @@ describe("Mesh3d, Camera3d and StandardMaterial", () => {
     const tint = track({ 0: "#ffffff", 30: "#ff0000" });
     const h = html(<StandardMaterial animate={{ clearcoat: coat, specular_tint: tint, metallic: coat }} />);
     const attr = (name: string) => JSON.parse(new RegExp(`${name}="([^"]*)"`).exec(h)![1].replace(/&quot;/g, '"'));
-    // the engine samples them (runtime/react animate.rs) onto the props, which start at frame 0's value
+    // the engine samples them (engine/runtime/react animate.rs) onto the props, which start at frame 0's value
     expect(attr("data-raea-anim").tracks.map((t: { prop: string }) => t.prop).sort()).toEqual(["field:clearcoat", "field:specular_tint", "metalness"]);
     expect(attr("data-props")["field:clearcoat"]).toBe(0);
     expect(() => html(<StandardMaterial animate={{ clearcoat: tint as never }} />)).toThrow(/clearcoat keys are numbers/);

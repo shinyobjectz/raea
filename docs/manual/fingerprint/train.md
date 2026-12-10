@@ -2,7 +2,7 @@
 title: "Train your fingerprint"
 summary: "Teach a fingerprint from your own renders, your notes, marks and approvals, a box on the part of a sound you mean, and a post-mortem when a project is done; and when it trusts an axis."
 order: 1
-sources: ["docs/fingerprint.feature", "apps/fingerprint/src", "systems/fingerprint/src", "apps/app/src/fingerprint"]
+sources: ["docs/fingerprint.feature", "apps/fingerprint/src", "engine/systems/fingerprint/src", "apps/app/src/fingerprint"]
 ---
 
 A new fingerprint judges from the words for each axis on day one. Everything after that is evidence: your own work,

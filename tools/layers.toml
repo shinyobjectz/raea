@@ -82,10 +82,10 @@ raea-sys-footage = "systems"
 raea-perceive = "tools"
 raea-bridge-bench = "tools"
 raea-bevy-parity = "tools"  # Bevy's own examples with the parity probe (docs/control.feature FC0a)
-raea-lightbench = "tools"  # LightBench (bench/lightbench): a test renderer on Bevy alone, proving lighting before it moves into raea
-raea-rerender-ios = "tools"  # RR0's film on the iPhone (bench/rerender/ios): a static library the bench app calls
+raea-lightbench = "tools"  # LightBench (tools/bench/lightbench): a test renderer on Bevy alone, proving lighting before it moves into raea
+raea-rerender-ios = "tools"  # RR0's film on the iPhone (tools/bench/rerender/ios): a static library the bench app calls
 raea-sys-parity = "systems"  # the parity probe, in raea's App and the examples'
-raea-bench-swatch = "systems"  # a Blitz widget fixture (bench/bridge/swatch) the plugin catalog declares: a leaf on vendored crates, so a runtime crate may build it in
+raea-bench-swatch = "systems"  # a Blitz widget fixture (tools/bench/bridge/swatch) the plugin catalog declares: a leaf on vendored crates, so a runtime crate may build it in
 raea-render = "runtime"
 raea-render-raytrace = "runtime"
 raea-render-plugins = "runtime"
@@ -165,7 +165,7 @@ raea-sys-sampler = "systems"
 raea-sys-shader = "systems"
 raea-sys-shader-wgsl = "systems"
 raea-sys-copies = "systems"
-# equal parts share one mesh and material, let go once no part holds them (runtime/scene3d re-exports it)
+# equal parts share one mesh and material, let go once no part holds them (engine/runtime/scene3d re-exports it)
 raea-sys-share = "systems"
 raea-sys-three-shader = "systems"
 raea-sys-post = "systems"

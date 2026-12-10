@@ -19,7 +19,7 @@ Feature: One motion database per body
   Rule: The evaluation (first: is HDC / embedding search on GPU kernel worth it here?)
     Shane, 2026-10-22: "now the main focus should be the comprehensive system and seeing if hdc/embedding GPU kernel lookup
     and calculation is helpful here". Run on the kid's full database (~1.87M frames mirrored) by
-    bench/character/clips.ts; the table and the verdict are recorded in this file's Results section.
+    tools/bench/character/clips.ts; the table and the verdict are recorded in this file's Results section.
     Scenario: The methods compared
       Then A is the JS exact brute force (today's nearest()): the reference
       And B is the exact quantised cost as a GPU kernel kernel, one thread a frame, reduced to the best 64-frame blocks, the
@@ -140,16 +140,16 @@ Feature: One motion database per body
         79_25 moving a heavy box, 111_36 and 113_26 walk and carry, 115_* box pick-ups, 69_69) for at least 80% of
         their walking frames
     Scenario: A walk, a wait, a carry and a stop
-      Then bench/character/clips.ts performs each over the full database and prints what it played, its dips, its
+      Then tools/bench/character/clips.ts performs each over the full database and prints what it played, its dips, its
         foot slide and its time
     Scenario: The bars do not move
-      Then `bun bench/character/parkour.ts --body all` passes as many levels with no more flags than before (kid 5/5;
+      Then `bun tools/bench/character/parkour.ts --body all` passes as many levels with no more flags than before (kid 5/5;
         man fails 3, 4, 5 with 2, 3, 7 flags; woman fails 2-5 with 1, 3, 4, 2): parkour stays on its own library until
         the unified one matches or beats it on that bench
-      And `bun bench/character/grips.ts --body all` passes at least 22/30
+      And `bun tools/bench/character/grips.ts --body all` passes at least 22/30
       And `bun test conformance/` in sdk/raea passes 309
 
-  Rule: Results (2026-10-22, the kid: 2,703 clips, 2,977,180 frames mirrored; bench/character/clips.ts)
+  Rule: Results (2026-10-22, the kid: 2,703 clips, 2,977,180 frames mirrored; tools/bench/character/clips.ts)
     Search, over 300 real queries sampled from the 2,000 the scenes' perform runs asked (ms are TS twins on one core
     until the GPU kernel row, which is the GPU kernels's):
       | method                              | K            | recall of A's best | cost gap mean / max | ms a search |

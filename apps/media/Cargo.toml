@@ -7,13 +7,13 @@ publish = false
 description = "`raea media|ffmpeg|ffprobe`: the agent's media work on raea-media (probe, stills, sheets, audio, loudness, motion, cuts, freezes, proxies, trims, concats), ffmpeg's command lines read as those verbs, and an HTML page's render and shots"
 
 [dependencies]
-raea-sys-frame = { path = "../../systems/frame" }
-raea-io-home = { path = "../../io/home" }
-raea-render = { path = "../../engine/render", default-features = false, features = ["native"] }
+raea-sys-frame = { path = "../../engine/systems/frame" }
+raea-io-home = { path = "../../engine/io/home" }
+raea-render = { path = "../../engine/runtime/render", default-features = false, features = ["native"] }
 # renders to files: RenderOpts, render, render_fed, render_file
-raea-runtime-encode = { path = "../../runtime/encode" }
-raea-io-media = { path = "../../io/media", default-features = false }
-raea-page = { path = "../../engine/page" }
+raea-runtime-encode = { path = "../../engine/runtime/encode" }
+raea-io-media = { path = "../../engine/io/media", default-features = false }
+raea-page = { path = "../../engine/runtime/blitz" }
 serde_json = "1"
 # a model's lower levels of detail (lod.rs): the simplifier Bevy's meshlets use
 meshopt = "0.6.2"

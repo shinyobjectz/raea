@@ -89,7 +89,7 @@ Feature: Grasp guides: simple shapes on a thing that say how a hand takes it
         closure is near 0 either way
       And two hands (edges, sides, cradle, hug): bigHold's search places them; slabs are fitted but not yet used there
 
-  Rule: Closure is measured, frame by frame (holds, bench/character/grips.ts)
+  Rule: Closure is measured, frame by frame (holds, tools/bench/character/grips.ts)
     Scenario: What holds means
       Given the skin touching the thing (each part's sample nearest it, within 3 mm: the hands', the arms', the trunk's)
       Then each is a point contact with friction 0.5 (its cone as six edges), pushing along the surface's inward normal

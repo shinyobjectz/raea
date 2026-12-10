@@ -16,7 +16,7 @@
 #                                              own, as they ship: `cargo build --profile dist -p raea-rune-host` and
 #                                              `cargo build --profile dist -p raea-page-host --features window`
 #
-# The public engine is free and needs no raea account: its raea is built without raea's API (engine/cli's service
+# The public engine is free and needs no raea account: its raea is built without raea's API (apps/cli's service
 # feature) and with the plugin catalog (raea/plugins' 56 Bevy plugins and raea/input's gamepad and picking):
 #   cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features \
 #     --features "$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)"
@@ -68,7 +68,7 @@ raea_bin=$bin/raea; [ -f "$raea_bin.exe" ] && raea_bin=$raea_bin.exe
 # checkout), and it counts for REF only when what the gate reads (the skills and guides, the glossary, the CLI's usage,
 # skills.sh) is the same at both. With neither, the release refuses (T1f, 11-07)
 # the raea skill lives in the raea-skills submodule (skills/), so its pointer stands for their text
-gate_inputs=(skills sdk/guides docs/skills.glossary.md engine/cli/src tools/skills.sh tools/skills-app.sh)
+gate_inputs=(skills sdk/guides docs/skills.glossary.md apps/cli/src tools/skills.sh tools/skills-app.sh)
 # raea-skills (skills/) at the commit REF pins, written into DIR: a submodule isn't in REF's own archive
 skills_at() {
   local pin; pin=$(git rev-parse "$ref:skills") || { echo "release.sh: $ref pins no raea-skills (skills/)" >&2; return 1; }
@@ -177,17 +177,17 @@ done
 # (@raea/ui, the page's DOM every render goes through, isn't an @raea/<name> path, so it's named here)
 git archive "$ref" sdk/tsconfig.base.json sdk/ui/src sdk/ui/package.json sdk/ui/bevy sdk/raea/src sdk/raea/library sdk/raea/package.json sdk/react/js/src sdk/react/js/lite sdk/react/js/shims sdk/react/js/package.json sdk/react/js/tsconfig.json sdk/shell/src \
   "${pkgs[@]}" \
-  tools/tokensynth tools/sao tools/goo tools/splat tools/matchmove tools/local_setup.py tools/clothes tools/garments tools/ensure.sh sdk/guides/craft sdk/guides/fixes examples/playables docs/sdk-coverage.md engine/cli/template/theme.css ':(glob)engine/cli/src/*.ts' \
+  tools/tokensynth tools/sao tools/goo tools/splat tools/matchmove tools/local_setup.py tools/clothes tools/garments tools/ensure.sh sdk/guides/craft sdk/guides/fixes examples/playables docs/sdk-coverage.md apps/cli/template/theme.css ':(glob)apps/cli/src/*.ts' \
   | tar -x -C "$stage/share/raea"
 # a folder copied as it is here (links kept, as rsync -a; tar, since Git's bash on Windows has no rsync)
 copy() { mkdir -p "$2" && tar -C "$(dirname "$1")" --exclude .cache -cf - "$(basename "$1")" | tar -C "$2" -xf -; }
-# styles.gen's Tailwind (raea compiles it on JavaScriptCore: runtime/bundle/src/styles.rs), as installed here
+# styles.gen's Tailwind (raea compiles it on JavaScriptCore: engine/runtime/bundle/src/styles.rs), as installed here
 copy sdk/react/tw/node_modules/tailwindcss "$stage/share/raea/sdk/react/tw/node_modules"
 # `raea song`'s beat model (Beat This! small0, MIT), copied on first use where raea-perceive reads it
 # (raea_io_home::models: ~/.local/share/raea-models, %LOCALAPPDATA%\raea\models on Windows); every platform since #43
 mkdir -p "$stage/share/raea/models/beat-this"
 cp ~/.local/share/raea-models/beat-this/beat_this_small0.onnx "$stage/share/raea/models/beat-this/"
-# `raea fix`'s library (systems/fixes reads it here, read-only): pinned in tools/release/models.tsv like the models
+# `raea fix`'s library (engine/systems/fixes reads it here, read-only): pinned in tools/release/models.tsv like the models
 mkdir -p "$stage/share/raea/models/fixes"
 cp ~/.local/share/raea-models/fixes/fixes-library.db "$stage/share/raea/models/fixes/"
 # the agent skill (raea: raea-skills at the commit REF pins), which the installer copies into

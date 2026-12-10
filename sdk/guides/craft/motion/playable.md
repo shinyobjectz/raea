@@ -66,7 +66,7 @@ in the `preview` page, not only in the video ad.
 ## Rules on raea/ecs
 
 A game whose rules are systems on a raea/ecs `World` keeps Bevy's world in the playable: the export sees a World made
-and carries runtime/ecs as wasm (about 250 KB in the page), loaded before the game, so the tables, queries, parents and
+and carries engine/runtime/ecs as wasm (about 250 KB in the page), loaded before the game, so the tables, queries, parents and
 `scene()` answer as they do in `raea render`. Keep the World as the game's state: each step copies it, writes the
 input in as a resource, and runs its systems once.
 

@@ -1,5 +1,5 @@
 // Volumetric dither fixture: the volumetric fixture at 32 steps with `dither`, whose noise is seeded from the pixel and the
-// frame number (engine/render/src/engine/volumetric_fog.wgsl), so a frame rendered alone must equal the same frame in play.
+// frame number (engine/runtime/render/src/engine/volumetric_fog.wgsl), so a frame rendered alone must equal the same frame in play.
 // Bevy's march (mode="march"; the froxel grid is the default since it scored at or above it), kept for its props.
 import { AbsoluteFill, Composition, interpolate, registerRoot, Sequence, useCurrentFrame } from "raea";
 import { FogVolume, Sphere, VolumetricFog, manifold } from "raea/3d";

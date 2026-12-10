@@ -45,7 +45,7 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
     // scrub costs (the decoder's restart included); the report is that alone
     // --seek F OUT.png (repeatable): straight to frame F (a baked timeline's jump: its keyframe, then the frames after),
     // the page snapshotted, then the next; the report is that alone. render equals play holds for a seek too
-    // (bench/timelines/check.sh compares these with renders)
+    // (tools/bench/timelines/check.sh compares these with renders)
     let seeks: Vec<(i64, String)> = std::env::args().collect::<Vec<_>>().windows(3).filter(|w| w[0] == "--seek").filter_map(|w| Some((w[1].parse().ok()?, w[2].clone()))).collect();
     if !seeks.is_empty() {
         // --view YAW,PITCH,DISTANCE[,X,Y,Z]: the 3D drawn from that orbit (radians, metres, about X,Y,Z) instead of

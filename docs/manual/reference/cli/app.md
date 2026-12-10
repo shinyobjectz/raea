@@ -2,7 +2,7 @@
 title: "raea app"
 summary: "Run, check headless and package a desktop app written as one TSX file on @raea/ui."
 order: 8
-sources: ["engine/cli/src/cli.rs", "engine/rune/src/main.rs"]
+sources: ["apps/cli/src/cli.rs", "engine/runtime/rune/src/main.rs"]
 ---
 
 `raea app` takes a desktop app written in React on `@raea/ui` and runs it in a window (`run`), runs it headless

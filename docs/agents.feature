@@ -119,7 +119,7 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
     # not preview. we should see them as interactive too. the whole point of raea is interactive artifacts and things
     # and recording them after making an answer."
     # Status 11-09: built. App side raea-feed 077e77f (host/show.ts, host-file.ts, raea:// links in src/App.tsx,
-    # answers and results to the inbox); CLI engine/cli/src/show.ts; the skill's section 5 says it (raea-skills).
+    # answers and results to the inbox); CLI apps/cli/src/show.ts; the skill's section 5 says it (raea-skills).
     # A5d/A5e 11-09: apps/check/src/hook.rs (raea hook AGENT), apps/tools/src/agent_hooks.rs (each harness's config).
     Scenario: A5a. raea show from any session
       Given a session outside raea (a terminal agent) with the raea app installed

@@ -2,7 +2,7 @@
 title: "raea cut"
 summary: "Cut a take to the lines it says, transcribing it first, and write cuts.ts and words.json."
 order: 64
-sources: ["engine/cli/src/index.ts"]
+sources: ["apps/cli/src/index.ts"]
 ---
 
 `raea cut` cuts a take under the project's `media/` folder by what it says: give it the lines you want and it cuts

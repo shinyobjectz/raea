@@ -77,7 +77,7 @@
 
 ## Denoisers, upscalers and neural passes
 
-<!-- sources: docs/denoise.feature engine/render/raytrace/src/metalfx.rs engine/render/raytrace/src/upscale.rs engine/render/raytrace/src/settings.rs engine/render/denoise/bench/src/lib.rs -->
+<!-- sources: docs/denoise.feature engine/runtime/render/raytrace/src/metalfx.rs engine/runtime/render/raytrace/src/upscale.rs engine/runtime/render/raytrace/src/settings.rs engine/runtime/render/denoise/bench/src/lib.rs -->
 
 What raea has today, where each runs and what it can't do. Use these and say which one applies; don't reach for a
 tool that isn't here. The plan is docs/denoise.feature (DN0-DN12); each scenario that lands updates its row.
@@ -99,7 +99,7 @@ For the light itself: Solari (this guide) draws real time, and `<Pathtracer samp
 judge against.
 
 To tell whether a denoiser is good enough on a scene, measure it rather than eyeing one frame: `raea bench denoise
---backend metalfx,off` draws each case in bench/denoise/cases.json on each denoiser and scores it against the same
+--backend metalfx,off` draws each case in tools/bench/denoise/cases.json on each denoiser and scores it against the same
 frames path-traced (FLIP, bias, flicker, blotches, lag after a doorway opens or a light goes out). Add the scene that
 looks wrong as a case. A take's own passes after the denoiser (a lens, a grade) aren't evidence about it: bench the
 view without them.

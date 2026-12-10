@@ -374,7 +374,7 @@ export class World {
   }
   /** What draws: Mesh + Transform entities (world space, parents composed) and lights (`<Entities world={w.at(frame)} />`
    * hands this to the renderer). From the engine's tables natively; from the world's own store in a browser (raea-web),
-   * the same list as runtime/calls ecs.scene makes. */
+   * the same list as engine/runtime/calls ecs.scene makes. */
   scene(): unknown[] {
     if (this.store instanceof NativeStore) return ecsCall("ecs.scene", { world: this.store.world });
     const store = this.store;
@@ -437,7 +437,7 @@ export class World {
 }
 
 /** A new world: native tables in the engine, TypeScript's under plain bun (or with `{ native: false }`). */
-/** [x, y, z, rx, ry, rz, scale] from a Transform component (all optional), as runtime/calls ecs.rs transform_of. */
+/** [x, y, z, rx, ry, rz, scale] from a Transform component (all optional), as engine/runtime/calls ecs.rs transform_of. */
 function transformOf(t: unknown): number[] {
   const o = (t ?? {}) as Record<string, unknown>;
   const g = (k: string, d: number) => (typeof o[k] === "number" ? (o[k] as number) : d);
@@ -445,7 +445,7 @@ function transformOf(t: unknown): number[] {
 }
 
 /** a child's transform in its parent's space made world space (rotation by z, then y, then x; uniform scale), as
- * runtime/calls ecs.rs compose */
+ * engine/runtime/calls ecs.rs compose */
 function compose(p: number[], c: number[]): number[] {
   const [sx, cx, sy, cy, sz, cz] = [Math.sin(p[3]), Math.cos(p[3]), Math.sin(p[4]), Math.cos(p[4]), Math.sin(p[5]), Math.cos(p[5])];
   let [x, y, z] = [c[0] * p[6], c[1] * p[6], c[2] * p[6]];

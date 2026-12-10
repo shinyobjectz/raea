@@ -2,7 +2,7 @@
 title: "raea bench"
 summary: "Each case on each denoiser against its converged truth: FLIP, RMSE, bias, flicker, blotches, lag after a disocclusion or a light going out, a frame's cost, and how many of MetalFX's numbers each meets."
 order: 49
-sources: ["engine/cli/src/cli.rs", "engine/render/denoise/bench/src/lib.rs", "engine/render/denoise/bench/src/metrics.rs", "engine/render/denoise/bench/src/report.rs"]
+sources: ["apps/cli/src/cli.rs", "engine/runtime/render/denoise/bench/src/lib.rs", "engine/runtime/render/denoise/bench/src/metrics.rs", "engine/runtime/render/denoise/bench/src/report.rs"]
 ---
 
 Each case on each denoiser against its converged truth: FLIP, RMSE, bias, flicker, blotches, lag after a disocclusion or a light going out, a frame's cost, and how many of MetalFX's numbers each meets.
@@ -28,7 +28,7 @@ Against MetalFX, the first bar on the Mac, the table says how many of its number
 The backends are `off` (Solari with no denoiser), `metalfx` (the Mac's MetalFX denoised scaler), `raea` (raea's own,
 DN1-DN8) and `dlss` (DLSS Ray Reconstruction, DN8, on an NVIDIA RTX machine). One that can't run here is reported
 with why. The cases are raea light check's scene file with `"events": [{ "at": FRAME, "what": "disocclusion" }]`
-inside each shot; bench/denoise/cases.json is the default, and a relative `dir` is the file's own folder's.
+inside each shot; tools/bench/denoise/cases.json is the default, and a relative `dir` is the file's own folder's.
 
 ```sh
 raea bench denoise --backend metalfx,off
@@ -50,7 +50,7 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 | Flag | Takes | What it does |
 | --- | --- | --- |
 | `--backend` | `raea,metalfx,dlss,off` | the backends to run, comma-separated (all four by default) |
-| `--cases` | `FILE` | the cases file (bench/denoise/cases.json) |
+| `--cases` | `FILE` | the cases file (tools/bench/denoise/cases.json) |
 | `--fresh` | – | path-trace the truth again, not the kept one |
 | `--spp` | `N` | the truth's samples a frame, where a case doesn't set `"spp"` (256) |
 | `-o` | `DIR` | where the frames and report.json go (runs/ beside the cases file) |

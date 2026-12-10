@@ -11,7 +11,7 @@ const ROOT = new URL("../../..", import.meta.url).pathname;
 
 describe("the class table", () => {
   test("is the bake's, in its order, so causes2's code names the same class", () => {
-    const rs = readFileSync(`${ROOT}systems/weathering/src/scene.rs`, "utf8");
+    const rs = readFileSync(`${ROOT}engine/systems/weathering/src/scene.rs`, "utf8");
     const table = rs.slice(rs.indexOf("const NAMES"), rs.indexOf("];", rs.indexOf("const NAMES")));
     const names = [...table.matchAll(/\("([a-z]+)", Class::/g)].map((m) => m[1]);
     expect(names.length).toBe(14);
@@ -76,7 +76,7 @@ describe("the shader", () => {
 });
 
 describe("crumbling (WR6)", () => {
-  const rs = readFileSync(`${ROOT}systems/damage/src/lib.rs`, "utf8");
+  const rs = readFileSync(`${ROOT}engine/systems/damage/src/lib.rs`, "utf8");
   const num = (name: string) => Number(rs.match(new RegExp(`const ${name}: f32 = ([0-9.]+);`))?.[1]);
   test("the loss potential is raea-sys-damage's, so the debris it put down lies under the losses", () => {
     const list = rs.match(/pub const LOSS: \[f32; (\d+)\] = \[([^\]]*)\]/);

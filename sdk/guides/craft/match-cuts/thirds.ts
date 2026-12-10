@@ -22,7 +22,7 @@
 // bridge's sound is placed `seconds` before the cut and is playing on the frame before it; an L bridge's is playing on
 // the cut's frame and on the bridge's last.
 //
-// Its cheats, each failed (bench/direction/match-cuts/match-cuts.sh): a hook off its place; one at its place mid-shot
+// Its cheats, each failed (tools/bench/direction/match-cuts/match-cuts.sh): a hook off its place; one at its place mid-shot
 // that has left by the cut; the hooked part renamed or gone; a cut off the chain's frame; a FULL that doesn't fill the
 // frame; a part behind the camera; a hook that names no part; a J bridge's sound starting at the cut; an L bridge's
 // sound stopping at it.

@@ -2,11 +2,11 @@
 # Bevy plugins declared in TypeScript projects, resolved into raea's plugin build (sdk/raea/docs/bevy-plugins.md).
 # A project names its plugins in package.json under raea.plugins (raea.bevy.plugins, its first name, is still read);
 # this script turns every declaration into
-# engine/bevy-plugins (its declared dependencies and features, and src/declared.rs, which registers each plugin with
+# engine/runtime/bevy-plugins (its declared dependencies and features, and src/declared.rs, which registers each plugin with
 # raea-render), builds raea-bevy-sdk with the plugins a project asks for, and generates that project's TypeScript from the
 # built App's TypeRegistry, with a lock that fails loudly when a plugin's version moves without a regeneration.
 #
-#   tools/bevy-plugins.sh sync [PACKAGE.json ...]   write engine/bevy-plugins from the declarations (default: every
+#   tools/bevy-plugins.sh sync [PACKAGE.json ...]   write engine/runtime/bevy-plugins from the declarations (default: every
 #                                                   package.json in the repo that declares plugins)
 #   tools/bevy-plugins.sh build DIR                 sync, then build raea-bevy-sdk with DIR's plugins (through lane),
 #                                                   then gen DIR when a plugin's version differs from DIR's lock
@@ -221,7 +221,7 @@ cmd_sync() {
     [ -n "$calls" ] && [ -f "$CALLS/src/$calls.rs" ] && in_calls=true && side=calls && sdeps=$cdeps && sfeats=$cfeats
     ad=$(jq -r '.adapter // empty' <<<"$spec")
     if [ -n "$ad" ] && [ -f "$ADAPTERS/src/$ad.rs" ]; then
-      [ -z "$side" ] || die "$name: calls in engine/bevy-calls and an adapter in engine/bevy-adapters; keep its code in one"
+      [ -z "$side" ] || die "$name: calls in engine/runtime/bevy-calls and an adapter in engine/runtime/bevy-adapters; keep its code in one"
       out_adapter=true side=adapters sdeps=$adeps sfeats=$afeats
     fi
     # a library whose only code is those calls (no plugin, no types to register here), or a plugin an adapter there
@@ -282,7 +282,7 @@ cmd_sync() {
     elif [ $out_adapter = true ]; then
       printf '    %s\n    raea_bevy_adapters::%s::register();\n' "$cfg" "$adapter" >> "$reg"
     elif [ -n "$adapter" ]; then
-      [ -f "$CRATE/src/$adapter.rs" ] || die "$name's adapter src/$adapter.rs doesn't exist in engine/bevy-adapters or engine/bevy-plugins"
+      [ -f "$CRATE/src/$adapter.rs" ] || die "$name's adapter src/$adapter.rs doesn't exist in engine/runtime/bevy-adapters or engine/runtime/bevy-plugins"
       printf '    %s\n    crate::%s::register();\n' "$cfg" "$adapter" >> "$reg"
     else
       local extra="$reflect" library
@@ -290,7 +290,7 @@ cmd_sync() {
       if [ -n "$calls" ]; then
         if [ $in_calls = true ]; then extra="$extra raea_bevy_calls::$calls::calls(app);"
         else
-          [ -f "$CRATE/src/$calls.rs" ] || die "$name's calls src/$calls.rs doesn't exist in engine/bevy-calls or engine/bevy-plugins"
+          [ -f "$CRATE/src/$calls.rs" ] || die "$name's calls src/$calls.rs doesn't exist in engine/runtime/bevy-calls or engine/runtime/bevy-plugins"
           extra="$extra crate::$calls::calls(app);"
         fi
       fi

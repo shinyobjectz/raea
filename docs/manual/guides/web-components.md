@@ -83,5 +83,5 @@ else throws a SyntaxError, as Chrome's does.
 - In a pass that draws no page (the sound pass, a 3D pre-pass) every read answers 0, and holds there are released.
 - Inside a `RuneLayer` in an app, `getBoundingClientRect` is zero.
 
-Measured against Chrome on snapcn's measuring components, `bench/layout-reads/` in the repository is the harness that
+Measured against Chrome on snapcn's measuring components, `tools/bench/layout-reads/` in the repository is the harness that
 holds these to it ([#54](https://github.com/shinyobjectz/raea/issues/54)).

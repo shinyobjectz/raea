@@ -1,5 +1,5 @@
 #!/bin/bash
-# Frame purity for 3D (docs/stage-guards.feature SG0): each repro in engine/render/tests/diag is rendered as one
+# Frame purity for 3D (docs/stage-guards.feature SG0): each repro in engine/runtime/render/tests/diag is rendered as one
 # sequence (a folder of PNGs: frame after frame in one process, as an mp4's live 3D is made) and four of its frames
 # rendered alone (--frame N, each in its own process: a still's route), and frame N of both must match (SSIM 0.999 or
 # more, lossless). A part that held an earlier frame's shape, words, size or colour (SG1), or drew in another part's row
@@ -16,7 +16,7 @@ PX=${FRAME_PURE_PX:-16}
 command -v ffmpeg >/dev/null || { echo "frame-pure-3d: needs ffmpeg on PATH" >&2; exit 2; }
 W=$(mktemp -d "${TMPDIR:-/tmp}/frame-pure-3d.XXXX")
 trap 'rm -rf "$W"' EXIT
-[ $# -gt 0 ] || set -- "$ROOT"/engine/render/tests/diag/*.tsx
+[ $# -gt 0 ] || set -- "$ROOT"/engine/runtime/render/tests/diag/*.tsx
 fail=0
 # pixels that differ by more than 96 of 255 levels, in patches: SSIM over a whole frame hides one small part (a cut
 # letter scored 0.9996), and this doesn't. An erosion first drops lone pixels, the edge noise of a glyph drawn from

@@ -2,7 +2,7 @@
 title: "Build and share plugins"
 summary: "A plugin is an npm package with a raea key: components your compositions import, and tools, panels and item types in the raea app, each sandboxed with only the permissions and hosts the person approved. Build one in a folder, test it with hot reload, and share it on npm or Git."
 order: 5
-sources: ["docs/ecosystem.feature", "apps/app/src/plugins/manifest.ts", "apps/app/host/packages.ts", "apps/app/src/artifacts/bridge.ts", "apps/app/src/artifacts/protocol.ts", "engine/bundle/src/edit.rs"]
+sources: ["docs/ecosystem.feature", "apps/app/src/plugins/manifest.ts", "apps/app/host/packages.ts", "apps/app/src/artifacts/bridge.ts", "apps/app/src/artifacts/protocol.ts", "apps/bundle/src/edit.rs"]
 ---
 
 A plugin adds to raea what it doesn't have yet. It's an ordinary npm package whose package.json has a `"raea"` key,

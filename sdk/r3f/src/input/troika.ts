@@ -1,4 +1,4 @@
-// troika-three-text as raea's bundler gives it to a native bundle (engine/bundle's stand-ins): troika lays text out
+// troika-three-text as raea's bundler gives it to a native bundle (apps/bundle's stand-ins): troika lays text out
 // in a web worker, fetches its fonts by XMLHttpRequest and draws an SDF atlas on a canvas, none of which a native
 // render's JS has, and raea draws text itself. So its Text here is a mesh that holds the same settings (text, font,
 // fontSize, anchors, colour ...) and draws nothing; sync() and preloadFont() answer at once. text.ts reads it, as it

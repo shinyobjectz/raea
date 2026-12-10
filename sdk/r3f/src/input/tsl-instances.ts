@@ -1,5 +1,5 @@
 // A node material on an InstancedMesh (docs/r3f.feature R3F22): one mesh of the copies, which the engine repeats from
-// the geometry (systems/three-shader storage.rs: a BufferMesh's `copies`), each copy's number its own attribute
+// the geometry (engine/systems/three-shader storage.rs: a BufferMesh's `copies`), each copy's number its own attribute
 // `tsl_copy` (three's instanceIndex, tsl.ts), its matrix baked into its vertices, and what the material reads a copy at
 // a time (instanceColor, a range) on each of the copy's vertices. So 65,536 particles a compute places are one mesh
 // and one draw, as three draws them. The copies are made once for each change of the geometry, count, matrices and

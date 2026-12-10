@@ -148,4 +148,4 @@ Each becomes scenarios in docs/raytracing.feature when it's taken on.
 - Bevy 0.17 and 0.20 release notes (Solari on macOS without a denoiser; dlss_wgpu at RR 4.5); JMS55's Solari write-up.
 - pmndrs/denoiser docs (realtime denoisers, temporal spec, nppd-fssa research note: licences and OIDN 3's slip).
 - AdaEngine design "path-tracing-denoising" (RR where available, portable SVGF elsewhere).
-- raea: docs/raytracing.feature (RT4, motion blur scenario), docs/render-thirdparty.md, engine/render/raytrace/src/metalfx.rs.
+- raea: docs/raytracing.feature (RT4, motion blur scenario), docs/render-thirdparty.md, engine/runtime/render/raytrace/src/metalfx.rs.

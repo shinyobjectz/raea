@@ -40,7 +40,7 @@ raea render title.tsx -o title.mp4
   coders underneath; Manifold runs natively as manifold-rust (Apache-2.0). Under plain bun, `/ecs` falls back to
   TypeScript tables and the others say they need the engine.
 - `docs/bevy-coverage.md`: which of Bevy's features a composition can reach, and what each missing one needs.
-  `bench/bevy/` holds the 3D fixtures and their render-against-play check.
+  `tools/bench/bevy/` holds the 3D fixtures and their render-against-play check.
 - `tools/`: golden-frame checks (`golden.sh`, `golden-av.sh`) and `media-vs-ffmpeg.sh`.
 
 The raea app's agent learns the SDK from `sdk/guides/craft/motion.md` and `motion/*.md`, its guide for writing compositions.

@@ -51,7 +51,7 @@ interface Scene {
   ambient: { color: string; nits: number } | null;
 }
 
-/** raea's light units: a 3d.tsx light's intensity 1 is 8000 lux for a sun and 900 000 lumens else (core/scene props.rs) */
+/** raea's light units: a 3d.tsx light's intensity 1 is 8000 lux for a sun and 900 000 lumens else (engine/core/scene props.rs) */
 const LUX = 8000;
 const LUMENS = 9e5;
 /** Blender's watts are radiant: 683 lumens to the watt */

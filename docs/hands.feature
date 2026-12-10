@@ -125,7 +125,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
     @done
     Scenario: HG5. A character in a scene takes a thing
       # 11-14, built: raea/character's `take(skel, base, spec, t)` (sdk/character/src/take.ts) makes the native call
-      # character.take (runtime/calls), which is systems/grab's `take_json`; the answer is the pose for <Character>
+      # character.take (engine/runtime/calls), which is engine/systems/grab's `take_json`; the answer is the pose for <Character>
       # and the thing's place. Asked as JSON it is the same frame as asked in Rust (a test). Rendered on teal, the
       # Character SDK project's drawn character, 1.70 m (the sheet3d project's compositions/take.tsx, out/take.mp4;
       # first on a 1.81 m MakeHuman person, the same code): a box taken off a table with both hands and thrown, a
@@ -134,7 +134,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       Given a <Character> and a thing in a 3D scene
       When the scene says the character takes it (which thing, when, then put where or thrown how)
       Then the engine works out each frame's pose and the thing's place, in a render and in live play alike
-      And TypeScript reaches it as one native call (core/calls), typed, with the report per frame
+      And TypeScript reaches it as one native call (engine/core/calls), typed, with the report per frame
       And the body's own motion is whatever the character was playing
 
     @done

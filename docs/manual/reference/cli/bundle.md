@@ -2,7 +2,7 @@
 title: "raea bundle"
 summary: "Bundle a composition into one JavaScript file that render_bundle draws, on the Mac or the iPhone."
 order: 7
-sources: ["engine/cli/src/cli.rs", "runtime/bundle/src/lib.rs"]
+sources: ["apps/cli/src/cli.rs", "engine/runtime/bundle/src/lib.rs"]
 ---
 
 `raea bundle` runs the bundler `raea render` uses and stops there: the composition, its components and the SDK in

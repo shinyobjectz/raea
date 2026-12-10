@@ -10,7 +10,7 @@
 #                           clone of raea-skills reads whole without raea; commit them in raea-skills, then the pointer here
 #   tools/skills.sh check   the drift gate (SK3, in L0): fails on a stale reference, a retired word, a flag a verb
 #                           doesn't take, a RAEA_* variable nothing reads, or a relative link that goes nowhere, each
-#                           with its file, line and fix. engine/cli/conformance/surface.test.ts checks the verbs and
+#                           with its file, line and fix. apps/cli/conformance/surface.test.ts checks the verbs and
 #                           guides named, and tools/context-examples.sh the examples; this doesn't repeat them.
 #                           It also warns (SK4) when a change touches a source a section names in its
 #                           `<!-- sources: PATH ... -->` line and leaves the section alone: the landing message answers
@@ -24,9 +24,9 @@
 #                           check warns on each one untaught
 #   tools/skills.sh stale   every section with sources, by how many commits to them it has missed since it last changed
 #
-# Sources: cli.md from `raea help --json` (engine/cli/src/usage.rs); feed.md from FEED_TOOLS (apps/app
+# Sources: cli.md from `raea help --json` (apps/cli/src/usage.rs); feed.md from FEED_TOOLS (apps/app
 # src/acp/protocol.ts), with each tool's access tag; files.md from a workspace and project raea makes in a scratch
-# folder, and the ~/.raea paths engine/cli and the feed's host name; sdk.md from the exports of each sdk/raea/src entry.
+# folder, and the ~/.raea paths apps/cli and the feed's host name; sdk.md from the exports of each sdk/raea/src entry.
 # RAEA_BIN picks the raea (default: this checkout's target/debug/raea, else target/release/raea, else PATH); where the
 # feed app is read from, tools/skills-app.sh.
 set -euo pipefail
@@ -148,7 +148,7 @@ gen_feed() {
 }
 
 gen_app() {
-  # the raea app's window serves MCP (engine/page/host src/mcp.rs): its tools, read from the source as they're declared
+  # the raea app's window serves MCP (engine/runtime/blitz/host src/mcp.rs): its tools, read from the source as they're declared
   printf '%s\n\n' "$HEAD_LINE"
   cat <<'MD'
 # The app's window over MCP
@@ -211,7 +211,7 @@ gen_files() {
     echo
     echo "## The spec files"
     echo
-    echo "Each spec's fields, as raea/brief's types (sdk/raea/src/brief.gen.ts, generated from the schemas in core/brief that"
+    echo "Each spec's fields, as raea/brief's types (sdk/raea/src/brief.gen.ts, generated from the schemas in engine/core/brief that"
     echo "\`raea spec\` checks against): brief.ts is a Brief, NAME.script.ts a Script, taste.ts a Taste and NAME.parts.ts an object's Parts."
     echo "A field marked ? may be left out."
     echo
@@ -270,7 +270,7 @@ help_stale() {
   built=$(stat -f %m "$R" 2>/dev/null || stat -c %Y "$R")
   # the history is the binary's own checkout's (an L0 export has none)
   local co; co=$(cd "$(dirname "$(realpath "$R")")/../.." 2>/dev/null && pwd); [ -f "$co/engine/cli/src/cli.rs" ] || co=$ROOT
-  newest=$(git -C "$co" log -1 --no-merges --format=%at -- engine/cli/src apps/check/src apps/game/src apps/tools/src apps/engines/src runtime/react/src/scene.rs runtime/react/src/scene 2>/dev/null)
+  newest=$(git -C "$co" log -1 --no-merges --format=%at -- apps/cli/src apps/check/src apps/game/src apps/tools/src apps/engines/src engine/runtime/react/src/scene.rs engine/runtime/react/src/scene 2>/dev/null)
   [ -n "$newest" ] && [ "$built" -lt "$newest" ]
 }
 

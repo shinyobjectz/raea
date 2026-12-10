@@ -2,7 +2,7 @@
 title: "raea make tokensynth"
 summary: "Make an instrument's notes from a description of its timbre with TokenSynth, on this machine."
 order: 112
-sources: ["apps/tools/src/sound.rs", "io/assets/src/local.rs"]
+sources: ["apps/tools/src/sound.rs", "engine/io/assets/src/local.rs"]
 ---
 
 `raea make tokensynth` plays notes on an instrument described in words, with the TokenSynth model running locally, and

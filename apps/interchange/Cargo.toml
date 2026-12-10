@@ -9,10 +9,10 @@ description = "A composition's 3D as data another tool builds (`raea scene expor
 [dependencies]
 dunce = "1"
 # the composition bundled and stepped to its frames' 3D (raea-runtime-export's scene_frames), walked into parts
-raea-runtime-bundle = { path = "../../runtime/bundle" }
-raea-runtime-export = { path = "../../runtime/export" }
-raea-runtime-scene = { path = "../../runtime/scene" }
-raea-core-scene = { path = "../../core/scene" }
+raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
+raea-runtime-export = { path = "../../engine/runtime/export" }
+raea-runtime-scene = { path = "../../engine/runtime/scene" }
+raea-core-scene = { path = "../../engine/core/scene" }
 # a mesh that isn't a primitive written as a .glb (Manifold's)
-raea-core-shape = { path = "../../core/shape" }
+raea-core-shape = { path = "../../engine/core/shape" }
 serde_json = "1"

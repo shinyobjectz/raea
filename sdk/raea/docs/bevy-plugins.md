@@ -1,7 +1,7 @@
 # Bevy plugins in raea: how they join, and TypeScript generated from them (2026-10-18)
 
 raea draws 3D with Bevy 0.20. Agents never write Rust: they write TSX against `raea/3d`, which becomes raea-render rows,
-which raea-render's engine (`engine/render/src/engine.rs`) turns into Bevy entities. This page answers three questions:
+which raea-render's engine (`engine/runtime/render/src/engine.rs`) turns into Bevy entities. This page answers three questions:
 
 - Can a Bevy plugin join that engine?
 - Does a plugin need a TypeScript SDK?
@@ -21,7 +21,7 @@ Rust is written only where a plugin's API isn't data (see "What still needs Rust
 
 ### A project choosing from the catalog (2026-11-19, docs/nobuild.feature NB4a)
 
-raea built with its catalog (raea-cli's `catalog` feature, which engine/bevy-plugins' sync writes: every declared
+raea built with its catalog (raea-cli's `catalog` feature, which engine/runtime/bevy-plugins' sync writes: every declared
 plugin but those declared `"catalog": false`, today only `bevy`, Bevy's own optional features) has every plugin
 compiled in, and an Engine adds only the ones its project chooses. An author writes no declaration and runs no build:
 
@@ -60,16 +60,16 @@ cargo feature and its name in raea-render's registry. The bench's declaration is
 | `versions` | the source for each Bevy minor: a crates.io requirement, `{git, rev}` (rev must be a commit hash), or `{path}`. `version` is one requirement for every Bevy. |
 | `features` | the plugin's cargo features. Its default features are always off. |
 | `plugin` | the Rust expression `app.add_plugins` takes. This is the one line of Rust a plain plugin needs, and it lives in the declaration. |
-| `calls` | an escape hatch: `<name>.rs`'s `calls(app)` adds methods to the call bridge. It lives in engine/bevy-calls (raea-bevy-calls, which then owns the crate and its `deps`, behind a feature of the plugin's name) unless it needs the bridge itself (avian's), then in engine/bevy-plugins/src |
-| `adapter` | an escape hatch: `<name>.rs`'s `register()` registers the plugin itself, often through a reflected component of ours that builds its unreflected types (enoki's Sparks). It lives in engine/bevy-adapters (raea-bevy-adapters, which then owns the crate and its `deps`) unless it needs raea-bevy-plugins' bridge (lightyear, hanabi), then in engine/bevy-plugins/src |
+| `calls` | an escape hatch: `<name>.rs`'s `calls(app)` adds methods to the call bridge. It lives in engine/runtime/bevy-calls (raea-bevy-calls, which then owns the crate and its `deps`, behind a feature of the plugin's name) unless it needs the bridge itself (avian's), then in engine/runtime/bevy-plugins/src |
+| `adapter` | an escape hatch: `<name>.rs`'s `register()` registers the plugin itself, often through a reflected component of ours that builds its unreflected types (enoki's Sparks). It lives in engine/runtime/bevy-adapters (raea-bevy-adapters, which then owns the crate and its `deps`) unless it needs raea-bevy-plugins' bridge (lightyear, hanabi), then in engine/runtime/bevy-plugins/src |
 | `deps` | crates the adapter needs, behind the same feature |
 | `types` | type-path prefixes to generate (default: the crate's own). A crate that re-exports a workspace of its own lists each (`bevy_flair_core::`, `bevy_flair_style::`) |
 | `reflect` | `{components, resources, messages, defaults}`: public paths of types that derive Reflect but that the crate never registers (a library) or registers without `#[reflect(Component)]` (`Resource`, `Message`, or `Default` for a type that implements it, so a value may give only some fields). The plugin's install registers each with that type data, so TypeScript can insert or write it |
-| `headless` | what a plain headless App needs for it (engine/bevy-plugins/src/needs.rs): `assets`, `mesh`, `shader`, `image`, `pbr`, `states`, `input`, `window` (its messages, no window), `primary-window` (a Window entity no backend opens: pancam reads its cursor), `scene` (the world assets and their spawner: vox's loader makes a scene), `picking` (pointers, hover and interaction, the mesh backend and the cameras it casts from), `gizmos` (GizmoPlugin and the skin assets it reads, nothing drawing: vleue_navigator's debug drawing); `own-transform` leaves Bevy's TransformPlugin out (big_space) |
+| `headless` | what a plain headless App needs for it (engine/runtime/bevy-plugins/src/needs.rs): `assets`, `mesh`, `shader`, `image`, `pbr`, `states`, `input`, `window` (its messages, no window), `primary-window` (a Window entity no backend opens: pancam reads its cursor), `scene` (the world assets and their spawner: vox's loader makes a scene), `picking` (pointers, hover and interaction, the mesh backend and the cameras it casts from), `gizmos` (GizmoPlugin and the skin assets it reads, nothing drawing: vleue_navigator's debug drawing); `own-transform` leaves Bevy's TransformPlugin out (big_space) |
 | `onDemand` | only an App that names it gets it (a network peer's server or client half) |
 | `builtin` | always compiled in. For bevy_remote, the bridge, its features sit behind a feature of its own name. A builtin whose crate the manifest already depends on by hand (`bevy` itself) adds only that feature: Bevy's optional features, in the plugin build alone. |
 | `library` | no plugin to add: the crate is compiled for its reflected types and its `calls` (noise, hexx, bevy_asset_loader) |
-| `widgets` | Blitz custom widgets, `{"x-gauge": "gauge::Gauge::default()"}`: each tag's elements in every page (the render's, play's and a plain App's) backed by the blitz-dom `Widget` its expression makes, registered with raea-sys-page's `register_page_plugin`. A widget crate written for Blitz has no Bevy plugin, so it's a `library` (the catalog's `swatch`, bench/bridge/widget.tsx). TSX types the tag with a `declare module "react"` IntrinsicElements entry |
+| `widgets` | Blitz custom widgets, `{"x-gauge": "gauge::Gauge::default()"}`: each tag's elements in every page (the render's, play's and a plain App's) backed by the blitz-dom `Widget` its expression makes, registered with raea-sys-page's `register_page_plugin`. A widget crate written for Blitz has no Bevy plugin, so it's a `library` (the catalog's `swatch`, tools/bench/bridge/widget.tsx). TSX types the tag with a `declare module "react"` IntrinsicElements entry |
 | `verdict` | why a plugin's line for this Bevy is null (docs/plugins.feature PL20): the release it waits for and the date crates.io's index was checked, or what replaces it |
 | `needs` | other declared plugins it needs, joined to its cargo feature (tnua's avian backend needs `avian`) |
 | `proof` | why the plugin can't be opened in a headless App (it draws), so run.sh proves it in the render Engine instead |
@@ -90,8 +90,8 @@ tools/bevy-plugins.sh check DIR                 # fails loudly on drift
 **sync** merges every declaration in the repo. The same name declared two ways is an error, because one Bevy links one
 version of a plugin. It picks each source for the tree's Bevy minor (read from the plugin crate's exact `bevy` pin), so
 a plugin without a version for that minor is an error that names it. It then writes:
-- the crate's dependencies and features, between markers in `engine/bevy-plugins/Cargo.toml`;
-- `engine/bevy-plugins/src/declared.rs`, which holds each plugin's registration with raea-render, the modules its escape hatches
+- the crate's dependencies and features, between markers in `engine/runtime/bevy-plugins/Cargo.toml`;
+- `engine/runtime/bevy-plugins/src/declared.rs`, which holds each plugin's registration with raea-render, the modules its escape hatches
   live in, and the list the generator and the bridge read.
 
 **Why a generated plugin crate.** There were three ways to resolve a declaration:
@@ -170,7 +170,7 @@ What every plugin App answers:
   `world.get_resources`, `world.insert_resources`, `world.trigger_event`, `world.write_message`,
   `world.observe+watch` (each call drains the events since the last), `registry.schema`, `schedule.list` and
   `rpc.discover`. Components, resources, events and messages need no plugin code at all.
-- raea's methods (`engine/bevy-plugins/src/bridge.rs`):
+- raea's methods (`engine/runtime/bevy-plugins/src/bridge.rs`):
   - `raea/state.get` and `raea/state.set`, for states through ReflectState and ReflectFreelyMutableState, which BRP
     lacks;
   - `raea/stop` and `raea/stopped`, so a BRP client can end a served session.
@@ -317,18 +317,18 @@ Most are a plain `plugin` expression. Rust was written only where the API isn't 
 - **northstar** (`src/northstar.rs`): `northstar/grid {size, walls?, chunk?, grid?}` spawns (or rebuilds) an entity
   with an OrdinalGrid3d; `northstar/path {grid, from, to, mode?}` gives `{cost, points}` or null.
 
-The bridge gained `raea/input` (engine/bevy-plugins/src/input.rs), which presses what a headless program has no device
+The bridge gained `raea/input` (engine/runtime/bevy-plugins/src/input.rs), which presses what a headless program has no device
 for, so any input plugin reads it as the real thing: `{key | mouse, pressed?}` a key or mouse button; `{gamepad,
 pressed?, value?}` a button of a virtual gamepad (connected through Bevy's GamepadConnectionEvent on the first call,
 whose entity every gamepad call returns) and `{axis, value}` one of its sticks; `{pointer: [x, y]}` picking's mouse
 pointer in the primary window, which with `mouse` also presses or lets go there.
 
 `raea/asset.load {path, type?}` and `raea/asset.state {id}` do the same for asset plugins
-(engine/bevy-plugins/src/asset.rs): load gives a number; state gives `{state: "Loading" | "Loaded" | "Failed", type?,
+(engine/runtime/bevy-plugins/src/asset.rs): load gives a number; state gives `{state: "Loading" | "Loaded" | "Failed", type?,
 error?, vertices?}`, where `type` is the asset's type path (or its loader's name for it, when it isn't reflected) and a
 Mesh gives its vertex count. `type` on load picks the loader when an extension has several.
 
-**easings** has an adapter (engine/bevy-adapters/src/easings.rs), since bevy_easings' EasingComponent is generic,
+**easings** has an adapter (engine/runtime/bevy-adapters/src/easings.rs), since bevy_easings' EasingComponent is generic,
 unreflected and private: `EaseTransform {to, seconds, function, repeat}` eases the entity's Transform to `to`, and
 `EaseSpriteColor` its Sprite's colour, from where it is when the component is added or changed. `function` is Bevy's
 EaseFunction; Linear and the 30 curves bevy_easings also has map across, and the rest ease linearly with a warning.
@@ -428,7 +428,7 @@ adds avian's `AncestorMarker<ColliderMarker>` and bevy.gen's concrete `Time<…>
 
 ### Versions
 
-Each plugin's pin is in `engine/bevy-plugins/Cargo.toml` (hanabi and tweening are git revs of their 0.20 ports). The 0.20 port also brings beet's prior art in reach. beet (beet_core/src/bsx) lowers markup literals
+Each plugin's pin is in `engine/runtime/bevy-plugins/Cargo.toml` (hanabi and tweening are git revs of their 0.20 ports). The 0.20 port also brings beet's prior art in reach. beet (beet_core/src/bsx) lowers markup literals
 to reflected values and checks props against the TypeRegistry at run time, through 0.20's `insert_template`. The rows
 here are typed JSON from TypeScript, checked by tsc and then by Bevy's TypedReflectDeserializer, so that lowering isn't
 needed. On 0.20, `insert_template` could replace `ReflectComponent::insert` in `insert_reflect`.
@@ -471,8 +471,8 @@ Those parts stay hand-written, as a small adapter per plugin.
 |---|---|---|
 | compile it in | `bevy-plugins/` (crate `raea-bevy-plugins`), one cargo feature per plugin | the plugin is an optional dependency; none is in the default build |
 | register it | `raea_bevy_plugins::install()` calls `raea_render::engine::plugins::register` | a name, an `install(&mut App)`, and optionally a change to `DefaultPlugins` |
-| build the App | `Engine::build` (engine/render/src/engine.rs) | `plugins::group` applies the DefaultPlugins changes, then `plugins::install` adds each plugin and the frame clock |
-| drive it from TSX | `<BevyComponent type value from>` and `<BevyResource type value>` in `sdk/raea/src/3d.tsx`, and `<Mesh driven>` | they become `component` and `resource` rows (`runtime/scene`) |
+| build the App | `Engine::build` (engine/runtime/render/src/engine.rs) | `plugins::group` applies the DefaultPlugins changes, then `plugins::install` adds each plugin and the frame clock |
+| drive it from TSX | `<BevyComponent type value from>` and `<BevyResource type value>` in `sdk/raea/src/3d.tsx`, and `<Mesh driven>` | they become `component` and `resource` rows (`engine/runtime/scene`) |
 | apply the rows | `plugins::apply_rows` at load, `timed_rows` from a frame | JSON goes through `TypedReflectDeserializer` and is inserted with `ReflectComponent::insert`; a `driven` mesh's Transform belongs to the plugin, and `sync_meshes` leaves it alone |
 | step it | `plugins::arm` before every update, `Engine::catch_up` before every frame | see "Determinism" below |
 | run it | raea-cli's `bevy-plugins` feature with the plugins' features builds `raea-bevy-sdk` | `raea-bevy-sdk motion ARGS` is raea with the plugins compiled in; the default `raea` binary stays plugin-free |
@@ -488,7 +488,7 @@ plugins tried have releases for 0.19:
 | bevy_hanabi | 0.19.0 | ^0.19 | MIT OR Apache-2.0 |
 | bevy_tweening | 0.16.0 | ^0.19 | MIT OR Apache-2.0 |
 
-They are pinned with `=` in `engine/bevy-plugins/Cargo.toml`.
+They are pinned with `=` in `engine/runtime/bevy-plugins/Cargo.toml`.
 - **Bevy features.** A plugin's Bevy features are unified into ours, so check each one. bevy_hanabi asks for `x11`,
   which switches on `bevy_winit`. Its `WinitPlugin` would then try to open an event loop inside raea-render's App (raea-render has no
   window and drives its own updates), so hanabi's registration turns `WinitPlugin` off through the `group` hook.
@@ -514,7 +514,7 @@ raea-render draws a frame with as many `app.update()` calls as it needs:
 - a seek jumps.
 
 A plugin left on Bevy's automatic time would advance by wall-clock time, a different amount on every update and in
-every run. With a plugin installed, raea-render makes Bevy's clock the frame index instead (`runtime/plugins/src/lib.rs`):
+every run. With a plugin installed, raea-render makes Bevy's clock the frame index instead (`engine/runtime/plugins/src/lib.rs`):
 
 - **One step per frame.** `TimeUpdateStrategy::ManualDuration` is set before every update. An update that draws frame
   f right after frame f - 1 advances Time by exactly 1/fps, with `Time<Fixed>` at the same step, so FixedUpdate runs
@@ -578,7 +578,7 @@ A plugin build with all three compiled in 2 min 47 s from a warm target director
 
 ## The generator
 
-`engine/cli/src/bin/raea-bevy-sdk.rs` generates the SDK, and `runtime/plugins/src/lib.rs` holds the walk and the insert path.
+`apps/cli/src/bin/raea-bevy-sdk.rs` generates the SDK, and `engine/runtime/plugins/src/lib.rs` holds the walk and the insert path.
 
 1. **Start raea's App.** It registers the compiled plugins, makes a real `raea_render::engine::Engine` with one camera row, and
    reads its World.
@@ -641,7 +641,7 @@ refusals and the schema.
 | render = baked play | **SSIM 1.000000** at 0, 30, 60, 61, 90, 149 (with `parallel` off) | **0.99990** worst: opaque half 1.000000, blended half 0.99981 | not exercised: nothing to drive |
 | render = backward seeks | 1.000000 | 0.99991 worst, opaque half 1.000000 | – |
 | generated | 93 roots, 92 wrappers, 119 types (now `sdk/plugins/src/avian.gen.tsx`, imported as `raea/plugins/avian`) | 4 roots; `ParticleEffect` blocked by its `Handle<EffectAsset>` (now `raea/plugins/hanabi`) | **0**: no type in the crate derives Reflect (`generated/bevy_tweening.tsx`) |
-| hand-written | nothing beyond the 10-line registration | `Particles`, a reflected component that builds an EffectAsset from numbers; the fixed CPU seed; `CompileEffects` behind `advancing`; WinitPlugin off (`engine/bevy-plugins/src/hanabi.rs`, 90 lines) | everything: a tween holds a boxed closure built from a typed lens, which isn't data |
+| hand-written | nothing beyond the 10-line registration | `Particles`, a reflected component that builds an EffectAsset from numbers; the fixed CPU seed; `CompileEffects` behind `advancing`; WinitPlugin off (`engine/runtime/bevy-plugins/src/hanabi.rs`, 90 lines) | everything: a tween holds a boxed closure built from a typed lens, which isn't data |
 | fixture | `sdk/raea/bench/bevy-plugins/avian.tsx`: balls and crates on a tilted floor, gravity, restitution, friction, a kick at frame 60 | `hanabi.tsx`: an opaque and a blended fountain | – |
 
 What the generated avian SDK looks like in use. Everything below comes from `raea/plugins/avian` (`sdk/plugins/src/avian.gen.tsx`):
@@ -747,7 +747,7 @@ be treated as non-exact.
    play. GPU particles come second: opaque presets first, blended ones gated loosely. Tweening isn't worth adopting.
 
 Live games call plugin methods since 2026-10-22: `raea/world`'s `send(method, params)` queues a call
-(`bevy.world.send`), raea-render's Engine runs it at the start of its next update through engine/bevy-world (the one BRP
+(`bevy.world.send`), raea-render's Engine runs it at the start of its next update through engine/runtime/bevy-world (the one BRP
 layer bridge.rs, the legacy shell's world.rs and raea-render share), and `answer(ticket)` reads it from the next frame
 (sdk/raea/bench/bevy-ts/cases/live-plugin.tsx casts avian3d/cast_ray from a live game). A `BevyApp` program can also
 run TypeScript systems in a named schedule of its frame (`app.system("Update", fn)`, `bevy.app.run`).
@@ -779,13 +779,13 @@ RAEA_PLUGIN_TRACE=1 sdk/raea/bench/bevy-plugins/motion.sh render sdk/raea/bench/
 
 Files:
 - `tools/bevy-plugins.sh`: declarations to the plugin crate; build, gen and check.
-- `engine/bevy-plugins/`: the plugin crate. `Cargo.toml`'s declared blocks and `src/declared.rs` are generated.
+- `engine/runtime/bevy-plugins/`: the plugin crate. `Cargo.toml`'s declared blocks and `src/declared.rs` are generated.
   `src/bridge.rs` is the call bridge and the headless Apps. `src/avian.rs`, `src/hanabi.rs` and `src/lightyear.rs` are
   the escape hatches.
-- `runtime/plugins/src/lib.rs`: the hooks (`install_named`, on-demand plugins), the frame clock, generic reflect
+- `engine/runtime/plugins/src/lib.rs`: the hooks (`install_named`, on-demand plugins), the frame clock, generic reflect
   rows, the schema with roles, and unit tests.
-- `engine/render/src/engine.rs`: the build and load hooks, `catch_up`, and the rebuild on rewind.
-- `engine/cli/src/bin/raea-bevy-sdk.rs`: the generator (types, wrappers, settings, handles), and the plugin build's
+- `engine/runtime/render/src/engine.rs`: the build and load hooks, `catch_up`, and the rebuild on rewind.
+- `apps/cli/src/bin/raea-bevy-sdk.rs`: the generator (types, wrappers, settings, handles), and the plugin build's
   raea.
 - `sdk/raea/src/bevy.ts`: `raea/bevy`, which holds `BevyApp`, the handles and `with`.
 - `sdk/raea/src/3d.tsx`: `BevyComponent`, `BevyResource` and `Mesh driven`.

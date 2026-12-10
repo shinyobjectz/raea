@@ -1,7 +1,7 @@
 // A fingerprint (fingerprint.ts, docs/fingerprint.md): a person's or a team's sense of good work as axes, each with a
 // small head over on-device encoders that `raea fingerprint` trains from their labels. `raea fingerprint new NAME`
 // writes one with raea's base taxonomy; add an axis, reword one, or remove one, and raea retrains. Rust reads the
-// default export (systems/fingerprint/src/taxonomy.rs), so these types follow its fields.
+// default export (engine/systems/fingerprint/src/taxonomy.rs), so these types follow its fields.
 
 /** What an axis's head reads: the frames (SigLIP 2), how they change, their look, the sound (CLAP) or its events (YAMNet). */
 export type Modality = "picture" | "change" | "look" | "sound" | "events" | "text";

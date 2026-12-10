@@ -2,7 +2,7 @@
 // menus). A node's pointer events are Bevy's picking events as React spells them, the same set a 3D part takes
 // (events3d.tsx, docs/sdk.feature S3a): Pointer<Click> is onClick, Pointer<Press> onPointerDown, Pointer<Over>
 // onPointerOver. In a render they come from the composition's input timeline, in play from the pointer (a window's,
-// or --input-script's): the page hit tests the pointer and fires them in a browser's order (runtime/live pointer.rs).
+// or --input-script's): the page hit tests the pointer and fires them in a browser's order (engine/runtime/live pointer.rs).
 
 /** One of a Popover's placements beside its parent. @bevy bevy_ui_widgets::popover::PopoverPlacement */
 export interface PopoverPlacement {

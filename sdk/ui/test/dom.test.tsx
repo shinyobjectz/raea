@@ -312,7 +312,7 @@ describe("dangerouslySetInnerHTML", () => {
   });
 });
 
-describe("video and audio play on the host's player (runtime/dom media.rs, raea-runtime-js media_play.rs)", () => {
+describe("video and audio play on the host's player (engine/runtime/dom media.rs, raea-runtime-js media_play.rs)", () => {
   test("play() and pause() ask the host and fire play and pause; its news keeps currentTime and fires the rest", () => {
     const host = fresh();
     let v: any;

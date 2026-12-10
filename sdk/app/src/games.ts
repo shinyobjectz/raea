@@ -63,7 +63,7 @@ export function wireKeys(input: FrameInput): FrameInput {
 }
 
 /** This frame's input ({keys: []} when there was none). Its `gamepads` are Bevy's (bevy_gilrs's Gamepad entities, read
- * by engine/render's gamepad_keys): @bevy bevy_input::gamepad::Gamepad */
+ * by engine/runtime/render's gamepad_keys): @bevy bevy_input::gamepad::Gamepad */
 export function useInput(): FrameInput {
   const clock = useClockState("useInput");
   const { frame, origin } = useLocalTime("useInput");

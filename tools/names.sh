@@ -1,5 +1,5 @@
 #!/bin/bash
-# Retired names (docs/overhaul.md, "One name per thing"; the words are in system/glossary.tsv). Counts, per tracked file, the
+# Retired names (docs/overhaul.md, "One name per thing"; the words are in docs/system/glossary.tsv). Counts, per tracked file, the
 # lines that use a retired name, and each path that has one in it. It fails when a file has more such lines than
 # tools/names.allow gives it, or a file or path it doesn't list has any. The allowance only shrinks: rename, then take
 # the new counts. Motion as the subject (animation, mocap, motion matching) is fine; only the names below are retired.
@@ -12,9 +12,9 @@ ALLOW=tools/names.allow
 RETIRED='@raea/motion|sdk/motion|raea[-_]motion\b|raea[-_]react\b|raea_react::|\bkgpu\b|raea[-_]kgpu|motiondb|bevy[-_]tsx|raea[-_]brief'
 # records and the overhaul's own docs name them on purpose (a release's notes are kept as they were published:
 # docs/manual/whats-new); vendored and generated text isn't ours
-SKIP=(':!docs/overhaul.md' ':!docs/overhaul/*' ':!system/glossary.tsv' ':!system/broken.tsv' ':!docs/handoff/*' ':!docs/manual/whats-new/*' ':!tools/names.sh' ':!tools/names.allow' ':!tools/layers.allow'
+SKIP=(':!docs/overhaul.md' ':!docs/overhaul/*' ':!docs/system/glossary.tsv' ':!docs/system/broken.tsv' ':!docs/handoff/*' ':!docs/manual/whats-new/*' ':!tools/names.sh' ':!tools/names.allow' ':!tools/layers.allow'
   ':!*.lock' ':!*pnpm-lock.yaml' ':!*package-lock.json' ':!*bun.lock' ':!vendor/*' ':!*/vendor/*' ':!**/node_modules/**'
-  ':!bench/p26-baseline/manifest.jsonl' ':!*.png' ':!*.jpg' ':!*.mp4' ':!*.woff2' ':!*.glb' ':!*.wasm')
+  ':!tools/bench/p26-baseline/manifest.jsonl' ':!*.png' ':!*.jpg' ':!*.mp4' ':!*.woff2' ':!*.glb' ':!*.wasm')
 
 counts() {
   git grep --untracked -c -I -P "$RETIRED" -- . "${SKIP[@]}" | awk -F: '{print $2, $1}'
@@ -35,7 +35,7 @@ bad=0
 while read -r n what; do
   [ -n "$what" ] || continue
   a=$(awk -v w="$what" '$2==w {print $1}' "$ALLOW" 2>/dev/null)
-  if [ -z "$a" ]; then echo "names: $what uses a retired name ($n lines; system/glossary.tsv has the new word)" >&2; bad=1
+  if [ -z "$a" ]; then echo "names: $what uses a retired name ($n lines; docs/system/glossary.tsv has the new word)" >&2; bad=1
   elif [ "$n" -gt "$a" ]; then echo "names: $what grew to $n lines with a retired name (allowed $a)" >&2; bad=1; fi
 done <<< "$now"
 [ $bad -eq 0 ] && echo "names: ok ($(echo "$now" | grep -c .) files or paths left to rename, none grew)"

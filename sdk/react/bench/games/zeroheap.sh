@@ -1,12 +1,12 @@
 #!/bin/bash
 # ZeroHeap's guard (docs/lightspeed.feature, goal 6): every Rust thread's allocations a frame, on the three games played
-# live, held against their budgets (bench/games/zeroheap_budget.json). A game over its budget fails the gate: a change put
+# live, held against their budgets (tools/bench/games/zeroheap_budget.json). A game over its budget fails the gate: a change put
 # per-frame allocations back. The counts don't depend on load, so this runs under any load.
 #   sdk/react/bench/games/zeroheap.sh [--seconds S] [--update]
 # RAEA_BIN: another raea. --update writes the measured counts, plus the budget's margin, as the new budgets
 # (after a change that lowers them).
 cd "$(dirname "$0")/../.."
-BUDGET=bench/games/zeroheap_budget.json
+BUDGET=tools/bench/games/zeroheap_budget.json
 GAMES="pong platformer arena3d"
 KEYS="ArrowRight,ArrowUp,ArrowLeft+ArrowUp,ArrowDown,"
 MARGIN=1.15
@@ -21,7 +21,7 @@ trap 'rm -rf "$OUT"' EXIT
 
 # one game's Rust allocations a frame, from the report the play prints (its JSON, among the log lines around it)
 measure() {
-  RAEA_ZEROHEAP=1 RAEA_AUDIO_MUTE=1 RAEA_INPUT_KEYS="$KEYS" "$MOTION" play "bench/games/$1/edit.tsx" --input --offscreen \
+  RAEA_ZEROHEAP=1 RAEA_AUDIO_MUTE=1 RAEA_INPUT_KEYS="$KEYS" "$MOTION" play "tools/bench/games/$1/edit.tsx" --input --offscreen \
     --size 1280x720 --seconds "$SECS" > "$OUT/$1.out" 2> "$OUT/$1.err"
   cat "$OUT/$1.out" "$OUT/$1.err" > "$OUT/$1.log"
   jq -Rs 'match("\\{[\\s\\S]*\\}").string | fromjson | (.report // .) | .rust_allocs.all_threads_per_frame' "$OUT/$1.log"

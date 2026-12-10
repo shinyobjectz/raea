@@ -1,5 +1,5 @@
 // bun sdk/ui/test/html-run.ts CASE_DIR [t ...]: an HTML composition loaded by src/html.ts on the stand-in host
-// (test/host.ts), html.read answered here as runtime/js's html_page.rs answers it (project files, and http(s)
+// (test/host.ts), html.read answered here as engine/runtime/js's html_page.rs answers it (project files, and http(s)
 // through raea's cache), then seeked to each t; prints what it reported and the host's tree at the last t.
 import { Host } from "./host";
 import { readdirSync, readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from "node:fs";
@@ -61,7 +61,7 @@ g.__ui_emit = (name: string, json: string) => {
   emitted[name]?.(JSON.parse(json));
 };
 g.__ui_viewport = { w: 1920, h: 1080, dpr: 1 };
-const fonts = join(import.meta.dir, "../../../core/fonts");
+const fonts = join(import.meta.dir, "../../../engine/core/fonts");
 g.__htmlDebug = true;
 g.__html = { source: readFileSync(join(dir, "index.html"), "utf8"), file: "index.html", dir, files: listing, fps: 30, fonts, fontFiles: readdirSync(fonts).filter((f) => f.endsWith(".woff2")) };
 const ready = new Promise<any>((r) => (emitted["html.ready"] = r));

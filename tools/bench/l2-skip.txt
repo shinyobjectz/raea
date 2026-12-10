@@ -1,0 +1,8 @@
+# The bench checks L2 (tools/l2.sh) does not run. L2 runs every tools/bench/**/check.sh and sdk/**/check.sh, and
+# tools/settle-nudge.sh and tools/frame-pure-3d.sh, each with the release candidate's raea as RAEA_BIN; each must
+# exit 0.
+# They hold what P26 can't: P26 compares with a baseline, and a baseline drawn by a raea with a fault carries the fault.
+# These say what is right.
+#
+# A check is left out only with its reason, one per line: PATH  WHY (what it needs that L2 can't give, or the issue
+# that tracks its failure). A check whose subject is gone is deleted, not listed here.

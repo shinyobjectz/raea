@@ -6,7 +6,7 @@ Feature: raea/foliage, plants grown from their species and drawn through the yea
   so a plant is grown once and the year is drawn over it: leaves come, colour and fall, flowers open, snow lies on
   the branches, all from uniforms, nothing grown again per season.
 
-  raea's plants so far are a stylized meadow (systems/grass, <Grass>), a field-made tree (raea/render grow.tree, an SDF
+  raea's plants so far are a stylized meadow (engine/systems/grass, <Grass>), a field-made tree (raea/render grow.tree, an SDF
   solid with no leaves) and props placed round a room (raea/room plants.tsx). None knows a species, a leaf or a
   season. The method here is the literature's:
     - Trees grow by space colonization (Runions, Lane and Prusinkiewicz, "Modeling Trees with a Space Colonization
@@ -20,9 +20,9 @@ Feature: raea/foliage, plants grown from their species and drawn through the yea
   Leaves and bark are made in code (a leaf's outline, teeth, veins and blotches from its shape's rules; bark's
   fissures from noise in the shader), never photographed, so a species is a table of numbers and a seed.
 
-  The crate that grew them, raea-sys-foliage (systems/foliage), was removed while nothing called it: no verb, native
+  The crate that grew them, raea-sys-foliage (engine/systems/foliage), was removed while nothing called it: no verb, native
   call or SDK module reached it. It comes back with FO10's caller, from the commit before its removal
-  (`git checkout 02051ee9 -- systems/foliage`, then its workspace member and its two tools/layers.toml entries).
+  (`git checkout 02051ee9 -- engine/systems/foliage`, then its workspace member and its two tools/layers.toml entries).
 
   Rule: 1. Plants
 
@@ -60,7 +60,7 @@ Feature: raea/foliage, plants grown from their species and drawn through the yea
         in the order their random numbers give
       And a leaf group whose leaves have all fallen, or not yet come out, is hidden through its material (its base
         colour's alpha 0 with alpha mask), so its shadow goes too; a surface hook's discard can't do this, as the
-        prepass and shadows draw the standard material's (systems/shader: only the main pass runs a hook)
+        prepass and shadows draw the standard material's (engine/systems/shader: only the main pass runs a hook)
       And flowers (a chestnut's candles, a lime's yellow clusters) and fruit come and go by the same dates
       And snow lies on the tops of branches, bark darkens when wet, and a frost whitens the twigs
 

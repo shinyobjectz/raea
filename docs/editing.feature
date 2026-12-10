@@ -20,7 +20,7 @@ Feature: Editing a video in raea: the composition is the document, every change 
       place in time: none of them are on it.
     - Tools are in three places: the player bar (play, ±5 s, comment, pick, outlines, the summary, the "…" menu),
       the strip's own bar (undo, redo, split, delete, zoom), and the right panel's tabs.
-    - The render manifest (engine/page/src/motion.rs) records per frame the text runs and videos with their boxes,
+    - The render manifest (engine/runtime/blitz/src/motion.rs) records per frame the text runs and videos with their boxes,
       and nothing about which JSX drew them, so the editor can only guess what a picked thing is by its words.
 
   The model this file sets:
@@ -50,7 +50,7 @@ Feature: Editing a video in raea: the composition is the document, every change 
 
   Background:
     Given the editor's code is apps/app src/detail/timeline, src/compositions, and host
-      edit.ts, draft.ts, props.ts; and the engine's is engine/page (the manifest) and engine/bundle (TSX, oxc)
+      edit.ts, draft.ts, props.ts; and the engine's is engine/runtime/blitz (the manifest) and apps/bundle (TSX, oxc)
     And Rust changes go through the lanes' build rules (announce, `lane build --`, no edits under a peer's build)
 
   Rule: E1. Changes apply as you make them, and the tools are in one bar (app only)
@@ -87,20 +87,20 @@ Feature: Editing a video in raea: the composition is the document, every change 
       And there is no "…" Edit actions menu and no second bar on the strip
 
   Rule: E2. Every drawn element knows its place in the code (engine)
-    # Status 11-07: built. engine/bundle stamp.rs (a load plugin, on when raea is asked with RAEA_SOURCE_STAMPS=1, which
+    # Status 11-07: built. apps/bundle stamp.rs (a load plugin, on when raea is asked with RAEA_SOURCE_STAMPS=1, which
     # the app's host sets on its manifest renders; the bundle cache keys on it) stamps the edit's own files: an HTML
     # element gets data-raea-loc="file:line:col" (the attribute named data-raea-src in E2a is the video manifest's
     # media source already) and data-raea-use, the uses of the edit's components it was drawn in, nearest first, read
     # from a context each use of an own component is wrapped in (not inside a package component, which may read its
-    # children's types). runtime/page keeps both; engine/page's manifest gives each text and video "loc" and "use".
+    # children's types). engine/runtime/page keeps both; engine/runtime/blitz's manifest gives each text and video "loc" and "use".
     # The editor keys a picked text by its words and place, and host/edit.ts writes a move at the first stamp in the
     # composition's own file (the element, else the use of the component that drew it); a text only a component file
     # draws says to move it on that component's page. Checked: two <Card title="Same words"> came out as two runs
     # (card.tsx:4:7 used at lab.tsx:8:9 and lab.tsx:9:9); picking the second in the editor and moving it wrapped only the
-    # second use in <Nudge>. engine/bundle: 6 tests; host/edit.test.ts: 13.
+    # second use in <Nudge>. apps/bundle: 6 tests; host/edit.test.ts: 13.
 
     Scenario: E2a. The bundler stamps elements
-      Given engine/bundle compiles a composition's TSX
+      Given apps/bundle compiles a composition's TSX
       Then each intrinsic JSX element gets data-raea-src="<file>:<line>:<col>" (not for the SDK's own files)
 
     Scenario: E2b. The manifest carries it
@@ -146,7 +146,7 @@ Feature: Editing a video in raea: the composition is the document, every change 
     # ("Draft here · the rest rendering"), then the whole draft. Checked: a move at 20 s of a 30 s piece drafted frames
     # 570-720 first and showed them, and the full draft took over when it came.
     # E4a, 11-07: in the raea app the editor's Live button (the bolt) puts the engine's stage in place of the video
-    # (src/compositions/live.tsx, engine/page/stage's new stage.seek): it plays the working version, opened again each
+    # (src/compositions/live.tsx, engine/runtime/blitz/stage's new stage.seek): it plays the working version, opened again each
     # time the sitting saves it at the frame it was on; no drafts are made meanwhile. Not in Chrome (no stage).
     # Checked in a dev window (raea-page-host built from this tree, the app's page over the dev host): Live on drew lab
     # v2 at 0:00, play ran it to "Second scene" at 2.5 s, and a Shift+↓ on the first card at 0.45 s wrote lab-v3.tsx

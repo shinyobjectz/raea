@@ -1,4 +1,4 @@
-// Generated from raea-core-facts (core/facts) by its `declarations`; edit the Rust, not this.
+// Generated from raea-core-facts (engine/core/facts) by its `declarations`; edit the Rust, not this.
 
 export type Source = { file?: string, line?: number, component?: string, 
 /**

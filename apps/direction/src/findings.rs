@@ -1,5 +1,5 @@
 //! `raea findings` (docs/direction.feature DR3): what renders and checks found, read from the project's record
-//! (core/facts record.rs). For each thing rendered or checked, its latest entry against the one before (or the one
+//! (engine/core/facts record.rs). For each thing rendered or checked, its latest entry against the one before (or the one
 //! `--since` names): what was fixed, what is new and what is carried, and since which render.
 
 use std::path::{Path, PathBuf};

@@ -168,7 +168,7 @@ Feature: raea, the behaviour of its API
       Given a music-led piece: it is mapped first (`raea song FILE --plot`), the plot checked by eye, and every
         cut, slam and move timed from the map's beats, downbeats and events, never from a constant BPM
       Then `raea song FILE [-o OUT.song.json] [--srt S.srt|none] [--plot OUT.png]` writes a song map (raea-perceive
-        song, systems/song/src/song/): beats, downbeats and bars from Beat This!, each moved below the 20 ms frame grid
+        song, engine/systems/song/src/song/): beats, downbeats and bars from Beat This!, each moved below the 20 ms frame grid
         to the vertex of the parabola through its logit and its neighbours; tempo the slope of a line fitted through the
         downbeats against their bar count, over the beats per bar (never a median of quantised gaps); per beat, 0..1 over the song,
         loudness, onsets, brightness, low end, high band and a combined energy; sections from the file's `[Section]`
@@ -252,21 +252,21 @@ Feature: raea, the behaviour of its API
         scene's camera moved into the look's cells and back onto the frame as looks come and go
         (conformance/look-switch.test.tsx)
       And Fire {position (its foot), scale (a height, or [width, height, depth]), intensity, color, seed, speed, time
-        (the Sequence's seconds by default), steps, opacity, light} draws a flame as a volume (engine/render/src/engine/fire.rs and
+        (the Sequence's seconds by default), steps, opacity, light} draws a flame as a volume (engine/runtime/render/src/engine/fire.rs and
         fire.wgsl: rising 3D noise in a tapering envelope, a function of the row's time), with a flickering PointLight
         unless light is 0
       And Splat {src (.ply 3DGS with SH up to degree 3, .splat, .spz; a `x.ply.json` sidecar's transform places it),
         position, rotation, scale, and per-frame effects reveal (revealFrom | revealAxis, revealSoft, revealGlow),
         assemble | disperse (wind, curl), explode, wave {amplitude, wavelength, phase}, twist, morph {to, amount}, pulse
         (pulseScale, pulseGlow), grade (brightness, saturation, contrast, tint, opacity), splatScale, crop, bands, paint, seed}
-        draws gaussian splats (engine/render/src/engine/splat.rs and splat.wgsl: EWA-projected ellipses blended back to front,
+        draws gaussian splats (engine/runtime/render/src/engine/splat.rs and splat.wgsl: EWA-projected ellipses blended back to front,
         depth-tested against the meshes, through the frame's look), sorted each frame for the frame's camera alone by a
         stable sort (ties by index), every effect a closed-form function of the row's values and seed
         (conformance/splat.test.tsx; sdk/raea/bench/bevy/splat)
       And `raea make splat train CLIP|DIR -o x.ply` makes a splat from footage on this Mac (tools/splat: frames,
         COLMAP through pycolmap, Brush on Metal), cached by the input's content, with a sidecar placing it +Y up in
         metres and listing the solved cameras
-      And a render and a baked play draw the same rows (runtime/scene builds them, engine/render/src/engine/
+      And a render and a baked play draw the same rows (engine/runtime/scene builds them, engine/runtime/render/src/engine/
         scene3d.rs draws them): every value that changes from frame to frame is keyed on each frame (the camera, lights,
         transforms, a material's colour, opacity, glow, roughness and metalness, a model's clip time), parts are matched
         across frames by name (or kind and shape, in tree order), and a part missing from some frames is hidden there,
@@ -312,7 +312,7 @@ Feature: raea, the behaviour of its API
         no shadows
       And `color`, `shadowColor` and `emissive` animate (an `animate` track blends them in Oklab, as the other
         materials'), with emissiveIntensity, opacity, `rimIntensity`, `highlightIntensity` and `outlineWidth`: each
-        frame's value is keyed in the rows (engine/render/src/engine/toon.rs), so a render equals its play
+        frame's value is keyed in the rows (engine/runtime/render/src/engine/toon.rs), so a render equals its play
       And sdk/raea/bench/bevy/toon/check.py measures the fixture's frames: three bands on a 3-step sphere, darker away
         from the light, with edges at most 2 px wide; the outline 3 px +- 1 on a near and a far sphere; no surface
         pixel touching the background (no gaps); a still sphere's pixels identical at frames 10, 30 and 50; and two
@@ -322,14 +322,14 @@ Feature: raea, the behaviour of its API
         camera widens to at strength 1), zoom} and LensDistortion {k1, k2, zoom (by default enough to keep a barrel's
         corners filled)}, both with edges "clamp" | "black"; every number animates per frame (camera columns lens_*,
         keyed) and out-of-range values throw; a lens's vignette and colour fringes are Grade's
-      And the lens is a pass over the 3D after tone mapping (engine/render/src/engine/lens.rs): radial, so lines through the
+      And the lens is a pass over the 3D after tone mapping (engine/runtime/render/src/engine/lens.rs): radial, so lines through the
         centre stay straight and lines off it bow monotonically; a frame whose lens does nothing skips it, so
         strength 0 is no lens, byte for byte; the page drawn over the 3D is never bent
       And sdk/raea/bench/bevy/lens/check.py measures it (off = absent, straight centre lines within 1 px, monotonic
         curves, the page untouched, byte-identical renders), and check.sh compares its render with its baked play
     Scenario: Motion blur, and toon surfaces under the camera's effects
       Then `raea/3d` has MotionBlur {shutterAngle (0..4 of a frame, 0.5 by default), samples (1-32, 4)}: Bevy's
-        MotionBlur on the camera (engine/render/src/engine/motion_blur.rs), on in the frames that have it (mb_on keyed per frame)
+        MotionBlur on the camera (engine/runtime/render/src/engine/motion_blur.rs), on in the frames that have it (mb_on keyed per frame)
         and its shutter keyed per frame
       And with MotionBlur in the edit every update of frame f is preceded by one of frame f - 1 (Engine::pre_step, its
         readback tagged with generation 0 and passed over) and the shaders' frame counter is the frame, so a frame's
@@ -349,7 +349,7 @@ Feature: raea, the behaviour of its API
         renders), and check.sh compares its render with its baked play
     Scenario: Page layers under and over the 3D (Canvas3D layered)
       Then `<Canvas3D layered>` renders an `<img data-raea-scene>` slot as its first child, and the 3D's frame is that
-        slot's picture in the page's paint order (runtime/export/src/bevy_frame.rs, runtime/live/src/lib.rs): page elements before the
+        slot's picture in the page's paint order (engine/runtime/export/src/bevy_frame.rs, engine/runtime/live/src/lib.rs): page elements before the
         Canvas3D and its holder's background are under the 3D, positioned elements after it are over it, and the 3D
         clears to transparent (#00000000)
       And sdk/raea/bench/bevy/layers/check.py measures it (outside the sphere the frame is the page alone, byte for byte;
@@ -476,7 +476,7 @@ Feature: raea, the behaviour of its API
         raea/3d entry exports manifold, Solid, CrossSection, crossSection and outline
       And sdk/react/bench/timelines/solids draws a solid built with each group of operations (constructors, booleans,
         transforms, cutting, surfaces, hulls and Minkowski, 2D, 3D to 2D, meshes), and its render equals its baked play
-        and seeks (SSIM >= 0.999); bench/ci.sh runs both (gates motion:solid and timelines)
+        and seeks (SSIM >= 0.999); tools/bench/ci.sh runs both (gates motion:solid and timelines)
     Scenario: Solids in the tree
       Then a `<Mesh shape={solid}>` carries the solid's expr as its data-shape, so the renderer rebuilds the same
         geometry (golden case 05 renders the same frames as case 04's expression)

@@ -43,7 +43,7 @@ check() {
   step=$(sed -n 's/^RAEA_STEP_URL=//p' "$URLS")
   comfy=$(sed -n 's/^RAEA_COMFY_URL=//p' "$URLS")
   if curl -fsS -m 120 "$farm/healthz" >/dev/null; then say "raea-farm answers at $farm"; else say "raea-farm doesn't answer"; ok=1; fi
-  # a 2x2 PNG through image.upscale: the contract io/gen/src/modal.rs speaks
+  # a 2x2 PNG through image.upscale: the contract engine/io/gen/src/modal.rs speaks
   png=$(ffmpeg -loglevel error -f lavfi -i color=c=gray:s=2x2 -frames:v 1 -f image2pipe -vcodec png - | base64 | tr -d '\n')
   if curl -fsS -m 300 -H 'content-type: application/json' -d "{\"op\":\"image.upscale\",\"inputs\":{\"image\":\"data:image/png;base64,$png\",\"factor\":2}}" "$step" | grep -q '"files"'; then
     say "raea-step upscales at $step"

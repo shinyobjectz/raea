@@ -39,7 +39,7 @@ changes [profile.game], sdk/react/js/lite or the bridge without asking it first.
 - None of bun_transpiler, bun_js_parser, bun_js_printer, bun_ast, bun_resolver, bun_css, bun_bundler or
   bun_sourcemap depends on bun_jsc (their Bun-crate closures, 19-58 crates each, read from the manifests). The
   bundler's entry, `BundleV2::generate_from_cli`, is in bun_bundler; Bun's CLI drives it from
-  runtime/cli/build_command.rs (~600 lines of setup to replicate).
+  engine/runtime/cli/build_command.rs (~600 lines of setup to replicate).
 - They need Bun's pinned nightly (nightly-2026-09-15; raea builds on stable 1.96), two vendored path deps fetched by
   Bun's scripts (lol-html, rust-argon2, pinned commits), and three generated files from Bun's codegen-only configure
   (`bun scripts/build.ts --mode=codegen`: build_options.rs, json_byte_class.rs, xml_byte_class.rs). With those, all
@@ -108,7 +108,7 @@ reads as planned for Bun until Shane decides.
 - Isolation (18d2801): raea-bundle is a cdylib with a C API that raea loads at run time (libloading); it is
   no Cargo dependency of raea, so sdk/react/Cargo.lock is f910193's again and no feature can leak. RAEA_BUNDLE_LIB, the
   binary's folder, or bundle/target/release.
-- A3 step 1 (1efbeff): compile.ts's Z3 compile ported to Rust on oxc (engine/bundle/src/z3.rs), site for site on 29 sources.
+- A3 step 1 (1efbeff): compile.ts's Z3 compile ported to Rust on oxc (apps/bundle/src/z3.rs), site for site on 29 sources.
 - A3 step 2 (715fe63): RAEA_BUNDLER=rolldown also makes live and baked bundles, so serve.ts and bun aren't started.
   Baked play is byte-identical to bun's (48 of 48), and pong's live bundle takes 21 ms against 62-66. Rust
   allocations are identical. JS garbage is within run-to-run spread except pong-view, maybe ~1 KB a frame worse
@@ -142,7 +142,7 @@ an embedded runtime); otherwise such an app builds with its own Vite outside rae
 | step | what | done when |
 |---|---|---|
 | B0 | Feasibility: bun_jsc and bun_runtime built into a scratch raea binary on macOS; on iOS (JIT isn't allowed there for apps: does Bun's JavaScriptCore build run interpreted?); WebKit fork's build offline (prebuilt libraries?); the LGPL plan (object-file distribution for raea and every exported game) | a note with yes/no on each and the binary size added |
-| B1 | Behind a flag: raea's JS host (runtime/react/src/lib.rs js_thread_jsc, the page engine's script layer) on bun_jsc instead of the system framework | pong, titles and a page render identically (replay, check.sh, parity corpus unchanged) |
+| B1 | Behind a flag: raea's JS host (engine/runtime/react/src/lib.rs js_thread_jsc, the page engine's script layer) on bun_jsc instead of the system framework | pong, titles and a page render identically (replay, check.sh, parity corpus unchanged) |
 | B2 | Measure as lightspeed's rows do: T3 (check.sh titles, incremental and full bake; the logged lever is ~4x a JS frame, ~50 against ~13 us), R1/R2 (jsheap.sh on pong's three fixtures: another JavaScriptCore changes its garbage too), F5, R7 (player size), and which of the missing web APIs bun_runtime brings (streams, AbortController, text streams, fetch, Blob, URL) | a table for Shane: speed, size, coverage, licence |
 | B3 | Shane's decision: ship B (raea's engine is Bun's JavaScriptCore everywhere it's allowed), keep it for authoring only, or drop it. Default for the exported game player: it keeps the system JavaScriptCore (R7: every byte in the player counts against 65 MB, and a vendored WebKit is many times what R7's splits save), unless the bytes are counted and accepted | decided |
 | B4 | Vite itself on the embedded runtime: `vite build` (Rolldown, plugins and all) run inside raea, no Node | a Vite app with a non-trivial plugin builds in raea as `vite build` does under Node |
@@ -150,7 +150,7 @@ an embedded runtime); otherwise such an app builds with its own Vite outside rae
 ## C. The page engine's 11 DOM gaps
 
 Status 2026-10-24: the fixes below (C0, #1-#11) lived in engine/html (blitz-v8-script, blitz-dom, the page path) and
-were deleted with it in f1b4a17e; only web.js's AbortController fix is left (engine/native/src/web/), and pages are
+were deleted with it in f1b4a17e; only web.js's AbortController fix is left (engine/runtime/native/src/web/), and pages are
 raea-runtime-js's (@raea/ui reimplements IntersectionObserver). The list stays as the gaps a Blitz page in Bevy
 (docs/blitz-bevy.feature) will meet again, each with its Chrome fixture.
 
@@ -208,10 +208,10 @@ into a raea timeline, and none of jetway's stubs.
 
 ## Owners and files
 
-- A and B: the orchestrator. Touches runtime/react/src/scene.rs (bundling), react/js/lite/build.ts and serve.ts, void's host,
+- A and B: the orchestrator. Touches engine/runtime/react/src/scene.rs (bundling), react/js/lite/build.ts and serve.ts, void's host,
   workspace and brain, a new crate for the Bun build pieces.
 - C: the orchestrator (Shane asked for it directly, 2026-10-19); its files went with engine/html (see C's status).
 - lightspeed: performance; consulted before any change to sdk/react/js/lite, the bridge or [profile.game]. Z4 builds
   on JavaScriptCore's C API (JSObjectMakeArrayBufferWithBytesNoCopy for its op ring): if B changes the API the host
   calls, lightspeed hears first. Its files in flight (2026-10-19): media (soft audio / h264 split), raea-render's h264 gates,
-  the Cargo feature lists of react, mixer, void and sdk/react/ios, runtime/react/src/zeroheap.rs, lib.rs and play.rs.
+  the Cargo feature lists of react, mixer, void and sdk/react/ios, engine/runtime/react/src/zeroheap.rs, lib.rs and play.rs.

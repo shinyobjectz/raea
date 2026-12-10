@@ -3,7 +3,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
   The founder, 11-16, on the realtime-editing plan (kept with his project notes, not in this repo): build it in full,
   validate it and optimise it, and include that timeline playback of plain pre-rendered videos is choppy and repeats
   itself. The plan, in short: a composition declares its controls (SDK `controls`); dragging one changes the engine's
-  live stage at once (the stage is engine/page/stage, a raea_runtime_live::Live in the app's window), and on release a
+  live stage at once (the stage is engine/runtime/blitz/stage, a raea_runtime_live::Live in the app's window), and on release a
   draft of the seconds around the playhead is rendered (the app's host/draft.ts: `edit={{ segments, scale }}`) and
   played in place of the live frame. Phases:
     P1 (0.1.6) controls with a live frame. Drag to the first changed pixel p50 <= 120 ms, p95 <= 200 ms for 2D and
@@ -25,16 +25,16 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     5. Review links stay watch-and-comment.
 
   Status, 11-16: the plan's experiments 1, 2 and 3a are measured; nothing of P1 is built. On the realtime-bench lane:
-  bench/realtime/stage.sh (a headless raea window driven over its own MCP port: a composition shown on the stage,
-  paused, a control changed, the frame captured after each draw, against renders), bench/realtime/window.sh (a draft
+  tools/bench/realtime/stage.sh (a headless raea window driven over its own MCP port: a composition shown on the stage,
+  paused, a control changed, the frame captured after each draw, against renders), tools/bench/realtime/window.sh (a draft
   window rendered as the host renders one, cold and warm, then once with signing on) and their cases
-  (bench/realtime/cases: a 2D card, a raster scene, the same under an HTML caption, a Solari room, a card reading
+  (tools/bench/realtime/cases: a 2D card, a raster scene, the same under an HTML caption, a Solari room, a card reading
   Math.random and Date, and 60 s and 180 s films of RR0's six shots), plus render = play rows for the 2D, raster and
-  caption cases in bench/render-play/rows.tsv. run.sh takes RAEA_RP_ROWS (rows from another file, absolute paths
+  caption cases in tools/bench/render-play/rows.tsv. run.sh takes RAEA_RP_ROWS (rows from another file, absolute paths
   allowed), and stage.sh RT_ROWS and window.sh RT_WINDOW_ROWS the same way, so copies of private films are measured
   from outside the repo; the private rows aren't kept here. Every number was taken on the M5 Pro Mac with other
   sessions' renders and builds running (antsy board), so times are upper bounds and spread wide; SSIM is ffmpeg's over
-  RGB24, as bench/render-play/run.sh takes it.
+  RGB24, as tools/bench/render-play/run.sh takes it.
 
     measured                                         how                                                    result
     2D card: stage = render                          stage.sh title row, frame 75, hue 210 -> 30            1.000000 before and after the change
@@ -96,17 +96,17 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     Experiment 3b (three agent runs on fresh briefs, paid) was not run.
 
   Background:
-    Given the engine's stage is engine/page/stage (stage.show, play, seek, props, pointer, status), driven from a
+    Given the engine's stage is engine/runtime/blitz/stage (stage.show, play, seek, props, pointer, status), driven from a
       page by `call` (@raea/ui/wire), and a headless raea window answers MCP on its own port (never 7477)
     And a render for a pixel check has RAEA_AUDIO_MUTE=1 and RAEA_READBACK=rgba
     And every scenario below is a task (docs/agents.md "Tasks: rask"); a status line under a rule says what is built
 
   Rule: RT0. The live frame is the render's frame
     # Bench (file | job)
-    #   bench/realtime/stage.sh        | rows of stage.tsv: show, pause, seek N, props, a capture after each draw, SSIM
-    #   bench/realtime/stage.mjs       | the MCP driver: stage calls through the page's rt.call action, captures
-    #   bench/realtime/stage/page.tsx  | the window's page: one <img data-raea-stage>, the rt.call action
-    #   bench/render-play/rows.tsv     | the cases' render = play rows; RAEA_RP_ROWS for private copies
+    #   tools/bench/realtime/stage.sh        | rows of stage.tsv: show, pause, seek N, props, a capture after each draw, SSIM
+    #   tools/bench/realtime/stage.mjs       | the MCP driver: stage calls through the page's rt.call action, captures
+    #   tools/bench/realtime/stage/page.tsx  | the window's page: one <img data-raea-stage>, the rt.call action
+    #   tools/bench/render-play/rows.tsv     | the cases' render = play rows; RAEA_RP_ROWS for private copies
     # Status: measured (the table above). Not built: props drawn on a paused frame without a seek, the render's seed
     # and epoch on the stage, the paint look's wind and the trees' motion on the frame's clock in play.
 
@@ -139,8 +139,8 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
 
   Rule: RT1. A window render costs the window
     # Bench (file | job)
-    #   bench/realtime/window.sh       | rows of window.tsv: a copy with edit={{ segments, scale }}, rendered as a draft
-    #   bench/realtime/cases/films.tsx | film-60 and film-180: RR0's six shots round, 1920x1080 at 30 fps
+    #   tools/bench/realtime/window.sh       | rows of window.tsv: a copy with edit={{ segments, scale }}, rendered as a draft
+    #   tools/bench/realtime/cases/films.tsx | film-60 and film-180: RR0's six shots round, 1920x1080 at 30 fps
     # Status: measured (the table above). Not built: the warm worker, one start for a draft that meets 3D, unsigned
     # local drafts.
 
@@ -173,9 +173,9 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     #                                    | (`time`, one per frame drawn), with each seek the page makes and the
     #                                    | playhead's place at each page frame. PB_SECONDS, PB_STRICT=1 (frames passed
     #                                    | over under 1 in 500), PB_PROFILE=1 (the page's JS cost)
-    #   runtime/js/src/media_play.rs     | a_seek_while_playing_answers_first_and_plays_on_from_there
-    #   runtime/js/src/media_sound.rs    | the sound clock between callbacks, a late callback, a start during one
-    #   runtime/dom/media/src/lib.rs     | frames_decoded_before_a_seek_are_not_kept
+    #   engine/runtime/js/src/media_play.rs     | a_seek_while_playing_answers_first_and_plays_on_from_there
+    #   engine/runtime/js/src/media_sound.rs    | the sound clock between callbacks, a late callback, a start during one
+    #   engine/runtime/dom/media/src/lib.rs     | frames_decoded_before_a_seek_are_not_kept
     # Status, 11-16: RT3a-RT3e built (the app's timeline-playback branch, and the timeline-playback lane for the
     # window); RT3f, RT3g and RT3h not. Measured with RAEA_PAGE_FPS=120 and RAEA_AUDIO_MUTE=1 on the M5 Pro Mac with
     # other sessions' renders running (antsy board), so the page's frame times, and the frames it passes over, go with
@@ -223,7 +223,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
       Then the seek's frame is the first from its new place, and no frame decoded for the old place shows after it
       And play goes on from the frame after it, with no frame passed over for the seek's decode
       # Status: built in the window: the page drops the frames queued for the old place and keeps none that come while
-      # the seek is on its way (runtime/dom/media keep_due), and the decoder sends the seek's frame before it starts
+      # the seek is on its way (engine/runtime/dom/media keep_due), and the decoder sends the seek's frame before it starts
       # its clock (media_play.rs index_at). Unit tests above; e2e "a seek while it plays" (passes on both builds)
 
     Scenario: RT3d. An edited film plays across its edits once

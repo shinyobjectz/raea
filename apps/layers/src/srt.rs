@@ -1,5 +1,5 @@
 //! Captions as SubRip (docs/layers.feature LA2b): each run of frames a caption shows one line of words, from the
-//! render manifest's text marked `caption` (engine/page manifest.rs).
+//! render manifest's text marked `caption` (engine/runtime/blitz manifest.rs).
 
 use serde_json::Value;
 

@@ -7,7 +7,7 @@
 //     Blob/File/FileReader, FormData, Headers/Request/Response, ReadableStream (what a Response's body needs),
 //     Storage (localStorage, sessionStorage), history and location (in memory), crypto.getRandomValues/randomUUID,
 //     performance marks and measures, the console's rest, reportError, setInterval's arguments
-//   through the host (raea-runtime-js's built-in calls, runtime/js/src/net.rs):  fetch over http(s) ("net.fetch"),
+//   through the host (raea-runtime-js's built-in calls, engine/runtime/js/src/net.rs):  fetch over http(s) ("net.fetch"),
 //     WebSocket ("net.ws.*", its events as the host event "net.ws"), localStorage's persistence ("net.storage.*"),
 //     the system clipboard ("net.clipboard.*"), Web Audio's decodeAudioData ("audio.decode", into an AudioBuffer of an
 //     OfflineAudioContext). data: and blob: URLs never leave JS.

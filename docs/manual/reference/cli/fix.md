@@ -2,7 +2,7 @@
 title: "raea fix"
 summary: "A problem looked up before you guess: what you see or the error text, \"quoted\" for an exact phrase."
 order: 123
-sources: ["systems/fixes/src/lib.rs", "sdk/guides/fixes/raea.tsv", "engine/cli/src/cli.rs"]
+sources: ["engine/systems/fixes/src/lib.rs", "sdk/guides/fixes/raea.tsv", "apps/cli/src/cli.rs"]
 ---
 
 A problem looked up before you guess: what you see or the error text, "quoted" for an exact phrase.

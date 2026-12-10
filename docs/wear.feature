@@ -5,8 +5,8 @@ Feature: raea/wear, weathering that has a cause
   version, "realistic procedural and highly intelligent seeding ... for what makes sense on wear, wear by material,
   crumbling infrastructure, doors, walls, plates", and the same for how textures are built and made cheap.
 
-  raea's wear was shader-only (systems/wear: noise, screen-space curvature, grime on faces turned down;
-  systems/procmat: a pattern with dust, dirt and edges). Nothing in it knows where water runs, what is sheltered, where
+  raea's wear was shader-only (engine/systems/wear: noise, screen-space curvature, grime on faces turned down;
+  engine/systems/procmat: a pattern with dust, dirt and edges). Nothing in it knows where water runs, what is sheltered, where
   hands touch or what a surface is made of, so the marks are scattered evenly rather than caused. The fix is the
   method of the literature: the agents of wear are traced through the geometry from their sources, and they leave
   their marks where the physics puts them. Dorsey, Pedersen and Hanrahan, "Flow and Changes in Appearance" (1996):
@@ -67,16 +67,16 @@ Feature: raea/wear, weathering that has a cause
         code: plaster, brick, sandstone, granite, wood, iron, zinc, copper, slate, felt, glass, enamel, brass, ground
       And the crate, as built
         | file                             | lines | job                                                              |
-        | systems/weathering/src/lib.rs    | 208   | the request, its content key, the store, the bake's steps        |
-        | systems/atlas/src/lib.rs         | 121   | raea-sys-atlas (a facility, split out 11-23): Ask (up, north, density, max_side from the request's env), lay() for both bakes, layout() alone |
-        | systems/glb/src/lib.rs           | 208   | raea-sys-glb (a facility): the .glb read, unused data dropped, written |
-        | systems/atlas/src/scene.rs       | 323   | glTF to triangles with a class each, and back with TEXCOORD_1    |
-        | systems/atlas/src/charts.rs      | 436   | charts, their orientation and packing, texel to surface point    |
-        | systems/atlas/src/merge.rs       | 193   | merge, split and absorb                                          |
-        | systems/atlas/src/rays.rs        | 78    | hidden triangles; the samples both bakes' rays share             |
-        | systems/weathering/src/rays.rs   | 193   | sky, sun, cavity, open, edge and ground                          |
-        | systems/weathering/src/maps.rs   | 51    | the maps as PNGs, dilated over the gutters                       |
-        | systems/weathering/src/tests.rs  | 279   | synthetic fronts checked by number                               |
+        | engine/systems/weathering/src/lib.rs    | 208   | the request, its content key, the store, the bake's steps        |
+        | engine/systems/atlas/src/lib.rs         | 121   | raea-sys-atlas (a facility, split out 11-23): Ask (up, north, density, max_side from the request's env), lay() for both bakes, layout() alone |
+        | engine/systems/glb/src/lib.rs           | 208   | raea-sys-glb (a facility): the .glb read, unused data dropped, written |
+        | engine/systems/atlas/src/scene.rs       | 323   | glTF to triangles with a class each, and back with TEXCOORD_1    |
+        | engine/systems/atlas/src/charts.rs      | 436   | charts, their orientation and packing, texel to surface point    |
+        | engine/systems/atlas/src/merge.rs       | 193   | merge, split and absorb                                          |
+        | engine/systems/atlas/src/rays.rs        | 78    | hidden triangles; the samples both bakes' rays share             |
+        | engine/systems/weathering/src/rays.rs   | 193   | sky, sun, cavity, open, edge and ground                          |
+        | engine/systems/weathering/src/maps.rs   | 51    | the maps as PNGs, dilated over the gutters                       |
+        | engine/systems/weathering/src/tests.rs  | 279   | synthetic fronts checked by number                               |
       And proof (`cargo test -p raea-sys-weathering`, 9 tests): under a 1 m overhang the sky term is under 0.4 of an open
         wall's; a south wall sees the winter sun and a north one doesn't; the ground channel reads the height to 0.1 m,
         through a slab to the ground under it; a slab's arris wears and a wall's foot doesn't; a 4 x 4 m court 12 m
@@ -106,10 +106,10 @@ Feature: raea/wear, weathering that has a cause
       And as built (11-17), in its own crate, raea-sys-runoff, a facility the bake builds on: plain data in (positions,
         triangles, normals, a role each, each corner's texel in the atlas, the BVH), sums out, so other bakes can use it
         | crate               | file                           | lines | job                                                            |
-        | raea-sys-runoff     | systems/runoff/src/lib.rs      | 141   | the input, the sums (fixed point, 64-bit), the map's bytes     |
-        | raea-sys-runoff     | systems/runoff/src/walk.rs     | 253   | one drop's walk: faces, edges, corners, drips, what it carries |
-        | raea-sys-runoff     | systems/runoff/src/tests.rs    | 148   | a wall with a sill and an iron bracket, checked by number      |
-        | raea-sys-weathering | systems/weathering/src/flow.rs | 54    | a drop per texel the rain reaches; roles by class; causes1     |
+        | raea-sys-runoff     | engine/systems/runoff/src/lib.rs      | 141   | the input, the sums (fixed point, 64-bit), the map's bytes     |
+        | raea-sys-runoff     | engine/systems/runoff/src/walk.rs     | 253   | one drop's walk: faces, edges, corners, drips, what it carries |
+        | raea-sys-runoff     | engine/systems/runoff/src/tests.rs    | 148   | a wall with a sill and an iron bracket, checked by number      |
+        | raea-sys-weathering | engine/systems/weathering/src/flow.rs | 54    | a drop per texel the rain reaches; roles by class; causes1     |
       And the walk's rules:
         | where the drop is                              | what it does                                                   |
         | on a face                                      | runs down it (gravity projected), each drop up to 4 degrees off the fall line (ASSUMED), so a tear widens |
@@ -147,11 +147,11 @@ Feature: raea/wear, weathering that has a cause
         plain data in (triangles, a material each, which are walked on, the BVH, and each texel's point with what the
         other maps say there), touch and spots out
         | crate               | file                            | lines | job                                                         |
-        | raea-sys-touch      | systems/touch/src/lib.rs        | 137   | the input, parts (one material, welded at 1 mm), the output |
-        | raea-sys-touch      | systems/touch/src/bands.rs      | 296   | doors, treads, rails, passages and gateways, and the bands  |
-        | raea-sys-touch      | systems/touch/src/spots.rs      | 167   | the spot rules                                              |
-        | raea-sys-touch      | systems/touch/src/tests.rs      | 248   | synthetic fronts checked by number                          |
-        | raea-sys-weathering | systems/weathering/src/touch.rs | 47    | the scene and texels handed over; causes1 a and spots.json  |
+        | raea-sys-touch      | engine/systems/touch/src/lib.rs        | 137   | the input, parts (one material, welded at 1 mm), the output |
+        | raea-sys-touch      | engine/systems/touch/src/bands.rs      | 296   | doors, treads, rails, passages and gateways, and the bands  |
+        | raea-sys-touch      | engine/systems/touch/src/spots.rs      | 167   | the spot rules                                              |
+        | raea-sys-touch      | engine/systems/touch/src/tests.rs      | 248   | synthetic fronts checked by number                          |
+        | raea-sys-weathering | engine/systems/weathering/src/touch.rs | 47    | the scene and texels handed over; causes1 a and spots.json  |
       And the rules as built (every number ASSUMED until a source is read, except where a note names one)
         | what                 | found by                                                                                    | marks                     |
         | a door leaf          | a wood part 0.7-1.6 m across, 1.9 m or more tall, at most 0.12 m thick, with a floor in front or behind within 0.2 m of its foot, looked for from 0.3 m over it (a leaf set into a step stands on the step) | handle band 0.95-1.1 m over that floor within 0.3 m of the lock edge; kick band 0-0.3 m, full at the lock edge and 0.35 at the hinge |
@@ -187,12 +187,12 @@ Feature: raea/wear, weathering that has a cause
         `raea make wear bake REQUEST.json [-o OUT.json]` runs the same bake from a shell
       And the plan
         | crate             | file                              | lines | job                                                      |
-        | raea-runtime-wear | runtime/wear/src/lib.rs          | 60    | the native call in the composition's folder (registered from thread.rs as raea-runtime-shots is; raea-runtime-react is at 1,965 lines) |
+        | raea-runtime-wear | engine/runtime/wear/src/lib.rs          | 60    | the native call in the composition's folder (registered from thread.rs as raea-runtime-shots is; raea-runtime-react is at 1,965 lines) |
         | docs               | docs/manual/reference/cli/wear.md     | 40    | the verb's reference                    |
       And as built (11-17)
         | crate             | file                              | lines | job                                                      |
-        | raea-runtime-wear | runtime/wear/src/lib.rs           | 67    | `wear.bake` and `raea make wear bake`: the src found by the runtime's media rule, the bake kept in the composition's asset store, timed as made on first use |
-        | raea-runtime-wear | runtime/wear/src/tests.rs         | 97    | a wall and floor baked once into a project's store, a missing src, the verb's -o |
+        | raea-runtime-wear | engine/runtime/wear/src/lib.rs           | 67    | `wear.bake` and `raea make wear bake`: the src found by the runtime's media rule, the bake kept in the composition's asset store, timed as made on first use |
+        | raea-runtime-wear | engine/runtime/wear/src/tests.rs         | 97    | a wall and floor baked once into a project's store, a missing src, the verb's -o |
         | raea-runtime-react | src/thread.rs                    | +5    | registers it with the composition's folder and media rule (the crate needs no engine) |
         | raea-cli          | src/cli.rs, src/tests.rs          | +3    | the verb, its help line, its usage in the tests' list    |
         | docs              | docs/manual/reference/cli/wear.md, index.md; tools/manual-ref/cli.ts | 49 | the page, its row, its section |
@@ -260,8 +260,8 @@ Feature: raea/wear, weathering that has a cause
       And the cracked-road fracture of the kit waits for a piece that needs it
       And as built (11-19)
         | crate               | file                              | lines | job                                                                 |
-        | raea-sys-damage     | systems/damage/src/lib.rs         | 241   | an opening's corners, a crack from about half of them (by a seed per corner), each point's loss potential (damp foot, soaked faces, knocked arrises, along a crack), debris under the losses where the rain falls, landed on the walk below; version 3 |
-        | raea-sys-damage     | systems/damage/src/tests.rs       | 190   | an opening's four corners and no others, cracks along the wall, what loosens a coat, debris under the foot (none indoors, none on a plinth), about half the corners cracking |
+        | raea-sys-damage     | engine/systems/damage/src/lib.rs         | 241   | an opening's corners, a crack from about half of them (by a seed per corner), each point's loss potential (damp foot, soaked faces, knocked arrises, along a crack), debris under the losses where the rain falls, landed on the walk below; version 3 |
+        | raea-sys-damage     | engine/systems/damage/src/tests.rs       | 190   | an opening's four corners and no others, cracks along the wall, what loosens a coat, debris under the foot (none indoors, none on a plinth), about half the corners cracking |
         | raea-sys-weathering | src/lib.rs, rays.rs, touch.rs     | +33   | causes3 a's crack, the loss potential and the debris spots from raea-sys-damage |
         | raea-sys-touch      | src/lib.rs, spots.rs              | +18   | a spot's loss, the seed shared with damage                           |
         | raea/wear           | sdk/wear/src/causes.ts            | 159   | neglect = (1 - e^(-years / 25)) x (1.15 - upkeep); abandon, the share of a house past what a lived-in one lets go (smoothstep from 0.85 of neglect at its base upkeep) |
@@ -296,9 +296,9 @@ Feature: raea/wear, weathering that has a cause
       And the bake's half as built (11-17), in its own crate, raea-sys-exposure, which also took the sun's path out
         of the bake (raea-sys-weathering 4 keys on it; the request's sun.season is gone)
         | crate               | file                            | lines | job                                                   |
-        | raea-sys-exposure   | systems/exposure/src/lib.rs     | 199   | the sun by date, driven weather, litter              |
-        | raea-sys-exposure   | systems/exposure/src/tests.rs   | 91    | synthetic fronts checked by number                   |
-        | raea-sys-weathering | systems/weathering/src/rays.rs  | 260   | causes0 g the year's sun; causes3 per texel          |
+        | raea-sys-exposure   | engine/systems/exposure/src/lib.rs     | 199   | the sun by date, driven weather, litter              |
+        | raea-sys-exposure   | engine/systems/exposure/src/tests.rs   | 91    | synthetic fronts checked by number                   |
+        | raea-sys-weathering | engine/systems/weathering/src/rays.rs  | 260   | causes0 g the year's sun; causes3 per texel          |
       And its rules: the year's sun is the middle day of each month, every 2 hours the sun stands 3 degrees up;
         December's is days 335, 355 and 15, every hour; drift is the sky term's measure up a storm's cone (from the
         east-north-east, 60 degrees off the vertical, 25 wide, all ASSUMED); litter on faces looking up is 0.7 x the
@@ -334,7 +334,7 @@ Feature: raea/wear, weathering that has a cause
         sills, string course, cornice on consoles, door, iron balcony, zinc gutter and downpipe, an enamel street
         plate, a sandstone surround, steps, a cellar hatch), baked and shaded, with stills of every cause in false
         colour and the house under each of WR9's eight conditions, by day and at dusk
-      And `wear` on MeshStandardMaterial and <WearExtension> are raea/wear's, and systems/wear, its spawn branch and
+      And `wear` on MeshStandardMaterial and <WearExtension> are raea/wear's, and engine/systems/wear, its spawn branch and
         its row columns are deleted in the same landing (docs/examples.feature EX9)
       And as built (11-19)
         | crate         | file                                    | lines | job                                                         |
@@ -342,15 +342,15 @@ Feature: raea/wear, weathering that has a cause
         | example       | examples/materials/wear/make-house.ts   | 11    | writes media/house.glb                                       |
         | example       | examples/materials/wear/wear.tsx        | 179   | before, new, after (80 sooty years), ruin, ruin-near, door; debug-CAUSE for all 16; the eight conditions and their -dusk; rain-passes (120 frames, half a minute each); paint (worn paint with no bake) |
         | example       | examples/materials/wear/wear.test.ts    | 85    | every part WR7 names, the openings through the walls, the .glb, every cause and condition listed, the paint still |
-        | raea/render   | sdk/render/src/worn.ts                  | 119   | worn paint as a surface shader on the public hook (WORN_WESL, wornShader): systems/wear's shader ported, same noise, curvature edges, grime, rust and chips in the mesh's own space |
+        | raea/render   | sdk/render/src/worn.ts                  | 119   | worn paint as a surface shader on the public hook (WORN_WESL, wornShader): engine/systems/wear's shader ported, same noise, curvature edges, grime, rust and chips in the mesh's own space |
         | raea/render   | sdk/render/src/3d/materials.tsx         | +12   | a material's `wear` becomes that shader (none at amount 0; refused beside `shader` or `grid`) |
-        | deleted       | systems/wear, spawn.rs, raea_plugins.rs, runtime/scene parts.rs | -480 | raea-sys-wear, its WearPlugin, spawn branch and row columns; its type out of the registry snapshot, bevy.gen.tsx and sdk-coverage |
+        | deleted       | engine/systems/wear, spawn.rs, raea_plugins.rs, engine/runtime/scene parts.rs | -480 | raea-sys-wear, its WearPlugin, spawn branch and row columns; its type out of the registry snapshot, bevy.gen.tsx and sdk-coverage |
       And worn paint's shader lives in raea/render beside the material that takes it, not in raea/wear: raea/wear is
         built on raea/render, so the other way would be a cycle. <WearExtension> and `wear` keep their props, and the
         guides are unchanged
       And proof: `bun test` in examples/materials/wear (7 tests) and conformance bevy3d.test.tsx (wear's shader, its
         uniforms, none at amount 0, alone); a parity scene of worn paint (sharp, turned and round parts, every setting)
-        rendered through systems/wear and through worn.ts matches (RMSE 3.8e-5 of full scale); every still, and
+        rendered through engine/systems/wear and through worn.ts matches (RMSE 3.8e-5 of full scale); every still, and
         rain-passes at frames 0, 40 and 119, render with 0 errors on the Mac. Clay now draws worn paint as it draws any custom surface shader
 
     @needs:WR7

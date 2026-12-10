@@ -62,7 +62,7 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
         | audio | voices and blocks allocated on the mixer thread (the Firewheel core) |
         | bridge | bytes of JSON or strings crossing JS to Rust |
       And RSS is still printed, but it is flat by construction and no longer the judge
-      And the gate runs in sdk/react/bench/games/gate.sh and bench/ci.sh, and fails naming the layer and the call site
+      And the gate runs in sdk/react/bench/games/gate.sh and tools/bench/ci.sh, and fails naming the layer and the call site
 
   Rule: Phases, in order of the bytes they remove; each is done when its counter reads 0 and render still equals play
     Scenario: Z1 Count every byte (instrument first, change nothing)

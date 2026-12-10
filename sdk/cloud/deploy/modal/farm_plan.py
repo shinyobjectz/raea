@@ -157,7 +157,7 @@ def runs(first, last, k, warm=0):
 RESERVED = {"raea": (2, 8), "blender": (4, 16), "cpu": (4, 8)}
 CPU = "CPU"  # a container with no GPU, as a run's kind
 # 3D is drawn by the farm's NVIDIA GPUs only with a raea whose shared device goes without INDIRECT_FIRST_INSTANCE on
-# NVIDIA (gpu/device features_for, 12-07): with it, driver 620.70.06 drew depth wrong on every GPU Modal has (T4 to
+# NVIDIA (engine/gpu/device features_for, 12-07): with it, driver 620.70.06 drew depth wrong on every GPU Modal has (T4 to
 # H100), the farther surface over the nearer (a table over the cup on it, a mug's inside wall over its logo, the cubes
 # of examples/games/lighting.tsx under its floor), with Vulkan's validation layer finding nothing wrong. A deploy whose
 # raea has the fix says so with RAEA_FARM_3D_GPU=1 (farm.py); without it 3D goes to lavapipe, about 2.5 s a 1080p frame

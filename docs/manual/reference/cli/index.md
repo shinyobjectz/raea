@@ -2,7 +2,7 @@
 title: "CLI"
 summary: "Every raea verb: what it does, its forms, where it runs and each flag."
 order: 1
-sources: ["engine/cli/src/cli.rs", "engine/cli/src/usage.rs", "tools/manual-ref/cli.ts"]
+sources: ["apps/cli/src/cli.rs", "apps/cli/src/usage.rs", "tools/manual-ref/cli.ts"]
 ---
 
 `raea` is one program with a verb for each job. Each verb has a page here with its forms, where it runs, every flag

@@ -11,7 +11,7 @@ Bevy, both on the GPU. In a browser most of that is already there:
   keycaps, captions in the DOM) is real DOM, laid out and painted by the browser.
 - **The 3D is raea-render's engine, compiled to WebAssembly, on WebGPU.** It draws into a canvas behind the page. Bevy and wgpu
   both target wasm32 and WebGPU.
-- **The 3D gets each frame's scene the way live play gives it** (runtime/scene LiveScene): the frame's
+- **The 3D gets each frame's scene the way live play gives it** (engine/runtime/scene LiveScene): the frame's
   3D parts, read from the page (every `<div data-3d>` the SDK's components render), turned into rows, and only what
   changed set on the engine (Engine::set_rows, remove_rows, draw).
 - **Sound is Web Audio.** raea/tone is Tone.js's API already: in the browser it is Tone.js, with the instruments
@@ -48,7 +48,7 @@ the mixer, Core ML and ONNX Runtime, SQLite and the native calls, the GPU kernel
 
 ## Rows are the contract; Bevy is the reference
 
-The page and the engine agree on rows, nothing else: the page's `data-3d` parts become rows (runtime/scene's LiveScene,
+The page and the engine agree on rows, nothing else: the page's `data-3d` parts become rows (engine/runtime/scene's LiveScene,
 the same code native live play runs), and raea-web sets them on raea-render as the native engine does. So a frame in
 a browser is the frame `raea render` draws, and Bevy's own examples stay the reference for what a row means (docs/
 control.feature). Any other host that draws rows is a host of the same edits.

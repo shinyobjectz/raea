@@ -2,7 +2,7 @@
 title: "raea make sao"
 summary: "Make a sound effect from a description with Stable Audio Open, on this machine."
 order: 111
-sources: ["apps/tools/src/sound.rs", "io/assets/src/local.rs"]
+sources: ["apps/tools/src/sound.rs", "engine/io/assets/src/local.rs"]
 ---
 
 `raea make sao` makes foley and sound effects from words with Stable Audio Open Small (on Core ML), running locally. It goes through the same

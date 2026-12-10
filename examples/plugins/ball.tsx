@@ -1,6 +1,6 @@
 // PL1's proof (docs/plugins.feature): a project outside the plugins bench imports the catalog by name, the same
 // way any author's project does. A ball dropped on a floor with avian's components from raea/plugins/avian and Bevy's
-// own Bloom from raea/plugins/bevy, typed by bench/tsc. The plugin build (tools/bevy-plugins.sh) renders it.
+// own Bloom from raea/plugins/bevy, typed by tools/bench/tsc. The plugin build (tools/bevy-plugins.sh) renders it.
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Sphere } from "raea/3d";
 import { ColliderConstructor, Restitution, RigidBody } from "raea/plugins/avian";

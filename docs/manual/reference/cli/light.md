@@ -2,7 +2,7 @@
 title: "raea light"
 summary: "Measure a scene's light on each light path against its path-traced reference: distance in stops, the worst tile, flicker and cost."
 order: 48
-sources: ["engine/light/src/lib.rs", "engine/light/src/metric.rs", "engine/render/raytrace/src/force.rs"]
+sources: ["engine/runtime/light/src/lib.rs", "engine/runtime/light/src/metric.rs", "engine/runtime/render/raytrace/src/force.rs"]
 ---
 
 `raea light check` is the bar raea's lighting is held to (docs/realism.feature LT1). Each scene in a list is
@@ -51,8 +51,8 @@ raea light steady out/steady/held/        # frames already held, measured again
 ```
 
 ```sh
-raea light check bench/light/scenes.json -o out/light/
-raea light check bench/light/scenes.json -o out/light/ --scene kitchen --paths solari --spp 512 --fresh
+raea light check tools/bench/light/scenes.json -o out/light/
+raea light check tools/bench/light/scenes.json -o out/light/ --scene kitchen --paths solari --spp 512 --fresh
 ```
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->

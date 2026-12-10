@@ -8,11 +8,11 @@ description = "raea make's Rust: a scene, kit or shot goal's asset steps (docs/g
 
 [dependencies]
 # the plan: `make` on brief.ts
-raea-core-brief = { path = "../../core/brief" }
+raea-core-brief = { path = "../../engine/core/brief" }
 # the folder a project lives in
-raea-core-facts = { path = "../../core/facts" }
+raea-core-facts = { path = "../../engine/core/facts" }
 # a lens's field of view (MK15's lens chart), as the review sheets work it out
-raea-core-review = { path = "../../core/review" }
+raea-core-review = { path = "../../engine/core/review" }
 # the contact sheets: tiles composited, labels drawn in the system's fonts
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 resvg = { version = "=0.48.1", default-features = false, features = ["text", "system-fonts"] }

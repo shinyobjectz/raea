@@ -1,5 +1,5 @@
 // <Splat> (spec/motion.feature, "3D: gaussian splats"): its props checked and flattened into what the rows key
-// (engine/render/src/engine/splat.rs reads them): morph and wave into their columns, assemble as a dust scatter run backwards,
+// (engine/runtime/render/src/engine/splat.rs reads them): morph and wave into their columns, assemble as a dust scatter run backwards,
 // a reveal axis making the reveal a plane, colours as hex. Every value a function of the frame.
 import { describe, expect, test } from "bun:test";
 import { Canvas3D, Splat } from "../src/3d";

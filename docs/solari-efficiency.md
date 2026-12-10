@@ -100,7 +100,7 @@ rows move up; a <FramePass>'s and a <Compute>'s `follow` found their row by the 
 the first drop on they read another row and kept the uniforms they opened with. The view's exposure stayed at its
 first value (64 against 7.6 at t2's frame 720), the meter's passes kept their first camera, and the auto-exposure
 built on that meter set the final 14 to 40x too bright: Shane's overexposed daylight. Fixed in the engine
-(engine/render spawn.rs `name_rows`; docs/shaders.feature SH6). After it, t2's meter reads 3 to 4.6x higher than
+(engine/runtime/render spawn.rs `name_rows`; docs/shaders.feature SH6). After it, t2's meter reads 3 to 4.6x higher than
 before, a held meter frame and the moving one agree (0.89), and the take's white share fell from a median of 19.9%
 to 3.7%.
 
@@ -164,7 +164,7 @@ upstream), ReSTIR's spatial radius (RAEA_SOLARI_SPATIAL_RADIUS, 30).
 
 ## Telling the movement apart, and what each kind was (11-25, afternoon)
 
-`raea light steady` now tells the kinds of movement in a held frame apart (engine/light/src/kinds.rs). It
+`raea light steady` now tells the kinds of movement in a held frame apart (engine/runtime/light/src/kinds.rs). It
 reads each 32 px square over the last 75 held frames and splits its light four ways:
 - **settling**: the square's straight-line trend over the window. The light is still building, which a real render's
   lead-in covers. It's reported as "unsettled" over p95 5%, not failed;

@@ -1,0 +1,39 @@
+[package]
+name = "raea-runtime-calls"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "A composition's native calls answered in Rust: Manifold solids, ECS worlds on Bevy's ECS, media, assets, models and speech"
+
+[features]
+# ONNX models and Pocket TTS speech for compositions (raea-sys-ml and raea-sys-speech: raea/ml and /speech)
+ml = ["dep:raea-sys-ml", "dep:raea-sys-speech"]
+
+[dependencies]
+raea-runtime-plugins = { path = "../plugins" }
+# raea/wear's bake as the native call wear.bake, registered with these (docs/wear.feature WR4)
+raea-runtime-wear = { path = "../wear" }
+raea-native = { path = "../native", default-features = false }
+raea-io-trace = { path = "../../io/trace" }
+raea-core-shape = { path = "../../core/shape" }
+# ECS worlds on Bevy's own ECS (ecs.*), a crate of their own
+raea-runtime-ecs = { path = "../ecs" }
+raea-core-place = { path = "../../core/place" }
+raea-core-scene = { path = "../../core/scene" }
+raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
+raea-io-net = { path = "../../io/net" }
+raea-sys-mix = { path = "../../systems/mix" }
+raea-sys-grab = { path = "../../systems/grab" }
+raea-sys-fonts = { path = "../../systems/fonts" }
+raea-sys-ml = { path = "../../systems/ml", optional = true }
+raea-sys-speech = { path = "../../systems/speech", optional = true }
+manifold-rust = "0.16.0"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png", "hdr"] }
+serde_json = "1"
+parley = { version = "=0.12.0", default-features = false, features = ["std", "system"] }
+
+# Core ML on Apple only: ort has no prebuilt runtime with it elsewhere (the link fails)
+[target.'cfg(target_vendor = "apple")'.dependencies]
+raea-sys-ml = { path = "../../systems/ml", optional = true, features = ["coreml"] }

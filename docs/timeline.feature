@@ -22,7 +22,7 @@ Feature: The timeline SDK (0.1.5): CapCut's timeline, on the composition, in the
       Strip.tsx: cuts over the render, parts retimed, undo and redo), the composition editor (src/compositions).
     - raea-feed PR #18 (11-13): a scrubber that only seeks, the strip collapsed to it, a resize handle on its top edge.
     - The proxy store (host/preview/proxies.ts: light copies, thumbnails, peaks, a size limit and a sweep), the export
-      and bundle caches (runtime/bundle cache.rs), rr3's shot segments (docs/rerender.feature, behind RAEA_SEGMENTS=1).
+      and bundle caches (engine/runtime/bundle cache.rs), rr3's shot segments (docs/rerender.feature, behind RAEA_SEGMENTS=1).
 
   CapCut's desktop timeline, as its own help pages and guides describe it (read 11-13; no CapCut code is read or
   copied, and no other editor's under a licence that forbids it: docs/editing.feature's note on react-video-editor-pro):
@@ -342,7 +342,7 @@ Feature: The timeline SDK (0.1.5): CapCut's timeline, on the composition, in the
 
   Background:
     Given the SDK is sdk/timeline in raea, the app's side is raea-feed src/detail (timeline, strip, blocks), the
-      host's is raea-feed host (sequences.ts, edit.ts, preview/proxies.ts) and the engine's stage is engine/page/stage
+      host's is raea-feed host (sequences.ts, edit.ts, preview/proxies.ts) and the engine's stage is engine/runtime/blitz/stage
     And every scenario below is a task (docs/agents.md "Tasks: rask"); a status line under a rule says what is built
 
   Rule: TL0. One model: tracks, clips, keys, markers

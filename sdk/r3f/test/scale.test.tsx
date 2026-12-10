@@ -22,7 +22,7 @@ function partsOf(scene: (i: number) => ReactNode, frame = 0) {
   return parts;
 }
 const named = (parts: Part[], name: string) => parts.find((p) => String(p.props.name).split(":")[1]?.replace(/\/$/, "") === name)!;
-/** a part's transform composed again, as raea's engine composes it (core/scene props.rs local) */
+/** a part's transform composed again, as raea's engine composes it (engine/core/scene props.rs local) */
 const matrixOf = (p: Part) => {
   const s = p.props.scale as number | number[];
   return new THREE.Matrix4().compose(new THREE.Vector3(...(p.props.position as number[])), new THREE.Quaternion(...(p.props.quaternion as number[])), typeof s === "number" ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s));

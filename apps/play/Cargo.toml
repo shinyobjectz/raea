@@ -11,17 +11,17 @@ description = "`raea play`: a composition played live, in a window of its own or
 ml = ["raea-runtime-react/ml", "dep:raea-sys-speech", "raea-runtime-sound/ml"]
 
 [dependencies]
-raea-runtime-plugins = { path = "../../runtime/plugins" }
-raea-runtime-react = { path = "../../runtime/react", default-features = false }
-raea-runtime-live = { path = "../../runtime/live" }
-raea-core-alloc = { path = "../../core/alloc" }
+raea-runtime-plugins = { path = "../../engine/runtime/plugins" }
+raea-runtime-react = { path = "../../engine/runtime/react", default-features = false }
+raea-runtime-live = { path = "../../engine/runtime/live" }
+raea-core-alloc = { path = "../../engine/core/alloc" }
 serde_json = "1"
 winit = "=0.30.13"
-raea-gpu-device = { path = "../../gpu/device" }
-raea-io-trace = { path = "../../io/trace" }
-raea-sys-speech = { path = "../../systems/speech", optional = true }
+raea-gpu-device = { path = "../../engine/gpu/device" }
+raea-io-trace = { path = "../../engine/io/trace" }
+raea-sys-speech = { path = "../../engine/systems/speech", optional = true }
 # the lines said on a frame, in its sound (raea-runtime-sound's ml)
-raea-runtime-sound = { path = "../../runtime/sound", default-features = false, optional = true }
+raea-runtime-sound = { path = "../../engine/runtime/sound", default-features = false, optional = true }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 [package.metadata.cargo-shear]

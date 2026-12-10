@@ -178,7 +178,7 @@ A world of entities: rows in tables by kind.
 | `.resource<T = unknown>(name: string, value?: T \| undefined): T \| null` | A resource: one value for the world (set it with a value; null when unset). |
 | `.send(name: string, value?: unknown): void` | An event for the systems after this one, this frame (each frame starts with none). |
 | `.events<T = unknown>(name: string): T[]` | This frame's events of a name, in the order sent. |
-| `.scene(): unknown[]` | What draws: Mesh + Transform entities (world space, parents composed) and lights (`<Entities world={w.at(frame)} />` hands this to the renderer). From the engine's tables natively; from the world's own store in a browser (raea-web), the same list as runtime/calls ecs.scene makes. |
+| `.scene(): unknown[]` | What draws: Mesh + Transform entities (world space, parents composed) and lights (`<Entities world={w.at(frame)} />` hands this to the renderer). From the engine's tables natively; from the world's own store in a browser (raea-web), the same list as engine/runtime/calls ecs.scene makes. |
 | `.handle: number \| null` | The engine's id of this world's tables (for the renderer), or null under plain bun. |
 | `.system(fn: System): World` | A system run on every frame, after the ones before it. |
 | `.step(frame: number): void` | Run the systems once, for `frame`. |

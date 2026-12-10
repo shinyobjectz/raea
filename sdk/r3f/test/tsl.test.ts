@@ -1,5 +1,5 @@
 // TSL node materials as raea's ThreeShaderMaterial (src/input/tsl.ts): three's WGSLNodeBuilder, headless, its WGSL
-// rewritten to the engine's contract (systems/three-shader). Each case is checked as text, and, where naga is on this
+// rewritten to the engine's contract (engine/systems/three-shader). Each case is checked as text, and, where naga is on this
 // machine (`NAGA=/path/to/naga`, or `naga` on PATH), compiled by it against a stand-in of the engine's prelude.
 import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,7 +34,7 @@ function lettra() {
   return createText({ font, map, text: "raea", material: { fill: "#f2cc60" } });
 }
 
-/** the engine's prelude, stood in (the contract: systems/three-shader's doc comment) */
+/** the engine's prelude, stood in (the contract: engine/systems/three-shader's doc comment) */
 /** a part's props (<ThreeShaderMaterial wgsl>) as the compiled spec: the stages, each uniform with its value, the textures */
 function specOf(props: unknown): ShaderSpec & Record<string, unknown> {
   const p = props as { wgsl: { vertex: string; fragment: string; uniforms: { name: string; type: string; array?: number }[] }; uniforms: Record<string, number[]>; textures: Record<string, { src: string; colorSpace: string }> } & Record<string, unknown>;

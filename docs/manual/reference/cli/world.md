@@ -2,7 +2,7 @@
 title: "raea world"
 summary: "A frame as one world: its layers, text, 3D parts, camera, shots, clips, cues and lines as entities, queried across media."
 order: 50
-sources: ["apps/direction/src/world.rs", "runtime/world/src/lib.rs", "core/facts/src/components.rs"]
+sources: ["apps/direction/src/world.rs", "engine/runtime/world/src/lib.rs", "engine/core/facts/src/components.rs"]
 ---
 
 `raea world` reads a frame of a composition into one world of facts, as raea/ecs holds a world: entities with

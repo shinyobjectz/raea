@@ -1828,7 +1828,7 @@ impl ElementCx<'_, '_> {
     /// raea: the element's text as a mask (background-clip: text, #37): its glyphs where they're drawn, opaque and
     /// without their shadows, for the background group under them to keep only what they cover (DestIn). Its own
     /// inline layout and, as Chrome's, the text of every element inside it at its place, unscrolled: Chrome 148 masks
-    /// a scroller's background with its text as at scrollTop 0 (bench/background-clip-text/check.sh's scrolled case).
+    /// a scroller's background with its text as at scrollTop 0 (tools/bench/background-clip-text/check.sh's scrolled case).
     pub(super) fn draw_text_mask(&self, scene: &mut impl PaintScene) {
         if let Some(text_layout) = self.element.inline_layout_data.as_ref().filter(|_| self.node.flags.is_inline_root()) {
             let l = self.node.final_layout();

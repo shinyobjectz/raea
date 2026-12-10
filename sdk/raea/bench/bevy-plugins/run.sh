@@ -54,7 +54,7 @@ for name in ${*:-avian lightyear remote catalog}; do
       # the render Engine every plugin joined (the generator starts it with all of them, and its types are what
       # raea/plugins/<name> counts) and check.sh's renders with the whole catalog in
       decl="$HERE/package.json"
-      minor=$(sed -n 's/^bevy = { version = "=\([0-9]*\.[0-9]*\)\.[0-9]*".*/\1/p' "$HERE/../../../../engine/bevy-plugins/Cargo.toml" | head -1)
+      minor=$(sed -n 's/^bevy = { version = "=\([0-9]*\.[0-9]*\)\.[0-9]*".*/\1/p' "$HERE/../../../../engine/runtime/bevy-plugins/Cargo.toml" | head -1)
       pass=0; fail=0
       # http's proof asks a local server (bun), which echoes the path, method, x-proof header and body as JSON (404 for
       # /missing); stopped by its own PID when the catalog ends

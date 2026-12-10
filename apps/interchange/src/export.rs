@@ -151,7 +151,7 @@ fn copied(dir: &Path, src: &str, out: &Path, sub: &str, files: &mut BTreeMap<Pat
     Ok(rel)
 }
 
-/// A part's surface: three.js-style props as the renderer reads them (runtime/scene's meshes_rows).
+/// A part's surface: three.js-style props as the renderer reads them (engine/runtime/scene's meshes_rows).
 fn material(it: &Item, dir: &Path, out: &Path, files: &mut BTreeMap<PathBuf, String>) -> Value {
     let Some(m) = &it.material else { return json!({ "color": "#cccccc", "roughness": 0.5, "metallic": 0.0 }) };
     let p = &m.props;

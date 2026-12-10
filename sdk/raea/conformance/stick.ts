@@ -1,6 +1,6 @@
 // The conformance tests' stick body, and a BVH of it walking: a small stand-in on SOMA's joints (raea's skeleton,
 // docs/character.feature CH1) in a T-pose, shared by character.test.ts, ragdoll.test.ts and the CharacterPlugin
-// program (bench/bevy-ts/programs/character.ts). The tests name its joints the old way in places, which `joint`
+// program (tools/bench/bevy-ts/programs/character.ts). The tests name its joints the old way in places, which `joint`
 // reads on a SOMA body too.
 import { B, BODY_JOINTS, FINGER_JOINTS, FINGERS, mirrorName, sub, type Skeleton } from "raea/character";
 import type { Vec3 } from "../src/3d";

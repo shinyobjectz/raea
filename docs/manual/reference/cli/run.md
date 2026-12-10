@@ -2,7 +2,7 @@
 title: "raea run"
 summary: "Run a TypeScript program on the engine, headless, and print what it prints."
 order: 9
-sources: ["engine/cli/src/cli.rs"]
+sources: ["apps/cli/src/cli.rs"]
 ---
 
 `raea run` bundles a TypeScript file and runs it on the engine's JavaScript, with no window and no composition. If

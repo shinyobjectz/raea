@@ -1,4 +1,4 @@
-// pong with every hook kept and nothing drawn: R1/R2's step+fold-alone variant (bench/lightspeed/jsheap.sh, lightspeed Z3)
+// pong with every hook kept and nothing drawn: R1/R2's step+fold-alone variant (tools/bench/lightspeed/jsheap.sh, lightspeed Z3)
 // PONG — a table-tennis table seen from directly overhead in an empty night hall,
 // turned sideways into a classic court: you play the left paddle, the computer the right.
 // The game is a pure fold: live arrow keys when someone plays, the scripted attract

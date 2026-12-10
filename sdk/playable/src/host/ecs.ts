@@ -1,4 +1,4 @@
-// raea/ecs's world in a playable (docs/playables.feature PA12): Bevy's own ECS (runtime/ecs, built to ecs.wasm by
+// raea/ecs's world in a playable (docs/playables.feature PA12): Bevy's own ECS (engine/runtime/ecs, built to ecs.wasm by
 // sdk/playable/ecs/build.sh), which the export carries as __raeaEcsWasm for a game that makes a World. The entry
 // imports this before the game, so a World made as the game's module loads is already Bevy's. Calls go through
 // __raeaEcs as raea's V8 sends them through __raea_call (sdk/app native.ts ecsCall); a page where the module can't be

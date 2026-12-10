@@ -2,7 +2,7 @@
 title: "raea track"
 summary: "Solve a clip's camera on this machine, so 3D can stand in its world with <Matchmove>."
 order: 66
-sources: ["runtime/react/src/scene/track.rs", "io/assets/src/lib.rs"]
+sources: ["engine/runtime/react/src/scene/track.rs", "engine/io/assets/src/lib.rs"]
 ---
 
 `raea track` solves the camera that filmed a clip: where it was and where it looked on each frame, and where the

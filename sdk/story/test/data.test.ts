@@ -24,7 +24,7 @@ test("a beat's schema holds the story's own keys", () => {
   expect(s.properties.pays.anyOf[0].enum).toEqual(["how"]);
 });
 
-test("fromData refuses a field of the wrong type before any reader sees it (bench/fuzz.ts)", () => {
+test("fromData refuses a field of the wrong type before any reader sees it (tools/bench/fuzz.ts)", () => {
   const bad = (f: (j: any) => void) => { const j = toData(launch) as any; f(j); return fromData(j); };
   for (const [what, f] of [
     ["an agent that isn't an object", (j: any) => { j.agents.maya = null; }],

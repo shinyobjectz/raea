@@ -1,5 +1,5 @@
 // A white box that fades in over frames 0-6 with <Animate enter="fade"> (animate-held.test.tsx): React renders it once
-// and never again, so the engine samples it each frame (runtime/react animate.rs) though its props don't change.
+// and never again, so the engine samples it each frame (engine/runtime/react animate.rs) though its props don't change.
 import { Animate, Composition, registerRoot } from "raea";
 
 const Shot = () => (

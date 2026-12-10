@@ -5,7 +5,7 @@
 #   sdk/raea/tools/media-vs-ffmpeg.sh VIDEO.mp4    (RAEA_MOTION=raea)
 set -u
 here=${0:A:h}/..
-. $here/../../bench/lib/compare.sh
+. $here/../../tools/bench/lib/compare.sh
 in=${1:A}
 M=${RAEA_MOTION:-$here/../react/target/release/raea}
 R=$M

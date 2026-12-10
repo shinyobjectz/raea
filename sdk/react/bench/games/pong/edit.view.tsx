@@ -1,4 +1,4 @@
-// pong's view alone over one frozen mid-rally state, the frame still advancing: R1/R2's view-alone variant (bench/lightspeed/jsheap.sh, lightspeed Z3)
+// pong's view alone over one frozen mid-rally state, the frame still advancing: R1/R2's view-alone variant (tools/bench/lightspeed/jsheap.sh, lightspeed Z3)
 // PONG — a table-tennis table seen from directly overhead in an empty night hall,
 // turned sideways into a classic court: you play the left paddle, the computer the right.
 // The game is a pure fold: live arrow keys when someone plays, the scripted attract

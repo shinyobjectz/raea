@@ -31,7 +31,7 @@ Feature: Callouts: an agent's labels on what it made, beside it, pointing in whe
     Given the app's code is apps/app (raea-feed): src/model/labels.ts, src/detail/blocks/Callouts.tsx, the views that
       draw them (src/detail/views Look.tsx, Watch.tsx, Scene.tsx), and how they come in (src/acp/post.ts, host/show.ts,
       src/acp/protocol.ts feed_post)
-    And raea's own side: `raea show --label` (engine/cli/src/show.ts) and the sheet's labels (apps/media picture.rs)
+    And raea's own side: `raea show --label` (apps/cli/src/show.ts) and the sheet's labels (apps/media picture.rs)
 
   Rule: CO1. A label, and what it can point at
     # Status 11-18: in 0.1.8. The feed draws them (raea-feed labels: a still, a film, a scene's parts live, the card's

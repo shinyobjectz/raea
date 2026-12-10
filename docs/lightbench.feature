@@ -7,7 +7,7 @@ Feature: LightBench: a small Rust + Bevy renderer that proves raea's lighting an
   wgpu. No Bevy fork and no hardware ray tracing: its shadow rays go through its own triangle BVH, so it is also the
   path for GPUs without ray queries. A technique proven here moves into raea Light (docs/realism.feature).
 
-  The crate is bench/lightbench (`lightbench --help`). Every claim below is a run of it, at a fixed resolution and seed,
+  The crate is tools/bench/lightbench (`lightbench --help`). Every claim below is a run of it, at a fixed resolution and seed,
   whose numbers are written down beside the scenario.
 
   Background:

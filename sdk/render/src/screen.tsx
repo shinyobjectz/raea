@@ -1,7 +1,7 @@
 // <Screen>: a live picture on a surface in the 3D scene (a CRT on a desk, a robot's face, a TV in a room). The picture
 // is a nested composition or game, laid out on the page at its own size (useVideoConfig inside it says that size)
 // but out of the frame's view, and painted on its own into a texture each frame, which raea-render draws on a quad
-// or on a model's material as a CRT (engine/render/src/engine/screens.rs, runtime/page/src/screen.rs). The same page drives a
+// or on a model's material as a CRT (engine/runtime/render/src/engine/screens.rs, engine/runtime/page/src/screen.rs). The same page drives a
 // render and a live play, so the screen shows the same picture on the same frame in both, and a game on a screen
 // plays live: it reads the same useInput as everything else.
 import { isValidElement, type ReactElement, type ReactNode } from "react";

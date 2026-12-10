@@ -2,7 +2,7 @@
 Feature: Ask: questions about a piece's picture and sound, answered by the decision model and paid from the person's plan
   Superseded by docs/check.feature (CK0) for everything but AK8: `raea ask`, `raea judge`, sdk/raea's `raea/ask` and
   apps/judge are gone, and a model's opinion is no check. What stays is what the fingerprint's double-check reads
-  (`raea fingerprint score --ask`, apps/double): core/ask's questions, io/clef, and apps/ask's runner, record and
+  (`raea fingerprint score --ask`, apps/double): engine/core/ask's questions, engine/io/clef, and apps/ask's runner, record and
   calibration. The scenarios below are the record of what was built.
 
   Shane, 2026-11-20: "a decision reviewer type api that calls and utilizes their raea subscription ... for checks and
@@ -45,7 +45,7 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
     And the fingerprint's evidence rows, where another eye's readings (`source: "eye:NAME"`) train a head and never
       count as the person's (FP6d), its AUC and quantile (raea-sys-fingerprint head.rs) and its gates (16 labels of
       each kind, 3 projects, a held-out AUC of 0.8: train.rs)
-    And taste lines (core/brief taste.rs): words, a check (one of six forms, a named check, a `.ts` check), values and a
+    And taste lines (engine/core/brief taste.rs): words, a check (one of six forms, a named check, a `.ts` check), values and a
       level, held by `raea check PROJECT` (apps/direction check.rs) through raea's named checks (systems.rs `named()`)
     And what clef has shown: its yes is soft (0.15 to 0.51 on real defects), so a threshold is per question; it answers
       what's asked, so the rubric's sound question, which assumes a voice, called a promo with no voice "weak" until
@@ -57,14 +57,14 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
     Scenario: AK1. Questions, and the standard library
       Given the plan
         | crate         | file                       | lines | job                                                                    |
-        | raea-core-ask | core/ask/src/lib.rs        | 40    | the crate's exports                                                    |
-        | raea-core-ask | core/ask/src/question.rs   | 220   | a question: id, ask, type (yes, choose, grade, rate) with its options or levels, sees and hears, uses, when, window, label_words, calibration; its version, a hash of its words, type and options; TypeScript by ts-rs |
-        | raea-core-ask | core/ask/src/library.rs    | 200   | the standard sets: rubric (read from sdk/guides/craft/rubric.md, one source), av, defects, platform, decide; a set or a question by id |
-        | raea-core-ask | core/ask/src/limits.rs     | 60    | clef's limits (questions, ids, options, levels, stills, videos, sounds, sizes, tokens, price), checked before anything is sent |
-        | raea-core-ask | core/ask/library/av.json   | 80    | picture with sound: the sound fits what's on screen, the music's mood matches the picture, the music fights the voice, the voice suits who's on screen, the ambience matches the place, effects mark moments |
-        | raea-core-ask | core/ask/library/defects.json | 70 | the fingerprint's axes with no labels yet: muffled voice, harsh music, glitch, fake, barren, unreadable text, shaky camera |
-        | raea-core-ask | core/ask/library/platform.json | 160 | the check packs' clef questions, with their label words and calibration |
-        | raea-core-ask | core/ask/library/decide.json | 50  | the best of these for the brief; the nearest to a reference; whether a fix changed what a viewer sees |
+        | raea-core-ask | engine/core/ask/src/lib.rs        | 40    | the crate's exports                                                    |
+        | raea-core-ask | engine/core/ask/src/question.rs   | 220   | a question: id, ask, type (yes, choose, grade, rate) with its options or levels, sees and hears, uses, when, window, label_words, calibration; its version, a hash of its words, type and options; TypeScript by ts-rs |
+        | raea-core-ask | engine/core/ask/src/library.rs    | 200   | the standard sets: rubric (read from sdk/guides/craft/rubric.md, one source), av, defects, platform, decide; a set or a question by id |
+        | raea-core-ask | engine/core/ask/src/limits.rs     | 60    | clef's limits (questions, ids, options, levels, stills, videos, sounds, sizes, tokens, price), checked before anything is sent |
+        | raea-core-ask | engine/core/ask/library/av.json   | 80    | picture with sound: the sound fits what's on screen, the music's mood matches the picture, the music fights the voice, the voice suits who's on screen, the ambience matches the place, effects mark moments |
+        | raea-core-ask | engine/core/ask/library/defects.json | 70 | the fingerprint's axes with no labels yet: muffled voice, harsh music, glitch, fake, barren, unreadable text, shaky camera |
+        | raea-core-ask | engine/core/ask/library/platform.json | 160 | the check packs' clef questions, with their label words and calibration |
+        | raea-core-ask | engine/core/ask/library/decide.json | 50  | the best of these for the brief; the nearest to a reference; whether a fix changed what a viewer sees |
       Then a question is clef's own shape: `yes` (a probability of yes), `choose` (2 to 255 options), `grade` (ordered
         levels, poor to excellent unless given, read as the expected level) or `rate` (2 to 10 levels)
       And `when` says what a question needs to be asked (modes; a voice heard or none; a game), and `swap` names the
@@ -81,11 +81,11 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
     Scenario: AK1b. One clef client, routed to the person's plan
       Given the plan
         | crate        | file                    | lines | job                                                                    |
-        | raea-io-clef | io/clef/src/lib.rs      | 40    | the crate's exports                                                    |
-        | raea-io-clef | io/clef/src/client.rs   | 160   | one call: state, questions, stills, videos and sounds as data URLs; its answers and cost; apps/judge clef.rs moved here and widened |
-        | raea-io-clef | io/clef/src/media.rs    | 180   | the media cut with raea's FFmpeg: a window as 480 px H.264, at most 60 s; its sound as mono 16 kHz MP3; a still as JPEG at most 1,600 px |
-        | raea-io-clef | io/clef/src/route.rs    | 160   | the route: the app's host (~/.raea/app-host.json, /host/ask) when signed in with a pool; RAEA_AGENT_KEY to raea-api; the person's Cloudflare keys; else a refusal that says how to get one |
-        | raea-io-clef | io/clef/src/cache.rs    | 80    | answers by request hash in ~/.raea/ask/cache, so an unchanged question on unchanged media costs nothing |
+        | raea-io-clef | engine/io/clef/src/lib.rs      | 40    | the crate's exports                                                    |
+        | raea-io-clef | engine/io/clef/src/client.rs   | 160   | one call: state, questions, stills, videos and sounds as data URLs; its answers and cost; apps/judge clef.rs moved here and widened |
+        | raea-io-clef | engine/io/clef/src/media.rs    | 180   | the media cut with raea's FFmpeg: a window as 480 px H.264, at most 60 s; its sound as mono 16 kHz MP3; a still as JPEG at most 1,600 px |
+        | raea-io-clef | engine/io/clef/src/route.rs    | 160   | the route: the app's host (~/.raea/app-host.json, /host/ask) when signed in with a pool; RAEA_AGENT_KEY to raea-api; the person's Cloudflare keys; else a refusal that says how to get one |
+        | raea-io-clef | engine/io/clef/src/cache.rs    | 80    | answers by request hash in ~/.raea/ask/cache, so an unchanged question on unchanged media costs nothing |
       Then a call goes the first way that's open: the app (signing in stays the app's alone), an agent key with the
         `ask` scope (a pipeline, CI, raea cloud), the person's own `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`
       And with none it refuses: "sign in to raea on Pro or Studio, set RAEA_AGENT_KEY, or add your Cloudflare keys

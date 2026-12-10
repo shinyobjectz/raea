@@ -1,7 +1,7 @@
 //! The page's fonts as the native render draws them (docs/playables.feature PA8). A composition's page draws with
-//! raea's bundled faces (core/fonts: Fontsource latin subsets, a few weights a family), each family the page names
+//! raea's bundled faces (engine/core/fonts: Fontsource latin subsets, a few weights a family), each family the page names
 //! aliased onto one (Helvetica, Arial and SF Pro draw as Inter, Times as EB Garamond, ...) and each weight drawn by the
-//! nearest face (core/fonts `face`). A phone has none of them, so brick-rush's Inter fell back to a serif. The export
+//! nearest face (engine/core/fonts `face`). A phone has none of them, so brick-rush's Inter fell back to a serif. The export
 //! inlines, for every family the game's script names that raea aliases, its faces as @font-face data URLs under that
 //! name, each face's weight a range that makes the browser's choice the native one (Inter 400/700/900: 1-550, 551-800,
 //! 801-1000; a weight halfway between two faces takes the lighter, as `face`'s first-found minimum does). The page's

@@ -4,7 +4,7 @@ import { install } from "../src/dom";
 beforeAll(() => install());
 const g = globalThis as any;
 
-test("a canvas drawn on another goes as its list, copied, keyed by what it holds (systems/canvas replays it)", () => {
+test("a canvas drawn on another goes as its list, copied, keyed by what it holds (engine/systems/canvas replays it)", () => {
   const a = g.document.createElement("canvas");
   a.width = 20;
   a.height = 10;

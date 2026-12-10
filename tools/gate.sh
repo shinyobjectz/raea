@@ -17,7 +17,7 @@ step() {
 }
 only=("$@")
 
-# what system/ says: the broken register's probes (a fixed defect back fails), the special-case census
+# what docs/system/ says: the broken register's probes (a fixed defect back fails), the special-case census
 step system bash tools/system.sh check
 # every model the code names has a zoo row (zoo/README.md)
 step zoo bash zoo/check.sh --code

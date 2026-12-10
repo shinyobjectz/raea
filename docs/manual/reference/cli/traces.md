@@ -2,7 +2,7 @@
 title: "raea traces"
 summary: "List the sessions raea apps left, newest first, with how each ended and its glitches, or tell one in full."
 order: 53
-sources: ["engine/cli/src/cli.rs", "io/trace/src"]
+sources: ["apps/cli/src/cli.rs", "engine/io/trace/src"]
 ---
 
 Every raea app records its session: how it ended, its glitches and errors, its slowest frames and its memory.

@@ -2,7 +2,7 @@
 title: "raea mezz"
 summary: "Make an intra-only ProRes copy of each long-GOP source over 1080p, so scrubbing it is smooth."
 order: 67
-sources: ["engine/cli/src/verbs.rs", "io/media/src/mezz.rs"]
+sources: ["apps/cli/src/verbs.rs", "engine/io/media/src/mezz.rs"]
 ---
 
 Footage from phones and cameras is long-GOP: most frames are stored as changes from others, so jumping around in it

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds raea's solid shapes for the web (engine/shape-web, core/shape compiled to wasm) into sdk/r3f/wasm: what
+# Builds raea's solid shapes for the web (engine/runtime/shape-web, engine/core/shape compiled to wasm) into sdk/r3f/wasm: what
 # <Raea> and the three host mesh solids, minus, hull, extrude and Text3D with (loadShapes). Not in git; built here.
 set -euo pipefail
 R=$(cd "$(dirname "$0")/../../.." && pwd)

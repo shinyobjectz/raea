@@ -1,6 +1,6 @@
 // A material's overlays, drawn over its standard surface: graph paper (`grid`, raea-render's grid.rs), a paint look's
 // breakup (`paint`, paint.rs), wear (`wear`, a surface shader of raea's own, worn.ts) and a procedural surface
-// (`procedural`, systems/procmat). Their props and checks; 3d.tsx's materials take them all, a Model takes `grid`.
+// (`procedural`, engine/systems/procmat). Their props and checks; 3d.tsx's materials take them all, a Model takes `grid`.
 import { toHex } from "./colour";
 
 /** graph paper over the surface (greybox levels): lines every `cell` world units (fixed in the world, so they run on
@@ -18,10 +18,10 @@ export interface PaintOverlay { breakup?: number; scale?: number; color?: string
  * streaks (each 0..1 of the amount), in blotches of `scale` metres (0.08); `seed` moves the pattern */
 export interface WearOverlay { amount: number; scale?: number; chips?: number; grime?: number; rust?: number; seed?: number; chipColor?: string; grimeColor?: string; rustColor?: string }
 
-/** the patterns a procedural surface draws (systems/procmat) */
+/** the patterns a procedural surface draws (engine/systems/procmat) */
 export const PATTERNS = ["noise", "wood", "marble", "stone", "brick", "tiles", "fabric", "brushed", "plaster"] as const;
 
-/** a surface made on the GPU (systems/procmat) in place of a flat colour: `pattern` in `colors` (two, each its own
+/** a surface made on the GPU (engine/systems/procmat) in place of a flat colour: `pattern` in `colors` (two, each its own
  * look's by default) with roughness `roughA`/`roughB`, features `scale` metres across (wood 0.25, fabric 0.004), a
  * `bump` from its height (0.5); brick and tiles in cells of `tile` [w, h] metres with `gap` metre joints in
  * `gapColor`. Use over it, each 0..1 (0): `dust` on what faces up, `dirt` in joints, hollows, undersides and along the

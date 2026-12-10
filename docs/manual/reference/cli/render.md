@@ -2,7 +2,7 @@
 title: "raea render"
 summary: "Render a composition to an MP4, a PNG or a folder of frames, on the GPU and headless."
 order: 2
-sources: ["engine/cli/src/cli.rs", "runtime/export/src/render.rs", "runtime/bundle/src/lib.rs"]
+sources: ["apps/cli/src/cli.rs", "engine/runtime/export/src/render.rs", "engine/runtime/bundle/src/lib.rs"]
 ---
 
 `raea render` bundles a TSX composition, draws it on the GPU without opening a window, and writes a video, one still

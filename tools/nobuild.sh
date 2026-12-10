@@ -67,13 +67,13 @@ causes() {
       'vendor/blitz-paint' 'vendor/parley_engine' 'vendor/bevy_pbr' 'vendor/bevy_ui' |
     awk -F: '{ w = $1 ":" $2; s = $0; while (match(s, /"RAEA_[A-Z0-9_]+"/)) { print "env\t" substr(s, RSTART + 1, RLENGTH - 2) "\t" w; s = substr(s, RSTART + RLENGTH) } }' |
     sort -t$'\t' -k2,2 -u
-  # constants in raea's and the vendored Solari's shaders (bench/ is LightBench's own)
-  git grep --untracked -nE '^[[:space:]]*const [A-Z][A-Z0-9_]*[[:space:]]*(:|=)' -- 'engine/*.wgsl' 'engine/*.wesl' 'systems/*.wgsl' 'systems/*.wesl' \
+  # constants in raea's and the vendored Solari's shaders (tools/bench/ is LightBench's own)
+  git grep --untracked -nE '^[[:space:]]*const [A-Z][A-Z0-9_]*[[:space:]]*(:|=)' -- 'engine/*.wgsl' 'engine/*.wesl' 'engine/systems/*.wgsl' 'engine/systems/*.wesl' \
       'vendor/bevy_solari/*.wgsl' 'vendor/bevy_solari/*.wesl' |
     sed -E 's/^([^:]+):([0-9]+):[[:space:]]*const ([A-Z][A-Z0-9_]*).*/shader\t\3\t\1:\2/' | sort -t$'\t' -k2,2 -k3,3 -u
   # optional features of every binary raea ships or its sessions build (each a binary that differs from the shipped one)
   local t
-  for t in engine/cli/Cargo.toml engine/page/host/Cargo.toml engine/page/window/Cargo.toml apps/game/Cargo.toml; do
+  for t in apps/cli/Cargo.toml engine/runtime/blitz/host/Cargo.toml engine/runtime/blitz/window/Cargo.toml apps/game/Cargo.toml; do
     awk -v f="$t" '/^\[features\]/{p=1; next} /^\[/{p=0} p && /^[a-z0-9_-]+ *=/ && $1 != "default" {print "feature\t" f "#" $1 "\t" f ":" NR}' "$t"
   done
   # places that tell someone to run cargo: the skill (the submodule's own files), and a message or doc in the code
@@ -81,8 +81,8 @@ causes() {
     awk -F: '{ print "advice\t" $1 ":" $2 "\t" $1 ":" $2 }'
   # what the scan can't find, written down as it's found (docs/nobuild/manual.tsv)
   [ -f docs/nobuild/manual.tsv ] && grep -v '^#' docs/nobuild/manual.tsv
-  # Bevy plugins a project may declare (engine/bevy-plugins' declared features: each needs tools/bevy-plugins.sh build)
-  awk '/>>> declared features/{p=1; next} /<<< declared features/{p=0} p && /^[a-z0-9_-]+ *=/{split($0, a, " "); print "plugin\t" a[1] "\tengine/bevy-plugins/Cargo.toml:" NR}' engine/bevy-plugins/Cargo.toml
+  # Bevy plugins a project may declare (engine/runtime/bevy-plugins' declared features: each needs tools/bevy-plugins.sh build)
+  awk '/>>> declared features/{p=1; next} /<<< declared features/{p=0} p && /^[a-z0-9_-]+ *=/{split($0, a, " "); print "plugin\t" a[1] "\tengine/bevy-plugins/Cargo.toml:" NR}' engine/runtime/bevy-plugins/Cargo.toml
 }
 
 scan() {
@@ -263,7 +263,7 @@ stats() {
   echo "nobuild stats: tools/nobuild/stats/stats.tsx by $bin"
   # each stat or view variable decided done is read through stat() or stat_value(), so TypeScript and RAEA_STATS reach it
   for v in $(awk -F'\t' '($2 == "stat" || $2 == "view") && $5 == "done" && $1 ~ /^env:/ { sub(/^env:/, "", $1); print $1 }' "$RAEA/docs/nobuild/decisions.tsv"); do
-    n=$((n + 1)); raw+=$(cd "$RAEA" && git grep -n -E "env::var(_os)?\(\"$v\"\)" -- '*.rs' ':!vendor' ':!io/trace' | head -2)
+    n=$((n + 1)); raw+=$(cd "$RAEA" && git grep -n -E "env::var(_os)?\(\"$v\"\)" -- '*.rs' ':!vendor' ':!engine/io/trace' | head -2)
   done
   check "each done stat or view variable read through stat()" "$([ -z "$raw" ] && echo pass)" "${raw:-$n variables}"
   # chosen from TypeScript, no variable set: stats.on at the scene's top level, stats.read on its last frame

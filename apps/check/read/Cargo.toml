@@ -8,13 +8,13 @@ description = "What `raea check` reads of a video: FFmpeg's probe, and raea's ow
 
 [dependencies]
 serde_json = "1"
-raea-io-home = { path = "../../../io/home" }
-raea-io-media = { path = "../../../io/media", default-features = false }
+raea-io-home = { path = "../../../engine/io/home" }
+raea-io-media = { path = "../../../engine/io/media", default-features = false }
 raea-app-media = { path = "../../media" }
 # ffmpeg's flag for every decoded frame, by its version (the one read's flashing frames)
-raea-io-ffmpeg = { path = "../../../io/ffmpeg" }
+raea-io-ffmpeg = { path = "../../../engine/io/ffmpeg" }
 # caption contrast, as `raea world` measures it (DR2)
-raea-sys-measure = { path = "../../../systems/measure" }
+raea-sys-measure = { path = "../../../engine/systems/measure" }
 
 [target.'cfg(unix)'.dependencies]
 # the one read's named pipes

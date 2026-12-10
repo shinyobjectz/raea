@@ -2,7 +2,7 @@
 title: "raea frame"
 summary: "Say how a take fits the edit: a talking take for <FaceFrame>, a screen recording for <ScreenFit>, from where its face is."
 order: 65
-sources: ["engine/cli/src/index.ts"]
+sources: ["apps/cli/src/index.ts"]
 ---
 
 `raea frame` looks at a take and says how it should sit in the composition. A talking take gets a `<FaceFrame>`

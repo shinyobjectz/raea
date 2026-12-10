@@ -1,8 +1,8 @@
 #!/bin/bash
 # Bevy's own examples against their TSX ports (docs/control.feature FC0a): each example runs as Bevy wrote it
-# (bench/bevy-parity's host, raea's Bevy, a fixed 60 fps clock) and as sdk/raea/bench/bevy-parity/<path>.tsx through
-# raea, the same parity probe (systems/parity) in both, and they're compared three ways at each listed frame:
-#   pixels  SSIM of the two frames (bench/lib/compare.sh, P26's), passes at 0.98; and the worst 32 px tile's mean grey
+# (tools/bench/bevy-parity's host, raea's Bevy, a fixed 60 fps clock) and as sdk/raea/bench/bevy-parity/<path>.tsx through
+# raea, the same parity probe (engine/systems/parity) in both, and they're compared three ways at each listed frame:
+#   pixels  SSIM of the two frames (tools/bench/lib/compare.sh, P26's), passes at 0.98; and the worst 32 px tile's mean grey
 #           difference (0-255), passes at 24: whole-frame SSIM forgives a small subject (a sprite on the wrong cell
 #           scored 0.989)
 #   cost    batch_keys (distinct mesh+material pairs drawn, about a draw call each), entities, frame_ms: passes when
@@ -10,10 +10,10 @@
 #           raea's frame time is its update's (frame_ms) plus React's step of a frame for its 3D (step_ms)
 #   world   (not yet: entities and components over BRP)
 #
-#   tools/bevy-parity [PATH ...]    default: every row of bench/bevy-parity/runs.tsv
+#   tools/bevy-parity [PATH ...]    default: every row of tools/bench/bevy-parity/runs.tsv
 #   A row's fourth column (optional) is an input script for an interactive example, the file `raea play
 #   --input-script` takes ({"FRAME": ["Pointer:X:Y:down", keys...]}): the example gets it as RAEA_PARITY_INPUT
-#   (systems/parity input.rs, bevy_picking's pointer), and the port's pictures are `raea play`'s under it (its cost
+#   (engine/systems/parity input.rs, bevy_picking's pointer), and the port's pictures are `raea play`'s under it (its cost
 #   still the render's, which has no input)
 #   tools/bevy-parity --report      only rewrite docs/bevy-parity.md from docs/bevy-parity/results.jsonl
 # Needs target/release/raea-bevy-parity and raea, built in two cargo runs (lane build -- cargo build --release -p
@@ -27,7 +27,7 @@ cd "$ROOT" || exit 2
 BEVY_SRC=${BEVY_SRC:-$HOME/.cache/raea-vendor/bevy-0.20.0}
 HOST=${RAEA_PARITY_HOST:-$ROOT/target/release/raea-bevy-parity}
 RAEA=${RAEA_BIN:-$ROOT/target/release/raea}
-RUNS=bench/bevy-parity/runs.tsv
+RUNS=tools/bench/bevy-parity/runs.tsv
 PORTS=sdk/raea/bench/bevy-parity
 RES=docs/bevy-parity/results.jsonl
 OUT=${TMPDIR:-/tmp}/raea-bevy-parity
@@ -48,7 +48,7 @@ report() {
     excluded=$(grep -c '^[^#]' docs/bevy-parity/excluded.tsv 2>/dev/null || echo 0)
     echo "Examples: **$total**, ported **$ported**, passing **$pass**, excluded **$excluded** (docs/bevy-parity/excluded.tsv), left **$((total - pass - excluded))**."
     echo
-    echo "Frame ms on both sides is the probe's (systems/parity): the median update after the App's first five, so"
+    echo "Frame ms on both sides is the probe's (engine/systems/parity): the median update after the App's first five, so"
     echo "neither side's load or screenshot readback counts. raea's is its update's plus the time React takes to step a"
     echo "frame for its 3D (step), which the example doesn't pay."
     echo
@@ -117,7 +117,7 @@ for row in "${rows[@]}"; do
       why="${why:+$why; }raea play failed: $(grep -iE 'error|refused|panick' "$d/raea-play-$f.log" | tail -1 | cut -c1-140)"
     else
       # the counts and the time from the last update before the readback; the time is the probe's, as on Bevy's side:
-      # the median update after the App's first five (systems/parity), so the load and the readback's stall are out
+      # the median update after the App's first five (engine/systems/parity), so the load and the readback's stall are out
       r=$(jq -s -c '.[-1]' "$d/raea-$f.jsonl" 2>/dev/null)
       [ -z "$r" ] || [ "$r" = null ] && r='{"batch_keys":null,"entities":null,"meshes":null,"materials":null,"frame_ms":null}'
       # and what a frame costs before Bevy sees it: React stepped through it for its 3D (the startup trace's marks over

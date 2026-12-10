@@ -18,7 +18,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 # the outputs are a few WAVs (about 15 MB each) and two small MP4s: gone when the check ends unless RAEA_SPEECH_KEEP=1
 [ "${RAEA_SPEECH_KEEP:-0}" = 1 ] || trap 'rm -rf "$OUT"' EXIT
 export RAEA_SPEECH_CACHE=$OUT/cache
-E=bench/speech/game/edit.tsx
+E=tools/bench/speech/game/edit.tsx
 status=0
 # a fresh render (cache off: Pocket makes every line here)
 RAEA_SPEECH_CACHE=off RAEA_AUDIO_BOUNCE=$OUT/render.wav $BIN render $E -o $OUT/render.mp4 > $OUT/render.log 2>&1 || { echo "render failed (see $OUT/render.log)"; exit 1; }

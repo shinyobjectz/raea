@@ -1,6 +1,6 @@
 # Modal's list prices (modal.com/pricing, read 2026-11-17), in dollars per second, and what a container cost. A GPU
 # container also pays for its CPU (per physical core, two vCPUs) and memory, which on an L4 is most of the price again
-# at 8 cores and 32 GiB: why bench/gpus.py's numbers come with the container's size.
+# at 8 cores and 32 GiB: why tools/bench/gpus.py's numbers come with the container's size.
 
 import re
 

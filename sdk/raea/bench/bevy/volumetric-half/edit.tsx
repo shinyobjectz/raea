@@ -1,5 +1,5 @@
 // Volumetric half-resolution fixture: the dither fixture with its fog marched at half resolution and upsampled by depth
-// (engine/render/src/engine/fog_half.rs): no history, so a frame rendered alone must equal the same frame in play.
+// (engine/runtime/render/src/engine/fog_half.rs): no history, so a frame rendered alone must equal the same frame in play.
 // Bevy's march (mode="march"; the froxel grid is the default since it scored at or above it), kept for its props.
 import { AbsoluteFill, Composition, interpolate, registerRoot, Sequence, useCurrentFrame } from "raea";
 import { FogVolume, Sphere, VolumetricFog, manifold } from "raea/3d";

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Move raea cloud onto one commit of main, all at once: the farm and every box (system/map.md, "Services and what
+# Move raea cloud onto one commit of main, all at once: the farm and every box (docs/system/map.md, "Services and what
 # builds them"). A box hands its renders only to a farm on its own raea (server/offload.ts otherRaea), and a main
 # build's version names its commit, so the two move together or renders stop. Only while every box is idle: stopped,
 # or started with nothing going on (its /v1/health `busy`, server/idle.ts). Each box's home is on its volume, so a box

@@ -64,7 +64,7 @@ describe("P18 DOM surface: scrolling", () => {
   });
 
   test("an offset written reads back as the host will show it, to a hundredth, so steps smaller than that add up and arrive", () => {
-    // (raea's window: the host's geometry each frame has every number to a hundredth, systems/page snapshot.rs. Read
+    // (raea's window: the host's geometry each frame has every number to a hundredth, engine/systems/page snapshot.rs. Read
     // back unrounded, a write of 74.9931 looked like a move, and a spring that keeps what hasn't moved yet, as
     // use-stick-to-bottom's does, threw that away; the frame then put 74.99 back. Its steps under 0.005 never
     // arrived, and it wrote every frame for good: a chat's last turn never held still)
@@ -116,7 +116,7 @@ describe("P18 DOM surface: scrolling", () => {
     );
     snap(host, { root: [0, 0, 800, 600], a: [0, 0, 200, 100, 0, 0, 200, 800], ai: [0, 0, 200, 800], b: [200, 0, 100, 100, 0, 0, 100, 800], bi: [200, 0, 100, 800] });
     // a frame: what the page wrote is committed, and each scroller it moved gets its scroll event a frame later, with
-    // the offset the commit left it at (runtime/dom commit.rs)
+    // the offset the commit left it at (engine/runtime/dom commit.rs)
     let from = host.batches.length;
     let late: [number, number][] = [];
     const frame = async () => {

@@ -2,7 +2,7 @@
 title: "raea make physics"
 summary: "Make the bakes <Physics> and <Goo> play: rigid bodies, soft goo, and parts cut out of a .glb."
 order: 108
-sources: ["runtime/react/src/scene/physics.rs", "systems/bake/src"]
+sources: ["engine/runtime/react/src/scene/physics.rs", "engine/systems/bake/src"]
 ---
 
 A `<Physics>` or `<Goo>` in a composition plays a bake: the simulation run once ahead of time, so every render of it

@@ -7,7 +7,7 @@
 //   effect     a frame effect, drawn by effects.ts with three's EffectComposer (<Raea> runs it; a three app calls
 //              Effects.set and render); `note` says where it differs from raea's engine
 //   engine     Bevy's own (a component, a resource, a WESL shader, a compute pass, raymarched fog): GPU code and ECS
-//              data that three.js has no counterpart for. On the web, raea-web (engine/web, @raea/web) runs raea's own
+//              data that three.js has no counterpart for. On the web, raea-web (engine/runtime/web, @raea/web) runs raea's own
 //              engine in the page on WebGPU, the same rows and passes (docs/web-export.md says what stays native)
 export type Status = "drawn" | "near" | "setting" | "effect" | "engine";
 

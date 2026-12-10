@@ -47,7 +47,7 @@ export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on
 
 const MUSIC = /music|bed|score/i
 const SFX = /sfx|fx|effect|foley|sting/i
-/** a sound with no bus, as raea's default mix routes it (systems/mix default_bus, 11-30): footage and voice files are the
+/** a sound with no bus, as raea's default mix routes it (engine/systems/mix default_bus, 11-30): footage and voice files are the
  *  talking, effects stay effects, any other audio file is the music, ducked DEFAULT_DUCK under the talking */
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|mkv|avi|mxf)$/i
 const VOICE_NAME = /voice|narrat|dialog|speech|_vo|vo_|-vo|vo-|interview/i
@@ -59,7 +59,7 @@ export const busOf = (c: Clip): "voice" | "music" | "sfx" => {
   if (SFX_NAME.test(name) || SFX.test(name)) return "sfx"
   return "music"
 }
-/** how far raea's default mix ducks a music file with no bus under the talking (dB, systems/mix DEFAULT_DUCK_DB) */
+/** how far raea's default mix ducks a music file with no bus under the talking (dB, engine/systems/mix DEFAULT_DUCK_DB) */
 export const DEFAULT_DUCK = -6
 
 const pct = (xs: number[], q: number) => {

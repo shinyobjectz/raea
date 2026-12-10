@@ -37,7 +37,7 @@ export function OrthographicCamera({ height = 10, children, ...rest }: Orthograp
 }
 
 /** A part's Euler angles of a quaternion: a composition's `rotation` [x, y, z] is composed as three.js composes it,
- *  Quat::from_euler(EulerRot::XYZ, x, y, z) (runtime/scene `local`; the YXZ rot_x/rot_y/rot_z of
+ *  Quat::from_euler(EulerRot::XYZ, x, y, z) (engine/runtime/scene `local`; the YXZ rot_x/rot_y/rot_z of
  *  raea-render's rows are read back from the world matrix), so this is that order's inverse. */
 export function eulerOf(q: [number, number, number, number]): Vec3 {
   const [x, y, z, w] = q;
@@ -319,8 +319,8 @@ export function clipEvents<E extends { time: number }>(events: E[], prev: number
 
 /** A glTF model. Its clips are the file's (@bevy bevy_animation::AnimationClip), played by `animation`, blended by
  * `animations` or composed by `graph`, each built by the engine into its AnimationGraph
- * (@bevy bevy_animation::graph::AnimationGraph; engine/render scene3d.rs). `look` draws the model in its own grain
- * (engine/render look.rs): @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::look::LookMaterial>
+ * (@bevy bevy_animation::graph::AnimationGraph; engine/runtime/render scene3d.rs). `look` draws the model in its own grain
+ * (engine/runtime/render look.rs): @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::look::LookMaterial>
  */
 export function Model(props: ModelProps) {
   const frame = useCurrentFrame();

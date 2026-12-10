@@ -2,7 +2,7 @@
 title: "raea findings"
 summary: "What each render and check found, read back from the project's record: fixed, new and carried since the one before."
 order: 46
-sources: ["apps/direction/src/findings.rs", "core/facts/src/record.rs"]
+sources: ["apps/direction/src/findings.rs", "engine/core/facts/src/record.rs"]
 ---
 
 Every `raea render` and `raea check` of a file in a raea project keeps what it found in the project's record,

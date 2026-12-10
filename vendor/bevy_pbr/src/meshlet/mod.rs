@@ -267,7 +267,7 @@ fn configure_meshlet_views(
                 .entity(entity)
                 .insert(MeshletViewMaterialsMainOpaquePass::default());
         } else {
-            // TODO: Should we add both Prepass and DeferredGBufferPrepass materials here, and in other systems/nodes?
+            // TODO: Should we add both Prepass and DeferredGBufferPrepass materials here, and in other engine/systems/nodes?
             commands.entity(entity).insert((
                 MeshletViewMaterialsMainOpaquePass::default(),
                 MeshletViewMaterialsPrepass::default(),

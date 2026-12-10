@@ -433,7 +433,7 @@ export class HTMLUListElement_ extends HTMLElement_ {}
 
 export class HTMLLIElement_ extends HTMLElement_ {}
 
-/** What the host told of a media element's source (its `media` event: runtime/js src/media_html.rs). */
+/** What the host told of a media element's source (its `media` event: engine/runtime/js src/media_html.rs). */
 export type MediaNews = { type?: string; w?: number; h?: number; duration?: number; time?: number };
 
 /** A URL a script sets as the host loads it (an HTML page's sets this: relative to the page's folder). */

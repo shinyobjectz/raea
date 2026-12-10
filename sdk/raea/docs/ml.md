@@ -1,6 +1,6 @@
 # Models in compositions and games (raea/ml)
 
-A composition or a game can run an ONNX model on the engine's ONNX Runtime (the `raea-sys-ml` crate, `systems/ml/`). The model is
+A composition or a game can run an ONNX model on the engine's ONNX Runtime (the `raea-sys-ml` crate, `engine/systems/ml/`). The model is
 loaded once per process and shared by every caller; a game may run it inside its step and fold the result into its
 state, because a CPU run gives the same outputs for the same inputs every time. Speech (`raea/speech`, see
 [speech.md](speech.md)) is built on the same runtime.
@@ -63,13 +63,13 @@ freed 30 s after its last release (`release(true)`: at once), and `loadModel` lo
 
 ## Under the hood
 
-- `systems/ml/src/lib.rs`: the session builder (`raea_sys_ml::session`, shared with the legacy app's voice), the registry (holds, release
+- `engine/systems/ml/src/lib.rs`: the session builder (`raea_sys_ml::session`, shared with the legacy app's voice), the registry (holds, release
   timer), seeded jobs on a worker thread, tensor conversion.
-- `systems/ml/src/models.rs`: the model cache and its Hugging Face downloads (`ensure`).
-- `runtime/calls/src/ml.rs`: the `ml.*` native calls (`ml.load`, `ml.run`, `ml.request`, `ml.result`, `ml.poll`,
+- `engine/systems/ml/src/models.rs`: the model cache and its Hugging Face downloads (`ensure`).
+- `engine/runtime/calls/src/ml.rs`: the `ml.*` native calls (`ml.load`, `ml.run`, `ml.request`, `ml.result`, `ml.poll`,
   `ml.release`, `ml.loaded`). Tensors cross as `{type, shape, data}` with `data` the base64 of the little-endian bytes.
 - `sdk/raea/src/ml.ts`: the SDK.
-- `systems/ml/tests/runtime.rs`: the conformance test (the chaser's policy run twice to the same bits; Silero VAD when it's in
+- `engine/systems/ml/tests/runtime.rs`: the conformance test (the chaser's policy run twice to the same bits; Silero VAD when it's in
   the model cache).
 
 raea-runtime-react's `ml` feature (on by default) carries all of this; the legacy app builds raea-runtime-react without it, and its voice uses

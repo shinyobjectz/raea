@@ -1,6 +1,6 @@
 // Fuzz the contract "anything fromData accepts, every reader can read": take valid stories, put a wrong-typed value in
 // one field at a time, and run every reader on what fromData lets through. A crash is a hole in fromData or a reader.
-//   bun bench/fuzz.ts [N]
+//   bun tools/bench/fuzz.ts [N]
 import { asker, checkStory, compileScript, fromData, LENSES, readThrough, rng, toData, toLines, windowAt, type AnyStory } from "../src/index.ts";
 import { launch } from "../test/fixture.ts";
 

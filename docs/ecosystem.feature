@@ -9,7 +9,7 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
   What exists (11-09):
     - The engine is extended through its SDK. TypeScript (components, parts, systems on BevyApp, npm packages through
       `raea add`, ready parts through `raea make component add`) runs on the shipped raea with no build, and a play reloads the
-      edit on save (runtime/live, docs/bevy-ts.feature "hot reload: partial").
+      edit on save (engine/runtime/live, docs/bevy-ts.feature "hot reload: partial").
     - Shader files are data: a Material's or a MaterialExtension's WGSL is compiled as written (docs/control.feature
       FC2a, FC2b), so a surface ships as a file.
     - Native Bevy plugins (Rust crates) are declared in a project's package.json (`raea.plugins`), built into
@@ -62,7 +62,7 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
         """
       Then the app's Plugins page installs it for the person, in every project (Shane 11-09: per person), into
         ~/.raea/plugins (RAEA_PLUGINS) from an npm name, a Git URL or a folder, with npm's install scripts off; a
-        composition imports its packages by name, resolved after the project's own (engine/bundle edit.rs)
+        composition imports its packages by name, resolved after the project's own (apps/bundle edit.rs)
       And (not built) `raea add --global NAME` does the same from the CLI
       And a package can be engine only, app only, or both (a particle editor: the components and the panel that
         tunes them)
@@ -182,11 +182,11 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
       plugins for the engine and the app, from npm, Git or a folder, per person, network only to named hosts. Built:
       the manifest (apps/app src/plugins/manifest.ts, EC1); install, approve, turn off, remove (host/packages.ts, the
       Plugins page's Installed section, EC2), npm with --ignore-scripts; compositions import a person's plugins after
-      the project's own packages (engine/bundle edit.rs, EC3); three of EC7's points, the detail tool, a panel beside
+      the project's own packages (apps/bundle edit.rs, EC3); three of EC7's points, the detail tool, a panel beside
       the feed, and an item type agents post with feed_post type "plugin"; each a .tsx run in the artifact's frame
       with permissions checked per call (items:read, comments:write, notify) and a network allowlist (EC6); a folder
       plugin reloads as its author saves (EC8 without the CLI verb). raea-feed 6e65cf8. Tests: manifest.test.ts,
-      host/packages.test.ts (a Git install whose postinstall doesn't run), protocol.test.ts, engine/bundle
+      host/packages.test.ts (a Git install whose postinstall doesn't run), protocol.test.ts, apps/bundle
       bundles_a_composition_with_the_persons_plugins, and smoke "a person installs a plugin from a folder" in Chrome
       (dev and built), on the Blitz window, and an esbuild host.mjs run with raea.app's environment. Not built: `raea
       add`, `raea app dev|check|bundle`, the raea range checked at load, rail tabs, commands, agent tools, settings,
@@ -205,7 +205,7 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
     Scenario: EC13. A package that imports raea shares the composition's SDK (#151)
       Given a package in the project's node_modules (or the person's plugins) that imports "raea", "raea/<module>" or
         "@raea/<package>", its entry .tsx or plain ESM .js
-      Then the import is the SDK copy the composition's own files import (engine/bundle edit.rs sdk_copy): one SDK, so
+      Then the import is the SDK copy the composition's own files import (apps/bundle edit.rs sdk_copy): one SDK, so
         its hooks read the Clock the engine drives, exactly as the same file imported by a relative path does
       And never an outside global the bundle leaves unresolved ("Can't find variable: raea" before the first frame)
-      And engine/bundle/tests/bundle.rs a_package_importing_the_sdk_gets_the_work_folders_copy holds it
+      And apps/bundle/tests/bundle.rs a_package_importing_the_sdk_gets_the_work_folders_copy holds it

@@ -21,7 +21,7 @@
 //     { kind: "cylinder", at: [0, 0.05, 0], axis: [0, 1, 0], radius: 0.0425, length: 0.1, tags: ["body"] }] };
 //
 // handOn(guide, side, approach) says where the hand goes on it (the palm's middle, the way the palm faces and the way
-// the fingers point), and holds() whether a hand's contacts can hold a thing up against gravity (bench/character).
+// the fingers point), and holds() whether a hand's contacts can hold a thing up against gravity (tools/bench/character).
 import type { Vec3 } from "raea/3d";
 import { add, cross, dot, len, norm, scale3, sub, surface, type Posed, type Side, type Skeleton } from "raea/character";
 import type { Thing } from "./things";

@@ -1,7 +1,7 @@
 // Bevy v0.20.0 examples/transforms/align.rs in raea's TSX (docs/control.feature FC0a): the ship
 // (models/ship/craft_speederD.gltf's scene) at identity (nothing presses T, so it never turns), its axes as gizmo
 // arrows 1.5 m long (red along -Z, srgb(0.65, 0, 0) along +X), the two random target directions the example's
-// ChaCha8Rng draws (seed 19878367467712, bench/bevy-parity/lib/rand.ts's random_dir3) as white and gray arrows from
+// ChaCha8Rng draws (seed 19878367467712, tools/bench/bevy-parity/lib/rand.ts's random_dir3) as white and gray arrows from
 // the origin, a 100 m plane of srgb(0.3, 0.5, 0.3) at y = -2, a shadowed default PointLight at (4, 7, -4), the camera at
 // (3, 2.5, 4) looking at the origin, and the instructions in Bevy's default font, in Bevy's default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile } from "raea";

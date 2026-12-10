@@ -27,7 +27,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
       ONNX, fp32: audio 117 MB, text 502 MB; q8 copies at 34 MB and 127 MB are off by default)
     And every encoder runs locally on consumer hardware or isn't used (Shane, 11-12, dropping PE-AV: "if it cant run
       locally on consumer hardware its not usable"); the smallest PE-AV is a ViT-L/14 at 336 px per frame, 3.4 GB
-    And Rust goes through the lanes' build rules, new code in small files and a small crate (systems/fingerprint),
+    And Rust goes through the lanes' build rules, new code in small files and a small crate (engine/systems/fingerprint),
       repo scripts in bash, any heavy maths a Rust subcommand
 
   Rule: FP0. Measure before building (the spike)
@@ -114,18 +114,18 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP1a. Each video gets its fingerprint columns
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-columns       | systems/columns/src/lib.rs         | 180   | the crate's surface: the encoders loaded once, a file in, its columns out |
-        | raea-sys-columns       | systems/columns/src/models.rs      | 120   | where each encoder's files are (RAEA_MODELS), fetched once, pinned by sha256 |
-        | raea-sys-columns       | systems/columns/src/media.rs       | 110   | a file's frames at 4 fps and its sound at 16 and 48 kHz (raea-io-media), its levels |
-        | raea-sys-columns       | systems/columns/src/siglip.rs      | 120   | SigLIP 2's image and text towers on ort (ONNX fp32 image tower) |
-        | raea-sys-columns       | systems/columns/src/clap.rs        | 150   | CLAP's audio tower on ort (raea-sys-ml): the 48 kHz log-mel front end and the session, checked against the spike's vectors at cosine 0.999 |
-        | raea-sys-columns       | systems/columns/src/clap_text.rs   | 50    | CLAP's text tower on ort with its tokenizer (the tokenizers crate), for axis words only |
-        | raea-sys-columns       | systems/columns/src/yamnet.rs      | 40    | YAMNet's embeddings on ort, when its model is here |
-        | raea-sys-columns       | systems/columns/src/look.rs        | 60    | luminance histogram, saturation, local contrast and sharpness per frame |
-        | raea-sys-columns       | systems/columns/src/window.rs      | 120   | a span's features from the columns (mean, change, look), as the heads read them |
-        | raea-sys-columns       | systems/columns/src/cache.rs       | 80    | columns cached by the file's sha256 and step version, fp16 |
-        | raea-sys-columns       | systems/columns/src/damage.rs      | 110   | the bootstrap's damage and cheats on frames and sound (FP2b) |
-        | raea-sys-columns       | systems/columns/src/tests.rs       | 130   | parity with the spike: CLAP audio and text, SigLIP 2 against ONNX fp32 |
+        | raea-sys-columns       | engine/systems/columns/src/lib.rs         | 180   | the crate's surface: the encoders loaded once, a file in, its columns out |
+        | raea-sys-columns       | engine/systems/columns/src/models.rs      | 120   | where each encoder's files are (RAEA_MODELS), fetched once, pinned by sha256 |
+        | raea-sys-columns       | engine/systems/columns/src/media.rs       | 110   | a file's frames at 4 fps and its sound at 16 and 48 kHz (raea-io-media), its levels |
+        | raea-sys-columns       | engine/systems/columns/src/siglip.rs      | 120   | SigLIP 2's image and text towers on ort (ONNX fp32 image tower) |
+        | raea-sys-columns       | engine/systems/columns/src/clap.rs        | 150   | CLAP's audio tower on ort (raea-sys-ml): the 48 kHz log-mel front end and the session, checked against the spike's vectors at cosine 0.999 |
+        | raea-sys-columns       | engine/systems/columns/src/clap_text.rs   | 50    | CLAP's text tower on ort with its tokenizer (the tokenizers crate), for axis words only |
+        | raea-sys-columns       | engine/systems/columns/src/yamnet.rs      | 40    | YAMNet's embeddings on ort, when its model is here |
+        | raea-sys-columns       | engine/systems/columns/src/look.rs        | 60    | luminance histogram, saturation, local contrast and sharpness per frame |
+        | raea-sys-columns       | engine/systems/columns/src/window.rs      | 120   | a span's features from the columns (mean, change, look), as the heads read them |
+        | raea-sys-columns       | engine/systems/columns/src/cache.rs       | 80    | columns cached by the file's sha256 and step version, fp16 |
+        | raea-sys-columns       | engine/systems/columns/src/damage.rs      | 110   | the bootstrap's damage and cheats on frames and sound (FP2b) |
+        | raea-sys-columns       | engine/systems/columns/src/tests.rs       | 130   | parity with the spike: CLAP audio and text, SigLIP 2 against ONNX fp32 |
       When a video is ingested or rendered
       Then it gets SigLIP 2 per frame at 4 fps (the pooled vector, fp16), CLAP per 2 s window with a 1 s hop, YAMNet per
         0.48 s, change (frame-to-frame SigLIP distance) and look (luminance histogram, saturation, local contrast,
@@ -149,7 +149,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
       Then scripts, briefs, storyboards, stills, pages and sounds get EmbeddingGemma 2 rows the same way, so a
         fingerprint can hold axes about them (a script that reads the buttons aloud, a board with wide empty shots)
       And 11-12, so far: a script, brief or page (.md, .txt, .fountain, .html, .brief, .script.ts) is read as passages,
-        each an EmbeddingGemma 2 row (systems/columns gemma.rs, the q8 export the app's library keeps in ~/.raea/models,
+        each an EmbeddingGemma 2 row (engine/systems/columns gemma.rs, the q8 export the app's library keeps in ~/.raea/models,
         fetched once otherwise; the Rust path gives transformers.js's vectors to the fifth decimal), a passage a step
         on its timeline; an axis with modality "text" scores its words as EmbeddingGemma 2 queries against 24 ordinary
         passages. A still or storyboard frame (.png, .jpg, .webp) is one frame through SigLIP 2 and a sound file goes
@@ -174,7 +174,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP2b. An axis
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint   | systems/fingerprint/src/taxonomy.rs| 140   | an axis, a fingerprint, raea's base taxonomy and the background vocabularies |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/taxonomy.rs| 140   | an axis, a fingerprint, raea's base taxonomy and the background vocabularies |
       Then an axis has a name, the words people use for it, a modality (picture, change, look, sound, words), a scope
         (moment, shot, whole piece), a polarity, and optionally the taste check it maps to (text-hold, loudness...)
       And raea's base taxonomy is drawn from Shane's notes: glitch and continuity, sound, pace, camera, cut, light and
@@ -187,7 +187,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP2e. Every axis scores from its words on day one
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint   | systems/fingerprint/src/words.rs   | 100   | word heads: an axis's words against the background vocabulary as a z, per window |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/words.rs   | 100   | word heads: an axis's words against the background vocabulary as a z, per window |
       Then each axis's words are embedded when they change (CLAP's text tower for sound, SigLIP 2's for picture, on ort) and stored in the fingerprint as words.f16, with a background vocabulary of about 40 ordinary
         descriptions; the text towers never run at score time
       And a word head is always advice, and hands over to the learned head once that beats it on held-out evidence
@@ -218,18 +218,18 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP2c. Heads train in milliseconds, on the device
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint   | systems/fingerprint/src/lib.rs     | 120   | the crate's surface: columns and evidence in, scores out; retraining and report.json |
-        | raea-sys-fingerprint   | systems/fingerprint/src/folder.rs  | 250   | the fingerprint folder read and written: fingerprint.ts, words.f16, heads.safetensors, evidence.jsonl and .f16, report.json |
-        | raea-sys-fingerprint   | systems/fingerprint/src/evidence.rs| 140   | an evidence row (hash, span, axis, polarity, weight, who, source, columns) |
-        | raea-sys-fingerprint   | systems/fingerprint/src/head.rs    | 210   | logistic and Bradley-Terry heads on standardised columns, their encoder pin |
-        | raea-sys-fingerprint   | systems/fingerprint/src/train.rs   | 210   | fitting (L-BFGS), the person's weighting, held-out by project scores, the gate |
-        | raea-sys-fingerprint   | systems/fingerprint/src/tests.rs   | 120   | a head learns, the folder round-trips, a ledger drops rows, a gate needs projects |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/lib.rs     | 120   | the crate's surface: columns and evidence in, scores out; retraining and report.json |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/folder.rs  | 250   | the fingerprint folder read and written: fingerprint.ts, words.f16, heads.safetensors, evidence.jsonl and .f16, report.json |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/evidence.rs| 140   | an evidence row (hash, span, axis, polarity, weight, who, source, columns) |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/head.rs    | 210   | logistic and Bradley-Terry heads on standardised columns, their encoder pin |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/train.rs   | 210   | fitting (L-BFGS), the person's weighting, held-out by project scores, the gate |
+        | raea-sys-fingerprint   | engine/systems/fingerprint/src/tests.rs   | 120   | a head learns, the folder round-trips, a ledger drops rows, a gate needs projects |
         | raea                   | sdk/raea/src/fingerprint.ts        | 40    | `fingerprint({...})` and the Axis type, re-exported from raea/brief beside `taste` |
       Then each axis's head is a logistic fit on its modality's columns, standardised with the encoder's shipped
         statistics; an axis with pairs adds a Bradley-Terry fit on their differences; a person's weighting is a
         logistic fit over the axis scores
       And a retrain runs after every new evidence row and takes under a second for 10,000 rows on the CPU
-      And the trainer is a Rust crate (systems/fingerprint), with no Python at run time
+      And the trainer is a Rust crate (engine/systems/fingerprint), with no Python at run time
       And 11-12: head.rs (logistic and Bradley-Terry by L-BFGS), train.rs and folder.rs as planned; every verb that adds
         evidence retrains every head; no Python at run time. Tests: a_head_learns_a_separable_axis,
         the_folder_keeps_heads_words_and_evidence, a_ledger_keeps_features_when_it_drops_rows
@@ -251,7 +251,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP3a. raea fingerprint score
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint-use | systems/fingerprint-use/src/score.rs   | 220   | per-window axis scores, the moments a note is expected on, the summary and the timeline |
+        | raea-sys-fingerprint-use | engine/systems/fingerprint-use/src/score.rs   | 220   | per-window axis scores, the moments a note is expected on, the summary and the timeline |
         | raea-app-fingerprint   | apps/fingerprint/src/lib.rs        | 120   | `raea fingerprint`: its usage, flags and the verbs' dispatch (raea-cli is at its 2,000-line limit, so the verbs are their own crate) |
         | raea-app-fingerprint   | apps/fingerprint/src/verbs.rs      | 260   | new, bootstrap, teach, score (with raea check's findings, the check winning) and report |
         | raea-app-fingerprint   | apps/fingerprint/src/serve.rs      | 150   | the resident service that keeps the encoders loaded, on localhost; the verbs start it on demand |
@@ -269,7 +269,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP3c. A sheet and a timeline an agent can read
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint-use | systems/fingerprint-use/src/sheet.rs   | 180   | one PNG: frames (heatmaps with FP12), axis lanes, the level, the spectrogram with flagged sounds boxed, check findings |
+        | raea-sys-fingerprint-use | engine/systems/fingerprint-use/src/sheet.rs   | 180   | one PNG: frames (heatmaps with FP12), axis lanes, the level, the spectrogram with flagged sounds boxed, check findings |
       When I run `raea fingerprint score FILE --sheet out.png` or `--timeline`
       Then the sheet shows the whole piece in one picture (earshot's `sheet`), and the timeline reads it second by
         second in words: what is seen, what is heard, which axes flag (earshot's `timeline`)
@@ -387,7 +387,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP6b. Picks and hand edits
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint | systems/fingerprint/src/pairs.rs | 70 | Bradley-Terry fits on pairs, held out by project |
+        | raea-sys-fingerprint | engine/systems/fingerprint/src/pairs.rs | 70 | Bradley-Terry fits on pairs, held out by project |
         | raea-app-fingerprint | apps/fingerprint/src/pairing.rs | 130 | pair and versions |
       Then a pick between real options (docs/craft-system.md F) is a pair on the axes the options differ on, and a hand
         edit's before and after (~/.raea/taste/corrections.jsonl) is a pair on the axis the edit touched
@@ -412,7 +412,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP6e. Profiles: ranges from work the person admires
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint-use | systems/fingerprint-use/src/profile.rs | 180   | a profile's ranges over measures and axis scores, the leave-one-out check, critique against it |
+        | raea-sys-fingerprint-use | engine/systems/fingerprint-use/src/profile.rs | 180   | a profile's ranges over measures and axis scores, the leave-one-out check, critique against it |
       When I run `raea fingerprint profile REFS... --as NAME`
       Then each measure (loudness, spectral balance, cut rate, motion, brightness and contrast) and each axis score gets
         the range the references span, and `raea fingerprint score --profile NAME` says which fall outside it, where,
@@ -445,7 +445,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP8a. Sharing is evidence, not weights
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint | systems/fingerprint/src/share.rs | 60 | a shared folder's evidence a folder a person, its heads kept off the repo |
+        | raea-sys-fingerprint | engine/systems/fingerprint/src/share.rs | 60 | a shared folder's evidence a folder a person, its heads kept off the repo |
       Then sharing a fingerprint shares fingerprint.ts and the evidence rows (embeddings, spans, labels, who), through
         the project's repo (Git + LFS) or raea's API, under the project's permissions; never media
       And each teammate's machine retrains the shared heads from the pooled evidence (FP0c: pooled 0.76 against
@@ -459,7 +459,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP8b. Where tastes differ
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint-use | systems/fingerprint-use/src/diff.rs | 110 | two fingerprints' heads on the same evidence: the axes most apart and their moments |
+        | raea-sys-fingerprint-use | engine/systems/fingerprint-use/src/diff.rs | 110 | two fingerprints' heads on the same evidence: the axes most apart and their moments |
       Then `raea fingerprint diff A B` lists the axes where two fingerprints disagree most on the same evidence, with
         the moments that show it
       And 11-12: rows are counted once by media, span, axis and kind. Test: diff_finds_where_two_tastes_differ
@@ -496,7 +496,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP14b. A child inherits, and its own labels count more
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint | systems/fingerprint/src/inherit.rs | 160 | a child's parents, its axes with theirs, its evidence with theirs (its own 2x), overrides, the measure |
+        | raea-sys-fingerprint | engine/systems/fingerprint/src/inherit.rs | 160 | a child's parents, its axes with theirs, its evidence with theirs (its own 2x), overrides, the measure |
       When a fingerprint extends another
       Then it has its parent's axes plus its own; an axis of its own with the parent's name overrides that axis's words,
         polarity or check, and an override's evidence starts from its own labels only
@@ -510,7 +510,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP14c. Which one judges a piece
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-sys-fingerprint-use | systems/fingerprint-use/src/which.rs | 160 | the levels, a piece's kind and tags, the one chosen and why |
+        | raea-sys-fingerprint-use | engine/systems/fingerprint-use/src/which.rs | 160 | the levels, a piece's kind and tags, the one chosen and why |
         | raea-app-fingerprint | apps/fingerprint/src/pick.rs | 170 | which, use, share and diff, and the fingerprint a verb uses |
       Given a piece in PROJECT, inside a WORKSPACE folder, on a person's account
       Then the fingerprints are looked for in PROJECT/.raea/fingerprints, then WORKSPACE/.raea/fingerprints, then
@@ -618,8 +618,8 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP12a. Patch heads
       Given the plan
         | crate                        | file                                     | lines | job                                                                    |
-        | raea-sys-fingerprint-use     | systems/fingerprint-use/src/patch.rs     | 260   | patch heads: fit from region labels, pointing held out by source, the region and its place in words |
-        | raea-sys-fingerprint-things  | systems/fingerprint-things/src/located.rs | 180   | the bootstrap's frames with local defects, and a scored moment placed in the frame and its layers |
+        | raea-sys-fingerprint-use     | engine/systems/fingerprint-use/src/patch.rs     | 260   | patch heads: fit from region labels, pointing held out by source, the region and its place in words |
+        | raea-sys-fingerprint-things  | engine/systems/fingerprint-things/src/located.rs | 180   | the bootstrap's frames with local defects, and a scored moment placed in the frame and its layers |
       Then each picture axis also has a patch head on SigLIP 2's patch tokens, trained from region labels (marked
         patches positive, clean frames' patches and a box's outside negative), and `raea fingerprint score` gives a
         heatmap for each flagged moment
@@ -666,7 +666,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         render the two boxes from one component are the nearest pair, 0.77, and the two end posts the next, 0.61);
         and the camera's path (raea-perceive flow, Lucas-Kanade at 512: Vision's flow read a pan over plain ground at a
         quarter of its speed). A thing comes from each mark drawn on the piece's notes, followed by EdgeTAM (grow.rs
-        follow), or on a render from NAME.layers beside it (the reader moved from runtime/world into raea-sys-layers
+        follow), or on a render from NAME.layers beside it (the reader moved from engine/runtime/world into raea-sys-layers
         read.rs, both use it). Depth is the render's own reverse Z when NAME.aov (`raea render EDIT --aov -o NAME.aov`)
         is beside it, else Depth Anything 3 Small (depth-values now takes many frames to one model load). A render's
         camera path is its own, from the same pass's motion vectors (NAME.aov/motion): the median move of every pixel as

@@ -1,4 +1,4 @@
-// <Gizmo>'s colours as runtime/plugins fields.rs gizmo_asset reads them (docs/control.feature FC0a: mesh_ray_cast's
+// <Gizmo>'s colours as engine/runtime/plugins fields.rs gizmo_asset reads them (docs/control.feature FC0a: mesh_ray_cast's
 // laser is HDR, Color::srgb(30, 0, 0); align's arrows srgb(0.65, 0, 0)): a hex as it is, Bevy's LinearRgba as linear
 // [r, g, b, a] above 1 kept, Srgba linearised as bevy_color does, and a list one per point.
 import { expect, test } from "bun:test";

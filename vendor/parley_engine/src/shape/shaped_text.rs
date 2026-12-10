@@ -859,7 +859,7 @@ mod tests {
 
 /// raea: whether a face takes Blink's macOS ascent hack: Chrome gives Times, Helvetica and Courier a taller ascent
 /// (FontMetrics::AscentDescentWithHacks), and raea-page registers those system faces with the OS/2 vendor `RaeA`
-/// (systems/fonts/src/lib.rs, `boost`).
+/// (engine/systems/fonts/src/lib.rs, `boost`).
 fn blink_ascent_hack(font: &skrifa::FontRef<'_>) -> bool {
     use skrifa::raw::TableProvider as _;
     font.os2()

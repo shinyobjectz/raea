@@ -1,5 +1,5 @@
 // A song's energy map, frame by frame (spec: "Pacing to a song's energy"). The map is the JSON `raea song
-// FILE -o song.json` writes (systems/song/src/song/): beats, downbeats and bars from Beat This!, per-beat features
+// FILE -o song.json` writes (engine/systems/song/src/song/): beats, downbeats and bars from Beat This!, per-beat features
 // 0..1 (loudness, onsets, brightness, low end, high band, energy), sections (the file's own [Section] markers when it
 // has them, else novelty) and events (build, drop, stop, hit, dip, break), each section and bar with a suggested cut
 // rate. Everything here is a pure function of the map and the frame.

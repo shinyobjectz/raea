@@ -1,0 +1,33 @@
+[package]
+name = "raea-page-stage"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "The live stage in a raea page: a game item's composition played live in the page's <img data-raea-stage> on raea-runtime-react's live engine, its frames copied on the GPU, driven by stage.* host calls"
+
+[dependencies]
+raea-io-trace = { path = "../../../io/trace" }
+bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust", "bevy_picking", "ui_picking", "bevy_ui_widgets", "bevy_input_focus", "jpeg", "bevy_remote", "tga", "qoi", "tiff", "pnm", "ff", "dds", "exr", "hdr", "webp", "gif", "bmp", "ico"] }
+raea-io-home = { path = "../../../io/home" }
+raea-runtime-js = { path = "../../js" }
+raea-runtime-dom = { path = "../../dom" }
+raea-sys-page = { path = "../../../systems/page" }
+blitz-dom = { version = "=0.3.0-beta.4", default-features = false }
+serde_json = "1"
+# the live engine, with raea-runtime-react's features turned on here (the legacy app's), on the shared device Bevy renders
+# on (raea-runtime-view's render_creation, set by the app)
+raea-runtime-live = { path = "../../live" }
+raea-runtime-react = { path = "../../react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network"] }
+# and its sound's <Seedling> samples
+raea-runtime-sound = { path = "../../sound", features = ["seedling"] }
+# its bakes find the bundle's functions (raea-runtime-bake's modules, as raea-runtime-react's were)
+raea-runtime-bake = { path = "../../bake", features = ["modules"] }
+raea-gpu-device = { path = "../../../gpu/device" }
+wgpu = "=30.0.1"
+# a picked element's prop written into the game's next version
+raea-sys-tweak = { path = "../../../systems/tweak" }
+
+# here for their features (the live engine's), not called directly
+[package.metadata.cargo-shear]
+ignored = ["raea-runtime-react", "raea-runtime-bake", "raea-runtime-sound"]

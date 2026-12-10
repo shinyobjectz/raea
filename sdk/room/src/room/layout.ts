@@ -85,7 +85,7 @@ export function gap(a: Footprint, b: Footprint): number {
  * elsewhere, room behind a seated diner to walk past, and the work triangle between sink, stove and fridge. */
 export const CLEARANCE = { workAisle: 1.07, walkway: 0.91, behindSeat: 0.91, legMin: 1.22, legMax: 2.74, triangleMax: 7.92 };
 
-/** A finding in raea's one shape (core/facts' Finding, docs/direction.feature DR3): which check, how bad, the things
+/** A finding in raea's one shape (engine/core/facts' Finding, docs/direction.feature DR3): which check, how bad, the things
  * it is about by name, what it says, the distance it turns on and what found it. A clearance that is met is a note,
  * said so its margin shows. */
 export interface Finding {

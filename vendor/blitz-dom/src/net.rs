@@ -635,7 +635,7 @@ fn fit_within(url: &str, w: u32, h: u32, mut rgba: Vec<u8>, side: u32) -> (u32, 
 }
 
 /// raea: the longest side a decoded image keeps (`fit`): Vello's image atlas's side (the GPU's largest texture, 16384 at most).
-/// 16384 until the page's renderer says (systems/page draw.rs, from the device's `max_texture_dimension_2d`)
+/// 16384 until the page's renderer says (engine/systems/page draw.rs, from the device's `max_texture_dimension_2d`)
 static MAX_IMAGE_SIDE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(16384);
 
 /// raea: the longest side an image is decoded at, from here on (the device's largest texture)

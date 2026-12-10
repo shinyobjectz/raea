@@ -9,7 +9,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
 
   What raea already had. The geometry checks were further along than the clipping suggests: `raea scene lint`
   (raea-sys-contact) finds floating, sunk, in-the-air and clipping parts from their real triangles, and z-fighting
-  (core/zfight, MK8); the render's own clip check reports overlaps where the camera sees them; the motion lint
+  (engine/core/zfight, MK8); the render's own clip check reports overlaps where the camera sees them; the motion lint
   (sdk/character lint.ts) finds jerks and knee buckles against the motion library's own range.
 
   Why clipping still got through, measured 11-27 on room 106 of the Halcyon (approved that day): `raea scene lint`
@@ -30,7 +30,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     1. Geometry finds every candidate (the lint, unchanged: make's gates read it as they did).
     2. Sight judges each one per shot: every frame's camera, the scene's real triangles in a BVH, whether the fault's
        spots are in frame, facing the camera and not behind any part, and how many pixels its gap, depth or patch
-       covers (systems/notice sight.rs).
+       covers (engine/systems/notice sight.rs).
     3. A small model says how likely each is to read as a fault: logistic regression over 16 features (kind, seen,
        share of frames, log pixels, log millimetres, structural, soft, small) plus learned weights for the words of
        the parts' names keyed by kind ("air:map"), starting from a written prior (model.rs). It runs in microseconds;
@@ -38,14 +38,14 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     4. It learns from verdicts kept beside each project: findings marked real or fine, and findings that went away
        because someone moved a part (labels.rs). `raea scene faults train` fits it to every project's verdicts.
 
-  Rule: Judging the lint's findings by sight (built: systems/notice, apps/scene faults.rs)
+  Rule: Judging the lint's findings by sight (built: engine/systems/notice, apps/scene faults.rs)
 
     @done
     Scenario: NT1. Every frame's camera asked
       Given `raea scene faults EDIT.tsx [--composition ID] [--frame N]`
       Then the composition is stepped without drawing, the lint runs on frame N, and each fault it finds is judged
         over up to 48 frames' cameras spread over the shot
-      And a finding's spots come from the lint: a z-fight's shared patches (core/zfight `spots`, each with the way
+      And a finding's spots come from the lint: a z-fight's shared patches (engine/core/zfight `spots`, each with the way
         its faces look and its area, the largest 32), a clip's seam, a gap's foot all round the part's base at the
         surface's height (drawn in 15% from its box's corners) and its nearest point
       And a spot shows on a frame when it is inside the frame, in front, nearer than the fog's far edge, facing the
@@ -55,7 +55,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     Scenario: NT2. Size on screen, not in the world
       Then a gap's or a depth's metres are turned into pixels at the depth it shows (focal x height / 2 / depth), and
         a z-fight's patches into the square root of the pixels they cover, summed over the spots that show
-      And a 4 mm gap at 1.2 m is a fault and the same gap at 5 m is less sure (systems/notice tests.rs)
+      And a 4 mm gap at 1.2 m is a fault and the same gap at 5 m is less sure (engine/systems/notice tests.rs)
 
     @done
     Scenario: NT3. The prior, written down
@@ -65,7 +65,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       And 0.5 or more is a fault: listed as FAULT, and `faults` exits 1 on any, as `lint` does on its errors
       And seen findings under 0.5 are listed as "maybe"; findings no camera sees are counted, not listed
 
-  Rule: Learning from verdicts (built: systems/notice labels.rs, model.rs)
+  Rule: Learning from verdicts (built: engine/systems/notice labels.rs, model.rs)
 
     @done
     Scenario: NT4. Marked real or fine
@@ -114,7 +114,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
         the words further ("mounted:sconce" fine)
 
     Scenario: NT9. A render judges the lint's other faults at its end (@done 2026-11-27)
-      Given a render's end checks (runtime/endchecks), which already follow parts clipping each other through every
+      Given a render's end checks (engine/runtime/endchecks), which already follow parts clipping each other through every
         frame with the clipping check's own sight test
       Then the first frame's parts are linted but for clips (raea_sys_contact::lint_but_clips) and each floating, sunk,
         lifted or doubled-face finding judged through the render's own cameras (up to 48), and only the likely faults

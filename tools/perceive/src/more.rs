@@ -30,7 +30,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
         Some("eyes") => {
             // eyes IMG...: a line per picture with the largest face's eyes, their midpoint in shares of the picture
             // from the top left, or null with no face: where <Video framing="face"> holds them (sdk/react
-            // systems/facetrack). The face mesh's iris centres (points 468 and 473); BlazeFace's eye keypoints when
+            // engine/systems/facetrack). The face mesh's iris centres (points 468 and 473); BlazeFace's eye keypoints when
             // the mesh sees no face (they sit a few pixels low on a small face: 0.327 of face.mp4's height where
             // the irises are at 0.305)
             let m = raea_sys_vision::face::models()?;

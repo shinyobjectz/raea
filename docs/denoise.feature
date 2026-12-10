@@ -28,7 +28,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
     Scenario: DN0. A denoise bench that every backend passes, against a converged truth
       Given the bench scenes: a dark room under 18 dB of camcorder gain, a waxed floor's reflections, walking through
         a doorway, a whip pan, neon and emissive signs, foliage, fog, a mirror, a light switched off (MALL RAT's takes
-        hold most of them; small cases of each under bench/denoise/cases)
+        hold most of them; small cases of each under tools/bench/denoise/cases)
       And each scene's truth: Solari's `<Pathtracer>` held still per frame until it converges, or Cycles through
         tools/cycles-port where the path tracer differs
       When `raea bench denoise [--backend raea|metalfx|dlss|off] [CASE...]` renders every case
@@ -40,9 +40,9 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
       And MetalFX's numbers on the Mac are the first bar: DN8 makes raea's the default when it meets them
       And the plan:
         | crate                 | file                          | lines | job                                          |
-        | raea-denoise-bench    | engine/render/denoise/bench/src/lib.rs     | 250 | the cases, the truth, the runs              |
-        | raea-denoise-bench    | engine/render/denoise/bench/src/metrics.rs | 380 | FLIP, RMSE, bias, flicker, spike, blotch, lag |
-        | raea-denoise-bench    | engine/render/denoise/bench/src/report.rs  | 150 | the table and its JSON                      |
+        | raea-denoise-bench    | engine/runtime/render/denoise/bench/src/lib.rs     | 250 | the cases, the truth, the runs              |
+        | raea-denoise-bench    | engine/runtime/render/denoise/bench/src/metrics.rs | 380 | FLIP, RMSE, bias, flicker, spike, blotch, lag |
+        | raea-denoise-bench    | engine/runtime/render/denoise/bench/src/report.rs  | 150 | the table and its JSON                      |
 
   Rule: One set of inputs
 
@@ -57,10 +57,10 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         draws that input instead of the frame, so a bad input is seen before the denoiser is blamed
       And the plan:
         | crate        | file                                   | lines | job                                    |
-        | raea-denoise | engine/render/denoise/src/lib.rs       | 150   | the plugin, the switch, the order      |
-        | raea-denoise | engine/render/denoise/src/inputs.rs    | 250   | DenoiseInputs: textures, their sizes   |
-        | raea-denoise | engine/render/denoise/src/inputs.wgsl  | 200   | the guide pass                         |
-        | raea-denoise | engine/render/denoise/src/view.rs      | 120   | RAEA_DENOISE_VIEW                      |
+        | raea-denoise | engine/runtime/render/denoise/src/lib.rs       | 150   | the plugin, the switch, the order      |
+        | raea-denoise | engine/runtime/render/denoise/src/inputs.rs    | 250   | DenoiseInputs: textures, their sizes   |
+        | raea-denoise | engine/runtime/render/denoise/src/inputs.wgsl  | 200   | the guide pass                         |
+        | raea-denoise | engine/runtime/render/denoise/src/view.rs      | 120   | RAEA_DENOISE_VIEW                      |
 
     @needs:DN1
     Scenario: DN2. Solari hands over its light in two parts, with how far each travelled
@@ -84,8 +84,8 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
       And a camera cut (SolariLighting reset) drops every pixel's history
       And the plan:
         | crate        | file                                       | lines | job                              |
-        | raea-denoise | engine/render/denoise/src/temporal.rs      | 200   | history textures, the cap, reset |
-        | raea-denoise | engine/render/denoise/src/temporal.wgsl    | 300   | reprojection and the tests       |
+        | raea-denoise | engine/runtime/render/denoise/src/temporal.rs      | 200   | history textures, the cap, reset |
+        | raea-denoise | engine/runtime/render/denoise/src/temporal.wgsl    | 300   | reprojection and the tests       |
 
     @needs:DN3
     Scenario: DN4. A new or changed surface is smoothed in space, by how sure each pixel is
@@ -95,8 +95,8 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
       And a pixel with a short history borrows its variance from its neighbours
       And the plan:
         | crate        | file                                     | lines | job                              |
-        | raea-denoise | engine/render/denoise/src/spatial.rs     | 180   | passes and ping-pong textures    |
-        | raea-denoise | engine/render/denoise/src/spatial.wgsl   | 260   | variance, à-trous                |
+        | raea-denoise | engine/runtime/render/denoise/src/spatial.rs     | 180   | passes and ping-pong textures    |
+        | raea-denoise | engine/runtime/render/denoise/src/spatial.wgsl   | 260   | variance, à-trous                |
 
     @needs:DN4
     Scenario: DN5. Reflections stay sharp and follow what they show
@@ -106,7 +106,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
       And DN0's waxed floor scores on FLIP and flicker against the truth and MetalFX
       And the plan:
         | crate        | file                                      | lines | job                              |
-        | raea-denoise | engine/render/denoise/src/specular.wgsl   | 300   | virtual reprojection, radius      |
+        | raea-denoise | engine/runtime/render/denoise/src/specular.wgsl   | 300   | virtual reprojection, radius      |
 
     @needs:DN4
     Scenario: DN6. A light that changes is followed at once; a rare bright sample doesn't flash
@@ -116,7 +116,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
       And a sample far above its neighbourhood is clamped before it enters the history
       And the plan:
         | crate        | file                                      | lines | job                              |
-        | raea-denoise | engine/render/denoise/src/antilag.wgsl    | 220   | gradients, clamp                 |
+        | raea-denoise | engine/runtime/render/denoise/src/antilag.wgsl    | 220   | gradients, clamp                 |
 
     @needs:DN5,DN6
     Scenario: DN7. The light is put back on its surfaces and brought to the view's size
@@ -126,9 +126,9 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         upscaler of raea's from FSR 2/3's MIT source, with the projection's jitter
       And the plan:
         | crate        | file                                      | lines | job                              |
-        | raea-denoise | engine/render/denoise/src/compose.wgsl    | 120   | remodulation                     |
-        | raea-denoise | engine/render/denoise/src/upscale.rs      | 200   | the upscaler's passes            |
-        | raea-denoise | engine/render/denoise/src/upscale.wgsl    | 400   | FSR 2/3's accumulate and sharpen |
+        | raea-denoise | engine/runtime/render/denoise/src/compose.wgsl    | 120   | remodulation                     |
+        | raea-denoise | engine/runtime/render/denoise/src/upscale.rs      | 200   | the upscaler's passes            |
+        | raea-denoise | engine/runtime/render/denoise/src/upscale.wgsl    | 400   | FSR 2/3's accumulate and sharpen |
 
   Rule: One switch, every platform
 
@@ -153,7 +153,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
     @needs:DN0
     Scenario: DN10. A still, a held frame or a lightmap is denoised by OIDN's networks on ort
-      Given OIDN 2's weights (Apache-2.0, fetched to raea's models folder) as ONNX, on ort through systems/ml (Core ML
+      Given OIDN 2's weights (Apache-2.0, fetched to raea's models folder) as ONNX, on ort through engine/systems/ml (Core ML
         on the Mac, CUDA or DirectML or CPU elsewhere)
       When `raea render --at` writes a still with `--denoise`, or raea light bake writes a lightmap
       Then the colour, albedo and normal go through OIDN's network, tiled above 1080p

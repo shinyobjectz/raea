@@ -1,6 +1,6 @@
 #!/bin/bash
 # #158: a frame a render's runtime loses is asked for again, and one lost for good fails with a named error instead of
-# a render that waits forever. RAEA_FAULT_DROP_EVENT (runtime/react thread.rs) loses the 3D rows' raea-frames event:
+# a render that waits forever. RAEA_FAULT_DROP_EVENT (engine/runtime/react thread.rs) loses the 3D rows' raea-frames event:
 #   1. the first one only: the render finishes, saying it asked for the frames again
 #   2. every one: the render fails within a minute, naming the frame and that its JS thread sat idle
 # Usage: tools/settle-nudge.sh [RAEA_BINARY]   (default: RAEA_BIN, else raea on PATH)

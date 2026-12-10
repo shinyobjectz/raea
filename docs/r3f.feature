@@ -53,7 +53,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         volumetric fog and fog volumes)
       And an ECS world (<Entities>) is drawn: its meshes and their transforms come from raea/ecs's own store in
         JavaScript (sdk/app's scene(), the engine's composition of a child under its parent), each mesh's shape by
-        three's geometry or core/shape's wasm
+        three's geometry or engine/core/shape's wasm
       And the 7 that are Bevy's own aren't three.js's to draw: WESL and WGSL run on Bevy's renderer, components and
         resources are Bevy's data, and the fogs are raymarched through Bevy's shadow maps and depth. A page that needs
         them uses raea-web, raea's engine itself in the browser on WebGPU (R3F10); Scene3d names each one it leaves out
@@ -64,8 +64,8 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
 
     @done
     Scenario: R3F5. raea's solids on the web
-      Given a Mesh whose shape is a solid (minus, hull, extrude, Text3D: core/shape's expression)
-      Then engine/shape-web compiles core/shape to wasm (tools/shape-wasm.sh, 2.6 MB) and loadShapes() brings it in:
+      Given a Mesh whose shape is a solid (minus, hull, extrude, Text3D: engine/core/shape's expression)
+      Then engine/runtime/shape-web compiles engine/core/shape to wasm (tools/shape-wasm.sh, 2.6 MB) and loadShapes() brings it in:
         the solid's own triangles, the same as raea's engine meshes
       And until it loads, a solid waits (it isn't drawn as something else)
       And the public repository's releases carry the module, so an app needn't build Rust: tools/release-web.sh builds
@@ -95,7 +95,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       And it fails on a kind three/kinds.ts calls "engine" that has no raea-web parity case (R3F10)
       And `bun test` in sdk/r3f runs these with the input, round-trip and source-export tests (27 tests)
       And a ShadowMaterial is raea's <Mesh shadow="catch">: a surface that shows only the shadows falling on it, in
-        its material's colour and opacity (systems/material shadow_catch.rs in the engine, three's ShadowMaterial in
+        its material's colour and opacity (engine/systems/material shadow_catch.rs in the engine, three's ShadowMaterial in
         Scene3d)
 
     @done
@@ -150,7 +150,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         three's geometry and materials, lights, fog, background, environment, models by url), what moves as a table a
         frame (position, rotation, scale, visibility, materials, lights, the camera) applied in useFrame, and a default
         export that is a <Canvas> with raea's camera, tone mapping, exposure and shadows
-      And a solid (minus, hull, extrude, Text3D) is written as its triangles, meshed by core/shape's wasm
+      And a solid (minus, hull, extrude, Text3D) is written as its triangles, meshed by engine/core/shape's wasm
       And when the scene has frame effects or raea's Tony tone mapping, raea-effects.ts is written beside it: the
         composer <Raea> draws them with (three/effects.ts and Bevy's Tony table, needing only three), run by the module
         after each frame's updates; effects that only raea's engine draws (three/kinds.ts "engine") are named in the
@@ -176,7 +176,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       And the first five are sdk/raea/bench/bevy-ts's cases (shader-scene, frame-pass, compute, reflect-on-camera,
         reflect-keyed-resource-still, 64x64); entities and fog are 320x180
       And a page's files (a glTF, a picture) are fetched from assets/ beside the page, Bevy's asset folder on the web
-      And measuring it fixed raea-web: a model's file is fetched rather than looked for on disk (runtime/scene3d
+      And measuring it fixed raea-web: a model's file is fetched rather than looked for on disk (engine/runtime/scene3d
         model.rs), a black page background is the 3D's clear rather than a cover over it (rgb(0, 0, 0) was read as
         see-through, here and in Scene3d), and a layered <Canvas3D>'s empty slot isn't drawn
 
@@ -223,7 +223,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         <ContactShadows>; anything else drawn into a target is named and left empty
       And a mesh whose transform mirrors it is drawn with its triangles rewound (three flips the front face; Bevy
         culls as wound)
-      And raea's bundler gives a composition troika-three-text as sdk/r3f/src/input/troika.ts (engine/bundle's
+      And raea's bundler gives a composition troika-three-text as sdk/r3f/src/input/troika.ts (apps/bundle's
         STAND_INS): its Text holds troika's settings and draws nothing, and src/input/text.ts reads any troika Text as
         raea's <RichText> (size, the face's family from its name table, weight, colour, anchors, maxWidth)
       And a root whose parts mounted late (they suspended) starts again from frame 0 once its loads are cached, and
@@ -268,7 +268,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       When raea renders it
       Then it is lit by the same room, made by raea's engine: <Environment room blur={sigma}>, which src/input/pmrem.ts
         and lights.ts make of it (its intensity, its turn about +Y, and as the background when the room is that too)
-      And the room is three's (systems/environment room.rs): RoomEnvironment's boxes, light boxes and point light,
+      And the room is three's (engine/systems/environment room.rs): RoomEnvironment's boxes, light boxes and point light,
         each direction from fromScene's cube camera traced to what it hits and lit by three's formulas, blurred by
         sigma as fromScene blurs it, then filtered like any panorama
       And fromScene of any other scene, and fromCubemap, are still left out with a warning naming them
@@ -352,7 +352,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       And its animation loop steps 1/fps a frame from the composition's frame (render equals play)
       And in-vanilla (a plain three.js page): SSIM at least 0.92 against the same page in Chrome
       Status (11-15): `<Three program={fn}>` (raea/r3f, src/input/Three.tsx, program.ts): fn is the page's script as a
-        function given a canvas. engine/bundle edit.rs resolves `three` and `three/webgpu` imported by the edit's own
+        function given a canvas. apps/bundle edit.rs resolves `three` and `three/webgpu` imported by the edit's own
         code (src/, ext/ of the work folder; never the SDK's copies, so the playable host keeps three's real renderer) to
         the r3f copy's vanilla.ts and vanilla-webgpu.ts: three re-exported, its renderer a class whose constructor
         returns R3F's stand-in (renderer.ts, moved out of session.ts with the seeded random in seed.ts, so a
@@ -380,7 +380,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       # not keyed columns per copy. What it lacks is a colour a copy, and a list that isn't text parsed every frame.
       #   R3F20a. raea/3d <Instances>: an Instance takes `color` (a hex string, or linear [r, g, b]), multiplied with the
       #     material's as three's instanceColor is; a set with colours packs 12 numbers a copy, written as data-at
-      #     {"stride":12,"at":[...]}; runtime/look's inst column is then 13 numbers a copy (placement, linear rgb) with
+      #     {"stride":12,"at":[...]}; engine/runtime/look's inst column is then 13 numbers a copy (placement, linear rgb) with
       #     inst_tint 1. scene3d: a tinted set's copies share one TintMaterial (raea-sys-material tint.rs: the standard
       #     material extended by a storage buffer of the copies' colours, read by the copy's MeshTag above the two bits
       #     compose's pass keeps), the buffer rewritten when the frame's list changes; the parent's standard material
@@ -395,7 +395,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       #     inst-2k-48f, inst-20k-48f), with RAEA_FRAME_LOG's react/sync/draw split.
       #   R3F20d. in-instanced in test/parity (2,000 moving copies with colours under a directional light), SSIM >= 0.92.
       Status (11-15): built as planned, the coloured list 13 numbers a copy (placement, linear rgb). scene.ts sends
-        every InstancedMesh with a standard surface as one <Instances>; raea/3d's Instance takes `color`; runtime/look
+        every InstancedMesh with a standard surface as one <Instances>; raea/3d's Instance takes `color`; engine/runtime/look
         reads data-at as plain numbers; scene3d's copies of a coloured set share one TintMaterial (raea-sys-material
         tint.rs) whose ShaderBuffer of colours is written in place each frame, each copy's MeshTag its number above
         compose's pass bits (sync_passes keeps them). A list is still text parsed once each frame it shows (R3F20c's
@@ -403,8 +403,8 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         48 frames at 640x360 (0.1.4 in brackets): 2,000 moving copies 25.5 ms a frame (94), 20,000 41.9 ms (1,220);
         coloured every frame, 43.7 and 74.6 ms, of which the TintMaterial's pipeline is 0.5 to 0.7 s on the first
         frame (steady frames 10.5 and 46.8 ms). in-instanced SSIM 0.9819; in-things and in-basic unchanged (0.9917);
-        a plain <Instances> scene (bench/rerender shot-1, shot-2) the same as 0.1.4's (SSIM 0.99999, 1). Tests:
-        conformance instances (12 numbers a copy), runtime/look a_colour_a_copy, tint's tag bits, test/input.test.tsx
+        a plain <Instances> scene (tools/bench/rerender shot-1, shot-2) the same as 0.1.4's (SSIM 0.99999, 1). Tests:
+        conformance instances (12 numbers a copy), engine/runtime/look a_colour_a_copy, tint's tag bits, test/input.test.tsx
         (moving and coloured copies stay one Instances; a ShaderMaterial is a mesh a copy), test/instances.test.tsx (the
         three.js host's instanceColor).
 
@@ -412,7 +412,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
     Scenario: R3F21. A lit TSL node material is lit by the scene's lights
       Given the plan
         | crate                 | file                                | lines | job                                                    |
-        | raea-sys-three-shader | systems/three-shader/src/surface.rs | 90    | the lit fragment entry: three's surface as Bevy's PbrInput, lit |
+        | raea-sys-three-shader | engine/systems/three-shader/src/surface.rs | 90    | the lit fragment entry: three's surface as Bevy's PbrInput, lit |
         | sdk/r3f               | sdk/r3f/src/input/tsl-lit.ts        | 85    | three's builder writing the surface, the lit contract  |
       And a MeshStandardNodeMaterial or MeshPhysicalNodeMaterial (or a Lambert, Phong or toon one) with nodes of its
         own (colorNode, positionNode, normalNode, roughnessNode, metalnessNode, emissiveNode, opacityNode)
@@ -438,14 +438,14 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
     Scenario: R3F22. TSL compute and storage buffers
       Given the plan
         | crate                 | file                                 | lines | job                                                        |
-        | raea-sys-shader       | systems/shader/src/shared.rs         | 130   | storage buffers shared by key, kept, reset to their first contents |
-        | raea-sys-compute      | systems/compute/src/three.rs         | 220   | three's kernels: the frame's dispatches run once, in order |
-        | raea-sys-three-shader | systems/three-shader/src/storage.rs  | 200   | a node material's storage reads; a mesh drawn as copies    |
+        | raea-sys-shader       | engine/systems/shader/src/shared.rs         | 130   | storage buffers shared by key, kept, reset to their first contents |
+        | raea-sys-compute      | engine/systems/compute/src/three.rs         | 220   | three's kernels: the frame's dispatches run once, in order |
+        | raea-sys-three-shader | engine/systems/three-shader/src/storage.rs  | 200   | a node material's storage reads; a mesh drawn as copies    |
         | sdk/r3f               | sdk/r3f/src/input/tsl-compute.ts     | 200   | a ComputeNode's WGSL, each dispatch recorded, the Compute part |
         | sdk/r3f               | sdk/r3f/src/input/tsl-storage.ts     | 90    | a storage attribute's key; a material reading it           |
         | sdk/r3f               | sdk/r3f/src/input/tsl-instances.ts   | 90    | a node material on an InstancedMesh as one mesh of copies  |
       # The plan (r3f-tsl, 11-15). A composition with a compute row already steps every frame from 0, with a fresh App
-      # on a seek back (runtime/plugins steps(): a compute isn't frame-pure; engine catch_up), so the engine runs each
+      # on a seek back (engine/runtime/plugins steps(): a compute isn't frame-pure; engine catch_up), so the engine runs each
       # frame's dispatches once, in order, and a still at frame F runs all of them. What's missing is three's WGSL as a
       # compute, buffers a compute and a material share, and the dispatches as a list a frame.
       #   R3F22a. Engine, compute: a storage buffer shared by key (raea-sys-shader shared.rs: Bevy's ShaderBuffer, made
@@ -521,8 +521,8 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       And a fullscreen quad drawn into a target (a GPGPU pass, a blur) is that quad's shader run into the image
       And in-fbo, in-pingpong (a GPUComputationRenderer wave) and in-reflector: SSIM at least 0.92 against three.js
       # The plan (r3f-gpu, 11-15). The engine already draws more than one camera (the camera rows cam, cam1, ...: each
-      # with its order, clear and layers, runtime/look camera.rs, raea-sys-frame camera_pass) and names images cameras
-      # draw into ("render:NAME:WxH", runtime/plugins fields.rs, RenderImages), which a three shader's texture reads.
+      # with its order, clear and layers, engine/runtime/look camera.rs, raea-sys-frame camera_pass) and names images cameras
+      # draw into ("render:NAME:WxH", engine/runtime/plugins fields.rs, RenderImages), which a three shader's texture reads.
       # What's missing is a camera row drawing into one of them, and a standard material's map reading one.
       #   R3F23a. Engine: a camera row's `target` ("render:NAME:WxH", or ":float" after it for an Rgba16Float image a
       #     GPGPU pass needs) puts the camera on that image (RenderTarget::Image), cleared to its own `bg` (rgba) or not
@@ -564,7 +564,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       # three:uniforms rows (three-shader's patch, by texture name). A three shader drawn into a target writes its colour as
       # it is (output "target": three tone-maps and encodes only what it draws to the screen). A still with a camera into a
       # render image steps every frame before it (runtime-scene carries_state), so a start drawn at frame 0 is there at 12.
-      # Two fixes on the way: the engine's load empties its render images before its rows spawn (runtime/plugins emptied
+      # Two fixes on the way: the engine's load empties its render images before its rows spawn (engine/runtime/plugins emptied
       # them after, so a three:uniforms row made a second, blank image under the same name and every ShaderMaterial read a
       # target as black), and a flipY=false DataTexture keeps its rows in order (texture.ts bytesOf turned it upside down,
       # on maps and in shaders). R3F23d: in-fbo 0.9941 and in-pingpong 0.9949 against three.js at frame 12, both in
@@ -616,7 +616,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         Glitch, ShockWave, LUT3D and @react-three/postprocessing's ASCII and TiltShift2 are FramePasses with their own
         shaders in WGSL (sdk/r3f src/input/effects.ts, effects-sampled.ts); TiltShift (one Gaussian for its Kawase blur)
         and GodRays (the sun's disc against the depth prepass, unblurred) are close and say so. A FramePass's uv now spans
-        the camera's Viewport, not the Engine's w x (h + 1) target (systems/framepass: patterns drifted a row by the
+        the camera's Viewport, not the Engine's w x (h + 1) target (engine/systems/framepass: patterns drifted a row by the
         frame's foot). three's tone exposure (toneMappingExposure, ACES's 1/0.6) is a Grade `exposure`, Bevy's colour
         grading on every pixel before the curve (new: grade_exposure), not the camera's, which skipped unlit colours (0.74
         stops dark under ACES) and made effects before a composer's ToneMapping read lit and unlit pixels in two scales.
@@ -682,7 +682,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         the same). Measured: test/pointer.test.tsx 7/7 (over, down, a click with its point, out, a missed click; a drag
         turning OrbitControls' camera and the wheel moving it back; the same input stepped twice ends the same); a
         render with an input log: the ball hovered, clicked, and the box's <R3F> (400 x 400 at 100,100 of 600 x 600)
-        the same; bench/render-play's new row sdk/r3f/test/live/pointer.tsx (hover, click, a drag on the empty frame)
+        the same; tools/bench/render-play's new row sdk/r3f/test/live/pointer.tsx (hover, click, a drag on the empty frame)
         plays and renders the same frames, 1.000000 at frames 6, 12, 18 and 27, and the whole bench 13 of 13 at
         1.000000. Not yet: a double click, touches as pointers, a timeline baked for the player (raea-runtime-bake
         bakes on the lite runtime)

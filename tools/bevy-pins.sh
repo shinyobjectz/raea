@@ -65,8 +65,8 @@ for m in vendor/*/Cargo.toml; do
 done
 
 echo
-echo "== Bevy shaders swapped at load (engine/render, bevy_api::swap_embedded_shader)"
-grep -rn 'swap_embedded_shader(app, "' engine/render/src | sed -E 's/^([^:]+):([0-9]+):.*swap_embedded_shader\(app, "([^"]+)", (0x[0-9a-f_]+).*/\1:\2  \3  upstream hash \4/'
+echo "== Bevy shaders swapped at load (engine/runtime/render, bevy_api::swap_embedded_shader)"
+grep -rn 'swap_embedded_shader(app, "' engine/runtime/render/src | sed -E 's/^([^:]+):([0-9]+):.*swap_embedded_shader\(app, "([^"]+)", (0x[0-9a-f_]+).*/\1:\2  \3  upstream hash \4/'
 
 echo
 echo "== toolchain"

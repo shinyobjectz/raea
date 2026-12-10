@@ -2,8 +2,8 @@
 // buffer the engine keeps from frame to frame, shared by key between the computes that write it (tsl-compute.ts) and
 // the node materials that read it (tsl.ts): `.element(i)` in a material is a storage binding, `.toAttribute()` a
 // vertex attribute three makes of it, which raea reads from the same buffer at the copy being drawn. The engine binds
-// a material's buffers as `tsl_s0` and `tsl_s1` (systems/three-shader storage.rs) and a compute's under the names
-// three gave them (systems/compute three.rs), each by its key.
+// a material's buffers as `tsl_s0` and `tsl_s1` (engine/systems/three-shader storage.rs) and a compute's under the names
+// three gave them (engine/systems/compute three.rs), each by its key.
 import type * as THREE from "three";
 
 /** a storage attribute as three makes one (StorageBufferAttribute, StorageInstancedBufferAttribute) */

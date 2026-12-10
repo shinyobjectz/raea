@@ -1,4 +1,4 @@
-// Hooks' records, and Z3's compiled sites (engine/bundle/src/z3.rs).
+// Hooks' records, and Z3's compiled sites (apps/bundle/src/z3.rs).
 import { Element, Fragment, Host, Out, Slot, createElement, jsx } from "./all";
 
 // ---- hooks
@@ -25,12 +25,12 @@ export interface Instance {
   /** reuses that failed in a row, and frames left before it's cached again (a subtree that reads the frame) */
   misses: number;
   cool: number;
-  /** Z3's compiled element sites (engine/bundle/src/z3.rs): per site, its records this render; and which render this is */
+  /** Z3's compiled element sites (apps/bundle/src/z3.rs): per site, its records this render; and which render this is */
   sites: Map<(r: Rec) => any, Sites> | null;
   stamp: number;
 }
 
-// ---- Z3's compiled sites (engine/bundle/src/z3.rs)
+// ---- Z3's compiled sites (apps/bundle/src/z3.rs)
 
 /** One occurrence of an element site in a component instance: the values it was last given and the element built
  * from them. */
@@ -43,7 +43,7 @@ interface Rec {
   ch: boolean;
   /** the render that last reached it (keyed records unreached are let go) */
   u: number;
-  /** the site's builder (engine/bundle/src/z3.rs): the props from the values */
+  /** the site's builder (apps/bundle/src/z3.rs): the props from the values */
   b: (r: Rec) => any;
   /** a key's literal prefix (__atk): the key is kp + k, made when the element is built */
   kp: string | null;
@@ -108,7 +108,7 @@ export function __atk(site: (r: Rec) => any, prefix: string, x: any): Rec {
   return r;
 }
 
-/** A pure call's literal argument (engine/bundle/src/z3.rs): the last one while its values are the same, else one built from them. */
+/** A pure call's literal argument (apps/bundle/src/z3.rs): the last one while its values are the same, else one built from them. */
 export function __o(r: Rec): any {
   if (!r.ch) return r.el;
   r.el = r.b(r);

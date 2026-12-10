@@ -9,4 +9,4 @@ description = "`raea hook`'s hand-over: what the person sent from the raea app, 
 [dependencies]
 serde_json = "1"
 # the inbox folder, under the home folder
-raea-io-home = { path = "../../../io/home" }
+raea-io-home = { path = "../../../engine/io/home" }

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 BIN=${1:-${RAEA_BIN:-$ROOT/target/release/raea}}
 OUT=${TMPDIR:-/tmp}/raea-css-check
 mkdir -p "$OUT"
-RAEA_BUNDLER=rolldown RAEA_BUNDLE_CACHE=0 RAEA_AUDIO_MUTE=1 RAEA_READBACK=rgba "$BIN" render bench/css/edit.tsx -o "$OUT/frame.png" --frame 0 > "$OUT/render.log" 2>&1 || { echo "css: FAIL the render failed (see $OUT/render.log)"; exit 1; }
+RAEA_BUNDLER=rolldown RAEA_BUNDLE_CACHE=0 RAEA_AUDIO_MUTE=1 RAEA_READBACK=rgba "$BIN" render tools/bench/css/edit.tsx -o "$OUT/frame.png" --frame 0 > "$OUT/render.log" 2>&1 || { echo "css: FAIL the render failed (see $OUT/render.log)"; exit 1; }
 python3 - "$OUT/frame.png" <<'PY'
 import struct, sys, zlib
 def png(path):
@@ -40,9 +40,9 @@ PY
 
 # CSS animations run on the composition's time, from 0 or a <Sequence>'s start, the same for a frame rendered alone
 # and in a render (anim.tsx; dom.rs set_time, set_animation_clips)
-"$BIN" render bench/css/anim.tsx -o "$OUT/anim.mp4" > "$OUT/anim.log" 2>&1 || { echo "css animations: FAIL the render failed (see $OUT/anim.log)"; exit 1; }
+"$BIN" render tools/bench/css/anim.tsx -o "$OUT/anim.mp4" > "$OUT/anim.log" 2>&1 || { echo "css animations: FAIL the render failed (see $OUT/anim.log)"; exit 1; }
 for f in 15 25; do
-  RAEA_READBACK=rgba "$BIN" render bench/css/anim.tsx -o "$OUT/anim-$f.png" --frame "$f" >> "$OUT/anim.log" 2>&1
+  RAEA_READBACK=rgba "$BIN" render tools/bench/css/anim.tsx -o "$OUT/anim-$f.png" --frame "$f" >> "$OUT/anim.log" 2>&1
   ffmpeg -v error -y -i "$OUT/anim.mp4" -vf "select=eq(n\,$f)" -vframes 1 "$OUT/anim-mp4-$f.png"
 done
 python3 - "$OUT" <<'PY'
@@ -80,7 +80,7 @@ sys.exit(1 if bad else 0)
 PY
 
 # React's camelCase SVG props are SVG's attributes (svg.tsx; lib.rs attr_name)
-RAEA_READBACK=rgba "$BIN" render bench/css/svg.tsx -o "$OUT/svg.png" --frame 0 > "$OUT/svg.log" 2>&1 || { echo "svg props: FAIL the render failed (see $OUT/svg.log)"; exit 1; }
+RAEA_READBACK=rgba "$BIN" render tools/bench/css/svg.tsx -o "$OUT/svg.png" --frame 0 > "$OUT/svg.log" 2>&1 || { echo "svg props: FAIL the render failed (see $OUT/svg.log)"; exit 1; }
 python3 - "$OUT/svg.png" <<'PY'
 import struct, sys, zlib
 def png(path):

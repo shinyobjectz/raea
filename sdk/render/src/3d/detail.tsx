@@ -1,5 +1,5 @@
 // Where a part is drawn (docs/realism.feature LT21): its levels by distance or by size on screen, cross-faded, its
-// draw distance and its shadow, as raea-sys-lod's Detail component on the part (systems/lod).
+// draw distance and its shadow, as raea-sys-lod's Detail component on the part (engine/systems/lod).
 import { createContext, useContext } from "react";
 import { BevyComponent } from "./bevy";
 

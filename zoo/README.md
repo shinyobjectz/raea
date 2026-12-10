@@ -68,7 +68,7 @@ and `RAEA_ZOO=/root/zoo`.
 Hosted models are rows too (Shane 12-06: "all models need to be in zoo and their apis"): every model raea sends a
 request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, kimi.com, Replicate) has a row whose
 runtime starts `hosted API, <provider>` and whose `where` is the provider's. `zoo/check.sh --code` fails a provider host
-found in code with no such row. A catalog the person picks from (io/gen-comfy api_nodes.rs) is one row naming the file.
+found in code with no such row. A catalog the person picks from (engine/io/gen-comfy api_nodes.rs) is one row naming the file.
 
 Not models, so not here: data files that ship beside them (`fixes/fixes-library.db`, packed by the release), and
 usage-report APIs (apps/site/cloud harness/coding.ts reads Anthropic's and OpenAI's billing, not a model).

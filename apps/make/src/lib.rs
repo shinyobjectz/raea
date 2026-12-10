@@ -1,6 +1,6 @@
 //! The asset tools for a scene, kit or shot goal (docs/goal.feature): `raea make blockout|refs|...` build to the goal's
-//! frozen plan (`goal` on brief.ts, core/brief goal.rs). The loop itself, every rule at its moments, is TypeScript:
-//! `raea check` and `raea goal tasks` run sdk/goal/src/run.ts (engine/cli verbs.rs goal_ts).
+//! frozen plan (`goal` on brief.ts, engine/core/brief goal.rs). The loop itself, every rule at its moments, is TypeScript:
+//! `raea check` and `raea goal tasks` run sdk/goal/src/run.ts (apps/cli verbs.rs goal_ts).
 //!
 //!   raea make blockout|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps, USAGE)
 
@@ -49,7 +49,7 @@ pub fn has_goal(brief: &Path) -> bool {
     std::fs::read_to_string(brief).is_ok_and(|t| t.contains("goal:") || t.contains("goal :"))
 }
 
-/// The goals of brief.ts, evaluated by `raea spec FILE --as brief` (the module runs; Rust checks it against core/brief).
+/// The goals of brief.ts, evaluated by `raea spec FILE --as brief` (the module runs; Rust checks it against engine/core/brief).
 pub fn read_goals(brief: &Path) -> Result<Vec<Goal>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let out = std::process::Command::new(exe).arg("spec").arg(brief).args(["--as", "brief"]).env("RAEA_RECORD", "off").output().map_err(|e| e.to_string())?;

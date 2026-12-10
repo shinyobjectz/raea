@@ -15,12 +15,12 @@ vision-portable = ["ocr-portable", "face-portable", "raea-sys-perceive/vision-po
 [dependencies]
 # frames come from the media plane (VideoToolbox on Apple, ffmpeg or the software decoders elsewhere)
 # soft-audio: a song's sound decoded in process off Apple (Symphonia), where an install has no ffmpeg (#43)
-raea-io-media = { path = "../../io/media", default-features = false, features = ["apple", "soft-audio"] }
-raea-sys-layout = { path = "../../systems/layout" }
-raea-sys-vision = { path = "../../systems/vision" }
-raea-sys-song = { path = "../../systems/song" }
-raea-sys-perceive = { path = "../../systems/perceive" }
-raea-sys-footage = { path = "../../systems/footage" }
+raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple", "soft-audio"] }
+raea-sys-layout = { path = "../../engine/systems/layout" }
+raea-sys-vision = { path = "../../engine/systems/vision" }
+raea-sys-song = { path = "../../engine/systems/song" }
+raea-sys-perceive = { path = "../../engine/systems/perceive" }
+raea-sys-footage = { path = "../../engine/systems/footage" }
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 

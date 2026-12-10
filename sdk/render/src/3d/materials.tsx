@@ -65,7 +65,7 @@ export interface MeshStandardMaterialProps extends SurfaceDrawProps {
   /** a worn surface, fixed on the part as it moves (worn.ts, a surface shader; not with `shader` or `grid`):
    *  WearOverlay, overlays.ts */
   wear?: WearOverlay;
-  /** a pattern made on the GPU with dust, dirt and worn edges (systems/procmat): ProceduralSurface, overlays.ts */
+  /** a pattern made on the GPU with dust, dirt and worn edges (engine/systems/procmat): ProceduralSurface, overlays.ts */
   procedural?: ProceduralSurface;
   /** how its maps are read (docs/shaders.feature SH5): { filter: "nearest" } for hard pixels */
   sampler?: SamplerSpec;
@@ -199,7 +199,7 @@ export function surfaceShader(owner: string, sh: SurfaceShaderSpec, hook: RegExp
   if ([wesl, wgsl, fragment].filter((s) => s !== undefined).length !== 1) throw new TypeError(`${owner}: shader gives its source as wesl, wgsl or a fragment path, one of them`);
   if (fragment !== undefined && (typeof fragment !== "string" || !fragment)) throw new TypeError(`${owner}: fragment is an asset path, got ${JSON.stringify(fragment)}`);
   const src = wesl ?? wgsl;
-  // a file's source is checked where it's read (systems/shader)
+  // a file's source is checked where it's read (engine/systems/shader)
   if (fragment === undefined && (typeof src !== "string" || !hook.test(src))) throw new TypeError(`${owner}: shader defines ${hooks}`);
   const us = Object.entries(uniforms);
   if (us.length > 16) throw new RangeError(`${owner}: a shader has at most 16 uniforms, got ${us.length}`);
@@ -328,7 +328,7 @@ export function checkMaterial(owner: string, props: Record<string, unknown>): vo
 }
 
 /** A physically based surface for the Mesh it's inside.
- * `grid` draws graph paper over it (engine/render grid.rs):
+ * `grid` draws graph paper over it (engine/runtime/render grid.rs):
  * `wear` chips, grimes and rusts it in the part's own space (worn.ts):
  * @deprecated <StandardMaterial>, raea/pbr (Bevy's fields: base_color, perceptual_roughness, metallic)
  */

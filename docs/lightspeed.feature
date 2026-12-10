@@ -13,7 +13,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
 
   Rule: The loop (how lightspeed works this file)
     Scenario: One turn of the loop
-      Given the scoreboard below and bench/ci.sh's history (~/Library/Logs/raea/ci/history.jsonl)
+      Given the scoreboard below and tools/bench/ci.sh's history (~/Library/Logs/raea/ci/history.jsonl)
       When lightspeed starts a turn
       Then it picks the row whose value is furthest from its target, weighted by how much a person feels it: feel >
         throughput > resources > quality polish
@@ -23,7 +23,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And it measures before and after under whatever load the machine has, never waiting for a quiet one (the user,
         2026-10-18: "we are still waiting way too long"): a lever is judged by a paired, interleaved A/B in one go, or
         by counts that hold under load (CPU time, instructions, allocations, frames, timeouts), and a row is marked
-        "under load N". bench/ci.sh's nightly pass (03:00, RAEA_LIGHTSPEED_QUIET=1) re-measures every row quietly and
+        "under load N". tools/bench/ci.sh's nightly pass (03:00, RAEA_LIGHTSPEED_QUIET=1) re-measures every row quietly and
         the scoreboard shows that value beside the day's
       And it makes the structural change, checks the quality rows didn't move (render = play, parity, audio exact),
         and commits only its own changes: a private index from HEAD plus its exact edits, compile-checked in a scratch
@@ -163,7 +163,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       Then G1, R7: met 2026-10-19 (9b8f768). Every exported game <= 65 MB with no feature dropped: media's soft backend split into
         soft-audio and h264, so the player leaves openh264 out (~0.86 MB of code) and decodes video on the platform.
         Done: total_mb <= 65 for pong, the platformer, arena3d, the 50-game and the legacy app's game; export.sh SSIM >= 0.999
-      And G2, Z1: count every layer. The Rust counter landed (f910193); bridge bytes were already counted (commit_kb). A counting allocator in raea (core/alloc, RAEA_ZEROHEAP=1,
+      And G2, Z1: count every layer. The Rust counter landed (f910193); bridge bytes were already counted (commit_kb). A counting allocator in raea (engine/core/alloc, RAEA_ZEROHEAP=1,
         per thread), bridge bytes per frame, wgpu resources created per frame, mixer allocations. Done: play's report
         carries each layer's count a frame for pong, the platformer, arena3d and titles, and zeroheap.feature has the
         table by layer and site
@@ -256,10 +256,10 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         moving them past Stylo too (the computed style patched) is step 2
       And 5 (c51a8f1): Bevy's render diagnostics behind RAEA_BEVY_PASSES (47 allocations a frame on arena3d, kept on
         since both apps always trace); shadow maps were already off for lights without them
-      And 6 (ee8cd00): bench/ci.sh's zeroheap gate holds pong 172, platformer 455, arena3d 2,354 (today's +15%);
+      And 6 (ee8cd00): tools/bench/ci.sh's zeroheap gate holds pong 172, platformer 455, arena3d 2,354 (today's +15%);
         frame time and power stay G8's quiet nightly pass
     Scenario: The quiet nightly that didn't run (G8, read 2026-10-20 05:17)
-      Given the 03:00 full tier (bench/ci.sh, launchd) on 2026-10-19 (5aa81a489) and 2026-10-20 (3598bf97a)
+      Given the 03:00 full tier (tools/bench/ci.sh, launchd) on 2026-10-19 (5aa81a489) and 2026-10-20 (3598bf97a)
       Then both stopped at their first gate: disk FAIL (the data volume under RAEA_CI_MIN_FREE_GB=12; on 10-20 it was
         full, ENOSPC machine-wide), and finish() then died on `NOTQUIET: unbound variable` (set -u: NOTQUIET is first
         set at line 214, after the disk check at 168), so neither wrote a summary, history or results row
@@ -280,11 +280,11 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And F2's CPU half (Bevy's render app) and F6's clocks (the GPU's), R3's idle (Metal's baseline): upstream or the
         hardware's, re-checked when Bevy or macOS moves
 
-  Rule: The scoreboard (values as of 2026-10-18 evening; bench/scoreboard.sh prints the live one)
+  Rule: The scoreboard (values as of 2026-10-18 evening; tools/bench/scoreboard.sh prints the live one)
     Scenario: Feel: what a person notices first
       Then these rows are tracked
         | id | metric | harness | value | target |
-        | F1 | input to screen p99, games in the app's window (measured on the legacy app's) | was apps/legacy/shell/bench/probe.rs, gates.py (deleted with the Dioxus window, 222ed773, 10-22: the legacy app's bevy_ui window has no in-window game gate yet; its UI's input to frame is apps/legacy/shell/conformance's, 1 frame p50); offscreen: bench/lightspeed/feel.sh | 28.0 ms on 60 Hz (29a5417); offscreen 120 fps 10.6 ms (not quiet) | <= 1 refresh + 1 game frame |
+        | F1 | input to screen p99, games in the app's window (measured on the legacy app's) | was apps/legacy/shell/bench/probe.rs, gates.py (deleted with the Dioxus window, 222ed773, 10-22: the legacy app's bevy_ui window has no in-window game gate yet; its UI's input to frame is apps/legacy/shell/conformance's, 1 frame p50); offscreen: tools/bench/lightspeed/feel.sh | 28.0 ms on 60 Hz (29a5417); offscreen 120 fps 10.6 ms (not quiet) | <= 1 refresh + 1 game frame |
         | F2 | frame work p99 / p99.9, games at 120 fps | clean run (load 3-5, no other jobs, 02b4852): arena3d p99 3.87 / p99.9 4.58 ms (its steady 3D frame; Bevy's render ~2 ms), pong 1.72 / 2.80, platformer 1.12 / 1.52 | settle race fixed (aa4f78a: p99.9 507 -> 18-36 ms paired); arena3d p99 3.7-4.1 -> 2.7-3.2 ms (single-threaded Bevy, 4353e23), under load | p99.9 <= 4 ms |
         | F3 | missed frames in 5 min, pong and platformer | met: 0 missed frames in 3 x 60 s (clean run, load 3-5, 02b4852) | 3 in 2 x 60 s at load 7 (aa4f78a); 0 needs a quiet run | 0 at load <= 6 and at load 20 |
         | F4 | scrub / seek p99 | met: 1080p (ts1) 25.8 -> 12.5-14.6 ms (range copies 5cd890d, font reload skipped on seeks b0f6e8e); 4K (k4) 61.1 -> 16.6-26.6 ms (f83ae45, b4e7cc8); seeks = render 1.000000, load 3-6 | 1080p 25.8 ms (quiet, e0498ab); 4K 52.2 -> 17.7-28.2 ms, p50 18 -> 5 ms from a ProRes 422 copy (f83ae45, paired, load ~15; 3.1 GB for k4's 61 s, VMAF 99.78) | 1080p <= 16.7 ms; 4K <= 33 ms |
@@ -305,7 +305,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         | R3 | app RSS (measured on the legacy app): idle / pong / titles; and footprint | footprint 215 / 236 / 241 MB idle / pong / titles (startup.sh, load ~4.7): the stage's growth 26 MB is within +40 (parked targets let go, 7ef9ad7; was 51), idle 215 against 200 (blur scratch, rings, groups, atlas: c68aca2, 762805c, a676f30, 195945d, 5ff5843; was 653) | RSS 204 / 222 / 233, footprint 234 / 254 / 290 MB (startup.sh records both since f894348; load 3-6). Idle footprint was 653 MB, 566 of it GPU scratch for the blur's per-thread rings (c68aca2); RSS never saw it. Left: GPU ~126 MB dirty (the device counts 65-96), malloc 44 MB | idle footprint <= 200 MB, a stage <= +40 MB (was idle <= 100 MB RSS) |
         | R4 | GPU memory per stage | gpumem.sh (footprint's graphics lines; the values here were quads::gpu_allocated_mb, deleted with engine/html) | pong 47.7 -> 19.75 MB, titles 62.8 -> 44.25 MB, platformer 28.1 -> 12.7 MB (group targets at their bounds 195945d, a growing glyph atlas 5ff5843), deterministic | 1 texture per page size |
         | R7 | exported game size | app totals (total_mb): met, pong 63.8, the 50-game 63.3, the legacy app's pong 62.6, arena3d 62.5, the platformer 62.3 (9b8f768: openh264 out of the player, load-only crates at opt-level z, fonts written once); the player 62.50 MB | export.sh: self-test PASS and SSIM 1.000000 on all five; was pong 67.2, player 65.68 on HEAD before | <= 65 MB |
-        | R5 | iPhone peak footprint | bench/lightspeed/ios.sh | 373 MB (4279d3f); the harness needs the phone unlocked | <= 200 MB |
+        | R5 | iPhone peak footprint | tools/bench/lightspeed/ios.sh | 373 MB (4279d3f); the harness needs the phone unlocked | <= 200 MB |
         | R6 | energy: CPU watts playing pong / a timeline / idle stage | 0.415-0.53 / 0.395-0.48 / 0.039 W (CPU, process) pong / timeline / idle stage (load 5-9); the idle stage's audio graph stops while paused (31d5bf6; 0.047-0.05 before); was 0.69 / 0.97 / 0.035 at load 100 | 0.69 / 0.97 / 0.035 W (not quiet) | race to idle; idle stage ~0 W |
       And F5's legacy-app rows (launch, object open) and R3 retired with apps/legacy; re-measure them on raea-page-host
     Scenario: Quality
@@ -320,7 +320,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
 
   Rule: The levers, biggest chunks first (each is a work item with a done-check)
     Scenario: L0 The scoreboard itself
-      Then bench/scoreboard.sh prints every row above from CI history and the newest harness outputs, with value,
+      Then tools/bench/scoreboard.sh prints every row above from CI history and the newest harness outputs, with value,
         target, gap and trend, and flags rows that regressed
       And the missing harnesses exist: startup (F5), hitches (F6), batch (T4), energy (R6), VMAF and colour (Q3)
       And done: one command prints the whole scoreboard, and CI runs it nightly
@@ -385,7 +385,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         asking
       And areas other agents are working on as of 2026-10-18 (coordinate through the orchestrator before touching them): live
         3D games in the legacy app, export-game, the legacy app's video and re-bake on change, the new-stack agent eval, the Tone.js layer and
-        systems/mix/. Video playback is always fixed scale, never responsive
+        engine/systems/mix/. Video playback is always fixed scale, never responsive
     Scenario: Reporting
       Then after each turn lightspeed messages the orchestrator one line: the row, before and after, the commit
       And it never claims a row moved without a quiet-machine measurement behind it
@@ -473,7 +473,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         258-264 fps both
       And Q2 on HEAD, the full corpus: 95 exact, 75 ok, 0 fail (the orchestrator's page fixes landed meanwhile), G9's last two gone
     Scenario: 2026-10-19 midday: Z1's Rust counter, Z4 step 1, and T3's re-bake regression fixed (f910193, cd367dd)
-      Then Z1: core/alloc counts each thread's allocations under RAEA_ZEROHEAP=1 (raea only; off it costs
+      Then Z1: engine/core/alloc counts each thread's allocations under RAEA_ZEROHEAP=1 (raea only; off it costs
         one relaxed load), and play's report carries rust_allocs: pong's op apply 172 allocations and 17.0 KB a frame, the
         flush 2; by span the JSON parse 64, the page mirror 203, the entity loop 14 (means with warmup)
       And Z4 step 1: the mirror's update merges its delta key by key and sets only what changed (it cloned the node's
@@ -624,7 +624,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And Q1 holds (replay.sh pong, platformer, arena3d 1.000000; check.sh titles 1.000000 with the incremental re-bake;
         audio.sh max diff 0); Q2's React render path isn't touched
       And view alone has ~20 KB a frame left above an empty edit's 6.8 KB floor: the orchestrator's next Z3 step. A new tool,
-        bench/lightspeed/jsalloc.ts, runs a lite bundle in bun's JSC and reads about half of live KB, the same proportions
+        tools/bench/lightspeed/jsalloc.ts, runs a lite bundle in bun's JSC and reads about half of live KB, the same proportions
     Scenario: 2026-10-19 early: R7 reopened, an exact lever
       Then R7's value is export-game's total_mb, the whole app: pong's now carries 2.9 MB of uncompressed WAV assets (one
         2.1 MB) and fonts.css 0.49 MB of base64. Encoding the assets losslessly at export (ALAC or FLAC: the same PCM, so
@@ -770,7 +770,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         is about one frame's GPU time, ~2 ms of it Bevy's render at low clocks. Measured no: MSAA off (work and present
         unchanged, 3 pairs). Bevy's main passes report no GPU time (Apple GPUs time only at pass boundaries), so the next
         step is a Metal trace of arena3d's frame, in the live-3D area the orchestrator coordinates
-      And L0 complete: bench/scoreboard.sh fills 27 of 27 rows. Two harness faults fixed: export.sh timed export-cache
+      And L0 complete: tools/bench/scoreboard.sh fills 27 of 27 rows. Two harness faults fixed: export.sh timed export-cache
         hits since 3479eea (4fce2f0: T1 read 0.024 s, T4 1.1 M/h; now 2.456 s, T2 2.702 s, T4 1553/h), and F6 counted
         every arena3d frame (3d1ecde: games whose median frame is near 2 ms are F2's, listed). the orchestrator's e051025 marks a
         run NOT QUIET when another agent's job overlapped it
@@ -912,7 +912,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And next for F5: cache the bundle and bake on disk by source hash (open ~150 ms -> ~0), and start the mixer and
         the mastered sound beside the bake (+130 ms "ready" after the open)
     Scenario: 2026-10-18, L0: the scoreboard (e0498ab)
-      Then bench/scoreboard.sh and bench/lightspeed/ (startup, feel, export, quality, gpumem, energy, ios) give every
+      Then tools/bench/scoreboard.sh and tools/bench/lightspeed/ (startup, feel, export, quality, gpumem, energy, ios) give every
         row a harness; CI's full tier runs them nightly. T2's old value was a 60-frame render (fixed: t3d600)
     Scenario: 2026-10-18
       Then the plan was set; the scoreboard values above come from today's commits (615d301, ad90377, 29a5417, 28f3221,

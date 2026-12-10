@@ -1,8 +1,8 @@
 #!/bin/bash
 # The web modules of a release, attached to its GitHub release beside the engine's archives (tools/release/README.md):
-#   raea_shape_web.js, raea_shape_web_bg.wasm  core/shape for the browser (engine/shape-web): what @raea/r3f's
+#   raea_shape_web.js, raea_shape_web_bg.wasm  engine/core/shape for the browser (engine/runtime/shape-web): what @raea/r3f's
 #                                              loadShapes() meshes solids with (minus, hull, extrude, Text3D)
-#   raea_web.js, raea_web_bg.wasm              raea's engine on WebGPU (engine/web): what @raea/web's loadRaea() opens
+#   raea_web.js, raea_web_bg.wasm              raea's engine on WebGPU (engine/runtime/web): what @raea/web's loadRaea() opens
 #   SHA256SUMS
 # Each is wasm-bindgen's `--target web` glue and its module, built with the web profile. A page serves them itself:
 # GitHub sends release files as application/octet-stream with no CORS header, so a browser can't import them from

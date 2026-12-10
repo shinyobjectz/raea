@@ -20,7 +20,7 @@ Written 2026-10-18 on the M5 Pro.
 **The output lane (deterministic DSP).**
 - A frame's sounds (each `<Audio>`/`<Video>` element's source at its source time, gain, rate and fades) and its notes
   (`<audio data-note>` from raea/music) become voice events.
-- One rule makes them (`systems/mix/src/score.rs`). An element whose source time moved on by its rate is the same voice. A
+- One rule makes them (`engine/systems/mix/src/score.rs`). An element whose source time moved on by its rate is the same voice. A
   new element, or one that jumped (a cut, a seek, a loop), starts a voice. One that's gone stops its voice. A changed
   gain ramps over one frame.
 - Every event lands on its frame's sample of the timeline, `round(f * rate / fps)`. A note lands on its own sample.
@@ -50,10 +50,10 @@ TSX frame ──► sounds + notes ──► Score (one rule) ──► events o
 | Component | Lane | Role | Where it lives |
 |---|---|---|---|
 | Firewheel 0.12 | output | the graph: scheduled events, the voices and master nodes, the processor pulled live and offline | `mixer/` (raea-mixer) |
-| cpal 0.15 | output | the device; the callback pulls Firewheel's processor | `systems/mix/src/live.rs` |
-| Score | output | the one rule from frames to events, shared by play and render | `systems/mix/src/score.rs` |
+| cpal 0.15 | output | the device; the callback pulls Firewheel's processor | `engine/systems/mix/src/live.rs` |
+| Score | output | the one rule from frames to events, shared by play and render | `engine/systems/mix/src/score.rs` |
 | raea/tone | authoring | Tone.js's API (instruments, effects, channels, Transport, Loop/Part/Sequence/Pattern) compiled to a graph and events | `sdk/raea/src/tone.tsx` |
-| Tone graph on the core | output | the edit's Tone graph as Firewheel nodes: instruments (tone.rs), effects and channels with ducking (fx.rs) | `systems/tone/src/tonegraph.rs` |
+| Tone graph on the core | output | the edit's Tone graph as Firewheel nodes: instruments (tone.rs), effects and channels with ducking (fx.rs) | `engine/systems/tone/src/tonegraph.rs` |
 | raea/music | authoring | the shorthand: Part and Sequence on named instruments, `<Music>`, MIDI in and out, played through Tone | `sdk/raea/src/music.tsx` |
 | bevy_seedling 0.8 | output | a game's samples, pools and effect chains (raea's Tone effects and limiter registered as seedling nodes) in seedling's graph stepped beside the game, a chunk a frame into the core | `seedling/` (raea-seedling), `<Seedling>` in raea/seedling |
 | TokenSynth | generation (offline) | a Sampler's root notes from a timbre prompt, made once and cached as PCM | raea-render assets `tokensynth`, tools/tokensynth |
@@ -82,10 +82,10 @@ Hugging Face model cards, and arXiv. The Firewheel API was read from the 0.12.0 
   in 23 ms, and 8 s of the music fixture in 29 ms.
 - **Custom nodes.** An `AudioNode` trait (info and construct_processor) and an `AudioNodeProcessor` trait (events,
   process). Custom events are `NodeEventType::custom(T)`, dropped off the audio thread by Firewheel's collector. The
-  voices node and the master node (our limiter) are about 350 lines (`systems/mix/src/nodes/mod.rs`).
+  voices node and the master node (our limiter) are about 350 lines (`engine/systems/mix/src/nodes/mod.rs`).
 - **CPAL backend.** firewheel-cpal 0.12 requires cpal 0.18. cpal 0.18 can't link in the same dependency graph as
   the legacy app's and react's cpal 0.15, because both link `alsa-sys` (Cargo fails to resolve). raea-mixer therefore leaves
-  out Firewheel's backend and pulls the processor from its own cpal 0.15 callback (`systems/mix/src/live.rs`, about 60
+  out Firewheel's backend and pulls the processor from its own cpal 0.15 callback (`engine/systems/mix/src/live.rs`, about 60
   lines). It asks for 48 kHz and 256-frame blocks. Firewheel's default is 1024 frames (21 ms).
 - **Why 0.12 and not 0.14.** bevy_seedling 0.8 (released for Bevy 0.19, vendored for 0.20) pins Firewheel 0.12. One Firewheel for raea
   and Bevy matters more than the two point releases.
@@ -210,11 +210,11 @@ from Tone's docs run unchanged (sdk/raea/conformance/tone.test.tsx runs 18 of th
 - **What a frame emits.** The registry renders `ToneOut` in every composition once the module is imported. Each frame
   it emits the graph (`<audio data-tone-graph>`, the same every frame) and the events whose time falls in the last
   three frames (`<audio data-tone-evs>`). Both are ordinary elements: they bake, replay and seek like any other.
-- **Core side: the graph** (systems/tone/src/tonegraph.rs). Each instrument plays from its own pair of the voices node's 32
+- **Core side: the graph** (engine/systems/tone/src/tonegraph.rs). Each instrument plays from its own pair of the voices node's 32
   stereo outputs. Every other node (effects, Channel, Volume, Gain, Panner, buses, the Destination) is a ToneFx node
-  (systems/tone/src/fx/). Tone's connections are Firewheel edges; a ducked channel's key goes to its sidechain input.
+  (engine/systems/tone/src/fx/). Tone's connections are Firewheel edges; a ducked channel's key goes to its sidechain input.
   Instruments are mixer/src/tone.rs.
-- **Core side: the events** (systems/mix/src/score.rs `tone`). Each event fires once, by its key, on its own sample:
+- **Core side: the events** (engine/systems/mix/src/score.rs `tone`). Each event fires once, by its key, on its own sample:
   `round(t * 48000)`, not the frame's sample. Parameter ramps are sample-exact. LFOs run on the timeline's time (from
   the origin the node is given), so they're the same live and offline and stay right after a seek.
 
@@ -267,7 +267,7 @@ How a source is made and played:
   (no images, video or remote sound effects); Lyria stays in the code for older edits. Nothing in this work spent money: the fixtures' sounds come from SAO and TokenSynth (local) and the
   voice from macOS `say` at test time.
 - **Resolution.** The graph's sources are resolved by react (audio.rs `tone_of`): media paths through the media
-  folder, generated ones through the asset store (io/assets/src/lib.rs). A render makes an asset that isn't made yet;
+  folder, generated ones through the asset store (engine/io/assets/src/lib.rs). A render makes an asset that isn't made yet;
   live play only finds it, and an asset never made is left out (silent, with a note on stderr).
 - **Caching.** The store keys a make by everything that decides the bytes: the model, the prompt, the seed, and the
   params with sorted keys and whole numbers written as integers (a Tone graph's `seconds: 1` and an `<Audio>`'s
@@ -315,7 +315,7 @@ How a source is made and played:
 - **Ducking.** `buses.music.duck(buses.voice, {amount: -12, threshold: -45, attack: 0.04, release: 0.4})` puts the
   voice bus's output on the music bus's sidechain. A level detector (5 ms attack, 100 ms release on the key) takes
   the channel down by `amount` while the key is over the threshold, with the attack and release times on the gain.
-- **The master.** `<Mix lufs ceiling>` is measured on the core's own sound, Tone included (runtime/react/src/scene.rs
+- **The master.** `<Mix lufs ceiling>` is measured on the core's own sound, Tone included (engine/runtime/react/src/scene.rs
   `core_master`):
   1. bounce once without limiting;
   2. take the gain to the target loudness (media's `master_gained`);
@@ -331,7 +331,7 @@ How a source is made and played:
   - An instrument's `maxPolyphony` caps its voices; past it, the core steals the oldest with a 5 ms fade.
   - Round-robin over a set of samples is chosen by the frame (`frame % n`), so it is the same every run.
 - **Timelines.** Parts sit on the Transport, which starts at frame 0, and `Tone.Time("1m").toFrames(fps)` gives a bar
-  in frames, so cuts land on downbeats. Beats found in a music bed (engine/render/src/beats.rs, used by the mix lints) aren't
+  in frames, so cuts land on downbeats. Beats found in a music bed (engine/runtime/render/src/beats.rs, used by the mix lints) aren't
   yet fed to the Transport. A bed that is itself Tone needs no beat tracking.
 
 ## What the spikes measured
@@ -357,7 +357,7 @@ On the core (the default):
 | TokenSynth stems as clips (44.1 kHz, resampled in the voices) plus synth drums | 8.0 s | 0 | 0 | 0 | 0 | 27.5 |
 
 - So the play is the render's bounce, sample for sample, before the device. The mixer tests prove the same of the
-  graph in isolation (`systems/mix/src/offline.rs`). Played like a device, with an arbitrary origin, blocks of 1 to 700
+  graph in isolation (`engine/systems/mix/src/offline.rs`). Played like a device, with an arbitrary origin, blocks of 1 to 700
   frames and events sent ahead by varying margins, it gives the bounce with a worst difference of 0.0.
 - Getting there took six fixes, each found from the tap's report:
   1. The device clock has to run past CoreAudio's startup burst before the timeline is placed. Placed earlier, it
@@ -546,12 +546,12 @@ nothing writes a note without a precision any more).
 
 ## The classic mixer, retired
 
-The classic mixer (runtime/react/src/audio.rs `Engine::Classic`: a cpal callback of its own with its own voices and limiter,
+The classic mixer (engine/runtime/react/src/audio.rs `Engine::Classic`: a cpal callback of its own with its own voices and limiter,
 behind `RAEA_AUDIO_ENGINE=classic` and `raea_mixer::engine_is_firewheel()`) is gone, on Shane's call before CI's
 14-night audio streak was reached. The core was already the default for everything. With it went the switch, the
 classic branches in react's motion.rs, live.rs and play.rs and in raea-render's `sound_tl`, raea-render's `FedSound::Rows` fallback
 (`render_fed`'s sound is now the core's mastered bounce or nothing), the `audio:streak` CI gate and its script.
-The core's master node keeps its own copy of the limiter (systems/mix/src/nodes/mod.rs `Limiter`, with its tests). The caches
+The core's master node keeps its own copy of the limiter (engine/systems/mix/src/nodes/mod.rs `Limiter`, with its tests). The caches
 keyed by engine keep their `fw{version}-{build}` prefix, which still versions the core's master.
 
 Still on media's `mix`: raea-render's `stems` export and mixline.rs mix lanes with `lanes_tl` and `mastered`. They aren't a
@@ -583,7 +583,7 @@ leave media's `mix` with nothing to do for output.
   - Envelopes and Signals connected to parameters, and LFOs on instruments' parameters (LFOs on effects and channels,
     tempo automation, Transport loops, exponential ramps, Convolver, PitchShift and Tone's EQ3 are done: below).
   - A convolution Reverb, if the algorithmic one isn't enough.
-  - Feed engine/render/src/beats.rs's beats from a music bed to the Transport, for cuts on a generated bed's beats.
+  - Feed engine/runtime/render/src/beats.rs's beats from a music bed to the Transport, for cuts on a generated bed's beats.
 - **TokenSynth:** a Core ML or ONNX export, and fp16 weights (about 2 GB fewer). Render a Sampler's roots in one
   process; each note is a process today, mostly model loading.
 - **Meaning lane:** CLAP embeddings (512-d, 5 s windows or longer) and DAC tokens into the HDC sandwich, after their

@@ -92,7 +92,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   if [ ! -f "$edit" ]; then echo "SKIP  $name: not on this Mac ($p)"; skip=$((skip + 1)); continue; fi
   KIND=timeline
   CONF=""
-  eval "$(python3 bench/corpus/info.py "$edit")"
+  eval "$(python3 tools/bench/corpus/info.py "$edit")"
   slug=$(echo "$p" | tr '/~' '__' | tr -cd 'A-Za-z0-9_.-' | tail -c 120)
   L=/tmp/raea-corpus/logs/$slug
   mkdir -p "$L"

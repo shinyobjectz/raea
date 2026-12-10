@@ -43,7 +43,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let flow = dir.join("flow.json");
         std::fs::write(&flow, r#"{"flow":1,"steps":{"knock":{"op":"audio.sfx","in":{"prompt":"three firm knocks on a wooden door, close, dry room","seconds":2}}},"out":["knock"]}"#).unwrap();
-        // as engine/cli hands it over: the verb first
+        // as apps/cli hands it over: the verb first
         let args: Vec<String> = ["gen", "run", flow.to_str().unwrap(), "-o", dir.to_str().unwrap()].iter().map(|s| s.to_string()).collect();
         let out = super::generate(&args).unwrap();
         assert!(out.contains("local:sao"), "{out}");

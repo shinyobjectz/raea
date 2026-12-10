@@ -1427,7 +1427,7 @@
           },
           "library": true,
           "widgets": { "x-swatch": "raea_bench_swatch::Swatch::default()" },
-          "proof": "a page widget, not a Bevy plugin: drawn on a page, proved by bench/bridge/widget.tsx"
+          "proof": "a page widget, not a Bevy plugin: drawn on a page, proved by tools/bench/bridge/widget.tsx"
         }
       }
   }

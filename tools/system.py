@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The system register's checks (system/map.md). Run from any repo that has a system/ folder:
+"""The system register's checks (docs/system/map.md). Run from any repo that has a docs/system/ folder:
 
-  tools/system.sh check            every probe in system/broken.tsv: a fixed row whose probe fails is a regression
+  tools/system.sh check            every probe in docs/system/broken.tsv: a fixed row whose probe fails is a regression
                                    (exit 1); an open row whose probe passes must be marked fixed (exit 1); also the
-                                   census against system/census.max
+                                   census against docs/system/census.max
   tools/system.sh census           the special-case counts, by kind (agent-ergonomics' census)
-  tools/system.sh census --update  system/census.max rewritten to today's counts (refused if any count rose)
+  tools/system.sh census --update  docs/system/census.max rewritten to today's counts (refused if any count rose)
   tools/system.sh drift            what runs (each box's image) against main: commits behind, per box
   tools/system.sh list [open|fixed|unprobed]   the register's rows, briefly
 """
@@ -13,7 +13,7 @@ import json, os, re, subprocess, sys, pathlib
 
 ROOT = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                                    check=True).stdout.strip())
-SYS = ROOT / "system"
+SYS = ROOT / "docs" / "system"
 BROKEN, CENSUS_MAX = SYS / "broken.tsv", SYS / "census.max"
 
 
@@ -48,7 +48,7 @@ def check():
             print(f"system: {r['id']} came back (fixed, its probe fails): {r['what'][:160]}", file=sys.stderr)
             bad = 1
         elif status == "open" and code == 0:
-            print(f"system: {r['id']}'s probe passes: mark it fixed in system/broken.tsv:{r['line']}", file=sys.stderr)
+            print(f"system: {r['id']}'s probe passes: mark it fixed in docs/system/broken.tsv:{r['line']}", file=sys.stderr)
             bad = 1
     print(f"system: {counts['open']} open and probed, {counts['fixed']} fixed and guarded, "
           f"{counts['unprobed']} open without a probe yet")

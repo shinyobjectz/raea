@@ -12,7 +12,7 @@
 //                             handed to the writer by beat number; the writer rewrites the script (C's round, with the
 //                             editor's eye replaced by the exact checks)
 //   E  raea/story, then write B's checked story as story lines; the writer writes the script from it as a screenwriter
-//   bun bench/ab.ts [--samples 2] [--only id,id] [--out DIR] [--writer M] [--jobs 8] [--reuse RUN_DIR] [--arms A,C,B,D,E]
+//   bun tools/bench/ab.ts [--samples 2] [--only id,id] [--out DIR] [--writer M] [--jobs 8] [--reuse RUN_DIR] [--arms A,C,B,D,E]
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";

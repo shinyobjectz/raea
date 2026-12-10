@@ -9,7 +9,7 @@
 //     as React commits, and its props become attributes as React DOM would set them. document.createElement makes an
 //     element that goes onto the wire once it is connected (inserted under a connected, wired parent).
 //   - Geometry is read synchronously from a layout snapshot the host pushes after bevy_ui's layout each frame
-//     (runtime/js/src/dom.rs, `__ui_layout`). An element made this frame has no box until the next frame.
+//     (engine/runtime/js/src/dom.rs, `__ui_layout`). An element made this frame has no box until the next frame.
 //   - Events: the host delivers an input event to the nearest element that listens for it (src/host.rs `collect`).
 //     Here it becomes DOM events dispatched through real capture and bubble paths: the target is the deepest element
 //     under the pointer (hit-tested against the snapshot), the path runs up to document and window, and React's own

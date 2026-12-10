@@ -41,7 +41,7 @@ fn package_dir(game: &Path, home: &Path, name: &str, why: &str, add: &str) -> R<
         .ok_or_else(|| format!("a playable {why} with {name}, which this project doesn't have: `raea add {add}` in it"))
 }
 
-/// runtime/ecs as wasm (sdk/playable/ecs/build.sh), base64
+/// engine/runtime/ecs as wasm (sdk/playable/ecs/build.sh), base64
 fn ecs_wasm(home: &Path) -> R<String> {
     use base64::Engine;
     let f = home.join("sdk/playable/src/host/ecs.wasm");
@@ -240,7 +240,7 @@ mod tests {
         let out = std::process::Command::new("bash").arg(root.join("sdk/playable/ecs/from.sh")).output().expect("bash");
         let now = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let built = std::fs::read_to_string(root.join("sdk/playable/src/host/ecs.wasm.from")).unwrap_or_default();
-        assert_eq!(built.trim(), now, "runtime/ecs changed since ecs.wasm was built: bash sdk/playable/ecs/build.sh");
+        assert_eq!(built.trim(), now, "engine/runtime/ecs changed since ecs.wasm was built: bash sdk/playable/ecs/build.sh");
     }
 
     #[test]

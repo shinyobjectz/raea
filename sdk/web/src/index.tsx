@@ -10,7 +10,7 @@ import { Input } from "@raea/playable/host/input";
 import { Collector, UNDER3D_CSS, clearUnder3d } from "./collect";
 import { patchShaderModules } from "./wgsl";
 
-/** raea-web's engine, as wasm-bindgen exports it (engine/web: `import init, { Raea } from "./raea_web.js"`). */
+/** raea-web's engine, as wasm-bindgen exports it (engine/runtime/web: `import init, { Raea } from "./raea_web.js"`). */
 export interface RaeaEngine {
   frame(scene: string, clear: string | undefined, f: number): boolean;
   resize(width: number, height: number): void;

@@ -1,7 +1,7 @@
 // raea/world: a live game's TypeScript reaching the Bevy World its scene draws in (docs/bevy-ts.feature G16).
 // Every Bevy Remote Protocol method (world.query, world.get_components, world.mutate_components, world.spawn_entity,
 // world.trigger_event, a compiled-in plugin's methods such as avian3d/cast_ray...) on anything Reflect and
-// registered, through the same layer BevyApp programs and void's spaces use (engine/bevy-world). The game's step runs
+// registered, through the same layer BevyApp programs and void's spaces use (engine/runtime/bevy-world). The game's step runs
 // before the Engine updates and holds no handle on its World, so a call is queued: `send` gives a ticket, the Engine
 // runs it at the start of its next update, and its answer is there from the next frame on. An entity in params
 // (`entity`, `parent`, each of `entities`) may be a part's name (<Mesh name>, <Entity name>) or row id.

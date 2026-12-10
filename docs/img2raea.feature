@@ -134,8 +134,8 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
       Then it teaches the same method natively, credited to img2threejs (Apache-2.0: its NOTICE kept with what is
         adapted): the picture read into a spec of parts (ObjectSculptSpec's fields), then built in passes in raea's
         own vocabulary, each pass checked by `raea render --review` before the next
-      And raea's vocabulary for it: core/shape's CSG for hard surfaces, core/sdf for organic ones, core/grow for the
-        numerous (leaves, rocks, terrain), raea's standard material and systems/procmat for surfaces
+      And raea's vocabulary for it: engine/core/shape's CSG for hard surfaces, engine/core/sdf for organic ones, engine/core/grow for the
+        numerous (leaves, rocks, terrain), raea's standard material and engine/systems/procmat for surfaces
       And a picture's thing can come out as either: a three.js factory raea draws (IR7), or a raea part
 
     @needs
@@ -154,7 +154,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         indices, normals, uvs}"
       Then contact, `raea scene lint|explain` and `raea scene export` read it as its triangles, and export writes each
         such part as GLB (POSITION, NORMAL, TEXCOORD_0) and OBJ (v, vn, vt), without Manifold, as it needn't be closed
-      And 11-16: built on branch img2raea (core/shape/src/buffer.rs; raea-sys-mesh re-exports buffer_tris), unit tests
+      And 11-16: built on branch img2raea (engine/core/shape/src/buffer.rs; raea-sys-mesh re-exports buffer_tris), unit tests
         in core-shape and interchange pass; before it every such part stopped `raea scene` with "unexpected ':' in a
         shape"; the knife's end-to-end export waits for a raea rebuild
 
@@ -183,10 +183,10 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | things     | a mask and a name for each thing                                                  | SAM 2.1 (Apache-2.0), OWLv2 (Apache-2.0)   |
         | props      | each thing as a part at its depth and size                                        | img2raea (IR8), or an image-to-3D model    |
         | far away   | what has no depth worth building: a panorama or splat behind                      | <Environment>, <Splat> (raea make splat)        |
-        | light      | the sun's and sky's direction and colour, then exposure                           | the picture's shading; systems/light-meter |
+        | light      | the sun's and sky's direction and colour, then exposure                           | the picture's shading; engine/systems/light-meter |
         | contact    | nothing floats, sinks or clips                                                    | `raea scene lint`                          |
-      And what can be made procedurally is: terrain, rocks and trees by core/grow, grass by systems/grass, floors and
-        walls by systems/procmat, the picture giving their settings rather than their meshes
+      And what can be made procedurally is: terrain, rocks and trees by engine/core/grow, grass by engine/systems/grass, floors and
+        walls by engine/systems/procmat, the picture giving their settings rather than their meshes
 
   Rule: Where procedural tools, neural networks and measurement belong
 
@@ -196,14 +196,14 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | step                      | method                                          | model or tool                                   | licence                     |
         | parity score              | measure                                         | crop SSIM and RMSE now; LPIPS or DINO next      | ours                        |
         | a thing's mask            | neural                                          | SAM 2.1 (Core ML build exists)                  | Apache-2.0                  |
-        | a thing's name            | neural                                          | OWLv2; Apple Vision (systems/vision)            | Apache-2.0; system          |
+        | a thing's name            | neural                                          | OWLv2; Apple Vision (engine/systems/vision)            | Apache-2.0; system          |
         | depth, lens, normals      | neural                                          | MoGe-2 ViT-S; Depth Anything V2 Small, DA3 Small, Base, Mono-L, Metric-L | MIT; Apache-2.0 |
-        | parts of a thing          | procedural, fitted                              | core/shape CSG, core/sdf, core/grow             | ours                        |
+        | parts of a thing          | procedural, fitted                              | engine/core/shape CSG, engine/core/sdf, engine/core/grow             | ours                        |
         | a fit's settings          | search, judged by measure                       | render, score against the picture, adjust (CMA-ES or coordinate search) | ours |
         | a whole object's mesh     | neural, as a reference or a start               | TripoSG (geometry only, about 8 GB)             | MIT                         |
         | a character               | neural                                          | Idol (sheet3d's route, about 3 GB)              | as docs/character.feature   |
         | how close to the picture  | neural, as a critic                             | SigLIP 2 (on the CPU), silhouette IoU           | Apache-2.0; ours            |
-        | a surface's look          | procedural, fitted                              | systems/procmat's kinds, colours from the mask's lit pixels | ours           |
+        | a surface's look          | procedural, fitted                              | engine/systems/procmat's kinds, colours from the mask's lit pixels | ours           |
       And left out, by licence or size: Depth Anything V2 Base and Large and DA3 Large and Giant (CC BY-NC), Depth Pro
         and SHARP (research only), Hunyuan3D (not the EU, UK or South Korea), TRELLIS.2 (MIT but 24 GB: a reference to
         compare against, not a step), SAM 3D Objects (SAM Licence, no published memory, reported out of memory at 20 GB)

@@ -91,7 +91,7 @@ fn parse_set(s: &str) -> Result<Map<String, Value>, String> {
     Ok(m)
 }
 
-/// `raea make solid ...` and `raea make ...` (docs/goal.feature), the verbs that build a piece (engine/cli hands them
+/// `raea make solid ...` and `raea make ...` (docs/goal.feature), the verbs that build a piece (apps/cli hands them
 /// over), or None for another verb.
 pub fn verb(args: &[String]) -> Option<Result<String, String>> {
     match args.first().map(String::as_str) {

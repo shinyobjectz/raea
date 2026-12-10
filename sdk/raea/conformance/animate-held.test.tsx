@@ -1,4 +1,4 @@
-// An <Animate> that React renders once is still sampled on every frame by the engine (runtime/react animate.rs, which
+// An <Animate> that React renders once is still sampled on every frame by the engine (engine/runtime/react animate.rs, which
 // visits only the elements whose props changed and the animated ones). Runs where the release binary and ffmpeg are
 // built and on PATH.
 import { expect, test } from "bun:test";

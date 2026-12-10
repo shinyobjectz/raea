@@ -71,7 +71,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # each upper arm, forearm, thigh and shin). SOMA's files are in centimetres; raea's are in metres, Y up,
       # facing +Z. Replaces docs/skeleton.feature's game_engine rig and docs/character.md's principle 8.
       Then no new work on people names a game_engine joint
-      And the readers of the old names (sdk/character, sdk/body, systems/body, systems/grab, their tools and
+      And the readers of the old names (sdk/character, sdk/body, engine/systems/body, engine/systems/grab, their tools and
         tests) are moved to SOMA's names as one refactor, not through an alias layer (as SK0b did before)
       And the people built on the old rig are retired once a SOMA person renders in each scene that used one
 
@@ -83,7 +83,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # the palm; the thumb's are 1 to 3). A body made on the old rig (turbo, teal, the PSX people) still loads:
       # `joint` finds a SOMA name on it by its old one, the name helpers (side, mirror, finger) read both, and
       # a BVH map keyed by old names still maps. That fallback is the only place the old names stay, and it goes
-      # with the last old body (CH1's last line). systems/body's `Skeleton::joint` reads a SOMA name on an old
+      # with the last old body (CH1's last line). engine/systems/body's `Skeleton::joint` reads a SOMA name on an old
       # body the same way. A body named as CMU or Mixamo name theirs (LeftUpLeg, with LeftLeg the shin, which is
       # SOMA's thigh) is refused with a message rather than read wrong; the gitignored local "kid" example is
       # one. The conformance tests' stick body is on SOMA's names; 27 of the character test's 29 pass, the 2
@@ -183,7 +183,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # twist joints set (raea/character `withTwists`). 23 of the SDK's 27 tests pass; the four that don't are
       # the hand layer (the cup grasp, hands in the lap, finger IK), which needs SOMA's fingers and a shell.
       # Not moved yet: the old SDK (sdk/character: its matcher, items, ragdoll), the arms and hands in Rust
-      # (systems/grab's takes name the old joints), and the turbo suite's cases as checks.
+      # (engine/systems/grab's takes name the old joints), and the turbo suite's cases as checks.
       Then a body on SOMA walks where a path says from the library's captures
 
     Scenario: CH14. Locomotion is motion matching over that library
@@ -321,7 +321,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # (kimodo-torch): Python 3.11 by uv, PyTorch as uv picks it for the machine's driver, upstream's own pins for the
       # rest; then the same Kimodo-SOMA-RP-v1 checkpoint, LLM2Vec's two adapters, and Llama 3 8B Instruct in bf16 from
       # NousResearch's ungated copy, whose four weight files have Meta's SHA-256 (read with the account's access, 11-17)
-      # and are checked against it. The runner (systems/kimodo/torch/run.py, kept in the binary) calls Kimodo as its
+      # and are checked against it. The runner (engine/systems/kimodo/torch/run.py, kept in the binary) calls Kimodo as its
       # generate script does (post_processing=False) and hands back the sampler's features; decode.rs makes the clip,
       # so both backends write one file. The denoiser runs on CUDA with an NVIDIA GPU, else the CPU; the text encoder
       # beside it on a GPU of 18 GB or more, else the CPU (about 18 GB of memory, refused below 17). 11-17: the Rust
@@ -452,7 +452,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # part, lit evenly, seen close from the front, both sides and the back, the collar on the middle row): the
       # body, built in the head's neck colour, stood 8 levels of 255 lighter than the head's skin across the
       # collar at the front, 1 to 3 at the sides and back, and the line showed. `raea make clothes wear ... --head
-      # HEAD_DIR` (engine/cli/src/grade.ts) now writes the join into the body it dresses: the skin takes the
+      # HEAD_DIR` (apps/cli/src/grade.ts) now writes the join into the body it dresses: the skin takes the
       # head's neck colour, and each vertex under the collar takes the colour the head's own skin has above it
       # (head.json's ring colours, evened over five round the ring: one texel a vertex drew streaks), easing into
       # the neck colour 8 cm down, as vertex colours on body.glb. The step at the front is under 1 level, 1 to 4
@@ -770,7 +770,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
 
     @done
     Scenario: CH45b. `raea make clothes`: garments from words, by procedure, and worn
-      # 11-15. A shell verb (engine/cli/src/clothes.ts reads the words, wardrobe.ts does the work on the native raea;
+      # 11-15. A shell verb (apps/cli/src/clothes.ts reads the words, wardrobe.ts does the work on the native raea;
       # the Blender scripts are tools/clothes, shipped with a release). The first use fetches SOMA-X's two body files
       # at a fixed commit, checked by SHA-256, into raea's models folder (soma/, with the Apache-2.0 licence), and makes
       # SOMA's body folder and the mannequin's four views there once (18 s on this Mac). `make NAME "words" [--over

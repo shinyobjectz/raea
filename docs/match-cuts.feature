@@ -36,8 +36,8 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
         | crate | file                                     | lines | job |
         | -     | sdk/guides/craft/match-cuts/chain.ts     | 300   | the thirds, glyphs, hooks, shots and chain(); the plan checks (hooks, length, lands, glyph, motion, carry, hard, beats, bridge, montage, loop), each a function of the chain; where a point in the world falls on the frame; no raea imports, so bun and raea check's bundle both run it |
         | -     | sdk/guides/craft/match-cuts/plan.ts      | 60    | `bun plan.ts NAME.chain.ts [--only ID,ID]`: the plan checks on a chain file, one line each, exit 1 on a failure |
-        | -     | bench/direction/match-cuts/good.chain.ts | 80    | a short chain that uses every join: graphic, motion, eye on a beat, a FULL wipe, J and L sound bridges, a montage handing a circle on, a hard cut on a hit, and a loop back to the opening |
-        | -     | bench/direction/match-cuts/cheats.ts     | 120   | one cheat per plan check, each made from good.chain.ts by one change, which that check must fail |
+        | -     | tools/bench/direction/match-cuts/good.chain.ts | 80    | a short chain that uses every join: graphic, motion, eye on a beat, a FULL wipe, J and L sound bridges, a montage handing a circle on, a hard cut on a hit, and a loop back to the opening |
+        | -     | tools/bench/direction/match-cuts/cheats.ts     | 120   | one cheat per plan check, each made from good.chain.ts by one change, which that check must fail |
       Then every plan check passes on good.chain.ts and fails its own cheat, and no other check fails a cheat by accident
       And the checks Stay holds its chain to (twenty places aside: a film's own) are lands, glyph and length here
 
@@ -70,8 +70,8 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
       Given the plan
         | crate | file                                      | lines | job |
         | -     | sdk/guides/craft/match-cuts/thirds.ts     | 260   | landsOnThirds(chain): a raea/check system on the chain's cut frames; each hooked part projected through the frame's camera (or a text's box) and held to its place within a tolerance, FULL to a share of the frame; each chain cut a cut in the composition; J and L bridges' cues; the plan checks after the frames |
-        | -     | bench/direction/match-cuts/graybox.tsx    | 160   | a graybox of good.chain.ts's chain whose hooks sit where the chain says, and its cheats |
-        | -     | bench/direction/match-cuts/match-cuts.sh  | 120   | the plan cases, then raea check on the graybox (none found) and on each render cheat (some found), as asks.sh does |
+        | -     | tools/bench/direction/match-cuts/graybox.tsx    | 160   | a graybox of good.chain.ts's chain whose hooks sit where the chain says, and its cheats |
+        | -     | tools/bench/direction/match-cuts/match-cuts.sh  | 120   | the plan cases, then raea check on the graybox (none found) and on each render cheat (some found), as asks.sh does |
       Then each cheat fails: a hook off its place; one there mid-shot but gone by the cut; a hooked part renamed or
         gone; a cut off the chain's frame; a FULL that doesn't fill the frame; a part behind the camera; a hook that
         names no part; a J bridge's sound starting at the cut; an L bridge's sound stopping at it

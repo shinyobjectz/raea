@@ -46,7 +46,7 @@ pub(crate) fn report(o: &Opts, results: &[(Case, Outcome, f64)], chrome_version:
         "ui-parity {} ({}, {}), {} cases in {:.0} s, {} against {}\n\n{:<6} {:>6} {:>7} {:>8} {:>8} {:>10} {:>6}\n",
         if o.self_check { "self-check" } else { "run" },
         o.tier,
-        if o.self_check { "chrome" } else { o.engine.as_str() },
+        if o.self_check { "chrome" } else { "v8" },
         results.len(),
         secs,
         if o.self_check { "Chrome" } else { "raea-page-host" },

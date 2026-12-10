@@ -20,7 +20,7 @@
 # in the worktree's dist/ on the probe box.
 #
 # - A Mac cross check would need a Linux sysroot: twelve -sys crates' build scripts compile C (alsa, udev, fontconfig,
-#   sqlite, openh264, opus, oniguruma, ring, psm, rquickjs, wasmtime, raea-runtime-react's build.rs). So it is an
+#   sqlite, openh264, opus, oniguruma, ring, psm, wasmtime, raea-runtime-react's build.rs). So it is an
 #   after-land check on the probe box, not an L1 gate; a failure goes back to the lane that landed the commit.
 # - The commit goes over as a git bundle on `sprite exec` stdin (the probe box can't reach the private repo), cut
 #   against the commits the probe box already has. It is checked out in its own worktree (~/linux-check, target

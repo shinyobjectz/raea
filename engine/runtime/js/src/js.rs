@@ -1,6 +1,5 @@
-//! A page root's JS engine (docs/ts-native.feature P21): raea-runtime-jsengine's, JavaScriptCore on Apple and QuickJS
-//! elsewhere, with the natives a root's bundle talks to the host through, so nothing engine-specific reaches the host
-//! or the bundle.
+//! A page root's JS engine (docs/ts-native.feature P21): raea-runtime-jsengine's V8, with the natives a root's bundle
+//! talks to the host through, so nothing engine-specific reaches the host or the bundle.
 //!
 //! The natives every root gets before the prelude runs: `__ui_flush(json)` (a batch of ops), `__ui_emit(name, json)`
 //! (an ask), `__ui_call(id, name, json)` (a host call), `__ui_log(level, text)`, `__ui_now()` (ms since the process
@@ -10,7 +9,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-pub use raea_runtime_jsengine::{Arg, Engine, JsEngine, Upkeep, now_ms};
+pub use raea_runtime_jsengine::{Arg, JsEngine, Upkeep, now_ms};
 use raea_runtime_jsengine::{Native, Ret, arg, clock};
 
 /// What a root's JS handed the host since it was last drained.
@@ -26,9 +25,9 @@ pub struct Outbox {
 
 pub type Shared = Rc<RefCell<Outbox>>;
 
-/// A fresh `engine` whose natives write into `out`.
-pub fn start(engine: Engine, out: Shared) -> Result<Box<dyn JsEngine>, String> {
-    let mut js = engine.start()?;
+/// A fresh engine whose natives write into `out`.
+pub fn start(out: Shared) -> Result<Box<dyn JsEngine>, String> {
+    let mut js = raea_runtime_jsengine::start()?;
     let natives: [(&str, Native); 6] = [
         ("__ui_flush", {
             let o = out.clone();

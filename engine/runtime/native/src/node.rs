@@ -186,11 +186,10 @@ fn js_string(s: &str) -> String {
 }
 
 /// A file's ES module source: TypeScript transpiled, JSON as its default export, an ES module as it is, a CommonJS
-/// file through node.js's require (its module.exports the default export, its names named exports). JavaScriptCore's embedding API has no hook
-/// for import.meta, so two of its fields are written into the text: import.meta.main (Bun's and Node 24's), true in
-/// the entry (`entry`, js::run_node's) and false in what it imports, and import.meta.url, the file's own URL, which
-/// macOS 15's JavaScriptCore left undefined (a newer one gives the module's key): createRequire(import.meta.url) then
-/// looked for packages from "."
+/// file through node.js's require (its module.exports the default export, its names named exports). Two of
+/// import.meta's fields are written into the text, so a module reads them whatever the engine sets: import.meta.main
+/// (Bun's and Node 24's), true in the entry (`entry`, js::run_node's) and false in what it imports, and
+/// import.meta.url, the file's own URL (createRequire(import.meta.url) looks for packages from it)
 pub fn load(path: &Path, entry: bool) -> Result<String, String> {
     let abs = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     // file:///C:/... on Windows (until 0.1.8 file://C:\..., a URL with no path a fileURLToPath could read)

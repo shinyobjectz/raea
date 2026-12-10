@@ -1,6 +1,6 @@
-//! The shell's `js-exec` on raea's JS engine (raea-runtime-jsengine: JavaScriptCore on Apple, QuickJS elsewhere): a
-//! script, or code given inline, run as an ES module in a fresh engine on its own thread. TypeScript and TSX are
-//! transpiled in process by raea-modules (deno_ast: no bun, so the same on the iPhone); imports resolve only to files
+//! The shell's `js-exec` on raea's JS engine (raea-runtime-jsengine's V8): a script, or code given inline, run as an ES
+//! module in a fresh engine on its own thread. TypeScript and TSX are transpiled in process by raea-modules (deno_ast:
+//! no bun); imports resolve only to files
 //! inside the project; console goes to the command's stdout and stderr; native calls are limited to an allow-list (no
 //! filesystem outside the shell's own project, no network); a run past its time is terminated.
 //!
@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use raea_runtime_jsengine::{Arg, Engine, Fetch, Ret, clock, now_ms};
+use raea_runtime_jsengine::{Arg, Fetch, Ret, clock, now_ms};
 use crate::{R, s};
 
 /// What a run printed and how it ended.
@@ -75,7 +75,7 @@ fn out(a: &[String]) -> Result<Ret, String> {
 }
 
 /// A module's text with each import rewritten to the URL raea-modules resolves it to (the module it names loaded and
-/// kept for JavaScriptCore's fetch); an import that doesn't resolve stays, and fails as JavaScriptCore loads it.
+/// kept for the engine's fetch); an import that doesn't resolve stays, and fails as the engine loads it.
 fn rewrite(url: &str, js: &str) -> String {
     if NODE.with(|n| n.get()) {
         return rewrite_node(url, js);
@@ -102,7 +102,7 @@ fn rewrite(url: &str, js: &str) -> String {
 }
 
 /// js::run_node's rewrite: a builtin to its module, anything else resolved from the importing file's folder as Node
-/// resolves an import (node.rs), each module loaded as it's named; one that doesn't resolve fails as JavaScriptCore loads it
+/// resolves an import (node.rs), each module loaded as it's named; one that doesn't resolve fails as the engine loads it
 fn rewrite_node(url: &str, js: &str) -> String {
     // the importing file's folder, with %20 and the like decoded and a query (`?v=2`) left off
     let parsed = url::Url::parse(url).ok().filter(|u| u.scheme() == "file").and_then(|u| u.to_file_path().ok());
@@ -136,11 +136,11 @@ fn rewrite_node(url: &str, js: &str) -> String {
     .unwrap_or_else(|_| js.to_string())
 }
 
-/// Runs one of raea's own TypeScript tools (`script`, with `args`) as Node would, on JavaScriptCore, on its own thread:
+/// Runs one of raea's own TypeScript tools (`script`, with `args`) as Node would, on raea's V8, on its own thread:
 /// Node's core (node.rs: fs, path, os, crypto, child_process, process, Buffer), packages from node_modules, CommonJS
 /// through require, the process's whole environment. Trusted code: no sandbox, unlike `run`.
 pub fn run_node(script: &Path, args: &[String], stdin: String, timeout: Duration) -> Js {
-    // absolute and without `.` or `..` parts: JavaScriptCore names the entry by its normalized URL
+    // absolute and without `.` or `..` parts: the engine names the entry by its normalized URL
     let script = crate::node::lexical(&std::path::absolute(script).unwrap_or_else(|_| script.to_path_buf()));
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
     let argv: Vec<String> = ["raea".to_string(), script.display().to_string()].into_iter().chain(args.iter().cloned()).collect();
@@ -174,12 +174,11 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
     };
     LOADER.with(|l| *l.borrow_mut() = Some(loader));
     let t0 = Instant::now();
-    let mut c = match Engine::default().start() {
+    let mut c = match raea_runtime_jsengine::start() {
         Ok(c) => c,
         Err(e) => return Js { exit: 1, stdout: String::new(), stderr: format!("js-exec: {e}\n") },
     };
-    // a script running past the time is stopped by the engine (JavaScriptCore's watchdog, QuickJS's interrupt); the
-    // loop below checks the rest
+    // a script running past the time is stopped by the engine's watchdog; the loop below checks the rest
     c.time_limit(timeout);
     let natives: [(&str, raea_runtime_jsengine::Native); 2] = [("__raea_out", Box::new(out)), ("__raea_now", clock())];
     for (name, f) in natives {
@@ -221,7 +220,7 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
             l.resolve(&p.display().to_string(), &format!("file://{}/", cwd.display())).and_then(|id| l.load(&id)).map(|m| (m.url, m.source)).map_err(|r| r.to_string())
         }),
         Entry::Code { text, ts, dir } => {
-            // without `.` or `..` parts: JavaScriptCore names the entry by its normalized URL
+            // without `.` or `..` parts: the engine names the entry by its normalized URL
             let p = crate::node::lexical(&dir.join(if *ts { "[eval].ts" } else { "[eval].mjs" }));
             if *ts {
                 raea_modules::transpile(&p, text.clone()).map(|m| (format!("file://{}", p.display()), m.source)).map_err(|r| r.to_string())
@@ -231,7 +230,7 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
         }
     }
     .unwrap_or_else(|e| ("file:///[js-exec].mjs".to_string(), format!("throw new Error({:?});", e)));
-    // the URL as JavaScriptCore takes it ([eval].ts has brackets)
+    // the URL with its brackets escaped ([eval].ts has them), as a module's URL is written
     let url = url.replace('[', "%5B").replace(']', "%5D");
     let fetch: Fetch = Box::new(|url| {
         if let Some(why) = url.strip_prefix("raea:refused/") {

@@ -1,8 +1,8 @@
-//! The JS thread on raea's JS engine (raea-runtime-jsengine: JavaScriptCore on Apple, QuickJS elsewhere): the prelude,
-//! the shims, the bundle, then timers and Bevy's events.
+//! The JS thread on raea's JS engine (raea-runtime-jsengine's V8): the prelude, the shims, the bundle, then timers and
+//! Bevy's events.
 
 use super::*;
-use raea_runtime_jsengine::{Arg, Engine, Ret, arg, clock, now_ms};
+use raea_runtime_jsengine::{Arg, Ret, arg, clock, now_ms};
 
 /// `__raea_flush(json)`: a commit's ops to Bevy
 fn flush(a: &[String]) -> Result<Ret, String> {
@@ -70,7 +70,7 @@ pub(crate) fn js_thread(bundle: PathBuf, tx: Sender<Batch>, events: Receiver<Str
     };
     interactive_thread();
     js_runtime_starts();
-    let mut ctx = match Engine::default().start() {
+    let mut ctx = match raea_runtime_jsengine::start() {
         Ok(c) => c,
         Err(e) => {
             error!("raea-runtime-react: {e}");
@@ -101,13 +101,6 @@ pub(crate) fn js_thread(bundle: PathBuf, tx: Sender<Batch>, events: Receiver<Str
         *BUNDLE_ERROR.lock().unwrap() = Some(e);
         return;
     }
-    // RAEA_JSC_EDEN=N: a young collection after every Nth event's commit (1: each), at the frame's boundary, where the
-    // JS thread waits for the next frame anyway, so the collections JavaScriptCore would start on allocation, inside a
-    // frame's render, don't come
-    let eden_every: u64 = std::env::var("RAEA_JSC_EDEN").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
-    let mut delivered: u64 = 0;
-    let release_every: f64 = std::env::var("RAEA_JSC_RELEASE_S").ok().and_then(|v| v.parse().ok()).unwrap_or(5.0);
-    let mut released = Instant::now();
     let mut fault = raea_runtime_shared::DropFault::from_env();
     // the next timers call has a timer to run (an empty tick isn't work, #158): the bundle's, an event handler's, or one
     // that came due while the thread waited
@@ -155,25 +148,6 @@ pub(crate) fn js_thread(bundle: PathBuf, tx: Sender<Batch>, events: Receiver<Str
         state.delivered(!matches!(outcome, Some(Ok(n)) if n == 0.0));
         due = true;
         JS_NS.fetch_add(busy.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
-        // a young collection after the frame when RAEA_JSC_EDEN is set (off: each cost ~0.5 ms and held memory no
-        // flatter in pong; every 16th frame left 1 collection of 360 started by allocation inside a frame, where 71
-        // were, at 2.4 ms of the JS thread each), then the engine's upkeep (JavaScriptCore's GC timers), after the frame's commit is out (Bevy
-        // applies and presents it meanwhile): the timers start most collections, on the collector thread, while the
-        // JS thread waits for the next frame
-        delivered += 1;
-        if eden_every > 0 && delivered % eden_every == 0 {
-            let t = Instant::now();
-            ctx.collect_young();
-            EDEN_NS.fetch_add(t.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
-        }
-        ctx.idle();
-        // every few seconds, JavaScriptCore's free pages back to the system (RAEA_JSC_RELEASE_S; 0 never)
-        if release_every > 0.0 && released.elapsed().as_secs_f64() >= release_every {
-            if let Some(ms) = ctx.release_memory() {
-                RELEASE_NS.fetch_add((ms * 1e6) as u64, std::sync::atomic::Ordering::Relaxed);
-            }
-            released = Instant::now();
-        }
         if msg.is_none() {
             break;
         }

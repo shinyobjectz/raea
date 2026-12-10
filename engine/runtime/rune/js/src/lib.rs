@@ -1,8 +1,8 @@
-//! A bundled TSX app run in the host (R4a): raea-runtime-jsengine's engine (JavaScriptCore on Apple, QuickJS
-//! elsewhere) with the natives @raea/ui's wire.ts talks to a host through. What the JS hands the host (op batches, asks,
-//! calls) and what the host has for the JS (events, host events, layout snapshots) go back and forth until neither has
-//! anything left: `Js::pump`, against a `Host` (the headless session, or a window's page, R7a). JS time is the host's
-//! clock: virtual headless, so a run is the same every time.
+//! A bundled TSX app run in the host (R4a): raea-runtime-jsengine's engine (V8) with the natives @raea/ui's wire.ts
+//! talks to a host through. What the JS hands the host (op batches, asks, calls) and what the host has for the JS
+//! (events, host events, layout snapshots) go back and forth until neither has anything left: `Js::pump`, against a
+//! `Host` (the headless session, or a window's page, R7a). JS time is the host's clock: virtual headless, so a run is
+//! the same every time.
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use raea_io_net_calls::{CALLS, Net};
-use raea_runtime_jsengine::{Arg, Engine, JsEngine, Native, Ret, arg};
+use raea_runtime_jsengine::{Arg, JsEngine, Native, Ret, arg};
 use serde_json::{Value, json};
 
 use raea_rune_page::page::{Out, Page};
@@ -125,7 +125,7 @@ impl Js {
         let now = Rc::new(Cell::new(0.0));
         let logs: Rc<RefCell<Vec<String>>> = Rc::default();
         let refused: Refused = Rc::default();
-        let mut js = Engine::default().start()?;
+        let mut js = raea_runtime_jsengine::start()?;
         let push = |a: &Rc<RefCell<Asks>>, f: fn(&mut Asks, &[String])| -> Native {
             let a = a.clone();
             Box::new(move |x| {

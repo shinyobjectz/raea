@@ -1,5 +1,5 @@
-//! raea's one native-call layer. TypeScript running on JavaScriptCore (raea render, run and test, the iPhone
-//! probes, the host app's composition scripts) reaches Rust through one function, `__raea_call(name, json) -> json`; every
+//! raea's one native-call layer. TypeScript running on raea's V8 (raea render, run and test, the host app's
+//! composition scripts) reaches Rust through one function, `__raea_call(name, json) -> json`; every
 //! name it can call is registered here once, with the TypeScript types of its arguments and answer, by whichever crate
 //! implements it (raea-runtime-react's solids, worlds and coders; the sandbox's commands; the web shims' own calls below). A
 //! host links the crates it wants and calls their `register()`; `typescript()` writes the types the SDK imports, so a
@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-/// `__raea_call` and the web shims on a JS engine (raea-runtime-jsengine: JavaScriptCore on Apple, QuickJS elsewhere)
+/// `__raea_call` and the web shims on raea's JS engine (raea-runtime-jsengine's V8)
 pub mod host;
 
 /// The web shims' source (plain JS, run once per context after the host's own prelude), for either engine: the globals
@@ -118,8 +118,8 @@ fn web_calls() -> Vec<Call> {
             Ok(std::env::var(s(v, "name")?).map(Value::String).unwrap_or(Value::Null))
         })),
         mk("host.has", "{ name: string }", "boolean", "whether this host answers a native call", Arc::new(|v| Ok(json!(has(s(v, "name")?))))),
-        mk("host.platform", "{}", "\"macos\" | \"ios\" | \"linux\" | \"windows\" | \"other\"", "the host's platform", Arc::new(|_| {
-            Ok(json!(if cfg!(target_os = "ios") { "ios" } else if cfg!(target_os = "macos") { "macos" } else if cfg!(target_os = "linux") { "linux" } else if cfg!(windows) { "windows" } else { "other" }))
+        mk("host.platform", "{}", "\"macos\" | \"linux\" | \"windows\" | \"other\"", "the host's platform", Arc::new(|_| {
+            Ok(json!(if cfg!(target_os = "macos") { "macos" } else if cfg!(target_os = "linux") { "linux" } else if cfg!(windows) { "windows" } else { "other" }))
         })),
         mk("web.random", "{ n: number }", "string", "n random bytes (the OS's), base64", Arc::new(|v| {
             let n = v.get("n").and_then(Value::as_u64).ok_or("n: a count")? as usize;

@@ -1,20 +1,11 @@
-//! The JS engine, behind one trait (docs/ports.feature PT0b): JavaScriptCore on Apple (the system's engine, nothing
-//! shipped), QuickJS everywhere else (rquickjs: a C engine that builds wherever Bevy does, wasm included). Every raea
-//! host that runs JS (js-exec and the Node shim in raea-native, a page's roots in raea-runtime-js, React's thread in
-//! raea-runtime-react) runs it through this, so a bundle runs the same on each engine: the host evaluates scripts,
-//! calls globals by name with strings and numbers, and installs its natives as Rust functions.
-//!
-//! Which engine a host gets: `Engine::default()`, JavaScriptCore on Apple unless the `portable` feature is on (it
-//! forces QuickJS, so the portable path is tested on a Mac), QuickJS elsewhere; `BEVY_TSX_ENGINE=jsc|quickjs` picks one
-//! of those compiled in at run time.
+//! raea's JS engine, V8 (the `v8` crate, src/v8host.rs), behind one trait (docs/decisions/one-js-engine.md). Every
+//! raea host that runs JS (js-exec and the Node shim in raea-native, a page's roots in raea-runtime-js, React's thread
+//! in raea-runtime-react, a Rune app in raea-rune-js) runs it through this: the host evaluates scripts, calls globals
+//! by name with strings and numbers, and installs its natives as Rust functions. `start()` gives a host its engine.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
-#[cfg(target_vendor = "apple")]
-pub mod jsc;
-#[cfg(any(feature = "portable", not(target_vendor = "apple")))]
-mod quickjs;
 mod upkeep;
 mod v8host;
 pub use upkeep::{Upkeep, inspect};
@@ -73,7 +64,7 @@ pub type Fetch = Box<dyn Fn(&str) -> Result<String, String>>;
 /// A JS engine with one global scope, used from the thread that made it. Calls into it run its promise jobs
 /// (microtasks) before they return.
 pub trait JsEngine {
-    /// The engine's name, for logs and benchmarks ("jsc", "quickjs").
+    /// The engine's name, for logs and benchmarks ("v8").
     fn name(&self) -> &'static str;
     /// `name` on the global object, a function backed by `f`.
     fn native(&mut self, name: &str, f: Native) -> Result<(), String>;
@@ -89,27 +80,14 @@ pub trait JsEngine {
     /// `stopped` recognizes.
     fn time_limit(&mut self, limit: std::time::Duration);
     /// A garbage collection now (between frames, or when a run is done with its garbage).
-    fn collect(&mut self) {}
-    /// A young-generation collection now, where the engine has one (JavaScriptCore): true when it ran.
-    fn collect_young(&mut self) -> bool {
-        false
-    }
-    /// The engine's free pages given back to the system now, where it keeps them (JavaScriptCore): the call's ms.
-    fn release_memory(&mut self) -> Option<f64> {
-        None
-    }
-    /// Between frames: the engine's own upkeep (JavaScriptCore's GC timers live on the thread's run loop).
-    fn idle(&mut self) {}
-    /// What its heap holds now, as one JSON object, for the heap log (Upkeep): JavaScriptCore's statistics (its size and
-    /// objects counted by type), QuickJS's memory usage. None where the engine can't say.
-    fn heap(&mut self) -> Option<String> {
-        None
-    }
+    fn collect(&mut self);
+    /// What its heap holds now, as one JSON object, for the heap log (Upkeep): V8's heap statistics.
+    fn heap(&mut self) -> String;
 }
 
-/// Whether `error` is a run stopped by its time limit (JavaScriptCore's watchdog, QuickJS's interrupt).
+/// Whether `error` is a run stopped by its time limit (the watchdog's terminate_execution).
 pub fn stopped(error: &str) -> bool {
-    error.contains("JavaScript execution terminated") || error.contains("interrupted")
+    error.contains("JavaScript execution terminated")
 }
 
 /// What a watched promise settled to: None while pending, Ok when fulfilled, Err(its reason and stack) when rejected.
@@ -131,43 +109,9 @@ pub fn watch(js: &mut dyn JsEngine, global: &str) -> Result<Watch, String> {
     Ok(cell)
 }
 
-/// The engines this build has.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Engine {
-    /// V8 (the `v8` crate), every platform's default
-    V8,
-    /// JavaScriptCore (Apple only)
-    Jsc,
-    /// QuickJS (rquickjs)
-    QuickJs,
-}
-
-impl Default for Engine {
-    /// BEVY_TSX_ENGINE's engine, even one this build doesn't have (its `start` says so, rather than another engine
-    /// running in its place), else the platform's.
-    fn default() -> Self {
-        match std::env::var("BEVY_TSX_ENGINE").as_deref() {
-            Ok("jsc") => return Engine::Jsc,
-            Ok("quickjs") => return Engine::QuickJs,
-            _ => {}
-        }
-        Engine::V8
-    }
-}
-
-impl Engine {
-    /// A fresh engine with no natives yet.
-    pub fn start(self) -> Result<Box<dyn JsEngine>, String> {
-        match self {
-            Engine::V8 => Ok(Box::new(v8host::V8::new()?)),
-            #[cfg(target_vendor = "apple")]
-            Engine::Jsc => Ok(Box::new(jsc::Jsc::new())),
-            #[cfg(any(feature = "portable", not(target_vendor = "apple")))]
-            Engine::QuickJs => Ok(Box::new(quickjs::Quick::new()?)),
-            #[allow(unreachable_patterns)]
-            other => Err(format!("this build has no {other:?} engine")),
-        }
-    }
+/// A fresh engine with no natives yet.
+pub fn start() -> Result<Box<dyn JsEngine>, String> {
+    Ok(Box::new(v8host::V8::new()?))
 }
 
 #[cfg(test)]
@@ -176,9 +120,10 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    /// Every engine compiled in gives the same answers: natives in and out, a call's number, what a script throws.
-    fn same(engine: Engine) {
-        let mut js = engine.start().unwrap();
+    /// Natives in and out, a call's number, what a script throws.
+    #[test]
+    fn natives() {
+        let mut js = start().unwrap();
         let seen = Rc::new(RefCell::new(Vec::new()));
         let s = seen.clone();
         js.native("note", Box::new(move |a| {
@@ -201,8 +146,9 @@ mod tests {
     }
 
     /// ES modules through the host's fetch, their completion watched, and a run stopped by its time limit.
-    fn modules(engine: Engine) {
-        let mut js = engine.start().unwrap();
+    #[test]
+    fn modules() {
+        let mut js = start().unwrap();
         let seen = Rc::new(RefCell::new(Vec::new()));
         let s = seen.clone();
         js.native("note", Box::new(move |a| {
@@ -243,9 +189,9 @@ mod tests {
         assert!(stopped(&e), "{}: {e}", js.name());
     }
 
-    /// What a composition formats, as JavaScriptCore formats it (#169: QuickJS had no Intl, so these threw on Windows
-    /// and Linux): numbers, money, percents and compact counts, dates in a zone, plural rules, relative times, lists,
-    /// and words sorted. Each case is [expression, JavaScriptCore's answer].
+    /// What a composition formats (#169: these threw on Windows and Linux when the engine there had no Intl): numbers,
+    /// money, percents and compact counts, dates in a zone, plural rules, relative times, lists, and words sorted. Each
+    /// case is [expression, its answer].
     const INTL: [(&str, &str); 14] = [
         ("(1234567.891).toLocaleString('en-US')", "1,234,567.891"),
         ("(1234567.891).toLocaleString('de-DE')", "1.234.567,891"),
@@ -263,9 +209,10 @@ mod tests {
         ("['b', 'a', 'B', '\\u00e1'].sort((x, y) => x.localeCompare(y)).join(',')", "a,\u{e1},b,B"),
     ];
 
-    /// Each INTL case's answer on `engine`, or what it threw
-    fn intl(engine: Engine) -> Vec<String> {
-        let mut js = engine.start().unwrap();
+    /// Each INTL case's answer, or what it threw.
+    #[test]
+    fn intl() {
+        let mut js = start().unwrap();
         let seen = Rc::new(RefCell::new(Vec::new()));
         let s = seen.clone();
         js.native("note", Box::new(move |a| {
@@ -276,37 +223,6 @@ mod tests {
         for (expr, _) in INTL {
             js.eval(&format!("try {{ note({expr}) }} catch (e) {{ note('threw ' + e) }}"), "intl.js").unwrap();
         }
-        seen.take()
-    }
-
-    #[cfg(any(feature = "portable", not(target_vendor = "apple")))]
-    #[test]
-    fn quickjs_formats_as_javascriptcore_does() {
-        let got = intl(Engine::QuickJs);
-        assert_eq!(got, INTL.map(|(_, want)| want.to_string()));
-        // and on a Mac, as the engine there does
-        #[cfg(target_vendor = "apple")]
-        assert_eq!(got, intl(Engine::Jsc));
-    }
-
-    #[test]
-    fn v8() {
-        same(Engine::V8);
-        modules(Engine::V8);
-        assert_eq!(intl(Engine::V8), INTL.map(|(_, want)| want.to_string()));
-    }
-
-    #[cfg(target_vendor = "apple")]
-    #[test]
-    fn jsc() {
-        same(Engine::Jsc);
-        modules(Engine::Jsc);
-    }
-
-    #[cfg(any(feature = "portable", not(target_vendor = "apple")))]
-    #[test]
-    fn quickjs() {
-        same(Engine::QuickJs);
-        modules(Engine::QuickJs);
+        assert_eq!(seen.take(), INTL.map(|(_, want)| want.to_string()));
     }
 }

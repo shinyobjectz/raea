@@ -75,8 +75,6 @@ struct Opts {
     self_check: bool,
     bevy: PathBuf,
     chrome: Option<PathBuf>,
-    /// raea-runtime-js's JS engine for the Bevy side: jsc or quickjs
-    engine: String,
     /// wpt: the raea whose `shots` draws the Bevy side, and the WPT checkout (else tools/bench/wpt/fetch.sh's)
     motion: PathBuf,
     wpt: Option<PathBuf>,
@@ -102,7 +100,6 @@ fn parse() -> Result<Opts, String> {
         self_check: false,
         bevy: repo().join("target/release/raea-page-host"),
         chrome: None,
-        engine: "jsc".into(),
         motion: repo().join("target/release/raea"),
         wpt: None,
         page: "blitz".into(),
@@ -122,7 +119,6 @@ fn parse() -> Result<Opts, String> {
             "--self" => o.self_check = true,
             "--bevy" => o.bevy = PathBuf::from(next(&mut i)?),
             "--chrome" => o.chrome = Some(PathBuf::from(next(&mut i)?)),
-            "--engine" => o.engine = next(&mut i)?,
             "--motion" => o.motion = PathBuf::from(next(&mut i)?),
             "--page" => o.page = next(&mut i)?,
             "--wpt" => o.wpt = Some(PathBuf::from(next(&mut i)?)),
@@ -134,7 +130,7 @@ fn parse() -> Result<Opts, String> {
 }
 
 fn usage() -> &'static str {
-    "usage: ui-parity run|calibrate|list [--only TEXT]... [--tier quick|full] [--jobs N] [--out DIR] [--self] [--bevy BIN] [--chrome BIN] [--engine jsc|quickjs]\n       ui-parity wpt [--area NAME]... [--only TEXT]... [--tier quick|full] [--jobs N] [--out DIR] [--chrome BIN] [--motion BIN] [--page blitz] [--wpt DIR]   (src/wpt.rs)\n       ui-parity app [--only TEXT]... [--out DIR] [--bevy BIN] [--chrome BIN] [--engine jsc|quickjs]   (src/app.rs: apps/app's screens; RAEA_PARITY_APP=DIR for a copy of it)"
+    "usage: ui-parity run|calibrate|list [--only TEXT]... [--tier quick|full] [--jobs N] [--out DIR] [--self] [--bevy BIN] [--chrome BIN]\n       ui-parity wpt [--area NAME]... [--only TEXT]... [--tier quick|full] [--jobs N] [--out DIR] [--chrome BIN] [--motion BIN] [--page blitz] [--wpt DIR]   (src/wpt.rs)\n       ui-parity app [--only TEXT]... [--out DIR] [--bevy BIN] [--chrome BIN]   (src/app.rs: apps/app's screens; RAEA_PARITY_APP=DIR for a copy of it)"
 }
 
 #[derive(Clone, Debug)]
@@ -330,7 +326,7 @@ fn run_case(c: &Case, o: &Opts, browser: &mut chrome::Browser, dir: &Path) -> Ou
         } else {
             // a frame page's files, at "/" for the page's <iframe> loads (raea-page's FrameNet)
             let env = if c.frame { vec![("RAEA_PAGE_ROOT", bundle.join("bevy-root").into_os_string())] } else { vec![] };
-            let mut h = bevy::Host::launch(&o.bevy, &bundle.join("bevy.js"), dir, W, H, &o.engine, None, &env).map_err(|e| format!("bevy: {e}"))?;
+            let mut h = bevy::Host::launch(&o.bevy, &bundle.join("bevy.js"), dir, W, H, None, &env).map_err(|e| format!("bevy: {e}"))?;
             h.a11y = c.a11y;
             sides.push(Side::Bevy(h));
         }
@@ -338,10 +334,6 @@ fn run_case(c: &Case, o: &Opts, browser: &mut chrome::Browser, dir: &Path) -> Ou
         let mut sa = a.read(browser)?;
         catch_up(b, sa.now);
         let sb = b.read(browser).map_err(|e| format!("bevy: {e}"))?;
-        // the engine asked for is the one that ran (a build without QuickJS would quietly run JavaScriptCore)
-        if let Side::Bevy(h) = b && !h.engine.is_empty() && h.engine != o.engine {
-            return Err(format!("harness: asked for the {} engine but the bundle ran on {} (build raea-page-host with --features portable)", o.engine, h.engine));
-        }
         out.note("mount", &sa, &sb, &diff(&sa, &sb));
         for (i, step) in c.steps.iter().enumerate() {
             let evs = inputs(step, &sa)?;
@@ -446,13 +438,13 @@ fn main() {
     };
     let code = match o.cmd.as_str() {
         "run" | "list" => run(o),
-        "app" => chrome_bin(&o).and_then(|chrome| app::run(app::Opts { out: o.out.clone(), chrome, bevy: o.bevy.clone(), engine: o.engine.clone(), only: o.only.clone(), app: std::env::var_os("RAEA_PARITY_APP").map(PathBuf::from).unwrap_or_else(|| repo().join("apps/app")) })),
+        "app" => chrome_bin(&o).and_then(|chrome| app::run(app::Opts { out: o.out.clone(), chrome, bevy: o.bevy.clone(), only: o.only.clone(), app: std::env::var_os("RAEA_PARITY_APP").map(PathBuf::from).unwrap_or_else(|| repo().join("apps/app")) })),
         "wpt" => chrome_bin(&o).and_then(|chrome| wpt::run(wpt::Opts { tier: o.tier, jobs: o.jobs, out: o.out, chrome, motion: o.motion, wpt: o.wpt, only: o.only, areas: o.areas, page: o.page })),
         "calibrate" => {
             // every case Chrome against Chrome (identical by construction: each must pass, the calibration cases as
             // they expect), then the calibration cases against the page host, as they expect
             let base = o.out.clone();
-            let cross = Opts { cmd: "run".into(), only: vec!["calib/".into()], areas: vec![], tier: "full".into(), jobs: o.jobs, out: base.join("cross"), self_check: false, bevy: o.bevy.clone(), chrome: o.chrome.clone(), engine: o.engine.clone(), motion: o.motion.clone(), wpt: None, page: o.page.clone() };
+            let cross = Opts { cmd: "run".into(), only: vec!["calib/".into()], areas: vec![], tier: "full".into(), jobs: o.jobs, out: base.join("cross"), self_check: false, bevy: o.bevy.clone(), chrome: o.chrome.clone(), motion: o.motion.clone(), wpt: None, page: o.page.clone() };
             let r1 = run(Opts { cmd: "run".into(), self_check: true, out: base.join("self"), ..o });
             let r2 = run(cross);
             match (r1, r2) {

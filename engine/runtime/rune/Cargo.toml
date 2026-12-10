@@ -27,8 +27,6 @@ png = "0.18"
 [features]
 # Rune over Bevy (T6c): `run app.js --draw bevy` and `--headless app.js --draw bevy`
 bevy = ["dep:raea-rune-bevy", "dep:bevy"]
-# QuickJS beside JavaScriptCore on a Mac (BEVY_TSX_ENGINE=quickjs picks it): the portable engine tested here
-portable = ["raea-rune-js/portable"]
 
 [dev-dependencies]
 # the tests bundle their apps as raea does (engine/runtime/bundle/lib app.rs), with nothing of Bevy in their tree

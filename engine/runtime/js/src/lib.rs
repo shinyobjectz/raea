@@ -1,9 +1,9 @@
-//! raea-runtime-js: TypeScript running natively in a Bevy app, under raea's Blitz page (engine/runtime/blitz). What's here is the
-//! part the page and raea-runtime-react build on: the JS engines (src/js: JavaScriptCore on Apple, QuickJS elsewhere; the
-//! `portable` feature forces QuickJS, and `BEVY_TSX_ENGINE=jsc|quickjs` picks at run time), native calls
-//! (src/calls.rs), the World API from engine/runtime/bevy-world (src/world.rs), bundling (src/bundle.rs), fetches (src/net.rs,
+//! raea-runtime-js: TypeScript running natively in a Bevy app, under raea's Blitz page (engine/runtime/blitz). What's
+//! here is the part the page and raea-runtime-react build on: the JS engine (src/js: V8), native calls (src/calls.rs),
+//! the World API from engine/runtime/bevy-world (src/world.rs), bundling (src/bundle.rs), fetches (src/net.rs,
 //! src/html_page.rs), and video and audio decoding (src/media_html.rs). Canvas 2D, the accessibility records, images,
-//! offscreen targets and the 3D view element are systems (engine/systems/canvas, engine/systems/a11y, engine/systems/page).
+//! offscreen targets and the 3D view element are systems (engine/systems/canvas, engine/systems/a11y,
+//! engine/systems/page).
 //!
 //! Its bevy_ui host (elements as bevy_ui nodes, with their controls, svg, layout snapshot and painter) went in the
 //! overhaul (docs/overhaul.md, 10-27): no app mounted it after docs/blitz-bevy.feature B5d, since every page is Blitz's.
@@ -25,7 +25,7 @@ pub mod world;
 use bevy::prelude::*;
 
 pub use calls::{Answer, HostCalls, SpaceActions};
-pub use js::{Engine, JsEngine};
+pub use js::JsEngine;
 
 /// The frame number a page's script reads (`__ui_frame`), set by the app before anything is delivered in a frame.
 #[derive(Resource, Default)]

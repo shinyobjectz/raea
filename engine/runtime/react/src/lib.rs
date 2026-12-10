@@ -1,4 +1,4 @@
-//! React on JavaScriptCore inside Bevy (docs/bevy.feature, B2-B3). A JS thread owns the context and runs a bundle
+//! React on V8 inside Bevy (docs/bevy.feature, B2-B3). A JS thread owns the context and runs a bundle
 //! (React, react-reconciler, bevy-react's bridge, the app); each React commit arrives as one op batch (bevy-react's
 //! wire protocol) over a channel, and a Bevy system applies it to entities: every host element an entity, the tree as
 //! Bevy's hierarchy, its kind, props and text as components. No deno_core: raea's context provides `__bevyHost` itself.
@@ -177,8 +177,7 @@ impl Plugin for ReactPlugin {
             .name("raea-runtime-react js".into())
             .spawn(move || {
                 layout::ASK.with(|a| *a.borrow_mut() = Some(js_ask));
-                // JavaScriptCore on Apple (the system's engine, the JIT on with the entitlement tools/link-jit.sh signs in),
-                // QuickJS elsewhere
+                // V8 (raea-runtime-jsengine), its JIT allowed on a Mac by the entitlement tools/link-jit.sh signs in
                 js_thread(bundle, tx, out_rx, js_state)
             })
             .expect("the JS thread");
@@ -229,11 +228,6 @@ pub fn interactive_thread() {
     }
 }
 
-/// Nanoseconds the JS thread spent giving JavaScriptCore's free pages back (RAEA_JSC_RELEASE_S).
-pub static RELEASE_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// Nanoseconds the JS thread spent in young collections after frames (RAEA_JSC_EDEN), reported by the playtest.
-pub static EDEN_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 pub static APPLY_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 pub static FLUSH_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// Rust allocations (count, bytes) applying React's ops on Bevy's side, and taking a flush's batch on the JS thread

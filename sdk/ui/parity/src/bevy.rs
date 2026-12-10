@@ -22,8 +22,6 @@ pub struct Host {
     last: u64,
     pending_wait: u32,
     req: u64,
-    /// the JS engine the probe reports (jsc, quickjs)
-    pub engine: String,
     /// read the accessibility tree too (P16)
     pub a11y: bool,
     /// how long (ms) Chrome's page ran between its previous read and this one: this side's JS clock runs at least as
@@ -104,8 +102,7 @@ fn tw_css(bundle: &Path) -> std::ffi::OsString {
 impl Host {
     /// The host running `bundle` headless at `w`x`h`, once its first frame has ended, with the page's stylesheet `css`
     /// (else the corpus's tw.css above the bundle) and `env` over the corpus's own (RAEA_PAGE_ROOT: src/app.rs).
-    #[allow(clippy::too_many_arguments)]
-    pub fn launch(bin: &Path, bundle: &Path, dir: &Path, w: u32, h: u32, engine: &str, css: Option<std::ffi::OsString>, env: &[(&str, std::ffi::OsString)]) -> Result<Host, String> {
+    pub fn launch(bin: &Path, bundle: &Path, dir: &Path, w: u32, h: u32, css: Option<std::ffi::OsString>, env: &[(&str, std::ffi::OsString)]) -> Result<Host, String> {
         let port = free_port()?;
         let name = bin.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let log = dir.join(format!("{name}.log"));
@@ -119,15 +116,13 @@ impl Host {
             cmd.arg("--css").arg(&css);
         }
         let child = cmd
-            // raea-runtime-js's engine: JavaScriptCore or QuickJS (the build must have it: --features portable)
-            .env("BEVY_TSX_ENGINE", engine)
             .envs(env.iter().map(|(k, v)| (*k, v)))
             .stdin(Stdio::null())
             .stdout(Stdio::from(f.try_clone().map_err(|e| e.to_string())?))
             .stderr(Stdio::from(f))
             .spawn()
             .map_err(|e| format!("launching {}: {e}", bin.display()))?;
-        let mut h_ = Host { child, port, log, last: 0, pending_wait: 0, req: 0, engine: String::new(), a11y: false, catch_up: 0.0, js_prev: 0.0 };
+        let mut h_ = Host { child, port, log, last: 0, pending_wait: 0, req: 0, a11y: false, catch_up: 0.0, js_prev: 0.0 };
         let t = Instant::now();
         loop {
             if let Ok(Some(st)) = h_.child.try_wait() {
@@ -151,7 +146,7 @@ impl Host {
         format!("page.{name}")
     }
 
-    /// The probe's `parity.read`: the trace, the JS engine and its clock.
+    /// The probe's `parity.read`: the trace and the JS clock.
     fn parity_read(&mut self) -> Result<Value, String> {
         self.req += 1;
         brp(self.port, "page.action+watch", json!({"req": format!("parity-{}", self.req), "name": "parity.read"}), Duration::from_secs(20))
@@ -219,7 +214,6 @@ impl Host {
         let tr = self.parity_read()?;
         self.req += 1;
         let shot = brp(self.port, &self.m("frame_png+watch"), json!({"req": format!("parity-png-{}", self.req)}), Duration::from_secs(20))?;
-        self.engine = tr["value"]["engine"].as_str().unwrap_or("").to_string();
         let png = base64::engine::general_purpose::STANDARD.decode(shot["png"].as_str().unwrap_or("")).map_err(|e| e.to_string())?;
         let png = image::load_from_memory(&png).map_err(|e| e.to_string())?.to_rgba8();
         let nodes = tree["nodes"].as_array().cloned().unwrap_or_default().iter().filter_map(|n| Some((n["id"].as_str()?.to_string(), bevy_node(n)))).collect();

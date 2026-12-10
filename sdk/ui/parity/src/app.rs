@@ -19,7 +19,6 @@ pub struct Opts {
     pub out: PathBuf,
     pub chrome: PathBuf,
     pub bevy: PathBuf,
-    pub engine: String,
     pub only: Vec<String>,
     pub app: PathBuf,
 }
@@ -167,7 +166,7 @@ pub fn run(o: Opts) -> Result<i32, String> {
             let at = json!({ "hash": format!("#{hash}"), "href": format!("http://localhost/#{hash}"), "origin": "http://localhost", "protocol": "http:", "host": "localhost", "hostname": "localhost", "port": "", "pathname": "/", "search": "" });
             std::fs::write(&bundle, format!("globalThis.location ??= {at};\n{FRAME_CLOCK}\n{stand_in};\n{js}"))
                 .map_err(|e| e.to_string())?;
-            let mut h = bevy::Host::launch(&o.bevy, &bundle, &dir, W, H, &o.engine, Some(css.clone()), &[("RAEA_PAGE_ROOT", public.clone())]).map_err(|e| format!("bevy: {e}"))?;
+            let mut h = bevy::Host::launch(&o.bevy, &bundle, &dir, W, H, Some(css.clone()), &[("RAEA_PAGE_ROOT", public.clone())]).map_err(|e| format!("bevy: {e}"))?;
             let mut sb = h.read(SETTLE).map_err(|e| format!("bevy: {e}"))?;
             if let Some(pr) = press {
                 let (x, y) = point(&sb, pr)?;

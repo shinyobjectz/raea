@@ -107,7 +107,7 @@ pub fn mount(world: &mut World, w: u32, h: u32, code: &str, preamble: &[String],
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn root_on(world: &mut World, page: Entity, nodes: Nodes, w: u32, h: u32, preamble: &[String], code: &str, frame: Option<Frame>) -> R<Root> {
     let out: Shared = Default::default();
-    let js = raea_runtime_js::js::start(raea_runtime_js::js::Engine::default(), out.clone())?;
+    let js = raea_runtime_js::js::start(out.clone())?;
     let mut scripts: Vec<(String, String)> = vec![
         (raea_runtime_js::js::PRELUDE.to_string(), "prelude.js".into()),
         (format!("globalThis.__ui_viewport = {{ w: {w}, h: {h}, dpr: 1 }}; globalThis.__ui_fonts = true;"), "viewport.js".into()),

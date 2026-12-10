@@ -313,8 +313,6 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
     }
     report["offscreen"] = serde_json::json!(true);
     report["open_ms"] = serde_json::json!(open_ms);
-    report["release_ms_total"] = serde_json::json!(raea_runtime_react::RELEASE_NS.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1e6);
-    report["eden_ms_total"] = serde_json::json!(raea_runtime_react::EDEN_NS.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1e6);
     if let Some((gain, ceiling)) = run.live.as_ref().and_then(|l| l.game_gain()) {
         report["game_master"] = serde_json::json!({"gain_db": gain, "ceiling_dbtp": ceiling});
     }

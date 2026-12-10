@@ -35,9 +35,9 @@ network = ["raea-render/network", "raea-native/net"]
 raea-runtime-plugins = { path = "../plugins" }
 raea-runtime-view = { path = "../view" }
 raea-io-assets = { path = "../../io/assets" }
-# the one native-call layer (registry, generated types, the V8 binding and web shims)
+# the one native-call layer (registry, generated types and web shims)
 raea-native = { path = "../native", default-features = false }
-# the JS engine React runs on (JavaScriptCore on Apple, QuickJS elsewhere)
+# the JS engine React runs on (V8)
 raea-runtime-jsengine = { path = "../jsengine" }
 # the one BRP layer (engine/runtime/bevy-world): shared.rs reads and writes React's values through it (B3 H4)
 raea-bevy-world = { path = "../bevy-world" }

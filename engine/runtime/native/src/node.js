@@ -1,4 +1,4 @@
-// Node's core for raea's own tools on JavaScriptCore (node.rs): fs, path, os, crypto, child_process, process, Buffer
+// Node's core for raea's own tools on raea's V8 (node.rs): fs, path, os, crypto, child_process, process, Buffer
 // and the modules libraries probe for, over one native (__raea_node), plus a synchronous require for CommonJS. Only
 // what raea's tools and the packages they load use; anything else throws, naming itself.
 (function (g) {

@@ -1,8 +1,8 @@
 //! V8 through the `v8` crate (Deno's rusty_v8): the one engine on every platform (docs/decisions/one-js-engine.md).
 //! One isolate and one context per engine, used from the thread that made it. Natives are closures the engine owns,
 //! reached from V8 through an External; promise jobs run (an explicit microtask checkpoint) after every eval, call and
-//! module, as JavaScriptCore does at the end of its outermost call. A run longer than the time limit is terminated by a
-//! watchdog thread, per entry into JS, as JavaScriptCore's execution time limit is.
+//! module, so a host sees a call's jobs done when it returns. A run longer than the time limit is terminated by a
+//! watchdog thread, per entry into JS.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -132,7 +132,7 @@ impl V8 {
             match f(tc) {
                 Some(v) if !tc.has_caught() => Ok(v),
                 // what it threw, as text: an Error's stack (its message first), any other value as String(v); a run the
-                // watchdog stopped as JavaScriptCore names it, which `stopped` recognizes
+                // watchdog stopped as "JavaScript execution terminated", which `stopped` recognizes
                 _ if tc.has_terminated() => Err("JavaScript execution terminated".into()),
                 _ => Err(match (tc.stack_trace().filter(|s| s.is_string()), tc.exception()) {
                     (Some(stack), _) => stack.to_rust_string_lossy(tc),
@@ -204,7 +204,7 @@ fn compile_module<'s>(scope: &mut v8::PinScope<'s, '_>, src: &str, url: &str) ->
 }
 
 /// Imports name their modules by URL already (the host rewrote them); one relative to its importer is joined to its
-/// folder, as the other engines did.
+/// folder.
 fn joined(base: &str, name: &str) -> String {
     if !name.starts_with('.') {
         return name.to_string();
@@ -383,8 +383,8 @@ impl JsEngine for V8 {
 
     fn module(&mut self, url: &str, src: &str, fetch: Fetch, global: &str) -> Result<(), String> {
         self.loader.borrow_mut().fetch = Some(fetch);
-        // a module that won't compile or load fails here; JavaScriptCore rejects its promise instead. Both end as a
-        // rejected promise kept as `global`, so the host watches one thing
+        // a module that won't compile or load fails here, one that throws while it runs rejects its promise: both end
+        // as a rejected promise kept as `global`, so the host watches one thing
         let loaded = self.run(|scope| {
             let m = compile_module(scope, src, url)?;
             m.instantiate_module(scope, resolve)?;
@@ -412,9 +412,9 @@ impl JsEngine for V8 {
         self.isolate.low_memory_notification();
     }
 
-    fn heap(&mut self) -> Option<String> {
+    fn heap(&mut self) -> String {
         let s = self.isolate.get_heap_statistics();
-        Some(format!(
+        format!(
             r#"{{"totalHeapSize":{},"usedHeapSize":{},"heapSizeLimit":{},"totalPhysicalSize":{},"mallocedMemory":{},"externalMemory":{},"nativeContexts":{}}}"#,
             s.total_heap_size(),
             s.used_heap_size(),
@@ -423,6 +423,6 @@ impl JsEngine for V8 {
             s.malloced_memory(),
             s.external_memory(),
             s.number_of_native_contexts()
-        ))
+        )
     }
 }

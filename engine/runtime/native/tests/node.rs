@@ -1,4 +1,4 @@
-//! Node's core on JavaScriptCore (js::run_node): a TypeScript script using fs, path, os, crypto, child_process,
+//! Node's core on raea's V8 (js::run_node): a TypeScript script using fs, path, os, crypto, child_process,
 //! process and Buffer, an ES module package resolved through package.json's exports, and a CommonJS package (imported,
 //! and required from inside another), each result what Node gives.
 #![cfg(feature = "modules")]

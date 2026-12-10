@@ -3,7 +3,7 @@ name = "raea-native"
 version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
-description = "raea's one native-call layer: the registry every host links (raea, the sandbox, the host app), the TypeScript types made from it, and the web shims bundles expect on JavaScriptCore"
+description = "raea's one native-call layer: the registry every host links (raea, the sandbox, the host app), the TypeScript types made from it, and the web shims bundles expect on raea's JS engine"
 
 [lib]
 name = "raea_native"
@@ -14,8 +14,6 @@ default = ["net"]
 net = ["raea-io-shell/net"]
 # js-exec and the module seam: the agent's TS/TSX transpiled in process (raea-modules, deno_ast) and run as ES modules
 modules = ["dep:raea-modules"]
-# QuickJS on Apple too, in place of JavaScriptCore (BEVY_TSX_ENGINE=quickjs): the Linux path tested on a Mac
-portable = ["raea-runtime-jsengine/portable"]
 
 [dependencies]
 dunce = "1"
@@ -33,5 +31,5 @@ base64 = "0.22"
 flate2 = "1"
 raea-modules = { path = "../modules", optional = true }
 
-# the JS engines (JavaScriptCore on Apple, QuickJS elsewhere) that js-exec, the Node shim and host::install run on
+# the JS engine (V8) that js-exec, the Node shim and host::install run on
 raea-runtime-jsengine = { path = "../jsengine" }

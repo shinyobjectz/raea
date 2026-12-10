@@ -15,8 +15,6 @@ name = "raea-page-host"
 path = "src/main.rs"
 
 [features]
-# the page on QuickJS (raea-runtime-js's portable engine) in place of JavaScriptCore
-portable = ["raea-runtime-js/portable"]
 # raea's window on screen (--window: the desktop app, docs/app.feature AP5/AP6); the benches and tests stay headless
 window = ["bevy/bevy_winit", "dep:raea-runtime-plugins", "raea-page-window/window", "raea-page-ax/window"]
 

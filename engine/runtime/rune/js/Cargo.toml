@@ -15,7 +15,3 @@ raea-io-net-calls = { path = "../../../io/net/calls" }
 raea-io-os = { path = "../../../io/os" }
 raea-runtime-jsengine = { path = "../../jsengine" }
 serde_json = "1"
-
-[features]
-# QuickJS beside JavaScriptCore on a Mac (BEVY_TSX_ENGINE=quickjs picks it)
-portable = ["raea-runtime-jsengine/portable"]

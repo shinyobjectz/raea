@@ -33,6 +33,9 @@ impl Side {
     }
 }
 
+/// an arm's roles (shoulder, elbow, wrist) and a leg's (hip, knee, ankle), for `limb`
+pub const ARM: [&str; 3] = ["Arm", "ForeArm", "Hand"];
+pub const LEG: [&str; 3] = ["Leg", "Shin", "Foot"];
 pub const FINGERS: [&str; 5] = ["thumb", "index", "middle", "ring", "pinky"];
 
 #[derive(Clone, Debug)]
@@ -138,14 +141,14 @@ impl Skeleton {
         Some([self.joint(&names[0])?, self.joint(&names[1])?, self.joint(&names[2])?])
     }
 
-    /// shoulder, elbow, wrist
-    pub fn arm(&self, s: Side) -> Option<[usize; 3]> {
-        self.three(["Arm", "ForeArm", "Hand"].map(|n| s.named(n)))
+    /// a limb's three joints on a side, by role: ["Arm", "ForeArm", "Hand"] or ["Leg", "Shin", "Foot"]
+    pub fn limb(&self, s: Side, roles: [&str; 3]) -> Option<[usize; 3]> {
+        self.three(roles.map(|n| s.named(n)))
     }
 
-    /// hip, knee, ankle
-    pub fn leg(&self, s: Side) -> Option<[usize; 3]> {
-        self.three(["Leg", "Shin", "Foot"].map(|n| s.named(n)))
+    /// shoulder, elbow, wrist
+    pub fn arm(&self, s: Side) -> Option<[usize; 3]> {
+        self.limb(s, ARM)
     }
 
     /// a finger's three phalanges, knuckle first: SOMA's 2 to 4 for a finger (its 1 is the bone in the palm), 1 to 3

@@ -49,7 +49,7 @@ pub fn stoop(skel: &Skeleton, own: &Pose, w: &Posed, face: Vec3, low: f32, amoun
         }
         // the feet stay where they stand, turned as they were, the knees going forward
         for s in Side::BOTH {
-            let Some([a, b, c]) = skel.leg(s) else { continue };
+            let Some([a, b, c]) = skel.limb(s, raea_sys_body::rig::LEG) else { continue };
             // the knees a little out, as they bend; well out when a low thing sits between the feet (`spread`)
             let pole = face + left * ((0.25 + 1.2 * spread.clamp(0.0, 1.0)) * s.sign());
             pose = two_bone(skel, &pose, [a, b, c], w.pos[c], ArmOptions { pole: Some(pole), end: Some(w.rot[c]), ..Default::default() }).pose;

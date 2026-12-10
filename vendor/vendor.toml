@@ -16,12 +16,6 @@ kind = "patch"
 reason = "AAC priming written as an edit list; AV1 av1C read decoder_model_info only with timing info (rav1e streams were refused); H.265 hvcC from the SPS's RBSP, so Main10 is declared 10-bit"
 exit = "a muxide release with the edit list and the hvcC RBSP read (0.5.0 has the AV1 fix); then move to it and drop the copy"
 
-[trustmark]
-path = "vendor/trustmark"
-upstream = "crates.io:0.4.0"
-kind = "patch"
-reason = "ort 2.0 rc.13 builder errors wrapped in an ort::Result closure; residual() split out of encode so one residual is scaled once and added to many frames; benches and dev files dropped"
-exit = "an adobe/trustmark release on ort rc.13 with a residual API"
 
 [bevy_seedling]
 path = "vendor/bevy_seedling"

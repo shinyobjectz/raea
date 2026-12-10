@@ -19,7 +19,7 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
         | not ours | the Metal driver, CoreAudio, dyld and ObjC autorelease pools allocate on their own schedule |
       And so RSS measures the OS's bookkeeping, not raea's behaviour: ZeroHeap's gate counts allocations instead
 
-  Rule: Smoke test, 2026-10-18: worth trying (sdk/react/bench/zeroheap: step_bench.js, gc_log.py)
+  Rule: Smoke test, 2026-10-18: worth trying (sdk/react/bench/zeroheap's step_bench.js and gc_log.py, removed 12-09; in git history)
     Scenario: What GC costs a live game today (pong, 60 s, JSC_logGC, load ~38)
       Then 186 collections (185 eden, 1 full), 3 a second; pause total 116.6 ms, so 0.016 ms a frame on average; eden
         pause p50 0.55 ms, max 5.22 ms; 122 KB of garbage freed a frame

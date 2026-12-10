@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { BevyApp } from "raea/bevy";
 import { B, captured, joint, oldName, somaName, flatHand, withFingers, len, lookAt, palmAt, plant, pose, qaxis, qrot, reach, rest, softElbows, sub, twoBone, type Skeleton } from "raea/character";
-import { readBvh, readClips, retarget, writeClips } from "raea/clip";
+import { readClips, writeClips } from "raea/clip";
 import { before, libraryPose, libraryTable, mirror, motionLibrary, perform, planFloor, route, stateMix, through, walkPlan } from "raea/matching";
 import { applyEffect, clipMeans, learnEffect, mirrorEffect, mixEffects } from "raea/effects";
 import { styleOf } from "raea/style";
@@ -15,7 +15,7 @@ import { motionLint } from "raea/lint";
 import { obstacleDistance } from "raea/things";
 import { defineRoom, type LaidRun, type Plan } from "raea/room";
 import type { Vec3 } from "../src/3d";
-import { mirrorX, names, skel, stickBvh } from "./stick";
+import { mirrorX, names, skel, stickClip } from "./stick";
 
 const at = (n: string) => joint(skel, n);
 const near = (a: Vec3, b: Vec3, tol: number) => expect(len(sub(a, b))).toBeLessThan(tol);
@@ -103,14 +103,8 @@ describe("goals", () => {
 });
 
 describe("clips", () => {
-  const b = readBvh(stickBvh(361));
-  const clip = retarget(skel, b, { name: "walk" });
-  test("a BVH reads its joints and frames", () => {
-    expect(b.joints.length).toBe(skel.joints.length);
-    expect(b.frames.length).toBe(361);
-  });
-  test("retargeting onto the same skeleton keeps the walk's pace", () => {
-    // (3 s at 30 fps, both ends: a BVH's T-pose frames are trimmed by pose, not by a skipped first frame)
+  const clip = stickClip("walk", 3);
+  test("a clip plays its walk at its pace", () => {
     expect(clip.frames).toBe(91);
     const d = clip.root[(clip.frames - 1) * 3 + 2] - clip.root[2];
     expect(d / ((clip.frames - 1) / 30)).toBeCloseTo(1.1, 2);
@@ -138,7 +132,7 @@ describe("routes and performances", () => {
     }
   });
   test("a performance arrives where it is sent and is the same every time", () => {
-    const walk = retarget(skel, readBvh(stickBvh(1201)), { name: "walk" }), stand = retarget(skel, readBvh(stickBvh(361, 120, true)), { name: "stand" });
+    const walk = stickClip("walk", 10), stand = stickClip("stand", 3, true);
     const clips = readClips(JSON.parse(JSON.stringify(writeClips(skel, [walk, stand]))));
     const lib = motionLibrary(skel, clips);
     const spec = { at: [0, 0, 0] as Vec3, facing: 0, steps: [{ walk: [[0, 0], [0, 2.5]] as [number, number][] }, { wait: 0.5 }] };
@@ -148,7 +142,7 @@ describe("routes and performances", () => {
     expect(JSON.stringify(a.pose(40))).toBe(JSON.stringify(b.pose(40)));
   });
   test("planted feet stay put while they stand, and a walk asked faster than the library's skates less for the pace match", () => {
-    const walk = retarget(skel, readBvh(stickBvh(1201)), { name: "walk" }), stand = retarget(skel, readBvh(stickBvh(361, 120, true)), { name: "stand" });
+    const walk = stickClip("walk", 10), stand = stickClip("stand", 3, true);
     const lib = motionLibrary(skel, readClips(JSON.parse(JSON.stringify(writeClips(skel, [walk, stand])))));
     const spec = { at: [0, 0, 0] as Vec3, facing: 0, steps: [{ walk: [[0, 0], [0, 3], [2, 4]] as [number, number][], speed: 1.2 }, { wait: 0.5 }] };
     const free = perform(lib, spec, { pin: false, gaze: false }), planted = perform(lib, spec, { gaze: false, trace: true, quiet: true });
@@ -176,7 +170,7 @@ describe("routes and performances", () => {
 });
 
 describe("the library's table, styles and effects", () => {
-  const walk = retarget(skel, readBvh(stickBvh(1201)), { name: "walk" }), stand = retarget(skel, readBvh(stickBvh(361, 120, true)), { name: "stand" });
+  const walk = stickClip("walk", 10), stand = stickClip("stand", 3, true);
   const clips = readClips(JSON.parse(JSON.stringify(writeClips(skel, [walk, stand]))));
   test("a stored table loads the library it was written from", () => {
     const a = motionLibrary(skel, clips, { weights: { feet: 0.7 } });
@@ -207,7 +201,7 @@ describe("the library's table, styles and effects", () => {
     expect(mirrorEffect(skel, mirrorEffect(skel, e)).posture).toEqual(e.posture);
   });
   test("an act step plays its clip with its anchor over the spot, along the way it faces", () => {
-    const hop = retarget(skel, readBvh(stickBvh(481)), { name: "hop" });
+    const hop = stickClip("hop", 4);
     const cl = readClips(JSON.parse(JSON.stringify(writeClips(skel, [walk, stand, hop]))));
     const lib = motionLibrary(skel, cl, { locomotion: ["walk", "stand"], actions: ["hop"] });
     const p = perform(lib, { at: [0, 0, 0], facing: Math.PI / 2, steps: [
@@ -239,7 +233,7 @@ describe("the library's table, styles and effects", () => {
 
 describe("items", () => {
   test("a thing picked up is in hand while held and ends where it is put down", () => {
-    const walk = retarget(skel, readBvh(stickBvh(1201)), { name: "walk" }), stand = retarget(skel, readBvh(stickBvh(361, 120, true)), { name: "stand" });
+    const walk = stickClip("walk", 10), stand = stickClip("stand", 3, true);
     const lib = motionLibrary(skel, readClips(JSON.parse(JSON.stringify(writeClips(skel, [walk, stand])))));
     const items = { cup: { at: [1.2, 0.55, 0.3] as Vec3, size: [0.07, 0.09, 0.07] as Vec3 } };
     const plan = planItems(lib, { at: [0, 0, 0], facing: Math.PI / 2 }, items, [{ pick: "cup" }, { place: "cup", at: [0.2, 0.7, 2] }]);
@@ -255,7 +249,7 @@ describe("items", () => {
     expect(live.held("cup", live.frames - 1)).toBe(false);
   });
   const itemLib = () => {
-    const walk = retarget(skel, readBvh(stickBvh(1201)), { name: "walk" }), stand = retarget(skel, readBvh(stickBvh(361, 120, true)), { name: "stand" });
+    const walk = stickClip("walk", 10), stand = stickClip("stand", 3, true);
     return motionLibrary(skel, readClips(JSON.parse(JSON.stringify(writeClips(skel, [walk, stand])))));
   };
   test("a thrown thing lands where it was thrown, a ball in a bin stays there, a dropped thing falls onto what is under it", () => {
@@ -359,7 +353,7 @@ describe("CharacterPlugin", () => {
 
   test("a goal on an entity is performed by the plugin: its pose each frame is the performance's, and so are its joints", async () => {
     const { CharacterPlugin, CharacterPose, goal, poseAt, registerMotion } = await import("@raea/character/plugin");
-    const walk = retarget(skel, readBvh(stickBvh(1201)), { name: "walk" }), stand = retarget(skel, readBvh(stickBvh(361, 120, true)), { name: "stand" });
+    const walk = stickClip("walk", 10), stand = stickClip("stand", 3, true);
     const lib = motionLibrary(skel, readClips(JSON.parse(JSON.stringify(writeClips(skel, [walk, stand])))));
     registerMotion("stick", lib);
     const spec = { at: [0, 0, 0] as Vec3, facing: 0, steps: [{ walk: [[0, 0], [0, 2.5]] as [number, number][] }, { wait: 0.5 }] };

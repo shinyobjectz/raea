@@ -38,14 +38,6 @@ its hands, feet, gaze and seat on the scene's real things, said in the scene's c
   - `sit: { at: SEAT_TOP }` gives a static seated pose.
   - `weight` (0..1) eases all of them in or out.
   - The back leans toward the hands until they're in easy reach; `lean: false` keeps it upright.
-- Motion capture: retarget CMU's BVH files onto the body once:
-  `bun sdk/raea/tools/retarget.ts media/characters/kid/skeleton.json clips.json walk=16_15.bvh sit=113_15.bvh@1.4-6`
-  (cgspeed's conversion, free for any use; the subject index is in `~/.cache/raea-mocap/cmu/index/all.tsv`). Then
-  `clipPose(readClips(clips).get("walk")!, frame / fps, { loop: true })` gives the pose at any moment.
-- Other skeletons retarget through a joint map: `retarget.ts SKELETON OUT --map sdk/raea/tools/maps/100style.json
-  NAME=Neutral_FW.bvh@5.5-45`. 100STYLE (CC BY 4.0, credit it in a NOTICE) is 100 walking styles at 60 fps; its
-  `LeftShoulder` is the upper arm and `LeftCollar` the collarbone. Fetch single files from its zip by HTTP ranges rather
-  than the whole 1.5 GB (the example's styles.json holds Neutral, Elated, HandsInPockets and Old).
 - Motion matching (`raea/matching`) walks a body where the scene says:
   - `const lib = motionLibrary(kid, readClips(clips), { locomotion: [...walks, turns, standing], sit: { clip, down, sat, up } })`
   - `const perf = perform(lib, { at, facing, frames, steps })`. Steps are `{ walk: route(from, to, footprints, { bounds }), face }`, `{ wait: s, face }` and `{ sit: seat, for: s }`.
@@ -61,29 +53,26 @@ its hands, feet, gaze and seat on the scene's real things, said in the scene's c
   - `perf.step(frame)` says which step a frame is in (`walk`, `wait`, `sit`), with seconds since and left, and null
     after the steps: ease a hand goal in while the body waits (`{ hands: { R: { at: HANDLE } }, look: HANDLE }`).
 
-- The motion library (`~/.cache/raea-mocap/lib/kid`, built by `bun sdk/raea/tools/library.ts`): 100STYLE's 100
-  styles (forward walk `STYLE_FW` and stand `STYLE_ID`) and 1,347 CMU clips (everyday actions, runs, jumps;
-  `cCLIP`), 8.6 hours, with `index.json` (what each clip is), a `.table.json` per clip file (the matcher's per-frame
-  table: pass them as `motionLibrary(..., { table: [...] })` and nothing is worked out at load), `styles.json` and
-  `effects.json`. Copy the clip files a scene uses next to its edit (the bundler sees only the edit's folder).
+- The motion library is a folder of clip files on the body's skeleton, one folder a source
+  (`LIB/<source>/*.json`). `bun sdk/raea/tools/library.ts index LIB` writes `index.json` (what each clip is), `tables`
+  a `.table.json` per clip file (the matcher's per-frame table: pass them as `motionLibrary(..., { table: [...] })` and
+  nothing is worked out at load), `styles` its `styles.json`, and `db` the one motion database (`motion.db`). Copy the
+  clip files a scene uses next to its edit (the bundler sees only the edit's folder).
 - A walk in a state: `perform(lib, { ..., state: "Old" }, { effects })`. A state is a style's name (`Old`,
   `LimpLeft`, `Zombie`), a state's (`sad`, `happy`, `angry`, `proud`, `tired`, `drunk`, `scared`, `crouched`,
   `limp-left`, `walking-stick`; `STATES` in `raea/effects`), a mix (`{ sad: 0.6, "limp-left": 0.8 }`) or measurements
   (`{ trunkPitch: 25, headPitch: 30 }`), on the spec or per step. The matcher picks the library's own frames of the
   style where it has them, at the style's pace; `effects` (`effects.json`) lays what they lack over them (posture,
-  amplitude, cadence learned from 100STYLE against its Neutral; asymmetries, so a limp, are kept per side). For a
-  crouch use `crouched` (CMU subject 136's crouched walk), not 100STYLE's `Crouched`, which is only a bent walk (its hips
-  drop 4%, a real crouch's 13-16%).
+  amplitude, cadence learned by `learnEffect` from a style's walk against a neutral one; asymmetries, so a limp, are
+  kept per side).
 - Style measurements (`raea/style`): `styleOf(skel, clip, f0, f1)` gives 23 readable numbers for a stretch
   (speed, cadence, arm swing per side, trunk and head pitch, shoulder raise, knee bend, bounce, sway, asymmetry,
   energy, jerk); `nearestStyles(table, { trunkPitch: 25 })` searches a table of them.
-- Actions through a course: `motionLibrary(..., { actions: ["c127_25"] })`, then a step `{ act: "c127_25", anchor,
-  at: [x, z], face }` plays the clip with its moment over the obstacle (`anchor`) at the spot, along `face`. Lay the
-  course out from what each capture clears: `fitAction(kid, clip, "hurdle" | "box" | "duck" | "dive" | "gap")` gives
-  the anchor, the run-up and run-out speeds and distances, and the obstacle's place and height. The walks between
-  carry the speed through: `{ walk, speed, enter: fit.vOut, leave: next.vIn }`. CMU subject 127 is an obstacle run
-  (hurdle 127_25-28, run over a box 127_33-36, duck under 127_29-32, dive and roll 127_23-24, runs, quick stops);
-  49_04-05 leap a gap. `examples/character/course.tsx` is a side-scrolling course.
+- Actions through a course: `motionLibrary(..., { actions: [CLIP] })`, then a step `{ act: CLIP, anchor, at: [x, z],
+  face }` plays the clip with its moment over the obstacle (`anchor`) at the spot, along `face`. Lay the course out
+  from what each clip clears: `fitAction(body, clip, "hurdle" | "box" | "duck" | "dive" | "gap")` gives the anchor, the
+  run-up and run-out speeds and distances, and the obstacle's place and height. The walks between carry the speed
+  through: `{ walk, speed, enter: fit.vOut, leave: next.vIn }`.
 - Clothes are made for SOMA's body with `raea make clothes`, never modelled by hand:
   - `raea make clothes make tee --plain --set shirt.length=1.5 --colour "#e8e2d6"` sews one: a sewing pattern cut to
     SOMA, draped on the body and baked, for nothing, in about 20 seconds. `--plain` starts from a plain
@@ -135,9 +124,8 @@ const ph = perf.phase(frame), on = ph?.stage === "sat" ? Math.min(1, ph.since / 
 The skeleton is MakeHuman's game_engine rig, raea's one character skeleton (an Anny body's and a psx person's
 alike): 22 joints for the body and 30 for the fingers, each joint's rest frame the world's, standing in the body's own
 A-pose. The skin is bound to those same joints with MakeHuman's own weights, so body.glb's bones are the skeleton's
-joints by name and a pose turns them directly. A capture's own joint names are read once, through its map
-(sdk/raea/tools/maps), when its clips are retargeted onto the body. So a clip retargets joint by joint, and the
-goals are analytic: two-bone IK, soft over the last 3% of reach so pinned feet don't snap the knees. A performance is
+joints by name and a pose turns them directly. A clip is made on that same skeleton, so it plays joint by joint, and
+the goals are analytic: two-bone IK, soft over the last 3% of reach so pinned feet don't snap the knees. A performance is
 simulated once from frame 0 for its spec, and each frame reads its pose, so a render and a live play agree. The feet
 are pinned to the floor while they stand, and switches between clips are blended out over a fifth of a second.
 

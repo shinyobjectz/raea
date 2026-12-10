@@ -1,56 +1,7 @@
-// Motion clips for raea/character: BVH read, retargeted onto a character's skeleton (retarget.ts), stored compactly
-// and played back at any time (slerped between frames).
+// Motion clips for raea/character: a clip on a body's own skeleton (SOMA's: integrations/character/specs/character.feature
+// CH10), stored compactly and played back at any time (slerped between frames).
 import { fromBase64, toBase64 } from "@raea/video/codecs";
 import { captured, qnorm, slerp, type Pose, type Quat, type Skeleton } from "raea/character";
-import type { Vec3 } from "raea/3d";
-
-export interface Bvh {
-  joints: { name: string; parent: number; offset: Vec3; channels: string[]; end?: Vec3 }[];
-  frameTime: number;
-  /** each frame's channel values, in the joints' order */
-  frames: number[][];
-}
-
-/** A BVH file's hierarchy and motion. */
-export function readBvh(text: string): Bvh {
-  const tok = text.split(/\s+/).filter(Boolean);
-  let k = 0;
-  const joints: Bvh["joints"] = [];
-  const stack: number[] = [];
-  while (tok[k] !== "MOTION") {
-    const t = tok[k++];
-    if (t === "ROOT" || t === "JOINT") {
-      joints.push({ name: tok[k++], parent: stack.length ? stack[stack.length - 1] : -1, offset: [0, 0, 0], channels: [] });
-    } else if (t === "End") {
-      k++; // Site
-      k++; // {
-      k++; // OFFSET
-      joints[stack[stack.length - 1]].end = [+tok[k++], +tok[k++], +tok[k++]];
-      k++; // }
-    } else if (t === "{") {
-      stack.push(joints.length - 1);
-    } else if (t === "}") {
-      stack.pop();
-    } else if (t === "OFFSET") {
-      joints[joints.length - 1].offset = [+tok[k++], +tok[k++], +tok[k++]];
-    } else if (t === "CHANNELS") {
-      const n = +tok[k++];
-      joints[joints.length - 1].channels = tok.slice(k, k + n);
-      k += n;
-    } else if (t !== "HIERARCHY") {
-      throw new Error(`readBvh: unexpected ${t}`);
-    }
-  }
-  k++; // MOTION
-  k++; // Frames:
-  const n = +tok[k++];
-  k += 2; // Frame Time:
-  const frameTime = +tok[k++];
-  const width = joints.reduce((a, j) => a + j.channels.length, 0);
-  const frames: number[][] = [];
-  for (let f = 0; f < n; f++, k += width) frames.push(tok.slice(k, k + width).map(Number));
-  return { joints, frameTime, frames };
-}
 
 /** A clip on a skeleton: per frame the root's place and every joint's turn (Pose's terms). */
 export interface Clip {
@@ -61,11 +12,8 @@ export interface Clip {
   root: Float32Array;
   /** frames x joints x 4 */
   turns: Float32Array;
-  /** the neck's and head's mean turns the retarget took out (its actor's carriage), for retargeting the actor's other
-   * clips about the same */
-  carriage?: Record<string, Quat>;
-  /** the body's hip height over the capture's actor's (the retarget scaled the travel by it): what the cadence is
-   * scaled by in play, as Froude's dynamic similarity has it (matching/perform.ts) */
+  /** the body's hip height over the height of the body the clip was made on (its travel scaled by it): what the
+   * cadence is scaled by in play, as Froude's dynamic similarity has it (matching/perform.ts) */
   scale?: number;
 }
 
@@ -101,7 +49,8 @@ export function framePose(c: Clip, f: number): Pose {
 export interface ClipFile {
   skeleton: string;
   joints: string[];
-  clips: { name: string; fps: number; frames: number; root: string; turns: string; scale?: number }[];
+  /** each clip; `label` says what it is (a generated clip's line of text) */
+  clips: { name: string; fps: number; frames: number; root: string; turns: string; scale?: number; label?: string }[];
 }
 
 export function writeClips(skel: Skeleton, clips: Clip[]): ClipFile {
@@ -136,5 +85,3 @@ export function readClips(file: ClipFile): Map<string, Clip> {
   decoded.set(file, m);
   return m;
 }
-
-export { retarget, retargetIK, SHRUG, type RetargetOptions } from "./retarget";

@@ -1,8 +1,8 @@
-// The conformance tests' stick body, and a BVH of it walking: a small stand-in on SOMA's joints (raea's skeleton,
+// The conformance tests' stick body, and a clip of it walking: a small stand-in on SOMA's joints (raea's skeleton,
 // integrations/character/specs/character.feature CH1) in a T-pose, shared by character.test.ts, ragdoll.test.ts and the CharacterPlugin
-// program (tools/bench/bevy-ts/programs/character.ts). The tests name its joints the old way in places, which `joint`
-// reads on a SOMA body too.
-import { B, BODY_JOINTS, FINGER_JOINTS, FINGERS, mirrorName, sub, type Skeleton } from "raea/character";
+// program (tools/bench/bevy-ts/programs/character.ts).
+import { B, BODY_JOINTS, FINGER_JOINTS, FINGERS, captured, joint, mirrorName, qaxis, type Skeleton } from "raea/character";
+import type { Clip } from "raea/clip";
 import type { Vec3 } from "../src/3d";
 
 export const mirrorX = (v: Vec3): Vec3 => [-v[0], v[1], v[2]];
@@ -46,35 +46,16 @@ export const skel: Skeleton = {
   }),
 };
 
-// a BVH of the stick's own skeleton: walking forward along +z, the legs swinging
-export function stickBvh(frames: number, fps = 120, still = false): string {
-  const lines = ["HIERARCHY"];
-  const write = (i: number, depth: number) => {
-    const j = skel.joints[i], pad = "  ".repeat(depth);
-    const off = j.parent < 0 ? [0, 0, 0] : sub(j.head, skel.joints[j.parent].head);
-    lines.push(`${pad}${j.parent < 0 ? "ROOT" : "JOINT"} ${j.name}`, `${pad}{`, `${pad}  OFFSET ${off.join(" ")}`);
-    lines.push(`${pad}  CHANNELS ${j.parent < 0 ? "6 Xposition Yposition Zposition " : "3 "}Zrotation Yrotation Xrotation`);
-    const kids = skel.joints.map((k, ki) => [k, ki] as const).filter(([k]) => k.parent === i);
-    if (!kids.length) lines.push(`${pad}  End Site`, `${pad}  {`, `${pad}    OFFSET ${sub(j.tail, j.head).join(" ")}`, `${pad}  }`);
-    for (const [, ki] of kids) write(ki, depth + 1);
-    lines.push(`${pad}}`);
-  };
-  write(0, 0);
-  // (the joints in the BVH's own order, as it was written: depth first)
-  const order: number[] = [];
-  const walk = (i: number) => { order.push(i); skel.joints.forEach((k, ki) => k.parent === i && walk(ki)); };
-  walk(0);
-  lines.push("MOTION", `Frames: ${frames}`, `Frame Time: ${1 / fps}`);
+// the stick walking forward along +z at 1.1 m/s, its thighs swinging 25 degrees each way once a second (or standing
+// still), as a clip on its own joints at 30 frames a second: `seconds` long, its last frame included
+export function stickClip(name: string, seconds: number, still = false): Clip {
+  const fps = 30, frames = Math.floor(seconds * fps) + 1, nj = captured(skel);
+  const root = new Float32Array(frames * 3), turns = new Float32Array(frames * nj * 4);
+  const [l, r] = [joint(skel, B.thigh("L")), joint(skel, B.thigh("R"))];
   for (let f = 0; f < frames; f++) {
-    const t = still ? 0 : f / fps, swing = 25 * Math.sin(t * 2 * Math.PI);
-    const row: number[] = [];
-    for (const i of order) {
-      const j = skel.joints[i];
-      if (j.parent < 0) row.push(0, 0.65, t * 1.1);
-      const x = j.name === B.thigh("L") ? swing : j.name === B.thigh("R") ? -swing : 0;
-      row.push(0, 0, x);
-    }
-    lines.push(row.join(" "));
+    const t = still ? 0 : f / fps, swing = (25 * Math.PI / 180) * Math.sin(t * 2 * Math.PI);
+    root.set([0, 0.65, t * 1.1], f * 3);
+    for (let i = 0; i < nj; i++) turns.set(i === l ? qaxis([1, 0, 0], swing) : i === r ? qaxis([1, 0, 0], -swing) : [0, 0, 0, 1], (f * nj + i) * 4);
   }
-  return lines.join("\n");
+  return { name, fps, frames, root, turns };
 }

@@ -13,7 +13,8 @@
 # Upstream sources are fetched once from static.crates.io into ~/.cache/raea-vendor (cargo's registry copy is used
 # when it has one).
 set -uo pipefail
-RAEA=${RAEA_ROOT:-$HOME/raea}
+# the repo this script is in (it read ~/raea before 12-10, so a worktree or a clone checked another tree)
+RAEA=${RAEA_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 M=$RAEA/vendor/vendor.toml
 CACHE=${RAEA_VENDOR_CACHE:-$HOME/.cache/raea-vendor}
 MARK='raea:|raea patch'

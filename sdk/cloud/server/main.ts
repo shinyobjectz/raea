@@ -243,10 +243,10 @@ async function shell(req: IncomingMessage, res: ServerResponse) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
-  // a request (other than a platform's health check) keeps an idle box up (idle.ts)
+  // a request keeps an idle box up (idle.ts), a health read doesn't: the fleet reads every box's, which kept all up (B030)
   // a request is the box at work from when it starts until it ends: a 19-minute upload counted only its start, and the
   // box stopped as idle the moment it ended (12-03)
-  if (url.pathname !== "/healthz") (idle?.touch(), res.on("close", () => idle?.touch()))
+  if (url.pathname !== "/healthz" && url.pathname !== "/v1/health") (idle?.touch(), res.on("close", () => idle?.touch()))
   if (url.pathname === "/healthz") return res.writeHead(200, { "content-type": "text/plain" }).end("ok")
   // the critic an agent's shell asks (critic.ts): its own session's token, not the box's
   if (url.pathname === "/host/judge" && req.method === "POST") {
@@ -283,8 +283,8 @@ const server = createServer(async (req, res) => {
         device: device(childEnv()),
         offload: gpu ? { url: gpu, commands: (process.env.RAEA_CLOUD_GPU_COMMANDS ?? "render").split(/\s+/).filter(Boolean) } : null,
         jobs: jobs.held(),
-        // agents running now
-        running: running.size,
+        running: running.size, // agents running now
+        busy: idle ? idle.busy() : null, // why it isn't idle now, or null: deploy/roll.sh moves only an idle box (idle.ts)
       })
     }
     if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url, { resolve, work: WORK, json })

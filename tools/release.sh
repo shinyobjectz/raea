@@ -76,7 +76,11 @@ skills_at() {
   # its skills/ folder alone: the repo's root holds a symlink (AGENTS.md) that Windows' tar can't make, and nothing reads it
   mkdir -p "$1" && git -C skills archive "$pin" skills | tar -x -C "$1"
 }
-if [ ! -f "$root/apps/app/src/acp/protocol.ts" ]; then
+if [ "${RAEA_MAIN_BUILD:-}" = 1 ]; then
+  # a main build (.github/workflows/main.yml): raea's own boxes and farm run it, nobody downloads it, it is never
+  # published; the skills gate is a release's, run when one is tagged
+  echo "release.sh: a main build of $(git rev-parse --short "$ref"); the skills gate runs when a release is tagged"
+elif [ ! -f "$root/apps/app/src/acp/protocol.ts" ]; then
   [ -n "${RAEA_SKILLS_PASSED:-}" ] || { echo "release.sh: no feed app here (apps/app), so the skills gate can't run; run tools/skills.sh check in a checkout with the feed app, then name the commit it passed on as RAEA_SKILLS_PASSED (release.yml: a \"skills-passed: <sha>\" line in the annotated tag's message, or the skills_passed input when run by hand)" >&2; exit 1; }
   git rev-parse -q --verify "$RAEA_SKILLS_PASSED^{commit}" >/dev/null || { echo "release.sh: RAEA_SKILLS_PASSED=$RAEA_SKILLS_PASSED isn't a commit here (a full SHA, fetched)" >&2; exit 1; }
   git diff --quiet "$RAEA_SKILLS_PASSED" "$ref" -- "${gate_inputs[@]}" \

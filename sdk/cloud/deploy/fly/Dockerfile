@@ -35,14 +35,17 @@ RUN (userdel -r ubuntu 2> /dev/null || true) && useradd -m -u 1000 -s /bin/bash 
     && echo 'raea ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/raea && chmod 440 /etc/sudoers.d/raea \
     && ln -s /home/raea /home/sprite
 
-# raea, checked against its release's .sha256
+# raea, checked against its .sha256: the main build of this image's commit when build/ holds one (made by
+# .github/workflows/main.yml from that commit; box.sh image takes it), else the release RAEA_VERSION names. A main
+# build's share/raea is that commit's SDK and engine sources, so nothing is laid over it: the box runs main as it is
 ARG RAEA_VERSION
 ARG RAEA_REPO=shinyobjectz/raea
-RUN set -e; : "${RAEA_VERSION:?--build-arg RAEA_VERSION}"; f=raea-$RAEA_VERSION-linux-x86_64.tar.gz; \
-    u=https://github.com/$RAEA_REPO/releases/download/v$RAEA_VERSION; \
-    cd /tmp && curl -fsSL -o $f "$u/$f" && curl -fsSL -o $f.sha256 "$u/$f.sha256" && sha256sum -c --quiet $f.sha256 \
-    && mkdir -p /opt/raea && tar -xzf $f -C /opt/raea --strip-components=1 && rm -f $f $f.sha256 \
-    && /opt/raea/bin/raea --version
+COPY build/ /tmp/raea-build/
+RUN set -e; cd /tmp/raea-build; f=$(ls raea-*-linux-x86_64.tar.gz 2> /dev/null | head -1); \
+    if [ -z "$f" ]; then : "${RAEA_VERSION:?--build-arg RAEA_VERSION, or a main build in build/}"; f=raea-$RAEA_VERSION-linux-x86_64.tar.gz; \
+      u=https://github.com/$RAEA_REPO/releases/download/v$RAEA_VERSION; curl -fsSL -o $f "$u/$f" && curl -fsSL -o $f.sha256 "$u/$f.sha256"; fi; \
+    sha256sum -c --quiet $f.sha256 && mkdir -p /opt/raea && tar -xzf $f -C /opt/raea --strip-components=1 \
+    && cd / && rm -rf /tmp/raea-build && /opt/raea/bin/raea --version
 
 WORKDIR /opt/raea-cloud
 COPY package.json package-lock.json ./
@@ -57,69 +60,6 @@ COPY image image
 # (footage/faces.json), a fact the agent frames by (12-05: agents guessed each 9:16 crop and cut the speaker off)
 RUN curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx \
     && python3 -c "import cv2; cv2.FaceDetectorYN.create('/opt/yunet.onnx', '', (640, 360))" && chmod +x image/faces.py
-# raea's SDK files fixed after the release the image installs (image/sdk-overlay, by their path under share/raea/sdk),
-# each only while the installed file still has the fault, so a release with the fix keeps its own. 12-03: 0.1.17-rc4's
-# goal.ts named-imports spawn, which raea's runtime hasn't got, and every raea goal check on a box died (raea #329)
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/goal.ts; \
-    if grep -q 'import { spawn } from "node:child_process"' "$f"; then cp image/sdk-overlay/goal/src/packs/goal.ts "$f" && echo "overlay: goal.ts"; fi
-# 12-06: 0.1.17-rc5's CTA check read "example.com" and "$60" heard as one word each against the brief's two, so a CTA said
-# whole was an ERROR (raea #367)
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/cut.ts; \
-    if grep -q 'const spoken = words.map((w) => norm(w.text)).filter(Boolean)' "$f"; then cp image/sdk-overlay/goal/src/packs/cut.ts "$f" && echo "overlay: cut.ts"; fi
-# 12-06: 0.1.17's check asked the farm for a cut's words (66 s, a cold transcriber), then for its scene, one after the
-# other; they're asked together now
-RUN f=/opt/raea/share/raea/sdk/goal/src/run.ts; \
-    if ! grep -q 'keptGaps(abs, takeGaps)' "$f"; then cp image/sdk-overlay/goal/src/run.ts "$f" && echo "overlay: run.ts"; fi
-# 12-08: raea check TAKE IN-OUT says the span to use in place of one that cuts a word (snap.ts, which run.ts imports)
-# 12-08, round 89: and keeps a take's clean places on disk (keptGaps), so a check a clip at a time doesn't find them again
-RUN f=/opt/raea/share/raea/sdk/goal/src/snap.ts; \
-    if ! grep -q 'export async function keptGaps' "$f" 2>/dev/null; then cp image/sdk-overlay/goal/src/snap.ts "$f" && echo "overlay: snap.ts"; fi
-# 12-06: 0.1.17's sound check took the middle of two overlapping voices' words as a boundary between words, inside both,
-# and told round 42's client B agent to cut there ("Come" stayed cut in two)
-# 12-08: a cut word's finding ends in the span to use for its clip (clean.ts; round 88's client D: four prechecks found the
-# same 20 cut words its own snapping never fixed)
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/clean.ts; [ -f "$f" ] || { cp image/sdk-overlay/goal/src/packs/clean.ts "$f" && echo "overlay: clean.ts"; }
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/sound.ts; \
-    if ! grep -q 'withUse' "$f"; then cp image/sdk-overlay/goal/src/packs/sound.ts "$f" && echo "overlay: sound.ts"; fi
-# 12-07: 0.1.17's check read a stretch of black picture (lavapipe drew no page) only as "nothing changes"; the floor pack
-# now says where the picture is black while the edit shows its clips and text
-# media.ts with floor.ts, whose black stretches come from the scene reader's decode (media.ts decode, 12-08)
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/floor.ts; \
-    if ! grep -q 'export const FETCH_SH' "$f"; then cp image/sdk-overlay/goal/src/packs/floor.ts "$f" && echo "overlay: floor.ts"; fi
-RUN f=/opt/raea/share/raea/sdk/goal/src/media.ts; \
-    if ! grep -q 'export function decode' "$f"; then cp image/sdk-overlay/goal/src/media.ts "$f" && echo "overlay: media.ts"; fi
-# 12-07: 0.1.17's frames check took a text's size from the element owning its line, so an 84 px wordmark in an
-# inline-block pill read as its card's 16 px and held a finished cut (round 53's motion job)
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/frames.ts; \
-    if ! grep -q 'inks.includes(t?.color)' "$f"; then cp image/sdk-overlay/goal/src/packs/frames.ts "$f" && echo "overlay: frames.ts"; fi
-# 12-08: 0.1.17's checks didn't find a take a farm's manifest names from inside its job's folder ("work/footage/T.mp4"),
-# so the takes' own words never vouched for a caption, and a word a second hearing wrote otherwise was an ERROR ("It's"
-# heard as "Is she": five of round 69's six render ERRORs)
-RUN f=/opt/raea/share/raea/sdk/goal/src/facts.ts; \
-    if grep -q 'const rel = src.includes("/work/") ? src.slice' "$f"; then cp image/sdk-overlay/goal/src/facts.ts "$f" && echo "overlay: facts.ts"; fi
-# 12-08: 0.1.17's captions check dropped every frame of more than three lines, so an end card coming in under a caption
-# ended it early and a word said inside it was an ERROR (round 73's client D: "code SAVE60 for", sent back past 20 minutes)
-RUN f=/opt/raea/share/raea/sdk/goal/src/packs/captions.ts; \
-    if grep -q 'letters(text).length >= 4).length > BUSY) return' "$f"; then cp image/sdk-overlay/goal/src/packs/captions.ts "$f" && echo "overlay: captions.ts"; fi
-# a solid's move and rotate take one [x, y, z] as well (12-08, round 75's 3D run: two renders refused at frame 0)
-RUN f=/opt/raea/share/raea/sdk/render/src/solid.ts; \
-    if grep -q 'args: finite("move", \[x, y, z\])' "$f"; then cp image/sdk-overlay/render/src/solid.ts "$f" && echo "overlay: solid.ts"; fi
-# 12-09: take() and <Clip>: a clip's edges moved to where the check passes them, its length from them, its words given to
-# the <Captions> inside it (video/src/take.tsx, words.tsx, captions.tsx and the exports). Agents typed clip seconds by
-# hand and built each caption track's timing themselves: 40-80 faults at a cut's first look, most a word cut in two
-RUN S=/opt/raea/share/raea/sdk; \
-    if ! grep -q 'ClipWordsContext' "$S/video/src/words.tsx"; then \
-      for f in video/src/take.tsx video/src/words.tsx video/src/captions.tsx video/src/index.ts video/package.json raea/src/index.tsx; do cp "image/sdk-overlay/$f" "$S/$f"; done && echo "overlay: take"; fi
-# raea frame reads footage/faces.json as raea cut does (image/engine-overlay, by its path under share/raea/engine): a box
-# has no raea-perceive, and frame read a still of the take with it and was refused (12-08, round 91)
-RUN f=/opt/raea/share/raea/engine/cli/src/native.ts; \
-    if ! grep -q 'const face = kept ? kept.face : faceAt(file, t)' "$f"; then cp image/engine-overlay/cli/src/native.ts "$f" && echo "overlay: native.ts"; fi
-# the playable examples the playable guide names (sdk/guides/craft/motion/playable.md: examples/playables/star-catch.tsx),
-# at the release's own tag, until a release carries them in share/raea (tools/release.sh). 12-08, rounds 63 and 64:
-# both playable agents looked for them under /opt/raea (find, ls) and found nothing
-RUN d=/opt/raea/share/raea/examples/playables; [ -d "$d" ] || { mkdir -p "$d" && for f in star-catch.tsx brick-rush.tsx; do \
-      curl -fsSL -o "$d/$f" "https://raw.githubusercontent.com/$RAEA_REPO/v$RAEA_VERSION/examples/playables/$f"; done; } \
-    && ls "$d"
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

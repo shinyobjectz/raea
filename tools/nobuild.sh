@@ -33,7 +33,7 @@
 # stat (a trace, a timing, a counter: NB2), machine (paths, hosts, keys, threads, decoders: stays an environment
 # setting), switch (a kill switch kept for an A/B: removed once decided, or a prop), feature, plugin, shader, glue.
 set -uo pipefail
-RAEA=${RAEA_ROOT:-$HOME/raea}
+RAEA=${RAEA_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 DOCS=$RAEA/docs/nobuild
 mkdir -p "$DOCS"
 

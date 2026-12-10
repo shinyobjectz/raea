@@ -47,10 +47,16 @@ CLOUD = os.path.dirname(os.path.dirname(HERE))
 
 
 def raea_version(env=os.environ, latest=None):
-    """The raea the farm renders with: RAEA_VERSION when it's set (a deploy that pins one, and every container, whose
+    """The raea the farm renders with: at a deploy handed a main build (RAEA_BUILD, the raea-V-linux-x86_64.tar.gz
+    .github/workflows/main.yml built from the commit being deployed), that build's; RAEA_VERSION when it's set (a deploy that pins one, and every container, whose
     image carries the version it was built with), else, at a deploy, raea's newest release, as the boxes take
     (deploy/fly/box.sh). There is no fallback: a fixed one went stale and drew the boxes' compositions with a raea
     six releases old, so a deploy that can't read the newest release stops and asks for RAEA_VERSION."""
+    if env.get("RAEA_BUILD"):
+        m = re.fullmatch(r"raea-(.+)-linux-x86_64\.tar\.gz", os.path.basename(env["RAEA_BUILD"]))
+        if not m:
+            raise SystemExit(f"farm: RAEA_BUILD {env['RAEA_BUILD']!r} isn't a raea-VERSION-linux-x86_64.tar.gz")
+        return m.group(1)
     if env.get("RAEA_VERSION"):
         return env["RAEA_VERSION"]
     try:
@@ -71,6 +77,10 @@ def _latest_release():
 
 
 RAEA = raea_version()
+# a main build's archive at a deploy (none in a container, whose image holds what it was built with), and the commit the
+# deploy is of: /v1/health says it, so which code the farm runs is never a guess
+BUILD = os.environ.get("RAEA_BUILD", "") if os.path.isfile(os.environ.get("RAEA_BUILD", "")) else ""
+COMMIT = os.environ.get("RAEA_COMMIT", "")
 BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 # The GPUs each kind of job takes, the first Modal has free (bench/gpus.py, 11-17): raea's frames are bound by its CPU
 # (React on QuickJS), so a T4 or an A10 draws them for the least a frame; Cycles gets the most samples a dollar on an
@@ -104,8 +114,13 @@ JOBS = f"{ROOT}/jobs"
 # under the gate held a box's download past Modal's 150 s)
 TRASH = f"{ROOT}/trash"
 
+BASE = modal.Image.from_registry("debian:trixie-slim", add_python="3.12")
+if BUILD:
+    # the main build's archive and its .sha256, which the install below checks it against
+    BASE = BASE.add_local_file(BUILD, f"/tmp/raea-build/{os.path.basename(BUILD)}", copy=True).add_local_file(
+        BUILD + ".sha256", f"/tmp/raea-build/{os.path.basename(BUILD)}.sha256", copy=True)
 image = (
-    modal.Image.from_registry("debian:trixie-slim", add_python="3.12")
+    BASE
     .apt_install(
         "ca-certificates", "curl", "xz-utils", "zstd", "procps", "ffmpeg",
         "libasound2t64", "libfontconfig1", "fonts-noto-color-emoji", "libvulkan1", "mesa-vulkan-drivers", "vulkan-tools",
@@ -114,14 +129,14 @@ image = (
     )
     .run_commands(
         f"set -e; f=raea-{RAEA}-linux-x86_64.tar.gz; u=https://github.com/shinyobjectz/raea/releases/download/v{RAEA}; "
-        "cd /tmp && curl -fsSL -o $f $u/$f && curl -fsSL -o $f.sha256 $u/$f.sha256 && sha256sum -c $f.sha256 "
-        "&& mkdir -p /opt/raea && tar -xzf $f -C /opt/raea --strip-components=1 && rm -f $f $f.sha256 "
-        "&& ln -s /opt/raea/bin/raea /usr/local/bin/raea && raea --version",
+        "mkdir -p /tmp/raea-build && cd /tmp/raea-build && { [ -f $f ] || { curl -fsSL -o $f $u/$f && curl -fsSL -o $f.sha256 $u/$f.sha256; }; } "
+        "&& sha256sum -c $f.sha256 && mkdir -p /opt/raea && tar -xzf $f -C /opt/raea --strip-components=1 "
+        "&& cd / && rm -rf /tmp/raea-build && ln -s /opt/raea/bin/raea /usr/local/bin/raea && raea --version",
         f"set -e; v={BLENDER}; curl -fsSL https://download.blender.org/release/Blender${{v%.*}}/blender-$v-linux-x64.tar.xz "
         "| tar -xJ -C /opt && ln -s /opt/blender-$v-linux-x64/blender /usr/local/bin/blender && blender -b --version | head -1",
     )
     # what this image holds, for the containers: /v1/health says it, and the module agrees with the deploy that built it
-    .env({"RAEA_VERSION": RAEA})
+    .env({"RAEA_VERSION": RAEA, "RAEA_COMMIT": COMMIT})
     .pip_install("fastapi[standard]==0.121.2")
     # OpenCV's YuNet face detector (232 KB, CPU), for /v1/scene's faces: a box has no vision backend of its own
     # (raea-perceive isn't in raea's Linux build), so a face cut by a 9:16 crop went unseen
@@ -171,21 +186,6 @@ image = (
     # 3D drawn on the GPUs (farm_plan.THREE_D_ON_GPU): only with a raea that has the NVIDIA depth fix
     .env({"RAEA_FARM_3D_GPU": os.environ.get("RAEA_FARM_3D_GPU", "")})
 )
-# raea's SDK files the box image overlays on the release (image/sdk-overlay, deploy/fly/Dockerfile), here too: the farm
-# bundles each composition it's sent with its own SDK, so a component the box's SDK has and the release's hasn't never
-# reached a render (12-05, run 17: the zone-aware <Region>). Each only while the release lacks it
-OVERLAY = os.path.join(CLOUD, "image", "sdk-overlay")
-TAKE_OVERLAY = ("video/src/take.tsx", "video/src/words.tsx", "video/src/captions.tsx", "video/src/index.ts", "video/package.json", "raea/src/index.tsx")
-if os.path.isfile(os.path.join(OVERLAY, "video", "src", "take.tsx")):
-    # take() and <Clip> (12-09), as the box has them: an edit made with them bundles here as it did there
-    image = image.add_local_dir(OVERLAY, "/opt/sdk-overlay", copy=True).run_commands(
-        "set -e; S=/opt/raea/share/raea/sdk; O=/opt/sdk-overlay; if ! grep -q ClipWordsContext $S/video/src/words.tsx; then "
-        + " && ".join(f"cp $O/{f} $S/{f}" for f in TAKE_OVERLAY)
-        + " && echo 'overlay: take'; fi"
-    )
-# The floor pack and its media.ts (raea #402) are not laid over here. Their copy sat inside a block that ran only while
-# the overlay held the old zones files, gone since 12-05, so the farm has measured with the release's floor since then;
-# turning them on changes what the farm measures, and is its own change, tested on its own (12-09)
 # a test farm's build (RAEA_FARM_BUILD) in the image itself, copied from the volume as the image is built: run from the
 # volume, its 733 MB raea was read a page at a time over the network by every container, and when a cut's 32 runs
 # started at once each one's page took 20-35 s to open where a warm container's took 1 s (12-08, round 68's startup
@@ -1260,7 +1260,7 @@ def api():
     @web.get("/v1/health")
     def health(req: Request):
         check(req)
-        return {"raea": RAEA, "blender": BLENDER, "device": {"renders": "gpu", "name": f"raea on {'/'.join(RAEA_GPUS)}, Blender on {'/'.join(BLENDER_GPUS)}, up to {GPUS} at once"}, "farm": True, "jobs": []}
+        return {"raea": RAEA, "commit": os.environ.get("RAEA_COMMIT", ""), "blender": BLENDER, "device": {"renders": "gpu", "name": f"raea on {'/'.join(RAEA_GPUS)}, Blender on {'/'.join(BLENDER_GPUS)}, up to {GPUS} at once"}, "farm": True, "jobs": []}
 
     # what's said in a piece of sound, word by word, for a box's `raea words` (server/words.ts): a box has no
     # transcriber of its own (raea's is parakeet-mlx, Mac only), so Whisper large-v3 on Groq hears it here, and only

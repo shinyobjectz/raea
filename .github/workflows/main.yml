@@ -1,0 +1,104 @@
+# Every commit on main, built as it is (system/map.md, "Services and what builds them"): raea's Linux build of the
+# commit, by the release's own steps and checks (tools/release.sh with RAEA_MAIN_BUILD=1), kept 90 days as the run's
+# raea-linux artifact and never published. roll.yml then moves the farm and every box onto it together (sdk/cloud/deploy/
+# roll.sh); nothing is laid over a release any more, so a box and the farm run the same code, and each says its commit.
+name: main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # the newest commit wins: an older one's build or deploy still running is stopped
+  group: main-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ${{ vars.RELEASE_LINUX_RUNNER && fromJSON(vars.RELEASE_LINUX_RUNNER) || 'ubuntu-24.04' }}
+    timeout-minutes: 340
+    env:
+      RELEASE_CACHE_ENDPOINT: ${{ secrets.RELEASE_CACHE_ENDPOINT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.RELEASE_CACHE_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.RELEASE_CACHE_SECRET }}
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          lfs: false
+      - name: Linux libraries
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build nasm libxkbcommon-dev libxkbcommon-x11-dev libasound2-dev libfontconfig1-dev libvulkan-dev libudev-dev mesa-vulkan-drivers xvfb
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: The runtime's packages
+        run: for d in sdk/react/js sdk/react/tw; do (cd "$d" && bun install --frozen-lockfile); done
+      - name: Models (pinned by URL and sha256 in tools/release/models.tsv)
+        run: |
+          while IFS=$'\t' read -r path url sha; do
+            case $path in ''|'#'*) continue ;; esac
+            mkdir -p "$HOME/.local/share/raea-models/$(dirname "$path")"
+            curl -fsSL "$url" -o "$HOME/.local/share/raea-models/$path"
+            echo "$sha  $HOME/.local/share/raea-models/$path" | shasum -a 256 -c -
+          done < tools/release/models.tsv
+      - name: The build folder, kept on the runner's cache volume
+        if: startsWith(runner.name, 'nsc-')
+        uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          path: |
+            ${{ github.workspace }}/target
+            ~/.cargo/registry
+            ~/.cargo/git
+      # the release's compile cache (sccache on R2): a commit after a small change compiles only what it changed
+      - name: Compile cache (sccache)
+        if: env.AWS_ACCESS_KEY_ID != ''
+        uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Use the compile cache
+        if: env.AWS_ACCESS_KEY_ID != ''
+        run: bash tools/release/compile-cache.sh
+      - name: Build (as release.yml builds a tag)
+        run: |
+          feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
+          cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
+          cargo build --profile dist --locked -p raea-rune-host
+          cargo build --profile dist --locked -p raea-page-host --features window
+          cargo build --profile dist --locked -p raea-perceive
+          if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi
+          mkdir ship
+          cp target/dist/raea target/dist/libraea_bundle.so target/dist/raea-rune-host target/dist/raea-page-host target/dist/raea-perceive ship/
+      - name: Free the build's disk
+        if: ${{ !startsWith(runner.name, 'nsc-') }}
+        run: rm -rf target
+      - name: Pack and check (tools/release.sh, a main build)
+        id: pack
+        env:
+          RAEA_MAIN_BUILD: "1"
+          RAEA_CHECK_DIR: ${{ runner.temp }}/release-check
+        run: |
+          base=$(cargo metadata --no-deps --format-version 1 --offline 2>/dev/null | jq -r '.packages[] | select(.name == "raea-cli") | .version')
+          [ -n "$base" ] || { echo "main: couldn't read raea-cli's version"; exit 1; }
+          v=$base-main.${GITHUB_SHA::10}
+          xvfb-run -a -s "-screen 0 1280x1024x24" bash tools/release.sh "$v" ship HEAD
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: main-check
+          path: ${{ runner.temp }}/release-check/**/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raea-linux
+          path: |
+            dist/raea-${{ steps.pack.outputs.version }}-linux-x86_64.tar.gz
+            dist/raea-${{ steps.pack.outputs.version }}-linux-x86_64.tar.gz.sha256
+          retention-days: 90
+          if-no-files-found: error
+

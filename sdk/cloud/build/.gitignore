@@ -1,0 +1,4 @@
+# a main build of raea (raea-VERSION-linux-x86_64.tar.gz and its .sha256) for the box image: box.sh image and
+# .github/workflows/main.yml put it here; never committed
+*
+!.gitignore

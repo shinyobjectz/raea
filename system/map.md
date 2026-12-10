@@ -47,8 +47,8 @@ The target: every service is built by CI from a merged main commit, and answers 
 
 | Service | Source | Built today | Target |
 |---|---|---|---|
-| boxes `raea-box-N` (Fly) | raea `sdk/cloud/deploy/fly` | `box.sh image` by hand; a release plus overlay files | CI image per main commit, tag `<version>-<commit>`; no overlays |
-| farm `raea-farm` (Modal) | raea `sdk/cloud/deploy/modal/farm.py` | `modal deploy` from a working tree | CI deploy from main; health says its commit |
+| raea's Linux build of each main commit | raea `.github/workflows/main.yml` (`tools/release.sh`, `RAEA_MAIN_BUILD=1`) | CI, every push to main | done: kept 90 days as the run's `raea-linux` artifact, never published |
+| farm `raea-farm` (Modal) and boxes `raea-box-N` (Fly) | raea `sdk/cloud/deploy/roll.sh` (`modal/farm.py`, `fly/box.sh image`) | CI `roll.yml` after each main build and hourly | done: both from one main build, together, only while every box is idle (`/v1/health` `busy` null); no overlays; health says the commit |
 | ingest, proxy (Modal) | raea `sdk/cloud/deploy/modal/{ingest,proxy}.py` | by hand | CI from main; ingest becomes the one indexer |
 | raea-indexer (Cloudflare Container) | `tools/library-index`, bundles a local raea-feed checkout | by hand | deleted: the indexer is one service |
 | raea-cloud, raea-api, admin, hits Workers | raea-platform `apps/site/*` | `wrangler deploy` by hand | CI from main, after the platform gate |

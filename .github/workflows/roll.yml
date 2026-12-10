@@ -1,0 +1,66 @@
+# raea cloud onto main's newest build, the farm and every box together (sdk/cloud/deploy/roll.sh): after each main
+# build, every hour, and by hand. It moves nothing while a box is working (a started Machine); the next run tries again,
+# so a busy hour leaves everything on the last commit, never split between two.
+#
+# Needs FLY_API_TOKEN (an org token for raea's Fly org: it builds the box image and updates each box's Machine),
+# MODAL_TOKEN_ID and MODAL_TOKEN_SECRET (raea's Modal workspace). Without them it says so and moves nothing.
+name: roll
+
+on:
+  workflow_run:
+    workflows: [main]
+    types: [completed]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: roll
+  cancel-in-progress: false
+
+jobs:
+  roll:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      # the newest image builder the farm was measured on (deploy/modal/guard.sh)
+      MODAL_IMAGE_BUILDER_VERSION: "2025.06"
+    steps:
+      - name: Tokens
+        id: can
+        run: |
+          if [ -n "$FLY_API_TOKEN" ] && [ -n "$MODAL_TOKEN_ID" ]; then echo "go=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::FLY_API_TOKEN or MODAL_TOKEN_ID isn't set: nothing moved"; fi
+      - uses: actions/checkout@v4
+        if: steps.can.outputs.go
+        with:
+          lfs: false
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.can.outputs.go
+      - uses: actions/setup-python@v5
+        if: steps.can.outputs.go
+        with:
+          python-version: "3.12"
+      - name: Roll (deploy/roll.sh)
+        if: steps.can.outputs.go
+        working-directory: sdk/cloud
+        run: |
+          pip install -q modal==1.5.2
+          # raea's workspace only (deploy/modal/guard.sh's rule): the token's workspace already runs raea-farm
+          modal app list --json | python3 -c 'import json, sys; sys.exit(0 if any(a.get("description") == "raea-farm" and a.get("state") == "deployed" for a in json.load(sys.stdin)) else 1)' \
+            || { echo "roll: the Modal token's workspace has no deployed raea-farm: not raea's"; exit 1; }
+          mkdir -p "$HOME/.config/raea-cloud"
+          printf 'RAEA_FLY_ORG=raea\n' > "$RUNNER_TEMP/fly.env"
+          export RAEA_FLY_ENV=$RUNNER_TEMP/fly.env
+          rc=0; bash deploy/roll.sh || rc=$?
+          if [ "$rc" = 3 ]; then echo "::notice::a box is working: nothing moved; the next run tries again"; exit 0; fi
+          exit "$rc"

@@ -193,3 +193,10 @@ upstream = "crates.io:0.15.0"
 kind = "patch"
 reason = "a flex line whose items overflow its container by less than 1/64 px (Chrome's layout unit) still fits, so f32 rounding doesn't wrap items that add up to its width (raea #252); its examples left out"
 exit = "a Taffy release that breaks flex lines with a tolerance (or in fixed-point units)"
+
+[metis-sys]
+path = "vendor/metis-sys"
+upstream = "crates.io:0.3.2"
+kind = "patch"
+reason = "bevy_pbr's meshlets build METIS from C: GKlib's stdint.h and inttypes.h stand-ins for Visual Studio before 2013 are left out, since Visual Studio 18 types int_fast16_t differently and every C file failed (raea #82; marked raea: in vendor/GKlib/gk_arch.h); test graphs, manual and programs left out"
+exit = "a metis-sys release whose GKlib drops the pre-2013 stand-ins"

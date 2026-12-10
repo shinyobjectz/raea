@@ -58,8 +58,6 @@ SKIP=(':!tools/legacy-names.sh' ':!system/broken.tsv' ':!system/glossary.tsv' ':
   # the one check's spec, which names what it removed; ask's spec, kept as the record of what was built; and the
   # refusals themselves (gone(), regroup())
   ':!docs/check.feature' ':!docs/ask.feature' ':!engine/cli/goal/src/lib.rs'
-  # the copy of sdk/goal raea cloud's image lays over the release its boxes pin, which goes when they pin a newer one
-  ':!sdk/cloud/image/sdk-overlay/**'
   # raea-skills' snapshot of the released raea its skills are checked against (just sync-raea writes it, never by hand):
   # what that release printed, which a later raea removes
   ':!upstream/raea/**'

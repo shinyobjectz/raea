@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict"
 import { execSync } from "node:child_process"
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { parseSummary, pick } from "../server/gpu.ts"
@@ -377,18 +377,15 @@ exit 0
   console.log("ok a box refuses a worker on another raea")
 }
 
-// take() and <Clip>, and the words they give <Captions> (raea: clips that can't cut a word), laid over 0.1.17 on the box and the farm
-const TAKE_OVERLAY = ["video/src/take.tsx", "video/src/words.tsx", "video/src/captions.tsx", "video/src/index.ts", "video/package.json", "raea/src/index.tsx"]
-
-// each file the box image lays over the release's SDK (image/sdk-overlay, deploy/fly/Dockerfile) is the repo's own, so an
-// overlay never carries an older copy of a fix (12-06: the CTA check's cut.ts, raea #367)
+// the box image and the farm install one commit's main build whole (deploy/fly/Dockerfile, deploy/modal/farm.py): nothing
+// lays files over a release any more (12-10), so a box and the farm can't run different SDKs
 {
-  for (const f of ["goal/src/packs/cut.ts", "goal/src/run.ts", "goal/src/snap.ts", "goal/src/packs/sound.ts", "goal/src/packs/clean.ts", ...TAKE_OVERLAY]) {
-    const over = readFileSync(new URL(`../image/sdk-overlay/${f}`, import.meta.url), "utf8")
-    const repo = readFileSync(new URL(`../../${f}`, import.meta.url), "utf8")
-    assert.equal(over, repo, `image/sdk-overlay/${f} isn't sdk/${f}`)
+  for (const f of ["../deploy/fly/Dockerfile", "../deploy/modal/farm.py"]) {
+    const text = readFileSync(new URL(f, import.meta.url), "utf8")
+    assert.doesNotMatch(text, /sdk-overlay|engine-overlay|overlay:/, `${f} lays files over raea again`)
   }
-  console.log("ok the box image's SDK overlays are the repo's files")
+  assert.ok(!existsSync(new URL("../image/sdk-overlay", import.meta.url)), "image/sdk-overlay is back")
+  console.log("ok the box image and the farm run one build, with nothing laid over it")
 }
 
 // the farm's renders fetch every font family a cut names from Google Fonts, so a brand kit's family is drawn, not DejaVu

@@ -66,8 +66,9 @@ export interface IdleOptions {
   exit?: () => void
 }
 
-/** watches for the box going idle and exits when it has been idle a whole `quietMs`; returns what marks a request */
-export function stopWhenIdle(o: IdleOptions): { touch: () => void; stop: () => void } {
+/** watches for the box going idle and exits when it has been idle a whole `quietMs`; returns what marks a request, and
+ *  `busy`: why the box isn't idle now, or null (GET /v1/health says it, so deploy/roll.sh moves only an idle box) */
+export function stopWhenIdle(o: IdleOptions): { touch: () => void; stop: () => void; busy: () => string | null } {
   let last = Date.now()
   const holdMs = o.holdMs ?? 10 * 60_000
   const log = o.log ?? ((l) => process.stderr.write(l + "\n"))
@@ -94,5 +95,5 @@ export function stopWhenIdle(o: IdleOptions): { touch: () => void; stop: () => v
     })
   }, o.everyMs ?? 30_000)
   timer.unref()
-  return { touch: () => void (last = Date.now()), stop: () => clearInterval(timer) }
+  return { touch: () => void (last = Date.now()), stop: () => clearInterval(timer), busy: why }
 }

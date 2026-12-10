@@ -5,9 +5,11 @@
 # settings (~/.raea-cloud.env) and ~/work. The Machine stops itself when the box is idle (server/idle.ts) and Fly's
 # proxy starts it at the next request, so it bills while it works. From sdk/cloud:
 #
-#   deploy/fly/box.sh image [VERSION]   the box image built and pushed: raea VERSION's Linux release (the newest when
-#                                       none is named) and sdk/cloud's server from this tree (RAEA_CLOUD_REF: from
-#                                       raea's repo at that commit). Prints the image, kept in ~/.config/raea-cloud/fly-image
+#   deploy/fly/box.sh image             the box image built and pushed from one commit of main: sdk/cloud's server from
+#                                       this tree (RAEA_CLOUD_REF: from raea's repo at that commit) and raea itself from
+#                                       that commit's main build (.github/workflows/main.yml's artifact, or RAEA_BUILD=
+#                                       its tar.gz). RAEA_VERSION=V instead takes release V's raea, as images did before
+#                                       12-10. Prints the image, kept in ~/.config/raea-cloud/fly-image
 #   deploy/fly/box.sh up NAME           the box made or brought onto the last image built: its app, addresses, volume,
 #                                       settings (the farm's rewritten from farm.env each time) and Machine, then its
 #                                       health
@@ -68,25 +70,37 @@ healthy() {
 
 case "${1:-}" in
 image)
-  version=${2:-${RAEA_VERSION:-$(newest)}}
-  [ -n "$version" ] || { echo "fly box: couldn't read raea's newest release (gh signed in?)"; exit 2; }
   src=$HERE
   if [ -n "${RAEA_CLOUD_REF:-}" ]; then
     # sdk/cloud at that commit of raea's repo, as a release's boxes take it
     src=$(mktemp -d)
     git -C "$src" init -q && git -C "$src" sparse-checkout set sdk/cloud
     git -C "$src" fetch -q --depth 1 --filter=blob:none "https://github.com/$REPO" "$RAEA_CLOUD_REF" && git -C "$src" checkout -q FETCH_HEAD
-    src=$src/sdk/cloud
-    commit=$RAEA_CLOUD_REF dirty=false
+    commit=$(git -C "$src" rev-parse HEAD) src=$src/sdk/cloud dirty=false
   else
     commit=$(git -C "$HERE" rev-parse HEAD)
     dirty=$([ -n "$(git -C "$HERE" status --porcelain -- .)" ] && echo true || echo false)
+  fi
+  # raea for the image: the commit's main build, unless a release is named
+  rm -f "${src:?}"/build/raea-*
+  if [ -n "${RAEA_VERSION:-}" ]; then
+    version=$RAEA_VERSION
+  else
+    if [ -n "${RAEA_BUILD:-}" ]; then
+      cp "$RAEA_BUILD" "$RAEA_BUILD.sha256" "$src/build/"
+    else
+      run=$(gh run list -R "$REPO" -w main.yml --commit "$commit" --status success --json databaseId -q '.[0].databaseId')
+      [ -n "$run" ] || { echo "fly box: no main build of $commit (.github/workflows/main.yml builds each commit on main; RAEA_VERSION=V takes a release)"; exit 2; }
+      gh run download -R "$REPO" "$run" -n raea-linux -D "$src/build" >&2
+    fi
+    f=$(cd "$src/build" && ls raea-*-linux-x86_64.tar.gz) && version=${f#raea-} && version=${version%-linux-x86_64.tar.gz}
   fi
   has_app "$IMAGE_APP" || fly apps create "$IMAGE_APP" --org "$ORG" > /dev/null
   # (|| true: on a clean tree the test fails, and set -e ended the script there with nothing said)
   label=v$version-${commit:0:10}$([ "$dirty" = true ] && echo "-dirty-$(date +%s)" || true)
   (cd "$src" && fly deploy --build-only --push -a "$IMAGE_APP" -c deploy/fly/image.toml --dockerfile deploy/fly/Dockerfile \
     --image-label "$label" --build-arg RAEA_VERSION="$version" --build-arg COMMIT="$commit" --build-arg DIRTY="$dirty" .) >&2
+  rm -f "${src:?}"/build/raea-*
   echo "registry.fly.io/$IMAGE_APP:$label" | tee "$CONF/fly-image"
   ;;
 up)
@@ -166,7 +180,7 @@ latest)
   linux=raea-$version-linux-x86_64.tar.gz
   gh release view "v$version" -R "$REPO" --json assets -q '.assets[].name' 2> /dev/null | grep -qx "$linux" || { echo "fly box: v$version has no $linux yet: no box changed"; exit 1; }
   ref=$(gh api "repos/$REPO/commits/v$version" -q .sha) || { echo "fly box: couldn't read v$version's commit"; exit 1; }
-  RAEA_CLOUD_REF=$ref "$0" image "$version" > /dev/null
+  RAEA_VERSION=$version RAEA_CLOUD_REF=$ref "$0" image > /dev/null
   names=$("$0" list | sed 's/^[* ] *//' | awk '{print $1}' | grep '^raea-' || true)
   failed=""
   for b in $names; do

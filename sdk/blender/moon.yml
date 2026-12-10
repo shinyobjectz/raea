@@ -1,0 +1,4 @@
+id: "sdk-blender"
+language: "typescript"
+layer: "library"
+tags: [ts]

@@ -1,0 +1,4 @@
+id: "engine-runtime-jsengine-js-intl"
+language: "typescript"
+layer: "library"
+tags: [ts]

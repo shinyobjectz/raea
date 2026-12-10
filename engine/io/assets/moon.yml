@@ -1,0 +1,4 @@
+id: "raea-io-assets"
+language: "rust"
+layer: "library"
+tags: [io]

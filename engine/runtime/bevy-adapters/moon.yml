@@ -1,0 +1,4 @@
+id: "raea-bevy-adapters"
+language: "rust"
+layer: "library"
+tags: [runtime]

@@ -1,0 +1,25 @@
+# The monorepo's one system (moonrepo): every crate and package is a project with a moon.yml beside its manifest.
+# moon reads the edges from Cargo.toml and package.json, and refuses one that breaks the layers below when it builds
+# the graph. The layers, lowest first: core io gpu systems runtime sdk apps tools. A project may depend on a lower
+# layer, and sideways within core, io, gpu, runtime, apps and tools; within systems only on a `facility` crate.
+projects:
+  - "apps/**/moon.yml"
+  - "engine/**/moon.yml"
+  - "sdk/**/moon.yml"
+  - "tools/**/moon.yml"
+  - "examples/**/moon.yml"
+  - "zoo/**/moon.yml"
+constraints:
+  # our own layers (the tags below), not moon's generic application/library/tool ladder: apps/ holds libraries the CLI assembles
+  enforceLayerRelationships: false
+  tagRelationships:
+    core: [core]
+    io: [core, io]
+    gpu: [core, io, gpu]
+    systems: [core, io, gpu, facility]
+    runtime: [core, io, gpu, systems, runtime]
+    sdk: [core, io, gpu, systems, runtime, sdk]
+    apps: [core, io, gpu, systems, runtime, sdk, apps]
+    tools: [core, io, gpu, systems, runtime, sdk, apps, tools]
+vcs:
+  defaultBranch: "main"

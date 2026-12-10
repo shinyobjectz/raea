@@ -12,7 +12,7 @@ ALLOW=tools/names.allow
 RETIRED='@raea/motion|sdk/motion|raea[-_]motion\b|raea[-_]react\b|raea_react::|\bkgpu\b|raea[-_]kgpu|motiondb|bevy[-_]tsx|raea[-_]brief'
 # records and the overhaul's own docs name them on purpose (a release's notes are kept as they were published:
 # docs/manual/whats-new); vendored and generated text isn't ours
-SKIP=(':!docs/overhaul.md' ':!docs/overhaul/*' ':!docs/system/glossary.tsv' ':!docs/system/broken.tsv' ':!docs/handoff/*' ':!docs/manual/whats-new/*' ':!tools/names.sh' ':!tools/names.allow' ':!tools/layers.allow'
+SKIP=(':!docs/overhaul.md' ':!docs/overhaul/*' ':!docs/system/glossary.tsv' ':!docs/system/broken.tsv' ':!docs/handoff/*' ':!docs/manual/whats-new/*' ':!tools/names.sh' ':!tools/names.allow'
   ':!*.lock' ':!*pnpm-lock.yaml' ':!*package-lock.json' ':!*bun.lock' ':!vendor/*' ':!*/vendor/*' ':!**/node_modules/**'
   ':!tools/bench/p26-baseline/manifest.jsonl' ':!*.png' ':!*.jpg' ':!*.mp4' ':!*.woff2' ':!*.glb' ':!*.wasm')
 

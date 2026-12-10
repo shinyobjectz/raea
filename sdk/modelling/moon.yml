@@ -1,0 +1,4 @@
+id: "sdk-modelling"
+language: "typescript"
+layer: "library"
+tags: [ts]

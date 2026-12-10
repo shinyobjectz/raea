@@ -1,0 +1,4 @@
+id: "raea-runtime-shared"
+language: "rust"
+layer: "library"
+tags: [runtime]

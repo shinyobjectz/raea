@@ -1,0 +1,5 @@
+# Every tool version this repo runs, pinned once: `proto use` installs them (a Mac, CI, a box). Rust's pin is
+# rust-toolchain.toml, which rustup and every cargo command read; proto's Rust plugin reads it too.
+moon = "2.6.9"
+bun = "1.4.2"
+node = "24"

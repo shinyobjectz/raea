@@ -1,0 +1,4 @@
+id: "raea-sys-shader-wgsl"
+language: "rust"
+layer: "library"
+tags: [systems, facility]

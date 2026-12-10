@@ -1,0 +1,4 @@
+id: "sdk-shell"
+language: "typescript"
+layer: "library"
+tags: [ts]

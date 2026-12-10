@@ -1,0 +1,4 @@
+id: "raea-app-solid"
+language: "rust"
+layer: "application"
+tags: [apps]

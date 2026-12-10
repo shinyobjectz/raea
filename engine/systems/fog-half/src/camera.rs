@@ -1,7 +1,7 @@
 //! Volumetric fog on the camera as its row has it, a group of the camera's post-processing (raea_sys_frame::camera::
 //! Group): on with the frames whose set has it, taken off and put on again when they change (docs/rerender.feature
 //! RR1). Here rather than in raea-sys-post's GROUPS because it puts on this crate's HalfFog, and a system can't use
-//! another sideways (tools/layers.toml): raea-runtime-scene3d hands it to raea-sys-post's apply and sync beside them.
+//! another sideways (.moon/workspace.yml): raea-runtime-scene3d hands it to raea-sys-post's apply and sync beside them.
 
 use std::collections::BTreeMap;
 

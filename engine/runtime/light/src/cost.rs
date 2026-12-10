@@ -3,7 +3,7 @@
 //! the footprint, which on Apple's unified memory counts the GPU's allocations too) and, when the check runs with
 //! RAEA_BEVY_PASSES=1, what each of Bevy's passes took, as the trace last smoothed it. Passes aren't timed by default:
 //! on Metal the statistics need counter sample buffers, and one refused ("Cannot allocate sample buffer") lost the
-//! device mid-reference (12-10: four of the five benchmark scenes), for times that are only the CPU's encoding there.
+//! device mid-reference (four of the five benchmark scenes on the first baseline), for times that are only the CPU's encoding there.
 
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -11,7 +11,10 @@ use std::path::{Path, PathBuf};
 /// The switch that makes a render into `out` leave its trace there (its old trace cleared first)
 pub fn traced(out: &Path) -> Vec<(&'static str, String)> {
     let dir = out.join("trace");
-    let _ = std::fs::remove_dir_all(&dir);
+    match std::fs::remove_dir_all(&dir) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => eprintln!("raea light: {} not cleared ({e}): its old sessions count too", dir.display()),
+        _ => {}
+    }
     vec![("RAEA_TRACE_DIR", dir.display().to_string())]
 }
 

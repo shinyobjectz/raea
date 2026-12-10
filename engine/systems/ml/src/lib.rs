@@ -31,8 +31,7 @@ use ort::value::{DynValue, Tensor as OrtTensor, TensorElementType, ValueType};
 pub use half;
 pub mod feed;
 mod jobs;
-// the model zoo's Rust API lives with the zoo (zoo/README.md): raea_sys_ml::models is zoo/rust/models.rs
-#[path = "../../../../zoo/rust/models.rs"]
+// fetching a zoo row's files once and the model folders (the zoo's typed keys and vendor clients are raea-zoo)
 pub mod models;
 
 pub use jobs::{job_key, poll, request, result};

@@ -15,7 +15,6 @@ here, side by side.
 | `check.sh` | the rules below, checked, and the typed keys up to date; `--code` also fails a vendor's host, key variable or model id written outside zoo/ |
 | `code.allow` | the files outside zoo/ that may still name one, each with why |
 | `python/raea_zoo.py` | the Python API: which model this target runs, from where, on what device; refuses a model with no row |
-| `rust/models.rs` | the Rust API, built into `raea-sys-ml` as `raea_sys_ml::models` (fetch once, the model folders) |
 
 ## Targets
 

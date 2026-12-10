@@ -53,7 +53,7 @@ unrender/qwen2.5-vl-7b	cloud	bench	transformers CUDA (footage/bench_camera_modal
 unrender/qwen2.5-vl-7b	mac	none	-	-	-	-	unverified	Modal only
 #
 # --- raea (the engine and its apps). Cloud = the render farm and cloud boxes: Modal volume raea-models (/raea perception, /feed, /library),
-# --- uploaded by zoo/modal/models.sh. Desktop = the release (tools/release/models.tsv) or fetched on first use (zoo/rust/models.rs)
+# --- uploaded by zoo/modal/models.sh. Desktop = the release (tools/release/models.tsv) or fetched on first use (raea_sys_ml::models)
 raea/beat-this	cloud	ships	ONNX Runtime (farm)	beat_this_small0.onnx (CPJKU/beat_this small0, converted)	volume raea-models:/raea/beat-this	MIT	2026-12-06	
 raea/beat-this	desktop	ships	ONNX Runtime (engine/systems/song beatthis.rs)	beat_this_small0.onnx	~/.local/share/raea-models/beat-this; packed by tools/release/models.tsv	MIT	2026-12-06	
 raea/transnetv2	cloud	ships	ONNX Runtime (farm)	transnetv2.onnx	volume raea-models:/raea/transnetv2	MIT	2026-12-06	

@@ -3,7 +3,7 @@
 //!           normal and roughness, emission and metalness, world position) written to four targets
 //!   trace   trace_prepass (three_vertex with view and projection identity: world positions and varyings a vertex),
 //!           primary rays cast on the CPU against those world triangles, each hit shaded by trace_surface in compute
-//! The modules, uniforms and vertices are sdk/r3f's (RAEA_DUAL_OUT=<dir> bun test test/tsl-trace.test.ts).
+//! The modules, uniforms and vertices are sdk/r3f's: `bun test/dual-fixtures.ts <dir>` in sdk/r3f.
 //!   dual <dir> <name>...   exits 1 when a material's coverage differs or a value beyond roughness differs by more
 //!                          than TOLERANCE; roughness differs by three's geometric specular AA (screen derivatives,
 //!                          which a ray has none of) and is reported, not held to it
@@ -17,6 +17,22 @@ const EYE: [f32; 3] = [0.0, 0.0, 5.0];
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct Hit { tri: [u32; 3], front: u32, bary: [f32; 3], lod: f32 }
+
+/// a point or direction, for the CPU's ray-triangle test (Moller-Trumbore)
+#[derive(Clone, Copy)]
+struct V(f32, f32, f32);
+
+impl V {
+    fn minus(self, o: V) -> V {
+        V(self.0 - o.0, self.1 - o.1, self.2 - o.2)
+    }
+    fn dot(self, o: V) -> f32 {
+        self.0 * o.0 + self.1 * o.1 + self.2 * o.2
+    }
+    fn cross(self, o: V) -> V {
+        V(self.1 * o.2 - self.2 * o.1, self.2 * o.0 - self.0 * o.2, self.0 * o.1 - self.1 * o.0)
+    }
+}
 
 /// the most any surface value but roughness may differ: a little over one 8-bit step, for a texture's bilinear filter
 /// weights at a sub-ulp UV difference across a hard texel edge
@@ -86,7 +102,10 @@ fn compare(dir: &str, name: &str) -> bool {
     let c = wgpu::ShaderStages::COMPUTE;
     let g1_pre = dev.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[storage(0, true, c), storage(1, false, c)] });
     let g1_sur = dev.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[storage(0, true, c), storage(1, true, c), storage(2, false, c)] });
-    let bg = |l: &wgpu::BindGroupLayout, e: &[wgpu::BindingResource]| dev.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: l, entries: &e.iter().enumerate().map(|(i, r)| wgpu::BindGroupEntry { binding: i as u32, resource: r.clone() }).collect::<Vec<_>>() });
+    let bg = |l: &wgpu::BindGroupLayout, e: &[wgpu::BindingResource]| {
+        let entries: Vec<wgpu::BindGroupEntry> = (0u32..).zip(e).map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource: resource.clone() }).collect();
+        dev.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: l, entries: &entries })
+    };
     let b0 = bg(&g0, &[models.as_entire_binding(), cam_b.as_entire_binding()]);
     let b2 = bg(&g2, &[slots_b.as_entire_binding(), wgpu::BindingResource::TextureView(&tex_v), wgpu::BindingResource::Sampler(&samp)]);
     let b1_empty = bg(&g1_empty, &[]);
@@ -111,7 +130,7 @@ fn compare(dir: &str, name: &str) -> bool {
         depth_stencil: Some(wgpu::DepthStencilState { format: wgpu::TextureFormat::Depth32Float, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Less), stencil: Default::default(), bias: Default::default() }),
         multisample: Default::default(), multiview_mask: None, cache: None,
     });
-    let views: Vec<_> = targets.iter().map(|t| t.create_view(&Default::default())).collect();
+    let views: Vec<wgpu::TextureView> = targets.iter().map(|t| t.create_view(&wgpu::TextureViewDescriptor { label: Some("surface target"), ..Default::default() })).collect();
     let dv = depth.create_view(&Default::default());
     let mut enc = dev.create_command_encoder(&Default::default());
     {
@@ -156,35 +175,32 @@ fn compare(dir: &str, name: &str) -> bool {
     let rpx = |t: usize, x: u32, y: u32| -> [f32; 4] { let i = ((y * row / 4) + x * 4) as usize; [raster[t][i], raster[t][i + 1], raster[t][i + 2], raster[t][i + 3]] };
 
     // ---- primary hits on the CPU, against the pre-pass's world triangles
-    let wp = |i: u32| -> [f32; 3] { let b = (i * stride * 4) as usize; [outv[b], outv[b + 1], outv[b + 2]] };
-    let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    let cross = |a: [f32; 3], b: [f32; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    let dot = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let wp = |i: u32| { let b = (i * stride * 4) as usize; V(outv[b], outv[b + 1], outv[b + 2]) };
     let th2 = (FOV_Y / 2.0).tan();
     let mut hits = vec![Hit { tri: [0; 3], front: 0, bary: [0.0; 3], lod: 0.0 }; (W * H) as usize];
     let mut hit_px = vec![false; (W * H) as usize];
     for y in 0..H { for x in 0..W {
         let nx = ((x as f32 + 0.5) / W as f32) * 2.0 - 1.0;
         let ny = 1.0 - ((y as f32 + 0.5) / H as f32) * 2.0;
-        let d = [nx * th2 * aspect, ny * th2, -1.0];
+        let d = V(nx * th2 * aspect, ny * th2, -1.0);
         let mut best = f32::INFINITY;
         for t in 0..nv / 3 {
             let (a, b, cc) = (wp(t * 3), wp(t * 3 + 1), wp(t * 3 + 2));
-            let (e1, e2) = (sub(b, a), sub(cc, a));
-            let pv = cross(d, e2);
-            let det = dot(e1, pv);
+            let (e1, e2) = (b.minus(a), cc.minus(a));
+            let pv = d.cross(e2);
+            let det = e1.dot(pv);
             if det.abs() < 1e-12 { continue; }
             let inv = 1.0 / det;
-            let tv = sub(EYE, a);
-            let u = dot(tv, pv) * inv;
+            let tv = V(EYE[0], EYE[1], EYE[2]).minus(a);
+            let u = tv.dot(pv) * inv;
             if !(0.0..=1.0).contains(&u) { continue; }
-            let qv = cross(tv, e1);
-            let v = dot(d, qv) * inv;
+            let qv = tv.cross(e1);
+            let v = d.dot(qv) * inv;
             if v < 0.0 || u + v > 1.0 { continue; }
-            let dist = dot(e2, qv) * inv;
+            let dist = e2.dot(qv) * inv;
             if dist > 0.0 && dist < best {
                 best = dist;
-                let front = dot(cross(e1, e2), d) < 0.0;
+                let front = e1.cross(e2).dot(d) < 0.0;
                 hits[(y * W + x) as usize] = Hit { tri: [t * 3, t * 3 + 1, t * 3 + 2], front: front as u32, bary: [1.0 - u - v, u, v], lod: 0.0 };
                 hit_px[(y * W + x) as usize] = front;
             }

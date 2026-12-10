@@ -702,7 +702,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         computeSafe makes fragment code legal in compute (textureSample takes the hit's level, trace_lod, nested samples
         too; dpdx, dpdy and fwidth are zero; textureSampleBias and Compare refuse loudly). test/tsl-trace.test.ts 5/5,
         both materials' four modules (pre-pass, surface, raster vertex and fragment) valid under naga 30.
-        tools/bench/dual draws each both ways on the GPU (320 x 180, Apple M5 Pro): coverage identical (6734 and 6080
+        tools/bench/dual draws each both ways on the GPU (test/dual-fixtures.ts writes its inputs) (320 x 180, Apple M5 Pro): coverage identical (6734 and 6080
         pixels, none on one side only); the noise blob's base colour within 6.5e-4 (rms 1.7e-5), its normal 1.7e-3,
         world position 1.9e-3, emission exact; the tiled picture's base within 4.0e-3 (rms 2.9e-4, at a hard texel
         edge). Roughness differs by three's geometric specular AA, which adds the screen derivatives of the normal a

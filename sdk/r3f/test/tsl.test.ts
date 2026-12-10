@@ -2,9 +2,8 @@
 // rewritten to the engine's contract (engine/systems/three-shader). Each case is checked as text, and, where naga is on this
 // machine (`NAGA=/path/to/naga`, or `naga` on PATH), compiled by it against a stand-in of the engine's prelude.
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 import * as TSLTyped from "three/tsl";
@@ -13,6 +12,7 @@ const { attribute, color, float, mix, mx_noise_float, normalLocal, positionLocal
 import { composeEffects, configureFontTexture, createText, parseFont, scramble, wipe } from "lettra/three";
 import { materialOf } from "../src/input/material";
 import { nodeMaterialOf, type NodeAt, type ShaderSpec } from "../src/input/tsl";
+import { CLOCK, IDENTITY, THREE_VERTEX, accessors, loaded, naga, textures, validate } from "./wgsl-contract";
 import { standInImages } from "../src/input/texture";
 
 standInImages();
@@ -42,44 +42,19 @@ function specOf(props: unknown): ShaderSpec & Record<string, unknown> {
 }
 
 function prelude(spec: ShaderSpec): string {
-  let p = "struct ThreeVertex { position: vec3<f32>, normal: vec3<f32>, uv: vec2<f32>, color: vec4<f32>, a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, a3: vec4<f32>, instance: u32 }\n";
-  p += "fn three_model(i: u32) -> mat4x4<f32> { return mat4x4<f32>(vec4<f32>(1.0, 0.0, 0.0, 0.0), vec4<f32>(0.0, 1.0, 0.0, 0.0), vec4<f32>(0.0, 0.0, 1.0, 0.0), vec4<f32>(0.0, 0.0, 0.0, 1.0)); }\n";
-  p += "fn three_view() -> mat4x4<f32> { return three_model(0u); }\nfn three_projection() -> mat4x4<f32> { return three_model(0u); }\n";
-  p += "fn three_camera_position() -> vec3<f32> { return vec3<f32>(0.0); }\nfn three_time() -> f32 { return 0.0; }\n";
-  p += "struct Slots { s: array<vec4<f32>, 64> };\n@group(2) @binding(0) var<uniform> slots: Slots;\n";
-  let k = 0;
-  for (const u of spec.uniforms) {
-    const s = (i: number) => (u.array ? `slots.s[${k + i}u + i]` : `slots.s[${k + i}]`);
-    const body: Record<string, string> = {
-      f32: `${s(0)}.x`, i32: `i32(${s(0)}.x)`, u32: `u32(${s(0)}.x)`, "vec2<f32>": `${s(0)}.xy`, "vec3<f32>": `${s(0)}.xyz`, "vec4<f32>": s(0),
-      "mat3x3<f32>": `mat3x3<f32>(${s(0)}.xyz, ${s(1)}.xyz, ${s(2)}.xyz)`, "mat4x4<f32>": `mat4x4<f32>(${s(0)}, ${s(1)}, ${s(2)}, ${s(3)})`,
-    };
-    p += `fn u_${u.name}(${u.array ? "i: u32" : ""}) -> ${u.type} { return ${body[u.type]}; }\n`;
-    k += (u.type.startsWith("mat4") ? 4 : u.type.startsWith("mat3") ? 3 : 1) * (u.array ?? 1);
-  }
-  spec.textures.forEach((t, i) => (p += `@group(2) @binding(${1 + 2 * i}) var tex_${t.name}: texture_2d<f32>;\n@group(2) @binding(${2 + 2 * i}) var samp_${t.name}: sampler;\n`));
-  return p;
+  const model = `fn three_model(i: u32) -> mat4x4<f32> { return ${IDENTITY}; }\n`;
+  const camera = "fn three_view() -> mat4x4<f32> { return three_model(0u); }\nfn three_projection() -> mat4x4<f32> { return three_model(0u); }\n";
+  return THREE_VERTEX + model + camera + CLOCK + accessors(spec.uniforms) + textures(spec.textures.map((t) => t.name));
 }
-
-/** the stand-in images arrive a microtask after load(), as a loader's do */
-const loaded = () => new Promise((r) => setTimeout(r, 0));
-
-const naga = process.env.NAGA ?? Bun.which("naga");
 
 /** each stage compiled by naga with the prelude and an entry point, as the engine adds them */
 function compiles(spec: ShaderSpec) {
   if (!naga) return;
-  const dir = mkdtempSync(join(tmpdir(), "raea-tsl-"));
   const vs = prelude(spec) + spec.vertex + "\n@vertex fn vs(@location(0) p: vec3<f32>, @location(1) n: vec3<f32>, @location(2) t: vec2<f32>, @builtin(instance_index) i: u32) -> ThreeVaryings { return three_vertex(ThreeVertex(p, n, t, vec4<f32>(1.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0), i)); }\n";
   // a lit one's fragment returns its surface (tsl-lit.ts), which the engine lights
   const entry = spec.fragment.includes("fn three_surface(") ? "three_surface(v, f).base" : "three_fragment(v, f)";
   const fs = prelude(spec) + spec.fragment + `\n@fragment fn fs(v: ThreeVaryings, @builtin(front_facing) f: bool) -> @location(0) vec4<f32> { return ${entry}; }\n`;
-  for (const [name, src] of [["vertex", vs], ["fragment", fs]]) {
-    const f = join(dir, `${name}.wgsl`);
-    writeFileSync(f, src);
-    const r = Bun.spawnSync([naga, f]);
-    if (r.exitCode !== 0) throw new Error(`naga refused the ${name} stage:\n${r.stderr.toString()}\n--- source ---\n${src}`);
-  }
+  for (const [name, src] of [["vertex", vs], ["fragment", fs]]) validate(`the ${name} stage`, src);
 }
 
 describe("TSL node materials → raea's ThreeShaderMaterial", () => {

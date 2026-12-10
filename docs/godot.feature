@@ -1,10 +1,11 @@
 @spec
 Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
   Shane, 2026-11-10: "make sure to add https://github.com/godotjs/GodotJS which should add a more complete integration
-  and bindings for godot integration", and on how: vendor it to run "on javascriptcore or what we run not their v8".
-  GodotJS (MIT) is a Godot module that runs JavaScript in Godot with bindings for its whole API, on one of several
-  engines. raea uses its JavaScriptCore build on the Mac and its QuickJS-ng build on Windows and Linux, the same pair
-  raea runs on, so no V8 ships with raea. A script is TypeScript like the rest of a project: an agent writes a Godot
+  and bindings for godot integration", and on how: vendored, on the engine raea runs. GodotJS (MIT) is a Godot module
+  that runs JavaScript in Godot with bindings for its whole API, on one of several engines. Since 12-10 raea runs V8
+  everywhere (docs/decisions/one-js-engine.md), so raea uses GodotJS's V8 builds; the 11-11 scenarios below were run
+  on the builds raea used before that, and raea's own v0.1.1 editors are those builds until they're rebuilt
+  (docs/system/broken.tsv B037). A script is TypeScript like the rest of a project: an agent writes a Godot
   step in the language it writes the scene in, and tsc checks it against Godot's own API before Godot runs it.
 
   Background:
@@ -74,11 +75,11 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
       Then the script prints its PASS line, and the download size and the libraries a clean Linux needs are recorded
       And 11-11, macOS: an empty HOME and only the system's PATH, `raea setup godot` then `raea godot run smoke.ts alpha
         --beta` (sdk/godot/test/scripts/smoke.ts) printed its PASS line: GodotJS v1.1.0.beta1-4.6.1 with
-        JavaScriptCore, a 144 MB download, 280 MB installed
-      And 11-11, Linux (debian:trixie-slim, x86_64, on Modal): GodotJS's QuickJS-ng editor (a 79 MB download, 155 MB
+        its Mac engine then, a 144 MB download, 280 MB installed
+      And 11-11, Linux (debian:trixie-slim, x86_64, on Modal): GodotJS's editor then (a 79 MB download, 155 MB
         installed) needs no library a slim Debian lacks and starts headless; without libfontconfig1 it says system fonts
         are off. Setup checks the download with coreutils' sha256sum there (a slim Debian has no shasum)
-      And 11-11, Windows 11 (x86_64): GodotJS's QuickJS-ng editor zip (83 915 786 bytes, raea's pinned sha256,
+      And 11-11, Windows 11 (x86_64): GodotJS's editor zip then (83 915 786 bytes, raea's pinned sha256,
         178 MB installed) reports 4.6.1.stable and starts and quits headless with exit 0
       And 11-11, raea's own v0.1.1-rc4 builds: on Linux (debian:trixie-slim on Modal) setup installed GodotJS's
         editor (155 MB) and smoke.ts printed its PASS line; on Windows 11, from the release zip in an empty home,
@@ -95,11 +96,12 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
 
   Rule: GodotJS is ours to build
     @done
-    Scenario: GD9. GodotJS's source is vendored at the release's tag, and raea builds the JavaScriptCore and QuickJS-ng editors itself
+    Scenario: GD9. GodotJS's source is vendored at the release's tag, and raea builds its editors itself
       Then `raea setup godot` downloads raea's own builds, and the typings are generated from them
       And sdk/godot/build holds the builds, from source as GodotJS's CI builds its release (Godot 4.6.1-stable 14d1969,
-        GodotJS a8e2567 at v1.1.0.beta1-4.6.1, AccessKit-c 0.18.0): macos.sh (arm64, JavaScriptCore, Metal only) and
-        linux.py (x86_64, QuickJS-ng, on Ubuntu 22.04 on Modal); verify.sh checks an editor against GodotJS's own
+        GodotJS a8e2567 at v1.1.0.beta1-4.6.1, AccessKit-c 0.18.0): macos.sh (arm64, Metal only) and linux.py
+        (x86_64, on Ubuntu 22.04 on Modal), on the engines raea used then (12-10: switched to V8, not yet rebuilt);
+        verify.sh checks an editor against GodotJS's own
       And on 11-10 macos.sh built the editor in 370 s at -j6 (133,184,648 bytes, sha256 7908bf67...a92310, reporting
         4.6.1.stable.raea.14d19694e); verify.sh on it: raea's smoke printed "PASS raea/godot: 3 boxes, the last
         4.000 m out, in Godot 4.6.1-stable (raea)" and the 17 typing files matched GodotJS's build's byte for byte

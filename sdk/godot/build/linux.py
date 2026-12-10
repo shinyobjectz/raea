@@ -1,7 +1,9 @@
-# GD9: raea's own GodotJS editor for Linux x86_64 (QuickJS-ng), built from source as GodotJS's CI builds its release
-# (build_linux.yml at v1.1.0.beta1-4.6.1): Godot 4.6.1-stable with GodotJS as modules/GodotJS, its JS runtime built by
-# pnpm (scripts/out), AccessKit-c 0.18.0, on Ubuntu 22.04 (one LTS back, for portability). Writes the stripped editor
-# and its sha256 to a Modal volume; nothing is uploaded anywhere else.
+# GD9: raea's own GodotJS editor for Linux x86_64 on V8, GodotJS's default engine (raea's JS engine too:
+# docs/decisions/one-js-engine.md), built from source as GodotJS's CI builds its release (build_linux.yml at
+# v1.1.0.beta1-4.6.1, its "v8" column: no engine flag; GodotJS's SCsub downloads its prebuilt V8 12.4.254.21 on the
+# first scons run; not yet built on V8 here: docs/system/broken.tsv B037): Godot 4.6.1-stable with GodotJS as
+# modules/GodotJS, its JS runtime built by pnpm (scripts/out), AccessKit-c 0.18.0, on Ubuntu 22.04 (one LTS back, for
+# portability). Writes the stripped editor and its sha256 to a Modal volume; nothing is uploaded anywhere else.
 #   MODAL_PROFILE=<profile> modal run sdk/godot/build/linux.py
 import subprocess
 
@@ -32,7 +34,7 @@ node --version; pnpm --version
 echo "[2] sources"
 git clone -q --depth 1 --branch 4.6.1-stable https://github.com/godotengine/godot.git godot
 git clone -q --depth 1 --branch v1.1.0.beta1-4.6.1 --recurse-submodules --shallow-submodules https://github.com/godotjs/GodotJS.git godot/modules/GodotJS
-echo "  godot $(git -C godot rev-parse --short HEAD), GodotJS $(git -C godot/modules/GodotJS rev-parse --short HEAD), quickjs-ng $(git -C godot/modules/GodotJS/quickjs-ng rev-parse --short HEAD)"
+echo "  godot $(git -C godot rev-parse --short HEAD), GodotJS $(git -C godot/modules/GodotJS rev-parse --short HEAD)"
 curl -fsSL -o ak.zip https://github.com/AccessKit/accesskit-c/releases/download/0.18.0/accesskit-c-0.18.0.zip
 unzip -q -o ak.zip -d /build && rm ak.zip && ls -d /build/accesskit-c-0.18.0
 echo "[3] GodotJS's JS runtime (scripts/out)"
@@ -41,9 +43,9 @@ pnpm install --frozen-lockfile >/dev/null 2>&1 || pnpm install >/dev/null
 pnpm build >/dev/null
 ls scripts/out | tr '\n' ' '; echo
 cd /build/godot
-echo "[4] scons: editor, QuickJS-ng"
+echo "[4] scons: editor, V8"
 start=$(date +%s)
-BUILD_NAME=raea scons -j$(nproc) platform=linuxbsd target=editor use_quickjs_ng=yes module_text_server_fb_enabled=yes \
+BUILD_NAME=raea scons -j$(nproc) platform=linuxbsd target=editor module_text_server_fb_enabled=yes \
   accesskit_sdk_path=/build/accesskit-c-0.18.0/ skip_js_runtime=yes > /build/scons.log 2>&1 || { tail -40 /build/scons.log; exit 1; }
 echo "  built in $(( $(date +%s) - start )) s"
 rm -rf bin/build_deps

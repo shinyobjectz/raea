@@ -1,11 +1,11 @@
-//! `raea godot run SCRIPT.ts [--project DIR] [--window] [--movie FILE [--fps N] [--frames N]] [--scene res://X.tscn] [--size WxH]
-//! [--timeout S] [ARGS...]`:
-//! a TypeScript script against Godot's whole API (raea/godot, sdk/godot). raea's bundler makes one CommonJS file of the
-//! script, with GodotJS's modules ("godot", "godot.annotations", ...) aliased to sdk/godot/src/shim's stand-ins, which
-//! read GodotJS's own when the script runs. It goes into the project's .godot/raea/<pid>/ as run.js, beside
-//! sdk/godot/src/host/main.js, which Godot loads as its main loop (--script): main.js calls the script's default export
-//! with the SceneTree and ARGS, then quits. The script runs in Godot, on GodotJS's engine (JavaScriptCore on the Mac,
-//! QuickJS elsewhere). --movie is Godot's Movie Maker: each frame drawn and written at a fixed rate, offline, in a window.
+//! `raea godot run SCRIPT.ts [--project DIR] [--window] [--movie FILE [--fps N] [--frames N]] [--scene res://X.tscn]
+//! [--size WxH] [--timeout S] [ARGS...]`: a TypeScript script against Godot's whole API (raea/godot, sdk/godot). raea's
+//! bundler makes one CommonJS file of the script, with GodotJS's modules ("godot", "godot.annotations", ...) aliased to
+//! sdk/godot/src/shim's stand-ins, which read GodotJS's own when the script runs. It goes into the project's
+//! .godot/raea/<pid>/ as run.js, beside sdk/godot/src/host/main.js, which Godot loads as its main loop (--script):
+//! main.js calls the script's default export with the SceneTree and ARGS, then quits. The script runs in Godot, on
+//! GodotJS's engine (godot.rs says which build).
+//! --movie is Godot's Movie Maker: each frame drawn and written at a fixed rate, offline, in a window.
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -83,10 +83,11 @@ fn bundle(script: &Path, out: &Path) -> R<()> {
 }
 
 /// One line of Godot's output as raea prints it: GodotJS's console prefix gone, and what every run prints dropped:
-/// Godot's banner and the blank line after it, the JavaScriptCore build's note that it has no promise-rejection hook,
-/// and the leaks reported at exit (GodotJS 1.1's values, Godot's RIDs and objects the script left: harmless once it
-/// has quit; each with its "at:" line). It also notes when a callback of the script threw: GodotJS prints the
-/// exception, its stack and an "at: _call" line, and Godot carries on, so the run is stopped (`threw`).
+/// Godot's banner and the blank line after it, the note an editor built on an engine with no promise-rejection hook
+/// prints (raea's v0.1.1 Mac editor), and the leaks reported at exit (GodotJS 1.1's values, Godot's RIDs and objects
+/// the script left: harmless once it has quit; each with its "at:" line). It also notes when a callback of the script
+/// threw: GodotJS prints the exception, its stack and an "at: _call" line, and Godot carries on, so the run is stopped
+/// (`threw`).
 pub(crate) struct Clean {
     skip_at: bool,
     skip_blank: bool,

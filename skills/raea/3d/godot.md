@@ -17,9 +17,9 @@ sees every part. What Godot makes comes in as a model or as frames, and a compon
 
 ## Setting it up — HEADLESS
 
-- `raea setup godot` downloads Godot 4.6.1 with GodotJS into `~/.raea/tools/godot` (JavaScriptCore on the Mac,
-  QuickJS on Windows and Linux), checked against its pinned size and sha256; `--check` only reports. A stock Godot
-  can't run these scripts; `git config --global raea.godot PATH` names a GodotJS build of the person's own instead.
+- `raea setup godot` downloads Godot 4.6.1 with GodotJS into `~/.raea/tools/godot` (GodotJS's V8 build), checked
+  against its pinned size and sha256; `--check` only reports. A stock Godot can't run these scripts;
+  `git config --global raea.godot PATH` names a GodotJS build of the person's own instead.
 - `raea godot types [DIR]` writes the project's own typings into `DIR/typings`: Godot's API with the project's scenes,
   resources and input actions.
 - `raea godot open [DIR]` opens GodotJS's editor on the project, for the person to edit its scenes (PERSON).

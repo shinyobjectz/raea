@@ -1,6 +1,6 @@
 // The main loop of `raea godot run SCRIPT.ts` (apps/cli/src/godot.rs): Godot loads this with --script, from the
 // project's .godot/raea/, beside the script's bundle (run.js). It runs on GodotJS, in Godot's own JavaScript engine
-// (JavaScriptCore on the Mac, QuickJS on Windows and Linux), so it is CommonJS as GodotJS's scripts are.
+// (V8), so it is CommonJS as GodotJS's scripts are.
 //
 // The script's default export:
 //   a function       called with the SceneTree and the arguments after the script; awaited, then Godot quits (0, or
@@ -35,7 +35,7 @@ const userArgs = () => {
 };
 
 const report = (e) => {
-  // JavaScriptCore's stack has no message line: the error itself, then where
+  // the error itself, then where (an engine's stack may leave the message out)
   const text = e instanceof Error ? `${e}${e.stack ? `\n${e.stack}` : ""}` : String(e);
   console.error(`error: ${text}`);
 };

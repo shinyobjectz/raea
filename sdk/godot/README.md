@@ -1,8 +1,8 @@
 # raea/godot
 
 Godot's whole API from TypeScript, through [GodotJS](https://github.com/godotjs/GodotJS) (MIT): every class,
-singleton, enum and builtin of Godot 4.6.1, typed, run in Godot on its own JavaScript engine (JavaScriptCore on the
-Mac, QuickJS-ng on Windows and Linux).
+singleton, enum and builtin of Godot 4.6.1, typed, run in Godot on its own JavaScript engine (GodotJS's V8 build, as
+raea's own JS runs on V8).
 
 ```sh
 raea setup godot                 # GodotJS's Godot 4.6.1, pinned by sha256, into ~/.raea/tools/godot

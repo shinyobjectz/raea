@@ -7,7 +7,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 2
 command -v moon >/dev/null || { echo "layers: moon isn't installed: install proto (https://moonrepo.dev/proto), then proto use"; exit 1; }
 missing=$(git ls-files --cached --others --exclude-standard -- '*Cargo.toml' '*package.json' ':!vendor/*' ':!*/vendor/*' ':!skills/*' \
-  | grep -v node_modules | grep -vxE 'Cargo.toml|package.json' | while read -r f; do [ -f "$(dirname "$f")/moon.yml" ] || echo "  $f"; done)
+  | grep -v node_modules | grep -vxE 'Cargo.toml|package.json' | while read -r f; do [ -f "$f" ] && [ ! -f "$(dirname "$f")/moon.yml" ] && echo "  $f"; done)
 [ -z "$missing" ] || { echo "layers: no moon.yml beside these, so moon can't hold them to a layer:"; echo "$missing"; exit 1; }
 out=$(moon query projects 2>&1) || { echo "$out" | grep -v '^\s*$' | head -20; exit 1; }
 echo "layers: ok ($(echo "$out" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["projects"]))') projects, every edge within its layer's rules)"

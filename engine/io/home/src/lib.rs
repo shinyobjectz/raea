@@ -51,7 +51,7 @@ pub fn home() -> std::path::PathBuf {
             eprintln!("raea: no share/raea beside {} and RAEA_NO_TREE is set: its own files can't be found", std::env::current_exe().map(|e| e.display().to_string()).unwrap_or_default());
             return std::path::PathBuf::from("/nonexistent/raea");
         }
-        let tree = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let tree = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         dunce::canonicalize(&tree).map(plain).unwrap_or(tree)
     })
     .clone()

@@ -7,7 +7,7 @@
 # out, and a frame with an image left out fails the render naming it (over.tsx's 40 rendered, 12 of them missing).
 # Each layer holds one white 160x100 tile on black, so a frame's mean luma counts its tiles. Exits 1 on a failure.
 #   tools/bench/layer-atlas/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-layer-atlas.XXXXXX")

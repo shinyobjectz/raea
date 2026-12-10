@@ -15,7 +15,7 @@
 # Blitz widget crate declared in raea.plugins, drawn; PLUGINS= names the build, a GAP without one). They need
 # target/release/raea; the examples are built through lane.
 set -uo pipefail
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
 . tools/bench/lib/compare.sh
 PIXELS=0

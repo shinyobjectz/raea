@@ -4,7 +4,7 @@
 # orange square (its attribute beats the fill its svg's rule gives it); e a filled green one (its rule beats its
 # attribute). Chrome 148 gives these same pixels. Exits 1 on a failure.
 #   tools/bench/svg-css-paint/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-svg-css-paint.XXXXXX")

@@ -3,7 +3,7 @@
 # (.txt, the NV12 bytes before any encoder) and every run must match the first. Before Vello's fine stage summed a
 # tile's coverage in fixed point, about one run in three differed from the first, on a frame or a few.
 #   tools/bench/html-repeat/check.sh      (RAEA_BIN: the raea to run, default target/release/raea; RUNS: how many runs)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 RUNS=${RUNS:-8}
 export RAEA_EXPORT_CACHE=0

@@ -9,7 +9,7 @@
 # still) at the same three. Each frame's halves must match within 1 level, each "time" frame must match the "stepped"
 # one and 90 alone the batch's 90 (within 1 level), and 90 must be brighter than 60 and 60 than 30. Exits 1 on a failure.
 #   tools/bench/at-time/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-at-time.XXXXXX")

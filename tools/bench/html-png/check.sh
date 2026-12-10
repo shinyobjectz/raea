@@ -10,7 +10,7 @@
 #   --alpha -o OUT.mp4      refused
 # Exits 1 on a failure.
 #   tools/bench/html-png/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-html-png.XXXXXX")

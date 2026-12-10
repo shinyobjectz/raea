@@ -24,7 +24,7 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
-ROOT=$(cd "$HERE/../.." && pwd)
+ROOT=$(cd "$HERE/../../.." && pwd)
 . "$ROOT/bench/lib/compare.sh"
 STORE=${P26_STORE:-$HOME/Library/Caches/raea/p26-baseline}
 BIN=${1:-$ROOT/target/release/raea}

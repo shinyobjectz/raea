@@ -6,7 +6,7 @@
 # could (a new particle was seeded by the slot it took). Needs the plugin build.
 #   tools/bench/hanabi-repeat/check.sh    (RAEA_PLUGIN_BIN: the plugin build, default sdk/raea/bench/bevy-plugins/motion.sh;
 #                                    RUNS: how many runs)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_PLUGIN_BIN:-$PWD/sdk/raea/bench/bevy-plugins/motion.sh}
 RUNS=${RUNS:-4}
 export RAEA_EXPORT_CACHE=0 RAEA_3D=program

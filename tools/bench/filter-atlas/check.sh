@@ -7,7 +7,7 @@
 #   device's largest texture (16384 on Apple silicon). The page's middle is 184 (nine layers would be 176).
 # Either refused ("has no room for them") is a failure. Exits 1 on one.
 #   tools/bench/filter-atlas/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-filter-atlas.XXXXXX")

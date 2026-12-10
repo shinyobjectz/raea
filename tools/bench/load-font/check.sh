@@ -5,7 +5,7 @@
 # and a second render offline (RAEA_OFFLINE=1, from raea's URL cache) must match the first exactly. The first render
 # needs the network (fonts.googleapis.com). Exits 1 on a failure.
 #   tools/bench/load-font/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-load-font.XXXXXX")

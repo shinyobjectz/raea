@@ -16,7 +16,7 @@
 #   bash tools/bench/realtime/stage.sh [ROW-SUBSTRING...]     RAEA_BIN, RAEA_PAGE_HOST_BIN: the binaries (target/release's);
 #                                                       RT_OUT: where pictures go; RT_PORT: the window's MCP port (7631)
 # Headless only: the window is raea-page-host without --window, on its own port, its sound off.
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 ROOT=$PWD
 export RAEA_AUDIO_MUTE=1 RAEA_HOME=$ROOT
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}

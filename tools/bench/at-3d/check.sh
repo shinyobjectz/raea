@@ -5,7 +5,7 @@
 # its rows come from stepping every frame), and each pair must be pixel-identical; its --manifest must list the four
 # frames. Exits 1 on a failure.
 #   tools/bench/at-3d/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-at-3d.XXXXXX")

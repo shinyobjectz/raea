@@ -4,7 +4,7 @@
 # under the 3D, a skinned mesh in its bind pose. Each must fail compare.sh against the oracle; the unbroken pass must
 # pass. Exits 1 when one doesn't.
 #   tools/bench/layers/mutants.sh ORACLE OUT     (ORACLE: oracle.sh's folder; RAEA_BIN: the raea to run)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 ORACLE=${1:?ORACLE: oracle.sh OUT folder}
 OUT=${2:?OUT folder}
 BIN=${RAEA_BIN:-$PWD/target/release/raea}

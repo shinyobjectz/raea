@@ -11,7 +11,7 @@
 # line when a bake ran (none did on 11-16: a draft's fed render steps only its window's frames). A row:
 #   FILE COMPOSITION FROM TO SCALE              (rows from RT_WINDOW_ROWS, default tools/bench/realtime/window.tsv)
 #   bash tools/bench/realtime/window.sh [ROW-SUBSTRING...]    RAEA_BIN: the raea to run; RT_OUT: where videos go
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 ROOT=$PWD
 export RAEA_AUDIO_MUTE=1 RAEA_HOME=$ROOT RAEA_EXPORT_CACHE=0 RAEA_STARTUP_TRACE=1 RAEA_BAKE_TRACE=1
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}

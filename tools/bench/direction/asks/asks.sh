@@ -11,7 +11,7 @@
 #   RAEA_BIN=path/to/raea bash tools/bench/direction/asks/asks.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-root=$(cd "$here/../../.." && pwd)
+root=$(cd "$here/../../../.." && pwd)
 raea=${RAEA_BIN:-raea}
 work=$(mktemp -d "${TMPDIR:-/tmp}/raea-dr6-asks.XXXXXX")
 # KEEP=1 keeps the copy (its renders, logs, notes and state) and says where

@@ -7,7 +7,7 @@
 # depth and motion at the frame's size (320 x 180 floats: 4 and 8 bytes a pixel), the depth not all zero (something
 # drawn), and RAEA_PASS=depth all six pictures. Exits 1 on a failure.
 #   tools/bench/aov-msaa/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 AT=0,1,2,3,4,5
 export RAEA_EXPORT_CACHE=0 RAEA_AUDIO_MUTE=1

@@ -11,7 +11,7 @@ set -uo pipefail
 # one collation for sort and comm, here and in known.txt: under a locale's, comm can misread a sorted list, and a known
 # error reads as both fixed and new
 export LC_ALL=C
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 CHECK=sdk/raea/tsconfig.check.json
 TSC=$(dirname "$CHECK")/node_modules/.bin/tsc
 KNOWN=tools/bench/tsc/known.txt

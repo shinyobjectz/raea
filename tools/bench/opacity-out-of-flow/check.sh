@@ -4,7 +4,7 @@
 # the fourth box must stay where its containing block puts it though its wrapper is moved down (white above it, at
 # y 30, and grey at its top edge, y 45). Exits 1 on a failure.
 #   tools/bench/opacity-out-of-flow/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-opacity-oof.XXXXXX")

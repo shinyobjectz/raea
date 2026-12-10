@@ -16,7 +16,7 @@
 #     KEEP=1    copy each render's MP4 back to OUT
 # Exits 1 when a render fails, 3 when the phone is locked (devicectl launches nothing on a locked phone).
 set -u
-cd "$(dirname "$0")/../../.." || exit 2
+cd "$(dirname "$0")/../../../.." || exit 2
 ROOT=$PWD
 H=$ROOT/bench/rerender/ios
 APPD=$H/app

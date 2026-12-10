@@ -7,7 +7,7 @@
 #                                                    rows from another file, whose paths may be absolute: copies kept
 #                                                    outside the repo)
 # A play keeps stepping to its snapshots' frames however loaded the machine (ovw), so an unreached frame is a failure.
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 ROOT=$PWD
 . tools/bench/lib/compare.sh
 export RAEA_AUDIO_MUTE=1

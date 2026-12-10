@@ -4,7 +4,7 @@
 # say "panicked drawing frame 100", and leave 100 frames: an HTML page (tools/bench/html-repeat) to .mp4 and .txt, the 2D page
 # here to .mp4 and .txt, and a 3D scene (tools/bench/at-3d) to .mp4 and a folder of PNGs. Exits 1 on a failure.
 #   tools/bench/frame-panic/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0 RAEA_PANIC_FAULT=100
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-frame-panic.XXXXXX")

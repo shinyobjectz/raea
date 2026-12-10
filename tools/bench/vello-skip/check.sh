@@ -4,7 +4,7 @@
 # a black first frame, or a layer gone for a frame (#23). It now checks before the frame goes to the encoder and
 # paints the page again at Vello's own sizes. Exits 1 on a failure.
 #   tools/bench/vello-skip/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-vello-skip.XXXXXX")

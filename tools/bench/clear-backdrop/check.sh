@@ -5,7 +5,7 @@
 # is rendered to an mp4 and to a PNG: the corner of each must be black (within 3 of 0, the mp4's YUV rounding) and
 # the two must agree. Exits 1 on a failure.
 #   tools/bench/clear-backdrop/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-clear-backdrop.XXXXXX")

@@ -10,7 +10,7 @@
 # material-field-0 animates a material field past the row columns, which a render drew wrong after frame 0 (#38).
 # Exits 1 on a failure.
 #   tools/bench/live-3d/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-live-3d.XXXXXX")

@@ -10,7 +10,7 @@
 # read: milliseconds from a spawn, a process's energy, footprint(1)'s graphics memory.
 
 LS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-ROOT=$(cd "$LS_DIR/../.." && pwd)
+ROOT=$(cd "$LS_DIR/../../.." && pwd)
 MOTION=${RAEA_LIGHTSPEED_MOTION:-$ROOT/target/release/raea}
 LOCK=/tmp/raea-measure.lock
 LOGDIR=$HOME/Library/Logs/raea/lightspeed

@@ -19,7 +19,7 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
-ROOT=$(cd "$HERE/../.." && pwd)
+ROOT=$(cd "$HERE/../../.." && pwd)
 STORE=${P26_STORE:-$HOME/Library/Caches/raea/p26-baseline}
 [ $# -ge 2 ] && [ -n "${RECAPTURED:-}" ] || { echo "usage: RECAPTURED=\"why\" recapture.sh RAEA_MOTION ENTRY[@F,G]..." >&2; exit 2; }
 SRC_BIN=$1; shift

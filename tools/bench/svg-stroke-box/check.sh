@@ -4,7 +4,7 @@
 # vector-effect: non-scaling-stroke makes it the fill box (it moves 50), and b keeps its 20-wide stroke under
 # scaleY(0.5) though it has an id of its own. Chrome 148 gives these same pixels. Exits 1 on a failure.
 #   tools/bench/svg-stroke-box/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-svg-stroke-box.XXXXXX")

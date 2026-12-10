@@ -14,7 +14,7 @@
 #   tools/bench/layout-reads/check.sh [NAME ...]   (RAEA_BIN: the raea to run, default target/release/raea;
 #                                              KEEP=DIR keeps the frames and logs there)
 # Prints one line per composition, then the count. Exits 1 when one fails.
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 RAEA=$PWD
 BENCH=$RAEA/bench/layout-reads
 BIN=${RAEA_BIN:-$RAEA/target/release/raea}

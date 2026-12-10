@@ -16,7 +16,7 @@
 #     KEEP=1    keep the rendered MP4s (by default only run.json and the logs stay)
 # Exits 1 when a render fails.
 set -u
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 ROOT=$PWD
 EXE=raea; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXE=raea.exe ;; esac
 BIN=${RAEA_BIN:-$ROOT/target/release/$EXE}

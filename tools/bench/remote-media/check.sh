@@ -5,7 +5,7 @@
 # from the cache, an uncached URL offline must refuse saying so, and a 404 must refuse with its status. Exits 1 on a
 # failure.
 #   tools/bench/remote-media/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-remote-media.XXXXXX")

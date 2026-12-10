@@ -13,7 +13,7 @@
 #     CHECKS    "equal join page" by default
 # Exits 1 when a check fails.
 set -u
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 ROOT=$PWD
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${1:-${TMPDIR:-/tmp}/raea-rr3}

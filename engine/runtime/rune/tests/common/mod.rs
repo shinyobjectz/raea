@@ -7,7 +7,7 @@ use raea_rune_host::js::App;
 
 /// raea's checkout, which the bundle resolves React, @raea/ui and @raea/rune from
 fn home() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 
 /// `file`'s script

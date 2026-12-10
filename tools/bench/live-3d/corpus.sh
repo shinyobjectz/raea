@@ -8,7 +8,7 @@
 #     (sdk/raea/bench/bevy-plugins/motion.sh, or RAEA_PLUGIN_BIN), as sdk/raea/bench/bevy-ts/check.sh does;
 #   - EXPECTED below lists the compositions left out on purpose, each with its reason.
 #   tools/bench/live-3d/corpus.sh [OUTDIR]      (RAEA_BIN: the raea to run, default target/release/raea; RAEA_PLUGIN_BIN)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 PLUGIN_BIN=${RAEA_PLUGIN_BIN:-$PWD/sdk/raea/bench/bevy-plugins/motion.sh}
 OUT=${1:-$(mktemp -d "${TMPDIR:-/tmp}/raea-live-3d-corpus.XXXXXX")}

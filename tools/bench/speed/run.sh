@@ -17,7 +17,7 @@
 # (a whole render of the 1-frame sdk/react/bench/css/svg.tsx grows without bound after writing its frame). A loaded
 # machine is slower: read the range before the median, and the load printed with each line.
 set -uo pipefail
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 HERE=$ROOT/bench/p26-baseline
 # shellcheck source=tools/bench/p26-baseline/lib.sh
 . "$HERE/lib.sh"

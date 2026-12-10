@@ -5,7 +5,7 @@
 set -euo pipefail
 out="${1:?usage: sweep.sh OUT_DIR}"
 mkdir -p "$out"
-root="$(cd "$(dirname "$0")/../.." && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
 lb="$root/target/release/lightbench"
 [ -x "$lb" ] || { echo "no $lb: cargo build --release -p raea-lightbench" >&2; exit 1; }
 run() { "$lb" --t 0 --size 1280x720 "$@" 2>/dev/null | grep -E '^(FRAME|LOD|RAYS|GPU)' || { echo "FAILED: $*" >&2; return 1; }; }

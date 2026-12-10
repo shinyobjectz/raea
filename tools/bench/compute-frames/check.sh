@@ -5,7 +5,7 @@
 # (the spec is held from frame 0), and the mp4's live rows were read from the load's columns, so an mp4 of a compute
 # driven by its uniforms stayed black. Exits 1 on a failure.
 #   tools/bench/compute-frames/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-compute-frames.XXXXXX")

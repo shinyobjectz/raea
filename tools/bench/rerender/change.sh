@@ -7,7 +7,7 @@
 # The note is made on a copy of film.tsx and shots.tsx in OUT, never on the checkout. Writes OUT/change.json.
 #   tools/bench/rerender/change.sh OUT      (OUT: a bench.sh run's folder, made with KEEP=1; RAEA_BIN as bench.sh)
 set -u
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 ROOT=$PWD
 EXE=raea; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXE=raea.exe ;; esac
 BIN=${RAEA_BIN:-$ROOT/target/release/$EXE}

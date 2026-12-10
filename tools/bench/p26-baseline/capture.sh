@@ -17,7 +17,7 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
-ROOT=$(cd "$HERE/../.." && pwd)
+ROOT=$(cd "$HERE/../../.." && pwd)
 # the baseline's home outside the checkout and /tmp: 0.1.9's raea under bin-v0.1.9/ (its release tarball, unpacked),
 # the frames under frames/
 STORE=${P26_STORE:-$HOME/Library/Caches/raea/p26-baseline}

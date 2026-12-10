@@ -4,7 +4,7 @@
 # own camera (raea-sys-frame spawn_tag): when the frame's camera drew it and that camera was given a w x h Viewport,
 # the tag was clipped and --at refused every frame ("no two readbacks with its tag agreed"). Exits 1 on a failure.
 #   tools/bench/at-0/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-at-0.XXXXXX")

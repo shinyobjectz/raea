@@ -9,7 +9,7 @@
 # text twice, "Three" over "Four"), and the text-clipped one "One" over "Two", Chrome's mask being its text unscrolled.
 # Exits 1 on a failure.
 #   tools/bench/background-clip-text/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-bg-clip-text.XXXXXX")

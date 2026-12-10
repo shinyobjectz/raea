@@ -8,7 +8,7 @@
 #   over   a word wider than its 40 px box: the two renders differ (the ellipsis is drawn)
 # Exits 1 on a failure.
 #   tools/bench/ellipsis-fit/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-ellipsis-fit.XXXXXX")

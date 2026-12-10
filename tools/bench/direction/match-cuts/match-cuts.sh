@@ -9,7 +9,7 @@
 #   RAEA_BIN=path/to/raea bash tools/bench/direction/match-cuts/match-cuts.sh     (KEEP=1 keeps the copy)
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-root=$(cd "$here/../../.." && pwd)
+root=$(cd "$here/../../../.." && pwd)
 raea=${RAEA_BIN:-raea}
 work=$(mktemp -d "${TMPDIR:-/tmp}/raea-match-cuts.XXXXXX")
 if [ -n "${KEEP:-}" ]; then trap 'echo "match-cuts: kept $work"' EXIT; else trap 'rm -rf "$work"' EXIT; fi

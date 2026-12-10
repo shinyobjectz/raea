@@ -5,7 +5,7 @@
 # and the normal line's 6 px (1/8 em) further right, as Chrome 148 measures them (148.31, 154.31, 148.31 px).
 # Exits 1 on a failure.
 #   tools/bench/text-autospace/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-text-autospace.XXXXXX")

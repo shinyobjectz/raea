@@ -11,7 +11,7 @@
 # are more than Vello's image atlas holds, so its 120 tiles are counted (from the frame's mean: each is 60x60 of
 # grey 92 on white). Exits 1 on a failure.
 #   tools/bench/filter-overflow/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-filter-overflow.XXXXXX")

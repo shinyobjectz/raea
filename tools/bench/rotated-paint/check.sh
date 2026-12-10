@@ -3,7 +3,7 @@
 # (each slice's edge antialiased against the next): at most 200 pixels may differ by more than 10%. When a background's
 # position, its tiles or a box shadow's offset move in the page's axes instead of the element's, about 7,800 do.
 #   tools/bench/rotated-paint/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-rotated-paint.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT

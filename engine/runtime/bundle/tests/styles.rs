@@ -8,7 +8,7 @@ use raea_runtime_bundle as b;
 
 /// The checkout set as raea's home (the same value by every test), or false when its Tailwind package isn't installed.
 fn home() -> bool {
-    let home = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let home = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // SAFETY: set before anything reads it, to the same value by every test here
     unsafe { std::env::set_var("RAEA_HOME", &home) };
     home.join("sdk/react/tw/node_modules/tailwindcss").is_dir() || { eprintln!("skipped: no Tailwind package (`bun install` in sdk/react/tw)"); false }

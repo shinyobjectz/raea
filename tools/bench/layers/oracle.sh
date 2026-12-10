@@ -6,7 +6,7 @@
 # it changed, with OUT/keys.txt (n, then the key) and OUT/<moment>/base.png. Exits 1 when a layer's key hides nothing
 # (a key that names no layer, or a hide that doesn't work).
 #   tools/bench/layers/oracle.sh OUT     (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 OUT=${1:?OUT folder}
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0 RAEA_SOURCE_STAMPS=1 RAEA_AUDIO_MUTE=1

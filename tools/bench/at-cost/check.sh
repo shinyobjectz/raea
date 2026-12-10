@@ -9,7 +9,7 @@
 # with its clock moved on 2418 frames (within 1 level, as frames are pure), so the shortcut changes no pixel. A scene
 # a plugin steps is still stepped: engine/runtime/plugins' only_rows_... test. Exits 1 on a failure.
 #   tools/bench/at-cost/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-at-cost.XXXXXX")

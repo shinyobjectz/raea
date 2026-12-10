@@ -5,7 +5,7 @@
 # each mesh at the update its load landed on, so the multidraw's order, and which surface won the tie, changed from
 # run to run: about one run in three differed from the first, by one pixel a frame on the floor's seam.
 #   tools/bench/room3d-repeat/check.sh      (RAEA_BIN: the raea to run, default target/release/raea; RUNS: how many runs)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 RUNS=${RUNS:-8}
 AT=35,90,210,258,278,295

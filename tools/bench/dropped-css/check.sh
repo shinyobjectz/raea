@@ -5,7 +5,7 @@
 # 0, print one NOTE naming -webkit-text-stroke and the missing file once each, and print no INFO line and no bevy_asset
 # or fontdb warning; page.tsx's --manifest must list them under not_applied. Exits 1 on a failure.
 #   tools/bench/dropped-css/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
-cd "$(dirname "$0")/../.." || exit 2
+cd "$(dirname "$0")/../../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-dropped-css.XXXXXX")

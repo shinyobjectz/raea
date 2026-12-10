@@ -33,19 +33,22 @@ fn scale(check: &str) -> f32 {
     }
 }
 
-/// A joint's family: its name without its segment number and side (pinky_02_r -> pinky, calf_l -> calf).
+/// A joint's family: its name without its side, its segment number and a finger's "Hand" (RightHandPinky3 -> pinky,
+/// LeftShin -> shin, Spine2 -> spine).
 fn family(joint: &str) -> String {
-    let base = joint.trim_end_matches("_l").trim_end_matches("_r");
-    base.split('_').next().unwrap_or(base).to_lowercase()
+    let role = raea_sys_body::role_of(joint);
+    let role = role.strip_prefix("Hand").filter(|f| !f.is_empty()).unwrap_or(role);
+    role.trim_end_matches(|c: char| c.is_ascii_digit()).to_lowercase()
 }
 
 /// A finding's features and words, from its check, joint, size and the frames it lasts.
 pub fn features_of(check: &str, joint: &str, value: f32, frames: usize) -> (Vec<f32>, Vec<String>) {
-    let role = raea_sys_body::rig::role_name(joint);
+    // (a joint's name is the same on every SOMA body, so a word on it holds from one body to the next)
+    let role = joint;
     // a bone through a surface has no size of its own (its value is 0): it's a clear one, a unit
     let size = if check == "through" { 1.0 } else { (value.max(0.0) / scale(check)).min(5.0) };
     let x = vec![1.0, size, (1.0 + frames as f32).ln()];
-    let toks = vec![format!("check:{check}"), format!("{check}:{}", family(&role)), format!("{check}:{role}")];
+    let toks = vec![format!("check:{check}"), format!("{check}:{}", family(role)), format!("{check}:{role}")];
     (x, toks)
 }
 
@@ -202,7 +205,7 @@ mod tests {
 
     #[test]
     fn untrained_it_says_what_the_checks_flag() {
-        assert!(Critic::prior().score(&f("finger", "pinky_02_r", 15.0)) >= SAY);
+        assert!(Critic::prior().score(&f("finger", "RightHandPinky3", 15.0)) >= SAY);
     }
 
     #[test]
@@ -210,22 +213,22 @@ mod tests {
         // the pinky's middle joint bent back a little is fine on both hands, a big bend real; the critic learns the
         // family's word and the size together
         let mut ex = Vec::new();
-        for (j, v, real) in [("pinky_02_r", 12.0, false), ("pinky_02_l", 13.0, false), ("pinky_02_r", 11.0, false), ("pinky_02_r", 24.0, true), ("thumb_03_r", 20.0, true)] {
+        for (j, v, real) in [("RightHandPinky3", 12.0, false), ("LeftHandPinky3", 13.0, false), ("RightHandPinky3", 11.0, false), ("RightHandPinky3", 24.0, true), ("RightHandThumb3", 20.0, true)] {
             let (x, t) = features(&f("finger", j, v));
             ex.push((x, t, if real { 1.0 } else { 0.0 }));
         }
         let c = Critic::fit(&ex);
         // the pinky's end joint was never judged: its family word says a small bend is fine
-        assert!(c.score(&f("finger", "pinky_03_r", 12.0)) < SAY, "{}", c.score(&f("finger", "pinky_03_r", 12.0)));
-        assert!(c.score(&f("finger", "pinky_02_r", 24.0)) >= SAY);
+        assert!(c.score(&f("finger", "RightHandPinky4", 12.0)) < SAY, "{}", c.score(&f("finger", "RightHandPinky4", 12.0)));
+        assert!(c.score(&f("finger", "RightHandPinky3", 24.0)) >= SAY);
         // a buckle shares none of its words
-        assert!(c.score(&f("buckle", "calf_l", 15.0)) >= SAY);
+        assert!(c.score(&f("buckle", "LeftShin", 15.0)) >= SAY);
     }
 
     #[test]
     fn examples_keep_the_latest_verdict_on_a_finding() {
-        let a = row(&f("grip", "thumb_03_r", 0.05), true, "fixed").to_string();
-        let b = row(&f("grip", "thumb_03_r", 0.05), false, "claude").to_string();
+        let a = row(&f("grip", "RightHandThumb3", 0.05), true, "fixed").to_string();
+        let b = row(&f("grip", "RightHandThumb3", 0.05), false, "claude").to_string();
         let ex = examples(&format!("{a}\n{b}\n"));
         assert_eq!(ex.len(), 1);
         assert_eq!(ex[0].2, 0.0);

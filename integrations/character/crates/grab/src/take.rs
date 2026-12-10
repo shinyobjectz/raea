@@ -15,7 +15,7 @@ use raea_sys_body::limits::clamp_turn;
 use raea_sys_body::prior::shape;
 use crate::hand::{Grip, Hold, Touch, curl};
 use raea_sys_body::rig::hand_rest;
-use raea_sys_body::rig::{Pose, Posed, Skeleton};
+use raea_sys_body::rig::{Pose, Posed, Side, Skeleton};
 use raea_sys_body::shape::Thing;
 
 #[derive(Clone, Copy, Debug)]
@@ -184,7 +184,7 @@ impl Take {
     /// the path's tilt), so what stood upright is carried upright
     fn riding(&self, skel: &Skeleton, base: &dyn Fn(f32) -> Pose, t: f32) -> Thing {
         let (now, then) = (skel.fk(&base(t)), skel.fk(&base(self.grab)));
-        let chest = skel.joint("spine_03").unwrap_or(0);
+        let chest = skel.joint("Chest").unwrap_or(0);
         let (y, y0) = (yaw(&now), yaw(&then));
         let (carry, tilt) = self.held_at(t);
         self.thing.moved(now.pos[chest] + y * carry, (y * tilt * y0.inverse() * self.thing.turn).normalize())
@@ -344,7 +344,7 @@ pub fn perform(skel: &Skeleton, base: &dyn Fn(f32) -> Pose, take: &Take, t: f32)
     let mut short = 0.0f32;
     frame.miss = 0.0;
     // a heavy thing: the trunk leans back against it once it is off what it stood on
-    if let (true, Some(waist)) = (take.weight > 0.0, skel.joint("spine_01")) {
+    if let (true, Some(waist)) = (take.weight > 0.0, skel.joint("Spine1")) {
         let back = (0.012 * take.weight).min(0.2) * smooth(span(t, take.grab, take.carried)) * on;
         pose.turns[waist] = (pose.turns[waist] * Quat::from_rotation_x(-back)).normalize();
     }
@@ -473,20 +473,20 @@ pub fn perform(skel: &Skeleton, base: &dyn Fn(f32) -> Pose, take: &Take, t: f32)
     // body has it: each hand's own arm by its own part, the rest of the body by the hand most on
     let mut most = 0.0f32;
     // a joint of a side's arm or hand (its legs aren't)
-    let of_arm = |name: &str, side: &str| name.ends_with(side) && !["thigh", "calf", "foot", "ball"].iter().any(|leg| name.starts_with(leg));
-    let sides: Vec<String> = holds.iter().map(|h| format!("_{}", h.0.hold.side.sx())).collect();
+    let of_arm = |name: &str, side: Side| Side::of(name) == Some(side) && !["Leg", "Shin", "Foot", "ToeBase"].iter().any(|leg| raea_sys_body::role_of(name).starts_with(leg));
+    let sides: Vec<Side> = holds.iter().map(|h| h.0.hold.side).collect();
     for (&(part, _, away, ..), side) in holds.iter().zip(&sides) {
         let w = smooth(span(t, part.start, part.start + 0.15)) * (1.0 - smooth(span(away, 0.45, 1.0)));
         most = most.max(w);
         for (i, joint) in skel.joints.iter().enumerate() {
-            if of_arm(&raea_sys_body::rig::role_name(&joint.name), side) {
+            if of_arm(&joint.name, *side) {
                 pose.turns[i] = own.turns[i].slerp(pose.turns[i], w);
             }
         }
     }
     pose.root = own.root.lerp(pose.root, most);
     for (i, joint) in skel.joints.iter().enumerate() {
-        if !sides.iter().any(|side| of_arm(&raea_sys_body::rig::role_name(&joint.name), side)) {
+        if !sides.iter().any(|&side| of_arm(&joint.name, side)) {
             pose.turns[i] = own.turns[i].slerp(pose.turns[i], most);
         }
     }

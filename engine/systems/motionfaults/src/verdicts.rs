@@ -1,5 +1,5 @@
-//! What the motion checks learn from verdicts: each finding's key is its check and its joint's role ("skate:foot_l",
-//! "finger:index_02_r", "buckle:calf_l"), and a verdict moves that key's line. `fine` at a size raises the line to just
+//! What the motion checks learn from verdicts: each finding's key is its check and its joint ("skate:LeftFoot",
+//! "finger:RightHandIndex3", "buckle:LeftShin"), and a verdict moves that key's line. `fine` at a size raises the line to just
 //! above it (a foot that drags in a crouch, a captured hand bent further than the table allows); `real` at a size
 //! lowers it to that size, never under what was called fine. A size is the finding's `value`: for a finger or a
 //! joint limit, degrees past its range (a pinky bent back 25° against a 10° range is 15), not the angle said. Kept as JSON beside the scene judge's model
@@ -17,10 +17,10 @@ pub struct Verdicts {
     pub keys: BTreeMap<String, (Option<f32>, Option<f32>)>,
 }
 
-/// A finding's key: its check and its joint by role (the game_engine rig's name), so a verdict on one body holds on
-/// another rig's.
+/// A finding's key: its check and its joint (SOMA's name, the same on every body), so a verdict on one body holds on
+/// another.
 pub fn key(f: &Fault) -> String {
-    format!("{}:{}", f.check, raea_sys_body::rig::role_name(&f.joint))
+    format!("{}:{}", f.check, f.joint)
 }
 
 impl Verdicts {

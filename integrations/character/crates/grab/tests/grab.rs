@@ -18,7 +18,8 @@ fn rng(mut seed: u32) -> impl FnMut() -> f32 {
 #[test]
 fn mannequin_is_the_rig() {
     let s = mannequin();
-    assert_eq!(s.joints.len(), 52);
+    // SOMA's 23 body joints, and per hand a thumb's 3 and 4 for each other finger (its metacarpal and phalanges)
+    assert_eq!(s.joints.len(), 61);
     for (i, j) in s.joints.iter().enumerate() {
         assert!(j.parent.is_none_or(|p| p < i), "{} comes before its parent", j.name);
     }
@@ -92,7 +93,7 @@ fn a_reach_past_the_arm_leans_the_trunk_and_says_so() {
     let target = s.joints[arm[0]].head + Vec3::new(-0.1, -0.1, 1.0).normalize() * (full + 0.12);
     let out = reach(&s, &s.rest(), Side::R, target, ArmOptions::default()).unwrap();
     assert!(out.miss < 5e-3, "12 cm past the arm, missed by {}", out.miss);
-    let chest = s.joint("spine_03").unwrap();
+    let chest = s.joint("Chest").unwrap();
     assert!(out.moved.iter().any(|m| m.0 == chest && m.1 > 1.0), "the chest leant: {:?}", out.moved);
 }
 
@@ -224,7 +225,7 @@ fn a_box_on_the_floor_is_taken_by_bending_with_the_feet_planted() {
     let take = Take::new(thing, find_holds(&thing, s.rest().root, HoldOptions::default()), 0.0);
     let base = stand(&s);
     let rest = s.fk(&s.rest());
-    let feet = ["foot_l", "foot_r"].map(|n| s.joint(n).unwrap());
+    let feet = ["LeftFoot", "RightFoot"].map(|n| s.joint(n).unwrap());
     let (mut t, mut lowest) = (0.0, f32::MAX);
     while t < 2.0 {
         let f = perform(&s, &base, &take, t);
@@ -330,7 +331,7 @@ fn any_frame_can_be_asked_for() {
     assert_eq!(a.thing, b.thing);
     // and no joint jumps between frames, a 60th of a second apart: the body's, and the fingers as they shut
     let (mut last, mut body, mut fingers, mut t) = (perform(&s, &base, &take, 0.0).pose, 0.0f32, 0.0f32, 0.0);
-    let hands = s.joint("thumb_01_l").unwrap();
+    let hands = s.joint("LeftHandThumb1").unwrap();
     while t < 1.6 {
         t += 1.0 / 60.0;
         let now = perform(&s, &base, &take, t).pose;
@@ -426,7 +427,7 @@ fn the_nearest_thing_in_sight_is_the_one_taken() {
 #[test]
 fn the_head_turns_to_the_thing_and_a_wrist_stops_at_its_limit() {
     let s = mannequin();
-    let head = s.joint("head").unwrap();
+    let head = s.joint("Head").unwrap();
     let at = Vec3::new(0.6, 1.0, 0.5);
     let turned = look(&s, &s.rest(), at, 1.0);
     let (w0, w) = (s.fk(&s.rest()), s.fk(&turned));

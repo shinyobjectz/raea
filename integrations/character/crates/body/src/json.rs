@@ -8,7 +8,6 @@ use crate::fit::{Mark, fit};
 use crate::prior::{coefficients, oddness, shape};
 use crate::rig::{Pose, Side, Skeleton};
 use crate::shape::Solid;
-use crate::soma::from_soma;
 use crate::turns::{from_turns, with_twists};
 
 pub fn num(v: &Value, what: &str) -> Result<f32, String> {
@@ -88,28 +87,6 @@ pub fn hand_json(v: &Value) -> Result<Value, String> {
     let (z, _) = coefficients(&skel, &pose, side).ok_or("character.hand: the body has no hand on that side")?;
     let odd = oddness(&skel, &pose, side).unwrap_or(0.0);
     Ok(json!({ "pose": posed(&pose), "z": z, "odd": odd }))
-}
-
-pub const SOMA_ARGS: &str = "{ joints: { name: string; parent: number; head: [number, number, number]; tail: [number, number, number] }[]; names: string[]; at: [number, number, number][]; eyes?: [number, number, number] }";
-pub const SOMA_ANSWER: &str = "{ pose: { root: [number, number, number]; turns: [number, number, number, number][] } }";
-
-/// `character.soma`: the pose that has the body's bones pointing as a SOMA body's do (soma.rs).
-pub fn soma_json(v: &Value) -> Result<Value, String> {
-    let skel = Skeleton::from_value(v)?;
-    let mut names = Vec::new();
-    for name in v["names"].as_array().ok_or("character.soma: no names")? {
-        names.push(name.as_str().ok_or("character.soma: a name isn't text")?.to_string());
-    }
-    let mut at = Vec::with_capacity(names.len());
-    for p in v["at"].as_array().ok_or("character.soma: no places")? {
-        at.push(vec3(p, "a SOMA joint's place")?);
-    }
-    if at.len() != names.len() {
-        return Err(format!("character.soma: {} names for {} places", names.len(), at.len()));
-    }
-    let eyes = if v["eyes"].is_null() { None } else { Some(vec3(&v["eyes"], "eyes")?) };
-    let pose = from_soma(&skel, &names, &at, eyes).ok_or("character.soma: the body or the SOMA joints lack the hips or a leg")?;
-    Ok(json!({ "pose": posed(&pose) }))
 }
 
 pub const TURNS_ARGS: &str = "{ joints: { name: string; parent: number; head: [number, number, number]; tail: [number, number, number] }[]; tpose?: Record<string, [number, number, number, number]>; names: string[]; turns: [number, number, number, number][]; root: [number, number, number] }";

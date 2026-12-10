@@ -31,7 +31,7 @@ fn the_head_and_chest_stay_out_of_a_table_when_the_body_bends() {
     let thing = Thing::new(Solid::Box { half: Vec3::new(0.16, 0.1, 0.12) }, Vec3::new(0.0, 0.1, 0.2));
     let mut take = Take::new(thing, find_holds(&thing, s.rest().root, HoldOptions::default()), 0.0);
     take.avoid = vec![table];
-    let upper = ["head", "neck_01", "spine_03"].map(|n| s.joint(n).unwrap());
+    let upper = ["Head", "Neck1", "Chest"].map(|n| s.joint(n).unwrap());
     let top = |pose: &Pose, i: usize| {
         let w = s.fk(pose);
         (w.pos[i], w.pos[i] + w.rot[i] * (s.joints[i].tail - s.joints[i].head))
@@ -51,7 +51,7 @@ fn the_head_and_chest_stay_out_of_a_table_when_the_body_bends() {
     assert!(worst < 0.05, "keeping the head out cost the hold {worst} m");
     // with no table there the same take bends further: the head goes where the table was
     take.avoid.clear();
-    let head = s.joint("head").unwrap();
+    let head = s.joint("Head").unwrap();
     assert!(table.distance(top(&perform(&s, &|_| s.rest(), &take, take.grab).pose, head).1) < 0.09);
 }
 
@@ -66,7 +66,7 @@ fn a_mug_is_taken_by_its_own_hold_and_drunk_from() {
     let up = Vec3::new(-0.02, 0.36, 0.24);
     take.path = vec![Key { t: 2.0, carry: up, tilt: Quat::from_rotation_x(-0.5) }, Key { t: 3.0, carry: take.carry, tilt: Quat::IDENTITY }];
     let base = |_: f32| s.rest();
-    let chest = s.joint("spine_03").unwrap();
+    let chest = s.joint("Chest").unwrap();
     let hand = s.arm(Side::R).unwrap()[2];
     let rest = hand_rest(&s, Side::R).unwrap();
     let mut t = take.grab;
@@ -106,7 +106,7 @@ fn a_heavy_thing_is_held_lower_lifted_slower_and_leant_against() {
     let (a, b) = (perform(&s, &base, &light, 3.0), perform(&s, &base, &heavy, 3.0));
     assert!(b.thing.at.y < a.thing.at.y - 0.1);
     // the chest is behind where the light take has it, and both palms are still on
-    let chest = s.joint("spine_03").unwrap();
+    let chest = s.joint("Chest").unwrap();
     assert!(s.fk(&b.pose).pos[chest].z < s.fk(&a.pose).pos[chest].z - 0.005);
     assert!(b.miss < 6e-3, "{}", b.miss);
     // no weight changes nothing

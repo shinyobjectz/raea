@@ -1,6 +1,6 @@
 // raea/ragdoll under plain bun: a body going limp mid-run falls onto the ground or a box, keeps its joints in
 // their limits, never sinks through, comes to rest and stays there, and is the same whichever frame is asked first.
-// The skeleton is the stick stand-in (stick.ts, game_engine joints) with no skin samples (the ragdoll rings its bones instead).
+// The skeleton is the stick stand-in (stick.ts, SOMA's joints) with no skin samples (the ragdoll rings its bones instead).
 import { describe, expect, test } from "bun:test";
 import { rest, type Pose } from "raea/character";
 import { ragdoll } from "raea/ragdoll";

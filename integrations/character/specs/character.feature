@@ -20,7 +20,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
 
   Body. Every person is SOMA (NVlabs SOMA-X, Apache-2.0): one skeleton of 78 joints and 32 twist helpers the
   engine sets, one body folder for a person or a creature (skeleton.json, body.glb, parts; CH2), builds from
-  SOMA's shape model. The bodies on the old game_engine rig only play until they are retired (CH1, CH1a).
+  SOMA's shape model. A body on the old game_engine rig is refused with a message to make it again (CH1, CH1a).
 
   Motion. At run time a body only plays clips, chosen by motion matching from a library on SOMA's skeleton, on the
   user's own machine, so a render and live play give the same frames (CH10, CH14a). Clips come from captures first

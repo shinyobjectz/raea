@@ -52,9 +52,9 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # sdk/body is in TypeScript), raea-sys-grab is what the hands do with things.
       Then the plan:
         | crate         | file                | lines | job                                                              |
-        | raea-sys-body | src/rig.rs          | 240   | the rig, poses, forward kinematics, a hand's frame, a stand-in body |
+        | raea-sys-body | src/rig.rs          | 330   | SOMA's skeleton, poses, forward kinematics, a hand's frame, a stand-in body |
         | raea-sys-body | src/arm.rs          | 200   | two-bone IK, the reach that leans, the forearm's twist, twist joints |
-        | raea-sys-body | src/limits.rs       | 260   | joint ranges as anatomical angles, a turn brought inside, violations |
+        | raea-sys-body | src/limits.rs       | 160   | joint ranges as anatomical angles, a turn brought inside, violations |
         | raea-sys-body | src/fit.rs          | 120   | a pose fitted to points seen                                     |
         | raea-sys-body | src/prior.rs        | 150   | the hand prior: shapes, coefficients, oddness                    |
         | raea-sys-body | src/shape.rs        | 130   | solids as signed distances: casts, normals, clearance            |
@@ -64,9 +64,9 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
         | raea-sys-grab | src/take.rs         | 460   | the take's timeline, each hand's part, the frame's solve          |
         | raea-sys-grab | src/grip.rs         | 110   | the hand's lie at its grab, the swivel, an arm past its ranges   |
         | raea-sys-grab | src/json.rs         | 150   | character.take                                                   |
-        | raea-sys-body | src/json.rs         | 110   | character.fit, character.hand, character.soma, shared readers    |
-        | raea-sys-body | src/soma.rs         | 110   | a pose from a SOMA body's joint places                           |
-        | sdk           | integrations/character/sdk/src/soma.ts | 80  | a SOMA animation read from text USD; somaPose                  |
+        | raea-sys-body | src/json.rs         | 130   | character.fit, character.hand, character.turns, shared readers   |
+        | raea-sys-body | src/turns.rs        | 75    | a pose from a motion's SOMA turns, its twist joints set          |
+        | sdk           | integrations/character/sdk/src/soma.ts | 35  | turnsPose, withTwists                                          |
         | raea-sys-grab | tests/grab.rs       | 470   | the hands' measures, on the stand-in body                        |
         | raea-sys-grab | tests/body.rs       | 150   | limits, the body out of solids, the hand prior                   |
         | raea-sys-grab | tests/use.rs        | 230   | passing, sliding, wind-up, a turned body, keeping out of solids  |
@@ -77,8 +77,8 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # 11-14, built: raea-sys-body arm.rs. On the stand-in body, 600 random targets inside the arm's reach are hit
       # within 0.1 mm; a target 20 cm past the arm is missed by 20 cm and flagged; a wrist already on its target
       # turns nothing; the pole puts the elbow on its side of the line within a degree; a reach 12 cm past the arm
-      # lands within 5 mm by leaning the clavicle, chest and spine, each under its cap, and names them.
-      Given a pose of the game_engine rig and a place for a wrist
+      # lands within 5 mm by leaning the shoulder, chest and spine, each under its cap, and names them.
+      Given a pose of SOMA's skeleton and a place for a wrist
       When the arm is solved for it
       Then the wrist is there when the arm reaches, the elbow bends about the hinge it had, and the pole chooses
         where the elbow points
@@ -184,10 +184,10 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # don't give a bone's twist). A wrist stops at 70 degrees and the frame says so (`limited`); the fingers
       # point the level way the arm comes, so it is rarely asked for more.
       # Not converted, and why: SOMA's body and hand layers, identity models and correctives are a different
-      # mesh and a 78-joint rig driven by PyTorch and Warp, and raea's body is MakeHuman's; its hand
+      # mesh and a 78-joint rig driven by PyTorch and Warp, and raea's body was MakeHuman's then; its hand
       # articulation prior (SOMAHand.npz, 32 components over SOMA's 24 finger joints, bind-relative) needs
-      # SOMA's finger frames mapped onto game_engine's 15 finger joints before a score means anything (done
-      # since: HG5b); its Lie-algebra and autograd refinements fit mesh vertices through skinning, which marks don't need.
+      # SOMA's finger frames mapped onto the old rig's 15 finger joints before a score means anything (done
+      # since: HG5b, and the body is SOMA's now); its Lie-algebra and autograd refinements fit mesh vertices through skinning, which marks don't need.
       Then a body can choose what to take, look at it, and be posed from positions seen
 
     @done
@@ -313,33 +313,16 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       Then a thing is carried against the body, never in it
 
     @done
-    Scenario: HG12a. Motion on SOMA's skeleton plays on a raea body
-      # 11-15, built, after the user asked what SOMA-X gives that raea lacks. Not its bodies: its skeleton is
-      # the one NVIDIA's motion models and datasets speak (Kimodo, GEM-X, EgoHand, BONES-SEED), and raea had no
-      # way from its 78 joints to raea's 52. raea-sys-body soma.rs `from_soma`: each of raea's bones is pointed
-      # the way SOMA's matching bone points, at raea's own lengths (so proportions and bind poses needn't
-      # agree), the pose fitted to those places, and each arm's and leg's first bone turned so its elbow or
-      # knee flexes about its own axis (arm.rs `settle_hinge`). A posed body 1.3 times the size, in centimetres
-      # and under SOMA's names, is followed with every bone within 2 degrees and no elbow or knee over 25
-      # degrees sideways. raea/character's `readSomaUsda` reads a SOMA animation saved as text USD and
-      # `somaPose` is the native call character.soma. Shown: SOMA-X's own example animation (900 frames, 24 a
-      # second, Apache-2.0) on turbo, through arms crossed, arms overhead, a side bend and a squat. Open:
-      # positions alone leave a limb's turn about itself to the hinge rule, so forearms and wrists may be
-      # turned wrongly; frames are taken whole, not blended; and no model's or dataset's licence has been read.
-      Then a SOMA animation plays on any raea body, bone for bone
-
-    @done
     Scenario: HG12b. Generated motion plays on a raea body, its head as the model made it
       # 11-15. Licences read first. Kimodo: code Apache-2.0; weights under NVIDIA's Open Model License, which
       # allows commercial use and claims no ownership of outputs. BONES-SEED: granted only to academic users and
       # companies under a revenue limit, with no redistribution, so raea uses none of it. Kimodo's text encoder
       # needs a gated Llama model and an NVIDIA card, so nothing was generated here: the four example motions
       # its repository ships (slow walk, walk then sneak, run and leap, a zombie walk; 30 joints, 30 frames a
-      # second) play on turbo through `somaPose`. The head was tipped back, since one bone direction says
-      # nothing of where a face points: `from_soma` now sets the head's frame from SOMA's head joint and two
-      # eyes, and a hand points at SOMA's middle finger end. The head's pitch on turbo is the source's (15
-      # degrees up at 2 s of the slow walk in both). Open: generating new motion (a cloud step), and judging
-      # it against captures.
+      # second) played on turbo, first through a bridge onto the old MakeHuman rig (HG12a, deleted 12-10 with
+      # that rig). Bodies are SOMA's now, so a Kimodo clip's turns pose the body joint for joint (`turnsPose`,
+      # the native call character.turns) and the head is the model's own. Open: judging generated motion
+      # against captures.
       Then a motion a model generated on SOMA's skeleton plays on a raea body with its head the source's way
 
   Rule: The bar, set by the user 11-14: a complete tool, not scenarios
@@ -545,7 +528,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       Then `<Character>` poses it, raea-sys-body knows its joints' roles and limits, and the engine sets its twist
         joints each frame (arm.rs `twist_joints`)
       And a take (reach, grab, carry, put down, throw) runs on it and passes the audit that turbo's takes pass
-      And a motion on SOMA's skeleton is played as it is, with `from_soma` kept only for other rigs
+      And a motion on SOMA's skeleton is played as it is (no other rig is read: `from_soma` went with MakeHuman's, 12-10)
 
     @needs:HG16
     Scenario: HG17. Different people from SOMA's shape model

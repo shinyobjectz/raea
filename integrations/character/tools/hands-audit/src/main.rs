@@ -37,8 +37,8 @@ fn hands_part(part: &str) -> bool {
 
 fn audit(skel: &Skeleton, name: &str, base: &dyn Fn(f32) -> Pose, take: &Take, until: f32) {
     let arm_part = |part: &str| hands_part(part) || part == "foreArm";
-    let fingers_from = skel.joint("thumb_01_l").unwrap_or(usize::MAX);
-    let chest = skel.joint("spine_03").unwrap_or(0);
+    let fingers_from = skel.joint("LeftHandThumb1").unwrap_or(usize::MAX);
+    let chest = skel.joint("Chest").unwrap_or(0);
     let stand = skel.fk(&base(0.0)).pos[0].y;
     let mut w = Worst { fewest_pads: usize::MAX, hips: 1.0, ..Default::default() };
     let (mut last, mut rate): (Option<Pose>, Vec<f32>) = (None, vec![0.0; skel.joints.len()]);

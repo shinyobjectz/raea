@@ -143,8 +143,8 @@ pub(crate) fn jolts(skel: &Skeleton, poses: &[Pose], fps: f32) -> Vec<Hit> {
 /// REACH of the lowest it goes in the clip and moving along the ground slower than STILL. And the stretches of
 /// STANCE frames or more it stands, (first, last).
 fn stances(skel: &Skeleton, world: &[Posed], s: Side, fps: f32) -> Option<(Vec<(usize, usize)>, Vec<Option<usize>>)> {
-    let foot = skel.joint(&format!("foot_{}", s.sx()))?;
-    let ball = skel.joint(&format!("ball_{}", s.sx()));
+    let foot = skel.sided(s, "Foot")?;
+    let ball = skel.sided(s, "ToeBase");
     let n = world.len();
     let low = |j: usize| world.iter().map(|w| w.pos[j].y).fold(f32::MAX, f32::min);
     let speed = |j: usize, f: usize| {
@@ -201,7 +201,7 @@ pub(crate) fn stance(skel: &Skeleton, poses: &[Pose], world: &[Posed], fps: f32)
     let k = per30(fps);
     let mut out = Vec::new();
     for s in Side::BOTH {
-        let (Some((runs, on)), Some(calf)) = (stances(skel, world, s, fps), skel.joint(&format!("calf_{}", s.sx()))) else { continue };
+        let (Some((runs, on)), Some(calf)) = (stances(skel, world, s, fps), skel.sided(s, "Shin")) else { continue };
         let knee = skel.joints[calf].name.clone();
         for (a, b) in runs {
             let flex: Vec<f32> = (a..=b).map(|f| angles_of(skel, calf, poses[f].turns[calf]).map_or(0.0, |x| x.flex)).collect();
@@ -223,13 +223,13 @@ pub(crate) fn stance(skel: &Skeleton, poses: &[Pose], world: &[Posed], fps: f32)
                 }
             }
             if drift >= SLIDE {
-                let foot = format!("foot_{}", s.sx());
+                let foot = s.named("Foot");
                 out.push(Fault { check: "skate", joint: foot.clone(), from: a, to: b, peak: when, value: drift, unit: "m", says: format!("{foot} slides {:.0} mm while it stands (frames {a}-{b}, furthest at {when})", drift * 1000.0) });
             }
         }
         // a foot gliding along the ground too fast to count as standing: its ball within HUG of the lowest it goes
         // for GLIDE frames (at 30 fps) or more, however fast, and carried SLIDE or more over them
-        let Some(ball) = skel.joint(&format!("ball_{}", s.sx())) else { continue };
+        let Some(ball) = skel.sided(s, "ToeBase") else { continue };
         let low = world.iter().map(|w| w.pos[ball].y).fold(f32::MAX, f32::min);
         let need = ((GLIDE as f32) * k).round() as usize;
         let mut start = None;
@@ -242,7 +242,7 @@ pub(crate) fn stance(skel: &Skeleton, poses: &[Pose], world: &[Posed], fps: f32)
                     let b = f - 1;
                     let (p, q) = (world[a].pos[ball], world[b].pos[ball]);
                     let drift = Vec3::new(q.x - p.x, 0.0, q.z - p.z).length();
-                    let foot = format!("foot_{}", s.sx());
+                    let foot = s.named("Foot");
                     if f - a >= need && drift >= SLIDE && !out.iter().any(|o: &Fault| o.check == "skate" && o.joint == foot && o.from <= b && a <= o.to) {
                         out.push(Fault { check: "skate", joint: foot.clone(), from: a, to: b, peak: b, value: drift, unit: "m", says: format!("{foot} glides {:.0} mm along the ground (frames {a}-{b})", drift * 1000.0) });
                     }

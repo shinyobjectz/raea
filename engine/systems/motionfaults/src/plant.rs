@@ -54,7 +54,7 @@ pub fn bend(skel: &Skeleton, i: usize, deg: f32) -> Quat {
 
 /// the frames a foot's ball is lowest and still: a stretch where it stands, (first, last), at least `len` frames
 fn standing(c: &Clip, s: Side, len: usize) -> Option<(usize, usize)> {
-    let ball = c.skel.joint(&format!("ball_{}", s.sx()))?;
+    let ball = c.skel.sided(s, "ToeBase")?;
     let w = c.world();
     let low = w.iter().map(|w| w.pos[ball].y).fold(f32::MAX, f32::min);
     let ok: Vec<bool> = (0..w.len())
@@ -91,7 +91,7 @@ pub fn plant(c: &Clip, kind: &str, rng: &mut Rng) -> Option<(Clip, Planted)> {
         "buckle" => {
             let (a, b) = standing(c, s, 9)?;
             let t = (a + b) / 2;
-            let (thigh, calf, ball) = (skel.joint(&format!("thigh_{}", s.sx()))?, skel.joint(&format!("calf_{}", s.sx()))?, skel.joint(&format!("ball_{}", s.sx()))?);
+            let (thigh, calf, ball) = (skel.sided(s, "Leg")?, skel.sided(s, "Shin")?, skel.sided(s, "ToeBase")?);
             let deg = rng.range(15.0, 35.0);
             for (f, share) in [(t - 1, 0.5), (t, 1.0), (t + 1, 0.5)] {
                 let before = skel.fk(&poses[f]).pos[ball];
@@ -111,10 +111,10 @@ pub fn plant(c: &Clip, kind: &str, rng: &mut Rng) -> Option<(Clip, Planted)> {
                 let along = ((f as f32 - a as f32) / (b - a) as f32).clamp(0.0, 1.0);
                 p.root += dir * total * along;
             }
-            Planted { check: "skate", joint: format!("foot_{}", s.sx()), frame: (a + b) / 2, size: total, says: format!("foot_{} carried {:.0} mm over frames {a}-{b}", s.sx(), total * 1000.0) }
+            Planted { check: "skate", joint: s.named("Foot"), frame: (a + b) / 2, size: total, says: format!("{} carried {:.0} mm over frames {a}-{b}", s.named("Foot"), total * 1000.0) }
         }
         "jolt" => {
-            let names = ["spine_02", "neck_01", "head", "upperarm_l", "lowerarm_r", "thigh_r", "hand_l"];
+            let names = ["Spine2", "Neck1", "Head", "LeftArm", "RightForeArm", "RightLeg", "LeftHand"];
             let i = skel.joint(names[rng.pick(names.len())])?;
             let t = 2 + rng.pick(n - 4);
             let deg = rng.range(20.0, 45.0);
@@ -123,7 +123,7 @@ pub fn plant(c: &Clip, kind: &str, rng: &mut Rng) -> Option<(Clip, Planted)> {
             Planted { check: "jolt", joint: skel.joints[i].name.clone(), frame: t, size: deg, says: format!("{} snapped {deg:.0}° for frame {t}", skel.joints[i].name) }
         }
         "limit" => {
-            let calf = skel.joint(&format!("calf_{}", s.sx()))?;
+            let calf = skel.sided(s, "Shin")?;
             let t = 2 + rng.pick(n - 8);
             let deg = rng.range(25.0, 55.0);
             for p in &mut poses[t..t + 5] {

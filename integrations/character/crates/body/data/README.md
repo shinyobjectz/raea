@@ -14,5 +14,5 @@ f32 in this order:
 | 32 x 45 | the matrix that reads a pose's coefficients back (least squares on the kept joints) |
 | 45 | each kept joint's bone direction at SOMA's bind pose, in the wrist's axes |
 
-The metacarpals and the fingertip end joints are left out: raea's hand has neither. Made once from the file above
+The metacarpals and the fingertip end joints are left out: the prior turns the phalanges, and a body's metacarpals stay as they rest. Made once from the file above
 with a script that reads the .npz with Python's standard library; `src/prior.rs` reads it.

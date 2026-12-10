@@ -99,7 +99,7 @@ fn the_forearms_the_knees_and_the_thing_keep_out_of_a_table() {
     take.avoid = vec![table];
     take.release = Some(Release::Put { at: 1.6, down: 2.3, place: Vec3::new(0.0, 1.05, 0.52) });
     let base = |_: f32| s.rest();
-    let joints: Vec<usize> = ["calf_l", "calf_r", "lowerarm_l", "lowerarm_r"].iter().map(|n| s.joint(n).unwrap()).collect();
+    let joints: Vec<usize> = ["LeftShin", "RightShin", "LeftForeArm", "RightForeArm"].iter().map(|n| s.joint(n).unwrap()).collect();
     let mut t = 0.0;
     while t < 2.3 {
         let f = perform(&s, &base, &take, t);
@@ -198,7 +198,7 @@ fn a_carried_thing_and_the_hands_on_it_stay_out_of_the_body() {
     assert!(near < 0.04, "the nearest of the box and the wrists is {near} m off the body");
     // a take whose carry is clear of the body is as it was
     let usual = Take::new(thing, grip, 0.0);
-    let chest = s.joint("spine_03").unwrap();
+    let chest = s.joint("Chest").unwrap();
     assert!((perform(&s, &|_| s.rest(), &usual, 2.0).thing.at - (rest.pos[chest] + usual.carry)).length() < 1e-4);
 }
 

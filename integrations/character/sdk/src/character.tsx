@@ -23,6 +23,6 @@ export type { TakeThing, TakeSpec, Taken, Mark } from "./take";
 // a body's anatomy: its bones and organs made from its own skeleton, an X-ray of them, and a shot's path through them
 export { anatomyOf, hits, Anatomy, Round, ShotPath, Wounds, xrayGhost, xrayParts } from "./anatomy";
 export type { AnatomyOf, Hit, AnatomyProps, Piece, Kind, Frame } from "./anatomy";
-// motion on SOMA's skeleton (NVIDIA's motion models and datasets) played on a raea body
-export { readSomaUsda, somaPose, turnsPose, withTwists } from "./soma";
-export type { SomaClip, TurnsClip } from "./soma";
+// motion on SOMA's skeleton (Kimodo's) on a raea body
+export { turnsPose, withTwists } from "./soma";
+export type { TurnsClip } from "./soma";

@@ -4,8 +4,8 @@ Feature: Creatures: a four-legged body in the character SDK
   you feel that a four legged creature has merit in the character sdk then also make your PRs alongside the other
   work to include them and what you find".
 
-  It has merit. The character SDK is one skeleton (MakeHuman's game_engine: 22 body joints and 30 finger joints) and
-  one way of moving it (captures retargeted joint by joint, a motion matcher that picks frames, IK only to hold a
+  It has merit. The character SDK was then one skeleton (MakeHuman's game_engine: 22 body joints and 30 finger
+  joints; SOMA's since 12-10) and one way of moving it (captures retargeted joint by joint, a motion matcher that picks frames, IK only to hold a
   contact). None of that reaches an animal: there is no capture library for a raccoon, a dog or a cat on our rigs,
   and retargeting a person's clip to four legs is not a thing. An earlier game's dog and cat were posed by a solver
   written inside that project, and called stiff. So an animal needs the other half of what integrations/character/specs/hands.feature

@@ -99,7 +99,7 @@ pub fn two_bone(skel: &Skeleton, p: &Pose, limb: [usize; 3], target: Vec3, o: Ar
 
 /// the trunk joints that lean a shoulder, nearest the arm first: the share of the lean each takes a pass, and the
 /// most it may turn from the pose it was given, degrees
-const LEAN: [(&str, f32, f32); 3] = [("clavicle", 0.35, 18.0), ("spine_03", 0.5, 30.0), ("spine_02", 0.5, 25.0)];
+const LEAN: [(&str, f32, f32); 3] = [("Shoulder", 0.35, 18.0), ("Chest", 0.5, 30.0), ("Spine2", 0.5, 25.0)];
 
 /// A hand's wrist put on a target the arm alone may not get to.
 pub fn reach(skel: &Skeleton, p: &Pose, s: Side, target: Vec3, o: ArmOptions) -> Option<IkReport> {
@@ -109,7 +109,7 @@ pub fn reach(skel: &Skeleton, p: &Pose, s: Side, target: Vec3, o: ArmOptions) ->
     let lean: Vec<(usize, f32, f32)> = LEAN
         .iter()
         .filter_map(|(n, share, cap)| {
-            let name = if *n == "clavicle" { format!("clavicle_{}", s.sx()) } else { n.to_string() };
+            let name = if *n == "Shoulder" { s.named(n) } else { n.to_string() };
             Some((skel.joint(&name)?, *share, *cap * (1.0 - o.stiff.clamp(0.0, 1.0))))
         })
         .collect();
@@ -174,7 +174,7 @@ pub fn twist_about(q: Quat, axis: Vec3) -> Quat {
 }
 
 /// How SOMA-X spreads a segment's twist over four twist joints along it, nearest the start joint first
-/// (SOMA_procedural_transforms.json): for a rig that has twist joints. raea's game_engine rig has none.
+/// (SOMA_procedural_transforms.json): for a body that has twist joints (SOMA's bodies do; the stand-in has none).
 pub const TWIST_SHARES: [f32; 4] = [0.05, 1.0 / 3.0, 2.0 / 3.0, 0.95];
 
 /// A segment's four twist joints' turns about its bone `axis`, as SOMA-X's procedural rig evaluates them: `start` is
@@ -198,17 +198,4 @@ fn hinge_turn(skel: &Skeleton, limb: [usize; 3], ra: Quat, along: Vec3, bent: Ve
         return Quat::IDENTITY;
     }
     Quat::from_axis_angle(along, has.cross(wants).dot(along).atan2(has.dot(wants)) * sure * sure * (3.0 - 2.0 * sure))
-}
-
-/// A pose with a limb's first bone turned about itself so its middle joint flexes about its own axis, every joint
-/// staying where it is: for a pose that came from places alone (a fit), which leaves that turn open.
-pub fn settle_hinge(skel: &Skeleton, p: &Pose, limb: [usize; 3]) -> Pose {
-    let [a, b, c] = limb;
-    let w = skel.fk(p);
-    let (u, v) = ((w.pos[b] - w.pos[a]).normalize_or_zero(), (w.pos[c] - w.pos[b]).normalize_or_zero());
-    let ra = (hinge_turn(skel, limb, w.rot[a], u, u.cross(v)) * w.rot[a]).normalize();
-    let mut pose = p.clone();
-    pose.turns[a] = skel.local_for(&w, a, ra);
-    pose.turns[b] = (ra.inverse() * w.rot[b]).normalize();
-    pose
 }

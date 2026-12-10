@@ -18,11 +18,11 @@ use crate::plant::bend;
 fn squat(skel: &Skeleton, a: f32) -> Pose {
     let mut p = skel.rest();
     for s in Side::BOTH {
-        let (t, c) = (skel.joint(&format!("thigh_{}", s.sx())).unwrap(), skel.joint(&format!("calf_{}", s.sx())).unwrap());
+        let (t, c) = (skel.sided(s, "Leg").unwrap(), skel.sided(s, "Shin").unwrap());
         p.turns[t] = bend(skel, t, a);
         p.turns[c] = bend(skel, c, 2.0 * a);
     }
-    let ball = skel.joint("ball_l").unwrap();
+    let ball = skel.joint("LeftToeBase").unwrap();
     let (rest, now) = (skel.fk(&skel.rest()).pos[ball], skel.fk(&p).pos[ball]);
     p.root += rest - now;
     p
@@ -68,17 +68,17 @@ fn a_standing_foot_that_slides_skates() {
 #[test]
 fn a_knee_bent_backwards_and_a_pop_are_said() {
     let skel = mannequin();
-    let calf = skel.joint("calf_l").unwrap();
-    let spine = skel.joint("spine_02").unwrap();
+    let calf = skel.joint("LeftShin").unwrap();
+    let spine = skel.joint("Spine2").unwrap();
     let mut poses = vec![skel.rest(); 10];
     poses[5].turns[spine] = Quat::from_rotation_y(30f32.to_radians());
     for p in &mut poses[2..4] {
         p.turns[calf] = bend(&skel, calf, -30.0);
     }
     let f = check(&clip(&skel, poses, None));
-    let limit = f.iter().find(|f| f.check == "limit" && f.joint == "calf_l").unwrap_or_else(|| panic!("{:?}", kinds(&f)));
+    let limit = f.iter().find(|f| f.check == "limit" && f.joint == "LeftShin").unwrap_or_else(|| panic!("{:?}", kinds(&f)));
     assert_eq!((limit.from, limit.to), (2, 3));
-    assert!(f.iter().any(|f| f.check == "jolt" && f.joint == "spine_02" && f.peak == 5), "{:?}", kinds(&f));
+    assert!(f.iter().any(|f| f.check == "jolt" && f.joint == "Spine2" && f.peak == 5), "{:?}", kinds(&f));
 }
 
 /// a finger joint turned about its bone's curl axis (positive folds it toward the palm) or about the bone itself
@@ -110,7 +110,7 @@ fn fingers_bent_back_or_twisted_are_faults_and_a_fist_is_not() {
     let mut back = skel.rest();
     back.turns[mid] = finger_turn(&skel, mid, -40.0, 0.0);
     let f = check(&clip(&skel, vec![back; 4], None));
-    assert!(f.iter().any(|f| f.check == "finger" && f.joint == "index_02_l" && f.says.contains("bent back")), "{:?}", f.iter().map(|f| &f.says).collect::<Vec<_>>());
+    assert!(f.iter().any(|f| f.check == "finger" && f.joint == "LeftHandIndex3" && f.says.contains("bent back")), "{:?}", f.iter().map(|f| &f.says).collect::<Vec<_>>());
     let f = check(&clip(&skel, vec![curl(60.0, 45.0); 4], None));
     assert!(f.iter().any(|f| f.check == "finger" && f.says.contains("twisted")), "{:?}", f.iter().map(|f| &f.says).collect::<Vec<_>>());
 }
@@ -124,7 +124,7 @@ fn a_thumb_through_the_grip_is_said_and_a_grip_beside_it_is_not() {
     let grip = Solid::Cylinder { half: 0.05, r: 0.012 };
     let through = vec![Some(Thing::new(grip, at)); 4];
     let f = check(&clip(&skel, vec![skel.rest(); 4], Some(through)));
-    let t = f.iter().find(|f| f.check == "through" && f.joint == "thumb_02_l").unwrap_or_else(|| panic!("{:?}", kinds(&f)));
+    let t = f.iter().find(|f| f.check == "through" && f.joint == "LeftHandThumb2").unwrap_or_else(|| panic!("{:?}", kinds(&f)));
     assert!(t.value > 0.015, "{}", t.says);
     let beside = vec![Some(Thing::new(grip, at + Vec3::new(0.0, 0.0, 0.2))); 4];
     let f = check(&clip(&skel, vec![skel.rest(); 4], Some(beside)));
@@ -156,7 +156,7 @@ fn verdicts_move_a_line_for_that_joint_only() {
     let mut v = Verdicts::default();
     // a crouch's drag of 9 cm called fine: 9 cm again is held back, 15 cm still stands, the other foot unmoved
     v.give(&f("LeftFoot", 0.09), false);
-    assert_eq!(key(&f("LeftFoot", 0.09)), "skate:foot_l");
+    assert_eq!(key(&f("LeftFoot", 0.09)), "skate:LeftFoot");
     assert!(!v.stands(&f("LeftFoot", 0.09)));
     assert!(v.stands(&f("LeftFoot", 0.15)));
     assert!(v.stands(&f("RightFoot", 0.09)));
@@ -171,20 +171,20 @@ fn verdicts_move_a_line_for_that_joint_only() {
 fn a_finding_gone_after_a_change_was_fixed() {
     use crate::verdicts::{fixed, record};
     let f = |check: &'static str, joint: &str, from: usize, value: f32| Fault { check, joint: joint.into(), from, to: from + 5, peak: from, value, unit: "deg", says: String::new() };
-    let last = vec![record(&f("finger", "thumb_03_r", 200, 40.0)), record(&f("skate", "foot_l", 30, 0.09)), record(&f("buckle", "calf_l", 100, 15.0))];
+    let last = vec![record(&f("finger", "RightHandThumb3", 200, 40.0)), record(&f("skate", "LeftFoot", 30, 0.09)), record(&f("buckle", "LeftShin", 100, 15.0))];
     // the thumb fixed; the skate still there, moved a few frames; the buckle still there
-    let now = vec![f("skate", "foot_l", 36, 0.08), f("buckle", "calf_l", 100, 15.0)];
+    let now = vec![f("skate", "LeftFoot", 36, 0.08), f("buckle", "LeftShin", 100, 15.0)];
     let got = fixed(&last, &now);
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].0.starts_with("finger:") && got[0].1 == 40.0);
-    assert!(fixed(&last, &[f("finger", "thumb_03_r", 205, 40.0), f("skate", "foot_l", 30, 0.09), f("buckle", "calf_l", 100, 15.0)]).is_empty(), "nothing changed");
+    assert!(fixed(&last, &[f("finger", "RightHandThumb3", 205, 40.0), f("skate", "LeftFoot", 30, 0.09), f("buckle", "LeftShin", 100, 15.0)]).is_empty(), "nothing changed");
 }
 
 #[test]
 fn a_verdict_on_the_finding_outranks_the_critic() {
     use crate::critic::{Critic, SAY, features};
     use crate::verdicts::Verdicts;
-    let f = |v: f32| Fault { check: "finger", joint: "pinky_02_r".into(), from: 0, to: 3, peak: 0, value: v, unit: "deg", says: String::new() };
+    let f = |v: f32| Fault { check: "finger", joint: "RightHandPinky3".into(), from: 0, to: 3, peak: 0, value: v, unit: "deg", says: String::new() };
     // the critic taught that the pinky's small bends are fine, and over-learns it onto the big one
     let ex: Vec<_> = (0..12).map(|k| { let (x, t) = features(&f(10.0 + k as f32 * 0.4)); (x, t, 0.0) }).collect();
     let c = Critic::fit(&ex);
@@ -199,7 +199,7 @@ fn a_shin_roll_its_foot_takes_back_is_no_limit_and_one_it_doesnt_is() {
     // a crouch's shin, then the same shin rolled half a turn about its bone: with the foot rolled back (the world pose
     // unchanged, as a solve's flipped roll leaves it) nothing is past its range; with the foot left, the roll is real
     let skel = mannequin();
-    let (calf, foot) = (skel.joint("calf_l").unwrap(), skel.joint("foot_l").unwrap());
+    let (calf, foot) = (skel.joint("LeftShin").unwrap(), skel.joint("LeftFoot").unwrap());
     let j = &skel.joints[calf];
     let roll = Quat::from_axis_angle((j.tail - j.head).normalize(), std::f32::consts::PI);
     let mut bent = skel.rest();
@@ -220,7 +220,7 @@ fn a_shin_roll_its_foot_takes_back_is_no_limit_and_one_it_doesnt_is() {
 fn a_hands_roll_stays_on_the_hand_and_a_change_of_checks_is_no_fix() {
     // a hand has five children: its roll moved to one finger would move the others, so it stays and is judged
     let skel = mannequin();
-    let hand = skel.joint("hand_l").unwrap();
+    let hand = skel.joint("LeftHand").unwrap();
     assert!(skel.joints.iter().filter(|j| j.parent == Some(hand)).count() > 1, "the mannequin's hand has fingers");
     let j = &skel.joints[hand];
     let mut p = skel.rest();

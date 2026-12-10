@@ -11,8 +11,11 @@ fn limits_read_and_hold_a_joint() {
     assert!(violations(&s, &s.rest(), 0.01).is_empty(), "{:?}", violations(&s, &s.rest(), 0.01));
     for side in Side::BOTH {
         let [upper, elbow, hand] = s.arm(side).unwrap();
-        // an elbow's fold reads as flex alone, the same on both sides; bent back it is past its range, and is brought to it
-        let hinge = s.offset(elbow).cross(s.offset(hand)).normalize();
+        // an elbow's fold reads as flex alone, the same on both sides; bent back it is past its range, and is brought to
+        // it. (SOMA's rest elbow is nearly straight, so its fold is the captures': the hand goes in, up and ahead,
+        // limits.rs's ForeArm row, about the forearm crossed with that way)
+        let toward = Vec3::new(-0.316 * side.sign(), 0.287, 0.902);
+        let hinge = s.offset(hand).normalize().cross(toward).normalize();
         let a = angles_of(&s, elbow, Quat::from_axis_angle(hinge, 1.0)).unwrap();
         assert!((a.flex - 57.3).abs() < 1.0 && a.side.abs() < 1.0 && a.twist.abs() < 1.0, "{a:?}");
         let back = Quat::from_axis_angle(hinge, -1.2);
@@ -20,7 +23,7 @@ fn limits_read_and_hold_a_joint() {
         p.turns[elbow] = back;
         assert_eq!(violations(&s, &p, 0.5)[0].0, elbow);
         let (held, by) = clamp_turn(&s, elbow, back);
-        assert!((angles_of(&s, elbow, held).unwrap().flex + 50.0).abs() < 0.5 && by > 15.0);
+        assert!((angles_of(&s, elbow, held).unwrap().flex + 30.0).abs() < 0.5 && by > 15.0, "{:?} {by}", angles_of(&s, elbow, held));
         // a turn inside its range comes back as it is
         let fine = Quat::from_axis_angle(Vec3::Z, 0.3 * side.sign());
         assert_eq!(clamp_turn(&s, upper, fine), (fine, 0.0));
@@ -86,60 +89,23 @@ fn the_hand_prior_shapes_and_reads_hands() {
 }
 
 #[test]
-fn soma_names_map_onto_the_rig() {
-    for (soma, raea) in [("Hips", "pelvis"), ("Chest", "spine_03"), ("LeftForeArm", "lowerarm_l"), ("RightShin", "calf_r"), ("LeftToeBase", "ball_l"), ("LeftHandThumb1", "thumb_01_l"), ("RightHandIndex2", "index_01_r"), ("LeftHandPinky4", "pinky_03_l")] {
-        assert_eq!(raea_joint(soma).as_deref(), Some(raea));
-    }
-    // what the rig has no joint for
-    for soma in ["Root", "Neck2", "Jaw", "LeftEye", "LeftHandIndex1", "RightHandMiddleEnd", "LeftToeEnd"] {
-        assert_eq!(raea_joint(soma), None, "{soma}");
-    }
-}
-
-#[test]
-fn a_soma_body_of_other_proportions_is_followed_bone_for_bone() {
+fn the_stand_in_is_on_somas_joints_and_an_old_rig_is_refused() {
     let s = mannequin();
-    // a "SOMA" body: the rig's own joints under SOMA's names, 1.3 times the size and in centimetres, posed
-    let soma_name = |raea: &str| {
-        ["Hips", "Spine1", "Spine2", "Chest", "Neck1", "Head"].iter().map(|n| n.to_string()).chain(["Left", "Right"].iter().flat_map(|side| {
-            ["Shoulder", "Arm", "ForeArm", "Hand", "Leg", "Shin", "Foot", "ToeBase"].iter().map(move |n| format!("{side}{n}")).chain(["Thumb1", "Thumb2", "Thumb3"].iter().map(move |n| format!("{side}Hand{n}"))).chain(["Index", "Middle", "Ring", "Pinky"].iter().flat_map(move |f| [2, 3, 4].map(move |k| format!("{side}Hand{f}{k}"))))
-        })).find(|n| raea_joint(n).as_deref() == Some(raea))
-    };
-    let mut r = {
-        let mut seed = 5u32;
-        move || {
-            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            (seed >> 8) as f32 / 16777216.0
-        }
-    };
-    let mut seen = s.rest();
-    seen.root += Vec3::new(0.4, -0.1, 1.0);
-    for (i, turn) in seen.turns.iter_mut().enumerate() {
-        if s.joints[i].parent.is_some() && !s.joints[i].name.contains("_0") {
-            *turn = Quat::from_axis_angle(Vec3::new(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), r() * 0.7);
-        }
+    for name in ["Hips", "Spine1", "Spine2", "Chest", "Neck1", "Neck2", "Head", "LeftShoulder", "RightForeArm", "LeftShin", "RightToeBase", "LeftHandThumb1", "RightHandIndex1", "LeftHandPinky4"] {
+        assert!(s.joint(name).is_some(), "{name}");
     }
-    let w = s.fk(&seen);
-    let (mut names, mut at) = (Vec::new(), Vec::new());
-    for (i, joint) in s.joints.iter().enumerate() {
-        names.push(soma_name(&joint.name).unwrap());
-        at.push(w.pos[i] * 130.0);
-    }
-    let pose = from_soma(&s, &names, &at, None).unwrap();
-    let got = s.fk(&pose);
-    // every bone of the body points as the SOMA body's does, and it stands where that body does (to scale)
-    for (i, joint) in s.joints.iter().enumerate() {
-        let Some(parent) = joint.parent else { continue };
-        let (ours, theirs) = ((got.pos[i] - got.pos[parent]).normalize(), (w.pos[i] - w.pos[parent]).normalize());
-        assert!(ours.angle_between(theirs).to_degrees() < 2.0, "{} points {} degrees off", joint.name, ours.angle_between(theirs).to_degrees());
-    }
-    assert!((got.pos[0] - w.pos[0]).length() < 0.01);
-    // and its elbows and knees are not bent sideways
-    for name in ["lowerarm_l", "lowerarm_r", "calf_l", "calf_r"] {
-        let j = s.joint(name).unwrap();
-        let side = angles_of(&s, j, pose.turns[j]).unwrap().side;
-        assert!(side.abs() < 25.0, "{name} bends {side} degrees sideways");
-    }
+    // a finger's phalanges are SOMA's 2 to 4 (its 1 is the bone in the palm), the thumb's 1 to 3
+    assert_eq!(s.finger("index", Side::L), Some(["LeftHandIndex2", "LeftHandIndex3", "LeftHandIndex4"].map(|n| s.joint(n).unwrap())));
+    assert_eq!(s.finger("thumb", Side::R), Some(["RightHandThumb1", "RightHandThumb2", "RightHandThumb3"].map(|n| s.joint(n).unwrap())));
+    assert_eq!(s.joint("thigh_l"), None);
+    assert_eq!(role_of("LeftHandIndex3"), "HandIndex3");
+    // a body made on MakeHuman's game_engine rig says why it won't load
+    let old = serde_json::json!({ "joints": [
+        { "name": "pelvis", "parent": -1, "head": [0.0, 1.0, 0.0], "tail": [0.0, 1.1, 0.0] },
+        { "name": "thigh_l", "parent": 0, "head": [0.1, 1.0, 0.0], "tail": [0.1, 0.6, 0.0] },
+    ] });
+    let e = Skeleton::from_value(&old).unwrap_err();
+    assert!(e.contains("game_engine") && e.contains("SOMA"), "{e}");
 }
 
 #[test]

@@ -1,6 +1,7 @@
-//! The rig, as sdk/body/src/rig.ts has it: MakeHuman's game_engine skeleton (docs/skeleton.feature), poses and
-//! forward kinematics. The body's frame: y up, facing +z, x its left. Every joint's rest turn is none, so a joint's
-//! turn is read in the body's axes as they are at rest.
+//! The rig: SOMA's skeleton (NVlabs/SOMA-X, Apache-2.0; integrations/character/specs/character.feature CH1), poses and
+//! forward kinematics. Joints go by SOMA's names (Hips, Spine1, Chest, LeftArm, LeftShin, LeftHandIndex2 ...), as
+//! the TypeScript SDK's bones.ts `B` gives them. The body's frame: y up, facing +z, x its left. Every joint's rest
+//! turn is none, so a joint's turn is read in the body's axes as they are at rest.
 
 use std::collections::HashMap;
 
@@ -14,8 +15,17 @@ pub enum Side {
 
 impl Side {
     pub const BOTH: [Side; 2] = [Side::L, Side::R];
-    pub fn sx(self) -> &'static str {
-        if self == Side::L { "l" } else { "r" }
+    /// the prefix SOMA gives the side's joints
+    pub fn px(self) -> &'static str {
+        if self == Side::L { "Left" } else { "Right" }
+    }
+    /// the side's joint for a role: `Side::L.named("Shin")` is "LeftShin"
+    pub fn named(self, role: &str) -> String {
+        format!("{}{role}", self.px())
+    }
+    /// the side a joint's name says, if any
+    pub fn of(name: &str) -> Option<Side> {
+        if name.starts_with("Left") { Some(Side::L) } else if name.starts_with("Right") { Some(Side::R) } else { None }
     }
     /// +1 on the body's left (+x), -1 on its right
     pub fn sign(self) -> f32 {
@@ -73,13 +83,18 @@ impl Skeleton {
         Skeleton { joints, surface: Vec::new(), index }
     }
 
-    /// A character's skeleton.json (projects/psx/export.py): `joints` of name, parent (-1 for the root), head, tail.
+    /// A body's skeleton.json (integrations/character/tools/clothes/body.py writes SOMA's): `joints` of name, parent (-1
+    /// for the root), head, tail. A body made on MakeHuman's game_engine rig before SOMA is refused.
     pub fn from_json(text: &str) -> Result<Self, String> {
         Self::from_value(&serde_json::from_str(text).map_err(|e| format!("skeleton.json: {e}"))?)
     }
 
     pub fn from_value(v: &serde_json::Value) -> Result<Self, String> {
         let list = v["joints"].as_array().ok_or("skeleton.json: no joints")?;
+        let named = |n: &str| list.iter().any(|j| j["name"] == n);
+        if named("pelvis") && named("thigh_l") {
+            return Err("skeleton.json: its joints are MakeHuman's game_engine rig's (pelvis, thigh_l), which raea no longer reads: people are on SOMA's skeleton (integrations/character/specs/character.feature CH1). Make the body again on SOMA (raea make clothes makes SOMA's body in raea's models folder, soma/body)".into());
+        }
         let vec3 = |a: &serde_json::Value| -> Option<Vec3> {
             let a = a.as_array()?;
             Some(Vec3::new(a.first()?.as_f64()? as f32, a.get(1)?.as_f64()? as f32, a.get(2)?.as_f64()? as f32))
@@ -109,15 +124,14 @@ impl Skeleton {
         Ok(skel)
     }
 
-    /// A joint by its name, or by its role: the roles are spelt as the game_engine rig named its joints ("thigh_l",
-    /// "spine_03", "index_02_r"), and on a SOMA body a role finds SOMA's joint for it (integrations/character/specs/character.feature CH1).
-    /// A SOMA name finds the joint on a body named the old way too, as the TypeScript SDK now names joints by SOMA.
+    /// A joint by its name.
     pub fn joint(&self, name: &str) -> Option<usize> {
-        self.index
-            .get(name)
-            .copied()
-            .or_else(|| self.index.get(soma_name(name)?.as_str()).copied())
-            .or_else(|| self.index.get(rename(name, false)?.as_str()).copied())
+        self.index.get(name).copied()
+    }
+
+    /// A side's joint for a role ("Shin", "Arm", "HandIndex2").
+    pub fn sided(&self, s: Side, role: &str) -> Option<usize> {
+        self.joint(&s.named(role))
     }
 
     fn three(&self, names: [String; 3]) -> Option<[usize; 3]> {
@@ -126,12 +140,20 @@ impl Skeleton {
 
     /// shoulder, elbow, wrist
     pub fn arm(&self, s: Side) -> Option<[usize; 3]> {
-        self.three(["upperarm", "lowerarm", "hand"].map(|n| format!("{n}_{}", s.sx())))
+        self.three(["Arm", "ForeArm", "Hand"].map(|n| s.named(n)))
     }
 
-    /// a finger's three joints, knuckle first (the thumb's first is its metacarpal)
+    /// hip, knee, ankle
+    pub fn leg(&self, s: Side) -> Option<[usize; 3]> {
+        self.three(["Leg", "Shin", "Foot"].map(|n| s.named(n)))
+    }
+
+    /// a finger's three phalanges, knuckle first: SOMA's 2 to 4 for a finger (its 1 is the bone in the palm), 1 to 3
+    /// for the thumb (whose 1 is its metacarpal). `f` is "thumb", "index", "middle", "ring" or "pinky".
     pub fn finger(&self, f: &str, s: Side) -> Option<[usize; 3]> {
-        self.three([1, 2, 3].map(|k| format!("{f}_0{k}_{}", s.sx())))
+        let cap = format!("{}{}", f.get(..1)?.to_uppercase(), f.get(1..)?);
+        let first = if f == "thumb" { 1 } else { 2 };
+        self.three([0, 1, 2].map(|k| s.named(&format!("Hand{cap}{}", first + k))))
     }
 
     pub fn rest(&self) -> Pose {
@@ -226,87 +248,50 @@ pub fn hand_rest(skel: &Skeleton, s: Side) -> Option<HandRest> {
     Some(HandRest { along, palm, mid: middle + palm * if skin > 0.0 { skin } else { 0.012 } })
 }
 
-/// the trunk's joints, and a limb's without their side: each role (the game_engine rig's name) and SOMA's name
-pub const TRUNK: [(&str, &str); 6] = [("pelvis", "Hips"), ("spine_01", "Spine1"), ("spine_02", "Spine2"), ("spine_03", "Chest"), ("neck_01", "Neck1"), ("head", "Head")];
-pub const LIMB: [(&str, &str); 8] = [("clavicle", "Shoulder"), ("upperarm", "Arm"), ("lowerarm", "ForeArm"), ("hand", "Hand"), ("thigh", "Leg"), ("calf", "Shin"), ("foot", "Foot"), ("ball", "ToeBase")];
-
-/// A joint's name on the other rig: a role (the game_engine rig's name: "thigh_l", "index_02_r") to SOMA's name
-/// (`to_soma`), or SOMA's to the role. The trunk by name, limbs and fingers by side. A finger's 01, 02, 03 are SOMA's
-/// 2, 3, 4 (its 1 is the bone in the palm, which a role has none for); the thumb's are 1, 2, 3.
-pub fn rename(name: &str, to_soma: bool) -> Option<String> {
-    let pick = |t: &[(&'static str, &'static str)], key: &str| t.iter().find(|p| (if to_soma { p.0 } else { p.1 }) == key).map(|p| if to_soma { p.1 } else { p.0 });
-    if let Some(n) = pick(&TRUNK, name) {
-        return Some(n.to_string());
-    }
-    let strip = |side: &str| if to_soma { name.strip_suffix(side) } else { name.strip_prefix(side) };
-    let (base, left) = match if to_soma { (strip("_l"), strip("_r")) } else { (strip("Left"), strip("Right")) } {
-        (Some(base), _) => (base, true),
-        (_, Some(base)) => (base, false),
-        _ => return None,
-    };
-    let sided = |n: &str| if to_soma { format!("{}{n}", if left { "Left" } else { "Right" }) } else { format!("{n}_{}", if left { "l" } else { "r" }) };
-    if let Some(n) = pick(&LIMB, base) {
-        return Some(sided(n));
-    }
-    let fingers = ["thumb", "index", "middle", "ring", "pinky"];
-    if to_soma {
-        let (finger, k) = base.split_once("_0")?;
-        let k = k.parse::<usize>().ok()? + usize::from(finger != "thumb");
-        return fingers.contains(&finger).then(|| sided(&format!("Hand{}{}{k}", finger[..1].to_uppercase(), &finger[1..])));
-    }
-    let finger = base.strip_prefix("Hand")?;
-    let (finger, n) = finger.split_at(finger.len().checked_sub(1)?);
-    let (finger, n) = (finger.to_lowercase(), n.parse::<usize>().ok()?);
-    let k = if finger == "thumb" { n } else { n.checked_sub(1)? };
-    (fingers.contains(&finger.as_str()) && (1..=3).contains(&k)).then(|| sided(&format!("{finger}_0{k}")))
+/// a joint's role: its name without the side ("Shin", "HandIndex3", "Spine1")
+pub fn role_of(name: &str) -> &str {
+    name.strip_prefix("Left").or_else(|| name.strip_prefix("Right")).unwrap_or(name)
 }
 
-/// SOMA's name for a joint named by its role
-pub fn soma_name(role: &str) -> Option<String> {
-    rename(role, true)
-}
-
-/// a joint's role (as `Skeleton::joint` takes one) from its name on either rig
-pub fn role_name(name: &str) -> String {
-    crate::soma::raea_joint(name).unwrap_or_else(|| name.to_string())
-}
-
-/// A stand-in body of the rig's joints at an adult's proportions (1.81 m), so the solvers run with no character on
-/// disk: tests, examples, and a scene that hasn't loaded its body yet. A real character brings its own skeleton.json.
+/// A stand-in body on SOMA's joints at an adult's proportions (1.81 m), so the solvers run with no character on disk:
+/// tests, examples, and a scene that hasn't loaded its body yet. A real character brings its own skeleton.json. It
+/// has SOMA's 23 body joints and its fingers (a bone in the palm and three phalanges each, the thumb three), standing
+/// arms down and a little forward; not SOMA's eyes, jaw, ends or twist joints, which no solver here turns.
 pub fn mannequin() -> Skeleton {
     // name, parent, head, tail; the left side only (x > 0), the right is its mirror
-    const MID: [(&str, &str, [f32; 3], [f32; 3]); 6] = [
-        ("pelvis", "", [0.0, 1.00, 0.01], [0.0, 1.09, -0.03]),
-        ("spine_01", "pelvis", [0.0, 1.09, -0.03], [0.0, 1.16, -0.02]),
-        ("spine_02", "spine_01", [0.0, 1.16, -0.02], [0.0, 1.22, -0.04]),
-        ("spine_03", "spine_02", [0.0, 1.22, -0.04], [0.0, 1.36, -0.06]),
-        ("neck_01", "spine_03", [0.0, 1.57, 0.01], [0.0, 1.66, 0.04]),
-        ("head", "neck_01", [0.0, 1.66, 0.04], [0.0, 1.82, 0.04]),
+    const MID: [(&str, &str, [f32; 3], [f32; 3]); 7] = [
+        ("Hips", "", [0.0, 1.00, 0.01], [0.0, 1.09, -0.03]),
+        ("Spine1", "Hips", [0.0, 1.09, -0.03], [0.0, 1.16, -0.02]),
+        ("Spine2", "Spine1", [0.0, 1.16, -0.02], [0.0, 1.22, -0.04]),
+        ("Chest", "Spine2", [0.0, 1.22, -0.04], [0.0, 1.36, -0.06]),
+        ("Neck1", "Chest", [0.0, 1.57, 0.01], [0.0, 1.615, 0.025]),
+        ("Neck2", "Neck1", [0.0, 1.615, 0.025], [0.0, 1.66, 0.04]),
+        ("Head", "Neck2", [0.0, 1.66, 0.04], [0.0, 1.82, 0.04]),
     ];
     const LIMB: [(&str, &str, [f32; 3], [f32; 3]); 8] = [
-        ("clavicle", "spine_03", [0.024, 1.490, 0.030], [0.190, 1.463, 0.013]),
-        ("upperarm", "clavicle", [0.190, 1.463, 0.013], [0.401, 1.235, 0.022]),
-        ("lowerarm", "upperarm", [0.401, 1.235, 0.022], [0.534, 1.109, 0.213]),
-        ("hand", "lowerarm", [0.534, 1.109, 0.213], [0.545, 1.093, 0.241]),
-        ("thigh", "pelvis", [0.120, 0.975, -0.004], [0.160, 0.579, 0.030]),
-        ("calf", "thigh", [0.160, 0.579, 0.030], [0.192, 0.093, 0.004]),
-        ("foot", "calf", [0.192, 0.093, 0.004], [0.196, 0.029, 0.138]),
-        ("ball", "foot", [0.196, 0.029, 0.138], [0.192, 0.034, 0.211]),
+        ("Shoulder", "Chest", [0.024, 1.490, 0.030], [0.190, 1.463, 0.013]),
+        ("Arm", "Shoulder", [0.190, 1.463, 0.013], [0.401, 1.235, 0.022]),
+        ("ForeArm", "Arm", [0.401, 1.235, 0.022], [0.534, 1.109, 0.213]),
+        ("Hand", "ForeArm", [0.534, 1.109, 0.213], [0.545, 1.093, 0.241]),
+        ("Leg", "Hips", [0.120, 0.975, -0.004], [0.160, 0.579, 0.030]),
+        ("Shin", "Leg", [0.160, 0.579, 0.030], [0.192, 0.093, 0.004]),
+        ("Foot", "Shin", [0.192, 0.093, 0.004], [0.196, 0.029, 0.138]),
+        ("ToeBase", "Foot", [0.196, 0.029, 0.138], [0.192, 0.034, 0.211]),
     ];
-    // each finger's knuckle, middle joint, end joint and tip
+    // each finger's knuckle, middle joint, end joint and tip (a thumb's first is its metacarpal's base)
     const HAND: [(&str, [[f32; 3]; 4]); 5] = [
-        ("thumb", [[0.535, 1.102, 0.259], [0.513, 1.094, 0.281], [0.501, 1.081, 0.314], [0.495, 1.064, 0.336]]),
-        ("index", [[0.563, 1.070, 0.313], [0.566, 1.055, 0.335], [0.566, 1.039, 0.352], [0.562, 1.019, 0.371]]),
-        ("middle", [[0.580, 1.058, 0.295], [0.587, 1.032, 0.317], [0.590, 1.010, 0.335], [0.590, 0.988, 0.352]]),
-        ("ring", [[0.588, 1.049, 0.277], [0.598, 1.025, 0.293], [0.602, 1.004, 0.307], [0.604, 0.979, 0.319]]),
-        ("pinky", [[0.589, 1.040, 0.257], [0.596, 1.020, 0.266], [0.597, 1.006, 0.272], [0.600, 0.987, 0.280]]),
+        ("Thumb", [[0.535, 1.102, 0.259], [0.513, 1.094, 0.281], [0.501, 1.081, 0.314], [0.495, 1.064, 0.336]]),
+        ("Index", [[0.563, 1.070, 0.313], [0.566, 1.055, 0.335], [0.566, 1.039, 0.352], [0.562, 1.019, 0.371]]),
+        ("Middle", [[0.580, 1.058, 0.295], [0.587, 1.032, 0.317], [0.590, 1.010, 0.335], [0.590, 0.988, 0.352]]),
+        ("Ring", [[0.588, 1.049, 0.277], [0.598, 1.025, 0.293], [0.602, 1.004, 0.307], [0.604, 0.979, 0.319]]),
+        ("Pinky", [[0.589, 1.040, 0.257], [0.596, 1.020, 0.266], [0.597, 1.006, 0.272], [0.600, 0.987, 0.280]]),
     ];
     let mut out: Vec<(String, String, Vec3, Vec3)> = Vec::new();
     for (n, p, h, t) in MID {
         out.push((n.into(), p.into(), h.into(), t.into()));
     }
     let on = |v: [f32; 3], s: Side| Vec3::new(v[0] * s.sign(), v[1], v[2]);
-    let sided = |n: &str, s: Side| if MID.iter().any(|m| m.0 == n) { n.to_string() } else { format!("{n}_{}", s.sx()) };
+    let sided = |n: &str, s: Side| if MID.iter().any(|m| m.0 == n) { n.to_string() } else { s.named(n) };
     for group in [&LIMB[..4], &LIMB[4..]] {
         for s in Side::BOTH {
             for (n, p, h, t) in group {
@@ -315,10 +300,20 @@ pub fn mannequin() -> Skeleton {
         }
     }
     for s in Side::BOTH {
+        let wrist = Vec3::from(LIMB[3].2);
         for (f, pts) in HAND {
+            // a finger's 1 is the bone in the palm, from a quarter of the way out from the wrist to its knuckle
+            let mut parent = s.named("Hand");
+            if f != "Thumb" {
+                let base = wrist + (Vec3::from(pts[0]) - wrist) * 0.25;
+                out.push((s.named(&format!("Hand{f}1")), parent, on(base.to_array(), s), on(pts[0], s)));
+                parent = s.named(&format!("Hand{f}1"));
+            }
+            let first = if f == "Thumb" { 1 } else { 2 };
             for k in 0..3 {
-                let parent = if k == 0 { format!("hand_{}", s.sx()) } else { format!("{f}_0{k}_{}", s.sx()) };
-                out.push((format!("{f}_0{}_{}", k + 1, s.sx()), parent, on(pts[k], s), on(pts[k + 1], s)));
+                let name = s.named(&format!("Hand{f}{}", first + k));
+                out.push((name.clone(), parent, on(pts[k], s), on(pts[k + 1], s)));
+                parent = name;
             }
         }
     }

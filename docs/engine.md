@@ -41,8 +41,9 @@ and depth from raea's render, so those come first.
 
 ## Characters
 
-There is one character skeleton, MakeHuman's game_engine rig, used natively by the character SDK for clips, retargeting,
-foot placement, motion matching, grasping and ragdolls.
+There is one character skeleton, SOMA's (NVlabs SOMA-X; integrations/character/specs/character.feature CH1), used
+natively by the character SDK for clips, foot placement, motion matching, grasping and ragdolls. A body made on
+MakeHuman's game_engine rig before it is refused, not converted.
 
 ## Targets and ports
 

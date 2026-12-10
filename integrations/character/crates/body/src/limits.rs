@@ -1,7 +1,7 @@
 //! Joint limits, as sdk/body has them (axes.ts, limits.ts): each joint's turn read as anatomical angles from the
 //! rig's rest pose (flex: its main bend; side: the bend across it; twist: about its bone), and the range of each,
-//! degrees. The ranges are sdk/body's, set from anatomy and checked there against 26,288 captured frames. Written
-//! for the left; the right is mirrored, so the same numbers mean the same motion on either side.
+//! degrees, for SOMA's joints by role. Written for the left; the right is mirrored, so the same numbers mean the same
+//! motion on either side.
 
 use glam::{Quat, Vec3};
 
@@ -28,131 +28,24 @@ type Row = (
 const UP: Vec3 = Vec3::Y;
 const AHEAD: Vec3 = Vec3::Z;
 const OUT: Vec3 = Vec3::X;
-const LIMITS: [Row; 13] = [
-    (
-        "spine_01",
-        [-25.0, 45.0],
-        [-20.0, 20.0],
-        [-15.0, 15.0],
-        Some(AHEAD),
-        OUT,
-    ),
-    (
-        "spine_02",
-        [-5.0, 100.0],
-        [-30.0, 30.0],
-        [-20.0, 20.0],
-        Some(AHEAD),
-        OUT,
-    ),
-    (
-        "spine_03",
-        [-65.0, 25.0],
-        [-30.0, 30.0],
-        [-20.0, 20.0],
-        Some(AHEAD),
-        OUT,
-    ),
-    (
-        "neck_01",
-        [-60.0, 55.0],
-        [-40.0, 40.0],
-        [-45.0, 45.0],
-        Some(AHEAD),
-        OUT,
-    ),
-    (
-        "head",
-        [-45.0, 45.0],
-        [-30.0, 30.0],
-        [-45.0, 45.0],
-        Some(AHEAD),
-        OUT,
-    ),
-    (
-        "clavicle",
-        [-45.0, 25.0],
-        [-20.0, 75.0],
-        [-20.0, 15.0],
-        Some(AHEAD),
-        UP,
-    ),
-    (
-        "upperarm",
-        [-65.0, 150.0],
-        [-70.0, 140.0],
-        [-95.0, 80.0],
-        Some(AHEAD),
-        UP,
-    ),
-    (
-        "lowerarm",
-        [-50.0, 110.0],
-        [-20.0, 8.0],
-        [-100.0, 40.0],
-        None,
-        UP,
-    ),
-    (
-        "hand",
-        [-75.0, 60.0],
-        [-35.0, 45.0],
-        [-5.0, 25.0],
-        Some(Vec3::NEG_Y),
-        OUT,
-    ),
-    (
-        "thigh",
-        [-35.0, 125.0],
-        [-30.0, 65.0],
-        [-60.0, 30.0],
-        Some(AHEAD),
-        OUT,
-    ),
-    (
-        "calf",
-        [-8.0, 150.0],
-        [-20.0, 8.0],
-        [-15.0, 15.0],
-        Some(Vec3::NEG_Z),
-        OUT,
-    ),
-    (
-        "foot",
-        [-30.0, 55.0],
-        [-40.0, 25.0],
-        [-25.0, 35.0],
-        Some(UP),
-        OUT,
-    ),
-    (
-        "ball",
-        [-35.0, 65.0],
-        [-25.0, 25.0],
-        [-30.0, 40.0],
-        Some(UP),
-        OUT,
-    ),
-];
-
-/// The same for a SOMA body, read from SOMA's rest pose (its bind: arms about 50 degrees under level, elbows nearly
-/// straight): re-measured over the capture library moved to SOMA (8,848 frames; the body SDK's table). SOMA's rest
-/// elbow says little of how it folds, so the way the hand goes as it folds is the captures' own.
+/// SOMA's, read from SOMA's rest pose (its bind: arms about 50 degrees under level, elbows nearly straight):
+/// measured over the capture library moved to SOMA (8,848 frames; the body SDK's table). SOMA's rest elbow says little
+/// of how it folds, so the way the hand goes as it folds is the captures' own.
 #[rustfmt::skip]
-const SOMA_LIMITS: [Row; 13] = [
-    ("spine_01", [-25.0, 55.0], [-20.0, 20.0], [-15.0, 15.0], Some(AHEAD), OUT),
-    ("spine_02", [-30.0, 100.0], [-30.0, 30.0], [-20.0, 20.0], Some(AHEAD), OUT),
-    ("spine_03", [-65.0, 50.0], [-30.0, 30.0], [-20.0, 20.0], Some(AHEAD), OUT),
-    ("neck_01", [-60.0, 55.0], [-40.0, 40.0], [-45.0, 45.0], Some(AHEAD), OUT),
-    ("head", [-45.0, 45.0], [-30.0, 30.0], [-45.0, 45.0], Some(AHEAD), OUT),
-    ("clavicle", [-45.0, 35.0], [-20.0, 75.0], [-40.0, 15.0], Some(AHEAD), UP),
-    ("upperarm", [-80.0, 150.0], [-70.0, 140.0], [-105.0, 80.0], Some(AHEAD), UP),
-    ("lowerarm", [-30.0, 115.0], [-25.0, 12.0], [-100.0, 70.0], Some(Vec3::new(-0.316, 0.287, 0.902)), UP),
-    ("hand", [-75.0, 60.0], [-50.0, 45.0], [-15.0, 25.0], Some(Vec3::NEG_Y), OUT),
-    ("thigh", [-50.0, 125.0], [-30.0, 65.0], [-60.0, 30.0], Some(AHEAD), OUT),
-    ("calf", [-17.0, 150.0], [-20.0, 8.0], [-15.0, 15.0], Some(Vec3::NEG_Z), OUT),
-    ("foot", [-42.0, 55.0], [-52.0, 25.0], [-25.0, 35.0], Some(UP), OUT),
-    ("ball", [-35.0, 88.0], [-55.0, 25.0], [-42.0, 40.0], Some(UP), OUT),
+const LIMITS: [Row; 13] = [
+    ("Spine1", [-25.0, 55.0], [-20.0, 20.0], [-15.0, 15.0], Some(AHEAD), OUT),
+    ("Spine2", [-30.0, 100.0], [-30.0, 30.0], [-20.0, 20.0], Some(AHEAD), OUT),
+    ("Chest", [-65.0, 50.0], [-30.0, 30.0], [-20.0, 20.0], Some(AHEAD), OUT),
+    ("Neck1", [-60.0, 55.0], [-40.0, 40.0], [-45.0, 45.0], Some(AHEAD), OUT),
+    ("Head", [-45.0, 45.0], [-30.0, 30.0], [-45.0, 45.0], Some(AHEAD), OUT),
+    ("Shoulder", [-45.0, 35.0], [-20.0, 75.0], [-40.0, 15.0], Some(AHEAD), UP),
+    ("Arm", [-80.0, 150.0], [-70.0, 140.0], [-105.0, 80.0], Some(AHEAD), UP),
+    ("ForeArm", [-30.0, 115.0], [-25.0, 12.0], [-100.0, 70.0], Some(Vec3::new(-0.316, 0.287, 0.902)), UP),
+    ("Hand", [-75.0, 60.0], [-50.0, 45.0], [-15.0, 25.0], Some(Vec3::NEG_Y), OUT),
+    ("Leg", [-50.0, 125.0], [-30.0, 65.0], [-60.0, 30.0], Some(AHEAD), OUT),
+    ("Shin", [-17.0, 150.0], [-20.0, 8.0], [-15.0, 15.0], Some(Vec3::NEG_Z), OUT),
+    ("Foot", [-42.0, 55.0], [-52.0, 25.0], [-25.0, 35.0], Some(UP), OUT),
+    ("ToeBase", [-35.0, 88.0], [-55.0, 25.0], [-42.0, 40.0], Some(UP), OUT),
 ];
 
 /// a joint's axes at rest: its bone, the axes a turn about which is its flexion and its side bend, and the hand its
@@ -167,11 +60,8 @@ struct Axes {
 
 fn axes(skel: &Skeleton, i: usize) -> Option<Axes> {
     let j = &skel.joints[i];
-    let named = crate::rig::role_name(&j.name);
-    let right = named.ends_with("_r");
-    let role = named.trim_end_matches("_l").trim_end_matches("_r");
-    // (a SOMA joint's name is not its role)
-    let row = if named == j.name { &LIMITS } else { &SOMA_LIMITS }.iter().find(|r| r.0 == role)?;
+    let right = crate::rig::Side::of(&j.name) == Some(crate::rig::Side::R);
+    let row = LIMITS.iter().find(|r| r.0 == crate::rig::role_of(&j.name))?;
     let mirror = |v: Vec3| if right { Vec3::new(-v.x, v.y, v.z) } else { v };
     let dir = |k: usize| (skel.joints[k].tail - skel.joints[k].head).normalize();
     let bone = dir(i);

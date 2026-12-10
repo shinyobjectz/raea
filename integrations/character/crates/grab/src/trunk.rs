@@ -35,23 +35,21 @@ pub fn stoop(skel: &Skeleton, own: &Pose, w: &Posed, face: Vec3, low: f32, amoun
     let (drop, pitch) = ((short * 0.75).min(0.55), (short * 0.8).min(0.85));
     let (drop, pitch) = ((drop + 0.45 * pitch * give).min(0.82) * amount, pitch * (1.0 - give) * amount);
     let left = Vec3::Y.cross(face);
-    let knees: Vec<usize> = ["calf_l", "calf_r"].iter().filter_map(|n| skel.joint(n)).collect();
+    let knees: Vec<usize> = Side::BOTH.iter().filter_map(|&s| skel.sided(s, "Shin")).collect();
     // the hips go back a little as the trunk goes forward, as a body keeps its balance; and further back by how near
     // a knee would be to a solid (a squat in front of a table sits back from it): found once, then by as much
     let bent = |back: f32| {
         let mut pose = own.clone();
         pose.root = own.root - Vec3::Y * drop - face * (0.12 * pitch + back);
         pose.turns[0] = (Quat::from_axis_angle(left, pitch * 0.4) * own.turns[0]).normalize();
-        for name in ["spine_01", "spine_02", "spine_03"] {
+        for name in ["Spine1", "Spine2", "Chest"] {
             if let Some(i) = skel.joint(name) {
                 pose.turns[i] = (own.turns[i] * Quat::from_rotation_x(pitch * 0.2)).normalize();
             }
         }
         // the feet stay where they stand, turned as they were, the knees going forward
         for s in Side::BOTH {
-            let x = s.sx();
-            let leg = [format!("thigh_{x}"), format!("calf_{x}"), format!("foot_{x}")].map(|n| skel.joint(&n));
-            let [Some(a), Some(b), Some(c)] = leg else { continue };
+            let Some([a, b, c]) = skel.leg(s) else { continue };
             // the knees a little out, as they bend; well out when a low thing sits between the feet (`spread`)
             let pole = face + left * ((0.25 + 1.2 * spread.clamp(0.0, 1.0)) * s.sign());
             pose = two_bone(skel, &pose, [a, b, c], w.pos[c], ArmOptions { pole: Some(pole), end: Some(w.rot[c]), ..Default::default() }).pose;
@@ -74,7 +72,7 @@ pub fn stoop(skel: &Skeleton, own: &Pose, w: &Posed, face: Vec3, low: f32, amoun
 pub fn room(skel: &Skeleton, pose: &Pose, solids: &[Thing]) -> f32 {
     let at = skel.fk(pose);
     let mut least = 10.0f32;
-    for i in ["head", "neck_01", "spine_03"].iter().filter_map(|n| skel.joint(n)) {
+    for i in ["Head", "Neck1", "Chest"].iter().filter_map(|n| skel.joint(n)) {
         let tip = at.pos[i] + at.rot[i] * (skel.joints[i].tail - skel.joints[i].head);
         for solid in solids {
             least = least.min(solid.distance(at.pos[i])).min(solid.distance(tip));
@@ -146,7 +144,7 @@ pub fn stand_for(thing: &Thing, from: Vec3) -> (Vec3, f32) {
 pub const LOOK_MOST: f32 = 30.0;
 /// The head turned toward a place by `weight` (0 to 1), `LOOK_MOST` at most: the neck two fifths, the head the rest.
 pub fn look(skel: &Skeleton, pose: &Pose, at: Vec3, weight: f32) -> Pose {
-    let (Some(neck), Some(head)) = (skel.joint("neck_01"), skel.joint("head")) else { return pose.clone() };
+    let (Some(neck), Some(head)) = (skel.joint("Neck1"), skel.joint("Head")) else { return pose.clone() };
     let (mut out, mut most) = (pose.clone(), None);
     for (joint, share) in [(neck, 0.4), (head, 0.6)] {
         let w = skel.fk(&out);
@@ -162,7 +160,7 @@ pub fn look(skel: &Skeleton, pose: &Pose, at: Vec3, weight: f32) -> Pose {
 /// The trunk as a solid, where a pose has it: a capsule from the hips to the top of the chest, as wide as the body
 /// (three fifths of the way out to a shoulder). What an elbow must not swing into.
 pub fn torso(skel: &Skeleton, at: &Posed) -> Option<Thing> {
-    let (chest, shoulder) = (skel.joint("spine_03")?, skel.arm(Side::L)?[0]);
+    let (chest, shoulder) = (skel.joint("Chest")?, skel.arm(Side::L)?[0]);
     let top = at.pos[chest] + at.rot[chest] * (skel.joints[chest].tail - skel.joints[chest].head);
     let up = top - at.pos[0];
     let wide = 0.6 * (skel.joints[shoulder].head.x - skel.joints[chest].head.x).abs();
@@ -176,7 +174,7 @@ pub fn own_solids(skel: &Skeleton, at: &Posed) -> Vec<Thing> {
     let raea_sys_body::shape::Solid::Capsule { r, .. } = trunk.solid else { return vec![trunk] };
     let mut out = vec![trunk];
     for s in Side::BOTH {
-        let (Some(thigh), Some(calf)) = (skel.joint(&format!("thigh_{}", s.sx())), skel.joint(&format!("calf_{}", s.sx()))) else { continue };
+        let (Some(thigh), Some(calf)) = (skel.sided(s, "Leg"), skel.sided(s, "Shin")) else { continue };
         let bone = at.pos[calf] - at.pos[thigh];
         out.push(Thing { solid: raea_sys_body::shape::Solid::Capsule { half: bone.length() / 2.0, r: r * 0.75 }, at: at.pos[thigh] + bone / 2.0, turn: Quat::from_rotation_arc(Vec3::Y, bone.normalize_or(Vec3::NEG_Y)) });
     }
@@ -188,7 +186,7 @@ pub fn own_solids(skel: &Skeleton, at: &Posed) -> Vec<Thing> {
 pub fn spread_for(skel: &Skeleton, own: &Posed, thing: &Thing) -> f32 {
     let ease = |u: f32| { let u = u.clamp(0.0, 1.0); u * u * (3.0 - 2.0 * u) };
     let hips = own.pos[0];
-    let floor = ["foot_l", "foot_r"].iter().filter_map(|n| skel.joint(n)).map(|i| own.pos[i].y).fold(hips.y, f32::min);
+    let floor = Side::BOTH.iter().filter_map(|&s| skel.sided(s, "Foot")).map(|i| own.pos[i].y).fold(hips.y, f32::min);
     let (height, off) = ((thing.at.y - floor) / (hips.y - floor).max(0.1), Vec3::new(thing.at.x - hips.x, 0.0, thing.at.z - hips.z).length());
     ease((0.6 - height) / 0.25) * ease((0.55 - off) / 0.2)
 }

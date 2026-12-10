@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 RUNS=${RUNS:-8}
 AT=35,90,210,258,278,295
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-room3d-repeat.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 status=0

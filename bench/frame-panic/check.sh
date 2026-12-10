@@ -6,7 +6,7 @@
 #   bench/frame-panic/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
 cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0 RAEA_PANIC_FAULT=100
+export RAEA_EXPORT_CACHE=0 RAEA_PANIC_FAULT=100
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-frame-panic.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 frames() {

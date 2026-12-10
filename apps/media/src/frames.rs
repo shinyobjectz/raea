@@ -1,7 +1,6 @@
 //! `media encode`: raw RGBA frames on stdin into an MP4 (docs/rune.feature R8a: a program that draws its own frames,
-//! raea-rune-host's UI as video, hands them to raea's encoder without linking it). raea's own build signs the file and
-//! marks its frames like every raea export; the public engine writes it unsigned, and the report's `credentials` says
-//! which (docs/targets.feature T1e). A sound file is laid under the picture from 0 s, cut to the picture's length.
+//! raea-rune-host's UI as video, hands them to raea's encoder without linking it). A sound file is laid under the
+//! picture from 0 s, cut to the picture's length.
 
 use std::io::Read;
 
@@ -58,5 +57,5 @@ pub fn frames(out: &Path, size: (u32, u32), fps: f64, quality: Option<f32>, audi
         None => None,
     };
     let stats = enc.finish(sound.as_ref())?;
-    Ok(json!({"wrote": out, "frames": frames, "seconds": round3(secs), "width": w, "height": h, "fps": round3(fps), "bytes": stats.bytes, "sound": sound.is_some(), "credentials": if raea_io_media::signs() { "signed" } else { "unsigned" }}))
+    Ok(json!({"wrote": out, "frames": frames, "seconds": round3(secs), "width": w, "height": h, "fps": round3(fps), "bytes": stats.bytes, "sound": sound.is_some()}))
 }

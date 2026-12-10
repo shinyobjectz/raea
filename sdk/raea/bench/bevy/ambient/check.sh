@@ -9,7 +9,7 @@ bin=${1:-${RAEA_BIN:-$root/target/release/raea}}
 out=$(mktemp -d "${TMPDIR:-/tmp}/raea-ambient-check-XXXXXX")
 trap 'rm -rf "$out"' EXIT
 for f in edit only; do
-  RAEA_SIGN=0 "$bin" render "$here/$f.tsx" -o "$out/$f/" > "$out/$f.log" 2>&1 || { echo "ambient: the $f render failed"; cat "$out/$f.log"; exit 1; }
+  "$bin" render "$here/$f.tsx" -o "$out/$f/" > "$out/$f.log" 2>&1 || { echo "ambient: the $f render failed"; cat "$out/$f.log"; exit 1; }
 done
 px() { ffmpeg -v error -i "$out/$1/frame-00000.png" -vf "crop=1:1:160:120" -f rawvideo -pix_fmt rgb24 - | xxd -p; }
 a=$(px edit); b=$(px only)

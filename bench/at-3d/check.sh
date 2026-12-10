@@ -7,8 +7,7 @@
 #   bench/at-3d/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
 cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
-# pixel checks: no Content Credentials or TrustMark id in the frames
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-at-3d.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 RAEA_STARTUP_TRACE=1 "$BIN" render bench/at-3d/scene.tsx --at 30,150,270,330 -o "$OUT/at" --manifest "$OUT/at.json" > "$OUT/at.log" 2>&1 || { echo "FAIL: the --at render failed"; tail -5 "$OUT/at.log"; exit 1; }

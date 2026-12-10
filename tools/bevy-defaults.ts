@@ -39,7 +39,7 @@ const schema = JSON.parse(readFileSync(schemaPath, "utf8")).types as Record<stri
 
 const out = join(tmp, "probe.jsonl");
 const r = Bun.spawnSync([join(root, "target/release/raea"), "render", join(root, "sdk/raea/bench/bevy-parity/defaults/parts.tsx"), "--frame", "0", "-o", join(tmp, "parts.png")], {
-  env: { ...process.env, RAEA_SIGN: "0", RAEA_MARK: "0", RAEA_PARITY: out, RAEA_PARITY_TYPES: TYPES.join(",") },
+  env: { ...process.env, RAEA_PARITY: out, RAEA_PARITY_TYPES: TYPES.join(",") },
   stdout: "pipe",
   stderr: "pipe",
 });

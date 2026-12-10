@@ -19,8 +19,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     1. A composition's knobs are "Controls". The workspace's controllers keep their name.
     2. A live frame that isn't exact is shown labelled while paused or dragging; during playback the last exact frame
        is held.
-    3. Drafts may skip Content Credentials while they stay on the machine; anything that leaves it is signed, and that
-       guard is tested.
+    3. (Content Credentials were taken out on 12-10, until Adobe approves raea's signing: no export is signed.)
     4. Agents declare controls in P1. "Make this a control" (promote a literal the person points at) goes in only if
        RT2 finds fewer than half of notes are value-only.
     5. Review links stay watch-and-comment.
@@ -75,9 +74,6 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     the clipping check, a draft                      RAEA_TIMES                                             0.45-1.20 s
     window render, the 90 s raster film (copy)       window.sh, [1350, 1500) at 0.4444 (960 wide)           35.1 s cold, 25.7 and 22.6 s warm; 140-206
                                                                                                             ms a frame (exit 1 on its clip checks)
-    a draft signed? the public raea                  window.sh, once with RAEA_SIGN unset                   never: it has the seam and no signer
-    a draft signed? the signed build (this Mac's     RAEA_SIGNED_BIN, its manifest read                     yes: Trusted Content Credentials; 10.2 s
-      raea)                                                                                                 against 7.0-7.5 s unsigned (one run)
     notes that are value-only                        the last 30 timestamped notes on composition films     8 of 30 (27%); at most 11 (37%)
 
   What each experiment does to the plan:
@@ -102,7 +98,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
   Background:
     Given the engine's stage is engine/page/stage (stage.show, play, seek, props, pointer, status), driven from a
       page by `call` (@raea/ui/wire), and a headless raea window answers MCP on its own port (never 7477)
-    And a render for a pixel check has RAEA_SIGN=0, RAEA_MARK=0, RAEA_AUDIO_MUTE=1 and RAEA_READBACK=rgba
+    And a render for a pixel check has RAEA_AUDIO_MUTE=1 and RAEA_READBACK=rgba
     And every scenario below is a task (docs/agents.md "Tasks: rask"); a status line under a rule says what is built
 
   Rule: RT0. The live frame is the render's frame
@@ -157,11 +153,6 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     Scenario: RT1b. A draft starts once
       Given a draft of a window that shows 3D
       Then its render starts its engine once, with its 3D (today the first frame meets 3D and the render starts again)
-
-    Scenario: RT1c. A draft that stays on the machine is unsigned; one that leaves is signed
-      Given a draft rendered for the stage
-      Then it carries no Content Credentials and makes no call to the signer
-      And anything exported, posted or sent for review from it is signed, and a test holds that
 
   Rule: RT2. What notes ask for
     # Status: measured (the table above); the notes are read only, classified by hand, and not kept in this repo.

@@ -15,8 +15,6 @@
 #   sdk/raea/bench/bevy-ts/check.sh [CASE ...]     (default: every case; a CASE is a name or a path)
 # Prints a line per case and a tally; exits 1 when any case is open.
 set -u
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark changes its pixels each run)
-export RAEA_SIGN=0 RAEA_MARK=0
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../.." && pwd)
 BIN=${RAEA_BIN:-raea}

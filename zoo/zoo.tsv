@@ -77,8 +77,6 @@ raea/pocket-tts	cloud	ships	ONNX Runtime	kyutai/pocket-tts-without-voice-cloning
 raea/pocket-tts	desktop	ships	ONNX Runtime (systems/speech pocket)	kyutai/pocket-tts-without-voice-cloning english_2026-04 (int8) + voice embeddings; mlx-community/pocket-tts tokenizer	~/.cache/raea-feed/models/pocket-tts	unread here	2026-12-06	
 raea/smart-turn	cloud	ships	ONNX Runtime	smart-turn-v3	volume raea-models:/feed (models.sh --all)	unread here	unverified	
 raea/smart-turn	desktop	ships	ONNX Runtime (apps/voice)	smart-turn-v3	~/.cache/raea-feed/models/smart-turn-v3	unread here	unverified	
-raea/trustmark	cloud	ships	ONNX Runtime	TrustMark encoder_Q / decoder_Q	volume raea-models:/library/trustmark	MIT	2026-12-06	
-raea/trustmark	desktop	ships	ONNX Runtime (io/provenance mark.rs)	TrustMark encoder_Q / decoder_Q	~/.raea/models/trustmark	MIT	2026-12-06	
 raea/rtdetr-v2	cloud+desktop	ships	ONNX Runtime (engine/neural score.rs)	onnx-community/rtdetr_v2_r18vd-ONNX	fetched on first use	Apache-2.0	unverified	where the farm runs it is unchecked
 raea/kimodo	cloud+desktop	ships	PyTorch in a uv environment (systems/kimodo torch.rs: the CUDA build where there's an NVIDIA driver, else CPU)	nvidia/Kimodo-SOMA-RP-v1	~/.cache/raea-feed/models/kimodo (+ kimodo-torch)	unread here	unverified	
 raea/kimodo-text	mac	ships	MLX 8-bit (systems/kimodo)	mlx-community/Meta-Llama-3-8B-Instruct-8bit	~/.cache/raea-feed/models/kimodo-text	Llama 3 licence	unverified	

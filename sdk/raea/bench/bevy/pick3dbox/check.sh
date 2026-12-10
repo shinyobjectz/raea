@@ -11,7 +11,7 @@ root=$(cd "$here/../../../../.." && pwd)
 bin=${1:-${RAEA_BIN:-$root/target/release/raea}}
 out=$(mktemp -d "${TMPDIR:-/tmp}/raea-pick3dbox-check-XXXXXX")
 trap 'rm -rf "$out"' EXIT
-RAEA_SIGN=0 "$bin" render "$here/edit.tsx" --input "$here/input.json" -o "$out/" > "$out/render.log" 2>&1 || { echo "pick3dbox: the render failed ($out/render.log)"; cat "$out/render.log"; exit 1; }
+"$bin" render "$here/edit.tsx" --input "$here/input.json" -o "$out/" > "$out/render.log" 2>&1 || { echo "pick3dbox: the render failed ($out/render.log)"; cat "$out/render.log"; exit 1; }
 px() { ffmpeg -v error -i "$out/frame-$(printf %05d "$1").png" -vf "crop=1:1:$2:375" -f rawvideo -pix_fmt rgb24 - | xxd -p; }
 cube() { px "$1" 588; }
 ball() { px "$1" 772; }
@@ -26,7 +26,7 @@ check "the ball before the pointer's over it (frame 15)" "$(ball 15)" "$b0"
 check "the ball after the pointer left (frame 28)" "$(ball 28)" "$b0"
 # the fed render (an MP4): its frames as PNGs, the same probes (H.264 moves a colour by a step or two, so a part is
 # "the other colour" when it's off its first by more than 24 in any channel)
-RAEA_SIGN=0 "$bin" render "$here/edit.tsx" --input "$here/input.json" -o "$out/fed.mp4" > "$out/fed.log" 2>&1 || { echo "pick3dbox: the fed render failed ($out/fed.log)"; cat "$out/fed.log"; exit 1; }
+"$bin" render "$here/edit.tsx" --input "$here/input.json" -o "$out/fed.mp4" > "$out/fed.log" 2>&1 || { echo "pick3dbox: the fed render failed ($out/fed.log)"; cat "$out/fed.log"; exit 1; }
 mkdir -p "$out/fed" && ffmpeg -v error -i "$out/fed.mp4" -start_number 0 "$out/fed/frame-%05d.png"
 fpx() { ffmpeg -v error -i "$out/fed/frame-$(printf %05d "$1").png" -vf "crop=1:1:$2:375" -f rawvideo -pix_fmt rgb24 - | xxd -p; }
 far() { a=$1; b=$2; for i in 0 2 4; do d=$(( 0x${a:$i:2} - 0x${b:$i:2} )); [ ${d#-} -gt 24 ] && return 0; done; return 1; }

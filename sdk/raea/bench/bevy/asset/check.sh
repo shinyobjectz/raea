@@ -8,7 +8,7 @@ root=$(cd "$here/../../../../.." && pwd)
 bin=${1:-${RAEA_BIN:-$root/target/release/raea}}
 out=$(mktemp -d "${TMPDIR:-/tmp}/raea-asset-check-XXXXXX")
 trap 'rm -rf "$out"' EXIT
-RAEA_SIGN=0 "$bin" render "$here/edit.tsx" -o "$out/" > "$out/render.log" 2>&1 || { echo "asset: the render failed"; cat "$out/render.log"; exit 1; }
+"$bin" render "$here/edit.tsx" -o "$out/" > "$out/render.log" 2>&1 || { echo "asset: the render failed"; cat "$out/render.log"; exit 1; }
 px() { ffmpeg -v error -i "$out/frame-00000.png" -vf "crop=1:1:$1:$2" -f rawvideo -pix_fmt rgb24 - | xxd -p; }
 status=0
 check() { if [ "$2" = "$3" ]; then echo "asset: PASS  $1 ($2)"; else echo "asset: FAIL  $1 ($2, want $3)"; status=1; fi; }

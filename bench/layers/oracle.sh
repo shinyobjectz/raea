@@ -9,7 +9,7 @@
 cd "$(dirname "$0")/../.." || exit 2
 OUT=${1:?OUT folder}
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0 RAEA_SOURCE_STAMPS=1 RAEA_AUDIO_MUTE=1
+export RAEA_EXPORT_CACHE=0 RAEA_SOURCE_STAMPS=1 RAEA_AUDIO_MUTE=1
 MOMENTS=(10 45 80)
 mkdir -p "$OUT/src"
 cp bench/layers/conformance.tsx bench/layers/badge.tsx "$OUT/src/"

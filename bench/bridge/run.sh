@@ -18,8 +18,6 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 . bench/lib/compare.sh
-# renders compared by their pixels are no exports: unsigned and unwatermarked (a TrustMark id differs per render; CI sets it too)
-export RAEA_SIGN=0
 PIXELS=0
 [ "${1:-}" = "--pixels" ] && PIXELS=1
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/bridge-bench.XXXXXX")

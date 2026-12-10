@@ -14,7 +14,6 @@
 #   sdk/raea/bench/purity/check.sh     (RAEA_BIN, default raea)
 # Prints a line per check (PASS or MISS) and exits 1 when any misses.
 set -u
-export RAEA_SIGN=0 RAEA_MARK=0
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../../bench/lib/compare.sh"
 BIN=${RAEA_BIN:-raea}

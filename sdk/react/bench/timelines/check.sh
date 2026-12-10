@@ -8,8 +8,6 @@ set -e
 cd "$(dirname "$0")/../.."
 . ../../bench/lib/compare.sh
 BIN=${RAEA_BIN:-$PWD/../../target/release/raea}
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels: 0.997 for 1.0)
-export RAEA_SIGN=0 RAEA_MARK=0
 OUT=${TMPDIR:-/tmp}/raea-timelines-check
 mkdir -p "$OUT"
 # the smaller of two SSIMs, as the worst so far is printed: the first unless the second is lower (an empty one is 0),

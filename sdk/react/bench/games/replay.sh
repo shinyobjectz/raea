@@ -5,8 +5,6 @@
 #   sdk/react/bench/games/replay.sh [GAME...]     (default pong, platformer and arena3d, whose 3D is drawn live)
 cd "$(dirname "$0")/../.."
 . ../../bench/lib/compare.sh
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels: 0.997 for 1.0)
-export RAEA_SIGN=0 RAEA_MARK=0
 GAMES=${*:-pong platformer arena3d}
 OUT=${TMPDIR:-/tmp}/raea-games-replay
 mkdir -p "$OUT"

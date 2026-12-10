@@ -14,7 +14,7 @@ BIN=${RAEA_BIN:-$ROOT/target/release/$EXE}
 OUT=${1:?usage: bench/rerender/change.sh OUT (a bench.sh run made with KEEP=1)}
 for k in 1 2 3 4 5 6; do [ -f "$OUT/shot-$k.mp4" ] || { echo "change: no $OUT/shot-$k.mp4: run KEEP=1 bench/rerender/bench.sh $OUT first"; exit 2; }; done
 command -v jq > /dev/null || { echo "change: needs jq"; exit 2; }
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 now() { perl -MTime::HiRes=time -e 'printf "%.3f", time'; }
 span() { echo "$1 $2" | awk '{printf "%.3f", $2 - $1}'; }
 

@@ -12,8 +12,6 @@
 # build's ships ~128 MB, and export-game takes whichever is newer):
 #   cargo build --release && cargo build --profile game -p raea-app-game --bin raea-game --features player
 cd "$(dirname "$0")/../.." || exit 1
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels: 0.997 for 1.0)
-export RAEA_SIGN=0 RAEA_MARK=0
 REACT=$(pwd)
 ROOT=$(cd .. && pwd)
 . "$ROOT/bench/lib/compare.sh"

@@ -11,7 +11,7 @@
 #   bench/at-time/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
 cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-at-time.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 draw() { # NAME COMPOSITION AT: the frames in $OUT/NAME, the plugin clock's trace in $OUT/NAME.log

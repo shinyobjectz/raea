@@ -45,11 +45,6 @@ pub fn probe_seconds(path: &Path) -> Option<f64> {
 
 /// The backends compiled into this build, by name.
 pub fn backends() -> Vec<Box<dyn Backend>> {
-    // an installed signer wraps each backend, so its encoders sign and mark what they write (sign.rs)
-    unsigned().into_iter().map(sign::wrap).collect()
-}
-
-fn unsigned() -> Vec<Box<dyn Backend>> {
     #[allow(unused_mut)] // with no backend features, nothing is pushed
     let mut v: Vec<Box<dyn Backend>> = vec![Box::new(ffmpeg::Ffmpeg)];
     #[cfg(feature = "soft-audio")]
@@ -61,15 +56,6 @@ fn unsigned() -> Vec<Box<dyn Backend>> {
     v
 }
 
-/// The backend named, not wrapped by the signer: for an encoder whose parts are signed as one once they're put
-/// together (raea-runtime-segments' segments, the joined video signed).
-pub fn backend_unsigned(name: &str) -> R<Box<dyn Backend>> {
-    unsigned().into_iter().find(|b| b.name() == name).ok_or(format!("no backend {name:?} in this build"))
-}
-
-/// Signing what raea writes (Content Credentials, the watermark): a hook a signer installs from outside this crate
-pub mod sign;
-pub use sign::signs;
 
 /// `file`'s decoder: the first of `preferred` that opens it, else what each said. A WebM is read by ffmpeg alone (#113:
 /// it was refused, "no video track", where the platform's was the only one asked).
@@ -94,8 +80,8 @@ pub fn preferred() -> Vec<Box<dyn Backend>> {
     out
 }
 
-/// The backend named, wrapped by an installed signer as backends() wraps each.
+/// The backend named.
 pub fn backend(name: &str) -> R<Box<dyn Backend>> {
-    backend_unsigned(name).map(sign::wrap)
+    backends().into_iter().find(|b| b.name() == name).ok_or(format!("no backend {name:?} in this build"))
 }
 

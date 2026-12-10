@@ -18,7 +18,7 @@
 # Headless only: the window is raea-page-host without --window, on its own port, its sound off.
 cd "$(dirname "$0")/../.." || exit 2
 ROOT=$PWD
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_AUDIO_MUTE=1 RAEA_HOME=$ROOT
+export RAEA_AUDIO_MUTE=1 RAEA_HOME=$ROOT
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 HOST=${RAEA_PAGE_HOST_BIN:-$ROOT/target/release/raea-page-host}
 ROWS=${RT_ROWS:-$ROOT/bench/realtime/stage.tsv}

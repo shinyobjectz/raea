@@ -12,7 +12,7 @@ root=$(cd "$here/../../../../.." && pwd)
 bin=${1:-${RAEA_BIN:-$root/target/release/raea}}
 out=$(mktemp -d "${TMPDIR:-/tmp}/raea-appscreen-check-XXXXXX")
 trap 'rm -rf "$out"' EXIT
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_AUDIO_MUTE=1
+export RAEA_AUDIO_MUTE=1
 (cd "$here" && "$bin" play edit.tsx --offscreen --size 960x540 --seconds 1 --input-script "$root/bench/render-play/appscreen.json" --input-log "$out/input.json") > "$out/play.log" 2>&1 || { echo "appscreen: the play failed"; cat "$out/play.log"; exit 1; }
 "$bin" render "$here/edit.tsx" --input "$out/input.json" -o "$out/" > "$out/render.log" 2>&1 || { echo "appscreen: the render failed"; cat "$out/render.log"; exit 1; }
 status=0

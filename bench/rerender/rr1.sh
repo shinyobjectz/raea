@@ -21,7 +21,7 @@ BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${1:-${TMPDIR:-/tmp}/raea-rr1}
 CHECKS=${2:-equal ramp play}
 FILM=$ROOT/bench/rerender/film.tsx
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 mkdir -p "$OUT"
 fail=0
 

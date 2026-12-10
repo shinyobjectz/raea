@@ -38,7 +38,7 @@ struct RerenderBenchApp: App {
         for f in [out, report] { try? FileManager.default.removeItem(at: f) }
         FileManager.default.changeCurrentDirectoryPath(docs.path)
         // as bench.sh renders on the Mac: no signing, no mark, no export cache, RAEA_TIMES' line, the frame log
-        setenv("RAEA_SIGN", "0", 1); setenv("RAEA_MARK", "0", 1); setenv("RAEA_EXPORT_CACHE", "0", 1)
+        setenv("RAEA_EXPORT_CACHE", "0", 1)
         setenv("RAEA_TIMES", "1", 1)
         setenv("RAEA_FRAME_LOG", docs.appendingPathComponent(name + ".tsv").path, 1)
         // iOS gives an app no JIT; said to JavaScriptCore too, before its first context

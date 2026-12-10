@@ -19,8 +19,6 @@
 # Outputs go to /tmp/raea-corpus (work/ is emptied after each edit; logs/ keeps each edit's logs for diagnosis).
 # Build first: lane build -- cargo build --release -p raea-cli.
 cd "$(dirname "$0")/../.." || exit 2
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels: 0.997 for 1.0)
-export RAEA_SIGN=0 RAEA_MARK=0
 REPO=$(cd .. && pwd)
 . "$REPO/bench/lib/compare.sh"
 LIST=${1:-bench/corpus/list.txt}

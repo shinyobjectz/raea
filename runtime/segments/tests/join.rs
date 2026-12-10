@@ -63,7 +63,7 @@ fn silence(frames: usize) -> Audio {
 #[test]
 fn segments_joined_are_one_video_with_one_sound() {
     let d = scratch("join");
-    let soft = raea_io_media::backend_unsigned("soft").unwrap();
+    let soft = raea_io_media::backend("soft").unwrap();
     let mut paths = Vec::new();
     for (k, (from, n)) in [(0usize, 10usize), (10, 7)].into_iter().enumerate() {
         let p = d.join(format!("s{k}.mp4"));

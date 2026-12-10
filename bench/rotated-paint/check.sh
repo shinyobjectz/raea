@@ -5,8 +5,6 @@
 #   bench/rotated-paint/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
 cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
-# pixel checks: no Content Credentials or TrustMark id in the frames
-export RAEA_SIGN=0 RAEA_MARK=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-rotated-paint.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 for c in sliced whole; do

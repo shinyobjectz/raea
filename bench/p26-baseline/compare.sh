@@ -24,8 +24,6 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark changes its pixels each run)
-export RAEA_SIGN=0 RAEA_MARK=0
 ROOT=$(cd "$HERE/../.." && pwd)
 . "$ROOT/bench/lib/compare.sh"
 STORE=${P26_STORE:-$HOME/Library/Caches/raea/p26-baseline}

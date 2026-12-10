@@ -13,7 +13,7 @@ BIN=${RAEA_BIN:-$PWD/target/release/raea}
 PLUGIN_BIN=${RAEA_PLUGIN_BIN:-$PWD/sdk/raea/bench/bevy-plugins/motion.sh}
 OUT=${1:-$(mktemp -d "${TMPDIR:-/tmp}/raea-live-3d-corpus.XXXXXX")}
 mkdir -p "$OUT"
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 expected() { case $1 in
   examples/games/animated-character.tsx) echo "its media/RobotExpressive.glb was deleted" ;;
   sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx) echo "clearcoat textures need raea-sys-material's multi-layer feature, off by default (as bench/bevy-parity/runs.tsv leaves it out)" ;;

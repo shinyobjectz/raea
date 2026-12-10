@@ -227,9 +227,7 @@ fn run() -> Result<(), String> {
         let v = f.finish(&mut app.session)?;
         let file = a.out.join("video.json");
         std::fs::write(&file, serde_json::to_string_pretty(&v).unwrap()).map_err(|e| format!("{}: {e}", file.display()))?;
-        // raea's encoder says whether it signed the file (T1e): the public engine's doesn't
-        let credentials = v["encoded"]["credentials"].as_str().unwrap_or("its signing unreported");
-        println!("{} frames ({}) filmed to {}, {credentials}", v["frames"], v["hash"].as_str().unwrap_or(""), a.video.as_deref().map_or(String::new(), shown));
+        println!("{} frames ({}) filmed to {}", v["frames"], v["hash"].as_str().unwrap_or(""), a.video.as_deref().map_or(String::new(), shown));
     }
     Ok(())
 }

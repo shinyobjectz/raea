@@ -114,15 +114,12 @@ fn parse_notes(list: &str) -> R<Vec<(String, i64)>> {
 
 // ---- sao and tokensynth ---------------------------------------------------------------------------------------------
 
-/// Copy a made asset to where the CLI was asked to put it, with Content Credentials saying a model made it (the store's
-/// copy stays as the model left it).
+/// Copy a made asset to where the CLI was asked to put it (the store's copy stays as the model left it).
 fn deliver(from: &Path, to: &Path) -> R<()> {
     if let Some(d) = to.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
     }
     std::fs::copy(from, to).map_err(|e| format!("{}: {e}", to.display()))?;
-    // signed as generated, when this program signs (raea_io_media::sign)
-    raea_io_media::sign::sign_file(to, raea_io_media::sign::Made::Generated);
     Ok(())
 }
 

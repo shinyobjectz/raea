@@ -11,7 +11,6 @@
 #   sdk/raea/bench/gen-audio/check.sh     (RAEA_BIN, default raea)
 # Prints a line per check (PASS or MISS) and exits 1 when any misses.
 set -u
-export RAEA_SIGN=0 RAEA_MARK=0
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN=${RAEA_BIN:-raea}
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-gen-audio.XXXXXX")

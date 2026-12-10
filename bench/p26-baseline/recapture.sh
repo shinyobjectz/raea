@@ -19,8 +19,6 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark changes its pixels each run)
-export RAEA_SIGN=0 RAEA_MARK=0
 ROOT=$(cd "$HERE/../.." && pwd)
 STORE=${P26_STORE:-$HOME/Library/Caches/raea/p26-baseline}
 [ $# -ge 2 ] && [ -n "${RECAPTURED:-}" ] || { echo "usage: RECAPTURED=\"why\" recapture.sh RAEA_MOTION ENTRY[@F,G]..." >&2; exit 2; }

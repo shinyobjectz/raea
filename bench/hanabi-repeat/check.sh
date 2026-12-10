@@ -9,7 +9,7 @@
 cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_PLUGIN_BIN:-$PWD/sdk/raea/bench/bevy-plugins/motion.sh}
 RUNS=${RUNS:-4}
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0 RAEA_3D=program
+export RAEA_EXPORT_CACHE=0 RAEA_3D=program
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-hanabi-repeat.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 status=0

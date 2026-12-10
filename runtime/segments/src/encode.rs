@@ -23,10 +23,10 @@ impl Backend for Segs {
         "segments"
     }
     fn open_video(&self, path: &Path) -> R<Box<dyn VideoDecoder>> {
-        raea_io_media::backend_unsigned(&self.name)?.open_video(path)
+        raea_io_media::backend(&self.name)?.open_video(path)
     }
     fn decode_audio(&self, path: &Path) -> R<Audio> {
-        raea_io_media::backend_unsigned(&self.name)?.decode_audio(path)
+        raea_io_media::backend(&self.name)?.decode_audio(path)
     }
     fn encoder(&self, out: &Path, opts: &EncodeOpts) -> R<Box<dyn VideoEncoder>> {
         Segmented::new(self, out, opts, false)
@@ -73,7 +73,7 @@ impl Segmented {
         }
         if self.cur.is_none() {
             let path = self.dir.join(format!("segment-{:04}.mp4", self.paths.len()));
-            let b = raea_io_media::backend_unsigned(&self.name)?;
+            let b = raea_io_media::backend(&self.name)?;
             self.cur = Some(if self.ten { b.encoder_10bit(&path, &self.opts)? } else { b.encoder(&path, &self.opts)? });
             self.paths.push(path);
             self.len = 0;
@@ -104,7 +104,7 @@ impl VideoEncoder for Segmented {
     fn finish(mut self: Box<Self>, audio: Option<&Audio>) -> R<EncodeStats> {
         self.close()?;
         let sound = match audio {
-            Some(a) => Some(raea_io_media::backend_unsigned(&self.name)?.sound(a)?),
+            Some(a) => Some(raea_io_media::backend(&self.name)?.sound(a)?),
             None => None,
         };
         let t = std::time::Instant::now();

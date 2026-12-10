@@ -31,7 +31,6 @@ RUNS=bench/bevy-parity/runs.tsv
 PORTS=sdk/raea/bench/bevy-parity
 RES=docs/bevy-parity/results.jsonl
 OUT=${TMPDIR:-/tmp}/raea-bevy-parity
-export RAEA_SIGN=0 RAEA_MARK=0
 mkdir -p docs/bevy-parity "$OUT"
 
 report() {

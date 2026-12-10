@@ -2,18 +2,14 @@
 # Does a window render cost the window or the whole film? (docs/realtime.feature RT1; the plan's experiment 2.) For each
 # row: a copy of the film with `edit={{ segments: [[FROM, TO]], scale: SCALE }}` on its composition, as the app's
 # host/draft.ts writes the seconds around the playhead, rendered as the host renders a draft (`raea render COPY -o
-# OUT.mp4 --quality draft`, from the film's folder) with RAEA_SIGN=0, RAEA_EXPORT_CACHE=0 (a draft is a file never
+# OUT.mp4 --quality draft`, from the film's folder) with RAEA_EXPORT_CACHE=0 (a draft is a file never
 # rendered before: the export cache can't have it) and RAEA_STARTUP_TRACE=1 RAEA_BAKE_TRACE=1:
 #   cold   RAEA_BUNDLE_CACHE=0 as well: bundled afresh, as a draft's new file is
 #   warm   the same copy again with its bundle cached, RUNS times (2)
-#   signed once more as the host runs it, signing on (no RAEA_SIGN or RAEA_MARK), by RAEA_SIGNED_BIN (default
-#          RAEA_BIN; the public raea has signing's seam and no signer, so pass the build the app runs), then the
-#          file searched for a C2PA manifest (its "c2pa" JUMBF label), beside the cold run's; RT_VERIFY, a command,
-#          also reads both. Only rows with `sign`: each signing is one call to the signer, which counts them
 # One line a run: wall seconds, the startup marks after the process began (bundled, the first frame, the 3D restart
 # and its first frame), the frame time raea reports, the video's frames and seconds (ffprobe), and RAEA_BAKE_TRACE's
 # line when a bake ran (none did on 11-16: a draft's fed render steps only its window's frames). A row:
-#   FILE COMPOSITION FROM TO SCALE [sign]       (rows from RT_WINDOW_ROWS, default bench/realtime/window.tsv)
+#   FILE COMPOSITION FROM TO SCALE              (rows from RT_WINDOW_ROWS, default bench/realtime/window.tsv)
 #   bash bench/realtime/window.sh [ROW-SUBSTRING...]    RAEA_BIN: the raea to run; RT_OUT: where videos go
 cd "$(dirname "$0")/../.." || exit 2
 ROOT=$PWD
@@ -45,7 +41,7 @@ run() {
   bake=$(grep -m1 '^raea make bake:' "$log" | sed 's/^raea make bake: //')
   printf '%s\texit %s\t%.2f s\t%s ms a frame\t%s frames, %s s of video\tbake: %s\tstartup: %s\n' "$tag" "$rc" "$(echo "$t1 - $t0" | bc)" "${per:-?}" "${frames:-?}" "${secs:-?}" "${bake:-none}" "$marks"
 }
-while IFS=$'\t' read -r path comp from to scale sign; do
+while IFS=$'\t' read -r path comp from to scale; do
   [[ -z $path || $path == \#* ]] && continue
   if [ $# -gt 0 ]; then hit=0; for s in "$@"; do [[ "$path $comp" == *"$s"* ]] && hit=1; done; [ $hit = 1 ] || continue; fi
   [[ $path == /* ]] && src=$path || src=$ROOT/$path
@@ -56,14 +52,7 @@ while IFS=$'\t' read -r path comp from to scale sign; do
   COMP=$comp EDIT="edit={{ segments: [[$from, $to]], scale: $scale }} " perl -pe 's/(<Composition id="\Q$ENV{COMP}\E" )/$1$ENV{EDIT}/' "$src" > "$copy"
   if cmp -s "$src" "$copy"; then echo "FAIL $path: no <Composition id=\"$comp\" to give the window"; continue; fi
   echo "ROW $path #$comp window [$from, $to) at scale $scale"
-  run cold "$copy" "$comp" "$dir/cold.mp4" "$dir/cold.log" RAEA_SIGN=0 RAEA_BUNDLE_CACHE=0
-  for ((i = 1; i <= RUNS; i++)); do run "warm$i" "$copy" "$comp" "$dir/warm$i.mp4" "$dir/warm$i.log" RAEA_SIGN=0; done
-  if [ "$sign" = sign ]; then
-    BIN=${RAEA_SIGNED_BIN:-$BIN} run signed "$copy" "$comp" "$dir/signed.mp4" "$dir/signed.log" -u RAEA_SIGN -u RAEA_MARK
-    for v in cold signed; do
-      n=$(LC_ALL=C grep -a -c c2pa "$dir/$v.mp4")
-      echo "credentials $v: $([ "${n:-0}" -gt 0 ] && echo "a C2PA manifest" || echo none)${RT_VERIFY:+; $($RT_VERIFY "$dir/$v.mp4" 2>&1 | head -c 400)}"
-    done
-  fi
+  run cold "$copy" "$comp" "$dir/cold.mp4" "$dir/cold.log" RAEA_BUNDLE_CACHE=0
+  for ((i = 1; i <= RUNS; i++)); do run "warm$i" "$copy" "$comp" "$dir/warm$i.mp4" "$dir/warm$i.log"; done
 done < "$ROWS"
 echo "videos and logs in $OUT"

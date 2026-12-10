@@ -8,8 +8,6 @@
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
 . "$ROOT/bench/lib/compare.sh"
-# renders compared by their pixels are no exports: unsigned and unwatermarked (a TrustMark id differs per render; CI sets it too)
-export RAEA_SIGN=0
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${TMPDIR:-/tmp}/raea-bevy-check
 mkdir -p "$OUT"

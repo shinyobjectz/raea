@@ -7,7 +7,7 @@
 #   bench/compute-frames/check.sh      (RAEA_BIN: the raea to run, default target/release/raea)
 cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-compute-frames.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 grey() { magick "$1" -format "%[fx:round(255*p{64,64}.r)]" info:; }

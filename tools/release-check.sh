@@ -121,8 +121,7 @@ mkdir -p "$check/styled" && { echo 'import { css } from "./styles.gen";'; cat "$
   || { tail -20 "$check/styled/render.log" >&2; fail "the unpacked raea didn't compile styles.gen (or wrote it into the edit's folder)"; }
 # the app targets (docs/targets.feature T1c, T1e, T1f): an app importing react, @raea/ui and @raea/rune, bundled by the
 # release's own raea (no bun), checked headless on each target with one press: its frames, the press drawn (the
-# frame after it differs from the mount's) and an empty unmapped.json; filmed on native, the public engine's MP4 says
-# it's unsigned and carries no Content Credentials
+# frame after it differs from the mount's) and an empty unmapped.json; filmed on native, an MP4
 mkdir -p "$check/app"
 cat > "$check/app/app.tsx" <<'TSX'
 import { useState } from "react";
@@ -148,8 +147,7 @@ for t in web native; do
   ! cmp -s "$o/00-mount.png" "$o/01-press-add.png" || fail "raea app check --target $t: the press didn't change the frame"
   [ "$(tr -d ' \n' < "$o/unmapped.json")" = "[]" ] || fail "raea app check --target $t: unmapped.json isn't empty: $(head -c 300 "$o/unmapped.json")"
 done
-grep -q "unsigned" "$check/app/native.log" || { tail -5 "$check/app/native.log" >&2; fail "the native film's report doesn't say it's unsigned"; }
-! grep -qa c2pa "$check/app/native.mp4" || fail "the public engine's native film carries Content Credentials"
+[ -s "$check/app/native.mp4" ] || { tail -5 "$check/app/native.log" >&2; fail "the native film wrote no MP4"; }
 fi
 # raea song on every platform (#43): the raea-perceive beside raea maps a 12 s drum loop at 120 BPM (perl writes it:
 # every runner has perl, Git's bash too) with the beat model the release ships, copied into a models folder of the

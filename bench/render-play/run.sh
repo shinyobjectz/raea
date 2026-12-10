@@ -10,8 +10,7 @@
 cd "$(dirname "$0")/../.." || exit 2
 ROOT=$PWD
 . bench/lib/compare.sh
-# pixel checks: no Content Credentials or TrustMark id in the frames (a still's mark moves its pixels)
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_AUDIO_MUTE=1
+export RAEA_AUDIO_MUTE=1
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}
 OUT=${RAEA_RP_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/raea-render-play.XXXXXX")}
 mkdir -p "$OUT"

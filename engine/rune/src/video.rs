@@ -1,6 +1,6 @@
 //! The session as video (R8a): every frame on the virtual clock, those inside a press or a drag too, drawn offscreen,
 //! a cursor painted where the pointer is, and piped as raw RGBA to `raea media encode`. raea's encoder makes the MP4,
-//! lays the sound under it and signs it (C2PA) like every raea export; this crate doesn't link it (the goal's rule:
+//! lays the sound under it; this crate doesn't link it (the goal's rule:
 //! raea only through core/wire and runtime/jsengine). Each frame's FNV-1a hash is kept, so two runs can be compared
 //! frame for frame: the MP4's bytes differ by the signature's time, the frames don't.
 

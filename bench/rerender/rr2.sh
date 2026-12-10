@@ -26,7 +26,7 @@ OUT=${1:-${TMPDIR:-/tmp}/raea-rr2}
 CHECKS=${2:-still blur range play}
 SRC=$ROOT/bench/rerender/cams.tsx
 SHOTS=("a1 0 40" "b 40 90" "a2 90 120")
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0
+export RAEA_EXPORT_CACHE=0
 mkdir -p "$OUT"
 fail=0
 

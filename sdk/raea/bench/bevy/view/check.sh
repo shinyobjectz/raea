@@ -11,7 +11,6 @@ root=$(cd "$here/../../../../.." && pwd)
 bin=${1:-${RAEA_BIN:-$root/target/release/raea}}
 out=$(mktemp -d "${TMPDIR:-/tmp}/raea-view-check-XXXXXX")
 trap 'rm -rf "$out"' EXIT
-export RAEA_SIGN=0
 px() { ffmpeg -v error -i "$1" -vf "crop=1:1:$2:$3" -f rawvideo -pix_fmt rgb24 - | xxd -p; }
 status=0
 for f in 0 15 29; do

@@ -10,7 +10,7 @@
 cd "$(dirname "$0")/../.." || exit 2
 BIN=${RAEA_BIN:-$PWD/target/release/raea}
 AT=0,1,2,3,4,5
-export RAEA_SIGN=0 RAEA_MARK=0 RAEA_EXPORT_CACHE=0 RAEA_AUDIO_MUTE=1
+export RAEA_EXPORT_CACHE=0 RAEA_AUDIO_MUTE=1
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/raea-aov-msaa.XXXXXX")
 trap 'rm -rf "$OUT"' EXIT
 refused() { grep -m1 REFUSED "$1" || tail -3 "$1"; }

@@ -10,7 +10,6 @@ OUT=${1:-$(mktemp -d)}
 MIN=${MIN:-0.92}
 [ -f wasm/raea_web_bg.wasm ] || tools/wasm.sh
 mkdir -p "$OUT"
-export RAEA_SIGN=0 RAEA_MARK=0
 CASES=$(bun -e 'const { CASES } = await import("./test/parity/cases.ts"); for (const c of CASES) console.log(`${c.name} ${c.edit} ${c.frame}`)')
 while read -r name edit frame; do
   (cd test/parity && raea render "$edit" --composition main --frame "$frame" -o "$OUT/$name-native.png" >/dev/null)

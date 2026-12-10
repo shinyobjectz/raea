@@ -25,11 +25,10 @@ pub fn on() -> bool {
 }
 
 /// The encoder for a whole video (frame 0 first, every frame in order) to `out`: `codec`'s, a new segment at each of
-/// `cuts` once the one before holds a second of frames, the whole wrapped by the signer when one is installed (one export, one
-/// watermark id, the joined file signed). The ffmpeg baseline's, or with segments off: one run, as before.
+/// `cuts` once the one before holds a second of frames. The ffmpeg baseline's, or with segments off: one run, as before.
 pub fn encoder(codec: &str, out: &Path, opts: &EncodeOpts, ten: bool, cuts: &Cuts) -> R<Box<dyn VideoEncoder>> {
     let b = if segmentable(codec) && on() {
-        raea_io_media::sign::wrap(Box::new(encode::Segs { name: codec.into(), cuts: cuts.clone(), min: (opts.fps.round() as usize).max(1) }))
+        Box::new(encode::Segs { name: codec.into(), cuts: cuts.clone(), min: (opts.fps.round() as usize).max(1) }) as Box<dyn raea_io_media::Backend>
     } else {
         raea_io_media::backend(codec)?
     };

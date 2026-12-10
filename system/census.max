@@ -1,0 +1,7 @@
+# special cases per kind (tools/system.sh census): only goes down
+env-read	681
+swallowed-error	982
+sleep	162
+disabled-test	24
+type-escape	282
+dated-comment	647

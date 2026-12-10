@@ -54,7 +54,7 @@ NAMES=(
   'sdk/task/src/org\.ts => sdk/task/src/doc.ts and literal.ts'
   'text/org => text/typescript (a plan is plan.ts)'
 )
-SKIP=(':!tools/legacy-names.sh' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
+SKIP=(':!tools/legacy-names.sh' ':!system/broken.tsv' ':!system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the one check's spec, which names what it removed; ask's spec, kept as the record of what was built; and the
   # refusals themselves (gone(), regroup())
   ':!docs/check.feature' ':!docs/ask.feature' ':!engine/cli/goal/src/lib.rs'

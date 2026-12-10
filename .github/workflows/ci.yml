@@ -41,13 +41,18 @@ jobs:
             || { c=$(docker create ghcr.io/gitleaks/gitleaks:v$v) && sudo docker cp "$c:/usr/bin/gitleaks" /usr/local/bin/gitleaks && docker rm "$c"; }
           gitleaks version
       - name: public-guard
+        # the client and product names live in a private list (repo secret RAEA_GUARD_NAMES; a fork's pull request has
+        # no secrets, so there only the generic patterns run)
+        env:
+          NAMES: ${{ secrets.RAEA_GUARD_NAMES }}
         run: |
+          if [ -n "$NAMES" ]; then printf '%s\n' "$NAMES" > "$RUNNER_TEMP/guard-names.txt"; export RAEA_GUARD_NAMES="$RUNNER_TEMP/guard-names.txt"; fi
           base=${{ github.event.pull_request.base.sha || github.event.before }}
           git cat-file -e "$base^{commit}" 2>/dev/null || base=$(git rev-list --max-parents=0 HEAD | tail -1)
           bash tools/public-guard.sh range "$base..HEAD"
 
   gates:
-    # L0's repo-wide steps (tools/agents/check's list, the ones that need no GPU)
+    # L0's repo-wide steps that need no GPU: tools/gate.sh
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -61,38 +66,14 @@ jobs:
       - name: tools
         run: |
           rustup show active-toolchain
-          sudo apt-get update && sudo apt-get install -y ripgrep
+          sudo apt-get update && sudo apt-get install -y ripgrep ffmpeg  # ffmpeg: the check's tests decode media
           # the versions L0 runs on the Mac, so a new release can't change the verdict (cargo-shear 1.14.1 calls
           # engine/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
           cargo install --locked cargo-shear@1.14.0 cargo-dupes@0.2.1
-      - name: layers
-        run: bash tools/layers.sh
-      - name: names
-        run: bash tools/names.sh
-      - name: legacy names
-        # nothing names what raea's one loop replaced (docs/goal.feature MK41)
-        run: bash tools/legacy-names.sh
-      - name: size
-        run: bash tools/size.sh
-      - name: one-version
-        run: bash tools/one-version.sh
-      - name: no-void
-        run: bash tools/no-void.sh
-      - name: dupes
-        run: bash tools/dupes.sh
-      - name: unused dependencies
-        run: cargo shear --color never --deny-warnings
-      - name: tasks
-        run: bash tools/rask.sh check
-      - name: sdk packages
-        # sdk-coverage reads csstype and @types/react from them; node_modules aren't in git
-        run: cd sdk/raea && bun install --frozen-lockfile
-      - name: sdk coverage
-        run: bash tools/sdk-coverage --check
-      - name: sdk props
-        run: bash tools/sdk-props.sh --check
-      - name: taxonomy
-        run: bash tools/taxonomy.sh --check
+      - name: gate
+        # the one list of repo-wide checks (tools/gate.sh), the same one agents run: system/'s register and census, the
+        # zoo, names, layers, sizes, dependencies, tasks, SDK coverage and the check's own tests
+        run: bash tools/gate.sh
 
   cloud:
     # sdk/cloud's tests that need no container or farm (its npm test): the box server's pure parts and memory guard,

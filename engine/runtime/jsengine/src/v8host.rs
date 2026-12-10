@@ -109,6 +109,7 @@ impl V8 {
         let mut isolate = v8::Isolate::new(Default::default());
         isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
         isolate.set_host_initialize_import_meta_object_callback(import_meta);
+        isolate.set_host_import_module_dynamically_callback(dynamic_import);
         let loader: LoaderSlot = Rc::default();
         isolate.set_slot(loader.clone());
         let context = {
@@ -246,6 +247,73 @@ fn resolve<'a>(
         }
     };
     compile_module(scope, &src, &url)
+}
+
+/// `import(specifier)` from a script or module named `resource`: the module loaded through the same loader (resolved
+/// against its importer, fetched, compiled, instantiated), evaluated, and the promise resolved with its namespace once
+/// its evaluation settles (top-level await included); a module that won't load rejects it with what it threw.
+fn dynamic_import<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    _options: v8::Local<'s, v8::Data>,
+    resource: v8::Local<'s, v8::Value>,
+    specifier: v8::Local<'s, v8::String>,
+    _attributes: v8::Local<'s, v8::FixedArray>,
+) -> Option<v8::Local<'s, v8::Promise>> {
+    let resolver = v8::PromiseResolver::new(scope)?;
+    let promise = resolver.get_promise(scope);
+    let url = joined(&resource.to_rust_string_lossy(scope), &specifier.to_rust_string_lossy(scope));
+    v8::tc_scope!(let tc, scope);
+    let settled = load_and_evaluate(tc, &url);
+    match settled {
+        Some(done) => {
+            resolver.resolve(tc, done.into());
+        }
+        None => {
+            let reason = match tc.exception() {
+                Some(e) => e,
+                None => v8::String::new(tc, &format!("{url}: import failed"))?.into(),
+            };
+            tc.reset();
+            resolver.reject(tc, reason);
+        }
+    }
+    Some(promise)
+}
+
+/// The module at `url` (loaded now unless it already is) evaluated: a promise of its namespace, settling when its
+/// evaluation does. None with an exception pending when it won't load.
+fn load_and_evaluate<'s>(scope: &mut v8::PinScope<'s, '_>, url: &str) -> Option<v8::Local<'s, v8::Promise>> {
+    let loader = scope.get_slot::<LoaderSlot>()?.clone();
+    let known = loader.borrow().modules.get(url).map(|m| v8::Local::new(scope, m));
+    let module = match known {
+        Some(m) => m,
+        None => {
+            let src = match loader.borrow().fetch.as_ref().map(|f| f(url)) {
+                Some(Ok(src)) => src,
+                Some(Err(e)) => {
+                    throw(scope, &e);
+                    return None;
+                }
+                None => {
+                    throw(scope, &format!("{url}: no module loader"));
+                    return None;
+                }
+            };
+            compile_module(scope, &src, url)?
+        }
+    };
+    if module.get_status() == v8::ModuleStatus::Uninstantiated {
+        module.instantiate_module(scope, resolve)?;
+    }
+    let evaluated = module.evaluate(scope)?;
+    let ns = module.get_module_namespace();
+    // the namespace once the evaluation's promise settles: (p, ns) => Promise.resolve(p).then(() => ns)
+    let code = v8::String::new(scope, "(p, ns) => Promise.resolve(p).then(() => ns)")?;
+    let then = v8::Script::compile(scope, code, None)?.run(scope)?;
+    let then = v8::Local::<v8::Function>::try_from(then).ok()?;
+    let undefined = v8::undefined(scope).into();
+    let out = then.call(scope, undefined, &[evaluated, ns])?;
+    v8::Local::<v8::Promise>::try_from(out).ok()
 }
 
 /// import.meta.url, the module's own URL (Node's createRequire(import.meta.url) needs it).

@@ -219,7 +219,16 @@ mod tests {
         js.eval("0", "turn").unwrap();
         assert_eq!(w.borrow().clone(), Some(Ok(())), "{}", js.name());
         js.module("file:///m/meta.mjs", "note(import.meta.url);", Box::new(|u| Err(u.to_string())), "__meta").unwrap();
-        assert_eq!(seen.borrow().as_slice(), ["a|2|3", "file:///m/meta.mjs"]);
+        // import() from a module, resolved against it, settling with the namespace (raea goal's runner, MK32)
+        let fetch: Fetch = Box::new(|url| match url {
+            "file:///m/d.mjs" => Ok("export default await Promise.resolve(7);".into()),
+            other => Err(format!("{other}: no such module")),
+        });
+        js.module("file:///m/dyn.mjs", "const d = await import('./d.mjs'); note('dyn', d.default);", fetch, "__dyn").unwrap();
+        let w = watch(&mut *js, "__dyn").unwrap();
+        js.eval("0", "turn").unwrap();
+        assert_eq!(w.borrow().clone(), Some(Ok(())), "{}", js.name());
+        assert_eq!(seen.borrow().as_slice(), ["a|2|3", "file:///m/meta.mjs", "dyn|7"]);
 
         let fetch: Fetch = Box::new(|url| Err(format!("{url}: refused")));
         js.module("file:///m/c.mjs", "import 'file:///m/gone.mjs';", fetch, "__bad").unwrap();

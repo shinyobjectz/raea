@@ -201,7 +201,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | parts of a thing          | procedural, fitted                              | engine/core/shape CSG, engine/core/sdf, engine/core/grow             | ours                        |
         | a fit's settings          | search, judged by measure                       | render, score against the picture, adjust (CMA-ES or coordinate search) | ours |
         | a whole object's mesh     | neural, as a reference or a start               | TripoSG (geometry only, about 8 GB)             | MIT                         |
-        | a character               | neural                                          | Idol (sheet3d's route, about 3 GB)              | as docs/character.feature   |
+        | a character               | neural                                          | Idol (sheet3d's route, about 3 GB)              | as integrations/character/specs/character.feature   |
         | how close to the picture  | neural, as a critic                             | SigLIP 2 (on the CPU), silhouette IoU           | Apache-2.0; ours            |
         | a surface's look          | procedural, fitted                              | engine/systems/procmat's kinds, colours from the mask's lit pixels | ours           |
       And left out, by licence or size: Depth Anything V2 Base and Large and DA3 Large and Giant (CC BY-NC), Depth Pro

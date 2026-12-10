@@ -1,4 +1,4 @@
-//! Where hands, feet and wheels wear a model, and where things belong on it (docs/wear.feature WR3), by rules over its
+//! Where hands, feet and wheels wear a model, and where things belong on it (integrations/character/specs/wear.feature WR3), by rules over its
 //! triangles' materials and heights, never placed by hand (bands.rs):
 //!   - a door leaf (wood, standing on the walking surface, 0.7-1.6 m wide, 1.9 m or more tall, under 0.12 m thick):
 //!     a handle band at 0.95-1.1 m on its lock side and a kick band at 0-0.3 m;

@@ -8,6 +8,6 @@ description = "A clip's faults that only show in motion (docs/notice.feature NT1
 
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }
-raea-sys-body = { path = "../body" }
+raea-sys-body = { path = "../../../integrations/character/crates/body" }
 glam = "0.33"
 serde_json = "1"

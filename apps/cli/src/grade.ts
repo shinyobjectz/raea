@@ -1,4 +1,4 @@
-// A headless body's skin graded to the head that joins it (docs/character.feature CH20): the body's skin takes the
+// A headless body's skin graded to the head that joins it (integrations/character/specs/character.feature CH20): the body's skin takes the
 // head's neck colour, and just under the collar each vertex takes the colour the head's own skin has above it there
 // (head.json's collar.ring_colours_srgb, one for each vertex of the ring, evened round the ring), easing into the
 // neck colour over `fade` metres down. The colours are written into body.glb as vertex colours (COLOR_0, which

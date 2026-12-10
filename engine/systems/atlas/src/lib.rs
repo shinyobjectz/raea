@@ -1,4 +1,4 @@
-//! The second UV set raea's bakes share (docs/wear.feature WR1, docs/bake.feature BK1): planar charts packed into
+//! The second UV set raea's bakes share (integrations/character/specs/wear.feature WR1, docs/bake.feature BK1): planar charts packed into
 //! one atlas over a glTF's static meshes, and each texel's point on the surface. raea/wear's cause maps
 //! (raea-sys-weathering) and the light bake's lightmaps (raea-sys-lightbake) both lie over it, so a model has one
 //! TEXCOORD_1.

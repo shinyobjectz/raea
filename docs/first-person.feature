@@ -6,15 +6,15 @@ Feature: First person: his own body's hands, what they do with the world, and cu
   work on that before the trailer". So the trailer waits on this.
 
   What raea already has, and this builds on rather than redoes:
-  - raea/character's hands (docs/hands.feature, HG0 to HG19): the arm's reach that leans, fingers closed on a thing's
+  - raea/character's hands (integrations/character/specs/hands.feature, HG0 to HG19): the arm's reach that leans, fingers closed on a thing's
     distance field in a grip chosen for its shape (graspThing), take and fetch (a thing taken from where the body
     stands, or walked up to first), interact/plan/hold (beats of reach, grab, lift, carry, put, throw), hand shapes
-    from SOMA-X's prior, and HG14's measured bar (tools/hands-audit) that the hands are held to.
+    from SOMA-X's prior, and HG14's measured bar (integrations/character/tools/hands-audit) that the hands are held to.
   - raea make motion: Kimodo on MLX on this Mac (a PyTorch backend for other machines is being built), whole-body motion
     from words with keys (full-body poses, hand and foot targets, a root path).
   - Games: useInput and useGameState, a pure step per frame, played live by raea play.
   Where the code lives: in the Gambit project's components/fp/ while it is made (so no uncommitted file of this
-  sits in sdk/character and holds up the character lane's landings), moved into raea/character as `raea/character/fp`
+  sits in integrations/character/sdk and holds up the character lane's landings), moved into raea/character as `raea/character/fp`
   once it passes FP7 and commits are agreed.
 
   What's missing: a first-person view of that body; the layers a first-person game puts on its hands; hands on the
@@ -69,7 +69,7 @@ Feature: First person: his own body's hands, what they do with the world, and cu
       And a men's civilian winter coat of 1917 Berlin exists for him (the probe tints the British jacket: a stand-in)
 
     Scenario: FP5. Contact, in first person
-      Given every interaction in FP7, measured by tools/hands-audit's measures on the body's own skin
+      Given every interaction in FP7, measured by integrations/character/tools/hands-audit's measures on the body's own skin
       Then no skin of the hand is in a thing beyond a pad's give (2 mm), none in the scene or his own body
       And every finger meant to hold has its pad on the thing
       And no joint's speed changes by more than 300 degrees a second in a frame, fingers included
@@ -125,7 +125,7 @@ Feature: First person: his own body's hands, what they do with the world, and cu
         | 1    | FP1 to FP3 on the probe (bakery counter, manhole, map)                     | the trailer overseer     |
         | 2    | FP6's data and runner, and grate, hole and map from FP7                    | the trailer overseer     |
         | 3    | FP4, the surface, and the coat                                             | the character lane       |
-        | 4    | FP5's measures on FP7 (tools/hands-audit in first person)                 | both                     |
+        | 4    | FP5's measures on FP7 (integrations/character/tools/hands-audit in first person)                 | both                     |
         | 5    | FP8 and FP9                                                                | the trailer overseer     |
         | 6    | FP10, with the interiors and map lanes' sets                               | the trailer overseer     |
       And the trailer resumes when FP7's set passes and Shane has watched it in motion

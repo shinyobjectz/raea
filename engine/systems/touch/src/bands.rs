@@ -1,4 +1,4 @@
-//! The touch rules: door leaves, treads, rails, passages and gateways (heights from docs/wear.feature WR3, ASSUMED
+//! The touch rules: door leaves, treads, rails, passages and gateways (heights from integrations/character/specs/wear.feature WR3, ASSUMED
 //! there until a measured source is read).
 
 use std::collections::{HashMap, HashSet};

@@ -172,7 +172,7 @@ pub fn call(name: &str, v: &Value) -> R<Value> {
             n if n.starts_with("ecs.") => ecs::call(n, v),
             // placement by relations (raea-core-place)
             "place.solve" => raea_core_place::solve_json(v),
-            // a frame of a character taking a thing (raea-sys-grab, docs/hands.feature HG5)
+            // a frame of a character taking a thing (raea-sys-grab, integrations/character/specs/hands.feature HG5)
             "character.take" => raea_sys_grab::take_json(v),
             "character.fit" => raea_sys_grab::fit_json(v),
             "character.hand" => raea_sys_grab::hand_json(v),

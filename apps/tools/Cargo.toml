@@ -18,5 +18,5 @@ serde_json = "1"
 # the verbs' flags read as a render reads its own
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 raea-runtime-export = { path = "../../engine/runtime/export" }
-# `raea make motion` and `raea setup motion` (apps/motion), still reached as tools::motion
-raea-app-motion = { path = "../motion" }
+# `raea make motion` and `raea setup motion` (integrations/character/crates/motion), still reached as tools::motion
+raea-app-motion = { path = "../../integrations/character/crates/motion" }

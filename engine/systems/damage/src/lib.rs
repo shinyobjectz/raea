@@ -1,4 +1,4 @@
-//! Where a building breaks (docs/wear.feature WR6), by rules over the weathering bake's texels:
+//! Where a building breaks (integrations/character/specs/wear.feature WR6), by rules over the weathering bake's texels:
 //!   - cracks run from the re-entrant corners of a wall's openings (a window's, a door's), where a wall's stresses
 //!     gather, away from the opening and steeper than 45 degrees, 0.35-1.25 m, wandering as they go; each texel gets
 //!     its distance to the nearest crack on its own wall (to REACH), which raea/wear draws, wider as neglect grows;

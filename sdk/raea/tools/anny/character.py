@@ -1,6 +1,6 @@
 """A character for raea/character: an Anny body (NAVER LABS' parametric human, Apache 2.0; MakeHuman's CC0
 assets) on MakeHuman's game_engine rig, raea's one character skeleton (docs/skeleton.feature SK0a, the joints
-sdk/character/src/character/bones.ts names): 22 for the body and 30 for the fingers, as projects/psx/export.py
+integrations/character/sdk/src/character/bones.ts names): 22 for the body and 30 for the fingers, as projects/psx/export.py
 writes a psx person.
 
     uv venv -p 3.12 ~/.cache/raea-anny-venv && uv pip install -p ~/.cache/raea-anny-venv/bin/python anny trimesh scipy roma pillow torch
@@ -13,7 +13,7 @@ writes DIR/NAME/:
   body.hull.glb  its ink outline (the mesh pushed out along its normals and turned inside out), skinned the same; looks
                  that draw their own outlines leave it out
   joint.glb      one tiny triangle: the hidden model each joint follows (<Model bones>)
-  skeleton.json  raea's Skeleton (sdk/character/src/character/core.ts): the joints (names, parents, heads and tails
+  skeleton.json  raea's Skeleton (integrations/character/sdk/src/character/core.ts): the joints (names, parents, heads and tails
                  at rest, a finger's thickness), the body's sliders, its height and landmarks, and samples of the skin's
                  surface (each with its skin weights, so posed they are the skinned mesh's own points)
 

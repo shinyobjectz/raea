@@ -1,5 +1,5 @@
 //! A character's goal and where the motion engine has it (docs/sdk.feature S6e): reflected components, so TypeScript's
-//! CharacterPlugin (sdk/character/src/plugin.ts) reads the goal and writes the pose through BRP as any component.
+//! CharacterPlugin (integrations/character/sdk/src/plugin.ts) reads the goal and writes the pose through BRP as any component.
 //! The motion engine is TypeScript's (perform is frame-pure): the World holds what a character is asked to do and
 //! where it is, and the joints are a function of the two.
 

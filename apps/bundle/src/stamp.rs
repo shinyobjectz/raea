@@ -332,7 +332,7 @@ mod tests {
         assert_eq!(module_of("comp.tsx", "./card"), (true, "./card".into()));
         assert_eq!(module_of("lib/x.tsx", "../card"), (true, "../card".into()));
         assert_eq!(module_of("comp.tsx", "../motion/mesh"), (false, "raea/mesh".into()));
-        assert_eq!(module_of("lib/x.tsx", "../../motion"), (false, "raea".into()));
+        assert_eq!(module_of("lib/x.tsx", "../../../integrations/character/crates/motion"), (false, "raea".into()));
         assert_eq!(module_of("comp.tsx", "../motion/prelude"), (false, "raea".into()));
         assert_eq!(module_of("comp.tsx", "raea/3d"), (false, "raea/3d".into()));
         // as the work folder has it: the SDK's parts stamped, its shapes and own wrappers not

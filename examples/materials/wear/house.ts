@@ -1,4 +1,4 @@
-// The corner house raea/wear's demo weathers (docs/wear.feature WR7), made in code: a four-storey block on a street
+// The corner house raea/wear's demo weathers (integrations/character/specs/wear.feature WR7), made in code: a four-storey block on a street
 // corner, its south front on x = 0..12 facing +z, its east front on z = -10..0 facing +x, the corner at (12, 0).
 // A sandstone plinth, a rusticated ground floor, plastered storeys, sandstone sills and a string course, a cornice
 // on consoles under a slate roof, a door in a sandstone surround up granite steps, an iron balcony, a zinc gutter and

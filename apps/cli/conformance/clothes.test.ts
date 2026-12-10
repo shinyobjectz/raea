@@ -1,5 +1,5 @@
 // `raea make clothes`: what the command sends the host for a garment sewn from words or settings, one made by procedure,
-// or garments put on a body (docs/character.feature CH45c), and what it refuses before anything is made. The host
+// or garments put on a body (integrations/character/specs/character.feature CH45c), and what it refuses before anything is made. The host
 // (src/wardrobe.ts and sewn.ts, which run the sewing tools and Blender) is faked: this is the command's side.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
@@ -63,17 +63,17 @@ describe("raea make clothes", () => {
   });
 
   test("every script the host runs is in the tree, by a helper the host has", () => {
-    // (0.1.13 named tools/garments/bake_np.py, views.tsx.in, hide_under_np.py and tools/clothes/garment_np.py, by a
+    // (0.1.13 named integrations/character/tools/garments/bake_np.py, views.tsx.in, hide_under_np.py and integrations/character/tools/clothes/garment_np.py, by a
     // python() wardrobe.ts never had, none of them committed: every sew failed after its drape and every cover at once)
     const root = join(import.meta.dir, "../../.."), read = (f: string) => readFileSync(join(root, f), "utf8");
-    const wardrobe = read("apps/cli/src/wardrobe.ts"), sewn = read("apps/cli/src/sewn.ts"), sew = read("tools/garments/sew.sh");
+    const wardrobe = read("apps/cli/src/wardrobe.ts"), sewn = read("apps/cli/src/sewn.ts"), sew = read("integrations/character/tools/garments/sew.sh");
     const missing: string[] = [];
     for (const [, fn, file] of wardrobe.matchAll(/\b(\w+)\(raea, env, "([\w.]+)"/g)) {
       if (!new RegExp(`function ${fn}\\(`).test(wardrobe)) missing.push(`wardrobe.ts's ${fn}()`);
-      if (!existsSync(join(root, "tools/clothes", file))) missing.push(`tools/clothes/${file}`);
+      if (!existsSync(join(root, "integrations/character/tools/clothes", file))) missing.push(`integrations/character/tools/clothes/${file}`);
     }
     const garments = [...sewn.matchAll(/join\((?:tools\(raea, env\)|t), "([\w.]+)"\)/g), ...sew.matchAll(/"\$T\/([\w.]+)"/g), ...sew.matchAll(/-I ([\w]+\.py)/g)].map((m) => m[1]);
-    for (const file of new Set(garments)) if (!existsSync(join(root, "tools/garments", file))) missing.push(`tools/garments/${file}`);
+    for (const file of new Set(garments)) if (!existsSync(join(root, "integrations/character/tools/garments", file))) missing.push(`integrations/character/tools/garments/${file}`);
     expect(garments.length).toBeGreaterThan(5);
     expect(missing).toEqual([]);
   });

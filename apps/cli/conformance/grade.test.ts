@@ -1,4 +1,4 @@
-// A headless body's skin graded to its head at the collar (apps/cli/src/grade.ts, docs/character.feature CH20b): a
+// A headless body's skin graded to its head at the collar (apps/cli/src/grade.ts, integrations/character/specs/character.feature CH20b): a
 // vertex at the collar takes the ring's colour above it, one a fade's length down keeps the neck colour.
 import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

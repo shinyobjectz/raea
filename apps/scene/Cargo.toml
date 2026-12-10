@@ -16,7 +16,7 @@ raea-sys-stage = { path = "../../engine/systems/stage" }
 raea-sys-notice = { path = "../../engine/systems/notice" }
 # raea scene faults --clip: a character's motion held to what a body does
 raea-sys-motionfaults = { path = "../../engine/systems/motionfaults" }
-raea-sys-body = { path = "../../engine/systems/body" }
+raea-sys-body = { path = "../../integrations/character/crates/body" }
 # each part's planned detail beside how large the frames show it (MK21, MK23)
 raea-runtime-lod-plan = { path = "../../engine/runtime/lod-plan" }
 # its results as Findings (docs/direction.feature DR3)

@@ -97,7 +97,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
       And the UVs are a pure function of the mesh: the same mesh gives the same atlas, cached with the bake
       And thin and degenerate triangles are measured: a chart under a texel is merged or flagged, never left unlit
       And one second UV set serves the lightmap and raea/wear's cause maps (Shane, 11-23: the bake works with the wear
-        SDK): engine/systems/weathering (docs/wear.feature WR1) already lays TEXCOORD_1 out for its cause maps and refuses a
+        SDK): engine/systems/weathering (integrations/character/specs/wear.feature WR1) already lays TEXCOORD_1 out for its cause maps and refuses a
         material that reads it, so a second atlas would collide. The light bake lays its maps over weathering's atlas,
         `raea_sys_atlas::layout` (in raea-sys-weathering when BK1 landed; split out at BK2), with the request `raea make wear bake` takes: given the wear bake's own request, it
         is the wear bake's atlas byte for byte (the test says so); a light-only bake asks {env: {density: texels,
@@ -189,7 +189,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         StandardMaterials (base colour, its texture, roughness, metallic, emissive) as the raster reads them
       And the colour that bounces is the albedo raea draws at the hit, extensions included: ProceduralExtension's
         patterns (engine/systems/procmat, its dust, dirt and edges), WearExtension (engine/systems/wear) and raea/wear's recipes over
-        the cause maps (sdk/wear), so a grimy brick wall bounces grimy brick. The kernel evaluates them from one WGSL
+        the cause maps (integrations/character/wear), so a grimy brick wall bounces grimy brick. The kernel evaluates them from one WGSL
         module shared with the raster, not a copy (Shane, 11-23); Blender's export drops these materials, so this is
         a bake Cycles' round trip can't make
       And the sky is the composition's <Environment> panorama at its intensity and rotation; emissive surfaces light
@@ -208,7 +208,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         fails one of them. Only Metal has run it. At 512 samples and 4 bounces, every surface 0.7 grey under a white
         sky, the trace alone takes 0.8 s on the table set, 0.3 s on the Cornell box and 0.9 s on the window room
         (M5 Pro; linear in samples, 5.6 s at 4096). Not built: the <Environment> panorama, baked lights, the sun left
-        out at the first hit, textures, and the albedo raea draws under procmat, wear and sdk/wear
+        out at the first hit, textures, and the albedo raea draws under procmat, wear and integrations/character/wear
 
     @needs:BK3
     Scenario: BK4. A clean map: denoised, dilated, no seams

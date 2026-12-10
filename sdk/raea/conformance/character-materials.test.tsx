@@ -1,4 +1,4 @@
-// The character's skin and hair materials in Bevy's names (docs/control.feature FC1e, sdk/character drawing.tsx): the
+// The character's skin and hair materials in Bevy's names (docs/control.feature FC1e, integrations/character/sdk drawing.tsx): the
 // ExtendedMaterial of a StandardMaterial and a ShaderExtension that re-covers a Model's material by name gives the
 // engine the nodes the old MeshStandardMaterial and MeshPhysicalMaterial with `shader` did.
 import { expect, test } from "bun:test";

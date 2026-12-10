@@ -154,19 +154,21 @@ esac
 pkgs=()
 # and its bevy/ (a package's plugin handles, generated from the plugin build: its src/plugin.ts imports ../bevy/)
 # and its examples/ (@raea/rune's, docs/targets.feature T1b: what a release's check runs)
-for p in $(git show "$ref:sdk/tsconfig.base.json" | jq -r '.compilerOptions.paths | to_entries[] | select(.key | test("^@raea/[a-z0-9_]+$")) | .value[0] | ltrimstr("./") | split("/")[0]' | tr -d '\r'); do
-  pkgs+=("sdk/$p/src" "sdk/$p/package.json")
-  git cat-file -e "$ref:sdk/$p/bevy" 2>/dev/null && pkgs+=("sdk/$p/bevy")
-  git cat-file -e "$ref:sdk/$p/examples" 2>/dev/null && pkgs+=("sdk/$p/examples")
+# (a package's folder: sdk/NAME, or an integration's, integrations/NAME/..., which the list names from sdk/ as ../)
+for p in $(git show "$ref:sdk/tsconfig.base.json" | jq -r '.compilerOptions.paths | to_entries[] | select(.key | test("^@raea/[a-z0-9_]+$")) | .value[0] | sub("/src/.*$"; "")' | tr -d '\r'); do
+  case $p in ../*) p=${p#../} ;; *) p=sdk/${p#./} ;; esac
+  pkgs+=("$p/src" "$p/package.json")
+  git cat-file -e "$ref:$p/bevy" 2>/dev/null && pkgs+=("$p/bevy")
+  git cat-file -e "$ref:$p/examples" 2>/dev/null && pkgs+=("$p/examples")
   # and its python/ (@raea/blender's bridge, which runs inside Blender: `raea blender run SCRIPT.ts` starts it)
-  git cat-file -e "$ref:sdk/$p/python" 2>/dev/null && pkgs+=("sdk/$p/python")
+  git cat-file -e "$ref:$p/python" 2>/dev/null && pkgs+=("$p/python")
 done
 [ ${#pkgs[@]} -gt 0 ] || { echo "release: no @raea packages in sdk/tsconfig.base.json at $ref" >&2; exit 1; }
 # the committed files raea reads at run time
 # (@raea/ui, the page's DOM every render goes through, isn't an @raea/<name> path, so it's named here)
 git archive "$ref" sdk/tsconfig.base.json sdk/ui/src sdk/ui/package.json sdk/ui/bevy sdk/raea/src sdk/raea/library sdk/raea/package.json sdk/react/js/src sdk/react/js/lite sdk/react/js/shims sdk/react/js/package.json sdk/react/js/tsconfig.json sdk/shell/src \
   "${pkgs[@]}" \
-  tools/tokensynth tools/sao tools/goo tools/splat tools/matchmove tools/local_setup.py tools/clothes tools/garments tools/ensure.sh engine/systems/fixes/raea.tsv examples/playables docs/sdk-coverage.md apps/cli/template/theme.css ':(glob)apps/cli/src/*.ts' \
+  tools/tokensynth tools/sao tools/goo tools/splat tools/matchmove tools/local_setup.py integrations/character/tools/clothes integrations/character/tools/garments tools/ensure.sh engine/systems/fixes/raea.tsv examples/playables docs/sdk-coverage.md apps/cli/template/theme.css ':(glob)apps/cli/src/*.ts' \
   | tar -x -C "$stage/share/raea"
 # a folder copied as it is here (links kept, as rsync -a; tar, since Git's bash on Windows has no rsync)
 copy() { mkdir -p "$2" && tar -C "$(dirname "$1")" --exclude .cache -cf - "$(basename "$1")" | tar -C "$2" -xf -; }

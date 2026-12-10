@@ -1,6 +1,6 @@
-// Sewn garments for `raea make clothes` (docs/character.feature CH45c): a garment is a sewing pattern (GarmentCode's
+// Sewn garments for `raea make clothes` (integrations/character/specs/character.feature CH45c): a garment is a sewing pattern (GarmentCode's
 // components, MIT) cut to SOMA's measurements, draped on the body by raea's own cloth on the GPU and baked to a
-// skinned glb, by tools/garments/sew.sh. Its design comes from words (the garment model, when raea's models folder
+// skinned glb, by integrations/character/tools/garments/sew.sh. Its design comes from words (the garment model, when raea's models folder
 // has one) or from the plain base, with any setting changed by path. A project's sewn garment is
 // assets/clothes/NAME.json (kind "sewn") with its files in assets/clothes/NAME/.
 //
@@ -24,11 +24,11 @@ export type Sewn = { name: string; kind: "sewn"; layer: number; words: string; m
 const run = (cmd: string, args: string[], env?: Env) => spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 << 20, env: env as NodeJS.ProcessEnv });
 const tail = (r: { stdout?: string; stderr?: string }) => `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n").slice(-6).join("\n");
 
-/** tools/garments: in RAEA_HOME, beside a release's bin/raea (share/raea/tools), or in the tree a built raea is in */
+/** integrations/character/tools/garments: in RAEA_HOME, beside a release's bin/raea (share/raea/tools), or in the tree a built raea is in */
 function tools(raea: string, env: Env): string {
   const bin = dirname(realpathSync(raea));
-  const found = [env.RAEA_HOME && join(env.RAEA_HOME, "tools/garments"), join(bin, "../share/raea/tools/garments"), join(bin, "../../tools/garments")].find((p) => p && existsSync(join(p, "sew.sh")));
-  if (!found) throw new Error(`no tools/garments/sew.sh beside ${bin} (a release keeps it in share/raea/tools/garments)`);
+  const found = [env.RAEA_HOME && join(env.RAEA_HOME, "integrations/character/tools/garments"), join(bin, "../share/raea/integrations/character/tools/garments"), join(bin, "../../integrations/character/tools/garments")].find((p) => p && existsSync(join(p, "sew.sh")));
+  if (!found) throw new Error(`no integrations/character/tools/garments/sew.sh beside ${bin} (a release keeps it in share/raea/integrations/character/tools/garments)`);
   return found;
 }
 
@@ -51,7 +51,7 @@ function setup(raea: string, env: Env, models: string, body: string): { env: Env
   if (!existsSync(py)) {
     const venv = dirname(dirname(py));
     const v = run("uv", ["venv", "--quiet", "--python", "3.11", venv]);
-    if (v.error) throw new Error("sewing needs uv to make its Python environment (https://docs.astral.sh/uv: brew install uv), or GARMENT_PY naming one that has tools/garments/README.md's packages");
+    if (v.error) throw new Error("sewing needs uv to make its Python environment (https://docs.astral.sh/uv: brew install uv), or GARMENT_PY naming one that has integrations/character/tools/garments/README.md's packages");
     if (v.status !== 0) throw new Error(`couldn't make the sewing environment: ${tail(v)}`);
     const p = run("uv", ["pip", "install", "--quiet", "--python", py, ...PACKAGES]);
     if (p.status !== 0) {
@@ -105,7 +105,7 @@ export function sew(raea: string, cwd: string, env: Env, models: string, body: s
 }
 
 /** Sewn garments put on a body folder already written at `out`: each one's glb beside the body, and the body's skin
- * wholly under them left out (tools/garments/hide_under.py); the lines said */
+ * wholly under them left out (integrations/character/tools/garments/hide_under.py); the lines said */
 export function wearSewn(raea: string, cwd: string, env: Env, out: string, files: string[]): string[] {
   const glbs = files.map((f) => {
     const g = JSON.parse(readFileSync(f, "utf8")) as Sewn, to = join(out, `${g.name}.glb`);

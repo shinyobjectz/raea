@@ -1,4 +1,4 @@
-//! What a point on a model is exposed to through the year (docs/wear.feature WR9): the sun on chosen days, weather
+//! What a point on a model is exposed to through the year (integrations/character/specs/wear.feature WR9): the sun on chosen days, weather
 //! driven along a cone, and how sheltered it is where blown things settle. The weathering bake builds causes0's sun
 //! and causes3 on it, so a season or a day's weather is drawn over them at render time and never baked:
 //!   sun     the share of the sun's path on the days asked (every `step` hours it stands 3 degrees up) the point

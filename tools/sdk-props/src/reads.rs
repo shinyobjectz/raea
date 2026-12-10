@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Where data-props are read, from the repo's root
-pub const READERS: &[&str] = &["engine/runtime", "engine/systems", "engine/core/scene/src"];
+pub const READERS: &[&str] = &["engine/runtime", "engine/systems", "engine/core/scene/src", "integrations"];
 
 /// The identifier-shaped string literals (`"castShadow"`, `"x"`) in the readers' .rs files
 pub fn literals(root: &Path) -> BTreeSet<String> {

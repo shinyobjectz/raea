@@ -1,7 +1,7 @@
 // The host's side of `raea make clothes` (clothes.ts) on the native raea. SOMA-X's two body files are fetched once at a
 // fixed commit (NVlabs/SOMA-X, Apache-2.0, checked by their SHA-256 and kept with the licence in raea's models
-// folder, soma/) and SOMA's body is made from them once by Blender (tools/clothes/body.py). A garment is sewn
-// (sewn.ts: a pattern cut to SOMA, draped and baked) or made by procedure on the skin (tools/clothes/garment.py
+// folder, soma/) and SOMA's body is made from them once by Blender (integrations/character/tools/clothes/body.py). A garment is sewn
+// (sewn.ts: a pattern cut to SOMA, draped and baked) or made by procedure on the skin (integrations/character/tools/clothes/garment.py
 // cover); both are worn by `wear`. A project's garments are assets/clothes/NAME.json, their files in
 // assets/clothes/NAME/. (Garments measured from four drawn pictures were taken out on 11-15: paint on a
 // skin-tight shell showed no cut, hem or fold, and four pictures never agreed.)
@@ -23,19 +23,19 @@ const SOMA_X: Record<string, string> = {
 /** raea's models folder (raea_io_home::models): ~/.local/share/raea-models, %LOCALAPPDATA%\raea\models on Windows */
 const modelsDir = (env: Env) => (process.platform === "win32" && env.LOCALAPPDATA ? join(env.LOCALAPPDATA, "raea", "models") : join(env.HOME ?? "", ".local/share/raea-models"));
 
-/** A script of tools/clothes: in RAEA_HOME, beside a release's bin/raea (share/raea/tools), or in the tree a built raea is in */
+/** A script of integrations/character/tools/clothes: in RAEA_HOME, beside a release's bin/raea (share/raea/tools), or in the tree a built raea is in */
 function tool(raea: string, env: Env, file: string): string {
   const bin = dirname(realpathSync(raea));
-  const found = [env.RAEA_HOME && join(env.RAEA_HOME, "tools/clothes", file), join(bin, "../share/raea/tools/clothes", file), join(bin, "../../tools/clothes", file)].find((p) => p && existsSync(p));
-  if (!found) throw new Error(`no tools/clothes/${file} beside ${bin} (a release keeps it in share/raea/tools/clothes)`);
+  const found = [env.RAEA_HOME && join(env.RAEA_HOME, "integrations/character/tools/clothes", file), join(bin, "../share/raea/integrations/character/tools/clothes", file), join(bin, "../../integrations/character/tools/clothes", file)].find((p) => p && existsSync(p));
+  if (!found) throw new Error(`no integrations/character/tools/clothes/${file} beside ${bin} (a release keeps it in share/raea/integrations/character/tools/clothes)`);
   return found;
 }
 
-/** A tools/clothes script in a windowless Blender (`raea blender run`); the lines it says for raea ("clothes: ...") */
+/** A integrations/character/tools/clothes script in a windowless Blender (`raea blender run`); the lines it says for raea ("clothes: ...") */
 function blender(raea: string, env: Env, file: string, args: string[]): string[] {
   const r = spawnSync(raea, ["blender", "run", tool(raea, env, file), ...args], { encoding: "utf8", maxBuffer: 256 << 20 });
   const all = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-  if (r.status !== 0) throw new Error(`tools/clothes/${file} failed in Blender:\n${all.trim().split("\n").slice(-12).join("\n")}`);
+  if (r.status !== 0) throw new Error(`integrations/character/tools/clothes/${file} failed in Blender:\n${all.trim().split("\n").slice(-12).join("\n")}`);
   return all.split("\n").filter((l) => l.startsWith("clothes: ")).map((l) => l.slice(9));
 }
 

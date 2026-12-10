@@ -27,10 +27,13 @@ pub struct Component {
     pub forwards: bool,
 }
 
-/// The TS sources under `root`'s sdk/*/src, generated files left out
+/// The TS sources under `root`'s sdk/*/src and integrations/*/*/src (an integration's packages), generated files left out
 pub fn sources(root: &Path) -> Vec<PathBuf> {
     let mut out = vec![];
-    let mut stack: Vec<PathBuf> = std::fs::read_dir(root.join("sdk")).into_iter().flatten().flatten().map(|e| e.path().join("src")).filter(|p| p.is_dir()).collect();
+    let mut roots = vec![root.join("sdk")];
+    roots.extend(std::fs::read_dir(root.join("integrations")).into_iter().flatten().flatten().map(|e| e.path()));
+    let mut stack: Vec<PathBuf> =
+        roots.iter().flat_map(|r| std::fs::read_dir(r).into_iter().flatten().flatten()).map(|e| e.path().join("src")).filter(|p| p.is_dir()).collect();
     while let Some(d) = stack.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();

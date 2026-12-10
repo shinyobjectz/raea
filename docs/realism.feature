@@ -79,7 +79,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
     M13. Bevy's irradiance volume is a 3D texture of ambient cubes (Rx, 2Ry, 3Rz: one colour each way a voxel) that
         every standard material samples, hooked ones included; it has no visibility test, so light can leak
         through a wall. A compute pass can write it each frame.
-    M14. The skin and hair shaders of sdk/character use `lit`, the hook that runs after lighting; gambit's world
+    M14. The skin and hair shaders of integrations/character/sdk use `lit`, the hook that runs after lighting; gambit's world
         shaders don't.
     M15. docs/realtime.feature's budget is the editor's (a drag to its first changed pixel <= 120 ms p50, 250 ms
         ray-traced at half size), not a game's frame.
@@ -528,9 +528,9 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
   Rule: Surfaces and image
 
     Scenario: LT11. Skin, hair, cloth, leaves and layers as shading models
-      Then skin (subsurface, from sdk/character's skin look), hair cards (two lobes) and cloth (sheen, without
+      Then skin (subsurface, from integrations/character/sdk's skin look), hair cards (two lobes) and cloth (sheen, without
         11-17's velvet haze at grazing angles) are shading models in the deferred pass, direct light and the GI both
-        going through them, replacing sdk/character's `lit` hooks (M14)
+        going through them, replacing integrations/character/sdk's `lit` hooks (M14)
       And leaves are thin and translucent: a backlit leaf glows with the light through it, in raster and at a ray's
         hit, so summer's trees and autumn's read against the sun as the photos have them
       And layered materials: a clear coat over paint and varnish, and a film of water over stone, brick and wood

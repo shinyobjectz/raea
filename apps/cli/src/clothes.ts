@@ -1,4 +1,4 @@
-// `raea make clothes`: clothes for SOMA's body (raea docs/character.feature CH45c). make sews a garment: a pattern from
+// `raea make clothes`: clothes for SOMA's body (raea integrations/character/specs/character.feature CH45c). make sews a garment: a pattern from
 // words (the garment model's first guess) or from the plain base, any setting changed by path, cut to SOMA, draped
 // and baked; cover makes one by procedure on the skin; wear puts garments on a body. The work is the host's (op
 // "clothes": apps/cli/src/wardrobe.ts and sewn.ts on the native raea); this file reads the words and says what
@@ -6,7 +6,7 @@
 
 type Ask = (op: string, args: Record<string, unknown>) => any;
 
-/** the body's parts a garment made by procedure covers (tools/clothes/garment.py's PARTS) */
+/** the body's parts a garment made by procedure covers (integrations/character/tools/clothes/garment.py's PARTS) */
 export const PARTS = ["chest", "foot", "foreArm", "hand", "head", "hips", "neck", "shin", "thigh", "toes", "torso", "upperArm", "waist"];
 
 export const CLOTHES_USAGE = `raea make clothes   (the project's garments: assets/clothes/NAME.json, their files in assets/clothes/NAME/)

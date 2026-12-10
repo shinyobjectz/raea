@@ -1,4 +1,4 @@
-// raea/wear's demo (docs/wear.feature WR7): the corner house (house.ts) baked once and shaded. It is drawn new,
+// raea/wear's demo (integrations/character/specs/wear.feature WR7): the corner house (house.ts) baked once and shaded. It is drawn new,
 // after 80 years of a coal-burning city, and as a ruin. Each cause appears in false colour, and the house stands
 // under each of WR9's eight conditions by day and at dusk. A shower crosses it as a timelapse (rain-passes). `paint`
 // is the other wear, worn paint with no bake (<WearExtension>, a material's `wear`; docs/examples.feature EX9).

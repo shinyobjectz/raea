@@ -10,7 +10,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
   What raea already had. The geometry checks were further along than the clipping suggests: `raea scene lint`
   (raea-sys-contact) finds floating, sunk, in-the-air and clipping parts from their real triangles, and z-fighting
   (engine/core/zfight, MK8); the render's own clip check reports overlaps where the camera sees them; the motion lint
-  (sdk/character lint.ts) finds jerks and knee buckles against the motion library's own range.
+  (integrations/character/sdk lint.ts) finds jerks and knee buckles against the motion library's own range.
 
   Why clipping still got through, measured 11-27 on room 106 of the Halcyon (approved that day): `raea scene lint`
   said 32 errors and 11 warnings. Most were a room's shell meeting itself where no camera can look (wall slabs into

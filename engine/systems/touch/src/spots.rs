@@ -1,4 +1,4 @@
-//! Where the rules say a thing belongs, each with who put it there (docs/wear.feature WR3). The sizes are ASSUMED
+//! Where the rules say a thing belongs, each with who put it there (integrations/character/specs/wear.feature WR3). The sizes are ASSUMED
 //! until a source is read:
 //!   - bills (the bill poster): on plain walls (no opening within PLAIN) the rain doesn't reach, 0.5-2.5 m up,
 //!     facing open ground, GAP_BILL apart;

@@ -1,4 +1,4 @@
-// The corner house (house.ts) and raea/wear's demo (wear.tsx): every part docs/wear.feature WR7 lists, openings cut
+// The corner house (house.ts) and raea/wear's demo (wear.tsx): every part integrations/character/specs/wear.feature WR7 lists, openings cut
 // through the walls (where cracks start), a valid .glb with one material per class, a still for every cause and for
 // each of WR9's eight conditions by day and at dusk, and worn paint (docs/examples.feature EX9).
 import { describe, expect, test } from "bun:test";

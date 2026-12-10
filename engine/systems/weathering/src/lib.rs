@@ -1,4 +1,4 @@
-//! Cause maps baked from a glTF's geometry (docs/wear.feature WR1-WR3): for each texel of a second UV set this bake
+//! Cause maps baked from a glTF's geometry (integrations/character/specs/wear.feature WR1-WR3): for each texel of a second UV set this bake
 //! adds, what weathers that point of the surface, traced from the causes as Dorsey, Pedersen and Hanrahan (1996)
 //! trace rain and Chen et al. (2005) trace their gamma-tons: where rain reaches and runs, what the sun and the sky
 //! see, edges and hollows, the height over the ground, where hands and feet touch, what the water carries and leaves.

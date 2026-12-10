@@ -9,6 +9,7 @@ projects:
   - "tools/**/moon.yml"
   - "examples/**/moon.yml"
   - "zoo/**/moon.yml"
+  - "integrations/**/moon.yml"
 constraints:
   # our own layers (the tags below), not moon's generic application/library/tool ladder: apps/ holds libraries the CLI assembles
   enforceLayerRelationships: false

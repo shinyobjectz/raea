@@ -2,7 +2,7 @@
 Feature: raea/foliage, plants grown from their species and drawn through the year
   Shane, 2026-11-17: "full seasonal foliage, researching native tree/plant/flower types and try to build procedural
   foliage systems, wild, overgrowth, ivy (if applicable), residential gardens or parks ... hyper realistic city wide
-  procedural generation". Every season and weather is drawn (docs/wear.feature WR9; docs/realism.feature D17, LT16),
+  procedural generation". Every season and weather is drawn (integrations/character/specs/wear.feature WR9; docs/realism.feature D17, LT16),
   so a plant is grown once and the year is drawn over it: leaves come, colour and fall, flowers open, snow lies on
   the branches, all from uniforms, nothing grown again per season.
 

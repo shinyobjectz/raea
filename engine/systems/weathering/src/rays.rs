@@ -9,7 +9,7 @@
 //!   ground  the drop to the walking surface below: a ray down, through anything that isn't a walking class
 //!   open    the share of the whole sky seen (cosine-weighted, any distance): where the air reaches whatever the rain
 //!           does, so soot settles on a sheltered east front and a court's floor stays dark and damp
-//! and causes3 (raea-sys-exposure, docs/wear.feature WR9): December's sun, a storm's driven snow and the litter traps.
+//! and causes3 (raea-sys-exposure, integrations/character/specs/wear.feature WR9): December's sun, a storm's driven snow and the litter traps.
 //! Samples are a rotated R2 sequence per texel, so the result is the same on every run.
 
 use std::collections::HashMap;

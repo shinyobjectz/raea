@@ -1,7 +1,7 @@
 # special cases per kind (tools/system.sh census): only goes down
 # 12-10: raised once, by exactly what raea-skills brought when it moved into skills/ (a move, not new code)
 env-read	704
-swallowed-error	1044
+swallowed-error	1043
 sleep	169
 disabled-test	24
 type-escape	318

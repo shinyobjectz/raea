@@ -42,6 +42,8 @@ type LoaderSlot = Rc<RefCell<Loader>>;
 struct Watchdog {
     state: Arc<(Mutex<Guard>, Condvar)>,
     thread: Option<std::thread::JoinHandle<()>>,
+    // how long one run may take; Duration::MAX (the start) is no limit, as Instant::checked_add has no deadline past it
+    limit: Duration,
 }
 
 #[derive(Default)]
@@ -70,9 +72,21 @@ impl Watchdog {
                         Some(at) => wake.wait_timeout(g, at - Instant::now()).unwrap_or_else(|e| e.into_inner()).0,
                     };
                 }
-            })
-            .ok();
-        Watchdog { state, thread }
+            });
+        // without its thread a time limit can't stop a run: said once, and the engine runs on unlimited
+        let thread = match thread {
+            Ok(t) => Some(t),
+            Err(e) => {
+                eprintln!("raea: no JavaScript watchdog thread ({e}), so time limits are off");
+                None
+            }
+        };
+        Watchdog { state, thread, limit: Duration::MAX }
+    }
+
+    /// a run starting now: terminated when it outlasts the limit
+    fn start(&self) {
+        self.arm(Instant::now().checked_add(self.limit));
     }
 
     fn arm(&self, deadline: Option<Instant>) {
@@ -95,7 +109,9 @@ impl Drop for Watchdog {
         lock.lock().unwrap_or_else(|e| e.into_inner()).quit = true;
         wake.notify_one();
         if let Some(t) = self.thread.take() {
-            let _ = t.join();
+            if t.join().is_err() {
+                eprintln!("raea: the JavaScript watchdog thread panicked");
+            }
         }
     }
 }
@@ -105,7 +121,6 @@ pub struct V8 {
     context: v8::Global<v8::Context>,
     loader: LoaderSlot,
     watchdog: Watchdog,
-    limit: Option<Duration>,
     isolate: v8::OwnedIsolate,
     natives: Vec<Box<Native>>,
 }
@@ -129,7 +144,7 @@ impl V8 {
         // page with frames makes an engine per frame on one thread, so each engine enters its own isolate for each
         // call and exits after (`run`), and enters it once more to be dropped (Drop).
         unsafe { isolate.exit() };
-        Ok(V8 { context, loader, watchdog, limit: None, isolate, natives: Vec::new() })
+        Ok(V8 { context, loader, watchdog, isolate, natives: Vec::new() })
     }
 
     /// `f` run in the context under a TryCatch, the watchdog armed; then the promise jobs it queued. Err is what it
@@ -148,7 +163,7 @@ impl V8 {
     }
 
     fn run_entered<T>(&mut self, f: impl FnOnce(&mut v8::PinScope<'_, '_>) -> Option<T>) -> Result<T, String> {
-        self.watchdog.arm(self.limit.map(|l| Instant::now() + l));
+        self.watchdog.start();
         let out = {
             let context = &self.context;
             v8::scope_with_context!(let scope, &mut self.isolate, context);
@@ -429,7 +444,7 @@ impl JsEngine for V8 {
     }
 
     fn time_limit(&mut self, limit: Duration) {
-        self.limit = Some(limit);
+        self.watchdog.limit = limit;
     }
 
     fn collect(&mut self) {

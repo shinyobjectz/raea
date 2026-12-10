@@ -156,21 +156,20 @@ mod tests {
             Ok(Ret::Undefined)
         }))
         .unwrap();
-        let fetch: Fetch = Box::new(|url| match url {
-            "file:///m/b.mjs" => Ok("export const b = 2; export default await Promise.resolve(3);".into()),
-            other => Err(format!("{other}: no such module")),
-        });
-        js.module("file:///m/a.mjs", "import c, { b } from 'file:///m/b.mjs'; note('a', b, c);", fetch, "__entry").unwrap();
+        // b.mjs for a static import, d.mjs for import() (resolved against its importer: raea goal's runner, MK32)
+        let files = || -> Fetch {
+            Box::new(|url| match url {
+                "file:///m/b.mjs" => Ok("export const b = 2; export default await Promise.resolve(3);".into()),
+                "file:///m/d.mjs" => Ok("export default await Promise.resolve(7);".into()),
+                other => Err(format!("{other}: no such module")),
+            })
+        };
+        js.module("file:///m/a.mjs", "import c, { b } from 'file:///m/b.mjs'; note('a', b, c);", files(), "__entry").unwrap();
         let w = watch(&mut *js, "__entry").unwrap();
         js.eval("0", "turn").unwrap();
         assert_eq!(w.borrow().clone(), Some(Ok(())), "{}", js.name());
         js.module("file:///m/meta.mjs", "note(import.meta.url);", Box::new(|u| Err(u.to_string())), "__meta").unwrap();
-        // import() from a module, resolved against it, settling with the namespace (raea goal's runner, MK32)
-        let fetch: Fetch = Box::new(|url| match url {
-            "file:///m/d.mjs" => Ok("export default await Promise.resolve(7);".into()),
-            other => Err(format!("{other}: no such module")),
-        });
-        js.module("file:///m/dyn.mjs", "const d = await import('./d.mjs'); note('dyn', d.default);", fetch, "__dyn").unwrap();
+        js.module("file:///m/dyn.mjs", "const d = await import('./d.mjs'); note('dyn', d.default);", files(), "__dyn").unwrap();
         let w = watch(&mut *js, "__dyn").unwrap();
         js.eval("0", "turn").unwrap();
         assert_eq!(w.borrow().clone(), Some(Ok(())), "{}", js.name());

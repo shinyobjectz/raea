@@ -6,7 +6,7 @@ import { SKIN_LOOK, SKIN_SURFACE, SKIN_WESL, type SkinLook, type SkinSurface } f
 import { ExtendedMaterial, LinearRgba, ShaderExtension, Srgba, StandardMaterial } from "@raea/render/bevy3d";
 import type { Glitch } from "@raea/physics/physics";
 import { staticFile } from "@raea/video/media";
-import { Goals, Pose, Side, Skeleton, add, eulerXYZ, eyesTo, faceWeights, lidsFor, pose, qmul, qrot, qyaw, rest, scale3, skinJoints, solve, sub, type Face, type Quat } from "./all";
+import { Goals, Pose, Side, Skeleton, add, eulerXYZ, eyesTo, lidsFor, pose, qmul, qrot, qyaw, rest, scale3, skinJoints, solve, sub, type Quat } from "./all";
 
 // ---------------------------------------------------------------- placement
 
@@ -90,10 +90,6 @@ export interface CharacterProps extends Placement {
   ghost?: CharacterGhost;
   /** the composition pass its skin (and hull) draws in (Mesh's `pass`; "scene" by default) */
   pass?: string;
-  /** the face (a psx body's morph targets): any of MakeHuman's 34 expression units by name (FACE_UNITS:
-   * "mouth-open", "eyebrows-left-up" ...) and presets mixed from them (FACE_PRESETS: blink, smile, frown, surprise,
-   * sad, and the lips' open, pucker and wide), 0 to 1; they add */
-  face?: Face;
   /** a point in the scene the eyes turn to (character/eyes.ts): each eye joint turned to it on top of the pose, no
    * further than an eye goes (35 degrees to a side, 17 up, 25 down), so the eyes cover what the head has not turned.
    * For a body whose head has eye joints (SOMA's LeftEye and RightEye, which a generated head's eyes follow); a part
@@ -111,8 +107,8 @@ export interface CharacterProps extends Placement {
    * detail (the body's skin_detail.png, psx bodies since 11-05; false for none); `microMap` the fine relief tile (the
    * body's skin_micro.png, from a photograph of real skin; false for none) */
   skin?: boolean | (Partial<SkinLook> & Partial<SkinSurface> & { mask?: string | false; detailMap?: string | false; microMap?: string | false });
-  /** more of the body's morph targets by name, beside the face's: a character kit's face-*, weight-*, age-* and tuck-*
-   * (corpo's people/kit.py). Name the same set every frame: the engine fixes a model's morph names when it makes it */
+  /** the body's morph targets by name. A face is its head part's: the head's named expressions are that part's
+   * `morphs`. Name the same set every frame: the engine fixes a model's morph names when it makes it */
   morphs?: Record<string, number>;
   /** more skinned models on the same joints, drawn with the body: a kit's garments and hair (parts/*.glb), each with
    * its own morph weights and materials. A part named "hair" in its src is shaded as hair, as the body's own is */
@@ -212,9 +208,7 @@ export function Character(props: CharacterProps) {
   const bones = Object.fromEntries(sj.map((j) => [j.name, `${name}-${j.name}`]));
   const g = props.glitch, ghost = props.ghost;
   const pass = props.pass !== undefined ? { pass: props.pass } : {};
-  // (all 34 units always named, so the model's morph names never change: the engine fixes them when it makes the model)
-  const named = { ...(props.face ? faceWeights(props.face) : {}), ...(props.morphs ?? {}) };
-  const morphs = Object.keys(named).length ? { morphs: named } : {};
+  const morphs = props.morphs && Object.keys(props.morphs).length ? { morphs: props.morphs } : {};
   const glitch = g ? { explode: g.explode ?? 0, scramble: g.scramble ?? 0, jitter: g.jitter ?? 0, snap: g.snap ?? 0, smear: g.smear ?? [0, 0, 0], seed: g.seed ?? 0 } : undefined;
   return (
     <>

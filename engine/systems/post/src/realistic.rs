@@ -13,9 +13,16 @@ use bevy::pbr::{ContactShadows, DefaultOpaqueRendererMethod, ScreenSpaceAmbientO
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 
+/// RAEA_LIGHT (docs/realism.feature LT1), read once: the light path every camera is put on whatever the composition
+/// asks, if it names one. raea-render-raytrace's force.rs reads it here too.
+pub fn light() -> Option<&'static str> {
+    static ON: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    ON.get_or_init(|| std::env::var("RAEA_LIGHT").ok().filter(|v| !v.is_empty())).as_deref()
+}
+
 /// Whether RAEA_LIGHT asks for the preset on every camera
 pub fn forced() -> bool {
-    std::env::var_os("RAEA_LIGHT").is_some_and(|v| v == "raster-real")
+    light() == Some("raster-real")
 }
 
 /// The preset on every 3D camera and light when RAEA_LIGHT=raster-real; otherwise nothing

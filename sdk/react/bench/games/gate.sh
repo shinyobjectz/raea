@@ -2,7 +2,7 @@
 # The games gate (the no-V8 goal's gate 3), measured: each game played offscreen at its own fps (120) for SECONDS with
 # key presses from a separate thread, then judged: no frame missed, frame work p99 <= 8.3 ms, input to present p99 <= 2
 # frames, RSS <= 400 MB and growing <= 2 MB after the first minute. The growth is judged on RSS less its reusable pages:
-# JavaScriptCore's allocator (libpas) gives free pages back with MADV_FREE_REUSABLE, and those stay resident, counted in
+# an allocator (macOS's malloc, WebKit's libpas) gives free pages back with MADV_FREE_REUSABLE, and those stay resident, counted in
 # RSS, until the kernel wants them. In a 4-minute pong all of RSS's 2-5 MB creep was such pages (vmmap's "WebKit Malloc"
 # reclaimable), with RSS less them flat to +-0.5 MB. Raw RSS is still printed, and still capped at 400 MB.
 # footprint(1) is capped at 450 MB: a process that dispatches compute holds ~44 MB of Metal's own footprint until 1-2 s

@@ -154,9 +154,9 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       Then lightspeed owns performance and optimization end to end: it builds its levers itself, not only measures them
         (the user moved the orchestrator off them, 2026-10-19)
       And the orchestrator owns docs/vite-in-raea.md: A, Bun's build crates in process (the 7 places raea starts the bun CLI);
-        B, bun_jsc as raea's JS engine, an evaluation; C, the page engine's 11 gaps from jetway. Lightspeed measures B
+        B, Bun's engine as raea's JS engine, an evaluation (moot since raea runs V8, docs/decisions/one-js-engine.md); C, the page engine's 11 gaps from jetway. Lightspeed measures B
         the way T3 was (check.sh titles full and incremental, pong's three jsheap fixtures) and counts its bytes against
-        R7; the exported player keeps the system JSC unless the user accepts those bytes; B tells lightspeed before it
+        R7; the exported player keeps the system engine unless the user accepts those bytes; B tells lightspeed before it
         changes the C API the host calls (Z4 builds on it)
       And not lightspeed's: Q6 (the new-stack eval's agent), the page engine's API coverage (C)
     Scenario: The goals, in order (each done when its check holds and its row is updated)
@@ -179,7 +179,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         the SDK's per-call objects (useGameEvents, useLocalTime, validate), not the game's state: step+fold 9.2 -> 1.4 KB a
         frame, 30 -> 12 GC/min, games unchanged; a fixed buffer isn't needed for it. Was: a game's state in one fixed double buffer, an opt-in API beside today's (games written today keep
         working), pong first. Done: pong's step+fold at the empty edit's floor, R2 down by step+fold's 30 a minute, iOS
-        checked (jitless typed-array access)
+        checked (interpreted typed-array access)
       And G5, met 2026-10-19 at the floor (Shane's call: done at these numbers, zero would take another renderer):
         every Rust thread's allocations a frame, pong 6,797 -> 317 (630cfe4 generated sounds found by key), platformer 5,304 -> 470, arena3d
         12,440 -> ~2,100 (812ddb3 no attribute snapshot for a style write without [style] selectors; style text in a kept
@@ -276,7 +276,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
     Scenario: What stays blocked, with its reason
       Then T1, T2, T4: the media engine's encode floor (~275 fps at 1080x1920 for H.264, 261 for HEVC Main10), one
         engine on this chip; G6 is the only lever left on our side
-      And T3: the system JavaScriptCore (~50 us a titles frame against bun's ~13): B is the lever
+      And T3: the system JS engine (raea's before V8) (~50 us a titles frame against bun's ~13): B is the lever
       And F2's CPU half (Bevy's render app) and F6's clocks (the GPU's), R3's idle (Metal's baseline): upstream or the
         hardware's, re-checked when Bevy or macOS moves
 
@@ -295,7 +295,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         | id | metric | harness | value | target |
         | T1 | export of the 20 s edit (ts1), warm; a repeated or ahead-of-time export | 2.456 s quiet (export.sh on HEAD, cache off since 4fce2f0); 0.04 s from the export cache; the H.264 engine's floor (~2.4 s) | 2.51 s cold (the H.264 encoder's ~250 fps floor, ~2.4 s); 0.04 s from the export cache; the legacy app exports an idle object ahead; titles 10.7 -> 3.6 s (three-box blur, 00d156f) | <= 1 s |
         | T2 | 3D export, 600 frames | 2.702 s quiet (export.sh, cache off): the H.264 engine's floor plus ~0.3 s Bevy setup | 3.1-3.4 s at load 7 (process: ~0.3 s Bevy init, ~0.2 s other setup, frames 3.6-4.3 ms each, 3.3 of them feeding the H.264 engine): the encoder's floor, as T1's | <= 1 s |
-        | T3 | full bake of a 20 s edit / incremental re-bake | quality.sh; RAEA_BAKE_TRACE; check.sh titles | full bake JS 19.8 ms, incremental 25-27 ms (e0452c6: one Intl.NumberFormat per locale+options; ec41abe: the range bake; was ~50 / 47-58); the legacy app's re-bakes 23 / 29 ms. Blocked: the system JavaScriptCore runs titles' frames at ~50 us (bun's JSC ~13), and each runtime opens in ~8 ms | 600 frames 107-116 -> 49-54 ms on 4 runtimes (0f36ae7); a cached bake reads in 4-17 ms (324006d) | <= 50 ms / <= 10 ms |
+        | T3 | full bake of a 20 s edit / incremental re-bake | quality.sh; RAEA_BAKE_TRACE; check.sh titles | full bake JS 19.8 ms, incremental 25-27 ms (e0452c6: one Intl.NumberFormat per locale+options; ec41abe: the range bake; was ~50 / 47-58); the legacy app's re-bakes 23 / 29 ms. Blocked: the system JS engine (raea's before V8) runs titles' frames at ~50 us (bun's engine ~13), and each runtime opens in ~8 ms | 600 frames 107-116 -> 49-54 ms on 4 runtimes (0f36ae7); a cached bake reads in 4-17 ms (324006d) | <= 50 ms / <= 10 ms |
         | T4 | batch: renders per hour, all cores busy | 1553 renders/hour (titles at 1080x1920; was 311 before the blur work), encoder-bound | 311/h at 4 processes, x1.55 over one (not quiet); one titles render 15.9 s | encoder-bound on every core |
     Scenario: Resources
       Then these rows are tracked
@@ -342,7 +342,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And done: R1 = 0 on every layer, R2 = 0, F3 = 0 at load 20
     Scenario: L5 Compile instead of interpret
       Then each TSX view is compiled once into update functions (with Z3), hot game steps are compiled ahead of time
-        (a TypeScript subset to WASM or Rust) for jitless iOS, and every shader and pipeline is compiled and cached at
+        (a TypeScript subset to WASM or Rust) for iOS's interpreter, and every shader and pipeline is compiled and cached at
         load (Bevy and quads), so nothing compiles mid-play
       And done: F6 = no hitch over 2 ms; iPhone frame time (525 ms today, titles) falls to real time
     Scenario: L6 Do less
@@ -350,7 +350,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         and painting at display size everywhere (the stage does: ad90377)
       And done: GPU time per frame on an unchanged page ~0; R4 down
     Scenario: L7 Instant startup
-      Then snapshot what's slow to rebuild: JSC bytecode caches, prebuilt bundles, warm decoder and VideoToolbox
+      Then snapshot what's slow to rebuild: JS bytecode caches, prebuilt bundles, warm decoder and VideoToolbox
         sessions, preloaded fonts and pipelines, lazily loaded models (the speech model is: 28f3221)
       And done: F5 < 100 ms for every row
     Scenario: L8 Energy
@@ -515,7 +515,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         ideal 10-bit input misses the same ones), and AVFoundation's own RGB conversion errs 1 on Main10 (Apple's decoder)
     Scenario: 2026-10-19 morning: the four multi-day levers at their stopping points
       Then Z3 is closed (pong 120.3 -> 34.6 KB a frame; the rest is Z4's and Z2's), T3 is blocked on the system
-        JavaScriptCore (incremental 24-27 ms against 10), F5's app launch is decided by the user (~200 ms behind the
+        JS engine raea had then (incremental 24-27 ms against 10), F5's app launch is decided by the user (~200 ms behind the
         launch reveal; edit-to-swap 132-163 -> 33-61 ms), and Q3 is met (10-bit export)
     Scenario: 2026-10-19 morning: the legacy app's launch reveal (the orchestrator, f329b0f)
       Then a last pass in quads' window.rs, opt-in, turned on only by the legacy app's vendored dioxus-native (renders, exports and
@@ -565,18 +565,18 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And Q3's encoder agent hit its weekly limit (~08:30) and resumes after the 10:00 reset. Its route is HEVC Main10
         on the media engine: this M5 Pro's VideoToolbox lists HEVC and ProRes hardware encoders and no AV1 encoder at
         all (AV1 decode only), and rav1e measured 547 ms a frame against H.264's 0.75 at the same bytes (bakeoff)
-    Scenario: 2026-10-19 morning: T3 step 2, and T3 blocked on the system JavaScriptCore (the orchestrator, e0452c6)
-      Then titles' Counter calls toLocaleString every frame, and the system JSC built a new Intl.NumberFormat each call
+    Scenario: 2026-10-19 morning: T3 step 2, and T3 blocked on the system JS engine (raea's before V8) (the orchestrator, e0452c6)
+      Then titles' Counter calls toLocaleString every frame, and the system engine built a new Intl.NumberFormat each call
         (56-64% of titles' frame, sampled in bun); the engine prelude keeps one formatter per locale and options
         (identical strings over 91 cases): full bake JS 26.5 -> 19.8 ms, check.sh's incremental 25-27 ms ("incremental,
         360 of 600 frames stepped, 25 ms"); check.sh titles, animate, solids 1.000000, replay x3 1.000000
-      And T3 is blocked on the JS engine: the system JavaScriptCore runs titles' frames at ~50 us where bun's JSC runs the
+      And T3 is blocked on the JS engine: the system JS engine (raea's before V8) runs titles' frames at ~50 us where bun's engine runs the
         same bundle at ~13 (bun with FTL off still 12.6; the system build has useFTLJIT=false), and sampling puts the
         engine's JS thread in JIT code, not the bridge (flush 3%, JSON 2%), already at user-interactive QoS
-      And on each runtime's ~8 ms open (JSC context 3.2, prelude 0.9, bundle eval 2.6, first render): a warm spare
+      And on each runtime's ~8 ms open (JS context 3.2, prelude 0.9, bundle eval 2.6, first render): a warm spare
         context, measured before it was built, saves ~3 ms end to end (the other three runtimes still open in
         parallel), not worth a stage's footprint: left out
-      And the lever is multi-week, logged beside Z4: raea on bun's JSC build (a vendored WebKit) instead of the system
+      And the lever is multi-week, logged beside Z4: raea on bun's engine build (a vendored WebKit) instead of the system
         framework, ~4x on every JS frame (live play, bakes, renders). Its cost to weigh first is R7: a vendored WebKit
         ships inside every exported player, already at 65.28 MB against 65
       And the legacy app's edit-to-swap is 132-163 ms, of which bun bundling is 38-41 and the bake 23-29: the bundle step is the
@@ -588,13 +588,13 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And helper attribution holds since c59c6f7's inline builders: the edit re-steps only the Cards frames (240-600)
       And the levers: one raea-frames event per range, one commit applied per update (OneBatch); bake steps run only
         PreUpdate (the whole main schedule was ~50 us a frame, more than React's render); incremental runs split across
-        runtimes (steadier, not faster on average). Measured noes: more JSC compiler threads, FTL off, lower tier-up
+        runtimes (steadier, not faster on average). Measured noes: more JS compiler threads, FTL off, lower tier-up
         thresholds, 2 or 3 runtimes
       And the gates hold: check.sh titles, animate, solids 1.000000 with both incremental re-bakes; the legacy app's video.sh ts1
         PASS; the legacy app's re-bakes 23 ms (spring) and 29 ms (constant), from 43 and 44, each equal to a fresh bake
-      And what's left is JS: ~50 us a frame warm, more in a fresh runtime, and ~8 ms to open one (JSC context 3.2,
+      And what's left is JS: ~50 us a frame warm, more in a fresh runtime, and ~8 ms to open one (JS context 3.2,
         prelude and install 0.9, bundle eval 2.6, first render). Under 10 ms: less JS a frame in titles first (no
-        footprint), then a warm spare JSC context (~4 ms), held only while a timeline is open so it counts against a
+        footprint), then a warm spare JS context (~4 ms), held only while a timeline is open so it counts against a
         stage's +40 MB (26 used), never against idle (215 against 200), and let go when the stage closes
     Scenario: 2026-10-19 morning: Z3 step 2, and where Z3 stops (the orchestrator, c59c6f7)
       Then pong under jsheap.sh (12 s x 2, load ~3), whole / step+fold / view alone: 34.6 / 9.2 / 18.0 KB a frame and
@@ -624,7 +624,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And Q1 holds (replay.sh pong, platformer, arena3d 1.000000; check.sh titles 1.000000 with the incremental re-bake;
         audio.sh max diff 0); Q2's React render path isn't touched
       And view alone has ~20 KB a frame left above an empty edit's 6.8 KB floor: the orchestrator's next Z3 step. A new tool,
-        tools/bench/lightspeed/jsalloc.ts, runs a lite bundle in bun's JSC and reads about half of live KB, the same proportions
+        tools/bench/lightspeed/jsalloc.ts, runs a lite bundle in bun's engine and reads about half of live KB, the same proportions
     Scenario: 2026-10-19 early: R7 reopened, an exact lever
       Then R7's value is export-game's total_mb, the whole app: pong's now carries 2.9 MB of uncompressed WAV assets (one
         2.1 MB) and fonts.css 0.49 MB of base64. Encoding the assets losslessly at export (ALAC or FLAC: the same PCM, so
@@ -728,7 +728,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And the exported player runs offline: export-game embeds every font the game uses and the player drops the
         network (rustls/ureq, ~1 MB), taking it under 65 MB (the orchestrator)
       And R3's target is an idle footprint <= 200 MB (a stage <= +40): offscreen raea alone is 149-151 MB, so
-        100 MB needs JSC or the GPU work out of process, logged as a later lever, not tonight's
+        100 MB needs the JS engine or the GPU work out of process, logged as a later lever, not tonight's
       And ZeroHeap Z2 goes in as an opt-in fixed-state API beside today's SDK (games written today keep working),
         pong first, measured on R1/R2 (lightspeed). Revised after measuring (below): Z3 first, Z2 after
     Scenario: 2026-10-18 night: the clean feel run, and pong's card frame
@@ -746,7 +746,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And the blur's rings are their windows' length with the first box's sums in 16-bit halves (762805c): titles'
         GPU memory 50.2 -> 43.25 MB; a modulo a pixel cost 2.5% of a render, counters wrapped by hand cost nothing
       And idle (215 against 200) is Metal's and the driver's baseline (owned GPU ~137 MB, the device itself ~49),
-        malloc ~45 and JSC: no one lever left there; the backdrop's blurred page at its region would give 2-3 MB
+        malloc ~45 and the JS engine: no one lever left there; the backdrop's blurred page at its region would give 2-3 MB
     Scenario: 2026-10-18 night: R1/R2 attributed, Z3 before Z2
       Then pong's JS garbage split by variants (jsheap.sh, 12 s x 2, counts hold under load): the whole game 126.5 KB a
         frame and 198 GC/min; the step, fold and events alone (view rendering nothing) 10.3 KB and 30/min; the view
@@ -784,7 +784,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And R7 (the orchestrator, 9012fdc): blitz-v8-script and raea-modules gated out of the player (default-on features the legacy app,
         browser and the iOS builds keep): 72.33 -> 66.77 MB, export selftests and renders 1.000000
       And R3 against its target: offscreen raea playing pong (no window, no chrome, no app) is already 149-151 MB
-        of footprint, so an idle app at <= 100 MB needs another process shape (JSC or the GPU work out of process),
+        of footprint, so an idle app at <= 100 MB needs another process shape (the JS engine or the GPU work out of process),
         a design call for the user. Meanwhile the GPU half keeps falling: blur scratch rings out of the threads
         (c68aca2: the legacy app idle 653 -> 272 MB), bounded group targets and a growing atlas (195945d, 5ff5843), the blur's
         8-bit scratch (a676f30: titles 56.8 -> 50.1 MB)

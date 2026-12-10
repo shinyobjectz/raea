@@ -6,7 +6,7 @@
 //! reading; a project's own styles.gen.ts only declares `css` for its type-checker. The compile is the legacy app's
 //! (apps/legacy/shell/src/tailwind.rs, which this follows byte for byte, but for the classes inside a
 //! template's `${...}`, which it finds: docs/targets.feature T5a). Tailwind's compiler runs on raea's
-//! JavaScriptCore (raea-native's js-exec), from the package raea ships (sdk/react/tw/node_modules/tailwindcss under
+//! V8 (raea-native's js-exec), from the package raea ships (sdk/react/tw/node_modules/tailwindcss under
 //! raea_io_home::home(): the checkout's, or an install's share/raea).
 #[cfg(feature = "modules")]
 use std::collections::BTreeMap;
@@ -104,7 +104,7 @@ fn css(space: &Path, code: &[PathBuf]) -> R<String> {
     Ok(format!("{brand}\n{tw}"))
 }
 
-/// Tailwind 4 for `code`'s candidates after `theme`, compiled on raea's JavaScriptCore
+/// Tailwind 4 for `code`'s candidates after `theme`, compiled on raea's V8
 #[cfg(feature = "modules")]
 fn compile(code: &[PathBuf], theme: &str) -> R<String> {
     let pkg = raea_io_home::home().join("sdk/react/tw/node_modules/tailwindcss");

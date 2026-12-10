@@ -1,6 +1,6 @@
 // @raea/cli: the agent shell's own verbs of `raea` (init, cut, frame, part, brand), the project's files for editing video
 // as a React + TypeScript project. The native raea runs this handler for the verbs in its SHELL list (motion.rs shell(),
-// through src/native.ts on its JavaScriptCore); what needs perception, ffmpeg or raea's API is asked of `host`
+// through src/native.ts on its V8); what needs perception, ffmpeg or raea's API is asked of `host`
 // (native.ts answers it), and every other verb is the engine's own command line (`engine`: the native `raea`), so there
 // is one `raea`, and its help is the native one. Every command prints what a person would read; files hold the rest.
 import { REGISTRY, TEMPLATE } from "./registry.gen";

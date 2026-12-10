@@ -1,13 +1,13 @@
 //! raea goal's verbs in raea's command line (docs/goal.feature): `raea check` (`raea goal check`), `raea goal tasks`
-//! and `raea make place` run by the loop's runner (sdk/goal/src/run.ts, on raea's JavaScriptCore with Node's core), the
+//! and `raea make place` run by the loop's runner (sdk/goal/src/run.ts, on raea's V8 with Node's core), the
 //! render moment (a render's video checked at its end), and how what the person typed is regrouped: the asset tools under `raea make`
 //! dispatched as their own verbs, and a verb that moved refused with where it went. raea-cli runs them (verbs.rs and
 //! usage.rs re-export them).
 
 use std::path::Path;
 
-/// `raea goal`'s verbs (docs/goal.feature): the loop's runner, sdk/goal/src/run.ts, run here on raea's JavaScriptCore
-/// with Node's core. `goal next` is this binary's own (next()).
+/// `raea goal`'s verbs (docs/goal.feature): the loop's runner, sdk/goal/src/run.ts, run here on raea's V8 with
+/// Node's core. `goal next` is this binary's own (next()).
 pub const GOAL_TS: &[&str] = &["check", "tasks"];
 
 /// Verbs that asked a model for its opinion of the work, or the agent to say it looked (docs/check.feature): gone, and
@@ -70,7 +70,7 @@ pub fn render_moment(args: &[String]) -> i32 {
     }
 }
 
-/// `raea goal VERB ...` (and `raea make place`) run by sdk/goal/src/run.ts on raea's JavaScriptCore; its output
+/// `raea goal VERB ...` (and `raea make place`) run by sdk/goal/src/run.ts on raea's V8; its output
 /// printed, its exit returned
 fn goal_run(args: &[String]) -> Result<i32, String> {
     let script = raea_io_home::home().join("sdk/goal/src/run.ts");

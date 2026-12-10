@@ -14,7 +14,7 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
         runs; −9 to +0.5 MB earlier), while footprint falls and the JS heap after a collection stays at about 3.4 MB
       And the steps come from three sources
         | source | why it moves RSS |
-        | garbage churn | pong makes ~249 KB of short-lived JS objects a frame (~30 MB/s, was 769 KB/frame); JSC's allocator (libpas) frees them but hands pages back to macOS lazily, in chunks, so RSS steps at 16 KB-page granularity |
+        | garbage churn | pong makes ~249 KB of short-lived JS objects a frame (~30 MB/s, was 769 KB/frame); the JS engine's allocator (libpas, before V8) freed them but hands pages back to macOS lazily, in chunks, so RSS steps at 16 KB-page granularity |
         | high-water marks | Rust Vecs, the glyph atlas, the mixer's block cache and wgpu staging grow to a peak once, then hold: flat after warmup, but each first hit is a step |
         | not ours | the Metal driver, CoreAudio, dyld and ObjC autorelease pools allocate on their own schedule |
       And so RSS measures the OS's bookkeeping, not raea's behaviour: ZeroHeap's gate counts allocations instead
@@ -28,14 +28,14 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
       And so for pong GC is cheap on average, but its spikes (up to 5 ms) can tip a heavier frame past the 8.3 ms
         budget, and they grow with what a game allocates
 
-    Scenario: The Z2 idea against today's shape, in JavaScriptCore's shell (7,200 frames, N moving entities, load 24-38)
+    Scenario: The Z2 idea against today's shape, in the shell of the engine raea had then (7,200 frames, N moving entities, load 24-38)
       Then with the JIT on, FTL off, as raea's engine runs on the Mac
         | N | shape | p50 | p99 | max | GCs (pause total) |
         | 2,000 | fresh objects per frame (today) | 0.034 ms | 0.217 ms | 10.30 ms | 5 (22.3 ms) |
         | 2,000 | fixed double buffer | 0.021 ms | 0.053 ms | 2.26 ms | 0 |
         | 20,000 | fresh objects per frame | 0.344 ms | 1.550 ms | 22.54 ms | 40 (203.0 ms) |
         | 20,000 | fixed double buffer | 0.218 ms | 2.471 ms | 34.13 ms | 0 |
-      And with the JIT off (jitless, as on iOS) the buffer allocates nothing and its worst frame is better (2.21 -> 0.55
+      And with the JIT off (interpreter only, as iOS required) the buffer allocates nothing and its worst frame is better (2.21 -> 0.55
         ms at 2,000; 48.2 -> 22.6 ms at 20,000), but its p50 is slower (0.112 -> 0.182 ms at 2,000), because an
         interpreter pays more per typed-array access than per allocation
       And the tails at 20,000 were dominated by the machine's load (24-30), so they need a quiet rerun
@@ -45,7 +45,7 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
         p50 and 4x better at p99 with the JIT at a realistic entity count, and cuts the worst frame 4.5x
       And the gains are in the tails and in memory determinism. Average JS time is already small, so this is mainly
         about never missing a frame and never growing
-      And iOS needs care: jitless typed-array loops cost more per access, so on the phone the step's layout must be
+      And iOS needs care: interpreted typed-array loops cost more per access, so on the phone the step's layout must be
         measured (Z2 includes an iOS check), or the hot step compiled ahead of time (WASM, or a Rust step) later
       And the step is only part of the garbage: today's 122 KB a frame is mostly the lite view and the fold's objects,
         so Z2 and Z3 together are what make a game's JS allocation reach 0. Rust, GPU and audio allocations aren't
@@ -56,7 +56,7 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
       Given a game (pong, the platformer, the 3D game) or a baked timeline (titles, ts1) after 120 warmup frames
       Then over the next N frames these counters are all 0
         | layer | counter |
-        | JS | JSC heap bytes allocated (the GC log's allocated-since-collection; JSC_logGC or the C API heap stats) |
+        | JS | JS heap bytes allocated (V8's heap statistics; the GC log the engine before V8 wrote is gone) |
         | Rust | a counting #[global_allocator] wrapper: allocations and bytes on the frame threads (main, stage, JS loop) |
         | GPU | wgpu resources created per frame: buffers, textures, bind groups, pipelines |
         | audio | voices and blocks allocated on the mixer thread (the Firewheel core) |
@@ -66,9 +66,9 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
 
   Rule: Phases, in order of the bytes they remove; each is done when its counter reads 0 and render still equals play
     Scenario: Z1 Count every byte (instrument first, change nothing)
-      Then the counting allocator, JSC heap deltas per frame, GPU creation counts and mixer counters land behind
+      Then the counting allocator, JS heap deltas per frame, GPU creation counts and mixer counters land behind
         RAEA_ZEROHEAP=1, with each allocation site attributed: a backtrace sample per site, or the JS allocation
-        profile from JSC's heap snapshot
+        profile from the engine's heap snapshot
       And a table of today's per-frame allocations, by layer and site, is written into this file
 
     Scenario: Z2 Game state as one fixed buffer (the largest: most of the 249 KB/frame)
@@ -91,7 +91,7 @@ Feature: ZeroHeap: a running world allocates nothing; its memory is fixed at loa
 
     Scenario: Z4 The bridge carries no strings
       Then per-frame ops (create, update, remove; today JSON at 0.15-1.7 KB a frame) go through a fixed ring buffer of
-        typed ops in Rust-owned shared memory, which JSC wraps without a copy (JSObjectMakeArrayBufferWithBytesNoCopy);
+        typed ops in Rust-owned shared memory, which V8 wraps without a copy (a backing store shared with Rust);
         the mirror and the ECS read ops in place
       And bevy-react's JSON bridge stays only for edit-time and React-path compositions
       And done: bridge bytes per frame = 0 and Rust allocations from op parsing = 0

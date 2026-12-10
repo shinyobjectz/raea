@@ -17,7 +17,7 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
       (tools/bevy-plugins.sh, sdk/raea/docs/bevy-plugins.md). The release builds raea with the catalog's features
       (tools/release.sh), so the catalog's plugins work in the shipped binary; any other crate needs raea built from
       source. Rust can't be loaded into a running raea: Bevy has no stable ABI.
-    - The app (raea feed, apps/app) is a React page drawn by Blitz in raea's Bevy window, its JS in QuickJS, with a
+    - The app (raea feed, apps/app) is a React page drawn by Blitz in raea's Bevy window, its JS in V8, with a
       Node host for everything privileged (/host/*). The shipped page is one bundle that loads no code of anyone
       else's. In development, blitz/dev.mjs already runs the page's modules through Vite's module runner and pushes
       hot updates into the window (raea:hmr): that is the loader an extension host needs.

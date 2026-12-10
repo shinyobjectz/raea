@@ -8,6 +8,5 @@ Build helpers shared by every crate.
   the register.
 
 - `link-jit.sh`: the linker wrapper `.cargo/config.toml` sets for `aarch64-apple-darwin`. It links normally, then
-  signs the binary with `jit.entitlements`, because JavaScriptCore keeps its JIT off in a binary without the JIT
-  entitlement.
+  signs the binary with `jit.entitlements`, the JIT entitlement V8 needs under the hardened runtime.
 - `jit.entitlements`: that entitlement.

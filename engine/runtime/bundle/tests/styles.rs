@@ -1,6 +1,5 @@
-//! styles.gen.ts's Tailwind compile on whichever JS engine the build has (docs/ports.feature PT2): JavaScriptCore on a
-//! Mac, QuickJS on Linux or with `raea-native/portable`, the same CSS from each. RAEA_CSS_OUT=FILE writes the
-//! module there, to compare one machine's against another's.
+//! styles.gen.ts's Tailwind compile on raea's JS engine (V8), the same CSS on every platform. RAEA_CSS_OUT=FILE writes
+//! the module there, to compare one machine's against another's.
 
 #![cfg(feature = "modules")]
 

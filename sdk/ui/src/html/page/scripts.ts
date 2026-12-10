@@ -70,7 +70,7 @@ export function namedAccess() {
   }
 }
 
-/** Runs one page script; what it threw (its message, which JavaScriptCore's stack leaves out), if it threw. */
+/** Runs one page script; what it threw (its message, which a stack may leave out), if it threw. */
 export async function runScript(s: Script, i: number): Promise<string | undefined> {
   let code = s.text;
   let origin = `inline #${i}`;
@@ -93,7 +93,7 @@ export async function runScript(s: Script, i: number): Promise<string | undefine
   } catch (e) {
     const stack = (e as Error)?.stack ?? "";
     threw = `script ${origin} threw: ${e}`;
-    // V8's stack starts with the message, JavaScriptCore's doesn't
+    // V8's stack starts with the message; another engine's may not
     warn(stack.includes(String(e)) ? `script ${origin} threw: ${stack}` : stack ? `${threw}\n${stack}` : threw);
   }
   // GSAP's ticker on the page clock, its jumps taken whole

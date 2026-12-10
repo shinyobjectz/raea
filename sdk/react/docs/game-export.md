@@ -69,7 +69,7 @@ An export takes 1 to 15 seconds. Most of that is working out the game's sound ma
           AppIcon.icns      with --icon
           game/
             game.json       name, size, fps, frames, responsive, has_3d, sound, master, selftest_keys, assets
-            bundle.js       the game for live play's runtime (JavaScriptCore)
+            bundle.js       the game for live play's runtime (V8)
             media/ assets/ brand/ ...   the gathered files, at their places relative to the edit
         _CodeSignature/
 
@@ -83,7 +83,7 @@ The player finds its game in `../Resources/game`, or in `game/` beside the execu
 `--no-default-features` so the agent sandbox (wsx) and the in-process browser are left out. It runs the same `Live` as
 `raea play` and the legacy app's stage, opened from the prebuilt bundle (`Live::open_bundle`; no bun):
 
-- JavaScriptCore runs the game.
+- V8 runs the game, linked into the player (docs/decisions/one-js-engine.md).
 - Blitz lays out the page and the GPU compositor presents it.
 - Sound goes through the one mixer core (Firewheel), with the stored master applied before the clock starts.
 - 3D goes through raea-render's live engine on Bevy, drawn from each frame's own state.
@@ -159,9 +159,10 @@ The player is the same for every game; a game adds only its bundle (about 90 KB)
 | `--profile game`: fat LTO, `codegen-units = 1`, `panic = "abort"`, symbols stripped (the profile as committed) | **73.9 MB** (8m38s from scratch under load) |
 | raea for comparison (`--release`, default features) | 203.7 MB |
 
-An exported app is 73.6-76.5 MB, and Pong.app zips to 34.0 MB. The player links only system frameworks
-(JavaScriptCore, Metal, QuartzCore, AppKit, AVFoundation, VideoToolbox, CoreAudio, AudioToolbox, CoreText and the
-like); `otool -L` shows nothing else.
+An exported app was 73.6-76.5 MB, and Pong.app zipped to 34.0 MB, measured while the player still used the system's
+JS engine; V8 is linked in statically now, so the player is larger by V8's size and these numbers need measuring
+again. Beyond V8 the player links only system frameworks (Metal, QuartzCore, AppKit, AVFoundation, VideoToolbox,
+CoreAudio, AudioToolbox, CoreText and the like).
 
 With `panic = "abort"`, a panic on any thread ends the game at once instead of unwinding. This drops the unwind tables
 (about 17 MB of `__eh_frame` and `__gcc_except_tab`) along with the landing pads in the code. The self-test still
@@ -179,15 +180,13 @@ Each of these is a feature split across crates other agents own.
 
 ## Limits
 
-- **macOS only, Apple silicon.** The player is a thin arm64 binary and links JavaScriptCore, VideoToolbox,
-  AVFoundation, CoreAudio and Metal from the system; it needs nothing else. A universal binary would need an x86_64
+- **macOS only, Apple silicon.** The player is a thin arm64 binary with V8 linked in; from the system it links
+  VideoToolbox, AVFoundation, CoreAudio and Metal, and it needs nothing else. A universal binary would need an x86_64
   build of the player, joined with `lipo`.
-  - **Windows** would need a JavaScript engine to stand in for JavaScriptCore. The native-call layer already has a V8
-    binding, but the goal is no V8; QuickJS is an alternative. It would also need WASAPI through cpal (cpal already
-    supports it), wgpu on DX12 or Vulkan, Media Foundation or a software decoder in raea-media, and a zip or
-    installer in place of the `.app`.
-  - **Linux** would need the same engine choice, ALSA or PipeWire through cpal, Vulkan, software decoding, and an
-    AppImage or a tarball.
+  - **Windows** has the engine already (V8 builds there). It would need WASAPI through cpal (cpal already supports
+    it), wgpu on DX12 or Vulkan, Media Foundation or a software decoder in raea-media, and a zip or installer in place
+    of the `.app`.
+  - **Linux** would need ALSA or PipeWire through cpal, Vulkan, software decoding, and an AppImage or a tarball.
   - Both would need `export-game --target` to cross-compile the player, or a player built on that OS.
 - **Fonts.** Text uses the engine's bundled faces (Inter, Montserrat and the other aliases) and fonts installed on the
   player's Mac. The live page never fetches from the network, in the dev tree or in an export. A Google family outside
@@ -197,7 +196,7 @@ Each of these is a feature split across crates other agents own.
   in System Settings. To distribute:
   1. Join the Apple Developer Program and use a Developer ID Application certificate.
   2. Sign with `codesign --force --options runtime --timestamp --entitlements game.entitlements -s "Developer ID
-     Application: ..." NAME.app`. JavaScriptCore JITs on macOS, so under the hardened runtime the entitlements need
+     Application: ..." NAME.app`. V8 JITs, so under the hardened runtime the entitlements need
      `com.apple.security.cs.allow-jit`.
   3. Zip with `ditto -c -k --keepParent NAME.app NAME.zip`.
   4. Notarize with `xcrun notarytool submit NAME.zip --keychain-profile ... --wait`.

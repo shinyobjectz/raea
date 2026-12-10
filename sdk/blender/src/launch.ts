@@ -1,6 +1,6 @@
 // Reaching a Blender: a headless one started for the script (launch), a running one with raea's add-on (live), one at
 // a URL, or the one `raea blender run` started (its native call). Node's modules are taken from
-// process.getBuiltinModule, never imported, so raea's own engine (JavaScriptCore or QuickJS, which have none) still bundles this file.
+// process.getBuiltinModule, never imported, so raea's own bundles, which have no Node modules, still take this file.
 import type { Transport } from "./session";
 
 type Proc = {

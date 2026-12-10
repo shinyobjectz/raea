@@ -1,7 +1,7 @@
 #!/bin/sh
 # The Mac linker for raea's crates (.cargo/config.toml): cc links as always, then an executable it made is signed ad hoc
-# with the JIT entitlement, which JavaScriptCore needs before it turns its JIT on (without it every script ran in its
-# interpreter: pong's React work 3.3 ms a frame against 0.5 with the JIT). A failed signing never fails the build.
+# with the JIT entitlement, which V8 needs for its JIT under the hardened runtime (the engine raea had before V8 ran
+# every script in its interpreter without it: pong's React work 3.3 ms a frame against 0.5 with the JIT). A failed signing never fails the build.
 cc "$@" || exit $?
 out=""
 prev=""

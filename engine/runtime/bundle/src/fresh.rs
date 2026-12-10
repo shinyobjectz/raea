@@ -78,7 +78,7 @@ pub fn bundle_entry(entry: &str, out: &Path, extra: &[&str]) -> R<()> {
     }
 }
 
-/// Test files (bun:test style) bundled with the engine's test API and run on its JavaScriptCore: each case a PASS or FAIL line,
+/// Test files (bun:test style) bundled with the engine's test API and run on its V8: each case a PASS or FAIL line,
 /// a summary, and the exit code 1 when any failed. `filter` keeps cases whose full name contains it.
 pub fn bundle_tests(files: &[PathBuf], out: &Path, filter: Option<&str>, extra: &[&str]) -> R<()> {
     let mut entry = String::new();

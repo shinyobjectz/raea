@@ -43,7 +43,7 @@ export default function main() {
   check("frame 10 asked again is the same", w.at(10).count("ball"), 100 * 86, 0);
   check("a query by string column", w.query("ball", [["color", "==", "red"]]).length, 5000, 0);
 
-  // speed: one filter over 100 000 rows, native tables against TypeScript's, in the same (jitless) V8
+  // speed: one filter over 100 000 rows, native tables against TypeScript's, in the same V8
   for (const native of [true, false]) {
     const big = createWorld({ native });
     for (let i = 0; i < 100000; i++) big.spawn("p", { v: i % 1000 });

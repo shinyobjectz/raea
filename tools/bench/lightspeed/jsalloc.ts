@@ -1,6 +1,6 @@
 // What a live bundle's own JS allocates a frame (R1's JS layer, lightspeed Z3), without Bevy or a page: the bundle run
-// in bun's JavaScriptCore with the bridge stubbed, frames handed to it as raea hands them, and the garbage
-// counted from JSC's GC log (BUN_JSC_logGC, as jsheap.sh reads JSC_logGC) between the first and last measured frame.
+// in bun with the bridge stubbed, frames handed to it as raea hands them, and the garbage counted from bun's GC log
+// (BUN_JSC_logGC) between the first and last measured frame. Bun's engine is not raea's (V8), so this is a proxy.
 // Quick and repeatable enough to split a frame's garbage by taking parts of an edit away.
 //   bun tools/bench/lightspeed/jsalloc.ts BUNDLE.js [--frames 3000] [--warm 240] [--from 600] [--live] [--span N] [--set NAME=JSON]
 // BUNDLE is a lite bundle as raea bundles it (RAEA_BUNDLE_CACHE=DIR keeps one in DIR).
@@ -18,7 +18,7 @@ if (!file) {
 }
 
 if (!args.includes("--child")) {
-  // the run, with JSC's GC log on: what each eden collection freed, between the marks
+  // the run, with bun's GC log on: what each eden collection freed, between the marks
   const p = Bun.spawnSync(["bun", import.meta.path, ...args, "--child"], { env: { ...process.env, BUN_JSC_logGC: "1" }, stderr: "pipe", stdout: "pipe" });
   const log = p.stderr.toString() + p.stdout.toString();
   const from = log.indexOf("jsalloc: measuring"), to = log.indexOf("jsalloc: done");

@@ -251,8 +251,8 @@ pub fn transpile(path: &Path, text: String) -> Result<Module, Refusal> {
 }
 
 /// A module (JavaScript or TypeScript, by `url`'s extension) as CommonJS: its imports become `require(...)`, its exports
-/// properties of `exports`, `import()` a promise of `require`. What JavaScriptCore runs, as its C API loads no ES modules
-/// (node.js's require wraps it in a function of exports, require and module). Top-level await
+/// properties of `exports`, `import()` a promise of `require`. What node.js's require runs (it wraps it in a function of exports,
+/// require and module). Top-level await
 /// doesn't fit.
 pub fn to_commonjs(url: &str, text: String) -> Result<String, Refusal> {
     let spec = ModuleSpecifier::parse(url).map_err(|e| Refusal::new(RefusalKind::Unsupported, format!("{url}: {e}"), None, None))?;
@@ -288,8 +288,8 @@ fn json(s: &str) -> String {
 }
 
 /// `text` (a JavaScript module at `url`) with each import specifier `map` gives a new one for replaced: static imports,
-/// re-exports and `import("...")` of a string. What JavaScriptCore's module loader needs, as it resolves relative and
-/// absolute URLs itself but refuses bare names (`react`, an import map's keys) before asking its delegate.
+/// re-exports and `import("...")` of a string. What raea's module loader needs, as it resolves relative and
+/// absolute URLs itself but not bare names (`react`, an import map's keys).
 pub fn rewrite_specifiers(url: &str, text: &str, mut map: impl FnMut(&str) -> Option<String>) -> Result<String, Refusal> {
     use deno_ast::swc::ast::{CallExpr, Callee, ExportAll, Expr, ImportDecl, Lit, NamedExport, Str};
     use deno_ast::swc::ecma_visit::{Visit, VisitWith};

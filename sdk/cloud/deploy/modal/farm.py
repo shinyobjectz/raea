@@ -83,7 +83,7 @@ BUILD = os.environ.get("RAEA_BUILD", "") if os.path.isfile(os.environ.get("RAEA_
 COMMIT = os.environ.get("RAEA_COMMIT", "")
 BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 # The GPUs each kind of job takes, the first Modal has free (tools/bench/gpus.py, 11-17): raea's frames are bound by its CPU
-# (React on QuickJS), so a T4 or an A10 draws them for the least a frame; Cycles gets the most samples a dollar on an
+# (React on its JS engine), so a T4 or an A10 draws them for the least a frame; Cycles gets the most samples a dollar on an
 # L40S or an RTX PRO 6000 (an A100 or H100 has no RT cores: a quarter of that). L4s were scarce (a 254 s start).
 RAEA_GPUS = os.environ.get("RAEA_FARM_RAEA_GPUS", "T4,A10,L4").split(",")
 BLENDER_GPUS = os.environ.get("RAEA_FARM_BLENDER_GPUS", "L40S,RTX-PRO-6000,L4").split(",")

@@ -100,7 +100,7 @@ pub use raea_cli_goal::{GOAL_TS, GOAL_USAGE, gone, goal_ts, render_moment};
 /// The agent shell's own verbs (apps/cli/src/index.ts) this binary runs; the rest come one by one (docs/agent-surfaces.md)
 pub const SHELL: &[&str] = &["init", "cut", "words", "frame", "component", "brand", "library", "show", "clothes", "bug"];
 
-/// One of SHELL's verbs: @raea/cli's handler, run by apps/cli/src/native.ts on raea's JavaScriptCore with Node's core, so the
+/// One of SHELL's verbs: @raea/cli's handler, run by apps/cli/src/native.ts on raea's V8 with Node's core, so the
 /// verb's one source is its TypeScript. native.ts answers the host's ops it needs, and runs this binary for the engine's verbs.
 pub fn shell(args: &[String]) -> R<String> {
     let script = raea_io_home::home().join("apps/cli/src/native.ts");

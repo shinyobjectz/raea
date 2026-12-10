@@ -140,7 +140,7 @@ Since the 0.20 cutover (2026-10-22) seedling 0.8.0 is vendored at vendor/bevy_se
 - **Facts.** tone: MIT, 15.1.22 stable (2025-04-27), with 15.5.57 on `next`; the repo was pushed 2026-10-17.
 - **Why it can't run here.** It is coupled to Web Audio throughout. `TransportClass extends ToneWithContext` and
   builds a `Clock` on the context's `tick`, and `Clock` asserts the context is running. Even its offline rendering
-  is an OfflineAudioContext (Tone/core/clock/Transport.ts, Clock.ts). JavaScriptCore here has no Web Audio, so none
+  is an OfflineAudioContext (Tone/core/clock/Transport.ts, Clock.ts). raea's JS engine has no Web Audio, so none
   of it runs unmodified.
 - **What does port: the whole API surface agents know** (see "Tone.js on the core" and its compatibility table).
   Instruments, effects, channels, the Transport and its schedulers compile to an edit's graph and events, which the

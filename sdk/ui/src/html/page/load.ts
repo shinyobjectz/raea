@@ -113,7 +113,7 @@ wire.on<{ t: number }>("html.seek", ({ t }) => {
 });
 
 S.queue = S.queue.then(load).catch((e) => {
-  // the message on its own: JavaScriptCore's stack leaves it out
+  // the message on its own: an engine's stack may leave it out
   warn(`load: ${e}\n${(e as Error)?.stack ?? ""}`);
   wire.emit("html.ready", { error: (e as Error)?.message ?? String(e), warnings });
 });

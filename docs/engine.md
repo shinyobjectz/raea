@@ -5,7 +5,7 @@ see what is being built and why. Issues about any of it are welcome (CONTRIBUTIN
 
 ## Bevy is the only engine
 
-Bevy schedules, stores and renders everything. React and TypeScript run on JavaScriptCore inside a Bevy app and
+Bevy schedules, stores and renders everything. React and TypeScript run on V8 inside a Bevy app and
 render as Bevy entities and systems. There is no second engine or browser beside it. raea is on Bevy 0.20.
 
 ## Everything Bevy does, from TypeScript

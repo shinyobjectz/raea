@@ -2,7 +2,7 @@
 
 `@raea/shell`: the agent's shell. [just-bash](https://github.com/vercel-labs/just-bash) (Apache-2.0, pinned, used
 unmodified) interprets the bash: pipes, redirections, functions, loops and about 80 text tools, in TypeScript on
-JavaScriptCore. Under it, the filesystem is the project folder and nothing else, and raea's own tools (`raea-render`,
+raea's V8. Under it, the filesystem is the project folder and nothing else, and raea's own tools (`raea-render`,
 `raea`, `sqlite3`, `js-exec`, media verbs) are commands that call the engine natively, in process.
 
 Every command line is one row in `.raea/actions.jsonl`, with the files it read and wrote and their contents kept by

@@ -184,7 +184,7 @@ The workspace is layered, from pure building blocks up to the command.
 | [`engine/gpu/`](gpu) | The one shared GPU device and its telemetry |
 | [`engine/io/`](io) | Decode and encode (VideoToolbox, software codecs, AV1, a muxer), files, network, npm packages, traces |
 | [`engine/systems/`](systems) | Engine systems: layout, canvas, compositing, filters, mixing, speech, ML on ONNX Runtime, footage reading, lighting, contact checks for 3D parts, splats |
-| [`engine/runtime/`](runtime) | Running a composition: the JavaScript engine seam (JavaScriptCore on macOS, QuickJS elsewhere), React and HTML on Bevy, baking, encode, live play |
+| [`engine/runtime/`](runtime) | Running a composition: the JavaScript engine seam (V8), React and HTML on Bevy, baking, encode, live play |
 | [`engine/`](engine) | The renderer (`engine/runtime/render`), the in-process TypeScript bundler, the Bevy plugin catalog, and the `raea` command itself (`apps/cli`) |
 | [`apps/`](apps) | The crates behind the CLI's verbs: check, play, games, media |
 | [`sdk/`](sdk) | `raea`, the TypeScript SDK (`sdk/raea`), its 3D, physics, audio, video and UI packages, the craft guides, and the agent skills |

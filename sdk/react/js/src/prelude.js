@@ -52,7 +52,7 @@
     __raea_flush(JSON.stringify([{ op: "create", id: 2 ** 52 - 1, kind: "div", props: { "data-raea-error": msg.slice(0, 4000) } }]));
   };
   // Number's toLocaleString through one Intl.NumberFormat per locale and options, kept: the spec's toLocaleString(l, o)
-  // is new Intl.NumberFormat(l, o).format(n), and JavaScriptCore made that formatter at every call. A counter a
+  // is new Intl.NumberFormat(l, o).format(n), and the engine raea had then made that formatter at every call. A counter a
   // timeline formats each frame was most of its frame (lightspeed T3: 56% of titles' JS). Same strings, made once
   const numberFormats = new Map();
   const toLocale = Number.prototype.toLocaleString;

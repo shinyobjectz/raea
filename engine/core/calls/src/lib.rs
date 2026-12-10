@@ -1,7 +1,7 @@
 //! raea's native-call registry: every name TypeScript can reach Rust by (`__raea_call(name, json) -> json`), registered
 //! once with the TypeScript types of its arguments and answer by whichever crate implements it. `typescript()` writes
 //! the types the SDK imports, so a call that doesn't exist, or takes the wrong arguments, fails to type-check. It needs
-//! no JS engine: raea-native binds it into JavaScriptCore and seeds it with the shell's own calls.
+//! no JS engine: raea-native binds it into raea's V8 and seeds it with the shell's own calls.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock, RwLock};

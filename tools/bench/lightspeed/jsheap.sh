@@ -7,6 +7,7 @@
 # Each edit is played offscreen with JSC_logGC=1 (no bake: timelines step their JS each frame too) and its GC log read:
 # garbage freed a frame (KB), collections a minute, the worst pause, and JS time a frame (p50, p99). Defaults: the
 # animate fixture, its interpolate twin, titles and pong, and pong's Z3 variants. The medians of RUNS go in the rows.
+# Broken since raea runs V8 (docs/system/broken.tsv B038): JSC_logGC was the old engine's GC log, and V8 writes none.
 . "$(dirname "$0")/lib.sh"
 H=tools/bench/lightspeed/jsheap.sh
 

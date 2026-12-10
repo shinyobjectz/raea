@@ -16,8 +16,8 @@ Feature: The Linux engine, as fast as it can be in the cloud
     | H200 ($4.54)     | 127.0 s | 128.5   | 76.6     | 9.9   | 35.6 | 9.8 s       | 0.160        |
 
   What that says:
-  - On a graphics card the GPU is idle (a wait of 0.01-0.06 ms): a frame is all CPU. React on QuickJS (no JIT; the Mac
-    runs JavaScriptCore at 1.0-1.7 ms for the same frames, docs/rerender.feature RR0) and sync (the page synced and
+  - On a graphics card the GPU is idle (a wait of 0.01-0.06 ms): a frame is all CPU. React on an interpreter (no JIT, until
+    raea moved to V8 on 12-10; the Mac's engine then ran the same frames at 1.0-1.7 ms, docs/rerender.feature RR0) and sync (the page synced and
     drawn and the 3D prepared: RAEA_FRAME_LOG's sync, engine/runtime/export/src/fed.rs) are 83-85% of it, the rest more of the main
     thread's own work (RAEA_TIMES' fed is 98% of the frame on the A10G).
   - So the host's CPU sets the speed, not the card: the L4 loses to the A10G on the CPU side alone, with the same idle
@@ -77,28 +77,16 @@ Feature: The Linux engine, as fast as it can be in the cloud
         | -                 | tools/bench/linux/spans.ts           | 120   | the trace folded into a table: each span's mean ms a frame, ranked, and its share of the frame (bun) |
       Then on the LX1 host the table names at least 90% of the main thread's and the render thread's ms a frame for the
         RR0 film and edit.tsx
-      And the same trace taken on the Windows PC (the same portable path: QuickJS, Vulkan) agrees on the top five spans,
+      And the same trace taken on the Windows PC (the same path: the same JS engine, Vulkan) agrees on the top five spans,
         so a fix can be found on a machine with a sampling profiler (samply) and proven on Linux
 
   Rule: The CPU side of a frame
 
-    @needs:LX1
-    Scenario: LX3. JavaScriptCore on Linux
-      # QuickJS has no JIT: React is 11.6-17.5 ms a frame on Linux, 1.0-1.7 ms on the Mac's JavaScriptCore.
-      # docs/ports.feature left "whether Linux needs another engine" to a number; this is the number.
-      # Checked 11-11: Debian's libjavascriptcoregtk-6.0-1 and -4.1-0 (WebKitGTK 2.50.6, 31 MB each) both export the C
-      # API (JSGlobalContextCreate, JSEvaluateScript, JSObjectMakeFunctionWithCallback, JSValueToNumber,
-      # JSStringCreateWithUTF8CString) beside the GLib one; their licences are LGPL-2+ and LGPL-2.1.
-      Given the plan
-        | crate                 | file                                | lines | job                                                             |
-        | raea-runtime-jsengine | engine/runtime/jsengine/src/jsc_c.rs       | 380   | JavaScriptCore through its C API (JSContextRef, JSEvaluateScript, JSObjectMakeFunctionWithCallback) from libjavascriptcoregtk, loaded at run time, as Engine::Jsc off Apple |
-        | raea-runtime-jsengine | engine/runtime/jsengine/src/lib.rs         | 240   | Engine::default() on Linux: JavaScriptCore when the library loads, QuickJS when it doesn't (said once); BEVY_TSX_ENGINE still picks |
-        | -                     | sdk/cloud/image/Dockerfile          | 75    | libjavascriptcoregtk-6.0-1 in the image                         |
-      Then the licence is cleared first: libjavascriptcoregtk is LGPL-2.1, linked at run time and not shipped in raea's
-        tarball; Shane decides whether that fits before any code
-      And the conformance suite passes 19/19 on it on Linux, and the RR0 film's frames are identical to QuickJS's
-      And on the LX1 host React is at most 3 ms a frame on the RR0 film and edit.tsx's React at most a quarter of today's
-      And ES modules stay where they are: React's thread runs one bundled script; what needs the module loader keeps QuickJS
+    Scenario: LX3. A JIT for React on Linux
+      # React was 11.6-17.5 ms a frame on Linux, on an interpreter, against 1.0-1.7 ms on the Mac's engine then.
+      Then raea runs V8 on every platform (docs/decisions/one-js-engine.md, 12-10), so Linux has the same JIT as the Mac
+      And on the LX1 host React is at most 3 ms a frame on the RR0 film and edit.tsx's React at most a quarter of what
+        it was before V8, measured by the engine lane's E6 (the speed bench's cloud renders, before and after)
 
     @needs:LX2
     Scenario: LX4. The main thread's sync, cut where LX2 points

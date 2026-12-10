@@ -170,7 +170,7 @@ git archive "$ref" sdk/tsconfig.base.json sdk/ui/src sdk/ui/package.json sdk/ui/
   | tar -x -C "$stage/share/raea"
 # a folder copied as it is here (links kept, as rsync -a; tar, since Git's bash on Windows has no rsync)
 copy() { mkdir -p "$2" && tar -C "$(dirname "$1")" --exclude .cache -cf - "$(basename "$1")" | tar -C "$2" -xf -; }
-# styles.gen's Tailwind (raea compiles it on JavaScriptCore: engine/runtime/bundle/src/styles.rs), as installed here
+# styles.gen's Tailwind (raea compiles it on its V8: engine/runtime/bundle/src/styles.rs), as installed here
 copy sdk/react/tw/node_modules/tailwindcss "$stage/share/raea/sdk/react/tw/node_modules"
 # `raea song`'s beat model (Beat This! small0, MIT), copied on first use where raea-perceive reads it
 # (raea_io_home::models: ~/.local/share/raea-models, %LOCALAPPDATA%\raea\models on Windows); every platform since #43

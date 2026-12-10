@@ -236,7 +236,7 @@ export class Session {
   #kick(): void {
     if (this.#scheduled || this.#busy) return;
     this.#scheduled = true;
-    // a microtask (Promise, not queueMicrotask: raea's JavaScriptCore and QuickJS contexts have no web globals)
+    // a microtask (Promise, not queueMicrotask: a bare engine context has no web globals)
     void Promise.resolve().then(() => {
       this.#scheduled = false;
       void this.#pump();

@@ -1,7 +1,7 @@
-// What a bundle expects of its platform before it runs, on any engine (JavaScriptCore, QuickJS): the console, microtasks,
-// timers kept here and run by the host each frame through __ui_timers(now), performance.now, process.env, and the
-// frame number the host sets before it delivers anything in a frame. The host's natives (installed before this runs):
-// __ui_log(level, text), __ui_now() (ms), __ui_flush(json), __ui_emit(name, json), __ui_call(id, name, json).
+// What a bundle expects of its platform before it runs, on raea's V8: the console, microtasks, timers kept here and run
+// by the host each frame through __ui_timers(now), performance.now, process.env, and the frame number the host sets
+// before it delivers anything in a frame. The host's natives (installed before this runs): __ui_log(level, text),
+// __ui_now() (ms), __ui_flush(json), __ui_emit(name, json), __ui_call(id, name, json).
 (() => {
   const g = globalThis;
   const str = (a) => a.map((x) => (x && x.stack) || String(x)).join(" ");
@@ -78,10 +78,8 @@
   g.process = { env: { NODE_ENV: "production" } };
   g.__ui_frame = 0;
   g.__ui_setFrame = (n) => void (g.__ui_frame = n);
-  // Number's toLocaleString through one Intl.NumberFormat per locale and options, kept (JavaScriptCore made a
-  // formatter at every call: a counter formatted each frame was most of its frame). Only where there's an Intl, asked
-  // with `in`: QuickJS's (raea-runtime-jsengine js/intl) is unpacked the first time it's read, and a page that never
-  // formats shouldn't pay for it
+  // Number's toLocaleString through one Intl.NumberFormat per locale and options, kept (the engine raea had before V8
+  // made a formatter at every call: a counter formatted each frame was most of its frame). Only where there's an Intl
   if ("Intl" in globalThis) {
     const formats = new Map();
     const toLocale = Number.prototype.toLocaleString;

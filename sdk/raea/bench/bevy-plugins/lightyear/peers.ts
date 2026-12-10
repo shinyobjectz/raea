@@ -22,7 +22,7 @@ interface Status {
 
 function check(ok: boolean, what: string) {
   if (!ok) {
-    // printed too: a thrown Error's stack in JavaScriptCore leaves its message out
+    // printed too: an engine's stack may leave a thrown Error's message out
     print(`FAIL lightyear peers: ${what}`);
     throw new Error(`lightyear peers: ${what}`);
   }
@@ -37,7 +37,7 @@ function until(peers: BevyApp[], done: () => boolean, most: number, what: string
 }
 
 export default function main() {
-  // a throw's message printed: JavaScriptCore's stack leaves it out
+  // a throw's message printed: an engine's stack may leave it out
   try {
     run();
   } catch (e) {

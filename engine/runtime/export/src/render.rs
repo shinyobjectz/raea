@@ -196,7 +196,7 @@ fn with_exposure(said: String, out: &Path, manifest: Option<&Path>) -> String {
 /// A still past this frame takes the live route (render_bundle_as): the rows to reach it would hold that many scenes.
 const LIVE_PAST: i64 = 3600;
 
-/// A bundled composition rendered by the engine, in this process (the Mac or the iPhone): React on JavaScriptCore inside Bevy steps
+/// A bundled composition rendered by the engine, in this process: React on V8 inside Bevy steps
 /// its Clock; each frame's page goes through Blitz, its <Video> decoded natively, its 3D as rows; the frames become one
 /// raea-render program drawn by raea-render into `out` (.mp4, .png for one frame, a folder of PNGs). `dir` is where relative media resolves. `wanted`: the frames (all when None).
 /// The iPhone's entry, with no command line's flags (render_bundle_as takes them).

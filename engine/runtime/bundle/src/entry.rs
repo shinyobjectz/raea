@@ -93,8 +93,8 @@ const CONF = (() => {{
   const base = {{ width: cfg.width, height: cfg.height, fps: cfg.fps, frames: cfg.durationInFrames }};
   try {{ return JSON.stringify({{ ...base, props: cfg.defaultProps, controls: (cfg as any).controls ?? {{}} }}); }} catch {{ return JSON.stringify(base); }}
 }})();
-// a throw while rendering the composition, caught and put where Rust reads it (settle), with its message (JSC's stack
-// leaves it out) and React's component stack, so the render says what went wrong instead of waiting 20 s for a frame that never commits
+// a throw while rendering the composition, caught and put where Rust reads it (settle), with its message (an engine's stack
+// may leave it out) and React's component stack, so the render says what went wrong instead of waiting 20 s for a frame that never commits
 class Catch extends Component<{{ children?: any }}, {{ err: string | null }}> {{
   state = {{ err: null as string | null }};
   static getDerivedStateFromError(e: any) {{ return {{ err: (e && e.message ? (e.name || "Error") + ": " + e.message + (e.stack ? "\n" + e.stack : "") : String(e)) }}; }}

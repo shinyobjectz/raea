@@ -106,8 +106,9 @@ Feature: Render memory: a realistic set renders well under 16 GB
       are each given a number
     And after RM5 to RM10 (tools/memprobe/heapseq.sh, r109's sequence mid-render; holders.py) what is over 250 MB stays
       for a reason: MetalFX's denoising scaler 317 MB (Apple's framework, made once a view, the denoiser's own
-      working memory); JavaScriptCore's heap 300 MB in a still, up to 870 MB mid-sequence (the composition's live
-      objects; collecting after every frame, RAEA_JSC_EDEN=1, frees the small heap later but not the peak); the
+      working memory); the JS engine's heap 300 MB in a still, up to 870 MB mid-sequence (the composition's live
+      objects, on the engine raea had before V8; collecting after every frame freed the small heap later but not the
+      peak); the
       contact check's solids 366 MB (RM10, every part in view the whole shot); wgpu's Metal command encoding
       250-360 MB in the first frames (inside wgpu-hal). Gone from the list: Manifold's solids (2.4 GB, RM5's cache),
       the shape text (977 MB of clones, RM8 and the store), the names cache (297 MB, RM8)
@@ -163,8 +164,8 @@ Feature: Render memory: a realistic set renders well under 16 GB
       capacity: about 366 MB where there were 1,272, the findings the same (the crate's 18 tests)
 
   Still open (11-26): a transient 1 GB of heap inside the first frame (after "resources prepared", gone within 10 s)
-  sets the warm sequence's footprint peak (6.5 GB at about 49 s); JavaScriptCore collecting after every frame
-  (RAEA_JSC_EDEN=1, RAEA_JSC_RELEASE_S=1) flattens the small heap later (990 to 330 MB) but not that peak. The GPU's
+  sets the warm sequence's footprint peak (6.5 GB at about 49 s); the JS engine collecting after every frame
+  (the engine raea had before V8) flattened the small heap later (990 to 330 MB) but not that peak. The GPU's
   2.6 GB: 282 MB of images, 455 MB of meshes, the rest Solari's and the views' own buffers and MetalFX.
 
   Rule: speed and quality are measured beside memory

@@ -4,7 +4,7 @@ use crate::cli::*;
 
 #[test]
 fn shell_runs() {
-    // apps/cli's handler loads and answers on raea's JavaScriptCore (component list is the shell's own, no host step);
+    // apps/cli's handler loads and answers on raea's V8 (component list is the shell's own, no host step);
     // `raea help` lists SHELL's verbs (help_lists_every_verb)
     let components = shell(&["component".to_string(), "list".to_string()]).unwrap();
     assert!(components.contains("captions") && components.contains("into components/reel/"), "{components}");

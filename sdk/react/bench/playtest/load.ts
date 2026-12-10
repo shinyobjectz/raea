@@ -1,4 +1,4 @@
-// Loads a game's edit.tsx headlessly in Bun (JavaScriptCore) and returns its `playtest` export (sdk/raea/src/games.ts).
+// Loads a game's edit.tsx headlessly in Bun and returns its `playtest` export (sdk/raea/src/games.ts).
 // raea resolves to the SDK's source and React to the SDK's copy, as the engine's bundle points them; nothing
 // renders: the bot only calls the pure fold. Step arithmetic is IEEE doubles in any engine, and the engine's render of
 // the bot's input log is the check that the two agree (run.ts --render).

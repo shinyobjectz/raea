@@ -9,7 +9,8 @@
 #          F2 work p99 and p99.9, F3 missed frames, F6 hitches (frames past
 #          the first second over 2 ms)
 #   gc     pong again with JSC_logGC=1 (lib.jq's gc parse): R2 collections a minute and the worst pause, R1's JS layer as
-#          the garbage freed a frame (the other layers aren't counted yet: ZeroHeap Z1)
+#          the garbage freed a frame (the other layers aren't counted yet: ZeroHeap Z1). Broken since raea runs V8
+#          (docs/system/broken.tsv B038): JSC_logGC was the old engine's GC log, and V8 writes none
 #   scrub  60 shuffled seeks of ts1 (1080x1920) and k4 (4K) from their bakes (play --scrub, as
 #          sdk/react/bench/video/gate.sh): F4 scrub p99
 . "$(dirname "$0")/lib.sh"
@@ -93,7 +94,7 @@ gc() {
   local r2 r1
   r2=$(echo "$detail" | LS_JQ -c 'include "lib"; "\(.per_minute | pyf)/min (max pause \(if .collections > 0 then .pause_max_ms | pyf else "0" end) ms)"')
   r1=$(echo "$detail" | LS_JQ -c 'include "lib"; "JS \(.freed_kb_per_frame | pyf) KB/frame"')
-  record R2 "$r2" "JSC collections, pong" "$detail" $H
+  record R2 "$r2" "JS collections, pong" "$detail" $H
   record R1 "$r1" "garbage a frame, pong (JS layer; others uncounted)" "$detail" $H
 }
 

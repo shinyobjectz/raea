@@ -209,7 +209,7 @@ pub unsafe extern "C" fn wsx_free(p: *mut c_char) {
     }
 }
 
-/// The sandbox's commands in raea's native-call registry (raea-core-calls), so TypeScript on raea's JavaScriptCore (just-bash's commands, the agent's
+/// The sandbox's commands in raea's native-call registry (raea-core-calls), so TypeScript on raea's V8 (just-bash's commands, the agent's
 /// tools) runs them through the same `__raea_call` as everything else: `wsx.run` runs one tool in `project` (only that
 /// folder visible) under fuel and memory limits and answers its action row's facts; `wsx.tools` lists the tools.
 pub fn register(sandbox: Sandbox, project: std::path::PathBuf) {

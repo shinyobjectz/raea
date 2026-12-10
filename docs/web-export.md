@@ -4,7 +4,7 @@ A raea game, played in a browser tab: the same edit.tsx, the same fold, the same
 
 ## The shape of it
 
-On the Mac a game runs as React inside JavaScriptCore, its page painted by Blitz and its 3D drawn by raea-render's engine on
+On the Mac a game runs as React inside V8, its page painted by Blitz and its 3D drawn by raea-render's engine on
 Bevy, both on the GPU. In a browser most of that is already there:
 
 - **React runs in the browser's own JavaScript engine.** The game's bundle is a normal React app; its page (titles,

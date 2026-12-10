@@ -1,5 +1,5 @@
-// The platform a React app leans on beyond the DOM (docs/ts-native.feature P17), for the engines raea-runtime-js runs a bundle
-// on (JavaScriptCore's bare JSContext and QuickJS have the language and Intl, and none of the web's APIs): each global
+// The platform a React app leans on beyond the DOM (docs/ts-native.feature P17), for the engine raea-runtime-js runs a
+// bundle on (V8's bare context has the language and Intl, and none of the web's APIs): each global
 // is installed only where the engine has none, so a host that has the real one (bun in tests, a browser) keeps it.
 //
 //   pure JS, as Chrome behaves:  DOMException, Event/EventTarget (until the DOM layer's replace them), AbortController

@@ -6,8 +6,8 @@ and no Node: everything it needs to build and run the app is inside raea. Three 
 
 - **A. Bun's build crates in raea**: transpile, resolve, bundle and CSS in-process (replacing the 7 places raea
   starts the `bun` CLI), and a Vite app's config honoured.
-- **B. Bun's runtime as raea's JS engine (an evaluation, Shane decides)**: bun_jsc + bun_runtime in place of the
-  system JavaScriptCore, measured; and Vite itself run on it.
+- **B. Bun's runtime as raea's JS engine**: closed on 2026-12-10, when raea moved to V8 everywhere
+  (docs/decisions/one-js-engine.md). Its evaluation is in git history.
 - **C. The page engine's 11 DOM gaps** (jetway-f2's list from rendering Jetflow), each with a fixture and a gate.
 
 Performance and allocation work stays lightspeed's (docs/lightspeed.feature: Z4, R7 and the rest); nothing here
@@ -17,23 +17,22 @@ changes [profile.game], sdk/react/js/lite or the bridge without asking it first.
 
 - Bun 1.4 (August 2026) is Rust: a Cargo workspace of ~127 crates. Build side: bun_transpiler, bun_js_parser,
   bun_js_printer, bun_ast, bun_resolver, bun_bundler, bun_css, bun_sourcemap. Runtime: bun_jsc (bindings to Bun's
-  JavaScriptCore build), bun_runtime, bun_event_loop, bun_http and others. Each area keeps its JavaScriptCore glue in
-  a separate `*_jsc` crate (bun_css / bun_css_jsc, bun_bundler / bun_bundler_jsc), so the build crates may not need
-  JavaScriptCore at all (to be confirmed, A0).
+  JS engine), bun_runtime, bun_event_loop, bun_http and others. Each area keeps its engine glue in a separate
+  `*_jsc` crate (bun_css / bun_css_jsc, bun_bundler / bun_bundler_jsc), so the build crates may not need the engine
+  at all (confirmed, A0).
 - The crates aren't on crates.io; the workspace calls them internal parts of one binary. raea would take them by git
   at a pinned commit and expect their APIs to move.
-- Licensing (Bun's LICENSE.md): Bun's code is MIT. It statically links JavaScriptCore and WebCore, LGPL-2, so a
-  program that links them must be available in a form users can relink (object files). That matters for B only, and
-  for every exported game if B ships.
+- Licensing (Bun's LICENSE.md): Bun's code is MIT. Its runtime statically links WebKit's engine and WebCore,
+  LGPL-2; that mattered for B only.
 - raea already runs Bun 1.4.2 as a CLI (bundle_composition, the session bundler, void's host, workspace and brain).
-- raea's page engine is Blitz (HTML/CSS on Servo's Stylo, Taffy, Parley) with the system JavaScriptCore and a small
+- raea's page engine is Blitz (HTML/CSS on Servo's Stylo, Taffy, Parley) with raea's JS engine and a small
   hand-written web layer (engine/html/vendor/blitz-v8-script/src/js: bootstrap.js, geometry.js, web.js; engine/html/src/
   gsap_shim.js for the page path). It has no streams, IntersectionObserver, MutationObserver or ResizeObserver beyond
   stubs, and no Web Animations API.
-- Measured today: titles' frames run ~50 us a frame on the system JavaScriptCore and ~13 us on bun's (T3); Stylo's
+- Measured then: titles' frames ran ~50 us a frame on the system engine raea had then and ~13 us on bun's (T3); Stylo's
   CSS animation engine is already in raea and seekable (blitz-dom/src/stylo.rs seek_animation).
 
-## A0 and B0: what we found (2026-10-19, Bun 91e7e3b1)
+## A0: what we found (2026-10-19, Bun 91e7e3b1)
 
 **A0, the build crates.**
 - None of bun_transpiler, bun_js_parser, bun_js_printer, bun_ast, bun_resolver, bun_css, bun_bundler or
@@ -56,25 +55,12 @@ changes [profile.game], sdk/react/js/lite or the bridge without asking it first.
 - iOS: not in Bun's targets; bun_core stops at its OperatingSystem enum. A port means 276 macOS-only cfgs across 24
   files: mechanical but a patch to carry. The alternative: the iPhone keeps raea-modules (swc, built for it) and the
   Mac uses Bun's crates.
-- Bun's bundler plugins are JS (run by JavaScriptCore through the runtime). Without the runtime, raea's Z3 compile
+- Bun's bundler plugins are JS (run by Bun's engine through the runtime). Without the runtime, raea's Z3 compile
   (react/js/lite/compile.ts, a JS plugin) becomes a pass before bundling: run in raea's JS engine over the work
   folder, or ported onto Bun's own parser.
 - Shape: a `raea-bun` crate built on Bun's nightly as a static library with a C API (transpile, resolve, bundle,
   CSS), the stubs, the helpers and the C libraries in it; raea links it and stays on stable.
 
-**B0, the runtime.**
-- Bun's JavaScriptCore is a prebuilt download pinned by commit (oven-sh/WebKit releases, 87ee10da): macOS arm64
-  and amd64 only, 156 MB compressed (LTO). No iOS build exists; an iOS one would mean building WebKit for iOS, where
-  apps may not JIT anyway, so it would run interpreted, as the system JavaScriptCore does there: no speed gain on iOS.
-- Size: Bun 1.4.2 is 61.9 MB, most of it JavaScriptCore and WebCore. Expect tens of MB added to any binary that
-  links it (R7: not the exported player, by default).
-- Offline builds: the prebuilt tarball can be cached once per pinned commit; building WebKit from source is hours.
-- LGPL-2: a binary that links Bun's JavaScriptCore statically must be available in relinkable form (object files),
-  per Bun's own LICENSE.md; linking it as a dynamic library instead satisfies that more simply. Shane's call, with
-  legal advice, before anything ships with it.
-
-So for B3: B is possible on macOS only (void, raea), and buys speed (T3) and web APIs there; the iPhone and
-the exported player stay on the system JavaScriptCore.
 
 ## A1 on Rolldown instead (2026-10-19; Shane's call still open)
 
@@ -113,7 +99,7 @@ reads as planned for Bun until Shane decides.
   Baked play is byte-identical to bun's (48 of 48), and pong's live bundle takes 21 ms against 62-66. Rust
   allocations are identical. JS garbage is within run-to-run spread except pong-view, maybe ~1 KB a frame worse
   (unresolved).
-- A5 step 1 (b5de295): void's Tailwind compiles in process on raea's JavaScriptCore (raea-native js-exec running
+- A5 step 1 (b5de295): void's Tailwind compiles in process on raea's JS engine (raea-native js-exec running
   tailwindcss 4.3.3's compile(); Rust walks the project and reads the stylesheets), byte-identical to bun's
   tw/project.ts on three projects. Left in A5: Tailwind from a Vite app's own CSS entry (`@import "tailwindcss"`
   in a CSS file the bundle imports: the A2 plugin calling the same compile), which needs the bundler decision.
@@ -127,7 +113,7 @@ reads as planned for Bun until Shane decides.
 
 | step | what | done when |
 |---|---|---|
-| A0 | Feasibility, a day: build bun_transpiler, bun_resolver, bun_css, bun_bundler from git in a scratch crate; list what each pulls in (bun_jsc, boringssl, mimalloc?); build them for aarch64-apple-ios; read their entry points | a note: which crates build without JavaScriptCore, on macOS and iOS, and the API to call |
+| A0 | Feasibility, a day: build bun_transpiler, bun_resolver, bun_css, bun_bundler from git in a scratch crate; list what each pulls in (bun_jsc, boringssl, mimalloc?); build them for aarch64-apple-ios; read their entry points | a note: which crates build without the engine, on macOS and iOS, and the API to call |
 | A1 | Transpile and resolve in-process: TS/TSX/JSX through bun_transpiler (React's automatic runtime, as today), imports through bun_resolver (tsconfig `paths`, package `exports`, extra module folders) | raea bundles pong, titles and the timelines with no `bun` process, bundles byte-identical or render-identical to the CLI's (replay, check.sh 1.000000) |
 | A2 | CSS: `import "./x.css"`, CSS modules, nesting, through bun_css; the CSS a bundle imports reaches the page | a fixture with CSS imports and a module renders as Chrome does |
 | A3 | Replace the CLI everywhere: bundle_composition and the lite bundle (react/js/lite/build.ts and serve.ts become calls into the crates; the Z3 JSX compile stays as a transform pass), void's host, workspace and brain | `rg 'Command::new\("bun"\)'` finds nothing; void's edit-to-swap no slower (33-61 ms); every gate passes |
@@ -136,16 +122,6 @@ reads as planned for Bun until Shane decides.
 
 Not covered by A: a Vite app's own JS plugins beyond React and Tailwind. They run only if B's step B4 works (Vite on
 an embedded runtime); otherwise such an app builds with its own Vite outside raea and raea renders the output.
-
-## B. Bun's runtime as raea's JS engine (an evaluation; Shane decides)
-
-| step | what | done when |
-|---|---|---|
-| B0 | Feasibility: bun_jsc and bun_runtime built into a scratch raea binary on macOS; on iOS (JIT isn't allowed there for apps: does Bun's JavaScriptCore build run interpreted?); WebKit fork's build offline (prebuilt libraries?); the LGPL plan (object-file distribution for raea and every exported game) | a note with yes/no on each and the binary size added |
-| B1 | Behind a flag: raea's JS host (engine/runtime/react/src/lib.rs js_thread_jsc, the page engine's script layer) on bun_jsc instead of the system framework | pong, titles and a page render identically (replay, check.sh, parity corpus unchanged) |
-| B2 | Measure as lightspeed's rows do: T3 (check.sh titles, incremental and full bake; the logged lever is ~4x a JS frame, ~50 against ~13 us), R1/R2 (jsheap.sh on pong's three fixtures: another JavaScriptCore changes its garbage too), F5, R7 (player size), and which of the missing web APIs bun_runtime brings (streams, AbortController, text streams, fetch, Blob, URL) | a table for Shane: speed, size, coverage, licence |
-| B3 | Shane's decision: ship B (raea's engine is Bun's JavaScriptCore everywhere it's allowed), keep it for authoring only, or drop it. Default for the exported game player: it keeps the system JavaScriptCore (R7: every byte in the player counts against 65 MB, and a vendored WebKit is many times what R7's splits save), unless the bytes are counted and accepted | decided |
-| B4 | Vite itself on the embedded runtime: `vite build` (Rolldown, plugins and all) run inside raea, no Node | a Vite app with a non-trivial plugin builds in raea as `vite build` does under Node |
 
 ## C. The page engine's 11 DOM gaps
 
@@ -162,7 +138,7 @@ from in brackets.
 | # | gap | fix | where |
 |---|---|---|---|
 | C0 | (cross-cutting) time | Every clock a page reads advances with the frame being rendered, in renders and in play: Date.now, performance.now, timers, requestAnimationFrame, CSS animations and transitions, Web Animations. The base #8 and #9 sit on | engine timers (blitz-v8-script runtime.rs, timers.rs), the page path's seek (engine/html/src, __timelines) |
-| 1 | streams: ReadableStream, WritableStream, TransformStream, TextEncoderStream, TextDecoderStream | from bun_runtime if B ships; otherwise WebKit's JS-builtin streams (made for JavaScriptCore) or the WHATWG reference implementation in the web layer | blitz-v8-script/src/js |
+| 1 | streams: ReadableStream, WritableStream, TransformStream, TextEncoderStream, TextDecoderStream | the WHATWG reference implementation in the web layer | blitz-v8-script/src/js |
 | 2 | no HashChangeEvent | an Event subclass, and hashchange fired on history changes | web.js |
 | 3 | no PublicKeyCredential | a stub that reports the feature unsupported (isUserVerifyingPlatformAuthenticatorAvailable resolves false) | web.js |
 | 4 | IntersectionObserver missing or never fires | native: intersections computed from Blitz's layout after each frame's layout, callbacks delivered before paint, deterministic per frame (after #6, so transformed boxes are right) [W3C polyfill as a stopgap] | blitz-dom + web layer |
@@ -198,20 +174,18 @@ one of jetway's stubs removed.
 
 ## Order
 
-1. A0 and B0 together (a few days): what builds, where, at what size, under what licence. Shane decides B's scope then.
+1. A0 (a few days): what builds, where, at what size, under what licence.
 2. A1 to A3: Bun out of raea's process list. Meanwhile C0, #5, #2, #3, #8, #11 (small, independent).
 3. A4, A5: Jetflow's components into a composition. Meanwhile #6, #7, then #4, #9, #10, #1.
-4. B1 to B4, if Shane says go after B0.
 
 The finish line: Jetflow's tutorial video built and rendered by raea alone (no Bun CLI, no Node), its components mixed
 into a raea timeline, and none of jetway's stubs.
 
 ## Owners and files
 
-- A and B: the orchestrator. Touches engine/runtime/react/src/scene.rs (bundling), react/js/lite/build.ts and serve.ts, void's host,
+- A: the orchestrator. Touches engine/runtime/react/src/scene.rs (bundling), react/js/lite/build.ts and serve.ts, void's host,
   workspace and brain, a new crate for the Bun build pieces.
 - C: the orchestrator (Shane asked for it directly, 2026-10-19); its files went with engine/html (see C's status).
 - lightspeed: performance; consulted before any change to sdk/react/js/lite, the bridge or [profile.game]. Z4 builds
-  on JavaScriptCore's C API (JSObjectMakeArrayBufferWithBytesNoCopy for its op ring): if B changes the API the host
-  calls, lightspeed hears first. Its files in flight (2026-10-19): media (soft audio / h264 split), raea-render's h264 gates,
+  on the JS engine's shared buffers (its op ring): a change to the API the host calls goes past lightspeed first. Its files in flight (2026-10-19): media (soft audio / h264 split), raea-render's h264 gates,
   the Cargo feature lists of react, mixer, void and sdk/react/ios, engine/runtime/react/src/zeroheap.rs, lib.rs and play.rs.

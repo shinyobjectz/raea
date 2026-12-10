@@ -8,7 +8,7 @@ import { print } from "raea/native";
 import { avian } from "raea/plugins/avian";
 
 export default function main() {
-  // a throw's message printed: JavaScriptCore's stack leaves it out
+  // a throw's message printed: an engine's stack may leave it out
   try {
     run();
   } catch (e) {

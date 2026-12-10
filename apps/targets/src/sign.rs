@@ -2,7 +2,7 @@
 //! RAEA_SIGN_IDENTITY) is a codesign identity, e.g. "Developer ID Application: NAME (TEAM)", found in RAEA_SIGN_KEYCHAIN
 //! when that's set (the caller unlocks it); `--notarize PROFILE` is a notarytool keychain profile (`xcrun notarytool
 //! store-credentials PROFILE ...`, once). With an identity, each Mach-O inside the app and then the app are signed with
-//! the hardened runtime, a timestamp and JavaScriptCore's JIT entitlement; with none it's signed ad hoc, and says so.
+//! the hardened runtime, a timestamp and the JIT entitlement V8 needs; with none it's signed ad hoc, and says so.
 //! Nothing here names any one developer: raea's own builds pass theirs by the environment.
 
 use std::path::{Path, PathBuf};

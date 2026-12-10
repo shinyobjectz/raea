@@ -89,9 +89,9 @@ fn rss_kb() -> u64 {
 }
 
 /// This process's resident size and, of it, the reusable pages, in KB (task_info's TASK_VM_INFO, what `ps` reads; no
-/// process spawned each second). Reusable pages are ones an allocator freed with MADV_FREE_REUSABLE, as JavaScriptCore's
-/// libpas does when it returns its free pages: they stay resident, so counted in RSS, until the kernel wants them, and
-/// are in no footprint. A live game's RSS crept 2-4 MB in 4 minutes with all of it there (vmmap: "WebKit Malloc").
+/// process spawned each second). Reusable pages are ones an allocator freed with MADV_FREE_REUSABLE (macOS's
+/// malloc, and WebKit's libpas, do when they return free pages): they stay resident, so counted in RSS, until the kernel
+/// wants them, and are in no footprint. A live game's RSS once crept 2-4 MB in 4 minutes with all of it there.
 fn vm_kb() -> (u64, u64) {
     #[cfg(target_os = "macos")]
     unsafe {

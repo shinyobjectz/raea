@@ -5,7 +5,7 @@
 //! or the shot first, unmeasured, so what keeps a past has its own), and what a frame costs. The numbers go to
 //! DIR/report.json and a table.
 //!
-//! A scene in SCENES.json: { "name", "dir" (its project, where its renders run; ~ is the home folder), "file" (in dir),
+//! A scene in SCENES.json: { "name", "dir" (its project, where its renders run; ~ is the home folder, and a relative one the scenes file's folder), "file" (in dir),
 //! "composition", "stills": [frame, ...], "shot": [first, last] (optional; a few frames are enough, each is
 //! path-traced), "spp": N (optional: its reference's samples a pixel, in place of --spp), "reference": false (optional: its
 //! reference can't be made yet, and why, in "why"), "live": true (optional: `raea play FILE` plays this composition,
@@ -13,6 +13,7 @@
 //! live stage, 1920x1080 by default) }.
 
 pub mod metric;
+mod cost;
 mod kinds;
 pub mod steady;
 
@@ -85,7 +86,10 @@ pub fn scenes(path: &Path) -> R<Vec<Scene>> {
             let live = if s["live"] == json!(true) { Ok(()) } else { Err(s["live_why"].as_str().unwrap_or("not asked").to_string()) };
             let size = frames("size").filter(|f| f.len() == 2).map_or((1920, 1080), |f| (f[0], f[1]));
             let spp = s["spp"].as_u64().map(|n| n.max(1) as u32);
-            Ok(Scene { name: text("name")?, dir: home(&text("dir")?), file: text("file")?, composition: text("composition")?, stills: frames("stills").unwrap_or_default(), shot, reference, live, size, spp })
+            // a dir that isn't absolute or ~ is the scenes file's own folder's (the built rooms beside it)
+            let dir = home(&text("dir")?);
+            let dir = if dir.is_relative() { path.parent().unwrap_or(Path::new(".")).join(dir) } else { dir };
+            Ok(Scene { name: text("name")?, dir, file: text("file")?, composition: text("composition")?, stills: frames("stills").unwrap_or_default(), shot, reference, live, size, spp })
         })
         .collect()
 }
@@ -95,6 +99,7 @@ pub fn scenes(path: &Path) -> R<Vec<Scene>> {
 fn render(scene: &Scene, path: &str, spp: u32, at: &[i64], out: &Path) -> R<f64> {
     let mut env = switches(path);
     env.push(("RAEA_LIGHT_SPP", spp.to_string()));
+    env.extend(cost::traced(out));
     render_with(scene, path, &env, at, out)
 }
 
@@ -228,9 +233,14 @@ pub fn reference(scene: &Scene, spp: u32, at: &[i64], dir: &Path, fresh: bool) -
     } else {
         let s = render(scene, "pathtracer", spp, at, dir)?;
         std::fs::write(dir.join("made.json"), made.to_string()).map_err(|e| e.to_string())?;
-        json!({ "spp": spp, "seconds_a_frame": round(s as f32 / at.len().max(1) as f32, 10.0) })
+        json!({ "spp": spp, "seconds_a_frame": round(s as f32 / at.len().max(1) as f32, 10.0), "secs": s, "cost": cost::read(dir) })
     };
-    Ok((frames(dir, 0..at.len())?, how))
+    let got = frames(dir, 0..at.len())?;
+    let mut how = how;
+    if let (Some(s), Some(f)) = (how["secs"].as_f64(), got.first()) {
+        how["msamples_s"] = json!(cost::msamples(f.w, f.h, spp, at.len(), s));
+    }
+    Ok((got, how))
 }
 
 /// One scene: its reference stills and shot (kept as `reference` says), then each path's stills and shot against them,
@@ -263,10 +273,12 @@ fn check(scene: &Scene, paths: &[String], spp: u32, out: &Path, fresh: bool) -> 
         let dir = root.join(path);
         let (all, place) = with_before(&scene.stills);
         let secs = render(scene, path, 1, &all, &dir)?;
-        let mut r = json!({ "seconds_a_still": round(secs as f32 / all.len().max(1) as f32, 100.0) });
+        let mut r = json!({ "seconds_a_still": round(secs as f32 / all.len().max(1) as f32, 100.0), "cost": cost::read(&dir) });
         if let Some(refs) = &reference {
             let got = frames(&dir, place)?;
-            let d: Vec<metric::Distance> = got.iter().zip(refs).map(|(a, b)| metric::distance(a, b)).collect::<R<_>>()?;
+            r["msamples_s"] = json!(got.first().and_then(|f| cost::msamples(f.w, f.h, 1, all.len(), secs)));
+            let (e, d): (Vec<f32>, Vec<metric::Distance>) = got.iter().zip(refs).map(|(a, b)| Ok((metric::rmse(a, b)?, metric::distance(a, b)?))).collect::<R<Vec<_>>>()?.into_iter().unzip();
+            r["rmse"] = json!(round(e.iter().sum::<f32>() / e.len().max(1) as f32, 1000.0));
             let n = d.len().max(1) as f32;
             r["mean_stops"] = json!(round(d.iter().map(|x| x.mean).sum::<f32>() / n, 1000.0));
             r["bias_stops"] = json!(round(d.iter().map(|x| x.bias).sum::<f32>() / n, 1000.0));
@@ -305,7 +317,7 @@ fn check(scene: &Scene, paths: &[String], spp: u32, out: &Path, fresh: bool) -> 
 
 /// The table a person reads: a line a scene and path.
 fn table(reports: &[Value]) -> String {
-    let mut s = format!("{:<18} {:<9} {:>7} {:>7} {:>7} {:>8} {:>7} {:>8} {:>8} {:>8}\n", "scene", "path", "mean", "bias", "worst", "flicker", "raw", "s/still", "live ms", "gi gpu");
+    let mut s = format!("{:<18} {:<9} {:>7} {:>7} {:>7} {:>8} {:>7} {:>8} {:>8} {:>8} {:>7} {:>8}\n", "scene", "path", "mean", "bias", "worst", "flicker", "raw", "s/still", "live ms", "gi gpu", "rmse", "peak MB");
     for r in reports {
         let name = r["name"].as_str().unwrap_or("");
         let Some(paths) = r["paths"].as_object() else { continue };
@@ -315,7 +327,8 @@ fn table(reports: &[Value]) -> String {
             // the cache's passes and the screen's (its probes, their filter, the screen), each a median
             let g = &v["live"]["full"]["gi"];
             let gi = g["gpu_ms_p50"].as_f64().map_or("-".to_string(), |x| format!("{:.2}", x + g["screen_ms_p50"].as_f64().unwrap_or(0.0)));
-            s += &format!("{name:<18} {p:<9} {:>7} {:>7} {:>7} {:>8} {:>7} {:>8} {:>8} {gi:>8}\n", f("mean_stops"), f("bias_stops"), f("worst_tile_stops"), f("flicker_stops"), f("flicker_raw"), f("seconds_a_still"), ms("full"));
+            let mb = v["cost"]["peak_footprint_mb"].as_f64().map_or("-".to_string(), |x| format!("{x:.0}"));
+            s += &format!("{name:<18} {p:<9} {:>7} {:>7} {:>7} {:>8} {:>7} {:>8} {:>8} {gi:>8} {:>7} {mb:>8}\n", f("mean_stops"), f("bias_stops"), f("worst_tile_stops"), f("flicker_stops"), f("flicker_raw"), f("seconds_a_still"), ms("full"), f("rmse"));
         }
         if r["reference"]["made"] == json!(false) {
             s += &format!("{name:<18} (no reference: {})\n", r["reference"]["why"].as_str().unwrap_or(""));

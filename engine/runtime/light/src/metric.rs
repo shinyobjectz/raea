@@ -181,3 +181,16 @@ mod tests {
         assert!(error_flicker(&truth, &still).unwrap().unwrap() > 0.9);
     }
 }
+
+/// A frame's pixel-by-pixel error against its reference, as a share of the reference's mean light: the root mean square
+/// of the linear luminance difference over the reference's mean (renderer R0). Unlike the stops, which compare blocks,
+/// this counts noise: the grain a path leaves that its reference's samples averaged away.
+pub fn rmse(a: &Luma, reference: &Luma) -> Result<f32, String> {
+    if (a.w, a.h) != (reference.w, reference.h) {
+        return Err(format!("sizes differ: {}x{} against the reference's {}x{}", a.w, a.h, reference.w, reference.h));
+    }
+    let n = a.y.len().max(1) as f64;
+    let sq: f64 = a.y.iter().zip(&reference.y).map(|(&p, &r)| ((p - r) as f64).powi(2)).sum();
+    let mean = reference.y.iter().map(|&r| r as f64).sum::<f64>() / n;
+    Ok(((sq / n).sqrt() / mean.max(FLOOR as f64)) as f32)
+}

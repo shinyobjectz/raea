@@ -88,6 +88,92 @@
       ],
       "live_why": "raea play runs a file's first composition, and v3/film.tsx's isn't the wide shot",
       "spp": 512
+    },
+    {
+      "name": "whiteout-room",
+      "dir": "~/Documents/raea/raea/projects/whiteout",
+      "file": "compositions/bench.tsx",
+      "composition": "bench-room",
+      "stills": [
+        30,
+        120
+      ],
+      "shot": [
+        120,
+        124
+      ],
+      "spp": 512,
+      "live": true,
+      "about": "the trailer room: small ceiling panels, dim, the bodycam (renderer R0)"
+    },
+    {
+      "name": "whiteout-drive",
+      "dir": "~/Documents/raea/raea/projects/whiteout",
+      "file": "compositions/bench.tsx",
+      "composition": "bench-drive",
+      "stills": [
+        30,
+        120
+      ],
+      "shot": [
+        120,
+        124
+      ],
+      "spp": 256,
+      "live": false,
+      "live_why": "play plays bench.tsx's first composition, the room",
+      "about": "the truck's chase view in the overcast, snow falling (renderer R0)"
+    },
+    {
+      "name": "whiteout-snow",
+      "dir": "~/Documents/raea/raea/projects/whiteout",
+      "file": "compositions/bench.tsx",
+      "composition": "bench-snow",
+      "stills": [
+        30,
+        120
+      ],
+      "shot": [
+        120,
+        124
+      ],
+      "spp": 256,
+      "live": false,
+      "live_why": "play plays bench.tsx's first composition, the room",
+      "about": "on foot outside, the truck and trailer in the overcast (renderer R0)"
+    },
+    {
+      "name": "lightbench-room",
+      "dir": ".",
+      "file": "rooms.tsx",
+      "composition": "lightbench-room",
+      "stills": [
+        5
+      ],
+      "shot": [
+        5,
+        9
+      ],
+      "spp": 1024,
+      "live": true,
+      "about": "LightBench's room in raea: seventeen point lights, one shadowing from out of view (renderer R0)"
+    },
+    {
+      "name": "sunroom",
+      "dir": ".",
+      "file": "rooms.tsx",
+      "composition": "sunroom",
+      "stills": [
+        5
+      ],
+      "shot": [
+        5,
+        9
+      ],
+      "spp": 1024,
+      "live": false,
+      "live_why": "play plays rooms.tsx's first composition, the lightbench room",
+      "about": "the same room lit only by the sun through its window: the bounce is the light (renderer R0)"
     }
   ]
 }

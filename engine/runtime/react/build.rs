@@ -2,7 +2,7 @@
 // binaries (target/<profile>/libraea_bundle.dylib, .so on Linux, raea_bundle.dll on Windows), where raea loads it at run
 // time (raea-runtime-bundle's inproc). It's never a Cargo dependency: its crates' features would reach raea's own
 // (f60e0b7). Only builds that bundle need it (the `modules` feature, on a desktop); the exported game player (no default
-// features) and the iPhone go without.
+// features) goes without.
 use std::path::PathBuf;
 use std::process::Command;
 

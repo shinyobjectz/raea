@@ -28,8 +28,8 @@ copies of raea's craft guides (`raea guide NAME` prints the same text).
 - `raea check FILE --shape 9:16 --platform tiktok|reels|shorts` measures it against where it goes: text under the
   network's buttons, captions too brief to read, loudness.
 - `raea media probe|loudness FILE` to confirm what the file is before it leaves.
-- `raea bundle EDIT.tsx --composition-bundle -o OUT.js` packs a composition to be drawn by render_bundle elsewhere
-  (on the Mac or the iPhone), when the deliverable is the live composition rather than a video.
+- `raea bundle EDIT.tsx --composition-bundle -o OUT.js` packs a composition to be drawn by render_bundle elsewhere,
+  when the deliverable is the live composition rather than a video.
 
 ## Old versions, and making room
 

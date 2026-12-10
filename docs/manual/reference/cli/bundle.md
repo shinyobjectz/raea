@@ -1,12 +1,12 @@
 ---
 title: "raea bundle"
-summary: "Bundle a composition into one JavaScript file that render_bundle draws, on the Mac or the iPhone."
+summary: "Bundle a composition into one JavaScript file that render_bundle draws."
 order: 7
 sources: ["apps/cli/src/cli.rs", "engine/runtime/bundle/src/lib.rs"]
 ---
 
 `raea bundle` runs the bundler `raea render` uses and stops there: the composition, its components and the SDK in
-one JavaScript file. `raea render --bundle` draws such a file, and so does raea on the iPhone. With `--portable`,
+one JavaScript file. `raea render --bundle` draws such a file. With `--portable`,
 the media the composition imports is copied next to the bundle and named relatively, so the two can travel together.
 
 ```sh
@@ -19,7 +19,7 @@ raea render --bundle out/piece.comp.js --dir out/ --frame 0 -o check.png
 ## Usage
 
 ```sh
-raea bundle EDIT.tsx --composition-bundle -o OUT.js [--portable DIR]   (a composition for render_bundle, on the Mac or the iPhone)
+raea bundle EDIT.tsx --composition-bundle -o OUT.js [--portable DIR]   (a composition for render_bundle)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 1 argument besides its flags.

@@ -78,7 +78,7 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 | `--aov` | – | Write each frame's motion vectors and depth beside its colour, in `DIR/motion` and `DIR/depth`, for [`raea neural`](neural.md). `-o` must name a folder. |
 | `--at` | `A,B` | Render only these frame numbers, comma-separated. |
 | `--audio` | `OUT.wav` | With a video `-o`: also write its sound to `OUT.wav`, the same mastered sound the video carries (before AAC), from the same pass. |
-| `--bundle` | `NAME.comp.js` | Render a bundle made by `raea bundle` instead of a TSX file, as `render_bundle` on the iPhone draws it. |
+| `--bundle` | `NAME.comp.js` | Render a bundle made by `raea bundle` instead of a TSX file, as `render_bundle` draws it. |
 | `--clay` | – | Draw every standard 3D surface in plain grey, to judge shapes, light and contact without colour. |
 | `--composition` | `ID` | Which registered `<Composition>` to render when the file holds several; the first one otherwise. |
 | `--comps` | – | Record which components drew each frame in the frame's marker. Used by bakes and the app's live view, rarely by hand. |

@@ -191,7 +191,6 @@ members = [
     "tools/bench/bevy-parity",
     "tools/bench/lightbench",
     "tools/bench/bridge/swatch",
-    "tools/bench/rerender/ios",
     "engine/core/alloc",
     "engine/runtime/bake",
     "engine/runtime/bundle",

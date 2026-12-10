@@ -32,14 +32,15 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
       # Windows (cuda-box, RTX 4070, v0.1.1-rc2, bench.ps1): no ffmpeg there, so the join is raea media concat, which
       # re-encodes. Chunked 71.0 s: renders 23.6 s and the join 47.3 s. One render 39.0 s; its first frame 6.8 s, as it
       # bakes all 900 frames' rows first (a chunk's 2.2-2.5 s; the first run on the machine 6.5-8.3 s). A steady frame:
-      # React 12 ms (10x the Mac's: QuickJS there, JavaScriptCore here), sync 12-24 ms, GPU wait 2-24 ms; openh264 isn't
+      # React 12 ms (10x the Mac's: an interpreter there, a JIT here, before raea moved to V8), sync 12-24 ms, GPU wait 2-24 ms; openh264 isn't
       # the bottleneck. The note by hand: 13.3 s and a 51.4 s join, 64.7 s, more than the whole film again (38.4 s).
       # One render holding six looks, estimated from the chunks' frame costs without their start-ups: 27.7 s on the
       # quiet Mac and 45.8 s on Windows (both over-counted: three chunks shared the GPU).
       # The two biggest costs: on the Mac the start-ups (six cold processes) and GPU wait; on Windows the re-encoding
-      # join (47-51 s) and a frame's CPU side (React on QuickJS and sync, 24-36 ms). RR11-RR13 read their gates
+      # join (47-51 s) and a frame's CPU side (React on the interpreter then, and sync, 24-36 ms). RR11-RR13 read their gates
       # against these.
-      # The iPhone row (not a gate; ios/bench.sh on an iPhone 13 Pro Max, A15, iOS 27.0.1, jitless JavaScriptCore):
+      # The iPhone row (not a gate; a bench app on an iPhone 13 Pro Max, A15, iOS 27.0.1, the engine interpreted; the
+      # bench and the iOS target were removed on 12-10, docs/decisions/one-js-engine.md):
       # shots 3-5 at 134, 61 and 265 ms a frame (GPU wait 64, 22 and 184 ms; React 4-13 ms), first frame 2.5-3.2 s
       # after the launch and 5.0 s on a fresh install, peak footprint 2.4-2.8 GB. Shots 1 and 6 and the film can't be
       # drawn there: Bevy 0.20's atmosphere samples its Rgba32Float medium LUTs with a filtering sampler, which the A15
@@ -55,8 +56,6 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
         | -     | tools/bench/rerender/bench.sh       | 160   | renders it with RAEA_FRAME_LOG and RAEA_TIMES and writes run.json: wall time, and per frame the split into start-up, React/JS, Bevy CPU, wgpu submit, GPU by pass, readback and encode |
         | -     | tools/bench/rerender/change.sh      | 80    | the "one note" case: changes shot 4's grade and lights, then times what it takes to get the whole film again |
         | -     | tools/bench/rerender/bench.ps1      | 160   | bench.sh and change.sh for Windows, in its own PowerShell 5.1 (no bash, jq or ffmpeg there) |
-        | raea-rerender-ios | tools/bench/rerender/ios/src/lib.rs | 80 | the iPhone row, not a gate: one composition bundle rendered in a cold process, its start-up marks timed from the kernel's process start |
-        | -     | tools/bench/rerender/ios/bench.sh   | 140   | bench.sh's runs on the iPhone through a small app (ios/app), one launch a render, plus the first launch after a fresh install |
       Then bench.sh runs on the Mac and on the Windows PC, and this scenario records both splits
       And it records today's two ways to get the film: six chunk renders joined with ffmpeg (what agents do), and
         what one render would cost if it could hold six looks (the chunks' frame costs without their start-ups)

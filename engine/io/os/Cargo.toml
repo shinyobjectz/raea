@@ -11,9 +11,7 @@ serde_json = "1"
 base64 = "0.22"
 pollster = "0.4"
 
-# the system's side, on the desktops. iOS builds none of it (none of the three has an iOS backend) and answers every
-# call as a headless check does: raea renders there (tools/bench/rerender/ios), with no app UI
-[target.'cfg(not(target_os = "ios"))'.dependencies]
+# the system's side
 # a URL in the system's handler
 opener = "0.9"
 # the system clipboard (text)

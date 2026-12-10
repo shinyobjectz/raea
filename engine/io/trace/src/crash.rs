@@ -45,7 +45,7 @@ pub(crate) static CRASH_IMAGE: std::sync::OnceLock<String> = std::sync::OnceLock
 
 /// The main executable's Mach-O UUID, load address and ASLR slide: what atos needs to turn a stripped build's backtrace
 /// addresses into names against the dSYM kept for that UUID (`atos -o NAME.dSYM -l LOAD ADDR...`).
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(target_os = "macos")]
 pub(crate) fn image_line() -> Option<String> {
     unsafe extern "C" {
         fn _dyld_get_image_header(i: u32) -> *const u8;
@@ -82,7 +82,7 @@ pub(crate) fn image_line() -> Option<String> {
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "ios")))]
+#[cfg(not(target_os = "macos"))]
 pub(crate) fn image_line() -> Option<String> {
     None
 }

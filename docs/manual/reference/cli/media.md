@@ -1,6 +1,6 @@
 ---
 title: "raea media"
-summary: "Probe, cut, measure and encode media natively, the same on the Mac and the iPhone, with no ffmpeg."
+summary: "Probe, cut, measure and encode media natively, with no ffmpeg."
 order: 62
 sources: ["engine/io/media/src", "apps/cli/src/cli.rs"]
 ---
@@ -26,7 +26,7 @@ what they can't read is refused with the verb or edit that does it.
 ## Usage
 
 ```sh
-`raea media VERB ...`: the agent's media work, native and the same on the Mac and the iPhone (docs/media.feature M1).
+`raea media VERB ...`: the agent's media work, native (docs/media.feature M1).
 What agents used ffmpeg and ffprobe for, on raea-media (the platform's decoders and encoders, Symphonia's audio):
 
   raea media probe FILE                                   duration, size, fps, codec, audio (JSON)

@@ -37,7 +37,7 @@ Render, play and package what you wrote.
 | [`raea export-game`](export-game.md) | Package a game as a program of its own: a Mac app or a command-line program. |
 | [`raea playable`](playable.md) | Export a game as a playable ad: one page or ZIP for each ad network, under its size cap, from the same TSX that renders as the video ad. |
 | [`raea export`](export.md) | The composition as a CapCut draft ready in its timeline: its footage and sounds as clips of their own files at their trims and gains, everything raea draws as transparent overlay clips above them. |
-| [`raea bundle`](bundle.md) | Bundle a composition into one JavaScript file that render_bundle draws, on the Mac or the iPhone. |
+| [`raea bundle`](bundle.md) | Bundle a composition into one JavaScript file that render_bundle draws. |
 | [`raea app`](app.md) | Run, check headless and package a desktop app written as one TSX file on @raea/ui. |
 | [`raea run`](run.md) | Run a TypeScript program on the engine, headless, and print what it prints. |
 
@@ -80,7 +80,7 @@ Takes, cuts and the camera, from your own media.
 
 | Verb | What it does |
 | --- | --- |
-| [`raea media`](media.md) | Probe, cut, measure and encode media natively, the same on the Mac and the iPhone, with no ffmpeg. |
+| [`raea media`](media.md) | Probe, cut, measure and encode media natively, with no ffmpeg. |
 | [`raea words`](words.md) | What FILE says, word by word, into its words.json beside it: parakeet-mlx on a Mac, the farm's Whisper on a raea cloud box. |
 | [`raea cut`](cut.md) | Cut a take to the lines it says, transcribing it first, and write cuts.ts and words.json. |
 | [`raea frame`](frame.md) | Say how a take fits the edit: a talking take for <FaceFrame>, a screen recording for <ScreenFit>, from where its face is. |

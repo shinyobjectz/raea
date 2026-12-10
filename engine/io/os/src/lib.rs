@@ -37,9 +37,8 @@ pub fn set_headless() {
     HEADLESS.store(true, Ordering::Relaxed);
 }
 
-/// Also always on iOS, which builds none of the system's side (Cargo.toml).
 fn headless() -> bool {
-    cfg!(target_os = "ios") || HEADLESS.load(Ordering::Relaxed)
+    HEADLESS.load(Ordering::Relaxed)
 }
 
 /// A check step's answer for the next dialog of its kind.
@@ -132,10 +131,7 @@ fn open(args: &Value) -> Result<Value, String> {
         opened_list().lock().unwrap().push(url.to_string());
         return Ok(Value::Null);
     }
-    #[cfg(not(target_os = "ios"))]
-    return opener::open(url).map(|()| Value::Null).map_err(|e| format!("os.open {url}: {e}"));
-    #[cfg(target_os = "ios")]
-    unreachable!("headless on iOS");
+    opener::open(url).map(|()| Value::Null).map_err(|e| format!("os.open {url}: {e}"))
 }
 
 /// The clipboard's text ("" when it holds none): the system's, or the process's own when headless. A page's text
@@ -162,13 +158,9 @@ fn clipboard(text: Option<String>) -> Result<Value, String> {
             None => json!(*own),
         });
     }
-    #[cfg(not(target_os = "ios"))]
-    return system_clipboard(text);
-    #[cfg(target_os = "ios")]
-    unreachable!("headless on iOS");
+    system_clipboard(text)
 }
 
-#[cfg(not(target_os = "ios"))]
 fn system_clipboard(text: Option<String>) -> Result<Value, String> {
     static SYSTEM: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
     // kept open: on X11 a clipboard's text lives as long as the process that set it holds it

@@ -1,4 +1,4 @@
-//! `raea media VERB ...`: the agent's media work, native and the same on the Mac and the iPhone (docs/media.feature M1).
+//! `raea media VERB ...`: the agent's media work, native (docs/media.feature M1).
 //! What agents used ffmpeg and ffprobe for, on raea-media (the platform's decoders and encoders, Symphonia's audio):
 //!
 //!   raea media probe FILE                                   duration, size, fps, codec, audio (JSON)

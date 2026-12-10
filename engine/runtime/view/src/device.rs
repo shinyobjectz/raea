@@ -34,8 +34,8 @@ fn own() -> bevy::render::settings::RenderCreation {
 pub static LINEAR_RENDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The GPU frame pool's budget: RAEA_POOL_MB, else 32 MiB for a render that walks its frames in order (it reuses
-/// almost nothing: the UGC edit uploads 929 frames at every budget), else 1 GiB on the Mac and 256 MiB on phones (iOS,
-/// Android) for scrubbing, where it sits beside the app. Shared with gpuview.
+/// almost nothing: the UGC edit uploads 929 frames at every budget), else 1 GiB on the Mac and 256 MiB on a phone
+/// (Android) for scrubbing, where it sits beside the app. Shared with gpuview.
 pub fn pool_budget() -> usize {
     static ENV: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
     if let Some(mb) = *ENV.get_or_init(|| std::env::var("RAEA_POOL_MB").ok().and_then(|v| v.parse::<usize>().ok())) {
@@ -44,5 +44,5 @@ pub fn pool_budget() -> usize {
     if LINEAR_RENDER.load(std::sync::atomic::Ordering::Relaxed) {
         return 32 << 20;
     }
-    (if cfg!(any(target_os = "ios", target_os = "android")) { 256 } else { 1024 }) << 20
+    (if cfg!(target_os = "android") { 256 } else { 1024 }) << 20
 }

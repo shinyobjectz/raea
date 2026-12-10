@@ -14,8 +14,8 @@ Feature: Drawn characters: a drawing becomes a raea character that looks like th
   - A mesh carved from the splat with vertex colours never looked like the drawing, whatever was done to it. The
     splat does. So the splat is what is seen, and a mesh carved from it is the hidden driver: it carries the
     skeleton's weights, the cloth and the face's units, and is never drawn.
-  - MakeHuman's game_engine rig is the API layer only: the same joints, each off its parent in the rig's own rest
-    direction, at the DRAWN figure's distances. Reshaping MakeHuman's body to the figure and drawing that was
+  - MakeHuman's game_engine rig was the API layer only (SOMA's skeleton since 12-10, the same way): the same joints,
+    each off its parent in the rig's own rest direction, at the DRAWN figure's distances. Reshaping MakeHuman's body to the figure and drawing that was
     rejected twice.
   - The yardstick is an overlay, not an opinion: the character posed as drawn, through the pose guide's camera,
     laid over the drawing (outline overlap). Pieces assembled from layer drawings scored 0.73; the final drawing's

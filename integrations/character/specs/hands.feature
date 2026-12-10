@@ -410,7 +410,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       Given a thing out of reach, anywhere
       Then sdk/body's locomotion (its chooser, matching and foot holds) brings the body to the take's standing
         place from wherever it is, with a stop that doesn't slide, on any body that has a library
-      And a low thing's bend is checked against the library's pick-low and lift captures, and takes its shape
+      And a low thing's bend is checked against the library's pick-low and lift clips, and takes its shape
         from them where they fit (the back straighter, the head up)
 
     @needs:HG5

@@ -167,9 +167,8 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
         the same Froude number
 
     Scenario: CH13. A generated clip earns its place
-      Then a clip enters the library only after the detectors that judge captures have judged it: joint limits,
-        self overlap, foot slide against its own contacts, pops, and its style vector beside the situation's
-        captures
+      Then a clip enters the library only after the motion detectors have judged it: joint limits, self overlap,
+        foot slide against its own contacts, pops, and its style vector beside the situation's other clips
       And what fails is kept out and counted, so the pass rate of each source is a number
 
     @done
@@ -843,7 +842,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       Then a garment's faults in motion are numbers, by joint
 
     Scenario: CH46. Checked like motion is
-      Then a dressed body is run through the library's captures and measured: skin showing through cloth, cloth
+      Then a dressed body is run through the library's clips and measured: skin showing through cloth, cloth
         through cloth, and edges stretched past a limit, per garment
 
     @done

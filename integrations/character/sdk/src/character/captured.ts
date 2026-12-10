@@ -2,11 +2,12 @@
 // exist for grips"): 35 hand poses made on a MakeHuman hand by DigitalN8m4r3 for Godot XR Tools (CC0), the grips,
 // pinches and cups among them, read out of its Blender file by projects/psx/handposes.py into hands.json. Each
 // finger bone is [its direction, its own x axis] in the hand's frame [along, palm, across] (across toward the thumb,
-// palm out of the palm), so a right hand's pose is a left hand's too.
+// palm out of the palm), so a right hand's pose is a left hand's too. Stored in the hand's own frame, they need no
+// conversion for SOMA: they go on SOMA's three phalanges a finger (B.finger: Index2 to 4, the thumb's 1 to 3), and
+// the metacarpals (Index1 to Pinky1) stay as they rest.
 //
-// A body's finger takes the capture's turn from the capture's rest as the body's arm takes a clip's (retarget.ts):
-// laid first along the capture's bone at rest (F), then turned as the capture's bone turned from its rest (D), with
-// the hand wherever it is.
+// A body's finger takes the capture's turn from the capture's rest: laid first along the capture's bone at rest (F),
+// then turned as the capture's bone turned from its rest (D), with the hand wherever it is.
 import { type Vec3 } from "@raea/render/3d";
 import { B, FINGERS, Finger, I, Pose, Quat, Side, Skeleton, add, cross, dot, fingerJoints, handRest, joint, norm, palmAt, pose, qbasis, qfromTo, qinv, qmul, qrot, rest, scale3, slerp, sub, withFingers } from "./all";
 import data from "./hands.json" with { type: "json" };

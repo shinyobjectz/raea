@@ -1,0 +1,19 @@
+[package]
+name = "raea-skillcheck"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "Every skill in skills/ loads (its SKILL.md's frontmatter names its folder and says what it does), the plugin lists every skill, and no skill prescribes taste (docs/skills/RULES.md); run by tools/gate.sh"
+
+[[bin]]
+name = "raea-skillcheck"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+
+[dev-dependencies]
+tempfile = "3"

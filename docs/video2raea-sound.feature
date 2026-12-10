@@ -7,7 +7,7 @@ Feature: video2raea sound: a film's soundtrack split into dialogue, music and ef
   img2raea (docs/img2raea.feature) turns a picture into raea objects. This is the same for a video's sound: the mix
   is split into the stems films are mixed from (dialogue, music, effects), and each stem becomes the raea code that
   would make it: dialogue as <Speech> lines from the transcript, music as a beat map and a cue composed to it
-  (`raea song`, sdk/guides/craft/motion/music.md), effects as one placed call per sound (its frame, the take or
+  (`raea song`, skills/raea/motion/music.md), effects as one placed call per sound (its frame, the take or
   prompt that makes it, its gain) and, through the foley adapter, the control curves that keep a new sound on the
   old one's timing.
 

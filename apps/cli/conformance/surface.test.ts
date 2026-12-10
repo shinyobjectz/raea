@@ -1,5 +1,5 @@
 // The agent's surface can't drift: what `raea help` lists, what the shell handles, and every `raea <command>` the
-// agent's context mentions (the craft guides in sdk/guides, the skills, AGENTS.md) must agree.
+// agent's context mentions (the skills and their craft guides, AGENTS.md) must agree.
 // One source per fact: the native `raea help` (apps/cli/src/cli.rs, every verb from its own usage) is the list, so a
 // prompt naming a command it doesn't list fails here.
 import { describe, expect, test } from "bun:test";
@@ -80,7 +80,7 @@ describe("raea's surface", () => {
   });
 
   test.skipIf(missing || stale)("every `raea <command>` in the agent's context exists", () => {
-    const sources = [...files(join(raea, "sdk/guides")), ...files(join(raea, "skills/skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []), "AGENTS.md (cli NOTES)"];
+    const sources = [...files(join(raea, "skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []), "AGENTS.md (cli NOTES)"];
     const bad: string[] = [];
     for (const src of sources) {
       const text = src.startsWith("AGENTS.md") ? /const NOTES = `([\s\S]*?)`;/.exec(cli)![1] : readFileSync(src, "utf8");
@@ -94,7 +94,7 @@ describe("raea's surface", () => {
   test("every guide the agent's context names, `raea guide NAME` (or craft) finds", () => {
     // the native guide()'s rule (apps/cli/src/guide.rs): coverage (docs/sdk-coverage.md), its aliases, then
     // craft/NAME.md, modes/, verbs/, motion/
-    const craft = join(raea, "sdk/guides/craft");
+    const craft = join(raea, "skills/raea/craft");
     const alias: Record<string, string> = { craft: "floor", router: "ROUTER" };
     const found = (n: string) =>
       (n === "coverage" && existsSync(join(raea, "docs/sdk-coverage.md"))) ||
@@ -107,8 +107,7 @@ describe("raea's surface", () => {
       });
     const host = join(raea, "apps/app/host");
     const sources = [
-      ...files(join(raea, "sdk/guides")),
-      ...files(join(raea, "skills/skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []),
+      ...files(join(raea, "skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []),
       // the feed's prompts (apps/app is a submodule: an export without it checks the rest)
       ...(existsSync(host) ? readdirSync(host) : []).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts")).map((f) => join(host, f)),
       "AGENTS.md (cli NOTES)",

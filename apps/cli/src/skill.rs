@@ -21,10 +21,10 @@ pub fn version() -> String {
         .unwrap_or_else(|| format!("{}-checkout", env!("CARGO_PKG_VERSION")))
 }
 
-/// The skills raea ships: an install's share/raea/skills, or a checkout's skills/skills (the raea-skills submodule).
+/// The skills raea ships: an install's share/raea/skills, or a checkout's skills/.
 fn shipped() -> R<PathBuf> {
     let home = raea_io_home::home();
-    ["skills", "skills/skills"].iter().map(|d| home.join(d)).find(|d| d.join("raea/SKILL.md").is_file()).ok_or_else(|| format!("no skills under {}: reinstall raea (curl -fsSL https://raea.io/install | sh), or in a checkout, git submodule update --init skills", home.display()))
+    ["skills", "skills"].iter().map(|d| home.join(d)).find(|d| d.join("raea/SKILL.md").is_file()).ok_or_else(|| format!("no skills under {}: reinstall raea (curl -fsSL https://raea.io/install | sh), or in a checkout, git submodule update --init skills", home.display()))
 }
 
 /// SKILL.md with `version: V` in its front matter (replacing one that's there), so a copy says which raea it came with.
@@ -61,7 +61,7 @@ pub fn skill(args: &[String]) -> R<String> {
 }
 
 fn installed_names() -> R<Vec<String>> {
-    // raea-work is internal (work.raea.io's pages); raea-skills' _template starts a skill and isn't one
+    // raea-work is internal (work.raea.io's pages); skills/_template starts a skill and isn't one
     let ok = |e: &std::fs::DirEntry, n: &str| n != "raea-work" && !n.starts_with('_') && e.path().join("SKILL.md").is_file();
     let mut v: Vec<String> = std::fs::read_dir(shipped()?).map_err(|e| e.to_string())?.flatten().filter_map(|e| Some(e.file_name().to_string_lossy().into_owned()).filter(|n| ok(&e, n))).collect();
     v.sort();
@@ -83,7 +83,7 @@ fn copy(from: &Path, to: &Path) -> R<()> {
 }
 
 /// `raea skills install --agent claude|codex|kimi|gemini|grokbot`: raea's skills, stamped with this version, where that
-/// agent reads them; each replaces the copy that was there, but a link (a checkout of raea-skills) is the person's to keep.
+/// agent reads them; each replaces the copy that was there, but a link (a checkout of raea's skills/) is the person's to keep.
 pub fn install(args: &[String]) -> R<String> {
     if args.first().map(String::as_str) != Some("install") {
         return Err(format!("usage: {USAGE}"));

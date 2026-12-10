@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every example in the Bevy skills library renders: each ```tsx block holding a registerRoot in
-# sdk/guides/craft/bevy.md and sdk/guides/craft/bevy/*.md is written to a folder of its own (with media/model.glb,
+# skills/raea/craft/bevy.md and skills/raea/3d/*.md is written to a folder of its own (with media/model.glb,
 # media/poster.png, media/models/robot-expressive/RobotExpressive.glb and the environment fixture's .hdr panoramas), rendered at its first, middle and last frame, and fails on a render error or
 # a blank frame (luma range under 8). Exits 1 on any failure.
 #   sdk/raea/bench/bevy/skills.sh
@@ -13,7 +13,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 python3 -I - "$ROOT" "$OUT" <<'PY'
 import pathlib, re, sys
 root, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-files = [root / "sdk/guides/craft/bevy.md"] + sorted((root / "sdk/guides/craft/bevy").glob("*.md"))
+files = [root / "skills/raea/craft/bevy.md"] + sorted((root / "skills/raea/3d").glob("*.md"))
 for f in files:
     for i, block in enumerate(re.findall(r"```tsx\n(.*?)```", f.read_text(), re.S)):
         if "registerRoot" not in block:

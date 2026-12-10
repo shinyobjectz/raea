@@ -8,7 +8,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
   Background:
     Given the manual's source is docs/manual/ in this repository: one Markdown file a page, with front matter
     And raea.io/docs/ renders it (apps/site), and every page has a Markdown twin at the same path ending .md
-    And the raea skill (skills/skills/raea, the raea-skills submodule) is the short, task-ordered entry point an agent
+    And the raea skill (skills/raea, the raea-skills submodule) is the short, task-ordered entry point an agent
       loads first; the manual is the full text it links to
 
   Scenario: DM0. The decisions (Shane, 2026-11-08)
@@ -47,7 +47,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
 
   Scenario: DM3. References come from the code
     Then reference/cli, reference/sdk and reference/files are the skill's generated references
-      (skills/skills/raea/reference/{cli,sdk,files}.md, written by tools/skills.sh gen from `raea help --json`, the
+      (skills/raea/reference/{cli,sdk,files}.md, written by tools/skills.sh gen from `raea help --json`, the
       SDK's exports and a scratch workspace): the site renders those files, so the manual and the skill can't differ
     And a hand-written page never repeats a flag list; it links the reference
 
@@ -61,7 +61,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
     And each failure names its page, line and fix
 
   Scenario: DM5. The skill carries the manual (raea-skills)
-    Then tools/skills.sh gen copies docs/manual/ into skills/skills/raea/manual/ with its examples, as it copies the 3D
+    Then tools/skills.sh gen copies docs/manual/ into skills/raea/manual/ with its examples, as it copies the 3D
       guides into 3d/, so a clone of raea-skills reads whole without raea
     And the skill's SKILL.md links the manual's pages for depth instead of repeating them
     And raea-skills' CI (skillcheck) checks the copy's links and front matter, and its `upstream_drift` feature fails

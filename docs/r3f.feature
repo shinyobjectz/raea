@@ -326,14 +326,14 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
 
     @done
     Scenario: R3F18. Agents are taught <R3F>
-      Given the raea skill (raea-skills skills/raea) and its source guides (sdk/guides/craft/bevy)
+      Given the raea skill (raea-skills skills/raea) and its source guides (skills/raea/3d)
       When an agent reads what 3D in raea can be written with
       Then 3d/r3f.md says when to use <R3F> (an R3F or three.js scene, drei, postprocessing, GLSL or TSL shaders), how to
         set up a project for it, what draws exactly, what differs, and what raea's own parts do better
       And the lines saying useFrame, refs and drei "don't exist" say instead that they don't exist in raea's own 3D parts
         and do inside <R3F>
       And SKILL.md's router sends an agent with three.js or R3F code to 3d/r3f.md
-      Status (11-15): sdk/guides/craft/bevy/r3f.md, copied as the skill's 3d/r3f.md (raea-skills #81, pinned at
+      Status (11-15): skills/raea/3d/r3f.md, copied as the skill's 3d/r3f.md (raea-skills #81, pinned at
         89ab557): when to use <R3F> and <Three program>, the project set-up (raea add three @react-three/fiber), an
         example of each, how their loops are stepped from the frame, what draws (by kind, the postprocessing effects
         raea has) and what doesn't yet, each named once in a render's output. bevy.md's router, the skill's 3d.md and

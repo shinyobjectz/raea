@@ -1,4 +1,4 @@
-// The table set (docs/bake.feature BK0): sdk/guides/craft/bevy/realism.md's example, flat colours, where
+// The table set (docs/bake.feature BK0): skills/raea/3d/realism.md's example, flat colours, where
 // docs/blender-research.md measured 0.154 / 0.074 / 0.040 against Cycles. Look is everything the bake leaves live (the
 // camera, sky, sun and finish); Parts is the static set a bake covers, every part named so its lightmap finds it.
 import { staticFile } from "raea";

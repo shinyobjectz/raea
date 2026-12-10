@@ -2,7 +2,7 @@
 title: "raea fix"
 summary: "A problem looked up before you guess: what you see or the error text, \"quoted\" for an exact phrase."
 order: 123
-sources: ["engine/systems/fixes/src/lib.rs", "sdk/guides/fixes/raea.tsv", "apps/cli/src/cli.rs"]
+sources: ["engine/systems/fixes/src/lib.rs", "engine/systems/fixes/raea.tsv", "apps/cli/src/cli.rs"]
 ---
 
 A problem looked up before you guess: what you see or the error text, "quoted" for an exact phrase.
@@ -35,7 +35,7 @@ text inside double quotes, which matches that exact phrase in problems and error
 It searches two sources, both on this machine, in about a twentieth of a second:
 
 - **raea's own entries** (marked `raea`): problems found and fixed in raea work, each with where and when it was found.
-  They live in `sdk/guides/fixes/raea.tsv`, so a new one ships with the next release; an entry shows when it matches
+  They live in `engine/systems/fixes/raea.tsv`, so a new one ships with the next release; an entry shows when it matches
   at least half of the query's words.
 - **The library** (numbered): about 46,500 problem → fix entries taken from community skills and docs whose licences
   allow it (MIT, Apache-2.0, BSD, CC0, and every ClawHub skill, which is MIT-0), merged where several say the same

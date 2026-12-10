@@ -256,7 +256,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
 
   Rule: LA7. The skill teaches it
     Scenario: LA7a. The delivery guide teaches layers
-      Then sdk/guides/craft/motion/delivery.md says a cut an editor finishes goes out with raea export capcut or
+      Then skills/raea/motion/delivery.md says a cut an editor finishes goes out with raea export capcut or
         raea export xml (Premiere, Resolve), that captions arrive styled on their own track with an .srt beside them,
         and that words are fixed in raea and exported again, since the editors get them as pictures
       And it says to mark captions (LA1a) and to pass on what the export notes

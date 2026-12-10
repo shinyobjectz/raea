@@ -4,20 +4,22 @@ use super::*;
 pub const GUIDE_NOTE: &str = "> These guides are written for the feed's agent. `raea render`, `raea guide NAME` and the other engine commands\n> are the same everywhere; `raea brand`, `cut`, `script`, `frame` and `still` are the agent shell's own\n> (apps/cli), not yet in the native `raea`.\n\n";
 
 /// `raea guide [NAME]`: one craft guide's text, or the list of them, from
-/// raea_io_home::home()'s sdk/guides/craft: the checkout, or an install's share/raea (tools/release.sh ships them).
-/// NAME is `craft` (the floor), `router`, or a guide's path there without .md, found in the folder itself, then modes/,
-/// verbs/ and motion/: `critique`, `pitch`, `quieter`, `music`, `motion/music`, `bevy`, `bevy/games`, `story/router`.
+/// the raea skill (raea_io_home::home()'s skills/raea: the checkout, or an install's share/raea, which tools/release.sh
+/// ships), the guides' one copy. NAME is `craft` (the floor), `router`, or a guide's path without .md, found in craft/,
+/// craft/modes/, craft/verbs/, motion/, then the skill itself, where `bevy/` names its 3d/ folder: `critique`, `pitch`,
+/// `quieter`, `music`, `motion/music`, `bevy`, `bevy/games`, `story/router`.
 /// apps/cli/conformance/surface.test.ts checks every name the agent's context gives against this rule.
 pub fn guide(name: Option<&str>) -> R<String> {
-    let craft = raea_io_home::home().join("sdk/guides/craft");
+    let skill = raea_io_home::home().join("skills/raea");
+    let craft = skill.join("craft");
     let listed = |dir: &str| {
-        let mut v: Vec<String> = std::fs::read_dir(craft.join(dir)).map(|d| d.flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".md").map(str::to_string)).collect()).unwrap_or_default();
+        let mut v: Vec<String> = std::fs::read_dir(skill.join(dir)).map(|d| d.flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".md").map(str::to_string)).collect()).unwrap_or_default();
         v.sort();
         v
     };
     // the craft system: the floor, read before every edit, and one guide per mode (docs/craft-system.md, D and G)
-    let (modes, verbs, names, bevy) = (listed("modes"), listed("verbs"), listed("motion"), listed("bevy"));
-    let story: Vec<String> = listed("story").iter().map(|n| format!("story/{n}")).collect();
+    let (modes, verbs, names, bevy) = (listed("craft/modes"), listed("craft/verbs"), listed("motion"), listed("3d"));
+    let story: Vec<String> = listed("craft/story").iter().map(|n| format!("story/{n}")).collect();
     if names.is_empty() {
         return Err(format!("no craft guides at {}: reinstall raea (curl -fsSL https://raea.io/install | sh)", craft.display()));
     }
@@ -36,11 +38,15 @@ pub fn guide(name: Option<&str>) -> R<String> {
         n => n,
     };
     let path = (!file.split('/').any(|p| matches!(p, "" | "." | "..")))
-        .then(|| ["", "modes/", "verbs/", "motion/"].iter().map(|d| craft.join(format!("{d}{file}.md"))).find(|p| p.is_file()))
+        .then(|| {
+            let in_skill = file.strip_prefix("bevy/").map_or(file.to_string(), |g| format!("3d/{g}"));
+            ["craft/", "craft/modes/", "craft/verbs/", "motion/"].iter().map(|d| skill.join(format!("{d}{file}.md")))
+                .chain([skill.join(format!("{in_skill}.md"))]).find(|p| p.is_file())
+        })
         .flatten()
         .ok_or_else(|| format!("no guide named {n:?}: router, craft, {}, {}, motion, {}, bevy, {}", modes.join(", "), verbs.join(", "), names.join(", "), bevy.join(", ")))?;
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let shell = path.starts_with(craft.join("motion")) || path.starts_with(craft.join("bevy")) || matches!(file, "motion" | "bevy");
+    let shell = path.starts_with(skill.join("motion")) || path.starts_with(skill.join("3d")) || matches!(file, "motion" | "bevy");
     Ok(if shell { format!("{GUIDE_NOTE}{text}") } else { text })
 }
 
@@ -151,8 +157,8 @@ fn context_body(out: &mut String, dir: &Path, taste_dir: Option<PathBuf>, modes:
         look.push_str(&format!("\n\nbrand/brand.css:\n{css}"));
     }
     section("LOOK".into(), look);
-    // the floor, then each mode's guide (sdk/guides/craft/modes/MODE.md)
-    let craft = raea_io_home::home().join("sdk/guides/craft");
+    // the floor, then each mode's guide (skills/raea/craft/modes/MODE.md)
+    let craft = raea_io_home::home().join("skills/raea/craft");
     if let Ok(t) = std::fs::read_to_string(craft.join("floor.md")) {
         section(format!("GUIDE craft floor ({})", craft.join("floor.md").display()), t);
     }

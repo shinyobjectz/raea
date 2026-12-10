@@ -250,7 +250,7 @@ pub fn setup(args: &[String]) -> R<String> {
     Ok(format!("{head} {v} ({from})\n  {}\n  {own}\n  {add}\n  headless: raea blender run SCRIPT.py|.ts; live: start Blender and the agent's `blender` MCP server connects (raea skills install adds it)", bin.display()))
 }
 
-/// The library's scripts (sdk/guides/craft/bevy/blender: convert, decimate, repair, split, bake, rig, cloth): a fix
+/// The library's scripts (skills/raea/3d/blender: convert, decimate, repair, split, bake, rig, cloth): a fix
 /// names `blender/X.py`, and the first run copies the library's X.py into the project's blender/ folder, where it is
 /// kept with the project and edited for it (docs/blender.feature, Background). A script already there is never replaced.
 fn library(script: &str) -> R<()> {
@@ -259,7 +259,7 @@ fn library(script: &str) -> R<()> {
     if p.exists() || dir.file_name().is_none_or(|d| d != "blender") {
         return Ok(());
     }
-    let from = raea_io_home::home().join("sdk/guides/craft/bevy/blender").join(name);
+    let from = raea_io_home::home().join("skills/raea/3d/blender").join(name);
     if !from.is_file() {
         return Ok(());
     }

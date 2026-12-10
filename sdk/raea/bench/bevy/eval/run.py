@@ -60,7 +60,7 @@ def craft_files(cond):
         names += ["bevy"] + [f"bevy/{t}" for t in ["scene", "lights", "materials", "meshes", "animation", "games", "assets", "post", "limits"]]
     files = {}
     for n in names:
-        rel = f"sdk/guides/craft/{n}.md"
+        rel = f"skills/raea/craft/{n}.md"
         if cond == "before":
             files[n] = subprocess.run(["git", "-C", str(ROOT), "show", f"{BEFORE_REV}:{rel}"], capture_output=True, text=True, check=True).stdout
         else:

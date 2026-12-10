@@ -1,4 +1,4 @@
-// The example in sdk/guides/craft/bevy/blender.md ("A step in TypeScript"), type-checked with the tests (tsc -p .)
+// The example in skills/raea/3d/blender.md ("A step in TypeScript"), type-checked with the tests (tsc -p .)
 import { bpy, py } from "raea/blender";
 
 // blender/lowpoly.ts: raea blender run blender/lowpoly.ts IN.glb OUT.glb RATIO

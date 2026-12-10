@@ -124,9 +124,9 @@ pub fn key(s: &Set, samples: u32) -> String {
     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Where the Blender library scripts are (sdk/guides/craft/bevy/blender), with `name` there, or why not.
+/// Where the Blender library scripts are (skills/raea/3d/blender), with `name` there, or why not.
 pub fn library(name: &str) -> R<PathBuf> {
-    let p = raea_io_home::home().join("sdk/guides/craft/bevy/blender").join(name);
+    let p = raea_io_home::home().join("skills/raea/3d/blender").join(name);
     if p.is_file() { Ok(p) } else { Err(format!("no {} (the Blender library script the Cycles reference is made with)", p.display())) }
 }
 

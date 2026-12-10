@@ -193,10 +193,10 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
       And raea guide story/router prints it, and the skill carries each page as a copy
       And the plan:
         | crate    | file                                  | lines | job                                        |
-        | guides   | sdk/guides/craft/story/router.md      | 50    | which page, which lens                      |
-        | guides   | sdk/guides/craft/story/write.md       | 90    | the three layers, into the project          |
-        | guides   | sdk/guides/craft/story/check.md       | 60    | each finding and its fix                    |
-        | guides   | sdk/guides/craft/story/score.md       | 50    | lenses, the critic, a real shape            |
+        | guides   | skills/raea/craft/story/router.md      | 50    | which page, which lens                      |
+        | guides   | skills/raea/craft/story/write.md       | 90    | the three layers, into the project          |
+        | guides   | skills/raea/craft/story/check.md       | 60    | each finding and its fix                    |
+        | guides   | skills/raea/craft/story/score.md       | 50    | lenses, the critic, a real shape            |
 
   Rule: ST9. Any length
 

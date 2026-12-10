@@ -41,7 +41,7 @@ pub struct Ask {
     pub about: Option<String>,
     /// what the note does not ask for, so a change keeps it (for a redesign: what is kept)
     pub not: Vec<String>,
-    /// the craft verb this ask is (skills/skills/raea/craft/verbs): one per ask, not one per note
+    /// the craft verb this ask is (skills/raea/craft/verbs): one per ask, not one per note
     pub verb: Option<String>,
     /// the composition it is about, its file from the project (its id after a `#` where the file registers several):
     /// where its check runs and its clip is cut from; none: every composition of the project

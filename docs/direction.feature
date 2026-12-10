@@ -74,7 +74,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # 0.1.7 refused any video without FFmpeg, though `raea media probe` and `loudness` never needed it.
     | a person's standing rules with checks  | engine/core/brief/src/taste.rs (`Rule { text, check }`), the taste loop (docs/craft-system.md J) | six closed forms, all about an export's text and sound; a rule is proposed only when a correction repeats; nothing per project or per note |
     | notes as tasks                         | review.feature R3 (to do, working, done), a pin's `part` | "done" is the agent's word; nothing proves it or keeps it       |
-    | notes mapped to a verb                 | skills/skills/raea/craft/verbs                      | one verb a note; a note that holds several asks loses the rest           |
+    | notes mapped to a verb                 | skills/raea/craft/verbs                      | one verb a note; a note that holds several asks loses the rest           |
     | a plan frozen before building          | engine/core/brief/src/plan.rs (parts, levels, counts, `seen_from`), `raea make solid info --expect` | one object at a time; not a place, not a project   |
     | rooms that know what things are        | raea/room (`layRun` roles, `faceToward` from a model's measured front, `checkLayout`, `checkDecor`) | interiors against walls only; a set built any other way gets none of it |
     | placement by relation                  | scene.feature (`<Place on>`; surfaces by name and a contact model per asset are "next") | still next                                    |
@@ -84,7 +84,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     | measures per frame, per cut, over time | standing-goal.feature Track G's catalogue (previz columns)   | for footage edits; reported, not enforced; not run on a 3D or React piece |
     | controllers                            | engine/core/brief/src/controller.rs, apps/workspace/src/controllers.rs | settings only (choice, list, agents, workflow); no rule, no check |
     | components registered and linted       | projects.feature PJ8 (`raea project scan`)          | a component is "a .tsx a composition imports"; it carries no meaning     |
-    | the order of work                      | skills/skills/raea/craft/ROUTER.md                  | storyboard and camera map before anything is blocked; no component or blocking step |
+    | the order of work                      | skills/raea/craft/ROUTER.md                  | storyboard and camera map before anything is blocked; no component or blocking step |
     | the next step                          | apps/workspace/src/next.rs                          | says "render ...: stills to look at first"                               |
     | skill evals                            | skills.feature SK7                                  | no task takes notes over two rounds                                      |
 
@@ -480,7 +480,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         world, or a query); and `not`: what the note does not ask for, so a change keeps the rest
       And a note with one ask and more than one sentence of words is flagged for a second reading, and a note that
         asks for a redesign ("from scratch", "not the vibe", "redesign") is marked so: its asks say what is kept
-      And the verbs (skills/skills/raea/craft/verbs) are per ask, not per note
+      And the verbs (skills/raea/craft/verbs) are per ask, not per note
       And the restated asks are posted back on the note in the app before work starts, where the person can correct
         one in a word; a correction is a new line of the note, kept
 
@@ -500,7 +500,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # check, failing, to sign, passing or signed, the note its worst (to restate before any); `raea notes ls` says
       # each, and `raea notes post` sends the badge, each ask's state and each clip to sign (`raea show --working
       # --status --states`, `--sign N --clip --render`). raea/check gained a per-rule memo, `after` (run once past the
-      # last frame), `named`, `turned` and `inside`; five worked checks ship in sdk/guides/craft/checks, copied into the
+      # last frame), `named`, `turned` and `inside`; five worked checks ship in skills/raea/craft/checks, copied into the
       # skill as craft/checks: rides, flat-type, faces, stands-on, shot-length, no-part.
       # Run on: tools/bench/direction/asks/asks.sh with this commit's raea, every case as expected (35). Each worked check
       # passes its piece and fails every cheat (ride turned 33.2 degrees and moved 29 mm, 10 cm into the chair's back,
@@ -543,7 +543,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         across its frames, and its `after`, run once past its last frame (a shot that runs to its end is measured, and
         a part the ask names that no frame has is found, not passed); `named(world, id, kinds)`, how a check names a
         part, a shot or a layer until DR11's taxonomy; and the worked checks, each a .ts file in
-        sdk/guides/craft/checks (copied into the skill as craft/checks), with a piece that holds it and a cheat in
+        skills/raea/craft/checks (copied into the skill as craft/checks), with a piece that holds it and a cheat in
         tools/bench/direction/asks, run by its asks.sh
       # Fixed in the code (DR6): the worked checks' table had two rows whose facts no world holds yet. "this is low
       # poly" is DR14's detail floor, measured at a component's `seenFrom` (DR11's meta); "the light isn't timed to the
@@ -728,7 +728,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         (colours, ramps, widths), so a look is tuned in the app and animated like any rig
       And `<ProjectLook name>` puts it on a scene; the look stage's review is one scene from blocking under it, in a
         clip, beside the brief's references
-      And `raea init` writes no `<Look mode>`; skills/skills/raea/3d.md and 3d/post.md present the frame looks as
+      And `raea init` writes no `<Look mode>`; skills/raea/3d.md and 3d/post.md present the frame looks as
         worked examples with their source, under "writing your project's look"
       And a stock look in a project with no look of its own is a finding at the look stage ("a sample look as the
         project's"), carried only by the person
@@ -859,7 +859,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
 
     @needs:DR5,DR10,DR11,DR15,DR18,DR19,DR20
     Scenario: DR22. The raea skill teaches this
-      Then the core of skills/skills/raea has: the stages in order; "restate the note, then its check, then the
+      Then the core of skills/raea has: the stages in order; "restate the note, then its check, then the
         work"; "the medium is the person's word"; "never filter findings"; "a project's look is its own"; "every prop
         is a component"; and each stage's commands (the flags in the generated references)
       And craft/ROUTER.md's order of work and its "a change keeps; a redesign replaces" are rewritten on

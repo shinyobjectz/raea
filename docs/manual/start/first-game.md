@@ -2,7 +2,7 @@
 title: "Your first game"
 summary: "Write a small game as a pure step function, play it live with the keyboard, and render the same play-through every time."
 order: 3
-sources: ["sdk/app/src/games.ts", "sdk/video/src/arena.tsx", "sdk/guides/craft/motion/games.md"]
+sources: ["sdk/app/src/games.ts", "sdk/video/src/arena.tsx", "skills/raea/motion/games.md"]
 ---
 
 After this page you will have a game you can play with the arrow keys, that renders to a video of itself playing,

@@ -59,7 +59,7 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
         | crate         | file                       | lines | job                                                                    |
         | raea-core-ask | engine/core/ask/src/lib.rs        | 40    | the crate's exports                                                    |
         | raea-core-ask | engine/core/ask/src/question.rs   | 220   | a question: id, ask, type (yes, choose, grade, rate) with its options or levels, sees and hears, uses, when, window, label_words, calibration; its version, a hash of its words, type and options; TypeScript by ts-rs |
-        | raea-core-ask | engine/core/ask/src/library.rs    | 200   | the standard sets: rubric (read from sdk/guides/craft/rubric.md, one source), av, defects, platform, decide; a set or a question by id |
+        | raea-core-ask | engine/core/ask/src/library.rs    | 200   | the standard sets: rubric (read from skills/raea/craft/rubric.md, one source), av, defects, platform, decide; a set or a question by id |
         | raea-core-ask | engine/core/ask/src/limits.rs     | 60    | clef's limits (questions, ids, options, levels, stills, videos, sounds, sizes, tokens, price), checked before anything is sent |
         | raea-core-ask | engine/core/ask/library/av.json   | 80    | picture with sound: the sound fits what's on screen, the music's mood matches the picture, the music fights the voice, the voice suits who's on screen, the ambience matches the place, effects mark moments |
         | raea-core-ask | engine/core/ask/library/defects.json | 70 | the fingerprint's axes with no labels yet: muffled voice, harsh music, glitch, fake, barren, unreadable text, shaky camera |

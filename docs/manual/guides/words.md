@@ -2,7 +2,7 @@
 title: "Captions and cues on words"
 summary: "Cut footage by what was said, cue any part on the moment a phrase is spoken with word(), and build captions from useWords() so they follow every re-cut."
 order: 1
-sources: ["sdk/guides/craft/motion/words.md", "apps/cli/src/usage.rs"]
+sources: ["skills/raea/motion/words.md", "apps/cli/src/usage.rs"]
 ---
 
 Most videos people make are someone talking. raea times an edit by its words instead of its seconds: a title lands

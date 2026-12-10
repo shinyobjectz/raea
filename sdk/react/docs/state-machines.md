@@ -5,7 +5,7 @@ give that fold structure: what an entity is doing (idle, running, jumping, hurt;
 over) is a machine whose snapshot is plain data in the game state, stepped once a frame inside the fold. The core is
 sdk/raea/src/machine.ts, exported from `raea`, `raea/games` and `raea/machine`, with no
 dependencies. The spec is sdk/raea/spec/motion.feature ("State machines, step by step"); the agent-facing guide is the
-"State machines" section of `bevy/games` (sdk/guides/craft/bevy/games.md).
+"State machines" section of `bevy/games` (skills/raea/3d/games.md).
 
 ## The design
 

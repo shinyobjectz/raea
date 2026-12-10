@@ -1,5 +1,5 @@
 //! `raea check VIDEO.mp4 [--manifest render.json] [--words W.json] [--perception P.json] [--shape 9:16]
-//! [--platform tiktok|reels|shorts] [-o check.json]`: the floor's measurable lines on an export (docs/craft-system.md, I; sdk/guides/craft/floor.md).
+//! [--platform tiktok|reels|shorts] [-o check.json]`: the floor's measurable lines on an export (docs/craft-system.md, I; skills/raea/craft/floor.md).
 //! Each issue is ranked P0 (breaks the piece) to P3 (polish), with where it is and what to do. Rules on the file alone:
 //! loudness and true peak, a steady sound that stops dead (a source run out, a cut with no fade), stretches where nothing
 //! changes, encoder blotching in dark areas. With the transcript (`--words`): a stretch with no voice louder than the

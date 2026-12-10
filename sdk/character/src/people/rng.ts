@@ -1,5 +1,5 @@
 // A seeded random stream for people: the same seed gives the same person, the same day and the same choices on every
-// machine, so a render and live play agree (sdk/guides/craft/bevy/games.md: a game is a pure step over its input).
+// machine, so a render and live play agree (skills/raea/3d/games.md: a game is a pure step over its input).
 
 /** A random stream from a seed: `next()` is uniform in [0, 1). splitmix32: small, fast and well mixed. */
 export interface Rng {

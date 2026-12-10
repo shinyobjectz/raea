@@ -2,12 +2,12 @@
   "name": "raea",
   "owner": { "name": "raea", "url": "https://raea.io" },
   "metadata": {
-    "description": "raea's plugin for Claude, from the skills/ folder of shinyobjectz/raea-skills: the raea skill and its hooks."
+    "description": "raea's plugin for Claude, from the skills/ folder of shinyobjectz/raea: the raea skill and its hooks."
   },
   "plugins": [
     {
       "name": "raea",
-      "source": { "source": "git-subdir", "url": "https://github.com/shinyobjectz/raea-skills.git", "path": "skills" },
+      "source": { "source": "git-subdir", "url": "https://github.com/shinyobjectz/raea.git", "path": "skills" },
       "description": "Make video, motion graphics, games and 3D scenes with raea, the Render Anything Engine: the raea skill, and hooks that show media in the raea app instead of the Mac's viewer and run raea check on the brief's goals as a turn ends (nothing is checked after a save: a render checks its own output)."
     }
   ]

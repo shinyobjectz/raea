@@ -1,4 +1,4 @@
-// The script in sdk/guides/craft/bevy/godot-projects.md ("Example"), type-checked with the tests (tsc -p .)
+// The script in skills/raea/3d/godot-projects.md ("Example"), type-checked with the tests (tsc -p .)
 // godot/scene-glb.ts: one scene (or mesh resource) of a Godot project as one .glb
 //   raea godot run godot/scene-glb.ts --project KIT res://objects/platform.tscn media/platform.glb
 import { AnimationMixer, Camera3D, GLTFDocument, GLTFState, Light3D, Mesh, MeshInstance3D, Node, PackedScene, ResourceLoader, resolve, type SceneTree } from "raea/godot";

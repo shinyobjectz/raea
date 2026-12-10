@@ -192,7 +192,7 @@ fn a_bed_close_under_the_voice_and_a_loud_stretch_without_it_are_found() {
 fn placement_states_the_zones_check_measures() {
     // zones() is where the numbers live; placement.md says them in words, held to it here
     let words = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
-    let placement = words(include_str!("../../../sdk/guides/craft/motion/placement.md"));
+    let placement = words(include_str!("../../../skills/raea/motion/placement.md"));
     let n = |v: f64| format!("{v:.0}");
     let [t, r, b, l] = zones(1080.0, 1920.0, Some("9:16"), None);
     let said = [

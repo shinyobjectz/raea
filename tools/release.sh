@@ -67,15 +67,8 @@ raea_bin=$bin/raea; [ -f "$raea_bin.exe" ] && raea_bin=$raea_bin.exe
 # none. There, RAEA_SKILLS_PASSED=SHA stands for it: the gate passed at SHA where the feed app is (a maintainer's
 # checkout), and it counts for REF only when what the gate reads (the skills and guides, the glossary, the CLI's usage,
 # skills.sh) is the same at both. With neither, the release refuses (T1f, 11-07)
-# the raea skill lives in the raea-skills submodule (skills/), so its pointer stands for their text
-gate_inputs=(skills sdk/guides docs/skills.glossary.md apps/cli/src tools/skills.sh tools/skills-app.sh)
-# raea-skills (skills/) at the commit REF pins, written into DIR: a submodule isn't in REF's own archive
-skills_at() {
-  local pin; pin=$(git rev-parse "$ref:skills") || { echo "release.sh: $ref pins no raea-skills (skills/)" >&2; return 1; }
-  git -C skills cat-file -e "$pin^{commit}" 2>/dev/null || git -C skills fetch -q origin "$pin" || { echo "release.sh: raea-skills has no commit $pin (git submodule update --init skills)" >&2; return 1; }
-  # its skills/ folder alone: the repo's root holds a symlink (AGENTS.md) that Windows' tar can't make, and nothing reads it
-  mkdir -p "$1" && git -C skills archive "$pin" skills | tar -x -C "$1"
-}
+# the skills and their guides live in skills/ (one copy each; raea-skills moved in on 12-10)
+gate_inputs=(skills docs/skills.glossary.md apps/cli/src tools/skills.sh tools/skills-app.sh)
 if [ "${RAEA_MAIN_BUILD:-}" = 1 ]; then
   # a main build (.github/workflows/main.yml): raea's own boxes and farm run it, nobody downloads it, it is never
   # published; the skills gate is a release's, run when one is tagged
@@ -90,7 +83,6 @@ elif [ ! -f "$root/apps/app/src/acp/protocol.ts" ]; then
   RAEA_BIN="$(cd "$(dirname "$raea_bin")" && pwd)/$(basename "$raea_bin")" bash tools/skills.sh check-cli || { echo "release.sh: cli.md doesn't match $raea_bin's help" >&2; exit 1; }
 else
   git archive "$ref" | untar "$gate" || { echo "release.sh: the skills gate couldn't unpack $ref" >&2; exit 1; }
-  skills_at "$gate/skills" || exit 1
   git -C "$gate" init -q && git -C "$gate" add -A && git -C "$gate" -c gc.auto=0 -c maintenance.auto=false -c user.name=release -c user.email=release@raea.io commit -qm "$ref" --no-verify
   if ! (cd "$gate" && SKILLS_STRICT=1 SKILLS_CHANGED= RAEA_BIN="$raea_bin" RAEA_APP="$root/apps/app" RAEA_APP_REV="$(git -C "$root" rev-parse "$ref:apps/app")" bash tools/skills.sh check); then
     echo "release.sh: tools/skills.sh check failed on $ref with $raea_bin; fix the skills (tools/skills.sh gen) before releasing" >&2
@@ -106,10 +98,7 @@ since=${RAEA_SINCE:-$(git describe --tags --abbrev=0 --match 'v*' "$ref" 2>/dev/
   echo "## The agent skills and guides, since ${since:-the start}"
   echo
   if [ -z "$since" ]; then range=("$ref"); elif git rev-parse -q --verify "$since^{commit}" >/dev/null; then range=("$since..$ref"); else range=(--since="$since" "$ref"); fi
-  git log --no-merges --format='- %s' "${range[@]}" -- sdk/skills sdk/guides ':!sdk/skills/raea-work' | cut -c1-200
-  # and raea-skills' own, between the commit the last release pinned (none before the move) and this one
-  from=$( [ -n "$since" ] && git rev-parse -q --verify "$since:skills" 2>/dev/null || true )
-  git -C skills log --no-merges --format='- %s' ${from:+"$from.."}"$(git rev-parse "$ref:skills")" -- skills | cut -c1-200
+  git log --no-merges --format='- %s' "${range[@]}" -- skills sdk/skills ':!sdk/skills/raea-work' | cut -c1-200
 } > "$out/raea-$version-skills.md"
 case $platform in
   linux-x86_64)
@@ -177,7 +166,7 @@ done
 # (@raea/ui, the page's DOM every render goes through, isn't an @raea/<name> path, so it's named here)
 git archive "$ref" sdk/tsconfig.base.json sdk/ui/src sdk/ui/package.json sdk/ui/bevy sdk/raea/src sdk/raea/library sdk/raea/package.json sdk/react/js/src sdk/react/js/lite sdk/react/js/shims sdk/react/js/package.json sdk/react/js/tsconfig.json sdk/shell/src \
   "${pkgs[@]}" \
-  tools/tokensynth tools/sao tools/goo tools/splat tools/matchmove tools/local_setup.py tools/clothes tools/garments tools/ensure.sh sdk/guides/craft sdk/guides/fixes examples/playables docs/sdk-coverage.md apps/cli/template/theme.css ':(glob)apps/cli/src/*.ts' \
+  tools/tokensynth tools/sao tools/goo tools/splat tools/matchmove tools/local_setup.py tools/clothes tools/garments tools/ensure.sh engine/systems/fixes/raea.tsv examples/playables docs/sdk-coverage.md apps/cli/template/theme.css ':(glob)apps/cli/src/*.ts' \
   | tar -x -C "$stage/share/raea"
 # a folder copied as it is here (links kept, as rsync -a; tar, since Git's bash on Windows has no rsync)
 copy() { mkdir -p "$2" && tar -C "$(dirname "$1")" --exclude .cache -cf - "$(basename "$1")" | tar -C "$2" -xf -; }
@@ -190,12 +179,12 @@ cp ~/.local/share/raea-models/beat-this/beat_this_small0.onnx "$stage/share/raea
 # `raea fix`'s library (engine/systems/fixes reads it here, read-only): pinned in tools/release/models.tsv like the models
 mkdir -p "$stage/share/raea/models/fixes"
 cp ~/.local/share/raea-models/fixes/fixes-library.db "$stage/share/raea/models/fixes/"
-# the agent skill (raea: raea-skills at the commit REF pins), which the installer copies into
+# the agent skills (skills/ at REF), which the installer copies into
 # ~/.claude/skills; raea-work (sdk/skills, work.raea.io's showcase pages) is internal and stays out. Only the skill
-# folders (each with its SKILL.md) ship: raea-skills' skills/ is also its Claude plugin, whose manifest, hooks, README
-# and icon would land in ~/.claude/skills as clutter, and _template is raea-skills' start of a new skill
+# folders (each with its SKILL.md) ship: skills/ is also the Claude plugin, whose manifest, hooks, README and icon
+# would land in ~/.claude/skills as clutter, and _template is the start of a new skill
 skills=$(mktemp -d)
-skills_at "$skills" || exit 1
+git archive "$ref" skills | tar -x -C "$skills" || exit 1
 mkdir -p "$stage/share/raea/skills"
 for s in "$skills"/skills/*/SKILL.md; do
   s=${s%/SKILL.md}

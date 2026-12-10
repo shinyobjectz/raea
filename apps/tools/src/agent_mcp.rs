@@ -111,7 +111,7 @@ fn offer_one(agent: &str, sv: &Server) -> R<String> {
 
 /// A move's guide as a skill of its own, named for the move: its description from the guide's first paragraph.
 pub fn pin(to: &Path, mv: &str, v: &str) -> R<String> {
-    let guide = raea_io_home::home().join("sdk/guides/craft/verbs").join(format!("{mv}.md"));
+    let guide = raea_io_home::home().join("skills/raea/craft/verbs").join(format!("{mv}.md"));
     let no = format!("no move {mv:?}: `raea guide` lists them");
     if mv.is_empty() || !mv.chars().all(|c| c.is_ascii_lowercase()) {
         return Err(no);

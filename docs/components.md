@@ -2,7 +2,7 @@
 
 How raea's components are shared: one registry format that the shadcn CLI and its MCP server can read, extended for
 what shadcn has no type for (3D objects, materials, shaders, looks, story-timed sets, assets, checks). The guide an
-agent works from is `raea guide components` (sdk/guides/craft/components.md); this file is the design and the plan.
+agent works from is `raea guide components` (skills/raea/components.md); this file is the design and the plan.
 Written 11-23.
 
 ## Where it starts
@@ -13,10 +13,10 @@ Written 11-23.
   updated behind its back: shadcn's model already.
 - `--shared` puts it in the workspace's `shared/components/`, imported as `@shared/components/NAME`.
 - raea records which component drew each part, so raea/check's `named(world, part, "component:Orb")` and a note's ask
-  can name a component (sdk/guides/craft/checks/no-part.ts).
+  can name a component (skills/raea/craft/checks/no-part.ts).
 - Each registry component has its own P26 row (docs/agents.md, L1).
 - shadcn's own components already run in raea as apps on a Blitz page (`<Screen app>`, app panels:
-  sdk/guides/craft/motion/apps.md), and docs/targets.feature T3 holds shadcn-style apps to Chrome.
+  skills/raea/motion/apps.md), and docs/targets.feature T3 holds shadcn-style apps to Chrome.
 - `raea brand` reads shadcn-style theme variables (apps/cli/src/scrape.ts).
 
 What's missing: no 3D, material, shader or look items; no registries beyond the one compiled in; no assets with an
@@ -81,7 +81,7 @@ Why each field exists:
   install's version.
 - **contracts and controls**: what the guide's contract table says, as data, so a scene planner and the app's
   Controls panel can read them without running the code.
-- **pipelines**: a shader or extended material may draw wrong or not at all under Solari (sdk/guides/craft/bevy/solari.md);
+- **pipelines**: a shader or extended material may draw wrong or not at all under Solari (skills/raea/3d/solari.md);
   an item says which pipelines its fixture was checked on.
 - **backends**: raea draws through wgpu on Metal (Mac), Vulkan (Linux, and Mesa's lavapipe in the release's checks)
   and DX12 (Windows). WESL that one backend's compiler accepts can be refused or drawn differently by another (a
@@ -90,7 +90,7 @@ Why each field exists:
 - **fixture, checks, stills**: an item is published with the composition that renders it alone, the checks that pass
   there, and the stills it drew, so `raea make component check NAME` can tell a consumer's install drew the same.
 - **build**: an asset made in Blender or by a generator carries the script that makes it again, so the asset isn't a
-  dead end (sdk/guides/craft/components.md, "Build it in Blender, then make it a component?").
+  dead end (skills/raea/components.md, "Build it in Blender, then make it a component?").
 
 ### Kinds
 
@@ -148,14 +148,14 @@ for a story's beats and a check can find a beat the story marks as shown with no
 
 - A component's identity is already in the world (`component:NAME`), so a check written for a kind of component (no
   orbs, steam rises from the kettle) works on every piece that uses it.
-- An item's checks are raea/check systems in `checks/`, the way sdk/guides/craft/checks/ are written: values, and the
+- An item's checks are raea/check systems in `checks/`, the way skills/raea/craft/checks/ are written: values, and the
   cheats each check fails.
 - `raea make component check NAME` renders the fixture, runs the item's checks, and compares the stills to `meta.raea.stills`
   (SSIM, as P26 does). It's the gate for publishing to `@raea`, and what a consumer runs after adapting a component.
 
 ## Where things get made
 
-The routing rule, the same in the guide and in sdk/guides/craft/bevy/scenes.md: what defines a thing picks its tool
+The routing rule, the same in the guide and in skills/raea/3d/scenes.md: what defines a thing picks its tool
 (numbers: solids; a rule: `sdf`/`grow`; looks: a generator or a CC0 model; hand-made looks: Blender through a saved
 script; a Godot project: Godot through `raea/godot`; an engine feature raea lacks: Rust through the rows path). The
 TSX is always the scene, and every route ends in a component. Godot and Blender aren't raea runtimes: raea's scenes run

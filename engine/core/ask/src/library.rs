@@ -1,5 +1,5 @@
 //! The questions that come standard (docs/ask.feature AK1), each set named: `rubric` (the critique guide's questions,
-//! read from sdk/guides/craft/verbs/critique.md, so there's one copy), `av` (picture with sound), `defects` (the fingerprint's
+//! read from skills/raea/craft/verbs/critique.md, so there's one copy), `av` (picture with sound), `defects` (the fingerprint's
 //! axes with no labels yet), `platform` (the check packs' questions with their calibration), `decide` (picks and
 //! comparisons) and `make` (the review loop's gate questions, asked of a job's sheets: docs/goal.feature MK4; each id
 //! says its sheet, make.clay.*, make.colour.*, make.refs.*, make.framing.*). The JSON sets ship inside raea; the

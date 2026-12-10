@@ -342,7 +342,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | @raea/render | sdk/render/src/3d/line.tsx        | 160   | Line3d: points, width, drawn up to p, round joins, one mesh (a swept outline); Tube for a round section |
         | raea         | sdk/raea/src/mesh.ts              | +2    | raea/mesh exports them                                                               |
         | raea (test)  | sdk/raea/conformance/line3d.test.tsx | 80 | one part at every share drawn, the cut at p, the width and plane, the tube's radius and untwisted rings, caps, refusals |
-        | (guide)      | sdk/guides/craft/bevy/meshes.md   | +22   | the curve recipe, and a chain of parts as a common mistake                            |
+        | (guide)      | skills/raea/3d/meshes.md   | +22   | the curve recipe, and a chain of parts as a common mistake                            |
       Then a curve is one part, solid at every frame, and the 3D guide's curve recipe uses it
       And SG12 flags a chain of more than 8 parts named `NAME-i` whose ends touch as "a line made of parts: Line3d"
       # Status 11-21 (branch stage-guards-5): Line3d and Tube are built, one BufferMesh each, cut at p; renders of a
@@ -357,7 +357,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | @raea/render | sdk/render/src/camera/path.ts           | 150   | cameraPath(keys): keys timed in frames, a cubic per channel paced by time with one velocity a key (so speed carries across it), `hold` keys where it stops, an ease only at the ends, no channel past a key (monotone); pos, look and fov at any frame; camera(f), Camera3d's props; check(), the keys whose timing still brakes hard |
         | raea         | sdk/raea/src/camera.ts                  | +2    | raea/camera exports it                                                               |
         | raea (test)  | sdk/raea/conformance/camera-path.test.ts | 140  | speed across keys (the per-segment path jumps over 2x on the same keys), keys passed through, ends, holds, no overshoot, Camera3d's props, check(), refusals |
-        | (guide)      | sdk/guides/craft/bevy.md                | +7    | rule 10, the camera recipe, uses it                                                  |
+        | (guide)      | skills/raea/craft/bevy.md                | +7    | rule 10, the camera recipe, uses it                                                  |
       Then the camera's speed is continuous across every key it moves through, and no channel passes a key and comes back
       And on keys that don't set a quick move against a slow one, cam-diag.ts finds no speed change over 1.5x across a
         key and no framing reversal within 2 s the keys don't make themselves
@@ -669,7 +669,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | grow a part by its transform's scale until SG1 lands; remount it when its words change                |
         | render frame-pure: SG9 runs on every render; a chunked render is a workaround, never the plan         |
       And each rule names the check that enforces it
-      # Status 11-21 (branch stage-guards): sdk/guides/craft/bevy.md's rules 5 and 8-10 say these (grow by scale, one
+      # Status 11-21 (branch stage-guards): skills/raea/craft/bevy.md's rules 5 and 8-10 say these (grow by scale, one
       # clock, type that reads, a camera that settles). Branch stage-guards-7: rules 4, 5, 9, 10 and 11 name the check
       # that holds each (SG2's names, line-of-parts and part-snap, the type checks and read={false}, camera-lurch and
       # camera-reverse, raea scene stage, frame-empty and subject-cut, raea show --despite), Line3d and cameraPath are

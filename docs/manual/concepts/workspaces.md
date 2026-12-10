@@ -2,7 +2,7 @@
 title: "Workspaces and projects"
 summary: "Where work lives in raea: a workspace is a git repository of projects, and each project has a brief, its taste and folders for media and renders."
 order: 3
-sources: ["apps/workspace/src", "engine/core/brief/src", "skills/skills/raea/reference/files.md"]
+sources: ["apps/workspace/src", "engine/core/brief/src", "skills/raea/reference/files.md"]
 ---
 
 You can render a single `.tsx` file from any folder, and for a quick piece that's all you need. For ongoing work,

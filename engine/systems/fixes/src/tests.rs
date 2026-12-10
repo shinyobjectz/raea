@@ -87,7 +87,7 @@ fn own_entries_need_half_the_words() {
 
 #[test]
 fn the_shipped_own_entries_parse() {
-    let text = include_str!("../../../../sdk/guides/fixes/raea.tsv");
+    let text = include_str!("../../../../engine/systems/fixes/raea.tsv");
     let lines = text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).count();
     let rows = own_entries(text);
     assert_eq!(rows.len(), lines, "every entry in raea.tsv has six tab-separated columns");

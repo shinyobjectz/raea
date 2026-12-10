@@ -1,4 +1,4 @@
-// A note as the person said it, restated as asks (DR6's worked checks: sdk/guides/craft/checks, copied to checks/
+// A note as the person said it, restated as asks (DR6's worked checks: skills/raea/craft/checks, copied to checks/
 // by asks.sh as a project copies them).
 import { note } from "raea/note";
 

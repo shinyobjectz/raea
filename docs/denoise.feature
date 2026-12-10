@@ -172,7 +172,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
     Scenario: DN12. What raea has for light, denoising and upscaling is written where agents look
       Given a person who asks an agent about DLSS, a denoiser, lighting or ray tracing (Shane, 11-24: "so its clear
         what the options are and i dont have to keep inquiring")
-      Then sdk/guides/craft/bevy/solari.md (`raea guide bevy/solari`) has a section "Denoisers, upscalers and neural
+      Then skills/raea/3d/solari.md (`raea guide bevy/solari`) has a section "Denoisers, upscalers and neural
         passes": each option, its state, where it runs, what it can't do and what its licence allows, from
         docs/denoise-upscale-research.md, with `raea neural mlxdlss` marked as a re-shading test that never ships
       And raea-skills' copy carries it (tools/skills.sh gen, a raea-skills PR, the pin bumped in the same landing)

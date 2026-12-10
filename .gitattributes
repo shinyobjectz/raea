@@ -3,3 +3,4 @@
 # and a Windows checkout turns LF into CRLF: 0.1.9-rc1's Windows build panicked on volumetric_fog.wesl at its first render
 vendor/bevy_pbr/**/*.wesl text eol=lf
 vendor/bevy_pbr/**/*.wgsl text eol=lf
+skills/raea/reference/*.md linguist-generated=true

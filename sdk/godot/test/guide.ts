@@ -1,4 +1,4 @@
-// The example in sdk/guides/craft/bevy/godot.md ("Footage from Godot"), type-checked with the tests (tsc -p .)
+// The example in skills/raea/3d/godot.md ("Footage from Godot"), type-checked with the tests (tsc -p .)
 // turn.ts: raea godot run turn.ts --movie media/turn/f.png --size 1280x720 (media/turn/f00000000.png is frame 0)
 import { BoxMesh, Camera3D, DirectionalLight3D, MeshInstance3D, SceneTree, Vector3 } from "raea/godot";
 

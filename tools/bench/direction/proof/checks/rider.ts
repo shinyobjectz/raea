@@ -2,7 +2,7 @@
 // rule's values (`rider`; `seat`, and every part whose name starts with it is the seat's); their rotations are
 // compared, and each part's own box, turned as it is, is tested against the rider's (raea/check's `inside`). That the
 // rider rides the seat is DR16's Rides; until then the rule names them. DR6's worked check for "the seat turns with
-// the computer" (sdk/guides/craft/checks/rides.ts) holds its place and turn on the seat as well.
+// the computer" (skills/raea/craft/checks/rides.ts) holds its place and turn on the seat as well.
 import { check, found, inside, type Part } from "raea/check";
 
 type V = number[];

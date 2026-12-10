@@ -202,7 +202,7 @@ fn the_release_ships_every_setup_script() {
 
 #[test]
 fn guide_names() {
-    // a path under sdk/guides/craft, then modes/, verbs/, motion/; the 3D guides with the shell's note
+    // a path under skills/raea/craft, then modes/, verbs/, motion/; the 3D guides with the shell's note
     assert!(guide(Some("bevy/games")).unwrap().starts_with(GUIDE_NOTE));
     assert!(guide(Some("motion/music")).unwrap() == guide(Some("music")).unwrap());
     assert!(!guide(Some("craft")).unwrap().starts_with(GUIDE_NOTE));
@@ -217,11 +217,11 @@ fn guide_names() {
 fn the_skill_states_the_core_rules_as_motion_md_does() {
     // motion.md's numbered core rules are the one text; SKILL.md points at them and repeats the must-know ones
     // under their own titles, naming only what motion.md's rules name
-    let motion = include_str!("../../../sdk/guides/craft/motion.md");
+    let motion = include_str!("../../../skills/raea/motion.md");
     let core = motion.split("## The core rules").nth(1).unwrap().split("\n## ").next().unwrap();
     let titles: Vec<&str> = core.lines().filter_map(|l| l.split_once(". **").filter(|(n, _)| n.trim().parse::<u32>().is_ok())).filter_map(|(_, t)| t.split_once("**").map(|(t, _)| t)).collect();
     assert_eq!(titles.len(), 10, "{titles:?}");
-    let skill = &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../skills/skills/raea/SKILL.md")).expect("raea-skills: git submodule update --init skills");
+    let skill = &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../skills/raea/SKILL.md")).expect("skills/raea/SKILL.md");
     let rules = skill.split("Rules that keep renders right").nth(1).unwrap().split("\n\n").next().unwrap();
     assert!(rules.contains("`raea guide motion` has all ten"), "{rules}");
     let mut bullets: Vec<String> = Vec::new();

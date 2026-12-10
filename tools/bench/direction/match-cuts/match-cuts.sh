@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The match-cut checks' proof (docs/match-cuts.feature MC2, MC3, MC4), in a copy of this folder with the kit copied
-# (sdk/guides/craft/match-cuts to checks/match-cuts), as a project copies it:
+# (skills/raea/craft/match-cuts to checks/match-cuts), as a project copies it:
 #  1. the plan checks (chain.ts) pass on good.chain.ts, and each cheat in cheats.ts fails the one check it names;
 #     `bun checks/match-cuts/plan.ts` runs them by name.
 #  2. the render check (thirds.ts) on the graybox of that chain finds nothing, and finds each of its cheats.
@@ -17,7 +17,7 @@ cp -R "$here/." "$work/"
 rm -f "$work/match-cuts.sh"
 mkdir -p "$work/.raea" "$work/out" "$work/checks/match-cuts"
 : >"$work/.raea/project"
-cp "$root"/sdk/guides/craft/match-cuts/* "$work/checks/match-cuts/"
+cp "$root"/skills/raea/craft/match-cuts/* "$work/checks/match-cuts/"
 cd "$work" || exit 2
 bad=0
 

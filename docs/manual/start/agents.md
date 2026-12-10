@@ -2,7 +2,7 @@
 title: "How an agent should use raea"
 summary: "The order of work for a coding agent using raea: read the project, write, check, look, render, check again, hand over; and which steps run headless."
 order: 4
-sources: ["skills/skills/raea/SKILL.md", "apps/cli/src/guide.rs", "apps/workspace/src"]
+sources: ["skills/raea/SKILL.md", "apps/cli/src/guide.rs", "apps/workspace/src"]
 ---
 
 This page is for coding agents (Claude Code, Codex, Kimi, Gemini and others) and for the people who set them up.

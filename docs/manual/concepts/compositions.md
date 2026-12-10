@@ -2,7 +2,7 @@
 title: "Compositions and frames"
 summary: "A composition is a function of the frame: what that means, the core APIs (Composition, Sequence, interpolate, spring), and the rules that keep every render the same."
 order: 1
-sources: ["sdk/raea/src/index.tsx", "sdk/math/src/spring.ts", "sdk/guides/craft/motion.md"]
+sources: ["sdk/raea/src/index.tsx", "sdk/math/src/spring.ts", "skills/raea/motion.md"]
 ---
 
 A composition is a React component that raea calls once for every frame. Give it frame N and it draws frame N. It

@@ -267,7 +267,7 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
     Scenario: PA14. Agents writing playables
       Then the raea skill says how a playable is shaped (hook, a hand until the first touch, a fail moment, the end card
         within 30-60 s, both orientations), what the lint refuses, and how to check one (tools/check.ts)
-      And the guide is sdk/guides/craft/motion/playable.md (`raea guide playable`, copied into the skill's motion/), and
+      And the guide is skills/raea/motion/playable.md (`raea guide playable`, copied into the skill's motion/), and
         SKILL.md routes "a playable ad" to it
 
     @done

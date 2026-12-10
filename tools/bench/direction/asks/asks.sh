@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # DR6's proof (docs/direction.feature): a note's asks held by checks.
-#  1. The worked checks (sdk/guides/craft/checks, copied to checks/ as a project copies them), each named by an ask in
+#  1. The worked checks (skills/raea/craft/checks, copied to checks/ as a project copies them), each named by an ask in
 #     notes/1, run by `raea check FILE --only nX.Y` on a piece that holds the ask and on each cheat that must fail it.
 #  2. The notes' flow on a project of its own: a note said, restated as an ask about one composition, checked on the
 #     work as it stands (it must fail first), the work changed until it passes; an ask whose check passes on its first
@@ -20,7 +20,7 @@ cp -R "$here/." "$work/"
 rm -f "$work/asks.sh"
 mkdir -p "$work/.raea" "$work/out" "$work/checks"
 : >"$work/.raea/project"
-cp "$root"/sdk/guides/craft/checks/*.ts "$work/checks/"
+cp "$root"/skills/raea/craft/checks/*.ts "$work/checks/"
 cd "$work" || exit 2
 
 # the lyric's occlusion half reads who covers whom from a render's layers

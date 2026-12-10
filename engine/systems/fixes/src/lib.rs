@@ -1,6 +1,6 @@
 //! `raea fix SYMPTOM...`: a problem looked up before it's guessed at. Two sources, searched in this order:
 //!
-//! - raea's own entries, sdk/guides/fixes/raea.tsv in the checkout or an install's share/raea: problems found and fixed
+//! - raea's own entries, engine/systems/fixes/raea.tsv in the checkout or an install's share/raea: problems found and fixed
 //!   in raea work, each with where and when. Read whole into an in-memory FTS5 table on each call (a few dozen rows), so
 //!   an edit to the file is live with no rebuild. An entry shows when it matches at least half the query's words.
 //! - the library, models/fixes/fixes-library.db (RAEA_FIXES names another file): about 46,000 problem -> fix entries
@@ -292,7 +292,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     if q.words.is_empty() && q.phrases.is_empty() {
         return Err(format!("usage: {USAGE}\n       describe what you see (\"shadows cut off\", \"mesh renders black\") or give the error text in quotes"));
     }
-    let own_file = raea_io_home::home().join("sdk/guides/fixes/raea.tsv");
+    let own_file = raea_io_home::home().join("engine/systems/fixes/raea.tsv");
     let own_rows = own_entries(&std::fs::read_to_string(&own_file).unwrap_or_default());
     let mut hits = search_own(&own_rows, &q, domain.as_deref(), 3)?;
     let mut note = String::new();

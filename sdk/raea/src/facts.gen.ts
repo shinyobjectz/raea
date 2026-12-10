@@ -140,7 +140,7 @@ about?: string,
  */
 not: Array<string>, 
 /**
- * the craft verb this ask is (skills/skills/raea/craft/verbs): one per ask, not one per note
+ * the craft verb this ask is (skills/raea/craft/verbs): one per ask, not one per note
  */
 verb?: string, 
 /**

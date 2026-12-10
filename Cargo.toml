@@ -250,6 +250,7 @@ members = [
     "apps/play",
     "apps/playable",
     "tools/sdk-props",
+    "tools/skillcheck",
     "tools/hands-audit",
 ]
 exclude = [

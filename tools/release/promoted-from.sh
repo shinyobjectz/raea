@@ -15,7 +15,7 @@ set -euo pipefail
 die() { echo "promoted-from: $*" >&2; exit 1; }
 
 # what a candidate and its release may differ in: nothing a cargo build of the shipped binaries reads (apps/cli's
-# tests include tools/release.sh and an sdk/guides page, and tests aren't in a release build). The skills (skills/, the
+# tests include tools/release.sh and a skills/ page, and tests aren't in a release build). The skills (skills/, the
 # raea-skills pin) and docs/ are read by no build either (11-11, Shane: "promote skills to the latest possible"):
 # release.sh packs the skills the release's commit pins, and the skills gate (its skills-passed line) and check-cli
 # hold them to the candidate's binaries, so newer skills go out on a candidate's binaries. The layers gate's files

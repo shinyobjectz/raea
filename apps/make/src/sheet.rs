@@ -18,14 +18,24 @@ const LABEL_H: u32 = 30;
 const TITLE_H: u32 = 44;
 const GAP: u32 = 6;
 
+/// The system's fonts, and the family labels are drawn in: Helvetica where it's installed (a Mac), else the first of
+/// its common stand-ins, else any family at all. resvg draws no text in a family it can't find, so a Linux box (the
+/// farm, a CI runner) drew every label blank while asked for Helvetica by name.
 fn options() -> usvg::Options<'static> {
-    static DB: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
-    let db = DB.get_or_init(|| {
+    static DB: OnceLock<(Arc<usvg::fontdb::Database>, String)> = OnceLock::new();
+    let (db, family) = DB.get_or_init(|| {
         let mut db = usvg::fontdb::Database::new();
         db.load_system_fonts();
-        Arc::new(db)
+        let has = |name: &str| db.faces().any(|f| f.families.iter().any(|(n, _)| n == name));
+        let family = ["Helvetica", "Arial", "Liberation Sans", "DejaVu Sans", "Noto Sans"]
+            .into_iter()
+            .find(|f| has(f))
+            .map(str::to_string)
+            .or_else(|| db.faces().next().and_then(|f| f.families.first()).map(|(n, _)| n.clone()))
+            .unwrap_or_else(|| "Helvetica".into());
+        (Arc::new(db), family)
     });
-    usvg::Options { fontdb: db.clone(), font_family: "Helvetica".into(), ..usvg::Options::default() }
+    usvg::Options { fontdb: db.clone(), font_family: family.clone(), ..usvg::Options::default() }
 }
 
 /// SVG text escaped.

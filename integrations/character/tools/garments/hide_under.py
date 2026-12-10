@@ -25,7 +25,7 @@ keep = set(bpy.data.objects)
 FOLLOW = {n for n in os.environ.get("FOLLOW", "").split(",") if n}
 # the crotch, as the follower's garment reader takes it (sdk/body/tools/garment.ts readWorn: the thighs' joints, 8 cm down)
 arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
-legs = [arm.matrix_world @ arm.data.bones[b].head_local for b in ("LeftLeg", "RightLeg", "thigh_l", "thigh_r") if arm and b in arm.data.bones]
+legs = [arm.matrix_world @ arm.data.bones[b].head_local for b in ("LeftLeg", "RightLeg") if arm and b in arm.data.bones]
 CROTCH = min(p.z for p in legs) - 0.08 if legs else None
 if FOLLOW and CROTCH is None: sys.exit("hide_under: FOLLOW given but the body has no thigh joints to find its crotch by")
 

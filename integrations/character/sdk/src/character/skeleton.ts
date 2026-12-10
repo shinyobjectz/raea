@@ -1,23 +1,24 @@
 // The skeleton: joints, rest, posing.
 import { type Vec3 } from "@raea/render/3d";
-import { B, BODY_JOINTS, I, Pose, Posed, Quat, Skeleton, add, oldName, qfromTo, qinv, qmul, qnorm, qrot, somaName, sub } from "./all";
+import { B, BODY_JOINTS, I, Pose, Posed, Quat, Skeleton, add, qfromTo, qinv, qmul, qnorm, qrot, sub } from "./all";
 
 // ---------------------------------------------------------------- the skeleton
 
 const indexes = new WeakMap<Skeleton, Map<string, number>>();
 
-/** a joint's index by name (throws on a name the skeleton hasn't). A SOMA name finds the joint on a body that names
- * it the old way (bones.ts), and an old name finds it on a SOMA body. */
+/** a joint's index by name (throws on a name the skeleton hasn't). People are on SOMA's skeleton only: a body made
+ * on MakeHuman's game_engine rig before it (pelvis, thigh_l) is refused, as is one named as CMU's or Mixamo's. */
 export function joint(skel: Skeleton, name: string): number {
   let m = indexes.get(skel);
   if (!m) {
     m = new Map(skel.joints.map((j, i) => [j.name, i]));
+    if (m.has("pelvis") && m.has("thigh_l")) throw new Error(`character ${skel.name}: its joints are MakeHuman's game_engine rig's (pelvis, thigh_l), which raea no longer reads: people are on SOMA's skeleton (integrations/character/specs/character.feature CH1). Make the body again on SOMA (raea make clothes makes SOMA's body in raea's models folder, soma/body)`);
     // (CMU's and Mixamo's names share SOMA's words for other joints: their LeftLeg is the shin, SOMA's the thigh. A
-    // body named so would be read wrong without a word, so it is refused: retarget it onto SOMA first)
-    if (m.has("LeftUpLeg")) throw new Error(`character ${skel.name}: its joints are named as CMU's or Mixamo's (LeftUpLeg), which raea doesn't read; raea's bodies are SOMA's (or the old game_engine rig's)`);
+    // body named so would be read wrong without a word, so it is refused)
+    if (m.has("LeftUpLeg")) throw new Error(`character ${skel.name}: its joints are named as CMU's or Mixamo's (LeftUpLeg), which raea doesn't read; raea's bodies are SOMA's`);
     indexes.set(skel, m);
   }
-  const i = m.get(name) ?? m.get(oldName(name)) ?? m.get(somaName(name));
+  const i = m.get(name);
   if (i === undefined) throw new Error(`character ${skel.name}: no joint ${name} (it has ${skel.joints.map((j) => j.name).join(", ")})`);
   return i;
 }
@@ -40,7 +41,7 @@ const BODY = new Set(BODY_JOINTS);
 export function captured(skel: Skeleton): number {
   let k = capturedOf.get(skel);
   if (k === undefined) {
-    k = skel.captured ?? skel.joints.findIndex((j) => !BODY.has(somaName(j.name)));
+    k = skel.captured ?? skel.joints.findIndex((j) => !BODY.has(j.name));
     capturedOf.set(skel, (k = k < 0 ? skel.joints.length : k));
   }
   return k;

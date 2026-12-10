@@ -1,18 +1,17 @@
 # People: characters, poses, goals and motion matching
 
-People in a scene are Anny bodies (`raea/character`) in the playtest's graph paper, so a film's paint look shades
-them like everything else. A body's pose comes from one place: a held pose, a clip of motion capture at the frame's
+People in a scene are bodies on SOMA's skeleton (`raea/character`; NVlabs SOMA-X, Apache-2.0). A body's pose comes from one place: a held pose, a clip of motion capture at the frame's
 time, or a performance the motion matcher works out from where the scene sends the body. Goals on top of the pose put
 its hands, feet, gaze and seat on the scene's real things, said in the scene's coordinates.
 
 ## What to do
 
-- Make the body once: `~/.cache/raea-anny-venv/bin/python sdk/raea/tools/anny/character.py kid --out media/characters`.
-  This writes `body.glb`, `body.hull.glb` (its ink outline), `joint.glb` and `skeleton.json`. `kid` and `adult` are
-  presets; slider overrides go after the name, e.g. `gender=0.2 height=0.7 weight=0.6`. Import the skeleton:
-  `import kid from "./media/characters/kid/skeleton.json" with { type: "json" }`.
-- Register it once (`registerBody(kid)`: its glbs are in `media/characters/kid`) and draw it:
-  `<Character body="kid" pose={p} position yaw scale goals />` (`skeleton` and `src` still work). Place it
+- The body is SOMA's: `raea make clothes` makes the machine's copy once in raea's models folder (`soma/body`: `body.glb`,
+  `joint.glb`, `skeleton.json`), and `raea make clothes wear OUT ...` writes a dressed body folder. Import its skeleton:
+  `import soma from "./media/characters/soma/skeleton.json" with { type: "json" }`. A body made on MakeHuman's
+  game_engine rig before SOMA (joints named pelvis, thigh_l) is refused with a message: make it again on SOMA.
+- Register it once (`registerBody(soma)`: its glbs are in `media/characters/soma`) and draw it:
+  `<Character body="soma" pose={p} position yaw scale goals />` (`skeleton` and `src` still work). Place it
   with its own `position`, `yaw` and `scale`, never inside an `<Entity>`: its skin's joints are placed in the skin's own
   frame, and entities are flattened before the engine sees them. Use `outline={false}` under a look that draws its own
   ink.
@@ -23,13 +22,13 @@ its hands, feet, gaze and seat on the scene's real things, said in the scene's c
   scramble 0.02-0.06 (higher pulls vertices right across the body into spikes), jitter 0.01-0.03, snap 0.03-0.08.
 - Draw echoes of a body with `ghost={{ color, opacity, emissive, emissiveIntensity, unlit }}`: the skin in one flat
   colour (unlit by default, its picture off), see-through under `opacity`, glowing with `emissive` under Bloom, and no
-  hull unless `outline` asks for one. Each echo is its own Character of the same body with its own `name` (`kid-echo1`,
+  hull unless `outline` asks for one. Each echo is its own Character of the same body with its own `name` (`soma-echo1`,
   ...) posed at an earlier frame.
 - A held pose is bones aimed in the body's frame (x its left, y up, z ahead):
-  `held(kid, { upperarm_r: [-0.3, 0.9, 0.2], lowerarm_r: [-0.1, 1, 0.3] })`. Joints carry MakeHuman's game_engine
-  names, which `B` in `raea/character` holds (`B.upperarm("R")`): pelvis, spine_01 to spine_03, neck_01, head,
-  clavicle_l, upperarm_l, lowerarm_l, hand_l, thigh_l, calf_l, foot_l, ball_l, the fingers' thumb_01_l to pinky_03_l,
-  and each with `_r`.
+  `held(soma, { [B.upperarm("R")]: [-0.3, 0.9, 0.2], [B.lowerarm("R")]: [-0.1, 1, 0.3] })`. Joints carry SOMA's names,
+  which `B` in `raea/character` holds: Hips, Spine1, Spine2, Chest, Neck1, Neck2, Head, LeftShoulder, LeftArm,
+  LeftForeArm, LeftHand, LeftLeg, LeftShin, LeftFoot, LeftToeBase, the fingers' LeftHandThumb1 to LeftHandPinky4 (a
+  finger's 1 is the bone in the palm, so `B.finger("index", 1, "L")` is LeftHandIndex2), and each with Right.
 - Goals, in the scene's coordinates:
   - `hands: { R: { at: MOUSE, point: [0, 0, -1] } }` rests the right palm on the mouse, flat, fingers pointing that way.
     Leave out `point` to bring the hand there as the pose holds it.
@@ -39,7 +38,7 @@ its hands, feet, gaze and seat on the scene's real things, said in the scene's c
   - `weight` (0..1) eases all of them in or out.
   - The back leans toward the hands until they're in easy reach; `lean: false` keeps it upright.
 - Motion matching (`raea/matching`) walks a body where the scene says:
-  - `const lib = motionLibrary(kid, readClips(clips), { locomotion: [...walks, turns, standing], sit: { clip, down, sat, up } })`
+  - `const lib = motionLibrary(soma, readClips(clips), { locomotion: [...walks, turns, standing], sit: { clip, down, sat, up } })`
   - `const perf = perform(lib, { at, facing, frames, steps })`. Steps are `{ walk: route(from, to, footprints, { bounds }), face }`, `{ wait: s, face }` and `{ sit: seat, for: s }`.
   - Draw `pose={perf.pose(frame)}` with the Character at the origin.
   - Walk to `seatApproach(lib, seat)` before a sit step.
@@ -115,16 +114,16 @@ const perf = perform(lib, { at: [0.4, 0, 2], facing: Math.PI / 2, frames: 450, s
   { walk: route([0.4, 2], seatApproach(lib, SEAT).at, [TABLE], { bounds: ROOM_BOX }), face: seatApproach(lib, SEAT).face },
   { sit: SEAT, for: 5 }, { wait: 1.5 }] });
 const ph = perf.phase(frame), on = ph?.stage === "sat" ? Math.min(1, ph.since / 0.7, ph.left / 0.7) : 0;
-<Character body="kid" pose={perf.pose(frame)}
+<Character body="soma" pose={perf.pose(frame)}
   goals={on > 0 ? { weight: on, hands: { R: { at: MOUSE, point: [0, 0, -1] } }, look: SCREEN } : undefined} />
 ```
 
 ## Why
 
-The skeleton is MakeHuman's game_engine rig, raea's one character skeleton (an Anny body's and a psx person's
-alike): 22 joints for the body and 30 for the fingers, each joint's rest frame the world's, standing in the body's own
-A-pose. The skin is bound to those same joints with MakeHuman's own weights, so body.glb's bones are the skeleton's
-joints by name and a pose turns them directly. A clip is made on that same skeleton, so it plays joint by joint, and
+The skeleton is SOMA's, raea's one skeleton for people: 23 joints for the body, the fingers (a bone in the palm
+and three phalanges each), the head's eyes and jaw, and 32 twist joints the engine sets. Each joint's rest frame is
+the world's, standing in the pose the skin is bound in. The skin is bound to those same joints, so body.glb's bones
+are the skeleton's joints by name and a pose turns them directly. A clip is made on that same skeleton, so it plays joint by joint, and
 the goals are analytic: two-bone IK, soft over the last 3% of reach so pinned feet don't snap the knees. A performance is
 simulated once from frame 0 for its spec, and each frame reads its pose, so a render and a live play agree. The feet
 are pinned to the floor while they stand, and switches between clips are blended out over a fifth of a second.

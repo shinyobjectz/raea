@@ -15,8 +15,8 @@ export interface Joint {
   radius?: number;
 }
 
-/** A body's skeleton, as projects/psx/export.py writes it (skeleton.json): MakeHuman's game_engine joints (bones.ts). The body's frame: y up, facing +z, x its left, feet on
- * y = 0. */
+/** A body's skeleton (skeleton.json, integrations/character/tools/clothes/body.py writes SOMA's): SOMA's joints (bones.ts).
+ * The body's frame: y up, facing +z, x its left, feet on y = 0. */
 export interface Skeleton {
   name: string;
   height: number;

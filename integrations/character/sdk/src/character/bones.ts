@@ -1,11 +1,6 @@
 // The joints' names: SOMA's (NVlabs/SOMA-X, Apache-2.0), raea's one character skeleton (integrations/character/specs/character.feature CH1,
-// CH12). Every part of the SDK names joints through these, never with string literals.
-//
-// Bodies made before SOMA name their joints as MakeHuman's game_engine rig does (Unreal's mannequin names: pelvis,
-// thigh_l, index_02_r). They still play: `joint` finds a SOMA name on such a body by its old name, and the helpers
-// below read a name in either form. `oldName` and `somaName` turn one into the other (raea-sys-body rig.rs `rename`
-// is the same table). SOMA has a second neck joint (Neck2) and a bone in the palm for each finger (Index1..Pinky1),
-// which an old body has none for: they ride their parents.
+// CH12). Every part of the SDK names joints through these, never with string literals. SOMA's second neck joint
+// (Neck2) and the bone in the palm for each finger (Index1..Pinky1) ride their parents unless something turns them.
 
 export type Side = "L" | "R";
 
@@ -47,7 +42,7 @@ export const B = {
   feet: () => [B.foot("L"), B.foot("R"), B.ball("L"), B.ball("R")],
 };
 
-/** The body's joints in skeleton order (parents first): what a clip turns. SOMA's 23; an old body has 22 (no Neck2). */
+/** The body's joints in skeleton order (parents first): what a clip turns. SOMA's 23. */
 export const BODY_JOINTS: readonly string[] = [
   B.pelvis, ...B.spine, B.neck, "Neck2", B.head,
   ...SIDES.flatMap((s) => [B.clavicle(s), B.upperarm(s), B.lowerarm(s), B.hand(s)]),
@@ -57,56 +52,21 @@ export const BODY_JOINTS: readonly string[] = [
 /** The fingers' joints a hand pose turns: each side's thumb, index, middle, ring, pinky, 1 to 3. */
 export const FINGER_JOINTS: readonly string[] = SIDES.flatMap((s) => FINGERS.flatMap((f) => ([1, 2, 3] as const).map((k) => B.finger(f, k, s))));
 
-// ---------------------------------------------------------------- the old names
-
-const TRUNK: [string, string][] = [["pelvis", "Hips"], ["spine_01", "Spine1"], ["spine_02", "Spine2"], ["spine_03", "Chest"], ["neck_01", "Neck1"], ["head", "Head"]];
-const LIMB: [string, string][] = [["clavicle", "Shoulder"], ["upperarm", "Arm"], ["lowerarm", "ForeArm"], ["hand", "Hand"], ["thigh", "Leg"], ["calf", "Shin"], ["foot", "Foot"], ["ball", "ToeBase"]];
-
-/** a game_engine name ("thigh_l", "index_02_r", "spine_03") as SOMA names that joint; any other name as it is */
-export function somaName(name: string): string {
-  const t = TRUNK.find((p) => p[0] === name);
-  if (t) return t[1];
-  const m = /^(.+)_([lr])$/.exec(name);
-  if (!m) return name;
-  const side = m[2] === "l" ? "Left" : "Right", l = LIMB.find((p) => p[0] === m[1]);
-  if (l) return side + l[1];
-  const f = /^(thumb|index|middle|ring|pinky)_0([123])$/.exec(m[1]);
-  return f ? `${side}Hand${cap(f[1])}${Number(f[2]) + (f[1] === "thumb" ? 0 : 1)}` : name;
-}
-
-/** a SOMA name as the game_engine rig names that joint, where it has one; any other name as it is */
-export function oldName(name: string): string {
-  const t = TRUNK.find((p) => p[1] === name);
-  if (t) return t[0];
-  const m = /^(Left|Right)(.+)$/.exec(name);
-  if (!m) return name;
-  const sx = m[1] === "Left" ? "l" : "r", l = LIMB.find((p) => p[1] === m[2]);
-  if (l) return `${l[0]}_${sx}`;
-  const f = /^Hand(Thumb|Index|Middle|Ring|Pinky)([1-4])$/.exec(m[2]);
-  if (!f) return name;
-  const k = Number(f[2]) - (f[1] === "Thumb" ? 0 : 1);
-  return k >= 1 && k <= 3 ? `${f[1].toLowerCase()}_0${k}_${sx}` : name;
-}
-
-/** whether two names are one joint, either written either way */
-export const sameJoint = (a: string, b: string): boolean => a === b || somaName(a) === somaName(b);
-
 /** a joint's side from its name ("" on the midline) */
 export function sideOf(name: string): Side | "" {
-  return name.startsWith("Left") || name.endsWith("_l") ? "L" : name.startsWith("Right") || name.endsWith("_r") ? "R" : "";
+  return name.startsWith("Left") ? "L" : name.startsWith("Right") ? "R" : "";
 }
 
 /** a joint's name on the other side (itself on the midline) */
 export function mirrorName(name: string): string {
   if (name.startsWith("Left")) return "Right" + name.slice(4);
-  if (name.startsWith("Right")) return "Left" + name.slice(5);
-  return name.endsWith("_l") ? name.slice(0, -1) + "r" : name.endsWith("_r") ? name.slice(0, -1) + "l" : name;
+  return name.startsWith("Right") ? "Left" + name.slice(5) : name;
 }
 
-/** a joint's role, its name without the side: "Leg", "HandIndex3", "Spine1" (an old name's: "thigh", "index_02") */
+/** a joint's role, its name without the side: "Leg", "HandIndex3", "Spine1" */
 export function roleOf(name: string): string {
-  return name.replace(/^(Left|Right)/, "").replace(/_[lr]$/, "");
+  return name.replace(/^(Left|Right)/, "");
 }
 
-/** whether a joint is a finger's (either naming; the bone in the palm and the tip's end joint count) */
-export const isFinger = (name: string): boolean => /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)/.test(name) || FINGERS.some((f) => name.startsWith(f + "_"));
+/** whether a joint is a finger's (the bone in the palm and the tip's end joint count) */
+export const isFinger = (name: string): boolean => /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)/.test(name);

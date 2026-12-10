@@ -80,15 +80,15 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # 11-15. integrations/character/sdk's bones.ts `B` (the one place the SDK takes joint names from) gives SOMA's names:
       # Hips, Spine1, Spine2, Chest, Neck1, Head, LeftShoulder, LeftArm, LeftForeArm, LeftHand, LeftLeg,
       # LeftShin, LeftFoot, LeftToeBase, and a finger's phalanges 1 to 3 as SOMA's 2 to 4 (its 1 is the bone in
-      # the palm; the thumb's are 1 to 3). A body made on the old rig (turbo, teal, the PSX people) still loads:
-      # `joint` finds a SOMA name on it by its old one, the name helpers (side, mirror, finger) read both, and
-      # a BVH map keyed by old names still maps. That fallback is the only place the old names stay, and it goes
-      # with the last old body (CH1's last line). integrations/character/crates/body's `Skeleton::joint` reads a SOMA name on an old
-      # body the same way. A body named as CMU or Mixamo name theirs (LeftUpLeg, with LeftLeg the shin, which is
-      # SOMA's thigh) is refused with a message rather than read wrong; the gitignored local "kid" example is
-      # one. The conformance tests' stick body is on SOMA's names; 27 of the character test's 29 pass, the 2
-      # that fail failing the same way on the code before the change (a buckle on a planted knee, a dropped box).
-      Then the SDK names SOMA's joints, and the bodies on the old rig still play until they are retired
+      # the palm; the thumb's are 1 to 3). 12-10 (Shane, untangle 3.5: SOMA is the only rig): the fallback that let
+      # a body made on the old rig (turbo, teal, the PSX people, Anny's) still load is gone with those bodies:
+      # `joint` reads SOMA's names only, the name helpers (side, mirror, finger) read SOMA's form only, and a body
+      # on the game_engine rig (pelvis, thigh_l) is refused with a message saying to make it again on SOMA. A body
+      # named as CMU or Mixamo name theirs (LeftUpLeg, with LeftLeg the shin, which is SOMA's thigh) is refused
+      # too. The Anny maker (sdk/raea/tools/anny/character.py), which made game_engine bodies, is deleted. The
+      # conformance tests' stick body is on SOMA's names; 26 of the character test's 28 pass, the 2 that fail
+      # failing the same way before the change (a buckle on a planted knee, a dropped box).
+      Then the SDK names SOMA's joints only, and a body on the old rig is refused with a message
 
     Scenario: CH2. A body folder is the same for a person and a creature
       Given a folder with skeleton.json (name, rig, height, joints by name with parent and rest place, landmarks,

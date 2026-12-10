@@ -61,18 +61,18 @@ export function goalsToBody(at: Placement, g: Goals): Goals {
 
 const bodies = new Map<string, { skeleton: Skeleton; src?: string }>();
 
-/** A body made by character.py, so Characters can name it: `registerBody(kid)` once, then `<Character body="kid">`.
- * `src` is the folder character.py wrote, staticFile("characters/<name>") by default. */
+/** A body folder's skeleton, so Characters can name it: `registerBody(soma)` once, then `<Character body="soma">`.
+ * `src` is the body folder, staticFile("characters/<name>") by default. */
 export function registerBody(skeleton: Skeleton, src?: string): void {
   bodies.set(skeleton.name, { skeleton, src });
 }
 
 export interface CharacterProps extends Placement {
-  /** the body: a registered body's name ("kid") or its skeleton.json */
+  /** the body: a registered body's name ("soma") or its skeleton.json */
   body?: string | Skeleton;
   /** the body's skeleton.json (the same as `body` given a skeleton) */
   skeleton?: Skeleton;
-  /** the folder character.py wrote: staticFile("characters/<name>") by default */
+  /** the body folder: staticFile("characters/<name>") by default */
   src?: string;
   /** the name its parts are matched by (the skeleton's by default; two of one body need two) */
   name?: string;

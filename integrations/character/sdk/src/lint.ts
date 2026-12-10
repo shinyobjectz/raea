@@ -12,7 +12,7 @@
 // finding is measured again at every stage of the performance (the clip's frame as chosen, blended in, the feet
 // planted, the elbows relaxed, the gaze), and the first stage where it shows is the one that made it.
 import type { Quat } from "raea/character";
-import { B, SIDES, isFinger, somaName, sideOf as sideOfJoint, captured, joint, qinv, qmul, qrot, qyaw, type Pose, type Skeleton } from "raea/character";
+import { B, SIDES, isFinger, sideOf as sideOfJoint, captured, joint, qinv, qmul, qrot, qyaw, type Pose, type Skeleton } from "raea/character";
 import { framePose } from "./clip";
 import { qlog } from "./effects";
 import type { MotionLibrary, Performance } from "./matching";
@@ -112,7 +112,7 @@ export function motionLint(lib: MotionLibrary, perf: Performance, o: { margin?: 
     return kind === "speed" ? Math.max(2, lim.speed[i] * r * m) : Math.max(1.5, lim.jerk[i] * r * r * m * 1.2);
   };
   const causes = (t: number, name: string): string[] => {
-    const out: string[] = [], side = sideOf(name), leg = LEGS.has(somaName(name));
+    const out: string[] = [], side = sideOf(name), leg = LEGS.has(name);
     for (const s of tr.switches) if (Math.abs(s - t) <= 3) out.push(`clip switch @${s}`);
     if (tr.plant) {
       for (const e of tr.plant.events) if (Math.abs(e.t - t) <= 3 && leg && (side < 0 || side === e.foot)) out.push(`${e.foot ? "R" : "L"} ${e.what} @${e.t}`);

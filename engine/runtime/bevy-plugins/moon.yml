@@ -1,0 +1,4 @@
+id: "raea-bevy-plugins"
+language: "rust"
+layer: "library"
+tags: [runtime]

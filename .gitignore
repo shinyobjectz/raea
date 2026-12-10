@@ -111,3 +111,7 @@ sdk/raea/.scratch-*/
 /examples/playables/assets/
 # tools/bevy-parity links each example folder's assets/ to Bevy's checkout at run time (an absolute, per-machine path)
 /sdk/raea/bench/bevy-parity/**/assets
+
+# moon's own cache and its docker scaffolds
+.moon/cache/
+.moon/docker/

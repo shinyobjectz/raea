@@ -1,0 +1,4 @@
+id: "raea-app-lightbake"
+language: "rust"
+layer: "application"
+tags: [apps]

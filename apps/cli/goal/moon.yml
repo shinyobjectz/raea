@@ -1,0 +1,4 @@
+id: "raea-cli-goal"
+language: "rust"
+layer: "application"
+tags: [apps]

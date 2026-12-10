@@ -1,0 +1,4 @@
+id: "raea-sys-engine-shaders"
+language: "rust"
+layer: "library"
+tags: [systems]

@@ -1,0 +1,4 @@
+id: "raea-io-gen-core"
+language: "rust"
+layer: "library"
+tags: [io]

@@ -1,0 +1,4 @@
+id: "sdk-ui"
+language: "typescript"
+layer: "library"
+tags: [ts]

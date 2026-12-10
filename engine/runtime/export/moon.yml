@@ -1,0 +1,4 @@
+id: "raea-runtime-export"
+language: "rust"
+layer: "library"
+tags: [runtime]

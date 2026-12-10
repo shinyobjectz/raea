@@ -22,7 +22,7 @@ Feature: raea/foliage, plants grown from their species and drawn through the yea
 
   The crate that grew them, raea-sys-foliage (engine/systems/foliage), was removed while nothing called it: no verb, native
   call or SDK module reached it. It comes back with FO10's caller, from the commit before its removal
-  (`git checkout 02051ee9 -- engine/systems/foliage`, then its workspace member and its two tools/layers.toml entries).
+  (`git checkout 02051ee9 -- engine/systems/foliage`, then its workspace member and its moon.yml).
 
   Rule: 1. Plants
 

@@ -1,0 +1,4 @@
+id: "raea-core-k"
+language: "rust"
+layer: "library"
+tags: [core]

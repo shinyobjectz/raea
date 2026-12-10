@@ -1,0 +1,4 @@
+id: "raea-app-workspace"
+language: "rust"
+layer: "application"
+tags: [apps]

@@ -82,6 +82,13 @@ impl Watchdog {
     }
 }
 
+impl Drop for V8 {
+    // OwnedIsolate's own drop exits it, and requires it to be the current one
+    fn drop(&mut self) {
+        unsafe { self.isolate.enter() };
+    }
+}
+
 impl Drop for Watchdog {
     fn drop(&mut self) {
         let (lock, wake) = &*self.state;
@@ -118,12 +125,29 @@ impl V8 {
             v8::Global::new(scope, context)
         };
         let watchdog = Watchdog::new(isolate.thread_safe_handle());
+        // rusty_v8 enters an isolate when it's made, and V8 takes the last one entered as the thread's current one. A
+        // page with frames makes an engine per frame on one thread, so each engine enters its own isolate for each
+        // call and exits after (`run`), and enters it once more to be dropped (Drop).
+        unsafe { isolate.exit() };
         Ok(V8 { context, loader, watchdog, limit: None, isolate, natives: Vec::new() })
     }
 
     /// `f` run in the context under a TryCatch, the watchdog armed; then the promise jobs it queued. Err is what it
     /// threw (its stack when it has one).
     fn run<T>(&mut self, f: impl FnOnce(&mut v8::PinScope<'_, '_>) -> Option<T>) -> Result<T, String> {
+        self.entered(|v8| v8.run_entered(f))
+    }
+
+    /// `f` with this engine's isolate the thread's current one (V8's enter/exit nest, so an engine called from inside
+    /// another's run, as a frame's parent is, restores the other's on the way out).
+    fn entered<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        unsafe { self.isolate.enter() };
+        let out = f(self);
+        unsafe { self.isolate.exit() };
+        out
+    }
+
+    fn run_entered<T>(&mut self, f: impl FnOnce(&mut v8::PinScope<'_, '_>) -> Option<T>) -> Result<T, String> {
         self.watchdog.arm(self.limit.map(|l| Instant::now() + l));
         let out = {
             let context = &self.context;
@@ -409,11 +433,11 @@ impl JsEngine for V8 {
     }
 
     fn collect(&mut self) {
-        self.isolate.low_memory_notification();
+        self.entered(|v8| v8.isolate.low_memory_notification());
     }
 
     fn heap(&mut self) -> String {
-        let s = self.isolate.get_heap_statistics();
+        let s = self.entered(|v8| v8.isolate.get_heap_statistics());
         format!(
             r#"{{"totalHeapSize":{},"usedHeapSize":{},"heapSizeLimit":{},"totalPhysicalSize":{},"mallocedMemory":{},"externalMemory":{},"nativeContexts":{}}}"#,
             s.total_heap_size(),

@@ -22,12 +22,13 @@ pub enum Path {
 pub fn forced() -> Option<Path> {
     static ON: std::sync::OnceLock<Option<Path>> = std::sync::OnceLock::new();
     *ON.get_or_init(|| match std::env::var("RAEA_LIGHT").as_deref() {
-        Ok("raster") => Some(Path::Raster),
+        // raster-real: raster with the realistic preset on (raea-sys-post realistic.rs)
+        Ok("raster" | "raster-real") => Some(Path::Raster),
         Ok("solari") => Some(Path::Solari),
         Ok("pathtracer") => Some(Path::Pathtracer),
         Ok("") | Err(_) => None,
         Ok(other) => {
-            eprintln!("raea: RAEA_LIGHT={other} isn't a light path (raster, solari or pathtracer); left as the composition has it");
+            eprintln!("raea: RAEA_LIGHT={other} isn't a light path (raster, raster-real, solari or pathtracer); left as the composition has it");
             None
         }
     })

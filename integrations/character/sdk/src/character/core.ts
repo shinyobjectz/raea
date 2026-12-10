@@ -6,7 +6,7 @@ export type Quat = [number, number, number, number];
 
 export interface Joint {
   name: string;
-  /** the parent's index, -1 for the root (the pelvis) */
+  /** the parent's index, -1 for the root (the hips) */
   parent: number;
   /** where the joint is at rest, and where its bone ends (the next joint's head, mostly): metres, the body's frame */
   head: Vec3;
@@ -41,7 +41,7 @@ export function skinJoints(skel: Skeleton, w: Posed): { name: string; pos: Vec3;
   return skel.joints.map((j, i) => ({ name: j.name, pos: w.pos[i], rot: w.rot[i] }));
 }
 
-/** A pose: where the root (the pelvis) is in the body's frame, and each joint's turn from rest relative to its parent (by
+/** A pose: where the root (the hips) is in the body's frame, and each joint's turn from rest relative to its parent (by
  * joint index; a missing one is no turn). */
 export interface Pose {
   root: Vec3;

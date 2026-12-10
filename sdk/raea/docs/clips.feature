@@ -4,6 +4,11 @@ Feature: One motion database per body
   human can do it its part of the same engine"; "this is why i said we could use HDC and vector embeddings to search";
   "this is a job for GPU kernel".
 
+  12-10: the library is Kimodo's clips on SOMA's skeleton (sdk/raea/tools/library.ts kimodo); the capture imports
+  (CMU, 100STYLE, ACCAD) and their retargeting onto MakeHuman's rig are deleted, and the database's magic is
+  RAEAMDB2, so one built from them is refused. The numbers below were measured on the captures; they are history
+  until the library is made again from Kimodo.
+
   Before this, every scene baked a hand-picked subset of captures into JSON and matched over it
   (examples/character/parkour.json: 57 clips, mostly runs), so the item and grip scenes walked on run frames: crouched
   starts, and 25 cm dips on slow carries. The database replaces the subset with everything each body has retargeted
@@ -49,7 +54,7 @@ Feature: One motion database per body
 
   Rule: The file (lib/BODY/motion.db, built offline by `bun tools/library.ts db SKELETON.json LIB`)
     Scenario: What a frame carries
-      Given a body's retargeted library (LIB/index.json, LIB/cmu/*.json, LIB/100style/*.json)
+      Given a body's library (LIB/index.json, LIB/kimodo/*.json)
       When the db command builds LIB/motion.db
       Then every frame of every clip in the index has a row (the unmirrored frames; the mirror images are derived on
         load, exactly, because a mirror is a permutation and a negation of the normalised, quantised columns)
@@ -58,8 +63,8 @@ Feature: One motion database per body
         for playback and steering; a flag byte (has a route second, foot contacts L and R, crouched, moving); the hips'
         height over its clip's median, x1000; the hips' ground speed, cm/s; two words of tag bits; and an HDC
         hypervector of 256 bits
-      And each clip in the header has its name, source, clip file, CMU free-text label or 100STYLE label and move, its
-        tags and its frame range
+      And each clip in the header has its name, source, clip file, label (a Kimodo clip's prompt), its tags and its
+        frame range
       And the file is a 16-byte magic and length, a JSON header, then 64-byte aligned little-endian sections: it is
         read with one file read into typed arrays (bun) or mmapped (Rust), never imported as JSON into a bundle
     Scenario: Poses are referenced, not copied
@@ -67,13 +72,13 @@ Feature: One motion database per body
         frames plays, stood on a level floor (levelClip) exactly as the features were measured
       And the features are measured from the levelled clips, so the feet's heights in a query and in the database agree
     Scenario: Tags
-      Then CMU's free-text descriptions are normalised into a fixed vocabulary of at most 64 tags (clips.ts TAGS):
+      Then a clip's label (a Kimodo clip's prompt) is normalised into a fixed vocabulary of at most 64 tags (clips.ts TAGS):
         walk, run, jog, turn, jump, hop, sit, stand, idle, carry, suitcase, box, heavy, pick, place, reach, look-around,
         climb, stairs, crouch, sneak, dance, fight, throw, catch, drink, chore, push, pull, balance, hurt, styled,
-        backward, sideways, uneven, playground, swing, stretch, lie, fall, and 100STYLE's own (style, its move FW or ID)
+        backward, sideways, uneven, playground, swing, stretch, lie, fall, and its source (kimodo)
       And each frame also gets measured tags: moving (over 0.15 m/s across the second about it), still, fast (over
         2 m/s: a run's), crouched (hips under 0.92 of the clip's median or coming to it within 12 frames)
-      And `clips.ts tagsOf(label)` is pure and tested on every CMU label: "carry 5.5lb suitcase" is carry and
+      And `clips.ts tagsOf(label)` is pure: "carry 5.5lb suitcase" is carry and
         suitcase, "moving heavy box" is carry, box and heavy, "walk forward and pick up object, carry back object" is
         walk, pick and carry
     Scenario: HDC hypervectors

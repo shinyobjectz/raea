@@ -23,9 +23,9 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
   SOMA's shape model. A body on the old game_engine rig is refused with a message to make it again (CH1, CH1a).
 
   Motion. At run time a body only plays clips, chosen by motion matching from a library on SOMA's skeleton, on the
-  user's own machine, so a render and live play give the same frames (CH10, CH14a). Clips come from captures first
-  (ACCAD and Quaternius, moved onto SOMA once) and from Kimodo where no capture exists, made when a project is
-  built, in the cloud: between two poses with no text today (CH15a: "turn and sit", "rise and walk off"), from a
+  user's own machine, so a render and live play give the same frames (CH10, CH14a). Clips come from Kimodo, on
+  SOMA's own skeleton, so nothing is retargeted (12-10: the capture imports and the retargeting onto MakeHuman's rig
+  are deleted; sdk/raea/tools/library.ts kimodo puts Kimodo's clips in a library). They are made between two poses with no text today (CH15a: "turn and sit", "rise and walk off"), from a
   line of text once its encoder's licence is granted (CH11). A generated clip is judged by the checks that judge
   captures before it is kept (CH13). Locomotion is that matcher following a path, its stops landing on their marks.
 
@@ -156,11 +156,13 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       Then `raea gen` returns a clip in CH10's format, with its provenance, checked by CH13 before it is kept
       And the cost of a clip and the time it took are logged with it
 
-    Scenario: CH12. The library: captures first, generated where there is none
-      # docs/character.md's layer 2 and its 29 situations stand. Principle 1 stands too: a capture is the
-      # ceiling, so a situation that has a good capture keeps it (retargeted to SOMA once, offline).
-      Then each situation lists its clips, and a situation with no capture (the ones character.md asks for: turn
-        and sit, sit back, rise and walk off, pick from the floor, carry, set down) is filled by Kimodo
+    Scenario: CH12. The library: Kimodo's clips on SOMA
+      # docs/character.md's layer 2 and its 29 situations stand. Principle 1 (a capture is the ceiling) was
+      # dropped 12-10: Shane chose SOMA only, the capture imports and their retargeting are deleted, and every
+      # clip is Kimodo's, on SOMA's skeleton (sdk/raea/tools/library.ts kimodo, then index, tables, styles, db).
+      # Open: the library itself, a Kimodo run per situation.
+      Then each situation lists its clips, every one made by Kimodo (the ones character.md asks for too: turn
+        and sit, sit back, rise and walk off, pick from the floor, carry, set down)
       And all people share one library, since they share one skeleton; a body of other proportions plays it at
         the same Froude number
 
@@ -182,8 +184,10 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # 17 mm at worst (8 mm on the old rig's own suite), no joint past a limit, drawn on SOMA's body with the
       # twist joints set (raea/character `withTwists`). 23 of the SDK's 27 tests pass; the four that don't are
       # the hand layer (the cup grasp, hands in the lap, finger IK), which needs SOMA's fingers and a shell.
-      # Not moved yet: the old SDK (integrations/character/sdk: its matcher, items, ragdoll), the arms and hands in Rust
-      # (integrations/character/crates/grab's takes name the old joints), and the turbo suite's cases as checks.
+      # Not moved then: the old SDK (integrations/character/sdk: its matcher, items, ragdoll), the arms and hands in
+      # Rust and the turbo suite's cases as checks. 12-10: the SDK and the Rust crates read SOMA's joints only, and the
+      # captures moved over (resoma.ts) are gone with the retargeting; the library is to be made again from Kimodo
+      # (CH12).
       Then a body on SOMA walks where a path says from the library's captures
 
     Scenario: CH14. Locomotion is motion matching over that library

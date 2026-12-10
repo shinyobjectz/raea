@@ -24,5 +24,5 @@ export type { TakeThing, TakeSpec, Taken, Mark } from "./take";
 export { anatomyOf, hits, Anatomy, Round, ShotPath, Wounds, xrayGhost, xrayParts } from "./anatomy";
 export type { AnatomyOf, Hit, AnatomyProps, Piece, Kind, Frame } from "./anatomy";
 // motion on SOMA's skeleton (Kimodo's) on a raea body
-export { turnsPose, withTwists } from "./soma";
+export { clipOfTurns, turnsPose, withTwists } from "./soma";
 export type { TurnsClip } from "./soma";

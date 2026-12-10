@@ -468,8 +468,8 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
     Scenario: HG12. Motion from words, between poses
       # Kimodo (Apache-2.0 code, weights' licence to be read in full first). MotionBricks only if its licence
       # turns out to allow it.
-      Then a situation the library has no capture of is filled by generated motion on the rig, retargeted from
-        SOMA's skeleton once, and judged against the captures by the same detectors
+      Then a situation the library has no clip of is filled by generated motion on SOMA's skeleton, which is the
+        body's, and judged by the same detectors
 
     Scenario: HG15. Twist joints, so a turned limb keeps its thickness
       # 11-15, measured, not built: a decision for the user, since it adds joints to every body. On turbo's

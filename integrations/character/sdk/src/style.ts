@@ -150,7 +150,7 @@ export interface StyleRow {
   /** the window's first frame and its end */
   f0: number;
   f1: number;
-  /** what the clip is: its style's name (100STYLE) or its description (CMU) */
+  /** what the clip is: its style's name (the first word of its name) or what it says it is (a Kimodo clip's prompt) */
   label: string;
   v: StyleVector;
 }

@@ -3,8 +3,9 @@
 // function of its inputs. The skeleton is a small stand-in on SOMA's joints (stick.ts).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { BevyApp } from "raea/bevy";
-import { B, captured, joint, flatHand, withFingers, len, lookAt, palmAt, plant, pose, qaxis, qrot, reach, rest, softElbows, sub, twoBone, type Skeleton } from "raea/character";
+import { B, captured, clipOfTurns, joint, flatHand, withFingers, len, lookAt, palmAt, plant, pose, qaxis, qmul, qrot, reach, rest, softElbows, sub, twoBone, type Skeleton } from "raea/character";
 import { readClips, writeClips } from "raea/clip";
+import { tagsOf } from "@raea/character/clips";
 import { before, libraryPose, libraryTable, mirror, motionLibrary, perform, planFloor, route, stateMix, through, walkPlan } from "raea/matching";
 import { applyEffect, clipMeans, learnEffect, mirrorEffect, mixEffects } from "raea/effects";
 import { styleOf } from "raea/style";
@@ -113,6 +114,27 @@ describe("clips", () => {
     let err = 0;
     for (let i = 0; i < clip.turns.length; i++) err = Math.max(err, Math.abs(Math.abs(back.turns[i]) - Math.abs(clip.turns[i])));
     expect(err).toBeLessThan(2e-4);
+  });
+  test("a Kimodo clip's prompt gives its tags, and its source one of its own", () => {
+    expect(tagsOf("A person carries a heavy box across the room").sort()).toEqual(["box", "carry", "heavy", "kimodo"]);
+    expect(tagsOf("A person sits down on a chair", "mine")).toEqual(["sit"]);
+  });
+  test("a motion given as SOMA turns (Kimodo's) is the clip it was made from", () => {
+    // each joint's world turn from the clip's own frames, as Kimodo writes them (the stick is bound in its T-pose)
+    const n = captured(skel), names = skel.joints.slice(0, n).map((j) => j.name);
+    const at = (f: number) => clip.turns.subarray(f * n * 4, (f + 1) * n * 4);
+    const turns = Array.from({ length: clip.frames }, (_, f) => names.map((_, i) => [...at(f).subarray(i * 4, i * 4 + 4)] as [number, number, number, number]));
+    const world = turns.map((fr) => { const w: [number, number, number, number][] = []; fr.forEach((q, i) => (w[i] = skel.joints[i].parent >= 0 ? qmul(w[skel.joints[i].parent], q) : q)); return w; });
+    const root = Array.from({ length: clip.frames }, (_, f) => [...clip.root.subarray(f * 3, f * 3 + 3)] as Vec3);
+    // a joint left out (the chest, which this walk doesn't turn) rides its parent
+    const back = clipOfTurns(skel, "walk", { fps: 30, names: names.filter((j) => j !== "Chest"), root, turns: world.map((w) => w.filter((_, i) => names[i] !== "Chest")) });
+    expect(back.frames).toBe(clip.frames);
+    let err = 0;
+    for (let f = 0; f < clip.frames; f++) {
+      const a = pose(skel, { root: root[f], turns: turns[f] }), b = pose(skel, { root: [...back.root.subarray(f * 3, f * 3 + 3)] as Vec3, turns: Array.from({ length: n }, (_, i) => [...back.turns.subarray((f * n + i) * 4, (f * n + i) * 4 + 4)] as [number, number, number, number]) });
+      for (let i = 0; i < n; i++) err = Math.max(err, len(sub(a.pos[i], b.pos[i])));
+    }
+    expect(err).toBeLessThan(1e-5);
   });
 });
 

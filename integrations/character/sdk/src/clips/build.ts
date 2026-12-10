@@ -6,7 +6,7 @@ import { DbClip, FLAG, FS, HLEVELS, HSTEP, HW, MF_SIGN, MF_SRC, MS_SIGN, MS_SRC,
 
 // ---------------------------------------------------------------- building
 
-export interface BuildClip { name: string; source: string; file: string; label: string; move?: string; clip: Clip }
+export interface BuildClip { name: string; source: string; file: string; label: string; clip: Clip }
 
 /** The database of a body's clips (each stood on a level floor first, as play stands it). */
 export function buildDb(skel: Skeleton, clips: Iterable<BuildClip>, log: (s: string) => void = () => {}): Uint8Array {
@@ -45,7 +45,7 @@ export function buildDb(skel: Skeleton, clips: Iterable<BuildClip>, log: (s: str
     handParts.push(U); clearParts.push(K);
     rootParts.push(ys);
     hipParts.push(hip); spdParts.push(spd); movParts.push(mov); crParts.push(cr);
-    metas.push({ name: b.name, source: b.source, file: b.file, label: b.label, move: b.move, tags: tagsOf(b.label, b.source, b.move), start: n0, frames: n });
+    metas.push({ name: b.name, source: b.source, file: b.file, label: b.label, tags: tagsOf(b.label, b.source), start: n0, frames: n });
     n0 += n;
     if (metas.length % 100 === 0) log(`${metas.length} clips, ${n0} frames, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   }

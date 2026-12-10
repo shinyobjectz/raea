@@ -52,8 +52,10 @@ its hands, feet, gaze and seat on the scene's real things, said in the scene's c
   - `perf.step(frame)` says which step a frame is in (`walk`, `wait`, `sit`), with seconds since and left, and null
     after the steps: ease a hand goal in while the body waits (`{ hands: { R: { at: HANDLE } }, look: HANDLE }`).
 
-- The motion library is a folder of clip files on the body's skeleton, one folder a source
-  (`LIB/<source>/*.json`). `bun sdk/raea/tools/library.ts index LIB` writes `index.json` (what each clip is), `tables`
+- The motion library is a folder of clip files on SOMA's skeleton, one folder a source (`LIB/<source>/*.json`).
+  `bun sdk/raea/tools/library.ts kimodo SKELETON.json LIB wave.clip.json ...` puts `raea make motion`'s clips in it
+  (`LIB/kimodo/`, each clip labelled with its prompt; name a clip `STYLE_what`, `Old_walk`, to put it in a style).
+  `bun sdk/raea/tools/library.ts index LIB` writes `index.json` (what each clip is), `tables`
   a `.table.json` per clip file (the matcher's per-frame table: pass them as `motionLibrary(..., { table: [...] })` and
   nothing is worked out at load), `styles` its `styles.json`, and `db` the one motion database (`motion.db`). Copy the
   clip files a scene uses next to its edit (the bundler sees only the edit's folder).
@@ -86,7 +88,7 @@ its hands, feet, gaze and seat on the scene's real things, said in the scene's c
   - `raea make clothes wear assets/characters/dressed trousers tee --body assets/characters/NAME --head HEAD_DIR` writes
     a dressed body folder. Register that folder with `registerBody`, and give each garment's glb to `<Character>`
     as one of its `parts`.
-- An act no capture holds (wave at the camera, shrug, look at a watch) is made from its words with `raea make motion`:
+- An act the library lacks (wave at the camera, shrug, look at a watch) is made from its words with `raea make motion`:
   Kimodo, run on the machine itself (no cloud GPU). On a Mac it runs on MLX. On Linux and Windows it runs upstream
   Kimodo on PyTorch. Both write the same clip file.
   - `raea make motion "A person waves at the camera" --keys stand.json --seconds 4 --seed 2 -o wave.clip.json` takes about
@@ -135,11 +137,12 @@ are pinned to the floor while they stand, and switches between clips are blended
 - A hand goal at the middle of a mouse's box: give the point the palm rests on (its top).
 - A performance's `frames` shorter than its steps: it stops where it is. Leave `frames` out and it lasts as long as
   the steps.
-- Subject 16's straight walks for the walking: they swing the arms 16 cm and read as weightless. Walk on 07_01,
-  07_06, 08_01 and 08_02 (38 to 49 cm, at the matcher's default 1 m/s), with 16's turns and stops beside them.
-- No standing clip in the library: a body that can't find a still frame never quite stops. Include 77_02 or 111_28.
-- A state's walk at the default pace: a style walks at its own (100STYLE's actor at about half CMU's), so leave the
-  step's `speed` out and let the state set it.
+- Walks whose arms barely swing read as weightless: keep the library's walks with a real arm swing (about 40 cm at
+  1 m/s).
+- No standing clip in the library: a body that can't find a still frame never quite stops. Make one ("A person
+  stands still, breathing") and put it in.
+- A state's walk at the default pace: a style walks at its own, so leave the step's `speed` out and let the state
+  set it.
 - An obstacle placed by eye: lay it from `fitAction`, or the body clears air beside it.
 - Reaching past the arm and the lean (0.9 rad at most): the arm locks straight. Move the seat or the target nearer.
 - Forearms in a desk's front edge: the elbows hang lower than a real typist's, a known limit of the elbow's pole.

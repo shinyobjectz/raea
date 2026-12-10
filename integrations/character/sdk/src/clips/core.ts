@@ -3,12 +3,12 @@ import { FEATURE_COUNT as NF, STATE } from "../matching";
 
 // ---------------------------------------------------------------- tags
 
-/** The tag vocabulary (at most 64: two words a frame). The first are read from a capture's description, the last
- * measured on each frame. */
+/** The tag vocabulary (at most 64: two words a frame). The first are read from what a clip says it is (a Kimodo
+ * clip's prompt), then its source, and the last measured on each frame. */
 export const TAGS = [
   "walk", "run", "jog", "turn", "jump", "hop", "sit", "stand", "idle", "carry", "suitcase", "box", "heavy", "pick", "place", "reach",
   "look-around", "climb", "stairs", "crouch", "sneak", "dance", "fight", "throw", "catch", "drink", "chore", "push", "pull", "balance", "hurt", "styled",
-  "backward", "sideways", "uneven", "playground", "swing", "stretch", "lie", "fall", "sport", "gesture", "open", "two-person", "100style", "fw", "id", "cmu",
+  "backward", "sideways", "uneven", "playground", "swing", "stretch", "lie", "fall", "sport", "gesture", "open", "two-person", "kimodo",
   "moving", "still", "fast", "crouched", "raised",
 ] as const;
 
@@ -63,17 +63,10 @@ const WORDS: [Tag, RegExp][] = [
   ["two-person", /2 subjects/],
 ];
 
-/** A capture's tags from its description (CMU's free text; a 100STYLE clip's label and move). Pure. */
-export function tagsOf(label: string, source = "cmu", move?: string): Tag[] {
+/** A clip's tags from what it says it is (a Kimodo clip's prompt) and its source. Pure. */
+export function tagsOf(label: string, source = "kimodo"): Tag[] {
   const out = new Set<Tag>();
-  if (source === "100style") {
-    out.add("100style");
-    out.add(move === "ID" ? "id" : "fw");
-    out.add(move === "ID" ? "idle" : "walk");
-    if (label !== "Neutral") out.add("styled");
-    return [...out];
-  }
-  out.add("cmu");
+  if (source === "kimodo") out.add("kimodo");
   // (CamelCase run together, "CarefulWalk LookingAround", split into words)
   const l = label.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
   for (const [t, re] of WORDS) if (re.test(l)) out.add(t);
@@ -96,9 +89,10 @@ export const HW = 8, HLEVELS = 16, HSTEP = 64;
 /** a frame's row strides in the file: features and state padded to whole words */
 export const FS = 28, SS = 22;
 
-const MAGIC = "RAEAMDB1";
+// (2: the library on SOMA from Kimodo, 12-10; a database of retargeted captures, 1, is refused)
+const MAGIC = "RAEAMDB2";
 
-export interface DbClip { name: string; source: string; file: string; label: string; move?: string; tags: Tag[]; start: number; frames: number }
+export interface DbClip { name: string; source: string; file: string; label: string; tags: Tag[]; start: number; frames: number }
 
 export interface DbHeader {
   /** 2: with the hands (U); 3: and the hands' swing clearances (K) */
@@ -173,7 +167,7 @@ export function writeDb(db: Omit<MotionDb, "header"> & { header: Omit<DbHeader, 
 
 /** A database from its bytes (clips-bun.ts readDb reads the file) */
 export function parseDb(bytes: Uint8Array): MotionDb {
-  if (new TextDecoder().decode(bytes.subarray(0, 8)) !== MAGIC) throw new Error("readDb: not a motion database");
+  if (new TextDecoder().decode(bytes.subarray(0, 8)) !== MAGIC) throw new Error("readDb: not a motion database on SOMA (an older one, of captures retargeted to MakeHuman's rig, is built again: bun sdk/raea/tools/library.ts db)");
   const len = new DataView(bytes.buffer, bytes.byteOffset).getUint32(8, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(16, 16 + len))) as DbHeader;
   const view = <T>(s: string, C: { new (b: ArrayBuffer, o: number, n: number): T; BYTES_PER_ELEMENT: number }): T => {

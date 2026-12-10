@@ -1,0 +1,17 @@
+[package]
+name = "raea-dual-bench"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "One TSL material drawn both ways, rasterized and traced (its pre-pass, primary hits, trace_surface), compared pixel for pixel (docs/r3f.feature R3F28)"
+
+[[bin]]
+name = "dual"
+path = "src/main.rs"
+
+[dependencies]
+# Bevy's wgpu, so the modules are validated by the naga raea's engine runs
+wgpu = "=30.0.1"
+bytemuck = { version = "1.25", features = ["derive"] }
+pollster = "0.4"

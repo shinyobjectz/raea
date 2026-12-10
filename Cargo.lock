@@ -14556,6 +14556,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "raea-dual-bench"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "pollster 0.4.0",
+ "wgpu",
+]
+
+[[package]]
 name = "raea-gpu-device"
 version = "0.1.0"
 dependencies = [

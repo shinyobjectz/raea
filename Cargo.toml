@@ -190,6 +190,7 @@ members = [
     "tools/bench/bridge",
     "tools/bench/bevy-parity",
     "tools/bench/lightbench",
+    "tools/bench/dual",
     "tools/bench/bridge/swatch",
     "tools/bench/rerender/ios",
     "engine/core/alloc",

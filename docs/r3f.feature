@@ -686,3 +686,26 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         plays and renders the same frames, 1.000000 at frames 6, 12, 18 and 27, and the whole bench 13 of 13 at
         1.000000. Not yet: a double click, touches as pointers, a timeline baked for the player (raea-runtime-bake
         bakes on the lite runtime)
+
+    Scenario: R3F28. A lit TSL material compiled for the tracer too, the same on primary hits
+      Given a lit TSL node material (R3F21's: three's builder writes its surface, Bevy lights it), its vertex moved by
+        a positionNode or its colour sampled from a picture
+      When the tracer draws it instead of the rasterizer
+      Then it is the same material, from the same three WGSL: a pre-pass kernel runs its vertex stage once a vertex
+        (view and projection identity, so the clip position is the world position) and the tracer's triangles are where
+        the raster draws them, and its surface is a function of a hit (the triangle's vertices' varyings by the hit's
+        barycentrics, handed to the material's own three_surface)
+      And on primary hits the two agree pixel for pixel: the same pixels covered, and every surface value but
+        roughness within a little over one 8-bit step
+      Status (12-10): done, as a spike for the renderer (sdk/r3f src/input/tsl-trace.ts; the engine binds it in R4).
+        traceOf turns a lit material's raster WGSL into trace_prepass and trace_surface(hit: TraceHit) -> ThreeSurface;
+        computeSafe makes fragment code legal in compute (textureSample takes the hit's level, trace_lod, nested samples
+        too; dpdx, dpdy and fwidth are zero; textureSampleBias and Compare refuse loudly). test/tsl-trace.test.ts 5/5,
+        both materials' four modules (pre-pass, surface, raster vertex and fragment) valid under naga 30.
+        tools/bench/dual draws each both ways on the GPU (320 x 180, Apple M5 Pro): coverage identical (6734 and 6080
+        pixels, none on one side only); the noise blob's base colour within 6.5e-4 (rms 1.7e-5), its normal 1.7e-3,
+        world position 1.9e-3, emission exact; the tiled picture's base within 4.0e-3 (rms 2.9e-4, at a hard texel
+        edge). Roughness differs by three's geometric specular AA, which adds the screen derivatives of the normal a
+        ray has none of (0.65 at the blob's silhouette); with that term taken out of the raster too, roughness is exact.
+        Not yet: the level from a ray cone (one-level pictures here), a material's own fragmentNode (unlit) traced,
+        instanced meshes' models, textureSampleBias/Compare

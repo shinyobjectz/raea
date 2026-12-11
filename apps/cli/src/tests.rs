@@ -104,6 +104,15 @@ fn a_verb_refuses_what_it_doesnt_take() {
     let cloud = a(&["goal", "check", "out/a_9x16.mp4", "--at", "render"]);
     assert_eq!(regroup(cloud.clone()), Ok(cloud.clone()));
     assert_eq!(gone(&cloud), None);
+    // fingerprint's second judge and its 3D read off the frames are refused with where they went (CK4); readings' and
+    // postmortem's own --ask N, and score without it, still run
+    for g in [&["fingerprint", "score", "c.mp4", "--ask", "flags"][..], &["fingerprint", "things", "c.mp4", "--json"]] {
+        let why = run(&a(g)).unwrap_err();
+        assert!(why.starts_with(&format!("raea fingerprint {}", g[1])) && why.contains("`raea check` is the one check"), "{why}");
+    }
+    for ok in [&["fingerprint", "readings", "p", "--ask", "5"][..], &["fingerprint", "postmortem", "--ask", "3"], &["fingerprint", "score", "c.mp4", "--was", "o.mp4"]] {
+        assert_eq!(gone(&a(ok)), None, "{ok:?}");
+    }
     // the old call is refused in one message naming the one check
     for v in ["check", "seen", "look", "judge", "gates"] {
         let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();

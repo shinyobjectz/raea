@@ -1,5 +1,5 @@
-//! NAME.layers read back (file.rs writes it): a world's covers (engine/runtime/world covers.rs) and a fingerprint's things
-//! on a render (docs/fingerprint.feature FP13a) both read it.
+//! NAME.layers read back (file.rs writes it): a world's covers (engine/runtime/world covers.rs) and the layers under a
+//! fingerprint's flag on a render (docs/fingerprint.feature FP12a) both read it.
 
 use std::collections::HashMap;
 use std::io::Read;

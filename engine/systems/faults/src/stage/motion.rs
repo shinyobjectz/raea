@@ -118,7 +118,7 @@ pub(crate) fn camera(st: &Stage) -> Vec<Finding> {
     out
 }
 
-/// `raea fingerprint things`' lurch (camera-speed, read from the picture's motion and run only by hand), folded in on
+/// The picture's lurch check (camera-speed, read from the picture's motion and run only by hand), folded in on
 /// the camera itself so every render runs it: inside a move, its eases (half a second each end) left out, a half
 /// second whose mean speed is LURCH times the one before's, or that fraction of it. A speed that ramps up over a few
 /// frames passes the one-frame kink above. A warning, as that check's was (P2); none near a kink already said.
@@ -325,7 +325,7 @@ mod tests {
     #[test]
     fn a_speed_that_ramps_up_over_a_few_frames_lurches_too() {
         // 2 cm a frame (eased in), then 2 to 8 cm a frame over 8 frames, then 8 (eased out): no frame kinks alone, but
-        // its half seconds either side of the ramp differ 3x, as `raea fingerprint things` read it from the picture
+        // its half seconds either side of the ramp differ 3x, as the picture's lurch check read it
         let speed = |i: usize| match i {
             0..15 => 0.02 * eased(i as f32 / 15.0),
             15..50 => 0.02,

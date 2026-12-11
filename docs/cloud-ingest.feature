@@ -52,8 +52,8 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
         9x16 or 16x9; its length), and for each tag who said it and why
     Scenario: IG6. raea's model reads first; the workspace's agent when there's none
       (built 11-24 with raea's model as a vision model on OpenRouter, tagger.ts: description, role, client, tags with
-      why, on the item and its turbopuffer rows; the clef model (engine/io/clef) takes its place when it's deployed)
-      Given the workspace's plan has raea's ask model (engine/io/clef, docs/ask.feature: clef-omni on the plan's pool)
+      why, on the item and its turbopuffer rows)
+      Given the workspace's plan has raea's model (on the plan's pool)
       Then the files are read by it, batched, the spend on the pool
       Otherwise they are read by the workspace's own connected agent on raea cloud's box (Claude Code on its Claude, or
         Antigravity on its Google AI plan), as a background job that never takes a project's turn

@@ -39,7 +39,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       build big to small, `raea render --review` (hero, front, right, top, iso and low cameras in colour and clay;
       engine/core/scene/src/review), `raea judge` (frozen rubric; clef, kimi or claude; pass, done, stall in code; apps/judge),
       `raea scene lint` (raea_sys_faults::contact) and `raea gen check`
-    And `raea ask` (docs/ask.feature): typed clef questions with a ledger that calibrates each question on labels
+    And `raea ask` (gone since, docs/check.feature CK4): typed clef questions with a ledger that calibrates each question
+      on labels
     And the raea plugin's hooks (skills/hooks/hooks.json -> `raea hook claude`, apps/check hook.rs), whose Stop
       branch already blocks a turn's end to hand over what the person sent from the app
     And the project's record (.raea/record/, engine/core/facts record.rs): what each render and check found, and when
@@ -101,7 +102,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given the judge's yes/no defects (apps/judge rubric.rs: floating, intersecting, blobby, stand_in, clones,
         flat_colour, plastic, ...) and the loop's own (a cohesion outlier on a reference sheet, a real brand, garbled
         hero text, a disconnected assembly, opaque glass, a camera through a wall)
-      Then each is an ask question with versioned words (engine/core/ask), answered on the gate's sheet and kept in the ledger
+      Then each is an ask question with versioned words (engine/core/ask, since deleted), answered on the gate's sheet and kept in the ledger
       And it gates once `raea ask calibrate` passes it on the person's labels (16 problem, 16 clean, held-out AUC 0.8);
         until then its answer shows in the status as advice
 

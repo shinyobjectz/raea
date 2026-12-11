@@ -651,33 +651,8 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         a note doesn't train one yet. Marks join them once he has made 50, when this is measured, so nothing claims
         to point at his marks before it has been tested on them
 
-  Rule: FP13. Things, not only pixels: depth, masks and words for footage raea didn't make
-    @needs:FP11b
-    Scenario: FP13a. A shot's things
-      Then footage gets, per shot, its things: masks from EdgeTAM (from marks, and from words below), depth and the
-        camera's path from Depth Anything 3 Small (both already in perception), and one embedding per thing (SigLIP 2's
-        patch tokens pooled in its mask)
-      And on raea's renders the same things come from the layer pass, the depth and motion passes and the scene's
-        camera, with no model run
-      And 11-12, so far: `raea fingerprint things FILE [--json]` (raea-sys-fingerprint-things things.rs): the shots
-        (raea-perceive cuts), each thing's box, the median 1/depth of it, of its base and of the ground under it every
-        half second, and one SigLIP 2 vector where it's largest: its frame's patch tokens (FP12a) averaged over the cells
-        its mask covers half of or more, the one it covers most for a thing under a cell (on the floating red-team
-        render the two boxes from one component are the nearest pair, 0.77, and the two end posts the next, 0.61);
-        and the camera's path (raea-perceive flow, Lucas-Kanade at 512: Vision's flow read a pan over plain ground at a
-        quarter of its speed). A thing comes from each mark drawn on the piece's notes, followed by EdgeTAM (grow.rs
-        follow), or on a render from NAME.layers beside it (the reader moved from engine/runtime/world into raea-sys-layers
-        read.rs, both use it). Depth is the render's own reverse Z when NAME.aov (`raea render EDIT --aov -o NAME.aov`)
-        is beside it, else Depth Anything 3 Small (depth-values now takes many frames to one model load). A render's
-        camera path is its own, from the same pass's motion vectors (NAME.aov/motion): the median move of every pixel as
-        the pan and the median move out from the middle, after the pan, as the zoom, eight times a second, with no
-        model run; footage keeps the flow's. On the lurch red-team render (the camera trucks 0.02 a frame, then 0.06
-        from 1.5 s) the pass reads -0.063 frames a second, then -0.190, three times as fast, where flow read -0.015,
-        then -0.066; on the two renders whose camera holds still it reads 0 where flow read moves up to 0.1. Not yet:
-        footage's camera path from Depth Anything 3 Small. raea-perceive's port gives depth only (depth-values), not the
-        model's camera head, so footage's path is still the flow's, which reads a pan over plain ground slow
-
-    @needs:FP13a,FP5a
+  Rule: FP13. A note's words find its thing
+    @needs:FP11b,FP5a
     Scenario: FP13b. A note's words find its thing (the test that decides whether a grounder ships)
       Then an open-vocabulary detector that runs on consumer hardware under a commercial licence (Grounding DINO or
         Florence-2 base, measured first; nothing AGPL) finds a defect note's nouns within 20% of the frame of its pin
@@ -685,23 +660,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         below that, notes stay frame labels and the detector isn't shipped
       And decided 11-12 for 0.1.2: not shipped. The test needs 30 of Shane's own defect notes with his marks on them,
         and they don't exist yet, so 0.1.2 has no grounder: a note stays a label on its frame, and its thing comes only
-        from a mark drawn on it (FP13a)
-
-    @needs:FP13a
-    Scenario: FP13c. Geometry axes are checks, not heads
-      Then floating (a gap under a thing that should rest), passing through (two things' masks and depths crossing),
-        a camera that changes speed mid-move, and a frame with nothing on it are measured from depth, masks and the
-        camera's path as `raea check` findings, each with red-team cases, and never trained as heads
-      And 11-12, so far: geometry.rs measures the four on things.rs's output and `raea check --things T.json` reports
-        them (floating and a camera that changes speed as warns, passing through and an empty frame as errors); each has
-        red-team cases offline (a resting thing, a base out of frame, one bad depth; one thing walking in front of
-        another, two that part and come back; a steady pan, an ease, a start; a fade at either end, a dark frame with
-        something in it), and on four renders made for it (scratch geom.tsx, 960 x 540, 3 s each) passing through,
-        the camera tripling its speed at 1.5 s and a blank second are found where they are, with nothing found on the
-        clean things in those scenes; with the floating scene's AOV pass beside it, the hanging box floats from 0 s and
-        neither the resting box nor the 12 posts do. Floating needs true depth: on Depth Anything's the hanging box's
-        base and the floor under it read 0.71 and 0.73 (the floor is about 30% farther), so on footage it's found only
-        where the model sees the gap
+        from a mark drawn on it (FP11b)
 
   Rule: FP10. A fine-tuned or other device-sized encoder, only on evidence
     @needs:FP4b @done

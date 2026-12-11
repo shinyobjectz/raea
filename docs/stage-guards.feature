@@ -48,7 +48,7 @@ Feature: Stage guards: a 3D render an agent can't break
     - raea check passed the film on loudness, freezes and flashes.
     - Its text checks read the 2D page only.
     - The contact check found one 1 cm touch.
-    - `raea fingerprint things`, which finds camera lurches and empty frames, wasn't run.
+    - The picture's own lurch check (read off the frames, since deleted), which finds camera lurches, wasn't run.
 
   Each rule below makes one of these impossible to ship. Either the engine stops doing it, or the SDK refuses to write
   it, or the render fails with the part and the frame named.
@@ -567,7 +567,7 @@ Feature: Stage guards: a 3D render an agent can't break
       Then the camera's speed changing by more than 2x within 3 frames, or its framing reversing (in then out, one way
         then the other) within 1.5 s, is an error, and 1.5x is a warning
       And a camera still moving while type is up past the type's reading time is a warning
-      And `raea fingerprint things`'s lurch check folds into this one, so it runs on every render
+      And the lurch check read off the picture folds into this one, so it runs on every render
       # Status 11-21 (branch stage-guards-6): camera-lurch and camera-reverse (motion.rs) run inside each shot on every
       # render. Speeds under 0.1 degrees or 3 mm a frame are below a change anyone sees; turns are measured by atan2
       # (acos of an f32 dot read 0 and 0.02 degrees on alternate frames and said 48 false lurches on Stay). A reversal
@@ -576,14 +576,14 @@ Feature: Stage guards: a 3D render an agent can't break
       # On film2: 41 lurch errors, each at a key where the stage's Catmull-Rom segments differ in length (its speed
       # jumps there); on the clean scenes, 13 lurches on cameras locked to a walking body (sheet3d) or a first-person
       # walk starting with no ease, and two dolly reversals (soma_dressed's 0.15 m, Stay's 0.84 m in and 0.43 m out at
-      # 1:12). Left: `raea fingerprint things`' lurch check, still its own.
+      # 1:12). Left: the lurch check read off the picture, still its own.
       # Branch stage-guards-16: folded in. That check (camera-speed, P2) read the picture's motion and compared each
       # half second's mean speed with the one before, inside a move away from its eases; a speed that ramps up over a
       # few frames passes the one-frame kink above and was caught only there, by hand. motion.rs `ramps` runs the same
       # on the camera itself on every render, as a camera-lurch warning at 2x (none near a kink already said). On the
       # 29 clean scenes: 3 warnings, all real (creatures' camera locked to the raccoon as it breaks from a walk to a
-      # run, 2.4x); the 13 errors are the same. On film2: 6 warnings beside its 41 errors. `raea fingerprint things`
-      # keeps its own for video with no 3D scene (footage).
+      # run, 2.4x); the 13 errors are the same. On film2: 6 warnings beside its 41 errors. The picture's own check, for
+      # video with no 3D scene (footage), was deleted later (docs/check.feature CK0).
       # Stay's own reversal (11-22): its montage's glasshouse pair (72.26-73.50 s) slid past the plant while aimed at
       # it; the move now ends where it comes nearest, and its words over the picture ('turn', the end title) say
       # data-allow-overlap. Rendered whole it has neither error.

@@ -5,7 +5,6 @@ resolver = "2"
 members = [
     "engine/systems/faults",
     "engine/core/animate",
-    "engine/core/ask",
     "engine/core/facts",
     "engine/core/ease",
     "engine/core/fonts",
@@ -138,7 +137,6 @@ members = [
     "engine/runtime/page",
     "engine/runtime/sound",
     "engine/runtime/scene",
-    "apps/ask",
     "apps/lightbake",
     "engine/systems/lightbake",
     "engine/systems/atlas",

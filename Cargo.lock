@@ -13754,24 +13754,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "019b4b213425016d7d84a153c4c73afb0946fbb4840e4eece7ba8848b9d6da22"
 
 [[package]]
-name = "raea-app-ask"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-core-ask",
- "raea-io-assets",
- "raea-io-clef",
- "raea-io-home",
- "raea-io-trace",
- "raea-sys-columns",
- "raea-sys-fingerprint",
- "raea-sys-fingerprint-use",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "raea-app-capcut"
 version = "0.1.0"
 dependencies = [
@@ -13851,9 +13833,7 @@ name = "raea-app-fingerprint"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "dunce",
  "fastrand",
- "raea-app-ask",
  "raea-app-check",
  "raea-io-clef",
  "raea-io-home",
@@ -14357,15 +14337,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-core-ask"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "raea-core-ease"
 version = "0.1.0"
 
@@ -14499,13 +14470,7 @@ dependencies = [
 name = "raea-io-clef"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
- "raea-core-ask",
- "raea-io-assets",
- "raea-io-home",
- "raea-io-media",
  "serde_json",
- "sha2 0.10.9",
  "ureq 2.12.1",
 ]
 
@@ -15523,7 +15488,6 @@ dependencies = [
  "raea-sys-columns",
  "raea-sys-fingerprint-use",
  "raea-sys-layers",
- "serde",
  "serde_json",
 ]
 

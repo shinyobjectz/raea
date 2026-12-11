@@ -1,4 +1,0 @@
-id: "raea-core-ask"
-language: "rust"
-layer: "library"
-tags: [core]

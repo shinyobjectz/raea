@@ -62,11 +62,21 @@ NAMES=(
   'BEVY_TSX_ENGINE => nothing: there is one engine (raea_native::jsengine::start())'
   'RAEA_JSC_[A-Z_]* => nothing: V8 has no such knob (RAEA_JS_HEAP_S and RAEA_INSPECT log its heap)'
   'use_jsc\b => no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)'
+  # the ask stack and fingerprint's second judge (docs/check.feature CK0, CK4): a model's opinion is no check
+  'score --ask\b => raea fingerprint score (a flag put to a model again is no check: docs/check.feature CK4)'
+  '--ask (flags|unsure)\b => nothing: score --ask is gone (readings and postmortem keep --ask N)'
+  'ask: "(flags|unsure)" => nothing: fingerprint.ts has no ask (docs/check.feature CK4)'
+  'fingerprint things\b => the render'"'"'s own end checks and raea scene stage (3D is checked from the scene, not the frames)'
+  'fingerprint-things/src/(things|geometry)\.rs => fingerprint-things/src/located.rs (where a flag is); 3D is the scene sources'"'"''
+  '(raea-(app-ask|app-double|core-ask)|raea_(app_ask|app_double|core_ask))\b => nothing: the ask stack is gone (docs/check.feature CK4)'
+  '(apps/(ask|double)|engine/core/ask)\b => nothing: the ask stack is gone (docs/check.feature CK4)'
+  'io/clef/src/(client|media|route|cache)\b => engine/io/clef/src/critic.rs, the one part kept (the critic `fingerprint read` asks)'
+  'ask\.feature\b => docs/check.feature (a model'"'"'s opinion is no check)'
+  'RAEA_(ASK_DIR|ASK_ROUTE|CLEF_REPLAY)\b => nothing: the ask stack is gone'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
-  # the one check's spec, which names what it removed; ask's spec, kept as the record of what was built; and the
-  # refusals themselves (gone(), regroup())
-  ':!docs/check.feature' ':!docs/ask.feature' ':!apps/cli/src/goal.rs'
+  # the one check's spec, which names what it removed, and the refusals themselves (gone(), regroup())
+  ':!docs/check.feature' ':!apps/cli/src/goal.rs'
   # the one move from Org to plan.ts (MK40): sdk/task's, the raea app's, raea cloud's and their tests, and the plan
   # spec's history of it
   # (a pathspec's * crosses folders), and runs an agent recorded before it (test fixtures)

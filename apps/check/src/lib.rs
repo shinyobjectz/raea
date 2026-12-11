@@ -161,9 +161,6 @@ fn measured(args: &[String], taste: Vec<Taste>) -> R<(String, Vec<Issue>, Vec<St
     }
     picture_rules(&video, &probe, taste_of(&taste, "still-max"), &mut issues, &mut passed)?;
     brand_kit(&[flag(args, "--manifest").unwrap_or(""), video.as_str()], &mut issues, &mut passed);
-    if let Some(p) = flag(args, "--things") {
-        things(p, &mut issues, &mut passed)?;
-    }
     // a take or a download isn't a delivery: the mix sets the delivery's level, so its own is said, not held to the target
     if cause::is_source(std::path::Path::new(&video)) {
         for i in issues.iter_mut().filter(|i| i.rule == "loudness") {
@@ -185,22 +182,6 @@ fn measured(args: &[String], taste: Vec<Taste>) -> R<(String, Vec<Issue>, Vec<St
         }
     }
     Ok((video, issues, passed, fps))
-}
-
-/// What `raea fingerprint things FILE --json` found (docs/fingerprint.feature FP13c): a thing floating, two passing
-/// through each other, the camera lurching mid-move, an empty frame; measured there, from depth, masks and the camera's
-/// path, never by a head
-fn things(p: &str, issues: &mut Vec<Issue>, passed: &mut Vec<String>) -> R<()> {
-    let v: Value = serde_json::from_str(&std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?).map_err(|e| format!("{p}: {e}"))?;
-    let before = issues.len();
-    for i in v["issues"].as_array().into_iter().flatten() {
-        let Some(rule) = ["floating", "passing-through", "camera-speed", "empty-frame"].into_iter().find(|r| i["rule"] == *r) else { continue };
-        issues.push(Issue { rule, p: i["p"].as_u64().unwrap_or(2).min(3) as u8, at: i["at"].as_f64(), says: i["says"].as_str().unwrap_or_default().into() });
-    }
-    if issues.len() == before {
-        passed.push("things: nothing floats, passes through, lurches or is empty".into());
-    }
-    Ok(())
 }
 
 /// The issues as Findings (docs/direction.feature DR3: P0 and P1 errors, P2 a warn, P3 a note; a time is its frame at

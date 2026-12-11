@@ -7,16 +7,14 @@ publish = false
 description = "`raea fingerprint` (docs/fingerprint.feature FP3a): new, bootstrap, teach, score and report, run by a resident service on localhost that keeps the encoders loaded"
 
 [dependencies]
-dunce = "1"
 raea-io-home = { path = "../../engine/io/home" }
 # the taxonomy, evidence and heads
 raea-sys-fingerprint = { path = "../../engine/systems/fingerprint" }
 # scoring and the sheet, which one judges a piece, diff and profiles
 raea-sys-fingerprint-use = { path = "../../engine/systems/fingerprint-use" }
-# score --ask: each flag asked again of the decision model (docs/ask.feature AK8)
-raea-app-ask = { path = "../ask" }
 # the critic a note is read by: a fresh session of the project's own agent (critic.rs)
 raea-io-clef = { path = "../../engine/io/clef" }
+# where in the frame a flag is, and the layers under it (FP12a)
 raea-sys-fingerprint-things = { path = "../../engine/systems/fingerprint-things" }
 # the encoders and the columns they make
 raea-sys-columns = { path = "../../engine/systems/columns" }

@@ -21,10 +21,17 @@ blitz-paint = { version = "=0.3.0-beta.4", default-features = false, features = 
 vello = { version = "=0.11.0", default-features = false, features = ["wgpu"] }
 wgpu = "=30.0.1"
 # the op wire, applied (ops)
-raea-sys-page-ops = { path = "../page-ops" }
 raea-core-wire = { path = "../../core/wire" }
-# a page's loads (net)
-raea-sys-page-net = { path = "../page-net" }
+# a canvas element's bitmap, drawn from its display list, and the blob it's held in (ops)
+raea-sys-canvas = { path = "../canvas" }
+# an element's damage when its picture changes, blitz-dom's own type (ops)
+stylo = "=0.22.0"
+# a page's loads (net): files beside it, data URLs and raea's cache
+raea-io-net = { path = "../../io/net" }
+dunce = "1"
+base64 = "0.22"
+url = "2"
+percent-encoding = "2"
 # the GPU canary, bump and memory checks, and refusals
 raea-gpu-device = { path = "../../gpu/device" }
 # CSS filters on the GPU

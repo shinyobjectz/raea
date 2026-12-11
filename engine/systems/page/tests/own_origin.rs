@@ -2,7 +2,7 @@
 //! is the file under the page's roots, as page_fetch answers the page's fetch; nothing outside a root.
 
 use blitz_traits::net::{Bytes, NetHandler, NetProvider, Request};
-use raea_sys_page_net::FileNet;
+use raea_sys_page::net::FileNet;
 use std::sync::{Arc, Mutex};
 
 struct Got(Arc<Mutex<Option<Bytes>>>);

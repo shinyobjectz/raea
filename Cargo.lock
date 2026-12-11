@@ -16387,53 +16387,30 @@ name = "raea-sys-page"
 version = "0.1.0"
 dependencies = [
  "anyrender",
+ "base64 0.22.1",
  "bevy",
  "blitz-dom",
  "blitz-html",
  "blitz-paint",
  "blitz-traits",
  "color",
+ "dunce",
  "parley",
+ "percent-encoding",
  "raea-core-facts",
  "raea-core-wire",
  "raea-gpu-device",
+ "raea-io-net",
  "raea-io-trace",
+ "raea-sys-canvas",
  "raea-sys-filters",
  "raea-sys-fonts",
  "raea-sys-image",
- "raea-sys-page-net",
- "raea-sys-page-ops",
- "serde_json",
- "vello",
- "wgpu",
-]
-
-[[package]]
-name = "raea-sys-page-net"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "bevy",
- "blitz-dom",
- "blitz-traits",
- "dunce",
- "percent-encoding",
- "raea-io-net",
- "raea-sys-image",
- "serde_json",
- "url",
-]
-
-[[package]]
-name = "raea-sys-page-ops"
-version = "0.1.0"
-dependencies = [
- "blitz-dom",
- "raea-core-wire",
- "raea-sys-canvas",
  "serde_json",
  "stylo",
+ "url",
  "vello",
+ "wgpu",
 ]
 
 [[package]]

@@ -5,7 +5,7 @@
 use std::io::{Read, Write};
 use std::net::TcpListener;
 
-use raea_sys_page_net::{fetch as page_fetch, host_load};
+use raea_sys_page::net::{fetch as page_fetch, host_load};
 use serde_json::json;
 
 /// A host that answers each request with its own request line as the body.

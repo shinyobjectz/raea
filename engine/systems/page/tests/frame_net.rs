@@ -2,7 +2,7 @@
 //! reads a file inside the root, a root-absolute path under it, and nothing that resolves outside it, by `..`, by a
 //! link inside the root, or by an absolute path.
 
-use raea_sys_page_net::FrameNet;
+use raea_sys_page::net::FrameNet;
 
 #[test]
 fn a_frame_reads_only_inside_the_root() {

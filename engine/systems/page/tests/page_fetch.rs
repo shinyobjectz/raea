@@ -3,7 +3,7 @@
 //! link inside it to a file outside, a write and a missing file are 404. Another origin isn't the page's (None, the
 //! network's), and with no root there's no page fetch at all.
 
-use raea_sys_page_net::page_fetch;
+use raea_sys_page::net::page_fetch;
 use serde_json::json;
 
 #[test]

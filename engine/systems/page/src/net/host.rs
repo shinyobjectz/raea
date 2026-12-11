@@ -5,7 +5,7 @@
 
 use base64::Engine as _;
 
-use crate::page_fetch;
+use super::page_fetch;
 
 /// The page's fetch of its own origin: its host's for /host/* (and a /media/* the roots don't have), else page_fetch.
 /// None, as page_fetch: not the page's origin, the network's.

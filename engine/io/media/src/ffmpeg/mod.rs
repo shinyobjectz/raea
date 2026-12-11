@@ -215,14 +215,25 @@ struct Decoder {
     bt709: bool,
     /// the decoder named before the input (libvpx for VP8/VP9 with alpha), else ffmpeg's choice
     vpx: Option<&'static str>,
+    /// the pipe gives NV12 (ffmpeg's own planes, as the platform decoders hand theirs over), else RGBA
+    nv12: bool,
 }
 
 impl Decoder {
-    fn start(&mut self, at: usize) -> R<()> {
+    fn stop(&mut self) {
         if let Some((mut c, _)) = self.pipe.take() {
             let _ = c.kill();
             let _ = c.wait();
         }
+    }
+    /// Switch between RGBA and NV12 (a change ends the pipe, so the next read starts one in the new format)
+    fn mode(&mut self, nv12: bool) {
+        if std::mem::replace(&mut self.nv12, nv12) != nv12 {
+            self.stop();
+        }
+    }
+    fn start(&mut self, at: usize) -> R<()> {
+        self.stop();
         let start = self.pts[at] - self.pts[0];
         let mut cmd = cli("ffmpeg", false)?;
         cmd.args(["-v", "error"]).args(self.vpx.map(|c| ["-c:v", c]).into_iter().flatten());
@@ -231,7 +242,8 @@ impl Decoder {
             cmd.args(["-hwaccel", "cuda"]);
         }
         cmd.args(["-ss", &format!("{start:.6}"), "-i"]).arg(&self.path);
-        if self.bt709 {
+        // NV12 is the source's own planes, so no colour matrix applies to it
+        if self.bt709 && !self.nv12 {
             cmd.args(["-vf", "scale=in_color_matrix=bt709:in_range=tv"]);
         }
         let child = cmd
@@ -240,7 +252,7 @@ impl Decoder {
                 "-f",
                 "rawvideo",
                 "-pix_fmt",
-                "rgba",
+                if self.nv12 { "nv12" } else { "rgba" },
             ])
             .args(passthrough())
             .arg("-")
@@ -262,12 +274,25 @@ impl VideoDecoder for Decoder {
         (!self.pts.is_empty()).then(|| crate::codec::as_of(&self.pts, t + self.pts[0]))
     }
     fn frame_at(&mut self, t: f64) -> R<Frame> {
+        self.mode(false);
+        self.read(t)
+    }
+    /// ffmpeg's NV12, not RGBA converted back as BT.709 (a BT.601 source came out ~19 luma levels off: B040)
+    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
+        self.mode(true);
+        self.read(t)
+    }
+}
+
+impl Decoder {
+    fn read(&mut self, t: f64) -> R<Frame> {
         let want = as_of(&self.pts, t + self.pts[0]);
         match &self.pipe {
             Some((_, next)) if *next <= want && want - *next < 60 => {}
             _ => self.start(want)?,
         }
-        let size = (self.info.width * self.info.height * 4) as usize;
+        let (w, h) = (self.info.width as usize, self.info.height as usize);
+        let size = if self.nv12 { w * h + 2 * w.div_ceil(2) * h.div_ceil(2) } else { w * h * 4 };
         let mut buf = vec![0u8; size];
         loop {
             let (child, next) = self.pipe.as_mut().unwrap();
@@ -390,6 +415,7 @@ impl Backend for Ffmpeg {
             pipe: None,
             bt709,
             vpx,
+            nv12: false,
         }))
     }
     fn decode_audio(&self, path: &Path) -> R<Audio> {

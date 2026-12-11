@@ -27,11 +27,26 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let n = s.n;
     var seed = hash(id.x * 1973u + id.y * 9277u + p.run.x);
     let c = find(at + n * 0.02, n, LIFE, &seed);
-    // how open the surface is to the sky: its cell's mean of the rays it learned by that reached the sky (a cell is
-    // fixed in the world and keeps its means, where a screen probe loses its history at an edge and its openness boiled)
+    // how open the surface is to the sky: the mean, over the cells about it, of the share of their bounce rays that
+    // reached the sky (a cell is fixed in the world and keeps its means, where a screen probe loses its history at an
+    // edge and its openness boiled). The same four cells each frame, the seed the pixel's own and not the frame's: read
+    // through a jitter that changed every frame, a pixel took a different cell's openness each frame, and the bright
+    // specular it scales boiled at the trailer room's desk (worst square 8.6%)
     var vis = 1.0;
-    if (c != NONE && open[c].y > 0.0 && p.sun_dir.w > 0.5) {
-        vis = open[c].x;
+    if (p.sun_dir.w > 0.5) {
+        var still = hash(id.x * 7907u + id.y * 3571u);
+        var sum = 0.0;
+        var found = 0.0;
+        for (var k = 0; k < 4; k++) {
+            let o = find(at + n * 0.02, n, LIFE, &still);
+            if (o != NONE && open[o].y > 0.0) {
+                sum += open[o].x;
+                found += 1.0;
+            }
+        }
+        if (found > 0.0) {
+            vis = sum / found;
+        }
     }
     let reach = 0.05 + 0.02 * length(at - view.world_position);
     let tiles = vec2<i32>(p.run.yz);

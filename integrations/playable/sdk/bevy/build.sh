@@ -7,10 +7,10 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../../../.." && pwd)
 target=${1:-$root/target/bevy-glsl}
-out=$root/sdk/playable/src/host/bevy
+out=$root/integrations/playable/sdk/src/host/bevy
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 cargo run -q --release --manifest-path "$root/integrations/playable/tools/bevy-glsl/Cargo.toml" --target-dir "$target" -- "$root" "$work"
 cp "$work/programs.ts" "$out/programs.ts"
-bash "$root/sdk/playable/bevy/from.sh" > "$out/programs.from"
+bash "$root/integrations/playable/sdk/bevy/from.sh" > "$out/programs.from"
 echo "programs.ts: $(wc -c < "$out/programs.ts" | tr -d ' ') bytes, $(gzip -9c "$out/programs.ts" | wc -c | tr -d ' ') gzipped"

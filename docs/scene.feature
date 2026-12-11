@@ -50,7 +50,7 @@ Feature: Scenes that know where things meet
     Scenario: Still open
       Then crumbs hovering on each other read as mounted on each other
 
-  Rule: The lint (built: engine/systems/contact/src/lint.rs)
+  Rule: The lint (built: engine/systems/faults/src/contact/lint.rs)
     `raea scene lint|explain EDIT.tsx [--composition ID] [--frame N] [--json]` steps the composition's React to
     the frame without the engine (scene_frames_to, as the clipping check does) and measures every mesh and glTF model
     from its real triangles in the world. See-through, unlit, allowOverlap and animating parts aren't faulted but are
@@ -73,7 +73,7 @@ Feature: Scenes that know where things meet
       And the big part with nothing under it is the ground
     Scenario: Clipping anywhere
       Then two parts passing deep into each other are an error wherever they are, by the clipping check's own test
-        (engine/systems/contact: deep for the smaller part's size, a real share of it, not resting contact, not a foot seated in what's
+        (engine/systems/faults/src/contact: deep for the smaller part's size, a real share of it, not resting contact, not a foot seated in what's
         below); the render's check still says only those the camera sees
     Scenario: Tilted
       Then a part resting on a surface whose up leans more than 2° off the world's is a warning, unless it's `posed`
@@ -83,7 +83,7 @@ Feature: Scenes that know where things meet
         part with no parent group moving it), so an agent applies the fixes mechanically
       And lint exits 1 on any error, for CI and agents to gate on
     Scenario: Tested
-      Then `cargo test -p raea-sys-contact` checks a mug on the floor, 3.5 mm over it, 6 mm into it; the floor as the ground; a
+      Then `cargo test -p raea-sys-faults` checks a mug on the floor, 3.5 mm over it, 6 mm into it; the floor as the ground; a
         shelf on its wall mounted and 2 cm off it in the air; a mug on its side resting on its lowest edge; a sill set
         into its wall mounted over a cupboard 4 cm below; a wall's strip over a window not sunk into it; a door 2 cm in
         front of its carcass hung on it; a magnet on its paper on a door mounted, not sunk

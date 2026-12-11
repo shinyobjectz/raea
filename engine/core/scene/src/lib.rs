@@ -135,7 +135,7 @@ pub fn spans_of(all: &[Vec<Item>], kinds: &[&str]) -> Vec<(String, Span)> {
 }
 
 /// A frame's parts of these kinds, each with its id as spans_of names it across frames: its kind, what it is and draws,
-/// and which of the frame's parts alike it is (#0, #1, ...). A check taking frames as they come (raea-sys-contact's
+/// and which of the frame's parts alike it is (#0, #1, ...). A check taking frames as they come (raea_sys_faults::contact's
 /// Clipping) follows a part from frame to frame by it.
 pub fn ids_of<'a>(its: &'a [Item], kinds: &[&str]) -> Vec<(String, &'a Item)> {
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();

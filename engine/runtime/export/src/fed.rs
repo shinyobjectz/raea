@@ -206,7 +206,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     // the sound bounced as the frames come, on its own thread (it was mixed after the last frame: 3 s on the export)
     let streamer = std::cell::RefCell::new(Some(raea_sys_mix::offline::Streamer::start(fps)));
     // a video's 3D made live is checked as its frames come, each frame's parts let go once read (SG4a)
-    let ends = std::cell::RefCell::new(LIVE_CLIPS.load(std::sync::atomic::Ordering::Relaxed).then(|| raea_runtime_endchecks::EndChecks::new(w, h, fps)));
+    let ends = std::cell::RefCell::new(LIVE_CLIPS.load(std::sync::atomic::Ordering::Relaxed).then(|| raea_sys_faults::endchecks::EndChecks::new(w, h, fps)));
     let t0 = std::time::Instant::now();
     let pic = raea_core_program::ir::Program { fps, width: w, height: h, frames: total, ..Default::default() };
     // RAEA_FRAME_LOG=FILE: a fed render (an .mp4 or .mov of a piece with 3D; not --frame or --at, which write none)
@@ -267,7 +267,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             cuts.find(f, raea_runtime_page::shot_starts(app.world_mut()), matches!(&cx.scene3d, Some(e) if raea_sys_frame::shots::Cut::at(e.world(), f)));
             // a video's 3D made live: this frame's parts to the end checks (`ends`), with its page (the manifest's newest)
             if let Some(e) = ends.borrow_mut().as_mut() {
-                let page = cx.manifest.as_deref().map(|m| raea_sys_stage::pages(&m[m.len().saturating_sub(4)..], &[f], w, h).remove(0));
+                let page = cx.manifest.as_deref().map(|m| raea_sys_faults::stage::pages(&m[m.len().saturating_sub(4)..], &[f], w, h).remove(0));
                 e.push(f, &raea_runtime_scene::items_of(&scene_of(app.world_mut())), page.as_ref());
             }
             if cx.scene3d.is_none() && cx.live3d.is_none() && !cx.scene.is_empty() && BEVY_3D_PROBE.load(std::sync::atomic::Ordering::Relaxed) {

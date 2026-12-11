@@ -1,4 +1,0 @@
-id: "raea-runtime-endchecks"
-language: "rust"
-layer: "library"
-tags: [runtime]

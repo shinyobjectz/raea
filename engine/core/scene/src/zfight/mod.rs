@@ -143,7 +143,7 @@ pub struct Overlaps {
     /// set into the other): their undersides, which the floor hides.
     pub bases: Option<(usize, f32, Vec3)>,
     /// The fight's shared patches, largest first (at most SPOTS): each one's middle, the way its faces look, and its
-    /// area. Where a viewer could see it flicker (raea-sys-notice asks each camera).
+    /// area. Where a viewer could see it flicker (raea_sys_faults::notice asks each camera).
     pub spots: Vec<(Vec3, Vec3, f32)>,
 }
 

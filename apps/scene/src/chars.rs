@@ -5,7 +5,7 @@
 //! own: each frame's pose comes back exactly. The skeleton is the body's skeleton.json beside its joint.glb.
 //!
 //! And the hands against the scene: each finger bone, the thumb's too, as a segment from its joint toward its tip,
-//! tested against every other part's real triangles (raea-sys-notice's BVH). A bone that crosses a surface has gone in
+//! tested against every other part's real triangles (raea_sys_faults::notice's BVH). A bone that crosses a surface has gone in
 //! at least a finger's half thickness: a thumb through a grip, fingers through a mug's wall. And the other way: while
 //! two or more fingertips rest on a surface (the hand holds something), a tip left 3 cm or more off it hasn't closed:
 //! the thumb not wrapping round a post.
@@ -99,7 +99,7 @@ fn hands(skel: &Skeleton, who: &str, frames: &[Vec<Item>], places: &[Vec<Option<
             continue;
         }
         let near: Vec<Item> = others.into_iter().filter(|it| it.kind != "camera").collect();
-        let scene = raea_sys_notice::Scene::of(&near);
+        let scene = raea_sys_faults::notice::Scene::of(&near);
         let bone = |i: usize, along: f32| places[k][i].map(|(a, rot)| (a, a + rot * ((skel.joints[i].tail - skel.joints[i].head) * along)));
         for &i in &bones {
             if let Some((a, b)) = bone(i, ALONG)

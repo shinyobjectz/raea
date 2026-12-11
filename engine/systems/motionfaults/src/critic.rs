@@ -113,7 +113,7 @@ impl Critic {
 
     /// Fitted to examples (features, words, 1 real / 0 fine): each weight held toward its prior, each word's toward
     /// nothing. Examples all one way teach only the words (they say what's wrong, not where the line is), and one
-    /// already MARGIN sure its way stops teaching, as the scene judge does (raea-sys-notice model.rs).
+    /// already MARGIN sure its way stops teaching, as the scene judge does (raea_sys_faults::notice model.rs).
     pub fn fit(ex: &[(Vec<f32>, Vec<String>, f32)]) -> Critic {
         let mut m = Critic::prior();
         m.labels = ex.len();

@@ -55,7 +55,7 @@ xxhash-rust = { version = "0.8", features = ["xxh3"] }
 raea-runtime-calls = { path = "../calls" }
 raea-runtime-shared = { path = "../shared" }
 raea-runtime-scene = { path = "../scene" }
-raea-sys-contact = { path = "../../systems/contact" }
+raea-sys-faults = { path = "../../systems/faults" }
 raea-sys-light-meter = { path = "../../systems/light-meter" }
 # the Blitz page (docs/blitz-bevy.feature), RAEA_PAGE=blitz until it is raea's page (B5)
 raea-page = { path = "../blitz" }

@@ -1,5 +1,5 @@
 //! A glTF model's own geometry for the scene.* native calls: its box turned and scaled, and which way a seat faces.
-//! raea-sys-contact reads its triangles from here, and its `forget` lets these go with its solids.
+//! raea_sys_faults::contact reads its triangles from here, and its `forget` lets these go with its solids.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -12,7 +12,7 @@ use crate::{gltf_tris, local};
 /// Each glTF file's triangles, read once until [`forget`]
 static CACHE: OnceLock<Mutex<HashMap<String, Result<Arc<Vec<Vec3>>, String>>>> = OnceLock::new();
 
-/// Lets go of every file's triangles this process read (raea-sys-contact's `forget` calls it with its solids).
+/// Lets go of every file's triangles this process read (raea_sys_faults::contact's `forget` calls it with its solids).
 pub fn forget() {
     if let Some(mut files) = CACHE.get().and_then(|c| c.lock().ok()) {
         files.clear();

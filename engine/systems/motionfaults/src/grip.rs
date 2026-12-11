@@ -1,5 +1,5 @@
 //! A hand that holds something and hasn't closed on it: a thumb left beside a ladder post, a finger off a grip.
-//! Given a hand's fingertips' distances to the nearest surface (raea-sys-notice's `Scene::reach`), which of them are
+//! Given a hand's fingertips' distances to the nearest surface (raea_sys_faults::notice's `Scene::reach`), which of them are
 //! open. A hand holds when two or more tips rest on a surface; while it does, a tip left OFF or more away hasn't
 //! closed round what it holds.
 

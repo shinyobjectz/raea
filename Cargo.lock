@@ -14013,13 +14013,10 @@ dependencies = [
  "raea-core-scene",
  "raea-runtime-bundle",
  "raea-runtime-export",
- "raea-runtime-lod-plan",
  "raea-sys-body",
- "raea-sys-contact",
+ "raea-sys-faults",
  "raea-sys-light-meter",
  "raea-sys-motionfaults",
- "raea-sys-notice",
- "raea-sys-stage",
  "serde_json",
 ]
 
@@ -15117,19 +15114,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-endchecks"
-version = "0.1.0"
-dependencies = [
- "raea-core-facts",
- "raea-core-scene",
- "raea-runtime-lod-plan",
- "raea-sys-contact",
- "raea-sys-notice",
- "raea-sys-stage",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-export"
 version = "0.1.0"
 dependencies = [
@@ -15148,7 +15132,6 @@ dependencies = [
  "raea-render",
  "raea-runtime-bake",
  "raea-runtime-encode",
- "raea-runtime-endchecks",
  "raea-runtime-page",
  "raea-runtime-pagestore",
  "raea-runtime-react",
@@ -15157,13 +15140,12 @@ dependencies = [
  "raea-runtime-scene3d",
  "raea-runtime-sound",
  "raea-runtime-view",
- "raea-sys-contact",
+ "raea-sys-faults",
  "raea-sys-frame",
  "raea-sys-layers",
  "raea-sys-light-meter",
  "raea-sys-mix",
  "raea-sys-page",
- "raea-sys-stage",
  "serde_json",
  "wgpu",
 ]
@@ -15261,18 +15243,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-lod-plan"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "dunce",
- "raea-core-facts",
- "raea-core-scene",
- "raea-sys-stage",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-look"
 version = "0.1.0"
 dependencies = [
@@ -15364,7 +15334,7 @@ dependencies = [
  "raea-runtime-view",
  "raea-sys-animate",
  "raea-sys-bake",
- "raea-sys-contact",
+ "raea-sys-faults",
  "raea-sys-light-meter",
  "raea-sys-page",
  "serde_json",
@@ -15704,18 +15674,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-contact"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-facts",
- "raea-core-scene",
- "raea-core-shape",
- "raea-io-trace",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-copies"
 version = "0.1.0"
 dependencies = [
@@ -15761,6 +15719,21 @@ dependencies = [
  "raea-io-assets",
  "raea-io-media",
  "raea-sys-frame",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-sys-faults"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "dunce",
+ "raea-core-ease",
+ "raea-core-facts",
+ "raea-core-scene",
+ "raea-core-shape",
+ "raea-io-home",
+ "raea-io-trace",
  "serde_json",
 ]
 
@@ -16196,17 +16169,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-notice"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-ease",
- "raea-core-scene",
- "raea-io-home",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-page"
 version = "0.1.0"
 dependencies = [
@@ -16377,17 +16339,6 @@ dependencies = [
  "raea-sys-mesh",
  "raea-sys-sampler",
  "raea-sys-shader",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-stage"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-facts",
- "raea-core-scene",
- "raea-core-shape",
  "serde_json",
 ]
 

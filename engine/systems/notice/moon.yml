@@ -1,4 +1,0 @@
-id: "raea-sys-notice"
-language: "rust"
-layer: "library"
-tags: [systems]

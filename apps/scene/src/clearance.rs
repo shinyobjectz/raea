@@ -12,7 +12,7 @@ use raea_core_facts::{Finding, Level};
 use raea_core_scene::Item;
 use serde_json::Value;
 
-use raea_sys_stage::{View, called, model_box, own_box};
+use raea_sys_faults::stage::{View, called, model_box, own_box};
 
 /// Parts smaller than this across (metres) are passed over: a pen the camera brushes isn't a collision.
 const SMALL: f32 = 0.05;

@@ -32,7 +32,7 @@ Feature: The Linux engine, as fast as it can be in the cloud
   - The first frame takes 6-10 s: 0.4 s installing Bevy's plugins, 3.8 s of a page-only start thrown away when frame 0
     holds 3D (engine/runtime/export/src/render.rs, FED_3D), then 3 s starting again with the 3D.
   - The clipping check can be most of a render: test/gpu/edit.tsx (576 blocks changing shape every frame, 90 frames)
-    took 132.6 s, 96.1 s of it the check (engine/systems/contact voxelizes every part every frame on one thread). So the
+    took 132.6 s, 96.1 s of it the check (engine/systems/faults/src/contact voxelizes every part every frame on one thread). So the
     "1229 ms a frame on an A10" recorded for that scene was mostly the check, not the GPU.
   - Agents' chunked renders cost double on Linux: six shot renders 3 at a time took 53.7 s plus a 56.6 s join (no ffmpeg
     in the image, so raea media concat re-encodes), each chunk's first frame 6.6-10.1 s.
@@ -128,10 +128,10 @@ Feature: The Linux engine, as fast as it can be in the cloud
       Given the plan
         | crate            | file                          | lines | job                                                                          |
         | raea-sys-clip    | engine/systems/clip/src/broad.rs     | 160   | a broad phase before the voxels: parts whose boxes don't touch on a frame are never voxelized or tested; a part's voxels kept by its shape and scale, so an unchanged part is voxelized once a render |
-        | raea-sys-clip    | engine/systems/clip/src/lib.rs       | 178   | the frames checked on the cores the render leaves idle: Clipping takes each frame as it's drawn since SG4a (docs/stage-guards.feature), so off the render's thread. The clipping check moves here from raea-sys-contact's clip.rs (11-29: contact plus a broad phase would pass 2000 lines), using contact's deepest, Hit and solid cache as its public interface |
+        | raea-sys-clip    | engine/systems/clip/src/lib.rs       | 178   | the frames checked on the cores the render leaves idle: Clipping takes each frame as it's drawn since SG4a (docs/stage-guards.feature), so off the render's thread. The clipping check moves here from raea_sys_faults::contact's clip.rs (11-29: contact plus a broad phase would pass 2000 lines), using contact's deepest, Hit and solid cache as its public interface |
       Then edit.tsx's clipping check takes at most its frames' own time (from 96.1 s), and RR0's film's at most 300 ms
       And a render's wall with the check on is within 3% of RAEA_CLIP_CHECK=0
-      And the findings are identical on the RR0 film, edit.tsx and the contact fixtures (engine/systems/contact's tests)
+      And the findings are identical on the RR0 film, edit.tsx and the contact fixtures (engine/systems/faults/src/contact's tests)
 
     @needs:LX1
     Scenario: LX8. A raea built for the cloud's CPUs

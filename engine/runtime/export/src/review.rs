@@ -22,7 +22,7 @@ pub fn review(args: &[String], dir_out: &Path) -> R<String> {
     let (frames, w, h, _) = got?.ok_or("--review: the composition has no 3D")?;
     let k = frames.iter().position(|(f, _)| *f == frame).ok_or_else(|| format!("--review: no frame {frame}"))?;
     let its = items(&frames[k].1);
-    let (found, _) = raea_sys_contact::lint(&its, &its);
+    let (found, _) = raea_sys_faults::contact::lint(&its, &its);
     let (lo, hi) = parts_box(&found).ok_or("--review: no part with a size in the frame")?;
     let aspect = w as f64 / h.max(1) as f64;
     let mut cams: Vec<(&str, Option<([f64; 3], [f64; 3], f64)>)> = vec![("hero", None)];

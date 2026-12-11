@@ -67,7 +67,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     | a composition stepped with no engine   | engine/runtime/export/src/fed.rs scene_frames (each frame's 3D items), engine/runtime/export/src/scene.rs | 3D items only; the page's text and layers aren't in it |
     | an edit as rows and keyed columns      | engine/core/program (ir, eval, timeline)                  | the renderer's own; nothing queries it for checks                        |
     | what each frame shows, as laid out     | `raea render --manifest` (engine/runtime/export/src/lib.rs write_manifest): each text's words and box, each video's source and time, the 3D's clipping, the sounds heard, the layers | written only when asked for; read by `raea check` alone; its clipping list is a second copy of what was printed |
-    | parts that clip, float, sink           | engine/systems/contact (every render), `raea scene lint`   | findings are printed text or loose JSON `{check, level, says}`           |
+    | parts that clip, float, sink           | engine/systems/faults/src/contact (every render), `raea scene lint`   | findings are printed text or loose JSON `{check, level, says}`           |
     | an export's floor                      | apps/check (`raea check`: text, picture, flash, sound; `--taste`) | its own `Issue {rule, p, at, says}`; exports only     |
       # `raea check` reads a video through FFmpeg where it's installed and through raea's own decoders where it isn't
       # (apps/check/src/read.rs; RAEA_CHECK_NATIVE=1 forces them): the same findings either way, held there by its tests/parity.rs.
@@ -272,7 +272,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     @needs:DR1 @done
     Scenario: DR3. One finding, for every command
       # Status 11-10: built. One Finding (engine/core/facts finding.rs: its check; error, warn or note; the entities it is
-      # about; frames; says; measure; fix; by) is all these write: the render's clipping (engine/systems/contact found.rs) and
+      # about; frames; says; measure; fix; by) is all these write: the render's clipping (engine/systems/faults/src/contact found.rs) and
       # exposure (light-meter), `raea scene lint|light`, `raea check` (--taste), `raea gen check`, `raea make solid
       # info --expect`, `raea project scan`, raea/room's checkLayout and checkDecor. Every render (a video,
       # --at stills, a still, --review, a .wav) says them, writes them into its manifest and counts them on its last
@@ -293,7 +293,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # stderr dropped, the last line still counts 1 error (exit 1). The same render again, copied from the export
       # cache, says the error again. The crate renamed reads "renamed (the same, about crate before: not fixed)". The
       # camera turned away keeps the clip as a note that it stands in the scene unseen, carried, not fixed (and `raea
-      # scene lint` still errors). Proved by tests in raea-core-facts (8), raea-app-direction (5), raea-sys-contact
+      # scene lint` still errors). Proved by tests in raea-core-facts (8), raea-app-direction (5), raea_sys_faults::contact
       # (13), raea-app-workspace (7), raea-app-check (27), raea-registry (6), raea-app-judge (4), raea-sys-light-meter
       # (4), raea-io-gen (25) and raea-core-scene's review (2).
       # Found and fixed on the way: a bare file name kept nothing (its parent is ""); a clip's span left out its last
@@ -307,7 +307,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       Given the plan
         | crate              | file                           | lines | job                                                                    |
         | raea-core-facts    | engine/core/facts/src/finding.rs      | 240   | Finding, its JSON, its one-line text; the two old ranks and the older commands' JSON read as it |
-        | raea-sys-contact   | engine/systems/contact/src/found.rs   | 140   | the clipping check's and the lint's results as Findings about entities |
+        | raea_sys_faults::contact   | engine/systems/faults/src/contact/found.rs   | 140   | the clipping check's and the lint's results as Findings about entities |
         | raea-app-check     | apps/check/src/lib.rs          | 240   | raea check's Issue as Finding in its report (rule -> check, p -> level, at -> frames) |
       # Fixed in the code (DR3): the plan gave raea check's Issue -> Finding a file of 150 lines in apps/direction. It is
       # six lines in apps/check's report, which writes check.json, and its crate had the room; a second crate would

@@ -1,5 +1,5 @@
 //! `raea scene stage EDIT.tsx [--composition ID] [--from N] [--to N] [--json]`: every frame's scene stepped without
-//! drawing and held to the stage checks a render runs at its end (raea-sys-stage, docs/stage-guards.feature SG10-SG14):
+//! drawing and held to the stage checks a render runs at its end (raea_sys_faults::stage, docs/stage-guards.feature SG10-SG14):
 //! 3D type that can't be read, parts that snap, a camera that lurches or reverses, frames with nothing composed in
 //! them, a part shown closer than its planned detail (MK21). Errors fail it, as they fail a render, so it's the cheap look before one. It lays out no page, so what the
 //! page holds waits for a render: its words over the parts (type-over-part), a Label's part as the shot's subject, and
@@ -42,9 +42,9 @@ pub(crate) fn stepped(args: &[String], usage: &str) -> Result<Stepped, String> {
 pub(crate) fn cli(args: &[String]) -> Result<String, String> {
     let Stepped { items, nums, size: (w, h, fps), dir } = stepped(args, "raea scene stage EDIT.tsx [--composition ID] [--from N] [--to N] [--clearance M] [--json]")?;
     let (first, last) = (nums[0], nums[nums.len() - 1]);
-    let mut fs = raea_sys_stage::check(&items, &nums, w, h, fps, "raea scene stage");
+    let mut fs = raea_sys_faults::stage::check(&items, &nums, w, h, fps, "raea scene stage");
     // and each part held to its planned detail (its own `lod`, or its name's on the plan above it: MK21), as a render does
-    fs.extend(raea_runtime_lod_plan::lods(&items, &nums, w, h, fps, "raea scene stage", raea_runtime_lod_plan::plan::lods(&dir)).1.into_iter().filter(|f| f.check == "lod-closer"));
+    fs.extend(raea_sys_faults::lod_plan::lods(&items, &nums, w, h, fps, "raea scene stage", raea_sys_faults::lod_plan::plan::lods(&dir)).1.into_iter().filter(|f| f.check == "lod-closer"));
     fs = raea_core_facts::finding::ranked(fs);
     // the camera held off every solid part, when asked: the number after the flag, else a carried camera's 0.45 m
     if let Some(v) = flag(args, "--clearance") {

@@ -1,4 +1,4 @@
-//! `raea scene faults EDIT.tsx`: the lint's findings judged as a viewer of the shot would see them (raea-sys-notice):
+//! `raea scene faults EDIT.tsx`: the lint's findings judged as a viewer of the shot would see them (raea_sys_faults::notice):
 //! every frame's camera asked where each one shows and how large, a small model saying how likely it is to read as a
 //! fault, the likeliest first. Hidden ones (walls meeting the ceiling inside the slab) are counted, not listed.
 //!
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use raea_runtime_bundle::{bundle_composition, comp_opts};
 use raea_runtime_export::{frame_of, items};
-use raea_sys_notice::{FAULT, Judged, Model, labels};
+use raea_sys_faults::notice::{FAULT, Judged, Model, labels};
 
 /// The most frames whose cameras are asked (evenly over the shot).
 const CAMERAS: usize = 48;
@@ -42,7 +42,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let k = frames.iter().position(|(f, _)| *f == frame).ok_or_else(|| format!("no frame {frame}"))?;
     let other = if k + 1 < frames.len() { k + 1 } else { k.saturating_sub(1) };
     let (now, next) = (items(&frames[k].1), items(&frames[other].1));
-    let (found, _) = raea_sys_contact::lint(&now, &next);
+    let (found, _) = raea_sys_faults::contact::lint(&now, &next);
     // the cameras: the frame's own and evenly over the rest of the shot
     let step = frames.len().div_ceil(CAMERAS).max(1);
     let mut views = vec![now.clone()];
@@ -52,7 +52,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
         }
     }
     let model = Model::load();
-    let judged = raea_sys_notice::judge(&found, &views, w, h, &model);
+    let judged = raea_sys_faults::notice::judge(&found, &views, w, h, &model);
     // faults of known size planted and judged: the judge measured, nothing kept (seed.rs)
     if let Some(n) = raea_runtime_bundle::flag(args, "--seed") {
         let n = n.parse::<usize>().map_err(|_| "--seed takes how many faults to plant")?;
@@ -127,7 +127,7 @@ fn train(root: Option<&str>) -> Result<String, String> {
     let m = Model::fit(&ex);
     let right = ex.iter().filter(|(x, t, y)| (m.score(x, t) >= FAULT) == (*y >= 0.5)).count();
     let before = ex.iter().filter(|(x, t, y)| (Model::prior().score(x, t) >= FAULT) == (*y >= 0.5)).count();
-    let p = raea_sys_notice::model::path();
+    let p = raea_sys_faults::notice::model::path();
     std::fs::create_dir_all(p.parent().unwrap()).map_err(|e| e.to_string())?;
     std::fs::write(&p, serde_json::to_string_pretty(&m.to_json()).unwrap_or_default()).map_err(|e| format!("{}: {e}", p.display()))?;
     let real = ex.iter().filter(|e| e.2 >= 0.5).count();

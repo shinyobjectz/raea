@@ -3,6 +3,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "engine/systems/faults",
     "engine/core/animate",
     "engine/core/ask",
     "engine/core/facts",
@@ -72,8 +73,6 @@ members = [
     "engine/systems/footage",
     "engine/systems/a11y",
     "engine/systems/bake",
-    "engine/systems/contact",
-    "engine/systems/notice",
     "engine/systems/motionfaults",
     "engine/systems/light-meter",
     "engine/systems/measure",
@@ -94,7 +93,6 @@ members = [
     "engine/systems/layers",
     "engine/systems/splat",
     "engine/systems/sprite",
-    "engine/systems/stage",
     "engine/systems/rt",
     "engine/systems/gi",
     "engine/systems/text3d",
@@ -158,8 +156,6 @@ members = [
     "integrations/character/crates/wear",
     "engine/runtime/canvas",
     "engine/runtime/export",
-    "engine/runtime/endchecks",
-    "engine/runtime/lod-plan",
     "engine/runtime/live",
     "engine/runtime/page",
     "engine/runtime/appscreen",

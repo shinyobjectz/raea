@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use raea_core_scene::{Item, label};
 use raea_sys_motionfaults::plant::Rng;
-use raea_sys_notice::{Cam, FAULT, Model, Scene, camera};
+use raea_sys_faults::notice::{Cam, FAULT, Model, Scene, camera};
 
 /// Props this big across or smaller are moved.
 const PROP: f32 = 1.2;
@@ -48,7 +48,7 @@ pub fn run(now: &[Item], next: &[Item], views: &[Vec<Item>], found: &[Value], w:
         let Some(v) = found.iter().find(|v| v["part"] == p) else { return false };
         let at = |k: usize, e: &str| v["box"][e][k].as_f64().unwrap_or(0.0) as f32;
         let top = Vec3::new((at(0, "min") + at(0, "max")) / 2.0, at(1, "max") + 0.01, (at(2, "min") + at(2, "max")) / 2.0);
-        raea_sys_notice::seen(&[raea_sys_notice::sight::Spot { at: top, facing: None, size: 0.0 }], false, &cams, &scene, w as f32, h as f32).shown > 0
+        raea_sys_faults::notice::seen(&[raea_sys_faults::notice::sight::Spot { at: top, facing: None, size: 0.0 }], false, &cams, &scene, w as f32, h as f32).shown > 0
     };
     let props: Vec<&str> = props.into_iter().filter(|p| in_view(p)).collect();
     if props.is_empty() {
@@ -62,7 +62,7 @@ pub fn run(now: &[Item], next: &[Item], views: &[Vec<Item>], found: &[Value], w:
         let (kind, d) = if r < 0.4 { ("floats", 0.002 + rng.next() * 0.028) } else if r < 0.8 { ("sunk", 0.005 + rng.next() * 0.035) } else { ("air", 0.08 + rng.next() * 0.22) };
         let by = Vec3::new(0.0, if kind == "sunk" { -d } else { d }, 0.0);
         let (a, b) = (moved(now, part, by), moved(next, part, by));
-        let (again, _) = raea_sys_contact::lint(&a, &b);
+        let (again, _) = raea_sys_faults::contact::lint(&a, &b);
         let want = |c: &str| c == kind || (kind == "sunk" && c == "seated") || (kind == "air" && c == "floats") || (kind != "sunk" && c == "mounted");
         let Some(f) = again.iter().find(|v| v["part"] == part && v["check"].as_str().is_some_and(want)) else {
             // what it said of the part instead (a prop lifted against a wall reads as mounted on it)
@@ -73,7 +73,7 @@ pub fn run(now: &[Item], next: &[Item], views: &[Vec<Item>], found: &[Value], w:
         };
         lint_found += 1;
         let scene = Scene::of(&a);
-        let j = raea_sys_notice::judge_in(std::slice::from_ref(f), &scene, &cams, w, h, model);
+        let j = raea_sys_faults::notice::judge_in(std::slice::from_ref(f), &scene, &cams, w, h, model);
         let Some(j) = j.first() else { continue };
         let flagged = j.p >= FAULT;
         if j.seen.shown == 0 {

@@ -38,7 +38,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Given raea's scene loop as advice (skills/raea/3d/scenes.md, from the 11-06 research): brief, routing,
       build big to small, `raea render --review` (hero, front, right, top, iso and low cameras in colour and clay;
       engine/core/scene/src/review), `raea judge` (frozen rubric; clef, kimi or claude; pass, done, stall in code; apps/judge),
-      `raea scene lint` (raea-sys-contact) and `raea gen check`
+      `raea scene lint` (raea_sys_faults::contact) and `raea gen check`
     And `raea ask` (docs/ask.feature): typed clef questions with a ledger that calibrates each question on labels
     And the raea plugin's hooks (skills/hooks/hooks.json -> `raea hook claude`, apps/check hook.rs), whose Stop
       branch already blocks a turn's end to hand over what the person sent from the app
@@ -130,7 +130,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @done
     Scenario: MK8. The clip check, for every level
-      Then `raea scene lint` (raea-sys-contact) reports clips with their depth and the move that clears them
+      Then `raea scene lint` (raea_sys_faults::contact) reports clips with their depth and the move that clears them
         (`{part, axis, by}`), and faces z-fighting: two parts' faces in one plane over each other (an error from
         1 cm², a warning under), and doubled faces inside one model (a warning), on every lint, no flag needed
 
@@ -217,7 +217,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         and its height's share: 0 the hero (50% or more), 1 featured (20%), 2 dressing (8%), 3 background (2%), 4 far
       And a part's plan is its own `lod` (Mesh3d, Model, and every part inside an Entity with a transform or a Group
         that has one), else the `lod` of the plan's object of its name
-      When a frame shows a planned part at a finer level than its plan (raea-runtime-lod-plan)
+      When a frame shows a planned part at a finer level than its plan (raea_sys_faults::lod_plan)
       Then the render's end checks and `raea scene stage` say `lod-closer`: the part, its plan,
         the level it is seen at, how much of the frame it spans at its largest and on which frame, how many frames it
         is closer on, and the fix (build it for that level and plan it there, or keep the camera off it)
@@ -229,7 +229,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK22. The plan carries each object's level
       Given `lod: 0..4` on an object of `make` in brief.ts (engine/core/facts/src/brief make.rs; `doctor` refuses a level past 4)
       Then a render of a composition under that brief holds the parts named as the objects' ids to those levels
-        (engine/runtime/lod-plan plan.rs reads the brief only when its words plan a level, once a version)
+        (engine/systems/faults/src/lod_plan plan.rs reads the brief only when its words plan a level, once a version)
       And `raea make blockout` labels each footprint with its level and writes each grey box with its object's id as its
         name and its `lod`, so the blockout is held to the plan it draws
 

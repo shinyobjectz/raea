@@ -1,5 +1,5 @@
-//! A render's frames as their parts, and the checks a render runs on them at its end: raea-sys-contact's clipping and
-//! raea-sys-stage's staging (docs/stage-guards.feature SG10-SG14). `raea scene` (raea-app-scene) steps them without
+//! A render's frames as their parts, and the checks a render runs on them at its end: raea_sys_faults::contact's clipping and
+//! raea_sys_faults::stage's staging (docs/stage-guards.feature SG10-SG14). `raea scene` (raea-app-scene) steps them without
 //! drawing.
 
 use super::{Frame, flag};
@@ -14,7 +14,7 @@ pub fn all_items(frames: &[(i64, Frame)]) -> Vec<Vec<raea_core_scene::Item>> {
     frames.iter().map(|(_, f)| items(f)).collect()
 }
 
-/// The end checks (raea-runtime-endchecks) on a render's frames, each said on stderr: the parts that clip where the
+/// The end checks (raea_sys_faults::endchecks) on a render's frames, each said on stderr: the parts that clip where the
 /// camera sees them and the staging. `page` is the manifest's frames (each one's words in the page, which the staging
 /// holds off the parts: SG11), None where they aren't known.
 pub(crate) fn told(frames: &[(i64, Frame)], page: Option<&[serde_json::Value]>, w: u32, h: u32, fps: f64) -> Told {
@@ -29,20 +29,20 @@ pub(crate) fn told_taking(frames: &mut [(i64, Frame)], page: Option<&[serde_json
 }
 
 fn checked(nums: Vec<i64>, items: impl Iterator<Item = Vec<raea_core_scene::Item>>, page: Option<&[serde_json::Value]>, w: u32, h: u32, fps: f64) -> Told {
-    let pages = page.map(|p| raea_sys_stage::pages(p, &nums, w, h));
-    let mut e = raea_runtime_endchecks::EndChecks::new(w, h, fps);
+    let pages = page.map(|p| raea_sys_faults::stage::pages(p, &nums, w, h));
+    let mut e = raea_sys_faults::endchecks::EndChecks::new(w, h, fps);
     for (k, its) in items.enumerate() {
         e.push(nums[k], &its, pages.as_ref().and_then(|p| p.get(k)));
     }
     ended(e)
 }
 
-/// The end checks' findings, and what they say of the render's parts for its manifest (raea_sys_stage::seen;
+/// The end checks' findings, and what they say of the render's parts for its manifest (raea_sys_faults::stage::seen;
 /// write_manifest takes it): for stills each frame's parts on screen, for a longer render where they remount.
 pub(crate) type Told = (Vec<raea_core_facts::Finding>, Option<serde_json::Value>);
 
 /// The end checks' findings and what they saw, a memory mark after each step.
-pub(crate) fn ended(e: raea_runtime_endchecks::EndChecks) -> Told {
+pub(crate) fn ended(e: raea_sys_faults::endchecks::EndChecks) -> Told {
     e.told(raea_render::engine::mem_mark)
 }
 

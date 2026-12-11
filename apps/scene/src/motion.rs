@@ -142,7 +142,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
     let (cpath, epath) = critic::paths(&store);
     let judge = critic::Critic::load(&cpath);
     let mut examples = Vec::new();
-    let lastp = raea_sys_notice::labels::project_of(tsx).join("review").join("motion.last").join(format!("{shot}.json"));
+    let lastp = raea_sys_faults::notice::labels::project_of(tsx).join("review").join("motion.last").join(format!("{shot}.json"));
     let last: Value = std::fs::read_to_string(&lastp).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
     let (mut text, mut rows, mut total, mut given, mut fixes, mut held) = (missing.join("\n"), Vec::new(), 0, 0, 0, 0);
     let mut keep = serde_json::Map::new();
@@ -240,6 +240,6 @@ pub fn train() -> Result<String, String> {
 fn verdicts_path() -> std::path::PathBuf {
     match std::env::var_os("RAEA_NOTICE_MOTION").filter(|v| !v.is_empty()) {
         Some(p) => p.into(),
-        None => raea_sys_notice::model::path().with_file_name("motion.json"),
+        None => raea_sys_faults::notice::model::path().with_file_name("motion.json"),
     }
 }

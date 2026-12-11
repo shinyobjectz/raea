@@ -1,0 +1,25 @@
+[package]
+name = "raea-sys-faults"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "FSL-1.1-ALv2"
+description = "A 3D scene's faults, found from its parts and its frames: where parts meet and the ones that float, sink or clip (contact), the stage checks a render runs (stage), whether a viewer would notice a fault (notice), planned detail held to the frame (lod_plan), and a render's end checks that run them as its frames come (endchecks)"
+
+[dependencies]
+raea-io-trace = { path = "../../io/trace" }
+# a glTF model's triangles, box and seat facing (scene.bounds, scene.facing: its modelbox), and faces in one plane over
+# each other (z-fighting), between parts and inside one model (MK8: its zfight)
+raea-core-scene = { path = "../../core/scene" }
+# the Blender step a model calls for (an unloadable format, triangles over budget for its distance; its meshcheck):
+# integrations/blender/specs/blender.feature
+raea-core-shape = { path = "../../core/shape" }
+# its results as Findings (docs/direction.feature DR3)
+raea-core-facts = { path = "../../core/facts" }
+bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
+serde_json = "1"
+raea-core-ease = { path = "../../core/ease" }
+# the models folder a trained judge is kept in
+raea-io-home = { path = "../../io/home" }
+# the brief above a composition, found as raea make finds it (MK22)
+dunce = "1"

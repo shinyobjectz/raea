@@ -10,7 +10,7 @@ import type { Vec3 } from "./core";
 
 /** The least capital height a Label takes, in px at 1080 lines (SG10's floor for words that read). */
 export const LABEL_MIN = 22;
-/** The title-safe area's inset from each edge, a share of the frame (as raea-sys-stage's type-safe has it). */
+/** The title-safe area's inset from each edge, a share of the frame (as raea_sys_faults::stage's type-safe has it). */
 const SAFE = 0.05;
 /** A capital's height as a share of the font's size. */
 const CAP = 0.7;

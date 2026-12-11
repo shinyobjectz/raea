@@ -1,20 +1,20 @@
 //! `raea scene lod EDIT.tsx [--composition ID] [--from N] [--to N] [--json]` (docs/goal.feature MK23): every part's
 //! planned detail beside how large the frames show it. A part's plan is its own `lod` (0 the hero to 4 far), else its
 //! name's on the job's plan (`lod` on brief.ts's make objects); what a frame shows is how much of it the part's box
-//! spans (raea-runtime-lod-plan). The table lists the planned parts first, the ones seen closer than planned on top,
+//! spans (raea_sys_faults::lod_plan). The table lists the planned parts first, the ones seen closer than planned on top,
 //! then the parts nobody planned by how large they get, so a part forgotten since the plan was written is found by
 //! reading down it. A part seen two or more levels finer than planned fails it, as it fails a render.
 
 use raea_core_facts::{Finding, Level, finding};
-use raea_runtime_lod_plan::{ordered, table};
+use raea_sys_faults::lod_plan::{ordered, table};
 use serde_json::json;
 
 pub(crate) fn cli(args: &[String]) -> Result<String, String> {
     let crate::stage::Stepped { items, nums, size: (w, h, fps), dir } = crate::stage::stepped(args, "raea scene lod EDIT.tsx [--composition ID] [--from N] [--to N] [--json]")?;
     let (first, last) = (nums[0], nums[nums.len() - 1]);
-    let plan = raea_runtime_lod_plan::plan::lods(&dir);
+    let plan = raea_sys_faults::lod_plan::plan::lods(&dir);
     let mut unseen: Vec<String> = plan.keys().cloned().collect();
-    let (seen, fs) = raea_runtime_lod_plan::lods(&items, &nums, w, h, fps, "raea scene lod", plan);
+    let (seen, fs) = raea_sys_faults::lod_plan::lods(&items, &nums, w, h, fps, "raea scene lod", plan);
     let seen = ordered(seen);
     // a level the plan gives a name no part in these frames goes by holds nothing: said, so the part gets its name
     unseen.retain(|n| !seen.iter().any(|s| s.planned.is_some() && (s.name == *n || s.name.starts_with(&format!("{n} (lod ")))));

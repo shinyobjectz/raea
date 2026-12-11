@@ -1,5 +1,5 @@
-//! `raea scene lint|explain|light|stage|lod`: a composition's frames stepped without drawing and handed to raea-sys-contact
-//! (what each part rests on, and parts that clip), raea-sys-light-meter (the light on a subject) and raea-sys-stage (3D
+//! `raea scene lint|explain|light|stage|lod`: a composition's frames stepped without drawing and handed to raea_sys_faults::contact
+//! (what each part rests on, and parts that clip), raea-sys-light-meter (the light on a subject) and raea_sys_faults::stage (3D
 //! type that can't be read, parts that snap, a camera that lurches, empty frames: docs/stage-guards.feature). `lod` is
 //! each part's planned detail beside how large the frames show it (docs/goal.feature MK23).
 
@@ -10,7 +10,7 @@ use raea_runtime_export::{frame_of, items};
 
 // how near the camera passes to each solid part, every frame (`--clearance M`, MK16)
 pub mod clearance;
-// the lint's findings judged as a viewer of the shot would see them, learning from verdicts (raea-sys-notice)
+// the lint's findings judged as a viewer of the shot would see them, learning from verdicts (raea_sys_faults::notice)
 mod chars;
 mod faults;
 mod motion;
@@ -50,15 +50,15 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let k = frames.iter().position(|(f, _)| *f == frame).ok_or_else(|| format!("no frame {frame}"))?;
     // the frame, and the next (or the one before, at the end) to see what moves
     let other = if k + 1 < frames.len() { k + 1 } else { k.saturating_sub(1) };
-    let (mut found, errors) = raea_sys_contact::lint(&items(&frames[k].1), &items(&frames[other].1));
+    let (mut found, errors) = raea_sys_faults::contact::lint(&items(&frames[k].1), &items(&frames[other].1));
     // and the Blender steps its models call for (a format raea can't load, triangles over budget for the distance)
-    let (more, unloadable) = raea_sys_contact::assets(&items(&frames[k].1));
+    let (more, unloadable) = raea_sys_faults::contact::assets(&items(&frames[k].1));
     found.extend(more);
     let (errors, json_out) = (errors + unloadable, args.iter().any(|a| a == "--json"));
     let parts = found.iter().filter(|v| v["check"] != "clips" && v["check"] != "tilted" && v["check"] != "skipped").count();
     if mode == "lint" {
         // its faults as Findings (DR3), worst first, every one shown, the count last; errors fail it, with nothing after
-        let fs = raea_core_facts::finding::ranked(raea_sys_contact::lint_findings(&found, frame, "raea scene lint"));
+        let fs = raea_core_facts::finding::ranked(raea_sys_faults::contact::lint_findings(&found, frame, "raea scene lint"));
         let text = if json_out { serde_json::to_string_pretty(&json!({"frame": frame, "findings": fs})).unwrap_or_default() } else { fs.iter().map(raea_core_facts::Finding::line).chain([format!("frame {frame}: {parts} parts; {}", raea_core_facts::finding::count(&fs))]).collect::<Vec<_>>().join("\n") };
         if errors > 0 {
             println!("{text}");

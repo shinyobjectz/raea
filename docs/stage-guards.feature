@@ -56,7 +56,7 @@ Feature: Stage guards: a 3D render an agent can't break
   Background:
     Given the repros above, each a few seconds to render, and their measures
     And frame purity as control.feature and blitz-bevy H10 state it: a frame is the same however it is reached
-    And the per-frame scene the contact check already reads (engine/systems/contact: every part's kind, transform, shape and
+    And the per-frame scene the contact check already reads (engine/systems/faults/src/contact: every part's kind, transform, shape and
       bounds; the camera)
 
   Rule: SG0. The bar first, before any fix
@@ -173,10 +173,10 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-runtime-export | engine/runtime/export/src/program.rs | +5    | program_of: a frame's program with its 3D left out, for the sound alone |
         | raea-runtime-export | engine/runtime/export/src/fed.rs     | +22   | a live render's sound step leaves the 3D out; stills_live, one look at the wanted frames with frames_hold_3d |
         | raea-runtime-export | engine/runtime/export/src/render.rs  | +12   | a still past frame 3,600 made live (LIVE_PAST); stills keep their scenes for the end checks |
-        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | +8    | the remounts counted as the frames go, not all at once                |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/manifest.rs | +8    | the remounts counted as the frames go, not all at once                |
         | raea-core-scene     | engine/core/scene/src/lib.rs         | +30   | spans_of: each part over the frames it's in; tracks_of built on it    |
-        | raea-sys-contact    | engine/systems/contact/src/lib.rs    | 0     | the clipping check over spans; each pair's stretches kept as they come |
-        | raea-sys-contact    | engine/systems/contact/src/model.rs  | +12   | forget: the files' triangles and the parts' solids let go             |
+        | raea_sys_faults::contact    | engine/systems/faults/src/contact/mod.rs    | 0     | the clipping check over spans; each pair's stretches kept as they come |
+        | raea_sys_faults::contact    | engine/systems/faults/src/contact/model.rs  | +12   | forget: the files' triangles and the parts' solids let go             |
         | raea-runtime-export | engine/runtime/export/src/scene.rs   | +18   | told_taking: each frame's scene let go as its parts are made; forget and the memory marks after each end step |
         | raea-core-shape     | engine/core/shape/src/lib.rs         | +25   | cached: shapes held to 1 GB in memory, and only those that took 2 ms or more kept on disk |
         | raea-io-media       | engine/io/media/src/codec/samples.rs | +88   | Samples: an encoder's samples on disk as they come, read back one at a time |
@@ -186,8 +186,8 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-io-media       | engine/io/media/src/av1.rs           | +4    | rav1e's packets kept in Samples                                       |
         | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +4    | the bounce fills each channel as the frames come, sized once from the frame count |
         | raea-sys-share      | engine/systems/share/src/lib.rs      | +43   | the mesh share (moved from engine/runtime/scene3d) lets go of what no part holds |
-        | raea-sys-contact    | engine/systems/contact/src/solid.rs  | +96   | Held: a shape's solid made at its part's first frame, let go after its last; occluders moved here |
-        | raea-sys-contact    | engine/systems/contact/src/lib.rs    | 0     | the clipping check holds each part's solid over its frames only (Held), 3 lines shorter |
+        | raea_sys_faults::contact    | engine/systems/faults/src/contact/solid.rs  | +96   | Held: a shape's solid made at its part's first frame, let go after its last; occluders moved here |
+        | raea_sys_faults::contact    | engine/systems/faults/src/contact/mod.rs    | 0     | the clipping check holds each part's solid over its frames only (Held), 3 lines shorter |
         | raea-app-direction  | apps/direction/src/pure.rs    | +3    | frame purity's stills skip the clipping and staging checks it never reads |
         | raea-runtime-export | engine/runtime/export/src/scene.rs   | +1    | a memory mark after what's on screen                                  |
         | raea-io-kept        | engine/io/kept/src/lib.rs            | +245  | Kept: a live render's parts on disk as its frames come, each props map, string and material once by its content, a part's own place left out but a camera's; read back for the end checks |
@@ -204,16 +204,16 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-io-home        | engine/io/home/src/lib.rs            | +15   | scratch_file: a temp file gone when raea is (the encoder's samples, Kept's parts) |
         | raea-io-media       | engine/io/media/src/codec/samples.rs | 0     | Samples' temp file from scratch_file (8 lines shorter)                |
         | raea-core-scene     | engine/core/scene/src/lib.rs         | +12   | ids_of: a frame's parts with the ids spans_of follows them by; spans_of built on it |
-        | raea-sys-stage      | engine/systems/stage/src/lib.rs      | +51   | Staging: the staging checks fed a frame at a time (push), their findings at the end; told and check_with feed it |
-        | raea-sys-stage      | engine/systems/stage/src/text.rs     | +9    | Texts: each block of words' frames kept as they come                  |
-        | raea-sys-stage      | engine/systems/stage/src/motion.rs   | +12   | Snaps: each named part's size and place on screen kept as they come   |
-        | raea-sys-stage      | engine/systems/stage/src/framing.rs  | +14   | Framing: each frame's share covered, whether it can be judged, and its subject, as they come |
-        | raea-sys-stage      | engine/systems/stage/src/page.rs     | +10   | Over: the page's words over the parts, as the frames come             |
-        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | +28   | Mounts: what the manifest says of the parts, a frame at a time         |
-        | raea-sys-contact    | engine/systems/contact/src/clip.rs   | +175  | Clipping: each frame's pairs tested as it comes; an overlap's two parts and solids kept for its sentence |
-        | raea-sys-contact    | engine/systems/contact/src/solid.rs  | +27   | Held: a part's solid made as it first shows, let go once it's been gone 120 frames (made again if it comes back) |
-        | raea-sys-contact    | engine/systems/contact/src/lib.rs    | 0     | deepest, shared by the clipping check and the lint; the slice check and told gone (116 lines shorter) |
-        | raea-runtime-endchecks | engine/runtime/endchecks/src/lib.rs | +55 | EndChecks: the clipping check, the staging and the parts on screen fed each frame's parts as it's drawn |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/mod.rs      | +51   | Staging: the staging checks fed a frame at a time (push), their findings at the end; told and check_with feed it |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/text.rs     | +9    | Texts: each block of words' frames kept as they come                  |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/motion.rs   | +12   | Snaps: each named part's size and place on screen kept as they come   |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/framing.rs  | +14   | Framing: each frame's share covered, whether it can be judged, and its subject, as they come |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/page.rs     | +10   | Over: the page's words over the parts, as the frames come             |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/manifest.rs | +28   | Mounts: what the manifest says of the parts, a frame at a time         |
+        | raea_sys_faults::contact    | engine/systems/faults/src/contact/clip.rs   | +175  | Clipping: each frame's pairs tested as it comes; an overlap's two parts and solids kept for its sentence |
+        | raea_sys_faults::contact    | engine/systems/faults/src/contact/solid.rs  | +27   | Held: a part's solid made as it first shows, let go once it's been gone 120 frames (made again if it comes back) |
+        | raea_sys_faults::contact    | engine/systems/faults/src/contact/mod.rs    | 0     | deepest, shared by the clipping check and the lint; the slice check and told gone (116 lines shorter) |
+        | raea_sys_faults::endchecks | engine/systems/faults/src/endchecks/mod.rs | +55 | EndChecks: the clipping check, the staging and the parts on screen fed each frame's parts as it's drawn |
         | raea-runtime-export | engine/runtime/export/src/fed.rs     | +3    | a live render's frames go to EndChecks as they're drawn               |
         | raea-runtime-export | engine/runtime/export/src/scene.rs   | 0     | a still's frames go to EndChecks one at a time, its parts made and let go (3 lines shorter) |
         | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +23   | Streamer: each frame's samples to a scratch file as they come, read back once after the last (13 KB a frame held before) |
@@ -295,8 +295,8 @@ Feature: Stage guards: a 3D render an agent can't break
       # frames grow 27%, most of it its later scenes' own (2.07 to 2.55 GB in the 1,000 frames from 5:33). The end
       # checks hold every frame's parts and each part's solid over its frames (the clipping check's 4.7 GB resident
       # peak); flat needs them to run as the frames come.
-      # Branch stage-guards-21: the end checks run as the frames come. raea-sys-stage's Staging and raea-sys-contact's
-      # Clipping take each frame's parts as it's drawn (raea-runtime-endchecks hands them in) and keep only what their
+      # Branch stage-guards-21: the end checks run as the frames come. raea_sys_faults::stage's Staging and raea_sys_faults::contact's
+      # Clipping take each frame's parts as it's drawn (raea_sys_faults::endchecks hands them in) and keep only what their
       # verdicts read: each frame's camera, each block of words' and each named part's place on screen, each frame's
       # cover and subject, the words over parts, and the solids of the parts on screen (a part's let go once it's been
       # gone 120 frames, an overlap's kept until it's said; the pair tests reused are the last frame's alone). Nothing
@@ -347,7 +347,7 @@ Feature: Stage guards: a 3D render an agent can't break
       And SG12 flags a chain of more than 8 parts named `NAME-i` whose ends touch as "a line made of parts: Line3d"
       # Status 11-21 (branch stage-guards-5): Line3d and Tube are built, one BufferMesh each, cut at p; renders of a
       # 120-point Tube and an 80-point Line3d growing over 40 frames read smooth with round ends at every frame. The
-      # meshes guide's recipe uses them. The flag is raea-sys-stage's line-of-parts (a warning, motion.rs): a chain of
+      # meshes guide's recipe uses them. The flag is raea_sys_faults::stage's line-of-parts (a warning, motion.rs): a chain of
       # more than 8 parts named NAME-i that grows, which on the film names its 108 fields of 16 parts each.
 
     @done
@@ -392,9 +392,9 @@ Feature: Stage guards: a 3D render an agent can't break
       # subject (SG14).
 
   Rule: The render fails when a frame would look broken
-    Each check below reads the frame's scene (as engine/systems/contact does) and the page's layout, runs in `raea render`
+    Each check below reads the frame's scene (as engine/systems/faults/src/contact does) and the page's layout, runs in `raea render`
     and `raea check`, and reports the part, the frame and the fix, as P1 unless it says otherwise.
-    SG10, SG12, SG13 and SG14 are raea-sys-stage (engine/systems/stage): they read each frame's parts through its camera
+    SG10, SG12, SG13 and SG14 are raea_sys_faults::stage (engine/systems/faults/src/stage): they read each frame's parts through its camera
     (view.rs; lib.rs finds the shots' cuts), run at the end of every render beside the clipping check
     (engine/runtime/export/src/scene.rs), and run without drawing in `raea scene stage`, which moved with lint, explain and
     light out of raea-runtime-export into raea-app-scene (apps/scene) so the export crate keeps room under 2,000 lines.
@@ -414,7 +414,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # luma: the positive control (a box moved by a counter outside the frame) put an orange box where the alone frame
       # has grey floor, 68 levels apart in luma and 116 in blue. A frame that differs is rendered
       # alone (`--frame N`, its own process): still different, a `frame-pure` error naming the frame, the patch's box,
-      # the parts under it (the still's manifest now lists each frame's parts on screen, raea-sys-stage's on_screen)
+      # the parts under it (the still's manifest now lists each frame's parts on screen, raea_sys_faults::stage's on_screen)
       # and the two pictures, kept in OUT.frame-pure/; matching alone, a `frame-pure-jump` warning (raea's fault, not
       # the composition's). The sample is every 300th frame, the last (most history behind it, so a render under 300
       # frames is sampled too) and the frame after each remount, from the manifest's new `remounts`; at most 64.
@@ -450,19 +450,19 @@ Feature: Stage guards: a 3D render an agent can't break
         | crate               | file                         | lines | job                                                                    |
         | raea-app-direction  | apps/direction/src/pure.rs   | 234   | the sample, the stills and the alone frame, the patch, the parts under it, the findings |
         | raea-app-direction  | apps/direction/src/rendered.rs | +2  | a video render's end runs it beside the text rules                     |
-        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | +40  | the manifest's `parts` (stills) and `remounts` (longer renders)        |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/manifest.rs | +40  | the manifest's `parts` (stills) and `remounts` (longer renders)        |
         | raea-runtime-export | engine/runtime/export/src/lib.rs    | +4    | write_manifest takes them                                              |
-        | raea-sys-stage      | engine/systems/stage/src/framing.rs | +12   | on_screen: each part's box on screen, named                            |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/framing.rs | +12   | on_screen: each part's box on screen, named                            |
 
     @done
     Scenario: SG10. 3D type that reads
       Given the plan
         | crate          | file                         | lines | job                                                                             |
-        | raea-sys-stage | engine/systems/stage/src/view.rs    | 118   | the frame's camera (Camera3d's quaternion or a lookAt), a point and a box on screen |
-        | raea-sys-stage | engine/systems/stage/src/lib.rs     | 183   | told and check, the frames as the checks read them, shots, runs, findings     |
-        | raea-sys-stage | engine/systems/stage/src/text.rs    | 217   | each RichText's capitals on screen, its turn from the camera, its box against title-safe, its reveal, its reading time; `read={false}` for scenery |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/view.rs    | 118   | the frame's camera (Camera3d's quaternion or a lookAt), a point and a box on screen |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/mod.rs     | 183   | told and check, the frames as the checks read them, shots, runs, findings     |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/text.rs    | 217   | each RichText's capitals on screen, its turn from the camera, its box against title-safe, its reveal, its reading time; `read={false}` for scenery |
         | @raea/render   | sdk/render/src/3d/text.tsx   | +3    | RichText's `read` prop                                                          |
-        | raea-sys-stage | engine/systems/stage/src/cover.rs   | 113   | parts in front of the words: a 3x3 grid's lines to the eye against each part's own box |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/cover.rs   | 113   | parts in front of the words: a 3x3 grid's lines to the eye against each part's own box |
         | @raea/render   | sdk/render/src/3d/shapes.tsx | +14   | Text3D's `read`, carried on its mesh                                            |
         | raea-app-scene | apps/scene/src/stage.rs      | 38    | `raea scene stage`: every frame stepped without drawing, the checks, errors fail it |
         | raea-app-scene | apps/scene/src/lib.rs        | 59    | `raea scene`, moved from raea-runtime-export (lint and explain) with light.rs  |
@@ -478,7 +478,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | its reveal                           | finished before it unmounts                        |
       And on the film these flag the placement wall's labels (16 px), the floor labels (over 35°) and the store quote
         (a reveal that never starts)
-      # Status 11-21 (branch stage-guards-6): RichText is checked on every frame (engine/systems/stage/src/text.rs): capitals
+      # Status 11-21 (branch stage-guards-6): RichText is checked on every frame (engine/systems/faults/src/stage/text.rs): capitals
       # under 22 px at 1080 are an error; turned past 35° a warning, past 50° an error (squashed under 64%, a floor seen
       # low); outside title-safe a warning; a reveal never started or never finished an error; held still for less than
       # its reading time a warning. `read={false}` leaves scenery out. A still stepped alone (render
@@ -508,10 +508,10 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG11. 2D type stays off the parts
       Given the plan
         | crate               | file                          | lines | job                                                                   |
-        | raea-sys-stage      | engine/systems/stage/src/page.rs     | 157   | each run of page words over a part's box on screen past 10%, the parts under them named |
-        | raea-sys-stage      | engine/systems/stage/src/manifest.rs | 97    | each frame's page (words, videos, pictures) read from the manifest's frames; the parts and remounts written into it (moved from raea-runtime-export, at its 2,000 lines) |
-        | raea-sys-stage      | engine/systems/stage/src/lib.rs      | +14   | check_with and told take each frame's page                            |
-        | raea-sys-stage      | engine/systems/stage/src/framing.rs  | +16   | the backdrop rule shared; the page's words and videos fill the frame (SG14) |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/page.rs     | 157   | each run of page words over a part's box on screen past 10%, the parts under them named |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/manifest.rs | 97    | each frame's page (words, videos, pictures) read from the manifest's frames; the parts and remounts written into it (moved from raea-runtime-export, at its 2,000 lines) |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/mod.rs      | +14   | check_with and told take each frame's page                            |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/framing.rs  | +16   | the backdrop rule shared; the page's words and videos fill the frame (SG14) |
         | raea-runtime-export | engine/runtime/export/src/run.rs     | +5    | a still's end checks wait for its page                                |
         | raea-page           | engine/runtime/blitz/src/motion/manifest.rs | +45 | the manifest's pictures (img, svg, background image or colour) and words marked allowOverlap |
         | raea-runtime-page   | engine/runtime/page/src/bevy_page.rs | +2    | a frame's manifest entry carries them                                 |
@@ -542,7 +542,7 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG12. Nothing snaps
       Given the plan
         | crate          | file                         | lines | job                                                                             |
-        | raea-sys-stage | engine/systems/stage/src/motion.rs  | 311   | cuts; a named part's size or place on screen jumping in one frame, alone; a growing chain of parts named NAME-i (SG6's flag) |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/motion.rs  | 311   | cuts; a named part's size or place on screen jumping in one frame, alone; a growing chain of parts named NAME-i (SG6's flag) |
       Then a part whose projected size changes by more than 25% from one frame to the next, with no cut, is an error
       And so is a RichText whose words change without a remount, until SG1 lands
       And on the film this flags the red dot at 1:10.06 and every chunk's first frame in a curve's drawing
@@ -563,7 +563,7 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG13. A camera that settles
       Given the plan
         | crate          | file                         | lines | job                                                                             |
-        | raea-sys-stage | engine/systems/stage/src/motion.rs  | 311   | inside each shot, a speed kink in the camera's travel or turn (2x an error, 1.5x a warning), and a dolly or pan undone within 1.5 s |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/motion.rs  | 311   | inside each shot, a speed kink in the camera's travel or turn (2x an error, 1.5x a warning), and a dolly or pan undone within 1.5 s |
       Then the camera's speed changing by more than 2x within 3 frames, or its framing reversing (in then out, one way
         then the other) within 1.5 s, is an error, and 1.5x is a warning
       And a camera still moving while type is up past the type's reading time is a warning
@@ -593,11 +593,11 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG14. The frame is composed
       Given the plan
         | crate          | file                          | lines | job                                                                                                    |
-        | raea-sys-stage | engine/systems/stage/src/framing.rs  | 314   | the share of the frame any part covers (a grid of their boxes), and the shot's subject cut by the edge |
-        | raea-sys-stage | engine/systems/stage/src/manifest.rs | +17   | a CSS background over half the frame is the page's ground, not shown                                   |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/framing.rs  | 314   | the share of the frame any part covers (a grid of their boxes), and the shot's subject cut by the edge |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/manifest.rs | +17   | a CSS background over half the frame is the page's ground, not shown                                   |
         | @raea/render   | sdk/render/src/3d/label.tsx   | +2    | a Label writes its point (data-points)                                                                 |
         | raea-page      | engine/runtime/blitz/src/motion/manifest.rs | +17 | the manifest carries a Label's point on its words (`points`)                                         |
-        | raea-sys-stage | engine/systems/stage/src/framing.rs  | +20   | the named part nearest a Label's point is the shot's subject; its cut an error                         |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/framing.rs  | +20   | the named part nearest a Label's point is the shot's subject; its cut an error                         |
       Then the part a shot is about (one a Label or pin points at, else the nearest named part) cut by the frame's edge
         for more than 10 frames is an error
       And under 8% of the frame showing any part, for more than 1 s, is an error
@@ -648,7 +648,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | -        | apps/cli/src/app.ts             | +6    | show refuses before it posts or opens anything; Here lists a folder        |
         | -        | apps/cli/src/show.ts            | +14   | `--despite CHECK "why"`, and the why on the item's ask line                 |
         | -        | apps/cli/conformance/held.test.ts | 69  | refused, cleared by a later render, let through either way, frames and absolute outs, the flag |
-        | raea-sys-stage | engine/systems/stage/src/lib.rs    | +12   | a still stepped alone stands for its moment; reveals and reading times only over frames all stepped |
+        | raea_sys_faults::stage | engine/systems/faults/src/stage/mod.rs    | +12   | a still stepped alone stands for its moment; reveals and reading times only over frames all stepped |
       Then `raea show` refuses a render whose record holds an open SG9–SG14 error, naming each, unless the agent passes
         `--despite CHECK "why"`, which the person sees on the item
       And a render says SG10–SG14 at its end; nothing runs them after a save any more (docs/check.feature CK1)

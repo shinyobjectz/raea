@@ -1,4 +1,4 @@
-//! The scene.* native calls: a model's box and seat facing (raea-sys-contact) and a sky's daylight
+//! The scene.* native calls: a model's box and seat facing (raea_sys_faults::contact) and a sky's daylight
 //! (raea-sys-light-meter), read from the composition's folder.
 
 use serde_json::Value;
@@ -32,12 +32,12 @@ pub(crate) fn register() {
          "{ src: string }",
          "{ faces: [number, number] | null; seat?: number; lean?: number }",
          "which way a seat faces as it comes, on the plan (x, z), read from its triangles: from its back's centre across its seat's; null for a seat with nothing over it (a backless stool); seat is its height",
-         |p, _| raea_sys_contact::facing(p)),
+         |p, _| raea_sys_faults::contact::facing(p)),
         ("scene.bounds",
          "{ src: string; rotation?: [number, number, number]; scale?: number | [number, number, number] }",
          "{ min: [number, number, number]; max: [number, number, number] }",
          "a glTF model's box turned (Euler XYZ radians) and scaled about its origin, from all its nodes: set on a surface at h, its origin goes at h - min y",
-         raea_sys_contact::bounds),
+         raea_sys_faults::contact::bounds),
     ];
     for (name, takes, gives, doc, f) in models {
         raea_native::register(name, takes, gives, doc, move |v| f(&media(name, v, GLB)?, v));

@@ -3,7 +3,7 @@
 //! frames before it) and held to the same frame of the video. A patch that differs beyond the encoder's noise means a
 //! part kept state from an earlier frame: a shape, words, a colour or another part's row held over (SG1–SG4's faults,
 //! and any later one of their kind). That frame is rendered alone (`--frame N`, in its own process) to be sure, and the
-//! error names the frame, the patch, the parts under it (the stills' manifest, raea-sys-stage's on_screen) and where
+//! error names the frame, the patch, the parts under it (the stills' manifest, raea_sys_faults::stage's on_screen) and where
 //! the two pictures are kept. A frame that differs only when reached by a jump is the engine's fault, not the
 //! composition's: a warning. RAEA_FRAME_PURE=0 skips the check (the stills it renders set it).
 

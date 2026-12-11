@@ -1,4 +1,0 @@
-id: "raea-runtime-cssurls"
-language: "rust"
-layer: "library"
-tags: [runtime]

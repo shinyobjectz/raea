@@ -204,7 +204,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         - tools/bench/layout-reads/probes/geometry.tsx prints every read as words, and they match Chrome's: offset, client
           and border of a padded, bordered box; the bounds of a rotated box; the offsets and offsetParent of a box
           inside it; a span's offsets with client 0; and a scroller's scroll sizes.
-        - The bundle crate was at its 2000-line limit: the stylesheet url() rewriter moved to raea-runtime-cssurls.
+        - The bundle crate was at its 2000-line limit: the stylesheet url() rewriter moved to a crate of its own (since crates have no limit, back in the bundle as raea_runtime_bundle::cssurls).
 
     @done
     Scenario: LR4. The tree on refs

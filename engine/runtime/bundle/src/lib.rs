@@ -12,8 +12,7 @@ mod cache;
 mod entry;
 mod fresh;
 mod outside;
-#[cfg(test)]
-mod pid;
+pub mod pid;
 mod rewrite;
 pub mod styles;
 pub use cache::*;
@@ -21,10 +20,11 @@ pub use entry::*;
 pub use fresh::*;
 pub use outside::*;
 pub use rewrite::*;
-pub use raea_runtime_cssurls::*;
+pub use cssurls::*;
 pub use raea_core_scene::media_path;
 #[cfg(test)]
 mod tests;
+pub mod cssurls;
 
 pub type R<T> = Result<T, String>;
 
@@ -45,7 +45,7 @@ pub fn brand_css(dir: &Path, w: u32) -> Option<String> {
         let f = here.join("brand").join("brand.css");
         if let Ok(css) = std::fs::read_to_string(&f) {
             let kept: Vec<&str> = css.lines().filter(|l| !l.trim_start().starts_with("@import")).collect();
-            // its fonts and images as files: /media/ from the edit, the rest from brand/ (raea-runtime-cssurls)
+            // its fonts and images as files: /media/ from the edit, the rest from brand/ (raea_runtime_bundle::cssurls)
             let kept = css_file_urls(&kept.join("\n"), dir, &here.join("brand"), |_| ());
             return Some(format!("{kept}\n:root {{ --brand-scale: {}; }}\n", 2.5 * w as f64 / 1080.0));
         }
@@ -63,7 +63,7 @@ pub fn bundle_css(js: &str) -> Option<String> {
 
 /// A page's own CSS: the space's brand kit (brand_css), then the CSS the bundle `js` imported (bundle_css)
 pub fn page_css(dir: &Path, w: u32, js: &Path) -> Option<String> {
-    // its url()s as files from the edit's folder (raea-runtime-cssurls), where the CSS files it imports are found
+    // its url()s as files from the edit's folder (raea_runtime_bundle::cssurls), where the CSS files it imports are found
     let bundled = std::fs::read_to_string(js).ok().and_then(|t| bundle_css(&t)).map(|c| css_file_urls(&c, dir, dir, |_| ()));
     // then the layers RAEA_HIDE_LAYERS hides (the layer pass's oracle), and what RAEA_HIDE_MEDIA and RAEA_LAYER hide (an
     // export's layers, integrations/capcut/specs/capcut.feature CC2b, integrations/layers/specs/layers.feature LA2a)

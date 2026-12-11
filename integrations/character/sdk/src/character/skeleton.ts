@@ -6,9 +6,10 @@ import { B, BODY_JOINTS, I, Pose, Posed, Quat, Skeleton, add, qfromTo, qinv, qmu
 
 const indexes = new WeakMap<Skeleton, Map<string, number>>();
 
-/** a joint's index by name (throws on a name the skeleton hasn't). People are on SOMA's skeleton only: a body made
- * on MakeHuman's game_engine rig before it (pelvis, thigh_l) is refused, as is one named as CMU's or Mixamo's. */
-export function joint(skel: Skeleton, name: string): number {
+/** The skeleton's joints by name, read once. People are on SOMA's skeleton only: a body made on MakeHuman's
+ * game_engine rig before it (pelvis, thigh_l) is refused, as is one named as CMU's or Mixamo's. Every way a body is
+ * used reads this first (a name looked up, its captured joints counted, registerBody), so an old body never draws. */
+export function jointIndex(skel: Skeleton): Map<string, number> {
   let m = indexes.get(skel);
   if (!m) {
     m = new Map(skel.joints.map((j, i) => [j.name, i]));
@@ -18,7 +19,12 @@ export function joint(skel: Skeleton, name: string): number {
     if (m.has("LeftUpLeg")) throw new Error(`character ${skel.name}: its joints are named as CMU's or Mixamo's (LeftUpLeg), which raea doesn't read; raea's bodies are SOMA's`);
     indexes.set(skel, m);
   }
-  const i = m.get(name);
+  return m;
+}
+
+/** a joint's index by name (throws on a name the skeleton hasn't, and on a body not on SOMA's skeleton) */
+export function joint(skel: Skeleton, name: string): number {
+  const i = jointIndex(skel).get(name);
   if (i === undefined) throw new Error(`character ${skel.name}: no joint ${name} (it has ${skel.joints.map((j) => j.name).join(", ")})`);
   return i;
 }
@@ -41,6 +47,7 @@ const BODY = new Set(BODY_JOINTS);
 export function captured(skel: Skeleton): number {
   let k = capturedOf.get(skel);
   if (k === undefined) {
+    jointIndex(skel);
     k = skel.captured ?? skel.joints.findIndex((j) => !BODY.has(j.name));
     capturedOf.set(skel, (k = k < 0 ? skel.joints.length : k));
   }

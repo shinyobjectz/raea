@@ -6,7 +6,7 @@ import { SKIN_LOOK, SKIN_SURFACE, SKIN_WESL, type SkinLook, type SkinSurface } f
 import { ExtendedMaterial, LinearRgba, ShaderExtension, Srgba, StandardMaterial } from "@raea/render/bevy3d";
 import type { Glitch } from "@raea/physics/physics";
 import { staticFile } from "@raea/video/media";
-import { Goals, Pose, Side, Skeleton, add, eulerXYZ, eyesTo, lidsFor, pose, qmul, qrot, qyaw, rest, scale3, skinJoints, solve, sub, type Quat } from "./all";
+import { Goals, Pose, Side, Skeleton, add, eulerXYZ, eyesTo, jointIndex, lidsFor, pose, qmul, qrot, qyaw, rest, scale3, skinJoints, solve, sub, type Quat } from "./all";
 
 // ---------------------------------------------------------------- placement
 
@@ -62,8 +62,9 @@ export function goalsToBody(at: Placement, g: Goals): Goals {
 const bodies = new Map<string, { skeleton: Skeleton; src?: string }>();
 
 /** A body folder's skeleton, so Characters can name it: `registerBody(soma)` once, then `<Character body="soma">`.
- * `src` is the body folder, staticFile("characters/<name>") by default. */
+ * `src` is the body folder, staticFile("characters/<name>") by default. A body not on SOMA's skeleton is refused here. */
 export function registerBody(skeleton: Skeleton, src?: string): void {
+  jointIndex(skeleton);
   bodies.set(skeleton.name, { skeleton, src });
 }
 

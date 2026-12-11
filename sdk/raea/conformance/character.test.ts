@@ -3,7 +3,7 @@
 // function of its inputs. The skeleton is a small stand-in on SOMA's joints (stick.ts).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { BevyApp } from "raea/bevy";
-import { B, captured, clipOfTurns, joint, flatHand, withFingers, len, lookAt, palmAt, plant, pose, qaxis, qmul, qrot, reach, rest, softElbows, sub, twoBone, type Skeleton } from "raea/character";
+import { B, captured, clipOfTurns, joint, flatHand, withFingers, len, lookAt, palmAt, plant, pose, qaxis, qmul, qrot, reach, registerBody, rest, softElbows, sub, twoBone, type Skeleton } from "raea/character";
 import { readClips, writeClips } from "raea/clip";
 import { tagsOf } from "@raea/character/clips";
 import { before, libraryPose, libraryTable, mirror, motionLibrary, perform, planFloor, route, stateMix, through, walkPlan } from "raea/matching";
@@ -28,6 +28,9 @@ describe("the skeleton", () => {
     expect(names.length).toBe(captured(skel) + 30);
     const old = { ...skel, name: "turbo", joints: [{ ...skel.joints[0], name: "pelvis" }, { ...skel.joints[1], name: "thigh_l" }] };
     expect(() => joint(old, "Hips")).toThrow(/game_engine rig/);
+    // and drawing it at rest, which names no joint, or registering it is refused the same way, not a crash later
+    expect(() => pose(old, rest(old))).toThrow(/game_engine rig/);
+    expect(() => registerBody({ ...old })).toThrow(/game_engine rig/);
     expect(() => joint({ ...skel, joints: [{ ...skel.joints[0], name: "LeftUpLeg" }] }, "LeftLeg")).toThrow(/CMU/);
   });
   test("at rest every joint is at its head", () => {

@@ -12,12 +12,11 @@ path = "src/main.rs"
 
 [dependencies]
 # its models' Hugging Face ids, by zoo key
-raea-zoo = { path = "../../zoo" }
+raea-zoo = { path = "../../zoo", features = ["ml"] }
 # Pocket TTS and its word clock
 raea-io-trace = { path = "../../engine/io/trace" }
 raea-sys-speech = { path = "../../engine/systems/speech" }
 # ort sessions the way raea builds them, and the model cache
-raea-sys-ml = { path = "../../engine/systems/ml" }
 ort = { version = "=2.0.0-rc.13", features = ["half"] }
 # the microphone and the speakers: the cpal the mixer uses
 cpal = "0.15"

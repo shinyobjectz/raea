@@ -25,7 +25,7 @@ use serde_json::{Value, json};
 
 type R<T> = Result<T, String>;
 
-/// ml.* and speech.* (raea-sys-ml, raea-sys-speech), registered with the rest
+/// ml.* and speech.* (raea-zoo's ml, raea-sys-speech), registered with the rest
 #[cfg(feature = "ml")]
 pub mod ml;
 // ECS worlds on Bevy's own ECS (/ecs)

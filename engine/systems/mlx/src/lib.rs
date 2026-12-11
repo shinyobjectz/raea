@@ -1,5 +1,5 @@
 //! raea's MLX facility (docs/mlx.feature): models run on Apple silicon's GPU through MLX (mlx-rs, MIT OR Apache-2.0),
-//! beside raea-sys-ml's ONNX Runtime, which stays the path on Windows and Linux and the cross-platform reference.
+//! beside raea-zoo's ml ONNX Runtime, which stays the path on Windows and Linux and the cross-platform reference.
 //!
 //! A model's MLX path is written as plain functions over a [`weights::Weights`] map keyed by the checkpoint's own
 //! tensor names, so it reads the same safetensors files its PyTorch and ONNX paths do, with the layers in [`nn`]

@@ -1,13 +1,13 @@
 //! Where the encoders' files are, and their pins. SigLIP 2 and YAMNet are read from perception's models folder
 //! ($RAEA_MODELS, else ~/.local/share/raea-models) when they're there; CLAP (and SigLIP 2 on a machine without
-//! perception's copy) is fetched once from Hugging Face into raea's model cache (raea-sys-ml models.rs). YAMNet has
+//! perception's copy) is fetched once from Hugging Face into raea's model cache (raea-zoo's ml/models.rs). YAMNet has
 //! no public ONNX source: on a machine without perception's copy it is fetched once from the public repo's models-1
 //! release (Google's model, Apache-2.0, as ONNX) and checked against its sha256, so every machine has the same encoders
 //! and a fingerprint kept with a project judges on a teammate's fresh install (before 0.1.3 only machines with
 //! perception's copy had YAMNet, and a fingerprint trained on one refused the others).
 
 use anyhow::{Context, Result};
-use raea_sys_ml::models::{Spec, ensure, ensure_url};
+use raea_zoo::ml::models::{Spec, ensure, ensure_url};
 use raea_zoo::raea::{clap, embeddinggemma_2, siglip2_224};
 use std::path::{Path, PathBuf};
 
@@ -55,7 +55,7 @@ const GEMMA: Spec = Spec {
 pub fn gemma_here() -> Option<(PathBuf, PathBuf)> {
     let lib = crate::under("RAEA_LIBRARY_MODELS", ".raea/models").join(embeddinggemma_2::HF);
     let lib = (lib.join("onnx/model_quantized.onnx"), lib.join("tokenizer.json"));
-    let cached = raea_sys_ml::models::root().join(GEMMA.name);
+    let cached = raea_zoo::ml::models::root().join(GEMMA.name);
     let cached = (cached.join("model_quantized.onnx"), cached.join("tokenizer.json"));
     [lib, cached].into_iter().find(|(m, t)| m.is_file() && m.with_extension("onnx_data").is_file() && t.is_file())
 }
@@ -151,7 +151,7 @@ fn yamnet(perception: &Path) -> Result<PathBuf> {
     if here.is_file() {
         return Ok(here);
     }
-    let cached = raea_sys_ml::models::root().join("yamnet/yamnet.onnx");
+    let cached = raea_zoo::ml::models::root().join("yamnet/yamnet.onnx");
     let fresh = !cached.is_file();
     let f = ensure_url("yamnet", "yamnet.onnx", YAMNET_URL, &mut say).context("YAMNet")?;
     if fresh {

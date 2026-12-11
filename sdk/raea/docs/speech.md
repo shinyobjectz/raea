@@ -1,7 +1,7 @@
 # Live speech (raea/speech)
 
 A game or a composition can say lines that are made while it plays: Pocket TTS (Kyutai's, on the engine's ONNX
-Runtime through `raea-sys-ml`) makes the audio on a worker thread, the frames that play a line stream its samples onto the
+Runtime through `raea-zoo`'s ml) makes the audio on a worker thread, the frames that play a line stream its samples onto the
 Tone graph's voice bus (so music ducks under it), and a word clock tells the game which word is being said. Nothing is
 recorded ahead, so the text can be made at run time.
 

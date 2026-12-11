@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::{anyhow, Context};
 use ort::session::Session;
 use ort::value::Tensor;
-use raea_sys_ml::models::Spec;
+use raea_zoo::ml::models::Spec;
 
 const REPO: &str = raea_zoo::raea::parakeet::HF;
 pub const SPEC: Spec = Spec {
@@ -43,9 +43,9 @@ impl Asr {
         let vocab: Vec<String> = vocab.lines().filter_map(|l| l.rsplit_once(' ').map(|(t, _)| t.to_string())).collect();
         anyhow::ensure!(vocab.last().map(String::as_str) == Some("<blk>"), "parakeet's vocab.txt doesn't end in its blank");
         Ok(Asr {
-            front: raea_sys_ml::session(&dir.join("nemo128.onnx"))?,
-            encoder: raea_sys_ml::session(&dir.join("encoder-model.int8.onnx"))?,
-            decoder: raea_sys_ml::session(&dir.join("decoder_joint-model.int8.onnx"))?,
+            front: raea_zoo::ml::session(&dir.join("nemo128.onnx"))?,
+            encoder: raea_zoo::ml::session(&dir.join("encoder-model.int8.onnx"))?,
+            decoder: raea_zoo::ml::session(&dir.join("decoder_joint-model.int8.onnx"))?,
             vocab,
         })
     }

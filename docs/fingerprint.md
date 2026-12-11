@@ -62,7 +62,7 @@ media ─► columns (once, at ingest, cached by content hash)
 
 Only CLAP is a new download. Its fp32 audio and text towers come to 619 MB. The q8 copies (161 MB) match fp32 only to
 cosine 0.998, and differ between ONNX Runtime builds, so fp32 is the default (RAEA_CLAP_DTYPE=q8 picks the copies). Every encoder runs in Rust:
-- **ONNX Runtime** (ort, through raea-sys-ml) is the path on every platform and the reference. YAMNet already runs on
+- **ONNX Runtime** (ort, through raea-zoo's ml) is the path on every platform and the reference. YAMNet already runs on
   it, CLAP's audio and text towers join it, and CLAP's tokenizer is the `tokenizers` crate raea-sys-speech already
   uses.
 - **MLX** (raea-sys-mlx) is for SigLIP 2 on the Mac, the one heavy column. On this Mac, ort's CPU path costs 47 ms a
@@ -268,7 +268,7 @@ source. Each cell is AUC at k = 4 / 16 / 32 labelled windows a class:
 - **Cost.** 33 ms a clip on the CPU.
 
 **FP1a. The Rust columns match, measured 11-12.** raea-sys-columns runs every encoder on ONNX Runtime's CPU kernels
-(raea-sys-ml), and its tests check it against the spike (engine/systems/columns/src/tests.rs, run with --ignored):
+(raea-zoo's ml), and its tests check it against the spike (engine/systems/columns/src/tests.rs, run with --ignored):
 - **SigLIP 2's image tower** against ONNX fp32 in Python on the same frames: cosine 1.000000.
 - **CLAP's audio tower**, fp32, its log-mel front end in Rust: mean and worst cosine 1.00000 over 260 clips. The q8
   copy came to a worst cosine of 0.9978, a difference between ONNX Runtime builds rather than the front end (fp32

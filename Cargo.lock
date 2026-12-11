@@ -14034,7 +14034,6 @@ dependencies = [
  "cpal 0.15.3",
  "ort",
  "raea-io-trace",
- "raea-sys-ml",
  "raea-sys-speech",
  "raea-zoo",
  "serde_json",
@@ -14933,9 +14932,9 @@ dependencies = [
  "raea-sys-bake",
  "raea-sys-body",
  "raea-sys-mix",
- "raea-sys-ml",
  "raea-sys-page",
  "raea-sys-speech",
+ "raea-zoo",
  "serde_json",
 ]
 
@@ -15339,7 +15338,6 @@ dependencies = [
  "ort",
  "raea-io-home",
  "raea-io-media",
- "raea-sys-ml",
  "raea-zoo",
  "rustfft",
  "serde",
@@ -15573,7 +15571,7 @@ dependencies = [
  "objc2-quick-look-thumbnailing",
  "ort",
  "raea-io-home",
- "raea-sys-ml",
+ "raea-zoo",
  "rayon",
  "rusqlite",
  "serde",
@@ -15602,8 +15600,8 @@ dependencies = [
  "dunce",
  "mlx-rs",
  "raea-io-home",
- "raea-sys-ml",
  "raea-sys-mlx",
+ "raea-zoo",
  "serde_json",
  "tokenizers",
 ]
@@ -15720,18 +15718,6 @@ dependencies = [
  "raea-io-trace",
  "raea-sys-tone",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-ml"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "dunce",
- "half",
- "ort",
- "raea-io-home",
- "ureq 2.12.1",
 ]
 
 [[package]]
@@ -15896,7 +15882,6 @@ dependencies = [
  "anyhow",
  "ort",
  "raea-io-home",
- "raea-sys-ml",
  "raea-zoo",
  "serde_json",
  "tokenizers",
@@ -16034,8 +16019,13 @@ dependencies = [
 name = "raea-zoo"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "dunce",
+ "half",
+ "ort",
  "raea-io-home",
  "serde_json",
+ "ureq 2.12.1",
 ]
 
 [[package]]

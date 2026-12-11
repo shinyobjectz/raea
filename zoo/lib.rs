@@ -6,6 +6,9 @@
 //! each vendor's key is read from, and `comfy_nodes` is ComfyUI's partner API nodes as those vendors' models.
 
 mod ids;
+/// ONNX models on ONNX Runtime, run on this machine (the ml feature): the model registry, jobs and the model cache
+#[cfg(feature = "ml")]
+pub mod ml;
 mod providers;
 
 pub use ids::*;

@@ -4,15 +4,15 @@
 
 use std::path::PathBuf;
 
-use raea_sys_ml::{DType, Options, Tensor};
+use raea_zoo::ml::{DType, Options, Tensor};
 
 fn policy() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../sdk/react/bench/ml/chaser/media/policy.onnx")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../sdk/react/bench/ml/chaser/media/policy.onnx")
 }
 
 #[test]
 fn policy_runs_deterministically() {
-    let m = raea_sys_ml::load(&policy(), &Options::default()).unwrap();
+    let m = raea_zoo::ml::load(&policy(), &Options::default()).unwrap();
     assert_eq!(m.inputs.len(), 1);
     assert_eq!(m.inputs[0].name, "obs");
     assert_eq!(m.inputs[0].dtype, "float32");
@@ -28,22 +28,22 @@ fn policy_runs_deterministically() {
     // it steers toward the target: +x thrust for a target to the right, -y for one above
     assert!(act[0] > 0.3 && act[1] < -0.2, "{act:?}");
     // a job named by its inputs: asked twice it's one job, and its result is the run's
-    let k1 = raea_sys_ml::request(m.clone(), obs.clone());
-    let k2 = raea_sys_ml::request(m.clone(), obs.clone());
+    let k1 = raea_zoo::ml::request(m.clone(), obs.clone());
+    let k2 = raea_zoo::ml::request(m.clone(), obs.clone());
     assert_eq!(k1, k2);
-    assert_eq!(*raea_sys_ml::result(&k1).unwrap(), a);
-    assert!(raea_sys_ml::poll(&k1).unwrap().is_ok());
+    assert_eq!(*raea_zoo::ml::result(&k1).unwrap(), a);
+    assert!(raea_zoo::ml::poll(&k1).unwrap().is_ok());
     // one session per model and options
-    let again = raea_sys_ml::load(&policy(), &Options::default()).unwrap();
+    let again = raea_zoo::ml::load(&policy(), &Options::default()).unwrap();
     assert_eq!(again.id, m.id);
-    let single = raea_sys_ml::load(&policy(), &Options { threads: Some(1), ..Options::default() }).unwrap();
+    let single = raea_zoo::ml::load(&policy(), &Options { threads: Some(1), ..Options::default() }).unwrap();
     assert_ne!(single.id, m.id);
     // and a single thread gives the same answer as four
     assert_eq!(single.run(&obs, None).unwrap(), a);
-    raea_sys_ml::release(single.id, true);
-    assert!(raea_sys_ml::get(single.id).is_err(), "released at once with now");
-    raea_sys_ml::release(again.id, false);
-    assert!(raea_sys_ml::get(m.id).is_ok(), "still held once");
+    raea_zoo::ml::release(single.id, true);
+    assert!(raea_zoo::ml::get(single.id).is_err(), "released at once with now");
+    raea_zoo::ml::release(again.id, false);
+    assert!(raea_zoo::ml::get(m.id).is_ok(), "still held once");
     // a wrong input is said plainly
     let e = m.run(&[("x".into(), Tensor::f32(vec![1, 4], &[0.0; 4]))], None).unwrap_err().to_string();
     assert!(e.contains("no input \"x\""), "{e}");
@@ -51,12 +51,12 @@ fn policy_runs_deterministically() {
 
 #[test]
 fn silero_vad_when_cached() {
-    let file = raea_sys_ml::models::root().join("silero-vad/silero_vad.onnx");
+    let file = raea_zoo::ml::models::root().join("silero-vad/silero_vad.onnx");
     if !file.exists() {
         eprintln!("skipped: {} isn't in the model cache", file.display());
         return;
     }
-    let m = raea_sys_ml::load(&file, &Options::default()).unwrap();
+    let m = raea_zoo::ml::load(&file, &Options::default()).unwrap();
     let names: Vec<&str> = m.inputs.iter().map(|i| i.name.as_str()).collect();
     assert_eq!(names, ["input", "state", "sr"]);
     let tone: Vec<f32> = (0..576).map(|i| (i as f32 * 0.07).sin() * 0.3).collect();

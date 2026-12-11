@@ -162,7 +162,7 @@ impl Voice {
 /// `busy` is up while an utterance is being made or played.
 pub fn worker(rx: Receiver<Say>, out: Arc<Line>, words: Arc<Mutex<Words>>, name: Option<String>, busy: Arc<AtomicBool>, ready: std::sync::mpsc::Sender<anyhow::Result<String>>, emit: fn(serde_json::Value)) {
     let loaded = (|| {
-        let dir = raea_sys_ml::models::ensure(&Pocket::SPEC, &mut crate::fetching(emit))?;
+        let dir = raea_zoo::ml::models::ensure(&Pocket::SPEC, &mut crate::fetching(emit))?;
         let mut pocket = Pocket::load(&dir)?;
         anyhow::ensure!(pocket.sample_rate() == RATE, "Pocket TTS speaks at {} Hz, not {RATE}", pocket.sample_rate());
         // Pocket TTS's own first voice, never a clip of somebody found on this computer (the library's default

@@ -3,7 +3,7 @@ name = "raea-sys-mlx"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "raea's MLX facility: models run on Apple silicon's GPU through MLX (mlx-rs), beside raea-sys-ml's ONNX Runtime"
+description = "raea's MLX facility: models run on Apple silicon's GPU through MLX (mlx-rs), beside raea-zoo's ml ONNX Runtime"
 license = "FSL-1.1-ALv2"
 
 [dependencies]

@@ -36,7 +36,7 @@ mod model {
     use std::path::{Path, PathBuf};
 
     use anyhow::Result;
-    use raea_sys_ml::models::{Spec, ensure};
+    use raea_zoo::ml::models::{Spec, ensure};
 
     use crate::constraints::{Conditions, conditions};
     use crate::decode::{DIM, Motion, decode};
@@ -76,7 +76,7 @@ mod model {
     /// Each model's folder in the models folder, and whether every file it needs is there (`raea setup motion --check`).
     pub fn installed() -> [(&'static str, PathBuf, bool); 2] {
         [&MOTION, &TEXT].map(|s| {
-            let d = raea_sys_ml::models::root().join(s.name);
+            let d = raea_zoo::ml::models::root().join(s.name);
             let all = s.files.iter().all(|f| d.join(f.2).exists());
             (s.name, d, all)
         })

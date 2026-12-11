@@ -209,7 +209,7 @@ struct Model {
 
 impl Model {
     fn load(file: &Path) -> anyhow::Result<Self> {
-        let session = raea_sys_ml::session(file)?;
+        let session = raea_zoo::ml::session(file)?;
         let inputs = session.inputs().iter().map(|o| o.name().to_string()).collect();
         let outputs = session.outputs().iter().map(|o| o.name().to_string()).collect();
         Ok(Model { session, inputs, outputs })

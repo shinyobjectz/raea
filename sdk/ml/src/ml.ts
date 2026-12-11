@@ -1,4 +1,4 @@
-// raea/ml: ONNX models in a composition or a game, on the engine's ONNX Runtime (raea-sys-ml, the `ml.*` native
+// raea/ml: ONNX models in a composition or a game, on the engine's ONNX Runtime (raea-zoo's ml, the `ml.*` native
 // calls). One session per model file and options per process, shared by every caller and freed a while after the
 // last release.
 //

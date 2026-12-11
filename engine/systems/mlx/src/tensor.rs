@@ -1,4 +1,4 @@
-//! Plain f32 tensors in and out of MLX, the form a backend seam passes (raea-sys-ml's model traits).
+//! Plain f32 tensors in and out of MLX, the form a backend seam passes (raea-zoo's ml model traits).
 
 use anyhow::{Result, anyhow};
 use mlx_rs::{Array, Dtype};

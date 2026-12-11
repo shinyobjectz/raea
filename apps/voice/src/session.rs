@@ -105,7 +105,7 @@ pub fn run(o: Opts) -> anyhow::Result<()> {
     let (ears_ready, ears_are) = channel();
     let pending = hearing.clone();
     std::thread::spawn(move || {
-        let loaded = raea_sys_ml::models::ensure(&crate::asr::SPEC, &mut crate::fetching(emit)).and_then(|d| crate::asr::Asr::load(&d));
+        let loaded = raea_zoo::ml::models::ensure(&crate::asr::SPEC, &mut crate::fetching(emit)).and_then(|d| crate::asr::Asr::load(&d));
         let mut asr = match loaded {
             Ok(a) => {
                 let _ = ears_ready.send(Ok(()));

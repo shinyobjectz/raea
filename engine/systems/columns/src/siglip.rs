@@ -78,7 +78,7 @@ impl Text {
     pub fn load(file: &Path, tokenizer: &Path) -> Result<Text> {
         let tok = tokenizers::Tokenizer::from_file(tokenizer).map_err(|e| anyhow!("SigLIP 2's tokenizer: {e}"))?;
         let pad = tok.token_to_id("<pad>").unwrap_or(0) as i64;
-        Ok(Text { s: raea_sys_ml::session(file).context("SigLIP 2's text tower")?, tok, pad })
+        Ok(Text { s: raea_zoo::ml::session(file).context("SigLIP 2's text tower")?, tok, pad })
     }
 
     /// Each text's pooled vector, L2-normalised

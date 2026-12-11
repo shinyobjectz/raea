@@ -153,7 +153,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
     @needs:DN0
     Scenario: DN10. A still, a held frame or a lightmap is denoised by OIDN's networks on ort
-      Given OIDN 2's weights (Apache-2.0, fetched to raea's models folder) as ONNX, on ort through engine/systems/ml (Core ML
+      Given OIDN 2's weights (Apache-2.0, fetched to raea's models folder) as ONNX, on ort through zoo/ml (Core ML
         on the Mac, CUDA or DirectML or CPU elsewhere)
       When `raea render --at` writes a still with `--denoise`, or raea light bake writes a lightmap
       Then the colour, albedo and normal go through OIDN's network, tiled above 1080p

@@ -9,7 +9,7 @@
 //! - level: the sound's RMS in dBFS per 0.1 s, for checks, the sheet and the timeline
 //! - text: EmbeddingGemma 2 per passage of a script, brief or page (FP1b), a passage a step; a still is one frame
 //!
-//! Every encoder is ONNX on ONNX Runtime's CPU kernels (raea-sys-ml): never Core ML's GPU, which computes SigLIP wrong
+//! Every encoder is ONNX on ONNX Runtime's CPU kernels (raea-zoo's ml): never Core ML's GPU, which computes SigLIP wrong
 //! on this Mac. The text towers (CLAP's, SigLIP's) only turn an axis's words into vectors (FP2e). Columns are cached by
 //! the file's sha256 and STEP (cache.rs).
 
@@ -78,10 +78,10 @@ pub struct Encoders {
 impl Encoders {
     pub fn load() -> Result<Encoders> {
         let files = models::locate()?;
-        let vision = siglip::Vision(raea_sys_ml::session(&files.sig_vision).context("SigLIP 2's image tower")?);
+        let vision = siglip::Vision(raea_zoo::ml::session(&files.sig_vision).context("SigLIP 2's image tower")?);
         let clap = clap::Audio::load(&files.clap_audio)?;
         let yam = match files.yam.as_deref() {
-            Some(f) => Some(yamnet::Yamnet(raea_sys_ml::session(f).context("YAMNet")?)),
+            Some(f) => Some(yamnet::Yamnet(raea_zoo::ml::session(f).context("YAMNet")?)),
             None => None,
         };
         Ok(Encoders { files, vision, clap, yam, vision_text: None, clap_text: None, gemma: None })
@@ -213,7 +213,7 @@ impl Encoders {
 /// A text model's session and its tokenizer
 pub(crate) fn text_model(model: &Path, tokenizer: &Path, what: &str) -> Result<(ort::session::Session, tokenizers::Tokenizer)> {
     let tok = tokenizers::Tokenizer::from_file(tokenizer).map_err(|e| anyhow::anyhow!("{what}'s tokenizer: {e}"))?;
-    Ok((raea_sys_ml::session(model).context(what.to_string())?, tok))
+    Ok((raea_zoo::ml::session(model).context(what.to_string())?, tok))
 }
 
 pub fn under(var: &str, rel: &str) -> PathBuf {

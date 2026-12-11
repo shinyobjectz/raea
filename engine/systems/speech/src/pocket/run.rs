@@ -3,7 +3,7 @@
 use super::*;
 
 impl Pocket {
-    pub const SPEC: raea_sys_ml::models::Spec = raea_sys_ml::models::Spec {
+    pub const SPEC: raea_zoo::ml::models::Spec = raea_zoo::ml::models::Spec {
         name: "pocket-tts",
         files: &[
             (BUNDLE, "onnx/english_2026-04/bundle.json", "bundle.json"),
@@ -63,9 +63,9 @@ impl Pocket {
         })
     }
 
-    /// Where clip voices live: ~/.raea-feed/voices/<name>.wav (raea_sys_ml::feed::person).
+    /// Where clip voices live: ~/.raea-feed/voices/<name>.wav (raea_zoo::ml::feed::person).
     pub fn voice_dir() -> std::path::PathBuf {
-        raea_sys_ml::feed::person().join("voices")
+        raea_zoo::ml::feed::person().join("voices")
     }
 
     /// Every voice: the built-ins, then each WAV in voice_dir() by file name.

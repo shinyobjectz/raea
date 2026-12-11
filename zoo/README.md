@@ -12,6 +12,7 @@ here, side by side.
 | `modal/` | the Modal apps that serve or deliver raea's own models (SAO, TokenSynth, Hugging Face weights into a volume, `models.sh`); the render farm is a service and stays in `sdk/cloud/deploy/modal` |
 | `gen.py` | writes the typed keys from the three tables: `ids.rs` (Rust), `ids.ts` (TypeScript), `python/zoo_ids.py`; generated, never edited |
 | `lib.rs`, `Cargo.toml` | the `raea-zoo` crate: the typed keys and the Rust clients |
+| `ml/`, `tests/ml.rs` | `raea-zoo`'s `ml` feature: ONNX models on ONNX Runtime, loaded once per process and run on this machine (the model registry, jobs named by what they compute, the model cache and its Hugging Face downloads) |
 | `check.sh` | the rules below, checked, and the typed keys up to date; `--code` also fails a vendor's host, key variable or model id written outside zoo/ |
 | `code.allow` | the files outside zoo/ that may still name one, each with why |
 | `python/raea_zoo.py` | the Python API: which model this target runs, from where, on what device; refuses a model with no row |

@@ -32,5 +32,7 @@
 # exact pair, now matches apps/media lod.rs:243 (a file's size) by shape only.
 # Moved one from exact to near when raea-sys-foliage was removed (nothing called it): 292/58 -> 291/59, the same 350
 # groups. Its hash_str was the exact pair of tone tonegraph.rs hash, which now matches rune video.rs fnv by shape only.
-exact=290
+# Down one when raea-native's seed() gated the shell's calls behind its feature: its pair with raea-runtime-calls'
+# ml.rs is near now, not exact, in a near group that was already there: 290/59 -> 289/59.
+exact=289
 near=59

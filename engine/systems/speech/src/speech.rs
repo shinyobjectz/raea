@@ -408,7 +408,7 @@ impl Service {
 }
 
 fn load_pocket(s: &Service) -> Option<Pocket> {
-    let r = raea_sys_ml::models::ensure(&Pocket::SPEC, &mut |_, _| {}).and_then(|d| Pocket::load(&d));
+    let r = raea_zoo::ml::models::ensure(&Pocket::SPEC, &mut |_, _| {}).and_then(|d| Pocket::load(&d));
     match r {
         Ok(p) => Some(p),
         Err(e) => {

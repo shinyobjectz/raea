@@ -17,7 +17,7 @@ NAMES='raea-void|void[-_](bevy|app|conform|shell)|RAEA_VOID_'
 KEYWORD='(:|=>|<|\||\(|,) *void\b|\bvoid *(0|\(|>|\||;|,|\)|\]|\{|=)|\bvoid [a-z_$][a-zA-Z0-9_$.]*\(|\bvoid [A-Za-z_$][A-Za-z0-9_$]*;|operators\.void|expressions/void|c_void|void\*|\bvoid main\b|no-void'
 # the fallback readers: they read RAEA_VOID_* and move ~/.raea-void for one release, so they must
 # name both; dropped from here when the fallback is
-SHIMS=(':!engine/systems/ml/src/feed.rs')
+SHIMS=(':!zoo/ml/feed.rs')
 # text that isn't ours or is a record, kept as written:
 #   the fonts' OFL licence texts (the licence's own word, "void")
 #   a recorded SEO rankings file (the keywords searched that day)

@@ -12,7 +12,7 @@ avian = ["bevy-plugins", "raea-bevy-plugins/avian"]
 hanabi = ["bevy-plugins", "raea-bevy-plugins/hanabi"]
 tweening = ["bevy-plugins", "raea-bevy-plugins/tweening"]
 default = ["h264", "av1", "scripts", "modules", "network", "ml"]
-# ONNX models and Pocket TTS speech for compositions (raea-runtime-calls: raea-sys-ml and raea-sys-speech)
+# ONNX models and Pocket TTS speech for compositions (raea-runtime-calls: raea-zoo's ml and raea-sys-speech)
 ml = ["raea-runtime-calls/ml"]
 # the soft backend's H.264 (openh264): raea keeps it; the game player goes without and decodes video through
 # AVFoundation (lightspeed R7)

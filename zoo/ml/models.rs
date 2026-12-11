@@ -13,10 +13,10 @@ pub struct Spec {
 }
 
 pub fn root() -> PathBuf {
-    if let Some(p) = crate::feed::var_os("MODELS") {
+    if let Some(p) = crate::ml::feed::var_os("MODELS") {
         return PathBuf::from(p);
     }
-    crate::feed::cache().join("models")
+    crate::ml::feed::cache().join("models")
 }
 
 /// The model's folder with every file present, downloading what's missing. `progress` gets (file, bytes so far).

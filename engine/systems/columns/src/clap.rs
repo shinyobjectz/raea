@@ -95,7 +95,7 @@ impl Audio {
                 (lo, row.iter().rposition(|x| *x > 0.0).map_or(lo, |h| h + 1))
             })
             .collect();
-        Ok(Audio { s: raea_sys_ml::session(file).context("CLAP's audio tower")?, bank, span, window, fft })
+        Ok(Audio { s: raea_zoo::ml::session(file).context("CLAP's audio tower")?, bank, span, window, fft })
     }
 
     /// The log-mel features, [FRAMES][MELS]

@@ -5,7 +5,7 @@ Feature: MLX: local models on Apple silicon's GPU (engine/systems/mlx, raea-sys-
   fastest ONNX path and too slow for big models. ort's Core ML provider has been slower still, and Core ML's GPU
   computes some models wrong (SigLIP: cosine 0.855 against the CPU's 0.98). MLX runs on the GPU directly.
 
-  So raea-sys-mlx sits beside raea-sys-ml's ONNX Runtime:
+  So raea-sys-mlx sits beside raea-zoo's ml ONNX Runtime:
   - Each model gets an MLX path on the Mac.
   - ONNX stays the path on Windows and Linux, and the cross-platform reference.
   - The facility reaches users only once a model and a verb use it.

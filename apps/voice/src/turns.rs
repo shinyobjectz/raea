@@ -15,7 +15,7 @@ const CTX: usize = 64;
 const URL: &str = "https://github.com/snakers4/silero-vad/raw/v5.1.2/src/silero_vad/data/silero_vad.onnx";
 
 pub fn model(progress: &mut dyn FnMut(&str, u64)) -> anyhow::Result<PathBuf> {
-    raea_sys_ml::models::ensure_url("silero-vad", "silero_vad.onnx", URL, progress)
+    raea_zoo::ml::models::ensure_url("silero-vad", "silero_vad.onnx", URL, progress)
 }
 
 pub struct Vad {
@@ -26,7 +26,7 @@ pub struct Vad {
 
 impl Vad {
     pub fn load(file: &std::path::Path) -> anyhow::Result<Vad> {
-        Ok(Vad { session: raea_sys_ml::session(file)?, state: vec![0.0; 2 * 128], ctx: vec![0.0; CTX] })
+        Ok(Vad { session: raea_zoo::ml::session(file)?, state: vec![0.0; 2 * 128], ctx: vec![0.0; CTX] })
     }
 
     /// How likely this window (WIN samples at 16 kHz) is speech; the state carries on from the last one.

@@ -1,4 +1,4 @@
-//! Machine learning and speech for compositions (raea-sys-ml and raea-sys-speech): the `ml.*` native calls behind raea/ml (ONNX models
+//! Machine learning and speech for compositions (raea-zoo's ml and raea-sys-speech): the `ml.*` native calls behind raea/ml (ONNX models
 //! loaded once per process and run on tensors) and the `speech.*` calls behind raea/speech (lines said by
 //! Pocket TTS, and their word clock), plus each frame's speech for the mixer (`frame_speech`, from raea-runtime-sound's tone_at).
 //!
@@ -32,7 +32,7 @@ type R<T> = Result<T, String>;
 
 fn resolve(src: &str) -> R<PathBuf> {
     if let Some(rest) = src.strip_prefix("cache:") {
-        return Ok(raea_sys_ml::models::root().join(rest));
+        return Ok(raea_zoo::ml::models::root().join(rest));
     }
     let dir = crate::composition_dir();
     if let Some(rest) = src.strip_prefix("/media/") {
@@ -48,8 +48,8 @@ fn resolve(src: &str) -> R<PathBuf> {
     Ok(dir.map(|d| d.join(src)).unwrap_or(p))
 }
 
-fn tensor_in(v: &Value) -> R<raea_sys_ml::Tensor> {
-    let dtype = raea_sys_ml::DType::parse(v.get("type").and_then(Value::as_str).unwrap_or("float32")).map_err(|e| e.to_string())?;
+fn tensor_in(v: &Value) -> R<raea_zoo::ml::Tensor> {
+    let dtype = raea_zoo::ml::DType::parse(v.get("type").and_then(Value::as_str).unwrap_or("float32")).map_err(|e| e.to_string())?;
     let shape: Vec<i64> = v.get("shape").and_then(Value::as_array).ok_or("a tensor needs its shape")?.iter().map(|d| d.as_i64().ok_or_else(|| "a shape is whole numbers".to_string())).collect::<R<_>>()?;
     let bytes = match v.get("data") {
         Some(Value::String(b64)) => base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| format!("tensor data: {e}"))?,
@@ -59,40 +59,40 @@ fn tensor_in(v: &Value) -> R<raea_sys_ml::Tensor> {
             for x in a {
                 let f = x.as_f64().or_else(|| x.as_bool().map(|b| b as u8 as f64)).ok_or("tensor data: numbers")?;
                 match dtype {
-                    raea_sys_ml::DType::F32 => out.extend((f as f32).to_le_bytes()),
-                    raea_sys_ml::DType::F64 => out.extend(f.to_le_bytes()),
-                    raea_sys_ml::DType::F16 => out.extend(raea_sys_ml::half::f16::from_f64(f).to_bits().to_le_bytes()),
-                    raea_sys_ml::DType::I64 => out.extend((f as i64).to_le_bytes()),
-                    raea_sys_ml::DType::I32 => out.extend((f as i32).to_le_bytes()),
-                    raea_sys_ml::DType::I16 => out.extend((f as i16).to_le_bytes()),
-                    raea_sys_ml::DType::I8 => out.extend((f as i8).to_le_bytes()),
-                    raea_sys_ml::DType::U8 | raea_sys_ml::DType::Bool => out.push(f as u8),
-                    raea_sys_ml::DType::U16 => out.extend((f as u16).to_le_bytes()),
-                    raea_sys_ml::DType::U32 => out.extend((f as u32).to_le_bytes()),
-                    raea_sys_ml::DType::U64 => out.extend((f as u64).to_le_bytes()),
+                    raea_zoo::ml::DType::F32 => out.extend((f as f32).to_le_bytes()),
+                    raea_zoo::ml::DType::F64 => out.extend(f.to_le_bytes()),
+                    raea_zoo::ml::DType::F16 => out.extend(raea_zoo::ml::half::f16::from_f64(f).to_bits().to_le_bytes()),
+                    raea_zoo::ml::DType::I64 => out.extend((f as i64).to_le_bytes()),
+                    raea_zoo::ml::DType::I32 => out.extend((f as i32).to_le_bytes()),
+                    raea_zoo::ml::DType::I16 => out.extend((f as i16).to_le_bytes()),
+                    raea_zoo::ml::DType::I8 => out.extend((f as i8).to_le_bytes()),
+                    raea_zoo::ml::DType::U8 | raea_zoo::ml::DType::Bool => out.push(f as u8),
+                    raea_zoo::ml::DType::U16 => out.extend((f as u16).to_le_bytes()),
+                    raea_zoo::ml::DType::U32 => out.extend((f as u32).to_le_bytes()),
+                    raea_zoo::ml::DType::U64 => out.extend((f as u64).to_le_bytes()),
                 }
             }
             out
         }
         _ => return Err("a tensor needs its data (base64, or an array of numbers)".into()),
     };
-    Ok(raea_sys_ml::Tensor { dtype, shape, bytes })
+    Ok(raea_zoo::ml::Tensor { dtype, shape, bytes })
 }
 
-fn tensor_out(t: &raea_sys_ml::Tensor) -> Value {
+fn tensor_out(t: &raea_zoo::ml::Tensor) -> Value {
     json!({"type": t.dtype.name(), "shape": t.shape, "data": base64::engine::general_purpose::STANDARD.encode(&t.bytes)})
 }
 
-fn feeds(v: &Value) -> R<Vec<(String, raea_sys_ml::Tensor)>> {
+fn feeds(v: &Value) -> R<Vec<(String, raea_zoo::ml::Tensor)>> {
     let m = v.get("inputs").and_then(Value::as_object).ok_or("inputs: {name: tensor}")?;
     m.iter().map(|(k, t)| Ok((k.clone(), tensor_in(t).map_err(|e| format!("{k}: {e}"))?))).collect()
 }
 
-fn outputs(o: &[(String, raea_sys_ml::Tensor)]) -> Value {
+fn outputs(o: &[(String, raea_zoo::ml::Tensor)]) -> Value {
     Value::Object(o.iter().map(|(k, t)| (k.clone(), tensor_out(t))).collect::<Map<_, _>>())
 }
 
-fn io(v: &[raea_sys_ml::Io]) -> Value {
+fn io(v: &[raea_zoo::ml::Io]) -> Value {
     Value::Array(v.iter().map(|i| json!({"name": i.name, "type": i.dtype, "shape": i.shape})).collect())
 }
 
@@ -120,43 +120,43 @@ pub fn register() {
     reg("ml.load", "{ src: string; provider?: \"cpu\" | \"coreml\"; threads?: number; optimization?: number }", &format!("{{ id: number; file: string; inputs: {IO}; outputs: {IO}; deterministic: boolean }}"), "an ONNX model loaded (or the session already loaded for it): its inputs and outputs; held until ml.release", |v| {
         let src = v.get("src").and_then(Value::as_str).ok_or("src: the model's path")?;
         let provider = match v.get("provider").and_then(Value::as_str).unwrap_or("cpu") {
-            "cpu" => raea_sys_ml::Provider::Cpu,
-            "coreml" => raea_sys_ml::Provider::CoreMl,
+            "cpu" => raea_zoo::ml::Provider::Cpu,
+            "coreml" => raea_zoo::ml::Provider::CoreMl,
             p => return Err(format!("provider {p:?}: cpu or coreml")),
         };
-        let o = raea_sys_ml::Options { provider, threads: v.get("threads").and_then(Value::as_u64).map(|n| n as usize), optimization: v.get("optimization").and_then(Value::as_u64).unwrap_or(3) as u8 };
-        let m = raea_sys_ml::load(&resolve(src)?, &o).map_err(|e| format!("{e:#}"))?;
+        let o = raea_zoo::ml::Options { provider, threads: v.get("threads").and_then(Value::as_u64).map(|n| n as usize), optimization: v.get("optimization").and_then(Value::as_u64).unwrap_or(3) as u8 };
+        let m = raea_zoo::ml::load(&resolve(src)?, &o).map_err(|e| format!("{e:#}"))?;
         Ok(json!({"id": m.id, "file": m.file, "inputs": io(&m.inputs), "outputs": io(&m.outputs), "deterministic": m.deterministic()}))
     });
     reg("ml.run", &format!("{{ id: number; inputs: Record<string, {TENSOR}>; outputs?: string[] }}"), &format!("Record<string, {TENSOR}>"), "a model run on these inputs (waits for it): its outputs", |v| {
-        let m = raea_sys_ml::get(id_of(v)?).map_err(|e| e.to_string())?;
+        let m = raea_zoo::ml::get(id_of(v)?).map_err(|e| e.to_string())?;
         let wanted: Option<Vec<String>> = v.get("outputs").and_then(Value::as_array).map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect());
         let o = m.run(&feeds(v)?, wanted.as_deref()).map_err(|e| format!("{e:#}"))?;
         Ok(outputs(&o))
     });
     reg("ml.request", &format!("{{ id: number; inputs: Record<string, {TENSOR}> }}"), "{ job: string }", "a model run started on a worker, named by its model and inputs (the same run asked again is the same job)", |v| {
-        let m = raea_sys_ml::get(id_of(v)?).map_err(|e| e.to_string())?;
-        Ok(json!({"job": raea_sys_ml::request(m, feeds(v)?)}))
+        let m = raea_zoo::ml::get(id_of(v)?).map_err(|e| e.to_string())?;
+        Ok(json!({"job": raea_zoo::ml::request(m, feeds(v)?)}))
     });
     reg("ml.result", "{ job: string }", &format!("Record<string, {TENSOR}>"), "a job's outputs, waiting for it to finish (pure: safe to fold into a game's state)", |v| {
         let job = v.get("job").and_then(Value::as_str).ok_or("job")?;
-        let o = raea_sys_ml::result(job).map_err(|e| format!("{e:#}"))?;
+        let o = raea_zoo::ml::result(job).map_err(|e| format!("{e:#}"))?;
         Ok(outputs(&o))
     });
     reg("ml.poll", "{ job: string }", &format!("{{ done: boolean; outputs?: Record<string, {TENSOR}>; error?: string }}"), "a job's outputs if it has finished (display-only: when it finishes depends on the machine)", |v| {
         let job = v.get("job").and_then(Value::as_str).ok_or("job")?;
-        Ok(match raea_sys_ml::poll(job) {
+        Ok(match raea_zoo::ml::poll(job) {
             None => json!({"done": false}),
             Some(Ok(o)) => json!({"done": true, "outputs": outputs(&o)}),
             Some(Err(e)) => json!({"done": true, "error": format!("{e:#}")}),
         })
     });
     reg("ml.release", "{ id: number; now?: boolean }", "null", "a hold on a model let go (freed 30 s after its last, or at once with now)", |v| {
-        raea_sys_ml::release(id_of(v)?, v.get("now").and_then(Value::as_bool).unwrap_or(false));
+        raea_zoo::ml::release(id_of(v)?, v.get("now").and_then(Value::as_bool).unwrap_or(false));
         Ok(Value::Null)
     });
     reg("ml.loaded", "{}", "{ id: number; file: string; holds: number; runs: number; ms: number }[]", "the models loaded in this process", |_| {
-        Ok(Value::Array(raea_sys_ml::loaded().into_iter().map(|(id, f, holds, runs, t)| json!({"id": id, "file": f, "holds": holds, "runs": runs, "ms": t.as_secs_f64() * 1e3})).collect()))
+        Ok(Value::Array(raea_zoo::ml::loaded().into_iter().map(|(id, f, holds, runs, t)| json!({"id": id, "file": f, "holds": holds, "runs": runs, "ms": t.as_secs_f64() * 1e3})).collect()))
     });
     reg("speech.line", &format!("{{ {LINE} }}"), "{ key: string }", "a line asked for: Pocket TTS starts saying it on its worker (or it's read back from the cache)", |v| {
         let s = raea_sys_speech::speech::service().line(&spec(v)?);

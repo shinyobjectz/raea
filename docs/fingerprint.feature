@@ -118,7 +118,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         | raea-sys-columns       | engine/systems/columns/src/models.rs      | 120   | where each encoder's files are (RAEA_MODELS), fetched once, pinned by sha256 |
         | raea-sys-columns       | engine/systems/columns/src/media.rs       | 110   | a file's frames at 4 fps and its sound at 16 and 48 kHz (raea-io-media), its levels |
         | raea-sys-columns       | engine/systems/columns/src/siglip.rs      | 120   | SigLIP 2's image and text towers on ort (ONNX fp32 image tower) |
-        | raea-sys-columns       | engine/systems/columns/src/clap.rs        | 150   | CLAP's audio tower on ort (raea-sys-ml): the 48 kHz log-mel front end and the session, checked against the spike's vectors at cosine 0.999 |
+        | raea-sys-columns       | engine/systems/columns/src/clap.rs        | 150   | CLAP's audio tower on ort (raea-zoo's ml): the 48 kHz log-mel front end and the session, checked against the spike's vectors at cosine 0.999 |
         | raea-sys-columns       | engine/systems/columns/src/clap_text.rs   | 50    | CLAP's text tower on ort with its tokenizer (the tokenizers crate), for axis words only |
         | raea-sys-columns       | engine/systems/columns/src/yamnet.rs      | 40    | YAMNet's embeddings on ort, when its model is here |
         | raea-sys-columns       | engine/systems/columns/src/look.rs        | 60    | luminance histogram, saturation, local contrast and sharpness per frame |
@@ -134,7 +134,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
       And SigLIP 2's 14 x 14 patch tokens (300 KB a frame) are kept only for flagged or marked frames, and remade on demand
       And the columns are made inside the feed host, which keeps the models loaded (earshot's CLI pays 20-40 s a call)
       And the Library's EmbeddingGemma 2 rows (v, a, t a segment) are read where they exist, never remade
-      And every encoder runs on ort (raea-sys-ml) everywhere; on the Mac SigLIP 2 moves to MLX (raea-sys-mlx) once
+      And every encoder runs on ort (raea-zoo's ml) everywhere; on the Mac SigLIP 2 moves to MLX (raea-sys-mlx) once
         docs/mlx.feature MX5 gives it a path, never Core ML's GPU, and any new runtime path is checked against ONNX fp32
         at cosine 0.999 or better before its columns are kept
       And no encoder runs through transformers.js or Python; the spike's transformers.js vectors are only the reference

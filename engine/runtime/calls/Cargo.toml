@@ -7,8 +7,8 @@ publish = false
 description = "A composition's native calls answered in Rust: Manifold solids, ECS worlds on Bevy's ECS, media, assets, models and speech"
 
 [features]
-# ONNX models and Pocket TTS speech for compositions (raea-sys-ml and raea-sys-speech: raea/ml and /speech)
-ml = ["dep:raea-sys-ml", "dep:raea-sys-speech"]
+# ONNX models and Pocket TTS speech for compositions (raea-zoo's ml and raea-sys-speech: raea/ml and /speech)
+ml = ["dep:raea-zoo", "raea-zoo/ml", "dep:raea-sys-speech"]
 
 [dependencies]
 raea-runtime-plugins = { path = "../plugins" }
@@ -26,7 +26,7 @@ raea-sys-mix = { path = "../../systems/mix" }
 raea-sys-body = { path = "../../../integrations/character/crates/body" }
 # the page's faces (fonts), and the canvas's replay, its text shaping and its read-back (canvas)
 raea-sys-page = { path = "../../systems/page" }
-raea-sys-ml = { path = "../../systems/ml", optional = true }
+raea-zoo = { path = "../../../zoo", optional = true }
 raea-sys-speech = { path = "../../systems/speech", optional = true }
 manifold-rust = "0.16.0"
 base64 = "0.22"
@@ -45,4 +45,4 @@ blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = ["
 
 # Core ML on Apple only: ort has no prebuilt runtime with it elsewhere (the link fails)
 [target.'cfg(target_vendor = "apple")'.dependencies]
-raea-sys-ml = { path = "../../systems/ml", optional = true, features = ["coreml"] }
+raea-zoo = { path = "../../../zoo", optional = true, features = ["coreml"] }

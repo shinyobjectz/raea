@@ -8,9 +8,8 @@ license = "FSL-1.1-ALv2"
 
 [dependencies]
 # its models' Hugging Face ids, by zoo key
-raea-zoo = { path = "../../../zoo" }
+raea-zoo = { path = "../../../zoo", features = ["ml"] }
 raea-io-home = { path = "../../io/home" }
-raea-sys-ml = { path = "../ml" }
 ort = { version = "=2.0.0-rc.13", features = ["half"] }
 anyhow = "1"
 serde_json = "1"

@@ -121,9 +121,10 @@ TRASH = f"{ROOT}/trash"
 
 BASE = modal.Image.from_registry("debian:trixie-slim", add_python="3.12")
 if BUILD:
-    # the main build's archive and its .sha256, which the install below checks it against
-    BASE = BASE.add_local_file(BUILD, f"/tmp/raea-build/{os.path.basename(BUILD)}", copy=True).add_local_file(
-        BUILD + ".sha256", f"/tmp/raea-build/{os.path.basename(BUILD)}.sha256", copy=True)
+    # the main build's archive and its .sha256, which the install below checks it against. Under /opt: a copy into /tmp
+    # makes /tmp a plain 755 folder, and apt (as its _apt user) can't write its temporary files there
+    BASE = BASE.add_local_file(BUILD, f"/opt/raea-build/{os.path.basename(BUILD)}", copy=True).add_local_file(
+        BUILD + ".sha256", f"/opt/raea-build/{os.path.basename(BUILD)}.sha256", copy=True)
 image = (
     BASE
     .apt_install(
@@ -134,9 +135,9 @@ image = (
     )
     .run_commands(
         f"set -e; f=raea-{RAEA}-linux-x86_64.tar.gz; u=https://github.com/shinyobjectz/raea/releases/download/v{RAEA}; "
-        "mkdir -p /tmp/raea-build && cd /tmp/raea-build && { [ -f $f ] || { curl -fsSL -o $f $u/$f && curl -fsSL -o $f.sha256 $u/$f.sha256; }; } "
+        "mkdir -p /opt/raea-build && cd /opt/raea-build && { [ -f $f ] || { curl -fsSL -o $f $u/$f && curl -fsSL -o $f.sha256 $u/$f.sha256; }; } "
         "&& sha256sum -c $f.sha256 && mkdir -p /opt/raea && tar -xzf $f -C /opt/raea --strip-components=1 "
-        "&& cd / && rm -rf /tmp/raea-build && ln -s /opt/raea/bin/raea /usr/local/bin/raea && raea --version",
+        "&& cd / && rm -rf /opt/raea-build && ln -s /opt/raea/bin/raea /usr/local/bin/raea && raea --version",
         f"set -e; v={BLENDER}; curl -fsSL https://download.blender.org/release/Blender${{v%.*}}/blender-$v-linux-x64.tar.xz "
         "| tar -xJ -C /opt && ln -s /opt/blender-$v-linux-x64/blender /usr/local/bin/blender && blender -b --version | head -1",
     )

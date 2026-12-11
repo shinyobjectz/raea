@@ -89,7 +89,7 @@ export const HW = 8, HLEVELS = 16, HSTEP = 64;
 /** a frame's row strides in the file: features and state padded to whole words */
 export const FS = 28, SS = 22;
 
-// (2: the library on SOMA from Kimodo, 12-10; a database of retargeted captures, 1, is refused)
+// (2: the library on SOMA from Kimodo; a database of retargeted captures, 1, is refused)
 const MAGIC = "RAEAMDB2";
 
 export interface DbClip { name: string; source: string; file: string; label: string; tags: Tag[]; start: number; frames: number }

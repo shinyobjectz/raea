@@ -202,7 +202,8 @@ pub fn cell(v: &Value, k: &str) -> String {
 /// A comma-separated `name` flag's values, each one of `all` (all of them when it isn't given); `what` says what they are
 pub fn list_flag(args: &[String], name: &str, all: &[&str], what: &str) -> R<Vec<String>> {
     let v: Vec<String> = flag(args, name).map_or_else(|| all.iter().copied().map(String::from).collect(), |p| p.split(',').map(String::from).collect());
-    match v.iter().find(|p| all.iter().all(|a| a != p)) {
+    // a path may name its parts after a colon (raster-real:ssao+taa, raea-sys-post realistic.rs)
+    match v.iter().find(|p| all.iter().all(|a| *a != p.split(':').next().unwrap_or(p))) {
         Some(p) => Err(format!("{name}: {p} isn't {what} ({})", all.join(", "))),
         None => Ok(v),
     }

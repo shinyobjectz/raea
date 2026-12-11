@@ -22,8 +22,9 @@ pub enum Path {
 pub fn forced() -> Option<Path> {
     static ON: std::sync::OnceLock<Option<Path>> = std::sync::OnceLock::new();
     *ON.get_or_init(|| match raea_sys_post::realistic::light() {
-        // raster-real: raster with the realistic preset on (raea-sys-post realistic.rs)
-        Some("raster" | "raster-real") => Some(Path::Raster),
+        // raster-real (raster-real:PART+PART): raster with the realistic preset on (raea-sys-post realistic.rs)
+        Some("raster") => Some(Path::Raster),
+        Some(_) if raea_sys_post::realistic::forced() => Some(Path::Raster),
         Some("solari") => Some(Path::Solari),
         Some("pathtracer") => Some(Path::Pathtracer),
         None => None,

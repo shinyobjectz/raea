@@ -126,6 +126,11 @@ jobs:
         with:
           bun-version: 1.4.2
       - uses: Swatinem/rust-cache@v2
+      # v8's build script downloads its static library into its own output folder, and the restored cache keeps the
+      # script's record but not that library, so the script never runs again and v8 fails to link (#531 on macOS). Its
+      # output folder goes, so the script runs and fetches the library.
+      - name: v8's library fetched afresh
+        run: rm -rf target/debug/build/v8-*
       - name: unit tests (every crate with no GPU)
         # debug info off: with it the test binaries of the app crates filled 27 GB of a runner's disk (#90)
         env:

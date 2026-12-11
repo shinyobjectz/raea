@@ -10,7 +10,8 @@
 #           Core ML and MLX ports stay on the Mac
 # /library  the app library's (RAEA_LIBRARY_MODELS): with --all, its embedder and Whisper
 # /feed     raea's model cache (RAEA_FEED_MODELS), left to raea: it fetches each model from Hugging Face on first use
-#           (CLAP, SigLIP 2, EmbeddingGemma 2, Parakeet, Pocket TTS, ...) and the farm keeps what it fetched
+#           (CLAP, SigLIP 2, EmbeddingGemma 2, Parakeet, Pocket TTS, ...) and the farm keeps what it fetched; SigLIP 2 is
+#           base p16-224 everywhere (zoo raea/siglip2-224), so B/16-256 isn't sent: only the Mac's garment model reads it
 #   --all   sends this Mac's copies of those too (6 GB: slow from a home connection)
 #
 # Staged as APFS clones (no disk), so the upload never reads a file another session is writing.
@@ -37,7 +38,6 @@ PERCEPTION=(
 # the large ones a public source serves (Hugging Face): sent only with --all
 [ "$dry" = --all ] && PERCEPTION+=(
   "siglip2-base-p16-224 onnx tokenizer.json tokenizer_config.json special_tokens_map.json config.json preprocessor_config.json"
-  "siglip2-base-p16-256 onnx tokenizer.json tokenizer_config.json special_tokens_map.json config.json preprocessor_config.json"
   "nomic-embed-v1.5 text"
 )
 for row in "${PERCEPTION[@]}"; do
@@ -48,7 +48,7 @@ for row in "${PERCEPTION[@]}"; do
     cp -cR "$perception/$name/$p" "$stage/raea/$name/"
   done
 done
-[ "$dry" = --all ] && for name in clap-htsat-unfused clap-htsat-unfused-fp32 parakeet-tdt-0.6b-v3 pocket-tts silero-vad smart-turn-v3; do
+[ "$dry" = --all ] && for name in clap-htsat-unfused-fp32 parakeet-tdt-0.6b-v3 pocket-tts silero-vad smart-turn-v3; do
   [ -d "$feed/$name" ] && { mkdir -p "$stage/feed"; cp -cR "$feed/$name" "$stage/feed/"; } || echo "models: $feed/$name isn't here, left out"
 done
 library_sets=()

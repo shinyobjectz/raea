@@ -63,14 +63,14 @@ raea/htdemucs	desktop	ships	ONNX Runtime (engine/systems/vision song/stems.rs)	h
 raea/silero-vad	cloud	ships	ONNX Runtime (farm)	silero_vad.onnx	volume raea-models:/raea/silero-vad and /feed/silero-vad	MIT	2026-12-06	
 raea/silero-vad	desktop	ships	ONNX Runtime (engine/systems/vision song/vad.rs, apps/voice turns.rs)	silero_vad.onnx	~/.local/share/raea-models/silero-vad	MIT	2026-12-06	
 raea/yamnet	cloud	ships	ONNX Runtime (farm)	yamnet.onnx	volume raea-models:/raea/yamnet	Apache-2.0	unverified	
-raea/yamnet	mac	ships	Core ML (perception sound) and ONNX Runtime (engine/systems/columns)	yamnet.onnx	~/.local/share/raea-models/yamnet; else fetched once from the public repo's models-1	Apache-2.0	unverified	
-raea/yamnet	windows+linux	ships	ONNX Runtime (engine/systems/columns)	yamnet.onnx	fetched once from the public repo's models-1	Apache-2.0	unverified	
-raea/siglip2-224	cloud	ships	ONNX Runtime	onnx-community/siglip2-base-patch16-224-ONNX (vision fp32, text fp16)	volume raea-models:/feed (models.sh --all), else fetched on first use	Apache-2.0	2026-12-06	
-raea/siglip2-224	desktop	ships	ONNX Runtime (engine/systems/columns models.rs)	onnx-community/siglip2-base-patch16-224-ONNX	~/.cache/raea-feed/models/siglip2-base-p16-224 (fetched on first use)	Apache-2.0	2026-12-06	
-raea/clap	cloud	ships	ONNX Runtime	Xenova/clap-htsat-unfused (q8; fp32 for benches)	volume raea-models:/feed (models.sh --all), else fetched on first use	Apache-2.0	2026-12-06	
-raea/clap	desktop	ships	ONNX Runtime (engine/systems/columns models.rs)	Xenova/clap-htsat-unfused (q8; fp32 for benches)	~/.cache/raea-feed/models/clap-htsat-unfused	Apache-2.0	2026-12-06	
+raea/yamnet	mac	ships	Core ML (perception sound) and ONNX Runtime (engine/systems/index encode/yamnet.rs)	yamnet.onnx	~/.local/share/raea-models/yamnet; else fetched once from the public repo's models-1	Apache-2.0	unverified	
+raea/yamnet	windows+linux	ships	ONNX Runtime (engine/systems/index encode/yamnet.rs)	yamnet.onnx	fetched once from the public repo's models-1	Apache-2.0	unverified	
+raea/siglip2-224	cloud	ships	ONNX Runtime	onnx-community/siglip2-base-patch16-224-ONNX (vision fp32, text fp16)	volume raea-models:/raea/siglip2-base-p16-224 (models.sh --all), else fetched on first use	Apache-2.0	2026-12-11	
+raea/siglip2-224	desktop	ships	ONNX Runtime (engine/systems/index encode/models.rs: the fast pass, search, the dense pass and fingerprints)	onnx-community/siglip2-base-patch16-224-ONNX	~/.local/share/raea-models/siglip2-base-p16-224 when perception has it, else ~/.cache/raea-feed/models/siglip2-base-p16-224 (fetched on first use)	Apache-2.0	2026-12-11	the one SigLIP raea runs (B/16-256 is only the garment model's, raea/garments-siglip2-256)
+raea/clap	cloud	ships	ONNX Runtime	Xenova/clap-htsat-unfused (fp32)	volume raea-models:/feed (models.sh --all), else fetched on first use	Apache-2.0	2026-12-11	
+raea/clap	desktop	ships	ONNX Runtime (engine/systems/index encode/models.rs)	Xenova/clap-htsat-unfused (fp32)	~/.cache/raea-feed/models/clap-htsat-unfused-fp32	Apache-2.0	2026-12-11	
 raea/embeddinggemma-2	cloud	ships	ONNX Runtime	onnx-community/embeddinggemma-2-ONNX (quantized)	volume raea-models:/library (models.sh --all)	Gemma terms	2026-12-06	
-raea/embeddinggemma-2	desktop	ships	ONNX Runtime (engine/systems/columns models.rs, the app library)	onnx-community/embeddinggemma-2-ONNX (quantized)	~/.raea/models or the feed cache	Gemma terms	2026-12-06	
+raea/embeddinggemma-2	desktop	ships	ONNX Runtime (engine/systems/index encode/models.rs, the app library)	onnx-community/embeddinggemma-2-ONNX (quantized)	~/.raea/models or the feed cache	Gemma terms	2026-12-06	
 raea/parakeet	cloud	none	ONNX Runtime	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	volume raea-models:/feed (models.sh --all)	CC BY 4.0	2026-12-06	Shane 12-03/12-06: in the cloud only Groq Whisper transcribes; the Parakeet app (raea-words) is gone (#372). models.sh --all still copies the file to raea-models:/feed: to stop
 raea/parakeet	desktop	ships	ONNX Runtime (apps/voice asr.rs)	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	~/.cache/raea-feed/models/parakeet-tdt-0.6b-v3	CC BY 4.0	2026-12-06	the desktop keeps Parakeet (Shane 12-06); the cloud is Groq Whisper only
 raea/pocket-tts	cloud	ships	ONNX Runtime	KevinAHM/pocket-tts-onnx english_2026-04 (int8) + kyutai/pocket-tts-without-voice-cloning voice embeddings; mlx-community/pocket-tts tokenizer	volume raea-models:/feed (models.sh --all)	unread here	2026-12-06	
@@ -93,7 +93,8 @@ raea/garments	cloud	ships	data	garment-words.npz, soma_sdf.npz	volume raea-model
 raea/garments	desktop	ships	data	garment-words.npz, soma_sdf.npz	~/.local/share/raea-models/garments	ours	unverified	
 raea/overlay-seg	cloud	ships	raea's own (overlay-seg.bpk)	overlay-seg.bpk + cut.json	volume raea-models:/raea/overlay-seg	ours	unverified	
 raea/overlay-seg	desktop	ships	raea's own	overlay-seg.bpk + cut.json	~/.local/share/raea-models/overlay-seg	ours	unverified	
-raea/siglip2-256	cloud+desktop	found	-	siglip2-base-p16-256	~/.local/share/raea-models/siglip2-base-p16-256	Apache-2.0	unverified	on disk, use not traced
+raea/garments-siglip2-256	mac	ships	ONNX Runtime CPU in Python (integrations/character/tools/garments garment_embed.py)	siglip2-base-p16-256 (onnx)	~/.local/share/raea-models/siglip2-base-p16-256 (SIGLIP_DIR)	Apache-2.0	2026-12-11	the garment words model's own input (CH48c): it was trained on these vectors and reads this text tower; it goes when the model is refitted on raea/siglip2-224 (broken.tsv B041)
+raea/garments-siglip2-256	cloud+windows+linux	none	-	-	-	-	2026-12-11	the garment model sews on the Mac (its drape is MLX)
 raea/nomic-embed	cloud+desktop	found	-	nomic-embed-v1.5 text	volume raea-models:/raea/nomic-embed-v1.5 (--all)	unread here	unverified	use not traced
 raea/whisper-base	cloud+desktop	found	-	onnx-community/whisper-base	volume raea-models:/library (--all)	MIT	unverified	use not traced
 raea/critic	cloud+desktop	found	-	critic bank-v1.npz	~/.local/share/raea-models/critic	ours	unverified	use not traced

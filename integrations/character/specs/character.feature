@@ -962,6 +962,8 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # thread) was tried and changed none of the eight worst. Also: a turtleneck's collar collapses in the drape,
       # unasked parts come along (trousers with a turtleneck), and "a long dress" is not known as a top joined to
       # a skirt.
+      # Its SigLIP stays B/16-256 (zoo raea/garments-siglip2-256) while the rest of raea runs base p16-224: the model
+      # was trained on 256 vectors and its training set isn't kept, so it moves when it is refitted (broken.tsv B041).
       Then a line of words becomes a sewing pattern cut to SOMA and draped, with no caption written to train it
       And its eval says how it compares with the nearest picture and with chance, on held-out designs and lines
 

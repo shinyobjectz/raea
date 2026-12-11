@@ -159,8 +159,8 @@ pub mod raea {
     pub mod overlay_seg {
         pub const KEY: &str = "raea/overlay-seg";
     }
-    pub mod siglip2_256 {
-        pub const KEY: &str = "raea/siglip2-256";
+    pub mod garments_siglip2_256 {
+        pub const KEY: &str = "raea/garments-siglip2-256";
     }
     pub mod nomic_embed {
         pub const KEY: &str = "raea/nomic-embed";

@@ -61,7 +61,7 @@ export const raea = {
   soma: { key: "raea/soma" },
   garments: { key: "raea/garments" },
   overlay_seg: { key: "raea/overlay-seg" },
-  siglip2_256: { key: "raea/siglip2-256" },
+  garments_siglip2_256: { key: "raea/garments-siglip2-256" },
   nomic_embed: { key: "raea/nomic-embed" },
   whisper_base: { key: "raea/whisper-base", hf: "onnx-community/whisper-base" },
   critic: { key: "raea/critic" },

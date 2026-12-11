@@ -1,7 +1,9 @@
-# SigLIP 2 (shipped in raea's models, siglip2-base-p16-256) for the garment model (integrations/character/specs/character.feature CH48c): each
-# design's pictures on the mannequin (bake_batch.py PICTURES=1) as image embeddings, and a line of words as a text
-# embedding in the same space. ONNX Runtime on the CPU: Core ML's GPU computes SigLIP 2 wrong on this Mac. The text is
-# lower-cased and padded to 64 tokens as raea's own index does (engine/systems/index/src/text.rs).
+# SigLIP 2 B/16-256 for the garment model (integrations/character/specs/character.feature CH48c): each design's pictures
+# on the mannequin (bake_batch.py PICTURES=1) as image embeddings, and a line of words as a text embedding in the same
+# space. The model was trained on these vectors, so this checkpoint is its own input (zoo raea/garments-siglip2-256),
+# apart from the one SigLIP raea runs, base p16-224; it goes when the model is refitted on that one (broken.tsv B041).
+# ONNX Runtime on the CPU: Core ML's GPU computes SigLIP 2 wrong on this Mac. The text is lower-cased and padded to 64
+# tokens as raea's own encoders do (engine/systems/index/src/encode/siglip.rs).
 #   python -I garment_embed.py OUT_DIR        embeds every OUT_DIR/g*/<name>_<view>.jpg not yet in OUT_DIR/embeds.npz
 #   python -I garment_embed.py --text "a long pencil skirt" ...    prints each line's first values (a check)
 import glob, os, sys

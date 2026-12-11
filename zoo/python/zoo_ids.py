@@ -57,7 +57,7 @@ IDS = {
     "raea/soma": {},
     "raea/garments": {},
     "raea/overlay-seg": {},
-    "raea/siglip2-256": {},
+    "raea/garments-siglip2-256": {},
     "raea/nomic-embed": {},
     "raea/whisper-base": {"hf": "onnx-community/whisper-base"},
     "raea/critic": {},

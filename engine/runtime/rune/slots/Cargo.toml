@@ -7,7 +7,6 @@ publish = false
 description = "Rune layers in a Blitz page: what's under a data-raea-renderer=\"rune\" element drawn by Rune on Bevy's device and shown in it"
 
 [dependencies]
-raea-rune-layer = { path = "../layer" }
 raea-rune-bevy = { path = "../bevy" }
 raea-rune-page = { path = "../page" }
 raea-page = { path = "../../blitz" }

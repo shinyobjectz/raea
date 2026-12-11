@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use raea_core_wire::Op;
+use crate::Op;
 use serde_json::Value;
 
 /// The prop that marks an element whose subtree Rune draws, and its value.

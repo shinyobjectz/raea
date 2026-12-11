@@ -14859,14 +14859,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-rune-layer"
-version = "0.1.0"
-dependencies = [
- "raea-core-wire",
- "serde_json",
-]
-
-[[package]]
 name = "raea-rune-page"
 version = "0.1.0"
 dependencies = [
@@ -14888,7 +14880,6 @@ dependencies = [
  "raea-core-wire",
  "raea-page",
  "raea-rune-bevy",
- "raea-rune-layer",
  "raea-rune-page",
  "raea-sys-page",
  "rune",

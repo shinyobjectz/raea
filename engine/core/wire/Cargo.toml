@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "The wire between a script and the engine: the ops a page sends and the events it gets back, and the native calls a script reaches Rust by"
+description = "The wire between a script and the engine: the ops a page sends and the events it gets back, the native calls a script reaches Rust by, and the op stream split for Rune layers in a page (route)"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

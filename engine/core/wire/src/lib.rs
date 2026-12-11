@@ -3,9 +3,17 @@
 //! React through @raea/ui's adapter emits these ops (sdk/ui/src/wire.ts is the JS side, and says what each op means).
 //! `tree` diffs a page's elements into ops; `raw` reads a batch's updates where they lie in its JSON. The other way
 //! across, `calls` is raea's native-call registry: every name a script reaches Rust by, with its TypeScript types.
+//!
+//! `route` splits the op stream for Rune layers in a page (docs/targets.feature T6c, per layer): any element marked
+//! `data-raea-renderer="rune"` (sdk/rune's `<RuneLayer>`) keeps its place in the page, drawn by Blitz as a slot, and
+//! everything under it is drawn by Rune instead, a tree of its own on Bevy's device (raea-rune-bevy) shown in the slot.
+//! The app's JS sends one op stream and `route::Router` splits it, so the page applies only what is Blitz's and each
+//! layer's Rune page (raea-rune-page) applies its own, its children under its root. A page that doesn't route (or a
+//! host without Rune) draws the marked element as a plain element: the layer degrades to Blitz.
 
 pub mod calls;
 pub mod raw;
+pub mod route;
 pub mod tree;
 
 use serde::{Deserialize, Serialize};

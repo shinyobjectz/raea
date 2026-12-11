@@ -1,4 +1,4 @@
-use raea_core_wire::{Ev, Op};
+use crate::{Ev, Op};
 use serde_json::{Map, json};
 
 use super::*;

@@ -57,7 +57,7 @@ Feature: @raea/shell, the agent's shell
       And an error ends the script with exit 1 and "Error: ..." on stderr
     Scenario: js-exec
       Then `js-exec -c CODE | FILE [ARGS]` runs JavaScript or TypeScript as an ES module in a fresh V8 isolate on its own
-        thread (transpiled in process by raea-modules, deno_ast: no bun, so the same on the iPhone), with console to
+        thread (transpiled in process by raea_native::modules, deno_ast: no bun, so the same on the iPhone), with console to
         stdout and stderr, process.argv, env, exit and stdin.text, and timers
       And imports resolve only to files in the project; native calls are limited to the web shims' (no filesystem, no
         network: a call outside the list throws "not allowed here"); a run past --timeout MS (30000) ends with exit 124

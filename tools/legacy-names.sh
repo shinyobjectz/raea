@@ -59,7 +59,7 @@ NAMES=(
   '\b(JSC|Jsc)\b => V8, raea'"'"'s one JS engine (docs/decisions/one-js-engine.md)'
   '[Qq]uick[Jj][Ss] => V8, raea'"'"'s one JS engine (docs/decisions/one-js-engine.md)'
   '([Jj]itless|[Jj][Ii][Tt]-less) => V8 with its JIT (docs/decisions/one-js-engine.md says what would bring an interpreter-only iOS base back)'
-  'BEVY_TSX_ENGINE => nothing: there is one engine (raea_runtime_jsengine::start())'
+  'BEVY_TSX_ENGINE => nothing: there is one engine (raea_native::jsengine::start())'
   'RAEA_JSC_[A-Z_]* => nothing: V8 has no such knob (RAEA_JS_HEAP_S and RAEA_INSPECT log its heap)'
   'use_jsc\b => no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)'
 )

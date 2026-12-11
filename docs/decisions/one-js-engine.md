@@ -5,7 +5,7 @@ Decided by Shane on 2026-12-10. Built on branch `engine-v8` (E1) and `engine-one
 ## The decision
 
 raea runs JavaScript on V8 and nothing else, through the `v8` crate (Deno's rusty_v8), on every platform. The one
-seam stays: `raea-runtime-jsengine`'s `JsEngine` trait, which every host (appscreen, js, native, react, rune) uses.
+seam stays: `raea_native::jsengine`'s `JsEngine` trait, which every host (appscreen, js, native, react, rune) uses.
 Its backend is `src/v8host.rs`.
 
 ## Why
@@ -23,13 +23,13 @@ Its backend is `src/v8host.rs`.
 
 ## What was removed
 
-- JavaScriptCore's backend (`engine/runtime/jsengine/src/jsc.rs`, `src/jsc/`) and its `objc2` module loader.
+- JavaScriptCore's backend (`engine/runtime/native/src/jsengine/jsc.rs`, `src/jsc/`) and its `objc2` module loader.
 - QuickJS's backend (`src/quickjs.rs`), the `rquickjs` crate, and the FormatJS Intl pack (`js/intl.pack`,
   `js/intl/`) that only QuickJS needed, with the `miniz_oxide` and `iana-time-zone` dependencies the pack's loader
   used. (Other crates still pull `objc2`, `miniz_oxide` and `iana-time-zone`; jsengine no longer does.)
 - The `portable` feature in jsengine, js, native, blitz/host, rune and rune/js, and every user of it.
 - `BEVY_TSX_ENGINE`, which picked an engine at run time, and the `Engine` enum with it: a host calls
-  `raea_runtime_jsengine::start()`. ui-parity's `--engine` option went too.
+  `raea_native::jsengine::start()`. ui-parity's `--engine` option went too.
 - `RAEA_JSC_RELEASE_S`, `RAEA_JSC_EDEN` and the trait's `release_memory`, `collect_young` and `idle`, which gave
   JavaScriptCore's free pages back, ran its young collections and its GC timers between frames. V8's nearest call,
   its memory-pressure notification, is a full collection, not a page release, so calling it every few seconds would

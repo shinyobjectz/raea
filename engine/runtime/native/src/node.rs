@@ -223,7 +223,7 @@ fn load_module(path: &Path) -> Result<String, String> {
 
 #[cfg(feature = "modules")]
 fn transpile(path: &Path, text: String) -> Result<String, String> {
-    raea_modules::transpile(path, text).map(|m| m.source).map_err(|r| r.to_string())
+    crate::modules::transpile(path, text).map(|m| m.source).map_err(|r| r.to_string())
 }
 
 #[cfg(not(feature = "modules"))]
@@ -408,8 +408,8 @@ pub fn call(op: &str, a: &[Value]) -> Value {
 
 #[cfg(feature = "modules")]
 fn transpile_cjs(path: &Path, text: String) -> Result<String, String> {
-    let m = raea_modules::transpile(path, text).map_err(|r| r.to_string())?;
-    raea_modules::to_commonjs(&format!("file://{}", path.display()), m.source).map_err(|r| r.to_string())
+    let m = crate::modules::transpile(path, text).map_err(|r| r.to_string())?;
+    crate::modules::to_commonjs(&format!("file://{}", path.display()), m.source).map_err(|r| r.to_string())
 }
 
 #[cfg(not(feature = "modules"))]
@@ -459,10 +459,10 @@ fn spawn(cmd: &str, args: Option<&Value>, o: &Value) -> Value {
 }
 
 /// `__raea_node(op, argsJson)`: node.js's one native
-pub(crate) fn native(a: &[String]) -> Result<raea_runtime_jsengine::Ret, String> {
-    let op = raea_runtime_jsengine::arg(a, 0);
+pub(crate) fn native(a: &[String]) -> Result<crate::jsengine::Ret, String> {
+    let op = crate::jsengine::arg(a, 0);
     let args: Vec<Value> = a.get(1).and_then(|j| serde_json::from_str(j).ok()).unwrap_or_default();
-    Ok(raea_runtime_jsengine::Ret::Str(call(op, &args).to_string()))
+    Ok(crate::jsengine::Ret::Str(call(op, &args).to_string()))
 }
 
 /// node.js: the builtins, installed before the entry runs

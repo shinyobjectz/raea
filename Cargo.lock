@@ -14671,18 +14671,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-modules"
-version = "0.1.0"
-dependencies = [
- "deno_ast",
- "dunce",
-]
-
-[[package]]
 name = "raea-native"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "deno_ast",
+ "deno_core_icudata",
  "dunce",
  "flate2",
  "getrandom 0.3.4",
@@ -14690,12 +14684,12 @@ dependencies = [
  "raea-core-wire",
  "raea-io-home",
  "raea-io-shell",
- "raea-modules",
- "raea-runtime-jsengine",
+ "raea-io-trace",
  "serde_json",
  "sha1 0.10.7",
  "sha2 0.10.9",
  "url",
+ "v8",
 ]
 
 [[package]]
@@ -14916,10 +14910,10 @@ dependencies = [
  "raea-core-wire",
  "raea-io-net",
  "raea-io-os",
+ "raea-native",
  "raea-rune-bevy",
  "raea-rune-page",
  "raea-runtime-bundle-lib",
- "raea-runtime-jsengine",
  "rune",
  "serde",
  "serde_json",
@@ -14971,11 +14965,11 @@ dependencies = [
  "blitz-traits",
  "keyboard-types",
  "raea-io-home",
+ "raea-native",
  "raea-page",
  "raea-runtime-bundle",
  "raea-runtime-dom",
  "raea-runtime-js",
- "raea-runtime-jsengine",
  "raea-sys-fonts",
  "raea-sys-page",
  "serde_json",
@@ -14988,7 +14982,7 @@ dependencies = [
  "bevy",
  "raea-io-home",
  "raea-io-trace",
- "raea-modules",
+ "raea-native",
  "raea-runtime-bundle",
  "raea-runtime-react",
  "serde_json",
@@ -15229,20 +15223,10 @@ dependencies = [
  "raea-io-net",
  "raea-io-os",
  "raea-io-trace",
+ "raea-native",
  "raea-runtime-bundle",
- "raea-runtime-jsengine",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-jsengine"
-version = "0.1.0"
-dependencies = [
- "deno_core_icudata",
- "raea-io-home",
- "raea-io-trace",
- "v8",
 ]
 
 [[package]]
@@ -15387,7 +15371,6 @@ dependencies = [
  "raea-runtime-calls",
  "raea-runtime-canvas",
  "raea-runtime-input",
- "raea-runtime-jsengine",
  "raea-runtime-plugins",
  "raea-runtime-scene",
  "raea-runtime-shared",

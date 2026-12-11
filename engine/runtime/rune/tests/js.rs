@@ -1,4 +1,4 @@
-//! R4a: a bundled TSX app (the R5 counter) run by raea-runtime-jsengine in the host, clicked by a headless script
+//! R4a: a bundled TSX app (the R5 counter) run by raea_native::jsengine in the host, clicked by a headless script
 //! through Rune's input, re-rendering through React and Rune.
 
 use raea_rune_host::js::App;

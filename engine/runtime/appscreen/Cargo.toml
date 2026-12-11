@@ -14,7 +14,7 @@ serde_json = "1"
 raea-page = { path = "../blitz" }
 raea-runtime-dom = { path = "../dom" }
 raea-runtime-js = { path = "../js" }
-raea-runtime-jsengine = { path = "../jsengine" }
+raea-native = { path = "../native", default-features = false }
 raea-runtime-bundle = { path = "../bundle" }
 raea-sys-page = { path = "../../systems/page" }
 raea-sys-fonts = { path = "../../systems/fonts" }

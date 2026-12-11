@@ -781,7 +781,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         page-sized group targets from the start (the regrow at that frame isn't the cost)
       And F2 arena3d: a tile one instance covers whole skips the fine pass's staging (0471084, exact): page pass 1.93
         -> 0.72 ms GPU, pong 1.5-2.6 -> 1.5-2.2; frame work level (Bevy and the wait are the rest)
-      And R7 (the orchestrator, 9012fdc): blitz-v8-script and raea-modules gated out of the player (default-on features the legacy app,
+      And R7 (the orchestrator, 9012fdc): blitz-v8-script and raea_native::modules gated out of the player (default-on features the legacy app,
         browser and the iOS builds keep): 72.33 -> 66.77 MB, export selftests and renders 1.000000
       And R3 against its target: offscreen raea playing pong (no window, no chrome, no app) is already 149-151 MB
         of footprint, so an idle app at <= 100 MB needs another process shape (the JS engine or the GPU work out of process),

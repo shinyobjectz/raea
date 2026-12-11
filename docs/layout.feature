@@ -13,7 +13,7 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
       raea's own sets: `raea make component add reel` copies examples/parts/reel into components/reel/ (apps/cli index.ts,
       registry.gen.ts from tools/pack.ts).
     - The workspace root has controllers/ (PJ2) and artifacts/; 11-07 (docs/organize.md) made controllers per project.
-    - The engine's loader (engine/runtime/modules resolve) takes relative imports inside the space and prebuilt libraries by
+    - The engine's loader (engine/runtime/native/src/modules resolve) takes relative imports inside the space and prebuilt libraries by
       name; anything else is refused (UnknownLibrary, OutsideSpace). PJ8's lint flags a component imported from
       outside the project's folder.
 

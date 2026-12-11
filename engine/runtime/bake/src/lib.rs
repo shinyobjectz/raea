@@ -66,10 +66,10 @@ fn fnv_utf16(s: &str) -> u32 {
 /// The bundle at `js` as `Code`.
 pub fn code_of(js: &Path) -> R<Code> {
     let text = std::fs::read_to_string(js).map_err(|e| format!("{}: {e}", js.display()))?;
-    // the bundle's functions (raea-modules: swc); without the `modules` feature (an exported game's player) none, so
+    // the bundle's functions (raea_native::modules: swc); without the `modules` feature (an exported game's player) none, so
     // an incremental bake steps every frame
     #[cfg(feature = "modules")]
-    let spans = raea_modules::function_spans(&text).map_err(|e| e.to_string())?;
+    let spans = raea_native::modules::function_spans(&text).map_err(|e| e.to_string())?;
     #[cfg(not(feature = "modules"))]
     let spans: Vec<(usize, usize, Option<usize>)> = Vec::new();
     let hashes: Vec<u32> = spans.iter().map(|(a, b, _)| fnv_utf16(&text[*a..*b])).collect();

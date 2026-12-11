@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use crate::JsEngine;
+use crate::jsengine::JsEngine;
 
 /// RAEA_INSPECT is on (set and not "0"): the heap log.
 pub fn inspect() -> bool {
@@ -61,17 +61,17 @@ fn open_log() -> Option<File> {
     let home = raea_io_home::user_home()?;
     let dir = PathBuf::from(home).join(".raea").join("logs");
     if let Err(e) = std::fs::create_dir_all(&dir) {
-        eprintln!("raea-runtime-jsengine: no heap log in {}: {e}", dir.display());
+        eprintln!("raea_native::jsengine: no heap log in {}: {e}", dir.display());
         return None;
     }
     let path = dir.join(format!("js-heap-{}-{}.jsonl", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
     match File::options().create(true).append(true).open(&path) {
         Ok(f) => {
-            eprintln!("raea-runtime-jsengine: the JS heap's log: {}", path.display());
+            eprintln!("raea_native::jsengine: the JS heap's log: {}", path.display());
             Some(f)
         }
         Err(e) => {
-            eprintln!("raea-runtime-jsengine: no heap log at {}: {e}", path.display());
+            eprintln!("raea_native::jsengine: no heap log at {}: {e}", path.display());
             None
         }
     }

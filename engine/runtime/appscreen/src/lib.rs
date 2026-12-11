@@ -3,7 +3,7 @@
 //! size, on a page App of its own (raea-page's BlitzPage), so it is stepped exactly once a frame however often the
 //! composition's page is synced or drawn. A step sends the input routed to it as Blitz's pointer, wheel and key
 //! events, then runs one update that runs its JS (its frame, timers and commits) with the JS clock held at the
-//! frame's time (raea-runtime-jsengine `at_clock`), and paints it. A render and its play step it on the same frames
+//! frame's time (raea_native::jsengine `at_clock`), and paints it. A render and its play step it on the same frames
 //! with the same input, so the screen shows the same picture in both. Its picture goes where a nested <Screen>'s
 //! goes: its texture on the shared device in play (Engine::copy_screen), read back in a render.
 //!
@@ -121,7 +121,7 @@ impl AppScreen {
         let world = app.world_mut();
         world.init_resource::<raea_runtime_js::HostCalls>();
         world.insert_resource(raea_runtime_js::UiFrame(f.max(0) as u64));
-        let root = raea_runtime_jsengine::at_clock(ms_at(f, fps), || host::mount(world, w.max(1), h.max(1), &code, &[], Some(raea_sys_fonts::context(&fonts))))?;
+        let root = raea_native::jsengine::at_clock(ms_at(f, fps), || host::mount(world, w.max(1), h.max(1), &code, &[], Some(raea_sys_fonts::context(&fonts))))?;
         // as raea's page host mounts an app (engine/runtime/blitz/host page.rs)
         host::add_style(world, root, "html, body { height: 100%; }");
         if !css.trim().is_empty() {
@@ -142,7 +142,7 @@ impl AppScreen {
         self.was = input.clone();
         let root = self.root;
         let page = &mut self.page;
-        raea_runtime_jsengine::at_clock(ms_at(f, fps), || {
+        raea_native::jsengine::at_clock(ms_at(f, fps), || {
             page.at_frame(f, fps);
             let world = page.app().world_mut();
             world.insert_resource(raea_runtime_js::UiFrame(f.max(0) as u64));

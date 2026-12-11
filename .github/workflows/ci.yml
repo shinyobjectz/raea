@@ -183,9 +183,10 @@ jobs:
       - name: Windows' and Linux's own (#169)
         # what a Windows or Linux user meets that needs a feature the step above doesn't turn on: raea's Node core under
         # the agent shell (raea-native's tests/node.rs, its modules feature: Node's names for the system, Windows'
-        # paths). openh264 at --quality master (raea-io-media's tests/quality.rs, its h264 feature, on by default), V8's
-        # Intl (raea-runtime-jsengine) and git found or fetched (raea-io-assets) run in the step above
+        # paths), and the agent's TypeScript loaded in process (raea-native's modules: its unit tests and
+        # tests/loader.rs). openh264 at --quality master (raea-io-media's tests/quality.rs, its h264 feature, on by
+        # default), V8's Intl (raea-native's jsengine) and git found or fetched (raea-io-assets) run in the step above
         env:
           CARGO_PROFILE_TEST_DEBUG: "0"
         run: |
-          cargo test --locked -p raea-native --features modules --test node
+          cargo test --locked -p raea-native --features modules --lib --test node --test loader

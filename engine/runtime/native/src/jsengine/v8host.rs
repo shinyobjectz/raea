@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex, Once};
 use std::time::{Duration, Instant};
 
-use crate::{Arg, Fetch, JsEngine, Native, Ret};
+use crate::jsengine::{Arg, Fetch, JsEngine, Native, Ret};
 
 /// V8 and its ICU data, once per process. Intl uses Deno's full ICU data: the crate's own cut-down data hung Intl's
 /// locale lookups (the pre-merge V8 host, 10-13).
@@ -19,7 +19,7 @@ fn init() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
         if let Err(e) = v8::icu::set_common_data_78(deno_core_icudata::ICU_DATA) {
-            eprintln!("raea-runtime-jsengine: v8: ICU data refused ({e}); Intl falls back to V8's own");
+            eprintln!("raea_native::jsengine: v8: ICU data refused ({e}); Intl falls back to V8's own");
         }
         let platform = v8::new_default_platform(0, false).make_shared();
         v8::V8::initialize_platform(platform);

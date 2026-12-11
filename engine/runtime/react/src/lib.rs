@@ -177,7 +177,7 @@ impl Plugin for ReactPlugin {
             .name("raea-runtime-react js".into())
             .spawn(move || {
                 layout::ASK.with(|a| *a.borrow_mut() = Some(js_ask));
-                // V8 (raea-runtime-jsengine), its JIT allowed on a Mac by the entitlement tools/link-jit.sh signs in
+                // V8 (raea_native::jsengine), its JIT allowed on a Mac by the entitlement tools/link-jit.sh signs in
                 js_thread(bundle, tx, out_rx, js_state)
             })
             .expect("the JS thread");

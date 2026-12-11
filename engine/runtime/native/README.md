@@ -5,7 +5,7 @@
 TypeScript types of its arguments and answer, registered by whichever crate implements it. `raea types` writes the
 types `raea` imports, so a call that doesn't exist or takes the wrong arguments fails to type-check.
 
-It holds the host side of the engine (`src/host.rs`, over [`engine/runtime/jsengine/`](../jsengine)), the web shims bundles expect (`src/web/`: TextEncoder, URL,
+It holds the host side of the engine (`src/host.rs`, over [`engine/runtime/native/src/jsengine/`](../jsengine)), the web shims bundles expect (`src/web/`: TextEncoder, URL,
 AbortController, crypto, Blob, ...), and seeds the registry with the shell's native tools
 ([`engine/io/shell/`](../../io/shell): the filesystem, HTTP under a policy, SQLite, tar, HTML to Markdown).
 

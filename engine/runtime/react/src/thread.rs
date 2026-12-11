@@ -1,8 +1,8 @@
-//! The JS thread on raea's JS engine (raea-runtime-jsengine's V8): the prelude, the shims, the bundle, then timers and
+//! The JS thread on raea's JS engine (raea_native::jsengine's V8): the prelude, the shims, the bundle, then timers and
 //! Bevy's events.
 
 use super::*;
-use raea_runtime_jsengine::{Arg, Ret, arg, clock, now_ms};
+use raea_native::jsengine::{Arg, Ret, arg, clock, now_ms};
 
 /// `__raea_flush(json)`: a commit's ops to Bevy
 fn flush(a: &[String]) -> Result<Ret, String> {
@@ -70,14 +70,14 @@ pub(crate) fn js_thread(bundle: PathBuf, tx: Sender<Batch>, events: Receiver<Str
     };
     interactive_thread();
     js_runtime_starts();
-    let mut ctx = match raea_runtime_jsengine::start() {
+    let mut ctx = match raea_native::jsengine::start() {
         Ok(c) => c,
         Err(e) => {
             error!("raea-runtime-react: {e}");
             return;
         }
     };
-    let natives: [(&str, raea_runtime_jsengine::Native); 3] = [("__raea_flush", Box::new(flush)), ("__raea_log", Box::new(log)), ("__raea_now", clock())];
+    let natives: [(&str, raea_native::jsengine::Native); 3] = [("__raea_flush", Box::new(flush)), ("__raea_log", Box::new(log)), ("__raea_now", clock())];
     for (name, f) in natives {
         if let Err(e) = ctx.native(name, f) {
             error!("raea-runtime-react: {e}");

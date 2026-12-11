@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-/// `__raea_call` and the web shims on raea's JS engine (raea-runtime-jsengine's V8)
+/// `__raea_call` and the web shims on raea's JS engine (raea_native::jsengine's V8)
 pub mod host;
 
 /// The web shims' source (plain JS, run once per context after the host's own prelude), for either engine: the globals
@@ -46,6 +46,9 @@ pub mod node;
 mod cjs;
 #[cfg(feature = "modules")]
 mod deadline;
+pub mod jsengine;
+#[cfg(feature = "modules")]
+pub mod modules;
 
 pub use raea_core_wire::calls::{Call, Handler, R, dec64, enc64, register, s};
 

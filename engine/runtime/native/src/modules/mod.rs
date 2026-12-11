@@ -1,4 +1,4 @@
-//! raea-modules: the agent's TypeScript and TSX loaded in process, for the engine's V8 module API.
+//! raea_native::modules: the agent's TypeScript and TSX loaded in process, for the engine's V8 module API.
 //!
 //! The engine (raea-runtime-react, rusty_v8 152) runs a composition and the agent's components without bun: its V8 resolve
 //! callback asks this crate to `resolve` an import and `load` the module, then instantiates what comes back. Nothing

@@ -1,5 +1,5 @@
 //! A workspace's shared/ (docs/layout.feature LY2): what every project in it imports as `@shared/<kind>/<name>`. The
-//! engine's loader (engine/runtime/modules) and both bundlers (apps/bundle's script resolution, engine/runtime/bundle's copy of an
+//! engine's loader (engine/runtime/native/src/modules) and both bundlers (apps/bundle's script resolution, engine/runtime/bundle's copy of an
 //! edit) find it the same way. A render once left `@shared/...` to the bundler, which read it as a package and threw
 //! "Can't find variable: _shared_components_badge" before the first frame, though tsc passed (0.1.7).
 use std::path::{Component, Path, PathBuf};

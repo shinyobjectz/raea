@@ -7,15 +7,15 @@ publish = false
 description = "A timeline baked: a composition's React commits recorded frame by frame, replayed with no JavaScript running"
 
 [features]
-# the bundle's functions found by swc (raea-modules), so an incremental bake steps only what changed; an exported
+# the bundle's functions found by swc (raea-native's modules), so an incremental bake steps only what changed; an exported
 # game's player goes without and steps every frame
-modules = ["dep:raea-modules"]
+modules = ["dep:raea-native", "raea-native/modules"]
 
 [dependencies]
 raea-io-trace = { path = "../../io/trace" }
 raea-io-home = { path = "../../io/home" }
 raea-runtime-react = { path = "../react", default-features = false }
 raea-runtime-bundle = { path = "../bundle" }
-raea-modules = { path = "../modules", optional = true }
+raea-native = { path = "../native", default-features = false, optional = true }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app"] }
 serde_json = "1"

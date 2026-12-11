@@ -71,7 +71,7 @@ pub struct Root {
     frames_seen: std::collections::HashSet<(NodeId, String)>,
     /// a context call committed the JS's writes before the drain did (PageSync::commit)
     synced: bool,
-    /// with RAEA_INSPECT, its JS engine's heap logged (raea_runtime_jsengine::Upkeep)
+    /// with RAEA_INSPECT, its JS engine's heap logged (raea_native::jsengine::Upkeep)
     upkeep: raea_runtime_js::js::Upkeep,
 }
 

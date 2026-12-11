@@ -1,10 +1,10 @@
-//! The shell's `js-exec` on raea's JS engine (raea-runtime-jsengine's V8): a script, or code given inline, run as an ES
-//! module in a fresh engine on its own thread. TypeScript and TSX are transpiled in process by raea-modules (deno_ast:
+//! The shell's `js-exec` on raea's JS engine (raea_native::jsengine's V8): a script, or code given inline, run as an ES
+//! module in a fresh engine on its own thread. TypeScript and TSX are transpiled in process by raea_native::modules (deno_ast:
 //! no bun); imports resolve only to files
 //! inside the project; console goes to the command's stdout and stderr; native calls are limited to an allow-list (no
 //! filesystem outside the shell's own project, no network); a run past its time is terminated.
 //!
-//! This is also the engine's module seam: `Loader` (raea-modules) resolves every import, rewritten into each module's
+//! This is also the engine's module seam: `Loader` (raea_native::modules) resolves every import, rewritten into each module's
 //! text as the URL the engine's module loader then fetches, so the agent's modules load live, file by file.
 
 use std::cell::RefCell;
@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use raea_runtime_jsengine::{Arg, Fetch, Ret, clock, now_ms};
+use crate::jsengine::{Arg, Fetch, Ret, clock, now_ms};
 use crate::{R, s};
 
 /// What a run printed and how it ended.
@@ -31,7 +31,7 @@ pub enum Entry {
 }
 
 thread_local! {
-    static LOADER: RefCell<Option<raea_modules::Loader>> = const { RefCell::new(None) };
+    static LOADER: RefCell<Option<crate::modules::Loader>> = const { RefCell::new(None) };
     /// each module's source by URL, loaded as an import naming it was resolved
     static SOURCES: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
     static OUT: RefCell<(String, String)> = const { RefCell::new((String::new(), String::new())) };
@@ -66,26 +66,26 @@ const PRELUDE: &str = r#"(function (g) {
 
 /// `__raea_out(fd, text)`: console and process.stdout/stderr, to the run's output
 fn out(a: &[String]) -> Result<Ret, String> {
-    let text = raea_runtime_jsengine::arg(a, 1);
+    let text = crate::jsengine::arg(a, 1);
     OUT.with(|o| {
         let mut o = o.borrow_mut();
-        if raea_runtime_jsengine::arg(a, 0) == "2" { o.1.push_str(text) } else { o.0.push_str(text) }
+        if crate::jsengine::arg(a, 0) == "2" { o.1.push_str(text) } else { o.0.push_str(text) }
     });
     Ok(Ret::Undefined)
 }
 
-/// A module's text with each import rewritten to the URL raea-modules resolves it to (the module it names loaded and
+/// A module's text with each import rewritten to the URL raea_native::modules resolves it to (the module it names loaded and
 /// kept for the engine's fetch); an import that doesn't resolve stays, and fails as the engine loads it.
 fn rewrite(url: &str, js: &str) -> String {
     if NODE.with(|n| n.get()) {
         return rewrite_node(url, js);
     }
-    raea_modules::rewrite_specifiers(url, js, |spec| {
+    crate::modules::rewrite_specifiers(url, js, |spec| {
         LOADER.with(|l| {
             let mut l = l.borrow_mut();
             let l = l.as_mut()?;
             // a refusal travels as a URL of its own, which fetch answers with the reason
-            let refused = |e: raea_modules::Refusal| format!("raea:refused/{}", url::form_urlencoded::byte_serialize(e.to_string().as_bytes()).collect::<String>());
+            let refused = |e: crate::modules::Refusal| format!("raea:refused/{}", url::form_urlencoded::byte_serialize(e.to_string().as_bytes()).collect::<String>());
             let id = match l.resolve(spec, url) {
                 Ok(id) => id,
                 Err(e) => return Some(refused(e)),
@@ -108,7 +108,7 @@ fn rewrite_node(url: &str, js: &str) -> String {
     let parsed = url::Url::parse(url).ok().filter(|u| u.scheme() == "file").and_then(|u| u.to_file_path().ok());
     let file = parsed.or(url.strip_prefix("file://").map(PathBuf::from));
     let dir = file.as_deref().and_then(Path::parent).unwrap_or(Path::new("/")).to_path_buf();
-    raea_modules::rewrite_specifiers(url, js, |spec| {
+    crate::modules::rewrite_specifiers(url, js, |spec| {
         let refused = |e: String| format!("raea:refused/{}", url::form_urlencoded::byte_serialize(e.as_bytes()).collect::<String>());
         if let Some(name) = crate::node::builtin(spec) {
             let u = crate::node::builtin_url(name);
@@ -168,19 +168,19 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
     crate::ALLOW.with(|a| *a.borrow_mut() = if trusted { None } else { Some(allow) });
     OUT.with(|o| *o.borrow_mut() = (String::new(), String::new()));
     SOURCES.with(|s| s.borrow_mut().clear());
-    let loader = match raea_modules::Loader::new(root, Vec::new()) {
+    let loader = match crate::modules::Loader::new(root, Vec::new()) {
         Ok(l) => l,
         Err(e) => return Js { exit: 1, stdout: String::new(), stderr: format!("js-exec: {e}\n") },
     };
     LOADER.with(|l| *l.borrow_mut() = Some(loader));
     let t0 = Instant::now();
-    let mut c = match raea_runtime_jsengine::start() {
+    let mut c = match crate::jsengine::start() {
         Ok(c) => c,
         Err(e) => return Js { exit: 1, stdout: String::new(), stderr: format!("js-exec: {e}\n") },
     };
     // a script running past the time is stopped by the engine's watchdog; the loop below checks the rest
     c.time_limit(timeout);
-    let natives: [(&str, raea_runtime_jsengine::Native); 2] = [("__raea_out", Box::new(out)), ("__raea_now", clock())];
+    let natives: [(&str, crate::jsengine::Native); 2] = [("__raea_out", Box::new(out)), ("__raea_now", clock())];
     for (name, f) in natives {
         if let Err(e) = c.native(name, f) {
             return Js { exit: 1, stdout: String::new(), stderr: format!("js-exec: {e}\n") };
@@ -223,7 +223,7 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
             // without `.` or `..` parts: the engine names the entry by its normalized URL
             let p = crate::node::lexical(&dir.join(if *ts { "[eval].ts" } else { "[eval].mjs" }));
             if *ts {
-                raea_modules::transpile(&p, text.clone()).map(|m| (format!("file://{}", p.display()), m.source)).map_err(|r| r.to_string())
+                crate::modules::transpile(&p, text.clone()).map(|m| (format!("file://{}", p.display()), m.source)).map_err(|r| r.to_string())
             } else {
                 Ok((format!("file://{}", p.display()), text.clone()))
             }
@@ -254,7 +254,7 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
     let js = rewrite(&url.replace("%5B", "[").replace("%5D", "]"), &js);
     let result: Result<(), String> = (|| {
         c.module(&url, &js, fetch, "__raea_entry")?;
-        let entry = raea_runtime_jsengine::watch(&mut *c, "__raea_entry")?;
+        let entry = crate::jsengine::watch(&mut *c, "__raea_entry")?;
         // the loop: due timers (microtasks drain after each call), until the module has settled and nothing is pending
         loop {
             if t0.elapsed() > timeout {
@@ -295,7 +295,7 @@ fn run_here(root: &Path, cwd: &Path, entry: Entry, argv: Vec<String>, env: serde
     if let (Ok(()), Some(code)) = (&result, exited) {
         exit = code;
     } else if let Err(e) = result {
-        if e == "__raea_timeout" || raea_runtime_jsengine::stopped(&e) {
+        if e == "__raea_timeout" || crate::jsengine::stopped(&e) {
             exit = 124;
             OUT.with(|o| o.borrow_mut().1.push_str(&format!("js-exec: stopped after {} ms\n", timeout.as_millis())));
         } else if let Some(code) = e.split("__raea_exit:").nth(1).and_then(|c| c.split(|ch: char| !ch.is_ascii_digit() && ch != '-').next()).and_then(|c| c.parse::<i32>().ok()) {

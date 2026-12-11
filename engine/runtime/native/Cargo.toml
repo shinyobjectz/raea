@@ -3,7 +3,7 @@ name = "raea-native"
 version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
-description = "raea's one native-call layer: the registry every host links (raea, the sandbox, the host app), the TypeScript types made from it, and the web shims bundles expect on raea's JS engine"
+description = "raea's JS engine and its one native-call layer: V8 behind the one trait every host uses (jsengine), the registry every host links (raea, the sandbox, the host app), the TypeScript types made from it, the web shims bundles expect, and the agent's TypeScript loaded as ES modules (modules)"
 
 [lib]
 name = "raea_native"
@@ -12,8 +12,8 @@ name = "raea_native"
 default = ["net"]
 # the shell's network (net.rs: plain HTTP(S) under a policy, through raea-io-net); an exported game's player goes without
 net = ["raea-io-shell/net"]
-# js-exec and the module seam: the agent's TS/TSX transpiled in process (raea-modules, deno_ast) and run as ES modules
-modules = ["dep:raea-modules"]
+# js-exec and the module seam: the agent's TS/TSX transpiled in process (modules/, deno_ast) and run as ES modules
+modules = ["dep:deno_ast"]
 
 [dependencies]
 dunce = "1"
@@ -29,7 +29,12 @@ getrandom = "0.3"
 url = "2"
 base64 = "0.22"
 flate2 = "1"
-raea-modules = { path = "../modules", optional = true }
+# the agent's TS/TSX transpiled (modules.rs's loader)
+deno_ast = { version = "=0.53.3", features = ["transpiling"], optional = true }
 
-# the JS engine (V8) that js-exec, the Node shim and host::install run on
-raea-runtime-jsengine = { path = "../jsengine" }
+# the JS engine that js-exec, the Node shim and host::install run on (jsengine/): V8 (Deno's rusty_v8), the one engine on
+# every platform (docs/decisions/one-js-engine.md). Its prebuilt static library is fetched by the crate's build script;
+# Intl uses Deno's full ICU data (the crate's cut-down data hung Intl lookups).
+raea-io-trace = { path = "../../io/trace" }
+v8 = "=158.1.0"
+deno_core_icudata = "0.78"

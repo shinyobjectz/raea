@@ -30,7 +30,7 @@ raea-bevy-world = { path = "../bevy-world" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # the JS engine (V8)
-raea-runtime-jsengine = { path = "../jsengine" }
+raea-native = { path = "../native", default-features = false }
 # video and audio elements' sources decoded (src/media_html.rs): the app's backends, else the ffmpeg CLI's
 raea-io-media = { path = "../../io/media", default-features = false, optional = true }
 # a playing video's or audio's sound out of the device (src/media_sound.rs), the cpal the mixer and the legacy app use

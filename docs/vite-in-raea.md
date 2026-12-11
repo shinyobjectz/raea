@@ -53,7 +53,7 @@ changes [profile.game], sdk/react/js/lite or the bridge without asking it first.
     check, a file URL, CPU features, RSS): reimplemented in Rust (ryu-js for ECMAScript Number-to-string). No WebKit,
     so no LGPL in the build half.
 - iOS: not in Bun's targets; bun_core stops at its OperatingSystem enum. A port means 276 macOS-only cfgs across 24
-  files: mechanical but a patch to carry. The alternative: the iPhone keeps raea-modules (swc, built for it) and the
+  files: mechanical but a patch to carry. The alternative: the iPhone keeps raea_native::modules (swc, built for it) and the
   Mac uses Bun's crates.
 - Bun's bundler plugins are JS (run by Bun's engine through the runtime). Without the runtime, raea's Z3 compile
   (react/js/lite/compile.ts, a JS plugin) becomes a pass before bundling: run in raea's JS engine over the work

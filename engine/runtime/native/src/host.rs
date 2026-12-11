@@ -1,7 +1,7 @@
 //! The native-call layer on a JS engine: `__raea_call` (the registry, under this thread's allow list) and the web shims
-//! bundles expect, on any engine raea-runtime-jsengine has.
+//! bundles expect, on any engine raea_native::jsengine has.
 
-use raea_runtime_jsengine::{JsEngine, Ret, arg};
+use crate::jsengine::{JsEngine, Ret, arg};
 
 /// `__raea_call` on the engine's global, then the web shims run in it.
 pub fn install(js: &mut dyn JsEngine) -> Result<(), String> {

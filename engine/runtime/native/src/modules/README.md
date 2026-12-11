@@ -1,6 +1,6 @@
 # modules
 
-`raea-modules`: loads the agent's TypeScript, TSX and JSX in process, with no bun. It resolves an import inside the
+`raea_native::modules`: loads the agent's TypeScript, TSX and JSX in process, with no bun. It resolves an import inside the
 project folder, transpiles the file with deno_ast (swc) using React's automatic JSX runtime, and hands the module to
 the JavaScript engine's module loader. Shared libraries (React, `raea`) come from one prebuilt bundle instead
 of being loaded per import. This is what lets compositions run on the iPhone, where there is no bun.

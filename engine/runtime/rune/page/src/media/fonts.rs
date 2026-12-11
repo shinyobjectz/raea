@@ -13,9 +13,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use crate::src::{self, Src};
+use crate::media::src::{self, Src};
 
-const INTER: [&[u8]; 3] = [include_bytes!("../assets/Inter-Regular.ttf"), include_bytes!("../assets/Inter-Medium.ttf"), include_bytes!("../assets/Inter-SemiBold.ttf")];
+const INTER: [&[u8]; 3] = [include_bytes!("../../assets/Inter-Regular.ttf"), include_bytes!("../../assets/Inter-Medium.ttf"), include_bytes!("../../assets/Inter-SemiBold.ttf")];
 
 /// Families Rune draws without a face of the app's: its sans (Inter) and mono slots.
 const GENERIC: [&str; 7] = ["inter", "sans-serif", "ui-sans-serif", "system-ui", "monospace", "ui-monospace", "-apple-system"];

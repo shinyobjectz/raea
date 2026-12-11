@@ -9,10 +9,10 @@ use std::sync::OnceLock;
 
 use serde_json::{Map, Value, json};
 
-use crate::rings;
-use crate::variants::{self, State};
+use crate::style::rings;
+use crate::style::variants::{self, State};
 
-const THEME: &str = include_str!("../assets/tailwind-theme.css");
+const THEME: &str = include_str!("../../assets/tailwind-theme.css");
 
 /// theme.css's custom properties, by name without the leading `--`.
 fn theme() -> &'static HashMap<String, String> {
@@ -127,7 +127,7 @@ pub fn style_in(class: &str, s: &State) -> (Map<String, Value>, Vec<String>) {
     for (k, v) in hits.into_iter().flat_map(|h| h.1) {
         out.insert(k.to_string(), v);
     }
-    crate::rings::compose(&mut out);
+    crate::style::rings::compose(&mut out);
     (out, unknown)
 }
 

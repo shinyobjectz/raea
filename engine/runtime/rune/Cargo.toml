@@ -13,9 +13,8 @@ raea-core-wire = { path = "../../core/wire" }
 raea-rune-js = { path = "js" }
 # the check's scripted system calls (script.rs), headless (T2d)
 raea-io-os = { path = "../../io/os" }
+# the page: its tree, styles, media and fonts, and its look as the check reads it
 raea-rune-page = { path = "page" }
-raea-rune-media = { path = "media" }
-raea-rune-look = { path = "look" }
 # the app drawn by Bevy (docs/targets.feature T6c): a Bevy window with the tree as a layer on its device (on_bevy/window.rs),
 # and the check's frames drawn through it (on_bevy/shot.rs). Off by default until T6c passes
 raea-rune-bevy = { path = "bevy", optional = true }

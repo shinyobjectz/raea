@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::css::Unmapped;
+use crate::style::css::Unmapped;
 
 /// One unmapped prop or value, where it was first seen.
 #[derive(Clone, Debug, PartialEq)]

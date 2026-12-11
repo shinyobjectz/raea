@@ -6,7 +6,7 @@
 use rune::Color;
 use serde_json::{Value, json};
 
-use raea_rune_page::css::Css;
+use crate::css::Css;
 
 /// A colour as Chrome's canvas reads it back: 8-bit sRGB channels and alpha.
 pub fn rgba(c: Color) -> [u8; 4] {
@@ -23,7 +23,7 @@ pub fn of(e: &rune::ElementInfo, mapped: Option<&(Css, Color)>, focus_visible: b
     if let Some(w) = c.border_width[0].filter(|w| *w > 0.0) {
         v["border"] = json!([w, rgba(c.border_color.unwrap_or(*fg))]);
     }
-    if let Some((w, _, col)) = raea_rune_page::outline::drawn(&c.outline, *fg, focus_visible) {
+    if let Some((w, _, col)) = crate::outline::drawn(&c.outline, *fg, focus_visible) {
         v["outline"] = json!([w, rgba(col)]);
     }
     if !c.shadows.is_empty() {

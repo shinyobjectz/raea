@@ -1,5 +1,5 @@
 //! T3c (docs/targets.feature): transitions become curves of their duration on a page, so a hover fades and slides as it
-//! would in a browser; without a transition a change lands at once. style/tests/motion.rs checks the parsing.
+//! would in a browser; without a transition a change lands at once. tests/style_motion.rs checks the parsing.
 
 use raea_rune_page::page::Page;
 use raea_rune_page::session::Session;

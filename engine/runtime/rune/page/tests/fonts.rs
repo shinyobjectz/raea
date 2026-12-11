@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_rune_media::fonts;
+use raea_rune_page::media::fonts;
 
 fn core_font(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../core/fonts").join(name)

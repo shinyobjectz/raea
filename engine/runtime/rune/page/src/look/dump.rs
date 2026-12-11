@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use raea_rune_page::session::Session;
+use crate::session::Session;
 
 /// The tree after the last frame.
 pub fn tree(s: &Session) -> Value {
@@ -20,7 +20,7 @@ pub fn tree(s: &Session) -> Value {
         let n = s.rt.state.tree.get(id);
         // the text under it: its own text elements' strings, as Rune drew them
         let text: String = els.iter().enumerate().filter(|(j, k)| ids[*j].is_none() && nearest(&els, &ids, *j) == Some(i) && k.text.is_some()).filter_map(|(_, k)| k.text.clone()).collect::<Vec<_>>().join(" ");
-        let mut v = json!({"id": id, "key": e.key, "kind": n.map(|n| n.kind.clone()), "rect": raea_rune_page::session::shown(e).map(|x| (x * 100.0).round() / 100.0)});
+        let mut v = json!({"id": id, "key": e.key, "kind": n.map(|n| n.kind.clone()), "rect": crate::session::shown(e).map(|x| (x * 100.0).round() / 100.0)});
         if !e.role.is_empty() {
             v["role"] = json!(e.role);
         }
@@ -46,7 +46,7 @@ pub fn tree(s: &Session) -> Value {
         if e.opacity < 0.999 {
             v["opacity"] = json!((f64::from(e.opacity) * 1000.0).round() / 1000.0);
         }
-        v["look"] = crate::look::of(e, looks.get(&id), live.focus == Some(id) && live.focus_visible);
+        v["look"] = crate::look::look::of(e, looks.get(&id), live.focus == Some(id) && live.focus_visible);
         out.push(v);
     }
     Value::Array(out)

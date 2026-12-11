@@ -5,11 +5,11 @@
 use rune::{El, Family, SurfaceFit, el};
 use serde_json::{Map, Value};
 
-use raea_rune_style::report::Report;
+use crate::style::report::Report;
 
-use crate::fonts;
-use crate::images::{Images, Load};
-use crate::video::Videos;
+use crate::media::fonts;
+use crate::media::images::{Images, Load};
+use crate::media::video::Videos;
 
 /// objectFit as css.rs reads it: unset, or `Some(None)` for fill (stretch), `Some(Some(fit))` for contain or cover.
 pub type Fit = Option<Option<SurfaceFit>>;

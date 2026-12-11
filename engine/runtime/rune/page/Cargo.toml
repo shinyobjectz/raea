@@ -2,14 +2,17 @@
 name = "raea-rune-page"
 version = "0.1.0"
 edition = "2024"
-license = "FSL-1.1-ALv2"
+license = "FSL-1.1-ALv2 AND OFL-1.1"
 publish = false
-description = "The native target's page (docs/targets.feature): raea's op wire kept as a tree, drawn as Rune elements, with input and events back to the app"
+description = "The native target's page (docs/targets.feature): raea's op wire kept as a tree, drawn as Rune elements with each element's CSS and Tailwind mapped to Rune's props (style), its images, videos and fonts (media), with input and events back to the app, and read back as a check reads it (look)"
 
 [dependencies]
 rune.workspace = true
 rune-kit.workspace = true
 raea-core-wire = { path = "../../../core/wire" }
-raea-rune-style = { path = "../style" }
-raea-rune-media = { path = "../media" }
+# media/: an <img> or <video> source by URL, through raea's URL cache
+raea-io-net = { path = "../../../io/net" }
+# media/fonts.rs: a WOFF or WOFF2 face decoded, and the family a face names read
+wuff = "0.2"
+ttf-parser = "0.25"
 serde_json = "1"

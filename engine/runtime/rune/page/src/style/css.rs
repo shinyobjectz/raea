@@ -87,7 +87,7 @@ pub struct Css {
     pub border_color: Option<Color>,
     pub radius: [Option<f32>; 4],
     pub shadows: Vec<ShadowCss>,
-    pub outline: crate::outline::OutlineCss,
+    pub outline: crate::style::outline::OutlineCss,
     pub opacity: Option<f32>,
     /// objectFit on an img or video (T3d): contain letterboxes, cover crops; `fill` (CSS's default) stretches
     pub fit: Option<Option<rune::SurfaceFit>>,
@@ -101,7 +101,7 @@ pub struct Css {
     pub text_align: Option<Align>,
     pub italic: Option<bool>,
     /// transform, translate, scale, rotate, their origin and the transition (motion.rs, T3c)
-    pub motion: crate::motion::Motion,
+    pub motion: crate::style::motion::Motion,
 }
 
 /// A style prop the host couldn't use: its name, its value as given, and why.
@@ -231,7 +231,7 @@ fn prop(c: &mut Css, k: &str, v: &Value) -> Result<(), &'static str> {
         "borderBottomRightRadius" => edges4(&mut c.radius, Some(2))?,
         "borderBottomLeftRadius" => edges4(&mut c.radius, Some(3))?,
         "boxShadow" => c.shadows = shadows(text(v)?).ok_or(BAD_VALUE)?,
-        "outline" | "outlineStyle" | "outlineWidth" | "outlineColor" | "outlineOffset" => crate::outline::prop(&mut c.outline, k, v)?,
+        "outline" | "outlineStyle" | "outlineWidth" | "outlineColor" | "outlineOffset" => crate::style::outline::prop(&mut c.outline, k, v)?,
         "opacity" => c.opacity = Some(num(v)?),
         "objectFit" => c.fit = Some(match text(v)? { "contain" => Some(rune::SurfaceFit::Fit), "cover" => Some(rune::SurfaceFit::Fill), "fill" => None, _ => return Err(BAD_VALUE) }),
         "color" => c.color = Some(color(text(v)?).ok_or(BAD_VALUE)?),
@@ -255,7 +255,7 @@ fn prop(c: &mut Css, k: &str, v: &Value) -> Result<(), &'static str> {
                 _ => return Err(BAD_VALUE),
             })
         }
-        _ => return crate::motion::prop(&mut c.motion, k, v),
+        _ => return crate::style::motion::prop(&mut c.motion, k, v),
     }
     Ok(())
 }

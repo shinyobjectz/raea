@@ -1,12 +1,12 @@
 //! T3c (docs/targets.feature): CSS transforms read as Rune's offset, scale and rotation, and transitions as their
-//! properties and timing (Tailwind's utilities too). page/tests/motion.rs runs them on a page.
+//! properties and timing (Tailwind's utilities too). tests/motion.rs runs them on a page.
 
-use raea_rune_style::css::parse;
-use raea_rune_style::tailwind::style_in;
-use raea_rune_style::variants::State;
+use raea_rune_page::style::css::parse;
+use raea_rune_page::style::tailwind::style_in;
+use raea_rune_page::style::variants::State;
 use serde_json::{Map, Value, json};
 
-fn css(v: Value) -> (raea_rune_style::css::Css, Vec<String>) {
+fn css(v: Value) -> (raea_rune_page::style::css::Css, Vec<String>) {
     let (c, bad) = parse(&serde_json::from_value::<Map<String, Value>>(v).unwrap());
     (c, bad.into_iter().map(|b| b.prop).collect())
 }

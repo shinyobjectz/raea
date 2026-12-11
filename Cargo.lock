@@ -15044,8 +15044,6 @@ dependencies = [
  "raea-io-os",
  "raea-rune-bevy",
  "raea-rune-js",
- "raea-rune-look",
- "raea-rune-media",
  "raea-rune-page",
  "raea-runtime-bundle-lib",
  "rune",
@@ -15074,36 +15072,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-rune-look"
-version = "0.1.0"
-dependencies = [
- "raea-rune-page",
- "rune",
- "serde_json",
-]
-
-[[package]]
-name = "raea-rune-media"
-version = "0.1.0"
-dependencies = [
- "raea-io-net",
- "raea-rune-style",
- "rune",
- "serde_json",
- "ttf-parser",
- "wuff",
-]
-
-[[package]]
 name = "raea-rune-page"
 version = "0.1.0"
 dependencies = [
  "raea-core-wire",
- "raea-rune-media",
- "raea-rune-style",
+ "raea-io-net",
  "rune",
  "rune-kit",
  "serde_json",
+ "ttf-parser",
+ "wuff",
 ]
 
 [[package]]
@@ -15115,19 +15093,10 @@ dependencies = [
  "raea-core-wire",
  "raea-rune-bevy",
  "raea-rune-layer",
- "raea-rune-media",
  "raea-rune-page",
  "raea-runtime-dom",
  "raea-runtime-twins",
  "raea-sys-page",
- "rune",
- "serde_json",
-]
-
-[[package]]
-name = "raea-rune-style"
-version = "0.1.0"
-dependencies = [
  "rune",
  "serde_json",
 ]

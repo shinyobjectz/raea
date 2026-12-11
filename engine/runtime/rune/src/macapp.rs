@@ -27,7 +27,7 @@ fn run(cmd: &mut Command) -> Result<String, String> {
 
 /// `src` (the app's script) as `out`, an app named `name` with window size `size` and the faces `fonts`, signed ad hoc.
 /// What codesign said.
-pub fn make(src: &str, name: &str, size: (u32, u32), out: &Path, fonts: &[raea_rune_media::fonts::Face]) -> Result<Vec<String>, String> {
+pub fn make(src: &str, name: &str, size: (u32, u32), out: &Path, fonts: &[raea_rune_page::media::fonts::Face]) -> Result<Vec<String>, String> {
     let _ = std::fs::remove_dir_all(out);
     let contents = out.join("Contents");
     let (macos, res) = (contents.join("MacOS"), contents.join("Resources"));

@@ -128,8 +128,8 @@ fn run() -> Result<(), String> {
         let name = std::env::current_exe().ok().and_then(|e| e.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
         // the .app's own faces (macapp.rs wrote them with fonts.css) and its folder for media
         let res = js.parent().unwrap_or(Path::new("."));
-        raea_rune_media::set_base(res);
-        raea_rune_media::fonts::register(raea_rune_media::fonts::gather(res, ""));
+        raea_rune_page::media::set_base(res);
+        raea_rune_page::media::fonts::register(raea_rune_page::media::fonts::gather(res, ""));
         return raea_rune_host::window::run(src, &name, size);
     }
     let a = args()?;
@@ -143,16 +143,16 @@ fn run() -> Result<(), String> {
         (Some(b), _) => b.clone(),
         (None, dir) => dir.unwrap_or(Path::new(".")).to_path_buf(),
     };
-    raea_rune_media::set_base(&base);
+    raea_rune_page::media::set_base(&base);
     let css = match &a.css {
         Some(c) => std::fs::read_to_string(c).map_err(|e| format!("--css {}: {e}", c.display()))?,
         None => String::new(),
     };
-    let fonts = raea_rune_media::fonts::gather(&base, &format!("{}\n{css}", src.as_deref().unwrap_or("")));
+    let fonts = raea_rune_page::media::fonts::gather(&base, &format!("{}\n{css}", src.as_deref().unwrap_or("")));
     let title = a.title.clone().unwrap_or_else(|| a.app.file_stem().map_or("app".into(), |s| s.to_string_lossy().into_owned()));
     match &a.mode {
         Mode::Window => {
-            raea_rune_media::fonts::register(fonts);
+            raea_rune_page::media::fonts::register(fonts);
             #[cfg(feature = "bevy")]
             if a.bevy {
                 return raea_rune_host::on_bevy::window::run(src?, &title, (a.size.0 as f32, a.size.1 as f32));
@@ -168,7 +168,7 @@ fn run() -> Result<(), String> {
         }
         Mode::Headless => {}
     }
-    raea_rune_media::fonts::register(fonts);
+    raea_rune_page::media::fonts::register(fonts);
     std::fs::create_dir_all(&a.out).map_err(|e| format!("{}: {e}", a.out.display()))?;
     let mut app = App::new(&src?, (a.size.0 as f32, a.size.1 as f32))?;
     let film = a.video.as_deref().map(|v| raea_rune_host::video::start(&mut app.session, v, a.size, a.audio.as_deref())).transpose()?;

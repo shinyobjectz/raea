@@ -4,8 +4,8 @@
 use std::io::{Read, Write};
 use std::path::Path;
 
-use raea_rune_media::images::{Images, Load};
-use raea_rune_media::src::{Src, resolve};
+use raea_rune_page::media::images::{Images, Load};
+use raea_rune_page::media::src::{Src, resolve};
 
 const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 

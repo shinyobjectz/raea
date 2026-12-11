@@ -1,9 +1,9 @@
 //! T3e: what the T3 set's run against Chrome needed mapped, each at the value Chrome computes.
 
-use raea_rune_style::css::{Len, color, length, parse, set_viewport};
-use raea_rune_style::outline::drawn;
-use raea_rune_style::tailwind::style_in;
-use raea_rune_style::variants::State;
+use raea_rune_page::style::css::{Len, color, length, parse, set_viewport};
+use raea_rune_page::style::outline::drawn;
+use raea_rune_page::style::tailwind::style_in;
+use raea_rune_page::style::variants::State;
 use serde_json::{Value, json};
 
 fn style(class: &str, s: &State) -> serde_json::Map<String, Value> {

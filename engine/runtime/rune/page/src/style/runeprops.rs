@@ -6,7 +6,7 @@ use rune::tok::motion as tok;
 use rune::{Edge, El, Spring, SpringPair, SystemMaterial, Transition};
 use serde_json::Value;
 
-use crate::report::Report;
+use crate::style::report::Report;
 
 /// `e` with `json`'s props; whether it asked for motion.
 pub fn apply(mut e: El, json: &str, path: &str, report: &mut Report) -> (El, bool) {

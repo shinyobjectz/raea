@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use rune::{Player, PlayerState};
 use serde_json::{Map, Value, json};
 
-use crate::src::{self, Src};
+use crate::media::src::{self, Src};
 
 struct One {
     src: String,

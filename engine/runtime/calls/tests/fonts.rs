@@ -14,7 +14,7 @@ fn families_are_the_systems_sorted_and_each_once() {
 /// and a larger size filling more of it
 #[test]
 fn atlases_are_bevy_texts_pages() {
-    let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../rune/media/assets/Inter-Regular.ttf");
+    let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../rune/page/assets/Inter-Regular.ttf");
     let ink = |size: f64, text: &str| -> (usize, u64) {
         let v = raea_runtime_calls::call("fonts.atlases", &serde_json::json!({ "font": font, "size": size, "text": text })).unwrap();
         let pages = v.as_array().unwrap();

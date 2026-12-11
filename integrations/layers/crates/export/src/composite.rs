@@ -134,7 +134,7 @@ fn export(bin: &Path, fixture: &Path, work: &Path) -> Result<(Layers, PathBuf), 
     // a project of its own is exported where it is; a fixture is copied with the test clip beside it
     let (src, edit) = if fixture.parent() == Some(&Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures")) {
         std::fs::copy(fixture, src.join("edit.tsx")).map_err(|e| e.to_string())?;
-        std::fs::copy(root.join("engine/runtime/rune/media/tests/fixtures/clip.mp4"), src.join("media/clip.mp4")).map_err(|e| e.to_string())?;
+        std::fs::copy(root.join("engine/runtime/rune/page/tests/fixtures/clip.mp4"), src.join("media/clip.mp4")).map_err(|e| e.to_string())?;
         (src, "edit.tsx".to_string())
     } else {
         (fixture.parent().unwrap().to_path_buf(), fixture.file_name().unwrap().to_string_lossy().into_owned())

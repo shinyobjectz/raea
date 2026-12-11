@@ -6,7 +6,7 @@
 //! after `md:` and before `lg:`, and `dark:hover:` after `dark:`). Any other variant (`group-hover:`, `first:`,
 //! `placeholder:`, an arbitrary one) leaves its utility unknown, to be reported.
 
-use crate::tailwind::{px, var};
+use crate::style::tailwind::{px, var};
 
 /// What an element's variants test: its own state and the page's.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

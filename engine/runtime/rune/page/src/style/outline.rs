@@ -7,7 +7,7 @@
 use rune::Color;
 use serde_json::Value;
 
-use crate::css::{BAD_VALUE, Len, color, length};
+use crate::style::css::{BAD_VALUE, Len, color, length};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct OutlineCss {

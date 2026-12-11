@@ -49,7 +49,7 @@ pub struct Props {
 pub const DEFAULT_DURATION: f32 = 0.15;
 pub const DEFAULT_EASING: [f32; 4] = [0.4, 0.0, 0.2, 1.0];
 
-use crate::css::{BAD_VALUE as BAD, NO_PROP as NOT_RUNE};
+use crate::style::css::{BAD_VALUE as BAD, NO_PROP as NOT_RUNE};
 
 /// One prop into `m`; Err(NOT_RUNE) when it isn't one of these.
 pub fn prop(m: &mut Motion, k: &str, v: &Value) -> Result<(), &'static str> {

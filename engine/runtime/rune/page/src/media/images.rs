@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use rune::image::{Image, ImageCache};
 
-use crate::src::{self, Src};
+use crate::media::src::{self, Src};
 
 /// Where a source's image is.
 #[derive(Clone)]

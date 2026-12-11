@@ -1,4 +1,4 @@
-// ctx.filter's CSS filter functions, parsed for the host (engine/systems/canvas filter.rs): each a [name, ...args] with
+// ctx.filter's CSS filter functions, parsed for the host (engine/systems/page/src/canvas filter.rs): each a [name, ...args] with
 // lengths in the bitmap's pixels (px, unitless 0), angles in degrees, amounts as numbers (a percentage over 100) and a
 // drop-shadow's colour as RGBA. url() isn't drawn yet: a list holding one parses to null, as an invalid one does.
 import { RGBA, parseColor } from "./all";

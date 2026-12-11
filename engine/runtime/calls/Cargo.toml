@@ -24,7 +24,8 @@ raea-io-media = { path = "../../io/media", default-features = false, features = 
 raea-io-net = { path = "../../io/net" }
 raea-sys-mix = { path = "../../systems/mix" }
 raea-sys-grab = { path = "../../../integrations/character/crates/grab" }
-raea-sys-fonts = { path = "../../systems/fonts" }
+# the page's faces (fonts), and the canvas's replay, its text shaping and its read-back (canvas)
+raea-sys-page = { path = "../../systems/page" }
 raea-sys-ml = { path = "../../systems/ml", optional = true }
 raea-sys-speech = { path = "../../systems/speech", optional = true }
 manifold-rust = "0.16.0"
@@ -39,8 +40,6 @@ raea-sys-bake = { path = "../../systems/bake" }
 # matchmove's clip and its solve run beside the composition's bundle (track.rs)
 dunce = "1"
 raea-runtime-bundle = { path = "../bundle" }
-# the canvas's replay, its text shaping and its read-back
-raea-sys-canvas = { path = "../../systems/canvas" }
 # the page's font database (every face the composition loaded), which a canvas draws its text in
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = ["svg"] }
 

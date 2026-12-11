@@ -160,7 +160,7 @@ pub fn install_decoder() {
         if mime == "image/svg+xml" || mime == "image/svg" {
             return None;
         }
-        let img = raea_sys_image::decode::decode(bytes, &mime)?;
+        let img = crate::image::decode::decode(bytes, &mime)?;
         let size = img.size();
         Some((size.x, size.y, img.data?))
     });

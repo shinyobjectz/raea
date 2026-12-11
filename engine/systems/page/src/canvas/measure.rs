@@ -43,7 +43,7 @@ pub(crate) fn text_doc(opt: &usvg::Options, font: &Value, text: &str, at: (f32, 
     let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;");
     let fam = system_ui(font["family"].as_str().unwrap_or("sans-serif"), &opt.fontdb).replace('"', "'");
     // a family split across files by unicode-range: each run names the file that has its glyphs (subsets.rs)
-    let split = crate::split_families(&opt.fontdb).and_then(|s| crate::subsets::runs(&opt.fontdb, &s, &fam, text));
+    let split = crate::canvas::split_families(&opt.fontdb).and_then(|s| crate::canvas::subsets::runs(&opt.fontdb, &s, &fam, text));
     let esc = match split {
         Some(runs) => runs.iter().map(|(f, s)| match f {
             Some(f) => format!("<tspan font-family=\"'{}', {fam}\">{}</tspan>", f.replace('\'', ""), escape(s)),
@@ -61,7 +61,7 @@ pub(crate) fn text_doc(opt: &usvg::Options, font: &Value, text: &str, at: (f32, 
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\"><text x=\"{}\" y=\"{}\" font-size=\"{}\" font-family=\"{fam}\" font-weight=\"{}\" font-style=\"{}\" text-anchor=\"{anchor}\" dominant-baseline=\"{base}\"{spacing} {paint}>{esc}</text></svg>",
         at.0,
         at.1,
-        crate::paint::f(&font["size"]),
+        crate::canvas::paint::f(&font["size"]),
         font["weight"].as_str().unwrap_or("400"),
         font["style"].as_str().unwrap_or("normal"),
     )
@@ -87,7 +87,7 @@ pub fn metrics(opt: &usvg::Options, args: &Value) -> Value {
             let adv = advances(opt, &json!({ "font": args["font"], "chars": text }));
             let em: f64 = adv["adv"].as_array().into_iter().flatten().filter_map(Value::as_f64).sum();
             let lay = if text.is_empty() { none } else { shape("x").map_or(none, |(lay, _)| lay) };
-            (lay, none, em as f32 * crate::paint::f(&args["font"]["size"]))
+            (lay, none, em as f32 * crate::canvas::paint::f(&args["font"]["size"]))
         }
     };
     json!({
@@ -123,7 +123,7 @@ pub fn advances(opt: &usvg::Options, args: &Value) -> Value {
     // the faces in the order a character is looked for: a split first family's subsets (subsets.rs), the families as
     // listed, then the default
     let mut faces: Vec<(ID, bool)> = Vec::new();
-    if let (Some(split), Some(first)) = (crate::split_families(db), names.first()) {
+    if let (Some(split), Some(first)) = (crate::canvas::split_families(db), names.first()) {
         faces.extend(split.get(&first.to_lowercase()).into_iter().flatten().map(|(_, id)| (*id, true)));
     }
     faces.extend(names.iter().enumerate().filter_map(|(k, n)| face_of(n).map(|id| (id, k == 0))));

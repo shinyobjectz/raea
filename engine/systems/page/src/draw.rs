@@ -155,7 +155,7 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
         // (fonts.rs coregraphics_tops), as Chrome on macOS draws it; RAEA_PAGE_CG_YMAP=0 draws them unhinted
         #[cfg(target_vendor = "apple")]
         if std::env::var("RAEA_PAGE_CG_YMAP").as_deref() != Ok("0") {
-            vello::low_level::vello_encoding::set_glyph_tops(raea_sys_fonts::coregraphics_tops);
+            vello::low_level::vello_encoding::set_glyph_tops(crate::fonts::coregraphics_tops);
         }
         // the image atlas (each filtered element is an image in it) as large as the device can make, not Vello's 8192
         vello::low_level::vello_encoding::set_max_atlas_size(device.limits().max_texture_dimension_2d);

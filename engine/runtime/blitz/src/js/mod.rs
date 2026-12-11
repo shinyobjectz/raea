@@ -2,7 +2,7 @@
 //! here is the part the page and raea-runtime-react build on: the JS engine (src/js: V8), native calls (src/calls.rs),
 //! the World API from engine/runtime/bevy-world (src/world.rs), bundling (src/bundle.rs), fetches (src/net.rs,
 //! src/html_page.rs), and video and audio decoding (src/media_html.rs). Canvas 2D, the accessibility records, images,
-//! offscreen targets and the 3D view element are systems (engine/systems/canvas, engine/systems/a11y,
+//! offscreen targets and the 3D view element are systems (engine/systems/page/src/canvas, engine/systems/a11y,
 //! engine/systems/page).
 //!
 //! Its bevy_ui host (elements as bevy_ui nodes, with their controls, svg, layout snapshot and painter) went in the

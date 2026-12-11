@@ -88,10 +88,10 @@ pub fn mount(world: &mut World, w: u32, h: u32, code: &str, preamble: &[String],
                 Err(e) => answer.err(e),
             });
         });
-        crate::js::calls::on_sync("canvas.read", raea_sys_canvas::read);
-        crate::js::calls::on_sync("canvas.advances", |a| raea_sys_canvas::with_page_fonts(raea_sys_canvas::advances, a));
-        raea_sys_canvas::fonts(blitz_dom::util::svg_fonts);
-        raea_sys_canvas::videos(|src| Some(raea_sys_page::net::page_path(src.strip_prefix("http://localhost").unwrap_or(src)).into()));
+        crate::js::calls::on_sync("canvas.read", raea_sys_page::canvas::read);
+        crate::js::calls::on_sync("canvas.advances", |a| raea_sys_page::canvas::with_page_fonts(raea_sys_page::canvas::advances, a));
+        raea_sys_page::canvas::fonts(blitz_dom::util::svg_fonts);
+        raea_sys_page::canvas::videos(|src| Some(raea_sys_page::net::page_path(src.strip_prefix("http://localhost").unwrap_or(src)).into()));
     }
     if world.get_non_send::<Roots>().is_none() {
         world.insert_non_send(Roots::default());

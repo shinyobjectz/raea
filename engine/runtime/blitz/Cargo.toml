@@ -8,9 +8,9 @@ description = "HTML, CSS and React pages in Bevy (docs/blitz-bevy.feature): Blit
 
 [dependencies]
 dunce = "1"
-# the layers under it
+# the layers under it: the page in Bevy, with the faces, the video and audio elements' posters and frames (image),
+# and a canvas element's bitmap drawn from its display list (canvas)
 raea-sys-page = { path = "../../systems/page" }
-raea-sys-fonts = { path = "../../systems/fonts" }
 # the layer pass's page half (docs/review.feature R2b)
 raea-sys-layers = { path = "../../systems/layers", features = ["page"] }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_asset", "bevy_image", "bevy_log", "bevy_window", "ui_bevy_render", "bevy_picking", "ui_picking", "bevy_input_focus"] }
@@ -59,10 +59,6 @@ base64 = "0.22"
 # raea-bundle's library loaded beside the binary
 raea-io-home = { path = "../../io/home" }
 raea-runtime-bundle = { path = "../bundle" }
-# the page's video and audio elements (media/): a poster decoded, and a frame as the element's raster (Vello's Blob)
-raea-sys-image = { path = "../../systems/image" }
-# a canvas element's bitmap, drawn from its display list
-raea-sys-canvas = { path = "../../systems/canvas" }
 
 [dev-dependencies]
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_core_pipeline", "bevy_log", "png", "bevy_window"] }

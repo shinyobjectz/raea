@@ -25,7 +25,7 @@ pub struct Nodes {
     /// each element's props as React last set them (a test id's data-value can be a number, which its attribute isn't)
     pub props: HashMap<u64, Map<String, Value>>,
     /// each canvas's bitmap as its display list (sdk/ui's `__canvas2d`) drew it, raea_page::js's replay
-    canvases: HashMap<u64, raea_sys_canvas::Replay>,
+    canvases: HashMap<u64, crate::canvas::Replay>,
     /// scrollers whose scrollTop or scrollLeft the ops set, for the host to tell their scroll events
     pub scrolled: Vec<u64>,
     /// the document's own <html> and <body>, standing for the HTML runtime's (sdk/ui dom.ts adoptDocument), not
@@ -314,10 +314,10 @@ pub fn apply(doc: &mut BaseDocument, nodes: &mut Nodes, ops: Vec<Op>) {
             doc.set_focus_to(first);
         }
     }
-    let fonts = (!canvases.is_empty()).then(|| raea_sys_canvas::page_fonts(&blitz_dom::util::svg_fonts()));
+    let fonts = (!canvases.is_empty()).then(|| crate::canvas::page_fonts(&blitz_dom::util::svg_fonts()));
     for id in canvases {
         let (Some(props), Some(n)) = (nodes.props.get(&id), nodes.by_id.get(&id).copied()) else { continue };
-        let r = raea_sys_canvas::Replay::update(nodes.canvases.remove(&id), props, fonts.as_ref().unwrap());
+        let r = crate::canvas::Replay::update(nodes.canvases.remove(&id), props, fonts.as_ref().unwrap());
         let (w, h, px) = r.rgba();
         nodes.canvases.insert(id, r);
         let Some(node) = doc.get_node_mut(n) else { continue };

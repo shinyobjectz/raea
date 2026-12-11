@@ -39,7 +39,7 @@ fn main() {
     .unwrap();
     raea_sys_page::ops::apply(app.world_mut().non_send_mut::<raea_sys_page::Docs>().0.get_mut(&page).unwrap(), &mut nodes, ops);
     // the camera the box shows: its own image, a green clear and a blue cube in the middle
-    let view = raea_sys_image::offscreen::target(&mut app.world_mut().resource_mut::<Assets<Image>>(), 200, 150);
+    let view = raea_sys_page::image::offscreen::target(&mut app.world_mut().resource_mut::<Assets<Image>>(), 200, 150);
     app.world_mut().spawn((Camera3d::default(), Camera { order: -1, clear_color: ClearColorConfig::Custom(Color::srgb(0.0, 1.0, 0.0)), ..default() }, RenderTarget::Image(view.clone().into()), bevy::core_pipeline::tonemapping::Tonemapping::None, Transform::from_xyz(0.0, 0.0, 4.0).looking_at(Vec3::ZERO, Vec3::Y)));
     let cube = app.world_mut().resource_mut::<Assets<Mesh>>().add(Mesh::from(Cuboid::new(1.0, 1.0, 1.0)));
     let blue = app.world_mut().resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial { base_color: Color::srgb(0.0, 0.0, 1.0), unlit: true, ..default() });

@@ -107,7 +107,7 @@ impl Ctx<'_> {
         let Some(mut layer) = sk::Pixmap::new(w, h) else { return };
         draw(&mut layer, &paint);
         if let Some(l) = filters {
-            crate::filter::apply(&mut layer, l);
+            crate::canvas::filter::apply(&mut layer, l);
         }
         if let Some(sh) = shadow {
             let Some(mut s) = sk::Pixmap::new(w, h) else { return };
@@ -138,7 +138,7 @@ impl Ctx<'_> {
             format!("fill=\"none\" stroke=\"#fff\" stroke-width=\"{}\" stroke-linejoin=\"{}\"", f(&s["width"]), s["join"].as_str().unwrap_or("miter"))
         };
         let (w, h) = (pm.width(), pm.height());
-        let doc = crate::measure::text_doc(self.opt, &a[5], text, (f(&a[3]), f(&a[4])), (&a[6], &a[7]), &paint_attr, (w, h));
+        let doc = crate::canvas::measure::text_doc(self.opt, &a[5], text, (f(&a[3]), f(&a[4])), (&a[6], &a[7]), &paint_attr, (w, h));
         let Ok(tree) = usvg::Tree::from_str(&doc, self.opt) else { return };
         let ts = ts_of(&st["ts"]);
         // the glyphs' coverage in the call's space, then the paint through it
@@ -166,11 +166,11 @@ impl Ctx<'_> {
             return Some(p.clone());
         }
         // inline (data:), else the picture's file (a page's /media/: the host's roots, as its videos)
-        let (mime, bytes) = raea_io_net::data_url(src).or_else(|| crate::image_file(src))?;
+        let (mime, bytes) = raea_io_net::data_url(src).or_else(|| crate::canvas::image_file(src))?;
         let mime = mime.as_str();
         let img = if mime == "image/svg+xml" {
-            let size = crate::svg::natural_size(&bytes, self.opt)?;
-            crate::svg::raster_doc(&bytes, size.as_uvec2().max(UVec2::ONE), self.opt)?
+            let size = crate::canvas::svg::natural_size(&bytes, self.opt)?;
+            crate::canvas::svg::raster_doc(&bytes, size.as_uvec2().max(UVec2::ONE), self.opt)?
         } else {
             Image::from_buffer(&bytes, bevy::image::ImageType::MimeType(mime), bevy::image::CompressedImageFormats::NONE, true, bevy::image::ImageSampler::Default, RenderAssetUsages::RENDER_WORLD).ok()?
         };

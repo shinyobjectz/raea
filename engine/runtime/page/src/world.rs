@@ -68,7 +68,7 @@ pub(crate) struct WorldVideos(raea_page::motion::Videos);
 impl Plugin for WorldPagePlugin {
     fn build(&self, app: &mut App) {
         let (w, h) = self.size;
-        let fonts = raea_sys_fonts::context(&raea_io_home::home().join("engine/core/fonts"));
+        let fonts = raea_sys_page::fonts::context(&raea_io_home::home().join("engine/core/fonts"));
         let (page, nodes) = raea_sys_page::open_doc(app.world_mut(), w, h, Some(fonts));
         let brand = raea_runtime_react::scene::brand_css(&self.dir, w);
         app.insert_resource(WorldPage { page, tree: Default::default(), nodes, w, h, dir: self.dir.clone(), brand, fps: self.fps, screens: HashMap::new(), slot: None, slot_image: None, texture_slots: Vec::new(), walk: Walk::default() })
@@ -226,7 +226,7 @@ pub fn world_page_sync(world: &mut World) {
                 drop_doc(world, gone.page);
             }
             let sub = wp.screens.entry(s.name.clone()).or_insert_with(|| {
-                let fonts = raea_sys_fonts::context(&raea_io_home::home().join("engine/core/fonts"));
+                let fonts = raea_sys_page::fonts::context(&raea_io_home::home().join("engine/core/fonts"));
                 let (page, nodes) = raea_sys_page::open_doc(world, s.w, s.h, Some(fonts));
                 WorldScreen { page, w: s.w, h: s.h, tree: Default::default(), nodes }
             });
@@ -362,7 +362,7 @@ pub fn world_page_show(
     let Some(target) = target else { return };
     if let Some(n) = slot {
         let (w, h) = target.size;
-        let image = wp.slot_image.get_or_insert_with(|| raea_sys_image::offscreen::target(&mut images, w, h)).clone();
+        let image = wp.slot_image.get_or_insert_with(|| raea_sys_page::image::offscreen::target(&mut images, w, h)).clone();
         for (_, mut rt, mut cam) in cameras.iter_mut().filter(|(_, rt, _)| same_target(rt, &target.target)) {
             *rt = bevy::camera::RenderTarget::Image(image.clone().into());
             // the page under the 3D is seen where nothing is drawn

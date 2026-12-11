@@ -184,10 +184,10 @@ pub fn call(name: &str, v: &Value) -> R<Value> {
             "fonts.families" => Ok(families().into()),
             "fonts.google" => {
                 let family = s(v, "family")?;
-                raea_sys_fonts::google::want(&family);
+                raea_sys_page::fonts::google::want(&family);
                 // fetched now, not at the first layout that names it: a component measures its text in an effect
                 // (canvas measureText, svg text), which runs before that layout and would get the fallback
-                raea_sys_fonts::google::load_now(&family);
+                raea_sys_page::fonts::google::load_now(&family);
                 Ok(json!({ "family": family }))
             }
             "fonts.atlases" => font_atlases(v),
@@ -337,12 +337,12 @@ fn families() -> Vec<String> {
 }
 
 /// bevy_text's atlas pages for `text` in the font file `font` (an asset path: staticFile's /media/x) at `size` px
-/// (raea-sys-fonts atlas.rs), each a PNG data: URL.
+/// (raea_sys_page::fonts atlas.rs), each a PNG data: URL.
 fn font_atlases(v: &Value) -> R<Value> {
     use base64::Engine as _;
     let bytes = std::fs::read(asset_path(s(v, "font")?)?).map_err(|e| format!("fonts.atlases: {e}"))?;
     let size = v.get("size").and_then(Value::as_f64).ok_or("fonts.atlases: size in px")? as f32;
-    let pages = raea_sys_fonts::atlas::atlases(bytes, size, s(v, "text")?)?;
+    let pages = raea_sys_page::fonts::atlas::atlases(bytes, size, s(v, "text")?)?;
     let mut out = Vec::new();
     for (w, h, rgba) in pages {
         let img = image::RgbaImage::from_raw(w, h, rgba).ok_or("an atlas page's pixels don't fill it")?;

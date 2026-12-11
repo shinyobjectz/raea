@@ -170,7 +170,7 @@ image = (
     # RAEA_GOAL_RENDER 0: a render here ends without raea goal check's render moment, which the box that sent it runs
     # on the export it gets back (server/offload.ts), beside the project's brief.ts
     .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all", "RAEA_CLIP_CHECK": "0", "RAEA_AUDIO_MUTE": "1", "RAEA_GOAL_RENDER": "0",
-          # every font family a cut names, fetched from Google Fonts by name the first time and cached (raea-sys-fonts
+          # every font family a cut names, fetched from Google Fonts by name the first time and cached (raea_sys_page::fonts
           # google.rs), not only those a composition loadFont()s: a box's cuts name the brand kit's families (Inter,
           # Nunito, Roboto Slab), which drew in DejaVu Sans with font-missing on every cut (12-06, Shane: "can't it
           # download fonts as needed")

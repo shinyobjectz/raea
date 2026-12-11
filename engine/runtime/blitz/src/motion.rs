@@ -242,10 +242,10 @@ impl BlitzPage {
         app.finish();
         app.cleanup();
         crate::js::one_thread(&mut app);
-        let config_fonts = fonts.map(raea_sys_fonts::context);
+        let config_fonts = fonts.map(raea_sys_page::fonts::context);
         // bevy_text on the same faces (B0d)
         if let Some(dir) = fonts {
-            raea_sys_fonts::share_with_text(app.world_mut(), dir);
+            raea_sys_page::fonts::share_with_text(app.world_mut(), dir);
         }
         let (page, nodes) = raea_sys_page::open_doc(app.world_mut(), w, h, config_fonts.clone());
         // the image is made by the first update

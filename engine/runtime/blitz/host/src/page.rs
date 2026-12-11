@@ -50,7 +50,7 @@ pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
     let cam = world.resource::<crate::UiCam>().0;
     world.init_resource::<raea_page::js::HostCalls>();
     // bevy_text on the page's faces (B0d)
-    raea_sys_fonts::share_with_text(world, std::path::Path::new(""));
+    raea_sys_page::fonts::share_with_text(world, std::path::Path::new(""));
     let page = host::mount(world, m.size.x, m.size.y, &m.code, &m.preamble, Some(system_fonts()))?;
     host::add_style(world, page, "html, body { height: 100%; }");
     match m.css {
@@ -294,5 +294,5 @@ pub fn a11y(world: &mut World) -> Value {
 /// The system's faces as Chrome on macOS has them (Times, Helvetica and Courier boosted, Menlo for monospace, CoreText's
 /// symbol fallbacks), without raea's bundled ones: the oracle is a Chrome that has none of them.
 fn system_fonts() -> blitz_dom::FontContext {
-    raea_sys_fonts::context(std::path::Path::new(""))
+    raea_sys_page::fonts::context(std::path::Path::new(""))
 }

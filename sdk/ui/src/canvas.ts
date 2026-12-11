@@ -1,6 +1,6 @@
 // Canvas 2D on the host (docs/ts-native.feature P15): a `<canvas>` element's getContext("2d") is a
 // CanvasRenderingContext2D that records what's drawn as a display list, which the host draws with tiny-skia into the
-// canvas's bitmap (engine/systems/canvas), shown in the element's box as Chrome shows a canvas.
+// canvas's bitmap (engine/systems/page/src/canvas), shown in the element's box as Chrome shows a canvas.
 //
 // The context keeps the state the spec gives it (the transform, styles, line and text settings, shadows, the clip, the
 // save/restore stack) and resolves it into each drawing call, so the list is self-contained: paths are in the

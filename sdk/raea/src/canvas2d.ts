@@ -1,7 +1,7 @@
 // A composition's <canvas> with the web's 2D context (#55): getContext("2d") on its ref is @raea/ui's
 // CanvasRenderingContext2D (setTransform, createImageData, text, gradients, paths), the one an app page has, and its
 // display list goes to the element as its `__canvas2d` prop, which the page draws into the canvas's bitmap
-// (engine/systems/canvas) as it does an app page's. bevy-react's own context records another API that nothing here draws.
+// (engine/systems/page/src/canvas) as it does an app page's. bevy-react's own context records another API that nothing here draws.
 //
 // The handle bevy-react gives a ref keeps no props, so a canvas's width and height (its bitmap's size, 300 x 150 unset,
 // as a browser has it) are read from the ops the bridge sends, each batch passing the host's op_flush as JSON; setting

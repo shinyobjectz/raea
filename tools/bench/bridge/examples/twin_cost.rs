@@ -72,7 +72,7 @@ fn run(n: usize, moving: bool) -> (f64, f64) {
         .init_resource::<Span>();
     app.add_systems(Update, feed)
         .add_systems(PostUpdate, (restyle.in_set(PageSystems::Restyle), begin.after(PageSystems::Layout).before(PageSystems::Twins), end.after(PageSystems::Twins).before(PageSystems::Paint)));
-    let fonts = raea_sys_fonts::context(&raea_io_home::home().join("engine/core/fonts"));
+    let fonts = raea_sys_page::fonts::context(&raea_io_home::home().join("engine/core/fonts"));
     let (page, mut nodes) = raea_sys_page::open_doc(app.world_mut(), 1440, 900, Some(fonts));
     let mut ops = vec![serde_json::json!({ "op": "create", "id": 1, "kind": "div", "props": { "style": { "display": "flex", "flexDirection": "column", "gap": "8px", "padding": "16px" } } })];
     let mut id = 2u64;

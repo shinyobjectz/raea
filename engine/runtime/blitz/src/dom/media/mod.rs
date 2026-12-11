@@ -306,7 +306,7 @@ fn poster_image(src: &str) -> Option<(u32, u32, Vec<u8>)> {
             (format!("image/{ext}"), std::fs::read(&path).ok()?)
         }
     };
-    let img = raea_sys_image::decode::decode(&bytes, &mime)?;
+    let img = raea_sys_page::image::decode::decode(&bytes, &mime)?;
     let size = img.size();
     Some((size.x, size.y, img.data?))
 }

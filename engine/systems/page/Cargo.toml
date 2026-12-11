@@ -8,11 +8,9 @@ description = "HTML and CSS pages in Bevy: a Blitz document restyled, laid out a
 
 [dependencies]
 raea-io-trace = { path = "../../io/trace" }
-raea-sys-fonts = { path = "../fonts" }
-raea-sys-image = { path = "../image" }
 # a 3D view's clearColor parsed as CSS parses a colour (view3d/props.rs): linebender's, as peniko and Vello take it
 color = "=0.3.3"
-bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_asset", "bevy_image", "bevy_log", "bevy_window", "ui_bevy_render", "bevy_picking", "ui_picking", "bevy_input_focus", "3d_bevy_render"] }
+bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_asset", "bevy_image", "bevy_log", "bevy_window", "ui_bevy_render", "bevy_picking", "ui_picking", "bevy_input_focus", "3d_bevy_render", "bevy_text"] }
 # the document: stylo's styles, Taffy's and Blitz's layout (floats on, as Chrome lays them out)
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = ["svg", "woff", "system-fonts", "floats", "text-transform-icu", "complex-scripts", "custom-widget"] }
 blitz-traits = "=0.3.0-beta.4"
@@ -22,8 +20,6 @@ vello = { version = "=0.11.0", default-features = false, features = ["wgpu"] }
 wgpu = "=30.0.1"
 # the op wire, applied (ops)
 raea-core-wire = { path = "../../core/wire" }
-# a canvas element's bitmap, drawn from its display list, and the blob it's held in (ops)
-raea-sys-canvas = { path = "../canvas" }
 # an element's damage when its picture changes, blitz-dom's own type (ops)
 stylo = "=0.22.0"
 # a page's loads (net): files beside it, data URLs and raea's cache
@@ -39,12 +35,33 @@ raea-sys-filters = { path = "../filters" }
 serde_json = "1"
 # what a render says once its frames are out, as findings (render_said: #174's missing fonts)
 raea-core-facts = { path = "../../core/facts" }
-# text layout as Blitz lays it out (its parley, B0d); the faces are raea-sys-fonts'
+# text layout as Blitz lays it out (its parley, B0d); the faces are the fonts module's
 parley = { version = "=0.12.0", default-features = false, features = ["std"] }
 # an iframe's HTML parsed by Blitz
 blitz-html = "=0.3.0-beta.4"
+# a woff2 face decoded (fonts: the bundled faces and Google Fonts')
+wuff = "0.2"
+# bevy_text's glyph rasterizer, for its atlases (atlas.rs)
+swash = "=0.2.10"
+# a video's frame at a time on the CPU, for a canvas's drawImage (canvas)
+raea-io-media = { path = "../../io/media", default-features = false }
+# a canvas's bitmap (canvas): usvg parses svg and shapes text, resvg draws over tiny-skia
+usvg = { version = "=0.48.1", default-features = false, features = ["text"] }
+resvg = { version = "=0.48.1", default-features = false, features = ["text"] }
+tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
+# which file of a family split by unicode-range has a glyph (subsets.rs), and a character's advance at the weight asked
+# for (measure.rs: a variable face's HVAR)
+ttf-parser = { version = "0.25", default-features = false, features = ["std", "variable-fonts"] }
 
 [dev-dependencies]
 # a custom widget's scene, in widgets.rs's test
 anyrender = "=0.14.0"
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_core_pipeline", "bevy_log", "png", "bevy_window"] }
+
+# CoreText's fallback pick for a character no family in the list has (fonts.rs `coretext_fallback`), as Chrome takes
+# it on macOS; the versions fontique already uses
+[target.'cfg(target_vendor = "apple")'.dependencies]
+objc2-core-text = { version = "0.3.2", default-features = false, features = ["std", "CTFont", "CTFontDescriptor", "CTFontManager", "CTFontTraits", "objc2-core-graphics"] }
+# fonts.rs `coregraphics_tops`: where CoreGraphics draws a face's o and H at small sizes
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGBitmapContext", "CGColorSpace", "CGContext", "CGImage", "CGPath"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFData", "CFNumber", "CFString", "CFCGTypes"] }

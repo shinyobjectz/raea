@@ -59,7 +59,7 @@ fn main() {
     let image = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(W, H, TextureFormat::Rgba8UnormSrgb, None));
     let target = RenderTarget::Image(image.clone().into());
     let to = target.normalize(None).expect("the image's target");
-    let fonts = raea_sys_fonts::context(&raea_io_home::home().join("engine/core/fonts"));
+    let fonts = raea_sys_page::fonts::context(&raea_io_home::home().join("engine/core/fonts"));
     let (page, mut nodes) = raea_sys_page::open_doc(app.world_mut(), W, H, Some(fonts));
     let ops: Vec<raea_core_wire::Op> = serde_json::from_value(serde_json::json!([
         { "op": "create", "id": 1, "kind": "div", "props": { "style": { "width": "400px", "height": "300px", "background": "rgb(255, 255, 255)" } } },

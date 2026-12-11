@@ -1,4 +1,0 @@
-id: "raea-sys-fonts"
-language: "rust"
-layer: "library"
-tags: [systems, facility]

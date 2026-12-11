@@ -52,7 +52,7 @@ impl HtmlPage {
                 Err(e) => answer.err(e),
             });
         });
-        let root = host::mount(world, w, h, &code, &[format!("globalThis.__html = {globals};")], fonts.map(raea_sys_fonts::context))?;
+        let root = host::mount(world, w, h, &code, &[format!("globalThis.__html = {globals};")], fonts.map(raea_sys_page::fonts::context))?;
         host::place_videos_itself(page.app().world_mut(), root);
         page.show(root);
         let mut me = HtmlPage { page, root, probe: Probe::default(), videos: Videos::default(), bad: Default::default() };

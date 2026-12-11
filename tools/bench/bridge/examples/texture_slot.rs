@@ -44,7 +44,7 @@ fn main() {
         .add_plugins((raea_page::PagePlugin, WorldPagePlugin { size: (W, H), dir, fps: 30.0 }))
         .init_resource::<Shot>();
     // the App's own camera, on a render layer of its own (the composition's 3D doesn't see its cube), into texture 7
-    let view = raea_sys_image::offscreen::target(&mut app.world_mut().resource_mut::<Assets<Image>>(), 200, 150);
+    let view = raea_sys_page::image::offscreen::target(&mut app.world_mut().resource_mut::<Assets<Image>>(), 200, 150);
     let layer = RenderLayers::layer(9);
     app.world_mut().spawn((Camera3d::default(), Camera { order: -5, clear_color: ClearColorConfig::Custom(Color::srgb(0.0, 1.0, 0.0)), ..default() }, RenderTarget::Image(view.clone().into()), bevy::core_pipeline::tonemapping::Tonemapping::None, Transform::from_xyz(0.0, 0.0, 4.0).looking_at(Vec3::ZERO, Vec3::Y), layer.clone()));
     let cube = app.world_mut().resource_mut::<Assets<Mesh>>().add(Mesh::from(Cuboid::new(1.0, 1.0, 1.0)));

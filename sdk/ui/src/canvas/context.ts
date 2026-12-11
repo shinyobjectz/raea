@@ -72,7 +72,7 @@ export class CanvasRenderingContext2D_ {
   }
   private static uids = 0;
   private uid = ++CanvasRenderingContext2D_.uids;
-  /** The list as it is now, for this canvas drawn onto another (engine/systems/canvas's "canvas" op replays it there), with
+  /** The list as it is now, for this canvas drawn onto another (engine/systems/page/src/canvas's "canvas" op replays it there), with
    *  a key the host keeps its bitmap by: the list only grows within a generation, so the key names its contents. */
   _snapshot(): { key: string; w: number; h: number; ops: unknown[] } | null {
     const [w, h] = [this.canvas.width, this.canvas.height];
@@ -439,7 +439,7 @@ export class CanvasRenderingContext2D_ {
     else this.push(["image", src, ...s, this.state()]);
   }
   /** The bitmap's pixels in a rectangle: the list drawn on the host, now (the host call canvas.read, answered before it
-   *  returns; engine/systems/canvas replays it on the CPU, so nothing is read back from a GPU). */
+   *  returns; engine/systems/page/src/canvas replays it on the CPU, so nothing is read back from a GPU). */
   getImageData(sx: number, sy: number, sw: number, sh: number) {
     [sx, sy, sw, sh] = [sx, sy, sw, sh].map((n) => Math.trunc(Number(n)));
     if (!sw || !sh || [sw, sh].some((n) => !Number.isFinite(n))) throw new DOMException(`Failed to execute 'getImageData' on 'CanvasRenderingContext2D': The source ${sw ? "height" : "width"} is 0.`, "IndexSizeError");

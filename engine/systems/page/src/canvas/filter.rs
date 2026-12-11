@@ -6,7 +6,7 @@
 use serde_json::Value;
 use tiny_skia as sk;
 
-use crate::paint::{blur, color_of};
+use crate::canvas::paint::{blur, color_of};
 
 /// `pm` (a call's layer, premultiplied) through `list`, each function in turn.
 pub(crate) fn apply(pm: &mut sk::Pixmap, list: &[Value]) {

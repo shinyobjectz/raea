@@ -22,7 +22,7 @@ function hostMetrics(font: unknown, text: string, align: string, baseline: strin
  *  and textBaseline put it at. */
 export function measure(font: string | Shaped, text: string, align = "left", baseline = "alphabetic") {
   const f: Shaped = typeof font === "string" ? parseFont(font)! : font;
-  // the host shapes the spacing in (engine/systems/canvas measure.rs)
+  // the host shapes the spacing in (engine/systems/page/src/canvas measure.rs)
   const shaped = hostMetrics(f, text, align, baseline);
   if (shaped) return shaped;
   const fam = f.family.replace(/["']/g, "").split(",")[0].trim().toLowerCase();
@@ -37,7 +37,7 @@ export function measure(font: string | Shaped, text: string, align = "left", bas
   return { width: w, actualBoundingBoxLeft: 0, actualBoundingBoxRight: w, fontBoundingBoxAscent: f.size * 0.8, fontBoundingBoxDescent: f.size * 0.2, actualBoundingBoxAscent: f.size * 0.7, actualBoundingBoxDescent: 0 };
 }
 
-/** Each character's advance (a fraction of the size) in a font, as the host draws it (canvas.advances, engine/systems/canvas
+/** Each character's advance (a fraction of the size) in a font, as the host draws it (canvas.advances, engine/systems/page/src/canvas
  *  measure.rs): asked once per character the font's own family has; one another family stood in for is asked again, so a
  *  face loaded later takes over. Undefined where there's no host to ask. */
 const ADVANCES = new Map<string, Map<string, number>>();

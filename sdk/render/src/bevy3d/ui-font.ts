@@ -32,7 +32,7 @@ export function fontCss(who: string, font: FontSource | undefined): { family: st
   // (a face without a character falls to the script's fallback, as bevy_text's does, not to CSS's serif: blitz takes
   // "raea-bevy fallback" to say so)
   if (typeof font === "object" && font && "Family" in font && typeof font.Family === "string" && font.Family !== "") return { family: `${JSON.stringify(font.Family)}, "raea-bevy fallback"`, face: "" };
-  // (fontique's own family for it, as Bevy resolves it, which raea registers as "raea-bevy <generic>" (raea-sys-fonts
+  // (fontique's own family for it, as Bevy resolves it, which raea registers as "raea-bevy <generic>" (raea_sys_page::fonts
   // bevy_generics.rs); a page's own CSS generic is Chrome's. Emoji is the page's own.)
   if (typeof font === "object" && font && "Generic" in font && GENERIC[font.Generic]) {
     const css = GENERIC[font.Generic];

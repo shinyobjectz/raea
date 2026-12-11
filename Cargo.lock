@@ -14234,8 +14234,6 @@ dependencies = [
  "raea-render",
  "raea-runtime-page",
  "raea-runtime-react",
- "raea-sys-fonts",
- "raea-sys-image",
  "raea-sys-page",
  "serde_json",
  "winit",
@@ -14718,9 +14716,6 @@ dependencies = [
  "raea-native",
  "raea-runtime-bundle",
  "raea-runtime-plugins",
- "raea-sys-canvas",
- "raea-sys-fonts",
- "raea-sys-image",
  "raea-sys-layers",
  "raea-sys-page",
  "serde",
@@ -14763,7 +14758,6 @@ dependencies = [
  "raea-runtime-sound",
  "raea-runtime-view",
  "raea-sys-a11y",
- "raea-sys-fonts",
  "raea-sys-mix",
  "raea-sys-page",
  "raea-sys-tweak",
@@ -15011,11 +15005,10 @@ dependencies = [
  "raea-runtime-plugins",
  "raea-runtime-wear",
  "raea-sys-bake",
- "raea-sys-canvas",
- "raea-sys-fonts",
  "raea-sys-grab",
  "raea-sys-mix",
  "raea-sys-ml",
+ "raea-sys-page",
  "raea-sys-speech",
  "serde_json",
 ]
@@ -15150,9 +15143,7 @@ dependencies = [
  "raea-runtime-bundle",
  "raea-runtime-react",
  "raea-runtime-view",
- "raea-sys-fonts",
  "raea-sys-frame",
- "raea-sys-image",
  "raea-sys-page",
  "raea-sys-screen",
  "raea-sys-shader",
@@ -15408,21 +15399,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-canvas"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "bevy",
- "raea-io-media",
- "raea-io-net",
- "resvg 0.48.1",
- "serde_json",
- "tiny-skia 0.12.0",
- "ttf-parser",
- "usvg 0.48.1",
-]
-
-[[package]]
 name = "raea-sys-columns"
 version = "0.1.0"
 dependencies = [
@@ -15601,23 +15577,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-fonts"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-dom",
- "blitz-traits",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-core-text",
- "parley",
- "raea-io-net",
- "serde_json",
- "swash",
- "wuff",
-]
-
-[[package]]
 name = "raea-sys-footage"
 version = "0.1.0"
 dependencies = [
@@ -15696,13 +15655,6 @@ dependencies = [
  "raea-core-program",
  "raea-sys-fog",
  "raea-sys-frame",
-]
-
-[[package]]
-name = "raea-sys-image"
-version = "0.1.0"
-dependencies = [
- "bevy",
 ]
 
 [[package]]
@@ -15919,22 +15871,29 @@ dependencies = [
  "blitz-traits",
  "color",
  "dunce",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-text",
  "parley",
  "percent-encoding",
  "raea-core-facts",
  "raea-core-wire",
  "raea-gpu-device",
+ "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
- "raea-sys-canvas",
  "raea-sys-filters",
- "raea-sys-fonts",
- "raea-sys-image",
+ "resvg 0.48.1",
  "serde_json",
  "stylo",
+ "swash",
+ "tiny-skia 0.12.0",
+ "ttf-parser",
  "url",
+ "usvg 0.48.1",
  "vello",
  "wgpu",
+ "wuff",
 ]
 
 [[package]]

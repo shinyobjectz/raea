@@ -31,7 +31,6 @@ raea-sys-page = { path = "../../../systems/page" }
 raea-io-os = { path = "../../../io/os" }
 # raea's settings file (~/.raea/env): the window's perf switches, set where the app's window has no shell (main.rs)
 raea-io-home = { path = "../../../io/home" }
-raea-sys-fonts = { path = "../../../systems/fonts" }
 # the page's video and audio decoded by the platform (VideoToolbox, AudioToolbox through AVFoundation), as the legacy app
 # had them: raea-page takes raea-io-media without a backend (its js module too), and only this feature gives it one
 raea-io-media = { path = "../../../io/media", default-features = false, features = ["apple"] }

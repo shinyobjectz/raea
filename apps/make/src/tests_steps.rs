@@ -144,7 +144,7 @@ fn a_shot_frames_its_start_middle_and_end() {
     assert_eq!(crate::shots::frames_of(&m.shots[0]), vec![0, 59, 119]);
     assert_eq!(crate::shots::frames_of(&m.shots[1]), vec![0]);
     assert_eq!(crate::shots::frames_of(&m.shots[2]), vec![0, 23, 47]);
-    assert!((raea_core_review::fov_of_lens(50.0) - 26.99).abs() < 0.01);
+    assert!((raea_core_scene::review::fov_of_lens(50.0) - 26.99).abs() < 0.01);
     // a shot with no composition can't be framed, and says what's needed
     let d = dir("framing");
     assert!(crate::shots::framing(&d, &m, &["hold".to_string()], &d).unwrap_err().contains("no composition"));

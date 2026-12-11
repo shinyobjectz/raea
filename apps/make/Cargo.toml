@@ -14,7 +14,7 @@ raea-core-brief = { path = "../../engine/core/brief" }
 # the folder a project lives in
 raea-core-facts = { path = "../../engine/core/facts" }
 # a lens's field of view (MK15's lens chart), as the review sheets work it out
-raea-core-review = { path = "../../engine/core/review" }
+raea-core-scene = { path = "../../engine/core/scene" }
 # the contact sheets: tiles composited, labels drawn in the system's fonts
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 resvg = { version = "=0.48.1", default-features = false, features = ["text", "system-fonts"] }

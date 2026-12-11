@@ -30,6 +30,7 @@ raea-io-media = { path = "../../io/media", default-features = false, features = 
 # render -o OUT.mov --alpha: the transparent movie (docs/capcut.feature CC1)
 raea-io-alpha = { path = "../../io/alpha" }
 raea-core-program = { path = "../../core/program" }
+# --review: the fixed cameras (its review), and the scene's parts
 raea-core-scene = { path = "../../core/scene" }
 raea-runtime-scene = { path = "../scene" }
 raea-sys-contact = { path = "../../systems/contact" }
@@ -42,8 +43,6 @@ raea-core-facts = { path = "../../core/facts" }
 raea-sys-light-meter = { path = "../../systems/light-meter" }
 # --clay: every standard surface grey (its clay switch)
 raea-runtime-scene3d = { path = "../scene3d" }
-# --review: the fixed cameras
-raea-core-review = { path = "../../core/review" }
 # render --review's tiles and sheets
 raea-runtime-review = { path = "../review" }
 raea-sys-mix = { path = "../../systems/mix" }

@@ -7,7 +7,7 @@
 use std::sync::{Arc, OnceLock};
 
 use bevy::math::Mat4;
-use raea_core_scene::Item;
+use crate::Item;
 use serde_json::{Map, Value, json};
 
 pub const VIEWS: [&str; 6] = ["hero", "front", "right", "top", "iso", "low"];

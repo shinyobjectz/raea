@@ -14009,7 +14009,7 @@ dependencies = [
  "image",
  "raea-core-brief",
  "raea-core-facts",
- "raea-core-review",
+ "raea-core-scene",
  "raea-zoo",
  "resvg 0.48.1",
  "serde_json",
@@ -14547,26 +14547,8 @@ name = "raea-core-k"
 version = "0.1.0"
 
 [[package]]
-name = "raea-core-modelbox"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-scene",
- "serde_json",
-]
-
-[[package]]
 name = "raea-core-program"
 version = "0.1.0"
-
-[[package]]
-name = "raea-core-review"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-scene",
- "serde_json",
-]
 
 [[package]]
 name = "raea-core-scene"
@@ -14603,13 +14585,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "raea-core-zfight"
-version = "0.1.0"
-dependencies = [
- "bevy",
 ]
 
 [[package]]
@@ -15552,7 +15527,6 @@ dependencies = [
  "image",
  "raea-core-facts",
  "raea-core-program",
- "raea-core-review",
  "raea-core-scene",
  "raea-gpu-device",
  "raea-io-alpha",
@@ -15813,7 +15787,7 @@ version = "0.1.0"
 dependencies = [
  "image",
  "raea-core-facts",
- "raea-core-review",
+ "raea-core-scene",
  "raea-sys-light-meter",
  "serde_json",
 ]
@@ -15824,7 +15798,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-core-program",
- "raea-core-review",
  "raea-core-scene",
  "raea-runtime-kinds",
  "raea-runtime-look",
@@ -16158,10 +16131,8 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-core-facts",
- "raea-core-modelbox",
  "raea-core-scene",
  "raea-core-shape",
- "raea-core-zfight",
  "raea-io-trace",
  "serde_json",
 ]

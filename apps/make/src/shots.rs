@@ -1,7 +1,7 @@
 //! Blocking a shot list (docs/goal.feature MK15): `raea make framing` renders each shot's first, middle and last
 //! frame and puts them on one sheet, a row a shot, each stamped with its name and time, so the person sees every shot's
 //! start and end at once; `raea make lenschart SHOT` renders a shot's first frame at 18, 24, 35, 50, 85 and 135 mm
-//! (RAEA_LENS, engine/core/review) to choose its lens before it's moved.
+//! (RAEA_LENS, engine/core/scene/src/review) to choose its lens before it's moved.
 
 use std::path::{Path, PathBuf};
 
@@ -94,7 +94,7 @@ pub fn lenschart(dir: &Path, m: &Goal, name: &str, out: &Path) -> Result<String,
     for mm in LENSES {
         let png = work.join(format!("{mm}mm.png"));
         raea(&["render".into(), tsx.display().to_string(), "-o".into(), png.display().to_string(), "--frame".into(), "0".into()], &[("RAEA_LENS", mm.to_string())])?;
-        tiles.push(Tile { img: png, label: format!("{mm} mm ({:.0}° vertical)", raea_core_review::fov_of_lens(mm as f64)) });
+        tiles.push(Tile { img: png, label: format!("{mm} mm ({:.0}° vertical)", raea_core_scene::review::fov_of_lens(mm as f64)) });
     }
     let rows: Vec<Vec<Tile>> = {
         let mut it = tiles.into_iter();

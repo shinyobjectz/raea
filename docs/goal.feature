@@ -37,7 +37,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
   Background:
     Given raea's scene loop as advice (skills/raea/3d/scenes.md, from the 11-06 research): brief, routing,
       build big to small, `raea render --review` (hero, front, right, top, iso and low cameras in colour and clay;
-      engine/core/review), `raea judge` (frozen rubric; clef, kimi or claude; pass, done, stall in code; apps/judge),
+      engine/core/scene/src/review), `raea judge` (frozen rubric; clef, kimi or claude; pass, done, stall in code; apps/judge),
       `raea scene lint` (raea-sys-contact) and `raea gen check`
     And `raea ask` (docs/ask.feature): typed clef questions with a ledger that calibrates each question on labels
     And the raea plugin's hooks (skills/hooks/hooks.json -> `raea hook claude`, apps/check hook.rs), whose Stop

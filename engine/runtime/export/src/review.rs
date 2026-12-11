@@ -1,13 +1,13 @@
 //! `raea render EDIT.tsx --review DIR [--frame N]`: the same fixed cameras every round, in colour and in clay. The
 //! cameras come from the frame's parts (scene lint's boxes; ground slabs and other flat, wide parts left out): hero
 //! (the scene's own camera), front (+z looking -z), right, top, iso, and low (0.3 m off the floor, for feet and
-//! floaters); an interior (a ceiling over the plan) gets the same views from inside, under the ceiling. Each is rendered by a child raea with RAEA_CAMERA (raea-core-review, which also places the cameras) and, for clay, RAEA_CLAY
+//! floaters); an interior (a ceiling over the plan) gets the same views from inside, under the ceiling. Each is rendered by a child raea with RAEA_CAMERA (raea_core_scene::review, which also places the cameras) and, for clay, RAEA_CLAY
 //! (engine/runtime/scene3d's clay.rs). The tiles are stitched into DIR/colour.png and DIR/clay.png, and DIR/review.json gives
 //! the cameras, each tile's place on the sheets and its exposure, and what the exposure found.
 
 use super::*;
 use crate::scene::items;
-use raea_core_review::{boxes_of, cameras, ceiling, inside, parts_box, whole};
+use raea_core_scene::review::{boxes_of, cameras, ceiling, inside, parts_box, whole};
 
 pub fn review(args: &[String], dir_out: &Path) -> R<String> {
     let tsx = dunce::canonicalize(&PathBuf::from(&args[1])).map_err(|e| format!("{}: {e}", args[1]))?;

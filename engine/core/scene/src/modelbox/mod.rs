@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use bevy::math::Vec3;
 use serde_json::{Value, json};
 
-use raea_core_scene::{gltf_tris, local};
+use crate::{gltf_tris, local};
 
 /// Each glTF file's triangles, read once until [`forget`]
 static CACHE: OnceLock<Mutex<HashMap<String, Result<Arc<Vec<Vec3>>, String>>>> = OnceLock::new();

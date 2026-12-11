@@ -374,7 +374,7 @@ pub fn lint_with(now: &[Item], next: &[Item], clips: bool) -> (Vec<Value>, usize
             if parts[j].excused || parts[j].moving || !near(&parts[i], &parts[j]) {
                 continue;
             }
-            let over = raea_core_zfight::sorted(&parts[i].tris, Some(&parts[j].tris));
+            let over = raea_core_scene::zfight::sorted(&parts[i].tris, Some(&parts[j].tris));
             if let Some((n, area, at)) = over.fight {
                 let level = if area >= 1e-4 { "error" } else { "warning" };
                 if level == "error" {
@@ -390,7 +390,7 @@ pub fn lint_with(now: &[Item], next: &[Item], clips: bool) -> (Vec<Value>, usize
                     "says": format!("{} and {} both hold the same {n} face{} ({:.1} cm², most at [{:.3}, {:.3}, {:.3}]): nothing to see where they look alike; take them out of one", parts[i].label, parts[j].label, if n == 1 { "" } else { "s" }, area * 1e4, at.x, at.y, at.z)}));
             }
         }
-        let inside = raea_core_zfight::sorted(&parts[i].tris, None);
+        let inside = raea_core_scene::zfight::sorted(&parts[i].tris, None);
         if let Some((n, area, at)) = inside.fight {
             out.push(json!({"part": parts[i].label, "check": "zfight", "level": "warning", "faces": n, "area": (area * 1e6).round() / 1e6, "at": [at.x, at.y, at.z], "spots": spots(&inside.spots),
                 "says": format!("{} has faces doubled in one plane inside it ({n} pair{}, {:.1} cm² shared): they flicker where they show; delete the doubles (raea gen check -o)", parts[i].label, if n == 1 { "" } else { "s" }, area * 1e4)}));

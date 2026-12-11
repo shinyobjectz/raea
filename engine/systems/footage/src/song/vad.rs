@@ -21,7 +21,7 @@ pub struct Vad(Session);
 
 impl Vad {
     pub fn load() -> Result<Vad, String> {
-        let s = (|| -> ort::Result<Session> { crate::onnx::session("silero-vad", model_path()) })().map_err(|e| format!("silero vad: {e}"))?;
+        let s = (|| -> ort::Result<Session> { super::onnx::session("silero-vad", model_path()) })().map_err(|e| format!("silero vad: {e}"))?;
         Ok(Vad(s))
     }
 

@@ -16,7 +16,7 @@ pub struct TransNet(Session);
 
 impl TransNet {
     pub fn load() -> Result<TransNet, String> {
-        let s = (|| -> ort::Result<Session> { crate::onnx::session("transnet", model_path()) })().map_err(|e| format!("transnetv2: {e}"))?;
+        let s = (|| -> ort::Result<Session> { super::onnx::session("transnet", model_path()) })().map_err(|e| format!("transnetv2: {e}"))?;
         Ok(TransNet(s))
     }
 

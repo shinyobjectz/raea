@@ -37,7 +37,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
 
   Background:
     Given the readers raea has: footage perception (engine/systems/footage), Fingerprint's columns (engine/systems/columns: SigLIP 2,
-      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/song), OCR,
+      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/footage song), OCR,
       Depth Anything 3, and raea check's one decode of the picture (raea-app-check-read once.rs)
     And Fingerprint's fingerprint.ts (`about`, `extends`, `applies`, axes, encoder pins), its profiles (FP6e: ranges by
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)

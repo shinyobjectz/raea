@@ -4,7 +4,7 @@
 faces, the subject, on-screen text, speech, music and silence, camera motion, and the person's performance over time.
 It writes a fact sheet (`facts.json`) beside the footage, and on request mattes and object tracks.
 
-It stands on two crates beside it: [`engine/systems/vision/`](../vision) (Apple Vision and Core ML models, the same Vision
-trait on open models in its perceive module, and its layout module: a frame's layout, the framing coach, legibility) and
-[`engine/systems/song/`](../song) (beats, stems, speech and cuts through ONNX models). The `raea-perceive` command
-([`tools/perceive/`](../../../tools/perceive)) runs each part from a shell.
+It stands on [`engine/systems/vision/`](../vision) beside it (Apple Vision and Core ML models, the same Vision trait on
+open models in its perceive module, and its layout module: a frame's layout, the framing coach, legibility). Its sound
+and cuts are heard and seen through ONNX models in its own song module (beats, stems, speech and shot cuts). The
+`raea-perceive` command ([`tools/perceive/`](../../../tools/perceive)) runs each part from a shell.

@@ -1,4 +1,0 @@
-id: "raea-sys-song"
-language: "rust"
-layer: "library"
-tags: [systems, facility]

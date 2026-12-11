@@ -147,7 +147,7 @@ pub struct Demucs(Session);
 
 impl Demucs {
     pub fn load() -> Result<Demucs, String> {
-        let s = (|| -> ort::Result<Session> { crate::onnx::session("htdemucs", model_path()) })().map_err(|e| format!("htdemucs: {e}"))?;
+        let s = (|| -> ort::Result<Session> { super::onnx::session("htdemucs", model_path()) })().map_err(|e| format!("htdemucs: {e}"))?;
         Ok(Demucs(s))
     }
 

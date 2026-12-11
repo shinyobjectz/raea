@@ -19,7 +19,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::beatthis;
+use super::beatthis;
 
 mod analyse;
 

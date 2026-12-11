@@ -168,7 +168,7 @@ Feature: raea, the behaviour of its API
       Given a music-led piece: it is mapped first (`raea song FILE --plot`), the plot checked by eye, and every
         cut, slam and move timed from the map's beats, downbeats and events, never from a constant BPM
       Then `raea song FILE [-o OUT.song.json] [--srt S.srt|none] [--plot OUT.png]` writes a song map (raea-perceive
-        song, engine/systems/song/src/song/): beats, downbeats and bars from Beat This!, each moved below the 20 ms frame grid
+        song, engine/systems/footage/src/song/song/): beats, downbeats and bars from Beat This!, each moved below the 20 ms frame grid
         to the vertex of the parabola through its logit and its neighbours; tempo the slope of a line fitted through the
         downbeats against their bar count, over the beats per bar (never a median of quantised gaps); per beat, 0..1 over the song,
         loudness, onsets, brightness, low end, high band and a combined energy; sections from the file's `[Section]`

@@ -155,7 +155,7 @@ pub struct BeatThis(Session);
 
 impl BeatThis {
     pub fn load() -> Result<BeatThis, String> {
-        let s = (|| -> ort::Result<Session> { crate::onnx::session("beatthis", model_path()) })().map_err(|e| format!("beat this: {e}"))?;
+        let s = (|| -> ort::Result<Session> { super::onnx::session("beatthis", model_path()) })().map_err(|e| format!("beat this: {e}"))?;
         Ok(BeatThis(s))
     }
 

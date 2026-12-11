@@ -14912,7 +14912,6 @@ dependencies = [
  "image",
  "raea-io-media",
  "raea-sys-footage",
- "raea-sys-song",
  "raea-sys-vision",
  "serde_json",
 ]
@@ -16029,11 +16028,14 @@ dependencies = [
 name = "raea-sys-footage"
 version = "0.1.0"
 dependencies = [
+ "deep_filter",
  "dunce",
  "image",
+ "ndarray 0.15.6",
+ "ort",
  "raea-io-home",
  "raea-io-media",
- "raea-sys-song",
+ "raea-io-trace",
  "raea-sys-vision",
  "serde",
  "serde_json",
@@ -16504,20 +16506,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-core-program",
-]
-
-[[package]]
-name = "raea-sys-song"
-version = "0.1.0"
-dependencies = [
- "deep_filter",
- "ndarray 0.15.6",
- "ort",
- "raea-io-home",
- "raea-io-media",
- "raea-io-trace",
- "raea-sys-vision",
- "serde_json",
 ]
 
 [[package]]

@@ -62,6 +62,7 @@ jobs:
         with:
           submodules: true
           lfs: false
+      # (the tools with cargo's record of them, so cargo install skips a tool already at its pinned version)
       - name: cargo's downloads, tools and build folder, kept on the runner's cache volume
         if: startsWith(runner.name, 'nsc-')
         uses: namespacelabs/nscloud-cache-action@v1
@@ -71,6 +72,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ~/.cargo/bin
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
       # every tool .prototools pins (moon, Bun, Node), installed by proto
       - uses: moonrepo/setup-toolchain@v0
         with:

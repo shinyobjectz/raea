@@ -157,11 +157,8 @@ pub fn restart_pathtracer(world: &mut World) {
 
 /// The path-traced samples a frame takes (<Pathtracer samples>, RAEA_LIGHT_SPP), its accumulation started again when
 /// it's more than one, so the frame before isn't in it
-/// The updates a render takes at a run's first frame before keeping one, so raea GI's world cache starts it learned
-/// (raea_sys_rt::gi::warm_updates; 0 without raea GI)
-pub fn gi_warm_updates() -> usize {
-    raea_sys_rt::gi::warm_updates()
-}
+/// raea GI's world cache, for the engine's draw: the updates it takes to warm after a load or a cut (gi::take_warm)
+pub use raea_sys_rt::gi;
 
 pub fn fresh_samples(world: &mut World) -> u32 {
     let spp = raea_sys_rt::pathtracer::samples(world);
@@ -179,5 +176,8 @@ pub fn cut(world: &mut World) {
     }
     for mut p in world.query::<&mut bevy::solari::pathtracer::Pathtracer>().iter_mut(world) {
         p.reset = true;
+    }
+    if let Some(mut w) = world.get_resource_mut::<raea_sys_rt::gi::Warm>() {
+        w.0 = true;
     }
 }

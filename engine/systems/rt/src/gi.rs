@@ -56,18 +56,30 @@ pub fn on() -> bool {
     matches!(std::env::var("RAEA_GI").as_deref(), Ok("1"))
 }
 
-/// The updates a render takes at the first frame of each run (its load, a cut) before it keeps one, so the world cache
-/// starts the shot learned: cold, the trailer room's glossy desk top darkened over its first 40-90 frames as the cache
-/// learned the room, which the held check counted as boiling (worst square 7.8%) and still settling. 0 without raea GI.
-pub fn warm_updates() -> usize {
-    if on() { WARM_UPDATES } else { 0 }
-}
+/// Whether a render's next drawn frame takes WARM_UPDATES more updates at its clock before it's kept, so the world
+/// cache starts the shot learned: set at load and on a cut (raea-render-raytrace's `cut`). Cold, the trailer room's
+/// glossy desk top darkened over its first 40-90 held frames as the cells learned how open they are to the sky, which
+/// the held check counted as boiling (worst square 7.8%) and still settling.
+#[derive(Resource)]
+pub struct Warm(pub bool);
 const WARM_UPDATES: usize = 64;
+
+/// The updates this draw takes to warm the world cache: WARM_UPDATES once after a load or a cut, else 0
+pub fn take_warm(world: &mut World) -> usize {
+    match world.get_resource_mut::<Warm>() {
+        Some(mut w) if w.0 => {
+            w.0 = false;
+            WARM_UPDATES
+        }
+        _ => 0,
+    }
+}
 
 pub fn install(app: &mut App) {
     if !on() {
         return;
     }
+    app.insert_resource(Warm(true));
     bevy::shader::load_shader_library!(app, "cache.wesl");
     bevy::asset::embedded_asset!(app, "compact.wesl");
     // a library too: raea-sys-gi's screen probes trace with its functions (first_hit, irradiance_at, sky_radiance)

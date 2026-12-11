@@ -98,7 +98,7 @@ impl Host {
             }
             Step::Key(k) => self.send(json!({"type": "key", "key": k, "mods": []}))?,
             Step::Frames(n) => return Ok(*n),
-            // queued in the page host's raea-io-os for the app's next pick, save or dialog
+            // queued in the page host's raea-io-host's os for the app's next pick, save or dialog
             Step::Os(v) => {
                 call(self.port, "page.os", v.clone(), Duration::from_secs(10))?;
             }

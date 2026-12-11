@@ -1,4 +1,0 @@
-id: "raea-io-os"
-language: "rust"
-layer: "library"
-tags: [io]

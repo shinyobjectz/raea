@@ -1,11 +1,11 @@
-//! T2b and T2d (docs/targets.feature): the page host answers engine/io/net's recorded calls (calls/serve.rs) (a fetch, storage set and
-//! get, a socket's open, send and close) and engine/io/os's (os.open, the clipboard, files picked and saved, dialogs;
+//! T2b and T2d (docs/targets.feature): the page host answers engine/io/host's recorded calls (calls/serve.rs) (a fetch, storage set and
+//! get, a socket's open, send and close) and engine/io/host's os (os.open, the clipboard, files picked and saved, dialogs;
 //! headless, the answers queued) with the recorded answers, as engine/runtime/rune's tests/net.rs checks the native host does.
 use std::time::{Duration, Instant};
 
 use bevy::prelude::*;
-use raea_io_net::calls::serve;
-use raea_io_os::recorded;
+use raea_io_host::calls::serve;
+use raea_io_host::os::recorded;
 use raea_page::dom::host::{self, HostStepPlugin, PageAsks};
 use raea_sys_page::{Docs, PageClock, PageSystems};
 

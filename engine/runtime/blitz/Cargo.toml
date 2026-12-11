@@ -42,15 +42,15 @@ blitz-traits = "=0.3.0-beta.4"
 # keys as Blitz takes them (host.rs WindowInput: a window's KeyboardInput as DOM keys and codes), blitz-traits' own
 keyboard-types = "0.8"
 raea-io-trace = { path = "../../io/trace" }
-# calls: the net.* calls, answered as the native target answers them (docs/targets.feature T2a)
-raea-io-net = { path = "../../io/net", features = ["ws", "calls"] }
-# os.open, the clipboard, files and dialogs, answered as the native target answers them (docs/targets.feature T2d)
-raea-io-os = { path = "../../io/os" }
+raea-io-net = { path = "../../io/net" }
+# calls: the net.* calls (docs/targets.feature T2a), and os: os.open, the clipboard, files and dialogs (T2d), answered as
+# the native target answers them
+raea-io-host = { path = "../../io/host", features = ["os", "calls"] }
 # the world API: BRP's methods run in-process, watched reads (shared with every raea runtime)
 raea-bevy-world = { path = "../bevy-world" }
 serde = { version = "1", features = ["derive"] }
 # the JS engine (V8)
-raea-native = { path = "../native", default-features = false }
+raea-native = { path = "../native", default-features = false, features = ["shell"] }
 # a playing video's or audio's sound out of the device (src/js/media_sound.rs), the cpal the mixer and the legacy app use
 cpal = "0.15"
 # webaudio's samples across the wire

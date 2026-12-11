@@ -10,7 +10,7 @@
 //! - [`PageFonts`]: the font collection (B0d's: one a process, shared with bevy_text). A document given faces of its
 //!   own keeps them.
 //! - [`PageShell`]: the shell provider, which holds the clipboard a text field's Cmd+C, Cmd+X and Cmd+V use. Blitz's
-//!   default has none (a paste inserted nothing); raea-page-host inserts one on raea-io-os's clipboard.
+//!   default has none (a paste inserted nothing); raea-page-host inserts one on raea-io-host's clipboard.
 //!
 //! Each takes effect for the documents made after it's inserted; a document already open keeps what it was made with,
 //! as a Blitz document does.

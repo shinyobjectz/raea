@@ -14498,6 +14498,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "raea-io-host"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "base64 0.22.1",
+ "dunce",
+ "flate2",
+ "htmd",
+ "opener",
+ "pollster 0.4.0",
+ "raea-core-wire",
+ "raea-io-home",
+ "raea-io-net",
+ "rfd",
+ "rusqlite",
+ "serde_json",
+ "sha2 0.10.9",
+ "tar",
+ "tungstenite",
+ "url",
+]
+
+[[package]]
 name = "raea-io-media"
 version = "0.1.0"
 dependencies = [
@@ -14532,7 +14555,6 @@ name = "raea-io-net"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "raea-core-wire",
  "raea-io-home",
  "serde_json",
  "tungstenite",
@@ -14562,35 +14584,6 @@ dependencies = [
  "sha2 0.10.9",
  "tar",
  "tokio",
-]
-
-[[package]]
-name = "raea-io-os"
-version = "0.1.0"
-dependencies = [
- "arboard",
- "base64 0.22.1",
- "opener",
- "pollster 0.4.0",
- "rfd",
- "serde_json",
-]
-
-[[package]]
-name = "raea-io-shell"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "flate2",
- "htmd",
- "raea-core-wire",
- "raea-io-home",
- "raea-io-net",
- "rusqlite",
- "serde_json",
- "sha2 0.10.9",
- "tar",
- "url",
 ]
 
 [[package]]
@@ -14639,7 +14632,7 @@ dependencies = [
  "libc",
  "raea-core-wire",
  "raea-io-home",
- "raea-io-shell",
+ "raea-io-host",
  "raea-io-trace",
  "serde_json",
  "sha1 0.10.7",
@@ -14674,9 +14667,9 @@ dependencies = [
  "raea-core-wire",
  "raea-gpu-device",
  "raea-io-home",
+ "raea-io-host",
  "raea-io-media",
  "raea-io-net",
- "raea-io-os",
  "raea-io-trace",
  "raea-native",
  "raea-runtime-bundle",
@@ -14710,9 +14703,8 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "raea-gpu-device",
  "raea-io-home",
+ "raea-io-host",
  "raea-io-media",
- "raea-io-net",
- "raea-io-os",
  "raea-io-trace",
  "raea-page",
  "raea-rune-slots",
@@ -14858,8 +14850,7 @@ dependencies = [
  "bevy",
  "png 0.18.1",
  "raea-core-wire",
- "raea-io-net",
- "raea-io-os",
+ "raea-io-host",
  "raea-native",
  "raea-rune-bevy",
  "raea-rune-page",

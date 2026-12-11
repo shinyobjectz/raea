@@ -35,7 +35,7 @@ Its backend is `src/v8host.rs`.
   its memory-pressure notification, is a full collection, not a page release, so calling it every few seconds would
   be a different (and costlier) thing under the old name; the steps went instead. The heap log (`RAEA_INSPECT`,
   `RAEA_JS_HEAP_S`) stays, on V8's heap statistics.
-- The iOS target: `tools/bench/rerender/ios`, the `target_os = "ios"` branches in `engine/io/os`, `engine/io/trace`
+- The iOS target: `tools/bench/rerender/ios`, the `target_os = "ios"` branches in `engine/io/host/src/os`, `engine/io/trace`
   and `engine/runtime/view`, the "ios" answer of raea-native's `host.platform`, and the iPhone in the CLI's help.
 - GodotJS's build scripts (`integrations/godot/tools/build`) now build GodotJS's V8 backend (no engine flag) in place of its
   JavaScriptCore and QuickJS-ng builds, and `raea setup godot` falls back to GodotJS's V8 editors. No V8 editor has
@@ -53,7 +53,7 @@ crates. It needs:
 1. a JS engine an iOS app may ship: V8 built jitless (V8's `--jitless` mode, interpreter only), or the system's
    JavaScriptCore behind the same `JsEngine` trait, in that base's own crate;
 2. a measured case that the base is worth it: an iOS user or customer, and render times on a phone;
-3. the iOS answers in `engine/io/os` (no dialogs, headless always) restored in that base, not as `cfg` branches in the
+3. the iOS answers in `engine/io/host/src/os` (no dialogs, headless always) restored in that base, not as `cfg` branches in the
    shared crate;
 4. a bench on a device, as `tools/bench/rerender/ios` was, run in CI or on a schedule.
 

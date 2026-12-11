@@ -11,11 +11,9 @@ rune.workspace = true
 raea-core-wire = { path = "../../core/wire" }
 # the app's JS against its page (js/: a bundled TSX app run on the engine, its op batches, asks and host calls)
 raea-native = { path = "../native", default-features = false }
-# the net.* host calls, answered as the web target answers them (docs/targets.feature T2a)
-raea-io-net = { path = "../../io/net", features = ["calls"] }
-# os.open, the clipboard, files and dialogs, answered as the web target answers them (js/), and the check's scripted
-# system calls (script.rs), headless (T2d)
-raea-io-os = { path = "../../io/os" }
+# the net.* host calls (docs/targets.feature T2a), and os.open, the clipboard, files and dialogs (js/) with the check's
+# scripted system calls (script.rs), headless (T2d), answered as the web target answers them
+raea-io-host = { path = "../../io/host", features = ["os", "calls"] }
 # the page: its tree, styles, media and fonts, and its look as the check reads it
 raea-rune-page = { path = "page" }
 # the app drawn by Bevy (docs/targets.feature T6c): a Bevy window with the tree as a layer on its device (on_bevy/window.rs),
@@ -34,5 +32,4 @@ bevy = ["dep:raea-rune-bevy", "dep:bevy"]
 # the tests bundle their apps as raea does (engine/runtime/bundle/lib app.rs), with nothing of Bevy in their tree
 raea-runtime-bundle-lib = { path = "../bundle/lib" }
 # T2b and T2d: the recorded net and system calls (tests/net.rs)
-raea-io-net = { path = "../../io/net", features = ["serve"] }
-raea-io-os = { path = "../../io/os", features = ["recorded"] }
+raea-io-host = { path = "../../io/host", features = ["serve", "recorded"] }

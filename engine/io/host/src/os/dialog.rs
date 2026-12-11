@@ -4,7 +4,7 @@
 use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult, MessageLevel};
 use serde_json::{Value, json};
 
-use crate::{Done, Scripted, headless, scripted};
+use super::{Done, Scripted, headless, scripted};
 
 pub(crate) fn message(args: &Value, done: Done) {
     let labels: Vec<String> = args["buttons"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();

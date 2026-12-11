@@ -10,7 +10,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
 
-use crate::{Done, Scripted, headless, scripted};
+use super::{Done, Scripted, headless, scripted};
 
 /// The most fs.read and fs.write move: 64 MB.
 pub const CAP: u64 = 64 << 20;

@@ -1,11 +1,11 @@
 //! T2b and T2d (docs/targets.feature): the native host answers net.* and the system calls as the page host does.
-//! engine/io/net's recorded calls (calls/serve.rs) (a fetch, storage set and get, a socket's open, send and close) and engine/io/os's (os.open,
+//! engine/io/host's recorded calls (calls/serve.rs) (a fetch, storage set and get, a socket's open, send and close) and engine/io/host's os (os.open,
 //! the clipboard, files picked and saved, dialogs; headless, the answers queued) made through this host's pump get the
 //! recorded answers; engine/runtime/blitz/host tests/net_calls.rs checks the web target against the same records.
 use std::time::{Duration, Instant};
 
-use raea_io_net::calls::serve;
-use raea_io_os::recorded;
+use raea_io_host::calls::serve;
+use raea_io_host::os::recorded;
 use raea_rune_host::js::App;
 
 /// `script` run until it logs its record.

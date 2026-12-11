@@ -39,7 +39,7 @@ raea-runtime-bake = { path = "../../engine/runtime/bake", features = ["modules"]
 raea-runtime-live = { path = "../../engine/runtime/live" }
 raea-core-alloc = { path = "../../engine/core/alloc" }
 raea-render = { path = "../../engine/runtime/render", default-features = false }
-raea-native = { path = "../../engine/runtime/native", default-features = false, features = ["modules"] }
+raea-native = { path = "../../engine/runtime/native", default-features = false, features = ["shell", "modules"] }
 raea-io-trace = { path = "../../engine/io/trace" }
 raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple"] }
 # npm packages for a project (`raea add|remove|install`): raea's own package manager

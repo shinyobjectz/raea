@@ -1,0 +1,50 @@
+[package]
+name = "raea-io-host"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "The host calls raea's targets answer, each part behind its feature: the system's (os: os.open, the clipboard, file and message dialogs; Bevy-free, scripted when headless), the page's net.* (calls: fetch, WebSockets, storage) and the agent shell's natives (shell: a project's files with undo, the network under a policy, SQLite, tar, gzip and HTML-to-markdown)"
+
+[features]
+# os/: the system's host calls both app targets answer (docs/targets.feature T2d)
+os = ["dep:pollster", "dep:opener", "dep:arboard", "dep:rfd"]
+# os/recorded.rs: T2d's recorded system calls, headless, for each target's test
+recorded = ["os"]
+# calls/: the net.* host calls both app targets answer (T2a), and the wire's host event a socket's news comes back as
+calls = ["dep:raea-io-net", "raea-io-net/ws"]
+# calls/serve.rs: T2b's recorded calls and the local servers they're made against, for each target's test
+serve = ["calls", "dep:tungstenite"]
+# shell/: the agent shell's natives, which raea-native seeds its registry with
+shell = ["dep:raea-io-home", "dep:dunce", "dep:sha2", "dep:flate2", "dep:rusqlite", "dep:htmd", "dep:tar"]
+# shell/net.rs: the shell's network, plain HTTP(S) under a policy, through raea-io-net; an exported game's player goes without
+shell-net = ["shell", "dep:raea-io-net", "dep:url"]
+
+[dependencies]
+raea-core-wire = { path = "../../core/wire" }
+serde_json = "1"
+base64 = "0.22"
+raea-io-net = { path = "../net", optional = true }
+# calls/serve.rs's WebSocket echo server, for each target's test
+tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"], optional = true }
+
+# the system's side (os)
+pollster = { version = "0.4", optional = true }
+# a URL in the system's handler
+opener = { version = "0.9", optional = true }
+# the system clipboard (text)
+arboard = { version = "3.7", default-features = false, optional = true }
+# the system's file and message dialogs; on Linux the xdg portal, never GTK
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal"], optional = true }
+
+# the shell's side
+raea-io-home = { path = "../home", optional = true }
+dunce = { version = "1", optional = true }
+sha2 = { version = "0.10", optional = true }
+flate2 = { version = "1", optional = true }
+url = { version = "2", optional = true }
+# the shell's sqlite3, natively (SQLite is public domain; rusqlite MIT)
+rusqlite = { version = "0.37", features = ["bundled"], optional = true }
+# the shell's html-to-markdown (Apache-2.0) and tar (MIT/Apache)
+htmd = { version = "0.5", optional = true }
+tar = { version = "0.4", optional = true }

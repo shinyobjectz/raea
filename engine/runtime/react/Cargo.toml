@@ -36,7 +36,7 @@ raea-runtime-plugins = { path = "../plugins" }
 raea-runtime-view = { path = "../view" }
 raea-io-assets = { path = "../../io/assets" }
 # the one native-call layer (registry, generated types and web shims) and the JS engine React runs on (V8)
-raea-native = { path = "../native", default-features = false }
+raea-native = { path = "../native", default-features = false, features = ["shell"] }
 # the one BRP layer (engine/runtime/bevy-world): shared.rs reads and writes React's values through it (B3 H4)
 raea-bevy-world = { path = "../bevy-world" }
 # the same Bevy and feature set as raea-render, so the two share one build

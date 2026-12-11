@@ -27,8 +27,8 @@ bevy = { version = "=0.20.0", default-features = false, features = ["std", "defa
 raea-page = { path = ".." }
 raea-sys-page = { path = "../../../systems/page" }
 # headless, the system calls are scripted (docs/targets.feature T2d); on screen off the Mac, the window's links and
-# clipboard (window/native.rs: raea-io-os's opener and arboard)
-raea-io-os = { path = "../../../io/os" }
+# clipboard (window/native.rs: raea-io-host's opener and arboard)
+raea-io-host = { path = "../../../io/host", features = ["os"] }
 # raea's settings file (~/.raea/env): the window's perf switches, set where the app's window has no shell (main.rs)
 raea-io-home = { path = "../../../io/home" }
 # the page's video and audio decoded by the platform (VideoToolbox, AudioToolbox through AVFoundation), as the legacy app
@@ -88,8 +88,7 @@ ignored = ["raea-io-media", "raea-runtime-react", "raea-runtime-bake", "raea-run
 
 [dev-dependencies]
 # T2b and T2d: the recorded net and system calls (tests/net_calls.rs)
-raea-io-net = { path = "../../../io/net", features = ["serve"] }
-raea-io-os = { path = "../../../io/os", features = ["recorded"] }
+raea-io-host = { path = "../../../io/host", features = ["serve", "recorded"] }
 # a page's field pasted into (src/shell.rs's test)
 blitz-html = "=0.3.0-beta.4"
 keyboard-types = "0.8"

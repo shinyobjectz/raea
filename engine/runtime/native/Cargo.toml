@@ -9,9 +9,12 @@ description = "raea's JS engine and its one native-call layer: V8 behind the one
 name = "raea_native"
 
 [features]
-default = ["net"]
+default = ["shell", "net"]
+# the agent shell's natives (fs, sql, archive) in the registry; a host that wants the JS engine alone (raea-rune-host)
+# goes without, and builds no SQLite
+shell = ["dep:raea-io-host"]
 # the shell's network (net.rs: plain HTTP(S) under a policy, through raea-io-net); an exported game's player goes without
-net = ["raea-io-shell/net"]
+net = ["shell", "raea-io-host/shell-net"]
 # js-exec and the module seam: the agent's TS/TSX transpiled in process (modules/, deno_ast) and run as ES modules
 modules = ["dep:deno_ast"]
 
@@ -20,7 +23,7 @@ dunce = "1"
 raea-core-wire = { path = "../../core/wire" }
 raea-io-home = { path = "../../io/home" }
 # the shell's natives (fs, net, sql, archive)
-raea-io-shell = { path = "../../io/shell", default-features = false }
+raea-io-host = { path = "../../io/host", features = ["shell"], optional = true }
 serde_json = "1"
 libc = "0.2"
 sha2 = "0.10"

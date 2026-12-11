@@ -26,7 +26,7 @@ wgpu = "=30.0.1"
 # app screens (appscreen.rs): keys as Blitz takes them, and the screen's bundle on raea's JS engine
 blitz-traits = "=0.3.0-beta.4"
 keyboard-types = "0.8"
-raea-native = { path = "../native", default-features = false }
+raea-native = { path = "../native", default-features = false, features = ["shell"] }
 raea-runtime-bundle = { path = "../bundle" }
 # a take's face track (facetrack.rs): the media backend clips decode with (media_backend)
 raea-sys-frame = { path = "../../systems/frame" }

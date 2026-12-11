@@ -24,7 +24,7 @@ use std::sync::{Mutex, OnceLock};
 
 use serde_json::{Value, json};
 
-/// Every call this crate answers.
+/// Every call this module answers.
 pub const CALLS: [&str; 8] = ["os.open", "net.clipboard.read", "net.clipboard.write", "fs.pick", "fs.save", "fs.read", "fs.write", "dialog.message"];
 
 /// A call's answer, once, from any thread.

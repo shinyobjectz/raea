@@ -8,7 +8,7 @@ description = "raea/wear's bake as a native call (wear.bake) and a verb (raea ma
 
 [dependencies]
 # the native-call registry
-raea-native = { path = "../../../../engine/runtime/native", default-features = false }
+raea-native = { path = "../../../../engine/runtime/native", default-features = false, features = ["shell"] }
 # the composition's asset store, where a bake is kept
 raea-io-assets = { path = "../../../../engine/io/assets" }
 # a bake's time counted as made on first use, not as settling

@@ -7,6 +7,6 @@ types `raea` imports, so a call that doesn't exist or takes the wrong arguments 
 
 It holds the host side of the engine (`src/host.rs`, over [`engine/runtime/native/src/jsengine/`](../jsengine)), the web shims bundles expect (`src/web/`: TextEncoder, URL,
 AbortController, crypto, Blob, ...), and seeds the registry with the shell's native tools
-([`engine/io/shell/`](../../io/shell): the filesystem, HTTP under a policy, SQLite, tar, HTML to Markdown).
+([`engine/io/host/src/shell/`](../../io/host/src/shell): the filesystem, HTTP under a policy, SQLite, tar, HTML to Markdown).
 
 [`engine/runtime/blitz/src/js/`](../blitz/src/js) and [`sdk/react/`](../../../sdk/react) depend on it.

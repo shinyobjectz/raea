@@ -1,4 +1,4 @@
-//! T2d's recorded set of system calls, for each target's test (as engine/io/net's calls/serve.rs is for T2b): headless, with a
+//! T2d's recorded set of system calls, for each target's test (as calls/serve.rs is for T2b): headless, with a
 //! pick, a save and a dialog's answer queued, the script (recorded/os.js) opens two URLs, writes and reads the
 //! clipboard, picks, reads, saves and writes files, and shows two dialogs; recorded/os.json is what both targets must
 //! answer. A test runs `script` in its host and checks what it recorded with `check`.
@@ -7,11 +7,11 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use crate::{Scripted, opened, script, set_headless};
+use super::{Scripted, opened, script, set_headless};
 
-const SCRIPT: &str = include_str!("../recorded/os.js");
+const SCRIPT: &str = include_str!("../../recorded/os.js");
 /// What the script records.
-pub const RECORDED: &str = include_str!("../recorded/os.json");
+pub const RECORDED: &str = include_str!("../../recorded/os.json");
 
 /// The folder the picked and saved files are in.
 pub struct Setup {

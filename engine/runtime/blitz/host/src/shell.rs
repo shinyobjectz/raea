@@ -1,6 +1,6 @@
 //! The shell a page's documents are made with (raea-sys-page's PageShell): the clipboard, so a text field's Cmd+C,
 //! Cmd+X and Cmd+V reach it. Blitz's default shell has none, so a paste into any field of raea.app inserted nothing
-//! (Shane 11-09: "make sure i can paste text into any text field"). It's raea-io-os's clipboard: the system's in the
+//! (Shane 11-09: "make sure i can paste text into any text field"). It's raea-io-host's clipboard: the system's in the
 //! window, the process's own headless, as navigator.clipboard's is.
 
 use blitz_traits::shell::{ClipboardError, ShellProvider};
@@ -10,11 +10,11 @@ pub struct Shell;
 
 impl ShellProvider for Shell {
     fn get_clipboard_text(&self) -> Result<String, ClipboardError> {
-        raea_io_os::clipboard_text().map_err(|_| ClipboardError)
+        raea_io_host::os::clipboard_text().map_err(|_| ClipboardError)
     }
 
     fn set_clipboard_text(&self, text: String) -> Result<(), ClipboardError> {
-        raea_io_os::set_clipboard_text(text).map_err(|_| ClipboardError)
+        raea_io_host::os::set_clipboard_text(text).map_err(|_| ClipboardError)
     }
 }
 
@@ -60,8 +60,8 @@ mod tests {
     #[test]
     fn a_field_pastes_and_copies_through_the_clipboard() {
         // the process's own clipboard: the test never touches the Mac's
-        raea_io_os::set_headless();
-        raea_io_os::set_clipboard_text("sunmelt".into()).unwrap();
+        raea_io_host::os::set_headless();
+        raea_io_host::os::set_clipboard_text("sunmelt".into()).unwrap();
 
         let (mut bare, f) = field(None);
         cmd(&mut bare, "v");
@@ -74,8 +74,8 @@ mod tests {
 
         cmd(&mut doc, "a");
         cmd(&mut doc, "c");
-        raea_io_os::set_clipboard_text(String::new()).unwrap();
+        raea_io_host::os::set_clipboard_text(String::new()).unwrap();
         cmd(&mut doc, "c");
-        assert_eq!(raea_io_os::clipboard_text().unwrap(), "sunmeltab");
+        assert_eq!(raea_io_host::os::clipboard_text().unwrap(), "sunmeltab");
     }
 }

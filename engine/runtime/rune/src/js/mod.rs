@@ -10,7 +10,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use raea_io_net::calls::{CALLS, Net};
+use raea_io_host::calls::{CALLS, Net};
 use raea_native::jsengine::{Arg, JsEngine, Native, Ret, arg};
 use serde_json::{Value, json};
 
@@ -41,7 +41,7 @@ struct Asks {
     calls: Vec<(u64, String, String)>,
 }
 
-/// The host calls the native target answers (docs/targets.feature T2a): net.* by raea_io_net::calls, as the web
+/// The host calls the native target answers (docs/targets.feature T2a): net.* by raea_io_host::calls, as the web
 /// target does. Their answers and a socket's events (the wire's `answer` and `named` messages) come back on `rx`, from
 /// whichever thread has them, and go to the JS at the next pump.
 struct Calls {
@@ -91,11 +91,11 @@ impl Calls {
         let args = || serde_json::from_str(args).unwrap_or(Value::Null);
         if CALLS.contains(&name) {
             self.net.call((), name, args(), done);
-        } else if raea_io_os::CALLS.contains(&name) {
+        } else if raea_io_host::os::CALLS.contains(&name) {
             // a headless pick, save or dialog no step answers is refused and listed, as a call this host lacks is
-            match raea_io_os::unscripted(name) {
+            match raea_io_host::os::unscripted(name) {
                 Some(why) => done(Err(refuse_as(&self.refused, name, why))),
-                None => raea_io_os::call(name, args(), done),
+                None => raea_io_host::os::call(name, args(), done),
             }
         } else {
             done(Err(refuse(&self.refused, name)));
@@ -142,14 +142,14 @@ impl Js {
             // `selection.set(null)` (no selection, which a press sends): nothing is selected, so there's nothing to
             // paint (T4a). A selection to paint is refused and listed: Rune's host doesn't draw the DOM's yet. And
             // localStorage's kept values, which sdk/ui's storage.ts reads before the page's code runs: answered by
-            // raea_io_net::calls, as the async net.* calls are (an error without BEVY_TSX_STORAGE, which the page
+            // raea_io_host::calls, as the async net.* calls are (an error without BEVY_TSX_STORAGE, which the page
             // takes as nothing kept)
             ("__ui_sync", {
                 let r = refused.clone();
                 Box::new(move |x| {
                     let answer = match arg(x, 0) {
                         "selection.set" if arg(x, 1).trim() == "null" => json!({"ok": null}),
-                        "net.storage.get" => match raea_io_net::calls::storage_get(&serde_json::from_str(arg(x, 1)).unwrap_or(Value::Null)) {
+                        "net.storage.get" => match raea_io_host::calls::storage_get(&serde_json::from_str(arg(x, 1)).unwrap_or(Value::Null)) {
                             Ok(v) => json!({"ok": v}),
                             Err(e) => json!({"err": e}),
                         },

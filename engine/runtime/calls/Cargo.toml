@@ -14,7 +14,7 @@ ml = ["dep:raea-sys-ml", "dep:raea-sys-speech"]
 raea-runtime-plugins = { path = "../plugins" }
 # raea/wear's bake as the native call wear.bake, registered with these (integrations/character/specs/wear.feature WR4)
 raea-runtime-wear = { path = "../../../integrations/character/crates/wear" }
-raea-native = { path = "../native", default-features = false }
+raea-native = { path = "../native", default-features = false, features = ["shell"] }
 raea-io-trace = { path = "../../io/trace" }
 raea-core-shape = { path = "../../core/shape" }
 # ECS worlds on Bevy's own ECS (ecs.*), a crate of their own

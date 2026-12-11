@@ -417,7 +417,7 @@ mod mac {
     }
 }
 
-/// Off AppKit: Linux's and Windows' window, through raea-io-os, and no window at all (other.rs).
+/// Off AppKit: Linux's and Windows' window, through raea-io-host's os, and no window at all (other.rs).
 #[cfg(not(all(target_os = "macos", feature = "window")))]
 #[path = "other.rs"]
 mod mac;

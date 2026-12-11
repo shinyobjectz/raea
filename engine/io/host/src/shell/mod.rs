@@ -4,14 +4,14 @@
 mod archive;
 mod fs;
 // the shell's network (raea-io-net): off in an exported game's player, which fetches nothing (lightspeed R7)
-#[cfg(feature = "net")]
+#[cfg(feature = "shell-net")]
 mod net;
 mod sql;
 
 /// Every call the shell answers.
 pub fn calls() -> Vec<raea_core_wire::calls::Call> {
     let mut all = fs::calls();
-    #[cfg(feature = "net")]
+    #[cfg(feature = "shell-net")]
     all.extend(net::calls());
     all.extend(sql::calls().into_iter().chain(archive::calls()));
     all

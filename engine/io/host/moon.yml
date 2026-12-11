@@ -1,4 +1,4 @@
-id: "raea-io-shell"
+id: "raea-io-host"
 language: "rust"
 layer: "library"
 tags: [io]

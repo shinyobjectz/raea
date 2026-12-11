@@ -1,5 +1,5 @@
 //! Off AppKit. Linux's and Windows' window (feature "window" off the Mac) opens links and uses the clipboard through
-//! raea-io-os, as the page host's text fields already paste: opener (xdg-open, or opener's own copy of it where the
+//! raea-io-host's os, as the page host's text fields already paste: opener (xdg-open, or opener's own copy of it where the
 //! system has none; Windows' shell) and arboard. Until 11-23 these were stubs everywhere but the Mac, so on Linux and
 //! Windows every link the app opened (signing in's among them) and every Copy did nothing and answered that it had.
 //! Without a window (the benches, CI) Live is false and none of these run. Notifications, the share sheet, the Dock
@@ -7,15 +7,17 @@
 
 use super::Answer;
 #[cfg(feature = "window")]
+use raea_io_host::os;
+#[cfg(feature = "window")]
 pub fn clipboard_write(t: &str) -> Result<(), String> {
-    raea_io_os::set_clipboard_text(t.to_string())
+    os::set_clipboard_text(t.to_string())
 }
 #[cfg(feature = "window")]
 pub fn clipboard_read() -> String {
-    raea_io_os::clipboard_text().unwrap_or_default()
+    os::clipboard_text().unwrap_or_default()
 }
 #[cfg(feature = "window")]
-pub use raea_io_os::open_url as open;
+pub use raea_io_host::os::open_url as open;
 #[cfg(not(feature = "window"))]
 pub fn clipboard_write(text: &str) -> Result<(), String> {
     // nothing to write to without a window; answered as written, as before

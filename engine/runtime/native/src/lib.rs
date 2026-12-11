@@ -57,8 +57,10 @@ pub use raea_core_wire::calls::{Call, Handler, R, dec64, enc64, register, s};
 fn seed() {
     static SEEDED: std::sync::Once = std::sync::Once::new();
     SEEDED.call_once(|| {
-        #[allow(unused_mut)] // js.run joins only with modules
-        let mut all: Vec<Call> = web_calls().into_iter().chain(raea_io_shell::calls()).collect();
+        #[allow(unused_mut)] // the shell's calls and js.run join only with their features
+        let mut all: Vec<Call> = web_calls();
+        #[cfg(feature = "shell")]
+        all.extend(raea_io_host::shell::calls());
         #[cfg(feature = "modules")]
         all.push(Call {
             name: "js.run".into(),

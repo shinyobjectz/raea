@@ -1,14 +1,14 @@
 //! The net.* host calls (fetch, WebSockets, localStorage under sdk/ui/src/platform.ts; docs/ts-native.feature P17),
-//! which every root has unless the app registers its own under the same names. raea_io_net::calls answers them, as it
+//! which every root has unless the app registers its own under the same names. raea_io_host::calls answers them, as it
 //! does for the native target (docs/targets.feature T2a lists the call surface); this hands it each call with the
-//! calling root's Entity. The clipboard's net.clipboard.* calls are src/os.rs's (raea-io-os): a headless host's
+//! calling root's Entity. The clipboard's net.clipboard.* calls are src/os.rs's (raea-io-host's os): a headless host's
 //! clipboard is its process's own, so a test never touches the system's.
 
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use bevy::prelude::*;
-use raea_io_net::calls::{CALLS, Net};
+use raea_io_host::calls::{CALLS, Net};
 use serde_json::Value;
 
 use crate::js::calls::HostCalls;
@@ -29,7 +29,7 @@ pub fn install(calls: &mut HostCalls, push: Sender<(Entity, Value)>) {
         });
     }
     // localStorage's kept values, synchronously too: sdk/ui's storage.ts has them before the page's code reads them
-    crate::js::calls::on_sync("net.storage.get", raea_io_net::calls::storage_get);
+    crate::js::calls::on_sync("net.storage.get", raea_io_host::calls::storage_get);
 }
 
 #[cfg(test)]

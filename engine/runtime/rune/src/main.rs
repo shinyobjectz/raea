@@ -92,7 +92,7 @@ fn args() -> Result<Args, String> {
     let app: PathBuf = app.ok_or(USAGE)?;
     let mode = if headless {
         // the system's clipboard, files, dialogs and browser stay untouched: the check's steps answer them (T2d)
-        raea_io_os::set_headless();
+        raea_io_host::os::set_headless();
         Mode::Headless
     } else if bundle {
         let name = app.file_stem().map_or("App".into(), |s| s.to_string_lossy().into_owned());

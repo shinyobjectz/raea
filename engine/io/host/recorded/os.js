@@ -1,4 +1,4 @@
-// T2d's recorded calls (engine/io/os recorded.rs), headless: each answer kept in order, then the whole record logged as
+// T2d's recorded calls (engine/io/host's os/recorded.rs), headless: each answer kept in order, then the whole record logged as
 // "recorded JSON" and emitted as `recorded`. Plain script, no wire.ts, so both targets run exactly this. The test
 // queued a pick (a.txt), a save (b.txt) and a dialog's second button before it ran.
 (() => {

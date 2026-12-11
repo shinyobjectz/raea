@@ -104,9 +104,9 @@ pub fn play(app: &mut App, step: &Step) -> Result<(), String> {
             }
             Ok(())
         }
-        Step::Pick { pick } => queue(raea_io_os::Scripted::Pick(pick.iter().map(Into::into).collect())),
-        Step::Save { save } => queue(raea_io_os::Scripted::Save(save.into())),
-        Step::Dialog { dialog } => queue(raea_io_os::Scripted::Dialog(*dialog)),
+        Step::Pick { pick } => queue(raea_io_host::os::Scripted::Pick(pick.iter().map(Into::into).collect())),
+        Step::Save { save } => queue(raea_io_host::os::Scripted::Save(save.into())),
+        Step::Dialog { dialog } => queue(raea_io_host::os::Scripted::Dialog(*dialog)),
         Step::Hover { hover } => {
             let id = el(app, hover)?;
             app.input(|s| { let _ = s.hover_el(id); })
@@ -116,8 +116,8 @@ pub fn play(app: &mut App, step: &Step) -> Result<(), String> {
     }
 }
 
-fn queue(s: raea_io_os::Scripted) -> Result<(), String> {
-    raea_io_os::script(s);
+fn queue(s: raea_io_host::os::Scripted) -> Result<(), String> {
+    raea_io_host::os::script(s);
     Ok(())
 }
 

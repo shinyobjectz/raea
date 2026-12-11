@@ -19,7 +19,7 @@ struct Probe {
 @group(2) @binding(5) var<storage, read> then: array<Probe>;
 
 struct Params {
-    /// toward the sun (xyz); 1 when the probes' openness scales the specular (w: lib.rs open_specular)
+    /// toward the sun (xyz); 1 when sky openness scales the specular (w: RAEA_GI_SPECULAR=open, read in lib.rs textures)
     sun_dir: vec4<f32>,
     /// the sun's light (rgb, lux), as the cache's cells were lit by it
     sun: vec4<f32>,

@@ -31,7 +31,7 @@ pub fn doctor(rules: &[Rule]) -> Vec<String> {
     let mut out = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for r in rules {
-        if !crate::goal::is_name(&r.id) {
+        if !crate::brief::goal::is_name(&r.id) {
             out.push(format!("rule `{}`: ids are [a-z0-9_]", r.id));
         }
         if !seen.insert(r.id.as_str()) {

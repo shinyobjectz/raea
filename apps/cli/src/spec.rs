@@ -1,9 +1,9 @@
 //! Specs written in TypeScript (docs/handoff/authoring.md, docs/projects.feature PJ0): brief.ts, script.ts, taste.ts
 //! and NAME.parts.ts (an object's parts). A spec is a module whose default export is data; the engine evaluates it headless
-//! (bundle_module with PRINT_DEFAULT, run_bundle) and Rust reads the JSON against the schema in engine/core/brief, so tsc's errors come first and
+//! (bundle_module with PRINT_DEFAULT, run_bundle) and Rust reads the JSON against the schema in engine/core/facts/src/brief, so tsc's errors come first and
 //! these come second, naming the field.
 use super::*;
-use raea_core_brief as schema;
+use raea_core_facts::brief as schema;
 use serde::de::DeserializeOwned;
 use std::sync::atomic::Ordering;
 

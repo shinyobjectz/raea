@@ -1,7 +1,7 @@
 //! What an agent writes for raea, as Rust types: a project's brief, a script (storyboard or screenplay), a person's
 //! taste and an object's parts. The agent writes them as TypeScript modules (docs/handoff/authoring.md); `raea run`
 //! evaluates one, and its default export arrives here as JSON. The TypeScript declarations are generated from these
-//! types (`declarations`), so what tsc checks is exactly what this crate reads.
+//! types (`declarations`), so what tsc checks is exactly what this module reads.
 
 pub mod brief;
 pub mod cut;
@@ -40,7 +40,7 @@ pub const GOAL_FILE: &str = "brief-goal.gen";
 pub fn declarations() -> String {
     let cfg = Config::new();
     let mut out = vec![format!(
-        "// Generated from raea-core-brief (engine/core/brief) by its `declarations`; edit the Rust, not this.\nimport type {{ Goals }} from \"./{GOAL_FILE}\";\nexport type * from \"./{GOAL_FILE}\";"
+        "// Generated from raea_core_facts::brief (engine/core/facts/src/brief) by its `declarations`; edit the Rust, not this.\nimport type {{ Goals }} from \"./{GOAL_FILE}\";\nexport type * from \"./{GOAL_FILE}\";"
     )];
     out.extend(decls!(cfg;
         brief::Brief, brief::Section, brief::Deliverable, brief::Reference, brief::Agent,
@@ -55,7 +55,7 @@ pub fn declarations() -> String {
 pub fn goal_declarations() -> String {
     let cfg = Config::new();
     // a cut's beats are its own (cut.rs Beat, CutBeat in TypeScript: feel, story, asl, tempo), not a script's
-    let mut out = vec!["// Generated from raea-core-brief (engine/core/brief) by its `goal_declarations`; edit the Rust, not this.".to_string()];
+    let mut out = vec!["// Generated from raea_core_facts::brief (engine/core/facts/src/brief) by its `goal_declarations`; edit the Rust, not this.".to_string()];
     out.extend(decls!(cfg;
         goal::Goal, goal::Kind, goal::Source, goal::DialValue, goal::Dial, goal::Route, goal::Origin, goal::Pick, goal::Object, goal::Shot, goal::Goals,
         cut::Cut, cut::Quoted<u32>, cut::CutPlan, cut::Beat, cut::Phrase, cut::Cta, cut::Open,

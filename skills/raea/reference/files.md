@@ -107,7 +107,7 @@ that moves each (when there is one) and the files that name them.
 
 ## The spec files
 
-Each spec's fields, as raea/brief's types (sdk/raea/src/brief.gen.ts, generated from the schemas in core/brief that
+Each spec's fields, as raea/brief's types (sdk/raea/src/brief.gen.ts, generated from the schemas in engine/core/facts/src/brief that
 `raea spec` checks against): brief.ts is a Brief, NAME.script.ts a Script, taste.ts a Taste and NAME.parts.ts an object's Parts.
 A field marked ? may be left out.
 

@@ -9,8 +9,7 @@ description = "raea make's Rust: a scene, kit or shot goal's asset steps (docs/g
 [dependencies]
 # the generators' model ids, by zoo key
 raea-zoo = { path = "../../zoo" }
-# the plan: `make` on brief.ts
-raea-core-brief = { path = "../../engine/core/brief" }
+# the plan: `make` on brief.ts (its brief)
 # the folder a project lives in
 raea-core-facts = { path = "../../engine/core/facts" }
 # a lens's field of view (MK15's lens chart), as the review sheets work it out

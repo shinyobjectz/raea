@@ -206,7 +206,7 @@ pub fn doctor(c: &Cut) -> Vec<String> {
         if !seen.insert(p.id.as_str()) {
             out.push(format!("cut `{}` is listed twice", p.id));
         }
-        if !crate::goal::is_name(&p.id) {
+        if !crate::brief::goal::is_name(&p.id) {
             out.push(format!("cut `{}`: ids are [a-z0-9_], the file it lands as", p.id));
         }
         let fs = formats(c, p);

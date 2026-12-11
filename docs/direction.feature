@@ -72,17 +72,17 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # `raea check` reads a video through FFmpeg where it's installed and through raea's own decoders where it isn't
       # (apps/check/read; RAEA_CHECK_NATIVE=1 forces them): the same findings either way, held there by tests/parity.rs.
       # 0.1.7 refused any video without FFmpeg, though `raea media probe` and `loudness` never needed it.
-    | a person's standing rules with checks  | engine/core/brief/src/taste.rs (`Rule { text, check }`), the taste loop (docs/craft-system.md J) | six closed forms, all about an export's text and sound; a rule is proposed only when a correction repeats; nothing per project or per note |
+    | a person's standing rules with checks  | engine/core/facts/src/brief/taste.rs (`Rule { text, check }`), the taste loop (docs/craft-system.md J) | six closed forms, all about an export's text and sound; a rule is proposed only when a correction repeats; nothing per project or per note |
     | notes as tasks                         | review.feature R3 (to do, working, done), a pin's `part` | "done" is the agent's word; nothing proves it or keeps it       |
     | notes mapped to a verb                 | skills/raea/craft/verbs                      | one verb a note; a note that holds several asks loses the rest           |
-    | a plan frozen before building          | engine/core/brief/src/plan.rs (parts, levels, counts, `seen_from`), `raea make solid info --expect` | one object at a time; not a place, not a project   |
+    | a plan frozen before building          | engine/core/facts/src/brief/plan.rs (parts, levels, counts, `seen_from`), `raea make solid info --expect` | one object at a time; not a place, not a project   |
     | rooms that know what things are        | raea/room (`layRun` roles, `faceToward` from a model's measured front, `checkLayout`, `checkDecor`) | interiors against walls only; a set built any other way gets none of it |
     | placement by relation                  | scene.feature (`<Place on>`; surfaces by name and a contact model per asset are "next") | still next                                    |
     | a shader over a whole scene            | shaders.feature SH4 (`<SurfaceShader>`)             | the skill offers `<Look mode="paint">` first (3d.md); nothing says a project should have its own |
     | every drawn thing's layer key and mask | review.feature R2, engine/systems/layers (page built, 3D next) | made for selecting in the player; not used to mask one layer by another |
     | text behind a subject                  | standing-goal.feature Track G: "depth-based text layering (G5, measured; not rendered yet)" | not rendered                             |
     | measures per frame, per cut, over time | standing-goal.feature Track G's catalogue (previz columns)   | for footage edits; reported, not enforced; not run on a 3D or React piece |
-    | controllers                            | engine/core/brief/src/controller.rs, apps/workspace/src/controllers.rs | settings only (choice, list, agents, workflow); no rule, no check |
+    | controllers                            | engine/core/facts/src/brief/controller.rs, apps/workspace/src/controllers.rs | settings only (choice, list, agents, workflow); no rule, no check |
     | components registered and linted       | projects.feature PJ8 (`raea project scan`)          | a component is "a .tsx a composition imports"; it carries no meaning     |
     | the order of work                      | skills/raea/craft/ROUTER.md                  | storyboard and camera map before anything is blocked; no component or blocking step |
     | the next step                          | apps/workspace/src/next.rs                          | says "render ...: stills to look at first"                               |
@@ -365,7 +365,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # EDIT.tsx found no project (its parent is ""); the help's flag check refused --only, and read `[A | B]` as two
       # arguments.
       # Proved by tests in raea-app-direction (9), raea-core-facts (11: the generated TS types match the committed
-      # file), raea-runtime-world (12), raea-app-check (27), raea-core-brief (11), raea-app-workspace (7), raea-page
+      # file), raea-runtime-world (12), raea-app-check (27), raea-core-facts's brief (11), raea-app-workspace (7), raea-page
       # (7), and the proof.
       # Not seen, or left: of the proof's renders I looked at one frame each of the lyric and its cheat; the others
       # were not watched, and the mix was not listened to (the cue's 150 ms is the onset measure). A check whose file
@@ -375,18 +375,18 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # values until DR16's Rides says it. Shane's taste files have no line with a check today, so his taste adds no
       # rule to a run until one does.
       Given the plan
-        | crate              | file                           | lines | job                                                                    |
-        | raea-app-direction | apps/direction/src/systems.rs  | 300   | raea's checks registered by name with their values; a project's TS checks run beside them |
-        | raea-core-facts    | engine/core/facts/src/rule.rs         | 180   | Rule: text, check (a name and values, or a path), level; taste's Check as six of them |
-        | raea-app-direction | apps/direction/src/check.rs    | 320   | `raea check PROJECT|EDIT.tsx`: the rules that apply, the frames each reads, the worlds read once, the report and the record |
-        | raea-app-direction | apps/direction/src/ts.rs       | 140   | a project's TS checks bundled with raea/check and run on the worlds in raea's JS host |
-        | raea-core-brief    | engine/core/brief/src/controller.rs   | 240   | the controller field type `rule`                                       |
+        | crate              | file                                      | lines | job                                                                                       |
+        | raea-app-direction | apps/direction/src/systems.rs             | 300   | raea's checks registered by name with their values; a project's TS checks run beside them |
+        | raea-core-facts    | engine/core/facts/src/rule.rs             | 180   | Rule: text, check (a name and values, or a path), level; taste's Check as six of them     |
+        | raea-app-direction | apps/direction/src/check.rs               | 320   | `raea check PROJECT                                                                       | EDIT.tsx`: the rules that apply, the frames each reads, the worlds read once, the report and the record |
+        | raea-app-direction | apps/direction/src/ts.rs                  | 140   | a project's TS checks bundled with raea/check and run on the worlds in raea's JS host     |
+        | raea-core-facts    | engine/core/facts/src/brief/controller.rs | 240   | the controller field type `rule`                                                          |
       # Fixed in the code (DR4): the plan had systems.rs run the project's TS checks too. The command (which rules
       # apply, which frames to read) and the call into the JS host are files of their own, so systems.rs holds raea's
       # named checks alone. The field type `rule` is DR8's in its plan (rule_field.rs), but `raea check` can't run a
       # project's rules until a controller can hold one, so it is built here, in controller.rs beside the other kinds.
       And sdk/raea/src/check.ts (about 220 lines): `check({ id, text, needs, level, frames }, (world, frame, values)
-        => ...)`, `found(...)`, and the components' types generated from engine/core/facts (ts-rs, as engine/core/brief's are)
+        => ...)`, `found(...)`, and the components' types generated from engine/core/facts (ts-rs, as engine/core/facts/src/brief's are)
       # Fixed in the code (DR4): the system was `(world, frame)`. A rule carries values (the caption band's 0.8, the
       # rider's part names), and a check reads them from its third argument, so one check file serves rules with
       # different limits. The types are generated to sdk/raea/src/facts.gen.ts; a test fails when they differ.
@@ -596,7 +596,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         | raea-app-workspace | apps/workspace/src/rules.rs    | 80    | `raea notes keep ID --as project, workspace or taste`                  |
       # Fixed in the code (DR4): the field type `rule` and reading rule fields as checks were planned here
       # (rule_field.rs, and rules.rs's first job). `raea check` needed both to run a project's rules, so DR4 built them:
-      # Kind::Rule in engine/core/brief controller.rs, and the rules read in apps/direction check.rs.
+      # Kind::Rule in engine/core/facts/src/brief controller.rs, and the rules read in apps/direction check.rs.
       # 11-20 (projects.feature PJ9): controllers are gone, so a kept check becomes a taste line, and the rules that
       # apply are listed by `raea check --json` and the app's rules_read, not a controller verb.
       Then `raea notes keep` moves a note's check to a line in a taste.ts (the project's, the workspace's or the
@@ -640,7 +640,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       And `meta` says: what it is (a path in the project's taxonomy: furniture/desk, kitchen/kettle, street/sign);
         its real size; its up and front (measured from the model as raea/room's faceToward does, not typed); what it
         stands on, hangs from or sits in; what may stand on it; its sockets (a seat, a slot, a plug); how near it is
-        seen (`seenFrom`, as engine/core/brief's Plan has it)
+        seen (`seenFrom`, as engine/core/facts/src/brief's Plan has it)
       And `raea project scan` (PJ8) reads it; a mesh or model built inline in a scene file is a finding ("a prop
         outside components/"), with the move as its fix
       And `raea components sheet` renders each alone: three views, its rig at rest and at each extreme, its size
@@ -661,7 +661,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
 
     @needs:DR11
     Scenario: DR13. A place has a written plan of what it holds, before it's built
-      Given engine/core/brief's Plan (an object's parts, levels and counts, frozen before building)
+      Given engine/core/facts/src/brief's Plan (an object's parts, levels and counts, frozen before building)
       Then a place (a room, a street, a world) has a plan of the same kind: its zones, what each holds by taxonomy,
         the counts, and the detail that makes it that place, including what a camera may never see
       And the plan is written from what such a place has (a street: kerbs, medians, pavements, crossings, signs,

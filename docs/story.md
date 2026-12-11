@@ -47,7 +47,7 @@ means here: an opt-in import, never a convention raea assumes.
 brief.ts        what to make, for whom, the one thing to believe; `story:` imports one or more stories
   └─ *.story.ts  facts, events, beats, values, cast, lenses     ◄── NEW: raea/story (TypeScript only)
   │  compile
-  ├─► NAME.script.ts   scenes of beats: on screen, lines, camera, cut, payoff  (exists: engine/core/brief Script; the feed
+  ├─► NAME.script.ts   scenes of beats: on screen, lines, camera, cut, payoff  (exists: engine/core/facts/src/brief Script; the feed
   │                     shows it as a screenplay and as an A/V table)
   ├─► storylets        preconditions and effects over qualities, for a game's drama manager
   └─► dialogue         lines with intent and subtext, barks, branches (Ink and Yarn export)

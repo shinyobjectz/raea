@@ -29,7 +29,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
       person's sets before VF1b's platform pages or anything in VF9-VF11 is built.
     - New crates hold the work: raea-app-videoform (apps/videoform: ingest, rights, reading, the verbs, the bench),
       raea-sys-videoform (engine/systems/videoform: the maths over kept rows) and raea-io-resolve (engine/io/resolve, VF1b). The
-      videoform section's types are engine/core/brief's videoform.rs.
+      videoform section's types are engine/core/facts/src/brief's videoform.rs.
     - Three small hooks into what exists: fingerprint.ts's optional `videoform` field (engine/systems/fingerprint taxonomy.rs,
       VF2), `raea context` printing a project's videoform (apps/cli guide.rs, VF2), and `raea check PROJECT` holding
       the rules of the fingerprint that judges the piece (apps/direction check.rs, VF8).
@@ -89,11 +89,11 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
 
     Scenario: VF2. `videoform` in fingerprint.ts, and `raea videoform new`
       Given the plan
-        | crate                | file                                 | lines | job                                                                    |
-        | raea-core-brief      | engine/core/brief/src/videoform.rs          | 140   | the videoform section's types (context, references, vocabulary, template, rules), with their TypeScript |
-        | raea-sys-fingerprint | engine/systems/fingerprint/src/taxonomy.rs  | 20    | the optional `videoform` field on a fingerprint                       |
-        | raea-app-videoform   | apps/videoform/src/lib.rs            | 120   | `raea videoform`: its usage, flags and the verbs' dispatch             |
-        | raea-app-videoform   | apps/videoform/src/verbs.rs          | 240   | new, add, report and refresh                                           |
+        | crate                | file                                       | lines | job                                                                                                     |
+        | raea-core-facts      | engine/core/facts/src/brief/videoform.rs   | 140   | the videoform section's types (context, references, vocabulary, template, rules), with their TypeScript |
+        | raea-sys-fingerprint | engine/systems/fingerprint/src/taxonomy.rs | 20    | the optional `videoform` field on a fingerprint                                                         |
+        | raea-app-videoform   | apps/videoform/src/lib.rs                  | 120   | `raea videoform`: its usage, flags and the verbs' dispatch                                              |
+        | raea-app-videoform   | apps/videoform/src/verbs.rs                | 240   | new, add, report and refresh                                                                            |
       When the person runs `raea videoform new NAME --context "…" [--extends FP] [--kinds K] [--tags T] [SOURCE...]`
       Then a fingerprint folder is made with a `videoform` section, `extends` the person's fingerprint by default, and
         `applies` from --kinds and --tags, where fingerprints are kept (the project's, the workspace's or the person's)

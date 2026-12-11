@@ -5,7 +5,7 @@
 //   import { brief } from "raea/brief";
 //   export default brief({ title: "Spring drop", believe: "...", mode: ["pitch"] });
 //
-// The types are generated from the Rust schemas (engine/core/brief, raea-core-brief) into brief.gen.ts, so what tsc checks is
+// The types are generated from the Rust schemas (engine/core/facts/src/brief, raea_core_facts::brief) into brief.gen.ts, so what tsc checks is
 // what raea reads: `raea context` evaluates the module and Rust validates its default export again.
 import type { Brief, Parts, Script, Taste } from "./brief.gen";
 

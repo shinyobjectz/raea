@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::goal::{Goal, Shot};
+use raea_core_facts::brief::goal::{Goal, Shot};
 
 use crate::sheet::{Tile, sheet};
 

@@ -47,8 +47,8 @@ pub struct Goal {
     pub aim: Option<String>,
     /// what must hold before the agent may stop, beside the kind's packs: each checked in code or by a fresh critic
     #[serde(default)]
-    #[ts(as = "Option<Vec<crate::rules::Rule>>", optional)]
-    pub rules: Vec<crate::rules::Rule>,
+    #[ts(as = "Option<Vec<crate::brief::rules::Rule>>", optional)]
+    pub rules: Vec<crate::brief::rules::Rule>,
     /// the pictures the job answers to (paths beside the brief): what is in it and where for a scene, the style for a kit
     #[serde(default)]
     #[ts(as = "Option<Vec<String>>", optional)]
@@ -76,9 +76,9 @@ pub struct Goal {
     /// read by nothing: the critic rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
     pub rounds: Option<u32>,
     /// a cut job's contract: the brief as rules (cut.rs)
-    pub cut: Option<crate::cut::Cut>,
+    pub cut: Option<crate::brief::cut::Cut>,
     /// a playable job's game, networks and orientation (playable.rs)
-    pub playable: Option<crate::playable::Playable>,
+    pub playable: Option<crate::brief::playable::Playable>,
     /// what the job shows but never delivers, relative to the brief (pictures, render tests, examples): each a file or a
     /// `dir/` (review/ and previews/ when left out). Deliverables are what it hands over; previews are how it got there
     #[serde(default)]
@@ -276,10 +276,10 @@ fn by_kind(m: &Goal) -> Vec<String> {
         }
         // a shot is a still or a move, so either file answers; apps/make reads `a|b`
         Kind::Shot => m.shots.iter().map(|s| format!("out/shots/{0}.png|out/shots/{0}.mp4", s.name)).collect(),
-        Kind::Cut => m.cut.as_ref().map(crate::cut::deliverables).unwrap_or_default(),
+        Kind::Cut => m.cut.as_ref().map(crate::brief::cut::deliverables).unwrap_or_default(),
         // only its `file` rules, added above
         Kind::Rules => vec![],
-        Kind::Playable => m.playable.as_ref().map(crate::playable::deliverables).unwrap_or_default(),
+        Kind::Playable => m.playable.as_ref().map(crate::brief::playable::deliverables).unwrap_or_default(),
     }
 }
 
@@ -306,18 +306,18 @@ pub fn doctor(m: &Goal) -> Vec<String> {
         _ => {}
     }
     match (&m.cut, m.kind) {
-        (Some(c), Kind::Cut) => out.extend(crate::cut::doctor(c)),
+        (Some(c), Kind::Cut) => out.extend(crate::brief::cut::doctor(c)),
         (None, Kind::Cut) => out.push("no `cut`: the brief as rules (count, cuts, say, never, cta, open), each quoting it".into()),
         (Some(_), k) => out.push(format!("`cut` is for a cut job, not a {k:?}: drop it, or make this `cut({{...}})`")),
         _ => {}
     }
     match (&m.playable, m.kind) {
-        (Some(p), Kind::Playable) => out.extend(crate::playable::doctor(p)),
+        (Some(p), Kind::Playable) => out.extend(crate::brief::playable::doctor(p)),
         (None, Kind::Playable) => out.push("no `playable`: the game's TSX (`game`), and its networks and orientation when the brief names them".into()),
         (Some(_), k) => out.push(format!("`playable` is for a playable job, not a {k:?}: drop it, or make this `playable({{...}})`")),
         _ => {}
     }
-    out.extend(crate::rules::doctor(&m.rules));
+    out.extend(crate::brief::rules::doctor(&m.rules));
     if m.kind == Kind::Rules {
         if m.aim.as_deref().is_none_or(|a| a.trim().is_empty()) {
             out.push("no `aim`: the goal in the person's own words".into());

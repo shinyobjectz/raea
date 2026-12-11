@@ -137,7 +137,7 @@ jobs:
         # side can't join: its test binaries would fill the runner's disk (#90). Left out, with the reason:
         #   raea-sys-mlx   its tests run on MLX's GPU device, and a hosted macOS runner has no Metal device
         # raea-bundle in a call of its own: Rolldown's crates turn on serde_json's arbitrary_precision, features unify
-        # across one cargo call, and with it on an untagged enum can't read a number (raea-core-brief's make dials failed
+        # across one cargo call, and with it on an untagged enum can't read a number (raea_core_facts::brief's make dials failed
         # here from 11-23 while passing alone). raea itself never links Rolldown: it loads it as a library at run time.
         # --no-fail-fast: one run names every crate whose tests fail, not only the first
         run: |

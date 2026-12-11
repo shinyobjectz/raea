@@ -1,4 +1,4 @@
-// Generated from raea-core-brief (engine/core/brief) by its `declarations`; edit the Rust, not this.
+// Generated from raea_core_facts::brief (engine/core/facts/src/brief) by its `declarations`; edit the Rust, not this.
 import type { Goals } from "./brief-goal.gen";
 export type * from "./brief-goal.gen";
 

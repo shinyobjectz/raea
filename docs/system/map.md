@@ -30,7 +30,7 @@ A source file is read for its facts once, at the index. Every later layer reads 
 |---|---|---|---|---|
 | sync | lists a library's files, hashes each once, queues the new ones | raea-platform (cloud), raea-feed (desktop) | the connected source | read pixels or sound |
 | index | makes every fact in `facts.tsv`, keyed by sha256 | raea (indexer, deployed by CI) | the source file | run anywhere but the indexer |
-| brief | writes `brief.ts`, the one contract; frozen once a person signs it | raea `engine/core/brief` types; the platform writes it | the person, the index | be edited by the agent it binds |
+| brief | writes `brief.ts`, the one contract; frozen once a person signs it | raea `engine/core/facts/src/brief` types; the platform writes it | the person, the index | be edited by the agent it binds |
 | prep | fetches a project's proxies and fact records into `footage/`, writes `footage/takes.ts` | raea-platform `harness/prep.ts` | the index | transcribe, find faces or compute places |
 | cut | the agent writes `edit.tsx` with `take()`, `<Clip>`, `<Captions>` | raea `sdk/video` | `footage/` facts | re-derive a fact the index has |
 | render | steps the edit, draws it, writes the manifest (`render.json`) and runs the check once | raea engine; box and farm from one image of one commit | the edit | run a check of its own |

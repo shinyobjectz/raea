@@ -24,7 +24,7 @@ dunce = "1"
 raea-runtime-plugins = { path = "../../engine/runtime/plugins" }
 raea-io-home = { path = "../../engine/io/home" }
 # the schemas of what an agent writes (brief.ts, script.ts, taste.ts, plan.ts): raea context reads specs against them
-raea-core-brief = { path = "../../engine/core/brief" }
+raea-core-facts = { path = "../../engine/core/facts" }
 # `raea workspace` and `raea project` (docs/projects.feature PJ1-PJ4)
 raea-app-workspace = { path = "../workspace" }
 # raea-runtime-react's defaults

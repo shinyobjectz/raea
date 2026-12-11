@@ -53,9 +53,9 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
       Then raea reads the brief with its story kept as it is (Brief.story, opaque to Rust)
       And a script's scene may carry beat: "<id>" (compileScript writes it)
       And the plan:
-        | crate           | file                       | lines | job                         |
-        | raea-core-brief | engine/core/brief/src/brief.rs    | 140   | Brief.story, kept as written |
-        | raea-core-brief | engine/core/brief/src/script.rs   | 90    | Scene.beat                   |
+        | crate           | file                                  | lines | job                          |
+        | raea-core-facts | engine/core/facts/src/brief/brief.rs  | 140   | Brief.story, kept as written |
+        | raea-core-facts | engine/core/facts/src/brief/script.rs | 90    | Scene.beat                   |
 
   Rule: ST1. Systems derive what's never written
 

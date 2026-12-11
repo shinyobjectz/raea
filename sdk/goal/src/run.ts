@@ -172,7 +172,7 @@ export function checksOf(contract: Contract | null, at: Moment, only?: string[])
 
 /** what doctor says of the goals before anything runs */
 function planOf(goals: Contract[]): string[] {
-  // engine/core/brief's doctor, from raea's Rust (it keeps the types): RAEA_GOAL_DOCTOR
+  // engine/core/facts/src/brief's doctor, from raea's Rust (it keeps the types): RAEA_GOAL_DOCTOR
   let doctor: string[] = []
   try {
     doctor = JSON.parse(process.env.RAEA_GOAL_DOCTOR ?? "[]")

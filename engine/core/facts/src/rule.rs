@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use raea_core_brief::taste;
+use crate::brief::taste;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 

@@ -70,7 +70,7 @@ pub struct Brief {
     /// `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea goal check` decides when each is done
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub goal: Option<crate::goal::Goals>,
+    pub goal: Option<crate::brief::goal::Goals>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -135,7 +135,7 @@ pub fn doctor(b: &Brief) -> Vec<String> {
         out.push(format!("`{a}` is assumed: confirm it with the person"));
     }
     if let Some(g) = &b.goal {
-        out.extend(crate::goal::doctor_all(g).into_iter().map(|d| format!("goal: {d}")));
+        out.extend(crate::brief::goal::doctor_all(g).into_iter().map(|d| format!("goal: {d}")));
     }
     out
 }

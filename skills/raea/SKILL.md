@@ -145,7 +145,7 @@ its client's board.
   layout), renders in `out/`.
 
 ## 3. Read before you make — HEADLESS
-<!-- sources: engine/cli/src/guide.rs apps/workspace/src core/brief/src -->
+<!-- sources: engine/cli/src/guide.rs apps/workspace/src engine/core/facts/src/brief -->
 
 - `raea context .` in the project prints everything to read first, in order: the person's taste
   (`~/.raea/taste/taste.ts`; a line there beats any guide's default), the workspace's taste, the brief, the look, the

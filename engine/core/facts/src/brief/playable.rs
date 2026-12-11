@@ -103,7 +103,7 @@ pub fn doctor(p: &Playable) -> Vec<String> {
             p.game
         ));
     }
-    if let Some(n) = p.name.as_deref().filter(|n| !crate::goal::is_name(n)) {
+    if let Some(n) = p.name.as_deref().filter(|n| !crate::brief::goal::is_name(n)) {
         out.push(format!("playable name `{n}`: names are [a-z0-9_]"));
     }
     for n in p

@@ -13793,7 +13793,6 @@ dependencies = [
  "raea-app-check-make",
  "raea-app-check-read",
  "raea-app-check-text",
- "raea-core-brief",
  "raea-core-facts",
  "raea-io-ffmpeg",
  "raea-io-home",
@@ -13874,7 +13873,6 @@ dependencies = [
  "raea-app-check-text",
  "raea-app-notes",
  "raea-app-registry",
- "raea-core-brief",
  "raea-core-facts",
  "raea-io-home",
  "raea-io-media",
@@ -14007,7 +14005,6 @@ version = "0.1.0"
 dependencies = [
  "dunce",
  "image",
- "raea-core-brief",
  "raea-core-facts",
  "raea-core-scene",
  "raea-zoo",
@@ -14434,7 +14431,7 @@ dependencies = [
  "raea-cli-refused",
  "raea-core-alloc",
  "raea-core-animate",
- "raea-core-brief",
+ "raea-core-facts",
  "raea-core-program",
  "raea-denoise-bench",
  "raea-io-home",
@@ -14465,7 +14462,7 @@ name = "raea-cli-goal"
 version = "0.1.0"
 dependencies = [
  "raea-app-make",
- "raea-core-brief",
+ "raea-core-facts",
  "raea-io-home",
  "raea-native",
  "serde_json",
@@ -14504,15 +14501,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-core-brief"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "ts-rs",
-]
-
-[[package]]
 name = "raea-core-calls"
 version = "0.1.0"
 dependencies = [
@@ -14529,7 +14517,6 @@ name = "raea-core-facts"
 version = "0.1.0"
 dependencies = [
  "dunce",
- "raea-core-brief",
  "serde",
  "serde_json",
  "ts-rs",

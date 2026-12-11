@@ -6,7 +6,7 @@
 
 use bevy::prelude::*;
 
-use raea_core_animate::spec::{Animation, Compiled, compile};
+use crate::spec::{Animation, Compiled, compile};
 
 /// raea's frame clock: the composition frame being drawn and its frames per second. Whoever steps frames sets it
 /// (raea-runtime-react sets it from each commit's frame marker); every animation is a function of it.
@@ -95,7 +95,7 @@ fn sample_transforms(clock: Res<FrameClock>, mut q: Query<(&TransformAnimation, 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use raea_core_animate::spec::{AnimKey, AnimTrack};
+    use crate::spec::{AnimKey, AnimTrack};
 
     #[test]
     fn transforms_follow_the_frame_clock_forwards_and_back() {

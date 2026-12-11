@@ -129,7 +129,7 @@ impl Plugin for ReplayPlugin {
 
 /// Declared animations (motion's <Animate>, raea-animate) sampled at the frame clock once React's commits are in.
 fn add_animate(app: &mut App) {
-    app.add_plugins(raea_sys_animate::AnimatePlugin).add_systems(PreUpdate, animate::sample_animations.after(apply_commits));
+    app.add_plugins(raea_core_animate::animate::AnimatePlugin).add_systems(PreUpdate, animate::sample_animations.after(apply_commits));
 }
 
 /// The tree under React's root as ops that build it from nothing (create, then append, parents first): a baked

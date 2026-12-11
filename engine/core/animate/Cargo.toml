@@ -7,11 +7,12 @@ license = "MIT OR Apache-2.0"
 description = "Declared animations compiled once, then sampled at any composition frame"
 
 [features]
-# Bevy's Reflect on the wire types, for raea-sys-animate's component and the generated TS types; no systems
+# Bevy's side (animate.rs): Reflect on the wire types, for the generated TS types, and the plugin that samples
+# declared animations from raea's frame clock
 bevy = ["dep:bevy"]
 
 [dependencies]
 raea-core-ease = { path = "../ease" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-bevy = { version = "=0.20.0", default-features = false, features = ["std"], optional = true }
+bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app"], optional = true }

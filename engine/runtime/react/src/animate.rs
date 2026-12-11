@@ -7,7 +7,7 @@
 //! baked timeline's replay and a seek all sample the same function of the same frame. React never re-renders for it.
 
 use bevy::prelude::*;
-use raea_sys_animate::FrameClock;
+use raea_core_animate::animate::FrameClock;
 use serde_json::{Map, Value};
 
 use crate::{ReactKind, ReactNode, ReactProps, ReactText};

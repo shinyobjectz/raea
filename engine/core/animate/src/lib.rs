@@ -5,5 +5,7 @@
 mod sample;
 pub mod spec;
 pub mod track;
+#[cfg(feature = "bevy")]
+pub mod animate;
 
 pub use spec::{Animation, Compiled, compile};

@@ -15228,7 +15228,6 @@ dependencies = [
  "raea-runtime-plugins",
  "raea-runtime-scene",
  "raea-runtime-view",
- "raea-sys-animate",
  "raea-sys-bake",
  "raea-sys-faults",
  "raea-sys-light-meter",
@@ -15403,14 +15402,6 @@ dependencies = [
  "accesskit 0.24.1",
  "accesskit_consumer 0.38.0",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-animate"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-animate",
 ]
 
 [[package]]

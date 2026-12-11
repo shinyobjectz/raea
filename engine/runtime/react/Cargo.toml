@@ -68,7 +68,6 @@ raea-io-media = { path = "../../io/media", default-features = false, features = 
 raea-render = { path = "../render", default-features = false, features = ["native"] }
 # the animation substrate (a frame-pure fork of Animato): motion's <Animate> declarations sampled from the frame clock
 raea-core-animate = { path = "../../core/animate", features = ["bevy"] }
-raea-sys-animate = { path = "../../systems/animate" }
 # Bevy plugins compiled into the engine, each behind a feature (sdk/raea/docs/bevy-plugins.md); none by default
 raea-bevy-plugins = { path = "../bevy-plugins", optional = true }
 raea-sys-bake = { path = "../../systems/bake" }

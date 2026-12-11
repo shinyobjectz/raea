@@ -1,4 +1,0 @@
-id: "raea-sys-animate"
-language: "rust"
-layer: "library"
-tags: [systems]

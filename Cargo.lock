@@ -14124,9 +14124,7 @@ dependencies = [
  "dunce",
  "raea-app-make",
  "raea-core-facts",
- "raea-core-meshcheck",
  "raea-core-shape",
- "raea-core-solidinfo",
  "raea-runtime-bundle",
  "serde_json",
 ]
@@ -14545,22 +14543,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-core-grow"
-version = "0.1.0"
-dependencies = [
- "raea-core-sdf",
-]
-
-[[package]]
 name = "raea-core-k"
 version = "0.1.0"
-
-[[package]]
-name = "raea-core-meshcheck"
-version = "0.1.0"
-dependencies = [
- "serde_json",
-]
 
 [[package]]
 name = "raea-core-modelbox"
@@ -14568,13 +14552,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-core-scene",
- "serde_json",
-]
-
-[[package]]
-name = "raea-core-place"
-version = "0.1.0"
-dependencies = [
  "serde_json",
 ]
 
@@ -14601,30 +14578,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-core-sdf"
-version = "0.1.0"
-
-[[package]]
 name = "raea-core-shape"
 version = "0.1.0"
 dependencies = [
  "blake3",
  "manifold-rust",
  "raea-core-fonts",
- "raea-core-grow",
- "raea-core-sdf",
  "serde_json",
  "skrifa 0.44.0",
-]
-
-[[package]]
-name = "raea-core-solidinfo"
-version = "0.1.0"
-dependencies = [
- "manifold-rust",
- "raea-core-place",
- "raea-core-shape",
- "serde_json",
 ]
 
 [[package]]
@@ -14854,7 +14815,7 @@ name = "raea-io-gen-fit"
 version = "0.1.0"
 dependencies = [
  "raea-core-facts",
- "raea-core-meshcheck",
+ "raea-core-shape",
  "raea-io-gen-core",
  "serde_json",
 ]
@@ -15456,7 +15417,6 @@ dependencies = [
  "image",
  "manifold-rust",
  "parley",
- "raea-core-place",
  "raea-core-scene",
  "raea-core-shape",
  "raea-io-media",
@@ -16103,7 +16063,7 @@ name = "raea-sys-atlas"
 version = "0.1.0"
 dependencies = [
  "parry3d",
- "raea-core-meshcheck",
+ "raea-core-shape",
  "raea-sys-glb",
  "rayon",
  "serde_json",
@@ -16198,7 +16158,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-core-facts",
- "raea-core-meshcheck",
  "raea-core-modelbox",
  "raea-core-scene",
  "raea-core-shape",

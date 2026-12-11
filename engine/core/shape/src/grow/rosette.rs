@@ -2,9 +2,9 @@
 //! lettuce, a pine cone's scales or a flower's petals), the inner ones smaller and more upright, smooth-unioned in the
 //! distance field so the leaves grow out of one heart instead of sitting on it.
 
-use raea_core_sdf::{Node, Rot};
+use crate::sdf::{Node, Rot};
 
-use crate::mesh::Mesh;
+use crate::grow::mesh::Mesh;
 
 /// `leaves=21 length=0.3 width=0.09 thick=0.02 tilt=25 rise=50 blend=0.3 step=0`: `leaves` leaves of up to `length` m,
 /// tilted `tilt` degrees above level at the outside rising to `rise` at the centre; `blend` is the smooth union's reach
@@ -44,6 +44,6 @@ pub fn rosette(text: &str) -> Result<Mesh, String> {
     }).collect();
     let node = Node::SmoothUnion(w * blend, leaves);
     let step = if step > 0.0 { step } else { (th / 3.0).max(l / 200.0) };
-    let (v, t) = raea_core_sdf::mesh(&node, Some(step))?;
+    let (v, t) = crate::sdf::mesh(&node, Some(step))?;
     Ok(Mesh { v, t })
 }

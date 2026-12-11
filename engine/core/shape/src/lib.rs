@@ -24,7 +24,17 @@
 //!   during(a, f0, f1)                a from frame f0 to f1                   slide(a, dx, dy, f0, f1): a moving by (dx, dy) over f0..f1
 //!
 //! `minus(frame(), slide(disc(200, 960, 150), 680, 0, 0, 150))` is the clip with a hole moving across it.
+//!
+//! The rest of raea's solid geometry lives here as modules: `sdf`, organic solids as blended signed distance fields;
+//! `grow`, generated trees, lofts, terrain, boulders and rosettes; `solidinfo`, a solid's parts measured and an
+//! expect file's predictions checked; `place`, boxes placed by relations; and `meshcheck`, a model file measured and
+//! fixed before a scene uses it.
 
+pub mod grow;
+pub mod meshcheck;
+pub mod place;
+pub mod sdf;
+pub mod solidinfo;
 
 mod buffer;
 mod build;

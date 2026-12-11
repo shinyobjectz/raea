@@ -54,7 +54,7 @@ fn walks_and_deltas_say_what_moved() {
     let d = delta("handle=0.1", &a, &b);
     assert_eq!(d["pieces"]["now"], 2);
     // centre of mass of a unit box at the origin's corner
-    let m = measure(&raea_core_shape::solid("move(box(1, 1, 1), 0.5, 0.5, 0.5)").unwrap());
+    let m = measure(&crate::solid("move(box(1, 1, 1), 0.5, 0.5, 0.5)").unwrap());
     assert!(m.center_of_mass.iter().all(|c| (c - 0.5).abs() < 1e-6), "{:?}", m.center_of_mass);
 }
 

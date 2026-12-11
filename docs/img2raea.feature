@@ -134,7 +134,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
       Then it teaches the same method natively, credited to img2threejs (Apache-2.0: its NOTICE kept with what is
         adapted): the picture read into a spec of parts (ObjectSculptSpec's fields), then built in passes in raea's
         own vocabulary, each pass checked by `raea render --review` before the next
-      And raea's vocabulary for it: engine/core/shape's CSG for hard surfaces, engine/core/sdf for organic ones, engine/core/grow for the
+      And raea's vocabulary for it: engine/core/shape's CSG for hard surfaces, engine/core/shape/src/sdf for organic ones, engine/core/shape/src/grow for the
         numerous (leaves, rocks, terrain), raea's standard material and engine/systems/procmat for surfaces
       And a picture's thing can come out as either: a three.js factory raea draws (IR7), or a raea part
 
@@ -185,7 +185,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | far away   | what has no depth worth building: a panorama or splat behind                      | <Environment>, <Splat> (raea make splat)        |
         | light      | the sun's and sky's direction and colour, then exposure                           | the picture's shading; engine/systems/light-meter |
         | contact    | nothing floats, sinks or clips                                                    | `raea scene lint`                          |
-      And what can be made procedurally is: terrain, rocks and trees by engine/core/grow, grass by engine/systems/grass, floors and
+      And what can be made procedurally is: terrain, rocks and trees by engine/core/shape/src/grow, grass by engine/systems/grass, floors and
         walls by engine/systems/procmat, the picture giving their settings rather than their meshes
 
   Rule: Where procedural tools, neural networks and measurement belong
@@ -198,7 +198,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | a thing's mask            | neural                                          | SAM 2.1 (Core ML build exists)                  | Apache-2.0                  |
         | a thing's name            | neural                                          | OWLv2; Apple Vision (engine/systems/vision)            | Apache-2.0; system          |
         | depth, lens, normals      | neural                                          | MoGe-2 ViT-S; Depth Anything V2 Small, DA3 Small, Base, Mono-L, Metric-L | MIT; Apache-2.0 |
-        | parts of a thing          | procedural, fitted                              | engine/core/shape CSG, engine/core/sdf, engine/core/grow             | ours                        |
+        | parts of a thing          | procedural, fitted                              | engine/core/shape CSG, its sdf and grow modules     | ours                        |
         | a fit's settings          | search, judged by measure                       | render, score against the picture, adjust (CMA-ES or coordinate search) | ours |
         | a whole object's mesh     | neural, as a reference or a start               | TripoSG (geometry only, about 8 GB)             | MIT                         |
         | a character               | neural                                          | Idol (sheet3d's route, about 3 GB)              | as integrations/character/specs/character.feature   |

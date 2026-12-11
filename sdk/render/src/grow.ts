@@ -1,4 +1,4 @@
-// Organic solids and generated growth, built natively (raea-core-sdf, raea-core-grow) and returned as Solids, so they
+// Organic solids and generated growth, built natively (raea_core_shape::sdf, raea_core_shape::grow) and returned as Solids, so they
 // draw with <Mesh shape={solid}> and cut, union, measure and place like any other.
 //
 //   sdf.smoothUnion(0.05, sdf.sphere(0.3), sdf.capsule([0, 0, 0], [0, 0.6, 0], 0.1)).solid()   a blended body
@@ -26,11 +26,11 @@ function made(expr: string): Solid {
   return new Solid(out.id, out.expr);
 }
 
-/** A signed distance field (negative inside), as the text raea-core-sdf reads. Y is up; sizes are metres. */
+/** A signed distance field (negative inside), as the text raea_core_shape::sdf reads. Y is up; sizes are metres. */
 export class Field {
-  /** the field as the text raea-core-sdf reads */
+  /** the field as the text raea_core_shape::sdf reads */
   readonly text: string;
-  /** A field from its text, as raea-core-sdf reads it. */
+  /** A field from its text, as raea_core_shape::sdf reads it. */
   constructor(text: string) {
     this.text = text;
   }

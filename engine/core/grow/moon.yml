@@ -1,4 +1,0 @@
-id: "raea-core-grow"
-language: "rust"
-layer: "library"
-tags: [core]

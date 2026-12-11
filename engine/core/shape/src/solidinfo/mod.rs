@@ -12,12 +12,12 @@ mod measure;
 pub use expect::{ACCEPTED, check_expect, mutants};
 pub use measure::{Measured, measure, r6};
 
-use raea_core_shape::Manifold;
+use crate::Manifold;
 use serde_json::{Value, json};
 
 /// The parts built from their expressions; an expression that doesn't build is an error naming its part.
 pub fn build(parts: &[(String, String)]) -> Result<Vec<(String, Manifold)>, String> {
-    parts.iter().map(|(name, e)| raea_core_shape::solid(e).map(|m| (name.clone(), m)).map_err(|err| format!("{name}: {err}"))).collect()
+    parts.iter().map(|(name, e)| crate::solid(e).map(|m| (name.clone(), m)).map_err(|err| format!("{name}: {err}"))).collect()
 }
 
 /// The whole: every part unioned.

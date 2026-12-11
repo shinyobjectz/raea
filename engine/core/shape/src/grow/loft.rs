@@ -5,7 +5,7 @@
 //! Text form (what `loft("...")` takes in a shape expression): sections by ';', each "y: outline" where the outline is
 //! `circle r`, `ellipse rx rz`, `rect w d`, `ngon n r`, or points `x z, x z, ...` (any winding).
 
-use crate::mesh::Mesh;
+use crate::grow::mesh::Mesh;
 
 pub type Section = (f64, Vec<[f64; 2]>);
 

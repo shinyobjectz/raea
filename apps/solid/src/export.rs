@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use raea_core_shape::Manifold;
-use raea_core_solidinfo::{Measured, measure};
+use raea_core_shape::solidinfo::{Measured, measure};
 use raea_runtime_bundle::flag;
 use serde_json::{Value, json};
 
@@ -74,7 +74,7 @@ pub fn export(file: &Path, parts: &[(String, String)], info: &Value, args: &[Str
     }
     raea_core_shape::export(&m, &out, "glb")?;
     // its name, and a material when a colour is given (bake.py multiplies its AO into it)
-    let g = raea_core_meshcheck::Glb::read(&out)?;
+    let g = raea_core_shape::meshcheck::Glb::read(&out)?;
     let mut j = g.json.clone();
     let name = part.clone().unwrap_or_else(|| file.file_stem().and_then(|s| s.to_str()).unwrap_or("solid").to_string());
     j["nodes"][0]["name"] = json!(name);
@@ -113,11 +113,11 @@ mod tests {
         let out = dir.join("x.glb");
         raea_core_shape::export(&m, out.to_str().unwrap(), "glb").unwrap();
         let (v, t) = raea_core_shape::read_glb(out.to_str().unwrap()).unwrap();
-        let back = raea_core_solidinfo::measure(&raea_core_shape::from_mesh(&v, &t).unwrap());
-        let mine = raea_core_solidinfo::measure(&m);
+        let back = raea_core_shape::solidinfo::measure(&raea_core_shape::from_mesh(&v, &t).unwrap());
+        let mine = raea_core_shape::solidinfo::measure(&m);
         assert!(super::differences(&mine, &back).is_empty(), "{:?}", super::differences(&mine, &back));
         // a mismatch is named
-        let mut off = raea_core_solidinfo::measure(&m);
+        let mut off = raea_core_shape::solidinfo::measure(&m);
         off.volume *= 1.1;
         off.pieces = 2;
         assert_eq!(super::differences(&off, &back).len(), 2);

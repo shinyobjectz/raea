@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use crate::node::{Node, V, smin};
+use crate::sdf::node::{Node, V, smin};
 
 pub struct Many {
     parts: Vec<Node>,

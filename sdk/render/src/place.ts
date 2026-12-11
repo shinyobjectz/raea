@@ -1,4 +1,4 @@
-// Placement by relations, solved natively (raea-core-place): say how things relate and get their places, measured,
+// Placement by relations, solved natively (raea_core_shape::place): say how things relate and get their places, measured,
 // instead of typing coordinates. Call it once at module level; the same input gives the same layout every frame.
 //
 //   const lay = place({

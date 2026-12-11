@@ -4,7 +4,7 @@
 
 use serde_json::{Value, json};
 
-use crate::rules::{Obj, Room, Rule};
+use crate::place::rules::{Obj, Room, Rule};
 
 const ROUNDS: usize = 400;
 const TOL: f64 = 2e-3;
@@ -222,7 +222,7 @@ pub fn solve(mut objs: Vec<Obj>, rules: &[Rule], room: Room) -> Value {
         }
     }
     heights(&mut objs);
-    let found = crate::solve::check(&objs, rules, room, &sup, &wall_err);
+    let found = crate::place::solve::check(&objs, rules, room, &sup, &wall_err);
     let errors = found.iter().filter(|f| f["level"] == "error").count();
     let r = |x: f64| (x * 1e5).round() / 1e5;
     let placed: Vec<Value> = objs.iter().map(|o| json!({"id": o.id, "at": o.at.map(r), "yaw": r(o.yaw), "size": o.size})).collect();

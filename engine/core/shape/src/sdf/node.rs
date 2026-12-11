@@ -1,6 +1,6 @@
 //! The distance field's tree: primitives, blends and modifiers, each with its bounds and its distance at a point.
 
-use crate::noise::fbm;
+use crate::sdf::noise::fbm;
 
 pub type V = [f64; 3];
 

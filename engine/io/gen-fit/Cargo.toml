@@ -8,8 +8,8 @@ description = "A generated model measured and fitted before a scene uses it: rae
 
 [dependencies]
 raea-io-gen-core = { path = "../gen-core" }
-# the measuring and fitting (raea-core-meshcheck)
-raea-core-meshcheck = { path = "../../core/meshcheck" }
+# the measuring and fitting (raea_core_shape::meshcheck)
+raea-core-shape = { path = "../../core/shape" }
 # what gen check finds, as raea's one Finding (docs/direction.feature DR3)
 raea-core-facts = { path = "../../core/facts" }
 serde_json = "1"

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use parry3d::glamx::Vec3;
-use raea_core_meshcheck::find;
+use raea_core_shape::meshcheck::find;
 
 use crate::Ask;
 use crate::charts::Chart;

@@ -1,5 +1,5 @@
 //! `raea make solid info FILE.ts [--json] [--set k=v,...] [--expect E.json] [--walk]`: the file's solid measured
-//! (raea-core-solidinfo). FILE.ts exports `default`: a Solid, an object of named Solids (the parts), or a function
+//! (raea_core_shape::solidinfo). FILE.ts exports `default`: a Solid, an object of named Solids (the parts), or a function
 //! of the params returning either; and optionally `params`, each a number, a boolean, or `[low, high, default]`. The
 //! file is run by `raea run` (a wrapper that prints each part's shape expression), then measured natively. --set
 //! builds it at other params and says what moved from the defaults; --walk moves each ranged param alone to each end
@@ -67,7 +67,7 @@ print("RAEA_SOLID_INFO " + JSON.stringify({{ params: p, spec, parts: exprs, role
 /// solid exported, then bake.py), and the gap is one to build into solids.
 fn textured(out: &mut Value, file: &Path) {
     let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or("solid");
-    let f = raea_core_meshcheck::blender::fix("bake.py", &format!("media/{stem}.glb media/{stem}-baked.glb --into-colour"));
+    let f = raea_core_shape::meshcheck::blender::fix("bake.py", &format!("media/{stem}.glb media/{stem}-baked.glb --into-colour"));
     let run = format!("raea make solid export {} -o media/{stem}.glb --colour #RRGGBB && {}", file.display(), f["run"].as_str().unwrap_or(""));
     let says = format!("its file asks for textures (needs.textured), and a solid's UVs are box projections: export it and bake real UVs and maps; fix: {run}");
     if let Some(a) = out["found"].as_array_mut() {
@@ -112,7 +112,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     });
     let expect: Option<Value> = expect_path.as_ref().map(|p| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display())).and_then(|t| serde_json::from_str(&t).map_err(|e| format!("{}: {e}", p.display())))).transpose()?;
     let (params, spec, parts) = made(&file, &set)?;
-    let mut out = raea_core_solidinfo::info(&parts, expect.as_ref())?;
+    let mut out = raea_core_shape::solidinfo::info(&parts, expect.as_ref())?;
     out["file"] = json!(file.display().to_string());
     let src = std::fs::read_to_string(&file).unwrap_or_default();
     let meta = META.with(|r| r.borrow().clone());
@@ -142,12 +142,12 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     if !set.is_empty() {
         out["set"] = Value::Object(set.clone());
         let (_, _, base) = made(&file, &Map::new())?;
-        let was = raea_core_solidinfo::info(&base, None)?;
+        let was = raea_core_shape::solidinfo::info(&base, None)?;
         let from = set.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(",");
-        out["delta"] = raea_core_solidinfo::delta(&from, &was["solid"], &out["solid"]);
+        out["delta"] = raea_core_shape::solidinfo::delta(&from, &was["solid"], &out["solid"]);
     }
     if args.iter().any(|a| a == "--walk") {
-        let base = if set.is_empty() { out["solid"].clone() } else { raea_core_solidinfo::info(&made(&file, &Map::new())?.2, None)?["solid"].clone() };
+        let base = if set.is_empty() { out["solid"].clone() } else { raea_core_shape::solidinfo::info(&made(&file, &Map::new())?.2, None)?["solid"].clone() };
         let mut walk = Vec::new();
         for (k, v) in spec.as_object().into_iter().flatten() {
             let ends: Vec<Value> = match v {
@@ -158,9 +158,9 @@ pub fn cli(args: &[String]) -> Result<String, String> {
             for end in ends {
                 let mut one = Map::new();
                 one.insert(k.clone(), end.clone());
-                let row = match made(&file, &one).and_then(|(_, _, p)| raea_core_solidinfo::info(&p, None)) {
+                let row = match made(&file, &one).and_then(|(_, _, p)| raea_core_shape::solidinfo::info(&p, None)) {
                     Ok(r) => {
-                        let (verdict, says) = raea_core_solidinfo::walk_verdict(&base, &r["solid"]);
+                        let (verdict, says) = raea_core_shape::solidinfo::walk_verdict(&base, &r["solid"]);
                         json!({"param": k, "value": end, "verdict": verdict, "says": says, "volume": r["solid"]["volume"], "size": r["solid"]["box"]["size"]})
                     }
                     Err(e) => json!({"param": k, "value": end, "verdict": "broken", "says": e}),

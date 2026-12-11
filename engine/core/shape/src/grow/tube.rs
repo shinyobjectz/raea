@@ -1,7 +1,7 @@
 //! A swept tube along a path of points, each with its radius: rings carried along by parallel transport (no twist
 //! flips at bends), capped at both ends, so each tube is one closed piece. A branch, a root, a cable, a stem.
 
-use crate::mesh::{Mesh, add, cross, dot, mul, norm, sub};
+use crate::grow::mesh::{Mesh, add, cross, dot, mul, norm, sub};
 
 /// One closed tube: `sides` around (6 or more), the path's points and radii.
 pub fn tube(path: &[([f64; 3], f64)], sides: usize) -> Mesh {

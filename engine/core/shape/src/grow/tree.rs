@@ -7,8 +7,8 @@
 
 use std::collections::HashMap;
 
-use crate::mesh::{Mesh, Rng, add, cross, len, mul, norm, sub};
-use crate::tube::tube;
+use crate::grow::mesh::{Mesh, Rng, add, cross, len, mul, norm, sub};
+use crate::grow::tube::tube;
 
 #[derive(Clone, Debug)]
 pub struct Tree {

@@ -2,7 +2,7 @@
 //! which keeps the mesh closed. Blocks far from the surface are skipped from a coarse pass (the field changes by at
 //! most about its distance, so a block whose corners are all far is all outside or all inside).
 
-use crate::node::V;
+use crate::sdf::node::V;
 
 pub struct Grid {
     pub min: V,

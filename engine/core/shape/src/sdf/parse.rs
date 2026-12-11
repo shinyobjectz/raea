@@ -1,7 +1,7 @@
 //! The field written as calls, as raea's shape expressions are: `smooth_union(0.04, sphere(0.3), move(cone(0, 0, 0,
 //! 0, 0.6, 0, 0.12, 0.05), 0, 0.2, 0))`. Numbers in metres and degrees.
 
-use crate::node::{Node, Rot};
+use crate::sdf::node::{Node, Rot};
 
 enum A {
     N(f64),

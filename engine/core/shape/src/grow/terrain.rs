@@ -2,9 +2,9 @@
 //! hill is a solid that can be cut, carved by a path's `minus`, and stood on. `boulder` is an ellipsoid roughened by
 //! fractal noise through the distance field, so its lumps are part of one closed surface rather than bumps on a ball.
 
-use raea_core_sdf::{Node, fbm};
+use crate::sdf::{Node, fbm};
 
-use crate::mesh::Mesh;
+use crate::grow::mesh::Mesh;
 
 fn kv(what: &str, text: &str, names: &[&str]) -> Result<Vec<(String, f64)>, String> {
     let mut out = Vec::new();
@@ -122,7 +122,7 @@ pub fn boulder(text: &str) -> Result<Mesh, String> {
     // a little longer one way than the other, from the seed, so a field of them isn't all the same egg
     let stretch = 1.0 + 0.25 * fbm([seed * 1.7, 0.5, 0.0], 1, seed as u32).abs();
     let node = Node::Displace(Box::new(Node::Ellipsoid([r * stretch, r * squash, r / stretch])), rough * size, freq / size, oct as u32, seed as u32);
-    let (v, t) = raea_core_sdf::mesh(&node, if step > 0.0 { Some(step) } else { Some(size / 64.0) })?;
+    let (v, t) = crate::sdf::mesh(&node, if step > 0.0 { Some(step) } else { Some(size / 64.0) })?;
     let mut m = Mesh { v, t };
     // rest it on the ground
     let low = m.v.chunks(3).map(|p| p[1]).fold(f32::MAX, f32::min);

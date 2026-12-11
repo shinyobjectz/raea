@@ -2,7 +2,7 @@
 //! their volumes, genus, cavities (shells closed inside a piece), triangles. A Manifold is closed by construction, so a
 //! solid that isn't empty is watertight.
 
-use raea_core_shape::Manifold;
+use crate::Manifold;
 use serde_json::{Value, json};
 
 pub fn r6(x: f64) -> f64 {
@@ -35,7 +35,7 @@ pub fn measure(m: &Manifold) -> Measured {
         return Measured { empty: true, volume: 0.0, area: 0.0, min: [0.0; 3], max: [0.0; 3], center_of_mass: [0.0; 3], pieces: 0, piece_volumes: Vec::new(), genus: 0, cavities: 0, tris: 0 };
     }
     let b = m.bounding_box();
-    let (v, t) = raea_core_shape::to_mesh(m);
+    let (v, t) = crate::to_mesh(m);
     let p = |i: u32| vertex(&v, i);
     let (mut vol, mut c) = (0.0, [0.0; 3]);
     for tri in t.chunks(3) {
@@ -69,7 +69,7 @@ pub fn measure(m: &Manifold) -> Measured {
 
 /// Volume from the triangles' winding (divergence theorem): an inside-out shell, a cavity on its own, is negative.
 fn signed_volume(m: &Manifold) -> f64 {
-    let (v, t) = raea_core_shape::to_mesh(m);
+    let (v, t) = crate::to_mesh(m);
     let p = |i: u32| vertex(&v, i);
     t.chunks(3).map(|tri| {
         let (a, b, d) = (p(tri[0]), p(tri[1]), p(tri[2]));

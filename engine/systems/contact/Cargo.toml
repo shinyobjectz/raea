@@ -11,7 +11,6 @@ raea-io-trace = { path = "../../io/trace" }
 raea-core-scene = { path = "../../core/scene" }
 raea-core-shape = { path = "../../core/shape" }
 # the Blender step a model calls for (an unloadable format, triangles over budget for its distance): docs/blender.feature
-raea-core-meshcheck = { path = "../../core/meshcheck" }
 # a glTF model's triangles, box and seat facing (scene.bounds, scene.facing)
 raea-core-modelbox = { path = "../../core/modelbox" }
 # faces in one plane over each other (z-fighting), between parts and inside one model (MK8)

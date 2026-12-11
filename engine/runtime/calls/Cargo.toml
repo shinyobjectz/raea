@@ -19,7 +19,6 @@ raea-io-trace = { path = "../../io/trace" }
 raea-core-shape = { path = "../../core/shape" }
 # ECS worlds on Bevy's own ECS (ecs.*), a crate of their own
 raea-runtime-ecs = { path = "../ecs" }
-raea-core-place = { path = "../../core/place" }
 raea-core-scene = { path = "../../core/scene" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
 raea-io-net = { path = "../../io/net" }

@@ -4,10 +4,10 @@
 //! from the object "survives", which says the predictions are too loose to mean anything.
 
 use manifold_rust::linalg::Vec3;
-use raea_core_shape::Manifold;
+use crate::Manifold;
 use serde_json::{Value, json};
 
-use crate::measure::{Measured, measure, r6};
+use crate::solidinfo::measure::{Measured, measure, r6};
 
 pub const ACCEPTED: &str = "volume, area, size, box, centerOfMass, pieces, genus, solidPoints, emptyPoints";
 
@@ -57,7 +57,7 @@ pub fn check_expect(e: &Value, m: &Manifold, me: &Measured) -> Result<(Vec<Value
                 let tol = v.get("tol").and_then(Value::as_f64).unwrap_or(0.002);
                 for (side, got) in [("min", me.min), ("max", me.max)] {
                     if let Some(want) = v.get(side) {
-                        let want = raea_core_place::xyz(want, &format!("expect: box.{side}"))?;
+                        let want = crate::place::xyz(want, &format!("expect: box.{side}"))?;
                         let ok = (0..3).all(|k| (want[k] - got[k]).abs() <= tol);
                         push(&format!("box.{side}"), ok, json!(want), json!(got.map(r6)), format!("box {side} {:?} {} {:?} (±{tol})", got.map(r6), if ok { "at" } else { "not at" }, want));
                     }
@@ -71,7 +71,7 @@ pub fn check_expect(e: &Value, m: &Manifold, me: &Measured) -> Result<(Vec<Value
             "solidPoints" | "emptyPoints" => {
                 let want_solid = key == "solidPoints";
                 for (i, pv) in v.as_array().ok_or_else(|| format!("expect: {key} is a list of [x, y, z]"))?.iter().enumerate() {
-                    let p = raea_core_place::xyz(pv, &format!("expect: a point of {key}"))?;
+                    let p = crate::place::xyz(pv, &format!("expect: a point of {key}"))?;
                     let got = !me.empty && solid_at(m, span, p);
                     let ok = got == want_solid;
                     push(&format!("{key}[{i}]"), ok, json!(p), json!(if got { "solid" } else { "empty" }), format!("{p:?} is {}{}", if got { "solid" } else { "empty" }, if ok { "" } else { if want_solid { ", expected material there" } else { ", expected no material there" } }));

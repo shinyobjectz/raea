@@ -3,7 +3,7 @@
 //! warning: 150 000 at a metre or closer, falling with the square of the distance, never under 2 000). Each names its
 //! fix, `raea blender run blender/X.py ...`, in its words and in `fix`.
 
-use raea_core_meshcheck::blender;
+use raea_core_shape::meshcheck::blender;
 use raea_core_scene::{Item, src_path};
 use serde_json::{Value, json};
 

@@ -1,4 +1,4 @@
-//! A generated model measured and fitted before a scene uses it (raea-core-meshcheck): `raea gen check MODEL.glb`, and
+//! A generated model measured and fitted before a scene uses it (raea_core_shape::meshcheck): `raea gen check MODEL.glb`, and
 //! every mesh.generate output of a run, by its step's `size` input (`{h, dims, turn, faces}`: its real height in
 //! metres, its real width, depth and height, the degrees to turn its front to +z, its triangle budget). With `h` or
 //! `turn`, the output under its own name is rewritten fitted (scaled, turned, its origin at the bottom centre); the
@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use raea_core_facts::{Finding, finding};
-use raea_core_meshcheck::{Glb, Want, check, fix};
+use raea_core_shape::meshcheck::{Glb, Want, check, fix};
 use serde_json::{Value as J, json};
 
 use raea_io_gen_core::flow::Flow;
@@ -35,7 +35,7 @@ fn as_findings(mut r: J) -> J {
                 if let Some(cut) = f.fix.as_ref().and_then(|x| f.says.strip_suffix(&format!("; fix: {x}"))) {
                     f.says = cut.to_string();
                 }
-                f.fix = f.fix.map(|x| raea_core_meshcheck::said_fix(&x).unwrap_or(x));
+                f.fix = f.fix.map(|x| raea_core_shape::meshcheck::said_fix(&x).unwrap_or(x));
                 if f.about.is_empty() { f.about(&file, None) } else { f }
             })
             .collect(),
@@ -58,7 +58,7 @@ fn failed(r: &J) -> bool {
 /// One model measured, and written fitted to `out` when given (`out` may be the model itself).
 pub fn check_file(path: &Path, want: &Want, out: Option<&Path>) -> Result<J, String> {
     let p = path.display().to_string();
-    if let Some(f) = raea_core_meshcheck::blender::unloadable(&p) {
+    if let Some(f) = raea_core_shape::meshcheck::blender::unloadable(&p) {
         return Ok(as_findings(json!({"file": p, "found": [f]})));
     }
     let g = Glb::read(&p)?;
@@ -94,7 +94,7 @@ pub fn command(args: &[String]) -> Result<String, String> {
         let v: Vec<f64> = d.split(',').filter_map(|x| x.trim().parse().ok()).collect();
         if v.len() == 3 { Ok([v[0], v[1], v[2]]) } else { Err(format!("--dims takes W,D,H in metres, got {d:?}")) }
     }).transpose()?;
-    let parts = flag("--parts").map(|p| raea_core_meshcheck::parts(&p)).unwrap_or_default();
+    let parts = flag("--parts").map(|p| raea_core_shape::meshcheck::parts(&p)).unwrap_or_default();
     let on = |k: &str| args.iter().any(|a| a == k);
     let want = Want { h: num("--h")?, dims, faces: num("--faces")?.map(|f| f as usize), turn: num("--turn")?.unwrap_or(0.0), seen: num("--seen")?, parts, rig: on("--rig"), solid: on("--solid"), file: None };
     let out = flag("-o");

@@ -2,7 +2,7 @@
 title: "Fingerprint: teach raea your eye"
 summary: "What raea learns about good work from your notes, marks and approvals, on your own computer: the axes it judges, the Fingerprint page, and what it can't judge yet."
 order: 0
-sources: ["docs/fingerprint.feature", "docs/fingerprint.md", "apps/fingerprint/src", "engine/systems/fingerprint/src", "engine/systems/fingerprint-use/src", "apps/app/src/fingerprint"]
+sources: ["docs/fingerprint.feature", "docs/fingerprint.md", "apps/fingerprint/src", "engine/systems/fingerprint/src", "apps/app/src/fingerprint"]
 ---
 
 A fingerprint is your sense of good work, as raea has learned it on your own computer. It's a list of axes, the things you

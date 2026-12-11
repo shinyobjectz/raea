@@ -36,8 +36,8 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     - The bench (VF12) runs after every step, on every set, from the kept files alone; its numbers are the progress.
 
   Background:
-    Given the readers raea has: footage perception (engine/systems/vision), Fingerprint's columns (engine/systems/columns: SigLIP 2,
-      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/vision song), OCR,
+    Given the readers raea has: footage perception (engine/systems/vision), the index's dense pass (engine/systems/index: SigLIP 2,
+      CLAP, YAMNet, kept by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/vision song), OCR,
       Depth Anything 3, and raea check's one decode of the picture (raea_app_check::read once.rs)
     And Fingerprint's fingerprint.ts (`about`, `extends`, `applies`, axes, encoder pins), its profiles (FP6e: ranges by
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)
@@ -129,7 +129,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
       Given the plan
         | crate                    | file                                     | lines | job                                                                    |
         | raea-sys-videoform       | engine/systems/videoform/src/ranges.rs          | 220   | the measures across the references: shot lengths, cuts a minute, pauses inside a line, between lines and between sections, words a minute, cuts against beats and sentence ends, music under voice, caption size, place and words at once, talking head against cutaway |
-        | raea-sys-fingerprint-use | engine/systems/fingerprint-use/src/profile.rs   | 30    | a profile's measures beyond the fixed ones, by name, ranged and critiqued like the rest |
+        | raea-sys-fingerprint     | engine/systems/fingerprint/src/profile.rs       | 30    | a profile's measures beyond the fixed ones, by name, ranged and critiqued like the rest |
       Then the videoform's profile holds every measure's range across the references, leave one out as FP6e checks it
       And `raea fingerprint score --profile NAME` critiques a cut against the new measures as against the old
       And a measure whose range is wide is recorded as free, not as part of the videoform
@@ -168,7 +168,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
         | raea-app-direction | apps/direction/src/check.rs       | 15    | tastes(): the rules of the fingerprint `which` names for the project, after the person's, the workspace's and the project's taste |
       Then a rule that holds in most references (a punch-in when a number is said; a close-up of the counters in every
         kitchen) is a line in the section's `rules`, with its strength and its check
-      And `raea check PROJECT` holds a piece to the rules of the fingerprint that judges it (raea-sys-fingerprint-use
+      And `raea check PROJECT` holds a piece to the rules of the fingerprint that judges it (raea-sys-fingerprint
         `which`), beside the person's, the workspace's and the project's taste
       And the person confirms the strongest rules once, on a contact sheet of shot-kind stills, and each answer is
         evidence in the videoform

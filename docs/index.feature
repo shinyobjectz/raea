@@ -12,9 +12,9 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
   patches, about 0.9 TFLOP a picture, so no runtime makes it the first pass.
 
   So indexing has two passes:
-    - the fast pass: every picture, and a few frames of every video, through SigLIP 2 B/16-256 on the Neural Engine,
-      from the small copy the file or Photos already holds, searchable by words through SigLIP 2's text tower. Minutes
-      for a whole library.
+    - the fast pass: every picture, and a few frames of every video, through SigLIP 2 base p16-224 (the one SigLIP raea
+      runs), from the small copy the file or Photos already holds, searchable by words through SigLIP 2's text tower.
+      Minutes for a whole library.
     - the deep pass (Libraries as it is): shots, sound, transcripts and EmbeddingGemma 2, in the background, after
       the fast pass, never on battery. It adds what's said and heard, and better ranking for video.
 
@@ -25,6 +25,8 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
     | SigLIP 2 B/16-256, Core ML, CPU + Neural Engine | 194-200    | batch 32 or 64; cosine 0.9985 to fp32 (10-16) |
     | the same on Core ML's GPU                      | 297        | wrong vectors on this Mac (coreml-gpu-siglip) |
     | EmbeddingGemma 2, q8 on CPU (LB1)              | 0.08 files | 12.6 s a file, shots and sound included     |
+  These were B/16-256's. raea now runs one SigLIP, base p16-224, on ONNX Runtime's CPU kernels everywhere (the
+  encoders every reader shares, engine/systems/index encode/); its speed on the Neural Engine is owed (broken.tsv B042).
 
   Rule: The fast pass
 
@@ -32,15 +34,16 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
       Given a source with pictures (a folder, a drive, Photos, iCloud Drive, Google Drive)
       When the fast pass runs
       Then each picture is listed (its place, size, dates, dimensions), decoded to 256 px from its embedded preview
-        when it has one (ImageIO; PhotoKit's own derivative for Photos), and embedded by SigLIP 2 B/16-256 on Core ML's
-        CPU and Neural Engine, 32 at a time, while the next batch decodes
+        when it has one (ImageIO; PhotoKit's own derivative for Photos; the image crate off a Mac), squashed to 224 px
+        and embedded by SigLIP 2 base p16-224 on ONNX Runtime's CPU kernels, 32 at a time, while the next batch decodes
       And its vector (768 f16, normalised) and a 256 px JPEG thumbnail are written as soon as its batch is done, so
         search finds the first pictures while the rest are still going
       And an item is keyed by where it lives (a path, a Photos asset, a Drive file id) with its size and dates; its
         sha256 comes with the deep pass, or when the original is read anyway. The fast pass never reads a whole
         original only to hash it
       And sustained, it runs at 150 pictures a second or better on an M-series Mac with nothing else heavy running
-        (tools/bench/index), and says how fast it went
+        (tools/bench/index), and says how fast it went (owed for p16-224, which runs on the CPU until its image tower
+        runs on the Neural Engine: broken.tsv B042)
 
     Scenario: IX2. A video's first pass is a few frames
       Then a video gets its poster and one frame every 4 s, at most 16, from the nearest sync frames (AVFoundation,
@@ -67,6 +70,24 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
       Then once a source's fast pass is done, Libraries' indexFile runs on its videos, sounds and words at low priority,
         through antsy, never on battery, its own files before claimed jobs (LB6b)
       And a picture needs no deep pass to be found; its EmbeddingGemma 2 row comes when the deep pass reaches it
+
+  Rule: The dense pass
+
+    Scenario: IX15. A file read whole, once, for every reader
+      Given a file a fingerprint reads (one it scores, bootstraps, teaches or profiles)
+      When the dense pass reads it (Encoders::columns, engine/systems/index dense.rs)
+      Then every encoder reads it whole: SigLIP 2 base p16-224 at 4 fps with each frame's look, CLAP per 2 s window
+        every 1 s, YAMNet per 0.48 s, the level per 0.1 s, and EmbeddingGemma 2 per passage of a script, brief or page
+      And its rows go in the index beside the fast pass's, one model a column (dense.rs KEYS), and its item gets the
+        file's sha256, so the same content is never read again wherever it moves; the fast pass's item for the same
+        path, size and time gets the sha256 too
+      And every reader asks for rows by content: Store::rows(sha256, model, span) in Rust, and `raea index serve`'s
+        rows op with a sha (`{"op":"rows","sha":SHA,"model":KEY,"from":A,"to":B}`); there is no second cache
+      And SigLIP 2's patch tokens are made on demand for FP12's patch heads and never kept
+      Status: fingerprint reads every file through it, and its rows replace fingerprint's old per-file cache (its
+        folder under ~/.cache can be deleted). Rows the fast pass made with B/16-256 are not read
+        by p16-224's search; re-indexing is a run, not code: for each source `raea index status --json` lists,
+        `raea index remove ROOT` then `raea index add ROOT` (Pro and Team then copy the new rows to the cloud, IX10)
 
   Rule: Sources
 
@@ -171,9 +192,9 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
     Scenario: IX11. Settings → Index says what's indexed, where, by which model, and lets you change it
       Then per source: found, fast-indexed, deep-indexed, waiting and failed, with its speed while it runs; pause,
         resume, index again, and remove (its rows and thumbnails go; the files are never touched)
-      And per model (siglip2-b16-256@768, embeddinggemma-2@768): rows, bytes on disk, bytes in the cloud, and its
-        version; a model's vectors can be dropped and made again; a newer model makes its rows beside the old ones
-        and search moves over once it is done
+      And per model (siglip2-p16-224@768, the dense pass's dense-*, embeddinggemma-2@768): rows, bytes on disk, bytes in
+        the cloud, and its version; a model's vectors can be dropped and made again; a newer model makes its rows
+        beside the old ones and search moves over once it is done
       And where it all lives (~/.raea/library), and a button that shows it in Finder
       Status 11-15 (raea-feed #38): the Index page says its rows, its bytes on this Mac (database, vectors,
         thumbnails), its model and its folder, which opens in Finder; a hit shows its file in Finder through the Index's
@@ -194,8 +215,8 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
 
     Scenario: IX13. Where the work runs
       Then the engine does the work, in its own crate (engine/systems/index, raea-sys-index: sources, decode, embed, store,
-        search) on raea-sys-vision's Core ML (CpuAndNe), and `raea index` drives it: add, status, search, serve (a
-        resident process the feed's host keeps, JSON lines)
+        search, the encoders) on ONNX Runtime (raea-sys-ml), the same on a Mac, Linux, Windows and a box, and `raea
+        index` drives it: add, status, search, serve (a resident process the feed's host keeps, JSON lines)
       And the feed shows it: the Index plugin (its sources' switches and the counter), Settings → Index, and search,
         which asks `raea index search` and the deep index and fuses them
       And agents reach it as they reach Libraries: `raea library search` and the feed's library tools read both passes

@@ -185,7 +185,7 @@ its client's board.
   `raea guide router` once for the order of work.
 
 ## 4. Make an item — HEADLESS
-<!-- sources: sdk/raea/src/index.tsx sdk/raea/src/3d.tsx apps/direction/src/findings.rs apps/fingerprint/src systems/fingerprint-things/src -->
+<!-- sources: sdk/raea/src/index.tsx sdk/raea/src/3d.tsx apps/direction/src/findings.rs apps/fingerprint/src engine/systems/fingerprint/src -->
 
 One `.tsx` file whose root registers compositions (`raea init` in a footage project writes the files to start from):
 

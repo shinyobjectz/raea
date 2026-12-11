@@ -2,7 +2,7 @@
 title: "raea fingerprint"
 summary: "A person's sense of good work, learned on this Mac: axes with small heads over on-device encoders that score a render moment by moment and say what they can't judge yet."
 order: 45
-sources: ["apps/fingerprint/src/lib.rs", "engine/systems/fingerprint/src/taxonomy.rs", "engine/systems/fingerprint-things/src/located.rs"]
+sources: ["apps/fingerprint/src/lib.rs", "engine/systems/fingerprint/src/taxonomy.rs", "engine/systems/fingerprint/src/located.rs"]
 ---
 
 A fingerprint is one person's sense of good work, kept in `~/.raea/fingerprints/NAME`. It is a list of axes (blur,

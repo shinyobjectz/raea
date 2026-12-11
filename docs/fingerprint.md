@@ -52,7 +52,7 @@ media ─► columns (once, at ingest, cached by content hash)
 | part | model | size on disk | runs at score time | cost for a 90 s render |
 |---|---|---|---|---|
 | picture columns | SigLIP 2 base p16-224 (image tower) | 95 MB int8, 372 MB fp32 | yes | 17 s on ort's CPU path (47 ms a frame); MLX on the Mac once MX5 lands; never Core ML's GPU |
-| sound columns | CLAP htsat-unfused (audio tower) | 117 MB fp32 (34 MB q8 copy, off by default) | yes | about 3 s (33 ms a 2 s clip) |
+| sound columns | CLAP htsat-unfused (audio tower) | 117 MB fp32 | yes | about 3 s (33 ms a 2 s clip) |
 | sound events | YAMNet | 16 MB | yes | under 1 s |
 | change and look | none | none | yes | negligible |
 | words, scripts, briefs | EmbeddingGemma 2 | 841 MB q8, the Library's copy when it has one | only for text files; a still gets the picture columns | 2.3 s a window |
@@ -61,7 +61,8 @@ media ─► columns (once, at ingest, cached by content hash)
 | marks | EdgeTAM | 37 MB (already in perception) | **no**: only when a note's mark is followed through its shot | about 86 ms a frame |
 
 Only CLAP is a new download. Its fp32 audio and text towers come to 619 MB. The q8 copies (161 MB) match fp32 only to
-cosine 0.998, and differ between ONNX Runtime builds, so fp32 is the default (RAEA_CLAP_DTYPE=q8 picks the copies). Every encoder runs in Rust:
+cosine 0.998, and differ between ONNX Runtime builds, so only fp32 is read. Every encoder runs in Rust, in the index
+(engine/systems/index encode/), which keeps a file's columns as its rows (docs/index.feature IX15):
 - **ONNX Runtime** (ort, through raea-zoo's ml) is the path on every platform and the reference. YAMNet already runs on
   it, CLAP's audio and text towers join it, and CLAP's tokenizer is the `tokenizers` crate raea-sys-speech already
   uses.
@@ -267,8 +268,9 @@ source. Each cell is AUC at k = 4 / 16 / 32 labelled windows a class:
 - **q8 copy.** It holds the numbers (words 0.99 / 0.67 / 0.97), with audio vectors at cosine 0.9975 to fp32.
 - **Cost.** 33 ms a clip on the CPU.
 
-**FP1a. The Rust columns match, measured 11-12.** raea-sys-columns runs every encoder on ONNX Runtime's CPU kernels
-(raea-zoo's ml), and its tests check it against the spike (engine/systems/columns/src/tests.rs, run with --ignored):
+**FP1a. The Rust columns match, measured 11-12.** The index's encoders run on ONNX Runtime's CPU kernels
+(raea-zoo's ml), and their tests check them against the spike (engine/systems/index/src/encode/tests.rs, run with
+--ignored):
 - **SigLIP 2's image tower** against ONNX fp32 in Python on the same frames: cosine 1.000000.
 - **CLAP's audio tower**, fp32, its log-mel front end in Rust: mean and worst cosine 1.00000 over 260 clips. The q8
   copy came to a worst cosine of 0.9978, a difference between ONNX Runtime builds rather than the front end (fp32

@@ -67,12 +67,17 @@ NAMES=(
   '--ask (flags|unsure)\b => nothing: score --ask is gone (readings and postmortem keep --ask N)'
   'ask: "(flags|unsure)" => nothing: fingerprint.ts has no ask (docs/check.feature CK4)'
   'fingerprint things\b => the render'"'"'s own end checks and raea scene stage (3D is checked from the scene, not the frames)'
-  'fingerprint-things/src/(things|geometry)\.rs => fingerprint-things/src/located.rs (where a flag is); 3D is the scene sources'"'"''
+  'fingerprint-things/src/(things|geometry)\.rs => engine/systems/fingerprint/src/located.rs (where a flag is); 3D is the scene sources'"'"''
   '(raea-(app-ask|app-double|core-ask)|raea_(app_ask|app_double|core_ask))\b => nothing: the ask stack is gone (docs/check.feature CK4)'
   '(apps/(ask|double)|engine/core/ask)\b => nothing: the ask stack is gone (docs/check.feature CK4)'
   'io/clef/src/(client|media|route|cache)\b => engine/io/clef/src/critic.rs, the one part kept (the critic `fingerprint read` asks)'
   'ask\.feature\b => docs/check.feature (a model'"'"'s opinion is no check)'
   'RAEA_(ASK_DIR|ASK_ROUTE|CLEF_REPLAY)\b => nothing: the ask stack is gone'
+  # one place for embeddings (docs/index.feature IX15): the encoders are the index's, and fingerprint is one crate
+  '(raea-sys-columns|raea_sys_columns|systems/columns)\b => raea-sys-index (engine/systems/index encode/), whose dense pass keeps a file'"'"'s columns as rows'
+  '(raea-sys-fingerprint-(use|things)|raea_sys_fingerprint_(use|things)|systems/fingerprint-(use|things))\b => raea-sys-fingerprint (engine/systems/fingerprint)'
+  '(raea-fingerprint/columns|RAEA_COLUMNS)\b => the index'"'"'s rows by sha256 (Store::rows, docs/index.feature IX15)'
+  'RAEA_CLAP_DTYPE\b => nothing: CLAP is fp32 only'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the one check's spec, which names what it removed, and the refusals themselves (gone(), regroup())

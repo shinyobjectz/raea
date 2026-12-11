@@ -14,8 +14,8 @@ segment	segment = the index's unit only	in the index a shot or 16 s window, a 10
 fragment	facts of a file (the fragment's new name, c-index-embeddings target)	one file's index output (raea-feed, raea cloud, raea-api)
 index	index = per-file facts; the fast pass becomes the index's picture modality or "quick look"	the library index (EmbeddingGemma, raea-feed); the fast pass `raea index` (SigLIP, raea); docs/index.feature; the memory's own index files
 ingest	retire the word	Modal app `raea-ingest`; docs/cloud-ingest.feature; engine/systems/vision's `~/.cache/raea-ingest` store; raea cloud's `ingest:` field holding the index URL and `jobs:` the ingest URL
-embedding / vector	vector, one space per modality from the index	EmbeddingGemma 2 rows (library); SigLIP 2-256 (fast pass); SigLIP 2-224, CLAP, YAMNet, Gemma text (columns); bge-small (references, tool market); TF-IDF (skill map); Gemma heads (cloud fingerprints)
-columns	folded into the index's vectors	the fingerprint's per-file encoder cache; "previz columns" in a feature
+embedding / vector	vector, one space per modality from the index	EmbeddingGemma 2 rows (library); SigLIP 2 base p16-224 (the index's fast pass and its dense pass, one SigLIP); CLAP, YAMNet, Gemma text (the dense pass, engine/systems/index encode/); SigLIP 2-256 (the garment model's input only, until its refit); bge-small (references, tool market); TF-IDF (skill map); Gemma heads (cloud fingerprints)
+columns	folded into the index's vectors (done: a file's columns are its dense rows by sha256, docs/index.feature IX15)	the fingerprint's per-file encoder cache (gone); "previz columns" in a feature
 labels / tags	tags, one list with `by` (index, tagger, person)	zero-shot words by cosine; the Gemini tagger's reading with a why; a person's own tags
 reading	reading for the tagger's output	the tagger's description/role/client/tags; the skill agent's label of a post
 library	library, one system	raea-api's libraries (D1, Pro/Team; local SQLite for Free); raea cloud's Library (Account DO); the feed's v2 page

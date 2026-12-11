@@ -29,7 +29,7 @@ fn help_lists_every_verb() {
         "master-gain", // live play asks a child process for the mix's gain (play.rs)
         "types", "test", // the native calls' TypeScript and conformance tests on V8, for raea's own work
     ];
-    // an asset tool's lines read `raea make TOOL` (raea_cli_goal::under_make), and the loop's `raea goal next`
+    // an asset tool's lines read `raea make TOOL` (crate::goal::under_make), and the loop's `raea goal next`
     let listed = |v: &str| ["raea ", "raea make ", "raea goal "].iter().any(|r| [format!("{r}{v} "), format!("{r}{v}\n")].iter().any(|l| help.contains(l.as_str()))) || help.contains(&format!("| {v} "));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
@@ -121,9 +121,9 @@ fn every_flag_a_verb_reads_is_in_the_help() {
     let help = run(&["help".to_string()]).unwrap();
     let mut named: std::collections::HashSet<String> = std::collections::HashSet::new();
     for line in help.lines() {
-        // the verb as dispatch reads it: `raea make TOOL` is TOOL's (raea_cli_goal::verb_at)
+        // the verb as dispatch reads it: `raea make TOOL` is TOOL's (crate::goal::verb_at)
         let toks: Vec<&str> = line.trim().trim_start_matches("usage:").trim().split_whitespace().collect();
-        let v = if toks.first() == Some(&"raea") { raea_cli_goal::verb_at(&toks, 0).0 } else { "" };
+        let v = if toks.first() == Some(&"raea") { crate::goal::verb_at(&toks, 0).0 } else { "" };
         if let Some(u) = usage_of(&help, v) {
             named.extend(u.flags.into_keys());
         }

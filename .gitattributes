@@ -8,3 +8,18 @@ skills/raea/reference/*.md linguist-generated=true
 zoo/ids.rs linguist-generated=true
 zoo/ids.ts linguist-generated=true
 zoo/python/zoo_ids.py linguist-generated=true
+# Code raea doesn't write by hand, left out of the census's hand-written lines (tools/system.py), and of GitHub's diffs
+# and language bars. Generated: each is rewritten by the tool its header names, never edited.
+integrations/blender/sdk/src/gen/** linguist-generated=true
+integrations/godot/sdk/src/types/** linguist-generated=true
+integrations/playable/sdk/src/host/bevy/programs.ts linguist-generated=true
+engine/runtime/bevy-plugins/src/declared.rs linguist-generated=true
+sdk/plugins/src/index.ts linguist-generated=true
+**/*.gen.ts linguist-generated=true
+**/*.gen.tsx linguist-generated=true
+sdk/raea/bench/bevy-plugins/generated/** linguist-generated=true
+sdk/raea/src/native-calls.ts linguist-generated=true
+sdk/ui/parity/cases/p15-media/checker.ts linguist-generated=true
+sdk/ui/parity/cases/p15-media/fixtures.ts linguist-generated=true
+# The component library: an import of someone else's components, not code raea maintains by hand
+sdk/raea/library/** linguist-vendored=true

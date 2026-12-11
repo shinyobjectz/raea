@@ -139,8 +139,20 @@ pub fn render_with(scene: &Scene, label: &str, env: &[(&str, String)], at: &[i64
 /// a frame costs, from play's report (DIR/PATH-live-WxH.json): the frames presented a second as milliseconds a frame,
 /// and each frame's work at the median and the 99th percentile; on `gi`, the probe pass's own GPU time (RAEA_GI_STATS).
 fn live(scene: &Scene, path: &str, size: (i64, i64), out: &Path) -> R<Value> {
-    live_with(scene, path, &switches(path), size, out)
+    let first = live_with(scene, path, &switches(path), size, out)?;
+    // the first play of a new raea compiles every pipeline the scene has, and its seconds are that: whiteout's trailer
+    // room presented 2 frames in 6 s on raster, the path played first, against 73 on the next. Played again, the
+    // system's shader cache has them.
+    if first["presented"].as_i64().unwrap_or(0) >= WARM {
+        return Ok(first);
+    }
+    let mut again = live_with(scene, path, &switches(path), size, out)?;
+    again["played_twice"] = json!(true);
+    Ok(again)
 }
+
+/// Fewer frames than this presented in a live play is a cold one (its pipelines compiling), played again
+const WARM: i64 = 30;
 
 /// The same, under the switches `env`, `path` naming its report (DIR/PATH-live-WxH.json).
 pub fn live_with(scene: &Scene, path: &str, env: &[(&str, String)], size: (i64, i64), out: &Path) -> R<Value> {

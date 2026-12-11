@@ -134,7 +134,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libasound2-dev libfontconfig1-dev libvulkan-dev libudev-dev nasm ffmpeg
       - name: macOS tools
         if: runner.os == 'macOS'
-        run: brew install cmake ninja nasm ffmpeg
+        # only what's missing: a Namespace Mac comes with cmake, and brew's upgrade of it fails in its post-install
+        run: for f in cmake ninja nasm ffmpeg; do command -v "$f" > /dev/null || brew install "$f"; done
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2

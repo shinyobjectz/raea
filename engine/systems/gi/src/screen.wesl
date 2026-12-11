@@ -3,8 +3,9 @@
 // are and how near the pixel is to the probe's plane, so light doesn't cross an edge. Where no probe is on the pixel's
 // surface (a thing smaller than a probe's tile), the world cache is read at the pixel's own surface with the sun's
 // share taken out (raster draws the sun, its shadows with it). Written as the irradiance volume's light is (irradiance
-// over pi), and 1 in alpha where there was light to take; 0 where the pixel is sky, outside the view, or its cell is
-// new, so the main pass draws Bevy's own light there.
+// over pi), and in alpha 1 plus how open the probes are to the sky (probes.wesl; 2, fully open, where the cache stood
+// in), which scales the environment map's specular; 0 where the pixel is sky, outside the view, or its cell is new, so
+// the main pass draws Bevy's own light there.
 import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, LIFE, NONE};
 import raea_sys_gi::frame::{surface, view, soft, out_tex, p, TILE};
 
@@ -30,7 +31,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let g = (vec2<f32>(id.xy) + 0.5) / f32(TILE) - 0.5;
     let i0 = vec2<i32>(floor(g));
     let f = g - floor(g);
-    var sum = vec3(0.0);
+    var sum = vec4(0.0);
     var weight = 0.0;
     var best = 0.0;
     for (var k = 0; k < 4; k++) {
@@ -44,12 +45,13 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         let same = pow(max(dot(q.n.xyz, n), 0.0), 8.0) * exp(-abs(dot(q.n.xyz, at - q.at.xyz)) / reach);
         // a little of each probe whatever the distance, so one on another surface can be stood in for by its neighbour
         let w = (b + 0.02) * same;
-        sum += q.e.rgb * w;
+        sum += q.e * w;
         weight += w;
         best = max(best, same);
     }
     if (best > 0.1) {
-        textureStore(out_tex, px, vec4(sum / weight / PI, 1.0));
+        let m = sum / weight;
+        textureStore(out_tex, px, vec4(m.rgb / PI, 1.0 + saturate(m.w)));
         return;
     }
     var seed = hash(id.x * 1973u + id.y * 9277u + p.run.x);
@@ -65,5 +67,5 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     // the sun as the cell saw it: on its own side, the share of its learning the sun was in view
     let sun = p.sun.xyz * max(dot(cells[c].n.xyz, p.sun_dir.xyz), 0.0) * sunlit[c];
-    textureStore(out_tex, px, vec4(max(r.rgb - sun, vec3(0.0)) / PI, 1.0));
+    textureStore(out_tex, px, vec4(max(r.rgb - sun, vec3(0.0)) / PI, 2.0));
 }

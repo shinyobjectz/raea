@@ -710,6 +710,9 @@ fn apply_pbr_lighting(
     // raea: raea GI's indirect diffuse at this pixel (mesh_view_bindings.rs RaeaGiScreen), where it holds any: in place
     // of the irradiance volume, the environment map's diffuse and the ambient light (raea's docs/realism.feature LT8)
     var raea_gi_found = false;
+    // raea: and how open it is to the sky (alpha less 1), which scales the environment map's specular: indoors nothing
+    // else stops the sky's reflection
+    var raea_gi_sky = 1.0;
     if (!found_diffuse_indirect) {
         let gi_size = vec2<i32>(textureDimensions(view_bindings::raea_gi));
         let gi = textureLoad(view_bindings::raea_gi, min(vec2<i32>(in.frag_coord.xy), gi_size - 1), 0);
@@ -717,6 +720,7 @@ fn apply_pbr_lighting(
             indirect_light += gi.rgb * diffuse_color * diffuse_occlusion;
             found_diffuse_indirect = true;
             raea_gi_found = true;
+            raea_gi_sky = saturate(gi.a - 1.0);
         }
     }
 
@@ -761,7 +765,7 @@ fn apply_pbr_lighting(
 
     indirect_light += environment_light.diffuse * diffuse_occlusion;
     if (!use_ssr) {
-        indirect_light += environment_light.specular * specular_occlusion;
+        indirect_light += environment_light.specular * specular_occlusion * raea_gi_sky;
     }
 }
 

@@ -18,6 +18,9 @@ const RAYS: u32 = 16u;
 const HISTORY: f32 = 24.0;
 
 var<workgroup> light: array<vec3<f32>, 64>;
+// 1 where a ray reached the sky: the share of a probe's rays that did is how open it is to the sky (e.w), which scales
+// the environment map's specular at its pixels (bevy_pbr pbr_functions.wesl), as nothing else stops it indoors
+var<workgroup> open: array<f32, 64>;
 var<workgroup> spot: array<vec4<f32>, 4>;
 var<workgroup> facing: array<vec3<f32>, 4>;
 
@@ -54,6 +57,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
     let n = facing[local];
     let dist = length(at.xyz - view.world_position);
     var l = vec3(0.0);
+    var sky = 0.0;
     if (at.w > 0.0) {
         var seed = hash(probe * 7919u + (li % RAYS) * 104729u + p.run.x);
         let o = at.xyz + n * (0.02 + 0.002 * dist);
@@ -61,12 +65,14 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
         let h = first_hit(o, d);
         if (h.t < 0.0) {
             l = sky_radiance(d);
+            sky = 1.0;
         } else {
             let r = records[h.rec];
             l = r.albedo.rgb / PI * irradiance_at(o + d * h.t, -d, LIFE, &seed) + r.emission.rgb;
         }
     }
     light[li] = l;
+    open[li] = sky;
     workgroupBarrier();
     if (li % RAYS != 0u || !inside) {
         return;
@@ -77,12 +83,14 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
     }
     // cosine samples' irradiance: pi times the mean radiance they see
     var e = vec3(0.0);
+    var seen = 0.0;
     for (var k = 0u; k < RAYS; k++) {
         e += light[li + k];
+        seen += open[li + k];
     }
     e *= PI / f32(RAYS);
     var held = 0.0;
-    var old = vec3(0.0);
+    var old = vec4(0.0);
     if (p.run.w == 1u) {
         let c = p.then_clip * vec4(at.xyz, 1.0);
         if (c.w > 0.0) {
@@ -92,13 +100,13 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
                 let was = then[u32(t.x) + u32(t.y) * tiles.x];
                 if (was.at.w > 0.0 && length(was.at.xyz - at.xyz) < near(dist) && dot(was.n.xyz, n) > 0.8) {
                     held = was.at.w;
-                    old = was.e.rgb;
+                    old = was.e;
                 }
             }
         }
     }
     let k = min(held + 1.0, HISTORY);
-    now[probe] = Probe(vec4(at.xyz, k), vec4(n, 0.0), vec4(mix(old, e, 1.0 / k), 0.0));
+    now[probe] = Probe(vec4(at.xyz, k), vec4(n, 0.0), mix(old, vec4(e, seen / f32(RAYS)), 1.0 / k));
 }
 
 // Each probe with the probes up to two tiles around it that stand on its surface (their planes and normals alike), the
@@ -117,7 +125,7 @@ fn pool(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let t = vec2<i32>(i32(id.x) % tiles.x, i32(id.x) / tiles.x);
     let reach = near(length(c.at.xyz - view.world_position));
-    var sum = vec3(0.0);
+    var sum = vec4(0.0);
     var weight = 0.0;
     for (var dy = -2; dy <= 2; dy++) {
         for (var dx = -2; dx <= 2; dx++) {
@@ -131,9 +139,9 @@ fn pool(@builtin(global_invocation_id) id: vec3<u32>) {
             }
             let same = pow(max(dot(c.n.xyz, q.n.xyz), 0.0), 8.0) * exp(-abs(dot(c.n.xyz, q.at.xyz - c.at.xyz)) / reach);
             let w = same * exp(-f32(dx * dx + dy * dy) / 4.5) * q.at.w;
-            sum += q.e.rgb * w;
+            sum += q.e * w;
             weight += w;
         }
     }
-    soft[id.x] = Probe(c.at, c.n, vec4(sum / weight, 0.0));
+    soft[id.x] = Probe(c.at, c.n, sum / weight);
 }

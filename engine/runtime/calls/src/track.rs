@@ -131,7 +131,7 @@ pub fn register() {
         "a clip's camera solved (COLMAP; made once per clip content and params, in the composition's asset store)",
         |v| {
             let src = v.get("src").and_then(Value::as_str).ok_or("matchmove.solve: src, the clip (staticFile(\"x.mp4\"))")?;
-            let dir = raea_runtime_calls::composition_dir().unwrap_or_else(|| PathBuf::from("."));
+            let dir = crate::composition_dir().unwrap_or_else(|| PathBuf::from("."));
             let clip = raea_runtime_bundle::media_path(&dir, src);
             let mut p = v.as_object().cloned().unwrap_or_default();
             p.remove("src");

@@ -187,7 +187,7 @@ Feature: raea/wear, weathering that has a cause
         `raea make wear bake REQUEST.json [-o OUT.json]` runs the same bake from a shell
       And the plan
         | crate             | file                              | lines | job                                                      |
-        | raea-runtime-wear | integrations/character/crates/wear/src/lib.rs          | 60    | the native call in the composition's folder (registered from thread.rs as raea-runtime-shots is; raea-runtime-react is at 1,965 lines) |
+        | raea-runtime-wear | integrations/character/crates/wear/src/lib.rs          | 60    | the native call in the composition's folder (registered from thread.rs as raea_runtime_calls::shots is; raea-runtime-react is at 1,965 lines) |
         | docs               | docs/manual/reference/cli/wear.md     | 40    | the verb's reference                    |
       And as built (11-17)
         | crate             | file                              | lines | job                                                      |

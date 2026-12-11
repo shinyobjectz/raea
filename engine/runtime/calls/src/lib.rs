@@ -34,6 +34,9 @@ pub mod ecs;
 pub mod blender;
 mod media;
 mod solid;
+pub mod shots;
+pub mod track;
+pub mod canvas;
 
 /// The `raea` command line, for the `cli.raea` native call: the binary sets it (raea-runtime-react can't depend on the layer
 /// above it).

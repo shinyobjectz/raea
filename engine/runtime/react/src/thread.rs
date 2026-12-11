@@ -53,8 +53,8 @@ fn log(a: &[String]) -> Result<Ret, String> {
 /// Every native call a composition's thread answers; `raea types` types this same list (sdk/raea/src/native-calls.ts).
 pub fn register_natives() {
     raea_native::register("page.viewBox", "{}", "[number, number, number, number] | null", "the box (x, y, w, h in frame px) a camera in a page element draws its view in, as last laid out; null when it draws under the whole frame (3D picking in the box, docs/sdk.feature S3a)", |_| Ok(serde_json::json!(*VIEW_BOX.lock().unwrap())));
-    // the calls crate's, matchmove.solve (scene/track.rs), physics.* (engine/systems/bake), scene.* (scene/contact.rs), *.shot (engine/runtime/shots)
-    [native::register, layout::register, scene::track::register, scene::physics::register, raea_runtime_shots::register, raea_runtime_canvas::register, scene::register_scene].iter().for_each(|r| r());
+    // the calls crate's, matchmove.solve (scene/track.rs), physics.* (engine/systems/bake), scene.* (scene/contact.rs), *.shot (engine/runtime/calls/src/shots.rs)
+    [native::register, layout::register, scene::track::register, scene::physics::register, raea_runtime_calls::shots::register, raea_runtime_calls::canvas::register, scene::register_scene].iter().for_each(|r| r());
 }
 
 /// The JS thread: the prelude, the shims, the bundle, then timers and Bevy's events. Both engines run promise jobs as

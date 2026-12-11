@@ -15002,34 +15002,29 @@ name = "raea-runtime-calls"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "blitz-dom",
+ "dunce",
  "image",
  "manifold-rust",
  "parley",
  "raea-core-scene",
  "raea-core-shape",
+ "raea-io-assets",
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
  "raea-native",
+ "raea-runtime-bundle",
  "raea-runtime-ecs",
  "raea-runtime-plugins",
  "raea-runtime-wear",
+ "raea-sys-bake",
+ "raea-sys-canvas",
  "raea-sys-fonts",
  "raea-sys-grab",
  "raea-sys-mix",
  "raea-sys-ml",
  "raea-sys-speech",
- "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-canvas"
-version = "0.1.0"
-dependencies = [
- "blitz-dom",
- "raea-native",
- "raea-sys-canvas",
- "raea-sys-fonts",
  "serde_json",
 ]
 
@@ -15230,12 +15225,9 @@ dependencies = [
  "raea-render",
  "raea-runtime-bundle",
  "raea-runtime-calls",
- "raea-runtime-canvas",
  "raea-runtime-plugins",
  "raea-runtime-scene",
  "raea-runtime-shared",
- "raea-runtime-shots",
- "raea-runtime-track",
  "raea-runtime-view",
  "raea-sys-animate",
  "raea-sys-bake",
@@ -15307,17 +15299,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-shots"
-version = "0.1.0"
-dependencies = [
- "raea-io-assets",
- "raea-native",
- "raea-runtime-calls",
- "raea-sys-bake",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-sound"
 version = "0.1.0"
 dependencies = [
@@ -15328,19 +15309,6 @@ dependencies = [
  "raea-runtime-react",
  "raea-seedling",
  "raea-sys-mix",
- "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-track"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-io-assets",
- "raea-native",
- "raea-runtime-bundle",
- "raea-runtime-calls",
- "raea-sys-bake",
  "serde_json",
 ]
 

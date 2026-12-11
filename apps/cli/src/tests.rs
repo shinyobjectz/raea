@@ -156,7 +156,7 @@ fn every_flag_a_verb_reads_is_in_the_help() {
         ("apps/game export.rs", include_str!("../../game/src/export.rs")),
         ("apps/game player.rs", include_str!("../../game/src/player.rs")),
         ("apps/tools song.rs", include_str!("../../tools/src/song.rs")),
-        ("motion/track.rs", include_str!("../../../engine/runtime/track/src/lib.rs")),
+        ("motion/track.rs", include_str!("../../../engine/runtime/calls/src/track.rs")),
         ("apps/tools splat.rs", include_str!("../../tools/src/splat.rs")),
         ("apps/tools sound.rs", include_str!("../../tools/src/sound.rs")),
         ("engine/runtime/export scene.rs", include_str!("../../../engine/runtime/export/src/scene.rs")),

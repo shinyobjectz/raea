@@ -9,7 +9,7 @@
 //
 // The context asks its host for what JS can't know (layout-reads LR6): measureText is shaped in the page's fonts and
 // getImageData reads back what was drawn, through @raea/ui's wire's synchronous call, which the composition answers
-// with raea-runtime-canvas's natives. A canvas no page shows (OffscreenCanvas, and LR7's
+// with raea_runtime_calls::canvas's natives. A canvas no page shows (OffscreenCanvas, and LR7's
 // document.createElement("canvas")) has the same context, drawing into a list of its own.
 
 import { native } from "@raea/app/native";
@@ -51,7 +51,7 @@ function send(id: number, props: Record<string, unknown>): void {
   HOST.op_flush(JSON.stringify([{ op: "update", id, kind: "canvas", props }]), false);
 }
 
-/** The host calls the context makes, answered by the composition's natives (raea-runtime-canvas); any other answers
+/** The host calls the context makes, answered by the composition's natives (raea_runtime_calls::canvas); any other answers
  *  nothing, as where there's no host. */
 const CALLS = new Set(["canvas.measure", "canvas.advances", "canvas.read"]);
 function hostCalls(): void {

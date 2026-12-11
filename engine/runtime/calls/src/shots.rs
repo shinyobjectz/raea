@@ -124,7 +124,7 @@ fn command(engine: &str, v: &Value, dir: &Path, out: &Path) -> R<Vec<String>> {
 }
 
 fn shot(engine: &str, v: &Value) -> R<Value> {
-    let dir = raea_runtime_calls::composition_dir().unwrap_or_else(|| PathBuf::from("."));
+    let dir = crate::composition_dir().unwrap_or_else(|| PathBuf::from("."));
     let frames = v.get("frames").and_then(Value::as_u64).filter(|n| *n > 0).ok_or_else(|| format!("{engine}.shot: frames must be a whole number over 0"))?;
     // what the frames are made from
     let mut k = Key::new();

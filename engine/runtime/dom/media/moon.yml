@@ -1,4 +1,0 @@
-id: "raea-runtime-dom-media"
-language: "rust"
-layer: "library"
-tags: [runtime]

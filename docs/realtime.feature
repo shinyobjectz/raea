@@ -175,7 +175,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     #                                    | over under 1 in 500), PB_PROFILE=1 (the page's JS cost)
     #   engine/runtime/js/src/media_play.rs     | a_seek_while_playing_answers_first_and_plays_on_from_there
     #   engine/runtime/js/src/media_sound.rs    | the sound clock between callbacks, a late callback, a start during one
-    #   engine/runtime/dom/media/src/lib.rs     | frames_decoded_before_a_seek_are_not_kept
+    #   engine/runtime/dom/src/media/mod.rs     | frames_decoded_before_a_seek_are_not_kept
     # Status, 11-16: RT3a-RT3e built (the app's timeline-playback branch, and the timeline-playback lane for the
     # window); RT3f, RT3g and RT3h not. Measured with RAEA_PAGE_FPS=120 and RAEA_AUDIO_MUTE=1 on the M5 Pro Mac with
     # other sessions' renders running (antsy board), so the page's frame times, and the frames it passes over, go with
@@ -223,7 +223,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
       Then the seek's frame is the first from its new place, and no frame decoded for the old place shows after it
       And play goes on from the frame after it, with no frame passed over for the seek's decode
       # Status: built in the window: the page drops the frames queued for the old place and keeps none that come while
-      # the seek is on its way (engine/runtime/dom/media keep_due), and the decoder sends the seek's frame before it starts
+      # the seek is on its way (engine/runtime/dom/src/media keep_due), and the decoder sends the seek's frame before it starts
       # its clock (media_play.rs index_at). Unit tests above; e2e "a seek while it plays" (passes on both builds)
 
     Scenario: RT3d. An edited film plays across its edits once

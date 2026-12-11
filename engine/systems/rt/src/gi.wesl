@@ -406,10 +406,10 @@ fn sort_key(o: vec3<f32>, d: vec3<f32>) -> u32 {
     let q = vec3(axis_bin(o.x - upkeep.eye.x), axis_bin(o.y - upkeep.eye.y), axis_bin(o.z - upkeep.eye.z));
     var m = 0u;
     for (var b = 0u; b < 4u; b++) {
-        m |= ((q.x >> b) & 1u) << (3u * b) | ((q.y >> b) & 1u) << (3u * b + 1u) | ((q.z >> b) & 1u) << (3u * b + 2u);
+        m |= (((q.x >> b) & 1u) << (3u * b)) | (((q.y >> b) & 1u) << (3u * b + 1u)) | (((q.z >> b) & 1u) << (3u * b + 2u));
     }
     let octant = select(0u, 1u, d.x < 0.0) | select(0u, 2u, d.y < 0.0) | select(0u, 4u, d.z < 0.0);
-    return octant << 12u | m;
+    return (octant << 12u) | m;
 }
 
 const NONE_RAY = 0u;

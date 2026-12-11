@@ -119,7 +119,7 @@ pub(crate) fn copied(f: &Path, sdk: &Path, to_motion: &str) -> Option<String> {
 }
 
 /// The folder a package's copy takes in the work folder, beside motion/: its own name (@raea/character: character/),
-/// never a piece of its path, which from sdk/ may climb out of it (12-10: the character packages moved to
+/// never a piece of its path, which from sdk/ may climb out of it (the character packages moved to
 /// integrations/character, and every import of raea/character bundled as ../character/sdk/src/...)
 /// (@raea/ui/canvas, a module the list names alone, is the ui package's: ui/)
 pub fn copy_name(name: &str) -> &str {

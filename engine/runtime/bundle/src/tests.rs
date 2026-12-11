@@ -42,7 +42,7 @@ fn point_sdks_climbs_from_a_nested_file() {
 
 #[test]
 fn a_package_outside_sdk_is_copied_and_imported_by_its_name() {
-    // the character packages live in integrations/character, which the list reaches from sdk/ as ../ (12-10: the
+    // the character packages live in integrations/character, which the list reaches from sdk/ as ../ (the
     // move bundled every import of raea/character as ../character/sdk/src/..., a folder no copy had)
     let src = "import { Character } from \"@raea/character\";\nimport { Wear } from \"@raea/wear/garment\";\n";
     assert_eq!(point_sdks(src, "../", &sdks()), src.replace("@raea/character", "../character").replace("@raea/wear/garment", "../wear/garment"));

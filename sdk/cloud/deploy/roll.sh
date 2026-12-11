@@ -53,7 +53,8 @@ behind=$(echo "$list" | awk -v c="$short" 'NF && $4 !~ ("-" c "$")')
 probe=$(base64 <<'SH' | tr -d '\n'
 curl -fsS -m 10 -H "authorization: Bearer $RAEA_CLOUD_TOKEN" "http://localhost:${PORT:-8080}/v1/health" || echo '{}'
 echo
-for p in /proc/[0-9]*; do readlink "$p/cwd"; done 2> /dev/null | grep -cE '^/home/(raea|sprite)/work(/|$)'
+# (grep -c exits 1 on a count of 0, and the probe's exit is fly ssh's)
+for p in /proc/[0-9]*; do readlink "$p/cwd"; done 2> /dev/null | grep -cE '^/home/(raea|sprite)/work(/|$)' || true
 SH
 )
 why_busy() {
@@ -76,7 +77,8 @@ busy=""
 while read -r app _ state _; do
   [ -n "$app" ] || continue
   case $state in stopped | suspended) continue ;; esac
-  why=$(why_busy "$app")
+  # a probe that fails says so through why_busy's "did not answer", never by ending this script under set -e
+  why=$(why_busy "$app") || true
   [ -z "$why" ] || busy+="$app ($why) "
 done <<< "$behind"
 if [ -n "$busy" ]; then

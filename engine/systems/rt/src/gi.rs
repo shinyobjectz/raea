@@ -51,8 +51,21 @@ fn grid_res() -> UVec3 {
     if let [x, y, z] = v[..] { UVec3::new(x, y, z).max(UVec3::ONE) } else { UVec3::new(32, 16, 32) }
 }
 
+/// Whether raea GI's world cache runs (RAEA_GI=1)
+pub fn on() -> bool {
+    matches!(std::env::var("RAEA_GI").as_deref(), Ok("1"))
+}
+
+/// The updates a render takes at the first frame of each run (its load, a cut) before it keeps one, so the world cache
+/// starts the shot learned: cold, the trailer room's glossy desk top darkened over its first 40-90 frames as the cache
+/// learned the room, which the held check counted as boiling (worst square 7.8%) and still settling. 0 without raea GI.
+pub fn warm_updates() -> usize {
+    if on() { WARM_UPDATES } else { 0 }
+}
+const WARM_UPDATES: usize = 64;
+
 pub fn install(app: &mut App) {
-    if std::env::var("RAEA_GI").as_deref() != Ok("1") {
+    if !on() {
         return;
     }
     bevy::shader::load_shader_library!(app, "cache.wesl");

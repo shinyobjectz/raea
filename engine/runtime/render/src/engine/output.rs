@@ -179,13 +179,24 @@ impl Engine {
             // a run after a cut warms up as a load does (8 updates): a new effect can take more updates to come than the
             // careful way's 4 (the sky's light on the scene came 2 frames late at RR0's sunset cut, RR1)
             if many && r.first() != list.first() {
-                self.catch_up(r[0])?;
-                self.app.world_mut().resource_mut::<Clock>().0 = r[0];
-                (0..8).for_each(|_| self.step());
+                self.updates_at(r[0], 8)?;
+            }
+            // raea GI's world cache learned at the run's first frame before one is kept (a held shot and a cut alike)
+            #[cfg(feature = "raytracing")]
+            if let (n @ 1.., Some(&f0)) = (raea_render_raytrace::gi_warm_updates(), r.first()) {
+                self.updates_at(f0, n)?;
             }
             // a panic drawing a frame an error naming the newest frame sent, the one drawing (#33)
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frames_run(r, &mut sink))).map_err(|p| raea_gpu_device::check::panicked(p, self.app.world().resource::<Clock>().0))??;
         }
+        Ok(())
+    }
+
+    /// `n` updates at frame `f`, the plugins caught up to it first
+    fn updates_at(&mut self, f: i64, n: usize) -> Result<(), String> {
+        self.catch_up(f)?;
+        self.app.world_mut().resource_mut::<Clock>().0 = f;
+        (0..n).for_each(|_| self.step());
         Ok(())
     }
 

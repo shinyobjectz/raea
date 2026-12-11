@@ -157,6 +157,12 @@ pub fn restart_pathtracer(world: &mut World) {
 
 /// The path-traced samples a frame takes (<Pathtracer samples>, RAEA_LIGHT_SPP), its accumulation started again when
 /// it's more than one, so the frame before isn't in it
+/// The updates a render takes at a run's first frame before keeping one, so raea GI's world cache starts it learned
+/// (raea_sys_rt::gi::warm_updates; 0 without raea GI)
+pub fn gi_warm_updates() -> usize {
+    raea_sys_rt::gi::warm_updates()
+}
+
 pub fn fresh_samples(world: &mut World) -> u32 {
     let spp = raea_sys_rt::pathtracer::samples(world);
     if spp > 1 {

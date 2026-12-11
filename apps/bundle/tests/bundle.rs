@@ -155,8 +155,14 @@ import { version } from "react";
     assert!(!b.js.contains("OTHER_REACT"), "one React: the engine's");
     // a Node built-in raea doesn't carry, not listed as a stub: the bundle fails, naming it
     w("work/bad.ts", "import { createServer } from \"http\";\nconsole.log(createServer);\n");
-    let e = raea_bundle::bundle_with(&d.join("work/bad.ts"), raea_bundle::Options { z3: false, script: Some(script), defines: vec![], edit: None, stamps: false, ..Default::default() }).expect_err("http isn't carried");
+    let e = raea_bundle::bundle_with(&d.join("work/bad.ts"), raea_bundle::Options { z3: false, script: Some(script.clone()), defines: vec![], edit: None, stamps: false, ..Default::default() }).expect_err("http isn't carried");
     assert!(e.contains("\"http\" is a Node built-in") && e.contains("--node-stub http"), "{e}");
+    // a package the engine carries that its install lacks: refused when bundling, naming the fix, not left as a free
+    // global that throws once the bundle runs
+    w("work/carried.ts", "import * as B from \"bevy-react\";\nconsole.log(B);\n");
+    let o = raea_bundle::Options { z3: false, script: Some(script.clone()), defines: vec![], edit: None, stamps: false, ..Default::default() };
+    let e = raea_bundle::bundle_with(&d.join("work/carried.ts"), o).expect_err("bevy-react isn't installed");
+    assert!(e.contains("\"bevy-react\" isn't installed") && e.contains("bun install"), "{e}");
     let _ = std::fs::remove_dir_all(&d);
 }
 

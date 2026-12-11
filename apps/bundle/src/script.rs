@@ -136,7 +136,12 @@ impl Plugin for ScriptResolve {
         let (Some(imp), true) = (args.importer, bare) else { return Ok(None) };
         let pkg = if spec.starts_with('@') { spec.splitn(3, '/').take(2).collect::<Vec<_>>().join("/") } else { spec.split('/').next().unwrap_or(spec).to_string() };
         let fallback = s.js.join("node_modules");
-        if SINGLETONS.contains(&pkg.as_str()) && fallback.join(&pkg).exists() {
+        if SINGLETONS.contains(&pkg.as_str()) {
+            // the engine's own copy or none: without it the import was left as a free global (bevy_react), which
+            // threw only once the bundle ran ("bevy_react is not defined"), and the cache kept that bundle
+            if !fallback.join(&pkg).exists() {
+                anyhow::bail!("raea's own \"{pkg}\" isn't installed in {} (imported by {importer}): run `bun install` there", fallback.display());
+            }
             return self.from_engine(ctx, spec).await;
         }
         let mut d = Path::new(imp).parent();

@@ -84,10 +84,13 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
       And every reader asks for rows by content: Store::rows(sha256, model, span) in Rust, and `raea index serve`'s
         rows op with a sha (`{"op":"rows","sha":SHA,"model":KEY,"from":A,"to":B}`); there is no second cache
       And SigLIP 2's patch tokens are made on demand for FP12's patch heads and never kept
-      Status: fingerprint reads every file through it, and its rows replace fingerprint's old per-file cache (its
-        folder under ~/.cache can be deleted). Rows the fast pass made with B/16-256 are not read
-        by p16-224's search; re-indexing is a run, not code: for each source `raea index status --json` lists,
-        `raea index remove ROOT` then `raea index add ROOT` (Pro and Team then copy the new rows to the cloud, IX10)
+      Status: fingerprint reads every file through it, and its rows replace fingerprint's old per-file cache, which
+        the default index removes the first time it opens
+      And when the fast pass's model changes, an item counts as done only with rows under the new model's key: opening
+        the index puts every other back in line, drops the old model's rows and their file, and the pass that embeds
+        new items (serve's start-up, an add) embeds it again; until then each search answers how many items wait
+        (`waiting`), never an empty list alone (store.rs renew; fast.rs's test). Pro and Team then copy the new rows to
+        the cloud (IX10)
 
   Rule: Sources
 

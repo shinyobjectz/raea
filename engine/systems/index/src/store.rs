@@ -45,7 +45,8 @@ CREATE INDEX IF NOT EXISTS items_state ON items (source, state);
 CREATE INDEX IF NOT EXISTS items_sha ON items (sha256);
 CREATE TABLE IF NOT EXISTS rows (model TEXT NOT NULL, row INTEGER NOT NULL, item INTEGER NOT NULL, t REAL NOT NULL DEFAULT 0, PRIMARY KEY (model, row));
 CREATE INDEX IF NOT EXISTS rows_item ON rows (item);
-CREATE TABLE IF NOT EXISTS dense (item INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, step INTEGER NOT NULL, dur REAL NOT NULL);";
+CREATE TABLE IF NOT EXISTS dense (item INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, step INTEGER NOT NULL, dur REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
 
 /// An item's state: listed, embedded (searchable), or failed with its reason
 pub const LISTED: i64 = 0;
@@ -99,7 +100,52 @@ impl Store {
         let db = Connection::open(dir.join("index.db"))?;
         db.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 10000;")?;
         db.execute_batch(SCHEMA)?;
-        Ok(Store { dir: dir.to_path_buf(), db })
+        let mut store = Store { dir: dir.to_path_buf(), db };
+        store.renew()?;
+        Ok(store)
+    }
+
+    /// When the fast pass's model isn't the one the store was last opened with (or the store is older than that record),
+    /// an item of a person's sources counts as done only with rows under MODEL: every other goes back to waiting, so the
+    /// pass that embeds new items (a start-up's or an add's) embeds it again, and search counts it as waiting until then.
+    /// The older models' fast rows and their files go, and with the default index, the per-file cache it replaced.
+    fn renew(&mut self) -> Result<()> {
+        const HAD: &str = "SELECT value FROM meta WHERE key = 'fast'";
+        if self.db.query_row(HAD, [], |r| r.get::<_, String>(0)).optional()?.as_deref() == Some(MODEL) {
+            return Ok(());
+        }
+        let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // another opener renewed it while this one waited
+        if tx.query_row(HAD, [], |r| r.get::<_, String>(0)).optional()?.as_deref() == Some(MODEL) {
+            return Ok(());
+        }
+        let old: Vec<String> = {
+            let mut q = tx.prepare("SELECT DISTINCT model FROM rows WHERE model != ?1 AND model NOT LIKE 'dense-%'")?;
+            q.query_map([MODEL], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?
+        };
+        let again = tx.execute(
+            "UPDATE items SET state = 0, err = NULL WHERE state = 1 AND source NOT IN (SELECT id FROM sources WHERE kind = 'files')
+             AND NOT EXISTS (SELECT 1 FROM rows r WHERE r.item = items.id AND r.model = ?1)",
+            [MODEL],
+        )?;
+        tx.execute("DELETE FROM rows WHERE model != ?1 AND model NOT LIKE 'dense-%'", [MODEL])?;
+        tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('fast', ?1)", [MODEL])?;
+        tx.commit()?;
+        let mut gone: Vec<PathBuf> = old.iter().map(|m| self.vectors(m)).collect();
+        if self.dir == Store::default_dir() {
+            gone.extend(raea_io_home::user_home().map(|h| h.join(".cache/raea-fingerprint")));
+        }
+        for p in gone {
+            let r = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+            match r {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => eprintln!("the index: {} is no longer read but couldn't be removed: {e}", p.display()),
+                _ => {}
+            }
+        }
+        if again > 0 {
+            eprintln!("the index: {again} items have no rows under {MODEL}; they wait for the fast pass to embed them again");
+        }
+        Ok(())
     }
 
     /// $RAEA_INDEX_HOME, else ~/.raea/library/fast
@@ -203,6 +249,12 @@ impl Store {
             Some(item) => self.item_rows(item, model, span),
             None => Ok(Vectors::default()),
         }
+    }
+
+    /// How many items wait for the fast pass, in one source or all: search leaves them out until they're embedded
+    pub fn waiting(&self, source: Option<&str>) -> Result<u64> {
+        let n: i64 = self.db.query_row("SELECT COUNT(*) FROM items WHERE state = 0 AND (?1 IS NULL OR source = ?1)", [source], |r| r.get(0))?;
+        Ok(n as u64)
     }
 
     pub fn fail(&self, item: i64, why: &str) -> Result<()> {

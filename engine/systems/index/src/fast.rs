@@ -35,6 +35,17 @@ pub fn vision() -> Result<siglip::Vision> {
     siglip::Vision::load(&models::siglip()?.vision)
 }
 
+/// What embeds the fast pass's frames, one L2-normalised SIG-wide row each: SigLIP 2's image tower (a test's stand-in)
+pub trait Embed {
+    fn embed(&mut self, frames: &[Rgb]) -> Result<Vec<f32>>;
+}
+
+impl Embed for siglip::Vision {
+    fn embed(&mut self, frames: &[Rgb]) -> Result<Vec<f32>> {
+        siglip::Vision::embed(self, frames)
+    }
+}
+
 /// A frame ready for the model: its item, its moment, its pixels and the size of its small copy
 pub struct Ready {
     pub item: i64,
@@ -97,7 +108,7 @@ fn frames_of(p: &store::Pending, thumb: &Path) -> Decoded {
 }
 
 /// A batch's frames embedded, their rows written and their items marked searchable
-fn flush(batch: &mut Vec<Ready>, prog: &mut Progress, store: &mut Store, vision: &mut siglip::Vision) -> Result<()> {
+fn flush(batch: &mut Vec<Ready>, prog: &mut Progress, store: &mut Store, vision: &mut dyn Embed) -> Result<()> {
     if batch.is_empty() {
         return Ok(());
     }
@@ -115,11 +126,12 @@ fn flush(batch: &mut Vec<Ready>, prog: &mut Progress, store: &mut Store, vision:
     Ok(())
 }
 
-/// The fast pass over a source's pictures and videos that wait for it: decoded on every core but two (a video as a few
+/// The fast pass over a source's pictures and videos that wait for it (new ones, changed ones, and those an older model
+/// embedded: Store::open puts them back in line): decoded on every core but two (a video as a few
 /// frames), embedded about 32 frames at a time, each batch's rows written as it finishes. An item's frames go in one
 /// batch, so an item counts as searchable once all of its rows are written. Files kept only in iCloud follow the local
 /// ones, from Quick Look's thumbnail (cloud.rs), a few asked for at once.
-pub fn embed_pictures(store: &mut Store, vision: &mut siglip::Vision, source: &str, stop: &Arc<AtomicBool>, on: &mut dyn FnMut(&Progress)) -> Result<Progress> {
+pub fn embed_pictures(store: &mut Store, vision: &mut dyn Embed, source: &str, stop: &Arc<AtomicBool>, on: &mut dyn FnMut(&Progress)) -> Result<Progress> {
     use rayon::prelude::*;
     use std::sync::atomic::Ordering;
     use std::sync::mpsc::RecvTimeoutError;
@@ -218,5 +230,60 @@ mod tests {
         assert_eq!(long.len(), FRAMES);
         assert!(long[0] > 100.0 && *long.last().unwrap() > 3400.0);
         assert_eq!(moments(f64::NAN), vec![0.0]);
+    }
+
+    /// A stand-in for SigLIP 2's image tower: every frame the same unit row
+    struct Stub;
+
+    impl Embed for Stub {
+        fn embed(&mut self, frames: &[Rgb]) -> Result<Vec<f32>> {
+            Ok(frames.iter().flat_map(|_| (0..SIG).map(|i| if i == 0 { 1.0 } else { 0.0 })).collect())
+        }
+    }
+
+    /// A library an older model embedded: on opening, its items wait again and its rows and their file are gone, a search
+    /// says how many wait instead of answering nothing, and the same pass that embeds new items embeds them again
+    #[test]
+    fn items_an_older_model_embedded_are_embedded_again_by_the_pass_and_search_says_how_many_wait() {
+        use crate::search::{Rows, search};
+        const OLD: &str = "siglip2-older@768";
+        let dir = std::env::temp_dir().join(format!("raea-renew-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (pictures, home) = (dir.join("pictures"), dir.join("home"));
+        std::fs::create_dir_all(&pictures).unwrap();
+        // noise, so each file is over the kilobyte the listing skips below
+        for i in 0..2u32 {
+            let px = image::RgbImage::from_fn(64, 48, |x, y| image::Rgb([(x * 37 + y * 91 + i * 53) as u8, (x * y * 13 + i) as u8, (x ^ y).wrapping_mul(29) as u8]));
+            px.save(pictures.join(format!("{i}.png"))).unwrap();
+        }
+        let source = {
+            let mut store = Store::open(&home).unwrap();
+            let l = crate::list_folder(&mut store, &pictures, &mut |_| {}).unwrap();
+            let items: Vec<i64> = store.pending(&l.source, 10).unwrap().iter().map(|p| p.id).collect();
+            assert_eq!(items.len(), 2);
+            let rows: Vec<(i64, f64, Vec<f32>)> = items.iter().map(|&i| (i, 0.0, vec![0.5; SIG])).collect();
+            store.append(OLD, &rows, &items.iter().map(|&i| (i, 64, 48)).collect::<Vec<_>>()).unwrap();
+            // as a store from before the model was recorded
+            store.db.execute("DELETE FROM meta", []).unwrap();
+            assert_eq!(store.waiting(None).unwrap(), 0);
+            l.source
+        };
+        let old_file = home.join("siglip2-older-768.f16");
+        assert!(old_file.exists());
+        let mut store = Store::open(&home).unwrap();
+        assert_eq!(store.waiting(Some(&source)).unwrap(), 2, "rows under another model don't make an item done");
+        assert!(!old_file.exists(), "the older model's rows' file is gone");
+        let none: i64 = store.db.query_row("SELECT COUNT(*) FROM rows WHERE model = ?1", [OLD], |r| r.get(0)).unwrap();
+        assert_eq!(none, 0);
+        let q: Vec<f32> = (0..SIG).map(|i| if i == 0 { 1.0 } else { 0.0 }).collect();
+        let found = search(&store, &Rows::load(&store, MODEL).unwrap(), &q, 10, None).unwrap();
+        assert_eq!((found.hits.len(), found.waiting), (0, 2), "an empty answer says what waits");
+        let p = embed_pictures(&mut store, &mut Stub, &source, &Arc::new(AtomicBool::new(false)), &mut |_| {}).unwrap();
+        assert_eq!((p.done, p.failed), (2, 0));
+        let found = search(&store, &Rows::load(&store, MODEL).unwrap(), &q, 10, Some(&source)).unwrap();
+        assert_eq!((found.hits.len(), found.waiting), (2, 0));
+        drop(store);
+        assert_eq!(Store::open(&home).unwrap().waiting(None).unwrap(), 0, "opened again, nothing more to embed");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

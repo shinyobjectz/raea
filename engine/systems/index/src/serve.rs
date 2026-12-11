@@ -13,6 +13,8 @@
 //!   {"id":8,"op":"rows","after":-1,"limit":500}                searchable rows after a row, with their vectors (IX10)
 //!   {"id":9,"op":"rows","sha":SHA,"model":KEY,"from":0,"to":2}  a file's rows by its content (IX15); `model` is the
 //!                                                              fast pass's unless named (dense.rs KEYS), the span optional
+//! A search or a similar answers {hits, waiting, rows, ms}: `waiting` is how many items (of its source, or all) the fast
+//! pass hasn't embedded yet, a new file or one an older model embedded, which no hit can be until it has.
 //! A search with "vector": true also answers its query's vector (export.rs: base64 of f16), to ask raea's cloud too.
 //! Events: ready {home, model}, progress (lib.rs Progress: stage listing|embedding|done|stopped, newest item ids),
 //! error {root, message}. A thumbnail is home/thumbs/<id % 256>/<id>.jpg.
@@ -258,8 +260,8 @@ fn find(sh: &Shared, dir: &Path, finds: mpsc::Receiver<Find>) {
                     let t = Instant::now();
                     let v = text.as_mut().expect("loaded").embed(&[q])?;
                     let words = t.elapsed().as_secs_f64() * 1e3;
-                    let hits = search::search(&store, &rows, &v, k, source.as_deref())?;
-                    let mut out = json!({ "hits": hits, "rows": rows.live(), "ms": { "load": load, "words": words, "search": t.elapsed().as_secs_f64() * 1e3 - words } });
+                    let found = search::search(&store, &rows, &v, k, source.as_deref())?;
+                    let mut out = json!({ "hits": found.hits, "waiting": found.waiting, "rows": rows.live(), "ms": { "load": load, "words": words, "search": t.elapsed().as_secs_f64() * 1e3 - words } });
                     if vector {
                         out["vector"] = crate::export::vector_b64(&v).into();
                     }
@@ -268,8 +270,10 @@ fn find(sh: &Shared, dir: &Path, finds: mpsc::Receiver<Find>) {
                 Find::Like { item, k, source, .. } => {
                     let v = rows.vector(item).ok_or_else(|| anyhow!("item {item} isn't searchable yet"))?;
                     let t = Instant::now();
-                    let hits: Vec<search::Hit> = search::search(&store, &rows, &v, k + 1, source.as_deref())?.into_iter().filter(|h| h.item != item).take(k).collect();
-                    Ok(json!({ "hits": hits, "rows": rows.live(), "ms": { "search": t.elapsed().as_secs_f64() * 1e3 } }))
+                    let mut found = search::search(&store, &rows, &v, k + 1, source.as_deref())?;
+                    found.hits.retain(|h| h.item != item);
+                    found.hits.truncate(k);
+                    Ok(json!({ "hits": found.hits, "waiting": found.waiting, "rows": rows.live(), "ms": { "search": t.elapsed().as_secs_f64() * 1e3 } }))
                 }
             }
         })();

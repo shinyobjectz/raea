@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-pub const USAGE: &str = "raea index add FOLDER|photos:... [--json] | raea index search WORDS... [--k N] [--source ID|FOLDER] [--json] | raea index status [--json] | raea index remove ID|FOLDER | raea index serve   [--home DIR]   (every picture and video on a folder, a drive or Apple Photos (photos:) made searchable by words, fast: add lists it and embeds each picture's small copy with SigLIP 2, a counter as it goes, JSON lines with --json; search gives the best for the words; status lists the sources and what each holds; remove takes one out; serve keeps the index open for the raea app, one JSON ask a line on stdin; the index lives in ~/.raea/library/fast, or --home / RAEA_INDEX_HOME, and also keeps the rows of every file a fingerprint reads whole)";
+pub const USAGE: &str = "raea index add FOLDER|photos:... [--json] | raea index search WORDS... [--k N] [--source ID|FOLDER] [--json] | raea index status [--json] | raea index remove ID|FOLDER | raea index serve   [--home DIR]   (every picture and video on a folder, a drive or Apple Photos (photos:) made searchable by words, fast: add lists it and embeds each picture's small copy with SigLIP 2, a counter as it goes, JSON lines with --json; search gives the best for the words and says how many pictures and videos still wait to be embedded ({hits, waiting} with --json); status lists the sources and what each holds; remove takes one out; serve keeps the index open for the raea app, one JSON ask a line on stdin; the index lives in ~/.raea/library/fast, or --home / RAEA_INDEX_HOME, and also keeps the rows of every file a fingerprint reads whole)";
 
 /// The exit code: 0, or 1 with the reason said
 pub fn cli(args: &[String]) -> i32 {
@@ -117,15 +117,17 @@ fn find(f: &Flags, home: &std::path::Path) -> Result<()> {
     let mut text = siglip::Text::load(&models::siglip()?)?;
     let rows = Rows::load(&store, MODEL)?;
     let q = text.embed(&[words])?;
-    let hits = search::search(&store, &rows, &q, f.k, source.as_deref())?;
+    let found = search::search(&store, &rows, &q, f.k, source.as_deref())?;
     if f.json {
-        println!("{}", serde_json::to_string(&hits)?);
+        println!("{}", serde_json::to_string(&found)?);
         return Ok(());
     }
-    if hits.is_empty() {
+    if found.waiting > 0 {
+        eprintln!("{} pictures and videos wait to be embedded by {MODEL} and aren't searched yet: `raea index add` or the app's index embeds them", found.waiting);
+    } else if found.hits.is_empty() {
         eprintln!("nothing searchable yet: raea index add FOLDER");
     }
-    for h in hits {
+    for h in found.hits {
         let at = if h.kind == "video" { format!(" at {:.1} s", h.t) } else { String::new() };
         println!("{:.3}  {}{at}", h.score, h.locator);
     }

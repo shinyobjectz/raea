@@ -1,7 +1,9 @@
 //! Searching the fast pass (docs/index.feature IX3): a query vector against every row of the model's file, brute
 //! force over f16 on every core, best `k` kept, one hit per item (its best moment). Rows of removed or changed items
 //! are left out. A long-lived searcher grows its rows from the file's tail as batches land, and reads them all again
-//! only after something was removed or changed.
+//! only after something was removed or changed. Every answer says how many items still wait for the fast pass (a new
+//! file, or one the model before this one embedded): they are in no answer until they're embedded, and an answer
+//! never leaves that unsaid.
 
 use crate::store::{Store, dim};
 use anyhow::Result;
@@ -20,6 +22,14 @@ pub struct Hit {
     pub name: String,
     pub locator: String,
     pub thumb: String,
+}
+
+/// A search's answer: its hits, and how many items (of the source asked, or all) wait to be embedded and so aren't
+/// among them
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Found {
+    pub hits: Vec<Hit>,
+    pub waiting: u64,
 }
 
 /// The rows' vectors as f16 bits, and which item, moment and source each row is (item -1: out of search)
@@ -110,12 +120,13 @@ fn dot(bits: &[u16], q: &[f32]) -> f32 {
     acc.iter().sum()
 }
 
-/// The `k` best items for the query, best first; `source` keeps one source's
-pub fn search(store: &Store, rows: &Rows, q: &[f32], k: usize, source: Option<&str>) -> Result<Vec<Hit>> {
+/// The `k` best items for the query, best first, and how many wait to be embedded; `source` keeps one source's
+pub fn search(store: &Store, rows: &Rows, q: &[f32], k: usize, source: Option<&str>) -> Result<Found> {
+    let waiting = store.waiting(source)?;
     let only = match source {
         Some(s) => match rows.sources.iter().position(|x| x == s) {
             Some(i) => Some(i as u16),
-            None => return Ok(vec![]),
+            None => return Ok(Found { hits: vec![], waiting }),
         },
         None => None,
     };
@@ -145,5 +156,5 @@ pub fn search(store: &Store, rows: &Rows, q: &[f32], k: usize, source: Option<&s
         let source = rows.sources[rows.src[i] as usize].clone();
         hits.push(Hit { item, score, t: rows.t[i], source, kind, name, locator, thumb: store.thumb(item).to_string_lossy().into_owned() });
     }
-    Ok(hits)
+    Ok(Found { hits, waiting })
 }

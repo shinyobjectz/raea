@@ -71,10 +71,21 @@ pub fn install(app: &mut App) {
 }
 
 /// Every 3D camera takes the screen's light, single-sampled: PrepassRead keeps MSAA off and the prepasses on whatever
-/// the camera's row says (raea-sys-post's msaa_for_3d and sync).
-fn cameras(mut commands: Commands, q: Query<Entity, (With<Camera3d>, Without<GiScreen>)>) {
-    for e in &q {
-        commands.entity(e).insert((GiScreen, raea_sys_compose::passes::PrepassRead, Msaa::Off));
+/// the camera's row says (raea-sys-post's msaa_for_3d and sync). The prepasses are put back each frame they're missing:
+/// GiScreen brings them only when it's inserted, and raea-sys-post's sync, taking a group off, can take them with it.
+/// Which of the two ran first was Bevy's to choose, once a process: the sunroom's light was there in one render in
+/// three, the screen pass in the others finding no normals and drawing nothing.
+fn cameras(mut commands: Commands, q: Query<(Entity, Has<GiScreen>, Has<DepthPrepass>, Has<NormalPrepass>), With<Camera3d>>, mut told: Local<bool>) {
+    for (e, gi, depth, normal) in &q {
+        if !gi {
+            commands.entity(e).insert((GiScreen, DepthPrepass, NormalPrepass, raea_sys_compose::passes::PrepassRead, Msaa::Off));
+        } else if !depth || !normal {
+            if !*told {
+                *told = true;
+                eprintln!("raea gi: a camera's prepasses were taken off (depth {depth}, normals {normal}); put back, as the screen pass reads them");
+            }
+            commands.entity(e).insert((DepthPrepass, NormalPrepass));
+        }
     }
 }
 
@@ -232,7 +243,13 @@ fn draw(
         eprintln!("raea gi: effect dropped (gi-pipeline): a raea GI shader failed to build (its error is in the log above); the main pass draws Bevy's own light");
     }
     let (Some(probes), Some(filter), Some(screen)) = (cache.get_compute_pipeline(p.probes), cache.get_compute_pipeline(p.filter), cache.get_compute_pipeline(p.screen)) else { return };
-    let (Some(depth), Some(normal)) = (prepass.depth_only_view(), prepass.normal_view()) else { return };
+    let (Some(depth), Some(normal)) = (prepass.depth_only_view(), prepass.normal_view()) else {
+        if !*told {
+            *told = true;
+            eprintln!("raea gi: effect dropped (gi-no-prepass): the view has no depth or normal prepass this frame, so the main pass draws Bevy's own light");
+        }
+        return;
+    };
     let group = ctx.render_device().create_bind_group(
         "raea_gi_screen",
         &cache.get_bind_group_layout(&p.layout),

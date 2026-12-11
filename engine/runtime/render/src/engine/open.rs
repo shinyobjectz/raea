@@ -261,7 +261,6 @@ impl Engine {
             e.app.update();
             mem_mark(&format!("engine: warm-up update {i}"));
         }
-        e.settle_pipelines();
         // the warm-up drew the clock's frame: a first draw across a cut from it warms up again (Engine::draw)
         e.drawn = Some(e.app.world().resource::<Clock>().0);
         // updates pipelined from here on (raea_sys_frame::pipe), but for a live draw's own
@@ -297,37 +296,6 @@ fn solari_cut(mut cams: Query<(&raea_sys_post::cut::CameraCut, &mut bevy::solari
             s.reset = true;
         }
     }
-}
-
-impl Engine {
-    /// Updates on past the warm-up while a pipeline waits on its shader, up to SETTLE: renders compile pipelines as
-    /// they are asked for, but a shader is an asset, loaded in the background, and a pass whose shader came after the
-    /// warm-up was left out of the first frames. raea GI's cache did: the same binary drew the sunroom's still
-    /// lit (0.405 against the reference) once and black twice, its cache's passes not yet running when it was drawn.
-    pub(crate) fn settle_pipelines(&mut self) {
-        const SETTLE: std::time::Duration = std::time::Duration::from_secs(10);
-        let t = std::time::Instant::now();
-        let mut waiting = waiting_pipelines(&self.app);
-        while waiting > 0 && t.elapsed() < SETTLE {
-            self.app.update();
-            waiting = waiting_pipelines(&self.app);
-        }
-        if waiting > 0 {
-            eprintln!("raea: {waiting} pipelines still wait on their shaders after {}s; the first frames may lack their passes", SETTLE.as_secs());
-        }
-    }
-}
-
-/// Pipelines asked for whose shader (or one it imports) hasn't loaded yet, or that are still being made
-fn waiting_pipelines(app: &App) -> usize {
-    use bevy::render::render_resource::{CachedPipelineState, PipelineCache};
-    use bevy::shader::ShaderCacheError;
-    let Some(render) = app.get_sub_app(bevy::render::RenderApp) else { return 0 };
-    let Some(cache) = render.world().get_resource::<PipelineCache>() else { return 0 };
-    cache
-        .pipelines()
-        .filter(|p| matches!(p.state, CachedPipelineState::Queued | CachedPipelineState::Creating(_) | CachedPipelineState::Err(ShaderCacheError::ShaderNotLoaded(_) | ShaderCacheError::ShaderImportNotYetAvailable)))
-        .count()
 }
 
 /// A pipeline whose shader didn't compile draws nothing, and the frame comes out without its pass (Solari's light, a

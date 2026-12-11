@@ -14069,17 +14069,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-sound"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-io-media",
- "raea-runtime-bundle",
- "raea-runtime-export",
- "raea-sys-mix",
-]
-
-[[package]]
 name = "raea-app-targets"
 version = "0.1.0"
 dependencies = [
@@ -14363,13 +14352,11 @@ dependencies = [
  "raea-app-playable",
  "raea-app-scene",
  "raea-app-solid",
- "raea-app-sound",
  "raea-app-targets",
  "raea-app-tools",
  "raea-app-voice",
  "raea-app-workspace",
  "raea-bevy-plugins",
- "raea-cli-goal",
  "raea-cli-refused",
  "raea-core-alloc",
  "raea-core-animate",
@@ -14385,6 +14372,7 @@ dependencies = [
  "raea-neural",
  "raea-render",
  "raea-runtime-bake",
+ "raea-runtime-bundle",
  "raea-runtime-export",
  "raea-runtime-live",
  "raea-runtime-plugins",
@@ -14393,21 +14381,11 @@ dependencies = [
  "raea-runtime-wear",
  "raea-sys-fixes",
  "raea-sys-index",
+ "raea-sys-mix",
  "regex",
  "serde",
  "serde_json",
  "wsx",
-]
-
-[[package]]
-name = "raea-cli-goal"
-version = "0.1.0"
-dependencies = [
- "raea-app-make",
- "raea-core-facts",
- "raea-io-home",
- "raea-native",
- "serde_json",
 ]
 
 [[package]]

@@ -218,7 +218,7 @@ pub fn run(args: &[String]) -> R<String> {
     // `export layers EDIT.tsx` (the composition as its layers and layers.json, every editor's export's) and `export xml EDIT.tsx` (an FCP7 XML project for Premiere Pro and DaVinci Resolve): integrations/layers/crates/export
     if let Some(done) = raea_app_layers::cli(args) { return done; }
     // `export capcut EDIT.tsx` (a CapCut draft) and `render ... -o OUT.mov --alpha` (a transparent movie): integrations/capcut/crates/export
-    if let Some(done) = raea_app_capcut::cli(args, |a| raea_app_sound::render(a).unwrap_or_else(|| raea_runtime_export::render(a))) { return done; }
+    if let Some(done) = raea_app_capcut::cli(args, |a| crate::sound::render(a).unwrap_or_else(|| raea_runtime_export::render(a))) { return done; }
     // `export-game EDIT.tsx -o OUT`: the game as a program of its own (game.rs, sdk/react/docs/game-export.md)
     if args[0] == "export-game" { return raea_app_game::export(args); }
     // `playable GAME.tsx -o DIR`: the game as a playable ad, a page or ZIP per network (integrations/playable/crates/playable, integrations/playable/specs/playables.feature)
@@ -380,7 +380,7 @@ pub fn run(args: &[String]) -> R<String> {
             tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE
         ));
     }
-    // the sound alone (-o OUT.wav), or a video's sound beside it (--audio OUT.wav): apps/sound
-    raea_app_sound::render(args).unwrap_or_else(|| raea_runtime_export::render(args))
+    // the sound alone (-o OUT.wav), or a video's sound beside it (--audio OUT.wav): sound.rs
+    crate::sound::render(args).unwrap_or_else(|| raea_runtime_export::render(args))
 }
 

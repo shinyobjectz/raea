@@ -95,7 +95,7 @@ pub fn mezz(args: &[String]) -> R<String> {
 
 
 
-pub use raea_cli_goal::{GOAL_TS, GOAL_USAGE, gone, goal_ts, render_moment};
+pub use crate::goal::{GOAL_TS, GOAL_USAGE, gone, goal_ts, render_moment};
 
 /// The agent shell's own verbs (apps/cli/src/index.ts) this binary runs; the rest come one by one (docs/agent-surfaces.md)
 pub const SHELL: &[&str] = &["init", "cut", "words", "frame", "component", "brand", "library", "show", "clothes", "bug"];

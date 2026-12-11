@@ -603,7 +603,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @done
     Scenario: MK47. No rule a project registers runs inside an agent's loop
       Given taste lines (the person's, the workspace's, the project's) and a person's signed asks
-      Then none runs inside an agent's loop: the taste pack is gone and `raea check --taste` is refused (apps/cli/goal
+      Then none runs inside an agent's loop: the taste pack is gone and `raea check --taste` is refused (apps/cli/src/goal.rs
         gone()), so the one check (check.feature) is the only check an agent's work meets
       And the story SDK's checks are a goal's `checks`, never a file of their own
 
@@ -627,7 +627,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @done
     Scenario: MK49. No critic judges a cut's emotion or story
       Given a cut
-      Then no model is asked whether it makes the viewer feel its beats: `raea goal judge` is gone (apps/cli/goal
+      Then no model is asked whether it makes the viewer feel its beats: `raea goal judge` is gone (apps/cli/src/goal.rs
         gone()), and emotion and story stay the editor's, from the guide, never a score
 
     @done

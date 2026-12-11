@@ -136,8 +136,8 @@ pub fn usage_of(help: &str, verb: &str) -> Option<Usage> {
     Some(u)
 }
 
-pub use raea_cli_goal::{regroup, under_make};
-use raea_cli_goal::verb_at;
+pub use crate::goal::{regroup, under_make};
+use crate::goal::verb_at;
 
 /// Why `args` isn't something its verb takes, by its usage in the help: a flag it doesn't name, or an argument past
 /// the ones it takes. None when it is, or when the help doesn't give the verb's usage.

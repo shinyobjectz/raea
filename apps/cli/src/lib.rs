@@ -12,9 +12,13 @@ use raea_neural as neural;
 use raea_light as light;
 
 mod cli;
+/// raea goal's verbs: the loop's runner, the render moment, and what the person typed regrouped
+pub mod goal;
 mod guide;
 use raea_cli_refused as refused;
 mod skill;
+/// a render's sound alone (-o OUT.wav), or a video's sound beside it (--audio OUT.wav)
+pub mod sound;
 mod spec;
 mod tests;
 mod usage;

@@ -66,7 +66,7 @@ NAMES=(
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the one check's spec, which names what it removed; ask's spec, kept as the record of what was built; and the
   # refusals themselves (gone(), regroup())
-  ':!docs/check.feature' ':!docs/ask.feature' ':!apps/cli/goal/src/lib.rs'
+  ':!docs/check.feature' ':!docs/ask.feature' ':!apps/cli/src/goal.rs'
   # the one move from Org to plan.ts (MK40): sdk/task's, the raea app's, raea cloud's and their tests, and the plan
   # spec's history of it
   # (a pathspec's * crosses folders), and runs an agent recorded before it (test fixtures)

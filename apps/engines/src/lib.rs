@@ -16,6 +16,8 @@ pub mod godot_run;
 pub mod shot;
 /// `raea scene export`, `raea godot export|back`, `raea blender open|back`: a raea scene sent to Blender or Godot and back
 pub mod round;
+/// a composition's 3D as data other tools build (scene.json, a Godot project) and what changed there read back as edits
+pub mod interchange;
 
 use raea_app_tools::blender;
 /// `raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) downloaded and run as its own program (integrations/forma)

@@ -9,7 +9,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use crate::R;
+use super::R;
 
 /// `#rrggbb` as Godot's Color (sRGB, as Godot's albedo and light colours are given).
 fn color(hex: &str, a: f64) -> String {

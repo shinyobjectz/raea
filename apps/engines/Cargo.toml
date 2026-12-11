@@ -16,9 +16,11 @@ raea-io-home = { path = "../../engine/io/home" }
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 raea-runtime-export = { path = "../../engine/runtime/export" }
 raea-runtime-calls = { path = "../../engine/runtime/calls" }
-# a composition's 3D as scene.json, a Godot project from it, and changes read back (raea scene export, raea godot export|back,
-# raea blender open|back)
-raea-app-interchange = { path = "../interchange" }
+# interchange.rs: the composition bundled and stepped to its frames' 3D (raea-runtime-export's scene_frames), walked
+# into parts, and a mesh that isn't a primitive written as a .glb (Manifold's)
+raea-runtime-scene = { path = "../../engine/runtime/scene" }
+raea-core-scene = { path = "../../engine/core/scene" }
+raea-core-shape = { path = "../../engine/core/shape" }
 serde_json = "1"
 # Godot with GodotJS, unpacked from its release zip (`raea setup godot`), and the script path the bundler imports
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

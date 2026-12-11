@@ -186,7 +186,6 @@ members = [
     "integrations/character/crates/motion",
     "apps/engines",
     "integrations/forma/crates/forma",
-    "apps/interchange",
     "apps/make",
     "apps/solid",
     "apps/scene",

@@ -256,7 +256,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
       And --frame N takes one frame (0 unless given); --at A-B takes each part's placement on every frame from A to B
         and the camera's field of view, for keyframes
       And what doesn't cross is listed by kind in scene.json's `left` (text, splats, particles, shaders, 2D layers)
-      And 11-11 (apps/interchange, 9 unit tests): a test scene of a crate, a metal ball, a pole, a floor, a sun, a
+      And 11-11 (apps/engines/src/interchange.rs, 9 unit tests): a test scene of a crate, a metal ball, a pole, a floor, a sun, a
         point light and a moving camera exported with --at 0-29 as 6 parts on 30 frames, each shape, material, light
         and the camera as the TSX gives them, and each part's TSX line from the bundle's source stamps
         (RAEA_SOURCE_STAMPS, which the export sets)

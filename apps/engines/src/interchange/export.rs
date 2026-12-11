@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use raea_core_scene::{Item, hex, light_power, n, num, tracks_of, vec3};
 use serde_json::{Value, json};
 
-use crate::R;
+use super::R;
 
 pub const USAGE: &str = "raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]";
 

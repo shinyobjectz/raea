@@ -1,6 +1,6 @@
 //! A raea scene sent to Blender or Godot and its changes read back (integrations/blender/specs/blender.feature BL37-BL39, integrations/godot/specs/godot.feature
 //! GD12-GD13): the verbs, running Blender (integrations/blender/sdk/src/scene.ts) and Godot (integrations/godot/sdk/src/host/back.ts) on what
-//! raea-app-interchange writes and compares.
+//! interchange.rs writes and compares.
 //!   raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]
 //!   raea godot export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]
 //!   raea godot back DIR [--json]
@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use raea_app_interchange::{back, export, godot};
+use crate::interchange::{back, export, godot};
 use serde_json::Value;
 
 use crate::{R, blender_ts};

@@ -62,7 +62,8 @@ jobs:
         with:
           submodules: true
           lfs: false
-      # (the tools with cargo's record of them, so cargo install skips a tool already at its pinned version)
+      # (the tools in a folder of their own, cargo's record of them inside it, so cargo install skips one already at its
+      # pinned version; the cache mounts folders, never single files)
       - name: cargo's downloads, tools and build folder, kept on the runner's cache volume
         if: startsWith(runner.name, 'nsc-')
         uses: namespacelabs/nscloud-cache-action@v1
@@ -71,9 +72,7 @@ jobs:
             ${{ github.workspace }}/target
             ~/.cargo/registry
             ~/.cargo/git
-            ~/.cargo/bin
-            ~/.cargo/.crates.toml
-            ~/.cargo/.crates2.json
+            ~/.cache/raea-ci-tools
       # every tool .prototools pins (moon, Bun, Node), installed by proto
       - uses: moonrepo/setup-toolchain@v0
         with:
@@ -84,7 +83,8 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ripgrep ffmpeg  # ffmpeg: the check's tests decode media
           # the versions L0 runs on the Mac, so a new release can't change the verdict (cargo-shear 1.14.1 calls
           # apps/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
-          cargo install --locked cargo-shear@1.14.0 cargo-dupes@0.2.1
+          cargo install --locked --root ~/.cache/raea-ci-tools cargo-shear@1.14.0 cargo-dupes@0.2.1
+          echo ~/.cache/raea-ci-tools/bin >> "$GITHUB_PATH"
       - name: gate
         # the one list of repo-wide checks (tools/gate.sh), the same one agents run: docs/system/'s register and census, the
         # zoo, names, layers, sizes, dependencies, tasks, SDK coverage and the check's own tests

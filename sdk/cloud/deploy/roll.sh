@@ -97,7 +97,9 @@ build=$(mktemp -d)
 gh run download -R "$REPO" "$run" -n raea-linux -D "$build"
 tgz=$(ls "$build"/raea-*-linux-x86_64.tar.gz)
 say "farm onto $short"
-RAEA_BUILD=$tgz RAEA_COMMIT=$commit modal deploy deploy/modal/farm.py
+# 3D drawn on the GPUs (farm_plan.THREE_D_ON_GPU): every main build has the NVIDIA depth fix (engine/gpu/device's
+# features_for, #387), so the switch is on; left unset, the roll put every 3D job back on software rendering
+RAEA_BUILD=$tgz RAEA_COMMIT=$commit RAEA_FARM_3D_GPU=1 modal deploy deploy/modal/farm.py
 say "box image of $short"
 image=$(RAEA_CLOUD_REF=$commit RAEA_BUILD=$tgz bash deploy/fly/box.sh image)
 echo "$behind" | while read -r app id _ _; do

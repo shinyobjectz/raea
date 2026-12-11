@@ -1,13 +1,17 @@
 //! The realistic raster preset (renderer plan R1, ~/.claude/plans/renderer-one-path.md): what Bevy's raster path has
-//! toward realism, on a 3D camera at once. Ambient occlusion at high quality and contact shadows darken where things
-//! meet; screen-space reflections show the room in its glossy surfaces, which needs the opaque materials drawn
-//! deferred; natural bloom; TAA, as AO and the deferred pass can't multisample and SSR's rough reflections are a
-//! different few rays each frame (with SMAA in its place the lightbench room's floor flickered 0.26 stops a frame); and
-//! every light casts shadows, with contact shadows where its map is too coarse.
+//! toward realism that measured closer to the path tracer, on a 3D camera at once. Ambient occlusion at high quality
+//! darkens where things meet, and natural bloom; SMAA, as AO can't multisample; and every light casts shadows.
+//!
+//! Measured part by part against the path tracer (`raea light check`, RMSE): AO took the whiteout trailer
+//! room from 7.68 to 6.67, where raster lights the room with an unoccluded sky; bloom helped on every scene. Contact
+//! shadows and screen-space reflections stay parts, off by default: contact shadows darkened the sunroom (raster has
+//! no bounced light, so it is already a stop too dark there), and SSR reflected the trailer's glare (7.88) and its
+//! rough reflections flickered unless TAA settled them, which cost the sunroom 0.04. They are worth another look once
+//! raster has bounced light (the plan's R3).
 //!
 //! RAEA_LIGHT=raster-real puts it on every 3D camera, Solari and the path tracer taken off as RAEA_LIGHT=raster does
 //! (raea-render-raytrace's force.rs), so `raea light check` measures it beside raster on unedited scenes;
-//! RAEA_LIGHT=raster-real:ssao+taa puts on only the parts named (PARTS), so each part can be measured alone. What a
+//! RAEA_LIGHT=raster-real:ssao+ssr+taa puts on only the parts named (PARTS), so each part can be measured alone. What a
 //! scene already has (its own bloom, AO or anti-aliasing) is kept.
 
 use bevy::anti_alias::smaa::{Smaa, SmaaPreset};
@@ -26,7 +30,7 @@ pub fn light() -> Option<&'static str> {
 /// The preset's parts, as RAEA_LIGHT=raster-real:PART+PART names them
 pub const PARTS: [&str; 6] = ["ssao", "contact", "ssr", "bloom", "taa", "smaa"];
 /// The parts plain RAEA_LIGHT=raster-real puts on
-const PRESET: [&str; 5] = ["ssao", "contact", "ssr", "bloom", "taa"];
+const PRESET: [&str; 3] = ["ssao", "bloom", "smaa"];
 
 /// The parts RAEA_LIGHT asks for, or None when it doesn't ask for the preset (a part it names that isn't one is said
 /// once and left out)

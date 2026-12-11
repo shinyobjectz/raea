@@ -18,6 +18,10 @@ use bevy_render::{
     texture::{FallbackImage, GpuImage},
 };
 use core::{mem::size_of, ops::Deref};
+
+/// raea: whether the last frame's scene had surfaces but no light Solari samples (a sun, the environment's sun or
+/// portals, an emissive surface), so nothing was traced: point and spot lights aren't Solari's
+pub static UNLIT: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 use tracing::info_span;
 
 pub struct BindGroupCacheState {
@@ -312,6 +316,9 @@ pub fn prepare_raytracing_scene_bind_group(
     );
     bindings.bind_group = None;
 
+    // raea: a scene with surfaces and no light Solari samples (only point or spot lights) draws nothing traced, so
+    // the view keeps its raster frame; said, so the path tracer's frame isn't taken for a traced one (UNLIT)
+    UNLIT.store(bindings.instances.live_count > 0 && bindings.lights.index.is_empty(), core::sync::atomic::Ordering::Relaxed);
     if bindings.instances.live_count == 0 || bindings.lights.index.is_empty() {
         return;
     }

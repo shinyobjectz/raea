@@ -219,7 +219,7 @@ fn sky_irradiance(n: vec3<f32>) -> vec3<f32> {
 // new, the sun through one shadow ray and the sky's diffuse light, unshadowed (LT2's stand-in).
 fn irradiance_at(hit: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec3<f32> {
     let cached = read(hit, n, keep, seed);
-    if (cached.a > 0.0) {
+    if (cached.a > 0.0 && finite(cached.rgb)) {
         return cached.rgb;
     }
     let ndl = dot(n, p.sun_dir.xyz);
@@ -237,6 +237,12 @@ fn cosine(n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
     let t = normalize(cross(n, select(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), abs(n.x) > 0.9)));
     let b = cross(n, t);
     return normalize(t * (r * cos(a)) + b * (r * sin(a)) + n * sqrt(max(1.0 - r * r, 0.0)));
+}
+
+// whether every component is a number (not NaN or infinite): its exponent bits not all set. One NaN taken into a cell
+// never leaves its mean and spreads through every bounce that reads it, and the screen draws it black
+fn finite(v: vec3<f32>) -> bool {
+    return all((bitcast<vec3<u32>>(v) & vec3(0x7f800000u)) != vec3(0x7f800000u));
 }
 
 fn luma(c: vec3<f32>) -> f32 {
@@ -369,7 +375,7 @@ fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
         e += r.albedo.rgb * irradiance_at(o + d * h.t, hit_normal(o, d, h.t), atomicLoad(&life[cell]), &seed) + PI * r.emission.rgb;
     }
     // the light (rgb) and whether the sun was seen (a)
-    learned[id.x] = vec4(e, seen);
+    learned[id.x] = vec4(select(vec3(0.0), e, finite(e)), seen);
 }
 
 // Each cell that learned this frame takes its new light into its mean: up to upkeep.size.z frames, fewer while its

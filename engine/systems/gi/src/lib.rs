@@ -111,12 +111,6 @@ fn probes(device: &RenderDevice, tiles: UVec2) -> Probes {
     Probes { tiles, a: buffer("raea_gi_probes_a"), b: buffer("raea_gi_probes_b"), soft: buffer("raea_gi_probes_soft"), flip: false, then_clip: None }
 }
 
-/// Whether the probes' openness to the sky scales the environment map's specular (screen.wesl): RAEA_GI_SPECULAR=full
-/// leaves the specular as Bevy draws it, to tell what the openness does
-fn open_specular() -> bool {
-    std::env::var("RAEA_GI_SPECULAR").as_deref() != Ok("full")
-}
-
 /// frame.wesl's Params: toward the sun, the sun's light (lux), the run (the frame's salt, probes across and down, 1
 /// when last frame's probes are there to take from), and last frame's clip_from_world
 const PARAMS_BYTES: u64 = 112;
@@ -161,7 +155,12 @@ fn textures(
         let (now, then) = if kept.flip { (kept.a.clone(), kept.b.clone()) } else { (kept.b.clone(), kept.a.clone()) };
         let clip = view.clip_from_world.unwrap_or_else(|| view.clip_from_view * Mat4::from(view.world_from_view.affine().inverse()));
         let then_clip = kept.then_clip.replace(clip);
-        let mut words = vec![d.x.to_bits(), d.y.to_bits(), d.z.to_bits(), (open_specular() as u32 as f32).to_bits(), l.x.to_bits(), l.y.to_bits(), l.z.to_bits(), 0, frame.0.wrapping_mul(0x9e37_79b9), tiles.x, tiles.y, then_clip.is_some() as u32];
+        // Whether each surface's openness to the sky scales the environment map's specular (screen.wesl), with
+        // RAEA_GI_SPECULAR=open; off by default until it holds steady. Indoors it is most of the accuracy (the trailer room
+        // 4.81 -> 2.94 RMSE against the reference), but the room's glossy desk still boils a little with it (worst square
+        // 4.9%, limit 4.5), as a cell's openness settles over the first frames after the warm-up.
+        let open = raea_sys_rt::gi::switch("RAEA_GI_SPECULAR", "open");
+        let mut words = vec![d.x.to_bits(), d.y.to_bits(), d.z.to_bits(), (open as u32 as f32).to_bits(), l.x.to_bits(), l.y.to_bits(), l.z.to_bits(), 0, frame.0.wrapping_mul(0x9e37_79b9), tiles.x, tiles.y, then_clip.is_some() as u32];
         words.extend(then_clip.unwrap_or(clip).to_cols_array().map(f32::to_bits));
         let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
         let screen = cache.get(

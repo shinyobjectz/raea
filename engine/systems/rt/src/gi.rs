@@ -53,7 +53,12 @@ fn grid_res() -> UVec3 {
 
 /// Whether raea GI's world cache runs (RAEA_GI=1)
 pub fn on() -> bool {
-    matches!(std::env::var("RAEA_GI").as_deref(), Ok("1"))
+    switch("RAEA_GI", "1")
+}
+
+/// Whether the environment variable `name` is set to `value` (raea GI's switches)
+pub fn switch(name: &str, value: &str) -> bool {
+    std::env::var(name).is_ok_and(|v| v == value)
 }
 
 /// Whether a render's next drawn frame takes WARM_UPDATES more updates at its clock before it's kept, so the world

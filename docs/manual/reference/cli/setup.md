@@ -2,7 +2,7 @@
 title: "raea setup"
 summary: "Find Blender, or download its current LTS, and install raea's add-on and the MCP add-on; or download forma, Godot and the motion models."
 order: 129
-sources: ["apps/tools/src/blender.rs", "apps/forma/src/lib.rs"]
+sources: ["apps/tools/src/blender.rs", "integrations/forma/crates/forma/src/lib.rs"]
 ---
 
 `raea setup blender` finds the Blender on this machine (from `git config raea.blender`, raea's own copy, /Applications or the `PATH`), or downloads the current LTS from blender.org into `~/.raea/tools/blender`. It then installs the add-on that

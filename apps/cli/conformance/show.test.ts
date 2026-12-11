@@ -150,7 +150,7 @@ describe("raea show --fyi and --group", () => {
 });
 
 // --playable exports a game's preview (native.ts playable: raea playable --networks preview) and shows that page, which
-// the app plays in a phone (apps/app host/playable.ts, docs/playables.feature PA16)
+// the app plays in a phone (apps/app host/playable.ts, integrations/playable/specs/playables.feature PA16)
 describe("raea show --playable", () => {
   const run = (args: string[]) => {
     const ops: [string, Record<string, unknown>][] = [];

@@ -11,10 +11,10 @@ const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+
 fn an_image_and_a_video_load_and_say_so() {
     let dir = std::env::temp_dir().join(format!("t3d-page-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let Ok(raea_rune_media::src::Src::Bytes(png)) = raea_rune_media::src::resolve(&format!("data:image/png;base64,{PNG}"), None) else { panic!() };
+    let Ok(raea_rune_page::media::src::Src::Bytes(png)) = raea_rune_page::media::src::resolve(&format!("data:image/png;base64,{PNG}"), None) else { panic!() };
     std::fs::write(dir.join("dot.png"), png).unwrap();
-    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../media/tests/fixtures/clip.mp4"), dir.join("clip.mp4")).unwrap();
-    raea_rune_media::set_base(&dir);
+    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/clip.mp4"), dir.join("clip.mp4")).unwrap();
+    raea_rune_page::media::set_base(&dir);
     let op = |id: u64, kind: &str, props: Value| json!({"op": "create", "id": id, "kind": kind, "props": props});
     let ops = [
         op(1, "img", json!({"src": "dot.png", "style": {"width": 20}})),

@@ -1,6 +1,14 @@
 //! A composition's 3D as data: the elements read from its React tree (Node3), each part placed in the world (Item),
 //! parts matched across frames by identity (tracks), the props they carry, and the files they name. The scene's rows,
 //! its contact and its light are all read from these.
+//!
+//! What is measured off those parts lives here as modules: `modelbox`, a glTF model's own triangles, its box turned
+//! and scaled and which way a seat faces; `review`, the fixed cameras of `raea render --review` from the parts' boxes;
+//! and `zfight`, faces lying in one plane over each other, which the depth buffer can't order.
+
+pub mod modelbox;
+pub mod review;
+pub mod zfight;
 
 use std::collections::BTreeMap;
 

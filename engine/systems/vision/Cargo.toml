@@ -6,11 +6,24 @@ license = "FSL-1.1-ALv2"
 publish = false
 description = "Apple Vision and Core ML models on frames: faces, hands, hair, depth, objects, flow, text, the camera's move, sound classes"
 
+[features]
+# portable OCR: ocrs on RTen, MIT/Apache, models fetched on first use; `read-text --backend ocrs`. Off by default until
+# it matches Vision on our renders
+ocr-portable = ["dep:ocrs", "dep:rten"]
+# portable faces: YuNet (OpenCV Zoo, MIT) on RTen, its ONNX model fetched on first use; `faces --backend yunet`.
+# Matches Vision on eval renders (2026-10-17: face present 98.9%, speaker-out-of-frame 99.2%): the Linux runner's faces
+face-portable = ["dep:rten", "dep:rten-tensor"]
+# the Vision trait on open models (src/perceive/portable.rs): faces, person mask, saliency, room, text lines
+vision-portable = ["face-portable", "ocr-portable"]
+
 [dependencies]
 raea-io-home = { path = "../../io/home" }
 # frames come from the media plane (VideoToolbox on Apple, ffmpeg or the software decoders elsewhere)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["apple"] }
-raea-sys-layout = { path = "../layout" }
+# the portable models (perceive): ocrs and YuNet on RTen, each behind its feature
+ocrs = { version = "0.13.1", optional = true }
+rten = { version = "0.26", optional = true }   # the version ocrs 0.13 builds on
+rten-tensor = { version = "0.26", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # the layout reader's grey copy (vision.rs grey), on every platform

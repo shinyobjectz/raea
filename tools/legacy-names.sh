@@ -61,7 +61,7 @@ NAMES=(
   '([Jj]itless|[Jj][Ii][Tt]-less) => V8 with its JIT (docs/decisions/one-js-engine.md says what would bring an interpreter-only iOS base back)'
   'BEVY_TSX_ENGINE => nothing: there is one engine (raea_runtime_jsengine::start())'
   'RAEA_JSC_[A-Z_]* => nothing: V8 has no such knob (RAEA_JS_HEAP_S and RAEA_INSPECT log its heap)'
-  'use_jsc\b => no engine flag: GodotJS builds V8 by default (sdk/godot/build)'
+  'use_jsc\b => no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the one check's spec, which names what it removed; ask's spec, kept as the record of what was built; and the

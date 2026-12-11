@@ -55,13 +55,13 @@ unrender/qwen2.5-vl-7b	mac	none	-	-	-	-	unverified	Modal only
 # --- raea (the engine and its apps). Cloud = the render farm and cloud boxes: Modal volume raea-models (/raea perception, /feed, /library),
 # --- uploaded by zoo/modal/models.sh. Desktop = the release (tools/release/models.tsv) or fetched on first use (raea_sys_ml::models)
 raea/beat-this	cloud	ships	ONNX Runtime (farm)	beat_this_small0.onnx (CPJKU/beat_this small0, converted)	volume raea-models:/raea/beat-this	MIT	2026-12-06	
-raea/beat-this	desktop	ships	ONNX Runtime (engine/systems/song beatthis.rs)	beat_this_small0.onnx	~/.local/share/raea-models/beat-this; packed by tools/release/models.tsv	MIT	2026-12-06	
+raea/beat-this	desktop	ships	ONNX Runtime (engine/systems/footage song/beatthis.rs)	beat_this_small0.onnx	~/.local/share/raea-models/beat-this; packed by tools/release/models.tsv	MIT	2026-12-06	
 raea/transnetv2	cloud	ships	ONNX Runtime (farm)	transnetv2.onnx	volume raea-models:/raea/transnetv2	MIT	2026-12-06	
-raea/transnetv2	desktop	ships	ONNX Runtime (engine/systems/song transnet.rs)	transnetv2.onnx	~/.local/share/raea-models/transnetv2	MIT	2026-12-06	how a fresh install gets it is unchecked (not in tools/release/models.tsv)
+raea/transnetv2	desktop	ships	ONNX Runtime (engine/systems/footage song/transnet.rs)	transnetv2.onnx	~/.local/share/raea-models/transnetv2	MIT	2026-12-06	how a fresh install gets it is unchecked (not in tools/release/models.tsv)
 raea/htdemucs	cloud	ships	ONNX Runtime (farm)	htdemucs_core.onnx	volume raea-models:/raea/htdemucs	MIT	2026-12-06	
-raea/htdemucs	desktop	ships	ONNX Runtime (engine/systems/song stems.rs)	htdemucs_core.onnx	~/.local/share/raea-models/htdemucs	MIT	2026-12-06	how a fresh install gets it is unchecked
+raea/htdemucs	desktop	ships	ONNX Runtime (engine/systems/footage song/stems.rs)	htdemucs_core.onnx	~/.local/share/raea-models/htdemucs	MIT	2026-12-06	how a fresh install gets it is unchecked
 raea/silero-vad	cloud	ships	ONNX Runtime (farm)	silero_vad.onnx	volume raea-models:/raea/silero-vad and /feed/silero-vad	MIT	2026-12-06	
-raea/silero-vad	desktop	ships	ONNX Runtime (engine/systems/song vad.rs, apps/voice turns.rs)	silero_vad.onnx	~/.local/share/raea-models/silero-vad	MIT	2026-12-06	
+raea/silero-vad	desktop	ships	ONNX Runtime (engine/systems/footage song/vad.rs, apps/voice turns.rs)	silero_vad.onnx	~/.local/share/raea-models/silero-vad	MIT	2026-12-06	
 raea/yamnet	cloud	ships	ONNX Runtime (farm)	yamnet.onnx	volume raea-models:/raea/yamnet	Apache-2.0	unverified	
 raea/yamnet	mac	ships	Core ML (perception sound) and ONNX Runtime (engine/systems/columns)	yamnet.onnx	~/.local/share/raea-models/yamnet; else fetched once from the public repo's models-1	Apache-2.0	unverified	
 raea/yamnet	windows+linux	ships	ONNX Runtime (engine/systems/columns)	yamnet.onnx	fetched once from the public repo's models-1	Apache-2.0	unverified	

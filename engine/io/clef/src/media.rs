@@ -78,10 +78,10 @@ fn window(from: f64, to: Option<f64>, most: f64) -> Vec<String> {
     vec!["-ss".into(), format!("{from:.3}"), "-t".into(), format!("{len:.3}")]
 }
 
-/// The H.264 this FFmpeg has, small: libx264 at CRF 30, else the system's own at 600 kb/s (raea_io_ffmpeg's choice, which
+/// The H.264 this FFmpeg has, small: libx264 at CRF 30, else the system's own at 600 kb/s (raea_io_media::ffmpeg's choice, which
 /// for a clip a person plays is 8 Mb/s, too big for a minute under 16 MiB).
 fn small_h264() -> Result<Vec<String>, String> {
-    let mut args: Vec<String> = raea_io_ffmpeg::h264().ok_or("this FFmpeg has no H.264 encoder (libx264, VideoToolbox or Media Foundation)")?.into_iter().map(str::to_string).collect();
+    let mut args: Vec<String> = raea_io_media::ffmpeg::h264().ok_or("this FFmpeg has no H.264 encoder (libx264, VideoToolbox or Media Foundation)")?.into_iter().map(str::to_string).collect();
     match args.iter().position(|a| a == "8M") {
         Some(i) => args[i] = "600k".into(),
         None => args.extend(["-crf", "30", "-preset", "veryfast"].map(String::from)),

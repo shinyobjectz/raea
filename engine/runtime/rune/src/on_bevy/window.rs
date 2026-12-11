@@ -37,7 +37,7 @@ fn spawn(world: &mut World) {
     page.viewport = size;
     // decodes and fetches land on the next frame: Bevy's loop runs every frame, so the waker has nothing to wake
     crate::window::setup(&mut page, Arc::new(|| {}));
-    let text = rune::text::TextSystem::new(raea_rune_media::fonts::registered(), ("Inter", "Inter"));
+    let text = rune::text::TextSystem::new(raea_rune_page::media::fonts::registered(), ("Inter", "Inter"));
     let mut rt = Runtime::with_text(page, view, size, Env::new(false, scale), text);
     rt.poll = Some(crate::window::poll);
     rt.on_key = Some(crate::window::on_key);

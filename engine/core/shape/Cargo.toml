@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "3D shapes as CSG expressions, built into solids"
+description = "3D solids: CSG expressions, signed distance fields and grown shapes built into solids, measured, placed by relations, and model files checked"
 
 [dependencies]
 # CSG in pure Rust (a port of Manifold 3.5, Apache-2.0)
@@ -15,6 +15,3 @@ raea-core-fonts = { path = "../fonts" }
 serde_json = "1"
 # content names for kept BufferMesh text (buffer.rs kept_buffer)
 blake3 = "1.8"
-# blended distance fields and generators (trees, lofts, terrain, rosettes), meshed then closed into solids
-raea-core-sdf = { path = "../sdf" }
-raea-core-grow = { path = "../grow" }

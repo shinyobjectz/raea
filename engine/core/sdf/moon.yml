@@ -1,4 +1,0 @@
-id: "raea-core-sdf"
-language: "rust"
-layer: "library"
-tags: [core]

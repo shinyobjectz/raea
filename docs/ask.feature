@@ -45,7 +45,7 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
     And the fingerprint's evidence rows, where another eye's readings (`source: "eye:NAME"`) train a head and never
       count as the person's (FP6d), its AUC and quantile (raea-sys-fingerprint head.rs) and its gates (16 labels of
       each kind, 3 projects, a held-out AUC of 0.8: train.rs)
-    And taste lines (engine/core/brief taste.rs): words, a check (one of six forms, a named check, a `.ts` check), values and a
+    And taste lines (engine/core/facts/src/brief taste.rs): words, a check (one of six forms, a named check, a `.ts` check), values and a
       level, held by `raea check PROJECT` (apps/direction check.rs) through raea's named checks (systems.rs `named()`)
     And what clef has shown: its yes is soft (0.15 to 0.51 on real defects), so a threshold is per question; it answers
       what's asked, so the rubric's sound question, which assumes a voice, called a promo with no voice "weak" until

@@ -11,7 +11,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // --backend apple (Vision, the default on Apple) | ocrs (portable, the ocr-portable feature)
             let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "ocrs".into() });
             #[cfg(feature = "ocr-portable")]
-            let portable = if backend == "ocrs" { Some(raea_sys_perceive::ocr_portable::Reader::new()?) } else { None };
+            let portable = if backend == "ocrs" { Some(raea_sys_vision::perceive::ocr_portable::Reader::new()?) } else { None };
             for path in args[1..].iter().filter(|a| !a.starts_with("--") && *a != &backend) {
                 let Ok(img) = image::open(path) else { continue };
                 let lines = match backend.as_str() {
@@ -59,7 +59,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // --backend apple (Vision, the default on Apple) | yunet (portable, the face-portable feature)
             let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "yunet".into() });
             #[cfg(feature = "face-portable")]
-            let portable = if backend == "yunet" { Some(raea_sys_perceive::face_portable::Detector::new()?) } else { None };
+            let portable = if backend == "yunet" { Some(raea_sys_vision::perceive::face_portable::Detector::new()?) } else { None };
             #[cfg(target_vendor = "apple")]
             let v = raea_sys_vision::vision::AppleVision::default();
             for path in args[1..].iter().filter(|a| !a.starts_with("--") && *a != &backend) {
@@ -115,7 +115,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             let path = args.get(1).ok_or("transnet-frames RAW.rgb")?;
             let raw = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
             let frames: Vec<Vec<u8>> = raw.chunks_exact(48 * 27 * 3).map(|c| c.to_vec()).collect();
-            let (single, many) = raea_sys_song::transnet::TransNet::load()?.predict(&frames)?;
+            let (single, many) = raea_sys_footage::song::transnet::TransNet::load()?.predict(&frames)?;
             println!("{}", json!({"n": frames.len(), "single": single, "many": many}));
             Ok(())
         }
@@ -128,10 +128,10 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             let x: Vec<f32> = if path.extension().is_some_and(|e| e == "f32") {
                 std::fs::read(path).map_err(|e| e.to_string())?.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
             } else {
-                raea_sys_song::denoise::pcm48k(path, &backend)?
+                raea_sys_footage::song::denoise::pcm48k(path, &backend)?
             };
             let t = std::time::Instant::now();
-            let y = raea_sys_song::denoise::denoise(&x)?;
+            let y = raea_sys_footage::song::denoise::denoise(&x)?;
             std::fs::write(&out, y.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).map_err(|e| e.to_string())?;
             println!("{}", json!({"samples": y.len(), "rtf": t.elapsed().as_secs_f64() / (x.len() as f64 / 48_000.0)}));
             Ok(())
@@ -164,15 +164,15 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
                 [v.iter().step_by(2).copied().collect(), v.iter().skip(1).step_by(2).copied().collect()]
             } else {
                 let a = raea_io_media::backend(&backend)?.decode_audio(path)?;
-                let a = raea_io_media::soft_resample(&a, raea_sys_song::stems::SR);
+                let a = raea_io_media::soft_resample(&a, raea_sys_footage::song::stems::SR);
                 let l = a.channels.first().cloned().unwrap_or_default();
                 let r = a.channels.get(1).cloned().unwrap_or_else(|| l.clone());
                 [l, r]
             };
             let t = std::time::Instant::now();
-            let stems = raea_sys_song::stems::Demucs::load()?.separate(&mix)?;
+            let stems = raea_sys_footage::song::stems::Demucs::load()?.separate(&mix)?;
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            for (name, st) in raea_sys_song::stems::SOURCES.iter().zip(&stems) {
+            for (name, st) in raea_sys_footage::song::stems::SOURCES.iter().zip(&stems) {
                 let inter: Vec<u8> = (0..st[0].len()).flat_map(|i| [st[0][i], st[1][i]]).flat_map(|v| v.to_le_bytes()).collect();
                 std::fs::write(dir.join(format!("{name}.f32")), inter).map_err(|e| e.to_string())?;
             }
@@ -184,7 +184,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // Silero VAD v5: speech spans of a file's sound (a .f32 file is raw 16 kHz mono)
             let path = std::path::Path::new(args.get(1).ok_or("vad FILE [--store DIR]")?);
             let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "ffmpeg".into() });
-            let j = raea_sys_song::vad::file(path, &backend)?;
+            let j = raea_sys_footage::song::vad::file(path, &backend)?;
             // --store DIR (or $RAEA_INGEST): kept as vad.json beside the source's other ingest tracks
             if args.iter().any(|a| a == "--store") || std::env::var_os("RAEA_INGEST").is_some() {
                 let store = flag("--store").map(std::path::PathBuf::from).unwrap_or_else(raea_sys_footage::store::store);
@@ -200,15 +200,15 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             let path = std::path::Path::new(args.get(1).ok_or("beats FILE [--store DIR] [--spect OUT.f32] [--pcm OUT.f32]")?);
             let backend = flag("--backend").unwrap_or_else(sound_backend);
             if let Some(out) = flag("--pcm") {
-                let x = raea_sys_song::beatthis::pcm(path, &backend)?;
+                let x = raea_sys_footage::song::beatthis::pcm(path, &backend)?;
                 std::fs::write(&out, x.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).map_err(|e| e.to_string())?;
             }
             if let Some(out) = flag("--spect") {
-                let x = raea_sys_song::beatthis::pcm(path, &backend)?;
-                let s = raea_sys_song::beatthis::spectrogram(&x);
+                let x = raea_sys_footage::song::beatthis::pcm(path, &backend)?;
+                let s = raea_sys_footage::song::beatthis::spectrogram(&x);
                 std::fs::write(&out, s.iter().flat_map(|r| r.iter().flat_map(|v| v.to_le_bytes())).collect::<Vec<u8>>()).map_err(|e| e.to_string())?;
             }
-            let j = raea_sys_song::beatthis::file(path, &backend)?;
+            let j = raea_sys_footage::song::beatthis::file(path, &backend)?;
             // --store DIR (or $RAEA_INGEST): kept as beats.json beside the source's other ingest tracks
             if args.iter().any(|a| a == "--store") || std::env::var_os("RAEA_INGEST").is_some() {
                 let store = flag("--store").map(std::path::PathBuf::from).unwrap_or_else(raea_sys_footage::store::store);
@@ -220,12 +220,12 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             Ok(())
         }
         Some("song") => {
-            // the song's energy map (raea_sys_song::song): sections from the file's [Section] markers when it
+            // the song's energy map (raea_sys_footage::song::song): sections from the file's [Section] markers when it
             // has them (--srt, a .srt beside it, or its own timed-text stream), else from novelty
             let path = std::path::Path::new(args.get(1).ok_or("song FILE [--srt S.srt] [-o OUT.json]")?);
             let backend = flag("--backend").unwrap_or_else(sound_backend);
             let srt = flag("--srt").map(std::path::PathBuf::from);
-            let j = raea_sys_song::song::file(path, &backend, srt.as_deref())?;
+            let j = raea_sys_footage::song::song::file(path, &backend, srt.as_deref())?;
             match flag("-o") {
                 Some(out) => std::fs::write(&out, serde_json::to_string_pretty(&j).unwrap()).map_err(|e| format!("{out}: {e}"))?,
                 None => println!("{j}"),
@@ -235,9 +235,9 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
         Some("transnet") => {
             let video = std::path::Path::new(args.get(1).ok_or("transnet VIDEO")?);
             let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "ffmpeg".into() });
-            let (fps, frames) = raea_sys_song::transnet::frames(video, &backend)?;
+            let (fps, frames) = raea_sys_footage::song::transnet::frames(video, &backend)?;
             let t = std::time::Instant::now();
-            let (single, many) = raea_sys_song::transnet::TransNet::load()?.predict(&frames)?;
+            let (single, many) = raea_sys_footage::song::transnet::TransNet::load()?.predict(&frames)?;
             let ms = t.elapsed().as_secs_f64() * 1000.0 / frames.len().max(1) as f64;
             println!("{}", json!({"fps": fps, "n": frames.len(), "single": single, "many": many, "ms_per_frame": ms}));
             Ok(())
@@ -272,7 +272,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
                             (f.grid, f.dx, f.dy, f.zoom, f.mag)
                         }
                         "lk" => {
-                            let f = raea_sys_perceive::flow_portable::flow(p, &buf, side, side);
+                            let f = raea_sys_vision::perceive::flow_portable::flow(p, &buf, side, side);
                             (f.grid, f.dx, f.dy, f.zoom, f.mag)
                         }
                         other => return Err(format!("flow: no backend {other} in this build").into()),

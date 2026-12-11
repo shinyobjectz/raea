@@ -18,7 +18,7 @@ use bevy::solari::prelude::{RaytracingMesh3d, SolariLighting, SolariPlugins};
 pub fn add(app: &mut App) {
     app.add_plugins((SolariPlugins, PathtracingPlugin))
         .init_resource::<Dynamic>()
-        .add_systems(PostUpdate, (cameras, meshes, deferred, shadow_maps).before(bevy::camera::CameraUpdateSystems))
+        .add_systems(PostUpdate, (cameras, meshes, deferred, shadow_maps, untraced).before(bevy::camera::CameraUpdateSystems))
         .add_systems(PostUpdate, dynamic.before(meshes));
     // a twin posed after its joints are placed and before this frame's asset events go out, so the traced scene gets
     // the pose with the frame that draws it
@@ -253,6 +253,28 @@ fn meshes(
         };
     }
 }
+
+/// The lights a traced camera doesn't see, said once each: Solari and the path tracer sample a sun, the environment's
+/// sun and portals and emissive surfaces, never a point or spot light. With nothing else lighting the scene nothing is
+/// traced at all and the frame is raster with its shadow maps off (RT10): the light check's lightbench room (
+/// seventeen point lights) had such a frame for its path-traced reference, which `raea light check` now refuses by
+/// this line ("nothing is traced").
+fn untraced(cams: Query<(&Camera, Has<SolariLighting>, Has<Pathtracer>), With<Camera3d>>, point: Query<(), Or<(With<PointLight>, With<SpotLight>)>>, mut said: Local<(bool, bool)>) {
+    if !cams.iter().any(|(c, solari, path)| c.is_active && (solari || path)) {
+        return;
+    }
+    let n = point.iter().count();
+    if bevy::solari::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) && !said.0 {
+        said.0 = true;
+        eprintln!("raea: {UNTRACED}: the scene's only lights are point or spot lights ({n}), which Solari and the path tracer don't sample (a sun, a sky or an emissive surface they do), so the frame is raster with its shadow maps off");
+    } else if n > 0 && !said.1 {
+        said.1 = true;
+        eprintln!("raea: Solari and the path tracer don't sample point or spot lights: {n} light nothing traced here (give a lamp an emissive surface)");
+    }
+}
+
+/// What the path tracer says when it traced nothing (`raea light check` refuses such a reference)
+pub const UNTRACED: &str = "nothing is traced";
 
 /// A light whose shadow maps this module turned off, to turn them back on.
 #[derive(Component)]

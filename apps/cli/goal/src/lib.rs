@@ -78,12 +78,12 @@ fn goal_run(args: &[String]) -> Result<i32, String> {
         return Err(format!("no goal runner at {}: reinstall raea (curl -fsSL https://raea.io/install | sh)", script.display()));
     }
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
-    // what doctor says of brief.ts's goals (engine/core/brief keeps the types and their doctor): said before anything runs
+    // what doctor says of brief.ts's goals (engine/core/facts/src/brief keeps the types and their doctor): said before anything runs
     let doctor: Vec<String> = raea_app_make::brief_path(Path::new("."))
         .filter(|b| raea_app_make::has_goal(b))
         .and_then(|b| raea_app_make::read_goals(&b).ok())
         .filter(|gs| !gs.is_empty())
-        .map(|gs| raea_core_brief::goal::doctor_all(&raea_core_brief::goal::Goals::Many(gs)))
+        .map(|gs| raea_core_facts::brief::goal::doctor_all(&raea_core_facts::brief::goal::Goals::Many(gs)))
         .unwrap_or_default();
     // SAFETY: set before the runner's thread starts, and nothing else here reads the environment meanwhile
     unsafe {

@@ -1,15 +1,15 @@
 //! raea-rune-host: applies raea's op wire (engine/core/wire, the Rust half of sdk/ui's wire.ts) to a tree and draws that
 //! tree with Rune. docs/rune.feature in raea is the plan.
 
-// the page and its styles, from their crates (raea-rune-page, raea-rune-style), at the paths they had here
-pub use raea_rune_look::{dump, look};
+// the page, its styles and its look, from raea-rune-page, at the paths they had here
+pub use raea_rune_page::look::{dump, look};
 pub use raea_rune_page::{css, events, images, input, kit, layout, measure, motion, page, report, runeprops, session, state, tailwind, tree, variants, view};
 
 /// Rune over Bevy (docs/targets.feature T6c): the app in a Bevy window, and the check's frames drawn by Bevy's device
 #[cfg(feature = "bevy")]
 pub mod on_bevy;
-/// the app's JS against its page, in raea-rune-js (kept under this name)
-pub use raea_rune_js as js;
+/// the app's JS against its page: a bundled TSX app run by raea-runtime-jsengine, its op batches, asks and host calls
+pub mod js;
 pub mod macapp;
 pub mod script;
 pub mod shot;

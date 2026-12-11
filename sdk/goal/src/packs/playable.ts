@@ -1,7 +1,7 @@
-// The playable pack (docs/playables.feature PA19): a playable goal's export, read from the manifest `raea playable`
+// The playable pack (integrations/playable/specs/playables.feature PA19): a playable goal's export, read from the manifest `raea playable`
 // writes beside its pages (out/playable/NAME.playable.json). Its pages each under the 5 MB cap, its compositions in the
 // orientations the goal asks for (both unless it says one), exported since the game last changed, and every network
-// it ships to written. The deliverables are the engine/core/brief playable.rs list, mirrored here as cut.ts mirrors cut.rs.
+// it ships to written. The deliverables are the engine/core/facts/src/brief playable.rs list, mirrored here as cut.ts mirrors cut.rs.
 import { existsSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
@@ -12,10 +12,10 @@ import type { Job } from "../facts.ts"
 export const NETWORKS = ["applovin", "unity", "google", "meta", "moloco", "mintegral", "tiktok", "liftoff"] as const
 const ZIPPED = new Set(["google", "mintegral", "tiktok"])
 export const OUT = "out/playable"
-/** every network's cap (apps/playable pages.rs CAP) */
+/** every network's cap (integrations/playable/crates/playable pages.rs CAP) */
 export const CAP = 5 * 1024 * 1024
 
-/** what `raea playable` says it wrote (apps/playable lib.rs Manifest) */
+/** what `raea playable` says it wrote (integrations/playable/crates/playable lib.rs Manifest) */
 export interface PlayableManifest {
   name: string
   game: string

@@ -342,7 +342,7 @@ Feature: The timeline SDK (0.1.5): CapCut's timeline, on the composition, in the
 
   Background:
     Given the SDK is sdk/timeline in raea, the app's side is raea-feed src/detail (timeline, strip, blocks), the
-      host's is raea-feed host (sequences.ts, edit.ts, preview/proxies.ts) and the engine's stage is engine/runtime/blitz/stage
+      host's is raea-feed host (sequences.ts, edit.ts, preview/proxies.ts) and the engine's stage is engine/runtime/blitz/host src/stage
     And every scenario below is a task (docs/agents.md "Tasks: rask"); a status line under a rule says what is built
 
   Rule: TL0. One model: tracks, clips, keys, markers

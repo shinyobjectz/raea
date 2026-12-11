@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use raea_core_calls::{Call, R, s};
+use raea_core_wire::calls::{Call, R, s};
 
 pub(crate) fn calls() -> Vec<Call> {
     let mk = Call::new;

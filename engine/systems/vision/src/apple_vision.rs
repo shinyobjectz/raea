@@ -13,7 +13,7 @@ use objc2_vision::{
     VNGeneratePersonSegmentationRequestQualityLevel, VNImageRequestHandler, VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel,
 };
 
-use raea_sys_layout::layout::Rect;
+use crate::layout::layout::Rect;
 
 use crate::vision::{People, Read, Seen, Vision};
 

@@ -1,5 +1,8 @@
 //! Apple Vision and Core ML models on frames: faces, hands, hair, depth, objects, optical flow, text, the camera's
-//! move, and sound classification. `vision::Vision` is the trait the portable models implement too.
+//! move, and sound classification. `vision::Vision` is the trait the portable models implement too, in perceive.rs:
+//! faces, person mask, saliency, text lines and flow on open models, for perception off Apple. What is read off what
+//! they see is layout.rs: a frame's layout (where the subject and the panes are), the framing coach, and the measures
+//! of a render built on them (legibility, framing, motion).
 
 #[cfg(target_vendor = "apple")]
 pub mod coreml;
@@ -22,5 +25,7 @@ pub mod vision;
 mod apple_vision;
 pub mod textread;
 pub mod camera;
+pub mod layout;
+pub mod perceive;
 #[cfg(target_vendor = "apple")]
 pub mod sound;

@@ -1,4 +1,4 @@
-//! A bundle that carries its files (docs/playables.feature PA13): a picture, sound or model a module imports becomes a
+//! A bundle that carries its files (integrations/playable/specs/playables.feature PA13): a picture, sound or model a module imports becomes a
 //! data URL in the script, and a `.bin` table its bytes, so the one page loads nothing (an ad network refuses a page
 //! that makes a request). Ahead of the script resolver, which otherwise hands media back as their paths.
 use rolldown_common::ModuleType;

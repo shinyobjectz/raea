@@ -3,7 +3,7 @@
 // exposure, EV100 9.7 by default. three.js lights are in its physical units with no exposure (React Three Fiber's
 // default since v8), so a three light is what Bevy puts on screen: lux and candela (lumens over 4π) times the exposure,
 // and ambient times π (three's ambient is irradiance, lit by the Lambert 1/π; Bevy's is the radiance itself). The
-// playable host's parity check measured this mapping (docs/playables.feature PA9).
+// playable host's parity check measured this mapping (integrations/playable/specs/playables.feature PA9).
 export const LUX = 8000;
 export const LUMENS = 9.0e5;
 export const AMBIENT = 400;

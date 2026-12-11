@@ -85,7 +85,7 @@ void main() {
 }`;
 
 /** TonyMcMapface, Bevy's default tone mapping, in place of three's OutputPass: the scene's light (times the exposure)
- * through Bevy's table, which holds the screen's sRGB values (bevy_core_pipeline tonemapping.wesl; sdk/playable's
+ * through Bevy's table, which holds the screen's sRGB values (bevy_core_pipeline tonemapping.wesl; integrations/playable/sdk's
  * host draws it the same way) */
 const TONY = `
 precision highp sampler3D;

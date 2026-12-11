@@ -207,8 +207,8 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
     };
     if !m.steps.contains_key("vad") {
         let t = std::time::Instant::now();
-        let probs = raea_sys_song::vad::Vad::load()?.probs(&x16)?;
-        let spans = raea_sys_song::vad::spans(&probs, x16.len());
+        let probs = crate::song::vad::Vad::load()?.probs(&x16)?;
+        let spans = crate::song::vad::spans(&probs, x16.len());
         let mut speech = vec![false; x16.len()];
         for (a, b) in &spans {
             speech[*a..*b].iter_mut().for_each(|v| *v = true);
@@ -223,31 +223,31 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
     }
     if !m.steps.contains_key("beats") {
         let t = std::time::Instant::now();
-        let j = raea_sys_song::beatthis::file(path, backend)?;
+        let j = crate::song::beatthis::file(path, backend)?;
         std::fs::write(dir.join("beats.json"), j.to_string()).map_err(|e| e.to_string())?;
         m.steps.insert("beats".into(), t.elapsed().as_secs_f64());
         save(m)?;
     }
     if !m.steps.contains_key("stems") {
         let t = std::time::Instant::now();
-        let a = raea_io_media::soft_resample(&raea_io_media::backend(backend)?.decode_audio(path)?, raea_sys_song::stems::SR);
+        let a = raea_io_media::soft_resample(&raea_io_media::backend(backend)?.decode_audio(path)?, crate::song::stems::SR);
         let l = a.channels.first().cloned().unwrap_or_default();
         let r = a.channels.get(1).cloned().unwrap_or_else(|| l.clone());
-        let stems = raea_sys_song::stems::Demucs::load()?.separate(&[l, r])?;
-        let hop = raea_sys_song::stems::SR as usize / 20;
+        let stems = crate::song::stems::Demucs::load()?.separate(&[l, r])?;
+        let hop = crate::song::stems::SR as usize / 20;
         let level = |st: &[Vec<f32>; 2]| -> Vec<f64> {
             (0..st[0].len() / hop).map(|i| db(&mut (i * hop..(i + 1) * hop).flat_map(|k| [st[0][k], st[1][k]])).unwrap_or(-120.0)).collect()
         };
         let mut levels = serde_json::Map::new();
-        for (name, st) in raea_sys_song::stems::SOURCES.iter().zip(&stems) {
+        for (name, st) in crate::song::stems::SOURCES.iter().zip(&stems) {
             levels.insert(name.to_string(), serde_json::json!(level(st)));
         }
         // the music stem (all but the vocals), mono at 22 050 Hz, through Beat This!
         let n = stems[0][0].len();
         let music: Vec<f32> = (0..n).map(|i| stems.iter().take(3).map(|st| (st[0][i] + st[1][i]) / 2.0).sum()).collect();
-        let music22 = raea_io_media::soft_resample(&raea_io_media::Audio { rate: raea_sys_song::stems::SR, channels: vec![music] }, 22_050).channels.remove(0);
-        let (bl, dl) = raea_sys_song::beatthis::BeatThis::load()?.logits(&raea_sys_song::beatthis::spectrogram(&music22))?;
-        let (mb, md) = raea_sys_song::beatthis::beats(&bl, &dl);
+        let music22 = raea_io_media::soft_resample(&raea_io_media::Audio { rate: crate::song::stems::SR, channels: vec![music] }, 22_050).channels.remove(0);
+        let (bl, dl) = crate::song::beatthis::BeatThis::load()?.logits(&crate::song::beatthis::spectrogram(&music22))?;
+        let (mb, md) = crate::song::beatthis::beats(&bl, &dl);
         let j = serde_json::json!({"model": "htdemucs", "levels_per_second": 20, "levels_db": levels,
             "music_beats": mb.into_iter().map(r3).collect::<Vec<_>>(), "music_downbeats": md.into_iter().map(r3).collect::<Vec<_>>()});
         std::fs::write(dir.join("stems.json"), j.to_string()).map_err(|e| e.to_string())?;
@@ -268,7 +268,7 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
             let w = |k: usize| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * k as f64 / 512.0).cos();
             let mut re: Vec<f64> = (0..512).map(|k| x16[i * 512 + k] as f64 * w(k)).collect();
             let mut im = vec![0.0; 512];
-            raea_sys_song::beatthis::fft(&mut re, &mut im);
+            crate::song::beatthis::fft(&mut re, &mut im);
             let p: Vec<f64> = (1..256).map(|k| re[k] * re[k] + im[k] * im[k] + 1e-20).collect();
             let am = p.iter().sum::<f64>() / p.len() as f64;
             (am > 1e-12).then(|| (p.iter().map(|v| v.ln()).sum::<f64>() / p.len() as f64).exp() / am)
@@ -278,8 +278,8 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
         let gate = !spans.is_empty() && floor.is_some_and(|f| f > -40.0) && flatness.is_some_and(|f| f > 0.3);
         #[cfg(feature = "denoise")]
         let ran = if gate {
-            let y = raea_sys_song::denoise::denoise(&raea_sys_song::denoise::pcm48k(path, backend)?)?;
-            let y16 = raea_io_media::soft_resample(&raea_io_media::Audio { rate: raea_sys_song::denoise::SR, channels: vec![y] }, 16_000).channels.remove(0);
+            let y = crate::song::denoise::denoise(&crate::song::denoise::pcm48k(path, backend)?)?;
+            let y16 = raea_io_media::soft_resample(&raea_io_media::Audio { rate: crate::song::denoise::SR, channels: vec![y] }, 16_000).channels.remove(0);
             std::fs::write(dir.join("denoised.f32"), y16.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).map_err(|e| e.to_string())?;
             true
         } else {

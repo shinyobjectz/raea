@@ -15,7 +15,7 @@ impl Measure {
     /// `s`'s width on one line, unrounded, in points.
     pub fn width(&self, s: &str, style: TextStyle) -> f32 {
         let mut ts = self.0.borrow_mut();
-        let ts = ts.get_or_insert_with(|| TextSystem::new(raea_rune_media::fonts::registered(), ("Inter", "Inter")));
+        let ts = ts.get_or_insert_with(|| TextSystem::new(crate::media::fonts::registered(), ("Inter", "Inter")));
         ts.layout_rich(s, &[], style, 1.0, None).full_width()
     }
 }

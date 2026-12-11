@@ -1,8 +1,14 @@
 # special cases per kind (tools/system.sh census): only goes down
 # 12-10: raised once, by exactly what raea-skills brought when it moved into skills/ (a move, not new code)
-env-read	704
-swallowed-error	1043
-sleep	169
+# Re-measured once when the census learned which code is generated (.gitattributes): env-read and swallowed-error rose
+# by what 16 hand-written files had been hiding (build.rs, build.sh, build.ts, build.py and target.rs matched the old
+# skip pattern by name); the generated bindings it now leaves out took the other kinds down.
+# hand-written-lines: every code file in git that .gitattributes doesn't mark generated or vendored. It keeps its lowest
+# count yet, and a rise only warns for now: it fails once the plan's gates flip to failing.
+env-read	711
+swallowed-error	1044
+sleep	166
 disabled-test	24
-type-escape	318
-dated-comment	592
+type-escape	313
+dated-comment	591
+hand-written-lines	471832

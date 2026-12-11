@@ -1,9 +1,9 @@
 //! `raea render EDIT.tsx --review DIR`'s tiles and sheets (raea-runtime-export's review measures the frame's parts and
-//! places the cameras, raea-core-review): each view rendered by a child raea with RAEA_CAMERA, in colour and (with
+//! places the cameras, raea_core_scene::review): each view rendered by a child raea with RAEA_CAMERA, in colour and (with
 //! RAEA_CLAY) in clay, its exposure read, the tiles stitched into DIR/colour.png and DIR/clay.png, and DIR/cameras.json
 //! and DIR/review.json written: the cameras, each tile's place on the sheets and its exposure, and what that found.
 
-use raea_core_review::{Box3, TILE_W, VIEWS, passed};
+use raea_core_scene::review::{Box3, TILE_W, VIEWS, passed};
 use serde_json::{Value, json};
 use std::path::Path;
 

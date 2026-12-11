@@ -190,7 +190,7 @@ pub fn run(args: &[String]) -> R<String> {
         return tools::motion::setup(&args[2..]);
     }
     // `setup blender|godot|forma`, `blender ...`, `godot ...` and `forma ...`: Blender and Godot scripted, forma run (SK11,
-    // apps/engines, apps/forma)
+    // apps/engines, integrations/forma)
     if let Some(done) = raea_app_engines::cli(args) {
         return done;
     }
@@ -215,13 +215,13 @@ pub fn run(args: &[String]) -> R<String> {
     if args.first().map(String::as_str) == Some("play") {
         return raea_app_play::play(args);
     }
-    // `export layers EDIT.tsx` (the composition as its layers and layers.json, every editor's export's) and `export xml EDIT.tsx` (an FCP7 XML project for Premiere Pro and DaVinci Resolve): apps/layers
+    // `export layers EDIT.tsx` (the composition as its layers and layers.json, every editor's export's) and `export xml EDIT.tsx` (an FCP7 XML project for Premiere Pro and DaVinci Resolve): integrations/layers/crates/export
     if let Some(done) = raea_app_layers::cli(args) { return done; }
-    // `export capcut EDIT.tsx` (a CapCut draft) and `render ... -o OUT.mov --alpha` (a transparent movie): apps/capcut
+    // `export capcut EDIT.tsx` (a CapCut draft) and `render ... -o OUT.mov --alpha` (a transparent movie): integrations/capcut/crates/export
     if let Some(done) = raea_app_capcut::cli(args, |a| raea_app_sound::render(a).unwrap_or_else(|| raea_runtime_export::render(a))) { return done; }
     // `export-game EDIT.tsx -o OUT`: the game as a program of its own (game.rs, sdk/react/docs/game-export.md)
     if args[0] == "export-game" { return raea_app_game::export(args); }
-    // `playable GAME.tsx -o DIR`: the game as a playable ad, a page or ZIP per network (apps/playable, docs/playables.feature)
+    // `playable GAME.tsx -o DIR`: the game as a playable ad, a page or ZIP per network (integrations/playable/crates/playable, integrations/playable/specs/playables.feature)
     if args[0] == "playable" { return raea_app_playable::cli(args); }
     // `add PKG... [--dev] | remove NAME... | install [--offline]  [--in DIR]`: npm packages for the project (its
     // package.json and raea.lock, a pnpm-style node_modules from one verified store; install scripts never run), which

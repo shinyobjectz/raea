@@ -9,7 +9,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
 
   What raea already had. The geometry checks were further along than the clipping suggests: `raea scene lint`
   (raea-sys-contact) finds floating, sunk, in-the-air and clipping parts from their real triangles, and z-fighting
-  (engine/core/zfight, MK8); the render's own clip check reports overlaps where the camera sees them; the motion lint
+  (engine/core/scene/src/zfight, MK8); the render's own clip check reports overlaps where the camera sees them; the motion lint
   (integrations/character/sdk lint.ts) finds jerks and knee buckles against the motion library's own range.
 
   Why clipping still got through, measured 11-27 on room 106 of the Halcyon (approved that day): `raea scene lint`
@@ -45,7 +45,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       Given `raea scene faults EDIT.tsx [--composition ID] [--frame N]`
       Then the composition is stepped without drawing, the lint runs on frame N, and each fault it finds is judged
         over up to 48 frames' cameras spread over the shot
-      And a finding's spots come from the lint: a z-fight's shared patches (engine/core/zfight `spots`, each with the way
+      And a finding's spots come from the lint: a z-fight's shared patches (engine/core/scene/src/zfight `spots`, each with the way
         its faces look and its area, the largest 32), a clip's seam, a gap's foot all round the part's base at the
         surface's height (drawn in 15% from its box's corners) and its nearest point
       And a spot shows on a frame when it is inside the frame, in front, nearer than the fog's far edge, facing the

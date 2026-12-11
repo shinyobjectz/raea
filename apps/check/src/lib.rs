@@ -36,7 +36,7 @@ mod tests;
 
 /// `raea check …` with the person's taste, none or more (taste.ts and the kinds beside it, which the raea CLI evaluates: it owns the engine):
 /// its rules' checks hold the export to the person's own lines.
-pub fn cli_with(args: &[String], tastes: Vec<raea_core_brief::Taste>) -> i32 {
+pub fn cli_with(args: &[String], tastes: Vec<raea_core_facts::brief::Taste>) -> i32 {
     said(run(args, tastes), "REFUSED  ")
 }
 
@@ -77,7 +77,7 @@ struct Taste {
 
 /// The checks among a person's taste rules (taste.ts and its kinds) that a video alone shows (the six forms), each
 /// with the line it stands for.
-fn taste_rules(tastes: &[raea_core_brief::Taste]) -> Vec<Taste> {
+fn taste_rules(tastes: &[raea_core_facts::brief::Taste]) -> Vec<Taste> {
     tastes.iter().flat_map(|t| t.checks()).map(|(line, c)| Taste { form: c.form(), value: c.value(), line: line.to_string() }).collect()
 }
 
@@ -117,7 +117,7 @@ fn taste_text(rules: &[Taste], runs: &[Run], w: f64, h: f64, issues: &mut Vec<Is
 /// the flags `raea check` takes, each with a value
 const TAKES: [&str; 6] = ["--manifest", "--words", "--perception", "--shape", "--platform", "-o"];
 
-fn run(args: &[String], tastes: Vec<raea_core_brief::Taste>) -> R<(String, bool)> {
+fn run(args: &[String], tastes: Vec<raea_core_facts::brief::Taste>) -> R<(String, bool)> {
     let (video, issues, passed, fps) = measured(args, taste_rules(&tastes))?;
     report(&video, issues, Vec::new(), passed, flag(args, "-o"), fps)
 }

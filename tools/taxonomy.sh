@@ -91,10 +91,11 @@ done < "$tmp/listed"
 
 n=$(wc -l < "$tmp/pascal"); a=$(wc -l < "$tmp/all")
 # props named after the backend that draws them or the processor it runs on: the engine chooses where work runs
-# (S3b), so a prop names what it does, never the path. Another program's API typed as it is (sdk/blender/src/gen, Blender's
-# own names from its RNA: bpy.ops.render.opengl) is left out with the generated .gen.tsx
+# (S3b), so a prop names what it does, never the path, in every package: sdk/*/src and an integration's
+# (integrations/*/*/src). Another program's API typed as it is (integrations/blender/sdk/src/gen, Blender's own names
+# from its RNA: bpy.ops.render.opengl) is left out with the generated .gen.tsx
 backend=$(grep -rnoE '^\s+(wgpu|metal|vulkan|opengl|webgl|webgpu|bevy|blitz|vello|skia|three|gpu|cpu|readback|software|hardware)([A-Z_][A-Za-z_]*)?\??:' \
-  "$ROOT"/sdk/*/src --include='*.ts' --include='*.tsx' | grep -vE '\.gen\.tsx|/sdk/blender/src/gen/' | sed "s|$ROOT/||; s/: *\$//" || true)
+  "$ROOT"/sdk/*/src "$ROOT"/integrations/*/*/src --include='*.ts' --include='*.tsx' | grep -vE '\.gen\.tsx|/integrations/blender/sdk/src/gen/' | sed "s|$ROOT/||; s/: *\$//" || true)
 if [ -n "$backend" ]; then
   echo "taxonomy: props named after a backend or a processor (S3b: the engine chooses where work runs):"
   echo "$backend" | sed 's/^/  /'

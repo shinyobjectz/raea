@@ -21,13 +21,15 @@ pub enum Path {
 /// RAEA_LIGHT's path, if it names one (anything else is said once and ignored).
 pub fn forced() -> Option<Path> {
     static ON: std::sync::OnceLock<Option<Path>> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| match std::env::var("RAEA_LIGHT").as_deref() {
-        Ok("raster") => Some(Path::Raster),
-        Ok("solari") => Some(Path::Solari),
-        Ok("pathtracer") => Some(Path::Pathtracer),
-        Ok("") | Err(_) => None,
-        Ok(other) => {
-            eprintln!("raea: RAEA_LIGHT={other} isn't a light path (raster, solari or pathtracer); left as the composition has it");
+    *ON.get_or_init(|| match raea_sys_post::realistic::light() {
+        // raster-real (raster-real:PART+PART): raster with the realistic preset on (raea-sys-post realistic.rs)
+        Some("raster") => Some(Path::Raster),
+        Some(_) if raea_sys_post::realistic::forced() => Some(Path::Raster),
+        Some("solari") => Some(Path::Solari),
+        Some("pathtracer") => Some(Path::Pathtracer),
+        None => None,
+        Some(other) => {
+            eprintln!("raea: RAEA_LIGHT={other} isn't a light path (raster, raster-real, solari or pathtracer); left as the composition has it");
             None
         }
     })

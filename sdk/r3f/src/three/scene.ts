@@ -1,5 +1,5 @@
 // raea's 3D drawn by three.js: every `data-3d` element the SDK's components render (kind and JSON props, as raea's
-// engine reads them) becomes a three.js object, kept per element and changed only when its props do. sdk/playable's
+// engine reads them) becomes a three.js object, kept per element and changed only when its props do. integrations/playable/sdk's
 // host and <Raea> (in React Three Fiber) both draw with this. kinds.ts lists what each kind becomes; frame effects are
 // listed in `effects` for the app's own composer and kinds only raea's engine runs are named once.
 import * as THREE from "three";

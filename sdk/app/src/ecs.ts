@@ -284,7 +284,7 @@ export class World {
   /** A world on `store`: the engine's tables when it has them, else TypeScript's (createWorld picks for you). */
   constructor(store?: Store) {
     this.native = store ? store instanceof NativeStore : hasEcs();
-    // a playable's export reads this to carry Bevy's world (sdk/playable export/walk.ts, PA12)
+    // a playable's export reads this to carry Bevy's world (integrations/playable/sdk export/walk.ts, PA12)
     (globalThis as { __raeaEcsUsed?: boolean }).__raeaEcsUsed = true;
     this.store = store ?? (this.native ? NativeStore.create() : new JsStore());
   }

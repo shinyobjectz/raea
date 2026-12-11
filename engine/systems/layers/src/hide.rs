@@ -1,14 +1,14 @@
 //! Layers hidden by key (RAEA_HIDE_LAYERS), as the layer pass's oracle needs them (tools/bench/layers/oracle.sh): a page
 //! element as CSS (this), a 3D part as its Visibility (engine/runtime/scene). And the footage hidden (RAEA_HIDE_MEDIA), for
-//! the CapCut export (docs/capcut.feature CC2b): `1` hides every <Video> drawn from a file and the backgrounds of what
+//! the CapCut export (integrations/capcut/specs/capcut.feature CC2b): `1` hides every <Video> drawn from a file and the backgrounds of what
 //! holds one, so what's left is what raea draws over the footage; `under` keeps only those backgrounds, what raea
-//! draws under it. And one layer of an export in layers (RAEA_LAYER, docs/layers.feature LA2a): `captions` draws only
+//! draws under it. And one layer of an export in layers (RAEA_LAYER, integrations/layers/specs/layers.feature LA2a): `captions` draws only
 //! what is marked data-raea-role="caption", `graphics` and `under` what RAEA_HIDE_MEDIA's `1` and `under` draw, less
 //! the captions.
 
 use crate::Layer;
 
-/// What a caption is marked with (docs/layers.feature LA1a): its element and everything inside it.
+/// What a caption is marked with (integrations/layers/specs/layers.feature LA1a): its element and everything inside it.
 pub const CAPTION: &str = r#"[data-raea-role="caption"], [data-raea-role="caption"] *"#;
 
 /// What holds a caption, outside it: drawn in the captions layer only so the caption inside it is.
@@ -53,7 +53,7 @@ pub fn hiding_css(keys: &str, media: Option<&str>, layer: Option<&str>) -> Optio
             css.push_str(&format!("{HOLDS} {{ background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; }}\n"));
             hide.push(format!(":not({HOLDS}, [data-raea-role=\"caption\"], [data-raea-role=\"caption\"] *)"));
         }
-        // what's drawn behind one picture in picture (docs/layers.feature LA2c): the backgrounds of what holds that
+        // what's drawn behind one picture in picture (integrations/layers/specs/layers.feature LA2c): the backgrounds of what holds that
         // file and no other footage (its card); what also holds other footage is cleared, not hidden, since the page
         // draws nothing inside a hidden element; the footage and everything else hidden
         Some(l) if l.starts_with("behind:") => {
@@ -78,7 +78,7 @@ pub fn hiding_css(keys: &str, media: Option<&str>, layer: Option<&str>) -> Optio
 }
 
 /// Whether an export's layer (RAEA_LAYER's value) draws the composition's 3D: only the layer under the page does
-/// (docs/layers.feature LA2a). The 3D is drawn first and the whole page over it, footage included, so it's under
+/// (integrations/layers/specs/layers.feature LA2a). The 3D is drawn first and the whole page over it, footage included, so it's under
 /// everything the page draws. It's drawn by Bevy, not the page, so the page's CSS can't hide it: engine/runtime/scene leaves
 /// its parts out of the captions and graphics layers instead.
 pub fn draws_3d(layer: Option<&str>) -> bool {

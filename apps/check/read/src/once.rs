@@ -104,7 +104,7 @@ pub fn picture(video: &str, flash: (usize, usize), crop: Option<(usize, usize)>,
         if let Some((cw, ch)) = crop {
             graph.push_str(&format!(";[b]fps=0.5,crop={cw}:{ch}:0:0,format=gray[bo]"));
         }
-        let sync = raea_io_ffmpeg::passthrough();
+        let sync = raea_io_media::ffmpeg::passthrough();
         let mut args: Vec<String> = ["-hide_banner", "-nostats", "-nostdin", "-y", "-loglevel", "level+info", "-i", video, "-filter_complex", &graph].map(String::from).to_vec();
         args.extend(["-map", "[fo]", sync[0], sync[1], "-f", "rawvideo", "pipe:1", "-map", "[zo]", "-f", "null", "-", "-map", "[lo]", "-f", "rawvideo"].map(String::from));
         args.push(lumas_at.display().to_string());

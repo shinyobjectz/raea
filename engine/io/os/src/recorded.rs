@@ -1,4 +1,4 @@
-//! T2d's recorded set of system calls, for each target's test (as engine/io/net/calls serve.rs is for T2b): headless, with a
+//! T2d's recorded set of system calls, for each target's test (as engine/io/net's calls/serve.rs is for T2b): headless, with a
 //! pick, a save and a dialog's answer queued, the script (recorded/os.js) opens two URLs, writes and reads the
 //! clipboard, picks, reads, saves and writes files, and shows two dialogs; recorded/os.json is what both targets must
 //! answer. A test runs `script` in its host and checks what it recorded with `check`.

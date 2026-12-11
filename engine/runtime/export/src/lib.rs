@@ -104,7 +104,7 @@ impl RenderArgs {
 
 /// The manifest, its folder made first (2D stills write it before their frames): the composition's length in frames
 /// (whatever was rendered of it, #86), boxes as drawn, findings, sounds, and whether it drew 3D (an export in layers
-/// draws the 3D in the layer under the page, docs/layers.feature LA2a). A game's engine opens only at its first frame
+/// draws the 3D in the layer under the page, integrations/layers/specs/layers.feature LA2a). A game's engine opens only at its first frame
 /// with any 3D, so a 2D game is `has3d: false` and its flat colours aren't given a 3D light's exposure advice
 /// (12-05: a 2D playable's every frame was told it "clips to white").
 fn write_manifest(cx: &mut Ctx, (w, h, fps, length): (u32, u32, f64, i64), (found, seen): scene::Told, heard: impl FnOnce(&Ctx) -> Value) -> R<()> {

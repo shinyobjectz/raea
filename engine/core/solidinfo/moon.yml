@@ -1,4 +1,0 @@
-id: "raea-core-solidinfo"
-language: "rust"
-layer: "library"
-tags: [core]

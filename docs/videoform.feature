@@ -29,7 +29,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
       person's sets before VF1b's platform pages or anything in VF9-VF11 is built.
     - New crates hold the work: raea-app-videoform (apps/videoform: ingest, rights, reading, the verbs, the bench),
       raea-sys-videoform (engine/systems/videoform: the maths over kept rows) and raea-io-resolve (engine/io/resolve, VF1b). The
-      videoform section's types are engine/core/brief's videoform.rs.
+      videoform section's types are engine/core/facts/src/brief's videoform.rs.
     - Three small hooks into what exists: fingerprint.ts's optional `videoform` field (engine/systems/fingerprint taxonomy.rs,
       VF2), `raea context` printing a project's videoform (apps/cli guide.rs, VF2), and `raea check PROJECT` holding
       the rules of the fingerprint that judges the piece (apps/direction check.rs, VF8).
@@ -37,15 +37,14 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
 
   Background:
     Given the readers raea has: footage perception (engine/systems/footage), Fingerprint's columns (engine/systems/columns: SigLIP 2,
-      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/song), OCR,
+      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/footage song), OCR,
       Depth Anything 3, and raea check's one decode of the picture (raea-app-check-read once.rs)
     And Fingerprint's fingerprint.ts (`about`, `extends`, `applies`, axes, encoder pins), its profiles (FP6e: ranges by
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)
     And taste lines' checks (raea's six forms, a check by name, a `.ts` check written with raea/check over the world;
       DR4), run by `raea check PROJECT`
-    And the crate limits (a file at most 500 lines, a crate at most 2,000): raea-sys-fingerprint, -fingerprint-use and
-      raea-app-fingerprint are each within 150 lines of theirs, so a videoform's code is its own crates, and the
-      fingerprint crates grow only by a field and a map
+    And the file limit (at most 500 lines): a videoform's code is its own files, and the fingerprint crates grow only
+      by a field and a map
     And the layers: a systems crate depends sideways only on a facility, so reading (which uses footage, columns and
       song) is apps' (raea-app-videoform), and the maths over kept rows is systems' (raea-sys-videoform)
 
@@ -89,11 +88,11 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
 
     Scenario: VF2. `videoform` in fingerprint.ts, and `raea videoform new`
       Given the plan
-        | crate                | file                                 | lines | job                                                                    |
-        | raea-core-brief      | engine/core/brief/src/videoform.rs          | 140   | the videoform section's types (context, references, vocabulary, template, rules), with their TypeScript |
-        | raea-sys-fingerprint | engine/systems/fingerprint/src/taxonomy.rs  | 20    | the optional `videoform` field on a fingerprint                       |
-        | raea-app-videoform   | apps/videoform/src/lib.rs            | 120   | `raea videoform`: its usage, flags and the verbs' dispatch             |
-        | raea-app-videoform   | apps/videoform/src/verbs.rs          | 240   | new, add, report and refresh                                           |
+        | crate                | file                                       | lines | job                                                                                                     |
+        | raea-core-facts      | engine/core/facts/src/brief/videoform.rs   | 140   | the videoform section's types (context, references, vocabulary, template, rules), with their TypeScript |
+        | raea-sys-fingerprint | engine/systems/fingerprint/src/taxonomy.rs | 20    | the optional `videoform` field on a fingerprint                                                         |
+        | raea-app-videoform   | apps/videoform/src/lib.rs                  | 120   | `raea videoform`: its usage, flags and the verbs' dispatch                                              |
+        | raea-app-videoform   | apps/videoform/src/verbs.rs                | 240   | new, add, report and refresh                                                                            |
       When the person runs `raea videoform new NAME --context "…" [--extends FP] [--kinds K] [--tags T] [SOURCE...]`
       Then a fingerprint folder is made with a `videoform` section, `extends` the person's fingerprint by default, and
         `applies` from --kinds and --tags, where fingerprints are kept (the project's, the workspace's or the person's)

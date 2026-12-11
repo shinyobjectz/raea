@@ -343,7 +343,7 @@ impl log::Log for Logger {
         }
         // a line in events.jsonl, and on stderr (itself kept in stderr.log) only a warning or an error a render's reader
         // acts on: the `log` crate is third-party crates' (Bevy's Ctrl+C handler at info, fontdb's skipped faces: a
-        // system font it can't parse, or a missing @font-face file raea_sys_page_net already names), which printed
+        // system font it can't parse, or a missing @font-face file raea_sys_page::net already names), which printed
         // on every render and buried what mattered (#34)
         // bevy_time's "did not receive the time from the render world" too: raea drives Time by frame with the render
         // world in step, so it says nothing a reader acts on

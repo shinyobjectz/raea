@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::taste;
+use raea_core_facts::brief::taste;
 use raea_core_facts::{finding, record, Facts, Finding, Level, Rule, Shot};
 use raea_runtime_bundle::flag;
 use raea_runtime_world::{Ask, Render};
@@ -113,7 +113,7 @@ fn held(project: &Path, given: Vec<PathBuf>, host: &Host) -> (Vec<Rule>, Vec<Fin
     let name = |f: &Path| f.strip_prefix(project).unwrap_or(f).display().to_string();
     for f in tastes(project, given, host) {
         let (dir, by) = (f.parent().unwrap_or(Path::new(".")).to_path_buf(), format!("taste {}", name(&f)));
-        match (host.ts.eval)(&f).and_then(|j| raea_core_brief::read::<taste::Taste>(&name(&f), &j)) {
+        match (host.ts.eval)(&f).and_then(|j| raea_core_facts::brief::read::<taste::Taste>(&name(&f), &j)) {
             Ok(t) => out.extend(t.sections.iter().flat_map(|s| &s.rules).filter_map(|r| Rule::of_taste(r, &dir, &by))),
             Err(e) => bad.push(Finding::new("taste", Level::Error, format!("raea can't read it: {e}"), "raea check").about(name(&f), None)),
         }

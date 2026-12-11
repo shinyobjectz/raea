@@ -1,17 +1,16 @@
 #!/bin/bash
-# Size limits: a code file is at most FILE_MAX lines and a Rust crate at most CRATE_MAX lines of its own .rs (a nested
-# crate's files count for that crate, not its parent; its tests/ and benches/ don't count, since they aren't built into
-# it), so any one file or crate stays small enough to hold in context and to rebuild alone. Files and crates over the limit today are listed in tools/size.allow with their size
-# then; each may shrink but never grow, and one that isn't listed may not go over. The overhaul splits them until the
-# allow file is empty.
-#   tools/size.sh             check: each file or crate over its limit or allowance
+# Size limits: a code file is at most FILE_MAX lines, so any one file stays small enough to hold in context. Files over
+# the limit today are listed in tools/size.allow with their size then; each may shrink but never grow, and one that isn't
+# listed may not go over. The overhaul splits them until the allow file is empty. Crates have no limit: they are merged
+# by concept (plan decision 5, about 40 to 60 crates), so a crate is as big as its concept and only its files are held
+# small. --report still lists every crate's size.
+#   tools/size.sh             check: each file over its limit or allowance
 #   tools/size.sh --report    every crate: own lines, files, its largest file, workspace crates it uses, crates using it
 #   tools/size.sh --update    tools/size.allow rewritten to today's sizes (refused if any size rose)
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
 FILE_MAX=${FILE_MAX:-500}
-CRATE_MAX=${CRATE_MAX:-2000}
 ALLOW=tools/size.allow
 # code only (raea-skills, skills/, is its own repo: an export has its files, the live tree's git doesn't list them);
 # the component library (sdk/raea/library/components) is other people's code, kept as they wrote it but for imports;
@@ -44,7 +43,7 @@ crate_lines() {
     echo "$((n)) crate:$name"
   done
 }
-current() { { big_files; crate_lines | awk -v m="$CRATE_MAX" '$1>m'; } | sort -k2; }
+current() { big_files | sort -k2; }
 
 if [ "${1:-}" = "--report" ]; then
   meta=$(cargo metadata --format-version 1 2>/dev/null)
@@ -64,7 +63,7 @@ now=$(current)
 if [ "${1:-}" = "--update" ]; then
   rose=$(join -1 2 -2 2 <(echo "$now") <(grep -v '^#' "$ALLOW" 2>/dev/null | sort -k2) | awk '$2>$3 {print $1 ": " $3 " -> " $2}')
   [ -z "$rose" ] || { echo "size: refused, these grew:" >&2; echo "$rose" >&2; exit 1; }
-  { echo "# allowance per file or crate over the limit (tools/size.sh): it only shrinks; split it and take the new size"
+  { echo "# allowance per file over the limit (tools/size.sh): it only shrinks; split it and take the new size"
     echo "$now"; } > "$ALLOW"
   echo "size: $(echo "$now" | grep -c .) over the limit, $ALLOW updated"
   exit 0
@@ -73,7 +72,7 @@ bad=0
 while read -r n what; do
   [ -n "$what" ] || continue
   a=$(awk -v w="$what" '$2==w {print $1}' "$ALLOW" 2>/dev/null)
-  case "$what" in crate:*) m=$CRATE_MAX ;; *) m=$FILE_MAX ;; esac
+  m=$FILE_MAX
   if [ -z "$a" ]; then echo "size: $what is $n lines, over the $m limit: split it" >&2; bad=1
   elif [ "$n" -gt "$a" ]; then echo "size: $what grew to $n lines (allowed $a while it's split; limit $m)" >&2; bad=1; fi
 done <<< "$now"

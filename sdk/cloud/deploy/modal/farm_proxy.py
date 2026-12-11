@@ -65,7 +65,7 @@ def plan(drawn, work, run, store):
             continue
         cw, ch = EVEN(w * need), EVEN(h * need)
         ext = os.path.splitext(rel)[1].lower() or ".mp4"
-        # untagged HD is read as BT.709 (engine/io/ffmpeg's decoder, as Apple and browsers read it): the copy is tagged so,
+        # untagged HD is read as BT.709 (engine/io/media/src/ffmpeg's decoder, as Apple and browsers read it): the copy is tagged so,
         # or a copy under 720 lines would be read as BT.601 and shift its colours
         matrix = matrix if matrix in ("bt709", "bt470bg", "smpte170m", "bt2020nc") else ("bt709" if h >= 720 else "smpte170m")
         out.append((path, os.path.realpath(path), cw, ch, os.path.join(store, f"{source_id(path)}-{cw}x{ch}{ext}"), matrix))

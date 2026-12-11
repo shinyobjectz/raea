@@ -1,4 +1,4 @@
-//! Shapes from the field and the generators (raea-core-sdf, raea-core-grow), as solids:
+//! Shapes from the field and the generators (the sdf and grow modules), as solids:
 //!
 //!   sdf("smooth_union(0.05, sphere(0.3), move(capsule(0,0,0, 0,0.6,0, 0.1), 0, 0.2, 0))" [, step])
 //!                                    a distance field (blended organic shapes), meshed at `step` metres
@@ -35,18 +35,18 @@ pub(crate) fn call(f: &str, a: &[Arg]) -> Option<Result<Manifold, String>> {
                 if text.is_empty() {
                     return Err("sdf(\"field\" [, step]): give the field, e.g. sdf(\"sphere(0.5)\")".to_string());
                 }
-                raea_core_sdf::mesh_text(text, num(a))?
+                crate::sdf::mesh_text(text, num(a))?
             }
             "tree" => {
                 // each branch its own solid, unioned at the forks into one body
-                let pieces = raea_core_grow::tree_pieces(text, s.get(1).copied().unwrap_or("all"))?;
+                let pieces = crate::grow::tree_pieces(text, s.get(1).copied().unwrap_or("all"))?;
                 let solids = pieces.iter().filter(|m| !m.t.is_empty()).map(piece).collect::<Result<Vec<_>, _>>().map_err(|e| format!("tree: {e}"))?;
                 return Ok(Manifold::batch_boolean(&solids, OpType::Add));
             }
-            "loft" => { let m = raea_core_grow::loft(text, num(a).unwrap_or(0.0).max(0.0) as usize)?; (m.v, m.t) }
-            "terrain" => { let m = raea_core_grow::terrain(text)?; (m.v, m.t) }
-            "boulder" => { let m = raea_core_grow::boulder(text)?; (m.v, m.t) }
-            _ => { let m = raea_core_grow::rosette(text)?; (m.v, m.t) }
+            "loft" => { let m = crate::grow::loft(text, num(a).unwrap_or(0.0).max(0.0) as usize)?; (m.v, m.t) }
+            "terrain" => { let m = crate::grow::terrain(text)?; (m.v, m.t) }
+            "boulder" => { let m = crate::grow::boulder(text)?; (m.v, m.t) }
+            _ => { let m = crate::grow::rosette(text)?; (m.v, m.t) }
         };
         from_mesh(&v, &t).map_err(|e| format!("{f}: {e}"))
     })())
@@ -79,6 +79,6 @@ mod tests {
 }
 
 /// One generated piece as a solid.
-fn piece(m: &raea_core_grow::Mesh) -> Result<Manifold, String> {
+fn piece(m: &crate::grow::Mesh) -> Result<Manifold, String> {
     from_mesh(&m.v, &m.t)
 }

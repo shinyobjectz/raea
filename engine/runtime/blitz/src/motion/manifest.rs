@@ -61,7 +61,7 @@ impl BlitzPage {
                             v["clip"] = json!([r(c[0]), r(c[1]), r(c[2] - c[0]), r(c[3] - c[1])]);
                         }
                     }
-                    // how the picture fills its box (the CapCut export places a clip by it, docs/capcut.feature CC2a)
+                    // how the picture fills its box (the CapCut export places a clip by it, integrations/capcut/specs/capcut.feature CC2a)
                     if let Some(s) = node.primary_styles() {
                         use style::computed_values::object_fit::T as Fit;
                         v["fit"] = json!(match s.clone_object_fit() {
@@ -218,7 +218,7 @@ impl BlitzPage {
             if let Some(l) = node.element_data().and_then(|e| e.inline_layout_data.as_ref()) {
                 t["lines"] = json!(l.layout.len());
             }
-            // words a caption says (docs/layers.feature LA1a, LA2b): an export in layers renders captions as a pass of
+            // words a caption says (integrations/layers/specs/layers.feature LA1a, LA2b): an export in layers renders captions as a pass of
             // their own only when a frame has some, and writes them as SubRip
             if in_caption(doc, owner) {
                 t["caption"] = json!(true);

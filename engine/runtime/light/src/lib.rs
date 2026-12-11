@@ -26,11 +26,11 @@ use std::time::Instant;
 const TRACED: [&str; 2] = ["solari", "gi"];
 /// How many times a traced path's still is held for `steady`.
 const HELD: usize = 96;
-pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,traced-ao,solari,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)";
+pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,traced-ao,solari,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)";
 
-/// The light paths a check compares: RAEA_LIGHT's, and traced-ao, raster with engine/systems/rt's traced occlusion in place
+/// The light paths a check compares: RAEA_LIGHT's (raster-real the realistic raster preset, raea-sys-post realistic.rs), and traced-ao, raster with engine/systems/rt's traced occlusion in place
 /// of SSAO (on a camera with <AmbientOcclusion>; on any other it draws as raster).
-const PATHS: [&str; 4] = ["raster", "traced-ao", "solari", "gi"];
+const PATHS: [&str; 5] = ["raster", "raster-real", "traced-ao", "solari", "gi"];
 
 /// The switches a path is drawn with (the reference is `pathtracer`). `gi` is raster with raealism's probes traced
 /// (engine/systems/rt gi.rs; RAEA_GI_RAYS and the rest pass through from the check's own environment).
@@ -132,6 +132,11 @@ pub fn render_with(scene: &Scene, label: &str, env: &[(&str, String)], at: &[i64
         let why = cost::refusal(out).unwrap_or_else(|| last.into_iter().rev().collect::<Vec<_>>().join(" | "));
         return Err(format!("{} on {label}: render failed: {why}", scene.name));
     }
+    // a scene lit only by point or spot lights isn't traced: the path tracer's frame is raster without shadow maps
+    // (raea-render-raytrace solari.rs `untraced`), no truth to measure against (the lightbench room's was)
+    if label == "pathtracer" && String::from_utf8_lossy(&run.stderr).contains("nothing is traced") {
+        return Err(format!("{}: the path tracer traced nothing (its only lights are point or spot lights, which it doesn't sample), so it has no reference", scene.name));
+    }
     Ok(t.elapsed().as_secs_f64())
 }
 
@@ -202,7 +207,8 @@ pub fn cell(v: &Value, k: &str) -> String {
 /// A comma-separated `name` flag's values, each one of `all` (all of them when it isn't given); `what` says what they are
 pub fn list_flag(args: &[String], name: &str, all: &[&str], what: &str) -> R<Vec<String>> {
     let v: Vec<String> = flag(args, name).map_or_else(|| all.iter().copied().map(String::from).collect(), |p| p.split(',').map(String::from).collect());
-    match v.iter().find(|p| all.iter().all(|a| a != p)) {
+    // a path may name its parts after a colon (raster-real:ssao+taa, raea-sys-post realistic.rs)
+    match v.iter().find(|p| all.iter().all(|a| *a != p.split(':').next().unwrap_or(p))) {
         Some(p) => Err(format!("{name}: {p} isn't {what} ({})", all.join(", "))),
         None => Ok(v),
     }

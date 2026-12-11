@@ -1,5 +1,5 @@
 //! The asset tools for a scene, kit or shot goal (docs/goal.feature): `raea make blockout|refs|...` build to the goal's
-//! frozen plan (`goal` on brief.ts, engine/core/brief goal.rs). The loop itself, every rule at its moments, is TypeScript:
+//! frozen plan (`goal` on brief.ts, engine/core/facts/src/brief goal.rs). The loop itself, every rule at its moments, is TypeScript:
 //! `raea check` and `raea goal tasks` run sdk/goal/src/run.ts (apps/cli verbs.rs goal_ts).
 //!
 //!   raea make blockout|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps, USAGE)
@@ -12,7 +12,7 @@ pub mod shots;
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::goal::Goal;
+use raea_core_facts::brief::goal::Goal;
 use serde_json::Value;
 
 pub const USAGE: &str = "raea make place FILE [--at S[,S...]] [--box WxH]   (the clearest places in a shot for a text box that size, in a 1080-wide frame)
@@ -49,7 +49,7 @@ pub fn has_goal(brief: &Path) -> bool {
     std::fs::read_to_string(brief).is_ok_and(|t| t.contains("goal:") || t.contains("goal :"))
 }
 
-/// The goals of brief.ts, evaluated by `raea spec FILE --as brief` (the module runs; Rust checks it against engine/core/brief).
+/// The goals of brief.ts, evaluated by `raea spec FILE --as brief` (the module runs; Rust checks it against engine/core/facts/src/brief).
 pub fn read_goals(brief: &Path) -> Result<Vec<Goal>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let out = std::process::Command::new(exe).arg("spec").arg(brief).args(["--as", "brief"]).env("RAEA_RECORD", "off").output().map_err(|e| e.to_string())?;
@@ -60,7 +60,7 @@ pub fn read_goals(brief: &Path) -> Result<Vec<Goal>, String> {
     match b.get("goal") {
         None | Some(Value::Null) => Ok(vec![]),
         Some(g) => {
-            let gs: raea_core_brief::goal::Goals = serde_json::from_value(g.clone()).map_err(|e| format!("{}: goal: {e}", brief.display()))?;
+            let gs: raea_core_facts::brief::goal::Goals = serde_json::from_value(g.clone()).map_err(|e| format!("{}: goal: {e}", brief.display()))?;
             Ok(gs.all().into_iter().cloned().collect())
         }
     }
@@ -78,7 +78,7 @@ pub fn read_goal(brief: &Path) -> Result<Option<Goal>, String> {
 }
 
 pub fn read_goal_named(brief: &Path, name: Option<&str>) -> Result<Option<Goal>, String> {
-    use raea_core_brief::goal::{name_of, Kind};
+    use raea_core_facts::brief::goal::{name_of, Kind};
     let all = read_goals(brief)?;
     if let Some(n) = name {
         return all.into_iter().find(|g| name_of(g) == n).map(Some).ok_or_else(|| format!("{}: no goal is named {n}", brief.display()));

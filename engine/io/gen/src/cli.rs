@@ -31,7 +31,7 @@ fn read_json(p: impl AsRef<Path>) -> Result<J, String> {
 }
 
 /// A flow file: JSON as it is, or TypeScript (raea/gen's `flow()` as the default export) run with bun under the SDK's
-/// import names (raea-io-gen-core tsflow.rs, which adds raea/gen to them).
+/// import names (tsflow.rs, which adds raea/gen to them).
 fn read_flow(p: &str) -> Result<Flow, String> {
     if ![".ts", ".mts", ".tsx"].iter().any(|e| p.ends_with(e)) {
         return Flow::parse(&read_json(p)?);

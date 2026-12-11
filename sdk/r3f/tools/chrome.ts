@@ -1,4 +1,4 @@
-// Headless Chrome over the DevTools protocol, for tools/shoot.ts (a copy of sdk/playable/tools/chrome.ts, which isn't public): a page opened at a size,
+// Headless Chrome over the DevTools protocol, for tools/shoot.ts (a copy of integrations/playable/sdk/tools/chrome.ts, which isn't public): a page opened at a size,
 // its console and any network request it tried collected, screenshots and touches, then Chrome stopped.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

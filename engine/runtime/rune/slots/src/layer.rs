@@ -14,7 +14,7 @@ use rune::{Env, Runtime};
 /// the ops it takes at its next frame.
 pub(crate) fn make(page: Entity, scale: f32, outbox: Rc<RefCell<Vec<(Entity, String)>>>) -> (Tree<Page>, Rc<RefCell<Vec<Op>>>) {
     let viewport = (1.0, 1.0);
-    let text = rune::text::TextSystem::new(raea_rune_media::fonts::registered(), ("Inter", "Inter"));
+    let text = rune::text::TextSystem::new(raea_rune_page::media::fonts::registered(), ("Inter", "Inter"));
     let mut state = Page::default();
     state.viewport = viewport;
     let mut tree = Tree::new(Runtime::with_text(state, view, viewport, Env::new(false, scale), text), scale);

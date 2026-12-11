@@ -1,5 +1,5 @@
-//! Shots for compositions: <BlenderShot> and <GodotShot> (sdk/blender/src/shot.tsx, sdk/godot/src/shot.tsx) as native
-//! calls (docs/blender.feature BL36, docs/godot.feature GD11). A shot's frames are made by `raea blender shot` or
+//! Shots for compositions: <BlenderShot> and <GodotShot> (integrations/blender/sdk/src/shot.tsx, integrations/godot/sdk/src/shot.tsx) as native
+//! calls (integrations/blender/specs/blender.feature BL36, integrations/godot/specs/godot.feature GD11). A shot's frames are made by `raea blender shot` or
 //! `raea godot shot`, run as a process of their own (this program), once for what they're made from: the request, the
 //! script and the files beside it, the .blend, the Godot project's files. They're kept in the composition's asset
 //! store under that key, so a render, a `render --at` and a play read the same frames and nothing is drawn by another

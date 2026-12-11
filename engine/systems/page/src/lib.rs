@@ -19,8 +19,8 @@
 mod draw;
 mod skipped;
 pub use skipped::wait_drawn;
-/// a page's loads (raea-sys-page-net: FileNet, FrameNet, the page's fetch, the image decoder)
-pub use raea_sys_page_net as net;
+/// a page's loads (FileNet, FrameNet, the page's fetch, the image decoder)
+pub mod net;
 pub use blitz_dom::not_applied; // what the page asked for and didn't get, said once when a render ends (#34)
 
 /// What `raea render` says once its frames are out: the fonts the page asked for and didn't have (#174) as warnings,
@@ -40,7 +40,8 @@ pub fn render_said() -> Option<String> {
 pub mod providers;
 pub mod widgets;
 pub use providers::{PageFonts, PageHtmlParser, PageNavigation, PageNet, PageShell};
-pub use raea_sys_page_ops as ops;
+/// the op wire applied to a page's document
+pub mod ops;
 mod snapshot;
 pub use snapshot::{OFFSET_BODY, OFFSET_NONE, OFFSETS, STRIDE, snapshot, snapshot_by};
 pub mod view3d;

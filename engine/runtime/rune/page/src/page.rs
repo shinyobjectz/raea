@@ -26,7 +26,7 @@ pub struct Page {
     pub tree: Tree,
     pub images: Images,
     /// each drawn `<video>`'s player (T3d)
-    pub videos: raea_rune_media::video::Videos,
+    pub videos: crate::media::video::Videos,
     pub report: RefCell<Report>,
     /// each text field's edit, by wire id, its text kept equal to the field's `value` prop
     pub edits: HashMap<u64, TextEdit>,
@@ -44,7 +44,7 @@ pub struct Page {
     pub last_layout: String,
     /// each element's padding and border widths (l t r b, l t r b) as the last view mapped them
     pub boxes: RefCell<HashMap<u64, [f32; 8]>>,
-    /// each element's style as the last view mapped it, and its text colour: what raea-rune-look reads (T3e)
+    /// each element's style as the last view mapped it, and its text colour: what look/ reads (T3e)
     pub looks: RefCell<HashMap<u64, (crate::css::Css, rune::Color)>>,
     /// the pointer in window points, as last seen
     pub pointer: (f32, f32),
@@ -115,7 +115,7 @@ impl Page {
             self.outbox.push(Out::Deliver(raea_core_wire::named("media", v).to_string()));
         }
         let mut r = self.report.borrow_mut();
-        for (what, why) in raea_rune_media::fonts::notes() {
+        for (what, why) in crate::media::fonts::notes() {
             r.note("/", "font", what, why);
         }
     }
@@ -135,9 +135,9 @@ pub fn view(p: &Page, cx: &mut Cx<Page>) -> El {
 }
 
 /// A headless Rune runtime for `page` at `viewport` points, with Rune's text (Inter, embedded) so text has its size,
-/// and the app's faces (raea-rune-media's fonts, registered at the start).
+/// and the app's faces (media::fonts, registered at the start).
 pub fn headless(mut page: Page, viewport: (f32, f32)) -> Runtime<Page> {
     page.viewport = viewport;
-    let text = rune::text::TextSystem::new(raea_rune_media::fonts::registered(), ("Inter", "Inter"));
+    let text = rune::text::TextSystem::new(crate::media::fonts::registered(), ("Inter", "Inter"));
     Runtime::with_text(page, view, viewport, Env::new(false, 1.0), text)
 }

@@ -1,7 +1,7 @@
-//! The Blender a TypeScript script drives (`raea blender run SCRIPT.ts`, sdk/blender): a headless Blender started with
-//! raea's bridge (sdk/blender/python/headless.py), which serves raea/blender's batches on 127.0.0.1 behind a token,
+//! The Blender a TypeScript script drives (`raea blender run SCRIPT.ts`, integrations/blender/sdk): a headless Blender started with
+//! raea's bridge (integrations/blender/sdk/python/headless.py), which serves raea/blender's batches on 127.0.0.1 behind a token,
 //! and ends with this process. The CLI runs the script on raea's engine, posting each batch (the native call
-//! blender.post, engine/runtime/calls/src/blender.rs); Node and Bun start their own (sdk/blender/src/launch.ts).
+//! blender.post, engine/runtime/calls/src/blender.rs); Node and Bun start their own (integrations/blender/sdk/src/launch.ts).
 
 use std::hash::{BuildHasher, Hasher};
 use std::io::{BufRead, BufReader};
@@ -16,13 +16,13 @@ pub fn is_ts(script: &str) -> bool {
     [".ts", ".tsx", ".mts", ".js", ".mjs"].iter().any(|e| script.ends_with(e))
 }
 
-/// The bridge script in the SDK raea ships (its home's sdk/, else this checkout's).
+/// The bridge script in the SDK raea ships (its home's integrations/blender/sdk, else this checkout's).
 pub fn bridge_script() -> R<PathBuf> {
-    let shipped = raea_io_home::home().join("sdk/blender/python/headless.py");
+    let shipped = raea_io_home::home().join("integrations/blender/sdk/python/headless.py");
     if shipped.is_file() {
         return Ok(shipped);
     }
-    let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../sdk/blender/python/headless.py");
+    let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../integrations/blender/sdk/python/headless.py");
     if here.is_file() {
         return Ok(here);
     }

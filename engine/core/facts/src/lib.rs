@@ -2,6 +2,11 @@
 //! raea/ecs already has (`world.add({ Name: {...} }, { parent })`, `world.find({ with })`), so what raea reads from a
 //! composition and what a check asks of it are the same thing. Nothing here is 3D's: a caption, a cut and a cue are
 //! entities as a mesh is. The world is data (JSON a TypeScript world is built from, and Rust reads directly).
+//!
+//! What a project is held to lives here too, as the `brief` module: the schemas of what an agent writes (brief,
+//! script, taste, goal, parts), whose rules a check runs against the world (`rule`).
+
+pub mod brief;
 
 pub mod components;
 pub use components::*;

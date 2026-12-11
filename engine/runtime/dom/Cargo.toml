@@ -19,8 +19,9 @@ blitz-traits = "=0.3.0-beta.4"
 keyboard-types = "0.8"
 # a page's script host: JS engines, native calls, media, canvas, accessibility records
 raea-runtime-js = { path = "../js" }
-# the page's video and audio elements (engine/runtime/dom/media)
-raea-runtime-dom-media = { path = "media" }
+# the page's video and audio elements (media/): a poster decoded, and a frame as the element's raster (Vello's Blob)
+raea-sys-image = { path = "../../systems/image" }
+vello = { version = "=0.11.0", default-features = false, features = ["wgpu"] }
 # a canvas element's bitmap, drawn from its display list
 raea-sys-canvas = { path = "../../systems/canvas" }
 # the op wire, and the element tree raea's page diffs into ops (motion.rs)

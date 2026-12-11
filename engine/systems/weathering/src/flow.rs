@@ -1,11 +1,11 @@
 //! causes1's flow, deposit and its kind (WR2): a drop on every texel the rain reaches, its water the rain's reach
-//! times the texel's area, walked over the model by raea-sys-runoff. Iron gives rust, zinc white, copper green, and any
+//! times the texel's area, walked over the model by runoff.rs. Iron gives rust, zinc white, copper green, and any
 //! other face that looks up gives the dust that lies on it; the walking surfaces end a drop, so do roofs (they drain to
 //! their gutters).
 
 use parry3d::glamx::Vec3;
 use parry3d::shape::TriMesh;
-use raea_sys_runoff::{Drop, Kind, Role, Surface, run};
+use crate::runoff::{Drop, Kind, Role, Surface, run};
 
 use crate::charts::Atlas;
 use crate::scene::{Class, Scene};

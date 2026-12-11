@@ -9,7 +9,7 @@ mod net;
 mod sql;
 
 /// Every call the shell answers.
-pub fn calls() -> Vec<raea_core_calls::Call> {
+pub fn calls() -> Vec<raea_core_wire::calls::Call> {
     let mut all = fs::calls();
     #[cfg(feature = "net")]
     all.extend(net::calls());

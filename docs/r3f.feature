@@ -46,7 +46,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
 
     @done
     Scenario: R3F4. Scene3d, the three.js host, for any three.js app
-      Then sdk/r3f/src/three draws a raea page into a three.js scene without React Three Fiber (sdk/playable's host
+      Then sdk/r3f/src/three draws a raea page into a three.js scene without React Three Fiber (integrations/playable/sdk's host
         is built on it): Scene3d.sync(page, seconds), fit(width, height), apply(renderer)
       And three/kinds.ts has a row for every kind raea's SDK renders (58): 27 drawn, 11 near, 4 settings, 9 effects
         and 7 that are Bevy's own (a WESL shader or frame pass, a compute pass, a Bevy component or resource,
@@ -59,7 +59,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         them uses raea-web, raea's engine itself in the browser on WebGPU (R3F10); Scene3d names each one it leaves out
         (a warning, and its row)
       And a Model with `at` is a copy of the model at each placement, as raea's engine draws it
-      And raea's default tone mapping, TonyMcMapface, is drawn with Bevy's own LUT (sdk/playable's tony.bin) in a
+      And raea's default tone mapping, TonyMcMapface, is drawn with Bevy's own LUT (integrations/playable/sdk's tony.bin) in a
         pass in place of three's output pass; ACES, AgX, Reinhard and none are three's own
 
     @done

@@ -10,7 +10,6 @@ description = "Rune layers in a Blitz page: what's under a data-raea-renderer=\"
 raea-rune-layer = { path = "../layer" }
 raea-rune-bevy = { path = "../bevy" }
 raea-rune-page = { path = "../page" }
-raea-rune-media = { path = "../media" }
 raea-runtime-dom = { path = "../../dom" }
 raea-runtime-twins = { path = "../../twins" }
 raea-sys-page = { path = "../../../systems/page" }

@@ -137,7 +137,7 @@ jobs:
         # side can't join: its test binaries would fill the runner's disk (#90). Left out, with the reason:
         #   raea-sys-mlx   its tests run on MLX's GPU device, and a hosted macOS runner has no Metal device
         # raea-bundle in a call of its own: Rolldown's crates turn on serde_json's arbitrary_precision, features unify
-        # across one cargo call, and with it on an untagged enum can't read a number (raea-core-brief's make dials failed
+        # across one cargo call, and with it on an untagged enum can't read a number (raea_core_facts::brief's make dials failed
         # here from 11-23 while passing alone). raea itself never links Rolldown: it loads it as a library at run time.
         # --no-fail-fast: one run names every crate whose tests fail, not only the first
         run: |
@@ -147,12 +147,11 @@ jobs:
           cargo test --locked --no-fail-fast $light -p raea-runtime-plugins -p raea-runtime-live -p raea-app-check -p raea-app-workspace -p raea-app-tools -p raea-app-targets
           cargo test --locked -p raea-bundle
       - name: Windows' and Linux's own (#169)
-        # what a Windows or Linux user meets that needs a feature the step above doesn't turn on: openh264 at --quality
-        # master (raea-io-soft's tests/quality.rs, its h264 feature) and raea's Node core under the agent shell
-        # (raea-native's tests/node.rs, its modules feature: Node's names for the system, Windows' paths). V8's
+        # what a Windows or Linux user meets that needs a feature the step above doesn't turn on: raea's Node core under
+        # the agent shell (raea-native's tests/node.rs, its modules feature: Node's names for the system, Windows'
+        # paths). openh264 at --quality master (raea-io-media's tests/quality.rs, its h264 feature, on by default), V8's
         # Intl (raea-runtime-jsengine) and git found or fetched (raea-io-assets) run in the step above
         env:
           CARGO_PROFILE_TEST_DEBUG: "0"
         run: |
           cargo test --locked -p raea-native --features modules --test node
-          cargo test --locked -p raea-io-soft --features h264

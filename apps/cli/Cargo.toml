@@ -24,7 +24,7 @@ dunce = "1"
 raea-runtime-plugins = { path = "../../engine/runtime/plugins" }
 raea-io-home = { path = "../../engine/io/home" }
 # the schemas of what an agent writes (brief.ts, script.ts, taste.ts, plan.ts): raea context reads specs against them
-raea-core-brief = { path = "../../engine/core/brief" }
+raea-core-facts = { path = "../../engine/core/facts" }
 # `raea workspace` and `raea project` (docs/projects.feature PJ1-PJ4)
 raea-app-workspace = { path = "../workspace" }
 # raea-runtime-react's defaults
@@ -85,10 +85,10 @@ raea-app-media = { path = "../media" }
 # `raea app run|check|bundle` and `raea rune` on either target (docs/targets.feature T0b)
 raea-app-targets = { path = "../targets" }
 raea-app-game = { path = "../game" }
-# `raea playable`: a game as a playable ad for each network (docs/playables.feature PA13)
-raea-app-playable = { path = "../playable" }
-raea-app-capcut = { path = "../capcut" }
-raea-app-layers = { path = "../layers" }
+# `raea playable`: a game as a playable ad for each network (integrations/playable/specs/playables.feature PA13)
+raea-app-playable = { path = "../../integrations/playable/crates/playable" }
+raea-app-capcut = { path = "../../integrations/capcut/crates/export" }
+raea-app-layers = { path = "../../integrations/layers/crates/export" }
 raea-app-play = { path = "../play", features = ["ml"] }
 raea-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", optional = true }
 # raea-bevy-sdk's reflection of the plugin build's App: the type registry, a one-camera program, the animation type

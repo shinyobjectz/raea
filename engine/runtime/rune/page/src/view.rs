@@ -48,7 +48,7 @@ pub fn key(id: u64) -> String {
 pub struct Ctx<'a> {
     pub report: &'a mut Report,
     pub images: &'a Images,
-    pub videos: &'a raea_rune_media::video::Videos,
+    pub videos: &'a crate::media::video::Videos,
     /// the page's text fields' edits, by wire id
     pub edits: &'a HashMap<u64, TextEdit>,
     /// each element's padding and border widths as mapped (l t r b, l t r b): the layout snapshot's
@@ -136,10 +136,10 @@ fn node(tree: &Tree, id: u64, n: &Node, inh: &Inherit, path: &str, cx: &mut Ctx)
     }
     if n.kind == "style" {
         let css: String = n.children.iter().filter_map(|k| tree.get(*k)?.text.clone()).collect();
-        raea_rune_media::view::sheet(&css, path, cx.report);
+        crate::media::view::sheet(&css, path, cx.report);
         return None;
     }
-    raea_rune_media::view::check_family(c.font_family.as_deref(), path, cx.report);
+    crate::media::view::check_family(c.font_family.as_deref(), path, cx.report);
     let mut inh = inherit(inh, &c);
     cx.looks.insert(id, (c.clone(), inh.color));
     // a new strut where a block (or a flex item, or a button or field: inline-blocks) holds the lines; inline elements
@@ -161,8 +161,8 @@ fn node(tree: &Tree, id: u64, n: &Node, inh: &Inherit, path: &str, cx: &mut Ctx)
     } else {
         match (n.kind.as_str(), display) {
         ("editableText", _) => field(id, n, &inh, cx),
-        ("img", _) => raea_rune_media::view::img(id, &n.props, c.fit, path, cx.images, cx.report),
-        ("video", _) => raea_rune_media::view::video(&n.props, (id, c.fit), path, cx.videos, cx.report),
+        ("img", _) => crate::media::view::img(id, &n.props, c.fit, path, cx.images, cx.report),
+        ("video", _) => crate::media::view::video(&n.props, (id, c.fit), path, cx.videos, cx.report),
         ("button", _) => row().items_center().justify_center().children(kids(tree, n, &inh, path, cx)),
         (_, Display::Flex) => {
             let b = if c.column == Some(true) { col() } else { row() };
@@ -250,7 +250,7 @@ fn line_px(inh: &Inherit) -> f32 {
 fn text_style(inh: &Inherit) -> TextStyle {
     // each line at least the strut tall, as a line box is
     let line = line_px(inh).max(inh.strut);
-    let family = raea_rune_media::view::family(inh.family);
+    let family = crate::media::view::family(inh.family);
     TextStyle { family, line_height: line, tracking: inh.tracking, italic: inh.italic, ..TextStyle::new(inh.size, inh.weight) }
 }
 

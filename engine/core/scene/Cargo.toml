@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A composition's 3D as data: its elements, each part placed in the world and matched across frames, their props and files"
+description = "A composition's 3D as data: its elements, each part placed in the world and matched across frames, their props and files, and what is measured off them (model boxes, review cameras, z-fighting faces)"
 
 [dependencies]
 bevy = { version = "=0.20.0", default-features = false, features = ["std"] }

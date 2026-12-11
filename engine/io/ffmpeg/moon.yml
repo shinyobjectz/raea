@@ -1,4 +1,0 @@
-id: "raea-io-ffmpeg"
-language: "rust"
-layer: "library"
-tags: [io]

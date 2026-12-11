@@ -179,11 +179,11 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-sys-contact    | engine/systems/contact/src/model.rs  | +12   | forget: the files' triangles and the parts' solids let go             |
         | raea-runtime-export | engine/runtime/export/src/scene.rs   | +18   | told_taking: each frame's scene let go as its parts are made; forget and the memory marks after each end step |
         | raea-core-shape     | engine/core/shape/src/lib.rs         | +25   | cached: shapes held to 1 GB in memory, and only those that took 2 ms or more kept on disk |
-        | raea-io-codec       | engine/io/codec/src/samples.rs       | +88   | Samples: an encoder's samples on disk as they come, read back one at a time |
-        | raea-io-codec       | engine/io/codec/src/remux.rs         | +5    | annexb_mux_from: the mux reads each frame as it writes it             |
-        | raea-io-apple       | engine/io/apple/src/vt.rs            | +7    | VideoToolbox's samples kept in Samples                                |
-        | raea-io-soft        | engine/io/soft/src/h264.rs           | +6    | openh264's samples kept in Samples                                    |
-        | raea-io-av1         | engine/io/av1/src/lib.rs             | +4    | rav1e's packets kept in Samples                                       |
+        | raea-io-media       | engine/io/media/src/codec/samples.rs | +88   | Samples: an encoder's samples on disk as they come, read back one at a time |
+        | raea-io-media       | engine/io/media/src/codec/remux.rs   | +5    | annexb_mux_from: the mux reads each frame as it writes it             |
+        | raea-io-media       | engine/io/media/src/apple/vt.rs      | +7    | VideoToolbox's samples kept in Samples                                |
+        | raea-io-media       | engine/io/media/src/soft/h264.rs     | +6    | openh264's samples kept in Samples                                    |
+        | raea-io-media       | engine/io/media/src/av1.rs           | +4    | rav1e's packets kept in Samples                                       |
         | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +4    | the bounce fills each channel as the frames come, sized once from the frame count |
         | raea-sys-share      | engine/systems/share/src/lib.rs      | +43   | the mesh share (moved from engine/runtime/scene3d) lets go of what no part holds |
         | raea-sys-contact    | engine/systems/contact/src/solid.rs  | +96   | Held: a shape's solid made at its part's first frame, let go after its last; occluders moved here |
@@ -195,14 +195,14 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-runtime-export | engine/runtime/export/src/scene.rs   | +1    | the end checks over the kept parts as read back (checked, for fed.rs); the parts' count in the mark |
         | raea-core-shape     | engine/core/shape/src/lib.rs         | +34   | Held: shapes in two generations of 16 MB, what's asked for again kept |
         | muxide              | vendor/muxide/src/muxer/mp4.rs | +61  | Spill: the writer's samples in a temp file as they come, read back one at a time as the file is finished |
-        | raea-io-codec       | engine/io/codec/src/resample.rs      | +55   | soft_resample_blocks: the resampled sound a block at a time, the same bits |
-        | raea-io-codec       | engine/io/codec/src/audio.rs         | 0     | the true peak, its envelope and the loudness a block at a time, the same bits; the sound borrowed at 48 kHz (7 lines shorter) |
-        | raea-io-codec       | engine/io/codec/src/audio/tests.rs   | +117  | audio.rs's tests, and the block-at-a-time ones against the whole     |
-        | raea-sys-mix-level  | engine/systems/mix/level/src/joins.rs | +1   | filled: the sound itself when there's no gap, not a copy             |
+        | raea-io-media       | engine/io/media/src/codec/resample.rs | +55   | soft_resample_blocks: the resampled sound a block at a time, the same bits |
+        | raea-io-media       | engine/io/media/src/codec/audio.rs   | 0     | the true peak, its envelope and the loudness a block at a time, the same bits; the sound borrowed at 48 kHz (7 lines shorter) |
+        | raea-io-media       | engine/io/media/src/codec/audio/tests.rs | +117  | audio.rs's tests, and the block-at-a-time ones against the whole     |
+        | raea-sys-mix        | engine/systems/mix/src/joins.rs      | +1    | filled: the sound itself when there's no gap, not a copy             |
         | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +10   | master_mix hands back its passes' freed copies (give_back); Encode   |
         | raea-io-trace       | engine/io/trace/src/lib.rs           | +20   | give_back: the allocator's freed memory returned to the system now   |
         | raea-io-home        | engine/io/home/src/lib.rs            | +15   | scratch_file: a temp file gone when raea is (the encoder's samples, Kept's parts) |
-        | raea-io-codec       | engine/io/codec/src/samples.rs       | 0     | Samples' temp file from scratch_file (8 lines shorter)                |
+        | raea-io-media       | engine/io/media/src/codec/samples.rs | 0     | Samples' temp file from scratch_file (8 lines shorter)                |
         | raea-core-scene     | engine/core/scene/src/lib.rs         | +12   | ids_of: a frame's parts with the ids spans_of follows them by; spans_of built on it |
         | raea-sys-stage      | engine/systems/stage/src/lib.rs      | +51   | Staging: the staging checks fed a frame at a time (push), their findings at the end; told and check_with feed it |
         | raea-sys-stage      | engine/systems/stage/src/text.rs     | +9    | Texts: each block of words' frames kept as they come                  |
@@ -249,7 +249,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # Branch stage-guards-18: the kept scenes were the smaller part of the growth. Found with stack logging
       # (malloc_history's live call tree at frames 2,500 and 7,500, diffed by the raea function that made each
       # allocation) and footprint's regions. Every encoder (VideoToolbox, openh264, rav1e) kept each frame's sample in
-      # memory to the end, 1.04 GB on the film, and the mux copied them all again: raea-io-codec's Samples keeps them
+      # memory to the end, 1.04 GB on the film, and the mux copied them all again: raea-io-media's Samples (codec) keeps them
       # in a temp file as they come, and the mux reads them back one at a time. The mesh share kept every shape it ever
       # made, and a part whose size changes each frame is a new shape each frame: 234,945 meshes a minute in (450 MB of
       # heap, and their GPU buffers), nearly all for shapes no part had any more; it lets go of what only it holds each

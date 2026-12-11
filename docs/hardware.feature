@@ -19,7 +19,7 @@ Feature: Hardware: controls that feel like instruments, heard on raea's own mixe
       them `ui`) as a graph (`<audio data-tone-graph>`) and events (`<audio data-tone-evs>`). Today only a composition
       reaches the mixer: a render bounces it (engine/systems/mix offline.rs) and the stage plays it live (engine/systems/mix live.rs,
       `Live::sync` a frame at a time). A page's own interactions have no way in.
-    - The page's host calls (raea-runtime-js HostCalls; the stage's in engine/runtime/blitz/stage calls.rs), reached from a page
+    - The page's host calls (raea-runtime-js HostCalls; the stage's in engine/runtime/blitz/host src/stage/calls.rs), reached from a page
       as `__raea_engine.call(name, args)`.
 
   Status, 11-14: HW0 to HW4 built (engine lane `hardware`; the app's raea-feed branch `hardware`, src/hardware). HW0b
@@ -32,13 +32,13 @@ Feature: Hardware: controls that feel like instruments, heard on raea's own mixe
   reads the app while it still shows its loading shapes). Shane 11-14: into 0.1.4. HW5 open.
 
   Background:
-    Given the engine's part is engine/systems/mix (the mixer) and engine/runtime/blitz/sound (the page's call), the SDK's is
+    Given the engine's part is engine/systems/mix (the mixer) and engine/runtime/blitz/host src/sound (the page's call), the SDK's is
       sdk/audio/src/tone (fire), and the app's is raea-feed src/hardware
 
   Rule: HW0. A page plays a sound now, on raea's mixer
     # Plan (crate or package | file | lines | job)
     #   raea-sys-mix    | src/live/fire.rs    | 80  | Live::fire: a graph built when it changes, events at the clock's now
-    #   raea-page-sound | src/lib.rs          | 120 | the page's `sound.fire` call: a mixer of its own on a thread, resting when idle
+    #   raea-page-host  | src/sound/mod.rs    | 120 | the page's `sound.fire` call: a mixer of its own on a thread, resting when idle
     #   @raea/audio     | src/tone/fire.ts    | 80  | fire(play): a page's one-shot, as <Sfx> is a game's, sent to the call
 
     Scenario: HW0a. sound.fire

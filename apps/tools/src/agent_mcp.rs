@@ -1,6 +1,6 @@
 //! The MCP servers `raea skills install` offers an agent (docs/skills.feature SK11): `blender`, which drives a running
 //! Blender through the MCP for Blender add-on (`raea setup blender` installs it), and `forma`, forma's own server for
-//! modelling hard-surface parts in a few lines (docs/forma.feature FM6). Each agent keeps MCP servers in its own place;
+//! modelling hard-surface parts in a few lines (integrations/forma/specs/forma.feature FM6). Each agent keeps MCP servers in its own place;
 //! a server already registered under the name is left as the person set it.
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};

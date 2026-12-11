@@ -61,7 +61,7 @@ fn flat_dark_is_clean_and_stepped_dark_is_blotchy() {
 
 #[test]
 fn taste_checks_hold_text_to_the_persons_line() {
-    let taste: raea_core_brief::Taste = serde_json::from_value(json!({"title": "Shane's taste", "sections": [{"heading": "Always", "rules": [
+    let taste: raea_core_facts::brief::Taste = serde_json::from_value(json!({"title": "Shane's taste", "sections": [{"heading": "Always", "rules": [
         {"text": "Captions sit clear of the bottom.", "check": {"form": "text-above", "value": 62.0}},
         {"text": "No glow"},
         {"text": "Text holds two seconds", "check": {"form": "text-hold", "value": 2.0}},

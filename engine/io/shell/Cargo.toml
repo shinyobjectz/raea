@@ -14,7 +14,7 @@ net = ["dep:raea-io-net", "dep:url"]
 [dependencies]
 dunce = "1"
 raea-io-home = { path = "../home" }
-raea-core-calls = { path = "../../core/calls" }
+raea-core-wire = { path = "../../core/wire" }
 serde_json = "1"
 sha2 = "0.10"
 flate2 = "1"

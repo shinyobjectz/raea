@@ -5,7 +5,7 @@ target/
 meaning/bench/temporal/out/*.npz
 __pycache__/
 # every package's installed dependencies, wherever bun or npm puts them
-# a package folder, or a link to one (sdk/blender and sdk/godot link sdk/raea's)
+# a package folder, or a link to one (integrations/blender/sdk and integrations/godot/sdk link sdk/raea's)
 node_modules
 # TypeScript's incremental build record
 *.tsbuildinfo
@@ -108,7 +108,7 @@ sdk/raea/.scratch-*/
 /examples/materials/wear/media/
 /examples/materials/wear/assets/
 # a playable example's generated sounds, made beside it the first time it's rendered or exported (raea's asset store)
-/examples/playables/assets/
+/integrations/playable/examples/assets/
 # tools/bevy-parity links each example folder's assets/ to Bevy's checkout at run time (an absolute, per-machine path)
 /sdk/raea/bench/bevy-parity/**/assets
 

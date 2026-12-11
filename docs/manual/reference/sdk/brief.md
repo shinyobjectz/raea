@@ -1,11 +1,11 @@
 ---
 title: "raea/brief"
-summary: "what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from \"raea/brief\"; export default brief({ title: \"Spring drop\", believe: \"...\", mode: [\"pitch\"] }); The types are generated from the Rust schemas (engine/core/brief, raea-core-brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again."
+summary: "what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from \"raea/brief\"; export default brief({ title: \"Spring drop\", believe: \"...\", mode: [\"pitch\"] }); The types are generated from the Rust schemas (engine/core/facts/src/brief, raea_core_facts::brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again."
 order: 4
 sources: ["sdk/raea/src/brief.ts"]
 ---
 
-what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from "raea/brief"; export default brief({ title: "Spring drop", believe: "...", mode: ["pitch"] }); The types are generated from the Rust schemas (engine/core/brief, raea-core-brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again.
+what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from "raea/brief"; export default brief({ title: "Spring drop", believe: "...", mode: ["pitch"] }); The types are generated from the Rust schemas (engine/core/facts/src/brief, raea_core_facts::brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again.
 
 <!-- generated:begin by tools/manual-ref/sdk.ts from the SDK's exports and doc comments; edit outside this block -->
 

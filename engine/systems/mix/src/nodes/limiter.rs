@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// The look-ahead true-peak limiter, streaming the render master's rule (engine/io/codec/src/audio.rs `limit`): each sample's
+/// The look-ahead true-peak limiter, streaming the render master's rule (engine/io/media/src/codec/audio.rs `limit`): each sample's
 /// need is the gain that keeps its true peak under the ceiling; the gain falls linearly, by at most 1/lookahead a sample,
 /// to the least need in the look-ahead window (so it is there before the peak leaves the window) and is let go over 80
 /// ms; each sample also takes no more than its own need. It never overshoots, so nothing is clamped (a clamp made a

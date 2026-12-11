@@ -1,4 +1,4 @@
-//! A composition's 3D for other tools, and back (docs/blender.feature BL37-BL39, docs/godot.feature GD12-GD13):
+//! A composition's 3D for other tools, and back (integrations/blender/specs/blender.feature BL37-BL39, integrations/godot/specs/godot.feature GD12-GD13):
 //! `raea scene export` writes the parts of a frame (or a span) as scene.json with their meshes and models; godot.rs
 //! makes that folder a Godot project; back.rs compares scene.json with what Blender or Godot holds after a person
 //! changed it there, as edits to the TSX at their lines. apps/engines runs Blender and Godot for these verbs.

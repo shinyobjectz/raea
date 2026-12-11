@@ -4,8 +4,9 @@
   tools/system.sh check            every probe in docs/system/broken.tsv: a fixed row whose probe fails is a regression
                                    (exit 1); an open row whose probe passes must be marked fixed (exit 1); also the
                                    census against docs/system/census.max
-  tools/system.sh census           the special-case counts, by kind (agent-ergonomics' census)
-  tools/system.sh census --update  docs/system/census.max rewritten to today's counts (refused if any count rose)
+  tools/system.sh census           the special-case counts, by kind (agent-ergonomics' census), and the hand-written lines
+  tools/system.sh census --update  docs/system/census.max rewritten to today's counts (refused if a special case rose;
+                                   the lines keep the lowest count yet)
   tools/system.sh drift            what runs (each box's image) against main: commits behind, per box
   tools/system.sh list [open|fixed|unprobed]   the register's rows, briefly
 """
@@ -66,13 +67,25 @@ KINDS = {
     "type-escape": [(TS, r"\bas any\b|@ts-ignore|@ts-expect-error"), (PY, r"# type: ignore")],
     "dated-comment": [(RS + TS + PY, r"(//|#).*\b(1[0-2])-(0[1-9]|[12][0-9]|3[01])\b")],
 }
-SKIP = re.compile(r"^tools/system\.py$|(^|/)(vendor|node_modules|target|dist|build|generated|\.gen\.|third_party)(/|\.|$)|\.min\.js$|"
-                  r"^sdk/raea/library/")
+SKIP = re.compile(r"^tools/system\.py$|(^|/)(vendor|node_modules|target|dist|build|generated|third_party)/|\.min\.js$")
+# the code raea writes by hand: what .gitattributes marks linguist-generated (rewritten by a tool) or linguist-vendored
+# (someone else's, imported) isn't, so it's left out of every count
+CODE = (".rs", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".sh", ".wgsl", ".wesl", ".swift", ".go")
+# counted and reported; a rise only warns for now, and fails once the plan flips its gates (the special cases fail now)
+WARN = {"hand-written-lines"}
+
+
+def hand_written():
+    files = [f for f in subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+             if not SKIP.search(f)]
+    attrs = subprocess.run(["git", "check-attr", "linguist-generated", "linguist-vendored", "--stdin"], cwd=ROOT,
+                           input="\n".join(files), capture_output=True, text=True).stdout
+    marked = {l.split(": ")[0] for l in attrs.splitlines() if l.endswith(": true")}
+    return [f for f in files if f not in marked]
 
 
 def census():
-    files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    files = [f for f in files if not SKIP.search(f)]
+    files = hand_written()
     out = {}
     for kind, rules in KINDS.items():
         n = 0
@@ -85,6 +98,14 @@ def census():
                     except (IsADirectoryError, FileNotFoundError):
                         continue  # a submodule or a file deleted in the work tree
         out[kind] = n
+    lines = 0
+    for f in files:
+        if f.endswith(CODE):
+            try:
+                lines += (ROOT / f).read_bytes().count(b"\n")
+            except (IsADirectoryError, FileNotFoundError):
+                continue
+    out["hand-written-lines"] = lines
     return out
 
 
@@ -95,7 +116,9 @@ def census_check():
     bad = 0
     for kind, n in census().items():
         a = int(allowed.get(kind, n))
-        if n > a:
+        if n > a and kind in WARN:
+            print(f"system: warning: {kind} rose to {n}, {n - a} over its lowest ({a})", file=sys.stderr)
+        elif n > a:
             print(f"system: {kind} rose to {n} (allowed {a}; tools/system.sh census says where)", file=sys.stderr)
             bad = 1
     return bad
@@ -109,7 +132,8 @@ def census_cmd(update):
         old = {}
         if CENSUS_MAX.exists():
             old = dict(l.split("\t") for l in CENSUS_MAX.read_text().splitlines() if l and not l.startswith("#"))
-        rose = [f"{k}: {old[k]} -> {v}" for k, v in now.items() if k in old and v > int(old[k])]
+        rose = [f"{k}: {old[k]} -> {v}" for k, v in now.items() if k in old and v > int(old[k]) and k not in WARN]
+        now = {k: min(v, int(old[k])) if k in WARN and k in old else v for k, v in now.items()}
         if rose:
             print("system: refused, these rose: " + ", ".join(rose), file=sys.stderr)
             return 1

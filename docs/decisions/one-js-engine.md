@@ -37,7 +37,7 @@ Its backend is `src/v8host.rs`.
   `RAEA_JS_HEAP_S`) stays, on V8's heap statistics.
 - The iOS target: `tools/bench/rerender/ios`, the `target_os = "ios"` branches in `engine/io/os`, `engine/io/trace`
   and `engine/runtime/view`, the "ios" answer of raea-native's `host.platform`, and the iPhone in the CLI's help.
-- GodotJS's build scripts (`sdk/godot/build`) now build GodotJS's V8 backend (no engine flag) in place of its
+- GodotJS's build scripts (`integrations/godot/tools/build`) now build GodotJS's V8 backend (no engine flag) in place of its
   JavaScriptCore and QuickJS-ng builds, and `raea setup godot` falls back to GodotJS's V8 editors. No V8 editor has
   been built here yet, and raea's own v0.1.1 editors predate the switch (docs/system/broken.tsv B037).
 

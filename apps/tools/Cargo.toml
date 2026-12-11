@@ -13,7 +13,7 @@ raea-io-assets = { path = "../../engine/io/assets" }
 raea-io-gen = { path = "../../engine/io/gen" }
 raea-io-home = { path = "../../engine/io/home" }
 # the forma version the `forma` MCP server is pinned to (agent_mcp.rs; forma itself is fetched by npx, never linked)
-raea-app-forma = { path = "../forma" }
+raea-app-forma = { path = "../../integrations/forma/crates/forma" }
 serde_json = "1"
 # the verbs' flags read as a render reads its own
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }

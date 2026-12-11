@@ -360,7 +360,7 @@ mod offline_tests {
 }
 
 /// A program's stdout, or why it failed: the outside programs raea runs (git config, curl, tar, a hash tool), for
-/// apps/tools blender.rs, apps/engines godot.rs and apps/forma alike. `what` names it in the error.
+/// apps/tools blender.rs, apps/engines godot.rs and integrations/forma alike. `what` names it in the error.
 pub fn run(cmd: &mut std::process::Command, what: &str) -> Result<String, String> {
     let o = cmd.output().map_err(|e| format!("{what}: {e}"))?;
     if !o.status.success() {

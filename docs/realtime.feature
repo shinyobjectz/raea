@@ -3,7 +3,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
   The founder, 11-16, on the realtime-editing plan (kept with his project notes, not in this repo): build it in full,
   validate it and optimise it, and include that timeline playback of plain pre-rendered videos is choppy and repeats
   itself. The plan, in short: a composition declares its controls (SDK `controls`); dragging one changes the engine's
-  live stage at once (the stage is engine/runtime/blitz/stage, a raea_runtime_live::Live in the app's window), and on release a
+  live stage at once (the stage is engine/runtime/blitz/host src/stage, a raea_runtime_live::Live in the app's window), and on release a
   draft of the seconds around the playhead is rendered (the app's host/draft.ts: `edit={{ segments, scale }}`) and
   played in place of the live frame. Phases:
     P1 (0.1.6) controls with a live frame. Drag to the first changed pixel p50 <= 120 ms, p95 <= 200 ms for 2D and
@@ -96,7 +96,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     Experiment 3b (three agent runs on fresh briefs, paid) was not run.
 
   Background:
-    Given the engine's stage is engine/runtime/blitz/stage (stage.show, play, seek, props, pointer, status), driven from a
+    Given the engine's stage is engine/runtime/blitz/host src/stage (stage.show, play, seek, props, pointer, status), driven from a
       page by `call` (@raea/ui/wire), and a headless raea window answers MCP on its own port (never 7477)
     And a render for a pixel check has RAEA_AUDIO_MUTE=1 and RAEA_READBACK=rgba
     And every scenario below is a task (docs/agents.md "Tasks: rask"); a status line under a rule says what is built
@@ -175,7 +175,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     #                                    | over under 1 in 500), PB_PROFILE=1 (the page's JS cost)
     #   engine/runtime/js/src/media_play.rs     | a_seek_while_playing_answers_first_and_plays_on_from_there
     #   engine/runtime/js/src/media_sound.rs    | the sound clock between callbacks, a late callback, a start during one
-    #   engine/runtime/dom/media/src/lib.rs     | frames_decoded_before_a_seek_are_not_kept
+    #   engine/runtime/dom/src/media/mod.rs     | frames_decoded_before_a_seek_are_not_kept
     # Status, 11-16: RT3a-RT3e built (the app's timeline-playback branch, and the timeline-playback lane for the
     # window); RT3f, RT3g and RT3h not. Measured with RAEA_PAGE_FPS=120 and RAEA_AUDIO_MUTE=1 on the M5 Pro Mac with
     # other sessions' renders running (antsy board), so the page's frame times, and the frames it passes over, go with
@@ -223,7 +223,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
       Then the seek's frame is the first from its new place, and no frame decoded for the old place shows after it
       And play goes on from the frame after it, with no frame passed over for the seek's decode
       # Status: built in the window: the page drops the frames queued for the old place and keeps none that come while
-      # the seek is on its way (engine/runtime/dom/media keep_due), and the decoder sends the seek's frame before it starts
+      # the seek is on its way (engine/runtime/dom/src/media keep_due), and the decoder sends the seek's frame before it starts
       # its clock (media_play.rs index_at). Unit tests above; e2e "a seek while it plays" (passes on both builds)
 
     Scenario: RT3d. An edited film plays across its edits once

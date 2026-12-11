@@ -11,7 +11,7 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::goal::{Goal, Object};
+use raea_core_facts::brief::goal::{Goal, Object};
 use serde_json::{Value, json};
 
 use crate::sheet::{Tile, sheet};

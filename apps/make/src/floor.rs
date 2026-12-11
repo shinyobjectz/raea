@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_core_brief::goal::{Goal, Object, Origin};
+use raea_core_facts::brief::goal::{Goal, Object, Origin};
 
 use crate::sheet::{Tile, esc, sheet, svg_png};
 use crate::shots::raea;

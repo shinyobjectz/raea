@@ -146,7 +146,7 @@ Feature: Editing a video in raea: the composition is the document, every change 
     # ("Draft here · the rest rendering"), then the whole draft. Checked: a move at 20 s of a 30 s piece drafted frames
     # 570-720 first and showed them, and the full draft took over when it came.
     # E4a, 11-07: in the raea app the editor's Live button (the bolt) puts the engine's stage in place of the video
-    # (src/compositions/live.tsx, engine/runtime/blitz/stage's new stage.seek): it plays the working version, opened again each
+    # (src/compositions/live.tsx, engine/runtime/blitz/host src/stage's new stage.seek): it plays the working version, opened again each
     # time the sitting saves it at the frame it was on; no drafts are made meanwhile. Not in Chrome (no stage).
     # Checked in a dev window (raea-page-host built from this tree, the app's page over the dev host): Live on drew lab
     # v2 at 0:00, play ran it to "Second scene" at 2.5 s, and a Shift+↓ on the first card at 0.45 s wrote lab-v3.tsx

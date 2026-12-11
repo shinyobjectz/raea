@@ -6,8 +6,14 @@
 //!
 //! Neural models never sit here: generated sound is rendered once, cached as PCM keyed by its inputs, and comes in as a
 //! plain source like any file (sdk/react/docs/audio-stack.md).
+//!
+//! The mix before its master: every line of dialogue at one level (level.rs) and the room's tone at a join the mix drops
+//! into dead silence (joins.rs). Live play and the render level clips the same way; the render's master fills the
+//! joins. The system's output live play runs on, moved onto the device in use, is device.rs.
 
-pub use raea_sys_mix_level::{joins, level};
+pub mod device;
+pub mod joins;
+pub mod level;
 pub mod live;
 pub mod nodes;
 pub mod offline;

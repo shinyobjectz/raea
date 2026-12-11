@@ -13,12 +13,12 @@
 # into raea_sys_frame::json_f32; begin_live and app_mut gone; await_models split by target); the one left is an
 # accessor matched by shape: Engine::world_mut and Opening::world_mut (the canvas window goes on before the engine is
 # finished, its camera after) with engine/runtime/page bevy_page.rs BevyPage::app
-# Raised once more, 11-11, by the CapCut export (docs/capcut.feature): near 56 -> 59. Its real copies were folded
-# (engine/io/apple's cf_key reused, runtime-bundle's flag, frames_in shared with render.rs's exposure pass, a PNG read through
+# Raised once more, 11-11, by the CapCut export (integrations/capcut/specs/capcut.feature): near 56 -> 59. Its real copies were folded
+# (engine/io/media/src/apple's cf_key reused, runtime-bundle's flag, frames_in shared with render.rs's exposure pass, a PNG read through
 # image, the movie writers' frame counts kept once, a byte-concat wrapper gone); the three left match by shape only:
-#   engine/io/capcut store.rs:67 (tasklist's stdout, lower-cased; sdk/ui/parity main.rs:88 trims a command's stdout),
-#   engine/io/capcut build.rs:24 parse (serde_json::from_str + expect; engine/runtime/native node.rs:172 js_string, to_string), and
-#   apps/capcut plan.rs:67 (a box moved more than 1 px; engine/systems/layout mod.rs:406, within 1.5 px)
+#   integrations/capcut/crates/draft store.rs:67 (tasklist's stdout, lower-cased; sdk/ui/parity main.rs:88 trims a command's stdout),
+#   integrations/capcut/crates/draft build.rs:24 parse (serde_json::from_str + expect; engine/runtime/native node.rs:172 js_string, to_string), and
+#   integrations/capcut/crates/export plan.rs:67 (a box moved more than 1 px; engine/systems/vision layout/layout/mod.rs:406, within 1.5 px)
 # Raised once more, 11-17, when every waiting branch landed together (body motion, wear, foliage, segmented export, the
 # realtime controls and the rest): 289/58 -> 294/59. Its copies were folded (io-media's backend() is backend_unsigned
 # wrapped; paint's cut colours read by one closure; foliage's one smoothstep and its bounds in one pass; segments' video
@@ -26,11 +26,11 @@
 #   exact: engine/runtime/segments encode.rs Segs open_video/decode_audio and encoder/encoder_10bit, Segmented
 #          push_nv12/push_p010 (a Backend's and a VideoEncoder's one-line forwards, alike by the traits' design);
 #          engine/systems/foliage's hash_str and Rng::range, gone with the crate (below)
-#   near:  engine/runtime/live props.rs Live::controls/held (accessors); engine/io/av1 and engine/io/soft Backend::sound (one-line forwards)
+#   near:  engine/runtime/live props.rs Live::controls/held (accessors); engine/io/media/src/av1.rs and soft Backend::sound (one-line forwards)
 # Moved one from exact to near when styles.gen.ts stopped being written beside the edit: 293/57 -> 292/58, the same 350
 # groups. styles.rs's file-time closure went with the write, and apps/game export.rs:72 (the newest file by time), its
 # exact pair, now matches apps/media lod.rs:243 (a file's size) by shape only.
 # Moved one from exact to near when raea-sys-foliage was removed (nothing called it): 292/58 -> 291/59, the same 350
 # groups. Its hash_str was the exact pair of tone tonegraph.rs hash, which now matches rune video.rs fnv by shape only.
-exact=291
+exact=290
 near=59

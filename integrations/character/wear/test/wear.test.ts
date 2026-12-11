@@ -76,9 +76,9 @@ describe("the shader", () => {
 });
 
 describe("crumbling (WR6)", () => {
-  const rs = readFileSync(`${ROOT}engine/systems/damage/src/lib.rs`, "utf8");
+  const rs = readFileSync(`${ROOT}engine/systems/weathering/src/damage.rs`, "utf8");
   const num = (name: string) => Number(rs.match(new RegExp(`const ${name}: f32 = ([0-9.]+);`))?.[1]);
-  test("the loss potential is raea-sys-damage's, so the debris it put down lies under the losses", () => {
+  test("the loss potential is raea-sys-weathering::damage's, so the debris it put down lies under the losses", () => {
     const list = rs.match(/pub const LOSS: \[f32; (\d+)\] = \[([^\]]*)\]/);
     expect(list).not.toBeNull();
     expect(list![2].split(",").map(Number)).toEqual([...LOSS]);

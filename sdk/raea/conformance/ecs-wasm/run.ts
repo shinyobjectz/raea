@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 if (process.env.WASM === "1") {
-  (globalThis as { __raeaEcsWasm?: string }).__raeaEcsWasm = readFileSync(join(import.meta.dir, "../../../playable/src/host/ecs.wasm")).toString("base64");
-  await import("../../../playable/src/host/ecs.ts");
+  (globalThis as { __raeaEcsWasm?: string }).__raeaEcsWasm = readFileSync(join(import.meta.dir, "../../../../integrations/playable/sdk/src/host/ecs.wasm")).toString("base64");
+  await import("../../../../integrations/playable/sdk/src/host/ecs.ts");
 }
 const { createWorld } = await import("raea/ecs");
 

@@ -25,8 +25,8 @@ pub struct TextRow {
     /// lines of text joined into it (a caption that wraps); its box is that many lines high
     pub lines: usize,
     /// its box's left and top as keys (pixels of the frame), where it moves (J3)
-    pub keys_x: Vec<raea_sys_layout::motion::Key>,
-    pub keys_y: Vec<raea_sys_layout::motion::Key>,
+    pub keys_x: Vec<crate::layout::motion::Key>,
+    pub keys_y: Vec<crate::layout::motion::Key>,
     /// J5: its motion as a hypervector (hex), to match motions across edits (motion::similarity)
     pub motion: String,
 }
@@ -148,9 +148,9 @@ pub fn read(path: &Path, backend: &str) -> Result<(f64, usize, Vec<TextRow>), St
     // J3: each row's motion as keys, in pixels; a move of 1% of the frame or more
     let (w, h) = (info.width as f64, info.height as f64);
     for r in rows.iter_mut() {
-        r.keys_x = raea_sys_layout::motion::keys(&r.track.iter().map(|(f, b)| (*f, b[0] * w)).collect::<Vec<_>>(), 0.01 * w);
-        r.keys_y = raea_sys_layout::motion::keys(&r.track.iter().map(|(f, b)| (*f, b[1] * h)).collect::<Vec<_>>(), 0.01 * h);
-        r.motion = raea_sys_layout::motion::motion_hv(&r.keys_x, &r.keys_y, w, h).iter().map(|w| format!("{w:016x}")).collect();
+        r.keys_x = crate::layout::motion::keys(&r.track.iter().map(|(f, b)| (*f, b[0] * w)).collect::<Vec<_>>(), 0.01 * w);
+        r.keys_y = crate::layout::motion::keys(&r.track.iter().map(|(f, b)| (*f, b[1] * h)).collect::<Vec<_>>(), 0.01 * h);
+        r.motion = crate::layout::motion::motion_hv(&r.keys_x, &r.keys_y, w, h).iter().map(|w| format!("{w:016x}")).collect();
     }
     Ok((info.fps, n, rows))
 }

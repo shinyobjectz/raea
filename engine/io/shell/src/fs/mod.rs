@@ -19,7 +19,7 @@ use std::time::Instant;
 use serde_json::{Value, json};
 use sha2::Digest as _;
 
-use raea_core_calls::{R, dec64, enc64, s};
+use raea_core_wire::calls::{R, dec64, enc64, s};
 
 mod calls;
 

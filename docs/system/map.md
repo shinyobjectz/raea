@@ -30,12 +30,12 @@ A source file is read for its facts once, at the index. Every later layer reads 
 |---|---|---|---|---|
 | sync | lists a library's files, hashes each once, queues the new ones | raea-platform (cloud), raea-feed (desktop) | the connected source | read pixels or sound |
 | index | makes every fact in `facts.tsv`, keyed by sha256 | raea (indexer, deployed by CI) | the source file | run anywhere but the indexer |
-| brief | writes `brief.ts`, the one contract; frozen once a person signs it | raea `engine/core/brief` types; the platform writes it | the person, the index | be edited by the agent it binds |
+| brief | writes `brief.ts`, the one contract; frozen once a person signs it | raea `engine/core/facts/src/brief` types; the platform writes it | the person, the index | be edited by the agent it binds |
 | prep | fetches a project's proxies and fact records into `footage/`, writes `footage/takes.ts` | raea-platform `harness/prep.ts` | the index | transcribe, find faces or compute places |
 | cut | the agent writes `edit.tsx` with `take()`, `<Clip>`, `<Captions>` | raea `sdk/video` | `footage/` facts | re-derive a fact the index has |
 | render | steps the edit, draws it, writes the manifest (`render.json`) and runs the check once | raea engine; box and farm from one image of one commit | the edit | run a check of its own |
 | check | arithmetic over manifest x facts; measures on the render only what exists only there | raea `sdk/goal` (`raea check`), findings as JSON | manifest, facts, the render | ask a model to judge; be parsed as English |
-| deliver | review links, approvals, exports, signing | raea-platform; raea `apps/layers`, `engine/io/provenance` | the render, the check | ship an export whose signing failed |
+| deliver | review links, approvals, exports, signing | raea-platform; raea `integrations/layers/crates/export`, `engine/io/provenance` | the render, the check | ship an export whose signing failed |
 
 What only a render has, and so stays a render measure: loudness and true peak of the mix, freezes, flashing,
 blotching, black frames, the keys pass.

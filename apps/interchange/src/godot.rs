@@ -1,4 +1,4 @@
-//! A raea scene as a Godot project (docs/godot.feature GD12): scene export's folder made into project.godot and
+//! A raea scene as a Godot project (integrations/godot/specs/godot.feature GD12): scene export's folder made into project.godot and
 //! main.tscn, each part Godot's own node (a primitive its own mesh with a StandardMaterial3D, any other mesh an imported
 //! .obj, a model its .glb instanced, lights, the camera, a WorldEnvironment), named for the part and carrying its id;
 //! a span's frames an AnimationPlayer that plays as the project runs.
@@ -239,7 +239,7 @@ pub fn project(dir: &Path, v: &Value, name: &str) -> R<String> {
     let tscn = format!("[gd_scene load_steps={} format=3]\n\n{}{}\n[node name=\"{}\" type=\"Node3D\"]\n{nodes}", t.n_ext + t.n_sub + 1, t.ext, t.sub, node_name(name, &mut BTreeSet::new()));
     std::fs::write(dir.join("main.tscn"), tscn).map_err(|e| e.to_string())?;
     let godot = format!(
-        "; written by raea godot export (docs/godot.feature GD12)\nconfig_version=5\n\n[application]\nconfig/name=\"{}\"\nrun/main_scene=\"res://main.tscn\"\nconfig/features=PackedStringArray(\"4.6\", \"Forward Plus\")\n\n[display]\nwindow/size/viewport_width={w}\nwindow/size/viewport_height={h}\n\n[rendering]\nrenderer/rendering_method=\"forward_plus\"\n",
+        "; written by raea godot export (integrations/godot/specs/godot.feature GD12)\nconfig_version=5\n\n[application]\nconfig/name=\"{}\"\nrun/main_scene=\"res://main.tscn\"\nconfig/features=PackedStringArray(\"4.6\", \"Forward Plus\")\n\n[display]\nwindow/size/viewport_width={w}\nwindow/size/viewport_height={h}\n\n[rendering]\nrenderer/rendering_method=\"forward_plus\"\n",
         name.replace('"', "'")
     );
     std::fs::write(dir.join("project.godot"), godot).map_err(|e| e.to_string())?;

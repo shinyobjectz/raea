@@ -235,7 +235,7 @@ export function showVerb(ask: Ask, args: string[], cwd: string, env: Record<stri
   if (a.done.length && !a.replaces) throw new Error(`--done with files settles comments on the item they replace: add --replaces ITEM\n${SHOW_USAGE}`);
   if (a.labelsFile !== undefined && !listed) throw new Error(`--labels ${a.labelsFile}: its labels weren't read (raea's own handler reads the file)`);
   const labels = a.labels.length ? a.labels : listed;
-  // --playable: the game's preview exported (raea playable --networks preview) and that page shown (docs/playables.feature PA16)
+  // --playable: the game's preview exported (raea playable --networks preview) and that page shown (integrations/playable/specs/playables.feature PA16)
   if (a.playable) {
     if (a.files.length !== 1 || !/\.tsx$/.test(a.files[0]) || a.question || a.questions) throw new Error(`--playable shows one game's .tsx as its playable: raea show GAME.tsx --playable\n${SHOW_USAGE}`);
     a.files = [(ask("playable", { file: a.files[0], cwd }) as { page: string }).page];

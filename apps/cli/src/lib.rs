@@ -15,7 +15,8 @@ mod cli;
 /// raea goal's verbs: the loop's runner, the render moment, and what the person typed regrouped
 pub mod goal;
 mod guide;
-use raea_cli_refused as refused;
+/// what a refused render changed since the last refusal of the same file, so a fix that strays is seen
+mod refused;
 mod skill;
 /// a render's sound alone (-o OUT.wav), or a video's sound beside it (--audio OUT.wav)
 pub mod sound;

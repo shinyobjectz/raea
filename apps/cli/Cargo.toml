@@ -76,8 +76,6 @@ raea-app-voice = { path = "../voice" }
 raea-app-lightbake = { path = "../lightbake" }
 # raea make: a goal's asset steps, and solid info|view|export (a solid file measured, pictured and written as .glb)
 raea-app-make = { path = "../make" }
-# what a refused render changed (refused/): a crate of its own, so its tests run in CI's light test set
-raea-cli-refused = { path = "refused" }
 # sound.rs: a render's sound alone, bundled and stepped for its sounds, mixed and mastered as the video's is
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 raea-sys-mix = { path = "../../engine/systems/mix" }

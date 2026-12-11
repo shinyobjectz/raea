@@ -30,7 +30,6 @@ members = [
     "engine/runtime/bevy-world",
     "apps/bundle",
     "apps/cli",
-    "apps/cli/refused",
     "engine/runtime/neural",
     "engine/runtime/light",
     "engine/runtime/native",

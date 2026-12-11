@@ -14282,7 +14282,6 @@ dependencies = [
  "raea-app-voice",
  "raea-app-workspace",
  "raea-bevy-plugins",
- "raea-cli-refused",
  "raea-core-alloc",
  "raea-core-animate",
  "raea-core-facts",
@@ -14311,15 +14310,6 @@ dependencies = [
  "serde",
  "serde_json",
  "wsx",
-]
-
-[[package]]
-name = "raea-cli-refused"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-io-home",
- "serde_json",
 ]
 
 [[package]]

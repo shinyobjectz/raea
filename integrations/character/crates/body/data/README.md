@@ -1,4 +1,4 @@
-# Data in raea-sys-grab
+# Data in raea-sys-body
 
 `soma_hand_prior.bin`: the left hand's articulation prior from NVIDIA's SOMA-X (github.com/NVlabs/SOMA-X,
 `assets/SOMAHand.npz`, Apache-2.0, Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES), cut down to the fifteen

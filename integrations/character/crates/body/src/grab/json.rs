@@ -3,14 +3,14 @@
 //! grab's, the release's); the answer is the pose to draw and where the thing is.
 
 use glam::Quat;
-use raea_sys_body::json::{num, posed, quat, solid, vec3};
+use crate::json::{num, posed, quat, solid, vec3};
 use serde_json::{Value, json};
 
-use crate::trunk::stand_for;
-use crate::hand::{Grip, Hold, HoldOptions, find_holds};
-use raea_sys_body::rig::{Pose, Side, Skeleton};
-use raea_sys_body::shape::Thing;
-use crate::take::{Key, Release, Take, perform};
+use crate::grab::trunk::stand_for;
+use crate::grab::hand::{Grip, Hold, HoldOptions, find_holds};
+use crate::rig::{Pose, Side, Skeleton};
+use crate::shape::Thing;
+use crate::grab::take::{Key, Release, Take, perform};
 
 pub const TAKE_ARGS: &str = "{ joints: { name: string; parent: number; head: [number, number, number]; tail: [number, number, number] }[]; t: number; base: { t: number; root: [number, number, number]; turns: [number, number, number, number][] }[]; thing: { ball?: number; box?: [number, number, number]; capsule?: [number, number]; cylinder?: [number, number]; at: [number, number, number]; turn?: [number, number, number, number] }; start: number; grab?: number; carried?: number; carry?: [number, number, number]; hand?: \"L\" | \"R\"; lower?: number; holds?: { side: \"L\" | \"R\"; at: [number, number, number]; normal: [number, number, number]; along?: [number, number, number]; shape?: number[] }[]; path?: { t: number; carry: [number, number, number]; tilt?: [number, number, number, number] }[]; weight?: number; pass?: number; slide?: { t: number; at: [number, number, number]; turn?: [number, number, number, number] }[]; leave?: number; avoid?: { ball?: number; box?: [number, number, number]; capsule?: [number, number]; cylinder?: [number, number]; at: [number, number, number]; turn?: [number, number, number, number] }[]; put?: { at: number; down: number; place: [number, number, number] }; throw?: { at: number; velocity: [number, number, number]; floor?: number } }";
 pub const TAKE_ANSWER: &str = "{ pose: { root: [number, number, number]; turns: [number, number, number, number][] }; thing: { at: [number, number, number]; turn: [number, number, number, number] }; phase: \"Before\" | \"Reach\" | \"Lift\" | \"Carry\" | \"Release\" | \"After\"; hands: 1 | 2; miss: number; moved: number; limited: boolean; stand: { at: [number, number, number]; yaw: number }; reach: { ok: boolean; move: number } }";

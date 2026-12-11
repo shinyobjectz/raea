@@ -7,10 +7,10 @@
 
 use glam::{Quat, Vec3};
 
-use raea_sys_body::arm::{ArmOptions, two_bone};
-use raea_sys_body::rig::HandRest;
-use raea_sys_body::rig::{Pose, Posed, Side, Skeleton};
-use raea_sys_body::shape::Thing;
+use crate::arm::{ArmOptions, two_bone};
+use crate::rig::HandRest;
+use crate::rig::{Pose, Posed, Side, Skeleton};
+use crate::shape::Thing;
 
 /// how far below the shoulders, in arm lengths, the hands go before the body bends for them
 const EASY: f32 = 0.88;
@@ -49,7 +49,7 @@ pub fn stoop(skel: &Skeleton, own: &Pose, w: &Posed, face: Vec3, low: f32, amoun
         }
         // the feet stay where they stand, turned as they were, the knees going forward
         for s in Side::BOTH {
-            let Some([a, b, c]) = skel.limb(s, raea_sys_body::rig::LEG) else { continue };
+            let Some([a, b, c]) = skel.limb(s, crate::rig::LEG) else { continue };
             // the knees a little out, as they bend; well out when a low thing sits between the feet (`spread`)
             let pole = face + left * ((0.25 + 1.2 * spread.clamp(0.0, 1.0)) * s.sign());
             pose = two_bone(skel, &pose, [a, b, c], w.pos[c], ArmOptions { pole: Some(pole), end: Some(w.rot[c]), ..Default::default() }).pose;
@@ -118,9 +118,9 @@ pub fn hand_points(skel: &Skeleton, s: Side, rest: &HandRest, drawn: Option<&Pos
     let Some(hand) = skel.arm(s).map(|arm| arm[2]) else { return (Vec::new(), 0.0) };
     let wrist = skel.joints[hand].head;
     let mut joints = vec![hand];
-    joints.extend(raea_sys_body::rig::FINGERS.iter().filter_map(|f| skel.finger(f, s)).flatten());
+    joints.extend(crate::rig::FINGERS.iter().filter_map(|f| skel.finger(f, s)).flatten());
     // (as the fingers are in a pose drawn, when one is given: opened for a reach they go further than at rest)
-    let place = |x: &raea_sys_body::Sample| drawn.map_or(x.at - wrist, |w| w.rot[hand].inverse() * (skel.carried(x, |j| (w.pos[j], w.rot[j])) - w.pos[hand]));
+    let place = |x: &crate::Sample| drawn.map_or(x.at - wrist, |w| w.rot[hand].inverse() * (skel.carried(x, |j| (w.pos[j], w.rot[j])) - w.pos[hand]));
     let skin: Vec<Vec3> = joints.iter().flat_map(|&j| skel.skin_of(j)).map(place).collect();
     if skin.is_empty() { (vec![Vec3::ZERO, rest.mid, rest.along * 0.17], 0.02) } else { (skin, 0.02) }
 }
@@ -164,19 +164,19 @@ pub fn torso(skel: &Skeleton, at: &Posed) -> Option<Thing> {
     let top = at.pos[chest] + at.rot[chest] * (skel.joints[chest].tail - skel.joints[chest].head);
     let up = top - at.pos[0];
     let wide = 0.6 * (skel.joints[shoulder].head.x - skel.joints[chest].head.x).abs();
-    Some(Thing { solid: raea_sys_body::shape::Solid::Capsule { half: up.length() / 2.0, r: wide }, at: at.pos[0] + up / 2.0, turn: Quat::from_rotation_arc(Vec3::Y, up.normalize_or(Vec3::Y)) })
+    Some(Thing { solid: crate::shape::Solid::Capsule { half: up.length() / 2.0, r: wide }, at: at.pos[0] + up / 2.0, turn: Quat::from_rotation_arc(Vec3::Y, up.normalize_or(Vec3::Y)) })
 }
 
 /// The body's own solids where a pose has them: the trunk and both thighs (each a capsule along its bone, a little
 /// under half as wide as the trunk). What a carried thing, and the hands on it, must not pass through.
 pub fn own_solids(skel: &Skeleton, at: &Posed) -> Vec<Thing> {
     let Some(trunk) = torso(skel, at) else { return Vec::new() };
-    let raea_sys_body::shape::Solid::Capsule { r, .. } = trunk.solid else { return vec![trunk] };
+    let crate::shape::Solid::Capsule { r, .. } = trunk.solid else { return vec![trunk] };
     let mut out = vec![trunk];
     for s in Side::BOTH {
         let (Some(thigh), Some(calf)) = (skel.sided(s, "Leg"), skel.sided(s, "Shin")) else { continue };
         let bone = at.pos[calf] - at.pos[thigh];
-        out.push(Thing { solid: raea_sys_body::shape::Solid::Capsule { half: bone.length() / 2.0, r: r * 0.75 }, at: at.pos[thigh] + bone / 2.0, turn: Quat::from_rotation_arc(Vec3::Y, bone.normalize_or(Vec3::NEG_Y)) });
+        out.push(Thing { solid: crate::shape::Solid::Capsule { half: bone.length() / 2.0, r: r * 0.75 }, at: at.pos[thigh] + bone / 2.0, turn: Quat::from_rotation_arc(Vec3::Y, bone.normalize_or(Vec3::NEG_Y)) });
     }
     out
 }

@@ -2,14 +2,14 @@
 //! forearm; and how far an arm is past its joints' ranges.
 
 use glam::{Quat, Vec3};
-use raea_sys_body::arm::{ArmOptions, reach};
-use raea_sys_body::limits::clamp_turn;
-use raea_sys_body::rig::{Pose, Skeleton, hand_rest};
-use raea_sys_body::shape::Thing;
+use crate::arm::{ArmOptions, reach};
+use crate::limits::clamp_turn;
+use crate::rig::{Pose, Skeleton, hand_rest};
+use crate::shape::Thing;
 
-use crate::hand::{facing, wrist_for};
-use crate::take::{Part, Release, Take, smooth, span, yaw};
-use crate::trunk::{clear, give_for, hand_points, room, spread_for, stoop};
+use crate::grab::hand::{facing, wrist_for};
+use crate::grab::take::{Part, Release, Take, smooth, span, yaw};
+use crate::grab::trunk::{clear, give_for, hand_points, room, spread_for, stoop};
 
 /// how far past their ranges an arm's shoulder and elbow are in a pose, degrees
 pub(crate) fn past_range(skel: &Skeleton, arm: [usize; 3], pose: &Pose) -> f32 {
@@ -38,7 +38,7 @@ pub(crate) fn lie_at_grab(skel: &Skeleton, base: &dyn Fn(f32) -> Pose, take: &Ta
         let hi = give_for(room(skel, &bent(0.0), &take.avoid));
         let pose = bent(hi);
         let probe = reach(skel, &pose, hold.side, thing.world(hold.at) + thing.turn * hold.normal * 0.04, ArmOptions { stiff: hi, ..Default::default() });
-        let coming = |r: Option<raea_sys_body::arm::IkReport>| {
+        let coming = |r: Option<crate::arm::IkReport>| {
             r.map(|r| {
                 let drawn = skel.fk(&r.pose);
                 (drawn.pos[arm[2]] - drawn.pos[arm[1]]).normalize_or(face)

@@ -3,7 +3,7 @@
 use glam::{Quat, Vec3};
 use raea_sys_body::rig::Posed;
 use raea_sys_body::*;
-use raea_sys_grab::*;
+use raea_sys_body::grab::*;
 
 /// a seeded random in [0, 1) (mulberry32, as sdk/body's tests use)
 fn rng(mut seed: u32) -> impl FnMut() -> f32 {

@@ -48,8 +48,8 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
 
     @done
     Scenario: HG0. Where it lives
-      # Two crates, split when the first passed 2,000 lines: raea-sys-body is the character's body in Rust (what
-      # sdk/body is in TypeScript), raea-sys-grab is what the hands do with things.
+      # One crate, raea-sys-body: the character's body in Rust (what sdk/body is in TypeScript), and its grab module,
+      # what the hands do with things.
       Then the plan:
         | crate         | file                | lines | job                                                              |
         | raea-sys-body | src/rig.rs          | 330   | SOMA's skeleton, poses, forward kinematics, a hand's frame, a stand-in body |
@@ -58,18 +58,18 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
         | raea-sys-body | src/fit.rs          | 120   | a pose fitted to points seen                                     |
         | raea-sys-body | src/prior.rs        | 150   | the hand prior: shapes, coefficients, oddness                    |
         | raea-sys-body | src/shape.rs        | 130   | solids as signed distances: casts, normals, clearance            |
-        | raea-sys-grab | src/hand.rs         | 200   | holds, the wrist that lays a palm on one, the fingers' curl      |
-        | raea-sys-grab | src/trunk.rs        | 130   | stoop, look, clearances, where to stand                          |
-        | raea-sys-grab | src/interact.rs     | 40    | which thing is taken                                             |
-        | raea-sys-grab | src/take.rs         | 460   | the take's timeline, each hand's part, the frame's solve          |
-        | raea-sys-grab | src/grip.rs         | 110   | the hand's lie at its grab, the swivel, an arm past its ranges   |
-        | raea-sys-grab | src/json.rs         | 150   | character.take                                                   |
+        | raea-sys-body | src/grab/hand.rs    | 200   | holds, the wrist that lays a palm on one, the fingers' curl      |
+        | raea-sys-body | src/grab/trunk.rs   | 130   | stoop, look, clearances, where to stand                          |
+        | raea-sys-body | src/grab/interact.rs | 40    | which thing is taken                                             |
+        | raea-sys-body | src/grab/take.rs    | 460   | the take's timeline, each hand's part, the frame's solve          |
+        | raea-sys-body | src/grab/grip.rs    | 110   | the hand's lie at its grab, the swivel, an arm past its ranges   |
+        | raea-sys-body | src/grab/json.rs    | 150   | character.take                                                   |
         | raea-sys-body | src/json.rs         | 130   | character.fit, character.hand, character.turns, shared readers   |
         | raea-sys-body | src/turns.rs        | 75    | a pose from a motion's SOMA turns, its twist joints set          |
         | sdk           | integrations/character/sdk/src/soma.ts | 35  | turnsPose, withTwists                                          |
-        | raea-sys-grab | tests/grab.rs       | 470   | the hands' measures, on the stand-in body                        |
-        | raea-sys-grab | tests/body.rs       | 150   | limits, the body out of solids, the hand prior                   |
-        | raea-sys-grab | tests/use.rs        | 230   | passing, sliding, wind-up, a turned body, keeping out of solids  |
+        | raea-sys-body | tests/grab.rs       | 470   | the hands' measures, on the stand-in body                        |
+        | raea-sys-body | tests/grab_body.rs  | 150   | limits, the body out of solids, the hand prior                   |
+        | raea-sys-body | tests/grab_use.rs   | 230   | passing, sliding, wind-up, a turned body, keeping out of solids  |
         | sdk           | integrations/character/sdk/src/take.ts | 190 | take(), fitPose(), handShape(): the calls made, typed          |
 
     @done
@@ -125,7 +125,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
     @done
     Scenario: HG5. A character in a scene takes a thing
       # 11-14, built: raea/character's `take(skel, base, spec, t)` (integrations/character/sdk/src/take.ts) makes the native call
-      # character.take (engine/runtime/calls), which is integrations/character/crates/grab's `take_json`; the answer is the pose for <Character>
+      # character.take (engine/runtime/calls), which is integrations/character/crates/body's `grab::take_json`; the answer is the pose for <Character>
       # and the thing's place. Asked as JSON it is the same frame as asked in Rust (a test). Rendered on teal, the
       # Character SDK project's drawn character, 1.70 m (the sheet3d project's compositions/take.tsx, out/take.mp4;
       # first on a 1.81 m MakeHuman person, the same code): a box taken off a table with both hands and thrown, a

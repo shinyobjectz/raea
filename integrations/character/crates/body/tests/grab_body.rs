@@ -3,7 +3,7 @@
 
 use glam::{Quat, Vec3};
 use raea_sys_body::*;
-use raea_sys_grab::*;
+use raea_sys_body::grab::*;
 
 #[test]
 fn a_take_keeps_both_arms_inside_their_ranges() {

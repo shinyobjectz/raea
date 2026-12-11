@@ -82,7 +82,6 @@ members = [
     "engine/systems/frame",
     "engine/systems/engine-shaders",
     "integrations/character/crates/body",
-    "integrations/character/crates/grab",
     "engine/systems/layers",
     "engine/systems/splat",
     "engine/systems/sprite",

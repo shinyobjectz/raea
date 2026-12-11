@@ -23,7 +23,7 @@ raea-core-scene = { path = "../../core/scene" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
 raea-io-net = { path = "../../io/net" }
 raea-sys-mix = { path = "../../systems/mix" }
-raea-sys-grab = { path = "../../../integrations/character/crates/grab" }
+raea-sys-body = { path = "../../../integrations/character/crates/body" }
 # the page's faces (fonts), and the canvas's replay, its text shaping and its read-back (canvas)
 raea-sys-page = { path = "../../systems/page" }
 raea-sys-ml = { path = "../../systems/ml", optional = true }

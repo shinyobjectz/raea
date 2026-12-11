@@ -175,12 +175,12 @@ pub fn call(name: &str, v: &Value) -> R<Value> {
             n if n.starts_with("ecs.") => ecs::call(n, v),
             // placement by relations (raea_core_shape::place)
             "place.solve" => raea_core_shape::place::solve_json(v),
-            // a frame of a character taking a thing (raea-sys-grab, integrations/character/specs/hands.feature HG5)
-            "character.take" => raea_sys_grab::take_json(v),
-            "character.fit" => raea_sys_grab::fit_json(v),
-            "character.hand" => raea_sys_grab::hand_json(v),
-            "character.turns" => raea_sys_grab::turns_json(v),
-            "character.twists" => raea_sys_grab::twists_json(v),
+            // a frame of a character taking a thing (raea-sys-body's grab, integrations/character/specs/hands.feature HG5)
+            "character.take" => raea_sys_body::grab::take_json(v),
+            "character.fit" => raea_sys_body::grab::fit_json(v),
+            "character.hand" => raea_sys_body::grab::hand_json(v),
+            "character.turns" => raea_sys_body::grab::turns_json(v),
+            "character.twists" => raea_sys_body::grab::twists_json(v),
             "fonts.families" => Ok(families().into()),
             "fonts.google" => {
                 let family = s(v, "family")?;
@@ -230,11 +230,11 @@ pub fn register() {
             ("section.op", "{ fn: \"make\" | \"circle\" | \"square\" | \"hull_points\" | \"union\" | \"minus\" | \"intersect\" | \"hull\" | \"minkowski\" | \"offset\" | \"simplify\" | \"translate\" | \"rotate\" | \"scale\" | \"mirror\" | \"decompose\"; polygons?: [number, number][][]; others?: [number, number][][][]; args?: number[] }", &format!("{SECTION} | {SECTION}[]"), "a 2D cross-section made, combined, offset or moved (Manifold's CrossSection), held by value"),
             ("solid.free", "{ id: number }", "null", "drop a solid"),
             ("place.solve", "{ objects: { id: string; size: [number, number, number]; at?: [number, number, number]; yaw?: number; fixed?: boolean }[]; rules: Record<string, string | number>[]; room?: { min: [number, number]; max: [number, number] } }", "{ objects: { id: string; at: [number, number, number]; yaw: number; size: [number, number, number] }[]; found: { part: string; check: string; level: string; says: string }[]; errors: number }", "boxes placed by relations (on, against, beside, near, apart, facing, align, clear), what can't hold found"),
-            ("character.take", raea_sys_grab::TAKE_ARGS, raea_sys_grab::TAKE_ANSWER, "a frame of a character taking a thing with its hands (reach, grab, lift, carry, put down or throw): the pose to draw and where the thing is, with how far a wrist missed (metres) and how far the body was turned from its own motion (degrees)"),
-            ("character.fit", raea_sys_grab::FIT_ARGS, raea_sys_grab::FIT_ANSWER, "a pose fitted to points of the body seen somewhere (joints or marks on them, from a capture, a tracker or another rig), and their root-mean-square miss, metres"),
-            ("character.hand", raea_sys_grab::HAND_ARGS, raea_sys_grab::HAND_ANSWER, "a hand shaped by a few numbers of a model of real hand poses (none: the average relaxed hand; the first opens it, positive, and closes it), on a pose; and that hand read back: its numbers and how odd it is (0: the average hand)"),
-            ("character.turns", raea_sys_grab::TURNS_ARGS, raea_sys_grab::TURNS_ANSWER, "a SOMA body's pose from a motion given as turns (each named joint's world turn from SOMA's T-pose, as Kimodo writes them, and where the hips are), with the body's twist joints set"),
-            ("character.twists", raea_sys_grab::TWISTS_ARGS, raea_sys_grab::TURNS_ANSWER, "a SOMA body's pose with its twist joints set from its limbs' turns: for a pose from a clip or a solver, which turn the named joints only"),
+            ("character.take", raea_sys_body::grab::TAKE_ARGS, raea_sys_body::grab::TAKE_ANSWER, "a frame of a character taking a thing with its hands (reach, grab, lift, carry, put down or throw): the pose to draw and where the thing is, with how far a wrist missed (metres) and how far the body was turned from its own motion (degrees)"),
+            ("character.fit", raea_sys_body::grab::FIT_ARGS, raea_sys_body::grab::FIT_ANSWER, "a pose fitted to points of the body seen somewhere (joints or marks on them, from a capture, a tracker or another rig), and their root-mean-square miss, metres"),
+            ("character.hand", raea_sys_body::grab::HAND_ARGS, raea_sys_body::grab::HAND_ANSWER, "a hand shaped by a few numbers of a model of real hand poses (none: the average relaxed hand; the first opens it, positive, and closes it), on a pose; and that hand read back: its numbers and how odd it is (0: the average hand)"),
+            ("character.turns", raea_sys_body::grab::TURNS_ARGS, raea_sys_body::grab::TURNS_ANSWER, "a SOMA body's pose from a motion given as turns (each named joint's world turn from SOMA's T-pose, as Kimodo writes them, and where the hips are), with the body's twist joints set"),
+            ("character.twists", raea_sys_body::grab::TWISTS_ARGS, raea_sys_body::grab::TURNS_ANSWER, "a SOMA body's pose with its twist joints set from its limbs' turns: for a pose from a clip or a solver, which turn the named joints only"),
             ("fonts.families", "{}", "string[]", "the system's font families by name, sorted, as fontique (bevy_text's FontCx) lists them"),
             ("fonts.google", "{ family: string }", "{ family: string }", "a Google Fonts family the page loads (its Latin faces, every weight and style, fetched once through raea's URL cache), as a stylesheet link loads it in Chrome (raea/text loadFont)"),
             ("fonts.atlases", "{ font: string; size: number; text: string }", "{ width: number; height: number; src: string }[]", "bevy_text's glyph atlases for a text in a font file at a size px, each page a PNG data: URL, as Bevy's FontAtlasSet holds them"),

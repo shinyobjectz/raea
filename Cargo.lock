@@ -14443,7 +14443,6 @@ version = "0.1.0"
 dependencies = [
  "glam 0.33.12",
  "raea-sys-body",
- "raea-sys-grab",
 ]
 
 [[package]]
@@ -14961,7 +14960,7 @@ dependencies = [
  "raea-runtime-plugins",
  "raea-runtime-wear",
  "raea-sys-bake",
- "raea-sys-grab",
+ "raea-sys-body",
  "raea-sys-mix",
  "raea-sys-ml",
  "raea-sys-page",
@@ -15590,15 +15589,6 @@ dependencies = [
 name = "raea-sys-glb"
 version = "0.1.0"
 dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-grab"
-version = "0.1.0"
-dependencies = [
- "glam 0.33.12",
- "raea-sys-body",
  "serde_json",
 ]
 

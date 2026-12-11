@@ -71,7 +71,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # each upper arm, forearm, thigh and shin). SOMA's files are in centimetres; raea's are in metres, Y up,
       # facing +Z. Replaces docs/skeleton.feature's game_engine rig and docs/character.md's principle 8.
       Then no new work on people names a game_engine joint
-      And the readers of the old names (integrations/character/sdk, sdk/body, integrations/character/crates/body, integrations/character/crates/grab, their tools and
+      And the readers of the old names (integrations/character/sdk, sdk/body, integrations/character/crates/body, their tools and
         tests) are moved to SOMA's names as one refactor, not through an alias layer (as SK0b did before)
       And the people built on the old rig are retired once a SOMA person renders in each scene that used one
 

@@ -10,9 +10,12 @@
 //! - `json`: character.fit, character.hand, character.turns and character.twists, asked for as JSON.
 //! - `turns`: a motion given as SOMA turns (Kimodo's) posed on the body, its twist joints set.
 //! - `prior`: SOMA-X's hand pose prior on raea's fingers: a hand's shape from a few numbers, and how odd a hand is.
+//! - `grab`: procedural arms and hands: a body reaches for a thing, takes it with one hand or two, carries it and
+//!   puts it down or throws it, as a function of time (the native calls character.take and character.fit).
 
 pub mod arm;
 pub mod fit;
+pub mod grab;
 pub mod json;
 pub mod limits;
 pub mod prior;

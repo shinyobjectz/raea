@@ -1,6 +1,6 @@
 // @raea/character/take: a character takes a thing with its hands, with no capture of the action (integrations/character/specs/hands.feature):
 // it reaches, grabs with one hand or two, lifts, carries, and puts the thing down or throws it. The engine works each
-// frame out (raea-sys-grab, the native call character.take); this asks it and hands back the pose to give
+// frame out (raea-sys-body's grab, the native call character.take); this asks it and hands back the pose to give
 // <Character> and where to draw the thing.
 //
 //   const box = { box: [0.16, 0.1, 0.12], at: [0, 1.05, 0.42] } as const;          // half sizes, metres, the body's frame

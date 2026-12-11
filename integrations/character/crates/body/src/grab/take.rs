@@ -8,15 +8,15 @@
 
 use glam::{Quat, Vec3};
 
-use raea_sys_body::arm::{ArmOptions, forearm_twist, reach};
-use crate::grip::{lie_at_grab, past_range, swivel};
-use crate::trunk::{clear, give_for, hand_points, look, of_the_arm, own_solids, room, spread_for, stoop, torso};
-use raea_sys_body::limits::clamp_turn;
-use raea_sys_body::prior::shape;
-use crate::hand::{Grip, Hold, Touch, curl};
-use raea_sys_body::rig::hand_rest;
-use raea_sys_body::rig::{Pose, Posed, Side, Skeleton};
-use raea_sys_body::shape::Thing;
+use crate::arm::{ArmOptions, forearm_twist, reach};
+use crate::grab::grip::{lie_at_grab, past_range, swivel};
+use crate::grab::trunk::{clear, give_for, hand_points, look, of_the_arm, own_solids, room, spread_for, stoop, torso};
+use crate::limits::clamp_turn;
+use crate::prior::shape;
+use crate::grab::hand::{Grip, Hold, Touch, curl};
+use crate::rig::hand_rest;
+use crate::rig::{Pose, Posed, Side, Skeleton};
+use crate::shape::Thing;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Release {
@@ -378,7 +378,7 @@ pub fn perform(skel: &Skeleton, base: &dyn Fn(f32) -> Pose, take: &Take, t: f32)
                 let (mut fitted, mut shaped) = (pose.turns.clone(), pose.turns.clone());
                 let touch = curl(skel, &mut fitted, (at, turn), hold.side, &held, 1.0);
                 if let (Some(touch), Some(())) = (touch, shape(skel, &mut shaped, hold.side, &z)) {
-                    for (n, name) in raea_sys_body::rig::FINGERS.iter().enumerate() {
+                    for (n, name) in crate::rig::FINGERS.iter().enumerate() {
                         for j in skel.finger(name, hold.side).into_iter().flatten().filter(|_| !touch.on[n]) {
                             fitted[j] = shaped[j];
                         }
@@ -473,7 +473,7 @@ pub fn perform(skel: &Skeleton, base: &dyn Fn(f32) -> Pose, take: &Take, t: f32)
     // body has it: each hand's own arm by its own part, the rest of the body by the hand most on
     let mut most = 0.0f32;
     // a joint of a side's arm or hand (its legs aren't)
-    let of_arm = |name: &str, side: Side| Side::of(name) == Some(side) && !["Leg", "Shin", "Foot", "ToeBase"].iter().any(|leg| raea_sys_body::role_of(name).starts_with(leg));
+    let of_arm = |name: &str, side: Side| Side::of(name) == Some(side) && !["Leg", "Shin", "Foot", "ToeBase"].iter().any(|leg| crate::role_of(name).starts_with(leg));
     let sides: Vec<Side> = holds.iter().map(|h| h.0.hold.side).collect();
     for (&(part, _, away, ..), side) in holds.iter().zip(&sides) {
         let w = smooth(span(t, part.start, part.start + 0.15)) * (1.0 - smooth(span(away, 0.45, 1.0)));

@@ -8,5 +8,4 @@ description = "What a character's hands and body really do in a take (integratio
 
 [dependencies]
 raea-sys-body = { path = "../../crates/body" }
-raea-sys-grab = { path = "../../crates/grab" }
 glam = "0.33"

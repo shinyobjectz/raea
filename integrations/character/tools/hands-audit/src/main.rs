@@ -5,7 +5,7 @@
 
 use glam::{Quat, Vec3};
 use raea_sys_body::*;
-use raea_sys_grab::*;
+use raea_sys_body::grab::*;
 
 /// one take's worst numbers
 #[derive(Default)]

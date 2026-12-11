@@ -6,8 +6,8 @@
 
 use glam::{Mat3, Quat, Vec3};
 
-use raea_sys_body::rig::{Side, Skeleton, hand_rest};
-use raea_sys_body::shape::{Solid, Thing};
+use crate::rig::{Side, Skeleton, hand_rest};
+use crate::shape::{Solid, Thing};
 
 /// where one hand holds a thing, in the thing's own frame
 #[derive(Clone, Copy, Debug)]
@@ -139,7 +139,7 @@ pub fn curl(skel: &Skeleton, turns: &mut [Quat], wrist: (Vec3, Quat), s: Side, t
     let hand = skel.arm(s)?[2];
     let rest = hand_rest(skel, s)?;
     let mut touch = Touch::default();
-    for (n, name) in raea_sys_body::rig::FINGERS.iter().enumerate() {
+    for (n, name) in crate::rig::FINGERS.iter().enumerate() {
         let js = skel.finger(name, s)?;
         let (thumb, thick) = (n == 0, if n == 0 { 0.010 } else { 0.008 });
         // the axis each joint bends about, at rest: the one that carries its bone toward the palm's side (the thumb's,

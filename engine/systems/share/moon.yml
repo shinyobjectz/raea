@@ -1,4 +1,0 @@
-id: "raea-sys-share"
-language: "rust"
-layer: "library"
-tags: [systems]

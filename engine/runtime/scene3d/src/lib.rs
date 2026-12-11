@@ -62,7 +62,21 @@ mod shaded;
 pub use shaded::*;
 mod instance;
 pub use instance::*;
-pub use raea_sys_share::*;
+/// an <Instances>' copies: a mesh's or a model's parts at each placement, sharing their material handles
+pub mod copies;
+/// equal parts share one mesh and material, let go once no part holds them
+pub mod share;
+pub use share::*;
+/// a field of grass made in tiles by distance (<Grass>)
+pub mod grass;
+/// text in the 3D world (<RichText>): each glyph a lit, shaded entity
+pub mod text3d;
+/// baked simulations played back by the frame (<MeshSequence>, <Goo>) and glitches on any mesh
+pub mod meshseq;
+/// matchmove's engine side: footage behind the 3D, its lens undone, a camera on a window of a larger view
+pub mod matchmove;
+/// a part held where a hand has it while it is dragged, where a part stands, and wireframe
+pub mod hold;
 pub use raea_sys_material::clay;
 
 /// A model row's glTF: loaded by the asset server, then its scene spawned under the row's entity and its clip set up.

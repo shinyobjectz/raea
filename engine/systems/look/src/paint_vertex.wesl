@@ -64,7 +64,7 @@ var<uniform> paint: Paint;
 // bent downwind by how high it stands (by the square of its height over twice `foliage height`, so the root stays
 // put), in gusts that travel across the field with the wind and a quicker flutter of its own. The prepass (depth,
 // normals, shadows) bends it the same, so the outlines and cast shadows move with the grass. A mesh with a second UV
-// set gives each vertex's height above its own root there (`above`, m; raea-sys-grass's fields on a hill), measured
+// set gives each vertex's height above its own root there (`above`, m; raea_runtime_scene3d::grass's fields on a hill), measured
 // from the ground at `ground y` otherwise (-1).
 fn wind(p: vec3<f32>, above: f32) -> vec3<f32> {
     let strength = paint.k7.x;

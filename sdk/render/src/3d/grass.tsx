@@ -1,4 +1,4 @@
-// <Grass>: a field of stylized grass the engine makes itself (raea-sys-grass) from a few functions of the ground,
+// <Grass>: a field of stylized grass the engine makes itself (raea_runtime_scene3d::grass) from a few functions of the ground,
 // sampled once into grids, instead of a placement per clump: clumps of tapered, leaning blades, root to tip in their
 // patch's greens with a warm highlight on each tip, their normals the ground's. The field is cut into tiles, each as
 // detailed as its distance from the camera asks, so a frame draws what it can show and a phone keeps up. Under a paint

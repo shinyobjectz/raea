@@ -191,7 +191,7 @@ impl Engine {
                 let backend = raea_io_media::backend(&media_backend())?;
                 app.insert_non_send(Media { backend, decoders: HashMap::new(), dir: dir.to_path_buf() });
         }
-        raea_sys_hold::install(&mut app, live); // a part held by a hand, and wireframe (docs/scene-feed.feature SF4c, SF3e)
+        raea_runtime_scene3d::hold::install(&mut app, live); // a part held by a hand, and wireframe (docs/scene-feed.feature SF4c, SF3e)
         if super::stat("RAEA_MEM_MARKS") {
             raea_sys_memtally::install(&mut app); // RM0: each world's assets after a mark
         }

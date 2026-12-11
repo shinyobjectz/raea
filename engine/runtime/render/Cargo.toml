@@ -12,8 +12,6 @@ dunce = "1"
 raea-sys-frame = { path = "../../systems/frame" }
 # the engine's shaders read from files as an Engine opens, and their constants set from TypeScript (NB5b, NB1a)
 raea-sys-engine-shaders = { path = "../../systems/engine-shaders" }
-# a part held where a hand has it, and wireframe (the app's scene inspector)
-raea-sys-hold = { path = "../../systems/hold" }
 # the passes, each a crate of its own (engine/systems/)
 raea-sys-splat = { path = "../../systems/splat" }
 raea-sys-sprite = { path = "../../systems/sprite" }
@@ -26,17 +24,15 @@ raea-core-program = { path = "../../core/program" }
 # procedural surfaces on a mesh row (`proc`)
 raea-sys-procmat = { path = "../../systems/procmat" }
 raea-core-shape = { path = "../../core/shape" }
-# text in the 3D world (<RichText>): each glyph a lit, shaded entity
-raea-sys-text3d = { path = "../../systems/text3d" }
 raea-runtime-gpuframe = { path = "../gpuframe", optional = true }
+# the 3D kinds drawn with Bevy: meshes, lights, the camera, models, grass, text in 3D, mesh sequences, matchmove's
+# plates, and a part held where a hand has it, with wireframe (the app's scene inspector)
 raea-runtime-scene3d = { path = "../scene3d" }
 raea-runtime-plugins = { path = "../plugins" }
 raea-sys-screen = { path = "../../systems/screen" }
-raea-sys-matchmove = { path = "../../systems/matchmove" }
 raea-sys-grid = { path = "../../systems/grid" }
 # the view a camera on the Engine's target draws: the frame above its tag row, or a page's box (#130)
 raea-sys-viewbox = { path = "../../systems/viewbox" }
-raea-sys-meshseq = { path = "../../systems/meshseq" }
 raea-sys-environment = { path = "../../systems/environment" }
 raea-sys-look = { path = "../../systems/look" }
 raea-sys-compose = { path = "../../systems/compose" }
@@ -50,8 +46,6 @@ raea-sys-shader = { path = "../../systems/shader" }
 raea-sys-three-shader = { path = "../../systems/three-shader" }
 raea-sys-post = { path = "../../systems/post" }
 raea-sys-fog = { path = "../../systems/fog" }
-# a field of grass made in tiles by distance (<Grass>)
-raea-sys-grass = { path = "../../systems/grass" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 # the direct render's views, the 2D rows, clips' masks and the paint device (engine/runtime/view)
 raea-runtime-view = { path = "../view", optional = true }
@@ -72,7 +66,7 @@ raea-render-raytrace = { path = "raytrace", optional = true }
 # native: everything that only exists to render on the machine itself (clips' decoders, the GPU frame path and its
 # traces, the direct views, and Bevy's built-in font, JPEG, SMAA's and area lights' tables and gamepads, which a
 # page's download goes without); without it raea-render is the program format and the 3D engine, which is what a browser build needs (docs/web-export.md, milestone 1)
-native = ["bevy/default_font", "bevy/jpeg", "bevy/smaa_luts", "bevy/area_light_luts", "bevy/bevy_gilrs", "dep:raea-sys-page", "bevy/experimental_pbr_pcss", "raea-runtime-scene3d/pcss", "dep:raea-runtime-gpuframe", "dep:raea-runtime-view", "raea-sys-matchmove/native", "raea-sys-frame/native", "raea-sys-splat/native", "raea-sys-material/native", "raea-sys-text3d/native", "dep:raea-io-media", "dep:raea-gpu-device", "dep:raea-io-trace"]
+native = ["bevy/default_font", "bevy/jpeg", "bevy/smaa_luts", "bevy/area_light_luts", "bevy/bevy_gilrs", "dep:raea-sys-page", "bevy/experimental_pbr_pcss", "raea-runtime-scene3d/pcss", "dep:raea-runtime-gpuframe", "dep:raea-runtime-view", "raea-runtime-scene3d/native", "raea-sys-frame/native", "raea-sys-splat/native", "raea-sys-material/native", "dep:raea-io-media", "dep:raea-gpu-device", "dep:raea-io-trace"]
 # web: the 3D engine on WebGPU in a browser (wasm32-unknown-unknown, without native)
 web = ["bevy/webgpu"]
 # AV1 (dav1d decode, rav1e encode) as a media backend: on by default; an exported game's player goes without it

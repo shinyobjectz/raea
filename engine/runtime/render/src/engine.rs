@@ -51,15 +51,15 @@ use raea_sys_environment as environment;
 use raea_runtime_scene3d as scene3d;
 use raea_sys_look::look;
 use raea_sys_fog::fire;
-// text in the 3D world, a glyph an entity (raea-sys-text3d)
-use raea_sys_text3d as text3d;
+// text in the 3D world, a glyph an entity (raea_runtime_scene3d::text3d)
+use raea_runtime_scene3d::text3d as text3d;
 // Gaussian splats (raea-sys-splat)
 use raea_sys_splat as splat;
 // 2D over the 3D, <Sprite> and <Shape2D> (raea-sys-sprite)
 use raea_sys_sprite as sprite2d;
 use raea_sys_grid as grid;
 // footage behind the 3D and a camera's window on a larger view (<Matchmove>)
-use raea_sys_matchmove as matchmove;
+use raea_runtime_scene3d::matchmove as matchmove;
 use raea_sys_material::decal;
 use raea_sys_screen as screen;
 // the Engine's screens
@@ -70,7 +70,7 @@ mod samples;
 use raea_sys_material::shadow_only;
 use raea_sys_material::shadow_catch;
 // baked simulations played back by the frame (<MeshSequence>, <Goo>) and glitches on any part (physics.tsx)
-use raea_sys_meshseq as meshseq;
+use raea_runtime_scene3d::meshseq as meshseq;
 // toon (cel) surfaces and their ink outlines (<MeshToonMaterial>)
 use raea_sys_toon as toon;
 use raea_sys_shader as shader_ext;

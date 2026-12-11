@@ -185,7 +185,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | far away   | what has no depth worth building: a panorama or splat behind                      | <Environment>, <Splat> (raea make splat)        |
         | light      | the sun's and sky's direction and colour, then exposure                           | the picture's shading; engine/systems/light-meter |
         | contact    | nothing floats, sinks or clips                                                    | `raea scene lint`                          |
-      And what can be made procedurally is: terrain, rocks and trees by engine/core/shape/src/grow, grass by engine/systems/grass, floors and
+      And what can be made procedurally is: terrain, rocks and trees by engine/core/shape/src/grow, grass by engine/runtime/scene3d/src/grass, floors and
         walls by engine/systems/procmat, the picture giving their settings rather than their meshes
 
   Rule: Where procedural tools, neural networks and measurement belong

@@ -6,7 +6,7 @@ Feature: raea/foliage, plants grown from their species and drawn through the yea
   so a plant is grown once and the year is drawn over it: leaves come, colour and fall, flowers open, snow lies on
   the branches, all from uniforms, nothing grown again per season.
 
-  raea's plants so far are a stylized meadow (engine/systems/grass, <Grass>), a field-made tree (raea/render grow.tree, an SDF
+  raea's plants so far are a stylized meadow (engine/runtime/scene3d/src/grass, <Grass>), a field-made tree (raea/render grow.tree, an SDF
   solid with no leaves) and props placed round a room (raea/room plants.tsx). None knows a species, a leaf or a
   season. The method here is the literature's:
     - Trees grow by space colonization (Runions, Lane and Prusinkiewicz, "Modeling Trees with a Space Colonization

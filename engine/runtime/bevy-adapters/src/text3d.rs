@@ -29,7 +29,7 @@ impl Default for Label3d {
 }
 
 pub(crate) fn install(app: &mut App) {
-    // raea's own text (raea-sys-text3d) may have added it already, in the render Engine
+    // raea's own text (raea_runtime_scene3d::text3d) may have added it already, in the render Engine
     if !app.is_plugin_added::<Text3dPlugin>() {
         app.add_plugins(Text3dPlugin::default());
     }

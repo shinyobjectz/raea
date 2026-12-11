@@ -1,4 +1,4 @@
-//! Text in the 3D world (<RichText> in raea/3d, raea-sys-text3d; docs/ts-native.feature P19): every glyph a Bevy entity of its
+//! Text in the 3D world (<RichText> in raea/3d, raea_runtime_scene3d::text3d; docs/ts-native.feature P19): every glyph a Bevy entity of its
 //! own, drawn by bevy_rich_text3d (a mesh of the glyph's quad over the plugin's glyph atlas) with a StandardMaterial of
 //! its own, so it is lit, shaded, occluded and casts a letter-shaped shadow like any mesh, and moves, turns, scales,
 //! recolours and fades on its own from its row.

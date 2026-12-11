@@ -14811,14 +14811,10 @@ dependencies = [
  "raea-sys-environment",
  "raea-sys-fog",
  "raea-sys-frame",
- "raea-sys-grass",
  "raea-sys-grid",
- "raea-sys-hold",
  "raea-sys-look",
- "raea-sys-matchmove",
  "raea-sys-material",
  "raea-sys-memtally",
- "raea-sys-meshseq",
  "raea-sys-page",
  "raea-sys-post",
  "raea-sys-procmat",
@@ -14826,7 +14822,6 @@ dependencies = [
  "raea-sys-shader",
  "raea-sys-splat",
  "raea-sys-sprite",
- "raea-sys-text3d",
  "raea-sys-three-shader",
  "raea-sys-toon",
  "raea-sys-viewbox",
@@ -14850,12 +14845,10 @@ dependencies = [
  "raea-sys-frame",
  "raea-sys-framepass",
  "raea-sys-gi",
- "raea-sys-grass",
  "raea-sys-grid",
  "raea-sys-lod",
  "raea-sys-look",
  "raea-sys-material",
- "raea-sys-meshseq",
  "raea-sys-parity",
  "raea-sys-phase",
  "raea-sys-post",
@@ -14867,7 +14860,6 @@ dependencies = [
  "raea-sys-shader",
  "raea-sys-splat",
  "raea-sys-sprite",
- "raea-sys-text3d",
  "raea-sys-three-shader",
  "raea-sys-toon",
  "raea-sys-volume",
@@ -15127,9 +15119,9 @@ dependencies = [
  "raea-runtime-page",
  "raea-runtime-react",
  "raea-runtime-scene",
+ "raea-runtime-scene3d",
  "raea-runtime-sound",
  "raea-sys-frame",
- "raea-sys-hold",
  "raea-sys-mix",
  "serde_json",
  "twox-hash",
@@ -15233,11 +15225,14 @@ name = "raea-runtime-scene3d"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bevy_rich_text3d",
+ "cosmic-text",
+ "raea-core-fonts",
  "raea-core-program",
+ "raea-io-assets",
  "raea-io-trace",
  "raea-runtime-plugins",
  "raea-sys-compute",
- "raea-sys-copies",
  "raea-sys-fog",
  "raea-sys-fog-half",
  "raea-sys-frame",
@@ -15247,7 +15242,6 @@ dependencies = [
  "raea-sys-post",
  "raea-sys-sampler",
  "raea-sys-shader",
- "raea-sys-share",
  "raea-sys-toon",
  "serde_json",
 ]
@@ -15476,15 +15470,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-copies"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-sys-material",
- "raea-sys-shader",
-]
-
-[[package]]
 name = "raea-sys-engine-shaders"
 version = "0.1.0"
 dependencies = [
@@ -15704,30 +15689,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-grass"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-sys-frame",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-grid"
 version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-core-program",
  "raea-sys-fog",
- "raea-sys-frame",
-]
-
-[[package]]
-name = "raea-sys-hold"
-version = "0.1.0"
-dependencies = [
- "bevy",
  "raea-sys-frame",
 ]
 
@@ -15856,15 +15823,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-matchmove"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-sys-frame",
-]
-
-[[package]]
 name = "raea-sys-material"
 version = "0.1.0"
 dependencies = [
@@ -15902,17 +15860,6 @@ dependencies = [
  "bevy",
  "raea-core-shape",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-meshseq"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-io-assets",
- "raea-sys-frame",
- "raea-sys-material",
 ]
 
 [[package]]
@@ -16090,13 +16037,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-share"
-version = "0.1.0"
-dependencies = [
- "bevy",
-]
-
-[[package]]
 name = "raea-sys-speech"
 version = "0.1.0"
 dependencies = [
@@ -16130,19 +16070,6 @@ dependencies = [
  "raea-sys-mesh",
  "raea-sys-sampler",
  "raea-sys-shader",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-text3d"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "bevy_rich_text3d",
- "cosmic-text",
- "raea-core-fonts",
- "raea-core-program",
- "raea-sys-frame",
  "serde_json",
 ]
 

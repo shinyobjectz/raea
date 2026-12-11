@@ -356,7 +356,7 @@ fn traceable(src: &Mesh, mapped: bool) -> Option<Traceable> {
     if src.primitive_topology() != PrimitiveTopology::TriangleList {
         return None;
     }
-    // a mesh whose data went to the GPU alone (RenderAssetUsages::RENDER_WORLD, as raea-sys-grass makes its blades) can't
+    // a mesh whose data went to the GPU alone (RenderAssetUsages::RENDER_WORLD, as raea_runtime_scene3d::grass makes its blades) can't
     // be read here: Bevy's plain accessors panic on it, so it's read with the try_ ones and left untraced. It still
     // draws into the G-buffer, lit by Solari; it just isn't in the traced scene
     let ids: Vec<_> = src.try_attributes().ok()?.map(|(a, _)| a.id).collect();
@@ -460,7 +460,7 @@ mod tests {
 
     #[test]
     fn a_mesh_on_the_gpu_alone_is_left_untraced_not_a_panic() {
-        // raea-sys-grass's blades: RENDER_WORLD only, their data taken when Bevy extracts them (RR0's film panicked on them)
+        // raea_runtime_scene3d::grass's blades: RENDER_WORLD only, their data taken when Bevy extracts them (RR0's film panicked on them)
         let mut grass = quad(RenderAssetUsages::RENDER_WORLD);
         let _ = grass.take_gpu_data().expect("a fresh mesh's data can be taken");
         assert!(traceable(&grass, true).is_none());

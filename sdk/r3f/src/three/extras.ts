@@ -71,7 +71,7 @@ export function fire(had: THREE.Group | undefined, p: Props, seconds: number): T
 }
 
 // ---- Grass: clumps of tapered blades over the sampled ground, one instanced mesh per patch ----
-// As raea-sys-grass grows it (sdk/render/src/3d/grass.tsx): clumps placed by the density grid, each a tuft of `blades`
+// As raea_runtime_scene3d::grass grows it (sdk/render/src/3d/grass.tsx): clumps placed by the density grid, each a tuft of `blades`
 // leaning blades, root to tip in its patch's tints with a warm highlight on each tip, their normals the ground's (up,
 // tilted with the slope), so the field shades as the hill does. Detail by distance from the eye (the engine's steps:
 // every clump within 5 m, half of them in 8 blades to 14 m, a fifth in 5 blades beyond), each step a clump mesh per

@@ -221,8 +221,8 @@ pub(crate) fn spawn_3d(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], 
         "fogvolume" => scene3d::fog_volume(world, e, &t.id, vals),
         // a flame drawn as a volume (<Fire>): fire.rs
         "fire" => fire::spawn(world, e, vals),
-        // a field of grass (<Grass>): engine/systems/grass
-        "grass" => raea_sys_grass::spawn(world, e, vals)?,
+        // a field of grass (<Grass>): engine/runtime/scene3d/src/grass
+        "grass" => raea_runtime_scene3d::grass::spawn(world, e, vals)?,
         // gaussian splats (<Splat>): splat.rs
         "splat" => splat::spawn(world, e, t, inserted, dir)?,
         // a bare Bevy entity (<Entity>): placed, and given Bevy's own components by its component rows (plugins.rs)

@@ -1,4 +1,0 @@
-id: "raea-sys-meshseq"
-language: "rust"
-layer: "library"
-tags: [systems]

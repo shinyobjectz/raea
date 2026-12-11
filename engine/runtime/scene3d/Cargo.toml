@@ -15,10 +15,6 @@ raea-sys-framepass = { path = "../../systems/framepass" }
 raea-sys-compute = { path = "../../systems/compute" }
 raea-sys-sampler = { path = "../../systems/sampler" }
 raea-sys-shader = { path = "../../systems/shader" }
-# an <Instances>' copies: a mesh's or a model's parts at each placement, sharing their material handles
-raea-sys-copies = { path = "../../systems/copies" }
-# equal parts share one mesh and material, let go once no part holds them
-raea-sys-share = { path = "../../systems/share" }
 raea-sys-fog = { path = "../../systems/fog" }
 raea-sys-fog-half = { path = "../../systems/fog-half" }
 raea-sys-post = { path = "../../systems/post" }
@@ -27,8 +23,17 @@ raea-runtime-plugins = { path = "../plugins" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "jpeg", "tonemapping_luts", "ktx2", "zstd_rust", "smaa_luts", "area_light_luts", "bevy_gilrs"] }
 serde_json = "1"
+# text in the 3D world (<RichText>, text3d.rs): each glyph a lit, shaded entity, laid out by cosmic-text
+raea-core-fonts = { path = "../../core/fonts", optional = true }
+bevy_rich_text3d = { version = "=0.8.0", default-features = false, features = ["reflect"] }
+cosmic-text = { version = "0.19", default-features = false, features = ["std"] }
+# baked simulations as a mesh a frame (.rseq, raea_io_assets::meshseq)
+raea-io-assets = { path = "../../io/assets" }
 
 [features]
 # soft shadows (PCSS: a light's softShadow in raea/3d), native only: Bevy 0.20's PCSS samples depth maps with a
 # filtering sampler, which WebGPU refuses, so a browser build (raea-web) goes without and its shadows are filtered (PCF)
 pcss = ["bevy/experimental_pbr_pcss"]
+# what only renders on the machine itself: raea's bundled faces for <RichText> (engine/core/fonts; without them the
+# system's fonts), and footage plates behind matchmove's camera decoded through the frame's Media
+native = ["dep:raea-core-fonts", "raea-sys-frame/native"]

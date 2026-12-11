@@ -11,7 +11,7 @@ Feature: Stage guards: a 3D render an agent can't break
     1. A 3D part's shape and a RichText's words, size and colour are made once, when the part's row is first spawned
        (engine/runtime/render/src/engine/spawn.rs, spawn_3d). A later frame's values reach the live row (apply_rows), but only
        placement, visibility, material and pictures are applied from it (engine/runtime/scene3d sync.rs sync_meshes and
-       sync_pictures; engine/systems/text3d sync_texts).
+       sync_pictures; engine/runtime/scene3d/src/text3d.rs sync_texts).
        - kept-props.tsx: over 30 frames, a Sphere's radius, a Cuboid's half_size and a RichText's words hold their
          first frame's values. Growth by the transform's scale follows the frame, and so does a part remounted each
          frame.
@@ -67,7 +67,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | crate              | file                                    | lines | job                                                                                  |
         | (script)           | tools/frame-pure-3d.sh                  | 50    | each repro rendered as one sequence (PNGs, one process) and four frames alone (--frame N); frame N of both compared, SSIM 0.999 or more, lossless; fails naming the repro and frame |
         | raea-render (test) | engine/runtime/render/tests/diag/*.tsx          | 110   | kept-props, kept-props2 (its brand-logo picture row left out), kept-props3 moved in from the project, with what each shows |
-        | (L1)               | tools/agents/check                      | +4    | the "3d frame purity" step, when engine/core/scene, engine/runtime/scene(3d), engine/runtime/live, engine/runtime/render's engine, engine/systems/text3d or sdk/render/src/3d changes |
+        | (L1)               | tools/agents/check                      | +4    | the "3d frame purity" step, when engine/core/scene, engine/runtime/scene(3d), engine/runtime/live, engine/runtime/render's engine, engine/runtime/scene3d/src/text3d.rs or sdk/render/src/3d changes |
       Then the test fails on main today on radius, half_size, Text3D letters, RichText words, colour and size, the row
         taken over, and the atlas's cut glyph, and passes on transform scale, material colour, pictures and the reveal
       And every scenario below that the engine fixes turns one of its failures green
@@ -185,7 +185,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-io-media       | engine/io/media/src/soft/h264.rs     | +6    | openh264's samples kept in Samples                                    |
         | raea-io-media       | engine/io/media/src/av1.rs           | +4    | rav1e's packets kept in Samples                                       |
         | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +4    | the bounce fills each channel as the frames come, sized once from the frame count |
-        | raea-sys-share      | engine/systems/share/src/lib.rs      | +43   | the mesh share (moved from engine/runtime/scene3d) lets go of what no part holds |
+        | raea_runtime_scene3d::share      | engine/runtime/scene3d/src/share.rs      | +43   | the mesh share (moved from engine/runtime/scene3d) lets go of what no part holds |
         | raea_sys_faults::contact    | engine/systems/faults/src/contact/solid.rs  | +96   | Held: a shape's solid made at its part's first frame, let go after its last; occluders moved here |
         | raea_sys_faults::contact    | engine/systems/faults/src/contact/mod.rs    | 0     | the clipping check holds each part's solid over its frames only (Held), 3 lines shorter |
         | raea-app-direction  | apps/direction/src/pure.rs    | +3    | frame purity's stills skip the clipping and staging checks it never reads |
@@ -253,7 +253,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # in a temp file as they come, and the mux reads them back one at a time. The mesh share kept every shape it ever
       # made, and a part whose size changes each frame is a new shape each frame: 234,945 meshes a minute in (450 MB of
       # heap, and their GPU buffers), nearly all for shapes no part had any more; it lets go of what only it holds each
-      # time it doubles (raea-sys-share, out of engine/runtime/scene3d, which is at 2,000 lines). The bounce held the whole
+      # time it doubles (raea_runtime_scene3d::share, out of engine/runtime/scene3d, which is at 2,000 lines). The bounce held the whole
       # sound twice at its end; it fills each channel as the frames come. The film with every check on: 2.4 GB at frame
       # 1,000 (3.4 before), 3.7 GB at 13,000 (5.75), the clipping check's 5.5 GB (6.5), a 8.6 GB peak (9.5); the same
       # findings and a video of 13,175 frames with its sound. Still not met: memory grows by about 45% after the first

@@ -25,13 +25,13 @@ use raea_sys_frame::bevy_api;
 use raea_sys_grid as grid;
 use raea_sys_look::{look, paint};
 use raea_sys_material::{decal, shadow_catch, shadow_only};
-use raea_sys_meshseq as meshseq;
+use raea_runtime_scene3d::meshseq as meshseq;
 use raea_sys_post::{cut, dof, effect_stack, lens, motion_blur, outline};
 use raea_sys_screen as screen;
 use raea_sys_shader as shader_ext;
 use raea_sys_splat as splat;
 use raea_sys_sprite as sprite2d;
-use raea_sys_text3d as text3d;
+use raea_runtime_scene3d::text3d as text3d;
 use raea_sys_toon as toon;
 use raea_sys_volume as volume;
 
@@ -70,7 +70,7 @@ raea_plugin! {
     OutlinePlugin: crate::outline::install, "Ink outlines (outline.rs).";
     SteadyPlugin: raea_sys_post::steady::install, "raea's temporal filter: each frame jittered and blended with those before it (raea-sys-post steady.rs, docs/realism.feature LT12).";
     ComposePlugin: crate::compose::install, "Composition passes: each object's pass mask, read by Look, Outline, Bloom and Grade (compose.rs).";
-    Text3dPlugin: crate::text3d::install, "Text in the 3D world: bevy_rich_text3d and its faces (raea-sys-text3d).";
+    Text3dPlugin: crate::text3d::install, "Text in the 3D world: bevy_rich_text3d and its faces (raea_runtime_scene3d::text3d).";
     FirePlugin: crate::fire::install, "Flames drawn as volumes (fire.rs).";
     SplatPlugin: crate::splat::install, "Gaussian splats, sorted per frame for the scene camera (raea-sys-splat).";
     MeshSequencePlugin: crate::meshseq::install, "Mesh sequences by the frame, glitches on parts (meshseq.rs).";
@@ -83,7 +83,7 @@ raea_plugin! {
     TracedAoPlugin: raea_sys_rt::passes, "Traced passes: ambient occlusion, raealism's world probes and the sun's far shadow map (raea-sys-rt).";
     GiScreenPlugin: raea_sys_gi::install, "raealism's light on screen: each pixel's indirect diffuse from the world cache, read by the main pass (raea-sys-gi, RAEA_GI=1).";
     VolumePlugin: crate::volume::install, "Simulated smoke, clouds and contrails, raymarched (volume.rs).";
-    GrassPlugin: raea_sys_grass::install, "Fields of grass, made in tiles as detailed as the camera's distance asks (engine/systems/grass).";
+    GrassPlugin: raea_runtime_scene3d::grass::install, "Fields of grass, made in tiles as detailed as the camera's distance asks (engine/runtime/scene3d/src/grass).";
     DetailPlugin: raea_sys_lod::install, "Where each part is drawn: levels by distance or size on screen, cross-faded, draw distance and shadows left to a coarser level (raea-sys-lod, docs/realism.feature LT21).";
     ShadowOnlyPlugin: crate::shadow_only::install, "Meshes in the shadow maps only (shadow_only.rs).";
     ShadowCatchPlugin: crate::shadow_catch::install, "Surfaces that show only the shadows falling on them (shadow_catch.rs).";

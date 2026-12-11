@@ -9,7 +9,7 @@
 use super::*;
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::render::storage::ShaderBuffer;
-use raea_sys_copies::{copy_mesh, copy_scene, copy_tinted, markers, materials_of};
+use crate::copies::{copy_mesh, copy_scene, copy_tinted, markers, materials_of};
 use raea_sys_material::tint::{self, copies, stride_of, Copies, TintMaterial};
 
 /// A mesh or model entity drawn as instances: what sync_meshes moves in place of its Mesh3d.

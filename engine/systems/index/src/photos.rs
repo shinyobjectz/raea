@@ -5,13 +5,14 @@
 //! person once; the app's Info.plist says why (NSPhotoLibraryUsageDescription).
 
 use crate::Found;
-use crate::apple::{SIDE, squash, write_jpeg};
+use crate::apple::{squash, write_jpeg};
+use crate::encode::media::Rgb;
+use crate::fast::SMALL;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2_app_kit::NSImage;
-use objc2_core_foundation::{CFRetained, CGSize};
+use objc2_core_foundation::CGSize;
 use objc2_core_graphics::CGImage;
-use objc2_core_video::CVPixelBuffer;
 use objc2_foundation::{NSArray, NSDate, NSDictionary, NSString};
 use objc2_photos::{
     PHAccessLevel, PHAsset, PHAssetMediaType, PHAssetResource, PHAuthorizationStatus, PHImageContentMode, PHImageManager, PHImageRequestOptions,
@@ -84,8 +85,8 @@ pub fn list(every: usize, on: &mut dyn FnMut(Vec<Found>)) -> Result<(), String> 
     Ok(())
 }
 
-/// An asset's small copy at `SIDE` from the copies Photos keeps on this Mac, its thumbnail written to `thumb`
-pub fn picture(id: &str, thumb: Option<&Path>) -> Result<(CFRetained<CVPixelBuffer>, u32, u32), String> {
+/// An asset's small copy at `SMALL` from the copies Photos keeps on this Mac, its thumbnail written to `thumb`
+pub fn picture(id: &str, thumb: Option<&Path>) -> Result<(Rgb, u32, u32), String> {
     objc2::rc::autoreleasepool(|_| {
         let ids = NSArray::from_retained_slice(&[NSString::from_str(id)]);
         let asset = unsafe { PHAsset::fetchAssetsWithLocalIdentifiers_options(&ids, None).firstObject() }.ok_or("no longer in Photos")?;
@@ -102,7 +103,7 @@ pub fn picture(id: &str, thumb: Option<&Path>) -> Result<(CFRetained<CVPixelBuff
         let take = RcBlock::new(move |img: *mut NSImage, _: *mut NSDictionary| {
             *slot.borrow_mut() = unsafe { Retained::retain(img) };
         });
-        let side = CGSize::new(SIDE as f64, SIDE as f64);
+        let side = CGSize::new(SMALL as f64, SMALL as f64);
         unsafe { PHImageManager::defaultManager().requestImageForAsset_targetSize_contentMode_options_resultHandler(&asset, side, PHImageContentMode::AspectFill, Some(&o), &take) };
         let img = got.borrow_mut().take().ok_or("Photos has no small copy of it on this Mac")?;
         let cg = unsafe { img.CGImageForProposedRect_context_hints(std::ptr::null_mut(), None, None) }.ok_or("no picture in Photos' copy")?;

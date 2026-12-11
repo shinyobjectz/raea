@@ -1,15 +1,15 @@
 //! `raea index` (docs/index.feature IX13): the fast pass from a terminal, and the server the feed keeps open.
 
+use crate::encode::{models, siglip};
 use crate::search::{self, Rows};
 use crate::store::{MODEL, Store};
-use crate::text::Text;
 use anyhow::{Result, anyhow};
 use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-pub const USAGE: &str = "raea index add FOLDER|photos:... [--json] | raea index search WORDS... [--k N] [--source ID|FOLDER] [--json] | raea index status [--json] | raea index remove ID|FOLDER | raea index serve   [--home DIR]   (every picture and video on a folder, a drive or Apple Photos (photos:) made searchable by words on this Mac, fast: add lists it and embeds each picture's small copy with SigLIP 2 on the Neural Engine, a counter as it goes, JSON lines with --json; search gives the best for the words; status lists the sources and what each holds; remove takes one out; serve keeps the index open for the raea app, one JSON ask a line on stdin; the index lives in ~/.raea/library/fast, or --home / RAEA_INDEX_HOME)";
+pub const USAGE: &str = "raea index add FOLDER|photos:... [--json] | raea index search WORDS... [--k N] [--source ID|FOLDER] [--json] | raea index status [--json] | raea index remove ID|FOLDER | raea index serve   [--home DIR]   (every picture and video on a folder, a drive or Apple Photos (photos:) made searchable by words, fast: add lists it and embeds each picture's small copy with SigLIP 2, a counter as it goes, JSON lines with --json; search gives the best for the words; status lists the sources and what each holds; remove takes one out; serve keeps the index open for the raea app, one JSON ask a line on stdin; the index lives in ~/.raea/library/fast, or --home / RAEA_INDEX_HOME, and also keeps the rows of every file a fingerprint reads whole)";
 
 /// The exit code: 0, or 1 with the reason said
 pub fn cli(args: &[String]) -> i32 {
@@ -79,33 +79,23 @@ fn add(f: &Flags, home: &std::path::Path) -> Result<()> {
             }
         }
     };
-    #[cfg(target_vendor = "apple")]
-    let mut model: Option<crate::apple::Model> = None;
+    let mut vision: Option<siglip::Vision> = None;
     for path in &f.rest {
         let root = crate::root_of(path)?;
         let l = crate::list_root(&mut store, &root, &mut |p| say(p))?;
-        #[cfg(target_vendor = "apple")]
-        {
-            if model.is_none() {
-                let pkg = crate::image_package();
-                model = Some(crate::apple::Model::load(&pkg).map_err(|e| anyhow!("SigLIP 2's picture model ({e})"))?);
-            }
-            let stop = Arc::new(AtomicBool::new(false));
-            let p = crate::embed_pictures(&mut store, model.as_ref().expect("loaded"), &l.source, &stop, &mut |p| say(p))?;
-            if tty {
-                eprint!("\r\x1b[2K");
-            }
-            if !f.json {
-                println!("{}: {} found ({} new), {} searchable, {} failed; {:.0} a second over {:.1} s", root.display(), l.found, l.added, p.done, p.failed, p.per_sec, p.seconds);
-                if l.cloud > 0 {
-                    println!("  {} only in the cloud (not iCloud), left out: reading them would download each original", l.cloud);
-                }
-            }
+        if vision.is_none() {
+            vision = Some(crate::fast::vision().map_err(|e| anyhow!("SigLIP 2's picture model ({e:#})"))?);
         }
-        #[cfg(not(target_vendor = "apple"))]
-        {
-            let _ = (&l, Arc::new(AtomicBool::new(false)));
-            anyhow::bail!("listed {} in {}; embedding runs on a Mac for now", l.found, root.display());
+        let stop = Arc::new(AtomicBool::new(false));
+        let p = crate::fast::embed_pictures(&mut store, vision.as_mut().expect("loaded"), &l.source, &stop, &mut |p| say(p))?;
+        if tty {
+            eprint!("\r\x1b[2K");
+        }
+        if !f.json {
+            println!("{}: {} found ({} new), {} searchable, {} failed; {:.0} a second over {:.1} s", root.display(), l.found, l.added, p.done, p.failed, p.per_sec, p.seconds);
+            if l.cloud > 0 {
+                println!("  {} only in the cloud (not iCloud), left out: reading them would download each original", l.cloud);
+            }
         }
     }
     Ok(())
@@ -124,9 +114,9 @@ fn find(f: &Flags, home: &std::path::Path) -> Result<()> {
         }
         None => None,
     };
-    let mut text = Text::load(&crate::siglip_dir())?;
+    let mut text = siglip::Text::load(&models::siglip()?)?;
     let rows = Rows::load(&store, MODEL)?;
-    let q = text.embed(&words)?;
+    let q = text.embed(&[words])?;
     let hits = search::search(&store, &rows, &q, f.k, source.as_deref())?;
     if f.json {
         println!("{}", serde_json::to_string(&hits)?);

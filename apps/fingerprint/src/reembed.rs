@@ -6,7 +6,7 @@
 
 use crate::words;
 use anyhow::{Result, anyhow};
-use raea_sys_columns::{Encoders, media};
+use raea_sys_index::{Encoders, media};
 use raea_sys_fingerprint::evidence::features;
 use raea_sys_fingerprint::folder::Folder;
 use raea_sys_fingerprint::taxonomy::Fingerprint;

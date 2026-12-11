@@ -14,9 +14,9 @@ use crate::taxonomy::{Fingerprint, to_ts};
 use crate::train::Trained;
 use crate::words::Words;
 use anyhow::{Context, Result, anyhow, bail};
-use raea_sys_columns::cache::{f16s, f32s};
-use raea_sys_columns::window::Modality;
-use raea_sys_columns::{CLAP, SIG, TEXT};
+use raea_sys_index::store::{f16s, f32s};
+use crate::window::Modality;
+use raea_sys_index::{CLAP, SIG, TEXT};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ pub type Eval = fn(&Path) -> Result<String, String>;
 
 /// Where a person's fingerprints live: $RAEA_FINGERPRINTS, else ~/.raea/fingerprints
 pub fn root() -> PathBuf {
-    raea_sys_columns::under("RAEA_FINGERPRINTS", ".raea/fingerprints")
+    raea_io_home::env_path("RAEA_FINGERPRINTS", ".raea/fingerprints")
 }
 
 pub struct Folder {

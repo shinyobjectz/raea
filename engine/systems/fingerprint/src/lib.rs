@@ -1,8 +1,10 @@
-//! Fingerprint (docs/fingerprint.feature FP2-FP4, docs/fingerprint.md): a person's or a team's sense of good work as
-//! a taxonomy of axes, each with a small head over the frozen encoders' columns (raea-sys-columns), trained on the
-//! device in milliseconds from evidence rows, and gated until it has earned it. Scoring a piece with one, and the
-//! tools around it, are raea-sys-fingerprint-use.
+//! Fingerprint (docs/fingerprint.feature FP2-FP14, docs/fingerprint.md): a person's or a team's sense of good work as
+//! a taxonomy of axes, each with a small head over the index's rows of a file (raea-sys-index reads it once with the
+//! frozen encoders and keeps the rows), trained on the device in milliseconds from evidence rows, and gated until it
+//! has earned it; and a piece scored with one, and the tools around that.
 //!
+//! - window.rs: a span's features from a file's rows, one modality an axis (FP0b)
+//! - damage.rs: known defects put into real work, labels by construction (FP4a, FP4b)
 //! - taxonomy.rs: the axes and raea's base taxonomy (FP2b)
 //! - folder.rs: the fingerprint's folder (FP2a)
 //! - evidence.rs: the rows (FP2c)
@@ -11,15 +13,39 @@
 //! - inherit.rs: a fingerprint that extends another, its evidence and axes (FP14b)
 //! - pairs.rs: Bradley-Terry fits on picks, hand edits and version pairs (FP6b, FP6c)
 //! - share.rs: a project's or workspace's fingerprint, its evidence a folder a person (FP8a)
+//! - score.rs, sheet.rs: scoring a piece, its summary, timeline and sheet (FP3a, FP3c)
+//! - which.rs: which fingerprint judges a piece: its project's, its workspace's, then the person's (FP14c)
+//! - diff.rs: where two fingerprints rank the same evidence differently (FP8b)
+//! - profile.rs: ranges from work the person admires, and a piece critiqued against them (FP6e)
+//! - fixed.rs: a fix checked against the flag it claims to fix, and against the axis's disguises (FP9a)
+//! - postmortem.rs: a project looked back on, its least sure moments asked as yes/no questions (FP7a)
+//! - grow.rs: a note's mark grown into its thing and tracked over its label by EdgeTAM (FP11b)
+//! - reading.rs: a note's reading, its check, and the span and band a label takes from it (FP5b, FP11c)
+//! - patch.rs, located.rs: patch heads bootstrapped from local defects, and where in the frame and in a render's
+//!   layers a scored moment is (FP12a)
 
+pub mod damage;
+pub mod diff;
 pub mod evidence;
+pub mod fixed;
 pub mod folder;
+pub mod grow;
 pub mod head;
 pub mod inherit;
+pub mod located;
 pub mod pairs;
+pub mod patch;
+pub mod postmortem;
+pub mod profile;
+pub mod reading;
+pub mod realness;
+pub mod score;
 pub mod share;
+pub mod sheet;
 pub mod taxonomy;
 pub mod train;
+pub mod which;
+pub mod window;
 pub mod words;
 
 use anyhow::Result;
@@ -161,3 +187,5 @@ pub fn report_text(r: &serde_json::Value) -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod use_tests;

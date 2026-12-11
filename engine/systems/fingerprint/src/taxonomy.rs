@@ -4,7 +4,7 @@
 //! taxonomy is drawn from Shane's notes (docs/fingerprint.md): glitch and continuity, sound, pace, camera, cut, light
 //! and look, realism and detail, design and type. Creative directions are never axes.
 
-use raea_sys_columns::window::Modality;
+use crate::window::Modality;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

@@ -1,8 +1,8 @@
 //! `raea index serve` (docs/index.feature IX13): the index kept open for the feed, one JSON object a line each way.
 //! Each ask on stdin carries an `id` and an `op` and gets one answer with the same id on stdout; the fast pass's
-//! progress comes between them as `{"ev": ...}` lines. Indexing runs on a worker with its own connection and the
-//! Neural Engine model, searches on a searcher that keeps the text tower and the rows loaded, so a search answers
-//! while a drive is still going in.
+//! progress comes between them as `{"ev": ...}` lines. Indexing runs on a worker with its own connection and SigLIP
+//! 2's image tower, searches on a searcher that keeps the text tower and the rows loaded, so a search answers while a
+//! drive is still going in.
 //!   {"id":1,"op":"add","path":"/Volumes/Photos"}               a folder or a drive: listed, then embedded
 //!   {"id":2,"op":"search","q":"a red car","k":60,"source":ID}  `source` optional: one source's
 //!   {"id":3,"op":"similar","item":42,"k":60}                   what looks like an item
@@ -11,13 +11,15 @@
 //!   {"id":6,"op":"stop"}                                       the run going now, and the ones waiting
 //!   {"id":7,"op":"warm"}                                       the text tower loaded before the first search
 //!   {"id":8,"op":"rows","after":-1,"limit":500}                searchable rows after a row, with their vectors (IX10)
+//!   {"id":9,"op":"rows","sha":SHA,"model":KEY,"from":0,"to":2}  a file's rows by its content (IX15); `model` is the
+//!                                                              fast pass's unless named (dense.rs KEYS), the span optional
 //! A search with "vector": true also answers its query's vector (export.rs: base64 of f16), to ask raea's cloud too.
 //! Events: ready {home, model}, progress (lib.rs Progress: stage listing|embedding|done|stopped, newest item ids),
 //! error {root, message}. A thumbnail is home/thumbs/<id % 256>/<id>.jpg.
 
+use crate::encode::{models, siglip};
 use crate::search::{self, Rows};
 use crate::store::{MODEL, Store};
-use crate::text::Text;
 use anyhow::{Result, anyhow};
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
@@ -133,6 +135,14 @@ fn answer(sh: &Shared, store: &mut Store, jobs: &mpsc::Sender<PathBuf>, finds: &
             finds.send(Find::Words { id, q, k, source: s("source"), vector }).map_err(|_| anyhow!("the searcher stopped"))?;
             Ok(None)
         }
+        "rows" if ask.get("sha").is_some() => {
+            let sha = s("sha").ok_or_else(|| anyhow!("rows' sha is the file's sha256"))?;
+            let span = match (ask.get("from").and_then(Value::as_f64), ask.get("to").and_then(Value::as_f64)) {
+                (None, None) => None,
+                (a, b) => Some((a.unwrap_or(f64::MIN), b.unwrap_or(f64::MAX))),
+            };
+            Ok(Some(crate::export::rows_of(store, &sha, &s("model").unwrap_or_else(|| MODEL.into()), span)?))
+        }
         "rows" => {
             let after = ask.get("after").and_then(Value::as_i64).unwrap_or(-1);
             let limit = ask.get("limit").and_then(Value::as_u64).unwrap_or(500).clamp(1, 5000) as usize;
@@ -174,14 +184,13 @@ fn answer(sh: &Shared, store: &mut Store, jobs: &mpsc::Sender<PathBuf>, finds: &
     }
 }
 
-/// The worker: one folder at a time, listed then embedded, the Neural Engine model loaded on its first picture
+/// The worker: one folder at a time, listed then embedded, SigLIP 2's image tower loaded on its first picture
 fn work(sh: &Shared, dir: &Path, jobs: mpsc::Receiver<PathBuf>) {
     let mut store = match Store::open(dir) {
         Ok(s) => s,
         Err(e) => return sh.send(&json!({ "ev": "error", "message": format!("the index at {}: {e:#}", dir.display()) })),
     };
-    #[cfg(target_vendor = "apple")]
-    let mut model: Option<crate::apple::Model> = None;
+    let mut vision: Option<siglip::Vision> = None;
     for root in jobs {
         let r = root.to_string_lossy().into_owned();
         {
@@ -200,16 +209,11 @@ fn work(sh: &Shared, dir: &Path, jobs: mpsc::Receiver<PathBuf>) {
             if sh.stop.load(Ordering::Relaxed) {
                 return Ok(());
             }
-            #[cfg(target_vendor = "apple")]
-            {
-                if model.is_none() {
-                    model = Some(crate::apple::Model::load(&crate::image_package()).map_err(anyhow::Error::msg)?);
-                }
-                crate::embed_pictures(&mut store, model.as_ref().expect("loaded"), &l.source, &sh.stop, &mut |p| sh.progress(p))?;
-                Ok(())
+            if vision.is_none() {
+                vision = Some(crate::fast::vision()?);
             }
-            #[cfg(not(target_vendor = "apple"))]
-            anyhow::bail!("the fast pass runs on a Mac for now")
+            crate::fast::embed_pictures(&mut store, vision.as_mut().expect("loaded"), &l.source, &sh.stop, &mut |p| sh.progress(p))?;
+            Ok(())
         })();
         if let Err(e) = done {
             sh.send(&json!({ "ev": "error", "root": r, "message": format!("{e:#}") }));
@@ -224,15 +228,15 @@ fn find(sh: &Shared, dir: &Path, finds: mpsc::Receiver<Find>) {
         Ok(s) => s,
         Err(e) => return sh.send(&json!({ "ev": "error", "message": format!("the index at {}: {e:#}", dir.display()) })),
     };
-    let mut text: Option<Text> = None;
+    let mut text: Option<siglip::Text> = None;
     let mut rows = Rows::default();
     let mut seen = u64::MAX;
-    let tower = |text: &mut Option<Text>| -> Result<f64> {
+    let tower = |text: &mut Option<siglip::Text>| -> Result<f64> {
         if text.is_some() {
             return Ok(0.0);
         }
         let t = Instant::now();
-        *text = Some(Text::load(&crate::siglip_dir())?);
+        *text = Some(siglip::Text::load(&models::siglip()?)?);
         Ok(t.elapsed().as_secs_f64() * 1e3)
     };
     for f in finds {
@@ -252,7 +256,7 @@ fn find(sh: &Shared, dir: &Path, finds: mpsc::Receiver<Find>) {
                 Find::Words { q, k, source, vector, .. } => {
                     let load = tower(&mut text)?;
                     let t = Instant::now();
-                    let v = text.as_mut().expect("loaded").embed(&q)?;
+                    let v = text.as_mut().expect("loaded").embed(&[q])?;
                     let words = t.elapsed().as_secs_f64() * 1e3;
                     let hits = search::search(&store, &rows, &v, k, source.as_deref())?;
                     let mut out = json!({ "hits": hits, "rows": rows.live(), "ms": { "load": load, "words": words, "search": t.elapsed().as_secs_f64() * 1e3 - words } });

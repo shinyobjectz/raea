@@ -1,15 +1,15 @@
 //! `raea fingerprint postmortem [PROJECT] [--ask N] [--tally]` (docs/fingerprint.feature FP7a; the picking, the clips
-//! and the questions are raea-sys-fingerprint-use's postmortem.rs). It scores every version of the project's pieces with
+//! and the questions are raea-sys-fingerprint's postmortem.rs). It scores every version of the project's pieces with
 //! the fingerprint that judges the project and asks at most ten yes/no questions in the app; `--tally` makes each answer
 //! an evidence row, retrains, and says how each head's held-out score moved.
 
 use crate::{Eval, flag, has};
 use anyhow::{Result, anyhow, bail};
-use raea_sys_columns::Encoders;
+use raea_sys_index::Encoders;
 use raea_sys_fingerprint::evidence::{Row, features};
 use raea_sys_fingerprint::retrain;
-use raea_sys_fingerprint_use::postmortem::{self as pm, MOST};
-use raea_sys_fingerprint_use::score::{Scored, score};
+use raea_sys_fingerprint::postmortem::{self as pm, MOST};
+use raea_sys_fingerprint::score::{Scored, score};
 use std::path::Path;
 
 pub(crate) fn run(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Result<(String, i32)> {

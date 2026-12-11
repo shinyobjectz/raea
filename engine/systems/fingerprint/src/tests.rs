@@ -8,7 +8,7 @@ use crate::head::{Logistic, Scaler, auc, band, quantile};
 use crate::taxonomy::base;
 use crate::train::train;
 use crate::words::Words;
-use raea_sys_columns::window::Modality;
+use crate::window::Modality;
 
 fn row(axis: &str, bad: bool, project: &str) -> Row {
     Row {
@@ -86,11 +86,11 @@ fn the_folder_keeps_heads_words_and_evidence() {
     dir.write_ledger(&l).unwrap();
     let back = dir.ledger().unwrap();
     assert_eq!(back.rows.len(), 60);
-    let w = Words { axes: vec![("noise".into(), Modality::Sound, vec![0.5; raea_sys_columns::CLAP]), ("reads-buttons".into(), Modality::Text, vec![0.3; raea_sys_columns::TEXT])], sound_vocab: vec![vec![0.1; raea_sys_columns::CLAP]; 3], picture_vocab: vec![vec![0.2; raea_sys_columns::SIG]; 2], text_vocab: vec![vec![0.4; raea_sys_columns::TEXT]; 4], made_from: vec!["k".into()] };
+    let w = Words { axes: vec![("noise".into(), Modality::Sound, vec![0.5; raea_sys_index::CLAP]), ("reads-buttons".into(), Modality::Text, vec![0.3; raea_sys_index::TEXT])], sound_vocab: vec![vec![0.1; raea_sys_index::CLAP]; 3], picture_vocab: vec![vec![0.2; raea_sys_index::SIG]; 2], text_vocab: vec![vec![0.4; raea_sys_index::TEXT]; 4], made_from: vec!["k".into()] };
     dir.write_words(&w).unwrap();
     let w2 = dir.words().unwrap();
     assert_eq!((w2.axes.len(), w2.sound_vocab.len(), w2.picture_vocab.len(), w2.text_vocab.len(), w2.made_from.clone()), (2, 3, 2, 4, vec!["k".to_string()]));
-    assert_eq!(w2.axes[1].2.len(), raea_sys_columns::TEXT, "a text axis's words keep EmbeddingGemma 2's width");
+    assert_eq!(w2.axes[1].2.len(), raea_sys_index::TEXT, "a text axis's words keep EmbeddingGemma 2's width");
     let t = train(&fp, &back, &w2);
     let blur = t.heads.iter().find(|h| h.axis == "blur").unwrap();
     assert_eq!(blur.held_out, Some(1.0), "{}", blur.why);
@@ -143,7 +143,7 @@ fn about_extends_and_applies_round_trip() {
 fn word_heads_score_noise_and_clipping_from_words_alone() {
     let spike = std::env::var_os("FP_SPIKE").map(std::path::PathBuf::from).unwrap_or_else(|| raea_io_home::user_home().unwrap().join("films/fingerprint-spike"));
     let items: Vec<serde_json::Value> = serde_json::from_slice(&std::fs::read(spike.join("clap/items.json")).unwrap()).unwrap();
-    let mut enc = raea_sys_columns::Encoders::load().unwrap();
+    let mut enc = raea_sys_index::Encoders::load().unwrap();
     let w = Words::build(&mut enc, &base("me")).unwrap();
     let mut z = std::collections::HashMap::<(&str, &str), Vec<f32>>::new();
     for it in items.iter().filter(|i| i["len"].as_f64() == Some(2.0)) {
@@ -290,7 +290,7 @@ fn pairs_alone_rank() {
     assert_eq!((h.pairs, h.state.as_str()), (24, "advice"), "{}", h.why);
     assert!(h.pairs_held_out.unwrap() > 0.9, "{:?}", h.pairs_held_out);
     let head = h.head.unwrap();
-    assert!(head.score(&feats(1.0, 999)[crate::evidence::slice(raea_sys_columns::window::Modality::Picture)]) > head.score(&feats(-1.0, 998)[crate::evidence::slice(raea_sys_columns::window::Modality::Picture)]));
+    assert!(head.score(&feats(1.0, 999)[crate::evidence::slice(crate::window::Modality::Picture)]) > head.score(&feats(-1.0, 998)[crate::evidence::slice(crate::window::Modality::Picture)]));
 }
 
 #[test]

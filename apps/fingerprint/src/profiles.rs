@@ -4,10 +4,10 @@
 
 use crate::{flag, listed, named};
 use anyhow::{Context, Result, anyhow, bail};
-use raea_sys_columns::{Encoders, media};
+use raea_sys_index::{Encoders, media};
 use raea_sys_fingerprint::folder::Folder;
-use raea_sys_fingerprint_use::profile::{Measures, NAMES, Out, Profile, critique, measures, profile};
-use raea_sys_fingerprint_use::score::clock;
+use raea_sys_fingerprint::profile::{Measures, NAMES, Out, Profile, critique, measures, profile};
+use raea_sys_fingerprint::score::clock;
 use std::path::{Path, PathBuf};
 
 const BINS: usize = 12;

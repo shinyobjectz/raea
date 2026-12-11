@@ -210,7 +210,7 @@ pub fn run(args: &[String]) -> R<String> {
     if args[0] == "findings" { return raea_app_direction::findings::cli(args); } // the project's record read back (DR3)
     if args[0] == "notes" { std::process::exit(raea_app_notes::cli(&args[1..], spec::spec_json, notes_run)); } // a person's notes as files, restated as asks, each with a check (DR5, DR6)
     if args[0] == "fingerprint" { std::process::exit(raea_app_fingerprint::cli(&args[1..], spec::spec_json)); } // a person's sense of good work as axes over on-device encoders (docs/fingerprint.feature FP3a, FP14a)
-    if args[0] == "index" { std::process::exit(raea_sys_index::cli::cli(&args[1..])); } // every picture on a folder or a drive searchable by words, embedded on the Neural Engine (docs/index.feature IX13)
+    if args[0] == "index" { std::process::exit(raea_sys_index::cli::cli(&args[1..])); } // every picture on a folder or a drive searchable by words (docs/index.feature IX13)
     if args[0] == "traces" { return traces(args); }
     if args.first().map(String::as_str) == Some("play") {
         return raea_app_play::play(args);

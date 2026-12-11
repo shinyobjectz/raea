@@ -4,7 +4,7 @@
 
 use crate::{Eval, verbs};
 use anyhow::{Context, Result};
-use raea_sys_columns::Encoders;
+use raea_sys_index::Encoders;
 use raea_sys_fingerprint::folder::root;
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Write};

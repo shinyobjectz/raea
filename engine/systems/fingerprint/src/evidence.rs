@@ -4,8 +4,8 @@
 //! (FP8); heads are always retrained from them.
 
 use anyhow::Result;
-use raea_sys_columns::cache::{f16s, f32s};
-use raea_sys_columns::window::Modality;
+use raea_sys_index::store::{f16s, f32s};
+use crate::window::Modality;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -169,6 +169,6 @@ impl Ledger {
 }
 
 /// A window's features for a row, every modality, from a file's columns
-pub fn features(c: &raea_sys_columns::Columns, a: f64, b: f64) -> Vec<f32> {
-    Modality::ALL.iter().flat_map(|m| raea_sys_columns::window::features(c, a, b, *m)).collect()
+pub fn features(c: &raea_sys_index::Columns, a: f64, b: f64) -> Vec<f32> {
+    Modality::ALL.iter().flat_map(|m| crate::window::features(c, a, b, *m)).collect()
 }

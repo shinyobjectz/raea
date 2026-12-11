@@ -1,4 +1,0 @@
-id: "raea-sys-fingerprint-use"
-language: "rust"
-layer: "library"
-tags: [systems, facility]

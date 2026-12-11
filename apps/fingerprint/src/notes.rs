@@ -12,8 +12,8 @@
 use crate::{flag, has, words};
 use raea_sys_fingerprint::folder::Folder;
 use raea_sys_fingerprint::taxonomy::Fingerprint;
-pub use raea_sys_fingerprint_use::reading::{Reading, agreement, earned};
-use raea_sys_fingerprint_use::reading::span;
+pub use raea_sys_fingerprint::reading::{Reading, agreement, earned};
+use raea_sys_fingerprint::reading::span;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -56,8 +56,8 @@ pub fn pinned(project: &Path) -> Vec<Reading> {
             }
             let to = n["pin"]["to"].as_f64().filter(|&to| to > t);
             let at = n["pin"]["x"].as_f64().zip(n["pin"]["y"].as_f64()).map(|(x, y)| [x - 0.01, y - 0.01, x + 0.01, y + 0.01].map(|v| v.clamp(0.0, 1.0)));
-            let layers = at.map(|b| raea_sys_fingerprint_things::located::layers(&video, t, b)).unwrap_or_default();
-            out.push(Reading { note: n["id"].as_str().unwrap_or("").into(), text: text.into(), who: n["author"]["name"].as_str().unwrap_or("me").into(), media: video.clone(), t, project: name.clone(), to, region: raea_sys_fingerprint_use::grow::marked(&n["pin"]), layers, band: raea_sys_fingerprint_use::grow::sound_band(&n["pin"]), ..Default::default() });
+            let layers = at.map(|b| raea_sys_fingerprint::located::layers(&video, t, b)).unwrap_or_default();
+            out.push(Reading { note: n["id"].as_str().unwrap_or("").into(), text: text.into(), who: n["author"]["name"].as_str().unwrap_or("me").into(), media: video.clone(), t, project: name.clone(), to, region: raea_sys_fingerprint::grow::marked(&n["pin"]), layers, band: raea_sys_fingerprint::grow::sound_band(&n["pin"]), ..Default::default() });
         }
     }
     out
@@ -210,7 +210,7 @@ pub(crate) fn readings_here(args: &[String], cwd: &Path) -> i32 {
 
 /// `learn-notes`: each checked-off reading's defect or praise as an evidence row over its span, once the readings
 /// have earned it; a reading already learned is replaced, so learning again is safe
-pub(crate) fn learn(enc: &mut raea_sys_columns::Encoders, dir: &Folder, l: &mut raea_sys_fingerprint::evidence::Ledger) -> anyhow::Result<String> {
+pub(crate) fn learn(enc: &mut raea_sys_index::Encoders, dir: &Folder, l: &mut raea_sys_fingerprint::evidence::Ledger) -> anyhow::Result<String> {
     let r = readings_of(dir);
     if !earned(&r) {
         let (k, a, n) = agreement(&r);
@@ -241,7 +241,7 @@ pub(crate) fn learn(enc: &mut raea_sys_columns::Encoders, dir: &Folder, l: &mut 
         // a defect's marks, grown into the thing by EdgeTAM and followed through its shot: a row for each 2 s it stays
         // in, with its box there (grow.rs through); else the mark's own box over the label
         let seed = x.region.filter(|_| bad);
-        let shot = seed.and_then(|s| raea_sys_fingerprint_use::grow::through(&x.media, x.t, c.dur, s, 2.0).ok().flatten()).filter(|w| !w.is_empty());
+        let shot = seed.and_then(|s| raea_sys_fingerprint::grow::through(&x.media, x.t, c.dur, s, 2.0).ok().flatten()).filter(|w| !w.is_empty());
         for (a, b, region) in shot.map_or_else(|| vec![(a, b, seed)], |w| w.into_iter().map(|(a, b, r)| (a, b, Some(r))).collect()) {
             let (media, axis, who, project, kind, words) = (c.media.clone(), axis.clone(), x.who.clone(), x.project.clone(), Some(x.note.clone()), Some(x.text.clone()));
             // a defect's box on the sound keeps its pitch band (FP11c)

@@ -6,7 +6,7 @@ use crate::evidence::{Ledger, slice};
 use crate::head::{Logistic, Scaler, auc, band, quantile};
 use crate::taxonomy::Fingerprint;
 use crate::words::Words;
-use raea_sys_columns::window::Modality;
+use crate::window::Modality;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

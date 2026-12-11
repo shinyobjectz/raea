@@ -7,7 +7,7 @@
 use crate::evidence::Ledger;
 use crate::head::{Logistic, Scaler};
 use crate::train::{C, folds};
-use raea_sys_columns::window::Modality;
+use crate::window::Modality;
 
 /// The pair rows for an axis
 pub fn rows(l: &Ledger, axis: &str) -> Vec<usize> {

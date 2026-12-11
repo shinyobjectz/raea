@@ -2,12 +2,12 @@
 
 use crate::{Eval, at, flag, has, listed, named, words};
 use anyhow::{Context, Result, anyhow, bail};
-use raea_sys_columns::{Encoders, FPS, media};
+use raea_sys_index::{Encoders, FPS, media};
 use raea_sys_fingerprint::evidence::{Ledger, Row, features};
 use raea_sys_fingerprint::folder::{Folder, root};
 use raea_sys_fingerprint::inherit;
-use raea_sys_fingerprint_use::score::{Scored, clock, score, summary, timeline};
-use raea_sys_fingerprint_use::sheet::{Tick, sheet};
+use raea_sys_fingerprint::score::{Scored, clock, score, summary, timeline};
+use raea_sys_fingerprint::sheet::{Tick, sheet};
 use raea_sys_fingerprint::taxonomy::{Applies, Fingerprint, base, words_of};
 use raea_sys_fingerprint::words::Words;
 use crate::bootstrap;
@@ -146,7 +146,7 @@ fn boot(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval, say: &mut d
     say(format!("{} windows from {} sources; measuring held out by source", made.windows, made.sources));
     let curves = bootstrap::curves(&fp, &l);
     let ws = bootstrap::word_scores(&l, &w);
-    let patches = raea_sys_fingerprint_things::located::bootstrap(enc, &dir.dir, &files, per, say)?;
+    let patches = raea_sys_fingerprint::located::bootstrap(enc, &dir.dir, &files, per, say)?;
     let b = json!({"made": made, "per": per, "sources": files, "curves": curves, "words": ws, "patches": patches});
     retrain(&dir, &fp, &w, &l, Some(b))?;
     Ok((report_text(&dir.report().unwrap_or_default()), 0))
@@ -301,14 +301,14 @@ fn scored(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Result
     let mut s = score(&fp, Some(&w), trained.as_ref(), &c, &file.display().to_string());
     let found = checks(&file);
     arbitrate(&mut s, &fp, &found);
-    raea_sys_fingerprint_things::located::locate(enc, &file, &raea_sys_fingerprint_use::patch::load(&dir.dir), &mut s)?;
+    raea_sys_fingerprint::located::locate(enc, &file, &raea_sys_fingerprint::patch::load(&dir.dir), &mut s)?;
     // FP9a: each gating flag on the cut before, judged on this one, and its axis's disguises rerun on the fix
     let fixes = match flag(args, "--was") {
         Some(old) => {
             let was = at(cwd, old);
             let mut ws = score(&fp, Some(&w), trained.as_ref(), &enc.columns(&was)?, &was.display().to_string());
             arbitrate(&mut ws, &fp, &checks(&was));
-            Some(raea_sys_fingerprint_use::fixed::fixes(&ws, &s, &fp, &dir.ledger()?, &c))
+            Some(raea_sys_fingerprint::fixed::fixes(&ws, &s, &fp, &dir.ledger()?, &c))
         }
         None => None,
     };
@@ -316,7 +316,7 @@ fn scored(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Result
         serde_json::to_string_pretty(&json!({"fingerprint": {"name": fp.name, "about": fp.about, "why": why}, "scored": s, "checks": found.iter().map(|(r, a, b, says)| json!({"check": r, "a": a, "b": b, "says": says})).collect::<Vec<_>>(), "fixes": fixes}))?
     } else if let Some(f) = &fixes {
         let mut t = format!("judged by {}: {why}\n", fp.name);
-        t += &raea_sys_fingerprint_use::fixed::said(f);
+        t += &raea_sys_fingerprint::fixed::said(f);
         t += &summary(&s);
         t
     } else {

@@ -8,16 +8,13 @@ description = "`raea fingerprint` (docs/fingerprint.feature FP3a): new, bootstra
 
 [dependencies]
 raea-io-home = { path = "../../engine/io/home" }
-# the taxonomy, evidence and heads
+# the taxonomy, evidence and heads; scoring, the sheet, which one judges a piece, diff, profiles, and where in the frame a
+# flag is (FP12a)
 raea-sys-fingerprint = { path = "../../engine/systems/fingerprint" }
-# scoring and the sheet, which one judges a piece, diff and profiles
-raea-sys-fingerprint-use = { path = "../../engine/systems/fingerprint-use" }
 # the critic a note is read by: a fresh session of the project's own agent (critic.rs)
 raea-io-clef = { path = "../../engine/io/clef" }
-# where in the frame a flag is, and the layers under it (FP12a)
-raea-sys-fingerprint-things = { path = "../../engine/systems/fingerprint-things" }
-# the encoders and the columns they make
-raea-sys-columns = { path = "../../engine/systems/columns" }
+# the encoders, and the index that keeps what they read
+raea-sys-index = { path = "../../engine/systems/index" }
 # raea check's floor on the file: its findings go in the summary, and a check wins over a head (FP4c)
 raea-app-check = { path = "../check" }
 serde = { version = "1", features = ["derive"] }

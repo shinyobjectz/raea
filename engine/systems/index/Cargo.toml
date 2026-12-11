@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Index's fast pass (docs/index.feature IX1-IX3): every picture, and a few frames of every video, listed, decoded from its small copy and embedded by SigLIP 2 on the Neural Engine, kept as f16 rows beside a SQLite list, and searched by words through SigLIP 2's text tower"
+description = "Index (docs/index.feature): the one place raea's encoders run (SigLIP 2, CLAP, YAMNet, EmbeddingGemma 2 on ONNX Runtime) and the one store of what they read: the fast pass over every picture and a few frames of every video, searched by words; and the dense pass, a file read whole on demand, its rows found by the file's sha256 for every fingerprint"
 
 [dependencies]
 anyhow = "1"
@@ -14,20 +14,25 @@ rayon = "1"
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# the text tower: ONNX on ONNX Runtime's CPU kernels, as raea's other encoders
+# its models' Hugging Face ids, by zoo key; every encoder is an ONNX model on ONNX Runtime's CPU kernels (the zoo's
+# ml), never Core ML's GPU
 raea-zoo = { path = "../../../zoo", features = ["ml"] }
 # the models folder and the index home, as raea names them
 raea-io-home = { path = "../../io/home" }
+# frames from the media plane (VideoToolbox on Apple), sound through Symphonia
+raea-io-media = { path = "../../io/media", default-features = false, features = ["apple", "soft-audio"] }
 ort = { version = "=2.0.0-rc.13", features = ["half"] }
 tokenizers = { version = "0.23", default-features = false, features = ["onig"] }
+# a picture decoded and squashed for the encoders; a thumbnail written off a Mac
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+rustfft = "6"
+sha2 = "0.10"
 walkdir = "2"
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSURL", "NSError", "NSDictionary", "NSArray", "NSValue", "NSDate"] }
 objc2-core-foundation = { version = "0.3", features = ["CFString", "CFDictionary", "CFNumber", "CFURL", "CFData"] }
-objc2-core-ml = { version = "0.3", features = ["MLModel", "MLModelConfiguration", "MLFeatureProvider", "MLDictionaryFeatureProvider", "MLFeatureValue", "MLMultiArray", "MLModel_MLModelCompilation", "MLArrayBatchProvider", "MLBatchProvider", "objc2-core-video"] }
-objc2-core-video = { version = "0.3", features = ["CVPixelBuffer", "CVImageBuffer", "CVBuffer", "CVReturn"] }
 objc2-core-graphics = { version = "0.3", features = ["CGImage", "CGColorSpace", "CGContext", "CGBitmapContext"] }
 objc2-image-io = { version = "0.3", features = ["CGImageSource", "CGImageDestination", "CGImageProperties"] }
 # a video's keyframes (frames.rs)

@@ -7,7 +7,7 @@
 use crate::bootstrap::WIN;
 use crate::flag;
 use anyhow::{Result, anyhow};
-use raea_sys_columns::Encoders;
+use raea_sys_index::Encoders;
 use raea_sys_fingerprint::evidence::{Row, features};
 use raea_sys_fingerprint::folder::Folder;
 use raea_sys_fingerprint::taxonomy::Fingerprint;

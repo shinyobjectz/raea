@@ -4,15 +4,22 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Fingerprint (docs/fingerprint.feature FP2-FP4): a taxonomy of axes with small heads over frozen on-device encoders' columns, trained on the device in milliseconds from evidence rows and gated"
+description = "Fingerprint (docs/fingerprint.feature FP2-FP14): a taxonomy of axes with small heads over the index's rows, trained on the device in milliseconds from evidence rows and gated; a piece scored per moment and drawn as a sheet, patch heads that say where, which fingerprint judges a piece, where two differ, and profiles of admired work"
 
 [dependencies]
-# the columns every head reads, the encoders that make them, and the damage the bootstrap puts in
-raea-sys-columns = { path = "../columns" }
-# evidence rows and word vectors are kept as fp16
+# the encoders and the rows they keep: every head reads the index's rows of a file
+raea-sys-index = { path = "../index" }
+raea-io-home = { path = "../../io/home" }
+# the H.264 encoder this machine's ffmpeg has, for a clip a person plays (raea_io_media::ffmpeg::h264)
+raea-io-media = { path = "../../io/media", default-features = false }
+# a render's layer pass read back: the layers under a flag (located.rs)
+raea-sys-layers = { path = "../layers" }
+dunce = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
-
-[dev-dependencies]
-raea-io-home = { path = "../../io/home" }
+# the damage the bootstrap puts in (damage.rs); the sheet (sheet.rs) is a PNG; a mark grown by EdgeTAM writes its
+# frames and reads its mattes (grow.rs)
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# seeded: the noise the bootstrap puts in sound, a patch head's held-out folds, the boxes local defects go in
+fastrand = "2"

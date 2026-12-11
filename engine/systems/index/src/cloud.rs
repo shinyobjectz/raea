@@ -5,12 +5,13 @@
 //! cache), so they go in after the local files. Other providers (Google Drive, Dropbox under ~/Library/CloudStorage)
 //! aren't known to answer Quick Look without a download, so their cloud-only files stay out and are counted.
 
-use crate::apple::{SIDE, squash, write_jpeg};
+use crate::apple::{squash, write_jpeg};
+use crate::encode::media::Rgb;
+use crate::fast::SMALL;
 use crate::walk::{cloud_only, in_icloud};
 use block2::RcBlock;
 use objc2::AllocAnyThread;
-use objc2_core_foundation::{CFRetained, CGSize};
-use objc2_core_video::CVPixelBuffer;
+use objc2_core_foundation::CGSize;
 use objc2_foundation::{NSError, NSString, NSURL};
 use objc2_quick_look_thumbnailing::{QLThumbnailGenerationRequest, QLThumbnailGenerationRequestRepresentationTypes, QLThumbnailGenerator, QLThumbnailRepresentation};
 use std::path::Path;
@@ -21,12 +22,12 @@ pub fn wants(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|m| cloud_only(&m)) && in_icloud(path)
 }
 
-/// A cloud-only file's picture from Quick Look at `SIDE`, its thumbnail written to `thumb`; waits for iCloud's answer
+/// A cloud-only file's picture from Quick Look at `SMALL`, its thumbnail written to `thumb`; waits for iCloud's answer
 /// up to a minute
-pub fn picture(path: &Path, thumb: Option<&Path>) -> Result<(CFRetained<CVPixelBuffer>, u32, u32), String> {
+pub fn picture(path: &Path, thumb: Option<&Path>) -> Result<(Rgb, u32, u32), String> {
     objc2::rc::autoreleasepool(|_| {
         let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
-        let side = CGSize::new(SIDE as f64, SIDE as f64);
+        let side = CGSize::new(SMALL as f64, SMALL as f64);
         let req = unsafe { QLThumbnailGenerationRequest::initWithFileAtURL_size_scale_representationTypes(QLThumbnailGenerationRequest::alloc(), &url, side, 1.0, QLThumbnailGenerationRequestRepresentationTypes::Thumbnail) };
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
         let answer = RcBlock::new(move |rep: *mut QLThumbnailRepresentation, err: *mut NSError| {

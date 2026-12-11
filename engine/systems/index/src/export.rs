@@ -1,9 +1,10 @@
-//! The fast pass's rows handed out (docs/index.feature IX10): on Pro and Team the feed copies each row (its vector,
-//! the item it is and its thumbnail) to raea's cloud so the account's other Macs search it, and a search hands back its
-//! query's vector so the same words can be asked of the cloud's rows. Vectors travel as base64 of their f16 bits, little
-//! endian, as the rows' file keeps them (2 KB a row).
+//! The index's rows handed out (docs/index.feature IX10, IX15): on Pro and Team the feed copies each fast-pass row (its
+//! vector, the item it is and its thumbnail) to raea's cloud so the account's other Macs search it, and a search hands
+//! back its query's vector so the same words can be asked of the cloud's rows; a file's rows of any model are asked for
+//! by its content (rows_of). Vectors travel as base64 of their f16 bits, little endian, as the rows' file keeps them
+//! (1.5 KB a SigLIP row).
 
-use crate::store::{DIM, Store};
+use crate::store::{Store, Vectors, dim, f16s};
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::io::{Read, Seek, SeekFrom};
@@ -24,8 +25,16 @@ pub fn b64(bytes: &[u8]) -> String {
 
 /// A query's vector as the rows' file would keep it
 pub fn vector_b64(v: &[f32]) -> String {
-    let bytes: Vec<u8> = v.iter().flat_map(|&x| half::f16::from_f32(x).to_bits().to_le_bytes()).collect();
-    b64(&bytes)
+    b64(f16s(v).as_slice())
+}
+
+/// One content's rows of one model, by its sha256, within [a, b) seconds when a span is given: what a fingerprint, or
+/// raea's cloud, reads of a file the dense pass has read. Empty when the index hasn't read it.
+pub fn rows_of(store: &Store, sha: &str, model: &str, span: Option<(f64, f64)>) -> Result<Value> {
+    let d = dim(model)?;
+    let Vectors { t, v } = store.rows(sha, model, span)?;
+    let rows: Vec<Value> = t.iter().zip(v.chunks_exact(d)).map(|(t, v)| json!({ "t": t, "vector": vector_b64(v) })).collect();
+    Ok(json!({ "sha": sha, "model": model, "rows": rows }))
 }
 
 /// The searchable rows after row `after`, oldest first, at most `limit`: each row's number, its item (kind, name,
@@ -41,13 +50,14 @@ pub fn rows_after(store: &Store, model: &str, after: i64, limit: usize) -> Resul
         .query_map(rusqlite::params![model, after, limit as i64], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?)))?
         .collect::<rusqlite::Result<_>>()?;
     let mut file = if found.is_empty() { None } else { Some(std::fs::File::open(store.vectors(model))?) };
-    let mut raw = vec![0u8; DIM * 2];
+    let row = dim(model)? * 2;
+    let mut raw = vec![0u8; row];
     let mut rows = Vec::with_capacity(found.len());
-    for (row, item, t, source, kind, name, locator, taken, w, h) in &found {
+    for (n, item, t, source, kind, name, locator, taken, w, h) in &found {
         let f = file.as_mut().expect("opened when rows were found");
-        f.seek(SeekFrom::Start(*row as u64 * (DIM * 2) as u64))?;
+        f.seek(SeekFrom::Start(*n as u64 * row as u64))?;
         f.read_exact(&mut raw)?;
-        rows.push(json!({ "row": row, "item": item, "t": t, "source": source, "kind": kind, "name": name, "locator": locator,
+        rows.push(json!({ "row": n, "item": item, "t": t, "source": source, "kind": kind, "name": name, "locator": locator,
             "taken": taken, "w": w, "h": h, "thumb": store.thumb(*item), "vector": b64(&raw) }));
     }
     let next = found.last().map(|r| r.0).unwrap_or(after);
@@ -81,24 +91,25 @@ mod tests {
         let store = Store::open(&dir).unwrap();
         let src = store.source("folder", "/pics", "pics").unwrap();
         store.db.execute("INSERT INTO items (id, source, locator, kind, name, size, mtime, state) VALUES (7, ?1, '/pics/a.jpg', 'picture', 'a.jpg', 2000, 1, 1), (8, ?1, '/pics/b.mov', 'video', 'b.mov', 9000, 1, 1), (9, ?1, '/pics/c.jpg', 'picture', 'c.jpg', 2000, 1, 0)", [&src]).unwrap();
-        store.db.execute("INSERT INTO rows (model, row, item, t) VALUES ('m', 0, 7, 0), ('m', 1, 8, 0), ('m', 2, 8, 4), ('m', 3, 9, 0)", []).unwrap();
+        store.db.execute("INSERT INTO rows (model, row, item, t) VALUES ('m@768', 0, 7, 0), ('m@768', 1, 8, 0), ('m@768', 2, 8, 4), ('m@768', 3, 9, 0)", []).unwrap();
+        const DIM: usize = 768;
         let mut file = Vec::new();
         for r in 0..4u16 {
             file.extend((0..DIM).flat_map(|_| (0x3c00 + r).to_le_bytes()));
         }
-        std::fs::write(store.vectors("m"), &file).unwrap();
-        let first = rows_after(&store, "m", -1, 2).unwrap();
+        std::fs::write(store.vectors("m@768"), &file).unwrap();
+        let first = rows_after(&store, "m@768", -1, 2).unwrap();
         assert_eq!(first["next"], 1);
         assert_eq!(first["rows"][0]["name"], "a.jpg");
         assert_eq!(first["rows"][1]["kind"], "video");
         assert_eq!(first["rows"][0]["vector"].as_str().unwrap(), b64(&file[..DIM * 2]));
         // the rest: row 2 (b.mov at 4 s); row 3's item isn't searchable yet, so it waits
-        let rest = rows_after(&store, "m", 1, 10).unwrap();
+        let rest = rows_after(&store, "m@768", 1, 10).unwrap();
         assert_eq!(rest["rows"].as_array().unwrap().len(), 1);
         assert_eq!(rest["rows"][0]["t"], 4.0);
         assert_eq!(rest["rows"][0]["vector"].as_str().unwrap(), b64(&file[2 * DIM * 2..3 * DIM * 2]));
         assert_eq!(rest["next"], 2);
-        assert_eq!(rows_after(&store, "m", 2, 10).unwrap()["next"], 2);
+        assert_eq!(rows_after(&store, "m@768", 2, 10).unwrap()["next"], 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

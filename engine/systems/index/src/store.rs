@@ -1,18 +1,40 @@
-//! Where the fast pass keeps what it found (docs/index.feature IX1): a SQLite list of sources and items, and one file
+//! Where the index keeps what it found (docs/index.feature IX1, IX15): a SQLite list of sources and items, and one file
 //! of f16 rows per model, appended as batches finish, so search reads the first pictures while the rest are going.
-//! An item is keyed by where it lives (its source and locator: a path, a Photos asset, a Drive file id), never by a
-//! hash of a whole original. A row's number is its place in the model's file; a removed item's rows stay in the file
-//! and are left out of search (compacted later).
+//! An item is keyed by where it lives (its source and locator: a path, a Photos asset, a Drive file id); the fast pass
+//! never hashes a whole original, and an item gets its sha256 when the dense pass reads it whole, so its rows can be
+//! asked for by content (rows). A row's number is its place in the model's file; a removed item's rows stay in the file
+//! and are left out of search (compacted later). A model's key ends in its rows' width: `siglip2-p16-224@768`.
 
 use anyhow::{Context, Result};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use std::fs::OpenOptions;
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 /// The fast pass's model, and the name of its rows' file
-pub const MODEL: &str = "siglip2-b16-256@768";
-pub const DIM: usize = 768;
+pub const MODEL: &str = "siglip2-p16-224@768";
+
+/// A model's row width, from its key's `@WIDTH`
+pub fn dim(model: &str) -> Result<usize> {
+    model.rsplit_once('@').and_then(|(_, d)| d.parse().ok()).filter(|d| *d > 0).ok_or_else(|| anyhow::anyhow!("a model key ends in @WIDTH, not {model:?}"))
+}
+
+/// Numbers as little-endian half floats, as the rows' files and a fingerprint's files keep them
+pub fn f16s(v: &[f32]) -> Vec<u8> {
+    v.iter().flat_map(|x| half::f16::from_f32(*x).to_le_bytes()).collect()
+}
+
+/// Little-endian half floats read back
+pub fn f32s(b: &[u8]) -> Vec<f32> {
+    b.as_chunks::<2>().0.iter().map(|p| f32::from(half::f16::from_le_bytes(*p))).collect()
+}
+
+/// One model's rows of an item, in order: each row's moment, and the rows' values back to back
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Vectors {
+    pub t: Vec<f64>,
+    pub v: Vec<f32>,
+}
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS sources (id TEXT PRIMARY KEY, kind TEXT NOT NULL, root TEXT NOT NULL, label TEXT NOT NULL, created INTEGER NOT NULL);
@@ -20,8 +42,10 @@ CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, source TEXT NOT NULL R
   kind TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, mtime INTEGER NOT NULL, taken INTEGER, w INTEGER, h INTEGER, dur REAL,
   sha256 TEXT, state INTEGER NOT NULL DEFAULT 0, err TEXT, UNIQUE (source, locator));
 CREATE INDEX IF NOT EXISTS items_state ON items (source, state);
+CREATE INDEX IF NOT EXISTS items_sha ON items (sha256);
 CREATE TABLE IF NOT EXISTS rows (model TEXT NOT NULL, row INTEGER NOT NULL, item INTEGER NOT NULL, t REAL NOT NULL DEFAULT 0, PRIMARY KEY (model, row));
-CREATE INDEX IF NOT EXISTS rows_item ON rows (item);";
+CREATE INDEX IF NOT EXISTS rows_item ON rows (item);
+CREATE TABLE IF NOT EXISTS dense (item INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, step INTEGER NOT NULL, dur REAL NOT NULL);";
 
 /// An item's state: listed, embedded (searchable), or failed with its reason
 pub const LISTED: i64 = 0;
@@ -33,12 +57,18 @@ pub struct Store {
     pub db: Connection,
 }
 
+/// A model's rows' file name: its key with `@` as `-`
+fn file_of(model: &str) -> String {
+    model.replace('@', "-") + ".f16"
+}
+
 /// What a source holds, by state
 #[derive(Debug, Default, Clone, serde::Serialize)]
 pub struct Counts {
     pub found: u64,
     pub done: u64,
     pub failed: u64,
+    /// the fast pass's rows
     pub rows: u64,
 }
 
@@ -78,7 +108,7 @@ impl Store {
     }
 
     pub fn vectors(&self, model: &str) -> PathBuf {
-        self.dir.join(format!("{}.f16", model.replace('@', "-")))
+        self.dir.join(file_of(model))
     }
 
     pub fn thumb(&self, item: i64) -> PathBuf {
@@ -105,13 +135,15 @@ impl Store {
         {
             let mut had = tx.prepare_cached("SELECT id, size, mtime FROM items WHERE source = ?1 AND locator = ?2")?;
             let mut add = tx.prepare_cached("INSERT INTO items (source, locator, kind, name, size, mtime, taken, w, h, dur) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)")?;
-            let mut redo = tx.prepare_cached("UPDATE items SET size = ?2, mtime = ?3, state = 0, err = NULL WHERE id = ?1")?;
+            let mut redo = tx.prepare_cached("UPDATE items SET size = ?2, mtime = ?3, sha256 = NULL, state = 0, err = NULL WHERE id = ?1")?;
             let mut drop = tx.prepare_cached("DELETE FROM rows WHERE item = ?1")?;
+            let mut undense = tx.prepare_cached("DELETE FROM dense WHERE item = ?1")?;
             for f in items {
                 match had.query_row(params![source, f.locator], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?))).optional()? {
                     None => added += add.execute(params![source, f.locator, f.kind, f.name, f.size as i64, f.mtime, f.taken, f.w, f.h, f.dur])?,
                     Some((id, size, mtime)) if size != f.size as i64 || mtime != f.mtime => {
                         drop.execute([id])?;
+                        undense.execute([id])?;
                         changed += redo.execute(params![id, f.size as i64, f.mtime])?;
                     }
                     Some(_) => {}
@@ -129,24 +161,11 @@ impl Store {
     }
 
     /// One batch's vectors: appended to the model's file, each row tied to its item and moment, the items marked done
+    /// with their sizes (the fast pass)
     pub fn append(&mut self, model: &str, batch: &[(i64, f64, Vec<f32>)], dims: &[(i64, u32, u32)]) -> Result<()> {
-        let file = self.vectors(model);
-        let mut f = OpenOptions::new().create(true).append(true).open(&file)?;
-        let start = f.metadata()?.len() / (DIM as u64 * 2);
-        let mut bytes = Vec::with_capacity(batch.len() * DIM * 2);
-        for (_, _, v) in batch {
-            for x in v {
-                bytes.extend_from_slice(&half::f16::from_f32(*x).to_le_bytes());
-            }
-        }
-        f.write_all(&bytes)?;
-        f.sync_data()?;
-        let tx = self.db.transaction()?;
+        let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        put(&tx, &self.dir, model, batch)?;
         {
-            let mut row = tx.prepare_cached("INSERT OR REPLACE INTO rows (model, row, item, t) VALUES (?1, ?2, ?3, ?4)")?;
-            for (i, (item, t, _)) in batch.iter().enumerate() {
-                row.execute(params![model, start as i64 + i as i64, item, t])?;
-            }
             let mut done = tx.prepare_cached("UPDATE items SET state = 1, w = COALESCE(w, ?2), h = COALESCE(h, ?3) WHERE id = ?1")?;
             for (item, w, h) in dims {
                 done.execute(params![item, w, h])?;
@@ -156,16 +175,46 @@ impl Store {
         Ok(())
     }
 
+
+    /// One model's rows of an item, in order, those whose moment is in [a, b) when a span is given
+    pub fn item_rows(&self, item: i64, model: &str, span: Option<(f64, f64)>) -> Result<Vectors> {
+        let (a, b) = span.unwrap_or((f64::MIN, f64::MAX));
+        let mut q = self.db.prepare_cached("SELECT row, t FROM rows WHERE item = ?1 AND model = ?2 AND t >= ?3 AND t < ?4 ORDER BY row")?;
+        let found: Vec<(i64, f64)> = q.query_map(params![item, model, a, b], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+        let (Some(first), Some(last)) = (found.first(), found.last()) else { return Ok(Vectors::default()) };
+        // an item's rows sit together in the file: one read from its first to its last
+        let row = dim(model)? * 2;
+        let mut raw = vec![0u8; (last.0 - first.0 + 1) as usize * row];
+        let mut f = std::fs::File::open(self.vectors(model))?;
+        f.seek(SeekFrom::Start(first.0 as u64 * row as u64))?;
+        f.read_exact(&mut raw)?;
+        let v = found.iter().flat_map(|(r, _)| f32s(&raw[(r - first.0) as usize * row..(r - first.0 + 1) as usize * row])).collect();
+        Ok(Vectors { t: found.iter().map(|(_, t)| *t).collect(), v })
+    }
+
+    /// One model's rows of the content with this sha256 (docs/index.feature IX15), in order, within [a, b) seconds when
+    /// a span is given. Copies of one file in two places are one content: the first item with rows of the model answers.
+    pub fn rows(&self, sha: &str, model: &str, span: Option<(f64, f64)>) -> Result<Vectors> {
+        let item: Option<i64> = self
+            .db
+            .query_row("SELECT r.item FROM rows r JOIN items i ON i.id = r.item WHERE i.sha256 = ?1 AND r.model = ?2 LIMIT 1", params![sha, model], |r| r.get(0))
+            .optional()?;
+        match item {
+            Some(item) => self.item_rows(item, model, span),
+            None => Ok(Vectors::default()),
+        }
+    }
+
     pub fn fail(&self, item: i64, why: &str) -> Result<()> {
         self.db.execute("UPDATE items SET state = 2, err = ?2 WHERE id = ?1", params![item, why])?;
         Ok(())
     }
 
-    /// Every source with what it holds, oldest first
+    /// Every source a person added, with what it holds, oldest first: the dense pass's own files (dense.rs) aren't one
     pub fn sources(&self) -> Result<Vec<Source>> {
         let mut q = self.db.prepare(
             "SELECT s.id, s.kind, s.root, s.label, COUNT(i.id), COALESCE(SUM(i.state = 1), 0), COALESCE(SUM(i.state = 2), 0)
-             FROM sources s LEFT JOIN items i ON i.source = s.id GROUP BY s.id ORDER BY s.created, s.id",
+             FROM sources s LEFT JOIN items i ON i.source = s.id WHERE s.kind != 'files' GROUP BY s.id ORDER BY s.created, s.id",
         )?;
         let rows = q.query_map([], |r| {
             Ok(Source { id: r.get(0)?, kind: r.get(1)?, root: r.get(2)?, label: r.get(3)?, found: r.get::<_, i64>(4)? as u64, done: r.get::<_, i64>(5)? as u64, failed: r.get::<_, i64>(6)? as u64 })
@@ -202,7 +251,29 @@ impl Store {
         };
         let q = format!("SELECT COUNT(*), SUM(state = 1), SUM(state = 2) FROM items {w}");
         let (found, done, failed): (i64, Option<i64>, Option<i64>) = self.db.query_row(&q, rusqlite::params_from_iter(p.iter()), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
-        let rows: i64 = self.db.query_row("SELECT COUNT(*) FROM rows", [], |r| r.get(0))?;
+        let rows: i64 = self.db.query_row("SELECT COUNT(*) FROM rows WHERE model = ?1", [MODEL], |r| r.get(0))?;
         Ok(Counts { found: found as u64, done: done.unwrap_or(0) as u64, failed: failed.unwrap_or(0) as u64, rows: rows as u64 })
     }
+}
+
+/// Rows appended to a model's file in `dir` and listed in `tx`, which the caller began IMMEDIATE and commits: a second
+/// writer, in this process or another, waits for it, so two never number their rows from the same end of the file. A
+/// torn tail (a write cut short) is padded to a whole row first.
+pub fn put(tx: &rusqlite::Transaction, dir: &Path, model: &str, rows: &[(i64, f64, Vec<f32>)]) -> Result<()> {
+    let d = dim(model)?;
+    let mut f = OpenOptions::new().create(true).append(true).open(dir.join(file_of(model)))?;
+    let (len, row) = (f.metadata()?.len(), (d * 2) as u64);
+    let start = len.div_ceil(row);
+    let mut bytes = vec![0u8; (start * row - len) as usize];
+    for (_, _, v) in rows {
+        anyhow::ensure!(v.len() == d, "{model} rows are {d} wide, not {}", v.len());
+        bytes.extend(f16s(v));
+    }
+    f.write_all(&bytes)?;
+    f.sync_data()?;
+    let mut list = tx.prepare_cached("INSERT OR REPLACE INTO rows (model, row, item, t) VALUES (?1, ?2, ?3, ?4)")?;
+    for (i, (item, t, _)) in rows.iter().enumerate() {
+        list.execute(params![model, start as i64 + i as i64, item, t])?;
+    }
+    Ok(())
 }

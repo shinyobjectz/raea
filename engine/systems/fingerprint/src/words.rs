@@ -5,8 +5,8 @@
 
 use crate::taxonomy::{Fingerprint, PICTURE_VOCAB, SOUND_VOCAB, TEXT_VOCAB, prompt};
 use anyhow::Result;
-use raea_sys_columns::window::{Modality, mean};
-use raea_sys_columns::{CLAP, Encoders, SIG, TEXT};
+use crate::window::{Modality, mean};
+use raea_sys_index::{CLAP, Encoders, SIG, TEXT};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

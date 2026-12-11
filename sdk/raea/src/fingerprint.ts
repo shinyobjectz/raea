@@ -3,7 +3,9 @@
 // writes one with raea's base taxonomy; add an axis, reword one, or remove one, and raea retrains. Rust reads the
 // default export (engine/systems/fingerprint/src/taxonomy.rs), so these types follow its fields.
 
-/** What an axis's head reads: the frames (SigLIP 2), how they change, their look, the sound (CLAP) or its events (YAMNet). */
+/** What an axis's head reads: the frames (SigLIP 2), how they change, their look, the sound (CLAP), its events (YAMNet)
+ * or the words of a script, brief or page (EmbeddingGemma 2); each is a column of the file's rows in raea's index.
+ * The names are kept in fingerprints and their evidence, and match Rust's (window.rs Modality, checked by its tests). */
 export type Modality = "picture" | "change" | "look" | "sound" | "events" | "text";
 
 export interface Axis {

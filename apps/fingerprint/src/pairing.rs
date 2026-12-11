@@ -7,8 +7,8 @@
 use crate::approve::noted;
 use crate::flag;
 use anyhow::{Context, Result, anyhow, bail};
-use raea_sys_columns::Encoders;
-use raea_sys_columns::window::Modality;
+use raea_sys_index::Encoders;
+use raea_sys_fingerprint::window::Modality;
 use raea_sys_fingerprint::evidence::{Ledger, Row, features, slice};
 use raea_sys_fingerprint::pairs::difference;
 use std::path::Path;

@@ -64,7 +64,7 @@ raea-app-direction = { path = "../direction" }
 raea-app-notes = { path = "../notes" }
 # `raea fingerprint`: axes with small heads over on-device encoders, and the service that keeps them loaded (docs/fingerprint.feature FP3a)
 raea-app-fingerprint = { path = "../fingerprint" }
-# `raea index`: every picture on a folder or a drive searchable by words, embedded on the Neural Engine (docs/index.feature IX13)
+# `raea index`: every picture on a folder or a drive searchable by words, embedded by SigLIP 2 on this machine (docs/index.feature IX13)
 raea-sys-index = { path = "../../engine/systems/index" }
 raea-app-ci = { path = "../ci" }
 raea-app-tools = { path = "../tools" }

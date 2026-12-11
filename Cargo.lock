@@ -14956,22 +14956,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-appscreen"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-traits",
- "keyboard-types",
- "raea-io-home",
- "raea-native",
- "raea-page",
- "raea-runtime-bundle",
- "raea-sys-fonts",
- "raea-sys-page",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-bake"
 version = "0.1.0"
 dependencies = [
@@ -15185,17 +15169,23 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "bevy",
+ "blitz-traits",
+ "image",
+ "keyboard-types",
  "raea-core-scene",
  "raea-core-wire",
+ "raea-io-assets",
  "raea-io-home",
+ "raea-io-media",
  "raea-io-net",
+ "raea-native",
  "raea-page",
  "raea-render",
- "raea-runtime-appscreen",
+ "raea-runtime-bundle",
  "raea-runtime-react",
  "raea-runtime-view",
- "raea-sys-facetrack",
  "raea-sys-fonts",
+ "raea-sys-frame",
  "raea-sys-image",
  "raea-sys-page",
  "raea-sys-screen",
@@ -15597,17 +15587,6 @@ name = "raea-sys-exposure"
 version = "0.1.0"
 dependencies = [
  "parry3d",
-]
-
-[[package]]
-name = "raea-sys-facetrack"
-version = "0.1.0"
-dependencies = [
- "image",
- "raea-io-assets",
- "raea-io-media",
- "raea-sys-frame",
- "serde_json",
 ]
 
 [[package]]

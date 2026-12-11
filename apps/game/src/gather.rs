@@ -106,7 +106,7 @@ pub(crate) fn gather(bundle: &mut String, dir: &Path, game: &Path, got: &mut Gat
         if SOURCE_EXTS.contains(&ext.as_str()) || file.file_name().is_some_and(|n| n == MANIFEST) {
             // an app screen's module (`<Screen app="chat.tsx">`, a component on react-dom): bundled now with its npm
             // packages beside where it was, as `chat.tsx.surface.js` and its CSS `chat.tsx.surface.css`, which the
-            // player opens (it bundles nothing; raea-runtime-appscreen code_of)
+            // player opens (it bundles nothing; raea_runtime_page::appscreen code_of)
             if matches!(ext.as_str(), "tsx" | "jsx") && std::fs::read_to_string(&file).is_ok_and(|t| t.contains("export default") && !t.contains("registerRoot(")) && !imported(dir, &file) {
                 if let Some(rel) = inside(&file) {
                     let (js_rel, css_rel) = (format!("{rel}{}", raea_runtime_page::screen::BUNDLED), format!("{rel}{}", raea_runtime_page::screen::BUNDLED_CSS));

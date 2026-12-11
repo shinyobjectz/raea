@@ -33,9 +33,11 @@ pub(crate) use elements::*;
 mod world;
 mod world_input;
 pub use world::*;
-// app screens (`<Screen app>`): a component on @raea/ui's react-dom in a raea_page::js root of its own
+// app screens (`<Screen app>`): a component on @raea/ui's react-dom in a raea_page::js root of its own, and its document
 pub mod screen;
+pub mod appscreen;
 // a take's face track (<Video framing="face">)
+pub mod facetrack;
 
 type R<T> = Result<T, String>;
 

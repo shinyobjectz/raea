@@ -106,7 +106,7 @@ pub fn export(args: &[String]) -> R<String> {
     gather(&mut bundle, &dir, &game, &mut got)?;
     std::fs::write(&js, &bundle).map_err(|e| e.to_string())?;
 
-    // an app screen (<Screen app>) draws on the player's own Blitz page (raea-runtime-appscreen): every player has one
+    // an app screen (<Screen app>) draws on the player's own Blitz page (raea_runtime_page::appscreen): every player has one
 
     // 3. what play works out at open, worked out now from the package itself (so the package is known to load)
     let src = std::fs::read_to_string(&tsx).unwrap_or_default();

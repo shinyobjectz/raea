@@ -155,7 +155,7 @@ fn gather(
         sun.0 = t.back().as_vec3();
     }
     spent(0, t0);
-    if std::env::var_os("RAEA_RT_DEBUG").is_some() {
+    if debugging() {
         let all: Vec<_> = lights.iter().map(|(l, t)| (l.shadow_maps_enabled, t.back().as_vec3())).collect();
         let skipped = meshes.iter().filter(|(_, _, v, m, _)| v.get() && m.and_then(|m| mats.get(&m.0)).is_some_and(see_through)).count();
         eprintln!("raea rt: directional lights (shadows, to light) {all:?}; see-through skipped {skipped}; hidden {}", meshes.iter().filter(|(_, _, v, _, _)| !v.get()).count());
@@ -192,7 +192,7 @@ fn build_blas(
     wanted.dedup();
     let mut made = Vec::new();
     for id in wanted {
-        let debug = std::env::var_os("RAEA_RT_DEBUG").is_some();
+        let debug = debugging();
         let Some(mesh) = meshes.get(id) else {
             if debug { eprintln!("raea rt: {id:?} has no RenderMesh") }
             continue;
@@ -263,10 +263,15 @@ fn build_blas(
 }
 
 /// The TLAS: every instance whose mesh has a BLAS. One is kept (LT3): built again only when an instance came, went,
+/// Whether RAEA_RT_DEBUG is set: the one place raea rt reads it
+fn debugging() -> bool {
+    std::env::var_os("RAEA_RT_DEBUG").is_some()
+}
+
 /// What a GI or ray pass did or why it skipped a frame, once a distinct line, under RAEA_RT_DEBUG
 pub fn debug_once(what: &str) {
     static SAID: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-    if std::env::var_os("RAEA_RT_DEBUG").is_none() {
+    if !debugging() {
         return;
     }
     let mut said = SAID.lock().unwrap();
@@ -292,7 +297,7 @@ fn build_tlas(mut commands: Commands, instances: Option<Res<Instances>>, blases:
     }
     let now: Vec<(AssetId<Mesh>, [f32; 12], u8)> = with.iter().map(|(id, m, mask, _)| (*id, m.transpose().to_cols_array()[..12].try_into().unwrap(), *mask)).collect();
     let recs: Vec<records::Record> = with.iter().map(|(.., r)| *r).collect();
-    if std::env::var_os("RAEA_RT_DEBUG").is_some() {
+    if debugging() {
         for (id, ..) in without {
             eprintln!("raea rt: no BLAS for {id:?}");
         }
@@ -337,7 +342,7 @@ fn build_tlas(mut commands: Commands, instances: Option<Res<Instances>>, blases:
     spent(1, t0);
     TLAS_BUILT[0].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     TLAS_BUILT[1].store(now.len() as u64, std::sync::atomic::Ordering::Relaxed);
-    if std::env::var_os("RAEA_RT_DEBUG").is_some() {
+    if debugging() {
         eprintln!("raea rt: {} instances, {} with a BLAS ({} BLAS)", instances.0.len(), now.len(), blases.0.len());
         for (i, ((id, t, mask), r)) in now.iter().zip(&held.records).enumerate() {
             eprintln!("raea rt: instance {i}: {id:?} mask {mask} at ({:.2}, {:.2}, {:.2}) record {:?}", t[3], t[7], t[11], r);

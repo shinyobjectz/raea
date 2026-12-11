@@ -37,7 +37,7 @@ Feature: Preview: anything in a project opens at once, in its space, with its pr
     5. A note goes on anything: a moment, a part, a point on a model's surface.
 
   Background:
-    Given the app's code is apps/app (raea-feed) src/compositions, src/detail, host; the engine's is engine/runtime/blitz/stage,
+    Given the app's code is apps/app (raea-feed) src/compositions, src/detail, host; the engine's is engine/runtime/blitz/host src/stage,
       engine/runtime/live, engine/systems/frame and engine/systems/layers
     And plain `raea render FILE -o OUT` output stays as it is: nothing here changes a render's defaults
 
@@ -46,7 +46,7 @@ Feature: Preview: anything in a project opens at once, in its space, with its pr
     # skinned meshes as posed; locate: where parts and world points are on the frame now) and view.rs (FreeView, an
     # orbit held over the composition's camera and given back); engine/runtime/live pick3d.rs (pick: the page's element or
     # the 3D's part as one picture, a part answered with its JSX's own props; set_view, locate, set_props);
-    # engine/runtime/blitz/stage: stage.pick, stage.view, stage.locate, stage.props, and what it opens is stamped. Checked with
+    # engine/runtime/blitz/host src/stage: stage.pick, stage.view, stage.locate, stage.props, and what it opens is stamped. Checked with
     # `raea play examples/games/shapes.tsx --offscreen --seek 10 OUT.png --pick 640,330` (shape-2 at
     # shapes.tsx:28:11#2 with its position and quaternion; the floor; the div where there is no mesh) and
     # `--view 1.2,0.9,9,0,0.5,0` (drawn from above, the same part under the same point). raea-sys-frame: 3 tests.

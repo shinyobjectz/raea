@@ -290,7 +290,7 @@ function put(k: string, v: unknown) {
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36";
 
 /** The navigator's words for the system raea's window runs on (globalThis.__raea_window.os, std's name, set before the
- *  page's bundle: raea engine/runtime/blitz/window chrome.rs); a Mac's when there's no window (a render). Until 0.1.8 a Windows
+ *  page's bundle: raea engine/runtime/blitz/host src/window/chrome.rs); a Mac's when there's no window (a render). Until 0.1.8 a Windows
  *  PC's page said MacIntel, and a library that picks ⌘ or Ctrl by navigator.platform (CodeMirror's and ProseMirror's
  *  Mod-) took Ctrl+Z, Ctrl+C and Ctrl+V as a Mac's. Read when asked, so the window's word, set later than this, counts. */
 export function navigatorSystem(os = (globalThis as { __raea_window?: { os?: string } }).__raea_window?.os): { userAgent: string; platform: string; data: string } {

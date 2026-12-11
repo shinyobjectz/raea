@@ -63,7 +63,7 @@ pub fn run(bundle: String, title: &str, size: (f32, f32)) -> Result<(), String> 
     begin(bundle, size)?;
     // the window can shrink below Rune's default floor (420x400) when the app asks for less
     let min_size = Some((size.0.min(420.0), size.1.min(400.0)));
-    // the app's faces, registered at the start (raea-rune-media's fonts: Rune takes them only then)
+    // the app's faces, registered at the start (raea_rune_page::media's fonts: Rune takes them only then)
     let fonts = raea_rune_page::media::fonts::registered();
     let spec = AppSpec { setup: Some(setup), poll: Some(poll), on_key: Some(on_key), min_size, fonts, ..AppSpec::new(Box::leak(title.to_string().into_boxed_str()), size, Page::default, view) };
     App::new(spec).on_frame_drawn(drawn).run();

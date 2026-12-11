@@ -1,6 +1,6 @@
 // The page the realtime bench drives (tools/bench/realtime/stage.sh): nothing but the engine's stage, its image filling the
 // window at one window point a stage pixel, so a capture of the window is the stage's own frame. One action,
-// `rt.call {name, args}`, makes any stage host call (engine/runtime/blitz/stage: stage.show, stage.seek, stage.props, ...) and
+// `rt.call {name, args}`, makes any stage host call (engine/runtime/blitz/host src/stage: stage.show, stage.seek, stage.props, ...) and
 // answers what it answered, so a driver outside the page plays the stage as the app's useStage does; `rt.calls
 // {calls: [{name, args}]}` makes several at once without waiting between them, as a drag sends props (each answer, in
 // order, and the milliseconds to each).

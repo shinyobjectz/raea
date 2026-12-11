@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, openSync, closeSync, readFileSync, utimesSync, 
 import os from "node:os"
 import path from "node:path"
 
-export const CLIP = path.resolve(import.meta.dir, "../../../engine/runtime/rune/media/tests/fixtures/clip.mp4")
+export const CLIP = path.resolve(import.meta.dir, "../../../engine/runtime/rune/page/tests/fixtures/clip.mp4")
 
 export function project(goal: unknown): string {
   const d = mkdtempSync(path.join(os.tmpdir(), "raea-goal-test-"))

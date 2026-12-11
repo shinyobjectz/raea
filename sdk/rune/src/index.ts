@@ -1,6 +1,6 @@
 // @raea/rune: what Rune can do that CSS can't, as typed props on any element (docs/rune.feature R6a). They travel as
 // one `data-rune` attribute, so React DOM, Blitz and a browser ignore them and the same TSX renders there unchanged;
-// raea-rune-host reads it (engine/runtime/rune/style/src/runeprops.rs) and maps each field to Rune's builder. On the web, the
+// raea-rune-host reads it (engine/runtime/rune/page/src/style/runeprops.rs) and maps each field to Rune's builder. On the web, the
 // data-rune-* attributes beside it and web.css draw what CSS can (T4b, web.ts).
 //
 //   <div {...rune({ motion: "pop", transition: { effect: "slide" } })}>...</div>

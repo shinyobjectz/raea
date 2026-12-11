@@ -247,9 +247,17 @@ fn build_blas(
             }]),
         })
         .collect();
-    let mut enc = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("raea rt blas") });
-    enc.build_acceleration_structures(&entries, &[]);
-    queue.submit([enc.finish()]);
+    // one BLAS a submission, each waited for: built together in one encoder on Metal (whose builds share one scratch
+    // buffer, wgpu's barriers between them doing nothing there), some came out wrong, a different few each process,
+    // and the meshes on them lit nothing in the cache. BLASes are built once a mesh, so the wait costs a load, not a frame
+    for entry in entries {
+        let mut enc = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("raea rt blas") });
+        enc.build_acceleration_structures(std::iter::once(&entry), &[]);
+        queue.submit([enc.finish()]);
+        if let Err(e) = device.wgpu_device().poll(wgpu::PollType::wait_indefinitely()) {
+            eprintln!("raea rt: waiting for a BLAS build failed: {e}");
+        }
+    }
     blases.1 += 1;
     spent(2, t0);
 }

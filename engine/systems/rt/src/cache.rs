@@ -79,14 +79,15 @@ pub(crate) struct Passes(pub [CachedComputePipelineId; 6]);
 
 /// decay, the two sums and the list (compact.wesl), then learn and blend (gi.wesl), each on the probes' group 0 and the
 /// cache's group 1
-pub(crate) fn queue(cache: &PipelineCache, assets: &AssetServer, layouts: &[BindGroupLayoutDescriptor]) -> Passes {
+pub(crate) fn queue(cache: &PipelineCache, assets: &AssetServer, layouts: &[BindGroupLayoutDescriptor], defs: &[bevy::shader::ShaderDefVal]) -> Passes {
     let (compact, gi) = (assets.load("embedded://raea_sys_rt/compact.wesl"), assets.load("embedded://raea_sys_rt/gi.wesl"));
-    Passes([(&compact, "decay"), (&compact, "scan_cells"), (&compact, "scan_blocks"), (&compact, "list"), (&gi, "learn"), (&gi, "blend")].map(|(shader, entry)| pipeline(cache, "raea_gi_cache", layouts, shader, entry)))
+    Passes([(&compact, "decay"), (&compact, "scan_cells"), (&compact, "scan_blocks"), (&compact, "list"), (&gi, "learn"), (&gi, "blend")].map(|(shader, entry)| pipeline(cache, "raea_gi_cache", layouts, shader, entry, defs.to_vec())))
 }
 
-/// One of raea GI's compute passes: `entry` of `shader` over `layouts`, labelled `{label}_{entry}`.
-pub(crate) fn pipeline(cache: &PipelineCache, label: &str, layouts: &[BindGroupLayoutDescriptor], shader: &Handle<Shader>, entry: &str) -> CachedComputePipelineId {
-    cache.queue_compute_pipeline(ComputePipelineDescriptor { label: Some(format!("{label}_{entry}").into()), layout: layouts.to_vec(), shader: shader.clone(), entry_point: Some(entry.to_owned().into()), ..default() })
+/// One of raea GI's compute passes: `entry` of `shader` over `layouts` with `shader_defs` (bvh.rs `defs`), labelled
+/// `{label}_{entry}`.
+pub(crate) fn pipeline(cache: &PipelineCache, label: &str, layouts: &[BindGroupLayoutDescriptor], shader: &Handle<Shader>, entry: &str, shader_defs: Vec<bevy::shader::ShaderDefVal>) -> CachedComputePipelineId {
+    cache.queue_compute_pipeline(ComputePipelineDescriptor { label: Some(format!("{label}_{entry}").into()), layout: layouts.to_vec(), shader: shader.clone(), entry_point: Some(entry.to_owned().into()), shader_defs, ..default() })
 }
 
 /// The cache's buffers (zeroed: every cell empty) and the update's arguments, copied from the list's.

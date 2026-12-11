@@ -189,7 +189,7 @@ struct GiPipeline {
     screen: CachedComputePipelineId,
 }
 
-fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCache>) {
+fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
     let layout = BindGroupLayoutDescriptor::new(
         "raea_gi_screen_layout",
         &BindGroupLayoutEntries::sequential(
@@ -208,13 +208,15 @@ fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCac
     );
     // group 0 is gi.wesl's (its TLAS, sky and records), group 1 the world cache's (raea-sys-rt cache.rs), both bound as
     // raea-sys-rt bound them this frame; group 2 is frame.wesl's
-    let layouts = vec![raea_sys_rt::gi::layout(), raea_sys_rt::cache::layout(), layout.clone()];
+    let layouts = vec![raea_sys_rt::gi::layout(raea_sys_rt::bvh::soft(&device)), raea_sys_rt::cache::layout(), layout.clone()];
     let [probes, filter, screen] = [("probes", "main"), ("probes", "pool"), ("screen", "main")].map(|(file, entry)| {
         cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label: Some(format!("raea_gi_{file}_{entry}").into()),
             layout: layouts.clone(),
             shader: assets.load(format!("embedded://raea_sys_gi/{file}.wesl")),
             entry_point: Some(entry.into()),
+            // SOFT_RT where raea traces its own scene (raea-sys-rt bvh.rs)
+            shader_defs: raea_sys_rt::bvh::defs(&device),
             ..default()
         })
     });

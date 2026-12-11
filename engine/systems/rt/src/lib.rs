@@ -16,6 +16,8 @@ pub mod far;
 // what a hit sees: each instance's averaged albedo and emission (LT4's first tier)
 pub mod records;
 pub mod traced_ao;
+// raea's own ray scene: an LBVH built on the GPU, traced with no hardware ray queries (RAEA_RT=soft, R4)
+pub mod bvh;
 // a traced pass's GPU time, read back a frame later (raea GI's and the far sun's stats)
 mod timer;
 
@@ -42,7 +44,7 @@ use bevy::{
         render_asset::ExtractedAssets,
         render_resource::*,
         renderer::{RenderDevice, RenderQueue},
-        Render, RenderApp, RenderSystems,
+        Render, RenderApp, RenderStartup, RenderSystems,
     },
 };
 
@@ -109,18 +111,21 @@ pub fn install(app: &mut App) {
         return;
     }
     app.init_resource::<Instances>().init_resource::<Sun>().add_plugins((ExtractResourcePlugin::<Instances>::default(), ExtractResourcePlugin::<Sun>::default())).add_systems(PostUpdate, gather.after(bevy::transform::TransformSystems::Propagate));
+    bevy::asset::embedded_asset!(app, "bvh.wesl");
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
-    // the meshes' buffers as BLAS inputs (set before any mesh is allocated)
+    // the meshes' buffers as BLAS inputs, and as storage for raea's own scene to read its triangles from (bvh.rs), set
+    // before any mesh is allocated
     if let Some(mut s) = render.world_mut().get_resource_mut::<MeshAllocatorSettings>() {
-        s.extra_buffer_usages |= BufferUsages::BLAS_INPUT;
+        s.extra_buffer_usages |= BufferUsages::BLAS_INPUT | BufferUsages::STORAGE;
     } else {
-        render.world_mut().insert_resource(MeshAllocatorSettings { extra_buffer_usages: BufferUsages::BLAS_INPUT, ..default() });
+        render.world_mut().insert_resource(MeshAllocatorSettings { extra_buffer_usages: BufferUsages::BLAS_INPUT | BufferUsages::STORAGE, ..default() });
     }
-    render.init_resource::<Blases>().add_systems(
+    render.init_resource::<Blases>().add_systems(RenderStartup, bvh::init).add_systems(
         Render,
         (
             build_blas.in_set(RenderSystems::PrepareResources),
             build_tlas.in_set(RenderSystems::PrepareResources).after(build_blas),
+            bvh::build.in_set(RenderSystems::PrepareResources),
         ),
     );
 }
@@ -179,7 +184,7 @@ fn build_blas(
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
 ) {
-    if !device.features().contains(WgpuFeatures::EXPERIMENTAL_RAY_QUERY) {
+    if bvh::soft(&device) {
         return;
     }
     let t0 = std::time::Instant::now();
@@ -286,7 +291,7 @@ pub fn debug_once(what: &str) {
 /// will keep what a hit on it sees.
 fn build_tlas(mut commands: Commands, instances: Option<Res<Instances>>, blases: Res<Blases>, scene: Option<ResMut<Scene>>, mut held: Local<Held>, device: Res<RenderDevice>, queue: Res<RenderQueue>) {
     let Some(instances) = instances else { return };
-    if !device.features().contains(WgpuFeatures::EXPERIMENTAL_RAY_QUERY) {
+    if bvh::soft(&device) {
         return;
     }
     let t0 = std::time::Instant::now();
@@ -302,20 +307,8 @@ fn build_tlas(mut commands: Commands, instances: Option<Res<Instances>>, blases:
             eprintln!("raea rt: no BLAS for {id:?}");
         }
     }
-    // the records in the TLAS's order, written when they change: a material can change with no instance moving
-    if held.records != recs || held.record_buf.is_none() {
-        if held.record_buf.as_ref().is_none_or(|b| b.size() / 32 < recs.len() as u64) {
-            let n = (recs.len() * 3 / 2).max(64) as u64;
-            let b = device.create_buffer(&BufferDescriptor { label: Some("raea rt records"), size: n * 32, usage: BufferUsages::STORAGE | BufferUsages::COPY_DST, mapped_at_creation: false });
-            commands.insert_resource(Records(b.clone()));
-            held.record_buf = Some(b);
-        }
-        let bytes: Vec<u8> = recs.iter().flatten().flat_map(|f| f.to_le_bytes()).collect();
-        if let (false, Some(b)) = (bytes.is_empty(), held.record_buf.as_ref()) {
-            queue.write_buffer(b, 0, &bytes);
-        }
-        held.records = recs;
-    }
+    let held = &mut *held;
+    records::keep(&mut commands, &mut held.records, &mut held.record_buf, recs, &device, &queue);
     if scene.is_some() && now == held.instances && held.batches == blases.1 {
         spent(1, t0);
         return;

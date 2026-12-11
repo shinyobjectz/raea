@@ -238,16 +238,18 @@ struct Pipeline {
     shown: bool,
 }
 
-/// gi.wesl's group 0: the probes' parameters, the TLAS, the sky, the probes' cubes, volume and tags, and the records.
-/// Passes outside raea-sys-rt that trace with gi.wesl's functions bind WorldCache::rays here.
-pub fn layout() -> BindGroupLayoutDescriptor {
+/// gi.wesl's group 0: the probes' parameters, the TLAS (raea's own LBVH when `soft`, bvh.rs), the sky, the probes'
+/// cubes, volume and tags, and the records. Passes outside raea-sys-rt that trace with gi.wesl's functions bind
+/// WorldCache::rays here.
+pub fn layout(soft: bool) -> BindGroupLayoutDescriptor {
+    let rays = if soft { storage_buffer_read_only_sized(false, None) } else { acceleration_structure() };
     BindGroupLayoutDescriptor::new(
         "raea_gi_layout",
         &BindGroupLayoutEntries::sequential(
             ShaderStages::COMPUTE,
             (
                 uniform_buffer::<Params>(false),
-                acceleration_structure(),
+                rays,
                 texture_cube(TextureSampleType::Float { filterable: true }),
                 texture_cube(TextureSampleType::Float { filterable: true }),
                 sampler(SamplerBindingType::Filtering),
@@ -264,12 +266,13 @@ pub fn layout() -> BindGroupLayoutDescriptor {
 }
 
 fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
-    let layout = layout();
+    let layout = layout(crate::bvh::soft(&device));
+    let defs = crate::bvh::defs(&device);
     let shader = assets.load("embedded://raea_sys_rt/gi.wesl");
     let cache_layout = crate::cache::layout();
     let layouts = vec![layout.clone(), cache_layout.clone()];
-    let [id, resolve] = ["main", "resolve"].map(|entry| crate::cache::pipeline(&cache, "raea_gi", &layouts, &shader, entry));
-    let passes = crate::cache::queue(&cache, &assets, &layouts);
+    let [id, resolve] = ["main", "resolve"].map(|entry| crate::cache::pipeline(&cache, "raea_gi", &layouts, &shader, entry, defs.clone()));
+    let passes = crate::cache::queue(&cache, &assets, &layouts, &defs);
     let sampler = device.create_sampler(&SamplerDescriptor { label: Some("raea gi sky"), mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..default() });
     let shown = std::env::var("RAEA_GI_SHOW").as_deref() == Ok("volume");
     commands.insert_resource(Pipeline { layout, id, resolve, sampler, cache_layout, cache: passes, shown });
@@ -315,6 +318,7 @@ fn update(
     mut commands: Commands,
     grid: Option<Res<Grid>>,
     scene: Option<Res<crate::Scene>>,
+    bvh: Option<Res<crate::bvh::Bvh>>,
     records: Option<Res<crate::Records>>,
     images: Res<RenderAssets<GpuImage>>,
     fallback: Res<FallbackImage>,
@@ -324,8 +328,10 @@ fn update(
     queue: Res<RenderQueue>,
     mut state: ResMut<State>,
 ) {
-    let (Some(grid), Some(scene), Some(records), Some(p)) = (grid, scene, records, p) else {
-        crate::debug_once("cache update skipped: no grid, TLAS, records or pipeline yet");
+    // the ray scene: raea's own LBVH (bvh.rs) where it traces its own, else the TLAS
+    let rays = bvh.as_deref().map(|b| b.0.as_entire_binding()).or_else(|| scene.as_deref().map(|s| s.0.as_binding()));
+    let (Some(grid), Some(rays), Some(records), Some(p)) = (grid, rays, records, p) else {
+        crate::debug_once("cache update skipped: no grid, ray scene, records or pipeline yet");
         return;
     };
     let (Some(pipeline), Some(resolve)) = (cache.get_compute_pipeline(p.id), cache.get_compute_pipeline(p.resolve)) else {
@@ -392,7 +398,7 @@ fn update(
     let group = device.create_bind_group(
         "raea_gi",
         &cache.get_bind_group_layout(&p.layout),
-        &BindGroupEntries::sequential((uniform.binding().unwrap(), scene.0.as_binding(), sky, sky_diffuse, &p.sampler, cubes.as_entire_binding(), &voxels.texture_view, tags.as_entire_binding(), records.0.as_entire_binding(), lamps.binding().unwrap())),
+        &BindGroupEntries::sequential((uniform.binding().unwrap(), rays, sky, sky_diffuse, &p.sampler, cubes.as_entire_binding(), &voxels.texture_view, tags.as_entire_binding(), records.0.as_entire_binding(), lamps.binding().unwrap())),
     );
     commands.insert_resource(WorldCache { group: cache_group.clone(), rays: group.clone(), sun_dir: grid.sun.truncate(), sun_light: grid.sun_light });
     // a steady frame is timed when the last one's times are in

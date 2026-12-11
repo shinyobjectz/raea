@@ -13,7 +13,10 @@ use bevy::{
     image::Image,
     platform::collections::HashMap,
     prelude::*,
-    render::render_resource::TextureFormat,
+    render::{
+        render_resource::{Buffer, BufferDescriptor, BufferUsages, TextureFormat},
+        renderer::{RenderDevice, RenderQueue},
+    },
 };
 
 /// one instance's record, gi.wesl's Record: albedo (rgb), emission (rgb, the radiance raster's units give it)
@@ -55,6 +58,26 @@ fn texture_mean(image: &Image) -> Vec3 {
         n += 1.0;
     }
     sum / n
+}
+
+/// The records in the ray scene's order (lib.rs Records, an instance's custom index or bvh.rs's record), written when
+/// they change, as a material can change with no instance moving; into a buffer made anew with half as much again to
+/// spare when they outgrow it.
+pub(crate) fn keep(commands: &mut Commands, held: &mut Vec<Record>, buf: &mut Option<Buffer>, recs: Vec<Record>, device: &RenderDevice, queue: &RenderQueue) {
+    if *held == recs && buf.is_some() {
+        return;
+    }
+    if buf.as_ref().is_none_or(|b| b.size() / 32 < recs.len() as u64) {
+        let n = (recs.len() * 3 / 2).max(64) as u64;
+        let b = device.create_buffer(&BufferDescriptor { label: Some("raea rt records"), size: n * 32, usage: BufferUsages::STORAGE | BufferUsages::COPY_DST, mapped_at_creation: false });
+        commands.insert_resource(crate::Records(b.clone()));
+        *buf = Some(b);
+    }
+    let bytes: Vec<u8> = recs.iter().flatten().flat_map(|f| f.to_le_bytes()).collect();
+    if let (false, Some(b)) = (bytes.is_empty(), buf.as_ref()) {
+        queue.write_buffer(b, 0, &bytes);
+    }
+    *held = recs;
 }
 
 #[cfg(test)]

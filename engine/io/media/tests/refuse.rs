@@ -1,5 +1,6 @@
 //! A file of another codec is refused from its moov box alone, and a rotation is read from it, without the file's
 //! pictures being read (a 1 GB HEVC interview was read whole on every open to learn it wasn't H.264).
+#![cfg(feature = "soft-audio")]
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

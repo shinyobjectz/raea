@@ -41,7 +41,6 @@ pub mod pcm;
 /// optimized copies of long-GOP sources: where they are and how they're made
 pub mod mezz;
 
-#[cfg(feature = "soft-audio")]
 use std::path::Path;
 
 /// `secs` seconds of a file's sound from `start` (decode_audio's time): a seek and a short decode, for streaming a long

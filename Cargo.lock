@@ -13786,69 +13786,15 @@ dependencies = [
 name = "raea-app-check"
 version = "0.1.0"
 dependencies = [
- "raea-app-check-cause",
- "raea-app-check-flash",
- "raea-app-check-inbox",
- "raea-app-check-make",
- "raea-app-check-read",
- "raea-app-check-text",
+ "dunce",
+ "image",
+ "libc",
+ "raea-app-media",
  "raea-core-facts",
  "raea-io-home",
  "raea-io-media",
  "raea-io-trace",
  "raea-sys-measure",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-check-cause"
-version = "0.1.0"
-dependencies = [
- "image",
- "raea-core-facts",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-check-flash"
-version = "0.1.0"
-
-[[package]]
-name = "raea-app-check-inbox"
-version = "0.1.0"
-dependencies = [
- "raea-io-home",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-check-make"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-core-facts",
- "raea-io-home",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-check-read"
-version = "0.1.0"
-dependencies = [
- "libc",
- "raea-app-media",
- "raea-io-home",
- "raea-io-media",
- "raea-sys-measure",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-check-text"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-core-facts",
  "serde_json",
 ]
 
@@ -13868,7 +13814,6 @@ dependencies = [
  "dunce",
  "image",
  "raea-app-check",
- "raea-app-check-text",
  "raea-app-notes",
  "raea-app-registry",
  "raea-core-facts",

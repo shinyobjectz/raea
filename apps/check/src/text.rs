@@ -1,5 +1,5 @@
 //! What a render's text breaks, from its manifest alone: clipped, in the platform's UI zones, too brief to read, over
-//! the face, off its cue, and the brand kit it was styled from. raea check's text rules, split out of raea-app-check so
+//! the face, off its cue, and the brand kit it was styled from. raea check's text rules, a module of raea-app-check's own so
 //! `raea render --manifest` holds its own text to them as it finishes, a check's round sooner.
 use serde_json::Value;
 

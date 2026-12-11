@@ -114,7 +114,7 @@ pub(crate) const X264_KEEPS: f64 = 16.0;
 /// How far a clean encode moves a sample's blotching (x264 crf 12 over the walkaround's unencoded frames, 11-19: at most 0.005)
 pub(crate) const BLOTCH_NOISE: f64 = 0.005;
 
-/// Blotching's samples against the same frames of the composition drawn without encoding (raea-app-check-cause): None
+/// Blotching's samples against the same frames of the composition drawn without encoding (raea_app_check::cause): None
 /// when the video isn't a render in a raea project's record
 fn blotching_cause(video: &str, probe: &Probe, scores: &[Option<f64>], w: usize, h: usize) -> Option<R<(cause::Against, Vec<Option<f64>>)>> {
     let (project, comp) = cause::composition_of(std::path::Path::new(video))?;

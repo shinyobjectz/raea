@@ -49,18 +49,18 @@ fn the_native_reads_match_ffmpeg_s() {
     std::fs::create_dir_all(&dir).unwrap();
     let v = &clip(&dir);
     let mut off = Off(vec![]);
-    let by_ffmpeg = raea_app_check_read::probe(v).unwrap();
+    let by_ffmpeg = raea_app_check::read::probe(v).unwrap();
     // SAFETY: set before any reader runs, on this test's only thread
     unsafe { std::env::set_var("RAEA_CHECK_NATIVE", "1") };
-    assert!(raea_app_check_read::native());
-    let p = raea_app_check_read::probe(v).unwrap();
+    assert!(raea_app_check::read::native());
+    let p = raea_app_check::read::probe(v).unwrap();
     assert_eq!((p.w, p.h, p.audio), (by_ffmpeg.w, by_ffmpeg.h, by_ffmpeg.audio));
     assert!((p.duration - by_ffmpeg.duration).abs() < 0.05 && (p.picture - by_ffmpeg.picture).abs() < 0.05, "{} {} vs {} {}", p.duration, p.picture, by_ffmpeg.duration, by_ffmpeg.picture);
 
     // flash-frame's light per frame
     let (gray, _) = ffmpeg(&["-v", "error", "-i", v, "-map", "0:v:0", "-vf", "scale=32:18:flags=area,format=gray", "-f", "rawvideo", "-"]);
     let theirs: Vec<f64> = gray.chunks_exact(32 * 18).map(|f| f.iter().map(|&b| b as f64).sum::<f64>() / (32.0 * 18.0 * 255.0)).collect();
-    let (ours, fps) = raea_app_check_read::lumas(v).unwrap();
+    let (ours, fps) = raea_app_check::read::lumas(v).unwrap();
     assert_eq!((ours.len(), fps), (theirs.len(), 30.0));
     off.by("a frame's light, of 1", ours.iter().zip(&theirs).map(|(a, b)| (*a as f64 - b).abs()).fold(0.0, f64::max), 0.01);
 
@@ -68,7 +68,7 @@ fn the_native_reads_match_ffmpeg_s() {
     let (w, h) = (320, 176);
     let (gray, _) = ffmpeg(&["-v", "error", "-i", v, "-vf", &format!("fps=0.5,crop={w}:{h}:0:0,format=gray"), "-f", "rawvideo", "-"]);
     let mut crops = vec![];
-    raea_app_check_read::crops(v, w, h, |c| crops.push(c.to_vec())).unwrap();
+    raea_app_check::read::crops(v, w, h, |c| crops.push(c.to_vec())).unwrap();
     assert_eq!(crops.len(), gray.len() / (w * h));
     for (i, (a, b)) in crops.iter().zip(gray.chunks_exact(w * h)).enumerate() {
         let bias = a.iter().zip(b).map(|(x, y)| *x as f64 - *y as f64).sum::<f64>() / a.len() as f64;
@@ -80,7 +80,7 @@ fn the_native_reads_match_ffmpeg_s() {
     let graph = format!("split=2[area][point];[area]scale={fw}:{fh}:flags=area[a];[point]scale={fw}:{fh}:flags=neighbor[b];[a][b]hstack=inputs=2,format=rgb24");
     let (rgb, _) = ffmpeg(&["-v", "error", "-i", v, "-map", "0:v:0", "-vf", &graph, "-f", "rawvideo", "-"]);
     let (mut frames, mut times) = (vec![], vec![]);
-    let n = raea_app_check_read::flash_frames(v, fw, fh, |t, buf| {
+    let n = raea_app_check::read::flash_frames(v, fw, fh, |t, buf| {
         times.push(t);
         frames.push(buf.to_vec());
     })
@@ -92,30 +92,30 @@ fn the_native_reads_match_ffmpeg_s() {
     // the sound folded to mono, 100 ms at a time
     let (pcm, _) = ffmpeg(&["-v", "error", "-i", v, "-vn", "-ac", "1", "-ar", "24000", "-f", "f32le", "-"]);
     let theirs = levels(&pcm.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect::<Vec<_>>(), 24000);
-    let ours = levels(&raea_app_check_read::mono(v, 24000).unwrap(), 24000);
+    let ours = levels(&raea_app_check::read::mono(v, 24000).unwrap(), 24000);
     assert!(ours.len().abs_diff(theirs.len()) <= 1, "{} windows vs {}", ours.len(), theirs.len());
     off.by("100 ms of mono sound, dB", ours.iter().zip(&theirs).skip(1).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max), 0.5);
 
     // momentary loudness every 100 ms
     let (log, _) = ffmpeg(&["-i", v, "-vn", "-af", "ebur128=metadata=1,ametadata=print:key=lavfi.r128.M:file=-", "-f", "null", "-"]);
     let theirs: Vec<f64> = String::from_utf8_lossy(&log).lines().filter_map(|l| l.strip_prefix("lavfi.r128.M=")?.trim().parse().ok()).collect();
-    let (at, ours) = raea_app_check_read::meter(v).unwrap();
+    let (at, ours) = raea_app_check::read::meter(v).unwrap();
     assert!(ours.len().abs_diff(theirs.len()) <= 2 && at.len() == ours.len(), "{} readings vs {}", ours.len(), theirs.len());
     off.by("a momentary loudness, LU", ours.iter().zip(&theirs).skip(4).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max), 0.5);
 
     // the freeze: 5 s in, to the end
     let (_, log) = ffmpeg(&["-i", v, "-an", "-vf", "freezedetect=n=-60dB:d=3", "-f", "null", "-"]);
     let starts = |log: &str| log.lines().filter_map(|l| l.split("freeze_start: ").nth(1)?.trim().parse::<f64>().ok()).collect::<Vec<_>>();
-    let (theirs, ours) = (starts(&log), starts(&raea_app_check_read::freezes(v, -60.0, 3.0).unwrap()));
+    let (theirs, ours) = (starts(&log), starts(&raea_app_check::read::freezes(v, -60.0, 3.0).unwrap()));
     assert!(ours.len() == 1 && theirs.len() == 1, "freezes from {ours:?} vs {theirs:?}");
     off.by("the freeze's start, s", (ours[0] - theirs[0]).abs(), 0.1);
 
     // the mix's loudness and a caption's contrast, against raea-sys-measure's FFmpeg reads
-    let (i, tp) = raea_app_check_read::loudness(v).unwrap();
+    let (i, tp) = raea_app_check::read::loudness(v).unwrap();
     let (fi, ftp) = raea_sys_measure::loudness(Path::new(v)).unwrap();
     off.by("integrated loudness, LU", (i - fi).abs(), 0.3);
     off.by("true peak, dB", (tp.unwrap() - ftp.unwrap()).abs(), 0.5);
-    let ours = raea_app_check_read::contrast(v, 1.0, [40, 60, 120, 60], "rgb(255, 255, 255)").unwrap();
+    let ours = raea_app_check::read::contrast(v, 1.0, [40, 60, 120, 60], "rgb(255, 255, 255)").unwrap();
     let theirs = raea_sys_measure::contrast(Path::new(v), 1.0, [40, 60, 120, 60], "rgb(255, 255, 255)").unwrap();
     off.by("a caption's contrast, share", (ours / theirs - 1.0).abs(), 0.05);
     let _ = std::fs::remove_dir_all(&dir);
@@ -129,7 +129,7 @@ fn the_native_reads_match_ffmpeg_s() {
 /// the same bytes, frames and log lines. Away from Unix the rules read alone (no named pipes), and this is skipped.
 #[test]
 fn one_read_gives_each_rule_what_its_own_read_gave() {
-    if !raea_app_check_read::once::can() {
+    if !raea_app_check::read::once::can() {
         eprintln!("skipped: the rules read alone here");
         return;
     }
@@ -139,7 +139,7 @@ fn one_read_gives_each_rule_what_its_own_read_gave() {
     ffmpeg(&["-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=5,tpad=stop_mode=clone:stop_duration=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", &file]);
     let (w, h, cw, ch) = (192usize, 108usize, 320usize, 176usize);
     let (mut frames, mut crops) = (Vec::new(), Vec::new());
-    let once = raea_app_check_read::once::picture(&file, (w, h), Some((cw, ch)), 3.0, |t, b| frames.push((t, b.to_vec())), |b| crops.extend_from_slice(b)).unwrap();
+    let once = raea_app_check::read::once::picture(&file, (w, h), Some((cw, ch)), 3.0, |t, b| frames.push((t, b.to_vec())), |b| crops.extend_from_slice(b)).unwrap();
     assert!(once.ok && !once.lost && once.errors == 0);
     // the flashing screen's frames, as flash.rs read them alone
     let sync = raea_io_media::ffmpeg::passthrough();
@@ -147,12 +147,12 @@ fn one_read_gives_each_rule_what_its_own_read_gave() {
     let (alone, log) = ffmpeg(&["-loglevel", "level+info", "-i", &file, "-map", "0:v:0", "-vf", &graph, sync[0], sync[1], "-f", "rawvideo", "-"]);
     assert_eq!(frames.len(), alone.len() / (w * 2 * h * 3));
     assert_eq!(frames.iter().flat_map(|f| f.1.iter().copied()).collect::<Vec<u8>>(), alone);
-    let base = log.lines().find_map(raea_app_check_read::showinfo_base);
-    let times: Vec<f64> = log.lines().filter(|l| l.trim_start().starts_with("[Parsed_showinfo")).filter_map(|l| raea_app_check_read::showinfo_frame(l, base)).map(|f| f.1).collect();
+    let base = log.lines().find_map(raea_app_check::read::showinfo_base);
+    let times: Vec<f64> = log.lines().filter(|l| l.trim_start().starts_with("[Parsed_showinfo")).filter_map(|l| raea_app_check::read::showinfo_frame(l, base)).map(|f| f.1).collect();
     assert_eq!(frames.iter().map(|f| f.0).collect::<Vec<f64>>(), times);
     // each frame's brightness, as defects.rs read it
     let (grey, _) = ffmpeg(&["-v", "error", "-i", &file, "-map", "0:v:0", "-vf", "scale=32:18:flags=area,format=gray", "-f", "rawvideo", "-"]);
-    assert_eq!(once.lumas, raea_app_check_read::once::lumas_of(&grey));
+    assert_eq!(once.lumas, raea_app_check::read::once::lumas_of(&grey));
     // blotching's crops, as picture.rs read them
     let (alone, _) = ffmpeg(&["-v", "error", "-i", &file, "-vf", &format!("fps=0.5,crop={cw}:{ch}:0:0,format=gray"), "-f", "rawvideo", "-"]);
     assert_eq!(crops, alone);

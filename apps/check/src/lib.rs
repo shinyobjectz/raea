@@ -18,18 +18,25 @@ mod sound;
 use sound::*;
 mod picture;
 use picture::*;
-mod flash;
-use flash::*;
+mod flashing;
+use flashing::*;
 mod defects;
 use defects::*;
-/// what a render's text breaks, from its manifest (split out: a render holds its own text to it)
-use raea_app_check_text::*;
+/// what a render's text breaks, from its manifest (a module of its own: a render holds its own text to it)
+pub mod text;
+use text::*;
 /// who can fix what it finds: the encode's or the picture's own, carried from an earlier export, a source
-use raea_app_check_cause as cause;
+pub mod cause;
 /// a video read through FFmpeg, or raea's own decoders where it isn't installed
-use raea_app_check_read::{self as read, Probe};
+pub mod read;
+use read::Probe;
+/// the flashing screen (WCAG 2.3.1): a pure measure of the decoded pixels flashing.rs feeds it
+pub mod flash;
 pub mod hook;
-pub use raea_app_check_inbox as inbox;
+/// what the person sent from the raea app, handed to the agent
+pub mod inbox;
+/// the Stop gate for a `make` job (docs/goal.feature MK2)
+pub mod make;
 #[cfg(test)]
 mod tests;
 

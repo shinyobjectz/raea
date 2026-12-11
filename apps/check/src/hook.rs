@@ -4,7 +4,7 @@
 //! command: media opened in the Mac's viewer or a browser is stopped once while the raea app is installed, the reason
 //! naming `raea show`; the same command tried again goes through, so an agent that means it says so twice. After a
 //! file is saved: nothing (docs/check.feature: a render checks its own output at its end). As a turn ends: `raea check
-//! --at done` on the brief's goals (apps/check/make), which reads each deliverable's kept check. After any tool, and as
+//! --at done` on the brief's goals (apps/check/src/make.rs), which reads each deliverable's kept check. After any tool, and as
 //! a turn ends: what the person sent from the raea app (inbox.rs). A stop is exit 2 with the reason on stderr, which
 //! every harness hands its agent; what was sent goes back in the shape each one reads.
 use serde_json::{Value, json};
@@ -147,7 +147,7 @@ pub fn hook(args: &[String]) -> R<String> {
     }
     if event == "Stop" {
         // what the person sent, and a brief whose goals don't pass at done (docs/goal.feature MK36): either keeps the turn going
-        let reasons: Vec<String> = [sent, raea_app_check_make::stop(&v)].into_iter().flatten().collect();
+        let reasons: Vec<String> = [sent, crate::make::stop(&v)].into_iter().flatten().collect();
         return Ok(if reasons.is_empty() { String::new() } else { json!({"decision": "block", "reason": reasons.join("\n\n")}).to_string() });
     }
     let after_tool = matches!(event, "PostToolUse" | "AfterTool");

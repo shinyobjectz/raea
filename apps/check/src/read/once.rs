@@ -16,7 +16,7 @@ use std::path::Path;
 #[cfg(unix)]
 use std::process::{Command, Stdio};
 
-use crate::R;
+use crate::read::R;
 
 /// What the one read gave the rules beside the frames it handed on
 pub struct Once {
@@ -75,7 +75,7 @@ pub fn lumas_of(grey: &[u8]) -> Vec<f32> {
 
 /// Whether the four rules can read in one: FFmpeg is the reader, and the system has named pipes
 pub fn can() -> bool {
-    cfg!(unix) && !crate::native()
+    cfg!(unix) && !crate::read::native()
 }
 
 /// The one read: the flashing screen's frames (`flash`, w x h each side) to `screen` with their times, the grey crop

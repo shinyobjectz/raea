@@ -38,7 +38,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
   Background:
     Given the readers raea has: footage perception (engine/systems/footage), Fingerprint's columns (engine/systems/columns: SigLIP 2,
       CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/footage song), OCR,
-      Depth Anything 3, and raea check's one decode of the picture (raea-app-check-read once.rs)
+      Depth Anything 3, and raea check's one decode of the picture (raea_app_check::read once.rs)
     And Fingerprint's fingerprint.ts (`about`, `extends`, `applies`, axes, encoder pins), its profiles (FP6e: ranges by
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)
     And taste lines' checks (raea's six forms, a check by name, a `.ts` check written with raea/check over the world;
@@ -211,7 +211,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
         | raea-app-videoform | apps/videoform/src/checks.rs      | 220   | the videoform's checks by name over the world: order, slot lengths, coverage, shot lengths, pauses, caption places and sizes |
         | raea-app-direction | apps/direction/src/check.rs       | 15    | the videoform's checks run with the project's rules                    |
       Then `raea check PROJECT` runs the videoform's rules with raea's floor and the person's taste, in milliseconds
-      And each finding is routed as raea-app-check-cause routes any: a footage's own fault a note, a carried one said
+      And each finding is routed as raea_app_check::cause routes any: a footage's own fault a note, a carried one said
 
     @needs:VF6,VF10
     Scenario: VF11. Embedding checks, only for shots that changed

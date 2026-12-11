@@ -17,16 +17,14 @@ raea-io-trace = { path = "../../engine/io/trace" }
 raea-io-media = { path = "../../engine/io/media", default-features = false }
 # caption contrast and loudness, measured as `raea world` measures a render (DR2)
 raea-sys-measure = { path = "../../engine/systems/measure" }
-# what it reads of a video, through FFmpeg or raea's own decoders where it isn't installed
-raea-app-check-read = { path = "read" }
-# who can fix what it finds: the encode's or the picture's own, carried, a source
-raea-app-check-cause = { path = "cause" }
-# the text rules on a render's manifest (split out: raea render holds its own text to them)
-raea-app-check-text = { path = "text" }
-# the flashing screen (WCAG 2.3.1)
-raea-app-check-flash = { path = "flash" }
-# what the person sent from the raea app, handed to the agent
-raea-app-check-inbox = { path = "inbox" }
-# the Stop gate for a `make` job (docs/goal.feature MK2)
-raea-app-check-make = { path = "make" }
+# what read.rs reads of a video when FFmpeg isn't installed: raea's own decoders
+raea-app-media = { path = "../media" }
+# cause.rs's blotching samples, read and written as PNG
+image = { version = "0.25", default-features = false, features = ["png"] }
+# brief.ts found as raea finds a project (plain paths on Windows): make.rs, text.rs
+dunce = "1"
 serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+# read.rs's one read's named pipes
+libc = "0.2"

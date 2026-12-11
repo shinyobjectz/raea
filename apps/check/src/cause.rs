@@ -86,7 +86,7 @@ pub fn unencoded(raea: &Path, project: &Path, comp: &Path, frames: &[i64], w: us
 }
 
 /// The frame a check reads for each sample taken every `every` seconds from 0: the last frame before the sample's
-/// middle, as ffmpeg's fps filter picks it (and raea-app-check-read's readers), held to the picture's `last` frame
+/// middle, as ffmpeg's fps filter picks it (and raea_app_check::read's readers), held to the picture's `last` frame
 pub fn sampled(samples: usize, every: f64, fps: f64, last: i64) -> Vec<i64> {
     (0..samples).map(|k| (((k as f64 + 0.5) * every * fps).ceil() as i64 - 1).clamp(0, last.max(0))).collect()
 }

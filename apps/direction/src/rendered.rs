@@ -71,15 +71,15 @@ pub fn rendered(args: &[String]) -> i32 {
     code
 }
 
-/// What a video render's text breaks, from its manifest (raea-app-check-text, the rules `raea check` holds it to): text
+/// What a video render's text breaks, from its manifest (raea_app_check::text, the rules `raea check` holds it to): text
 /// off the frame is an error, as the check has it; text in a UI zone a warn, by the default zones, since the platform's
 /// are the check's to decide (`--platform`); reading time waits for the check, which has the transcript to tell a
 /// caption the voice reads out from one that has to be read.
 fn text_found(manifest: &Value) -> Vec<Finding> {
-    let runs = raea_app_check_text::text_runs(manifest);
+    let runs = raea_app_check::text::text_runs(manifest);
     let (w, h, fps) = (manifest["width"].as_f64().unwrap_or(1080.0), manifest["height"].as_f64().unwrap_or(1920.0), manifest["fps"].as_f64().unwrap_or(30.0));
     let (mut issues, mut passed) = (Vec::new(), Vec::new());
-    raea_app_check_text::text_rules(&runs, None, w, h, None, None, &mut issues, &mut passed);
+    raea_app_check::text::text_rules(&runs, None, w, h, None, None, &mut issues, &mut passed);
     let mut found = Vec::new();
     for mut i in issues.into_iter().filter(|i| i.rule != "reading") {
         if i.rule == "safe-area" {

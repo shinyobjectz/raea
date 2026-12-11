@@ -50,7 +50,7 @@ not only what was corrected. Notes still matter. They teach what the numbers can
 | Fingerprint's frozen encoders (SigLIP 2, CLAP, YAMNet, EmbeddingGemma 2, Depth Anything 3), columns cached by content hash, word and learned heads, evidence in f16 rows (FP1-FP4) | the per-shot vectors and measures, and where they're kept | no shot vocabulary, no structure |
 | Fingerprint profiles: ranges from admired work, critique against them, a leave-one-out test (FP6e, `raea fingerprint profile`) | a videoform's ranges, and its validation | few measures (loudness, tilt, cut rate, motion, light, colour, sharpness) |
 | Notes become checks, and climb to project, workspace and taste (DR5-DR8, `raea notes keep`) | the path a correction takes to becoming a rule | a videoform's rules start from evidence, not notes |
-| `raea check`: findings and the record (DR3); who can fix what, carried findings, one decode (raea-app-check-cause, PR #205) | the check every pass runs | a videoform's rules join it as more rules |
+| `raea check`: findings and the record (DR3); who can fix what, carried findings, one decode (raea_app_check::cause, PR #205) | the check every pass runs | a videoform's rules join it as more rules |
 | `NAME.script.ts` (scenes, beats, lines, cut); `brief.ts` (`references`, `look`, `mode`, `deliver`) | a storyboard spec, and a brief that names references | no template made from references; references named, never read |
 | `taste.ts` lines: words, and a check that holds them (one of six forms, a check by name, or a `.ts` check on raea/check's world; DR4) | the person's, the workspace's and the project's standing lines, which `raea check PROJECT` and every agent hold work to | none written from references |
 | Footage perception (`engine/systems/footage`: shots, cuts, camera, faces, words on screen, scene labels, performance, facts.json) | what each reference shot is | read for raw footage, not for references |
@@ -252,7 +252,7 @@ working as it was. This is the one time a reference is needed again, and it's th
 3. **On embeddings, only for shots that changed:** each shot against its slot's shot kind (one SigLIP frame a shot);
    the run of shots against the structure.
 
-The routing from raea-app-check-cause (PR #205) applies unchanged: the footage's own faults are notes, carried findings
+The routing from raea_app_check::cause (PR #205) applies unchanged: the footage's own faults are notes, carried findings
 say so, and a round goes only to what another render can change.
 
 ## Judging

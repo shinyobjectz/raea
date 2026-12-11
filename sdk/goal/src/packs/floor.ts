@@ -188,7 +188,7 @@ export const NOT_A_FAULT = [/ words? need [0-9.]+ s to read/, /wasn't read from 
  *  blocks at full size; the footage's own compression, a phone's): an error only when it measured that the encode added
  *  them, a warning otherwise */
 const UNTOLD = /blocky patches in dark areas.*(or the footage holds them|couldn't be told)/
-/** the app's right-hand buttons start this far down (sdk/video/src/zones.ts RAIL, apps/check/text RAIL) */
+/** the app's right-hand buttons start this far down (sdk/video/src/zones.ts RAIL, apps/check/src/text.rs RAIL) */
 const RAIL = 0.45
 const RIGHT = /in the app's UI zone at the right \(keep [0-9]+ px clear\): its (?:box|letters) -?[0-9]+,(-?[0-9]+) [0-9]+x([0-9]+) in [0-9]+x([0-9]+)/
 /** a raea from before the rail (12-05) held the right zone the whole height: text in it above the buttons isn't a fault

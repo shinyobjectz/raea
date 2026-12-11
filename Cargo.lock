@@ -14686,7 +14686,7 @@ dependencies = [
  "raea-io-media",
  "raea-io-trace",
  "raea-page",
- "raea-rune-slots",
+ "raea-rune-bevy",
  "raea-runtime-bake",
  "raea-runtime-live",
  "raea-runtime-plugins",
@@ -14816,8 +14816,14 @@ name = "raea-rune-bevy"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "blitz-dom",
+ "raea-core-wire",
  "raea-io-trace",
+ "raea-page",
+ "raea-rune-page",
+ "raea-sys-page",
  "rune",
+ "serde_json",
  "wgpu",
 ]
 
@@ -14849,21 +14855,6 @@ dependencies = [
  "serde_json",
  "ttf-parser",
  "wuff",
-]
-
-[[package]]
-name = "raea-rune-slots"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-dom",
- "raea-core-wire",
- "raea-page",
- "raea-rune-bevy",
- "raea-rune-page",
- "raea-sys-page",
- "rune",
- "serde_json",
 ]
 
 [[package]]

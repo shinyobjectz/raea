@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::window::ExitCondition;
 use raea_rune_bevy::{Input, RuneLayer, Trees};
 use raea_rune_page::page::Page;
-use raea_rune_slots::{RuneSlotsPlugin, Slots};
+use raea_rune_bevy::slots::{RuneSlotsPlugin, Slots};
 use raea_page::dom::host::{self, HostStepPlugin, PageAsks, Roots};
 use raea_sys_page::view3d::ElementImages;
 use raea_sys_page::{Docs, PageClock, PageSystems};

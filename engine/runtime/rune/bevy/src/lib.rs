@@ -17,6 +17,9 @@
 pub mod input;
 pub mod keys;
 pub mod readback;
+/// Rune layers in a Blitz page: what's under a data-raea-renderer="rune" element drawn here and shown in its slot
+#[cfg(feature = "slots")]
+pub mod slots;
 mod tree;
 
 pub use input::{Input, RuneOverlay};

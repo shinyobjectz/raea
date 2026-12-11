@@ -6,13 +6,28 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A Rune tree as a Bevy layer: drawn into a Bevy Image on Bevy's device with no copy, pointer and keys forwarded to it"
+description = "A Rune tree as a Bevy layer: drawn into a Bevy Image on Bevy's device with no copy, pointer and keys forwarded to it; and Rune layers in a Blitz page, what's under a data-raea-renderer=\"rune\" element shown in its slot (slots)"
 
 [dependencies]
 raea-io-trace = { path = "../../../io/trace" }
 rune.workspace = true
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "async_executor", "bevy_window", "bevy_asset", "bevy_image", "bevy_render", "bevy_core_pipeline"] }
 wgpu = "=30.0.1"
+# slots/
+raea-rune-page = { path = "../page", optional = true }
+raea-page = { path = "../../blitz", optional = true }
+raea-sys-page = { path = "../../../systems/page", optional = true }
+raea-core-wire = { path = "../../../core/wire", optional = true }
+blitz-dom = { version = "=0.3.0-beta.4", default-features = false, optional = true }
+serde_json = { version = "1", optional = true }
+
+[features]
+# slots/: Rune layers in a Blitz page (docs/targets.feature T6c, per layer), the page host's RuneSlotsPlugin
+slots = ["dep:raea-rune-page", "dep:raea-page", "dep:raea-sys-page", "dep:raea-core-wire", "dep:blitz-dom", "dep:serde_json", "bevy/default_app", "bevy/bevy_log", "bevy/bevy_picking"]
+
+[[test]]
+name = "slot"
+required-features = ["slots"]
 
 [dev-dependencies]
-bevy = { version = "=0.20.0", default-features = false, features = ["std", "async_executor", "bevy_window", "bevy_asset", "bevy_image", "bevy_render", "bevy_core_pipeline", "bevy_pbr", "bevy_camera"] }
+bevy = { version = "=0.20.0", default-features = false, features = ["std", "async_executor", "bevy_window", "bevy_asset", "bevy_image", "bevy_render", "bevy_core_pipeline", "bevy_pbr", "bevy_camera", "bevy_picking"] }

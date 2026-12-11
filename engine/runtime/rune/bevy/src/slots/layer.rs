@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use bevy::prelude::Entity;
 use raea_core_wire::Op;
-use raea_rune_bevy::Tree;
+use crate::Tree;
 use raea_rune_page::page::{Out, Page, view};
 use rune::{Env, Runtime};
 
@@ -33,7 +33,7 @@ pub(crate) fn make(page: Entity, scale: f32, outbox: Rc<RefCell<Vec<(Entity, Str
             r = p.apply_ops(&ops);
         });
         if let Err(e) = r {
-            eprintln!("raea-rune-slots: a layer's ops: {e}");
+            eprintln!("raea-rune-bevy slots: a layer's ops: {e}");
         }
     }));
     tree.after_frame = Some(Box::new(move |rt: &mut Runtime<Page>| {

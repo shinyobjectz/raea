@@ -6,11 +6,11 @@ use bevy::input::mouse::MouseScrollUnit;
 use bevy::picking::events::{PointerMove, PointerOut, PointerPress, PointerRelease, PointerScroll};
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
-use raea_rune_bevy::{Input, Trees};
+use crate::{Input, Trees};
 use raea_page::twins::bridge::PageElement;
 use raea_sys_page::Docs;
 
-use crate::Slots;
+use super::Slots;
 
 #[derive(Clone, Copy)]
 pub(crate) enum Kind {
@@ -62,7 +62,7 @@ pub(crate) fn apply(world: &mut World, slots: &mut Slots) {
         // picking's events bubble: otherwise only the slot's own twin is the layer's (its parents' are the page's)
         let Some(key) = held.or_else(|| el.op.map(|id| (el.page, id)).filter(|k| slots.layers.contains_key(k))) else { continue };
         let Some(slot) = slots.layers.get(&key) else { continue };
-        let min = slot.node.and_then(|n| world.non_send::<Docs>().0.get(&key.0)?.get_node(n).map(|n| crate::content(n).0));
+        let min = slot.node.and_then(|n| world.non_send::<Docs>().0.get(&key.0)?.get_node(n).map(|n| super::content(n).0));
         let p = at.zip(min).map(|(at, min)| at - min);
         let ev = match (kind, p) {
             // a held press keeps the pointer: leaving the slot isn't leaving the layer

@@ -17,7 +17,7 @@ pub(crate) fn timers(js: &mut dyn JsEngine) {
     }
 }
 
-/// What takes a page's ops before its document does, and hands back the document's: raea-rune-slots', whose Rune
+/// What takes a page's ops before its document does, and hands back the document's: raea-rune-bevy's slots', whose Rune
 /// layers draw what's under their slots (T6c). None: every op is the document's.
 pub type Split = Box<dyn FnMut(Entity, Vec<wire::Op>) -> Vec<wire::Op>>;
 thread_local!(static SPLIT: std::cell::RefCell<Option<Split>> = const { std::cell::RefCell::new(None) });

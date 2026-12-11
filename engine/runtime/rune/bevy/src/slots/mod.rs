@@ -1,4 +1,4 @@
-//! raea-rune-slots: Rune layers in a Blitz page (docs/targets.feature T6c, per layer). An element marked
+//! Rune layers in a Blitz page (docs/targets.feature T6c, per layer). An element marked
 //! `data-raea-renderer="rune"` (sdk/rune's `<RuneLayer>`) stays Blitz's, a slot; what's under it is a Rune page's
 //! (raea-rune-page), drawn by Rune on Bevy's device into an Image (raea-rune-bevy) that the slot shows (raea-page's
 //! ElementImages, as the stage's `<img>` shows its picture).
@@ -20,7 +20,7 @@ use std::rc::Rc;
 
 use bevy::prelude::*;
 use raea_core_wire::Op;
-use raea_rune_bevy::{RuneLayer, RuneLayerPlugin, SpawnRune, Trees};
+use crate::{RuneLayer, RuneLayerPlugin, SpawnRune, Trees};
 use raea_core_wire::route::{Router, creates_slot};
 use raea_page::dom::host::Roots;
 use raea_sys_page::view3d::ElementImages;
@@ -86,7 +86,7 @@ fn split(inbox: &RefCell<Inbox>, page: Entity, ops: Vec<Op>) -> Vec<Op> {
 
 fn say(slots: &mut Slots, what: String) {
     if !slots.report.contains(&what) {
-        eprintln!("raea-rune-slots: {what}");
+        eprintln!("raea-rune-bevy slots: {what}");
         slots.report.push(what);
     }
 }
@@ -131,7 +131,7 @@ fn sync(world: &mut World) {
     for (page, msg) in out {
         match serde_json::from_str(&msg) {
             Ok(v) => raea_page::dom::host::deliver_to(world, page, v),
-            Err(e) => eprintln!("raea-rune-slots: a layer's message that isn't JSON: {e}"),
+            Err(e) => eprintln!("raea-rune-bevy slots: a layer's message that isn't JSON: {e}"),
         }
     }
 }

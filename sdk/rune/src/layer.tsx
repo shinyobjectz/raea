@@ -1,6 +1,6 @@
 // A Rune layer in a page (docs/targets.feature T6c, per layer): what's inside is drawn by Rune on Bevy's device, in this
 // element's box, and the rest of the page stays Blitz's. The page host splits the op stream there
-// (engine/core/wire's route, engine/runtime/rune/slots); a browser or a host without Rune layers draws it as a plain div.
+// (engine/core/wire's route, engine/runtime/rune/bevy's slots); a browser or a host without Rune layers draws it as a plain div.
 import type { HTMLAttributes, ReactElement } from "react";
 
 /** The prop that marks a layer, and its value (engine/core/wire's route::MARK). */

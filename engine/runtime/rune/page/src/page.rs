@@ -71,7 +71,7 @@ impl Page {
         self.apply_ops(&raea_core_wire::decode(json)?)
     }
 
-    /// Ops already decoded (a Rune layer's, which raea-rune-slots routed out of a Blitz page's batch), as `apply`.
+    /// Ops already decoded (a Rune layer's, which raea-rune-bevy's slots routed out of a Blitz page's batch), as `apply`.
     pub fn apply_ops(&mut self, ops: &[raea_core_wire::Op]) -> Result<(), String> {
         for op in ops {
             self.tree.apply(op)?;

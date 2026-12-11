@@ -59,7 +59,7 @@ wgpu = "=30.0.1"
 # a picked element's prop written into the game's next version
 raea-sys-tweak = { path = "../../../systems/tweak" }
 # Rune layers in the page: what's under a data-raea-renderer="rune" element drawn by Rune on this device (T6c)
-raea-rune-slots = { path = "../../rune/slots" }
+raea-rune-bevy = { path = "../../rune/bevy", features = ["slots"] }
 # the window build turns bevy_winit on for every Bevy app in the process; the stage's engine is told to leave it out (main.rs)
 raea-runtime-plugins = { path = "../../plugins", optional = true }
 raea-runtime-view = { path = "../../view" }

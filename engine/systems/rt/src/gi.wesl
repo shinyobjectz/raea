@@ -387,6 +387,30 @@ struct Learner {
 @group(2) @binding(2) var<storage, read_write> learners: array<Learner>;
 // the cells listed; the dispatches for three rays a cell and one (x, y, z each)
 @group(2) @binding(3) var<storage, read_write> wave: array<atomic<u32>, 8>;
+// R5's ray order (upkeep.run.w: 0 a cell's three rays together, 1 every cell's sun rays, then lamp rays, then bounces,
+// 2 that with the cells sorted by where their rays start and which way their bounce goes): the cells counted into
+// SORT_BINS bins by key, then (SORT_BINS on) each bin's next place in `order`
+const SORT_BINS = 32768u;
+@group(2) @binding(4) var<storage, read_write> bins: array<atomic<u32>>;
+@group(2) @binding(5) var<storage, read_write> order: array<u32>;
+var<workgroup> sums: array<u32, 256>;
+
+// a coordinate's bin, by the log of its distance from the eye: a quarter metre near it, coarser away, 64 m at the edge
+fn axis_bin(x: f32) -> u32 {
+    let l = sign(x) * log2(1.0 + abs(x) / 0.25);
+    return u32(clamp(floor(l + 8.0), 0.0, 15.0));
+}
+
+// where a cell's rays start (4 bits an axis, Morton order) under which way its bounce goes (the octant, on top)
+fn sort_key(o: vec3<f32>, d: vec3<f32>) -> u32 {
+    let q = vec3(axis_bin(o.x - upkeep.eye.x), axis_bin(o.y - upkeep.eye.y), axis_bin(o.z - upkeep.eye.z));
+    var m = 0u;
+    for (var b = 0u; b < 4u; b++) {
+        m |= ((q.x >> b) & 1u) << (3u * b) | ((q.y >> b) & 1u) << (3u * b + 1u) | ((q.z >> b) & 1u) << (3u * b + 2u);
+    }
+    let octant = select(0u, 1u, d.x < 0.0) | select(0u, 2u, d.y < 0.0) | select(0u, 4u, d.z < 0.0);
+    return octant << 12u | m;
+}
 
 const NONE_RAY = 0u;
 const ANY_RAY = 1u;
@@ -423,19 +447,62 @@ fn learn_rays(@builtin(global_invocation_id) id: vec3<u32>) {
     rays[at + 1u] = ray(o, lamp.reach, lamp.dir, select(NONE_RAY, ANY_RAY, dot(lamp.light, lamp.light) > 0.0));
     rays[at + 2u] = ray(o, 10000.0, d, NEAR_RAY);
     rays[at + 3u] = ray(o, 0.0, d, NONE_RAY);
-    learners[slot] = Learner(vec4(id.x, seed, 0u, 0u), vec4(p.sun.xyz * max(ndl, 0.0), 0.0), vec4(lamp.light, 0.0), vec4(0.0));
+    var key = 0u;
+    if (upkeep.run.w == 2u) {
+        key = sort_key(o, d);
+        atomicAdd(&bins[key], 1u);
+    }
+    learners[slot] = Learner(vec4(id.x, seed, key, 0u), vec4(p.sun.xyz * max(ndl, 0.0), 0.0), vec4(lamp.light, 0.0), vec4(0.0));
 }
 
-// the dispatches for this frame's wave: three rays a cell, then one
-@compute @workgroup_size(1, 1, 1)
-fn wave_args() {
-    let n = min(atomicLoad(&wave[0]), WAVE);
-    atomicStore(&wave[1], (3u * n + 63u) / 64u);
-    atomicStore(&wave[2], 1u);
-    atomicStore(&wave[3], 1u);
-    atomicStore(&wave[4], (n + 63u) / 64u);
-    atomicStore(&wave[5], 1u);
-    atomicStore(&wave[6], 1u);
+// the dispatches for this frame's wave (three rays a cell, then one), and where sorted, each bin's first place in
+// `order` (the counts before it: each thread sums its run of bins, the workgroup scans the sums)
+@compute @workgroup_size(256, 1, 1)
+fn wave_args(@builtin(local_invocation_index) li: u32) {
+    if (li == 0u) {
+        let n = min(atomicLoad(&wave[0]), WAVE);
+        atomicStore(&wave[1], (3u * n + 63u) / 64u);
+        atomicStore(&wave[2], 1u);
+        atomicStore(&wave[3], 1u);
+        atomicStore(&wave[4], (n + 63u) / 64u);
+        atomicStore(&wave[5], 1u);
+        atomicStore(&wave[6], 1u);
+    }
+    if (upkeep.run.w != 2u) {
+        return;
+    }
+    let per = SORT_BINS / 256u;
+    var total = 0u;
+    for (var k = 0u; k < per; k++) {
+        total += atomicLoad(&bins[li * per + k]);
+    }
+    sums[li] = total;
+    workgroupBarrier();
+    for (var step = 1u; step < 256u; step *= 2u) {
+        let add = select(0u, sums[max(li, step) - step], li >= step);
+        workgroupBarrier();
+        sums[li] += add;
+        workgroupBarrier();
+    }
+    var at = sums[li] - total;
+    for (var k = 0u; k < per; k++) {
+        let c = atomicLoad(&bins[li * per + k]);
+        atomicStore(&bins[SORT_BINS + li * per + k], at);
+        at += c;
+    }
+}
+
+// each listed cell into its bin's next place (sorted), or its own
+@compute @workgroup_size(64, 1, 1)
+fn order_rays(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= min(atomicLoad(&wave[0]), WAVE)) {
+        return;
+    }
+    if (upkeep.run.w == 2u) {
+        order[atomicAdd(&bins[SORT_BINS + learners[id.x].idx.z], 1u)] = id.x;
+    } else {
+        order[id.x] = id.x;
+    }
 }
 
 fn trace_ray(r: Ray) -> WaveHit {
@@ -456,7 +523,11 @@ fn trace_rays(@builtin(global_invocation_id) id: vec3<u32>) {
     if (id.x >= 3u * n) {
         return;
     }
-    let at = 4u * (id.x / 3u) + id.x % 3u;
+    // R4's order: a cell's three rays together; else a kind at a time, the cells in `order`
+    var at = 4u * (id.x / 3u) + id.x % 3u;
+    if (upkeep.run.w != 0u) {
+        at = 4u * order[id.x % n] + id.x / n;
+    }
     wave_hits[at] = trace_ray(rays[at]);
 }
 

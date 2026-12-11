@@ -63,7 +63,8 @@ impl Upkeep {
         Upkeep {
             eye: eye.extend(0.0),
             size: Vec4::new(env("RAEA_GI_CELL", 0.5), env("RAEA_GI_CELL_DOUBLE", 15.0), env("RAEA_GI_HISTORY", 32.0).max(1.0), 0.0),
-            run: UVec4::new(frame.wrapping_mul(0x9e37_79b9), updates, reset as u32, 0),
+            // R5's ray order while the benchmark picks one (gi.wesl `order_rays`): 0, 1 or 2
+            run: UVec4::new(frame.wrapping_mul(0x9e37_79b9), updates, reset as u32, std::env::var("RAEA_GI_SORT").ok().and_then(|v| v.parse().ok()).unwrap_or(0u32)),
         }
     }
 }
@@ -75,7 +76,7 @@ pub fn layout() -> BindGroupLayoutDescriptor {
 }
 
 /// the cache's passes, in the order they run
-pub(crate) const PASSES: usize = 11;
+pub(crate) const PASSES: usize = 12;
 pub(crate) struct Passes(pub [CachedComputePipelineId; PASSES]);
 
 /// decay, the two sums and the list (compact.wesl), then the update's wave and blend (gi.wesl), each on the probes'
@@ -83,7 +84,7 @@ pub(crate) struct Passes(pub [CachedComputePipelineId; PASSES]);
 pub(crate) fn queue(cache: &PipelineCache, assets: &AssetServer, layouts: &[BindGroupLayoutDescriptor], defs: &[bevy::shader::ShaderDefVal]) -> Passes {
     let (compact, gi) = (assets.load("embedded://raea_sys_rt/compact.wesl"), assets.load("embedded://raea_sys_rt/gi.wesl"));
     let layouts = [layouts, &[wave_layout()]].concat();
-    let entries = [(&compact, "decay"), (&compact, "scan_cells"), (&compact, "scan_blocks"), (&compact, "list")].into_iter().chain(["learn_rays", "wave_args", "trace_rays", "shade", "trace_last", "finish", "blend"].map(|e| (&gi, e)));
+    let entries = [(&compact, "decay"), (&compact, "scan_cells"), (&compact, "scan_blocks"), (&compact, "list")].into_iter().chain(["learn_rays", "wave_args", "order_rays", "trace_rays", "shade", "trace_last", "finish", "blend"].map(|e| (&gi, e)));
     let ids: Vec<_> = entries.map(|(shader, entry)| pipeline(cache, "raea_gi_cache", &layouts, shader, entry, defs.to_vec())).collect();
     Passes(ids.try_into().unwrap())
 }
@@ -91,11 +92,12 @@ pub(crate) fn queue(cache: &PipelineCache, assets: &AssetServer, layouts: &[Bind
 /// the update's wave (gi.wesl's group 2): its rays, their hits, the cells it lists, and its count and dispatches
 pub(crate) fn wave_layout() -> BindGroupLayoutDescriptor {
     let s = || storage_buffer_sized(false, None);
-    BindGroupLayoutDescriptor::new("raea_gi_wave_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (s(), s(), s(), s())))
+    BindGroupLayoutDescriptor::new("raea_gi_wave_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (s(), s(), s(), s(), s(), s())))
 }
 
-/// the cells a wave takes at most (gi.wesl WAVE)
+/// the cells a wave takes at most (gi.wesl WAVE), and the bins it sorts them into (SORT_BINS)
 const WAVE: u64 = 131072;
+const SORT_BINS: u64 = 32768;
 
 /// One of raea GI's compute passes: `entry` of `shader` over `layouts` with `shader_defs` (bvh.rs `defs`), labelled
 /// `{label}_{entry}`.
@@ -116,12 +118,12 @@ pub(crate) fn buffers(device: &RenderDevice) -> Buffers {
     let make = |label: &str, size: u64, usage: BufferUsages| device.create_buffer(&BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
     let storage = BufferUsages::STORAGE | BufferUsages::COPY_DST | BufferUsages::COPY_SRC;
     let all = BUFFERS.map(|(label, size)| make(label, size, storage)).to_vec();
-    let wave = [("raea gi wave rays", 128 * WAVE), ("raea gi wave hits", 128 * WAVE), ("raea gi wave cells", 64 * WAVE), ("raea gi wave count", 32)].map(|(label, size)| make(label, size, storage)).to_vec();
+    let wave = [("raea gi wave rays", 128 * WAVE), ("raea gi wave hits", 128 * WAVE), ("raea gi wave cells", 64 * WAVE), ("raea gi wave count", 32), ("raea gi wave bins", 8 * SORT_BINS), ("raea gi wave order", 4 * WAVE)].map(|(label, size)| make(label, size, storage)).to_vec();
     Buffers { all, args: make("raea gi cache args", 16, BufferUsages::INDIRECT | BufferUsages::COPY_DST), wave, wave_args: make("raea gi wave args", 32, BufferUsages::INDIRECT | BufferUsages::COPY_DST) }
 }
 
 pub(crate) fn bind_wave(device: &RenderDevice, layout: &BindGroupLayout, b: &Buffers) -> BindGroup {
-    device.create_bind_group("raea_gi_wave", layout, &BindGroupEntries::sequential((b.wave[0].as_entire_binding(), b.wave[1].as_entire_binding(), b.wave[2].as_entire_binding(), b.wave[3].as_entire_binding())))
+    device.create_bind_group("raea_gi_wave", layout, &BindGroupEntries::sequential((b.wave[0].as_entire_binding(), b.wave[1].as_entire_binding(), b.wave[2].as_entire_binding(), b.wave[3].as_entire_binding(), b.wave[4].as_entire_binding(), b.wave[5].as_entire_binding())))
 }
 
 pub(crate) fn bind(device: &RenderDevice, layout: &BindGroupLayout, b: &Buffers, upkeep: BindingResource) -> BindGroup {
@@ -155,6 +157,7 @@ pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; PASSES]
     }
     enc.copy_buffer_to_buffer(&b.all[DISPATCH], 0, &b.args, 0, 12);
     enc.clear_buffer(&b.wave[3], 0, None);
+    enc.clear_buffer(&b.wave[4], 0, None);
     {
         let mut pass = begin(enc, "raea_gi_cache_rays", None, groups);
         pass.set_pipeline(p[4]);
@@ -165,7 +168,7 @@ pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; PASSES]
     enc.copy_buffer_to_buffer(&b.wave[3], 4, &b.wave_args, 0, 24);
     let writes = times.map(|(set, at)| wgpu::ComputePassTimestampWrites { query_set: set, beginning_of_pass_write_index: None, end_of_pass_write_index: Some(at + 1) });
     let mut pass = begin(enc, "raea_gi_cache_update", writes, groups);
-    for (pipeline, args, at) in [(p[6], &b.wave_args, 0), (p[7], &b.wave_args, 12), (p[8], &b.wave_args, 12), (p[9], &b.wave_args, 12), (p[10], &b.args, 0)] {
+    for (pipeline, args, at) in [(p[6], &b.wave_args, 12), (p[7], &b.wave_args, 0), (p[8], &b.wave_args, 12), (p[9], &b.wave_args, 12), (p[10], &b.wave_args, 12), (p[11], &b.args, 0)] {
         pass.set_pipeline(pipeline);
         pass.dispatch_workgroups_indirect(args, at);
     }

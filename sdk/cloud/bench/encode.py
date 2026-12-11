@@ -30,7 +30,7 @@ import farm_plan  # noqa: E402
 app = modal.App("raea-farm-encode-bench", image=farm.image.add_local_python_source("farm"))
 CPU, GIB = farm_plan.RESERVED["raea"]
 
-# ffmpeg in the encoder's place: raea's ffmpeg backend names libx264 itself (engine/io/ffmpeg), so the bench swaps the encoder
+# ffmpeg in the encoder's place: raea's ffmpeg backend names libx264 itself (engine/io/media/src/ffmpeg), so the bench swaps the encoder
 # where raea calls it. RAEA_BENCH_ENCODER holds the arguments that replace "-c:v libx264 -preset medium -crf N" ({q} is N)
 WRAP = r"""#!/usr/bin/env python3
 import json, os, sys

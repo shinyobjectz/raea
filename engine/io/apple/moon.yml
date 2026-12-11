@@ -1,4 +1,0 @@
-id: "raea-io-apple"
-language: "rust"
-layer: "library"
-tags: [io]

@@ -34,21 +34,21 @@ pub fn cli(args: &[String], render: impl Fn(&[String]) -> R<String>) -> Option<R
 }
 
 /// `render ... -o OUT.mov --alpha`: the frames as transparent PNGs, then one movie of them, the overlay an editor lays
-/// over footage (raea-io-alpha, integrations/capcut/specs/capcut.feature CC1); None for any other render.
+/// over footage (raea_io_media::alpha, integrations/capcut/specs/capcut.feature CC1); None for any other render.
 fn movie(args: &[String], render: impl Fn(&[String]) -> R<String>) -> Option<R<String>> {
     let out = flag(args, "-o").filter(|o| args.iter().any(|a| a == "--alpha") && o.to_lowercase().ends_with(".mov"))?;
     let quality = match flag(args, "--quality").map(|q| raea_io_media::parse_quality(&q)).transpose() {
         Ok(q) => q.unwrap_or(0.9),
         Err(e) => return Some(Err(e.to_string())),
     };
-    Some(raea_io_alpha::render_movie(args, Path::new(&out), flag(args, "--alpha-codec").as_deref(), flag(args, "--manifest").map(PathBuf::from), quality, render))
+    Some(raea_io_media::alpha::render_movie(args, Path::new(&out), flag(args, "--alpha-codec").as_deref(), flag(args, "--manifest").map(PathBuf::from), quality, render))
 }
 
 fn export(args: &[String]) -> R<String> {
     let tsx = args.first().filter(|a| !a.starts_with('-')).ok_or(USAGE)?;
     let tsx = dunce::canonicalize(&PathBuf::from(tsx)).map_err(|e| format!("{tsx}: {e}"))?;
     let dir = tsx.parent().unwrap().to_path_buf();
-    let codec = raea_io_alpha::Codec::chosen(flag(args, "--alpha-codec").as_deref())?;
+    let codec = raea_io_media::alpha::Codec::chosen(flag(args, "--alpha-codec").as_deref())?;
     let (root, in_store) = match flag(args, "-o") {
         Some(o) => (PathBuf::from(o), false),
         None => {

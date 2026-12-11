@@ -109,7 +109,7 @@ struct Passes<'a> {
     tsx: &'a Path,
     comp: &'a [String],
     dir: &'a Path,
-    codec: raea_io_alpha::Codec,
+    codec: raea_io_media::alpha::Codec,
     fps: f64,
 }
 
@@ -117,7 +117,7 @@ impl Passes<'_> {
     /// A layer's movie, rendered with RAEA_LAYER=`layer` into DIR/NAME.CODEC.mov (`name` the layer's own, or one of
     /// many's), its frames in DIR/NAME.frames, removed unless `keep` (LA3a's test reads them); none when `also` says
     /// its frames aren't worth a movie.
-    fn pass(&self, name: &str, layer: &str, keep: bool, also: impl FnOnce(&Path) -> bool) -> R<Option<(PathBuf, raea_io_alpha::Made)>> {
+    fn pass(&self, name: &str, layer: &str, keep: bool, also: impl FnOnce(&Path) -> bool) -> R<Option<(PathBuf, raea_io_media::alpha::Made)>> {
         // the layer under the page is the bottom one, so it's drawn opaque: over 3D the page's background is the 3D's
         // clear, which --alpha would clear to nothing
         let alpha: &[String] = if layer == "under" { &[] } else { &["--alpha".to_string()] };
@@ -125,7 +125,7 @@ impl Passes<'_> {
         let _ = std::fs::remove_dir_all(&frames);
         let out = self.dir.join(format!("{name}.{}.mov", codec_ext(self.codec)));
         let done = render(&[[self.tsx.display().to_string(), "-o".into(), format!("{}/", frames.display())].as_slice(), alpha, self.comp].concat(), &[("RAEA_LAYER", layer)])
-            .and_then(|_| if also(&frames) { raea_io_alpha::encode_dir(&frames, &out, self.codec, self.fps, 0.9).map(|m| Some((out, m))) } else { Ok(None) });
+            .and_then(|_| if also(&frames) { raea_io_media::alpha::encode_dir(&frames, &out, self.codec, self.fps, 0.9).map(|m| Some((out, m))) } else { Ok(None) });
         // the frames' render leaves its manifest beside them: the reference's is the export's
         let _ = std::fs::remove_file(self.dir.join(format!("{name}.render.json")));
         if !keep {
@@ -145,7 +145,7 @@ pub fn export(args: &[String]) -> R<(Layers, String)> {
     let tsx = args.first().filter(|a| !a.starts_with('-')).ok_or(USAGE)?;
     let tsx = dunce::canonicalize(PathBuf::from(tsx)).map_err(|e| format!("{tsx}: {e}"))?;
     let edit_dir = tsx.parent().unwrap().to_path_buf();
-    let codec = raea_io_alpha::Codec::chosen(flag(args, "--alpha-codec").as_deref())?;
+    let codec = raea_io_media::alpha::Codec::chosen(flag(args, "--alpha-codec").as_deref())?;
     let name = named(args, &tsx);
     let dir = flag(args, "-o").map_or_else(|| edit_dir.join("out/layers").join(&name), PathBuf::from);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -228,7 +228,7 @@ pub fn export(args: &[String]) -> R<(Layers, String)> {
         }
     }
     let mut tracks: Vec<Track> = Vec::new();
-    let movie = |files: &mut Vec<File>, made: &Option<(PathBuf, raea_io_alpha::Made)>, layer: Layer, name: &str, ids: &mut Ids, within: Option<&[(i64, i64)]>| -> Vec<Track> {
+    let movie = |files: &mut Vec<File>, made: &Option<(PathBuf, raea_io_media::alpha::Made)>, layer: Layer, name: &str, ids: &mut Ids, within: Option<&[(i64, i64)]>| -> Vec<Track> {
         let Some((path, m)) = made else { return Vec::new() };
         // where it draws something, and (behind a picture in picture) only within the frames given
         let spans: Vec<(i64, i64)> = match within {
@@ -375,19 +375,19 @@ fn heard(path: &Path) -> (bool, u32, u32) {
     }
 }
 
-pub fn codec_ext(c: raea_io_alpha::Codec) -> &'static str {
+pub fn codec_ext(c: raea_io_media::alpha::Codec) -> &'static str {
     match c {
-        raea_io_alpha::Codec::ProRes => "prores",
-        raea_io_alpha::Codec::Hevc => "hevc",
-        raea_io_alpha::Codec::Rle => "rle",
-        raea_io_alpha::Codec::Png => "png",
+        raea_io_media::alpha::Codec::ProRes => "prores",
+        raea_io_media::alpha::Codec::Hevc => "hevc",
+        raea_io_media::alpha::Codec::Rle => "rle",
+        raea_io_media::alpha::Codec::Png => "png",
     }
 }
 
 /// Whether the graphics are opaque over 90% of what shows of a run at its middle frame (a grid of points inside it).
 fn opaque_over(frames: &Path, r: &plan::Run) -> bool {
     let mid = (r.start + r.end - 1) / 2;
-    let Ok((px, w, h)) = raea_io_alpha::read_png(&frames.join(format!("frame-{mid:05}.png"))) else { return false };
+    let Ok((px, w, h)) = raea_io_media::alpha::read_png(&frames.join(format!("frame-{mid:05}.png"))) else { return false };
     let k = r.at(mid);
     let [bx, by, bw, bh] = plan::shown(&k.r#box, &k.clip);
     let (mut n, mut opaque) = (0, 0);
@@ -407,8 +407,8 @@ fn opaque_over(frames: &Path, r: &plan::Run) -> bool {
 
 /// Whether any frame in `frames` draws anything but black, at any alpha (a grid of points on each).
 pub fn lit(frames: &Path) -> bool {
-    raea_io_alpha::frames_in(frames).iter().any(|p| {
-        let Ok((px, w, h)) = raea_io_alpha::read_png(p) else { return true };
+    raea_io_media::alpha::frames_in(frames).iter().any(|p| {
+        let Ok((px, w, h)) = raea_io_media::alpha::read_png(p) else { return true };
         (0..32).any(|j| {
             (0..32).any(|i| {
                 let (x, y) = ((w as usize * (2 * i + 1)) / 64, (h as usize * (2 * j + 1)) / 64);

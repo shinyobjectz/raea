@@ -4,25 +4,70 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea's media plane under one name: the backends compiled in (ffmpeg, portable software, Apple hardware, AV1), each wrapped by a signer when one is installed"
+description = "raea's media plane under one name: the seam (codec), the backends compiled in (ffmpeg, portable software, Apple hardware, AV1), and transparent movies (alpha)"
 
 [features]
 default = ["soft", "av1", "apple"]
+# codec's muxing of elementary streams into MP4 (codec/remux.rs)
+mux = ["dep:muxide", "dep:re_mp4"]
 # b: portable software, no ffmpeg: openh264 (H.264), MP4 demux/mux in Rust, Symphonia (audio decode), Opus encode
 soft = ["soft-audio", "h264"]
 # soft without H.264: audio decode, Opus, MP4 demux and mux (an exported game's player: lightspeed R7)
-soft-audio = ["dep:raea-io-soft"]
-h264 = ["soft-audio", "raea-io-soft/h264"]
-# d: royalty-free AV1: dav1d decode, rav1e encode
-av1 = ["dep:raea-io-av1"]
-# c: platform hardware on Apple (AVFoundation / VideoToolbox); other platforms slot in behind the same trait
-apple = ["dep:raea-io-apple"]
+soft-audio = ["mux", "dep:symphonia", "dep:opus"]
+h264 = ["soft-audio", "dep:openh264"]
+# d: royalty-free AV1: dav1d decode, rav1e encode (its demux and Opus are soft's)
+av1 = ["soft-audio", "dep:rav1d", "dep:rav1e"]
+# c: platform hardware on Apple (AVFoundation / VideoToolbox); other platforms slot in behind the same trait. Every
+# dependency it adds is an Apple target's, so elsewhere it adds nothing
+apple = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-av-foundation", "dep:objc2-core-media", "dep:objc2-avf-audio", "dep:objc2-video-toolbox", "dep:block2", "dep:raea-io-trace"]
+# transparent movies (alpha/): ProRes 4444 and HEVC with alpha through VideoToolbox on Apple, QuickTime Animation and
+# PNG movies everywhere (integrations/capcut/specs/capcut.feature CC1)
+alpha = ["apple", "dep:png", "dep:image"]
 
 [dependencies]
-raea-io-codec = { path = "../codec" }
-raea-io-ffmpeg = { path = "../ffmpeg" }
-raea-io-soft = { path = "../soft", optional = true }
-raea-io-av1 = { path = "../av1", optional = true }
+raea-io-home = { path = "../home" }
+# raea's own FFmpeg on Windows, fetched the first time a video needs it (ffmpeg_tool)
+raea-io-assets = { path = "../assets" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+muxide = { version = "0.2", optional = true }
+re_mp4 = { version = "0.5", optional = true }
+openh264 = { version = "0.9", optional = true }
+symphonia = { version = "0.5", features = ["aac", "isomp4", "mp3", "wav", "pcm", "flac"], optional = true }
+opus = { version = "0.4", optional = true }
+# from the v1.1.0 tag: the crates.io package leaves out src/arm/asm-offsets.h, which its arm assembly includes
+rav1d = { git = "https://github.com/memorysafety/rav1d", tag = "v1.1.0", default-features = false, features = ["bitdepth_8", "bitdepth_16"], optional = true }
+rav1e = { version = "0.8", default-features = false, features = ["threading"], optional = true }
+png = { version = "0.17", optional = true }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+
+# rav1d's assembly everywhere but Windows on ARM (#82): there its arm64 .S files are GNU syntax, which MSVC's cl.exe
+# skips (the link then fails), and building them with clang-cl instead breaks metis-sys's GKlib headers. The Rust and
+# C paths decode the same frames, slower.
+[target.'cfg(not(all(windows, target_arch = "aarch64")))'.dependencies]
+rav1d = { git = "https://github.com/memorysafety/rav1d", tag = "v1.1.0", features = ["asm", "asm_arm64_dotprod", "asm_arm64_i8mm", "asm_arm64_sve2"], optional = true }
+
+# the optimized-copy index: the cache folder's free space (statvfs)
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
-raea-io-apple = { path = "../apple", optional = true }
+# SurfaceFrame: a decoded frame left in its CVPixelBuffer
+objc2-core-foundation = "0.3"
+objc2-core-video = "0.3"
+# the Apple backend reads sound back through soft's Symphonia and muxes through codec's remux (lib.rs), so on Apple
+# these are always here
+muxide = "0.2"
+re_mp4 = "0.5"
+symphonia = { version = "0.5", features = ["aac", "isomp4", "mp3", "wav", "pcm", "flac"] }
+opus = "0.4"
+# the apple feature's
+objc2 = { version = "0.6", optional = true }
+objc2-foundation = { version = "0.3", optional = true }
+objc2-av-foundation = { version = "0.3", features = ["objc2-core-media", "objc2-core-video", "objc2-core-graphics", "block2"], optional = true }
+objc2-core-media = { version = "0.3", optional = true }
+objc2-avf-audio = { version = "0.3", optional = true }
+objc2-video-toolbox = { version = "0.3", optional = true }
+block2 = { version = "0.6", optional = true }
+# decode errors and slow seeks in the run's trace
+raea-io-trace = { path = "../trace", optional = true }

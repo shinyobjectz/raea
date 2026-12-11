@@ -78,7 +78,7 @@ pub fn render(args: &[String]) -> R<String> {
     }
     let alpha = args.iter().any(|a| a == "--alpha");
     if alpha && !matches!(out_ext(&out).as_str(), "png" | "") {
-        return Err(format!("--alpha writes PNGs (OUT.png or a folder) or a transparent movie (OUT.mov, --alpha-codec {}): an .{} holds no alpha", raea_io_alpha::NAMES, out_ext(&out)));
+        return Err(format!("--alpha writes PNGs (OUT.png or a folder) or a transparent movie (OUT.mov, --alpha-codec {}): an .{} holds no alpha", raea_io_media::alpha::NAMES, out_ext(&out)));
     }
     let kbps = flag(args, "--kbps").map(|k| k.parse::<u32>().ok().filter(|k| *k > 0).ok_or("--kbps takes a bitrate in kbit/s")).transpose()?;
     let quality = flag(args, "--quality").map(|q| raea_io_media::parse_quality(&q)).transpose()?;
@@ -143,7 +143,7 @@ pub fn render(args: &[String]) -> R<String> {
 /// measured by rendering them to a folder with --at), and the stats in the manifest with --manifest.
 fn with_exposure(said: String, out: &Path, manifest: Option<&Path>) -> String {
     let pngs: Vec<PathBuf> = if out.is_dir() {
-        raea_io_alpha::frames_in(out)
+        raea_io_media::alpha::frames_in(out)
     } else if out.extension().is_some_and(|x| x == "png") {
         vec![out.to_path_buf()]
     } else {

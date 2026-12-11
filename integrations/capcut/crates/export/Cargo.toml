@@ -10,8 +10,7 @@ description = "`raea export capcut`: a composition as a CapCut draft ready in it
 dunce = "1"
 raea-runtime-bundle = { path = "../../../../engine/runtime/bundle" }
 raea-io-capcut = { path = "../draft" }
-raea-io-alpha = { path = "../../../../engine/io/alpha" }
-raea-io-media = { path = "../../../../engine/io/media", default-features = false, features = ["soft-audio", "apple"] }
+raea-io-media = { path = "../../../../engine/io/media", default-features = false, features = ["soft-audio", "apple", "alpha"] }
 raea-io-home = { path = "../../../../engine/io/home" }
 # the composition exported in layers (layers.json), which the draft is written from (integrations/layers/specs/layers.feature LA4b)
 raea-app-layers = { path = "../../../layers/crates/export" }

@@ -26,9 +26,8 @@ raea-sys-page = { path = "../../systems/page" }
 raea-sys-layers = { path = "../../systems/layers" }
 raea-gpu-device = { path = "../../gpu/device" }
 raea-io-net = { path = "../../io/net" }
-raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
-# render -o OUT.mov --alpha: the transparent movie (integrations/capcut/specs/capcut.feature CC1)
-raea-io-alpha = { path = "../../io/alpha" }
+# alpha: render -o OUT.mov --alpha, the transparent movie (integrations/capcut/specs/capcut.feature CC1)
+raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple", "alpha"] }
 raea-core-program = { path = "../../core/program" }
 # --review: the fixed cameras (its review), and the scene's parts
 raea-core-scene = { path = "../../core/scene" }

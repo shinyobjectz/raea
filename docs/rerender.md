@@ -90,7 +90,7 @@ rules to match.
 **S2. Shot-level incremental renders.** Key each shot (a `<Sequence>`, or a range between cuts) on what its frames
 depend on: the baked rows for those frames, the assets, the render settings. Encode each shot as its own segment
 starting on a keyframe, and assemble the MP4 by remuxing segments without re-encoding (raea has a remuxer in
-`engine/io/codec` and muxide). A changed shot redraws only its frames, and the join takes milliseconds. This depends on frames
+`engine/io/media`'s codec and muxide). A changed shot redraws only its frames, and the join takes milliseconds. This depends on frames
 being pure functions of their number, which raea already holds itself to (render = play).
 - Done when: changing one shot of a 120 s film costs that shot's frames plus under a second, and the result equals a
   full render.

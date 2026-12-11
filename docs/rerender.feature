@@ -158,7 +158,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
         | raea-runtime-segments | engine/runtime/segments/src/lib.rs    | 120   | the crate: a render as segments (raea-runtime-export is at its limit)       |
         | raea-runtime-segments | engine/runtime/segments/src/split.rs  | 160   | where a video splits: at every cut the timeline knows (a Sequence's start, a camera change), never inside a shot, merging shots under a minimum length |
         | raea-runtime-segments | engine/runtime/segments/src/encode.rs | 180   | each segment encoded as its own run starting on a keyframe, on every backend (VideoToolbox, openh264, rav1e, RR8's) |
-        | raea-runtime-segments | engine/runtime/segments/src/join.rs   | 200   | segments muxed into one MP4 by stream copy (engine/io/codec's remux, muxide), the sound laid under once from the render's own mix |
+        | raea-runtime-segments | engine/runtime/segments/src/join.rs   | 200   | segments muxed into one MP4 by stream copy (engine/io/media's codec remux, muxide), the sound laid under once from the render's own mix |
         | raea-runtime-segments | engine/runtime/segments/src/warm.rs   | 120   | a segment's warm-up: the frames before it that temporal effects need (TAA, motion blur, MetalFX), drawn and not kept |
       Then `raea render` makes every video this way
       And a segmented render's decoded frames match a single-run render at the same --quality: SSIM >= 0.999 on every
@@ -214,7 +214,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
     Scenario: RR8a. Windows: Media Foundation's hardware encoders
       Given the plan
         | crate            | file                         | lines | job                                                                               |
-        | raea-io-windows  | engine/io/windows/src/lib.rs        | 120   | the backend behind raea-io-codec's Backend trait, picked first on Windows          |
+        | raea-io-windows  | engine/io/windows/src/lib.rs        | 120   | the backend behind raea-io-media's Backend trait, picked first on Windows          |
         | raea-io-windows  | engine/io/windows/src/encode.rs     | 320   | H.264 and HEVC through Media Foundation's hardware encoder (NVIDIA, AMD and Intel behind one API), rate control as `--quality` asks, keyframes where RR3 asks |
         | raea-io-windows  | engine/io/windows/src/texture.rs    | 220   | frames handed over as GPU textures through the DXGI device manager (wgpu's DX12 device by as_hal), no CPU copy where the driver allows; a copy where it doesn't, said once |
         | raea-io-windows  | engine/io/windows/src/decode.rs     | 200   | hardware decode for footage, through the same API                                  |

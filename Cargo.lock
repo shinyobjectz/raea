@@ -13776,7 +13776,6 @@ dependencies = [
  "dunce",
  "image",
  "raea-app-layers",
- "raea-io-alpha",
  "raea-io-capcut",
  "raea-io-home",
  "raea-io-media",
@@ -13794,8 +13793,8 @@ dependencies = [
  "raea-app-check-read",
  "raea-app-check-text",
  "raea-core-facts",
- "raea-io-ffmpeg",
  "raea-io-home",
+ "raea-io-media",
  "raea-io-trace",
  "raea-sys-measure",
  "serde_json",
@@ -13838,7 +13837,6 @@ version = "0.1.0"
 dependencies = [
  "libc",
  "raea-app-media",
- "raea-io-ffmpeg",
  "raea-io-home",
  "raea-io-media",
  "raea-sys-measure",
@@ -13979,7 +13977,6 @@ version = "0.1.0"
 dependencies = [
  "dunce",
  "raea-core-scene",
- "raea-io-alpha",
  "raea-io-media",
  "raea-runtime-bundle",
  "serde",
@@ -14042,8 +14039,8 @@ name = "raea-app-notes"
 version = "0.1.0"
 dependencies = [
  "raea-core-facts",
- "raea-io-ffmpeg",
  "raea-io-home",
+ "raea-io-media",
  "raea-io-trace",
  "serde",
  "serde_json",
@@ -14611,61 +14608,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-io-alpha"
-version = "0.1.0"
-dependencies = [
- "block2 0.6.2",
- "image",
- "objc2 0.6.5",
- "objc2-av-foundation",
- "objc2-core-foundation",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-foundation 0.3.2",
- "objc2-video-toolbox",
- "png 0.17.16",
- "raea-io-apple",
- "serde_json",
-]
-
-[[package]]
-name = "raea-io-apple"
-version = "0.1.0"
-dependencies = [
- "block2 0.6.2",
- "muxide",
- "objc2 0.6.5",
- "objc2-av-foundation",
- "objc2-avf-audio",
- "objc2-core-foundation",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-foundation 0.3.2",
- "objc2-video-toolbox",
- "raea-io-apple-coding",
- "raea-io-codec",
- "raea-io-soft",
- "raea-io-trace",
- "serde_json",
-]
-
-[[package]]
-name = "raea-io-apple-coding"
-version = "0.1.0"
-dependencies = [
- "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-av-foundation",
- "objc2-avf-audio",
- "objc2-core-foundation",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-foundation 0.3.2",
- "objc2-video-toolbox",
- "raea-io-codec",
-]
-
-[[package]]
 name = "raea-io-assets"
 version = "0.1.0"
 dependencies = [
@@ -14675,17 +14617,6 @@ dependencies = [
  "ruzstd",
  "serde_json",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "raea-io-av1"
-version = "0.1.0"
-dependencies = [
- "muxide",
- "raea-io-codec",
- "raea-io-soft",
- "rav1d",
- "rav1e",
 ]
 
 [[package]]
@@ -14703,33 +14634,11 @@ dependencies = [
  "base64 0.22.1",
  "raea-core-ask",
  "raea-io-assets",
- "raea-io-ffmpeg",
  "raea-io-home",
+ "raea-io-media",
  "serde_json",
  "sha2 0.10.9",
  "ureq 2.12.1",
-]
-
-[[package]]
-name = "raea-io-codec"
-version = "0.1.0"
-dependencies = [
- "libc",
- "muxide",
- "objc2-core-foundation",
- "objc2-core-video",
- "raea-io-home",
- "re_mp4",
- "serde",
-]
-
-[[package]]
-name = "raea-io-ffmpeg"
-version = "0.1.0"
-dependencies = [
- "raea-io-assets",
- "raea-io-codec",
- "serde_json",
 ]
 
 [[package]]
@@ -14788,11 +14697,30 @@ dependencies = [
 name = "raea-io-media"
 version = "0.1.0"
 dependencies = [
- "raea-io-apple",
- "raea-io-av1",
- "raea-io-codec",
- "raea-io-ffmpeg",
- "raea-io-soft",
+ "block2 0.6.2",
+ "image",
+ "libc",
+ "muxide",
+ "objc2 0.6.5",
+ "objc2-av-foundation",
+ "objc2-avf-audio",
+ "objc2-core-foundation",
+ "objc2-core-media",
+ "objc2-core-video",
+ "objc2-foundation 0.3.2",
+ "objc2-video-toolbox",
+ "openh264",
+ "opus",
+ "png 0.17.16",
+ "raea-io-assets",
+ "raea-io-home",
+ "raea-io-trace",
+ "rav1d",
+ "rav1e",
+ "re_mp4",
+ "serde",
+ "serde_json",
+ "symphonia",
 ]
 
 [[package]]
@@ -14868,18 +14796,6 @@ dependencies = [
  "sha2 0.10.9",
  "tar",
  "url",
-]
-
-[[package]]
-name = "raea-io-soft"
-version = "0.1.0"
-dependencies = [
- "muxide",
- "openh264",
- "opus",
- "raea-io-codec",
- "re_mp4",
- "symphonia",
 ]
 
 [[package]]
@@ -15509,7 +15425,6 @@ dependencies = [
  "raea-core-program",
  "raea-core-scene",
  "raea-gpu-device",
- "raea-io-alpha",
  "raea-io-assets",
  "raea-io-media",
  "raea-io-net",
@@ -15827,7 +15742,6 @@ name = "raea-runtime-segments"
 version = "0.1.0"
 dependencies = [
  "muxide",
- "raea-io-codec",
  "raea-io-media",
  "raea-io-trace",
  "re_mp4",
@@ -16222,7 +16136,7 @@ dependencies = [
  "dunce",
  "fastrand",
  "image",
- "raea-io-ffmpeg",
+ "raea-io-media",
  "raea-sys-columns",
  "raea-sys-fingerprint",
  "serde",

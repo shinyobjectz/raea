@@ -10,17 +10,31 @@
 //!
 //! Other platforms (Android MediaCodec, Linux VA-API / NVDEC) slot in behind the same trait.
 //!
-//! This crate is that one name: the backends compiled in (by feature), each wrapped by a signer when one is
-//! installed (sign.rs), and the seam's types re-exported, so callers say `raea_io_media::backend("apple")`.
+//! This crate is that one name: the seam (codec, re-exported here), the backends compiled in (by feature), and alpha,
+//! transparent movies written natively, so callers say `raea_io_media::backend("apple")`.
+//!
+//! The Apple backend is compiled only for Apple targets with the `apple` feature; elsewhere that feature adds nothing.
+//! On Apple it reads sound back through the portable decoders (soft, without H.264) and muxes through codec's remux, so
+//! those two are compiled for it there even without `soft-audio` or `mux`.
 
-pub use raea_io_codec::*;
+/// the seam: decoders, encoders and backends as traits, frames, audio as columns, YUV, resampling, loudness, muxing
+pub mod codec;
+pub use codec::*;
+/// platform hardware on Apple: AVFoundation and VideoToolbox
 #[cfg(all(feature = "apple", target_vendor = "apple"))]
-pub use raea_io_apple as apple;
+pub mod apple;
+/// royalty-free AV1: rav1d decode, rav1e encode
 #[cfg(feature = "av1")]
-pub use raea_io_av1 as av1;
-pub use raea_io_ffmpeg as ffmpeg;
-#[cfg(feature = "soft-audio")]
-pub use raea_io_soft as soft;
+pub mod av1;
+/// the ffmpeg command line, the baseline
+pub mod ffmpeg;
+/// portable software: re_mp4, Symphonia, Opus, muxide, and openh264 with `h264`
+#[cfg(any(feature = "soft-audio", all(feature = "apple", target_vendor = "apple")))]
+pub mod soft;
+/// transparent video written natively: ProRes 4444 and HEVC with alpha on Apple, QuickTime Animation and PNG movies
+/// everywhere (integrations/capcut/specs/capcut.feature CC1)
+#[cfg(feature = "alpha")]
+pub mod alpha;
 /// a source's sound in 4 s blocks, decoded just ahead of whoever reads it (the mixer's voices)
 #[cfg(feature = "soft-audio")]
 pub mod pcm;

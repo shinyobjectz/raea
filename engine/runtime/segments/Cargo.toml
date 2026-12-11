@@ -8,8 +8,8 @@ description = "A render's video as shot segments, each its own encode starting o
 
 [dependencies]
 raea-io-trace = { path = "../../io/trace" }
-raea-io-media = { path = "../../io/media", default-features = false }
-raea-io-codec = { path = "../../io/codec", features = ["mux"] }
+# codec's remux (the join)
+raea-io-media = { path = "../../io/media", default-features = false, features = ["mux"] }
 muxide = "0.2"
 re_mp4 = "0.5"
 

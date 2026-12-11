@@ -8,8 +8,7 @@ description = "`raea export layers`: a composition as its layers (captions, grap
 
 [dependencies]
 raea-runtime-bundle = { path = "../../../../engine/runtime/bundle" }
-raea-io-alpha = { path = "../../../../engine/io/alpha" }
-raea-io-media = { path = "../../../../engine/io/media", default-features = false, features = ["soft-audio", "apple"] }
+raea-io-media = { path = "../../../../engine/io/media", default-features = false, features = ["soft-audio", "apple", "alpha"] }
 # the renderer's own lookup of a staticFile path (/media/x), so the export finds the files the render drew
 raea-core-scene = { path = "../../../../engine/core/scene" }
 # canonicalize without Windows' \\?\ prefix, as the rest of raea does

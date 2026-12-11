@@ -1,14 +1,14 @@
-//! Optimized copies (lightspeed F4; the index is raea_io_codec::mezz), made by the platform: ProRes 422 through
+//! Optimized copies (lightspeed F4; the index is crate::codec::mezz), made by the platform: ProRes 422 through
 //! VideoToolbox on Apple, all-intra H.264 through the soft backend elsewhere, decoding the source with the first
 //! backend that reads it (the soft one reads H.264 without B-frames, the ffmpeg CLI the rest). A build that can't make
 //! one (off Apple without the soft backend's H.264) wants none.
 
 use std::path::{Path, PathBuf};
 
-use raea_io_codec::R;
-use raea_io_codec::mezz::{self as index, Probe};
+use crate::codec::R;
+use crate::codec::mezz::{self as index, Probe};
 
-pub use raea_io_codec::mezz::{RangeCopy, dir, fingerprint, has, resolve};
+pub use crate::codec::mezz::{RangeCopy, dir, fingerprint, has, resolve};
 
 /// The source's video track from the platform's reader (AVFoundation on Apple, the container's tables elsewhere), which
 /// says whether it's worth a copy (Probe::wants, Probe::long_gop); None in a build that makes no copies.

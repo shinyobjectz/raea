@@ -142,7 +142,7 @@ fn one_read_gives_each_rule_what_its_own_read_gave() {
     let once = raea_app_check_read::once::picture(&file, (w, h), Some((cw, ch)), 3.0, |t, b| frames.push((t, b.to_vec())), |b| crops.extend_from_slice(b)).unwrap();
     assert!(once.ok && !once.lost && once.errors == 0);
     // the flashing screen's frames, as flash.rs read them alone
-    let sync = raea_io_ffmpeg::passthrough();
+    let sync = raea_io_media::ffmpeg::passthrough();
     let graph = format!("showinfo,split=2[area][point];[area]scale={w}:{h}:flags=area[a];[point]scale={w}:{h}:flags=neighbor[b];[a][b]hstack=inputs=2,format=rgb24");
     let (alone, log) = ffmpeg(&["-loglevel", "level+info", "-i", &file, "-map", "0:v:0", "-vf", &graph, sync[0], sync[1], "-f", "rawvideo", "-"]);
     assert_eq!(frames.len(), alone.len() / (w * 2 * h * 3));

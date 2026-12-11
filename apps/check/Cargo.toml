@@ -14,7 +14,7 @@ raea-io-home = { path = "../../engine/io/home" }
 # a check's record named by when it was (UTC, DR3)
 raea-io-trace = { path = "../../engine/io/trace" }
 # ffmpeg's flag for every decoded frame, by its version
-raea-io-ffmpeg = { path = "../../engine/io/ffmpeg" }
+raea-io-media = { path = "../../engine/io/media", default-features = false }
 # caption contrast and loudness, measured as `raea world` measures a render (DR2)
 raea-sys-measure = { path = "../../engine/systems/measure" }
 # what it reads of a video, through FFmpeg or raea's own decoders where it isn't installed

@@ -115,7 +115,7 @@ fn composite(dir: &Path, l: &Layers, f: i64) -> Result<Picture, String> {
                     // a layer's movie is NAME.CODEC.mov, its frames NAME.frames
                     let name = l.files[c.file].path.split('.').next().unwrap_or_default().to_string();
                     let png = dir.join(format!("{name}.frames/frame-{f:05}.png"));
-                    let (rgba, _, _) = raea_io_alpha::read_png(&png)?;
+                    let (rgba, _, _) = raea_io_media::alpha::read_png(&png)?;
                     pic.over(&rgba, 1.0);
                 }
             }

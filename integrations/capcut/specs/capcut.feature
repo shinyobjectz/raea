@@ -18,7 +18,7 @@ Feature: A composition handed to CapCut, ready in its timeline, and transparent 
       else as it is; a still (<Img>) stays in the overlay
 
   Rule: CC1. `raea render EDIT.tsx -o OUT.mov --alpha` writes transparent video natively, no ffmpeg
-    The frames are rendered as --alpha PNGs (straight alpha) and encoded in raea (engine/io/alpha) as one of:
+    The frames are rendered as --alpha PNGs (straight alpha) and encoded in raea (engine/io/media/src/alpha) as one of:
       | codec  | what                                       | where              | gfx.tsx: 3 s, 1080x1920 |
       | prores | Apple ProRes 4444 with alpha (ap4h)        | Mac (VideoToolbox) | 12.3 MB                 |
       | hevc   | HEVC with alpha (hvc1, an alpha layer)     | Mac (VideoToolbox) | 0.34 MB                 |

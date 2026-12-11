@@ -54,7 +54,7 @@ pub(crate) fn flashing(video: &str, probe: &Probe, issues: &mut Vec<Issue>, pass
         return Ok(());
     }
     let graph = format!("showinfo,split=2[area][point];[area]scale={w}:{h}:flags=area[a];[point]scale={w}:{h}:flags=neighbor[b];[a][b]hstack=inputs=2,format=rgb24");
-    let sync = raea_io_ffmpeg::passthrough();
+    let sync = raea_io_media::ffmpeg::passthrough();
     let mut child = Command::new("ffmpeg")
         .args(["-hide_banner", "-nostats", "-nostdin", "-loglevel", "level+info", "-i", video, "-map", "0:v:0", "-vf", &graph, sync[0], sync[1], "-f", "rawvideo", "-"])
         .stdin(std::process::Stdio::null())

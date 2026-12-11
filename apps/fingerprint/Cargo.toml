@@ -14,7 +14,7 @@ raea-sys-fingerprint = { path = "../../engine/systems/fingerprint" }
 # scoring and the sheet, which one judges a piece, diff and profiles
 raea-sys-fingerprint-use = { path = "../../engine/systems/fingerprint-use" }
 # score --ask: each flag asked again of the decision model (docs/ask.feature AK8)
-raea-app-double = { path = "../double" }
+raea-app-ask = { path = "../ask" }
 # the critic a note is read by: a fresh session of the project's own agent (critic.rs)
 raea-io-clef = { path = "../../engine/io/clef" }
 raea-sys-fingerprint-things = { path = "../../engine/systems/fingerprint-things" }

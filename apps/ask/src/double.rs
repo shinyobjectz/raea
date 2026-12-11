@@ -9,9 +9,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use raea_app_ask::prepare::Piece;
-use raea_app_ask::runner::{self, Entry, Event};
-pub use raea_app_ask::runner::Opts;
+use crate::prepare::Piece;
+use crate::runner::{self, Entry, Event};
+pub use crate::runner::Opts;
 use raea_core_ask::{Question, Sees, Window};
 use raea_sys_columns::Columns;
 use raea_sys_columns::window::Modality;

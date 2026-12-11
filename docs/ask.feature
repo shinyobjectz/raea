@@ -2,7 +2,7 @@
 Feature: Ask: questions about a piece's picture and sound, answered by the decision model and paid from the person's plan
   Superseded by docs/check.feature (CK0) for everything but AK8: `raea ask`, `raea judge`, sdk/raea's `raea/ask` and
   apps/judge are gone, and a model's opinion is no check. What stays is what the fingerprint's double-check reads
-  (`raea fingerprint score --ask`, apps/double): engine/core/ask's questions, engine/io/clef, and apps/ask's runner, record and
+  (`raea fingerprint score --ask`, apps/ask/src/double.rs): engine/core/ask's questions, engine/io/clef, and apps/ask's runner, record and
   calibration. The scenarios below are the record of what was built.
 
   Shane, 2026-11-20: "a decision reviewer type api that calls and utilizes their raea subscription ... for checks and
@@ -216,10 +216,10 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
     Scenario: AK8. A double check on the fingerprint's flags
       Given the plan
         | crate                | file                     | lines | job                                                                    |
-        | raea-app-double      | apps/double/src/lib.rs   | 160   | a score's flagged moments, each asked in its axis's own words on its own window through raea-app-ask's runner; the answers beside the flags and kept as evidence |
-        | raea-app-fingerprint | apps/fingerprint/src/verbs.rs | 15 | `score --ask` and fingerprint.ts's `ask` hand the flagged moments to raea-app-double |
-      And 11-20: the double check is its own crate, using raea-app-ask and the fingerprint, since raea-app-ask holds
-        1841 of its 2000 lines after AK7
+        | raea-app-ask         | apps/ask/src/double.rs   | 160   | a score's flagged moments, each asked in its axis's own words on its own window through raea-app-ask's runner; the answers beside the flags and kept as evidence |
+        | raea-app-fingerprint | apps/fingerprint/src/verbs.rs | 15 | `score --ask` and fingerprint.ts's `ask` hand the flagged moments to raea_app_ask::double |
+      And the double check is raea-app-ask's double module (a crate of its own until raea's crates were merged by
+        concept), using raea-app-ask's runner and the fingerprint
       Then `raea fingerprint score FILE --ask` (or `ask: "flags"` in fingerprint.ts) asks each flagged moment, and
         `ask: "unsure"` also each moment between an axis's plausible and strong bands
       And each flag says "clef agrees (0.71)" or "clef doesn't see it (0.08)", and each answer is an `eye:clef`
@@ -227,7 +227,7 @@ Feature: Ask: questions about a piece's picture and sound, answered by the decis
       And it costs by the flags, never the whole piece
       And the app's rule_check asks the rules nothing measures, and the fingerprint with `--ask unsure`, before it asks
         the agent for its own verdicts, so the agent opens only the frames clef flags
-      Status 11-20: done. raea-app-double (apps/double/src/lib.rs, 165 lines) asks each flag, and with `unsure` each run
+      Status 11-20: done. raea_app_ask::double (apps/ask/src/double.rs, 165 lines) asks each flag, and with `unsure` each run
         of windows an axis puts in its plausible band unflagged, as a yes/no question in the axis's first words (a
         quality axis is flagged on no), seeing the picture or hearing the sound as the axis does, on that moment's
         window, through raea-app-ask's runner: moments on the same window share a call, and the question carries the

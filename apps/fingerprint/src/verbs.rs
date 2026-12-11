@@ -307,8 +307,8 @@ fn scored(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Result
     let doubles = match flag(args, "--ask").map(str::to_string).or_else(|| fp.ask.clone()) {
         Some(which) => {
             anyhow::ensure!(which == "flags" || which == "unsure", "--ask takes flags or unsure, not {which}");
-            let d = raea_app_double::ask(&file, &fp, raea_app_double::moments(&s, &fp, &which), &raea_app_double::Opts::new(4, false));
-            raea_app_double::keep(&dir, &c, &project_of(&file), &d).map_err(|e| anyhow!(e))?;
+            let d = raea_app_ask::double::ask(&file, &fp, raea_app_ask::double::moments(&s, &fp, &which), &raea_app_ask::double::Opts::new(4, false));
+            raea_app_ask::double::keep(&dir, &c, &project_of(&file), &d).map_err(|e| anyhow!(e))?;
             d
         }
         None => Vec::new(),
@@ -334,7 +334,7 @@ fn scored(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Result
         let mut t = format!("judged by {}: {why}\n", fp.name);
         t += &summary(&s);
         if !doubles.is_empty() {
-            t += &raea_app_double::lines(&doubles);
+            t += &raea_app_ask::double::lines(&doubles);
         }
         t += &format!("checks: {}\n", if found.is_empty() { "no findings".to_string() } else { format!("{} findings", found.len()) });
         for (r, a, _, says) in &found {

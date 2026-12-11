@@ -13763,7 +13763,9 @@ dependencies = [
  "raea-io-clef",
  "raea-io-home",
  "raea-io-trace",
+ "raea-sys-columns",
  "raea-sys-fingerprint",
+ "raea-sys-fingerprint-use",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -13827,21 +13829,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-double"
-version = "0.1.0"
-dependencies = [
- "raea-app-ask",
- "raea-core-ask",
- "raea-io-assets",
- "raea-io-clef",
- "raea-sys-columns",
- "raea-sys-fingerprint",
- "raea-sys-fingerprint-use",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "raea-app-engines"
 version = "0.1.0"
 dependencies = [
@@ -13864,8 +13851,8 @@ dependencies = [
  "anyhow",
  "dunce",
  "fastrand",
+ "raea-app-ask",
  "raea-app-check",
- "raea-app-double",
  "raea-io-clef",
  "raea-io-home",
  "raea-sys-columns",

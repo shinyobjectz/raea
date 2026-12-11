@@ -176,7 +176,6 @@ members = [
     "apps/lightbake",
     "engine/systems/lightbake",
     "engine/systems/atlas",
-    "apps/double",
     "apps/check",
     "apps/direction",
     "apps/notes",

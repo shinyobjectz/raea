@@ -1,13 +1,13 @@
 use std::path::PathBuf;
 
-use raea_app_ask::runner::Opts;
+use crate::runner::Opts;
 use raea_core_ask::Sees;
 use raea_io_clef::{Answered, Call, Fail};
 use raea_sys_fingerprint::taxonomy::base;
 use raea_sys_fingerprint_use::score::{AxisScore, Moment, Scored, Window};
 use serde_json::json;
 
-use crate::{ask, lines, moments, question, row};
+use super::{ask, lines, moments, question, row};
 
 fn moment(a: f64, b: f64, axis: &str) -> Moment {
     Moment { a, b, axis: axis.into(), words: String::new(), by: "head", state: "gating".into(), band: Some("strong"), gating: true, peak: 1.0, at: None }

@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use parry3d::glamx::Vec3;
 use parry3d::query::{Ray, RayCast};
 
-use crate::{Acc, Drop, Kind, Surface, KINDS};
+use super::{Acc, Drop, Kind, Surface, KINDS};
 
 const NONE: u32 = u32::MAX;
 /// How far a drop at the foot of an end face looks along the edge for the wall it meets (a sill's depth and more).

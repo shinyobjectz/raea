@@ -12,12 +12,20 @@
 //! nearness to a convex arris); causes1 = (flow, deposit, deposit kind, touch); causes2 = (ground: height over the
 //! walking surface, 0-4 m; element: the chart's own number; open: the share of the whole sky seen; class: the
 //! triangle's material class as `Class::code`); causes3 = (winter sun, drift, litter, crack: 1 - the distance to the
-//! nearest crack from an opening's corner over raea-sys-damage's REACH).
+//! nearest crack from an opening's corner over damage's REACH).
+//!
+//! The causes the bake traces by rules of their own are modules here, each plain data in and out: run-off (runoff.rs,
+//! rain's drops walked over the faces), touch (touch.rs, where hands, feet and wheels wear a model and where things
+//! belong on it) and damage (damage.rs, where a building breaks). flow.rs and touched.rs hand them the model and write
+//! what they say into the maps.
 
+pub mod damage;
 mod flow;
 mod maps;
 mod rays;
-mod touch;
+pub mod runoff;
+pub mod touch;
+mod touched;
 #[cfg(test)]
 mod tests;
 
@@ -119,10 +127,10 @@ pub fn bake(store: &Path, src: &Path, req: &Value) -> R<Value> {
     let bytes = std::fs::read(src).map_err(|e| format!("{}: {e}", src.display()))?;
     let mut key = Sha256::new();
     key.update(VERSION.as_bytes());
-    key.update(raea_sys_runoff::VERSION.as_bytes());
-    key.update(raea_sys_touch::VERSION.as_bytes());
+    key.update(runoff::VERSION.as_bytes());
+    key.update(touch::VERSION.as_bytes());
     key.update(raea_sys_exposure::VERSION.as_bytes());
-    key.update(raea_sys_damage::VERSION.as_bytes());
+    key.update(damage::VERSION.as_bytes());
     key.update(canonical(&strip_src(req)).as_bytes());
     key.update(&bytes);
     let key: String = key.finalize().iter().take(12).map(|b| format!("{b:02x}")).collect();
@@ -140,7 +148,7 @@ pub fn bake(store: &Path, src: &Path, req: &Value) -> R<Value> {
     let (mut c0, mut c1, mut c2, mut c3) = (vec![[0u8; 4]; n], vec![[0u8; 4]; n], vec![[0u8; 4]; n], vec![[0u8; 4]; n]);
     rays::causes(&sc, &at, &env, &mesh, &mut c0, &mut c2, &mut c3);
     flow::flow(&sc, &at, &env, &mesh, &c0, &mut c1);
-    let (spots, crack) = touch::touch(&sc, &at, &env, &mesh, &c0, &mut c1, &c2);
+    let (spots, crack) = touched::touch(&sc, &at, &env, &mesh, &c0, &mut c1, &c2);
     for (tx, b) in at.texels.iter().zip(crack) {
         c3[at.px(tx.x, tx.y)][3] = b;
     }

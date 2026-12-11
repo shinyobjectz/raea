@@ -15884,16 +15884,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-damage"
-version = "0.1.0"
-dependencies = [
- "parry3d",
- "raea-core-ease",
- "raea-sys-touch",
- "rayon",
-]
-
-[[package]]
 name = "raea-sys-engine-shaders"
 version = "0.1.0"
 dependencies = [
@@ -16482,14 +16472,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-runoff"
-version = "0.1.0"
-dependencies = [
- "parry3d",
- "rayon",
-]
-
-[[package]]
 name = "raea-sys-sampler"
 version = "0.1.0"
 dependencies = [
@@ -16658,13 +16640,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-touch"
-version = "0.1.0"
-dependencies = [
- "parry3d",
-]
-
-[[package]]
 name = "raea-sys-tweak"
 version = "0.1.0"
 dependencies = [
@@ -16717,12 +16692,10 @@ version = "0.1.0"
 dependencies = [
  "image",
  "parry3d",
+ "raea-core-ease",
  "raea-sys-atlas",
- "raea-sys-damage",
  "raea-sys-exposure",
  "raea-sys-glb",
- "raea-sys-runoff",
- "raea-sys-touch",
  "rayon",
  "serde_json",
  "sha2 0.10.9",

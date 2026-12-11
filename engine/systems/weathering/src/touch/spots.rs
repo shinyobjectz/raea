@@ -5,7 +5,7 @@
 //!   - street plates (the city): on a building's corner, 2.5-3 m up, one on each face, where the arris runs from the
 //!     walking surface to 3.5 m and both faces look onto open ground;
 //!   - nameplates (the tenant): beside a single door's lock side, 1.5 m up, on the wall.
-//! Debris under lost plaster is raea-sys-damage's (WR6), by the loss potential raea/wear's recipes use.
+//! Debris under lost plaster is damage's (WR6), by the loss potential raea/wear's recipes use.
 //! Candidates are taken in the order of a seed from their place, each kept if none kept is nearer than its gap.
 
 use std::collections::BTreeMap;
@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 use parry3d::glamx::Vec3;
 use parry3d::query::{Ray, RayCast};
 
-use crate::bands::Door;
-use crate::{Mat, Point, Surface, seed};
+use super::bands::Door;
+use super::{Mat, Point, Surface, seed};
 
 /// A thing a rule says belongs here: what, who put it there, its middle, the face it's on, its size (across, up).
 #[derive(Clone, Debug, PartialEq)]
@@ -88,7 +88,7 @@ fn thin_if(c: Vec<Spot>, gap: f32, ok: impl Fn(&Spot) -> bool) -> Vec<Spot> {
 }
 
 /// Candidates of any kind kept in seed order of where each is (`at`), none nearer than `gap` to one kept, and only
-/// those that pass `ok` (tested only on those the gap leaves): thin's rule for what carries a spot (raea-sys-damage's
+/// those that pass `ok` (tested only on those the gap leaves): thin's rule for what carries a spot (damage's
 /// debris with its loss).
 pub fn thin_by<T>(mut c: Vec<T>, gap: f32, at: impl Fn(&T) -> Vec3, ok: impl Fn(&T) -> bool) -> Vec<T> {
     c.sort_by_cached_key(|x| seed(at(x)));

@@ -5,7 +5,7 @@
 use parry3d::glamx::Vec3;
 use parry3d::shape::TriMesh;
 
-use crate::{Drop, Kind, Out, Role, Surface, run};
+use super::{Drop, Kind, Out, Role, Surface, run};
 
 const D: f32 = 10.0;
 const W: f32 = 4.0;

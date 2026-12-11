@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use parry3d::glamx::Vec3;
 use parry3d::query::{Ray, RayCast};
 
-use crate::{Mat, Parts, Point, Surface, band, seed};
+use super::{Mat, Parts, Point, Surface, band, seed};
 
 const LEAF_W: (f32, f32) = (0.7, 1.6);
 const LEAF_H: f32 = 1.9;

@@ -6,9 +6,9 @@ use parry3d::glamx::Vec3;
 use parry3d::query::{Ray, RayCast};
 use parry3d::shape::TriMesh;
 
-use raea_sys_touch::{Mat, Point, Surface};
+use crate::touch::{Mat, Point, Surface};
 
-use crate::{CRACKED, REACH, corners, cracked, cracks, debris, loss};
+use super::{CRACKED, REACH, corners, cracked, cracks, debris, loss};
 
 #[derive(Default)]
 struct B {
@@ -112,7 +112,7 @@ fn cracks_leave_the_corners_along_the_wall() {
     assert_eq!(d.len(), pts.len());
     let [x0, x1, y0, y1] = WIN;
     for c in &cs {
-        let path = crate::crack(&s, c);
+        let path = super::crack(&s, c);
         assert!(path.len() >= 8, "a crack of {} steps from {:?}", path.len(), c.at);
         let end = *path.last().unwrap();
         let run = end - c.at;

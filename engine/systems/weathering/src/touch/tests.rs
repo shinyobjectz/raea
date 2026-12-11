@@ -5,7 +5,7 @@ use parry3d::glamx::Vec3;
 use parry3d::query::{Ray, RayCast};
 use parry3d::shape::TriMesh;
 
-use crate::{Mat, Point, Spot, Surface, mark};
+use super::{Mat, Point, Spot, Surface, mark};
 
 #[derive(Default)]
 struct B {

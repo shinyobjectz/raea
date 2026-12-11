@@ -15043,23 +15043,11 @@ dependencies = [
  "raea-io-net",
  "raea-io-os",
  "raea-rune-bevy",
- "raea-rune-js",
  "raea-rune-page",
  "raea-runtime-bundle-lib",
+ "raea-runtime-jsengine",
  "rune",
  "serde",
- "serde_json",
-]
-
-[[package]]
-name = "raea-rune-js"
-version = "0.1.0"
-dependencies = [
- "raea-core-wire",
- "raea-io-net",
- "raea-io-os",
- "raea-rune-page",
- "raea-runtime-jsengine",
  "serde_json",
 ]
 

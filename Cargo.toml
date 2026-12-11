@@ -45,7 +45,6 @@ members = [
     "engine/runtime/rune",
     "engine/runtime/rune/page",
     "engine/runtime/rune/bevy",
-    "engine/runtime/rune/js",
     "engine/runtime/rune/layer",
     "engine/runtime/rune/slots",
     "engine/io/trace",

@@ -9,9 +9,12 @@ description = "The native target's host (docs/targets.feature): raea's op wire d
 [dependencies]
 rune.workspace = true
 raea-core-wire = { path = "../../core/wire" }
-# the app's JS against its page (js/: the engine, the host calls)
-raea-rune-js = { path = "js" }
-# the check's scripted system calls (script.rs), headless (T2d)
+# the app's JS against its page (js/: a bundled TSX app run on the engine, its op batches, asks and host calls)
+raea-runtime-jsengine = { path = "../jsengine" }
+# the net.* host calls, answered as the web target answers them (docs/targets.feature T2a)
+raea-io-net = { path = "../../io/net", features = ["calls"] }
+# os.open, the clipboard, files and dialogs, answered as the web target answers them (js/), and the check's scripted
+# system calls (script.rs), headless (T2d)
 raea-io-os = { path = "../../io/os" }
 # the page: its tree, styles, media and fonts, and its look as the check reads it
 raea-rune-page = { path = "page" }

@@ -8,8 +8,8 @@ pub use raea_rune_page::{css, events, images, input, kit, layout, measure, motio
 /// Rune over Bevy (docs/targets.feature T6c): the app in a Bevy window, and the check's frames drawn by Bevy's device
 #[cfg(feature = "bevy")]
 pub mod on_bevy;
-/// the app's JS against its page, in raea-rune-js (kept under this name)
-pub use raea_rune_js as js;
+/// the app's JS against its page: a bundled TSX app run by raea-runtime-jsengine, its op batches, asks and host calls
+pub mod js;
 pub mod macapp;
 pub mod script;
 pub mod shot;

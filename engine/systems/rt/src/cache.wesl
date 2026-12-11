@@ -45,10 +45,15 @@ struct Upkeep {
 // the lamps' share of the cell's light (rgb), a mean as its light's (gi.wesl `learn`): a pixel whose raster draws the
 // point and spot lights itself takes it out (raea-sys-gi), as it does the sun's
 @group(1) @binding(12) var<storage, read_write> lamplit: array<vec4<f32>>;
-@group(1) @binding(13) var<uniform> upkeep: Upkeep;
+// how open the cell is to the sky (x: the mean, over up to OPEN_FRAMES, of whether its bounce ray reached the sky)
+// and over how many frames (y): it scales the environment map's specular at the pixels on it (raea-sys-gi screen.wesl)
+@group(1) @binding(13) var<storage, read_write> open: array<vec2<f32>>;
+@group(1) @binding(14) var<uniform> upkeep: Upkeep;
 
 /// cells in all (cache.rs CELLS): 1024 blocks of 1024
 const CELLS: u32 = 1048576u;
+/// the most frames a cell's openness to the sky is kept over: it changes slowly and scales a bright specular
+const OPEN_FRAMES: f32 = 128.0;
 /// the most frames a cell lives unread
 const LIFE: u32 = 10u;
 /// the most cells tried after a collision

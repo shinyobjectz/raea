@@ -3,7 +3,7 @@
 // list is a prefix sum over the cells' liveness in two levels: within each block of 1024 cells, then over the blocks'
 // totals (CELLS is 1024 blocks of 1024). From vendor/bevy_solari's world_cache_compact.wesl, made raea's.
 
-import raea_sys_rt::cache::{checksums, life, radiance, deltas, a, b, live, count, dispatch, EMPTY};
+import raea_sys_rt::cache::{checksums, life, radiance, deltas, open, a, b, live, count, dispatch, EMPTY};
 
 var<workgroup> w1: array<u32, 1024u>;
 var<workgroup> w2: array<u32, 1024u>;
@@ -19,6 +19,7 @@ fn decay(@builtin(global_invocation_id) id: vec3<u32>) {
             atomicStore(&checksums[id.x], EMPTY);
             radiance[id.x] = vec4(0.0);
             deltas[id.x] = 0.0;
+            open[id.x] = vec2(0.0);
         }
     }
 }

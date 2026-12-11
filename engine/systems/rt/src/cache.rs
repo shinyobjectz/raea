@@ -23,11 +23,11 @@ use bevy::{
 /// cells in all: 1024 blocks of 1024 (cache.wesl's CELLS; compact.wesl lists them in two levels)
 pub(crate) const CELLS: u64 = 1 << 20;
 
-/// the cache's buffers in binding order, each `(label, bytes)`: a cell's 104 bytes are a checksum, a life, its light,
+/// the cache's buffers in binding order, each `(label, bytes)`: a cell's 112 bytes are a checksum, a life, its light,
 /// where it is and its side, its light's change, its place in the list's block sum, its place in the list, its new
-/// light, how much of the time it sees the sun, and the point and spot lights' share of its light (so a pixel can take
-/// those out: raea-sys-gi, whose raster draws them)
-const BUFFERS: [(&str, u64); 13] = [
+/// light, how much of the time it sees the sun, the point and spot lights' share of its light (so a pixel can take
+/// those out: raea-sys-gi, whose raster draws them), and how open it is to the sky
+const BUFFERS: [(&str, u64); 14] = [
     ("raea gi cache checksums", 4 * CELLS),
     ("raea gi cache life", 4 * CELLS),
     ("raea gi cache radiance", 16 * CELLS),
@@ -41,6 +41,7 @@ const BUFFERS: [(&str, u64); 13] = [
     ("raea gi cache learned", 16 * CELLS),
     ("raea gi cache sunlit", 4 * CELLS),
     ("raea gi cache lamplit", 16 * CELLS),
+    ("raea gi cache open", 8 * CELLS),
 ];
 /// where the list's length and its dispatch are among BUFFERS
 pub(crate) const COUNT: usize = 8;
@@ -70,7 +71,7 @@ impl Upkeep {
 /// the cache's bindings: group 1 of every pass that reads or keeps it (raea-sys-gi's screen pass among them)
 pub fn layout() -> BindGroupLayoutDescriptor {
     let s = || storage_buffer_sized(false, None);
-    BindGroupLayoutDescriptor::new("raea_gi_cache_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), uniform_buffer::<Upkeep>(false))))
+    BindGroupLayoutDescriptor::new("raea_gi_cache_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), uniform_buffer::<Upkeep>(false))))
 }
 
 /// the cache's six passes, in the order they run

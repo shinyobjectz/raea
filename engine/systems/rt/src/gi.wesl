@@ -5,7 +5,7 @@
 // by the sun through one shadow ray and the sky's diffuse light, unshadowed. Each probe keeps a running mean of its
 // ambient cube (the light arriving along +-x, +-y, +-z) and writes it into Bevy's irradiance volume, which every
 // standard material samples in place of its environment's diffuse light. `learn` and `blend` are the cache's update.
-import raea_sys_rt::cache::{read, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, lamplit, upkeep, LIFE};
+import raea_sys_rt::cache::{read, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, lamplit, open, upkeep, LIFE, OPEN_FRAMES};
 
 enable wgpu_ray_query;
 
@@ -355,6 +355,10 @@ fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
     lamplit[cell] = vec4(mix(lamplit[cell].rgb, lamp, kept), 0.0);
     let d = cosine(n, &seed);
     let h = first_hit(o, d);
+    // whether it reached the sky, into the cell's openness (its own count, so it outlasts the light's mean)
+    let was = select(open[cell], vec2(0.0), upkeep.run.z == 1u);
+    let frames = min(was.y + 1.0, OPEN_FRAMES);
+    open[cell] = vec2(mix(was.x, select(0.0, 1.0, h.t < 0.0), 1.0 / frames), frames);
     if (h.t < 0.0) {
         // a cosine sample's irradiance: pi times the radiance it sees
         e += PI * sky_radiance(d);

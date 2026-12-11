@@ -223,6 +223,9 @@ fn build_blas(
             BlasGeometrySizeDescriptors::Triangles { descriptors: vec![size.clone()] },
         );
         blases.0.insert(id, blas);
+        if debug {
+            eprintln!("raea rt: blas {id:?}: vertices {:?} of a {}-byte buffer, stride {}, indices {:?}", v.range, v.buffer.size(), mesh.layout.0.layout().array_stride, ix.as_ref().map(|(ix, f)| (ix.range.clone(), *f)));
+        }
         made.push((id, v, ix, size, mesh.layout.0.layout().array_stride));
     }
     if made.is_empty() {
@@ -328,6 +331,9 @@ fn build_tlas(mut commands: Commands, instances: Option<Res<Instances>>, blases:
     TLAS_BUILT[1].store(now.len() as u64, std::sync::atomic::Ordering::Relaxed);
     if std::env::var_os("RAEA_RT_DEBUG").is_some() {
         eprintln!("raea rt: {} instances, {} with a BLAS ({} BLAS)", instances.0.len(), now.len(), blases.0.len());
+        for (i, ((id, t, mask), r)) in now.iter().zip(&held.records).enumerate() {
+            eprintln!("raea rt: instance {i}: {id:?} mask {mask} at ({:.2}, {:.2}, {:.2}) record {:?}", t[3], t[7], t[11], r);
+        }
     }
     held.instances = now;
     held.batches = blases.1;

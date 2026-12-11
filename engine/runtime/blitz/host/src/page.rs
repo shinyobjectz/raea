@@ -73,7 +73,7 @@ pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
         }
     }
     world.insert_resource(HostPage(page));
-    world.insert_resource(raea_page_stage::StagePage(page));
+    world.insert_resource(crate::stage::StagePage(page));
     let shows = world.spawn((Shows, Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() }, UiTargetCamera(cam))).id();
     if m.picking {
         // the node itself isn't a hit (bevy_ui's backend would report it above the page's twins, and nothing would
@@ -286,9 +286,9 @@ pub fn tree(page: Res<HostPage>, roots: NonSend<Roots>, docs: NonSend<Docs>, win
     out.0 = Some(json!({"frame": frame.0, "window": {"w": r1(size.x), "h": r1(size.y)}, "scale": target.scale, "nodes": nodes, "panels": panels, "composite": false, "substrate": "blitz"}));
 }
 
-/// The `a11y` method on the page (raea-page-ax).
+/// The `a11y` method on the page (ax/).
 pub fn a11y(world: &mut World) -> Value {
-    shown(world).map_or_else(|| json!({"nodes": {}}), |p| raea_page_ax::records(world, p))
+    shown(world).map_or_else(|| json!({"nodes": {}}), |p| crate::ax::records(world, p))
 }
 
 /// The system's faces as Chrome on macOS has them (Times, Helvetica and Courier boosted, Menlo for monospace, CoreText's

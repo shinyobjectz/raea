@@ -8,8 +8,8 @@
 //! RAEA_PAGE_PICK=0: the page's pointers and keys dispatched by the host (page::input) instead of through raea-page's
 //! picking route, the default. RAEA_FINE_RESTYLE=0: an attribute change restyles its element's parent's whole subtree
 //! (Blitz's own way; the host's default is the fine restyle, docs/timeline.feature TL13a). The page's
-//! `<img data-raea-stage>` plays a composition live (raea-page-stage).
-//! --chrome inset: the page under a transparent title bar, its title area moving the window (raea-page-window).
+//! `<img data-raea-stage>` plays a composition live (stage/).
+//! --chrome inset: the page under a transparent title bar, its title area moving the window (window/).
 //! --window (built with the `window` feature): on screen, a window of its own that closes the app (raea's desktop app;
 //! RAEA_PAGE_HOST sends the page's /host/* to the feed's host: raea-page-net).
 
@@ -99,7 +99,7 @@ fn main() {
                 ..default()
             })
             .set(LogPlugin { level: Level::WARN, ..default() })
-            // the shared device (raea_gpu_device), so a game on the stage (raea-page-stage), drawn there by the live engine, is a
+            // the shared device (raea_gpu_device), so a game on the stage (stage/), drawn there by the live engine, is a
             // texture this renderer copies with no trip across devices (RAEA_SHARED_DEVICE=0: Bevy's own, no stage)
             .set(bevy::render::RenderPlugin { render_creation: raea_runtime_view::render_creation(), ..default() })
             // each update draws its own frame: the frame `ui` reports is the one rendered
@@ -123,10 +123,10 @@ fn main() {
     if a.window && raea_io_home::setting("RAEA_IDLE_GATE").as_deref() != Some("0") {
         app.add_plugins(raea_page_host::idle::IdlePlugin);
     }
-    // on screen, the page's accessibility tree is the OS's (VoiceOver, macOS accessibility clients: raea-page-ax)
+    // on screen, the page's accessibility tree is the OS's (VoiceOver, macOS accessibility clients: ax/)
     #[cfg(feature = "window")]
     if a.window {
-        app.add_plugins(raea_page_ax::AxPlugin(raea_page_ax::Host { page: page::shown, frame: raea_page_host::inject::frame, queue: raea_page_host::inject::queue }));
+        app.add_plugins(raea_page_host::ax::AxPlugin(raea_page_host::ax::Host { page: page::shown, frame: raea_page_host::inject::frame, queue: raea_page_host::inject::queue }));
     }
     // on screen, bevy_winit's event loop is the runner (a ScheduleRunner here replaced it: no window, 11-04)
     if !a.window && !app.is_plugin_added::<ScheduleRunnerPlugin>() {
@@ -139,9 +139,9 @@ fn main() {
         .add_plugins(brp::plugins(brp::port(), |r| r))
         .add_plugins(stage::StagePlugin)
         // a page's interaction sounds, fired on a mixer of its own (docs/hardware.feature HW0)
-        .add_plugins(raea_page_sound::PageSoundPlugin)
-        // the clipboard, links, notifications, the dock badge, raea:// links and the chrome (raea-page-window)
-        .add_plugins(raea_page_window::DesktopPlugin { chrome: a.chrome, live: a.window });
+        .add_plugins(raea_page_host::sound::PageSoundPlugin)
+        // the clipboard, links, notifications, the dock badge, raea:// links and the chrome (window/)
+        .add_plugins(raea_page_host::window::DesktopPlugin { chrome: a.chrome, live: a.window });
     raea_page_host::page_plugins(&mut app, picking);
     // Rune layers (docs/targets.feature T6c): what's under a data-raea-renderer="rune" element is drawn by Rune on this
     // device and shown in it; a page without one isn't touched. RAEA_RUNE_LAYERS=0: Blitz draws it all

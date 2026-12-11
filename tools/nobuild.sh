@@ -73,7 +73,7 @@ causes() {
     sed -E 's/^([^:]+):([0-9]+):[[:space:]]*const ([A-Z][A-Z0-9_]*).*/shader\t\3\t\1:\2/' | sort -t$'\t' -k2,2 -k3,3 -u
   # optional features of every binary raea ships or its sessions build (each a binary that differs from the shipped one)
   local t
-  for t in apps/cli/Cargo.toml engine/runtime/blitz/host/Cargo.toml engine/runtime/blitz/window/Cargo.toml apps/game/Cargo.toml; do
+  for t in apps/cli/Cargo.toml engine/runtime/blitz/host/Cargo.toml apps/game/Cargo.toml; do
     awk -v f="$t" '/^\[features\]/{p=1; next} /^\[/{p=0} p && /^[a-z0-9_-]+ *=/ && $1 != "default" {print "feature\t" f "#" $1 "\t" f ":" NR}' "$t"
   done
   # places that tell someone to run cargo: the skill (the submodule's own files), and a message or doc in the code

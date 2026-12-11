@@ -4,13 +4,18 @@
 //! Protocol (src/brp.rs: page.*) and an MCP bridge to it (src/mcp.rs). The bin (src/main.rs) mounts a bundle; an app
 //! adds [`HostPlugin`] and mounts its own (page::mount), its systems around the host's.
 
+/// the page's accessibility: the `a11y` method's records, and (on screen) the window's tree
+pub mod ax;
 pub mod brp;
-/// the desktop window's side, in raea-page-window (under these names for main.rs and tests)
+/// the desktop window's side (also under these names, for main.rs and tests)
+pub mod window;
 #[cfg(feature = "window")]
-pub use raea_page_window::idle;
-pub use raea_page_window::{chrome, native, scheme};
-/// the live stage, in raea-page-stage
-pub use raea_page_stage as stage;
+pub use window::idle;
+pub use window::{chrome, native, scheme};
+/// a page's interaction sounds: sound.fire
+pub mod sound;
+/// the live stage
+pub mod stage;
 pub mod inject;
 pub mod mcp;
 pub mod page;

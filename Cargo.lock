@@ -14860,98 +14860,48 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-page-ax"
-version = "0.1.0"
-dependencies = [
- "accesskit 0.24.1",
- "bevy",
- "blitz-dom",
- "raea-runtime-dom",
- "raea-sys-a11y",
- "raea-sys-page",
- "serde_json",
- "stylo",
-]
-
-[[package]]
 name = "raea-page-host"
 version = "0.1.0"
 dependencies = [
+ "accesskit 0.24.1",
  "base64 0.22.1",
  "bevy",
  "blitz-dom",
  "blitz-html",
  "blitz-traits",
+ "block2 0.6.2",
  "image",
  "keyboard-types",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raea-gpu-device",
  "raea-io-home",
  "raea-io-media",
  "raea-io-net",
  "raea-io-os",
  "raea-io-trace",
  "raea-page",
- "raea-page-ax",
- "raea-page-sound",
- "raea-page-stage",
- "raea-page-window",
  "raea-rune-slots",
+ "raea-runtime-bake",
  "raea-runtime-dom",
  "raea-runtime-input",
  "raea-runtime-js",
- "raea-runtime-plugins",
- "raea-runtime-view",
- "raea-sys-fonts",
- "raea-sys-page",
- "serde_json",
- "tiny_http",
-]
-
-[[package]]
-name = "raea-page-sound"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-runtime-js",
- "raea-sys-mix",
- "serde_json",
-]
-
-[[package]]
-name = "raea-page-stage"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-dom",
- "raea-gpu-device",
- "raea-io-home",
- "raea-io-trace",
- "raea-runtime-bake",
- "raea-runtime-dom",
- "raea-runtime-js",
  "raea-runtime-live",
+ "raea-runtime-plugins",
  "raea-runtime-react",
  "raea-runtime-sound",
+ "raea-runtime-view",
+ "raea-sys-a11y",
+ "raea-sys-fonts",
+ "raea-sys-mix",
  "raea-sys-page",
  "raea-sys-tweak",
- "serde_json",
- "wgpu",
-]
-
-[[package]]
-name = "raea-page-window"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-traits",
- "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "raea-io-os",
- "raea-runtime-js",
- "raea-sys-page",
  "raw-window-handle",
  "serde_json",
+ "stylo",
+ "tiny_http",
+ "wgpu",
  "windows 0.62.2",
 ]
 

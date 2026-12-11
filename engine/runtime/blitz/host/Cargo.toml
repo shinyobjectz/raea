@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A headless host for one raea page: a bundle mounted on a Blitz page at a window's size, driven and read over the Bevy Remote Protocol and MCP (page.input, page.ui, page.frame_png, page.state, page.a11y), for the benches"
+description = "The host for one raea page: a bundle mounted on a Blitz page at a window's size, driven and read over the Bevy Remote Protocol and MCP (page.input, page.ui, page.frame_png, page.state, page.a11y), headless for the benches or in raea's desktop window; the page's accessibility (ax), interaction sounds (sound), live stage (stage) and window (window) are its modules"
 
 [lib]
 name = "raea_page_host"
@@ -16,7 +16,8 @@ path = "src/main.rs"
 
 [features]
 # raea's window on screen (--window: the desktop app, docs/app.feature AP5/AP6); the benches and tests stay headless
-window = ["bevy/bevy_winit", "dep:raea-runtime-plugins", "raea-page-window/window", "raea-page-ax/window"]
+# (window.rs: AppKit's calls made, else recorded and answered; ax.rs: the tree in the window's AccessKit adapter)
+window = ["bevy/bevy_winit", "dep:raea-runtime-plugins", "dep:accesskit", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:raw-window-handle", "dep:block2", "dep:windows"]
 
 [dependencies]
 raea-io-trace = { path = "../../../io/trace" }
@@ -24,13 +25,10 @@ raea-io-trace = { path = "../../../io/trace" }
 # page decodes (raea-page's IMAGE_DECODER decodes through bevy_image): the legacy app's list, which the benches ran on
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust", "bevy_picking", "ui_picking", "bevy_ui_widgets", "bevy_input_focus", "jpeg", "bevy_remote", "tga", "qoi", "tiff", "pnm", "ff", "dds", "exr", "hdr", "webp", "gif", "bmp", "ico"] }
 raea-runtime-js = { path = "../../js" }
-# the page's accessibility: the `a11y` method's records, and the window's tree
-raea-page-ax = { path = "../ax" }
 raea-page = { path = ".." }
-# the desktop window: --chrome and the native calls (clipboard, links, notifications, the dock badge, raea:// links)
-raea-page-window = { path = "../window" }
 raea-sys-page = { path = "../../../systems/page" }
-# headless, the system calls are scripted (docs/targets.feature T2d)
+# headless, the system calls are scripted (docs/targets.feature T2d); on screen off the Mac, the window's links and
+# clipboard (window/native.rs: raea-io-os's opener and arboard)
 raea-io-os = { path = "../../../io/os" }
 # raea's settings file (~/.raea/env): the window's perf switches, set where the app's window has no shell (main.rs)
 raea-io-home = { path = "../../../io/home" }
@@ -44,10 +42,26 @@ blitz-traits = "=0.3.0-beta.4"
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde_json = "1"
-# the live stage: <img data-raea-stage> (raea-page-stage)
-raea-page-stage = { path = "../stage" }
-# a page's interaction sounds: sound.fire (raea-page-sound, docs/hardware.feature HW0)
-raea-page-sound = { path = "../sound" }
+# the page's accessibility (ax.rs): the elements read for raea-sys-a11y, the `a11y` method's records, and the window's tree
+raea-sys-a11y = { path = "../../../systems/a11y" }
+# the AccessKit Bevy's winit adapter takes, its version exactly
+accesskit = { version = "=0.24.1", default-features = false, optional = true }
+# an element's damage when its picture changes (blitz-dom's own type)
+stylo = "=0.22.0"
+# a page's interaction sounds (sound.rs: sound.fire, docs/hardware.feature HW0) on a mixer of the page's own
+raea-sys-mix = { path = "../../../systems/mix" }
+# the live stage (stage/): <img data-raea-stage>, the live engine with raea-runtime-react's features turned on here (the
+# legacy app's), on the shared device Bevy renders on (raea-runtime-view's render_creation, set by the app)
+raea-runtime-live = { path = "../../live" }
+raea-runtime-react = { path = "../../react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network"] }
+# and its sound's <Seedling> samples
+raea-runtime-sound = { path = "../../sound", features = ["seedling"] }
+# its bakes find the bundle's functions (raea-runtime-bake's modules, as raea-runtime-react's were)
+raea-runtime-bake = { path = "../../bake", features = ["modules"] }
+raea-gpu-device = { path = "../../../gpu/device" }
+wgpu = "=30.0.1"
+# a picked element's prop written into the game's next version
+raea-sys-tweak = { path = "../../../systems/tweak" }
 # Rune layers in the page: what's under a data-raea-renderer="rune" element drawn by Rune on this device (T6c)
 raea-rune-slots = { path = "../../rune/slots" }
 # the window build turns bevy_winit on for every Bevy app in the process; the stage's engine is told to leave it out (main.rs)
@@ -56,9 +70,25 @@ raea-runtime-view = { path = "../../view" }
 tiny_http = "0.12"
 base64 = "0.22"
 
-# raea-io-media is here for its feature (the platform decoders raea-page and raea-runtime-js use), not called directly
+# the desktop window (window/): --chrome inset's unified toolbar (the traffic lights centred in a 52 pt title area) and
+# native.rs's AppKit calls
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "NSResponder", "NSView", "NSWindow", "NSToolbar"] }
+objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSString", "NSGeometry", "objc2-core-foundation"] }
+raw-window-handle = { version = "0.6", optional = true }
+# completion handlers for notifications
+block2 = { version = "0.6", optional = true }
+
+# native.rs dock.badge on Windows: the taskbar button's overlay icon (window/win.rs)
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+raw-window-handle = { version = "0.6", optional = true }
+
+# here for their features, not called directly: raea-io-media's platform decoders (which raea-page and raea-runtime-js
+# use), and the live engine's (raea-runtime-react, raea-runtime-bake, raea-runtime-sound)
 [package.metadata.cargo-shear]
-ignored = ["raea-io-media"]
+ignored = ["raea-io-media", "raea-runtime-react", "raea-runtime-bake", "raea-runtime-sound"]
 
 [dev-dependencies]
 # T2b and T2d: the recorded net and system calls (tests/net_calls.rs)

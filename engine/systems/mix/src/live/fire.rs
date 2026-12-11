@@ -1,7 +1,7 @@
 //! Sounds fired now, off any timeline (docs/hardware.feature HW0a): a page's interaction sounds, raea/tone's `fire()`.
 //! A stage's mixer places a timeline and plays each frame's events on it (`Live::sync`); a page has no frames, so its
 //! events play at the clock's now plus the head plus their own time. One mixer does one or the other: the page's
-//! (raea-page-sound) only fires, the stage's only syncs.
+//! (raea-page-host's sound) only fires, the stage's only syncs.
 
 use super::*;
 

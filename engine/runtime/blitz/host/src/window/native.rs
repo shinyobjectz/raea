@@ -161,7 +161,7 @@ fn run(live: bool, name: &str, a: &Value, answer: Answer) {
                 mac::badge(&t);
                 // the taskbar button's overlay (win.rs)
                 #[cfg(all(windows, feature = "window"))]
-                crate::win::badge(&t);
+                crate::window::win::badge(&t);
             }
             log(|l| l.badge = t);
             answer.ok(json!(true))

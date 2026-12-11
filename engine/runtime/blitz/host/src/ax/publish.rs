@@ -25,7 +25,7 @@ use raea_sys_a11y::El;
 use raea_sys_page::ops::Nodes;
 use serde_json::{Map, Value, json};
 
-use crate::{Facts, svg_title, tag_of, wire_test_id, with_doc};
+use crate::ax::{Facts, svg_title, tag_of, wire_test_id, with_doc};
 
 /// A page node's AccessKit id: its Blitz id (slot and version) with the top bit set, clear of the window entity's
 /// (Entity::to_bits: its generation never reaches it, nor does a Blitz slot's version)

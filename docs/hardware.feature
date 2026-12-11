@@ -38,7 +38,7 @@ Feature: Hardware: controls that feel like instruments, heard on raea's own mixe
   Rule: HW0. A page plays a sound now, on raea's mixer
     # Plan (crate or package | file | lines | job)
     #   raea-sys-mix    | src/live/fire.rs    | 80  | Live::fire: a graph built when it changes, events at the clock's now
-    #   raea-page-sound | src/lib.rs          | 120 | the page's `sound.fire` call: a mixer of its own on a thread, resting when idle
+    #   raea-page-host  | src/sound/mod.rs    | 120 | the page's `sound.fire` call: a mixer of its own on a thread, resting when idle
     #   @raea/audio     | src/tone/fire.ts    | 80  | fire(play): a page's one-shot, as <Sfx> is a game's, sent to the call
 
     Scenario: HW0a. sound.fire

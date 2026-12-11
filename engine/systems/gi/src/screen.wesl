@@ -51,7 +51,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     if (best > 0.1) {
         let m = sum / weight;
-        textureStore(out_tex, px, vec4(m.rgb / PI, 1.0 + saturate(m.w)));
+        textureStore(out_tex, px, vec4(m.rgb / PI, 1.0 + select(1.0, saturate(m.w), p.sun_dir.w > 0.5)));
         return;
     }
     var seed = hash(id.x * 1973u + id.y * 9277u + p.run.x);

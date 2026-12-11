@@ -16,6 +16,9 @@ const PI: f32 = 3.14159265;
 /// rays a probe a frame; a workgroup holds four probes
 const RAYS: u32 = 16u;
 const HISTORY: f32 = 24.0;
+/// the most frames a probe's openness to the sky is kept over (n.w counts them): it changes little and scales a bright
+/// specular, so its noise showed as boiling at 24 (the trailer room's desk edge: worst square 5.75%)
+const OPEN_HISTORY: f32 = 96.0;
 
 var<workgroup> light: array<vec3<f32>, 64>;
 // 1 where a ray reached the sky: the share of a probe's rays that did is how open it is to the sky (e.w), which scales
@@ -90,6 +93,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
     }
     e *= PI / f32(RAYS);
     var held = 0.0;
+    var held_open = 0.0;
     var old = vec4(0.0);
     if (p.run.w == 1u) {
         let c = p.then_clip * vec4(at.xyz, 1.0);
@@ -100,13 +104,17 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
                 let was = then[u32(t.x) + u32(t.y) * tiles.x];
                 if (was.at.w > 0.0 && length(was.at.xyz - at.xyz) < near(dist) && dot(was.n.xyz, n) > 0.8) {
                     held = was.at.w;
+                    held_open = was.n.w;
                     old = was.e;
                 }
             }
         }
     }
     let k = min(held + 1.0, HISTORY);
-    now[probe] = Probe(vec4(at.xyz, k), vec4(n, 0.0), mix(old, vec4(e, seen / f32(RAYS)), 1.0 / k));
+    let ko = min(held_open + 1.0, OPEN_HISTORY);
+    let light = mix(old.rgb, e, 1.0 / k);
+    let open = mix(old.w, seen / f32(RAYS), 1.0 / ko);
+    now[probe] = Probe(vec4(at.xyz, k), vec4(n, ko), vec4(light, open));
 }
 
 // Each probe with the probes up to two tiles around it that stand on its surface (their planes and normals alike), the

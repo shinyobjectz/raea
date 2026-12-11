@@ -1,6 +1,6 @@
 //! Layers hidden by key (RAEA_HIDE_LAYERS), as the layer pass's oracle needs them (tools/bench/layers/oracle.sh): a page
 //! element as CSS (this), a 3D part as its Visibility (engine/runtime/scene). And the footage hidden (RAEA_HIDE_MEDIA), for
-//! the CapCut export (docs/capcut.feature CC2b): `1` hides every <Video> drawn from a file and the backgrounds of what
+//! the CapCut export (integrations/capcut/specs/capcut.feature CC2b): `1` hides every <Video> drawn from a file and the backgrounds of what
 //! holds one, so what's left is what raea draws over the footage; `under` keeps only those backgrounds, what raea
 //! draws under it. And one layer of an export in layers (RAEA_LAYER, docs/layers.feature LA2a): `captions` draws only
 //! what is marked data-raea-role="caption", `graphics` and `under` what RAEA_HIDE_MEDIA's `1` and `under` draw, less

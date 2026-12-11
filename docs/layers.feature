@@ -11,16 +11,16 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
   of the graphics layer. A text layer of its own may come later, opt-in only (an element marked
   data-raea-role="text"), never guessed.
 
-  A cut finished in another editor needs its parts, not one flattened movie. `raea export capcut` (docs/capcut.feature)
+  A cut finished in another editor needs its parts, not one flattened movie. `raea export capcut` (integrations/capcut/specs/capcut.feature)
   already hands CapCut the footage and sounds as clips of their own files and everything raea draws as one
   transparent overlay. This spec takes that split out of the CapCut export, adds captions as a layer of their own,
   proves it against the render, and gives it to every editor from one place: CapCut, Premiere Pro and DaVinci
   Resolve, and the layout of raea's own timeline.
 
   What there is to build on (read 11-16):
-    - apps/capcut: the manifest's frames grouped into runs of footage and sound (plan.rs), the overlay rendered with
+    - integrations/capcut/crates/export: the manifest's frames grouped into runs of footage and sound (plan.rs), the overlay rendered with
       the footage hidden (RAEA_HIDE_MEDIA=1) and what's under it (RAEA_HIDE_MEDIA=under), written as a CapCut draft
-      (engine/io/capcut). Its plan is written in CapCut's types, so no other editor can use it as it is.
+      (integrations/capcut/crates/draft). Its plan is written in CapCut's types, so no other editor can use it as it is.
     - engine/systems/layers: hide.rs hides layers by key (RAEA_HIDE_LAYERS) and the footage (RAEA_HIDE_MEDIA) as page CSS.
     - engine/io/alpha: transparent movies without ffmpeg (CC1): ProRes 4444, HEVC with alpha, QuickTime Animation, PNG.
     - sdk/timeline: the captions operation (TL7c) puts lines on a track named Captions, and read.ts writes each line
@@ -44,7 +44,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
   and renders no layer. Only `raea export` (layers, capcut, xml) renders the layers.
 
   Background:
-    Given a composition renders with --manifest (render.json), as docs/capcut.feature's Background says
+    Given a composition renders with --manifest (render.json), as integrations/capcut/specs/capcut.feature's Background says
     And the reference render is the composition as `raea render` draws it, every layer at once; an export renders it
       itself, with --manifest, every time
 
@@ -151,7 +151,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
       And layers.json's clip has its first frame's clip and keys: its box, clip and opacity at its first and last
         frames and at the frames on either side of each change, a straight line between two keys being each frame between
       And whether it's the main footage or a picture in picture is read from what of it shows, not its box
-      And each editor's export keys it in its own terms (the XML's keyframes, LA5a; CapCut's, docs/capcut.feature CC2f),
+      And each editor's export keys it in its own terms (the XML's keyframes, LA5a; CapCut's, integrations/capcut/specs/capcut.feature CC2f),
         and says what it can't (CapCut: a cut that changes over the run)
 
     Scenario: LA4d. Every editor places a picture as raea drew it, from one reading of it
@@ -170,7 +170,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
 
     Scenario: LA4b. The CapCut export reads it
       Then `raea export capcut` exports the composition in layers into out/capcut/NAME (raea-app-layers) and writes
-        layers.json as a CapCut draft (apps/capcut from_layers.rs): its tracks bottom first, the footage CapCut's main
+        layers.json as a CapCut draft (integrations/capcut/crates/export from_layers.rs): its tracks bottom first, the footage CapCut's main
         track, then "raea overlay" (the graphics), then "raea captions"; "raea under" below the footage when there is one
       And a footage clip's linked sound is the clip's own volume, as CapCut keeps a video's sound, which its Extract
         audio separates; footage with no linked sound is silent
@@ -242,7 +242,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
         raea rendered it, nothing offline, ProRes 4444 transparent, the footage's sound linked (Unlink, Link Clips) and
         the music stereo, panned left and right on its clips
 
-    Scenario: LA5c. CapCut opens what raea export capcut writes (docs/capcut.feature CC3a)
+    Scenario: LA5c. CapCut opens what raea export capcut writes (integrations/capcut/specs/capcut.feature CC3a)
       Then on 11-16 CapCut 9.4.4589 listed both tests the export entered in its project list (markers from a draft it
         made itself) and played them as raea rendered them: the footage's main track, the picture in picture on its
         card, the overlay and captions tracks transparent (ProRes 4444), the sound and the music

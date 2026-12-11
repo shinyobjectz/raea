@@ -1,4 +1,4 @@
-//! Where a picture sits in CapCut's terms (docs/capcut.feature CC2a). The manifest is read by raea-app-layers, the same
+//! Where a picture sits in CapCut's terms (integrations/capcut/specs/capcut.feature CC2a). The manifest is read by raea-app-layers, the same
 //! for every editor, and so is where a picture is drawn and what of it is kept (raea_app_layers::plan::picture); this
 //! is CapCut's own.
 

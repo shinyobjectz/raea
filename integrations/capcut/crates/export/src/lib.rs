@@ -1,4 +1,4 @@
-//! `raea export capcut EDIT.tsx` (docs/capcut.feature CC2, docs/layers.feature LA4b): the composition as a CapCut draft
+//! `raea export capcut EDIT.tsx` (integrations/capcut/specs/capcut.feature CC2, docs/layers.feature LA4b): the composition as a CapCut draft
 //! ready in its timeline. And `raea render ... -o OUT.mov --alpha` (CC1), the transparent movie its overlays are, for
 //! any editor. The composition is exported in layers first (raea-app-layers: the reference render and its manifest,
 //! the graphics, captions and what's under the footage, layers.json); layers.json is then written as CapCut's tracks
@@ -34,7 +34,7 @@ pub fn cli(args: &[String], render: impl Fn(&[String]) -> R<String>) -> Option<R
 }
 
 /// `render ... -o OUT.mov --alpha`: the frames as transparent PNGs, then one movie of them, the overlay an editor lays
-/// over footage (raea-io-alpha, docs/capcut.feature CC1); None for any other render.
+/// over footage (raea-io-alpha, integrations/capcut/specs/capcut.feature CC1); None for any other render.
 fn movie(args: &[String], render: impl Fn(&[String]) -> R<String>) -> Option<R<String>> {
     let out = flag(args, "-o").filter(|o| args.iter().any(|a| a == "--alpha") && o.to_lowercase().ends_with(".mov"))?;
     let quality = match flag(args, "--quality").map(|q| raea_io_media::parse_quality(&q)).transpose() {

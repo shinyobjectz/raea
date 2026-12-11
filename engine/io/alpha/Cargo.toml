@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Transparent video written natively (docs/capcut.feature CC1): ProRes 4444 and HEVC with alpha through VideoToolbox on Apple, QuickTime Animation and PNG movies everywhere"
+description = "Transparent video written natively (integrations/capcut/specs/capcut.feature CC1): ProRes 4444 and HEVC with alpha through VideoToolbox on Apple, QuickTime Animation and PNG movies everywhere"
 
 [dependencies]
 png = "0.17"

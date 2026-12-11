@@ -1,4 +1,4 @@
-//! Transparent video written natively (docs/capcut.feature CC1): straight-alpha RGBA frames into a QuickTime movie
+//! Transparent video written natively (integrations/capcut/specs/capcut.feature CC1): straight-alpha RGBA frames into a QuickTime movie
 //! an editor lays over footage. ProRes 4444 and HEVC with alpha through VideoToolbox on Apple; QuickTime Animation
 //! (lossless run-length ARGB) and PNG frames on every platform, written here (mov.rs) with no other tool.
 

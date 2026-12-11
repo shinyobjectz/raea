@@ -87,7 +87,7 @@ raea-app-targets = { path = "../targets" }
 raea-app-game = { path = "../game" }
 # `raea playable`: a game as a playable ad for each network (docs/playables.feature PA13)
 raea-app-playable = { path = "../playable" }
-raea-app-capcut = { path = "../capcut" }
+raea-app-capcut = { path = "../../integrations/capcut/crates/export" }
 raea-app-layers = { path = "../layers" }
 raea-app-play = { path = "../play", features = ["ml"] }
 raea-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", optional = true }

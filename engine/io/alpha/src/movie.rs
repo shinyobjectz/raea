@@ -1,4 +1,4 @@
-//! `raea render EDIT.tsx -o OUT.mov --alpha [--alpha-codec prores|hevc|rle|png]` (docs/capcut.feature CC1): the
+//! `raea render EDIT.tsx -o OUT.mov --alpha [--alpha-codec prores|hevc|rle|png]` (integrations/capcut/specs/capcut.feature CC1): the
 //! frames rendered as --alpha PNGs (straight alpha) into a folder of this run's own beside OUT, by the render the CLI
 //! hands in, encoded as one transparent movie, then the folder removed. No sound: an overlay is laid over footage
 //! that has its own.

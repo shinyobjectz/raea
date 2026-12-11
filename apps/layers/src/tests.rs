@@ -61,7 +61,7 @@ fn layers_json_reads_back_as_it_was_written() {
     assert!(j["tracks"][0]["clips"][0].get("gain_db").is_none() && j["tracks"][1]["clips"][0].get("box").is_none(), "{j}");
 }
 
-// the manifest read as runs, sounds and spans (moved from apps/capcut, docs/capcut.feature CC2a-c)
+// the manifest read as runs, sounds and spans (moved from integrations/capcut/crates/export, integrations/capcut/specs/capcut.feature CC2a-c)
 
 /// 90 frames at 30 fps: one take cut into two pieces (a jump in its source time at frame 45), another file in a
 /// corner from frame 60, moving one pixel at frame 70. Source times in whole milliseconds, as the manifest has them.

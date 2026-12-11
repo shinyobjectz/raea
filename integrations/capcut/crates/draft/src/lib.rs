@@ -1,7 +1,7 @@
-//! A CapCut desktop draft written from a timeline of clips (docs/capcut.feature CC2): the project folder CapCut opens
+//! A CapCut desktop draft written from a timeline of clips (integrations/capcut/specs/capcut.feature CC2): the project folder CapCut opens
 //! with its tracks, clips and media in place. The format is CapCut's own, read from drafts CapCut made
 //! (CapCut 8.5.0, with what 9.x needs as well); what CapCut itself writes is kept as it wrote it (skeleton.rs). This
-//! crate takes clips in frames and media already probed; raea's export (apps/capcut) makes them from a composition.
+//! crate takes clips in frames and media already probed; raea's export (integrations/capcut/crates/export) makes them from a composition.
 
 mod build;
 mod skeleton;

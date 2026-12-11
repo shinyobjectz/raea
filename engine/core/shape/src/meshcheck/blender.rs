@@ -1,4 +1,4 @@
-//! The Blender step a finding calls for (docs/blender.feature BL10-BL16): each finding a script fixes carries it as
+//! The Blender step a finding calls for (integrations/blender/specs/blender.feature BL10-BL16): each finding a script fixes carries it as
 //! text ("fix: raea blender run blender/X.py ...") and in its JSON (`fix.blender`, `fix.run`). The scripts are the
 //! library in skills/raea/3d/blender/, which `raea blender run blender/X.py` copies into the project the first
 //! time. Blender is the workshop between an asset's source and media/: these are the only reasons to go there.

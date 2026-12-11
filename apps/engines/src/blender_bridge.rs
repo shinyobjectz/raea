@@ -16,7 +16,7 @@ pub fn is_ts(script: &str) -> bool {
     [".ts", ".tsx", ".mts", ".js", ".mjs"].iter().any(|e| script.ends_with(e))
 }
 
-/// The bridge script in the SDK raea ships (its home's sdk/, else this checkout's).
+/// The bridge script in the SDK raea ships (its home's integrations/blender/sdk, else this checkout's).
 pub fn bridge_script() -> R<PathBuf> {
     let shipped = raea_io_home::home().join("integrations/blender/sdk/python/headless.py");
     if shipped.is_file() {

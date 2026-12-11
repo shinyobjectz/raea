@@ -195,7 +195,7 @@ fn addon(bin: &Path, check: bool) -> R<String> {
     Ok(format!("MCP add-on installed now ({dir})"))
 }
 
-/// raea's add-on as raea ships it (its home's sdk/, else this checkout's): the folder and its Python files.
+/// raea's add-on as raea ships it (its home's integrations/blender/sdk, else this checkout's): the folder and its Python files.
 fn bridge_files() -> R<(PathBuf, Vec<PathBuf>)> {
     let shipped = raea_io_home::home().join("integrations/blender/sdk/python/raea_blender");
     let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../integrations/blender/sdk/python/raea_blender");

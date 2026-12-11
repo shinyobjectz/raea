@@ -23,9 +23,10 @@ export function stateMix(s: MotionState): Record<string, number> | null {
   return out;
 }
 
-/** a clip's style label: a clip named STYLE_WHAT (a Kimodo clip asked for in that style and named so, Old_walk) is
- * in STYLE; one without an underscore is unlabelled, taken as neutral */
-export const labelOf = (name: string) => (name.includes("_") ? name.split("_")[0] : "");
+/** a clip's style label: a clip named Style_what, its style capitalised (a Kimodo clip asked for in that style and
+ * named so: Old_walk, LimpLeft_turn), is in Style; any other name is unlabelled, taken as neutral, so Kimodo's own
+ * lowercase names (turn_and_sit) never read as a style */
+export const labelOf = (name: string) => /^[A-Z][A-Za-z0-9]*_/.test(name) ? name.slice(0, name.indexOf("_")) : "";
 
 /** A state as the library's z-scores (NaN where it doesn't say). */
 export function stateQuery(lib: MotionLibrary, s: MotionState, moving?: boolean): Float32Array | undefined {

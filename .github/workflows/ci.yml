@@ -53,13 +53,24 @@ jobs:
 
   gates:
     # L0's repo-wide steps that need no GPU: tools/gate.sh
-    runs-on: ubuntu-24.04
+    # On a Namespace runner (CI_LINUX_RUNNER; GitHub's own runner when unset, as in a fork), whose cache volume keeps
+    # cargo's downloads, the installed tools and the build folder between runs
+    runs-on: ${{ vars.CI_LINUX_RUNNER && fromJSON(vars.CI_LINUX_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
           lfs: false
+      - name: cargo's downloads, tools and build folder, kept on the runner's cache volume
+        if: startsWith(runner.name, 'nsc-')
+        uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          path: |
+            ${{ github.workspace }}/target
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
       # every tool .prototools pins (moon, Bun, Node), installed by proto
       - uses: moonrepo/setup-toolchain@v0
         with:
@@ -110,7 +121,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
+    # Namespace runners (CI_MAC_RUNNER, CI_LINUX_RUNNER) with a cache volume each, as the release's build has; GitHub's
+    # own runner for an OS whose variable is unset (a fork)
+    runs-on: ${{ (matrix.os == 'macos-15' && vars.CI_MAC_RUNNER && fromJSON(vars.CI_MAC_RUNNER)) || (matrix.os == 'ubuntu-24.04' && vars.CI_LINUX_RUNNER && fromJSON(vars.CI_LINUX_RUNNER)) || matrix.os }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -125,11 +138,22 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
-      - uses: Swatinem/rust-cache@v2
-      # v8's build script downloads its static library into its own output folder, and the restored cache keeps the
-      # script's record but not that library, so the script never runs again and v8 fails to link (#531 on macOS). Its
-      # output folder goes, so the script runs and fetches the library.
+      # the build folder and cargo's downloads: on a Namespace runner its cache volume keeps them whole
+      - name: The build folder, kept on the runner's cache volume
+        if: startsWith(runner.name, 'nsc-')
+        uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          path: |
+            ${{ github.workspace }}/target
+            ~/.cargo/registry
+            ~/.cargo/git
+      - if: ${{ !startsWith(runner.name, 'nsc-') }}
+        uses: Swatinem/rust-cache@v2
+      # GitHub's cache keeps v8's build-script record but not the static library the script downloads into its own
+      # output folder, so the script never runs again and v8 fails to link (#531 on macOS). Its output folder goes, so
+      # the script runs and fetches the library. A Namespace cache volume keeps the folder whole.
       - name: v8's library fetched afresh
+        if: ${{ !startsWith(runner.name, 'nsc-') }}
         run: rm -rf target/debug/build/v8-*
       - name: unit tests (every crate with no GPU)
         # debug info off: with it the test binaries of the app crates filled 27 GB of a runner's disk (#90)

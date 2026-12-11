@@ -206,7 +206,7 @@ registerRoot(() => (
 ```
 
 Rules that keep renders right (`raea guide motion` has all ten, under "The core rules"; every file needs these):
-- **Components first.** List the components the piece needs (each object, surface, effect and card), look in
+- Components first: list the components the piece needs (each object, surface, effect and card), look in
   `raea make component list` and the workspace's `shared/components/` before writing one, and write what's missing as a
   component with a fixture that renders it alone. The composition owns the camera, the look and the mix; a component
   owns only what it draws. [components.md](components.md) says how they fit together and where each kind is made.

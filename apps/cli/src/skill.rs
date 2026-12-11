@@ -141,7 +141,10 @@ mod tests {
         let core = skill(&[]).unwrap();
         assert!(core.starts_with("---\nname: raea\n") && core.contains(&format!("\nversion: {}\n---\n", version())), "{}", &core[..200.min(core.len())]);
         assert!(skill(&["--reference".into(), "cli".into()]).unwrap().contains("raea render"));
-        assert!(skill(&["raea-bevy".into()]).unwrap_err().contains("3d.md") && installed_names().unwrap() == ["raea"]);
+        // skills/ is the one home of every skill raea ships (raea, bevy, blender and the rest), each with its SKILL.md
+        let names = installed_names().unwrap();
+        assert!(skill(&["raea-bevy".into()]).unwrap_err().contains("3d.md") && names.contains(&"raea".to_string()), "{names:?}");
+        assert!(names.iter().all(|n| skill(&[n.clone()]).is_ok()), "{names:?}");
         assert!(skill(&["../x".into()]).is_err());
         assert!(skill(&["--reference".into(), "../../x".into()]).is_err());
         // Grok Bot's Add new skill takes a file of at most 256 KB: the shipped SKILL.md with its preface fits

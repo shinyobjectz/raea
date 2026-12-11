@@ -29,7 +29,8 @@ fn help_lists_every_verb() {
         "master-gain", // live play asks a child process for the mix's gain (play.rs)
         "types", "test", // the native calls' TypeScript and conformance tests on V8, for raea's own work
     ];
-    let listed = |v: &str| [format!("raea {v} "), format!("raea {v}\n"), format!("| {v} ")].iter().any(|l| help.contains(l.as_str()));
+    // an asset tool's lines read `raea make TOOL` (raea_cli_goal::under_make), and the loop's `raea goal next`
+    let listed = |v: &str| ["raea ", "raea make ", "raea goal "].iter().any(|r| [format!("{r}{v} "), format!("{r}{v}\n")].iter().any(|l| help.contains(l.as_str()))) || help.contains(&format!("| {v} "));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
     for usage in [raea_app_check::USAGE, raea_app_direction::check::USAGE, raea_app_direction::USAGE, raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_app_voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
@@ -120,7 +121,9 @@ fn every_flag_a_verb_reads_is_in_the_help() {
     let help = run(&["help".to_string()]).unwrap();
     let mut named: std::collections::HashSet<String> = std::collections::HashSet::new();
     for line in help.lines() {
-        let v = line.trim().trim_start_matches("usage:").trim().split_whitespace().nth(1).unwrap_or("");
+        // the verb as dispatch reads it: `raea make TOOL` is TOOL's (raea_cli_goal::verb_at)
+        let toks: Vec<&str> = line.trim().trim_start_matches("usage:").trim().split_whitespace().collect();
+        let v = if toks.first() == Some(&"raea") { raea_cli_goal::verb_at(&toks, 0).0 } else { "" };
         if let Some(u) = usage_of(&help, v) {
             named.extend(u.flags.into_keys());
         }

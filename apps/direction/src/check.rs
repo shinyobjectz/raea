@@ -125,12 +125,12 @@ fn held(project: &Path, given: Vec<PathBuf>, host: &Host) -> (Vec<Rule>, Vec<Fin
 fn compositions(target: &Path, args: &[String]) -> R<Vec<(PathBuf, Option<String>)>> {
     let one = flag(args, "--composition");
     let (dir, file) = if target.is_dir() { (target.to_path_buf(), None) } else { (target.parent().unwrap_or(Path::new(".")).to_path_buf(), Some(dunce::canonicalize(&target).map_err(|e| format!("{}: {e}", target.display()))?)) };
-    let reg = raea_app_registry::scan(&dir);
+    let reg = raea_app_workspace::registry::scan(&dir);
     let mut out: Vec<(PathBuf, Option<String>)> = Vec::new();
     for c in &reg.compositions {
         let path = reg.dir.join(&c.file);
         let path = dunce::canonicalize(&path).unwrap_or(path);
-        let id = (c.how == raea_app_registry::How::Registered).then(|| c.id.clone());
+        let id = (c.how == raea_app_workspace::registry::How::Registered).then(|| c.id.clone());
         if file.as_ref().is_none_or(|f| *f == path) && one.as_ref().is_none_or(|o| Some(o) == id.as_ref()) {
             out.push((path, id));
         }

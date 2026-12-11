@@ -9,7 +9,7 @@ pub const PREFIX: &str = "@shared/";
 
 /// The shared/ of the workspace `dir` is in: under the nearest folder above it holding .raea/workspace, or that folder
 /// itself when it has no shared/ yet (a workspace from before shared/ keeps its kinds at its root until `raea workspace
-/// tidy`, as raea_app_registry::shared_dir reads it).
+/// tidy`, as raea_app_workspace::registry::shared_dir reads it).
 pub fn of(dir: &Path) -> Option<PathBuf> {
     let ws = dir.ancestors().find(|d| d.join(".raea/workspace").is_file())?;
     Some(if ws.join("shared").is_dir() { ws.join("shared") } else { ws.to_path_buf() })

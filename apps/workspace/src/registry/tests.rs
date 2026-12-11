@@ -126,7 +126,7 @@ fn versions_share_a_stem() {
     assert_eq!(stem("x-v.tsx"), "x-v");
 }
 
-/// A real folder's registry, printed: `RAEA_SCAN_DIR=~/Studio/x cargo test -p raea-app-registry real_folder -- --ignored --nocapture`.
+/// A real folder's registry, printed: `RAEA_SCAN_DIR=~/Studio/x cargo test -p raea-app-workspace real_folder -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn real_folder() {

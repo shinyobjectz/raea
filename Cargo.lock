@@ -13815,7 +13815,7 @@ dependencies = [
  "image",
  "raea-app-check",
  "raea-app-notes",
- "raea-app-registry",
+ "raea-app-workspace",
  "raea-core-facts",
  "raea-io-home",
  "raea-io-media",
@@ -14026,17 +14026,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-registry"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "oxc",
- "raea-core-facts",
- "raea-io-home",
- "serde_json",
-]
-
-[[package]]
 name = "raea-app-scene"
 version = "0.1.0"
 dependencies = [
@@ -14113,8 +14102,8 @@ name = "raea-app-workspace"
 version = "0.1.0"
 dependencies = [
  "dunce",
+ "oxc",
  "raea-app-check",
- "raea-app-registry",
  "raea-core-facts",
  "raea-io-assets",
  "raea-io-home",

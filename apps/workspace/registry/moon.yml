@@ -1,4 +1,0 @@
-id: "raea-app-registry"
-language: "rust"
-layer: "application"
-tags: [apps]

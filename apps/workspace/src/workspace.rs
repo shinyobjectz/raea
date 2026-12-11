@@ -100,7 +100,7 @@ fn words(args: &[String]) -> Vec<&str> {
 
 // a name as a folder (slug), and the nearest folder holding a marker (up): the registry's, which reads projects with
 // them
-pub use raea_app_registry::{slug, up};
+pub use crate::registry::{slug, up};
 
 /// A new id: the prefix and eight hex digits from the clock and the process.
 pub(crate) fn new_id(prefix: &str) -> String {

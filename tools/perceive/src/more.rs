@@ -11,7 +11,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // --backend apple (Vision, the default on Apple) | ocrs (portable, the ocr-portable feature)
             let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "ocrs".into() });
             #[cfg(feature = "ocr-portable")]
-            let portable = if backend == "ocrs" { Some(raea_sys_perceive::ocr_portable::Reader::new()?) } else { None };
+            let portable = if backend == "ocrs" { Some(raea_sys_vision::perceive::ocr_portable::Reader::new()?) } else { None };
             for path in args[1..].iter().filter(|a| !a.starts_with("--") && *a != &backend) {
                 let Ok(img) = image::open(path) else { continue };
                 let lines = match backend.as_str() {
@@ -59,7 +59,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // --backend apple (Vision, the default on Apple) | yunet (portable, the face-portable feature)
             let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "yunet".into() });
             #[cfg(feature = "face-portable")]
-            let portable = if backend == "yunet" { Some(raea_sys_perceive::face_portable::Detector::new()?) } else { None };
+            let portable = if backend == "yunet" { Some(raea_sys_vision::perceive::face_portable::Detector::new()?) } else { None };
             #[cfg(target_vendor = "apple")]
             let v = raea_sys_vision::vision::AppleVision::default();
             for path in args[1..].iter().filter(|a| !a.starts_with("--") && *a != &backend) {
@@ -272,7 +272,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
                             (f.grid, f.dx, f.dy, f.zoom, f.mag)
                         }
                         "lk" => {
-                            let f = raea_sys_perceive::flow_portable::flow(p, &buf, side, side);
+                            let f = raea_sys_vision::perceive::flow_portable::flow(p, &buf, side, side);
                             (f.grid, f.dx, f.dy, f.zoom, f.mag)
                         }
                         other => return Err(format!("flow: no backend {other} in this build").into()),

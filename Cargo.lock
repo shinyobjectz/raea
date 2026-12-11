@@ -14912,8 +14912,6 @@ dependencies = [
  "image",
  "raea-io-media",
  "raea-sys-footage",
- "raea-sys-layout",
- "raea-sys-perceive",
  "raea-sys-song",
  "raea-sys-vision",
  "serde_json",
@@ -16035,7 +16033,6 @@ dependencies = [
  "image",
  "raea-io-home",
  "raea-io-media",
- "raea-sys-layout",
  "raea-sys-song",
  "raea-sys-vision",
  "serde",
@@ -16200,14 +16197,6 @@ dependencies = [
  "glifo",
  "serde_json",
  "vello_cpu",
-]
-
-[[package]]
-name = "raea-sys-layout"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -16409,19 +16398,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-perceive"
-version = "0.1.0"
-dependencies = [
- "image",
- "ocrs",
- "raea-io-home",
- "raea-sys-layout",
- "raea-sys-vision",
- "rten",
- "rten-tensor",
 ]
 
 [[package]]
@@ -16668,9 +16644,11 @@ dependencies = [
  "objc2-core-video",
  "objc2-foundation 0.3.2",
  "objc2-vision",
+ "ocrs",
  "raea-io-home",
  "raea-io-media",
- "raea-sys-layout",
+ "rten",
+ "rten-tensor",
  "serde",
  "serde_json",
 ]

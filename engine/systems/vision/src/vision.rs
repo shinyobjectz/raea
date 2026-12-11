@@ -1,9 +1,9 @@
 //! What Apple Vision sees in a frame, behind one trait (docs/standing-goal.feature A3): faces, text lines, rectangles, the person
 //! mask and whether the picture is a screenshot. AppleVision runs Vision's requests through objc2 with the settings
-//! Perception.swift uses (apple_vision.rs); another implementation (raea-sys-perceive's portable models) stands in on
+//! Perception.swift uses (apple_vision.rs); another implementation (perceive.rs's portable models) stands in on
 //! other platforms.
 
-use raea_sys_layout::layout::Rect;
+use crate::layout::layout::Rect;
 
 /// What Vision saw (boxes 0..1 from the top left).
 #[derive(Clone, Debug, Default)]
@@ -71,19 +71,19 @@ pub struct Read {
 pub use crate::apple_vision::{AppleVision, text_lines, text_lines_at};
 
 /// The layout reader's grey copy: the picture 240 px wide, luma, averaged down then sampled bilinearly.
-pub fn grey(rgba: &[u8], w: usize, h: usize) -> raea_sys_layout::layout::Grey {
+pub fn grey(rgba: &[u8], w: usize, h: usize) -> crate::layout::layout::Grey {
     let gw = 240usize;
     let gh = ((gw as f64 * h as f64 / w as f64) as usize).max(1);
     let img = image::RgbaImage::from_raw(w as u32, h as u32, rgba.to_vec()).expect("rgba size");
     let small = image::imageops::resize(&img, gw as u32, gh as u32, image::imageops::FilterType::Triangle);
     let v = small.pixels().map(|p| (0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32).round() / 255.0).collect();
-    raea_sys_layout::layout::Grey { w: gw, h: gh, v }
+    crate::layout::layout::Grey { w: gw, h: gh, v }
 }
 
 /// A frame's layout end to end in Rust: Vision behind the trait, the grey copies, the layout logic.
-pub fn layout(vision: &dyn Vision, rgba: &[u8], w: usize, h: usize, next: &[(&[u8], usize, usize)]) -> Result<raea_sys_layout::layout::Layout, String> {
+pub fn layout(vision: &dyn Vision, rgba: &[u8], w: usize, h: usize, next: &[(&[u8], usize, usize)]) -> Result<crate::layout::layout::Layout, String> {
     let seen = vision.see(rgba, w, h)?;
-    let inputs = raea_sys_layout::layout::Inputs {
+    let inputs = crate::layout::layout::Inputs {
         w: w as f64,
         h: h as f64,
         screenshot: seen.screenshot,
@@ -96,16 +96,16 @@ pub fn layout(vision: &dyn Vision, rgba: &[u8], w: usize, h: usize, next: &[(&[u
         g: grey(rgba, w, h),
         next: next.iter().map(|(p, nw, nh)| grey(p, *nw, *nh)).collect(),
     };
-    Ok(raea_sys_layout::layout::layout(&inputs))
+    Ok(crate::layout::layout::layout(&inputs))
 }
 
 /// The framing coach end to end in Rust: Vision behind the trait (the tallest face, the fast person mask), then the
 /// coach's logic over the frame's pixels.
-pub fn coach(vision: &dyn Vision, rgba: &[u8], w: usize, h: usize, iso: f32, fov: f32) -> Result<raea_sys_layout::coach::Coach, String> {
+pub fn coach(vision: &dyn Vision, rgba: &[u8], w: usize, h: usize, iso: f32, fov: f32) -> Result<crate::layout::coach::Coach, String> {
     let p = vision.people(rgba, w, h, true)?;
     // Swift's max(by:) on the box height: the first of the tallest
     let face = p.faces.iter().copied().fold(None::<Rect>, |b, f| match b { Some(b) if b.h >= f.h => Some(b), _ => Some(f) });
-    let inputs = raea_sys_layout::coach::Inputs { w, h, face, mask: if face.is_some() { p.mask } else { vec![] }, mw: p.mw, mh: p.mh };
+    let inputs = crate::layout::coach::Inputs { w, h, face, mask: if face.is_some() { p.mask } else { vec![] }, mw: p.mw, mh: p.mh };
     let read = |x: usize, y: usize| { let o = (y * w + x) * 4; (rgba[o], rgba[o + 1], rgba[o + 2]) };
-    Ok(raea_sys_layout::coach::coach(&inputs, iso, fov, Some(&read)))
+    Ok(crate::layout::coach::coach(&inputs, iso, fov, Some(&read)))
 }

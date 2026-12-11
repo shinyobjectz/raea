@@ -34,8 +34,8 @@
 //!                                                               `ugc-perceive performance VIDEO --inputs`
 
 use raea_sys_vision::camera;
-use raea_sys_layout::coach;
-use raea_sys_layout::layout;
+use raea_sys_vision::layout::coach;
+use raea_sys_vision::layout::layout;
 use raea_sys_footage::performance;
 use raea_sys_footage::shots;
 use serde_json::json;
@@ -281,10 +281,10 @@ fn main() {
                 let mut dark: Vec<bool> = Vec::new();
                 for pb in &b {
                     let ib = image::open(pb).map_err(|e| e.to_string())?.to_rgba8();
-                    let d = raea_sys_layout::legible::row_dark(ib.as_raw(), ib.width() as usize, ib.height() as usize);
+                    let d = raea_sys_vision::layout::legible::row_dark(ib.as_raw(), ib.width() as usize, ib.height() as usize);
                     dark = if dark.is_empty() { d } else { dark.iter().zip(d).map(|(x, y)| *x && y).collect() };
                 }
-                let bars = raea_sys_layout::legible::bars(&dark);
+                let bars = raea_sys_vision::layout::legible::bars(&dark);
                 for ((fr, pa), pb) in frames.iter().zip(&a).zip(&b) {
                     if fr["text"].as_array().is_none_or(|t| t.is_empty()) {
                         continue;
@@ -293,10 +293,10 @@ fn main() {
                     let (w, h) = (ib.width() as usize, ib.height() as usize);
                     let (att, seen) = (v.attention(ib.as_raw(), w, h)?, v.attention(ia.as_raw(), w, h)?);
                     let (faces, _) = v.faces(ib.as_raw(), w, h)?;
-                    let lines = raea_sys_layout::legible::lines(ia.as_raw(), ib.as_raw(), w, h, fr, comp, att.as_ref(), seen.as_ref(), &faces, bars);
+                    let lines = raea_sys_vision::layout::legible::lines(ia.as_raw(), ib.as_raw(), w, h, fr, comp, att.as_ref(), seen.as_ref(), &faces, bars);
                     let lines: Vec<_> = lines.iter().map(|l| l.json()).collect();
-                    let spread = att.as_ref().map(raea_sys_layout::legible::spread);
-                    println!("{}", json!({"frame": fr["frame"], "file": pa, "faces": faces.len(), "spread": spread, "bars": [bars.0, bars.1], "fill": att.as_ref().map(|a| raea_sys_layout::legible::fill(ib.as_raw(), w, h, a)), "lines": lines}));
+                    let spread = att.as_ref().map(raea_sys_vision::layout::legible::spread);
+                    println!("{}", json!({"frame": fr["frame"], "file": pa, "faces": faces.len(), "spread": spread, "bars": [bars.0, bars.1], "fill": att.as_ref().map(|a| raea_sys_vision::layout::legible::fill(ib.as_raw(), w, h, a)), "lines": lines}));
                 }
                 Ok(())
             }
@@ -313,21 +313,21 @@ fn main() {
                 let mut dark: Vec<bool> = Vec::new();
                 for p in &pngs {
                     let i = image::open(p).map_err(|e| e.to_string())?.to_rgba8();
-                    let d = raea_sys_layout::legible::row_dark(i.as_raw(), i.width() as usize, i.height() as usize);
+                    let d = raea_sys_vision::layout::legible::row_dark(i.as_raw(), i.width() as usize, i.height() as usize);
                     dark = if dark.is_empty() { d } else { dark.iter().zip(d).map(|(x, y)| *x && y).collect() };
                 }
-                let bars = raea_sys_layout::legible::bars(&dark);
+                let bars = raea_sys_vision::layout::legible::bars(&dark);
                 let mut looks = Vec::new();
                 for (k, p) in pngs.iter().enumerate() {
                     let i = image::open(p).map_err(|e| e.to_string())?.to_rgba8();
                     let (w, h) = (i.width() as usize, i.height() as usize);
                     let att = v.attention(i.as_raw(), w, h)?;
                     let (faces, _) = v.faces(i.as_raw(), w, h)?;
-                    let l = raea_sys_layout::framing::look(k as f64 * every, i.as_raw(), w, h, att.as_ref(), &faces, bars);
+                    let l = raea_sys_vision::layout::framing::look(k as f64 * every, i.as_raw(), w, h, att.as_ref(), &faces, bars);
                     println!("{}", json!({"look": l.json()}));
                     looks.push(l);
                 }
-                for f in raea_sys_layout::framing::faults(&looks, &cuts, every) {
+                for f in raea_sys_vision::layout::framing::faults(&looks, &cuts, every) {
                     println!("{}", json!({"fault": f}));
                 }
                 Ok(())
@@ -348,7 +348,7 @@ fn vision_backend(name: Option<String>) -> Result<Box<dyn raea_sys_vision::visio
         #[cfg(target_vendor = "apple")]
         "apple" => Ok(Box::new(raea_sys_vision::vision::AppleVision::default())),
         #[cfg(feature = "vision-portable")]
-        "portable" => Ok(Box::new(raea_sys_perceive::portable::PortableVision::new()?)),
+        "portable" => Ok(Box::new(raea_sys_vision::perceive::portable::PortableVision::new()?)),
         other => Err(format!("no vision backend {other} in this build")),
     }
 }

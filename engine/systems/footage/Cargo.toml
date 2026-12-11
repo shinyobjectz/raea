@@ -14,7 +14,6 @@ dunce = "1"
 raea-io-home = { path = "../../io/home" }
 # frames come from the media plane (VideoToolbox on Apple, ffmpeg or the software decoders elsewhere)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["apple"] }
-raea-sys-layout = { path = "../layout" }
 raea-sys-vision = { path = "../vision" }
 raea-sys-song = { path = "../song" }
 serde = { version = "1", features = ["derive"] }

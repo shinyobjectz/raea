@@ -8,8 +8,8 @@
 //! room, a cat on a floor). Faces count where Vision finds them (it finds some statues' faces, not all). Everything
 //! is in the picture's own coordinates, 0..1 inside the letterbox (legible.rs › bars), y from the top.
 
-use crate::layout::Rect;
-use crate::legible::luminance;
+use super::layout::Rect;
+use super::legible::luminance;
 use serde_json::{json, Value};
 
 /// One sampled frame's subject.

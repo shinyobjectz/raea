@@ -851,7 +851,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       And its cheats fail it: the reading time met by holding the text at an opacity no one can read; the text the
         colour of what's behind it; the text behind a part for most of its time; the text visible only on a frame
         here and there
-      # Open: off the Mac, the portable OCR (engine/systems/perceive ocr_portable) fetches its models into ~/.cache/raea;
+      # Open: off the Mac, the portable OCR (engine/systems/vision perceive/ocr_portable.rs) fetches its models into ~/.cache/raea;
       # that download is asked for once, with its size, before DR28 runs on Linux or Windows.
 
   # =====================================================================================================================

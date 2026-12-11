@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::layout::{Boxed, Rect, r3};
+use super::layout::{Boxed, Rect, r3};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]

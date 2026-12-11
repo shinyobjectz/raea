@@ -10,8 +10,8 @@
 //! Left out because nothing open answers the same question: Apple's scene labels (its own taxonomy) and its
 //! aesthetics score; `read` leaves them empty. Rectangles and "is it a screenshot" are measured separately.
 
-use raea_sys_layout::layout::Rect;
-use raea_sys_vision::vision::{People, Read, Seen, Vision};
+use crate::layout::layout::Rect;
+use crate::vision::{People, Read, Seen, Vision};
 use rten_tensor::prelude::*;
 use rten_tensor::NdTensor;
 use std::path::PathBuf;
@@ -68,8 +68,8 @@ const MEAN: [f32; 3] = [0.485, 0.456, 0.406];
 const STD: [f32; 3] = [0.229, 0.224, 0.225];
 
 pub struct PortableVision {
-    faces: crate::face_portable::Detector,
-    ocr: crate::ocr_portable::Reader,
+    faces: super::face_portable::Detector,
+    ocr: super::ocr_portable::Reader,
     modnet: rten::Model,
     u2netp: rten::Model,
     mobilenet: rten::Model,
@@ -78,8 +78,8 @@ pub struct PortableVision {
 impl PortableVision {
     pub fn new() -> Result<Self, String> {
         Ok(Self {
-            faces: crate::face_portable::Detector::new()?,
-            ocr: crate::ocr_portable::Reader::new()?,
+            faces: super::face_portable::Detector::new()?,
+            ocr: super::ocr_portable::Reader::new()?,
             modnet: load(MODNET)?,
             u2netp: load(U2NETP)?,
             mobilenet: load(MOBILENET)?,

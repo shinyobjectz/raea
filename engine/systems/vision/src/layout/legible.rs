@@ -16,7 +16,7 @@
 //! centre (a 100%-wide box with side padding is wider than the frame), and text in a letterbox bar (rows black in every
 //! sampled picture), which is outside the picture.
 
-use crate::layout::Rect;
+use super::layout::Rect;
 use serde_json::{Value, json};
 
 /// The WCAG AA minimum for `size` px text of `weight` in a composition whose short side is `short` px.

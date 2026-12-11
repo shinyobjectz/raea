@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use raea_sys_layout::layout::Layout;
+use raea_sys_vision::layout::layout::Layout;
 use crate::shots::{self, Bound};
 use raea_sys_vision::vision::{self, Vision};
 
@@ -366,7 +366,7 @@ pub fn faces_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
     while t < info.duration {
         let (rgba, w, h) = fit(&d.frame_at(t)?, 640);
         let p = v.people(&rgba, w, h, true)?;
-        let b = |r: &raea_sys_layout::layout::Rect| [r3(r.x), r3(r.y), r3(r.w), r3(r.h)];
+        let b = |r: &raea_sys_vision::layout::layout::Rect| [r3(r.x), r3(r.y), r3(r.w), r3(r.h)];
         let seen: Vec<([f64; 4], f64)> = p.faces.iter().zip(p.face_conf.iter().chain(std::iter::repeat(&1.0))).map(|(r, c)| (b(r), r3(*c as f64))).collect();
         frames.push(serde_json::json!({"t": r2(t), "faces": seen.iter().map(|f| f.0).collect::<Vec<_>>(), "conf": seen.iter().map(|f| f.1).collect::<Vec<_>>(),
             "person": p.person.as_ref().map(b)}));

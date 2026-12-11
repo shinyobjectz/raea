@@ -21,7 +21,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 
-use raea_io_net::ws::Cmd;
+use crate::ws::Cmd;
 use serde_json::{Value, json};
 
 /// Every call this crate answers.
@@ -53,7 +53,7 @@ impl<K: Copy + Eq + Hash + Send + 'static> Net<K> {
     pub fn call(&self, root: K, name: &str, args: Value, done: Done) {
         match name {
             "net.fetch" => {
-                std::thread::spawn(move || done(raea_io_net::http::fetch(&args)));
+                std::thread::spawn(move || done(crate::http::fetch(&args)));
             }
             "net.ws.open" => {
                 let id = args["id"].as_u64().unwrap_or(0);
@@ -61,7 +61,7 @@ impl<K: Copy + Eq + Hash + Send + 'static> Net<K> {
                 self.sockets.lock().unwrap().insert((root, id), tx);
                 let (push, sockets) = (self.push.clone(), self.sockets.clone());
                 std::thread::spawn(move || {
-                    raea_io_net::ws::run(&args, rx, &|ev: Value| {
+                    crate::ws::run(&args, rx, &|ev: Value| {
                         let mut m = ev;
                         m["id"] = json!(id);
                         push(root, raea_core_wire::named("net.ws", m));

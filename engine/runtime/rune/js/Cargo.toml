@@ -10,7 +10,7 @@ description = "The native target's JS (docs/targets.feature): a bundled TSX app 
 raea-rune-page = { path = "../page" }
 raea-core-wire = { path = "../../../core/wire" }
 # the net.* host calls, answered as the web target answers them (docs/targets.feature T2a)
-raea-io-net-calls = { path = "../../../io/net/calls" }
+raea-io-net = { path = "../../../io/net", features = ["calls"] }
 # os.open, the clipboard, files and dialogs, answered as the web target answers them (docs/targets.feature T2d)
 raea-io-os = { path = "../../../io/os" }
 raea-runtime-jsengine = { path = "../../jsengine" }

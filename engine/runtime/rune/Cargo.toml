@@ -32,5 +32,5 @@ bevy = ["dep:raea-rune-bevy", "dep:bevy"]
 # the tests bundle their apps as raea does (engine/runtime/bundle/lib app.rs), with nothing of Bevy in their tree
 raea-runtime-bundle-lib = { path = "../bundle/lib" }
 # T2b and T2d: the recorded net and system calls (tests/net.rs)
-raea-io-net-calls = { path = "../../io/net/calls", features = ["serve"] }
+raea-io-net = { path = "../../io/net", features = ["serve"] }
 raea-io-os = { path = "../../io/os", features = ["recorded"] }

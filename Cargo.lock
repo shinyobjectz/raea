@@ -14699,20 +14699,11 @@ name = "raea-io-net"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "raea-core-wire",
  "raea-io-home",
  "serde_json",
  "tungstenite",
  "ureq 2.12.1",
-]
-
-[[package]]
-name = "raea-io-net-calls"
-version = "0.1.0"
-dependencies = [
- "raea-core-wire",
- "raea-io-net",
- "serde_json",
- "tungstenite",
 ]
 
 [[package]]
@@ -14895,7 +14886,7 @@ dependencies = [
  "keyboard-types",
  "raea-io-home",
  "raea-io-media",
- "raea-io-net-calls",
+ "raea-io-net",
  "raea-io-os",
  "raea-io-trace",
  "raea-page",
@@ -15099,7 +15090,7 @@ dependencies = [
  "bevy",
  "png 0.18.1",
  "raea-core-wire",
- "raea-io-net-calls",
+ "raea-io-net",
  "raea-io-os",
  "raea-rune-bevy",
  "raea-rune-js",
@@ -15117,7 +15108,7 @@ name = "raea-rune-js"
 version = "0.1.0"
 dependencies = [
  "raea-core-wire",
- "raea-io-net-calls",
+ "raea-io-net",
  "raea-io-os",
  "raea-rune-page",
  "raea-runtime-jsengine",
@@ -15469,7 +15460,6 @@ dependencies = [
  "raea-io-home",
  "raea-io-media",
  "raea-io-net",
- "raea-io-net-calls",
  "raea-io-os",
  "raea-io-trace",
  "raea-runtime-bundle",

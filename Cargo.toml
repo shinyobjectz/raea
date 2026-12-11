@@ -14,7 +14,6 @@ members = [
     "engine/core/shape",
     "engine/core/wire",
     "engine/io/net",
-    "engine/io/net/calls",
     "engine/io/os",
     "engine/systems/animate",
     "engine/systems/framepass",

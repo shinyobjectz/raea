@@ -1,4 +1,4 @@
-// T2b's recorded calls (engine/io/net/calls serve.rs): made in order, each answer and each socket event kept, then the
+// T2b's recorded calls (engine/io/net's calls/serve.rs): made in order, each answer and each socket event kept, then the
 // whole record logged as "recorded JSON" and emitted as `recorded`. Plain script, no wire.ts: it speaks the wire's
 // __ui_call and __ui_deliver itself, so both targets run exactly this.
 (() => {

@@ -9,9 +9,9 @@ use std::net::TcpListener;
 use serde_json::Value;
 
 /// The script, its servers' URLs in it.
-const SCRIPT: &str = include_str!("../recorded/net.js");
+const SCRIPT: &str = include_str!("../../recorded/net.js");
 /// What it records, with the servers' URLs as HTTP and WS.
-pub const RECORDED: &str = include_str!("../recorded/net.json");
+pub const RECORDED: &str = include_str!("../../recorded/net.json");
 
 /// The servers: an HTTP one answering every request "hello", and a WebSocket one echoing each message (and a close).
 pub struct Servers {

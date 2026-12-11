@@ -88,7 +88,7 @@ raea-app-game = { path = "../game" }
 # `raea playable`: a game as a playable ad for each network (docs/playables.feature PA13)
 raea-app-playable = { path = "../playable" }
 raea-app-capcut = { path = "../../integrations/capcut/crates/export" }
-raea-app-layers = { path = "../layers" }
+raea-app-layers = { path = "../../integrations/layers/crates/export" }
 raea-app-play = { path = "../play", features = ["ml"] }
 raea-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", optional = true }
 # raea-bevy-sdk's reflection of the plugin build's App: the type registry, a one-camera program, the animation type

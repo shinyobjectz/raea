@@ -1,4 +1,4 @@
-// docs/layers.feature LA3a: captions whose words light up as they're said, over full-frame footage
+// integrations/layers/specs/layers.feature LA3a: captions whose words light up as they're said, over full-frame footage
 import { AbsoluteFill, Composition, Video, registerRoot, staticFile, useCurrentFrame } from "raea";
 
 const WORDS = ["Each", "word", "lights", "up"];

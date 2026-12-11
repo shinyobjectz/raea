@@ -1,4 +1,4 @@
-//! docs/layers.feature LA3a: the layers put back together are the render. Each fixture (apps/layers/fixtures) is
+//! integrations/layers/specs/layers.feature LA3a: the layers put back together are the render. Each fixture (integrations/layers/crates/export/fixtures) is
 //! exported in layers by a built raea, its passes' frames kept; at each clip's first, middle and last frame the layers
 //! are composited bottom to top (under, footage as layers.json places it, graphics, captions) and compared with the
 //! reference render's frame. A test of the method, run by hand on a machine with a GPU:
@@ -130,7 +130,7 @@ fn export(bin: &Path, fixture: &Path, work: &Path) -> Result<(Layers, PathBuf), 
     let src = work.join(&name);
     let _ = std::fs::remove_dir_all(&src);
     std::fs::create_dir_all(src.join("media")).map_err(|e| e.to_string())?;
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
     // a project of its own is exported where it is; a fixture is copied with the test clip beside it
     let (src, edit) = if fixture.parent() == Some(&Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures")) {
         std::fs::copy(fixture, src.join("edit.tsx")).map_err(|e| e.to_string())?;
@@ -162,7 +162,7 @@ fn export(bin: &Path, fixture: &Path, work: &Path) -> Result<(Layers, PathBuf), 
 #[test]
 #[ignore]
 fn composite_the_layers_back_and_they_are_the_render() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
     let bin = std::env::var_os("RAEA_BIN").map_or_else(|| root.join("target/release/raea"), PathBuf::from);
     let work = std::env::temp_dir().join(format!("raea-layers-la3a-{}", std::process::id()));
     let mut fixtures: Vec<PathBuf> = match std::env::var_os("RAEA_LAYERS_PROJECT") {

@@ -125,7 +125,7 @@ export type SeqEdit =
   /** a text sequence's words (TL7c) */
   | { op: "words"; i: number; text: string }
   /** words put on the picture from `at` for `frames`: a new sequence after the composition's last (TL7c) */
-  | { op: "text"; at: number; frames: number; text: string; /** how the words are drawn: a text style (registry.ts), raea's title when none */ style?: TextStyle; /** words said, made by the captions operation (TL7c): the code written marks them data-raea-role="caption", so an export puts them on its captions layer (docs/layers.feature LA1a) */ caption?: true }
+  | { op: "text"; at: number; frames: number; text: string; /** how the words are drawn: a text style (registry.ts), raea's title when none */ style?: TextStyle; /** words said, made by the captions operation (TL7c): the code written marks them data-raea-role="caption", so an export puts them on its captions layer (integrations/layers/specs/layers.feature LA1a) */ caption?: true }
   /** an effect put on the picture from `at` for `frames`: a new sequence holding an <Effect>, after the composition's last (TL7b) */
   | { op: "effect"; at: number; frames: number; kind: string; amount: number; /** a plugin's effect: the parts that draw it */ parts?: EffectPart[] }
   /** a recording put on the timeline from `at` for `frames` (TL8b): a new sequence holding an <Audio> of the file */

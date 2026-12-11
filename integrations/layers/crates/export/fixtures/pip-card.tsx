@@ -1,4 +1,4 @@
-// docs/layers.feature LA3a: footage as a picture in picture on a coloured card, over a background
+// integrations/layers/specs/layers.feature LA3a: footage as a picture in picture on a coloured card, over a background
 import { AbsoluteFill, Composition, Video, registerRoot, staticFile } from "raea";
 
 function Edit() {

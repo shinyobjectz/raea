@@ -1,4 +1,4 @@
-// docs/layers.feature LA3a: full-frame footage with a lower third (a bar and words) and captions
+// integrations/layers/specs/layers.feature LA3a: full-frame footage with a lower third (a bar and words) and captions
 import { AbsoluteFill, Composition, Sequence, Video, registerRoot, staticFile } from "raea";
 
 function Edit() {

@@ -79,7 +79,7 @@ Feature: A composition handed to CapCut, ready in its timeline, and transparent 
       Then footage drawn with a CSS filter, a rotation, a mask or a crop that isn't a box, sounds the Tone graph makes
         (notes), and <Mix>'s mastering are named in the export's output
 
-    Scenario: CC2f. Footage that moves, scales or fades is keyframed (docs/layers.feature LA4c, LA4d)
+    Scenario: CC2f. Footage that moves, scales or fades is keyframed (integrations/layers/specs/layers.feature LA4c, LA4d)
       Given a footage clip with keys in layers.json: its box, clip, object-position and opacity at the frames they change
       Then its segment's common_keyframes hold a group each for its centre across and up (half-canvas units, +y up, as
         its clip's transform), its scale across and up alike and its opacity, each key at microseconds from the

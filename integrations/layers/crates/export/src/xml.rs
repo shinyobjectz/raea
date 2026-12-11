@@ -1,4 +1,4 @@
-//! layers.json as an FCP7 XML project (xmeml version 5, docs/layers.feature LA5a), which Premiere Pro (File, Import)
+//! layers.json as an FCP7 XML project (xmeml version 5, integrations/layers/specs/layers.feature LA5a), which Premiere Pro (File, Import)
 //! and DaVinci Resolve (File, Import, Timeline) both read: one sequence at the composition's rate and size, its video
 //! tracks bottom first (under, the footage, what's behind a picture in picture, the pictures in picture, graphics,
 //! captions), its audio tracks below. Footage points at its file where it is, placed as raea drew it (Basic Motion's

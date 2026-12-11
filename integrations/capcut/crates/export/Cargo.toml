@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "`raea export capcut`: a composition as a CapCut draft ready in its timeline, written from its layers (raea-app-layers: footage and sounds as clips of their files, the graphics, captions and what is under the footage as movies; integrations/capcut/specs/capcut.feature, docs/layers.feature LA4b)"
+description = "`raea export capcut`: a composition as a CapCut draft ready in its timeline, written from its layers (raea-app-layers: footage and sounds as clips of their files, the graphics, captions and what is under the footage as movies; integrations/capcut/specs/capcut.feature, integrations/layers/specs/layers.feature LA4b)"
 
 [dependencies]
 dunce = "1"
@@ -13,6 +13,6 @@ raea-io-capcut = { path = "../draft" }
 raea-io-alpha = { path = "../../../../engine/io/alpha" }
 raea-io-media = { path = "../../../../engine/io/media", default-features = false, features = ["soft-audio", "apple"] }
 raea-io-home = { path = "../../../../engine/io/home" }
-# the composition exported in layers (layers.json), which the draft is written from (docs/layers.feature LA4b)
-raea-app-layers = { path = "../../../../apps/layers" }
+# the composition exported in layers (layers.json), which the draft is written from (integrations/layers/specs/layers.feature LA4b)
+raea-app-layers = { path = "../../../layers/crates/export" }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }

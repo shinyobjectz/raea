@@ -1,4 +1,4 @@
-//! `raea export layers EDIT.tsx` (docs/layers.feature LA4a): a composition as its layers and layers.json, the timeline
+//! `raea export layers EDIT.tsx` (integrations/layers/specs/layers.feature LA4a): a composition as its layers and layers.json, the timeline
 //! that places them, which every editor's export is written from. Its renders, each by this same program:
 //!   1. as it is, with its manifest: the reference render, and what shows when (each file's runs, each sound clip, the
 //!      words a caption says);

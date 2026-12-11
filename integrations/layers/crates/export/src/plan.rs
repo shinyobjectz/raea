@@ -1,4 +1,4 @@
-//! The render's manifest read as what an export places (docs/layers.feature LA4a, integrations/capcut/specs/capcut.feature CC2): each run of
+//! The render's manifest read as what an export places (integrations/layers/specs/layers.feature LA4a, integrations/capcut/specs/capcut.feature CC2): each run of
 //! frames showing one file, each sound clip, the runs of frames a layer draws, and where a file the manifest names is.
 //! Pure: the export (lib.rs) renders and probes around it.
 

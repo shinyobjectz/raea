@@ -1,4 +1,4 @@
-//! layers.json (docs/layers.feature LA4a): a composition's layers and the timeline that places them, in no editor's
+//! layers.json (integrations/layers/specs/layers.feature LA4a): a composition's layers and the timeline that places them, in no editor's
 //! terms. Each editor's export (CapCut's draft, the FCP7 XML) is written from it. Tracks are listed top to bottom;
 //! frames are the composition's, whole; a clip's source time is in seconds.
 
@@ -74,7 +74,7 @@ pub enum FileKind {
     Audio,
 }
 
-/// Which layer a track holds (the layers table in docs/layers.feature).
+/// Which layer a track holds (the layers table in integrations/layers/specs/layers.feature).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Layer {

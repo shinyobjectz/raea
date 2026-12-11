@@ -97,7 +97,7 @@ fn a_layer_key_selects_its_element_alone() {
 
 #[test]
 fn the_footage_hidden_draws_as_it_did() {
-    // RAEA_HIDE_MEDIA's CSS as it was before docs/layers.feature: the CapCut export's passes don't change
+    // RAEA_HIDE_MEDIA's CSS as it was before integrations/layers/specs/layers.feature: the CapCut export's passes don't change
     assert_eq!(hiding_css("", None, None), None);
     assert_eq!(hiding_css("", Some("1"), None).unwrap(), ":has([data-raea-src]) { background: transparent !important; box-shadow: none !important; }\n[data-raea-src] { visibility: hidden !important; }");
     assert_eq!(hiding_css("", Some("under"), None).unwrap(), ":has([data-raea-src]) { color: transparent !important; text-shadow: none !important; }\n[data-raea-src], :not(:has([data-raea-src])) { visibility: hidden !important; }");
@@ -105,7 +105,7 @@ fn the_footage_hidden_draws_as_it_did() {
 
 #[test]
 fn an_exports_layers_split_the_captions_from_the_rest() {
-    // docs/layers.feature LA2a: captions alone; the graphics and what's under the footage without them
+    // integrations/layers/specs/layers.feature LA2a: captions alone; the graphics and what's under the footage without them
     let captions = hiding_css("", None, Some("captions")).unwrap();
     // what holds a caption is cleared, not hidden (the page draws nothing inside a hidden element); the rest is hidden
     assert!(captions.contains(r#":has([data-raea-role="caption"]):not([data-raea-role="caption"] *) { background: transparent !important;"#), "{captions}");
@@ -122,7 +122,7 @@ fn an_exports_layers_split_the_captions_from_the_rest() {
     assert_eq!(hiding_css("", Some("1"), Some("text")), None);
 }
 
-/// docs/layers.feature LA2a: the captions and graphics layers draw none of the 3D, keeping only its cameras; the
+/// integrations/layers/specs/layers.feature LA2a: the captions and graphics layers draw none of the 3D, keeping only its cameras; the
 /// layer under the page and a render that isn't an export draw it all
 #[test]
 fn a_layer_without_3d_keeps_only_the_cameras() {
@@ -138,7 +138,7 @@ fn a_layer_without_3d_keeps_only_the_cameras() {
 
 #[test]
 fn whats_behind_a_picture_in_picture_is_its_own_holders_alone() {
-    // docs/layers.feature LA2c: the card holding C and no other footage keeps its background; what holds C and other
+    // integrations/layers/specs/layers.feature LA2c: the card holding C and no other footage keeps its background; what holds C and other
     // footage too (the page) is cleared, not hidden; everything else (the footage among it) is hidden
     let css = hiding_css("", None, Some("behind:/media/C.mp4")).unwrap();
     assert!(css.contains(r#":has([data-raea-src="/media/C.mp4"]):has([data-raea-src]:not([data-raea-src="/media/C.mp4"])) { background: transparent !important;"#), "{css}");

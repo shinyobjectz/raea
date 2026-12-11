@@ -218,7 +218,7 @@ impl BlitzPage {
             if let Some(l) = node.element_data().and_then(|e| e.inline_layout_data.as_ref()) {
                 t["lines"] = json!(l.layout.len());
             }
-            // words a caption says (docs/layers.feature LA1a, LA2b): an export in layers renders captions as a pass of
+            // words a caption says (integrations/layers/specs/layers.feature LA1a, LA2b): an export in layers renders captions as a pass of
             // their own only when a frame has some, and writes them as SubRip
             if in_caption(doc, owner) {
                 t["caption"] = json!(true);

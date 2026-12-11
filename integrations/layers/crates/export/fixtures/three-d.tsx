@@ -1,4 +1,4 @@
-// docs/layers.feature LA3a: 3D with a title over it and a caption (the 3D is in the graphics layer, never the captions')
+// integrations/layers/specs/layers.feature LA3a: 3D with a title over it and a caption (the 3D is in the graphics layer, never the captions')
 import { AbsoluteFill, Composition, registerRoot, useCurrentFrame } from "raea";
 import { Entity } from "raea/3d";
 import { StandardMaterial } from "raea/pbr";

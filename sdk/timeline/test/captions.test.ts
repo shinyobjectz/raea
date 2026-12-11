@@ -83,7 +83,7 @@ describe("TL7c: captions made from what is said", () => {
     ])
   })
 
-  test("a caption clip added on its own is still a caption in the code; other words aren't (docs/layers.feature LA1a)", () => {
+  test("a caption clip added on its own is still a caption in the code; other words aren't (integrations/layers/specs/layers.feature LA1a)", () => {
     const t = film()
     const said = { id: "text-9", kind: "text", name: "Said here", props: { said: true }, start: 0, length: 30 }
     expect(seqEdits(t, { op: "add", kind: "text", clip: said })).toEqual([{ op: "text", at: 0, frames: 30, text: "Said here", caption: true }])

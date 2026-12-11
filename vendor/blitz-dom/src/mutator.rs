@@ -294,7 +294,7 @@ impl DocumentMutator<'_> {
     /// raea: `from` and each element up from it whose `:has()` was matched (Stylo flags it ANCHORS_RELATIVE_SELECTOR)
     /// matched again, itself only, after a node under it was inserted or removed. The traversal visited them (their
     /// ancestors marked dirty) but kept the answer their `:has()` gave before: a caption a <Sequence> put on the page
-    /// at its frame stayed hidden under `:not(:has([data-raea-role="caption"]))` (docs/layers.feature LA2a, an
+    /// at its frame stayed hidden under `:not(:has([data-raea-role="caption"]))` (integrations/layers/specs/layers.feature LA2a, an
     /// export's captions pass), and footage that came in later under RAEA_HIDE_MEDIA=under. Chrome matches them again.
     fn restyle_has_anchors(&mut self, from: NodeId) {
         let anchors = ElementSelectorFlags::ANCHORS_RELATIVE_SELECTOR | ElementSelectorFlags::ANCHORS_RELATIVE_SELECTOR_NON_SUBJECT;

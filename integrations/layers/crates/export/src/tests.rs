@@ -11,7 +11,7 @@ fn said(frames: &[&[(&str, bool)]]) -> serde_json::Value {
 
 #[test]
 fn a_frames_captions_are_its_caption_words_alone() {
-    // docs/layers.feature LA2b: words marked caption, in the page's order; a title's words aren't
+    // integrations/layers/specs/layers.feature LA2b: words marked caption, in the page's order; a title's words aren't
     let m = said(&[&[("Jane Doe", false), ("Hello", true), ("  there ", true)], &[], &[("Jane Doe", false)]]);
     assert_eq!(srt::said(&m), ["Hello there", "", ""]);
 }
@@ -117,7 +117,7 @@ fn a_static_file_is_found_in_the_edits_media_folder() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
-// the FCP7 XML (docs/layers.feature LA5a)
+// the FCP7 XML (integrations/layers/specs/layers.feature LA5a)
 
 /// motion's (scale, centre, crop) for a picture in `bx` on a `w` x `h` frame, in `editor`'s terms
 fn placed(editor: crate::xml::Editor, bx: [f64; 4], clip: Option<[f64; 4]>, fit: &str, position: Option<[f64; 4]>, media: (f64, f64), frame: (f64, f64)) -> (f64, [f64; 2], [f64; 4]) {

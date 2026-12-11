@@ -1,4 +1,4 @@
-//! layers.json as a CapCut timeline (docs/layers.feature LA4b): its tracks bottom first, as CapCut lists them (the
+//! layers.json as a CapCut timeline (integrations/layers/specs/layers.feature LA4b): its tracks bottom first, as CapCut lists them (the
 //! first video track is CapCut's main track); footage placed in CapCut's terms (plan::place); a footage clip's own
 //! sound, which layers.json links to it, as the clip's volume (CapCut's Extract audio separates it); every layer's
 //! movie a full-canvas clip. Pure: the export (lib.rs) makes the layers and writes the draft around it.

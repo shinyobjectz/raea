@@ -237,7 +237,7 @@ members = [
     "apps/targets",
     "apps/game",
     "integrations/capcut/crates/export",
-    "apps/layers",
+    "integrations/layers/crates/export",
     "apps/play",
     "apps/playable",
     "tools/sdk-props",

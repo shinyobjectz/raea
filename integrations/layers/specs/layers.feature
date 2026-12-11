@@ -116,9 +116,9 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
       When each is exported in layers and composited bottom to top (under, footage, graphics, captions)
       Then every frame matches the reference render within the alpha codec's error (CC1a's numbers), checked at least
         at each clip's first, middle and last frame
-      And this is a test of the method, not of every export: apps/layers composite.rs, run by hand on a machine with a
+      And this is a test of the method, not of every export: integrations/layers/crates/export composite.rs, run by hand on a machine with a
         GPU (`cargo test -p raea-app-layers composite -- --ignored`, RAEA_BIN the raea), the fixtures in
-        apps/layers/fixtures, the footage engine/runtime/rune/media/tests/fixtures/clip.mp4; RAEA_LAYERS_KEEP_FRAMES keeps
+        integrations/layers/crates/export/fixtures, the footage engine/runtime/rune/media/tests/fixtures/clip.mp4; RAEA_LAYERS_KEEP_FRAMES keeps
         each pass's frames for it
       And on 11-16 (this Mac, M-series, a source build): highlight 33.0-35.1 dB, lower-third 34.1-35.1, pip-card
         33.2-33.5, three-d 39.1-39.8; the floor is 30 dB (the reference is H.264, and the footage is decoded and scaled

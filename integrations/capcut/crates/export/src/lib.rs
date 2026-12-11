@@ -1,4 +1,4 @@
-//! `raea export capcut EDIT.tsx` (integrations/capcut/specs/capcut.feature CC2, docs/layers.feature LA4b): the composition as a CapCut draft
+//! `raea export capcut EDIT.tsx` (integrations/capcut/specs/capcut.feature CC2, integrations/layers/specs/layers.feature LA4b): the composition as a CapCut draft
 //! ready in its timeline. And `raea render ... -o OUT.mov --alpha` (CC1), the transparent movie its overlays are, for
 //! any editor. The composition is exported in layers first (raea-app-layers: the reference render and its manifest,
 //! the graphics, captions and what's under the footage, layers.json); layers.json is then written as CapCut's tracks

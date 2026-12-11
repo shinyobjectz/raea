@@ -1,4 +1,4 @@
-// One motion database per body (docs/clips.feature): every retargeted capture's frames in one binary file, each
+// One motion database per body (docs/clips.feature): every clip's frames (Kimodo's, on SOMA) in one binary file, each
 // with its quantised features and state, ground frame, contacts, crouch, speed, tag bits and an HDC hypervector, and
 // a library loaded from it that perform matches over with a search backend: the kernel's integer scoring, HDC, or a
 // cheap CPU index.

@@ -142,7 +142,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
         foot drift 10.5 cm, worst jolt 34°/frame² but for a retarget's 168° forearm flip
       And `--seed N` plants N of each kind in every clip as an animation tool gets it wrong (plant.rs) and counts what's
         caught (results below)
-      And it learns: each finding's key is its check and joint role (skate:foot_l); `--fine KEY` raises that key's
+      And it learns: each finding's key is its check and SOMA joint (skate:LeftFoot); `--fine KEY` raises that key's
         line to just above the finding's size and `--real KEY` lowers it, kept in raea's models folder
         (notice/motion.json; verdicts.rs)
       And `--motion` reads them from a composition itself (apps/scene/src/chars.rs): each <Character>'s joint parts

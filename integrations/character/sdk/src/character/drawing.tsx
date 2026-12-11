@@ -152,7 +152,7 @@ export interface CharacterGhost {
   unlit?: boolean;
 }
 
-/** An Anny body posed. Each joint is a hidden model where the pose puts it, and the skin follows them (Model's
+/** A body on SOMA's skeleton posed. Each joint is a hidden model where the pose puts it, and the skin follows them (Model's
  * `bones`). Groups are flattened before the engine sees them while a skin's joints are placed in the skin's own frame,
  * so a Character is placed by its own position, yaw and scale, never inside a <Group>. */
 /** the body's "hair" material shaded as hair (character/hair.ts) */

@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A frame's rows as raea's passes read them: FrameRows, the loaded edit, the clock, a row's values, colours and sources, and the passes' share of Bevy's render API"
+description = "A frame's rows as raea's passes read them: FrameRows, the loaded edit, the clock, a row's values, colours and sources, the cuts between cameras, and the passes' share of Bevy's render API"
 
 [features]
 # the clips' decoders (Media)
@@ -15,8 +15,6 @@ native = ["dep:raea-io-media"]
 raea-core-tables = { path = "../../core/tables" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "bevy_ui"] }
 raea-core-program = { path = "../../core/program" }
-# cuts between cameras (engine/systems/shots), as raea_sys_frame::shots
-raea-sys-shots = { path = "../shots" }
 # a staticFile path (/media/x) as a file: the media folders it can be in (raea-core-scene media_path)
 raea-core-scene = { path = "../../core/scene" }
 # the layer key (key_of), shared with the page's half of the layer pass

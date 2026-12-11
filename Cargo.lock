@@ -16052,7 +16052,6 @@ dependencies = [
  "raea-core-tables",
  "raea-io-media",
  "raea-sys-layers",
- "raea-sys-shots",
  "serde_json",
  "wgpu",
 ]
@@ -16498,14 +16497,6 @@ name = "raea-sys-share"
 version = "0.1.0"
 dependencies = [
  "bevy",
-]
-
-[[package]]
-name = "raea-sys-shots"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
 ]
 
 [[package]]

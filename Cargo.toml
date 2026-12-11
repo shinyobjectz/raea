@@ -91,7 +91,6 @@ members = [
     "engine/systems/frame",
     "engine/systems/facetrack",
     "engine/systems/engine-shaders",
-    "engine/systems/shots",
     "engine/systems/hold",
     "integrations/character/crates/body",
     "integrations/character/crates/grab",

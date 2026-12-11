@@ -52,7 +52,7 @@ fn as_findings(mut r: J) -> J {
 
 /// Whether a report holds an error.
 fn failed(r: &J) -> bool {
-    r["findings"].as_array().into_iter().flatten().any(|f| f["level"] == "error")
+    r["findings"].as_array().into_iter().flatten().filter_map(|v| Finding::read(v, "")).any(|f| f.severity == finding::Level::Error)
 }
 
 /// One model measured, and written fitted to `out` when given (`out` may be the model itself).
@@ -161,5 +161,8 @@ mod tests {
         assert_eq!((f["what"].as_str(), f["where"]["about"][0]["name"].as_str()), (Some("its origin is off"), Some("chair.glb")));
         assert_eq!(f["fix"].as_str(), Some("run this check again with -o FIXED.glb, which puts its origin at the bottom centre"));
         assert_eq!((r["count"].as_str(), r.get("found").is_none()), (Some("0 errors, 1 warn, 0 notes"), true));
+        // a warning passes `raea gen check`; an error fails it
+        assert!(!failed(&r));
+        assert!(failed(&as_findings(json!({"file": "chair.fbx", "found": [{"check": "format", "level": "error", "says": "raea loads glTF"}]}))));
     }
 }

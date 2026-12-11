@@ -79,7 +79,7 @@ Feature: Scenes that know where things meet
       Then a part resting on a surface whose up leans more than 2° off the world's is a warning, unless it's `posed`
         (Mesh and Model take `posed`: the island's upturned bowl, its crumbs and loops)
     Scenario: Machine-readable
-      Then --json gives each part its check, level, what it's on, the gap and a fix ({y, dy}: the y of its origin, for a
+      Then --json gives each part its source, severity, what it's on, the gap and a fix ({y, dy}: the y of its origin, for a
         part with no parent group moving it), so an agent applies the fixes mechanically
       And lint exits 1 on any error, for CI and agents to gate on
     Scenario: Tested

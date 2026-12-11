@@ -105,7 +105,7 @@ function finding(source: string, severity: Level, what: string, by?: string, whe
 
 A finding's id: its source and a short hash of its file and what it is about (each entity's key, else its name), or
 of its words when it names nothing; never its frames, so a fault that moved is the same finding. The same id as
-raea-core-facts' `id_of` (FNV-1a over the same bytes).
+raea-core-facts' `id_of` (64-bit FNV-1a over the same bytes, its low 24 bits).
 
 ```ts
 function findingId(source: string, file: string | null, about: About[], what: string): string

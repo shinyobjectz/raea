@@ -133,8 +133,8 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       And a finding's shape is `Finding { id, source, severity: "error" | "warn" | "note", where: { file, goal,
         frames: [a, b] | null, seconds, about: Entity[] }, what, fix: string | null, evidence: { measure: { name,
         value, unit, limit } | null, by } }`, one type in Rust and in TypeScript (ts-rs writes the TypeScript), and
-        an older record's flat findings read as it; the two ranks in use today map onto it (apps/check's P0 and P1 are errors, P2 a warn, P3 a note; lint's levels as
-        they are)
+        an older record's flat findings read as it; the two ranks in use today map onto it (apps/check's P0 and P1
+        are errors, P2 a warn, P3 a note; lint's levels as they are)
       And a project's notes and their checks live in the project, in git: notes/<round>/<id>.ts, one file a note,
         `export default note({ words, from, pin, asks: [...] })` with each ask's check beside its words; no Markdown
       And a check is a TS function, typed from the world's components, run by `raea check` with no flag for where it

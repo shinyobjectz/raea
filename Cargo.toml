@@ -61,8 +61,6 @@ members = [
     "engine/systems/k",
     "engine/systems/tone",
     "engine/systems/mix",
-    "engine/systems/mix/level",
-    "engine/systems/mix/device",
     "engine/systems/ml",
     "engine/systems/mlx",
     "integrations/character/crates/kimodo",

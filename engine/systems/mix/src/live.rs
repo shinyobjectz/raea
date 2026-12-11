@@ -15,7 +15,7 @@ use cpal::traits::StreamTrait;
 use firewheel::clock::{EventInstant, InstantSamples};
 use firewheel::node::NodeID;
 use firewheel::{FirewheelConfig, FirewheelContext};
-use raea_sys_mix_device::Output;
+use crate::device::Output;
 
 use crate::nodes::{Stats, event};
 use raea_io_media::pcm::Pcm;
@@ -35,7 +35,7 @@ pub struct Live {
     cx: FirewheelContext,
     /// the device's stream: None for the moment it's reopened on another device (follow_device)
     _stream: Option<cpal::Stream>,
-    /// the output it plays on, followed when the system's output changes (raea-sys-mix-device)
+    /// the output it plays on, followed when the system's output changes (device.rs)
     out: Output,
     voices: NodeID,
     master: NodeID,

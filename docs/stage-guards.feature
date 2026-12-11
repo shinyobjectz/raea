@@ -198,7 +198,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea-io-media       | engine/io/media/src/codec/resample.rs | +55   | soft_resample_blocks: the resampled sound a block at a time, the same bits |
         | raea-io-media       | engine/io/media/src/codec/audio.rs   | 0     | the true peak, its envelope and the loudness a block at a time, the same bits; the sound borrowed at 48 kHz (7 lines shorter) |
         | raea-io-media       | engine/io/media/src/codec/audio/tests.rs | +117  | audio.rs's tests, and the block-at-a-time ones against the whole     |
-        | raea-sys-mix-level  | engine/systems/mix/level/src/joins.rs | +1   | filled: the sound itself when there's no gap, not a copy             |
+        | raea-sys-mix        | engine/systems/mix/src/joins.rs      | +1    | filled: the sound itself when there's no gap, not a copy             |
         | raea-sys-mix        | engine/systems/mix/src/offline.rs    | +10   | master_mix hands back its passes' freed copies (give_back); Encode   |
         | raea-io-trace       | engine/io/trace/src/lib.rs           | +20   | give_back: the allocator's freed memory returned to the system now   |
         | raea-io-home        | engine/io/home/src/lib.rs            | +15   | scratch_file: a temp file gone when raea is (the encoder's samples, Kept's parts) |

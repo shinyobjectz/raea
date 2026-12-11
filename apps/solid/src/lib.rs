@@ -7,7 +7,7 @@
 //! --expect isn't given. Errors exit 1, as scene lint. A part's `role` comes from the file's `roles` export ({body:
 //! "contain"}), its `at` from the line that names it. `raea make solid view` takes its pictures (view.rs); `raea make solid export`
 //! writes it as a .glb for a Blender step (export.rs). Its `needs` export ({textured: true}) asks for what solids can't
-//! give yet: real UVs and baked maps name bake.py (docs/blender.feature BL14).
+//! give yet: real UVs and baked maps name bake.py (integrations/blender/specs/blender.feature BL14).
 
 use std::path::{Path, PathBuf};
 

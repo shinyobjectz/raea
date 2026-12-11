@@ -1,4 +1,4 @@
-// <BlenderShot>: a layer of a composition drawn by Blender, frame for frame (docs/blender.feature BL36).
+// <BlenderShot>: a layer of a composition drawn by Blender, frame for frame (integrations/blender/specs/blender.feature BL36).
 //   import { BlenderShot } from "raea/blender/shot";
 //   <Sequence from={30} durationInFrames={90}><BlenderShot script="blender/orbit.ts" /></Sequence>
 // The frames are rendered once (native call blender.shot, which runs `raea blender shot`) and kept in the

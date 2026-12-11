@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::{R, blender_bridge};
 
-/// What an entry does once its work is a promise: the session closed (sdk/blender/src/blender.ts's
+/// What an entry does once its work is a promise: the session closed (integrations/blender/sdk/src/blender.ts's
 /// __raea_blender_end), so a failure in Blender the script never awaited fails the run, as an uncaught Python exception
 /// would; then the run's exit.
 pub(crate) const CLOSE: &str = ".then(() => (globalThis as any).__raea_blender_end?.()).then(() => call(\"done\", JSON.stringify({ code: 0 })), (e: any) => { call(\"print\", JSON.stringify({ text: \"error: \" + String(e) + (e && e.name === \"BlenderError\" ? (e.pythonTrace ? \"\\n\" + e.pythonTrace : \"\") : e && e.stack ? \"\\n\" + e.stack : \"\") })); call(\"done\", JSON.stringify({ code: 1 })); });";

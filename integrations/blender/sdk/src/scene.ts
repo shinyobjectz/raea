@@ -1,4 +1,4 @@
-// A raea scene in Blender and back (docs/blender.feature BL38, BL39): `raea blender open EDIT.tsx` exports the
+// A raea scene in Blender and back (integrations/blender/specs/blender.feature BL38, BL39): `raea blender open EDIT.tsx` exports the
 // composition's 3D (raea scene export: scene.json, meshes/, models/) and build() makes it in a headless Blender, saved
 // as a .blend the person opens; `raea blender back FILE.blend` runs readBack() on it, and raea compares what it finds
 // with scene.json. Everything sits under one empty, "raea", turned a quarter about X: inside it the axes are raea's

@@ -30,7 +30,7 @@ type R<T> = Result<T, String>;
 pub mod ml;
 // ECS worlds on Bevy's own ECS (/ecs)
 pub mod ecs;
-/// raea/blender's batches, to the Blender `raea blender run SCRIPT.ts` started (sdk/blender)
+/// raea/blender's batches, to the Blender `raea blender run SCRIPT.ts` started (integrations/blender/sdk)
 pub mod blender;
 mod media;
 mod solid;
@@ -206,7 +206,7 @@ pub fn register() {
         let calls: &[(&str, &str, &str, &str)] = &[
             ("done", "{ code: number }", "null", "a headless run ends with this exit code"),
             ("print", "{ text: string; err?: boolean }", "null", "one line of a headless run's output (err: for stderr, on a terminal)"),
-            ("blender.post", "{ sid: string; ops: unknown[] }", "{ r: Record<string, unknown>; n: number; err?: { i: number; type: string; msg: string; trace: string } }", "a batch of raea/blender's operations run by the Blender `raea blender run SCRIPT.ts` started (sdk/blender)"),
+            ("blender.post", "{ sid: string; ops: unknown[] }", "{ r: Record<string, unknown>; n: number; err?: { i: number; type: string; msg: string; trace: string } }", "a batch of raea/blender's operations run by the Blender `raea blender run SCRIPT.ts` started (integrations/blender/sdk)"),
             ("solid.make", "{ fn: \"box\" | \"rounded_box\" | \"sphere\" | \"cylinder\" | \"cone\" | \"torus\" | \"text3d\"; args: (number | string)[] }", SOLID, "a Manifold solid from a primitive"),
             ("solid.expr", "{ expr: string }", SOLID, "a Manifold solid from an expression (raea-render's mesh shape language)"),
             ("solid.combine", "{ fn: \"union\" | \"minus\" | \"intersect\" | \"hull\"; ids: number[] }", SOLID, "a boolean or hull of solids"),

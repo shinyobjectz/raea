@@ -1,4 +1,4 @@
-//! A shot's frames made by another engine, numbered from DIR/0000.png (docs/blender.feature BL36, docs/godot.feature
+//! A shot's frames made by another engine, numbered from DIR/0000.png (integrations/blender/specs/blender.feature BL36, docs/godot.feature
 //! GD11): what <BlenderShot> and <GodotShot> show, made through their native calls (engine/runtime/react's scene/shots.rs).
 //!   raea blender shot SCRIPT.ts|FILE.blend -o DIR --frames N [--fps F] [--size WxH] [--file FILE.blend]
 //!     [--engine eevee|cycles|workbench] [--samples S] [--transparent] [--timeout S] [-- ARGS]
@@ -92,7 +92,7 @@ fn fresh(out: &Path) -> R<()> {
     std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))
 }
 
-/// `raea blender shot ...`: the script's default export run (or the .blend opened), then sdk/blender's shoot().
+/// `raea blender shot ...`: the script's default export run (or the .blend opened), then integrations/blender/sdk's shoot().
 pub fn blender(args: &[String]) -> R<String> {
     let s = parse(args, BLENDER_USAGE)?;
     let src = std::path::absolute(&s.src).map_err(|e| e.to_string())?;

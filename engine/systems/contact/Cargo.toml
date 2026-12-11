@@ -12,7 +12,7 @@ raea-io-trace = { path = "../../io/trace" }
 # each other (z-fighting), between parts and inside one model (MK8: its zfight)
 raea-core-scene = { path = "../../core/scene" }
 # the Blender step a model calls for (an unloadable format, triangles over budget for its distance; its meshcheck):
-# docs/blender.feature
+# integrations/blender/specs/blender.feature
 raea-core-shape = { path = "../../core/shape" }
 # its results as Findings (docs/direction.feature DR3)
 raea-core-facts = { path = "../../core/facts" }

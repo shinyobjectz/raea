@@ -51,7 +51,7 @@ export default async function () {
   `py.with(cm, body)` (temp_override), `py.dict`, `py.tuple`, `py.bytes`.
 
 An enum whose items Blender works out at the time (Curve.fill_mode, which is NONE/BACK/FRONT/BOTH on a 2D curve) takes
-its static items or any string: tools/itemf.sh reads which enums those are from Blender's own source (docs/blender.feature BL34).
+its static items or any string: tools/itemf.sh reads which enums those are from Blender's own source (integrations/blender/specs/blender.feature BL34).
 
 ## Where it runs
 
@@ -69,4 +69,4 @@ its static items or any string: tools/itemf.sh reads which enums those are from 
 - `python/`: the bridge Blender runs, headless and as an add-on.
 - `test/`: `typing.ts` (tsc), `bridge.test.ts`, `mathutils.test.ts`, `rna.test.ts` (bun test, against Blender).
 
-The spec is `docs/blender.feature` (BL22 on). Started from samchon/blendia (MIT) and rewritten; raea owns it.
+The spec is `integrations/blender/specs/blender.feature` (BL22 on). Started from samchon/blendia (MIT) and rewritten; raea owns it.

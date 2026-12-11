@@ -1,4 +1,4 @@
-//! The Blender steps a scene's models call for (docs/blender.feature BL10, BL16): a model in a format raea can't load
+//! The Blender steps a scene's models call for (integrations/blender/specs/blender.feature BL10, BL16): a model in a format raea can't load
 //! (an error: it draws nothing), and one carrying more triangles than its distance from the camera can show (a
 //! warning: 150 000 at a metre or closer, falling with the square of the distance, never under 2 000). Each names its
 //! fix, `raea blender run blender/X.py ...`, in its words and in `fix`.

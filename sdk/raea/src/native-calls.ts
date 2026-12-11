@@ -36,7 +36,7 @@ export interface NativeCalls {
   "bevy.world.answer": { args: { ticket: number }; answer: { value?: unknown; error?: string } | null };
   /** a BRP method (world.query, world.mutate_components, a plugin's method...) queued for the live Engine's next update: its ticket */
   "bevy.world.send": { args: { method: string; params?: unknown }; answer: number };
-  /** a batch of raea/blender's operations run by the Blender `raea blender run SCRIPT.ts` started (sdk/blender) */
+  /** a batch of raea/blender's operations run by the Blender `raea blender run SCRIPT.ts` started (integrations/blender/sdk) */
   "blender.post": { args: { sid: string; ops: unknown[] }; answer: { r: Record<string, unknown>; n: number; err?: { i: number; type: string; msg: string; trace: string } } };
   /** a layer drawn by Blender (<BlenderShot>): a raea/blender script's scene or a .blend's animation rendered frame for frame, made once and kept (0000.png on in dir) */
   "blender.shot": { args: { script?: string; file?: string; engine?: string; samples?: number; transparent?: boolean; args?: string[]; fps: number; width: number; height: number; frames: number }; answer: { dir: string; frames: number } };

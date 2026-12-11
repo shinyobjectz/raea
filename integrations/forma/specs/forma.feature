@@ -22,7 +22,7 @@ Feature: forma, a headless modeller for hard-surface parts, run as its own progr
   on the files forma writes. The GPL covers forma, not what it makes, and running it on raea cloud isn't distributing
   it (GPLv3, not the AGPL).
 
-  Where it sits beside raea's own modelling (docs/blender.feature's framing): TSX is the scene; solids, sdf and grow
+  Where it sits beside raea's own modelling (integrations/blender/specs/blender.feature's framing): TSX is the scene; solids, sdf and grow
   make what numbers or rules define inside raea; forma is a faster way to make a hard-surface part an agent can check
   by its numbers (watertight, volume, box) before anyone looks; Blender stays the workshop for assets that are already
   good; raea gen and CC0 libraries make what looks define.

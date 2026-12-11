@@ -81,7 +81,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
     @done
     Scenario: BL21. Its review sheets are judged by Kimi and clef every round until Kimi passes or 8 rounds stall (11-07: 8 rounds, stalled; best Kimi round 4)
 
-  Rule: Blender's API from TypeScript (raea/blender, sdk/blender)
+  Rule: Blender's API from TypeScript (raea/blender, integrations/blender/sdk)
     Shane, 2026-11-10: "include natively a blender api package ... solid scripting parity to the official blender python
     api. we will own this ourselves". A workshop step can be TypeScript: the same bpy, bmesh and mathutils, typed, so an
     agent writes it in the language it writes the scene in, and tsc catches what Python finds only when it runs.
@@ -137,7 +137,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
     @done
     Scenario: BL27. `raea blender run SCRIPT.ts [FILE.blend] [ARGS...]` runs the script on raea's engine against a headless Blender
       Given raea's engine has no sockets, each batch is the native call blender.post, which the CLI's bridge answers
-      Then Blender is started with raea's bridge (sdk/blender/python), FILE.blend opened, ARGS its sys.argv after --
+      Then Blender is started with raea's bridge (integrations/blender/sdk/python), FILE.blend opened, ARGS its sys.argv after --
       And the script's default export is awaited, then the session closes: a failure no await saw ends the run with exit 1
       And Blender is quit when the script ends, and killed if the run ends any other way
       And console.log prints to the run's output, as under Node (raea's own console goes to the engine's log)
@@ -161,7 +161,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
         both type-checked against src/gen and run by `raea blender run`
     @done
     Scenario: BL35. The guide teaches a step in TypeScript: raea guide bevy/blender, "A step in TypeScript"
-      Then its example (blender/lowpoly.ts) is sdk/blender/test/guide.ts, type-checked with the tests; run as shown it
+      Then its example (blender/lowpoly.ts) is integrations/blender/sdk/test/guide.ts, type-checked with the tests; run as shown it
         decimates a .glb and carries its sidecar with the step added, and refuses a source without one before
         writing anything (11-10)
       And it says where raea/blender reads differently from Python, and that an enum Blender works out at the time
@@ -184,7 +184,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
         Blender, the same script prints fill_mode BOTH
     @done
     Scenario: BL28. The person's own Blender, live: raea's add-on serves the same bridge from a running Blender
-      Given raea's add-on (sdk/blender/python/raea_blender) enabled in that Blender by `raea setup blender`, which copies
+      Given raea's add-on (integrations/blender/sdk/python/raea_blender) enabled in that Blender by `raea setup blender`, which copies
         it into Blender's add-ons folder (replacing an older copy; `--check` says whether it's current and on), and
         RAEA_BLENDER=live (or connect({ live: true }))
       Then batches run on Blender's main thread between its redraws, in the 3D view's context
@@ -201,7 +201,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
       Given an empty HOME, `raea setup blender` then `raea blender run smoke.ts`
       Then the script prints its PASS line, and the download size and the libraries a clean Linux needs are recorded
       And 11-11, macOS (Apple silicon): an empty HOME and only the system's PATH (no uv, no Bun), `raea setup blender
-        --download` then `raea blender run smoke.ts alpha --beta` (sdk/blender/test/smoke.ts) printed its PASS line in
+        --download` then `raea blender run smoke.ts alpha --beta` (integrations/blender/sdk/test/smoke.ts) printed its PASS line in
         Blender 5.2.4 LTS: a 346 MB download, 907 MB installed. Setup finishes without uv (the MCP add-on is a note)
         and without git
       And 11-11, Linux (debian:trixie-slim, x86_64, on Modal): setup needs curl, ca-certificates and xz-utils, and
@@ -263,7 +263,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
 
     @done
     Scenario: BL38. `raea blender open EDIT.tsx` builds the scene in Blender and opens it there
-      Given scene export's folder, built by raea/blender (sdk/blender/src/scene.ts) in a headless Blender
+      Given scene export's folder, built by raea/blender (integrations/blender/sdk/src/scene.ts) in a headless Blender
       Then each primitive is Blender's own mesh of that shape, each model is imported from its .glb, each material a
         Principled BSDF, each light and the camera Blender's, keyed on each frame of --at, and every object carries
         its part's id (raea_id), which scene.json ties to its TSX line

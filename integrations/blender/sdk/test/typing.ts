@@ -1,4 +1,4 @@
-// Type-level checks of the generated API (tsc -p sdk/blender), never run: what a script writes type-checks, and what
+// Type-level checks of the generated API (tsc -p integrations/blender/sdk), never run: what a script writes type-checks, and what
 // Python would reject (a read-only property, a wrong enum, a member that isn't there) doesn't.
 import { bmesh, bpy, mathutils, py, type Euler, type Matrix, type Vector } from "../src";
 

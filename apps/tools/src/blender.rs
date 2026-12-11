@@ -1,7 +1,7 @@
 //! `raea setup blender` and `raea blender run` (docs/skills.feature SK11). Blender is GPL, so raea never bundles it: it
 //! finds the person's Blender, or downloads the current LTS from blender.org into ~/.raea/tools/blender, and runs it as
-//! its own program. The setup also installs two add-ons into that Blender: raea's own (sdk/blender/python/raea_blender),
-//! so a TypeScript script drives the Blender the person has open (RAEA_BLENDER=live; docs/blender.feature BL28), and
+//! its own program. The setup also installs two add-ons into that Blender: raea's own (integrations/blender/sdk/python/raea_blender),
+//! so a TypeScript script drives the Blender the person has open (RAEA_BLENDER=live; integrations/blender/specs/blender.feature BL28), and
 //! MCP for Blender (github.com/ahujasid/mcp-for-blender, MIT), so an agent's `blender` MCP server (raea skills install
 //! adds it) can drive it too.
 use std::path::{Path, PathBuf};
@@ -64,7 +64,7 @@ fn version(bin: &Path) -> R<String> {
 }
 
 /// What Blender's Linux build needs that a slim Debian (trixie) lacks: found 11-11 by running it in debian:trixie-slim
-/// (docs/blender.feature BL29); CUDA, HIP and oneAPI are loaded only when Cycles renders on those GPUs.
+/// (integrations/blender/specs/blender.feature BL29); CUDA, HIP and oneAPI are loaded only when Cycles renders on those GPUs.
 const LINUX_LIBS: &str = "libx11-6 libxi6 libxext6 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libopengl0";
 
 /// A program's stdout, or why it failed (raea_io_home::run, shared with integrations/forma).
@@ -197,8 +197,8 @@ fn addon(bin: &Path, check: bool) -> R<String> {
 
 /// raea's add-on as raea ships it (its home's sdk/, else this checkout's): the folder and its Python files.
 fn bridge_files() -> R<(PathBuf, Vec<PathBuf>)> {
-    let shipped = raea_io_home::home().join("sdk/blender/python/raea_blender");
-    let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../sdk/blender/python/raea_blender");
+    let shipped = raea_io_home::home().join("integrations/blender/sdk/python/raea_blender");
+    let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../integrations/blender/sdk/python/raea_blender");
     let dir = [shipped.clone(), here].into_iter().find(|d| d.is_dir()).ok_or_else(|| format!("raea's Blender add-on isn't here ({}): reinstall raea", shipped.display()))?;
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "py")).collect();
     files.sort();
@@ -252,7 +252,7 @@ pub fn setup(args: &[String]) -> R<String> {
 
 /// The library's scripts (skills/raea/3d/blender: convert, decimate, repair, split, bake, rig, cloth): a fix
 /// names `blender/X.py`, and the first run copies the library's X.py into the project's blender/ folder, where it is
-/// kept with the project and edited for it (docs/blender.feature, Background). A script already there is never replaced.
+/// kept with the project and edited for it (integrations/blender/specs/blender.feature, Background). A script already there is never replaced.
 fn library(script: &str) -> R<()> {
     let p = Path::new(script);
     let (Some(name), Some(dir)) = (p.file_name(), p.parent()) else { return Ok(()) };

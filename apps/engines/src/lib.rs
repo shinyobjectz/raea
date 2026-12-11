@@ -1,10 +1,10 @@
 //! The verbs that script other engines from TypeScript: Blender (`raea setup blender`, `raea blender run SCRIPT.py|.ts`;
 //! finding and setting Blender up is apps/tools/src/blender.rs) and Godot with GodotJS (`raea setup godot`,
-//! `raea godot run|types|open`; sdk/blender and sdk/godot are their TypeScript sides). forma, a headless modeller for
+//! `raea godot run|types|open`; integrations/blender/sdk and sdk/godot are their TypeScript sides). forma, a headless modeller for
 //! hard-surface parts, runs the same way: downloaded, run as its own program, never linked (`raea setup forma`,
 //! `raea forma`; integrations/forma).
 
-/// the Blender a TypeScript script drives (`raea blender run SCRIPT.ts`, sdk/blender)
+/// the Blender a TypeScript script drives (`raea blender run SCRIPT.ts`, integrations/blender/sdk)
 pub mod blender_bridge;
 /// `raea blender run SCRIPT.ts`: the script on raea's engine, its batches posted to the bridge's Blender
 pub mod blender_ts;

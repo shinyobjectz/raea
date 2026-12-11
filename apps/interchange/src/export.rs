@@ -1,7 +1,7 @@
-//! `raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]` (docs/blender.feature BL37): the
+//! `raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]` (integrations/blender/specs/blender.feature BL37): the
 //! composition's 3D at a frame, or on every frame of a span, as DIR/scene.json, with each mesh that isn't a primitive in
 //! DIR/meshes/ and each model's file in DIR/models/. Every part is placed in the world (y up, metres; a quaternion
-//! x y z w), so Blender (sdk/blender/src/scene.ts) and Godot (godot.rs) each build it with their own parts.
+//! x y z w), so Blender (integrations/blender/sdk/src/scene.ts) and Godot (godot.rs) each build it with their own parts.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

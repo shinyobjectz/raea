@@ -131,7 +131,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
 
   Rule: Godot in a raea project: a shot drawn by Godot, a scene sent to Godot and its changes read back, its scenes taken in
     Shane, 2026-11-11: "how do we get blender and godot full integrated", then "lets do all this and make sure it ends
-    up in whatever capacity possible in v0.1.1". The TSX stays the scene, as with Blender (docs/blender.feature BL36 to
+    up in whatever capacity possible in v0.1.1". The TSX stays the scene, as with Blender (integrations/blender/specs/blender.feature BL36 to
     BL40): Godot draws a layer, runs the scene as a Godot project, and is a source of models.
 
     @done
@@ -151,7 +151,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
 
     @done
     Scenario: GD12. `raea godot export EDIT.tsx -o DIR` writes the composition's 3D as a Godot project that runs
-      Given scene export's data (docs/blender.feature BL37)
+      Given scene export's data (integrations/blender/specs/blender.feature BL37)
       Then DIR holds project.godot (the composition's size, Forward+) and main.tscn, its main scene: each primitive
         Godot's own mesh (BoxMesh, SphereMesh, CylinderMesh, PlaneMesh) with a StandardMaterial3D, any other mesh an
         .obj and each model its .glb, which Godot imports, each light and the camera Godot's, the ambient and

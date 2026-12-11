@@ -1,5 +1,5 @@
-//! A raea scene sent to Blender or Godot and its changes read back (docs/blender.feature BL37-BL39, docs/godot.feature
-//! GD12-GD13): the verbs, running Blender (sdk/blender/src/scene.ts) and Godot (sdk/godot/src/host/back.ts) on what
+//! A raea scene sent to Blender or Godot and its changes read back (integrations/blender/specs/blender.feature BL37-BL39, docs/godot.feature
+//! GD12-GD13): the verbs, running Blender (integrations/blender/sdk/src/scene.ts) and Godot (sdk/godot/src/host/back.ts) on what
 //! raea-app-interchange writes and compares.
 //!   raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]
 //!   raea godot export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]

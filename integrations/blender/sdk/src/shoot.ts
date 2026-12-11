@@ -1,4 +1,4 @@
-// A shot's frames rendered by the script's Blender (docs/blender.feature BL36): `raea blender shot` calls this after the
+// A shot's frames rendered by the script's Blender (integrations/blender/specs/blender.feature BL36): `raea blender shot` calls this after the
 // script's default export has built the scene (or on a .blend as it opened), and <BlenderShot> through it. Blender
 // writes OUT/0001.png on (its frame numbers); raea numbers them from 0000.png after.
 import { blender } from "./blender";

@@ -1,4 +1,4 @@
-//! `raea make solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]` (docs/blender.feature BL1):
+//! `raea make solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]` (integrations/blender/specs/blender.feature BL1):
 //! a solid written as one .glb, metres, y up, so a Blender step can take it (bake.py for real UVs and baked maps, a
 //! cloth to fall on). The solid stays the source: the .glb is made again from it whenever it changes. An empty solid,
 //! or one solid info finds an error in, is refused with the findings. The file is read back and measured against the

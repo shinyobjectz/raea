@@ -1,4 +1,4 @@
-// Type-level checks of <BlenderShot>'s props (tsc -p sdk/blender), never run: a shot names a script, a .blend or both.
+// Type-level checks of <BlenderShot>'s props (tsc -p integrations/blender/sdk), never run: a shot names a script, a .blend or both.
 import type { BlenderShotProps } from "../src/shot";
 
 export const script: BlenderShotProps = { script: "blender/orbit.ts" };

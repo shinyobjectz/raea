@@ -5,7 +5,7 @@ target/
 meaning/bench/temporal/out/*.npz
 __pycache__/
 # every package's installed dependencies, wherever bun or npm puts them
-# a package folder, or a link to one (integrations/blender/sdk and sdk/godot link sdk/raea's)
+# a package folder, or a link to one (integrations/blender/sdk and integrations/godot/sdk link sdk/raea's)
 node_modules
 # TypeScript's incremental build record
 *.tsbuildinfo

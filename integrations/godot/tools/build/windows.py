@@ -6,7 +6,7 @@
 # the stripped editor and its sha256 to a Modal volume; nothing is uploaded anywhere else. Unverified on V8
 # (docs/system/broken.tsv B037): GodotJS's prebuilt V8 for Windows is an MSVC library (v8_monolith.lib), which MinGW
 # may not link, in which case this build moves to MSVC on Windows as GodotJS's CI does.
-#   MODAL_PROFILE=<profile> modal run sdk/godot/build/windows.py
+#   MODAL_PROFILE=<profile> modal run integrations/godot/tools/build/windows.py
 import subprocess
 
 import modal

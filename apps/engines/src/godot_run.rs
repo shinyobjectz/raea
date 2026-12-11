@@ -1,8 +1,8 @@
 //! `raea godot run SCRIPT.ts [--project DIR] [--window] [--movie FILE [--fps N] [--frames N]] [--scene res://X.tscn]
-//! [--size WxH] [--timeout S] [ARGS...]`: a TypeScript script against Godot's whole API (raea/godot, sdk/godot). raea's
+//! [--size WxH] [--timeout S] [ARGS...]`: a TypeScript script against Godot's whole API (raea/godot, integrations/godot/sdk). raea's
 //! bundler makes one CommonJS file of the script, with GodotJS's modules ("godot", "godot.annotations", ...) aliased to
-//! sdk/godot/src/shim's stand-ins, which read GodotJS's own when the script runs. It goes into the project's
-//! .godot/raea/<pid>/ as run.js, beside sdk/godot/src/host/main.js, which Godot loads as its main loop (--script):
+//! integrations/godot/sdk/src/shim's stand-ins, which read GodotJS's own when the script runs. It goes into the project's
+//! .godot/raea/<pid>/ as run.js, beside integrations/godot/sdk/src/host/main.js, which Godot loads as its main loop (--script):
 //! main.js calls the script's default export with the SceneTree and ARGS, then quits. The script runs in Godot, on
 //! GodotJS's engine (godot.rs says which build).
 //! --movie is Godot's Movie Maker: each frame drawn and written at a fixed rate, offline, in a window.
@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 type R<T> = Result<T, String>;
 
-/// GodotJS's modules a script may import, each with its stand-in in sdk/godot/src/shim.
+/// GodotJS's modules a script may import, each with its stand-in in integrations/godot/sdk/src/shim.
 const MODULES: [(&str, &str); 5] = [("godot", "godot.js"), ("godot.annotations", "annotations.js"), ("godot-jsb", "jsb.js"), ("godot.lib.api", "lib-api.js"), ("godot.worker", "worker.js")];
 
 struct Opts {
@@ -36,9 +36,9 @@ struct Opts {
 
 fn opts(args: &[String]) -> R<Opts> {
     let script = args.get(2).ok_or("raea godot run SCRIPT.ts [--project DIR] [--window] [--movie FILE [--fps N] [--frames N]] [--scene res://X.tscn] [--size WxH] [--timeout S] [ARGS...]")?;
-    // no script, only flags: the project's --scene plays with nothing of yours added (sdk/godot/src/host/none.ts)
+    // no script, only flags: the project's --scene plays with nothing of yours added (integrations/godot/sdk/src/host/none.ts)
     let bare = script.starts_with("--");
-    let script = if bare { raea_io_home::home().join("sdk/godot/src/host/none.ts") } else { dunce::canonicalize(&PathBuf::from(script)).map_err(|e| format!("{script}: {e}"))? };
+    let script = if bare { raea_io_home::home().join("integrations/godot/sdk/src/host/none.ts") } else { dunce::canonicalize(&PathBuf::from(script)).map_err(|e| format!("{script}: {e}"))? };
     let mut o = Opts { script, project: None, window: false, timeout: 3600.0, movie: None, fps: 30, size: None, frames: None, scene: None, rest: Vec::new() };
     let mut it = args[if bare { 2 } else { 3 }..].iter();
     while let Some(a) = it.next() {
@@ -72,7 +72,7 @@ fn nearest_project(from: &Path) -> Option<PathBuf> {
 
 /// The script's bundle at `out`: its module as M on globalThis.__raea_godot_main, GodotJS's modules aliased.
 fn bundle(script: &Path, out: &Path) -> R<()> {
-    let shim = raea_io_home::home().join("sdk/godot/src/shim");
+    let shim = raea_io_home::home().join("integrations/godot/sdk/src/shim");
     let entry = format!("import * as M from {:?};\n(globalThis as any).__raea_godot_main = M;\n", dunce::simplified(script).display().to_string());
     let aliases: Vec<String> = MODULES.iter().map(|(m, f)| format!("{m}={}", shim.join(f).display())).collect();
     let mut extra: Vec<&str> = Vec::new();
@@ -171,9 +171,9 @@ pub fn run(args: &[String]) -> R<String> {
     let o = opts(args)?;
     let bin = crate::godot::binary()?;
     let home = raea_io_home::home();
-    let host = home.join("sdk/godot/src/host/main.js");
+    let host = home.join("integrations/godot/sdk/src/host/main.js");
     if !host.is_file() {
-        return Err(format!("{} is missing: this raea's install has no sdk/godot", host.display()));
+        return Err(format!("{} is missing: this raea's install has no integrations/godot/sdk", host.display()));
     }
     // the project: --project, the nearest project.godot above the script, else an empty one for this run
     let found = match &o.project {

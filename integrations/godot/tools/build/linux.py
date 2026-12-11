@@ -4,7 +4,7 @@
 # first scons run; not yet built on V8 here: docs/system/broken.tsv B037): Godot 4.6.1-stable with GodotJS as
 # modules/GodotJS, its JS runtime built by pnpm (scripts/out), AccessKit-c 0.18.0, on Ubuntu 22.04 (one LTS back, for
 # portability). Writes the stripped editor and its sha256 to a Modal volume; nothing is uploaded anywhere else.
-#   MODAL_PROFILE=<profile> modal run sdk/godot/build/linux.py
+#   MODAL_PROFILE=<profile> modal run integrations/godot/tools/build/linux.py
 import subprocess
 
 import modal

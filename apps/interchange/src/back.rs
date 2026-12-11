@@ -1,6 +1,6 @@
-//! What changed in Blender or Godot, as edits to the TSX at their lines (integrations/blender/specs/blender.feature BL39, docs/godot.feature
+//! What changed in Blender or Godot, as edits to the TSX at their lines (integrations/blender/specs/blender.feature BL39, integrations/godot/specs/godot.feature
 //! GD13). The scene went out as scene.json; Blender's or Godot's reader (integrations/blender/sdk/src/scene.ts's readBack,
-//! sdk/godot/src/host/back.ts) writes what it holds now in the same terms (raea's axes, each object's raea_id), and this
+//! integrations/godot/sdk/src/host/back.ts) writes what it holds now in the same terms (raea's axes, each object's raea_id), and this
 //! compares the two at the first frame sent. Nothing in the TSX is changed here: the agent makes the edits.
 
 use std::path::Path;

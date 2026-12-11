@@ -3,7 +3,7 @@
 //! JavaScript engine, GodotJS's V8 build, as raea's own JS runs on V8 (docs/decisions/one-js-engine.md; raea's own
 //! editors in its v0.1.1 release were built before that switch: docs/system/broken.tsv B037). Godot without GodotJS
 //! can't run a script, so raea uses an editor build with GodotJS in it (the editor, headless or not, runs scripts and
-//! projects): raea's own (GD9, sdk/godot/build), from raea's release, else GodotJS's, from its GitHub release, into
+//! projects): raea's own (GD9, integrations/godot/tools/build), from raea's release, else GodotJS's, from its GitHub release, into
 //! ~/.raea/tools/godot and checked against the sha256 pinned here.
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -14,11 +14,11 @@ type R<T> = Result<T, String>;
 
 pub const USAGE: &str = "raea setup godot [--check]   (download Godot 4.6.1 with GodotJS, its TypeScript bindings (MIT), into ~/.raea/tools/godot: GodotJS's V8 build; raea's own build (the Mac's notarized), else GodotJS's, each checked against its pinned sha256)\n       raea godot run [SCRIPT.ts] [--project DIR] [--window] [--movie FILE [--fps N] [--frames N]] [--scene res://X.tscn] [--size WxH] [--timeout S] [ARGS...]   (a TypeScript script against Godot's whole API through raea/godot: its default export gets the SceneTree and ARGS, headless unless --window; --movie writes every frame Godot draws (NAME.png numbered, or .avi) at a fixed --fps, 30 unless given; the project is DIR, else the nearest project.godot above the script, else an empty one; Godot quits when it returns, or after --frames N; --scene plays a scene of the project under it, with no script needed; a scene in --window plays until the window is closed)\n       raea godot types [DIR]   (the project's own TypeScript types from GodotJS: Godot's API with its scenes, resources and input actions, into DIR/typings)\n       raea godot open [DIR]   (the Godot editor on the project, GodotJS's, to edit its scenes)";
 
-/// The GodotJS release raea downloads (github.com/godotjs/GodotJS/releases); sdk/godot/tools/gen.sh writes
+/// The GodotJS release raea downloads (github.com/godotjs/GodotJS/releases); integrations/godot/sdk/tools/gen.sh writes
 /// raea/godot's types from it, so the two move together.
 pub const RELEASE: &str = "v1.1.0.beta1-4.6.1";
 
-/// raea's own builds of the same editors (GD9: sdk/godot/build's macos.sh, linux.py and windows.py, zipped by
+/// raea's own builds of the same editors (GD9: integrations/godot/tools/build's macos.sh, linux.py and windows.py, zipped by
 /// package.sh; the Mac's signed with raea's Developer ID and notarized), files of raea's release of this tag.
 pub const RAEA_RELEASE: &str = "v0.1.1";
 

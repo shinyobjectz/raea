@@ -1,5 +1,5 @@
 @spec
-Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
+Feature: Godot from TypeScript: raea/godot (integrations/godot/sdk) on GodotJS
   Shane, 2026-11-10: "make sure to add https://github.com/godotjs/GodotJS which should add a more complete integration
   and bindings for godot integration", and on how: vendored, on the engine raea runs. GodotJS (MIT) is a Godot module
   that runs JavaScript in Godot with bindings for its whole API, on one of several engines. Since 12-10 raea runs V8
@@ -10,7 +10,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
 
   Background:
     Given GodotJS release v1.1.0.beta1-4.6.1 (Godot 4.6.1), its editor builds pinned by size and sha256 in
-      apps/engines/src/godot.rs, the typings generated from that build by sdk/godot/tools/gen.sh
+      apps/engines/src/godot.rs, the typings generated from that build by integrations/godot/sdk/tools/gen.sh
     And `raea setup godot` downloads raea's own builds of GodotJS (GD9), else GodotJS's own release builds
 
   Rule: Godot is installed by raea, pinned
@@ -44,7 +44,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
       Given raea's bundler, with GodotJS's modules (godot, godot.annotations, godot-jsb, godot.lib.api, godot.worker)
         aliased to stand-ins that read GodotJS's own when the script runs (the godot module makes each class on first
         read, so its stand-in answers the 1195 names the typings list)
-      Then the bundle and sdk/godot/src/host/main.js go into the project's .godot/raea/<pid>/, removed after the run
+      Then the bundle and integrations/godot/sdk/src/host/main.js go into the project's .godot/raea/<pid>/, removed after the run
       And the default export, a function, is called with the SceneTree and ARGS (after the script), awaited, then Godot
         quits with 0, or 1 with the error printed when it throws; a MainLoop class default export is the main loop as is
     @done
@@ -74,7 +74,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
       Given an empty HOME, `raea setup godot` then `raea godot run smoke.ts`
       Then the script prints its PASS line, and the download size and the libraries a clean Linux needs are recorded
       And 11-11, macOS: an empty HOME and only the system's PATH, `raea setup godot` then `raea godot run smoke.ts alpha
-        --beta` (sdk/godot/test/scripts/smoke.ts) printed its PASS line: GodotJS v1.1.0.beta1-4.6.1 with
+        --beta` (integrations/godot/sdk/test/scripts/smoke.ts) printed its PASS line: GodotJS v1.1.0.beta1-4.6.1 with
         its Mac engine then, a 144 MB download, 280 MB installed
       And 11-11, Linux (debian:trixie-slim, x86_64, on Modal): GodotJS's editor then (a 79 MB download, 155 MB
         installed) needs no library a slim Debian lacks and starts headless; without libfontconfig1 it says system fonts
@@ -90,7 +90,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
     @done
     Scenario: GD10. raea guide bevy/godot: when Godot, setting it up, a script, paths, footage with --movie, mistakes
       Then it routes a Godot project there and raea's own scenes and games to bevy/scene and bevy/games
-      And its recording example (turn.ts) is sdk/godot/test/guide.ts, type-checked with the tests and run headless
+      And its recording example (turn.ts) is integrations/godot/sdk/test/guide.ts, type-checked with the tests and run headless
       And raea guide bevy routes to it, and raea-skills' 3d/godot.md is its copy, routed from 3d.md, games.md and
         SKILL.md (raea-skills 7497067, unpushed until the v0.1.1 go; raea-verbs gains godot with a v0.1.1 snapshot)
 
@@ -98,7 +98,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
     @done
     Scenario: GD9. GodotJS's source is vendored at the release's tag, and raea builds its editors itself
       Then `raea setup godot` downloads raea's own builds, and the typings are generated from them
-      And sdk/godot/build holds the builds, from source as GodotJS's CI builds its release (Godot 4.6.1-stable 14d1969,
+      And integrations/godot/tools/build holds the builds, from source as GodotJS's CI builds its release (Godot 4.6.1-stable 14d1969,
         GodotJS a8e2567 at v1.1.0.beta1-4.6.1, AccessKit-c 0.18.0): macos.sh (arm64, Metal only) and linux.py
         (x86_64, on Ubuntu 22.04 on Modal), on the engines raea used then (12-10: switched to V8, not yet rebuilt);
         verify.sh checks an editor against GodotJS's own
@@ -164,7 +164,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
       And 11-11: BL37's test scene became "6 parts, 3 animation tracks over 30 frames" (the crate's, the ball's and
         the camera's; still channels left out), with nodes named Sun, PointLight, crate, ball, pole, floor and
         Camera3D. A --script main loop doesn't load run/main_scene, so the scene is given with --scene; with no
-        script raea runs sdk/godot/src/host/none.ts, and a scene in --window plays until the window is closed
+        script raea runs integrations/godot/sdk/src/host/none.ts, and a scene in --window plays until the window is closed
     @done
     Scenario: GD13. `raea godot back DIR` says what changed in Godot, as edits to the TSX at their lines
       Then main.tscn is read by Godot, and each node moved, turned or scaled, recoloured, each light changed, the
@@ -176,7 +176,7 @@ Feature: Godot from TypeScript: raea/godot (sdk/godot) on GodotJS
     @done
     Scenario: GD14. A Godot project's scene or mesh comes in as one .glb (bevy/godot-projects)
       Then `raea godot run godot/scene-glb.ts --project KIT res://PATH.tscn media/X.glb` writes the scene's meshes,
-        materials, skins and clips as one .glb, its cameras and lights left behind (sdk/godot/test/guide-scene-glb.ts,
+        materials, skins and clips as one .glb, its cameras and lights left behind (integrations/godot/sdk/test/guide-scene-glb.ts,
         type-checked with the tests and run on a kit)
       And the guide lists which open Godot demos and kits may be used, by the licence of their art
       And 11-11: the guide's own example on Godot's 3d/platformer demo (res://stage/stage.tscn) wrote a 759 KB .glb of

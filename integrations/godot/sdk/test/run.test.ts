@@ -1,11 +1,11 @@
-// `raea godot run` against the GodotJS raea setup godot installed (docs/godot.feature GD5-GD7); skipped without it.
+// `raea godot run` against the GodotJS raea setup godot installed (integrations/godot/specs/godot.feature GD5-GD7); skipped without it.
 // RAEA_BIN names the raea to run (default: the checkout's target/release/raea).
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const raea = process.env.RAEA_BIN ?? join(import.meta.dir, "../../../target/release/raea");
+const raea = process.env.RAEA_BIN ?? join(import.meta.dir, "../../../../target/release/raea");
 const has = existsSync(raea) && Bun.spawnSync([raea, "setup", "godot", "--check"]).exitCode === 0;
 const run = (script: string, ...args: string[]) => {
   const p = Bun.spawnSync([raea, "godot", "run", join(import.meta.dir, "scripts", script), "--timeout", "60", ...args]);

@@ -1,4 +1,4 @@
-// Type-level checks of <GodotShot>'s props (tsc -p sdk/godot), never run: a shot names a script, a scene or both.
+// Type-level checks of <GodotShot>'s props (tsc -p integrations/godot/sdk), never run: a shot names a script, a scene or both.
 import type { GodotShotProps } from "../src/shot";
 
 export const script: GodotShotProps = { script: "godot/spin.ts" };

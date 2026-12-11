@@ -4,7 +4,7 @@
 # "v8" column: no engine flag), arm64 only and Metal only. GodotJS's SCsub downloads its prebuilt V8 (12.4.254.21, from
 # github.com/godotjs/GodotJS-Dependencies) into modules/GodotJS/v8 on the first scons run. Not yet built on V8 here
 # (docs/system/broken.tsv B037). Everything in WORK, the editor in WORK/out.
-#   sdk/godot/build/macos.sh WORK
+#   integrations/godot/tools/build/macos.sh WORK
 set -euo pipefail
 W=${1:?usage: macos.sh WORK}
 mkdir -p "$W" && cd "$W"

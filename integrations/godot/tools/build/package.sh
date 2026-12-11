@@ -3,7 +3,7 @@
 # each one's sha256 and size). Each zip has one top folder, as GodotJS's do. The Mac editor (macos.sh's Godot.app) is
 # signed with raea's Developer ID under the hardened runtime with Godot's editor entitlements, notarized and stapled;
 # Linux's (linux.py) and Windows' (windows.py, both executables) are zipped as built.
-#   sdk/godot/build/package.sh MAC_OUT LINUX_DIR WINDOWS_DIR DEST
+#   integrations/godot/tools/build/package.sh MAC_OUT LINUX_DIR WINDOWS_DIR DEST
 # MAC_OUT is macos.sh's WORK/out; LINUX_DIR and WINDOWS_DIR hold what linux.py and windows.py wrote to the raea-gd9
 # volume. Needs the signing keychain (~/Library/Keychains/raea-signing.keychain-db, its password in the login keychain)
 # and RAEA_NOTARY_ENV, a file that sets ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID. Prints each zip's pin line.

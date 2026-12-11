@@ -1,4 +1,4 @@
-// <GodotShot>: a layer of a composition drawn by Godot's Movie Maker, frame for frame (docs/godot.feature GD11).
+// <GodotShot>: a layer of a composition drawn by Godot's Movie Maker, frame for frame (integrations/godot/specs/godot.feature GD11).
 //   import { GodotShot } from "raea/godot/shot";
 //   <GodotShot project="godot" script="godot/rally.ts" />   or   <GodotShot project="godot" scene="res://main.tscn" />
 // The frames are recorded once (native call godot.shot, which runs `raea godot shot`) and kept in the composition's

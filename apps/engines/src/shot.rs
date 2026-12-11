@@ -1,4 +1,4 @@
-//! A shot's frames made by another engine, numbered from DIR/0000.png (integrations/blender/specs/blender.feature BL36, docs/godot.feature
+//! A shot's frames made by another engine, numbered from DIR/0000.png (integrations/blender/specs/blender.feature BL36, integrations/godot/specs/godot.feature
 //! GD11): what <BlenderShot> and <GodotShot> show, made through their native calls (engine/runtime/react's scene/shots.rs).
 //!   raea blender shot SCRIPT.ts|FILE.blend -o DIR --frames N [--fps F] [--size WxH] [--file FILE.blend]
 //!     [--engine eevee|cycles|workbench] [--samples S] [--transparent] [--timeout S] [-- ARGS]
@@ -157,7 +157,7 @@ impl Drop for Override {
 /// Maker writes beside them kept as sound.wav.
 pub fn godot(args: &[String]) -> R<String> {
     let s = parse(args, GODOT_USAGE)?;
-    let none = raea_io_home::home().join("sdk/godot/src/host/none.ts");
+    let none = raea_io_home::home().join("integrations/godot/sdk/src/host/none.ts");
     let (script, scene) = match s.src.strip_prefix("res://") {
         Some(_) => (none.to_string_lossy().into_owned(), Some(s.src.clone())),
         None => (s.src.clone(), s.flags.get("--scene").cloned()),

@@ -1,4 +1,4 @@
-// Type-level checks of raea/godot (tsc -p sdk/godot), never run: what a script writes against Godot's API type-checks,
+// Type-level checks of raea/godot (tsc -p integrations/godot/sdk), never run: what a script writes against Godot's API type-checks,
 // and what Godot would reject (a missing class or member, a wrong argument type) doesn't.
 import { BoxMesh, Engine, MeshInstance3D, Node3D, ResourceLoader, Vector3, frame, type Main, type SceneTree } from "raea/godot";
 import { Label } from "godot";

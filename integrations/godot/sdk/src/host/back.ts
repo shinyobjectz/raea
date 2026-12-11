@@ -1,4 +1,4 @@
-// What a project raea godot export wrote holds now (docs/godot.feature GD13): `raea godot back DIR` runs this in it,
+// What a project raea godot export wrote holds now (integrations/godot/specs/godot.feature GD13): `raea godot back DIR` runs this in it,
 // then compares what it writes with scene.json. Each node with a raea_id is placed in raea's terms (Godot's axes are
 // raea's: y up, -z forward); each node added in Godot is written as MEDIA/NAME.glb with a sidecar.
 //   raea godot run back.ts --project DIR -- NOW.json MEDIA

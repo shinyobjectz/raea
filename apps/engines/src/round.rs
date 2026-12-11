@@ -1,5 +1,5 @@
-//! A raea scene sent to Blender or Godot and its changes read back (integrations/blender/specs/blender.feature BL37-BL39, docs/godot.feature
-//! GD12-GD13): the verbs, running Blender (integrations/blender/sdk/src/scene.ts) and Godot (sdk/godot/src/host/back.ts) on what
+//! A raea scene sent to Blender or Godot and its changes read back (integrations/blender/specs/blender.feature BL37-BL39, integrations/godot/specs/godot.feature
+//! GD12-GD13): the verbs, running Blender (integrations/blender/sdk/src/scene.ts) and Godot (integrations/godot/sdk/src/host/back.ts) on what
 //! raea-app-interchange writes and compares.
 //!   raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]
 //!   raea godot export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]
@@ -72,7 +72,7 @@ pub fn godot_back(args: &[String]) -> R<String> {
     let dir = dunce::canonicalize(&PathBuf::from(args.get(2).ok_or(USAGE)?)).map_err(|e| format!("{}: {e}", args[2]))?;
     let media = media_of(&dir)?;
     let now = dir.join(".raea-now.json");
-    let script = raea_io_home::home().join("sdk/godot/src/host/back.ts");
+    let script = raea_io_home::home().join("integrations/godot/sdk/src/host/back.ts");
     let run: Vec<String> = ["godot", "run"].iter().map(|s| s.to_string())
         .chain([script.to_string_lossy().into_owned(), "--project".into(), dir.to_string_lossy().into_owned(), "--".into(), now.to_string_lossy().into_owned(), media.to_string_lossy().into_owned()])
         .collect();

@@ -85,8 +85,8 @@ raea-app-media = { path = "../media" }
 # `raea app run|check|bundle` and `raea rune` on either target (docs/targets.feature T0b)
 raea-app-targets = { path = "../targets" }
 raea-app-game = { path = "../game" }
-# `raea playable`: a game as a playable ad for each network (docs/playables.feature PA13)
-raea-app-playable = { path = "../playable" }
+# `raea playable`: a game as a playable ad for each network (integrations/playable/specs/playables.feature PA13)
+raea-app-playable = { path = "../../integrations/playable/crates/playable" }
 raea-app-capcut = { path = "../../integrations/capcut/crates/export" }
 raea-app-layers = { path = "../layers" }
 raea-app-play = { path = "../play", features = ["ml"] }

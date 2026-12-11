@@ -239,7 +239,7 @@ members = [
     "integrations/capcut/crates/export",
     "apps/layers",
     "apps/play",
-    "apps/playable",
+    "integrations/playable/crates/playable",
     "tools/sdk-props",
     "tools/skillcheck",
     "integrations/character/tools/hands-audit",

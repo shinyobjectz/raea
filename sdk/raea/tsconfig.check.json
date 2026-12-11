@@ -7,7 +7,7 @@
     "typeRoots": ["./node_modules", "./node_modules/@types"],
     "types": ["bun-types", "react"]
   },
-  "include": ["../*/src/**/*.ts", "../*/src/**/*.tsx", "../../content/**/*.ts", "../../content/**/*.tsx", "../../examples/**/*.ts", "../../examples/**/*.tsx"],
+  "include": ["../*/src/**/*.ts", "../*/src/**/*.tsx", "../../content/**/*.ts", "../../content/**/*.tsx", "../../examples/**/*.ts", "../../examples/**/*.tsx", "../../integrations/playable/sdk/src/**/*.ts", "../../integrations/playable/sdk/src/**/*.tsx", "../../integrations/playable/examples/**/*.tsx"],
   "//r3f": "sdk/r3f types against its own three and @react-three/fiber (its own install, its own tsconfig and bun test)",
   "exclude": ["../../content/**/target/**", "../../content/**/node_modules/**", "../r3f/**"]
 }

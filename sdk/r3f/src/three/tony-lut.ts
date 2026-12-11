@@ -1,4 +1,4 @@
-// Bevy's TonyMcMapface table (32³ sRGB bytes; MIT, Tomasz Stachowiak), as sdk/playable/tools/tony.ts makes it from
+// Bevy's TonyMcMapface table (32³ sRGB bytes; MIT, Tomasz Stachowiak), as integrations/playable/sdk/tools/tony.ts makes it from
 // bevy_core_pipeline's tony_mc_mapface.ktx2, base64 so any bundler takes it. Generated: do not edit.
 export const TONY_N = 32;
 export const TONY_B64 =

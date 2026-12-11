@@ -18,7 +18,7 @@ examples/games/screenshake.tsx
 examples/games/shapes.tsx
 examples/objects/bunting.tsx
 examples/objects/wake.tsx
-examples/playables/brick-rush.tsx
+integrations/playable/examples/brick-rush.tsx
 examples/plugins/ball.tsx
 examples/volumes/cloud.tsx
 examples/volumes/contrail.tsx

@@ -116,7 +116,7 @@ export function fitCamera(c: THREE.Camera, width: number, height: number) {
 
 /** raea's tone mapping names as three's */
 export const TONE: Record<string, THREE.ToneMapping> = {
-  // TonyMcMapface (Bevy's default) isn't one of three's: AgX is the nearest (sdk/playable's host draws Tony itself)
+  // TonyMcMapface (Bevy's default) isn't one of three's: AgX is the nearest (integrations/playable/sdk's host draws Tony itself)
   tony: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping,
   reinhard: THREE.ReinhardToneMapping, none: THREE.NoToneMapping,
 };

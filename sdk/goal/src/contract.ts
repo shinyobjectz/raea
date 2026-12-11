@@ -102,7 +102,7 @@ export const shot = (m: Kindless): Contract => ({ kind: "shot", ...m })
 /** cuts of footage from a client's brief: the brief as rules (`cut: {...}`) */
 export const cut = (m: Kindless): Contract => ({ kind: "cut", ...m })
 /** a game exported as a playable ad: `playable({ aim, playable: { game: "playable.tsx" } })`, both orientations and
- *  every network unless it names them (docs/playables.feature PA19) */
+ *  every network unless it names them (integrations/playable/specs/playables.feature PA19) */
 export const playable = (m: Kindless): Contract => ({ kind: "playable", ...m })
 /** any other work, held only to its rules: `rules({ aim: "the person's words", rules: [...] })` */
 export const rules = (m: Kindless): Contract => ({ kind: "rules", ...m })

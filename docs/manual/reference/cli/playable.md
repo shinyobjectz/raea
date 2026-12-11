@@ -2,7 +2,7 @@
 title: "raea playable"
 summary: "Export a game as a playable ad: one page or ZIP for each ad network, under its size cap, from the same TSX that renders as the video ad."
 order: 5
-sources: ["apps/playable/src/lib.rs"]
+sources: ["integrations/playable/crates/playable/src/lib.rs"]
 ---
 
 `raea playable` turns a raea game into a playable ad: a short game served in place of a video ad inside other apps,

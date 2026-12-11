@@ -1,5 +1,5 @@
-// raea/ecs on a playable's Bevy world (docs/playables.feature PA12): the world the page carries as wasm (sdk/playable
-// host/ecs.ts, engine/runtime/ecs built by sdk/playable/ecs/build.sh) answers a world's life as raea/ecs's TypeScript tables
+// raea/ecs on a playable's Bevy world (integrations/playable/specs/playables.feature PA12): the world the page carries as wasm (integrations/playable/sdk
+// host/ecs.ts, engine/runtime/ecs built by integrations/playable/sdk/ecs/build.sh) answers a world's life as raea/ecs's TypeScript tables
 // do: spawns, queries, columns, parents, scene(), resources, events, copies stepped on their own and at(frame).
 // Each run is its own process, so the page's bridge never reaches another test.
 import { expect, test } from "bun:test";

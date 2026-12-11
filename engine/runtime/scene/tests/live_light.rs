@@ -1,5 +1,5 @@
 //! A sun placed by its own rotation (a Bevy Transform's, as brick-rush's `Transform.fromXyz(2, 8, 6).lookingAt(...)`)
-//! keeps that rotation exact on live play's fast rows as on the full rows (docs/playables.feature PA18): the fast path
+//! keeps that rotation exact on live play's fast rows as on the full rows (integrations/playable/specs/playables.feature PA18): the fast path
 //! rounded it to 6 decimals, so a sun that never moved was sent again on the first fast frame, and RAEA_LIVE3D_CHECK
 //! panicked there.
 use raea_core_scene::Node3;

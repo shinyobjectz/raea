@@ -29,7 +29,7 @@ function through<K extends NativeName>(call: NativeCall | null, name: K, args: N
   return (out === undefined || out === "" ? undefined : JSON.parse(out)) as NativeCalls[K]["answer"];
 }
 
-/** raea/ecs's calls: the engine's, else a playable's (Bevy's world as wasm, sdk/playable host/ecs.ts, PA12) */
+/** raea/ecs's calls: the engine's, else a playable's (Bevy's world as wasm, integrations/playable/sdk host/ecs.ts, PA12) */
 function ecsBridge(): NativeCall | null {
   return bridge() ?? (globalThis as { __raeaEcs?: NativeCall }).__raeaEcs ?? null;
 }

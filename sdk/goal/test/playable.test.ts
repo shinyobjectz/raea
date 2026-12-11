@@ -1,4 +1,4 @@
-// The playable goal (docs/playables.feature PA19): its deliverables are each network's page, the preview and the
+// The playable goal (integrations/playable/specs/playables.feature PA19): its deliverables are each network's page, the preview and the
 // export's manifest; the playable pack reads the manifest for both orientations, the 5 MB cap and a fresh export.
 import { expect, test } from "bun:test"
 import { goalCheck } from "../src/run.ts"

@@ -5,7 +5,7 @@
 // by the sun through one shadow ray and the sky's diffuse light, unshadowed. Each probe keeps a running mean of its
 // ambient cube (the light arriving along +-x, +-y, +-z) and writes it into Bevy's irradiance volume, which every
 // standard material samples in place of its environment's diffuse light. `learn` and `blend` are the cache's update.
-import raea_sys_rt::cache::{read, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, upkeep, LIFE};
+import raea_sys_rt::cache::{read, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, lamplit, upkeep, LIFE};
 
 enable wgpu_ray_query;
 
@@ -22,6 +22,8 @@ struct Params {
     sun: vec4<f32>,
     /// the turn into the sky cubemap's frame (a quaternion)
     sky_turn: vec4<f32>,
+    /// how many of `lamps` are real (x)
+    lamps: vec4<u32>,
 }
 
 @group(0) @binding(0) var<uniform> p: Params;
@@ -42,6 +44,14 @@ struct Record {
     emission: vec4<f32>,
 }
 @group(0) @binding(8) var<storage, read> records: array<Record>;
+// the point and spot lights (gi.rs Lamp): where each is and its range; its intensity (candela) times its colour, and a
+// spot's inner cone's cosine; where a spot aims and its outer cone's cosine (-2 for a point light)
+struct Lamp {
+    at: vec4<f32>,
+    light: vec4<f32>,
+    aim: vec4<f32>,
+}
+@group(0) @binding(9) var<storage, read> lamps: array<Lamp>;
 
 const PI = 3.14159265;
 const RAYS = 64u;
@@ -121,6 +131,43 @@ fn sees_sun(o: vec3<f32>, d: vec3<f32>) -> bool {
     rayQueryInitialize(&rq, tlas, RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, CASTS, 0.01, 10000.0, o, d));
     rayQueryProceed(&rq);
     return rayQueryGetCommittedIntersection(&rq).kind == RAY_QUERY_INTERSECTION_NONE;
+}
+
+// whether a point sees another `reach` away along d: only what casts shadows stops it
+fn sees(o: vec3<f32>, d: vec3<f32>, reach: f32) -> bool {
+    var rq: ray_query;
+    rayQueryInitialize(&rq, tlas, RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, CASTS, 0.01, reach, o, d));
+    rayQueryProceed(&rq);
+    return rayQueryGetCommittedIntersection(&rq).kind == RAY_QUERY_INTERSECTION_NONE;
+}
+
+// The light one lamp, picked at random, sends to a surface at o facing n (irradiance, lux), over the chance of picking
+// it: Bevy's falloff (the inverse square, windowed to the lamp's range) and a spot's cone, as raster lights it, and
+// one shadow ray. None when there are no lamps.
+fn lamp_light(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
+    let count = p.lamps.x;
+    if (count == 0u) {
+        return vec3(0.0);
+    }
+    let l = lamps[min(u32(rand(seed) * f32(count)), count - 1u)];
+    let to = l.at.xyz - o;
+    let d2 = max(dot(to, to), 1e-4);
+    let dir = to * inverseSqrt(d2);
+    let ndl = dot(n, dir);
+    if (ndl <= 0.0) {
+        return vec3(0.0);
+    }
+    let window = saturate(1.0 - pow(d2 / (l.at.w * l.at.w), 2.0));
+    var e = l.light.rgb * window * window / d2 * ndl;
+    if (l.aim.w > -1.5) {
+        let scale = 1.0 / max(l.light.w - l.aim.w, 1e-4);
+        let cone = saturate(dot(-dir, l.aim.xyz) * scale - l.aim.w * scale);
+        e *= cone * cone;
+    }
+    if (dot(e, e) <= 0.0 || !sees(o, dir, sqrt(d2) - 0.02)) {
+        return vec3(0.0);
+    }
+    return e * f32(count);
 }
 
 // a world direction in the sky cubemap's frame, as Bevy's environment_map.wesl turns it (cubemaps are left-handed)
@@ -276,6 +323,11 @@ fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
         e = p.sun.xyz * ndl;
         seen = 1.0;
     }
+    // the lamps' light, its own mean too (`lamplit`), so a pixel whose raster draws the lamps can take it out
+    let lamp = lamp_light(o, n, &seed);
+    e += lamp;
+    let kept = select(1.0 / min(radiance[cell].a + 1.0, upkeep.size.z), 1.0, upkeep.run.z == 1u);
+    lamplit[cell] = vec4(mix(lamplit[cell].rgb, lamp, kept), 0.0);
     let d = cosine(n, &seed);
     let h = first_hit(o, d);
     if (h.t < 0.0) {

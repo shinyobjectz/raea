@@ -2,11 +2,11 @@
 // probes around it (probes.wesl, filtered), each weighed by how near the pixel lies to it on the screen, how alike their normals
 // are and how near the pixel is to the probe's plane, so light doesn't cross an edge. Where no probe is on the pixel's
 // surface (a thing smaller than a probe's tile), the world cache is read at the pixel's own surface with the sun's
-// share taken out (raster draws the sun, its shadows with it). Written as the irradiance volume's light is (irradiance
+// and the lamps' shares taken out (raster draws them, their shadows with them). Written as the irradiance volume's light is (irradiance
 // over pi), and in alpha 1 plus how open the probes are to the sky (probes.wesl; 2, fully open, where the cache stood
 // in), which scales the environment map's specular; 0 where the pixel is sky, outside the view, or its cell is new, so
 // the main pass draws Bevy's own light there.
-import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, LIFE, NONE};
+import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, lamplit, LIFE, NONE};
 import raea_sys_gi::frame::{surface, view, soft, out_tex, p, TILE};
 
 const PI: f32 = 3.14159265;
@@ -67,5 +67,6 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     // the sun as the cell saw it: on its own side, the share of its learning the sun was in view
     let sun = p.sun.xyz * max(dot(cells[c].n.xyz, p.sun_dir.xyz), 0.0) * sunlit[c];
-    textureStore(out_tex, px, vec4(max(r.rgb - sun, vec3(0.0)) / PI, 2.0));
+    // and the point and spot lights' share, as raster draws them too
+    textureStore(out_tex, px, vec4(max(r.rgb - sun - lamplit[c].rgb, vec3(0.0)) / PI, 2.0));
 }

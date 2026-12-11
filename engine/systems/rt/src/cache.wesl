@@ -42,7 +42,10 @@ struct Upkeep {
 // how much of the time the cell sees the sun, a mean as its light's: the sun's share of its light, which a pixel
 // whose raster draws the sun itself takes out (raea-sys-gi)
 @group(1) @binding(11) var<storage, read_write> sunlit: array<f32>;
-@group(1) @binding(12) var<uniform> upkeep: Upkeep;
+// the lamps' share of the cell's light (rgb), a mean as its light's (gi.wesl `learn`): a pixel whose raster draws the
+// point and spot lights itself takes it out (raea-sys-gi), as it does the sun's
+@group(1) @binding(12) var<storage, read_write> lamplit: array<vec4<f32>>;
+@group(1) @binding(13) var<uniform> upkeep: Upkeep;
 
 /// cells in all (cache.rs CELLS): 1024 blocks of 1024
 const CELLS: u32 = 1048576u;

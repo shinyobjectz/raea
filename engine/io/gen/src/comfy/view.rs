@@ -4,8 +4,8 @@
 
 use serde_json::{Map, Value as J, json};
 
-use crate::read::{id_of, link, ui_links};
-use crate::schema::{Schema, slot_value, widget_slots};
+use crate::comfy::read::{id_of, link, ui_links};
+use crate::comfy::schema::{Schema, slot_value, widget_slots};
 
 const NOTES: [&str; 2] = ["Note", "MarkdownNote"];
 
@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn a_ui_workflow_viewed_names_settings_past_the_seed_control() {
-        let s = crate::schema::load();
+        let s = crate::comfy::schema::load();
         let g = view(&ui(), &s).unwrap();
         let k = &g["nodes"][0];
         assert_eq!(k["widgets"][1], json!({"name": "steps", "value": 20, "at": 2}));
@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn edits_go_back_into_the_workflow_in_their_own_types() {
-        let s = crate::schema::load();
+        let s = crate::comfy::schema::load();
         let mut w = ui();
         let n = set(&mut w, &json!({"widgets": [{"node": "1", "name": "steps", "value": "30"}, {"node": "1", "name": "cfg", "value": "6.5"}], "modes": [{"node": "2", "mode": "on"}], "notes": [{"node": "3", "text": "30 is better"}, {"text": "new idea"}]}), &s).unwrap();
         assert_eq!(n, 5);
@@ -213,7 +213,7 @@ mod tests {
 
     #[test]
     fn an_api_workflow_takes_settings_but_not_bypass() {
-        let s = crate::schema::load();
+        let s = crate::comfy::schema::load();
         let mut w = json!({"1": {"class_type": "ImageScale", "inputs": {"image": ["2", 0], "width": 48}}, "2": {"class_type": "LoadImage", "inputs": {"image": "in.png"}}});
         let g = view(&w, &s).unwrap();
         assert_eq!(g["links"][0], json!({"from": "2", "slot": 0, "to": "1", "input": "image"}));

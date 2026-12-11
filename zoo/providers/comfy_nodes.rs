@@ -1,6 +1,6 @@
 //! ComfyUI's partner API nodes (comfy.org bills them in its own credits) as the same vendor's model at the provider's
 //! price: made.app's for pictures, video and sound, fal's for meshes (made makes none), OpenRouter's for the chat
-//! nodes. engine/io/gen-comfy api_nodes.rs turns a node into a flow step with these; zoo.tsv's raea/comfy-api-nodes
+//! nodes. engine/io/gen/src/comfy api_nodes.rs turns a node into a flow step with these; zoo.tsv's raea/comfy-api-nodes
 //! row is this table. Luma, Pixverse, Vidu and Runway stay ComfyUI.
 
 /// Class prefix, what it does (`image`: generate, or edit when it's given an image; `video`: likewise with a video;

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value as J, json};
 
-use crate::schema::{Schema, name_widgets};
+use crate::comfy::schema::{Schema, name_widgets};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Node {

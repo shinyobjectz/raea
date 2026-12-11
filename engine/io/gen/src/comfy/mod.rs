@@ -12,9 +12,9 @@ pub mod write;
 
 use serde_json::Value as J;
 
-use raea_io_gen_core::flow::Flow;
+use crate::flow::Flow;
 
-pub(crate) use raea_io_gen_core::flow::index as flow_index;
+pub(crate) use crate::flow::index as flow_index;
 
 /// A workflow's JSON as a flow, with the schema this machine has.
 pub fn import(v: &J) -> Result<lift::Lifted, String> {

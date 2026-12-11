@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value as J, json};
 
-use raea_io_gen_core::flow::{Flow, Kind, Step, op, reference};
+use crate::flow::{Flow, Kind, Step, op, reference};
 
 /// A step's output in the written graph: the node, the slot, what kind of thing it is.
 type Out = (String, usize, Kind);
@@ -27,7 +27,7 @@ impl W {
 
     fn link(&self, v: &J) -> Option<J> {
         let r = reference(v)?;
-        let (n, s, _) = match crate::flow_index(v).and_then(|i| self.slots.get(r)?.get(i)) {
+        let (n, s, _) = match crate::comfy::flow_index(v).and_then(|i| self.slots.get(r)?.get(i)) {
             Some(o) => o,
             None => self.outs.get(r)?,
         };
@@ -116,7 +116,7 @@ fn comfy(w: &mut W, id: &str, s: &Step) -> Result<Out, String> {
     }
     let output = get(s, "output").and_then(|o| o.as_str()).ok_or(format!("step `{id}`: no output node"))?;
     let class = nodes.get(output).and_then(|n| n["class_type"].as_str()).unwrap_or("");
-    let schema = crate::schema::load();
+    let schema = crate::comfy::schema::load();
     let slots: Vec<usize> = get(s, "slots").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_u64()).map(|x| x as usize).collect()).filter(|v: &Vec<usize>| !v.is_empty()).unwrap_or(vec![0]);
     let mut outs = Vec::new();
     for slot in slots {

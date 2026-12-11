@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value as J, json};
 
-use raea_io_gen_core::flow::Step;
+use crate::flow::Step;
 use raea_zoo::comfy_nodes::{TABLE, VERSIONS};
 
 /// ComfyUI input names and the flow input each becomes.
@@ -71,7 +71,7 @@ pub fn api_step(class: &str, inputs: &Map<String, J>) -> Option<Step> {
         i.entry("prompt".to_string()).or_insert(json!(""));
     }
     // inputs an op doesn't take are carried as the model's own (x_…)
-    let known = raea_io_gen_core::flow::op(op).map(|o| [o.2, o.3].concat()).unwrap_or_default();
+    let known = crate::flow::op(op).map(|o| [o.2, o.3].concat()).unwrap_or_default();
     let i: Map<String, J> = i.into_iter().map(|(k, v)| if known.contains(&k.as_str()) || k.starts_with("x_") { (k, v) } else { (format!("x_{k}"), v) }).collect();
     let mut s = Step::new(op, J::Object(i));
     s.model = Some(match (*does, made.contains('/')) { ("text", _) => format!("openrouter:{made}"), (_, true) => format!("fal:{made}"), _ => format!("made:{made}") });

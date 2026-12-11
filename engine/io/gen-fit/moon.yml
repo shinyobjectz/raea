@@ -1,4 +1,0 @@
-id: "raea-io-gen-fit"
-language: "rust"
-layer: "library"
-tags: [io]

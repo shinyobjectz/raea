@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value as J, json};
 
-use crate::schema::Schema;
+use crate::comfy::schema::Schema;
 
 /// Classes neither the map nor the registry search knows, found by hand (10-29): (class, repo).
 const KNOWN: &[(&str, &str)] = &[

@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value as J, json};
 
-use crate::api_nodes::api_step;
-use crate::read::{Graph, link, upstream};
-use raea_io_gen_core::flow::{Flow, Step};
+use crate::comfy::api_nodes::api_step;
+use crate::comfy::read::{Graph, link, upstream};
+use crate::flow::{Flow, Step};
 
 const SAMPLERS: [&str; 4] = ["KSampler", "KSamplerAdvanced", "SamplerCustomAdvanced", "SamplerCustom"];
 const LOADS: [(&str, &str); 5] = [("LoadImage", "image"), ("LoadImageMask", "image"), ("LoadVideo", "file"), ("VHS_LoadVideo", "video"), ("LoadAudio", "audio")];
@@ -322,7 +322,7 @@ impl Cx<'_> {
 
 /// Every output of a graph lifted. A video sink (CreateVideo, VHS_VideoCombine) gives its step seconds from frames
 /// and fps.
-pub fn lift(g: &Graph, schema: &crate::schema::Schema) -> Lifted {
+pub fn lift(g: &Graph, schema: &crate::comfy::schema::Schema) -> Lifted {
     let mut cx = Cx { g, flow: Flow::default(), done: BTreeMap::new() };
     let mut sinks = BTreeMap::new();
     for (id, n) in g {

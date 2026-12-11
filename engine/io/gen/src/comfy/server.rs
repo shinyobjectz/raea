@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value as J, json};
 
 use raea_zoo::http::{Body, call};
-use raea_io_gen_core::setting;
+use crate::setting;
 
 pub struct Comfy {
     pub url: String,
@@ -57,7 +57,7 @@ impl Comfy {
     pub fn save_schema(&self) -> Result<usize, String> {
         let v = self.get("/object_info", 120)?;
         let n = v.as_object().map(|o| o.len()).unwrap_or(0);
-        let f = raea_zoo::made::cached(crate::schema::CACHE_NAME);
+        let f = raea_zoo::made::cached(crate::comfy::schema::CACHE_NAME);
         let _ = std::fs::create_dir_all(f.parent().unwrap_or(Path::new(".")));
         std::fs::write(&f, v.to_string()).map_err(|e| format!("{}: {e}", f.display()))?;
         Ok(n)

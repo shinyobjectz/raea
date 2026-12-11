@@ -14647,41 +14647,12 @@ version = "0.1.0"
 dependencies = [
  "dunce",
  "image",
- "raea-io-gen-comfy",
- "raea-io-gen-core",
- "raea-io-gen-fit",
- "raea-io-home",
- "raea-zoo",
- "serde_json",
-]
-
-[[package]]
-name = "raea-io-gen-comfy"
-version = "0.1.0"
-dependencies = [
- "raea-io-gen-core",
- "raea-zoo",
- "serde_json",
-]
-
-[[package]]
-name = "raea-io-gen-core"
-version = "0.1.0"
-dependencies = [
+ "raea-core-facts",
+ "raea-core-shape",
  "raea-io-home",
  "raea-zoo",
  "serde_json",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "raea-io-gen-fit"
-version = "0.1.0"
-dependencies = [
- "raea-core-facts",
- "raea-core-shape",
- "raea-io-gen-core",
- "serde_json",
 ]
 
 [[package]]

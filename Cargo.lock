@@ -15133,9 +15133,7 @@ dependencies = [
  "raea-runtime-bake",
  "raea-runtime-encode",
  "raea-runtime-page",
- "raea-runtime-pagestore",
  "raea-runtime-react",
- "raea-runtime-review",
  "raea-runtime-scene",
  "raea-runtime-scene3d",
  "raea-runtime-sound",
@@ -15147,6 +15145,7 @@ dependencies = [
  "raea-sys-mix",
  "raea-sys-page",
  "serde_json",
+ "twox-hash",
  "wgpu",
 ]
 
@@ -15280,14 +15279,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-pagestore"
-version = "0.1.0"
-dependencies = [
- "image",
- "twox-hash",
-]
-
-[[package]]
 name = "raea-runtime-plugins"
 version = "0.1.0"
 dependencies = [
@@ -15339,17 +15330,6 @@ dependencies = [
  "raea-sys-page",
  "serde_json",
  "xxhash-rust",
-]
-
-[[package]]
-name = "raea-runtime-review"
-version = "0.1.0"
-dependencies = [
- "image",
- "raea-core-facts",
- "raea-core-scene",
- "raea-sys-light-meter",
- "serde_json",
 ]
 
 [[package]]

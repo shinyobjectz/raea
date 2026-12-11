@@ -42,11 +42,12 @@ mod sound;
 use sound::*;
 mod render;
 pub use render::*;
-mod review;
+pub mod review;
 mod run;
 pub use run::*;
 pub use raea_sys_page::{not_applied, render_said};
 mod scene;
+pub mod pagestore;
 pub use scene::{all_items, frame_of, items};
 
 /// One <Audio> (or sounding <Video>) on a frame.

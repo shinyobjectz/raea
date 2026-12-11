@@ -1,7 +1,7 @@
-//! The frames' pages settled before raea-render reads them; each is written once as an asset by raea-runtime-pagestore.
+//! The frames' pages settled before raea-render reads them; each is written once as an asset by raea_runtime_export::pagestore.
 
 use super::*;
-pub(crate) use raea_runtime_pagestore::{pages_written, store_clear, store_page};
+pub(crate) use crate::pagestore::{pages_written, store_clear, store_page};
 
 /// A frame's page collected from its paint and written as an asset (once per distinct page).
 pub(crate) fn settle_page(frames: &mut [(i64, Frame)], k: usize, w: u32, h: u32, work: &Path) -> R<()> {

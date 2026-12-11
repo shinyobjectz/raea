@@ -7,6 +7,9 @@
 
 use super::*;
 use crate::scene::items;
+
+/// the tiles and sheets: each view rendered by a child raea, stitched, and its json written
+pub mod sheets;
 use raea_core_scene::review::{boxes_of, cameras, ceiling, inside, parts_box, whole};
 
 pub fn review(args: &[String], dir_out: &Path) -> R<String> {
@@ -31,5 +34,5 @@ pub fn review(args: &[String], dir_out: &Path) -> R<String> {
     let ceil = ceiling(&all, wlo, whi);
     let fixed = match ceil { Some(y) => inside(wlo, whi, y), None => cameras(lo, hi, aspect) };
     cams.extend(fixed.into_iter().map(|(v, e, t, f)| (v, Some((e, t, f)))));
-    raea_runtime_review::sheets(&tsx, args, dir_out, &cams, raea_runtime_review::Shot { frame, aspect, parts: (lo, hi), interior: ceil.is_some() })
+    crate::review::sheets::sheets(&tsx, args, dir_out, &cams, crate::review::sheets::Shot { frame, aspect, parts: (lo, hi), interior: ceil.is_some() })
 }

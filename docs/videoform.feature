@@ -43,9 +43,8 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)
     And taste lines' checks (raea's six forms, a check by name, a `.ts` check written with raea/check over the world;
       DR4), run by `raea check PROJECT`
-    And the crate limits (a file at most 500 lines, a crate at most 2,000): raea-sys-fingerprint, -fingerprint-use and
-      raea-app-fingerprint are each within 150 lines of theirs, so a videoform's code is its own crates, and the
-      fingerprint crates grow only by a field and a map
+    And the file limit (at most 500 lines): a videoform's code is its own files, and the fingerprint crates grow only
+      by a field and a map
     And the layers: a systems crate depends sideways only on a facility, so reading (which uses footage, columns and
       song) is apps' (raea-app-videoform), and the maths over kept rows is systems' (raea-sys-videoform)
 

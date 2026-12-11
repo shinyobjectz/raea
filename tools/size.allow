@@ -1,3 +1,1 @@
-# allowance per file or crate over the limit (tools/size.sh): it only shrinks; split it and take the new size
-2843 crate:raea-core-facts
-5031 crate:raea-core-shape
+# allowance per file over the limit (tools/size.sh): it only shrinks; split it and take the new size

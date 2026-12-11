@@ -96,7 +96,7 @@ fn parse_set(s: &str) -> Result<Map<String, Value>, String> {
 pub fn verb(args: &[String]) -> Option<Result<String, String>> {
     match args.first().map(String::as_str) {
         Some("solid") => Some(cli(args)),
-        Some("make") => Some(raea_app_make::cli(args)),
+        Some("make") => Some(crate::cli(args)),
         _ => None,
     }
 }
@@ -121,7 +121,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
         if let Some(role) = meta["roles"][&name].as_str() {
             p["role"] = json!(role);
         }
-        if let Some(line) = crate::view::at(&src, &name) {
+        if let Some(line) = crate::solid::view::at(&src, &name) {
             p["at"] = json!({"file": file.display().to_string(), "line": line});
         }
     }
@@ -132,8 +132,8 @@ pub fn cli(args: &[String]) -> Result<String, String> {
         return export::export(&file, &parts, &out, args);
     }
     if verb == "view" {
-        let dir = crate::view::out_dir(args).ok_or("raea make solid view FILE.ts -o DIR: give the folder for the sheets")?;
-        return crate::view::view(&file, &set, &out, &dir, json_out);
+        let dir = crate::solid::view::out_dir(args).ok_or("raea make solid view FILE.ts -o DIR: give the folder for the sheets")?;
+        return crate::solid::view::view(&file, &set, &out, &dir, json_out);
     }
     out["params"] = params;
     if let Some(p) = &expect_path {

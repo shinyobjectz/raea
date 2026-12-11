@@ -9,6 +9,8 @@ pub mod kit;
 pub mod kitout;
 pub mod sheet;
 pub mod shots;
+/// `raea make solid info|view|export`: a solid file run, its parts measured, its review sheets and its .glb
+pub mod solid;
 
 use std::path::{Path, PathBuf};
 

@@ -187,7 +187,6 @@ members = [
     "apps/engines",
     "integrations/forma/crates/forma",
     "apps/make",
-    "apps/solid",
     "apps/scene",
     "apps/voice",
     "apps/media",

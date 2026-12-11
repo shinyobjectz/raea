@@ -13925,6 +13925,8 @@ dependencies = [
  "image",
  "raea-core-facts",
  "raea-core-scene",
+ "raea-core-shape",
+ "raea-runtime-bundle",
  "raea-zoo",
  "resvg 0.48.1",
  "serde_json",
@@ -14018,18 +14020,6 @@ dependencies = [
  "raea-sys-motionfaults",
  "raea-sys-notice",
  "raea-sys-stage",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-solid"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "raea-app-make",
- "raea-core-facts",
- "raea-core-shape",
- "raea-runtime-bundle",
  "serde_json",
 ]
 
@@ -14316,7 +14306,6 @@ dependencies = [
  "raea-app-play",
  "raea-app-playable",
  "raea-app-scene",
- "raea-app-solid",
  "raea-app-targets",
  "raea-app-tools",
  "raea-app-voice",

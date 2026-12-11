@@ -2,7 +2,7 @@
 title: "raea make solid"
 summary: "Measure, view and export a solid: parts built from code with exact volumes, joints and parameters."
 order: 104
-sources: ["apps/solid/src/lib.rs", "apps/solid/src/export.rs"]
+sources: ["apps/make/src/solid.rs", "apps/make/src/solid/export.rs"]
 ---
 
 A solid is a TypeScript file that builds 3D parts from shapes, with parameters you can change. `raea make solid info`

@@ -191,7 +191,6 @@ members = [
     "engine/runtime/look",
     "engine/runtime/scene",
     "engine/runtime/kinds",
-    "engine/runtime/scene2d",
     "engine/runtime/shared",
     "apps/ask",
     "apps/lightbake",

@@ -15643,20 +15643,9 @@ dependencies = [
  "raea-core-scene",
  "raea-runtime-kinds",
  "raea-runtime-look",
- "raea-runtime-scene2d",
  "raea-sys-frame",
  "raea-sys-layers",
  "raea-sys-procmat",
- "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-scene2d"
-version = "0.1.0"
-dependencies = [
- "raea-core-program",
- "raea-core-scene",
- "raea-runtime-look",
  "serde_json",
 ]
 

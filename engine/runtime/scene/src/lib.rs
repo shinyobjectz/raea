@@ -19,6 +19,8 @@ use raea_runtime_look::*;
 use raea_runtime_kinds::*;
 mod parts;
 use parts::*;
+/// 2D parts' rows (`<Sprite>`, `<Shape2D>`), made with the 3D parts' rows
+pub mod scene2d;
 mod live;
 pub use live::{LiveScene, Shot};
 pub use raea_core_scene::{LIVE_GROUPS, cam_keyed, live_dynamic};
@@ -291,8 +293,8 @@ fn rows_into_of(all: &[Vec<Item>], tr: &Tracks, p: &mut Program) {
     // gaussian splats (<Splat>): splat.rs
     splat::rows(&tr.splats, p);
     // 2D over the 3D (<Sprite>, <Shape2D>): sprite2d.rs
-    raea_runtime_scene2d::sprites(&tr.sprites, p);
-    raea_runtime_scene2d::shapes(&tr.shapes2d, p);
+    scene2d::sprites(&tr.sprites, p);
+    scene2d::shapes(&tr.shapes2d, p);
     // baked simulations (<MeshSequence>, <Goo>): meshseq.rs
     meshseq::rows(&tr.meshseqs, p);
     render_cameras(all, &tracks_of(all, &["rendercam"]), p); // cameras into images (R3F23a): raea-runtime-look rendercam.rs

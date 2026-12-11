@@ -1,4 +1,0 @@
-id: "raea-runtime-scene2d"
-language: "rust"
-layer: "library"
-tags: [runtime]

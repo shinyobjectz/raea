@@ -30,13 +30,13 @@ fn as_findings(mut r: J) -> J {
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(|v| Finding::of_value(v, "raea gen check"))
+            .filter_map(|v| Finding::read(v, "raea gen check"))
             .map(|mut f| {
-                if let Some(cut) = f.fix.as_ref().and_then(|x| f.says.strip_suffix(&format!("; fix: {x}"))) {
-                    f.says = cut.to_string();
+                if let Some(cut) = f.fix.as_ref().and_then(|x| f.what.strip_suffix(&format!("; fix: {x}"))) {
+                    f.what = cut.to_string();
                 }
                 f.fix = f.fix.map(|x| raea_core_shape::meshcheck::said_fix(&x).unwrap_or(x));
-                if f.about.is_empty() { f.about(&file, None) } else { f }
+                if f.r#where.about.is_empty() { f.about(&file, None) } else { f }
             })
             .collect(),
     );
@@ -113,7 +113,7 @@ pub fn command(args: &[String]) -> Result<String, String> {
 
 /// The findings as lines, worst first, then what was measured, then their count.
 pub fn say(r: &J) -> String {
-    let mut t: Vec<String> = r["findings"].as_array().into_iter().flatten().filter_map(Finding::read).map(|f| f.line()).collect();
+    let mut t: Vec<String> = r["findings"].as_array().into_iter().flatten().filter_map(|v| Finding::read(v, "")).map(|f| f.line()).collect();
     let m = &r["measured"];
     // a file raea can't read has no measures: its summary says so instead of nulls
     let measured = if m["triangles"].is_null() { "not read".to_string() } else { format!("{} triangles, {} x {} x {} m", m["triangles"], m["size"][0], m["size"][1], m["size"][2]) };
@@ -158,7 +158,7 @@ mod tests {
             {"check": "pivot", "level": "warning", "says": "its origin is off; fix: {\"origin\":\"bottom centre\"}", "fix": {"origin": "bottom centre"}},
             {"check": "facing", "level": "ok", "says": "fine"}]}));
         let f = &r["findings"][0];
-        assert_eq!((f["says"].as_str(), f["about"][0]["name"].as_str()), (Some("its origin is off"), Some("chair.glb")));
+        assert_eq!((f["what"].as_str(), f["where"]["about"][0]["name"].as_str()), (Some("its origin is off"), Some("chair.glb")));
         assert_eq!(f["fix"].as_str(), Some("run this check again with -o FIXED.glb, which puts its origin at the bottom centre"));
         assert_eq!((r["count"].as_str(), r.get("found").is_none()), (Some("0 errors, 1 warn, 0 notes"), true));
     }

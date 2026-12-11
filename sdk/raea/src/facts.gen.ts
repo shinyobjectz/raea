@@ -169,8 +169,20 @@ export type About = { name: string, key?: string, };
 
 export type Measure = { name: string, value: number, unit: string, limit?: number, };
 
-export type Finding = { check: string, level: Level, about: Array<About>, 
+export type Where = { file: string | null, goal: string | null, 
 /**
  * from its first frame to the frame after its last; None when it is about the whole piece
  */
-frames: [number, number] | null, says: string, measure: Measure | null, fix: string | null, by: string, };
+frames: [number, number] | null, 
+/**
+ * its first second and the second it ends, in a file's own time
+ */
+seconds: [number, number] | null, about: Array<About>, };
+
+export type Evidence = { measure: Measure | null, by: string, };
+
+export type Finding = { 
+/**
+ * the same in every run while it stands (`id_of`)
+ */
+id: string, source: string, severity: Level, where: Where, what: string, fix: string | null, evidence: Evidence, };

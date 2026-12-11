@@ -33,7 +33,7 @@ export default { title: "t", goal: { kind: "rules", aim: "x", rules: [], checks:
 `,
   )
   const done = await goalCheck({ cwd: d, at: "done" })
-  expect(done.findings.map((x) => [x.check, x.says])).toEqual([["clear-of-buttons", "the logo sits on the buttons"]])
+  expect(done.findings.map((x) => [x.source, x.what])).toEqual([["clear-of-buttons", "the logo sits on the buttons"]])
   expect(done.passed).toBe(false)
   expect((await goalCheck({ cwd: d, at: "edit" })).checks).not.toContain("clear-of-buttons")
 })
@@ -53,7 +53,7 @@ test("several goals are a workflow: each held alone, the report says each verdic
     ["build", true, "make", []],
     ["deliver", false, null, ["build"]],
   ])
-  expect(r.findings.map((x) => [x.goal, x.check, x.says])).toEqual([["deliver", "deliverables", "missing: out/final.txt"]])
+  expect(r.findings.map((x) => [x.where.goal, x.source, x.what])).toEqual([["deliver", "deliverables", "missing: out/final.txt"]])
   expect(r.passed).toBe(false)
   expect((await goalCheck({ cwd: d, goal: "build" })).passed).toBe(true)
   await expect(goalCheck({ cwd: d, goal: "nope" })).rejects.toThrow(/no goal is named nope: build, deliver/)

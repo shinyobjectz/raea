@@ -16,7 +16,7 @@
 //   });
 
 import { createWorld, type World } from "@raea/app/ecs";
-import type { About, Finding, Level, Measure, Part } from "./facts.gen";
+import type { About, Finding, Level, Measure, Part, Where } from "./facts.gen";
 
 export type * from "./facts.gen";
 export type { World };
@@ -183,18 +183,48 @@ export function found(f: Found): void {
   const { world, frame, check: c, plan, out, fps } = running;
   const sec = typeof f.seconds === "number" ? [f.seconds, f.seconds] : f.seconds;
   const fromSeconds = sec && fps ? ([Math.floor(sec[0] * fps), Math.max(Math.floor(sec[0] * fps) + 1, Math.ceil(sec[1] * fps))] as [number, number]) : undefined;
-  out.push({
-    check: c.id,
-    // the finding's own level, else its rule's, else the check's
-    level: f.level ?? plan.level ?? c.level ?? "error",
-    about: (f.about ?? []).map((id) => (typeof id === "string" ? ({ name: id } as About) : aboutOf(world, id))),
-    // past the last frame (a check's `after`), none unless it says
-    frames: f.frames ?? fromSeconds ?? (frame < 0 ? null : [frame, frame + 1]),
-    says: f.says,
-    measure: f.measure ? { ...f.measure, limit: f.measure.limit ?? null } : null,
-    fix: f.fix ?? null,
-    by: plan.by ?? "",
-  } as Finding);
+  const about = (f.about ?? []).map((id) => (typeof id === "string" ? ({ name: id } as About) : aboutOf(world, id)));
+  // past the last frame (a check's `after`), none unless it says
+  const frames = f.frames ?? fromSeconds ?? (frame < 0 ? null : ([frame, frame + 1] as [number, number]));
+  // the finding's own level, else its rule's, else the check's
+  const severity = f.level ?? plan.level ?? c.level ?? "error";
+  out.push(finding(c.id, severity, f.says, plan.by ?? "", { frames, about }, f.fix ?? null, f.measure ? ({ ...f.measure, limit: f.measure.limit ?? null } as Measure) : null));
+}
+
+/** A finding, as raea-core-facts' `Finding::new` and its builder make one: its id from where it is. */
+export function finding(source: string, severity: Level, what: string, by = "", where: Partial<Where> = {}, fix: string | null = null, measure: Measure | null = null): Finding {
+  const w: Where = { file: null, goal: null, frames: null, seconds: null, about: [], ...where };
+  return { id: findingId(source, w.file, w.about, what), source, severity, where: w, what, fix, evidence: { measure, by } };
+}
+
+/** A finding's id: its source and a short hash of its file and what it is about (each entity's key, else its name), or
+ * of its words when it names nothing; never its frames, so a fault that moved is the same finding. The same id as
+ * raea-core-facts' `id_of` (64-bit FNV-1a over the same bytes, its low 24 bits). */
+export function findingId(source: string, file: string | null, about: About[], what: string): string {
+  const named = about.map((a) => a.key ?? a.name);
+  let h = 0xcbf29ce484222325n;
+  for (const b of new TextEncoder().encode(`${file ?? ""}\0${named.length ? named.join("\0") : what}`)) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn;
+  return `${source}#${(h & 0xffffffn).toString(16).padStart(6, "0")}`;
+}
+
+const severityOf = (w: unknown): Level => (w === "error" ? "error" : w === "warn" || w === "warning" ? "warn" : "note");
+
+/** A finding kept as JSON, read back, as raea-core-facts' `Finding::read` reads it: this shape, or the flat one raea
+ * wrote before it (`{check, level, about, frames, says, measure, fix, by}`; what it's about may be `part`, `into`, `on`
+ * or `file`), which a farm on an older raea still writes. `by` is what found it when the JSON doesn't say. Null for
+ * what isn't a finding, and for an older command's "ok". */
+export function readFinding(v: unknown, by = ""): Finding | null {
+  const o = (v ?? {}) as Record<string, any>;
+  if (typeof o.what === "string") {
+    const f = { ...o, where: { file: null, goal: null, frames: null, seconds: null, about: [], ...o.where }, fix: o.fix ?? null, evidence: { measure: null, ...o.evidence, by: o.evidence?.by || by } } as Finding;
+    return f.id ? f : { ...f, id: findingId(f.source, f.where.file, f.where.about, f.what) };
+  }
+  if (typeof o.level !== "string" || typeof o.says !== "string" || o.level === "ok") return null;
+  const about: About[] = [...(Array.isArray(o.about) ? o.about : []), ...["part", "into", "on", "file"].filter((k) => typeof o[k] === "string").map((k) => ({ name: o[k] }))];
+  const source = typeof o.check === "string" ? o.check : by;
+  const fix = typeof o.fix === "string" ? o.fix : o.fix && typeof o.fix === "object" ? (typeof o.fix.run === "string" ? o.fix.run : JSON.stringify(o.fix)) : null;
+  const frames = Array.isArray(o.frames) ? (o.frames as [number, number]) : null;
+  return finding(source, severityOf(o.level), o.says, typeof o.by === "string" ? o.by : by, { frames, about }, fix, o.measure ?? null);
 }
 
 /** An entity as a finding names it: its words, its part's or shot's name, its sound, its component; its layer key. */
@@ -306,13 +336,13 @@ function joined(fs: Finding[]): Finding[] {
   const out: Finding[] = [];
   const last = new Map<string, Finding>();
   for (const f of fs) {
-    const k = JSON.stringify([f.check, f.level, f.says, f.about, f.measure, f.fix, f.by]);
+    const k = JSON.stringify([f.source, f.severity, f.what, f.where.about, f.evidence, f.fix]);
     const prev = last.get(k);
-    const [a, b] = (f.frames ?? [0, 0]) as [number, number];
-    const pf = prev?.frames as [number, number] | undefined;
+    const [a, b] = f.where.frames ?? [0, 0];
+    const pf = prev?.where.frames;
     // a run's end is the frame after its last, so the next frame starts where it ends
     if (prev && pf && a <= pf[1]) {
-      prev.frames = [pf[0], Math.max(pf[1], b)] as Finding["frames"];
+      prev.where.frames = [pf[0], Math.max(pf[1], b)];
       continue;
     }
     out.push(f);

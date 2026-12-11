@@ -56,8 +56,8 @@ mod tests {
             json!({"from": "close", "to": "end", "stops": 0.1, "mired": 2.0, "jump": false, "drift": false, "says": "close to end"}),
         ];
         let fs = cut_findings(&cuts);
-        assert_eq!(fs.iter().map(|f| f.check.as_str()).collect::<Vec<_>>(), ["light-jump", "light-drift"]);
-        assert_eq!((fs[0].about[1].name.as_str(), fs[1].measure.as_ref().map(|m| (m.value, m.unit.as_str()))), ("close", Some((25.0, "mired"))));
+        assert_eq!(fs.iter().map(|f| f.source.as_str()).collect::<Vec<_>>(), ["light-jump", "light-drift"]);
+        assert_eq!((fs[0].r#where.about[1].name.as_str(), fs[1].evidence.measure.as_ref().map(|m| (m.value, m.unit.as_str()))), ("close", Some((25.0, "mired"))));
         assert!(report(&[], &cuts).ends_with("raea scene light: 0 errors, 2 warns, 0 notes"));
     }
 }

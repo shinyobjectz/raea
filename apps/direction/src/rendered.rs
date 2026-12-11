@@ -22,8 +22,8 @@ fn despite(args: &[String], env: Option<String>) -> Vec<(String, String)> {
 
 /// The last line and the exit, for `found` with `through` letting errors past.
 fn ending(found: &[Finding], through: &[(String, String)]) -> (String, i32) {
-    let excused = |f: &Finding| through.iter().any(|(c, _)| c == "all" || *c == f.check);
-    let errors = |past: bool| found.iter().filter(|f| f.level == Level::Error && excused(f) == past).count();
+    let excused = |f: &Finding| through.iter().any(|(c, _)| c == "all" || *c == f.source);
+    let errors = |past: bool| found.iter().filter(|f| f.severity == Level::Error && excused(f) == past).count();
     let mut line = format!("raea render: {}", finding::count(found));
     if errors(true) > 0 {
         let why: Vec<String> = through.iter().map(|(c, w)| format!("--despite {c} {w:?}")).collect();
@@ -110,10 +110,10 @@ mod tests {
             if f < 3 { text("Two words", [200.0, 900.0, 300.0, 80.0]) } else { json!({"text": "", "box": [0, 0, 0, 0]}) },
         ]})).collect();
         let found = text_found(&json!({"width": 1080, "height": 1920, "fps": 24, "frames": frames}));
-        let got: Vec<(&str, Level)> = found.iter().map(|f| (f.check.as_str(), f.level)).collect();
+        let got: Vec<(&str, Level)> = found.iter().map(|f| (f.source.as_str(), f.severity)).collect();
         assert_eq!(got, vec![("clipped", Level::Error), ("safe-area", Level::Warn)], "{found:?}");
-        assert!(found[1].says.contains("--platform"));
-        assert_eq!(found[0].frames, Some([0, 1]));
+        assert!(found[1].what.contains("--platform"));
+        assert_eq!(found[0].r#where.frames, Some([0, 1]));
     }
 
     #[test]

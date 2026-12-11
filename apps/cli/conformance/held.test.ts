@@ -6,7 +6,7 @@ import { held, openErrors } from "../src/held.ts";
 import { parseShow } from "../src/show.ts";
 
 const P = "/work/ads";
-const error = (check: string, says = `${check} says`) => ({ check, level: "error", says });
+const error = (check: string, says = `${check} says`) => ({ id: `${check}#000000`, source: check, severity: "error", where: { about: [] }, what: says, fix: null, evidence: { by: "raea render" } });
 
 /** A project at P whose record holds these entries, as engine/core/facts/src/record.rs writes them. */
 function records(entries: Record<string, unknown>[]) {
@@ -27,6 +27,9 @@ describe("SG15: a broken render isn't shown", () => {
     ]);
     const why = held([`${P}/out/film.mp4`], P, [], h);
     expect(why).toContain("film.mp4: type-small: 'Reviews' is 16 px tall");
+    // a record an older raea kept, its findings flat, is read the same
+    const old = records([{ at: 1, by: "raea render", out: "out/film.mp4", findings: [{ check: "type-small", level: "error", says: "16 px" }], despite: [] }]);
+    expect(openErrors([`${P}/out/film.mp4`], P, [], old)).toEqual(["film.mp4: type-small: 16 px"]);
     expect(why).toContain(`--despite type-small "why"`);
     expect(why).not.toContain("exposure");
   });

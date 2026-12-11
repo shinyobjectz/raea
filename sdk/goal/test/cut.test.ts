@@ -31,7 +31,7 @@ const GOOD = "So it draws the names for you it's free fun and easy to set up and
 const S1 = "out/cuts/a1_s1_16x9.mp4"
 const S2 = "out/cuts/a1_s2_16x9.mp4"
 
-const of = (r: Report, check: string, file?: string) => r.findings.filter((x) => x.check === check && (file === undefined || x.file === file))
+const of = (r: Report, check: string, file?: string) => r.findings.filter((x) => x.source === check && (file === undefined || x.where.file === file))
 const run = (d: string) => goalCheck({ cwd: d, at: "done" })
 
 test("words are normed as the brief compares them", () => {
@@ -40,13 +40,13 @@ test("words are normed as the brief compares them", () => {
 
 test("every rule quotes the brief", async () => {
   const d = project(contract())
-  expect(of(await run(d), "quotes")[0].says).toContain("no brief text")
+  expect(of(await run(d), "quotes")[0].what).toContain("no brief text")
   put(d, "media/brief.txt", BRIEF)
   expect(of(await run(d), "quotes")).toEqual([])
   // a rule the brief doesn't say, or says in other words, is held
   const d2 = project(contract({ open: [{ question: "Which code?", from: "the offer is PETS99" }] }))
   put(d2, "media/brief.txt", BRIEF)
-  expect(of(await run(d2), "quotes")[0].says).toContain("Which code?")
+  expect(of(await run(d2), "quotes")[0].what).toContain("Which code?")
 })
 
 test("the count and open items hold the job", async () => {
@@ -59,14 +59,14 @@ test("the count and open items hold the job", async () => {
   put(d2, "media/brief.txt", BRIEF)
   const r = await run(d2)
   expect(of(r, "count")).toHaveLength(1)
-  expect(of(r, "open")[0].says).toStartWith("unanswered")
+  expect(of(r, "open")[0].what).toStartWith("unanswered")
   const d3 = project(contract({ count, open: [{ ...asked, answer: "yes, the 2 we have", by: "Shane" }] }))
   put(d3, "media/brief.txt", BRIEF)
   const r3 = await run(d3)
   expect(of(r3, "open")).toEqual([])
   // answered, the count holds nothing, but it's said for raea cloud to show a person (the brief is gospel)
-  expect(of(r3, "count").map((x) => [x.level, x.says])).toEqual([["note", "2 of the brief's 10 cuts, as answered: yes, the 2 we have (Shane)"]])
-  expect(r3.passed || r3.findings.every((x) => x.level !== "error" || !["count", "open"].includes(x.check))).toBe(true)
+  expect(of(r3, "count").map((x) => [x.severity, x.what])).toEqual([["note", "2 of the brief's 10 cuts, as answered: yes, the 2 we have (Shane)"]])
+  expect(r3.passed || r3.findings.every((x) => x.severity !== "error" || !["count", "open"].includes(x.source))).toBe(true)
 })
 
 test("a delivered cut is held to its words and shape", async () => {
@@ -81,7 +81,7 @@ test("a delivered cut is held to its words and shape", async () => {
   // a banned phrase heard, the CTA cut, a phrase missing
   deliver(d, S2, "we did a white elephant swap last year and it was chaos so we tried something new")
   const r2 = await run(d)
-  expect(of(r2, "never", S2)[0].says).toContain('"white elephant" heard at 2.3 s')
+  expect(of(r2, "never", S2)[0].what).toContain('"white elephant" heard at 2.3 s')
   expect(of(r2, "say", S2)).toHaveLength(1)
   expect(of(r2, "cta", S2)).toHaveLength(1)
   expect(r2.passed).toBe(false)
@@ -111,7 +111,7 @@ test("the wrong shape is named", async () => {
   const d = project(contract({ cuts: [{ id: "a1_s1", formats: ["9:16"], seconds: [20, 30] }] }))
   put(d, "media/brief.txt", BRIEF)
   deliver(d, "out/cuts/a1_s1_9x16.mp4", GOOD)
-  const says = of(await run(d), "shape")[0].says
+  const says = of(await run(d), "shape")[0].what
   expect(says).toContain("320x180 isn't 9:16")
   expect(says).toContain("3.0 s isn't 20-30 s")
   put(d, "out/cuts/a1_s1_9x16.mp4", "not a video")

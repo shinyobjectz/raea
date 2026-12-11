@@ -44,7 +44,7 @@ pub(crate) fn cli(args: &[String]) -> Result<String, String> {
     let (first, last) = (nums[0], nums[nums.len() - 1]);
     let mut fs = raea_sys_faults::stage::check(&items, &nums, w, h, fps, "raea scene stage");
     // and each part held to its planned detail (its own `lod`, or its name's on the plan above it: MK21), as a render does
-    fs.extend(raea_sys_faults::lod_plan::lods(&items, &nums, w, h, fps, "raea scene stage", raea_sys_faults::lod_plan::plan::lods(&dir)).1.into_iter().filter(|f| f.check == "lod-closer"));
+    fs.extend(raea_sys_faults::lod_plan::lods(&items, &nums, w, h, fps, "raea scene stage", raea_sys_faults::lod_plan::plan::lods(&dir)).1.into_iter().filter(|f| f.source == "lod-closer"));
     fs = raea_core_facts::finding::ranked(fs);
     // the camera held off every solid part, when asked: the number after the flag, else a carried camera's 0.45 m
     if let Some(v) = flag(args, "--clearance") {
@@ -53,9 +53,9 @@ pub(crate) fn cli(args: &[String]) -> Result<String, String> {
         c.append(&mut fs);
         fs = c;
     }
-    for f in fs.iter_mut().filter(|f| f.check == "frame-empty" && f.level == Level::Error) {
-        f.level = Level::Warn;
-        f.says.push_str(" (no page is laid out here: if its words or pictures fill these frames, a render passes them)");
+    for f in fs.iter_mut().filter(|f| f.source == "frame-empty" && f.severity == Level::Error) {
+        f.severity = Level::Warn;
+        f.what.push_str(" (no page is laid out here: if its words or pictures fill these frames, a render passes them)");
     }
     let text = if args.iter().any(|a| a == "--json") {
         serde_json::to_string_pretty(&json!({"frames": [first, last], "findings": fs})).unwrap_or_default()
@@ -63,7 +63,7 @@ pub(crate) fn cli(args: &[String]) -> Result<String, String> {
         let note = "the page's checks (its words over parts, a Label's subject) run in raea render";
         fs.iter().map(raea_core_facts::Finding::line).chain([format!("frames {first} to {last}: {} ({note})", finding::count(&fs))]).collect::<Vec<_>>().join("\n")
     };
-    if fs.iter().any(|f| f.level == Level::Error) {
+    if fs.iter().any(|f| f.severity == Level::Error) {
         println!("{text}");
         std::process::exit(1);
     }

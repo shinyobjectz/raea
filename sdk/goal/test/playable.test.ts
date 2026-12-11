@@ -20,7 +20,7 @@ test("a game with one orientation, a page over the cap and a stale export are ea
   const d = project(goal({ game: "runner.tsx", networks: ["applovin"] }))
   put(d, "out/playable/runner.playable.json", manifest([comp("portrait", 1080, 1920)], [{ network: "applovin", bytes: 6 * 1024 * 1024 }, { network: "preview", bytes: 1000 }]))
   touch(put(d, "runner.tsx", "export {}"), 60)
-  const said = (await goalCheck({ cwd: d, at: "done" })).findings.filter((x) => x.check === "playable").map((x) => x.says)
+  const said = (await goalCheck({ cwd: d, at: "done" })).findings.filter((x) => x.source === "playable").map((x) => x.what)
   expect(said.some((s) => s.includes("no landscape composition"))).toBe(true)
   expect(said.some((s) => s.includes("over the 5120 KB cap"))).toBe(true)
   expect(said.some((s) => s.includes("changed after its last export"))).toBe(true)
@@ -31,13 +31,13 @@ test("an export in both orientations under the cap passes", async () => {
   touch(put(d, "runner.tsx", "export {}"), -60)
   put(d, "out/playable/runner.playable.json", manifest([comp("portrait", 1080, 1920), comp("landscape", 1920, 1080)], [{ network: "applovin", bytes: 1000 }, { network: "preview", bytes: 1000 }]))
   const f = (await goalCheck({ cwd: d, at: "done" })).findings
-  expect(f.filter((x) => x.check === "playable")).toEqual([])
+  expect(f.filter((x) => x.source === "playable")).toEqual([])
   // the pages themselves still have to be there
-  expect(f.filter((x) => x.check === "deliverables").map((x) => x.says)).toContain("missing: out/playable/runner-applovin.html")
+  expect(f.filter((x) => x.source === "deliverables").map((x) => x.what)).toContain("missing: out/playable/runner-applovin.html")
 })
 
 test("no export yet says how to make one", async () => {
   const d = project(goal({ game: "runner.tsx", orientation: "portrait" }))
-  const said = (await goalCheck({ cwd: d, at: "done" })).findings.filter((x) => x.check === "playable").map((x) => x.says)
+  const said = (await goalCheck({ cwd: d, at: "done" })).findings.filter((x) => x.source === "playable").map((x) => x.what)
   expect(said[0]).toContain("raea playable runner.tsx -o out/playable --orientation portrait")
 })

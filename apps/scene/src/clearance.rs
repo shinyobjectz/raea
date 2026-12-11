@@ -215,12 +215,12 @@ mod tests {
         let f = clearance(&all, &frames, 640, 360, 30.0, DEFAULT, "t");
         // the desk's face is at z 0.4: frames 3 and 4 come within 0.3 and 0.1 m; one run, its nearest said
         assert_eq!(f.len(), 1, "{f:?}");
-        assert!(f[0].says.contains("0.10 m from `desk` over frames 3-4"), "{}", f[0].says);
-        assert_eq!(f[0].level, Level::Error);
+        assert!(f[0].what.contains("0.10 m from `desk` over frames 3-4"), "{}", f[0].what);
+        assert_eq!(f[0].severity, Level::Error);
         // a rig's camera may come closer
         assert!(clearance(&all, &frames, 640, 360, 30.0, 0.05, "t").is_empty());
         // inside it, said so
         let inside = vec![vec![cam([0.0, 0.3, 0.0], [0.0, 0.3, -1.0]), desk.clone()]];
-        assert!(clearance(&inside, &[0], 640, 360, 30.0, DEFAULT, "t")[0].says.contains("inside `desk`"));
+        assert!(clearance(&inside, &[0], 640, 360, 30.0, DEFAULT, "t")[0].what.contains("inside `desk`"));
     }
 }

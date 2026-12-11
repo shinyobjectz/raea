@@ -118,8 +118,8 @@ impl Staging {
 fn merged(fs: Vec<Finding>) -> Vec<Finding> {
     let (mut out, mut more): (Vec<Finding>, Vec<Vec<String>>) = (Vec::new(), Vec::new());
     for f in fs {
-        match out.iter().position(|o| o.check == f.check && o.level == f.level && o.frames == f.frames) {
-            Some(i) => more[i].push(f.says.split('\'').nth(1).unwrap_or(&f.check).to_string()),
+        match out.iter().position(|o| o.source == f.source && o.severity == f.severity && o.r#where.frames == f.r#where.frames) {
+            Some(i) => more[i].push(f.what.split('\'').nth(1).unwrap_or(&f.source).to_string()),
             None => {
                 out.push(f);
                 more.push(Vec::new());
@@ -128,7 +128,7 @@ fn merged(fs: Vec<Finding>) -> Vec<Finding> {
     }
     for (f, m) in out.iter_mut().zip(more).filter(|(_, m)| !m.is_empty()) {
         let named: Vec<String> = m.iter().take(4).map(|n| format!("'{n}'")).collect();
-        f.says = format!("{}; and {} more the same: {}{}", f.says, m.len(), named.join(", "), if m.len() > 4 { ", …" } else { "" });
+        f.what = format!("{}; and {} more the same: {}{}", f.what, m.len(), named.join(", "), if m.len() > 4 { ", …" } else { "" });
     }
     out
 }

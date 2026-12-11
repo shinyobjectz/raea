@@ -108,7 +108,7 @@ impl Exposure {
 /// What a render's pictures were found to be (of_pngs's `found`) as its Findings (docs/direction.feature DR3), said
 /// with the rest of the render's, so its count and its manifest have them.
 pub fn said(v: &Value) -> Vec<raea_core_facts::Finding> {
-    let fs: Vec<raea_core_facts::Finding> = v["found"].as_array().into_iter().flatten().filter_map(|f| raea_core_facts::Finding::of_value(f, "raea render")).collect();
+    let fs: Vec<raea_core_facts::Finding> = v["found"].as_array().into_iter().flatten().filter_map(|f| raea_core_facts::Finding::read(f, "raea render")).collect();
     raea_core_facts::finding::said(&fs);
     fs
 }

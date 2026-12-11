@@ -32,9 +32,9 @@ fn a_text_on_too_briefly_is_found_once_over_its_frames() {
     });
     let got = text(&rule("text-hold", 2.0), &w);
     assert_eq!(got.len(), 1, "{got:?}");
-    assert_eq!((got[0].frames, got[0].about[0].name.as_str()), (Some([10, 25]), "GO"));
-    assert!(got[0].says.starts_with("\"GO\" is on for 0.5 s, under 2.0 s"), "{}", got[0].says);
-    assert_eq!(got[0].measure.as_ref().map(|m| (m.value, m.limit)), Some((0.5, Some(2.0))));
+    assert_eq!((got[0].r#where.frames, got[0].r#where.about[0].name.as_str()), (Some([10, 25]), "GO"));
+    assert!(got[0].what.starts_with("\"GO\" is on for 0.5 s, under 2.0 s"), "{}", got[0].what);
+    assert_eq!(got[0].evidence.measure.as_ref().map(|m| (m.value, m.limit)), Some((0.5, Some(2.0))));
 }
 
 #[test]
@@ -43,8 +43,8 @@ fn placement_and_margin_name_the_worst_frame_of_a_run() {
     let w = piece(31, |f| vec![("SALE", [0.2, 0.6, 0.8, 0.70 + 0.005 * f as f64])]);
     let above = text(&rule("text-above", 80.0), &w);
     assert_eq!(above.len(), 1);
-    assert_eq!(above[0].frames, Some([21, 31]), "past 80% from frame 21: {above:?}");
-    assert!(above[0].says.contains("reaches 85% down the frame, below 80%"), "{}", above[0].says);
+    assert_eq!(above[0].r#where.frames, Some([21, 31]), "past 80% from frame 21: {above:?}");
+    assert!(above[0].what.contains("reaches 85% down the frame, below 80%"), "{}", above[0].what);
     assert!(text(&rule("text-below", 50.0), &w).is_empty(), "it starts at 60%, below 50%");
     // 0.2 of 1080 is 216 px from the left and right; the bottom is 0.15 of 1920 = 288 px at its lowest
     assert!(text(&rule("text-margin", 200.0), &w).is_empty());
@@ -55,8 +55,8 @@ fn placement_and_margin_name_the_worst_frame_of_a_run() {
 fn a_rule_with_no_value_says_so() {
     let r = Rule { level: Some(Level::Warn), ..Rule::named("text-hold", "", Map::new(), Level::Error, "taste taste.ts") };
     let got = text(&r, &piece(3, |_| vec![]));
-    assert_eq!((got.len(), got[0].level), (1, Level::Warn));
-    assert!(got[0].says.contains("needs a value"));
+    assert_eq!((got.len(), got[0].severity), (1, Level::Warn));
+    assert!(got[0].what.contains("needs a value"));
 }
 
 #[test]

@@ -5,18 +5,22 @@ import { spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { check, found } from "raea/check"
+import { check, type Finding, finding, found, readFinding } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { decode, freshBeside, RAEA, SCENE_EXT, stem } from "../media.ts"
 import { bookkeeping } from "./naming.ts"
 
-export type Measured = { level: "error" | "warn" | "note"; says: string; fix?: string | null; frames?: [number, number] | null; check?: string }
+/** a floor report's findings, read: raea's, or a farm's on an older raea that writes the flat shape (readFinding reads
+ *  both until the farm's raea writes this one) */
+const readAll = (xs: unknown): Finding[] => (Array.isArray(xs) ? xs : []).map((x) => readFinding(x)).filter((x): x is Finding => !!x)
+/** what raea floor said when it refused to measure, as a note */
+const refused = (file: string, said: string) => [finding("floor", "note", `raea floor couldn't measure ${path.basename(file)}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}`, "raea floor")]
 
 /** set in the raea a measure runs: a measure inside it never falls back to `raea check`, which would measure again */
 const MEASURING = "RAEA_FLOOR_MEASURING"
 
 /** raea's measure of a file, its findings as it wrote them (-o) */
-export function measure(args: string[], cwd: string, spawn: typeof spawnSync = spawnSync): Measured[] {
+export function measure(args: string[], cwd: string, spawn: typeof spawnSync = spawnSync): Finding[] {
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-"))
   try {
     const out = path.join(dir, "check.json")
@@ -27,10 +31,10 @@ export function measure(args: string[], cwd: string, spawn: typeof spawnSync = s
     // `raea check` until its container's time ran out (28-80 s of a 40-88 s run; on a box, until it was killed)
     let r = run("floor")
     const said = String(r.stderr || r.stdout || "").trim()
-    if (!existsSync(out) && /\bREFUSED\b/.test(said)) return [{ level: "note", says: `raea floor couldn't measure ${path.basename(args[0])}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}` }]
+    if (!existsSync(out) && /\bREFUSED\b/.test(said)) return refused(args[0], said)
     if (!existsSync(out) && !process.env[MEASURING]) r = run("check")
     if (!existsSync(out)) throw new Error(`raea floor ${args[0]} wrote no report: ${String(r.stderr || r.stdout).trim().slice(-200)}`)
-    return (JSON.parse(readFileSync(out, "utf8")).findings ?? []) as Measured[]
+    return readAll(JSON.parse(readFileSync(out, "utf8")).findings)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -49,22 +53,18 @@ const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
  *  error is the video's own (blotching, clipped text), and stands until the video or its manifest changes. 12-08: the
  *  farm measures each cut's floor as its render ends, and 3 of round 77's 10 cuts held a blotching error, so measuring
  *  every error again had their box measure all over (44 s a cut). */
-export function floorOf(abs: string, manifest: string | undefined, cwd: string, by: (args: string[], cwd: string) => Measured[] = measure): Measured[] {
-  const kept = `${stem(abs)}.${FLOOR_EXT}`
-  try {
-    const k = JSON.parse(readFileSync(kept, "utf8")) as { raea: string; findings: Measured[] }
-    const fresh = when(kept) >= when(abs) && (!manifest || when(kept) >= when(manifest))
-    if (fresh && k.raea === raeaVersion() && !k.findings.some(remeasured)) return k.findings
-  } catch {}
+export function floorOf(abs: string, manifest: string | undefined, cwd: string, by: (args: string[], cwd: string) => Finding[] = measure): Finding[] {
+  const k = keptFloor(abs, manifest)
+  if (k) return k
   const findings = by([abs, ...(manifest ? ["--manifest", manifest] : [])], cwd)
   try {
-    writeFileSync(kept, `${JSON.stringify({ raea: raeaVersion(), findings })}\n`)
+    writeFileSync(`${stem(abs)}.${FLOOR_EXT}`, `${JSON.stringify({ raea: raeaVersion(), findings })}\n`)
   } catch {}
   return findings
 }
 
 /** a kept error that may have been put right without the video changing: the brand kit's, or one that doesn't say */
-const remeasured = (x: Measured) => x.level === "error" && (x.check ?? "brand") === "brand"
+const remeasured = (x: Finding) => x.severity === "error" && (x.source || "brand") === "brand"
 
 /** a floor measure started in the background (floorAhead): its folder holds check.json, its log, and `done` when over */
 const ahead = new Map<string, string>()
@@ -142,7 +142,7 @@ function sweepAhead(): void {
 
 /** floorOf, reading a measure floorAhead started when there is one: waited for (up to 10 minutes), then its report, or
  *  a refusal as a note; anything else is measured here, as floorOf would */
-export function floorAheadOr(abs: string, manifest: string | undefined, cwd: string): Measured[] {
+export function floorAheadOr(abs: string, manifest: string | undefined, cwd: string): Finding[] {
   const key = aheadKey(abs, manifest)
   const dir = ahead.get(key)
   if (!dir) return floorOf(abs, manifest, cwd)
@@ -150,11 +150,11 @@ export function floorAheadOr(abs: string, manifest: string | undefined, cwd: str
   try {
     for (let i = 0; i < 2400 && !existsSync(path.join(dir, "done")); i++) spawnSync("sleep", ["0.25"])
     const out = path.join(dir, "check.json")
-    let findings: Measured[] | null = null
-    if (existsSync(out)) findings = (JSON.parse(readFileSync(out, "utf8")).findings ?? []) as Measured[]
+    let findings: Finding[] | null = null
+    if (existsSync(out)) findings = readAll(JSON.parse(readFileSync(out, "utf8")).findings)
     else {
       const said = existsSync(path.join(dir, "log")) ? readFileSync(path.join(dir, "log"), "utf8").trim() : ""
-      if (/\bREFUSED\b/.test(said)) findings = [{ level: "note", says: `raea floor couldn't measure ${path.basename(abs)}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}` }]
+      if (/\bREFUSED\b/.test(said)) findings = refused(abs, said)
     }
     if (!findings) return floorOf(abs, manifest, cwd)
     try {
@@ -166,19 +166,20 @@ export function floorAheadOr(abs: string, manifest: string | undefined, cwd: str
   }
 }
 
-/** whether floorOf would use the kept report for this video as it stands */
-function keptFloor(abs: string, manifest: string | undefined): boolean {
+/** the kept report's findings for this video, when floorOf would use them as it stands */
+function keptFloor(abs: string, manifest: string | undefined): Finding[] | null {
   try {
     const kept = `${stem(abs)}.${FLOOR_EXT}`
-    const k = JSON.parse(readFileSync(kept, "utf8")) as { raea: string; findings: Measured[] }
+    const k = JSON.parse(readFileSync(kept, "utf8")) as { raea: string; findings: unknown }
     const fresh = when(kept) >= when(abs) && (!manifest || when(kept) >= when(manifest))
-    return fresh && k.raea === raeaVersion() && !k.findings.some(remeasured)
+    const findings = readAll(k.findings)
+    return fresh && k.raea === raeaVersion() && !findings.some(remeasured) ? findings : null
   } catch {
-    return false
+    return null
   }
 }
 
-const say = (x: Measured) => found({ level: x.level, says: x.says, fix: x.fix ?? undefined, frames: x.frames ?? undefined })
+const say = (x: Finding) => found({ level: x.severity, says: x.what, fix: x.fix ?? undefined, frames: x.where.frames ?? undefined })
 
 /** what the floor reports that isn't a fault in the delivery (12-04, round 26: 48 of client E's 85 floor lines were
  *  "3 words need 1.0 s to read" on captions, which follow speech at its own pace, and 4 a brand kit's provenance): a
@@ -194,10 +195,10 @@ const RIGHT = /in the app's UI zone at the right \(keep [0-9]+ px clear\): its (
 /** a raea from before the rail (12-05) held the right zone the whole height: text in it above the buttons isn't a fault
  *  (client B's centred end card at 35% down was an error). Where more texts like it were found it's a warning, since
  *  one of those may reach the buttons */
-function aboveRail(x: Measured): Measured | null {
-  const m = RIGHT.exec(x.says)
+function aboveRail(x: Finding): Finding | null {
+  const m = RIGHT.exec(x.what)
   if (!m || +m[1] + +m[2] > RAIL * +m[3]) return x
-  return / more like it/.test(x.says) ? { ...x, level: x.level === "error" ? "warn" : x.level } : null
+  return / more like it/.test(x.what) ? { ...x, severity: x.severity === "error" ? "warn" : x.severity } : null
 }
 /** where a cut's brand kit came from is a note for the person, never an error in the cut (12-05, run 39: all four of Body
  *  Shop's cuts held one for a thin fetch of its site; raea from before then calls it P1) */
@@ -222,15 +223,15 @@ export const wholeFrame = (says: string) => {
   return !!m && m[1] === m[3] && m[2] === m[4]
 }
 
-export const faultsOf = (xs: Measured[]) =>
+/** an error the floor measured that is no fault in the delivery, as a warning */
+const warned = (x: Finding, lesser: boolean): Finding => (x.severity === "error" && lesser ? { ...x, severity: "warn" } : x)
+export const faultsOf = (xs: Finding[]) =>
   xs
-    .filter((x) => !NOT_A_FAULT.some((r) => r.test(x.says)))
-    .filter((x) => !unheardStop(x.says))
-    .map((x) => (x.level === "error" && wholeFrame(x.says) ? { ...x, level: "warn" as const } : x))
-    .map((x) => (x.level === "error" && PROVENANCE.test(x.says) ? { ...x, level: "warn" as const } : x))
-    .map((x) => (x.level === "error" && UNTOLD.test(x.says) ? { ...x, level: "warn" as const } : x))
+    .filter((x) => !NOT_A_FAULT.some((r) => r.test(x.what)))
+    .filter((x) => !unheardStop(x.what))
+    .map((x) => warned(x, wholeFrame(x.what) || PROVENANCE.test(x.what) || UNTOLD.test(x.what)))
     .map(aboveRail)
-    .filter((x): x is Measured => !!x)
+    .filter((x): x is Finding => !!x)
 
 /** the stretches (s) a video's picture is black (media.ts decode): with the scene reader's stills from the same decode
  *  when the scene will be read (a farm to read it, and no reading beside the video newer than it), else alone */
@@ -247,14 +248,15 @@ const shows = (f: Shown | undefined) => !!f && [...(f.videos ?? []), ...(f.text 
 /** black stretches where the manifest says most frames show something: drawing the renderer dropped, not a cut to black
  *  (12-07, raea-farm-m: lavapipe without 16-bit floats compiled no page shader, and a client D cut was black from 22 s to
  *  30.5 s, read only as "nothing changes for 10.5 s") */
-export function dropped(stretches: [number, number][], manifest: { fps?: number; frames?: ({ frame: number } & Shown)[] } | undefined): Measured[] {
+export function dropped(stretches: [number, number][], manifest: { fps?: number; frames?: ({ frame: number } & Shown)[] } | undefined): Finding[] {
   const fps = manifest?.fps || 30
   const at = new Map((manifest?.frames ?? []).map((f) => [f.frame, f]))
-  const out: Measured[] = []
+  const out: Finding[] = []
   for (const [a, b] of stretches) {
     const frames = Array.from({ length: Math.max(1, Math.round((b - a) * fps)) }, (_, i) => Math.round(a * fps) + i)
     if (frames.filter((n) => shows(at.get(n))).length * 2 < frames.length) continue
-    out.push({ level: "error", frames: [frames[0], frames[frames.length - 1]], says: `the picture is black from ${a.toFixed(2)} s to ${b.toFixed(2)} s, where the edit shows its clips and text: the renderer dropped their drawing`, fix: "render it again; if it comes back black, say so (it's raea's fault, not the edit's)" })
+    const what = `the picture is black from ${a.toFixed(2)} s to ${b.toFixed(2)} s, where the edit shows its clips and text: the renderer dropped their drawing`
+    out.push(finding("floor", "error", what, "", { frames: [frames[0], frames[frames.length - 1]] }, "render it again; if it comes back black, say so (it's raea's fault, not the edit's)"))
   }
   return out
 }

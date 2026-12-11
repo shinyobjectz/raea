@@ -29,7 +29,7 @@ pub(crate) fn cli(args: &[String]) -> Result<String, String> {
         let sum = format!("frames {first} to {last}: {} parts, {none} with no plan; {}", seen.len(), finding::count(&fs));
         table(&seen).into_iter().chain(fs.iter().map(Finding::line)).chain(missing).chain([levels.to_string(), sum]).collect::<Vec<_>>().join("\n")
     };
-    if fs.iter().any(|f| f.level == Level::Error) {
+    if fs.iter().any(|f| f.severity == Level::Error) {
         println!("{text}");
         std::process::exit(1);
     }

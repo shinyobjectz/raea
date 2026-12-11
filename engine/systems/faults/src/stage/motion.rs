@@ -102,7 +102,7 @@ pub(crate) fn camera(st: &Stage) -> Vec<Finding> {
                         let level = if r >= LURCH { Level::Error } else { Level::Warn };
                         let says = if p.min(q) < 1e-4 { format!("the camera's {what} {} at {} with no ease", if q > p { "starts at full speed" } else { "stops dead" }, st.at(k)) } else { format!("the camera's {what} {} {r:.1}x in one frame at {}", if q > p { "jumps faster" } else { "brakes" }, st.at(k)) };
                         let mut f = st.finding("camera-lurch", level, k - 1, k, says).fix("move the camera on one smooth path through its keys (raea/camera's cameraPath, and path.check() for keys that still brake), easing only where it starts and stops");
-                        f.measure = Some(raea_core_facts::finding::Measure { name: "speed change".into(), value: r.min(99.0) as f64, unit: "x".into(), limit: Some(LURCH as f64) });
+                        f.evidence.measure = Some(raea_core_facts::finding::Measure { name: "speed change".into(), value: r.min(99.0) as f64, unit: "x".into(), limit: Some(LURCH as f64) });
                         out.push(f);
                         said.push(k);
                         i += 3;
@@ -140,7 +140,7 @@ fn ramps(st: &Stage, a: usize, what: &str, s: &[f32], moving: f32, said: &[usize
                 let how = if m1 > m0 { "speeds up" } else { "slows" };
                 let says = format!("the camera's {what} {how} {r:.1}x within half a second at {}, mid-move", st.at(k));
                 let mut f = st.finding("camera-lurch", Level::Warn, k - half, k + half - 1, says).fix("ease the speed change over a second or more, or hold one speed through the move (raea/camera's cameraPath)");
-                f.measure = Some(raea_core_facts::finding::Measure { name: "speed change over half a second".into(), value: r.min(99.0) as f64, unit: "x".into(), limit: Some(LURCH as f64) });
+                f.evidence.measure = Some(raea_core_facts::finding::Measure { name: "speed change over half a second".into(), value: r.min(99.0) as f64, unit: "x".into(), limit: Some(LURCH as f64) });
                 out.push(f);
                 t += 2 * half;
                 continue;
@@ -319,7 +319,7 @@ mod tests {
         // two linear legs, the second three times as fast, joined with no ease: a 3x lurch
         let kinked: Vec<Vec<Item>> = (0..60).map(|i| { let z = if i < 30 { 10.0 - 0.02 * i as f32 } else { 9.4 - 0.06 * (i - 30) as f32 }; vec![cam([0.0, 0.0, z], [0.0, 0.0, -100.0])] }).collect();
         let f = run(kinked);
-        assert!(f.iter().any(|f| f.check == "camera-lurch" && f.level == Level::Error), "{f:?}");
+        assert!(f.iter().any(|f| f.source == "camera-lurch" && f.severity == Level::Error), "{f:?}");
     }
 
     #[test]
@@ -335,18 +335,18 @@ mod tests {
         };
         let mut z = 20.0;
         let ramp: Vec<Vec<Item>> = (0..120).map(|i| { z -= speed(i); vec![cam([0.0, 0.0, z], [0.0, 0.0, -100.0])] }).collect();
-        let f: Vec<Finding> = run(ramp).into_iter().filter(|f| f.check == "camera-lurch").collect();
+        let f: Vec<Finding> = run(ramp).into_iter().filter(|f| f.source == "camera-lurch").collect();
         assert_eq!(f.len(), 1, "{f:?}");
-        assert!(f[0].level == Level::Warn && f[0].says.contains("speeds up"), "{}", f[0].says);
+        assert!(f[0].severity == Level::Warn && f[0].what.contains("speeds up"), "{}", f[0].what);
     }
 
     #[test]
     fn a_cut_is_not_a_lurch_and_in_then_out_is_a_reversal() {
         let cut: Vec<Vec<Item>> = (0..60).map(|i| if i < 30 { vec![cam([0.0, 0.0, 10.0 - 0.01 * i as f32], [0.0; 3])] } else { vec![cam([5.0, 2.0, 3.0 - 0.01 * (i - 30) as f32], [5.0, 2.0, -10.0])] }).collect();
-        assert_eq!(run(cut).iter().filter(|f| f.check.starts_with("camera")).count(), 0);
+        assert_eq!(run(cut).iter().filter(|f| f.source.starts_with("camera")).count(), 0);
         // in 0.5 m over 15 frames, out 0.5 m over the next 15
         let back: Vec<Vec<Item>> = (0..40).map(|i| { let t = i.min(30) as f32; let z = if t <= 15.0 { 10.0 - 0.5 * eased(t / 15.0) } else { 9.5 + 0.5 * eased((t - 15.0) / 15.0) }; vec![cam([0.0, 0.0, z], [0.0, 0.0, -100.0])] }).collect();
-        assert!(run(back).iter().any(|f| f.check == "camera-reverse"));
+        assert!(run(back).iter().any(|f| f.source == "camera-reverse"));
     }
 
     #[test]
@@ -354,9 +354,9 @@ mod tests {
         let dot = |s: f32| item("mesh", json!({"name": "dot"}), Mat4::from_scale(Vec3::splat(s)));
         let shaped = |s: f32| { let mut d = dot(s); d.shape = Some("sphere(0.1)".into()); d };
         let snap: Vec<Vec<Item>> = (0..20).map(|i| vec![cam([0.0, 0.0, 5.0], [0.0; 3]), shaped(if i < 10 { 1.0 } else { 1.6 })]).collect();
-        assert!(run(snap).iter().any(|f| f.check == "part-snap"), "a 60% jump in one frame");
+        assert!(run(snap).iter().any(|f| f.source == "part-snap"), "a 60% jump in one frame");
         let grow: Vec<Vec<Item>> = (0..20).map(|i| vec![cam([0.0, 0.0, 5.0], [0.0; 3]), shaped(1.0 + 0.05 * i as f32)]).collect();
-        assert!(!run(grow).iter().any(|f| f.check == "part-snap"));
+        assert!(!run(grow).iter().any(|f| f.source == "part-snap"));
     }
 
     #[test]
@@ -364,21 +364,21 @@ mod tests {
         let shaped = |name: &str, s: f32, x: f32| { let mut d = item("mesh", json!({"name": name}), Mat4::from_scale_rotation_translation(Vec3::splat(s), Default::default(), Vec3::new(x, 0.0, 0.0))); d.shape = Some("sphere(0.1)".into()); d };
         // absent, then in at 0.7 and up to full size: no steady frames before it
         let pop: Vec<Vec<Item>> = (0..20).map(|i| { let mut v = vec![cam([0.0, 0.0, 5.0], [0.0; 3])]; if i >= 10 { v.push(shaped("dot", if i == 10 { 0.7 } else { 1.0 }, 0.0)); } v }).collect();
-        assert!(!run(pop).iter().any(|f| f.check == "part-snap"));
+        assert!(!run(pop).iter().any(|f| f.source == "part-snap"));
         // two items named alike, far apart: not one part jumping between them
         let twins: Vec<Vec<Item>> = (0..20).map(|_| vec![cam([0.0, 0.0, 5.0], [0.0; 3]), shaped("tile", 1.0, -1.5), shaped("tile", 1.6, 1.5)]).collect();
-        assert!(!run(twins).iter().any(|f| f.check == "part-snap"));
+        assert!(!run(twins).iter().any(|f| f.source == "part-snap"));
         // its shape (or words) changed: spawned again as new content (SG1), not a snap
         let regrown: Vec<Vec<Item>> = (0..20).map(|i| { let mut d = shaped("count", 1.0, 0.0); d.shape = Some(if i < 10 { "sphere(0.1)" } else { "sphere(0.16)" }.into()); vec![cam([0.0, 0.0, 5.0], [0.0; 3]), d] }).collect();
-        assert!(!run(regrown).iter().any(|f| f.check == "part-snap"));
+        assert!(!run(regrown).iter().any(|f| f.source == "part-snap"));
         // out 2 m over 3 s, then in 2 m over 3 s: two moves, not a reversal
         let long: Vec<Vec<Item>> = (0..180).map(|i| { let t = i as f32 / 90.0; let z = if t <= 1.0 { 8.0 + 2.0 * eased(t) } else { 10.0 - 2.0 * eased(t - 1.0) }; vec![cam([0.0, 0.0, z], [0.0, 0.0, -100.0])] }).collect();
-        assert!(!run(long).iter().any(|f| f.check == "camera-reverse"));
+        assert!(!run(long).iter().any(|f| f.source == "camera-reverse"));
     }
 
     #[test]
     fn a_growing_chain_of_parts_is_a_line_made_of_parts() {
         let chain: Vec<Vec<Item>> = (0..20).map(|i| { let mut v = vec![cam([0.0, 0.0, 5.0], [0.0; 3])]; v.extend((0..=i).map(|j| item("mesh", json!({"name": format!("curve-{j}")}), Mat4::IDENTITY))); v }).collect();
-        assert!(run(chain).iter().any(|f| f.check == "line-of-parts"));
+        assert!(run(chain).iter().any(|f| f.source == "line-of-parts"));
     }
 }

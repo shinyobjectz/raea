@@ -247,8 +247,8 @@ mod tests {
         assert_eq!((seen[0].planned, seen[0].level(), seen[0].closer), (Some(4), Some(0), 3), "{seen:?}");
         assert_eq!(seen[0].finest.map(|f| f.0), Some(3));
         let f = &found[0];
-        assert_eq!((f.check.as_str(), f.level, f.frames), ("lod-closer", Level::Error, Some([1, 4])), "{f:?}");
-        assert!(f.says.starts_with("'crate' is planned at LOD 4 (far, under 2% of the frame) and is seen at LOD 0 (hero") && f.says.contains("at frame 3, closer than planned on 3 frames (0.1 s)"), "{}", f.says);
+        assert_eq!((f.source.as_str(), f.severity, f.r#where.frames), ("lod-closer", Level::Error, Some([1, 4])), "{f:?}");
+        assert!(f.what.starts_with("'crate' is planned at LOD 4 (far, under 2% of the frame) and is seen at LOD 0 (hero") && f.what.contains("at frame 3, closer than planned on 3 frames (0.1 s)"), "{}", f.what);
         assert!(f.fix.as_deref().unwrap().contains("lod={0}"), "{:?}", f.fix);
     }
 
@@ -257,8 +257,8 @@ mod tests {
         // a 1 m cube 5 m off a 50 degree lens is about 23% of the frame's height: level 1
         let scene = |lod: u8| vec![vec![cam([0.0, 0.0, 5.5], [0.0, 0.0, 0.0]), cube(json!({"name": "crate", "lod": lod}), [0.0, 0.0, 0.0])]];
         assert!(run(scene(1), &[]).1.is_empty() && run(scene(0), &[]).1.is_empty());
-        assert_eq!(run(scene(2), &[]).1[0].level, Level::Warn);
-        assert_eq!(run(scene(3), &[]).1[0].level, Level::Error);
+        assert_eq!(run(scene(2), &[]).1[0].severity, Level::Warn);
+        assert_eq!(run(scene(3), &[]).1[0].severity, Level::Error);
     }
 
     #[test]
@@ -299,6 +299,6 @@ mod tests {
         let mut hall = cube(json!({"name": "hall", "lod": 3}), [0.0, 0.0, 0.0]);
         hall.world = Mat4::from_scale(Vec3::new(30.0, 4.0, 30.0));
         let (seen, found) = run(vec![vec![cam([0.0, 0.0, 3.0], [0.0, 0.0, 0.0]), hall]], &[]);
-        assert_eq!((seen[0].level(), found[0].level), (Some(0), Level::Error));
+        assert_eq!((seen[0].level(), found[0].severity), (Some(0), Level::Error));
     }
 }

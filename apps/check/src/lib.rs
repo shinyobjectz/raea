@@ -199,7 +199,7 @@ fn report(video: &str, issues: Vec<Issue>, more: Vec<Finding>, passed: Vec<Strin
     if let Some(e) = cause::earlier(std::path::Path::new(video)) {
         cause::carried(&mut found, &e, fps);
     }
-    let bad = found.iter().any(|f| f.level == Level::Error);
+    let bad = found.iter().any(|f| f.severity == Level::Error);
     if let Some(out) = out {
         let j = json!({"file": video, "fps": fps, "findings": found, "passed": passed});
         std::fs::write(out, serde_json::to_string_pretty(&j).unwrap()).map_err(|e| format!("{out}: {e}"))?;

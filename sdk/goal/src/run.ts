@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { type Check, type Finding, type Moment, MOMENTS, runOnce, type Threw } from "raea/check"
+import { type Check, type Finding, findingId, type Moment, MOMENTS, runOnce, type Threw } from "raea/check"
 import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, unknownPacks } from "./contract.ts"
 import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
 import * as media from "./media.ts"
@@ -42,14 +42,14 @@ const ALWAYS: Check[] = []
 /** the moments a deliverable's own check, run once after its render, stands for: publish and done read it, never run it again */
 const REUSED: Moment[] = ["publish", "done"]
 /** a deliverable's check kept beside it (FILE.check.json), while it's no older than the file or its manifest: the
- *  checks it ran and what they found */
-export function keptCheck(abs: string): { checks: string[]; findings: Said[] } | null {
+ *  checks it ran and what they found. One kept before findings had their one shape (no `v: 2`) is stale */
+export function keptCheck(abs: string): { checks: string[]; findings: Finding[] } | null {
   const k = `${media.stem(abs)}.check.json`
   const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
   if (!existsSync(k) || when(k) < when(abs) || when(k) < when(`${media.stem(abs)}.render.json`)) return null
   try {
-    const j = JSON.parse(readFileSync(k, "utf8")) as { checks?: string[]; findings?: Said[] }
-    return Array.isArray(j.checks) ? { checks: j.checks, findings: j.findings ?? [] } : null
+    const j = JSON.parse(readFileSync(k, "utf8")) as { v?: number; checks?: string[]; findings?: Finding[] }
+    return j.v === 2 && Array.isArray(j.checks) ? { checks: j.checks, findings: j.findings ?? [] } : null
   } catch {
     return null
   }
@@ -59,43 +59,41 @@ export function keptCheck(abs: string): { checks: string[]; findings: Said[] } |
  *  run 5: an ERROR and a WARN of the same check each had a line, and a cut listed 12): of a check's findings at moments
  *  in the file, the most severe first one, and how many more there were; findings with no moment are distinct faults,
  *  said once each */
-const RANK: Record<Said["level"], number> = { error: 0, warn: 1, note: 2 }
-export function collapse(xs: Said[]): Said[] {
-  const firsts = new Map<string, { x: Said; same: number; lesser: number; to: number | null }>()
+const RANK: Record<Finding["severity"], number> = { error: 0, warn: 1, note: 2 }
+export function collapse(xs: Finding[]): Finding[] {
+  const firsts = new Map<string, { x: Finding; same: number; lesser: number; to: number | null }>()
   for (const x of xs) {
     // a fault found at many moments is one line; a fault with no moment, or a clip edge cutting a word (a sound ERROR,
     // its own point to move to; 12-08, round 83: fixed one a pass over three passes), keeps its own
-    const own = !x.seconds || (x.check === "sound" && x.level === "error")
-    const key = `${x.goal ?? ""}\u0000${x.file ?? ""}\u0000${x.check}\u0000${own ? `${x.level}\u0000${x.says}` : ""}`
+    const own = !x.where.seconds || (x.source === "sound" && x.severity === "error")
+    const key = `${x.where.goal ?? ""}\u0000${x.where.file ?? ""}\u0000${x.source}\u0000${own ? `${x.severity}\u0000${x.what}` : ""}`
     const had = firsts.get(key)
-    if (!had) firsts.set(key, { x, same: 0, lesser: 0, to: x.seconds?.[1] ?? null })
+    if (!had) firsts.set(key, { x, same: 0, lesser: 0, to: x.where.seconds?.[1] ?? null })
     else {
-      if (RANK[x.level] < RANK[had.x.level]) {
+      if (RANK[x.severity] < RANK[had.x.severity]) {
         // a worse one leads the line; what led it is counted under it
         had.lesser += had.same + 1
         had.same = 0
         had.x = x
-      } else if (x.level === had.x.level) had.same++
+      } else if (x.severity === had.x.severity) had.same++
       else had.lesser++
-      if (x.seconds && (had.to === null || x.seconds[1] > had.to)) had.to = x.seconds[1]
+      if (x.where.seconds && (had.to === null || x.where.seconds[1] > had.to)) had.to = x.where.seconds[1]
     }
   }
   // a rule's lesser findings at moments are counted under its first line of its own (the first cut word's)
   for (const [k, g] of firsts) {
-    if (g.x.level === "error" || !g.x.seconds) continue
-    const head = [...firsts.entries()].find(([k2, h]) => k2 !== k && h.x.level === "error" && h.x.seconds && h.x.check === g.x.check && h.x.file === g.x.file && h.x.goal === g.x.goal)?.[1]
+    if (g.x.severity === "error" || !g.x.where.seconds) continue
+    const head = [...firsts.entries()].find(([k2, h]) => k2 !== k && h.x.severity === "error" && h.x.where.seconds && h.x.source === g.x.source && h.x.where.file === g.x.where.file && h.x.where.goal === g.x.where.goal)?.[1]
     if (!head) continue
     head.lesser += g.same + g.lesser + 1
     firsts.delete(k)
   }
   return [...firsts.values()].map(({ x, same, lesser }) => {
-    const more = [same ? `${same} more like it${x.seconds ? ", to the same fix" : ""}` : "", lesser ? `${lesser} lesser` : ""].filter(Boolean).join("; ")
-    return more ? { ...x, says: `${x.says} (and ${more})` } : x
+    const more = [same ? `${same} more like it${x.where.seconds ? ", to the same fix" : ""}` : "", lesser ? `${lesser} lesser` : ""].filter(Boolean).join("; ")
+    return more ? { ...x, what: `${x.what} (and ${more})` } : x
   })
 }
 
-/** a finding as `raea check` reports it: its goal, its check, the file it's in, and where in it */
-export type Said = { goal: string | null; check: string; level: Finding["level"]; file: string | null; seconds: [number, number] | null; says: string; fix: string | null; by: string }
 /** one goal's verdict at a moment */
 export type GoalVerdict = { name: string; kind: Contract["kind"] | "floor"; step: string | null; after: string[]; passed: boolean; errors: number; warnings: number; checks: string[]; files: string[] }
 export type Report = {
@@ -112,7 +110,7 @@ export type Report = {
   warnings: number
   files: string[]
   checks: string[]
-  findings: Said[]
+  findings: Finding[]
   /** checks that couldn't run here, and what they wait for */
   waits: { check: string; file: string | null; says: string }[]
   /** checks that broke: a fault in the check, which fails the run */
@@ -196,13 +194,15 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   if (o.goal && !all.some((g) => nameOf(g) === o.goal)) throw new Error(`no goal is named ${o.goal}: ${all.map(nameOf).join(", ") || "the brief has none"}`)
   const goals: (Contract | null)[] = all.length ? all.filter((g) => !o.goal || nameOf(g) === o.goal) : [null]
   const named = (o.files ?? []).map((f) => path.relative(root, path.resolve(cwd, f)))
-  const findings: Said[] = []
+  const findings: Finding[] = []
   const waits: Report["waits"] = []
   const broke: Report["broke"] = []
   const keep = (goal: string | null, file: FileFacts | null, r: { findings: Finding[]; threw: Threw[] }) => {
     const fps = file?.fps ?? 30
-    for (const x of r.findings)
-      findings.push({ goal, check: x.check, level: x.level, file: file?.path ?? (x.about[0]?.name ?? null), seconds: x.frames ? [x.frames[0] / fps, x.frames[1] / fps] : null, says: x.says, fix: x.fix, by: x.by })
+    for (const x of r.findings) {
+      const where = { ...x.where, goal, file: file?.path ?? x.where.about[0]?.name ?? null, seconds: x.where.frames && ([x.where.frames[0] / fps, x.where.frames[1] / fps] as [number, number]) }
+      findings.push({ ...x, id: findingId(x.source, where.file, where.about, x.what), where })
+    }
     for (const t of r.threw) (t.waits ? waits : broke).push({ check: t.check, file: file?.path ?? null, says: t.says })
   }
   const job = (contract: Contract | null, deliverables: string[], files: FileFacts[]): Job => ({ root, brief, briefText: null, contract, project, moment: at, deliverables, files, run: runIn(root) })
@@ -242,19 +242,19 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
         for (const f of files) {
           const k = kept.get(f.path)
           // run once, after its render: what it found then stands (its own findings, at this goal)
-          if (k?.checks.includes(c.id)) findings.push(...k.findings.filter((x) => x.check === c.id).map((x) => ({ ...x, goal: contract ? name : null })))
+          if (k?.checks.includes(c.id)) findings.push(...k.findings.filter((x) => x.source === c.id).map((x) => ({ ...x, where: { ...x.where, goal: contract ? name : null } })))
           else keep(contract ? name : null, f, await runOnce([{ check: c, on: f, fps: f.fps }]))
         }
     }
     const mine = findings.slice(before)
-    const errors = mine.filter((x) => x.level === "error").length
+    const errors = mine.filter((x) => x.severity === "error").length
     for (const f of files) allFiles.add(f.path)
-    verdicts.push({ name, kind: contract?.kind ?? "floor", step: contract?.step ?? null, after: contract?.after ?? [], passed: errors === 0 && broke.length === brokeBefore, errors, warnings: mine.filter((x) => x.level === "warn").length, checks: checks.map((c) => c.id), files: files.map((f) => f.path) })
+    verdicts.push({ name, kind: contract?.kind ?? "floor", step: contract?.step ?? null, after: contract?.after ?? [], passed: errors === 0 && broke.length === brokeBefore, errors, warnings: mine.filter((x) => x.severity === "warn").length, checks: checks.map((c) => c.id), files: files.map((f) => f.path) })
   }
-  findings.sort((a, b) => (a.file ?? "").localeCompare(b.file ?? "") || (a.seconds?.[0] ?? -1) - (b.seconds?.[0] ?? -1))
+  findings.sort((a, b) => (a.where.file ?? "").localeCompare(b.where.file ?? "") || (a.where.seconds?.[0] ?? -1) - (b.where.seconds?.[0] ?? -1))
   // printed and saved whole: no finding holds half a character (12-05, client D run 9: one broke the check as it printed)
-  findings.splice(0, findings.length, ...collapse(findings).map((x) => ({ ...x, says: wellFormed(x.says), fix: x.fix && wellFormed(x.fix) })))
-  const errors = findings.filter((x) => x.level === "error").length
+  findings.splice(0, findings.length, ...collapse(findings).map((x) => ({ ...x, what: wellFormed(x.what), fix: x.fix && wellFormed(x.fix) })))
+  const errors = findings.filter((x) => x.severity === "error").length
   return {
     object: "goal.check",
     at,
@@ -263,7 +263,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     when: Math.floor(Date.now() / 1000),
     passed: errors === 0 && broke.length === 0,
     errors,
-    warnings: findings.filter((x) => x.level === "warn").length,
+    warnings: findings.filter((x) => x.severity === "warn").length,
     files: [...allFiles].sort(),
     checks: [...new Set([...once.map((c) => c.id), ...verdicts.flatMap((v) => v.checks)])],
     findings,
@@ -280,8 +280,8 @@ export function writeReport(r: Report, named: string[]) {
   mkdirSync(dir, { recursive: true })
   writeFileSync(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)
   for (const f of named) {
-    const mine = r.findings.filter((x) => x.file === f)
-    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", at: r.at, file: f, passed: !mine.some((x) => x.level === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
+    const mine = r.findings.filter((x) => x.where.file === f)
+    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", v: 2, at: r.at, file: f, passed: !mine.some((x) => x.severity === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
   }
 }
 
@@ -290,9 +290,9 @@ const secs = (s: [number, number] | null) => (!s ? "" : s[1] - s[0] <= 0.1 ? `${
 export function text(r: Report): string {
   const t: string[] = []
   for (const p of r.plan) t.push(`PLAN  ${p}`)
-  for (const x of r.findings) {
-    if (x.level === "note" && r.at === "edit") continue
-    t.push(`${x.level === "error" ? "ERROR" : x.level === "warn" ? "WARN " : "NOTE "} ${r.goals.length > 1 && x.goal ? `${x.goal}/` : ""}${x.check}${x.file ? ` ${x.file}` : ""}  ${secs(x.seconds)}${x.says}${x.fix ? `\n      fix: ${x.fix}` : ""}`)
+  for (const { severity, source, where, what, fix } of r.findings) {
+    if (severity === "note" && r.at === "edit") continue
+    t.push(`${severity === "error" ? "ERROR" : severity === "warn" ? "WARN " : "NOTE "} ${r.goals.length > 1 && where.goal ? `${where.goal}/` : ""}${source}${where.file ? ` ${where.file}` : ""}  ${secs(where.seconds)}${what}${fix ? `\n      fix: ${fix}` : ""}`)
   }
   for (const w of r.waits) t.push(`WAITS ${w.check}${w.file ? ` ${w.file}` : ""}  ${w.says}`)
   for (const b of r.broke) t.push(`BROKE ${b.check}${b.file ? ` ${b.file}` : ""}  ${b.says}`)

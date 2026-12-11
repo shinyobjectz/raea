@@ -31,7 +31,7 @@ fn name(p: &Path) -> String {
 
 /// An entry's first error, as `check: says`.
 fn first_error(e: &Entry) -> Option<String> {
-    e.findings.iter().find(|f| f.level == Level::Error).map(|f| [f.check.as_str(), f.says.as_str()].join(": "))
+    e.findings.iter().find(|f| f.severity == Level::Error).map(|f| [f.source.as_str(), f.what.as_str()].join(": "))
 }
 
 /// The step after a composition's latest render in the project's record (docs/direction.feature DR3): its errors,

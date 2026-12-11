@@ -271,9 +271,9 @@ mod tests {
     fn a_camera_aimed_past_everything_is_an_empty_frame() {
         let fs: Vec<Vec<Item>> = (0..120).map(|i| vec![cam([0.0, 0.0, 6.0], if (30..90).contains(&i) { [0.0, 40.0, 0.0] } else { [0.0; 3] }), cube("dash", [0.0; 3])]).collect();
         let f = run(fs);
-        assert!(f.iter().any(|f| f.check == "frame-empty"), "{f:?}");
+        assert!(f.iter().any(|f| f.source == "frame-empty"), "{f:?}");
         let framed: Vec<Vec<Item>> = (0..120).map(|_| vec![cam([0.0, 0.0, 4.0], [0.0; 3]), cube("dash", [0.0; 3])]).collect();
-        assert!(!run(framed).iter().any(|f| f.check == "frame-empty"));
+        assert!(!run(framed).iter().any(|f| f.source == "frame-empty"));
     }
 
     #[test]
@@ -282,10 +282,10 @@ mod tests {
         let aimed = |extra: Item| (0..120).map(|i| vec![cam([0.0, 0.0, 6.0], if (30..90).contains(&i) { [0.0, 40.0, 0.0] } else { [0.0; 3] }), cube("dash", [0.0; 3]), extra.clone()]).collect::<Vec<_>>();
         let mut forest = cube("forest", [0.0, 30.0, 0.0]);
         forest.at = Some("[0,0,0, 0,0,0, 1,1,1]".into());
-        assert!(!run(aimed(forest)).iter().any(|f| f.check == "frame-empty"));
-        assert!(!run(aimed(item("frame_pass", json!({}), Mat4::IDENTITY))).iter().any(|f| f.check == "frame-empty"));
+        assert!(!run(aimed(forest)).iter().any(|f| f.source == "frame-empty"));
+        assert!(!run(aimed(item("frame_pass", json!({}), Mat4::IDENTITY))).iter().any(|f| f.source == "frame-empty"));
         let f = run(aimed(item("fog", json!({}), Mat4::IDENTITY)));
-        assert!(f.iter().any(|f| f.check == "frame-empty" && f.level == Level::Error), "{f:?}");
+        assert!(f.iter().any(|f| f.source == "frame-empty" && f.severity == Level::Error), "{f:?}");
     }
 
     #[test]
@@ -294,9 +294,9 @@ mod tests {
         let n: Vec<i64> = (0..120).collect();
         let headline = crate::stage::Page { words: vec![crate::stage::Words { text: "The rule".into(), bx: [360.0, 380.0, 1560.0, 700.0], allow_overlap: false, points: None }], videos: Vec::new(), pictures: Vec::new() };
         let f = crate::stage::check_with(&fs, &n, &vec![headline; 120], 1920, 1080, 30.0, "test");
-        assert!(!f.iter().any(|f| f.check == "frame-empty"), "{f:?}");
+        assert!(!f.iter().any(|f| f.source == "frame-empty"), "{f:?}");
         let clip = crate::stage::Page { words: Vec::new(), videos: Vec::new(), pictures: vec![[656.0, 0.0, 1264.0, 1080.0]] };
-        assert!(!crate::stage::check_with(&fs, &n, &vec![clip; 120], 1920, 1080, 30.0, "test").iter().any(|f| f.check == "frame-empty"));
+        assert!(!crate::stage::check_with(&fs, &n, &vec![clip; 120], 1920, 1080, 30.0, "test").iter().any(|f| f.source == "frame-empty"));
     }
 
     #[test]
@@ -307,7 +307,7 @@ mod tests {
         let mut crate_ = cube("crate", [-5.0, 0.0, 0.0]);
         crate_.shape = Some("box(4, 4, 4)".into());
         let fs: Vec<Vec<Item>> = (0..120).map(|i| vec![cam([0.0, 1.0, 6.0], if (30..90).contains(&i) { [40.0, -1.0, 6.0] } else { [-5.0, 0.0, 0.0] }), floor.clone(), crate_.clone()]).collect();
-        assert!(run(fs).iter().any(|f| f.check == "frame-empty"));
+        assert!(run(fs).iter().any(|f| f.source == "frame-empty"));
     }
 
     #[test]
@@ -321,9 +321,9 @@ mod tests {
         crate_.shape = Some("box(4, 4, 4)".into());
         let fs: Vec<Vec<Item>> = (0..120).map(|i| vec![cam([0.0, 1.0, 6.0], if (30..90).contains(&i) { [40.0, 1.0, 6.0] } else { [-5.0, 0.0, 0.0] }), floor.clone(), wall.clone(), crate_.clone()]).collect();
         let f = run(fs);
-        assert!(!f.iter().any(|f| f.check == "frame-empty"), "{f:?}");
+        assert!(!f.iter().any(|f| f.source == "frame-empty"), "{f:?}");
         // a wall is never the shot's subject: looking at it alone cuts nothing
-        assert!(!f.iter().any(|f| f.check == "subject-cut" && f.says.contains("wall")), "{f:?}");
+        assert!(!f.iter().any(|f| f.source == "subject-cut" && f.what.contains("wall")), "{f:?}");
     }
 
     #[test]
@@ -337,12 +337,12 @@ mod tests {
         let look = |i: usize| if (30..90).contains(&i) { [0.0, 16.0, 0.0] } else { [0.0, 16.0, 25.0] };
         let shot = |src: &str| (0..120).map(|i| vec![cam([0.0, 16.0, 15.0], look(i)), cabinet(src), crate_.clone()]).collect::<Vec<_>>();
         let f = run(shot("../../../sdk/react/bench/games/room3d/media/cabinet.glb"));
-        assert!(!f.iter().any(|f| f.check == "frame-empty"), "{f:?}");
-        assert!(run(shot("../../sdk/react/bench/games/room3d/media/no-such.glb")).iter().any(|f| f.check == "frame-empty"));
+        assert!(!f.iter().any(|f| f.source == "frame-empty"), "{f:?}");
+        assert!(run(shot("../../sdk/react/bench/games/room3d/media/no-such.glb")).iter().any(|f| f.source == "frame-empty"));
         // the camera inside it (a room model round the camera), looking away from its origin: not an empty frame
         let inside = |src: &str| (0..120).map(|i| vec![cam([0.0, 9.0, 4.0], if (30..90).contains(&i) { [0.0, 9.0, 9.0] } else { [0.0, 16.0, 25.0] }), cabinet(src), crate_.clone()]).collect::<Vec<_>>();
         let f = run(inside("../../../sdk/react/bench/games/room3d/media/cabinet.glb"));
-        assert!(!f.iter().any(|f| f.check == "frame-empty"), "{f:?}");
+        assert!(!f.iter().any(|f| f.source == "frame-empty"), "{f:?}");
     }
 
     #[test]
@@ -359,7 +359,7 @@ mod tests {
     fn the_shots_subject_half_out_of_frame_is_cut() {
         // the cube's centre near the frame's right edge
         let fs: Vec<Vec<Item>> = (0..30).map(|_| vec![cam([0.0, 0.0, 6.0], [0.0; 3]), cube("logo", [4.9, 0.0, 0.0])]).collect();
-        assert!(run(fs).iter().any(|f| f.check == "subject-cut"));
+        assert!(run(fs).iter().any(|f| f.source == "subject-cut"));
     }
 
     #[test]
@@ -369,14 +369,14 @@ mod tests {
         let label = |at: [f32; 3]| crate::stage::Page { words: vec![crate::stage::Words { text: "Our logo".into(), bx: [1500.0, 200.0, 1800.0, 260.0], allow_overlap: false, points: Some(at) }], ..crate::stage::Page::default() };
         let n: Vec<i64> = (0..30).collect();
         let named = check_with(&fs, &n, &vec![label([4.9, 0.5, 0.0]); 30], 1920, 1080, 30.0, "test");
-        let cut = named.iter().find(|f| f.check == "subject-cut").expect("subject-cut");
-        assert_eq!(cut.level, Level::Error);
-        assert!(cut.says.contains("'logo'") && cut.says.contains("a Label names"), "{}", cut.says);
+        let cut = named.iter().find(|f| f.source == "subject-cut").expect("subject-cut");
+        assert_eq!(cut.severity, Level::Error);
+        assert!(cut.what.contains("'logo'") && cut.what.contains("a Label names"), "{}", cut.what);
         // a Label on the badge, shown whole: nothing is cut
         let whole = check_with(&fs, &n, &vec![label([0.0, 0.5, 1.0]); 30], 1920, 1080, 30.0, "test");
-        assert!(!whole.iter().any(|f| f.check == "subject-cut"), "{whole:?}");
+        assert!(!whole.iter().any(|f| f.source == "subject-cut"), "{whole:?}");
         // a Label pointing at nothing near a part leaves the guess: the logo cut is a warning
         let far = check_with(&fs, &n, &vec![label([0.0, 3.0, -9.0]); 30], 1920, 1080, 30.0, "test");
-        assert!(far.iter().all(|f| f.check != "subject-cut" || f.level == Level::Warn), "{far:?}");
+        assert!(far.iter().all(|f| f.source != "subject-cut" || f.severity == Level::Warn), "{far:?}");
     }
 }

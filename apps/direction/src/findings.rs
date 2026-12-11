@@ -13,8 +13,7 @@ pub const USAGE: &str = "raea findings [PROJECT|EDIT.tsx] [--about NAME] [--chec
 
 /// The oldest entry of the unbroken run up to the latest that all found `f`.
 fn carried_since(entries: &[&Entry], f: &Finding) -> String {
-    let key = record::same(f);
-    let run = entries.iter().rev().take_while(|e| e.findings.iter().any(|g| record::same(g) == key));
+    let run = entries.iter().rev().take_while(|e| e.findings.iter().any(|g| g.id == f.id));
     run.last().map(|e| e.id.clone()).unwrap_or_default()
 }
 
@@ -29,7 +28,7 @@ fn compare(entries: &[&Entry], since: Option<&str>, keep: &dyn Fn(&Finding) -> b
     let ch = record::changes(before.map_or(&none, |b| &b.findings), &now.findings);
     let list = |fs: Vec<&Finding>| fs.into_iter().filter(|f| keep(f)).cloned().collect::<Vec<Finding>>();
     let carried: Vec<Value> = list(ch.carried).into_iter().map(|f| json!({"since": carried_since(entries, &f), "finding": f})).collect();
-    let renamed: Vec<Value> = ch.renamed.into_iter().filter(|(_, n)| keep(n)).map(|(was, f)| json!({"was": was.about.iter().map(|a| &a.name).collect::<Vec<_>>(), "finding": f})).collect();
+    let renamed: Vec<Value> = ch.renamed.into_iter().filter(|(_, n)| keep(n)).map(|(was, f)| json!({"was": was.r#where.about.iter().map(|a| &a.name).collect::<Vec<_>>(), "finding": f})).collect();
     let fixed = if open { Vec::new() } else { list(ch.fixed) };
     Some(json!({"of": now.of, "kind": now.kind, "id": now.id, "by": now.by, "commit": now.commit, "out": now.out, "against": before.map(|b| &b.id),
         "new": list(ch.new), "carried": carried, "renamed": renamed, "fixed": fixed, "despite": now.despite}))
@@ -37,7 +36,7 @@ fn compare(entries: &[&Entry], since: Option<&str>, keep: &dyn Fn(&Finding) -> b
 
 /// One thing's lines: its entry, then what is new, carried and fixed.
 fn lines(r: &Value) -> Vec<String> {
-    let read = Finding::read;
+    let read = |v: &Value| Finding::read(v, "");
     let mut t = vec![format!(
         "{} {} ({} {}{}, against {})",
         r["of"].as_str().unwrap_or(""),
@@ -71,8 +70,8 @@ fn lines(r: &Value) -> Vec<String> {
 fn standing(reports: &[Value]) -> Vec<Finding> {
     let mut out = Vec::new();
     for r in reports {
-        out.extend(r["new"].as_array().into_iter().flatten().filter_map(Finding::read));
-        out.extend(["carried", "renamed"].iter().flat_map(|k| r[*k].as_array().into_iter().flatten()).filter_map(|c| Finding::read(&c["finding"])));
+        out.extend(r["new"].as_array().into_iter().flatten().filter_map(|v| Finding::read(v, "")));
+        out.extend(["carried", "renamed"].iter().flat_map(|k| r[*k].as_array().into_iter().flatten()).filter_map(|c| Finding::read(&c["finding"], "")));
     }
     out
 }
@@ -87,7 +86,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let from = if target.is_file() { dunce::canonicalize(&target).unwrap_or_else(|_| target.clone()).parent().map_or_else(|| PathBuf::from("."), Path::to_path_buf) } else { target.clone() };
     let project = record::up(&from, ".raea/project").ok_or_else(|| format!("raea findings: {} isn't in a raea project (no .raea/project at or above it), so nothing is recorded\n{USAGE}", target.display()))?;
     let (about, check, since) = (flag(args, "--about"), flag(args, "--check"), flag(args, "--since"));
-    let keep = |f: &Finding| about.as_deref().is_none_or(|n| f.about.iter().any(|a| a.name == n || a.key.as_deref() == Some(n))) && check.as_deref().is_none_or(|c| f.check == c);
+    let keep = |f: &Finding| about.as_deref().is_none_or(|n| f.r#where.about.iter().any(|a| a.name == n || a.key.as_deref() == Some(n))) && check.as_deref().is_none_or(|c| f.source == c);
     let all = record::read(&project);
     let only = target.is_file().then(|| record::rel(&project, &target));
     // each thing by what kind of output it was (a video against the video before it, a review against a review)
@@ -127,22 +126,20 @@ mod tests {
         let refs: Vec<&Entry> = es.iter().collect();
         let all = |_: &Finding| true;
         let r = compare(&refs, None, &all, false).unwrap();
-        assert_eq!((r["against"].as_str(), r["new"][0]["check"].as_str(), r["fixed"][0]["check"].as_str()), (Some("b"), Some("floats"), Some("tilted")));
-        assert_eq!((r["carried"][0]["finding"]["check"].as_str(), r["carried"][0]["since"].as_str()), (Some("clips"), Some("a")));
+        assert_eq!((r["against"].as_str(), r["new"][0]["source"].as_str(), r["fixed"][0]["source"].as_str()), (Some("b"), Some("floats"), Some("tilted")));
+        assert_eq!((r["carried"][0]["finding"]["source"].as_str(), r["carried"][0]["since"].as_str()), (Some("clips"), Some("a")));
         // against a named render, and only what stands
         let r = compare(&refs, Some("a"), &all, true).unwrap();
         assert_eq!((r["against"].as_str(), r["fixed"].as_array().map(Vec::len)), (Some("a"), Some(0)));
         assert_eq!(finding::count(&standing(&[r])), "2 errors, 0 warns, 0 notes");
-        let lamp = |f: &Finding| f.about.iter().any(|a| a.name == "lamp");
+        let lamp = |f: &Finding| f.r#where.about.iter().any(|a| a.name == "lamp");
         assert_eq!(compare(&refs, None, &lamp, false).unwrap()["carried"].as_array().map(Vec::len), Some(0));
     }
 
     #[test]
     fn a_renamed_part_or_an_error_let_through_is_never_read_as_fixed() {
         let crate_ = Finding::new("clips", Level::Error, "crate in pillar", "raea render").about("crate", None).about("pillar", None).frames(0, 30).measure("depth", 0.241, "m", None);
-        let mut boxed = crate_.clone();
-        boxed.about[0].name = "box".into();
-        boxed.says = "box in pillar".into();
+        let boxed = Finding::new("clips", Level::Error, "box in pillar", "raea render").about("box", None).about("pillar", None).frames(0, 30).measure("depth", 0.241, "m", None);
         let mut let_through = entry("b", vec![boxed]);
         let_through.despite = vec![record::Despite { check: "clips".into(), why: "posed through it".into() }];
         let es = [entry("a", vec![crate_]), let_through];

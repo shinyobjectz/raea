@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test"
 import { quote, wellFormed } from "../src/text.ts"
+import { finding } from "raea/check"
 import { collapse } from "../src/run.ts"
 
 test("a quote never splits an emoji, and a half character is replaced (12-05, client D run 9)", () => {
@@ -11,5 +12,5 @@ test("a quote never splits an emoji, and a half character is replaced (12-05, cl
   expect(wellFormed(half).endsWith("�")).toBe(true)
   expect(new TextDecoder().decode(new TextEncoder().encode(wellFormed(half)))).toBe(wellFormed(half))
   expect(quote("short", 40)).toBe("short")
-  expect(collapse([{ goal: null, check: "place", file: "a.mp4", level: "error", says: half, seconds: [1, 2], fix: null, by: "raea" }] as never)).toHaveLength(1)
+  expect(collapse([finding("place", "error", half, "raea", { file: "a.mp4", seconds: [1, 2] })])).toHaveLength(1)
 })

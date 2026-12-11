@@ -97,7 +97,7 @@ fn app_installed(home: &str) -> bool {
 /// True when this command was stopped for this session within AGAIN seconds (the agent's second yes, which clears it);
 /// else it's noted and false.
 fn tried_before(dir: &Path, key: &str) -> bool {
-    let h = key.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3));
+    let h = raea_core_facts::fnv1a(key.as_bytes());
     let at = dir.join(format!("{h:016x}"));
     let fresh = std::fs::metadata(&at).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|e| e.as_secs() < AGAIN);
     if fresh {

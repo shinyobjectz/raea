@@ -6,6 +6,7 @@ import { spawn, type ChildProcess } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { finding } from "raea/check"
 import { floorAhead, floorAheadOr } from "../src/packs/floor.ts"
 import type { FileFacts } from "../src/facts.ts"
 
@@ -62,7 +63,8 @@ test("the farm's floor is fetched, waited for while it measures, and kept beside
   const { abs, f } = cut("fc-ok")
   floorAhead(f)
   const got = floorAheadOr(abs, path.join(path.dirname(abs), "a.render.json"), f.root)
-  expect(got).toEqual([{ check: "blotching", level: "warn", says: "from the farm" }])
+  // the farm on an older raea answers in the flat shape, read as this one
+  expect(got).toEqual([finding("blotching", "warn", "from the farm")])
   expect(JSON.parse(readFileSync(path.join(path.dirname(abs), "a.floor.json"), "utf8")).findings).toEqual(got)
 })
 
@@ -71,6 +73,6 @@ test("a floor the farm refused is the floor's note, as one refused here is", () 
   floorAhead(f)
   const got = floorAheadOr(abs, path.join(path.dirname(abs), "a.render.json"), f.root)
   expect(got.length).toBe(1)
-  expect(got[0].level).toBe("note")
-  expect(got[0].says).toContain("flashing can't be screened")
+  expect(got[0].severity).toBe("note")
+  expect(got[0].what).toContain("flashing can't be screened")
 })

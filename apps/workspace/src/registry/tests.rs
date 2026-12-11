@@ -89,9 +89,9 @@ fn what_isnt_connected_is_linted_with_its_place_and_fix() {
     assert!(has("computed-root", "shots.tsx", 1));
     // as Findings (DR3): about the file at its line, a fix --fix applies saying so, the count last
     let stray = r.lint.iter().find(|l| l.rule == "orphan" && l.file == "stray.tsx").unwrap().finding();
-    assert_eq!((stray.about[0].key.as_deref(), stray.fix.as_deref().map(|f| f.starts_with("register it"))), (Some("stray.tsx:1"), Some(true)));
+    assert_eq!((stray.r#where.about[0].key.as_deref(), stray.fix.as_deref().map(|f| f.starts_with("register it"))), (Some("stray.tsx:1"), Some(true)));
     let bare = bare.finding();
-    assert_eq!((bare.about[0].key.as_deref(), bare.fix.as_deref().map(|f| f.starts_with("raea doctor --fix registers it"))), (Some("bare.tsx:1"), Some(true)), "a fix --fix applies says so");
+    assert_eq!((bare.r#where.about[0].key.as_deref(), bare.fix.as_deref().map(|f| f.starts_with("raea doctor --fix registers it"))), (Some("bare.tsx:1"), Some(true)), "a fix --fix applies says so");
     assert!(r.text().lines().last().unwrap().starts_with("raea project scan: 0 errors, "));
 }
 

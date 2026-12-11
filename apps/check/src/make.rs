@@ -7,6 +7,7 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
+use raea_core_facts::{Finding, Level};
 use serde_json::Value;
 
 /// How many times the same open items may block one session before the stop goes through.
@@ -76,8 +77,9 @@ pub fn open_items(r: &Value) -> String {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|x| x["level"] == "error")
-        .map(|x| format!("{}{}: {}", x["check"].as_str().unwrap_or(""), x["file"].as_str().map(|f| format!(" {f}")).unwrap_or_default(), x["says"].as_str().unwrap_or("")))
+        .filter_map(|x| Finding::read(x, ""))
+        .filter(|f| f.severity == Level::Error)
+        .map(|f| format!("{}{}: {}", f.source, f.r#where.file.map(|p| format!(" {p}")).unwrap_or_default(), f.what))
         .collect();
     for b in r["broke"].as_array().into_iter().flatten() {
         items.push(format!("{} broke: {}", b["check"].as_str().unwrap_or(""), b["says"].as_str().unwrap_or("")));
@@ -116,9 +118,9 @@ mod tests {
     #[test]
     fn open_items_list_each_error_then_each_broken_check() {
         let r = json!({"findings": [
-            {"check": "deliverables", "level": "error", "file": null, "says": "missing: out/kit/lineup.png"},
-            {"check": "cta", "level": "error", "file": "out/cuts/a_9x16.mp4", "says": "no CTA in its last 8 s"},
-            {"check": "place", "level": "warn", "file": "out/cuts/a_9x16.mp4", "says": "a warning holds nothing"}],
+            {"source": "deliverables", "severity": "error", "where": {"file": null}, "what": "missing: out/kit/lineup.png"},
+            {"source": "cta", "severity": "error", "where": {"file": "out/cuts/a_9x16.mp4"}, "what": "no CTA in its last 8 s"},
+            {"source": "place", "severity": "warn", "where": {"file": "out/cuts/a_9x16.mp4"}, "what": "a warning holds nothing"}],
             "broke": [{"check": "mine", "says": "x is undefined"}]});
         assert_eq!(open_items(&r), "deliverables: missing: out/kit/lineup.png; cta out/cuts/a_9x16.mp4: no CTA in its last 8 s; mine broke: x is undefined");
     }

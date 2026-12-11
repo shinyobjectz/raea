@@ -37,9 +37,9 @@ case_() {
   fi
   local n e w notes waits ok=1
   n=$(jq '[.compositions[].findings[]] | length' <<<"$out")
-  e=$(jq '[.compositions[].findings[] | select(.level == "error")] | length' <<<"$out")
-  w=$(jq '[.compositions[].findings[] | select(.level == "warn")] | length' <<<"$out")
-  notes=$(jq '[.compositions[].findings[] | select(.level == "note")] | length' <<<"$out")
+  e=$(jq '[.compositions[].findings[] | select(.severity == "error")] | length' <<<"$out")
+  w=$(jq '[.compositions[].findings[] | select(.severity == "warn")] | length' <<<"$out")
+  notes=$(jq '[.compositions[].findings[] | select(.severity == "note")] | length' <<<"$out")
   waits=$(jq -r '[.compositions[].waits[] | "\(.rule) waits for \(.for)"] | join("; ")' <<<"$out")
   case $want in
     none) [ "$n" -eq 0 ] || ok=0 ;;
@@ -49,7 +49,7 @@ case_() {
   { [ "$notes" -ne 0 ] || [ -n "$waits" ]; } && ok=0
   [ $ok -eq 1 ] || bad=$((bad + 1))
   printf '%s %s (want %s): %s error, %s warn, %s note%s\n' "$([ $ok -eq 1 ] && echo "ok  " || echo FAIL)" "$p" "$want" "$e" "$w" "$notes" "${waits:+, $waits}"
-  jq -r '.compositions[].findings[] | "       \(.level) \(.frames // "" | tostring): \(.says)"' <<<"$out"
+  jq -r '.compositions[].findings[] | "       \(.severity) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
 }
 
 case_ read none

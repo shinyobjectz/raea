@@ -228,10 +228,10 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
                 // where text-read runs, the floor's own reading rule (held against when a text is on) is its
                 let without: &[&str] = if hows.iter().any(|(_, h)| matches!(h, How::Named(n) if n.name == "text-read")) { &["reading"] } else { &[] };
                 for mut f in raea_app_check::floor(&a, &held, without)? {
-                    match held.iter().position(|h| h.0 == f.check) {
-                        Some(k) => f.by = bys[k].clone(),
+                    match held.iter().position(|h| h.0 == f.source) {
+                        Some(k) => f.evidence.by = bys[k].clone(),
                         None if !floor => continue,
-                        None => f.by = "raea".into(),
+                        None => f.evidence.by = "raea".into(),
                     }
                     found.push(f);
                 }
@@ -248,7 +248,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
             let c = id.as_ref().map(|i| format!(" --composition {i}")).unwrap_or_default();
             waits.push(("light-steady".into(), format!("a held frame of its traced light (raea light steady {}{c} --frame N -o DIR)", tsx.display())));
         }
-        found.extend(held.into_iter().filter(|f| f.level != Level::Note));
+        found.extend(held.into_iter().filter(|f| f.severity != Level::Note));
     }
     // the project's own checks, in one run
     let mut files: Vec<PathBuf> = Vec::new();
@@ -307,12 +307,12 @@ fn light_held(tsx: &Path, id: Option<&str>) -> Vec<Finding> {
         }
         let mut mine = Vec::new();
         for f in e.findings {
-            let mut about = f.about.iter().map(|a| a.name.as_str());
+            let mut about = f.r#where.about.iter().map(|a| a.name.as_str());
             if id.is_none_or(|id| about.any(|n| n == id)) {
                 mine.push(f);
             }
         }
-        if let Some(frame) = mine.first().and_then(|f| f.frames) {
+        if let Some(frame) = mine.first().and_then(|f| f.r#where.frames) {
             newest.insert(frame[0], mine);
         }
     }
@@ -397,10 +397,10 @@ pub fn check(args: &[String], host: &Host) -> R<(String, bool)> {
     if !asks.is_empty() {
         raea_app_notes::state::write(&project, &kept)?;
     }
-    let mut bad = unread.iter().any(|f| f.level == Level::Error);
+    let mut bad = unread.iter().any(|f| f.severity == Level::Error);
     if args.iter().any(|a| a == "--json") {
         let v: Vec<Value> = all.iter().map(|c| json!({"file": c.file, "composition": c.id, "findings": c.found, "waits": c.waits.iter().map(|(r, w)| json!({"rule": r, "for": w})).collect::<Vec<_>>()})).collect();
-        bad |= all.iter().any(|c| c.found.iter().any(|f| f.level == Level::Error));
+        bad |= all.iter().any(|c| c.found.iter().any(|f| f.severity == Level::Error));
         return Ok((serde_json::to_string_pretty(&json!({"unread": unread, "compositions": v, "asks": asks})).unwrap_or_default(), bad));
     }
     let mut out: Vec<String> = unread.iter().map(Finding::line).collect();
@@ -408,13 +408,13 @@ pub fn check(args: &[String], host: &Host) -> R<(String, bool)> {
     for c in &all {
         out.push(format!("raea check {}{}", c.file.display(), c.id.as_ref().map(|i| format!(" ({i})")).unwrap_or_default()));
         // a note's ask's finding says which ask, as two asks can run one check
-        out.extend(c.found.iter().map(|f| if f.by.starts_with("note ") { format!("{}  [{}]", f.line(), f.by) } else { f.line() }));
+        out.extend(c.found.iter().map(|f| if f.evidence.by.starts_with("note ") { format!("{}  [{}]", f.line(), f.evidence.by) } else { f.line() }));
         out.extend(c.waits.iter().map(|(r, w)| format!("waits {r}: needs {w}")));
         // kept in its project's record (DR3), what raea findings and raea goal next read
         if let Some(e) = record::keep("raea check", &c.file, None, &c.found, vec![], &stamp) {
             out.push(format!("raea check: kept in the project's record as {} (raea findings reads it)", e.id));
         }
-        bad |= c.found.iter().any(|f| f.level == Level::Error);
+        bad |= c.found.iter().any(|f| f.severity == Level::Error);
         every.extend(c.found.iter().cloned());
     }
     out.extend(asks.iter().map(|a| format!("raea check: note {a}")));
@@ -444,7 +444,7 @@ fn check_story(file: &Path, rules: &[Rule], unread: Vec<Finding>, args: &[String
     }
     found.extend(ts::run(&files, &plan, &[], &host.ts)?);
     let found = finding::ranked(found);
-    let bad = unread.iter().chain(&found).any(|f| f.level == Level::Error);
+    let bad = unread.iter().chain(&found).any(|f| f.severity == Level::Error);
     if args.iter().any(|a| a == "--json") {
         return Ok((serde_json::to_string_pretty(&json!({"unread": unread, "story": file, "findings": found})).unwrap_or_default(), bad));
     }

@@ -23,7 +23,7 @@ proxy / light copy	proxy; the farm's is a "draw copy"	the library's 540p copy in
 prep	prep = fetch only	the box script that fetches footage and computes facts
 manifest	manifest = render.json	`render.json` (what a render drew and played); per-pack asset provenance in content
 keys pass	keys pass	`raea render --keys`: every frame stepped, none drawn
-finding	finding, one type	six types (Rust Finding, TS Said, floor Measured, apps/check Issue, feed Measured, platform fault strings)
+finding	finding, one type	one Finding (engine/core/facts; its TypeScript generated, raea/check reads the older flat shape) beside apps/check Issue, feed Measured, platform fault strings
 pack	pack for check sets; vendored skill for the other	a named set of checks a goal turns on; a vendored skill set in raea-skills
 moment	moment for check timing only	when a check runs (edit, render, publish, done); a playtest event; a place the Pro plan is offered
 record	record	`.raea/record/` findings history

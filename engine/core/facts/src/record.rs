@@ -126,15 +126,9 @@ pub fn read(project: &Path) -> Vec<Entry> {
     v
 }
 
-/// A finding as the same finding in another render: its check and what it is about (its words when it names
-/// nothing), not its frames, which move as the piece is cut.
-pub fn same(f: &Finding) -> String {
-    let about: Vec<&str> = f.about.iter().map(|a| a.key.as_deref().unwrap_or(&a.name)).collect();
-    if about.is_empty() { format!("{} {}", f.check, f.says) } else { format!("{} {}", f.check, about.join(", ")) }
-}
-
-/// Between two entries of one thing: what was fixed (found before, not now), what is new, what is carried, and what
-/// was renamed (before, now): gone under one name and new under another with the same check, frames and measure.
+/// Between two entries of one thing, each finding by its id (the same while it stands, wherever it moves): what was
+/// fixed (found before, not now), what is new, what is carried, and what was renamed (before, now): gone under one name
+/// and new under another with the same source, frames and measure.
 pub struct Changes<'a> {
     pub fixed: Vec<&'a Finding>,
     pub new: Vec<&'a Finding>,
@@ -143,11 +137,11 @@ pub struct Changes<'a> {
 }
 
 pub fn changes<'a>(before: &'a [Finding], now: &'a [Finding]) -> Changes<'a> {
-    let has = |fs: &[Finding], f: &Finding| fs.iter().any(|g| same(g) == same(f));
+    let has = |fs: &[Finding], f: &Finding| fs.iter().any(|g| g.id == f.id);
     let mut fixed: Vec<&Finding> = before.iter().filter(|f| !has(now, f)).collect();
     let mut renamed = Vec::new();
     // a part renamed is no fix: the same finding, measured the same on the same frames, under a new name
-    let new = now.iter().filter(|f| !has(before, f)).filter(|n| match fixed.iter().position(|g| g.check == n.check && g.frames == n.frames && g.measure.is_some() && g.measure == n.measure) {
+    let new = now.iter().filter(|f| !has(before, f)).filter(|n| match fixed.iter().position(|g| g.source == n.source && g.r#where.frames == n.r#where.frames && g.evidence.measure.is_some() && g.evidence.measure == n.evidence.measure) {
         Some(at) => {
             renamed.push((fixed.remove(at), *n));
             false
@@ -185,7 +179,7 @@ mod tests {
         assert_eq!(all.len(), 2);
         let ch = changes(&all[0].findings, &all[1].findings);
         assert_eq!((ch.fixed.len(), ch.new.len(), ch.carried.len()), (1, 0, 1));
-        assert_eq!(ch.fixed[0].check, "tilted");
+        assert_eq!(ch.fixed[0].source, "tilted");
         // outside a project, nothing is kept
         assert!(keep("raea render", &std::env::temp_dir().join("loose.tsx"), None, &[], vec![], "x").is_none());
         // a video copied from the export cache says what was found when it was drawn (finding::keep_to, replay)

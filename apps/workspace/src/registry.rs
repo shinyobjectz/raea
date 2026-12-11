@@ -315,7 +315,7 @@ impl Registry {
         }
         let found = raea_core_facts::finding::ranked(self.lint.iter().map(Lint::finding).collect());
         for f in &found {
-            let at = f.about.first().map(|a| a.key.clone().unwrap_or_else(|| a.name.clone())).unwrap_or_default();
+            let at = f.r#where.about.first().map(|a| a.key.clone().unwrap_or_else(|| a.name.clone())).unwrap_or_default();
             out.push_str(&format!("\n{at}: {}", f.line()));
         }
         out.push_str(&format!("\nraea project scan: {}", raea_core_facts::finding::count(&found)));

@@ -9,7 +9,7 @@
 //   cta      each cut ends on the CTA (in its last `within` seconds, 8 by default), heard or shown
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { check, found } from "raea/check"
+import { check, type Finding, found, readFinding } from "raea/check"
 import type { CutGoal, CutPlan } from "raea/brief.gen"
 import type { FileFacts, Job, Manifest } from "../facts.ts"
 import { has, inOrder, joined, norm, SAY_GAP, saidAt } from "../text.ts"
@@ -154,7 +154,8 @@ export const sayPack = check<FileFacts>({ id: "say", text: "every phrase the bri
  *  was sent back as "never says or shows" */
 export function drawn3d(m: Manifest | null): string[] {
   const out = new Set<string>()
-  for (const x of (m?.findings ?? []).filter((x) => x.check?.startsWith("type-") && x.check !== "type-hidden")) for (const g of (x.says ?? "").matchAll(/text3d\(\\?"((?:[^"\\]|\\.)+?)\\?"/g)) out.add(lettersOf(g[1]))
+  const typed = (m?.findings ?? []).map((x) => readFinding(x)).filter((x): x is Finding => !!x?.source.startsWith("type-") && x.source !== "type-hidden")
+  for (const x of typed) for (const g of x.what.matchAll(/text3d\(\\?"((?:[^"\\]|\\.)+?)\\?"/g)) out.add(lettersOf(g[1]))
   return [...out].filter(Boolean)
 }
 

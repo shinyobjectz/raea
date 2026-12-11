@@ -152,8 +152,8 @@ pub fn piece(stem: &str) -> String {
 /// The same finding in another export: the same rule, about the same thing, at the same moment (within a second; a
 /// finding about the whole piece matches one about the whole piece). Its words may differ ("worst 13%", "worst 15%").
 pub fn alike(a: &Finding, b: &Finding, fps: f64) -> bool {
-    let about = |f: &Finding| f.about.iter().map(|a| a.key.clone().unwrap_or_else(|| a.name.clone())).collect::<Vec<_>>();
-    a.check == b.check && about(a) == about(b) && match (a.frames, b.frames) {
+    let about = |f: &Finding| f.r#where.about.iter().map(|a| a.key.clone().unwrap_or_else(|| a.name.clone())).collect::<Vec<_>>();
+    a.source == b.source && about(a) == about(b) && match (a.r#where.frames, b.r#where.frames) {
         (Some([x, _]), Some([y, _])) => ((x - y).abs() as f64) <= fps.max(1.0),
         (None, None) => true,
         _ => false,
@@ -165,7 +165,7 @@ pub fn alike(a: &Finding, b: &Finding, fps: f64) -> bool {
 pub fn carried(now: &mut [Finding], before: &record::Entry, fps: f64) {
     for f in now.iter_mut() {
         if before.findings.iter().any(|b| alike(b, f, fps)) {
-            f.says.push_str(&format!(" [also in {} ({}): what changed between them didn't move it]", before.of, before.id));
+            f.what.push_str(&format!(" [also in {} ({}): what changed between them didn't move it]", before.of, before.id));
         }
     }
 }

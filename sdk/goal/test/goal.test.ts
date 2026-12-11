@@ -9,21 +9,21 @@ const goal = (rules: unknown[]) => ({ kind: "rules", aim: "tests pass", rules })
 test("a command passes or says why", async () => {
   const d = project(goal([{ id: "ok", run: "true" }, { id: "bad", run: "echo broke; exit 3" }]))
   const r = await goalCheck({ cwd: d })
-  const run = r.findings.filter((x) => x.check === "run")
+  const run = r.findings.filter((x) => x.source === "run")
   expect(run).toHaveLength(1)
-  expect(run[0].says).toContain("exits 3")
-  expect(run[0].says).toContain("broke")
+  expect(run[0].what).toContain("exits 3")
+  expect(run[0].what).toContain("broke")
 })
 
 test("a command past its timeout fails", async () => {
   const d = project(goal([{ id: "slow", run: "sleep 5", timeout: 1 }]))
   const r = await goalCheck({ cwd: d })
-  expect(r.findings.find((x) => x.check === "run")?.says).toContain("still running after 1 s")
+  expect(r.findings.find((x) => x.source === "run")?.what).toContain("still running after 1 s")
 })
 
 test("file rules are deliverables", async () => {
   const d = project(goal([{ id: "export", file: "out/final.txt" }]))
-  expect((await goalCheck({ cwd: d })).findings.map((x) => [x.check, x.says])).toEqual([["deliverables", "missing: out/final.txt"]])
+  expect((await goalCheck({ cwd: d })).findings.map((x) => [x.source, x.what])).toEqual([["deliverables", "missing: out/final.txt"]])
   put(d, "out/final.txt", "done")
   expect((await goalCheck({ cwd: d })).passed).toBe(true)
 })

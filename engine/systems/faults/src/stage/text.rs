@@ -183,7 +183,7 @@ fn readable(st: &Stage, a: &Seen, b: &Seen, min_cap: f32) -> bool {
 
 fn fix(f: Finding, how: &str, value: f32, limit: f32, unit: &str) -> Finding {
     let mut f = f.fix(how);
-    f.measure = Some(raea_core_facts::finding::Measure { name: f.check.clone(), value: value as f64, unit: unit.into(), limit: Some(limit as f64) });
+    f.evidence.measure = Some(raea_core_facts::finding::Measure { name: f.source.clone(), value: value as f64, unit: unit.into(), limit: Some(limit as f64) });
     f
 }
 
@@ -209,9 +209,9 @@ mod tests {
         // 0.1 m em at 10 m through 50 degrees: about 8 px capitals
         let far: Vec<Vec<Item>> = (0..30).map(|_| vec![cam([0.0, 0.0, 10.0], [0.0; 3]), words("Placement wall", 0.1, Mat4::IDENTITY, 1.0)]).collect();
         let f = run(far);
-        assert!(f.iter().any(|f| f.check == "type-small" && f.level == Level::Error), "{f:?}");
+        assert!(f.iter().any(|f| f.source == "type-small" && f.severity == Level::Error), "{f:?}");
         let near: Vec<Vec<Item>> = (0..90).map(|_| vec![cam([0.0, 0.0, 4.0], [0.0; 3]), words("Placement", 0.4, Mat4::IDENTITY, 1.0)]).collect();
-        assert_eq!(run(near).iter().map(|f| f.check.as_str()).collect::<Vec<_>>(), Vec::<&str>::new());
+        assert_eq!(run(near).iter().map(|f| f.source.as_str()).collect::<Vec<_>>(), Vec::<&str>::new());
     }
 
     #[test]
@@ -220,7 +220,7 @@ mod tests {
         let flat = Mat4::from_quat(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2));
         let fs: Vec<Vec<Item>> = (0..30).map(|_| vec![cam([0.0, 1.0, 5.0], [0.0; 3]), words("Floor", 0.6, flat, 1.0)]).collect();
         let f = run(fs);
-        assert!(f.iter().any(|f| f.check == "type-angle"), "{f:?}");
+        assert!(f.iter().any(|f| f.source == "type-angle"), "{f:?}");
         // and scenery isn't held to it
         let mut sign = words("Floor", 0.6, flat, 1.0);
         std::sync::Arc::make_mut(&mut sign.props).insert("read".into(), json!(false));
@@ -230,10 +230,10 @@ mod tests {
     #[test]
     fn a_reveal_that_never_starts_or_never_ends_is_said() {
         let never: Vec<Vec<Item>> = (0..60).map(|_| vec![cam([0.0, 0.0, 4.0], [0.0; 3]), words("Five stars", 0.4, Mat4::IDENTITY, 0.0)]).collect();
-        assert!(run(never).iter().any(|f| f.check == "type-reveal" && f.says.contains("never shown")));
+        assert!(run(never).iter().any(|f| f.source == "type-reveal" && f.what.contains("never shown")));
         // half revealed, then gone with the piece going on
         let half: Vec<Vec<Item>> = (0..60).map(|i| { let mut v = vec![cam([0.0, 0.0, 4.0], [0.0; 3])]; if i < 40 { v.push(words("Five stars", 0.4, Mat4::IDENTITY, 0.5)) } v }).collect();
-        assert!(run(half).iter().any(|f| f.check == "type-reveal" && f.says.contains("never finish")));
+        assert!(run(half).iter().any(|f| f.source == "type-reveal" && f.what.contains("never finish")));
         // a still's own frames (raea render --frame 10 steps its neighbours): half revealed in each, nothing gone
         let still: Vec<Vec<Item>> = (0..3).map(|_| vec![cam([0.0, 0.0, 4.0], [0.0; 3]), words("Five stars", 0.4, Mat4::IDENTITY, 0.5)]).collect();
         assert!(check(&still, &[9, 10, 11], 1920, 1080, 30.0, "test").is_empty());
@@ -244,7 +244,7 @@ mod tests {
         // three stills far apart: small type in each is said; half revealed in each says nothing of the reveal
         let at = [75i64, 150, 299];
         let small: Vec<Vec<Item>> = at.iter().map(|_| vec![cam([0.0, 0.0, 10.0], [0.0; 3]), words("Placement wall", 0.1, Mat4::IDENTITY, 1.0)]).collect();
-        assert!(check(&small, &at, 1920, 1080, 30.0, "test").iter().any(|f| f.check == "type-small"));
+        assert!(check(&small, &at, 1920, 1080, 30.0, "test").iter().any(|f| f.source == "type-small"));
         let half: Vec<Vec<Item>> = at.iter().map(|_| vec![cam([0.0, 0.0, 4.0], [0.0; 3]), words("Five stars", 0.4, Mat4::IDENTITY, 0.5)]).collect();
         assert!(check(&half, &at, 1920, 1080, 30.0, "test").is_empty());
     }
@@ -268,13 +268,13 @@ mod tests {
     fn a_text3d_is_held_to_the_same_checks() {
         let far: Vec<Vec<Item>> = (0..30).map(|_| vec![cam([0.0, 0.0, 10.0], [0.0; 3]), text3d("SALE", 0.1, Mat4::IDENTITY)]).collect();
         let f = run(far);
-        assert!(f.iter().any(|f| f.check == "type-small" && f.says.contains("SALE")), "{f:?}");
+        assert!(f.iter().any(|f| f.source == "type-small" && f.what.contains("SALE")), "{f:?}");
         let near: Vec<Vec<Item>> = (0..90).map(|_| vec![cam([0.0, 0.0, 4.0], [0.0; 3]), text3d("SALE", 0.5, Mat4::IDENTITY)]).collect();
-        assert_eq!(run(near).iter().map(|f| f.check.as_str()).collect::<Vec<_>>(), Vec::<&str>::new());
+        assert_eq!(run(near).iter().map(|f| f.source.as_str()).collect::<Vec<_>>(), Vec::<&str>::new());
         // a word cut into a sign is the sign's, not words of its own
         let mut cut = text3d("SALE", 0.1, Mat4::IDENTITY);
         cut.shape = Some("minus(rounded_box(2, 1, 0.2, 0.05), text3d(\"SALE\", 0.1, 0.3))".into());
-        assert!(!run((0..30).map(|_| vec![cam([0.0, 0.0, 10.0], [0.0; 3]), cut.clone()]).collect()).iter().any(|f| f.check.starts_with("type-")));
+        assert!(!run((0..30).map(|_| vec![cam([0.0, 0.0, 10.0], [0.0; 3]), cut.clone()]).collect()).iter().any(|f| f.source.starts_with("type-")));
     }
 
     #[test]
@@ -283,32 +283,32 @@ mod tests {
         // a crate between the words and the camera
         let hidden: Vec<Vec<Item>> = (0..60).map(|_| vec![cam_at.clone(), words("Placement", 0.4, Mat4::IDENTITY, 1.0), block("crate", [1.5, 0.6, 0.3], [0.0, 0.0, 2.0], None)]).collect();
         let f = run(hidden);
-        let h = f.iter().find(|f| f.check == "type-hidden").expect("type-hidden");
-        assert_eq!(h.level, Level::Error);
-        assert!(h.says.contains("crate"), "{}", h.says);
+        let h = f.iter().find(|f| f.source == "type-hidden").expect("type-hidden");
+        assert_eq!(h.severity, Level::Error);
+        assert!(h.what.contains("crate"), "{}", h.what);
         // the words on the face of their sign, the sign behind them
         let sign: Vec<Vec<Item>> = (0..90).map(|_| vec![cam_at.clone(), words("Placement", 0.4, Mat4::from_translation([0.0, 0.0, 0.11].into()), 1.0), block("sign", [1.5, 0.5, 0.1], [0.0; 3], None)]).collect();
-        assert!(!run(sign).iter().any(|f| f.check == "type-hidden"));
+        assert!(!run(sign).iter().any(|f| f.source == "type-hidden"));
         // glass in front, and a part off to the side, hide nothing
         let glass: Vec<Vec<Item>> = (0..60).map(|_| vec![cam_at.clone(), words("Placement", 0.4, Mat4::IDENTITY, 1.0), block("pane", [1.5, 0.6, 0.05], [0.0, 0.0, 2.0], Some(0.2)), block("post", [0.2, 1.0, 0.2], [3.0, 0.0, 2.0], None)]).collect();
-        assert!(!run(glass).iter().any(|f| f.check == "type-hidden"));
+        assert!(!run(glass).iter().any(|f| f.source == "type-hidden"));
         // words in front of words hide nothing (the essay film's "ASSETS behind VARIATION" read clearly)
         let over: Vec<Vec<Item>> = (0..60).map(|_| vec![cam_at.clone(), words("Placement", 0.4, Mat4::IDENTITY, 1.0), words("VARIATION COSTS", 0.8, Mat4::from_translation([0.0, 0.0, 2.0].into()), 1.0)]).collect();
-        assert!(!run(over).iter().any(|f| f.check == "type-hidden"));
+        assert!(!run(over).iter().any(|f| f.source == "type-hidden"));
         // a tile over the lower third of the letters (the film's day labels; seen from the eye it covers the bottom row of
         // points and no other): still read, not said
         let low: Vec<Vec<Item>> = (0..60).map(|_| vec![cam_at.clone(), words("Placement", 0.4, Mat4::IDENTITY, 1.0), block("tile", [1.5, 0.235, 0.1], [0.0, -0.265, 2.0], None)]).collect();
-        assert!(!run(low).iter().any(|f| f.check == "type-hidden"));
+        assert!(!run(low).iter().any(|f| f.source == "type-hidden"));
         // a part that passes in front for a moment (under half a second) isn't said
         let past: Vec<Vec<Item>> = (0..90).map(|k| { let mut v = vec![cam_at.clone(), words("Placement", 0.4, Mat4::IDENTITY, 1.0)]; if (40..48).contains(&k) { v.push(block("bird", [1.5, 0.6, 0.3], [0.0, 0.0, 2.0], None)) } v }).collect();
-        assert!(!run(past).iter().any(|f| f.check == "type-hidden"));
+        assert!(!run(past).iter().any(|f| f.source == "type-hidden"));
     }
 
     #[test]
     fn words_up_too_briefly_to_read_are_a_warning() {
         let brief: Vec<Vec<Item>> = (0..20).map(|_| vec![cam([0.0, 0.0, 4.0], [0.0; 3]), words("The best ad network for growing studios", 0.3, Mat4::IDENTITY, 1.0)]).collect();
         let f = run(brief);
-        let t = f.iter().find(|f| f.check == "type-time").expect("type-time");
-        assert_eq!(t.level, Level::Warn);
+        let t = f.iter().find(|f| f.source == "type-time").expect("type-time");
+        assert_eq!(t.severity, Level::Warn);
     }
 }

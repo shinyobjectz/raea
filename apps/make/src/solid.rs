@@ -177,8 +177,8 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     }
     // what it found as raea's one Finding (docs/direction.feature DR3), about the part, or the solid's file
     let name = file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let found = finding::ranked(out["found"].as_array().into_iter().flatten().filter_map(|v| Finding::of_value(v, "raea make solid info")).map(|f| if f.about.is_empty() { f.about(&name, None) } else { f }).collect());
-    let errors = found.iter().any(|f| f.level == Level::Error);
+    let found = finding::ranked(out["found"].as_array().into_iter().flatten().filter_map(|v| Finding::read(v, "raea make solid info")).map(|f| if f.r#where.about.is_empty() { f.about(&name, None) } else { f }).collect());
+    let errors = found.iter().any(|f| f.severity == Level::Error);
     if let Some(o) = out.as_object_mut() {
         for k in ["found", "errors", "warnings"] {
             o.remove(k);

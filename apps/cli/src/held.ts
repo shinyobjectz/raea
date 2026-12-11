@@ -15,7 +15,8 @@ interface Entry {
   at?: number;
   by?: string;
   out?: string | null;
-  findings?: { check?: string; level?: string; says?: string }[];
+  // each in the one shape (engine/core/facts finding.rs), or the flat one an older raea kept (check, level, says)
+  findings?: { source?: string; severity?: string; what?: string; check?: string; level?: string; says?: string }[];
   despite?: Despite[];
 }
 
@@ -67,7 +68,10 @@ export function openErrors(files: string[], cwd: string, despite: Despite[], h: 
     if (!last) continue;
     const let_ = new Set([...(last.despite ?? []), ...despite].map((d) => d.check));
     const name = file.slice(up(file).length + 1);
-    for (const f of last.findings ?? []) if (f.level === "error" && f.check && !let_.has(f.check)) out.push(`${name}: ${f.check}: ${f.says ?? ""}`);
+    for (const f of last.findings ?? []) {
+      const [check, level, says] = [f.source ?? f.check, f.severity ?? f.level, f.what ?? f.says];
+      if (level === "error" && check && !let_.has(check)) out.push(`${name}: ${check}: ${says ?? ""}`);
+    }
   }
   return out;
 }

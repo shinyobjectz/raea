@@ -129,7 +129,7 @@ mod tests {
         let all: Vec<Vec<Item>> = (0..n).map(|_| vec![cam([0.0, 0.0, 6.0], [0.0; 3]), part.clone()]).collect();
         let frames: Vec<i64> = (0..n as i64).collect();
         let page: Vec<Page> = (0..n).map(|_| Page { words: vec![Words { text: "Install now".into(), bx: words, allow_overlap: false, points: None }], videos: Vec::new(), pictures: Vec::new() }).collect();
-        crate::stage::check_with(&all, &frames, &page, 1920, 1080, 30.0, "test").into_iter().filter(|f| f.check == "type-over-part").collect()
+        crate::stage::check_with(&all, &frames, &page, 1920, 1080, 30.0, "test").into_iter().filter(|f| f.source == "type-over-part").collect()
     }
 
     #[test]
@@ -137,7 +137,7 @@ mod tests {
         // the card fills the middle of the frame; the headline sits across its centre for a second
         let f = run(card("card", json!({})), [760.0, 500.0, 1160.0, 580.0], 30);
         assert_eq!(f.len(), 1, "{f:?}");
-        assert!(f[0].says.contains("'Install now' in the page covers 'card' ("), "{}", f[0].says);
+        assert!(f[0].what.contains("'Install now' in the page covers 'card' ("), "{}", f[0].what);
     }
 
     #[test]
@@ -149,9 +149,9 @@ mod tests {
         let all: Vec<Vec<Item>> = (0..30).map(|_| vec![cam([0.0, 0.0, 6.0], [0.0; 3]), left.clone(), right.clone()]).collect();
         let frames: Vec<i64> = (0..30).collect();
         let page: Vec<Page> = (0..30).map(|_| Page { words: vec![Words { text: "Install now".into(), bx: [560.0, 500.0, 1360.0, 580.0], allow_overlap: false, points: None }], videos: Vec::new(), pictures: Vec::new() }).collect();
-        let f: Vec<_> = crate::stage::check_with(&all, &frames, &page, 1920, 1080, 30.0, "test").into_iter().filter(|f| f.check == "type-over-part").collect();
+        let f: Vec<_> = crate::stage::check_with(&all, &frames, &page, 1920, 1080, 30.0, "test").into_iter().filter(|f| f.source == "type-over-part").collect();
         assert_eq!(f.len(), 1, "{f:?}");
-        assert!(f[0].says.contains("'left'") && f[0].says.contains("'right'"), "{}", f[0].says);
+        assert!(f[0].what.contains("'left'") && f[0].what.contains("'right'"), "{}", f[0].what);
     }
 
     #[test]
@@ -159,7 +159,7 @@ mod tests {
         let all: Vec<Vec<Item>> = (0..30).map(|_| vec![cam([0.0, 0.0, 6.0], [0.0; 3]), card("card", json!({}))]).collect();
         let frames: Vec<i64> = (0..30).collect();
         let page: Vec<Page> = (0..30).map(|_| Page { words: vec![Words { text: "on the card".into(), bx: [760.0, 500.0, 1160.0, 580.0], allow_overlap: true, points: None }], ..Page::default() }).collect();
-        assert!(!crate::stage::check_with(&all, &frames, &page, 1920, 1080, 30.0, "test").iter().any(|f| f.check == "type-over-part"));
+        assert!(!crate::stage::check_with(&all, &frames, &page, 1920, 1080, 30.0, "test").iter().any(|f| f.source == "type-over-part"));
     }
 
     #[test]

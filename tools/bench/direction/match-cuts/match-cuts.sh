@@ -54,7 +54,7 @@ case_() {
   { [ "$want" = some ] && [ "$n" -eq 0 ]; } && ok=0
   [ $ok -eq 1 ] || bad=$((bad + 1))
   printf '%s %s --only %s: %s finding(s)\n' "$([ $ok -eq 1 ] && echo "ok  " || echo FAIL)" "$comp" "$id" "$n"
-  jq -r '.compositions[].findings[] | "       \(.level) \(.frames // "" | tostring): \(.says)"' <<<"$out"
+  jq -r '.compositions[].findings[] | "       \(.severity) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
 }
 case_ graybox n1.1 none
 for c in off drift renamed late unfilled behind jlate lstop; do case_ "$c" n1.1 some; done

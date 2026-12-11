@@ -48,7 +48,7 @@ case_() {
   [ -n "$waits" ] && ok=0
   [ $ok -eq 1 ] || bad=$((bad + 1))
   printf '%s %s --only %s: %s finding(s)%s\n' "$([ $ok -eq 1 ] && echo "ok  " || echo FAIL)" "$file" "$id" "$n" "${waits:+, $waits}"
-  jq -r '.compositions[].findings[] | "       \(.level) \(.check) \(.frames // "" | tostring): \(.says)"' <<<"$out"
+  jq -r '.compositions[].findings[] | "       \(.severity) \(.source) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
 }
 
 echo "1. the worked checks, each on a piece that holds its ask and on its cheats"

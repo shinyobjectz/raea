@@ -54,7 +54,7 @@ pub fn is_of(of: &str, named: &str) -> bool {
 /// What ask `id`'s check found in a run.
 fn found_by<'a>(ran: &'a [Ran], id: &str) -> impl Iterator<Item = &'a Finding> {
     let by = by(id);
-    ran.iter().flat_map(|r| &r.found).filter(move |f| f.by == by)
+    ran.iter().flat_map(|r| &r.found).filter(move |f| f.evidence.by == by)
 }
 
 /// Each note's file number with the note, for those that read.

@@ -130,9 +130,10 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # veto changes the line here and the scenarios that read it, in one commit.
       Then the world is raea/ecs's (sdk/app/src/ecs.ts), grown, not a second store: the reading of a project into it
         is Rust (it reuses scene_frames and the page's layout), exposed to TS checks through the same Store calls
-      And a finding's shape is `Finding { check, level: "error" | "warn" | "note", about: Entity[], frames: [a, b] |
-        null, says, measure: { name, value, unit, limit } | null, fix: string | null, by: string }`, and the two
-        ranks in use today map onto it (apps/check's P0 and P1 are errors, P2 a warn, P3 a note; lint's levels as
+      And a finding's shape is `Finding { id, source, severity: "error" | "warn" | "note", where: { file, goal,
+        frames: [a, b] | null, seconds, about: Entity[] }, what, fix: string | null, evidence: { measure: { name,
+        value, unit, limit } | null, by } }`, one type in Rust and in TypeScript (ts-rs writes the TypeScript), and
+        an older record's flat findings read as it; the two ranks in use today map onto it (apps/check's P0 and P1 are errors, P2 a warn, P3 a note; lint's levels as
         they are)
       And a project's notes and their checks live in the project, in git: notes/<round>/<id>.ts, one file a note,
         `export default note({ words, from, pin, asks: [...] })` with each ask's check beside its words; no Markdown

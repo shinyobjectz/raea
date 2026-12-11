@@ -94,10 +94,10 @@ mod tests {
         let run = |z: f32, lod: u8| {
             let mut e = EndChecks::new(1280, 720, 30.0);
             e.push(0, &frame(z, lod), None);
-            e.told(|_| {}).0.into_iter().filter(|f| f.check == "lod-closer").collect::<Vec<_>>()
+            e.told(|_| {}).0.into_iter().filter(|f| f.source == "lod-closer").collect::<Vec<_>>()
         };
         let found = run(2.0, 4);
-        assert_eq!((found.len(), found[0].level, found[0].by.as_str()), (1, raea_core_facts::Level::Error, "raea render"), "{found:?}");
+        assert_eq!((found.len(), found[0].severity, found[0].evidence.by.as_str()), (1, raea_core_facts::Level::Error, "raea render"), "{found:?}");
         assert!(run(2.0, 0).is_empty() && run(80.0, 4).is_empty(), "a hero up close and a far part far away are as planned");
     }
 }

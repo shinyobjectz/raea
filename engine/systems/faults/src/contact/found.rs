@@ -11,10 +11,10 @@ pub fn lint_findings(found: &[Value], frame: i64, by: &str) -> Vec<Finding> {
     found
         .iter()
         .filter_map(|v| {
-            let mut f = Finding::of_value(v, by)?.frames(frame, frame + 1);
+            let mut f = Finding::read(v, by)?.frames(frame, frame + 1);
             // the lint's fix is a move, said below
             f.fix = None;
-            let check = f.check.clone();
+            let check = f.source.clone();
             let num = |k: &str| v[k].as_f64();
             if let Some(g) = num("gap").filter(|_| matches!(check.as_str(), "sunk" | "floats")) {
                 f = f.measure("gap", g, "m", None);
@@ -72,9 +72,9 @@ mod tests {
         let fs = lint_findings(&found, 30, "raea scene lint");
         assert_eq!(fs.len(), 2);
         let lamp = &fs[0];
-        assert_eq!((lamp.level, lamp.frames, lamp.about.iter().map(|a| a.name.as_str()).collect::<Vec<_>>()), (Level::Error, Some([30, 31]), vec!["lamp", "desk"]));
-        assert_eq!((lamp.measure.as_ref().map(|m| m.value), lamp.fix.as_deref()), (Some(0.012), Some("move it -0.0120 m in y, to y = 0.75")));
-        assert_eq!((fs[1].level, fs[1].measure.as_ref().map(|m| m.unit.as_str())), (Level::Warn, Some("degrees")));
+        assert_eq!((lamp.severity, lamp.r#where.frames, lamp.r#where.about.iter().map(|a| a.name.as_str()).collect::<Vec<_>>()), (Level::Error, Some([30, 31]), vec!["lamp", "desk"]));
+        assert_eq!((lamp.evidence.measure.as_ref().map(|m| m.value), lamp.fix.as_deref()), (Some(0.012), Some("move it -0.0120 m in y, to y = 0.75")));
+        assert_eq!((fs[1].severity, fs[1].evidence.measure.as_ref().map(|m| m.unit.as_str())), (Level::Warn, Some("degrees")));
     }
 
     #[test]
@@ -86,6 +86,6 @@ mod tests {
         // one no frame shows (the camera turned away) is still said, as a note about the same parts
         let away = vec![json!({"from": 0, "to": 29, "part": "rider", "into": "seat", "seen": false, "says": "rider passes 40 mm into seat, where no frame shows it"})];
         let n = &clip_findings(&away, "raea render")[0];
-        assert_eq!((n.level, raea_core_facts::record::same(n) == raea_core_facts::record::same(f)), (Level::Note, true));
+        assert_eq!((n.severity, n.id == f.id), (Level::Note, true));
     }
 }

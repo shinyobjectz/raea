@@ -97,8 +97,8 @@ fn the_earlier_check_is_of_the_composition_s_other_export() {
     assert_eq!(before.of, "out/a-v1.mp4");
     let mut now = vec![finding("blotching", Some(96), "worst 15%"), finding("clipping", Some(624), "9 runs")];
     carried(&mut now, &before, 24.0);
-    assert!(now[0].says.contains("also in out/a-v1.mp4 (20261116-170252-a-v1)"), "{}", now[0].says);
-    assert_eq!(now[1].says, "9 runs");
+    assert!(now[0].what.contains("also in out/a-v1.mp4 (20261116-170252-a-v1)"), "{}", now[0].what);
+    assert_eq!(now[1].what, "9 runs");
     // nothing was rendered before a-v1, so its check has no earlier one, even with a-v2's check in the record
     assert!(earlier(&dir.join("out/a-v1.mp4")).is_none());
     assert!(is_source(&dir.join("assets/footage/take.mov")));

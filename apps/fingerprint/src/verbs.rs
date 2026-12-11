@@ -275,8 +275,8 @@ fn teach(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Result<
 fn checks(file: &Path) -> Vec<(String, f64, f64, String)> {
     let Ok(found) = raea_app_check::floor(&[file.display().to_string()], &[], &[]) else { return Vec::new() };
     found.into_iter().map(|f| {
-        let (a, b) = f.frames.map_or((0.0, 0.0), |[a, b]| (a as f64 / 30.0, b as f64 / 30.0));
-        (f.check, a, b, f.says)
+        let (a, b) = f.r#where.frames.map_or((0.0, 0.0), |[a, b]| (a as f64 / 30.0, b as f64 / 30.0));
+        (f.source, a, b, f.what)
     }).collect()
 }
 

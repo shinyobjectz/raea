@@ -38,7 +38,7 @@ use bevy::{
     render::{
         extract_resource::{ExtractResource, ExtractResourcePlugin},
         mesh::{
-            allocator::{MeshAllocator, MeshAllocatorSettings},
+            allocator::{MeshAllocator, MeshAllocatorSettings, MeshBufferSlice},
             RenderMesh,
         },
         render_asset::ExtractedAssets,
@@ -48,10 +48,11 @@ use bevy::{
     },
 };
 
-/// Every visible opaque mesh instance (its mesh and world transform), from the main world each frame.
+/// Every visible opaque mesh instance (its mesh, world transform, mask and record), from the main world each frame,
+/// and beside each its mesh's box in its own space (lo, hi) where Bevy has one (raea's own scene's upper tree, bvh.rs)
 #[derive(Resource, Default, Clone, ExtractResource)]
 #[extract_app(bevy::render::RenderApp)]
-struct Instances(Vec<(AssetId<Mesh>, Mat4, u8, records::Record)>);
+struct Instances(Vec<(AssetId<Mesh>, Mat4, u8, records::Record)>, Vec<Option<(Vec3, Vec3)>>);
 
 /// an instance's ray mask: every instance has ALL; CASTS where it casts shadows (no NotShadowCaster), which is all a
 /// sun ray tests, so a film's shadow-only stand-ins and its non-casting walls shade the sun as its shadow maps do
@@ -141,7 +142,7 @@ fn see_through(m: &StandardMaterial) -> bool {
 
 #[allow(clippy::too_many_arguments)]
 fn gather(
-    meshes: Query<(&Mesh3d, &GlobalTransform, &InheritedVisibility, Option<&MeshMaterial3d<StandardMaterial>>, Has<bevy::light::NotShadowCaster>)>,
+    meshes: Query<(&Mesh3d, &GlobalTransform, &InheritedVisibility, Option<&MeshMaterial3d<StandardMaterial>>, Has<bevy::light::NotShadowCaster>, Option<&bevy::camera::primitives::Aabb>)>,
     lights: Query<(&DirectionalLight, &GlobalTransform)>,
     mats: Res<Assets<StandardMaterial>>,
     images: Res<Assets<Image>>,
@@ -151,13 +152,15 @@ fn gather(
 ) {
     let t0 = std::time::Instant::now();
     instances.0.clear();
-    for (mesh, t, vis, mat, no_shadow) in &meshes {
+    instances.1.clear();
+    for (mesh, t, vis, mat, no_shadow, aabb) in &meshes {
         let mat = mat.and_then(|m| mats.get(&m.0));
         if !vis.get() || mat.is_some_and(see_through) {
             continue;
         }
         let rec = mat.map_or(records::STAND_IN, |m| records::record(m, &images, &mut means));
         instances.0.push((mesh.id(), t.to_matrix(), if no_shadow { ALL } else { ALL | CASTS }, rec));
+        instances.1.push(aabb.map(|b| (Vec3::from(b.center - b.half_extents), Vec3::from(b.center + b.half_extents))));
     }
     if let Some((_, t)) = lights.iter().find(|(l, _)| l.shadow_maps_enabled).or_else(|| lights.iter().next()) {
         sun.0 = t.back().as_vec3();
@@ -165,14 +168,31 @@ fn gather(
     spent(0, t0);
     if debugging() {
         let all: Vec<_> = lights.iter().map(|(l, t)| (l.shadow_maps_enabled, t.back().as_vec3())).collect();
-        let skipped = meshes.iter().filter(|(_, _, v, m, _)| v.get() && m.and_then(|m| mats.get(&m.0)).is_some_and(see_through)).count();
-        eprintln!("raea rt: directional lights (shadows, to light) {all:?}; see-through skipped {skipped}; hidden {}", meshes.iter().filter(|(_, _, v, _, _)| !v.get()).count());
-        for (_, _, v, m, _) in &meshes {
+        let skipped = meshes.iter().filter(|(_, _, v, m, ..)| v.get() && m.and_then(|m| mats.get(&m.0)).is_some_and(see_through)).count();
+        eprintln!("raea rt: directional lights (shadows, to light) {all:?}; see-through skipped {skipped}; hidden {}", meshes.iter().filter(|(_, _, v, ..)| !v.get()).count());
+        for (_, _, v, m, ..) in &meshes {
             if let Some(m) = m.and_then(|m| mats.get(&m.0)).filter(|m| v.get() && see_through(m)) {
                 eprintln!("raea rt: see-through: alpha_mode {:?} base alpha {} transmission {}", m.alpha_mode, m.base_color.alpha(), m.specular_transmission);
             }
         }
     }
+}
+
+/// A mesh the ray scene can take, as the mesh allocator keeps it: its vertex slice, its index slice and format if it's
+/// indexed (raea's own shapes come unindexed), and a vertex's bytes. A triangle list with its positions first, with
+/// its buffers placed, or none.
+#[allow(clippy::type_complexity)]
+pub(crate) fn traced_mesh<'a>(id: AssetId<Mesh>, meshes: &'a bevy::render::render_asset::RenderAssets<RenderMesh>, alloc: &'a MeshAllocator) -> Option<(MeshBufferSlice<'a>, Option<(MeshBufferSlice<'a>, IndexFormat)>, u64)> {
+    let (mesh, v) = (meshes.get(id)?, alloc.mesh_vertex_slice(&id)?);
+    let ix = mesh.index_format().and_then(|f| alloc.mesh_index_slice(&id).map(|ix| (ix, f)));
+    let traceable = mesh.primitive_topology() == PrimitiveTopology::TriangleList && mesh.layout.0.attribute_ids().first() == Some(&Mesh::ATTRIBUTE_POSITION.id);
+    let empty = v.range.is_empty() || ix.as_ref().is_some_and(|(ix, _)| ix.range.is_empty()) || (mesh.indexed() && ix.is_none());
+    (traceable && !empty).then_some((v, ix, mesh.layout.0.layout().array_stride))
+}
+
+/// What the kept ray scene holds of an instance: its mesh, its transform by rows (12 floats), its mask
+pub(crate) fn held_key(i: &(AssetId<Mesh>, Mat4, u8, records::Record)) -> (AssetId<Mesh>, [f32; 12], u8) {
+    (i.0, i.1.transpose().to_cols_array()[..12].try_into().unwrap(), i.2)
 }
 
 /// a BLAS for each mesh in the scene that lacks one (a mesh changed or gone loses its own first): triangle lists, indexed
@@ -201,24 +221,10 @@ fn build_blas(
     let mut made = Vec::new();
     for id in wanted {
         let debug = debugging();
-        let Some(mesh) = meshes.get(id) else {
-            if debug { eprintln!("raea rt: {id:?} has no RenderMesh") }
+        let Some((v, ix, stride)) = traced_mesh(id, &meshes, &alloc) else {
+            if debug { eprintln!("raea rt: {id:?} has no buffers yet or isn't a triangle list with its positions first") }
             continue;
         };
-        // indexed or not (raea's own shapes come unindexed)
-        let Some(v) = alloc.mesh_vertex_slice(&id) else {
-            if debug { eprintln!("raea rt: {id:?} has no vertex slice") }
-            continue;
-        };
-        let ix = mesh.index_format().and_then(|f| alloc.mesh_index_slice(&id).map(|ix| (ix, f)));
-        if mesh.indexed() && ix.is_none() {
-            continue;
-        }
-        let traceable = mesh.primitive_topology() == PrimitiveTopology::TriangleList && mesh.layout.0.attribute_ids().first() == Some(&Mesh::ATTRIBUTE_POSITION.id);
-        if !traceable || v.range.is_empty() || ix.as_ref().is_some_and(|(ix, _)| ix.range.is_empty()) {
-            if debug { eprintln!("raea rt: {id:?} not traceable: {:?} first {:?}", mesh.primitive_topology(), mesh.layout.0.attribute_ids().first()) }
-            continue;
-        }
         let size = BlasTriangleGeometrySizeDescriptor {
             vertex_format: Mesh::ATTRIBUTE_POSITION.format,
             vertex_count: v.range.len() as u32,
@@ -232,9 +238,9 @@ fn build_blas(
         );
         blases.0.insert(id, blas);
         if debug {
-            eprintln!("raea rt: blas {id:?}: vertices {:?} of a {}-byte buffer, stride {}, indices {:?}", v.range, v.buffer.size(), mesh.layout.0.layout().array_stride, ix.as_ref().map(|(ix, f)| (ix.range.clone(), *f)));
+            eprintln!("raea rt: blas {id:?}: vertices {:?} of a {}-byte buffer, stride {stride}, indices {:?}", v.range, v.buffer.size(), ix.as_ref().map(|(ix, f)| (ix.range.clone(), *f)));
         }
-        made.push((id, v, ix, size, mesh.layout.0.layout().array_stride));
+        made.push((id, v, ix, size, stride));
     }
     if made.is_empty() {
         return;
@@ -303,7 +309,7 @@ fn build_tlas(mut commands: Commands, instances: Option<Res<Instances>>, blases:
     for i in &instances.0 {
         if blases.0.contains_key(&i.0) { with.push(i) } else { without.push(i) }
     }
-    let now: Vec<(AssetId<Mesh>, [f32; 12], u8)> = with.iter().map(|(id, m, mask, _)| (*id, m.transpose().to_cols_array()[..12].try_into().unwrap(), *mask)).collect();
+    let now: Vec<(AssetId<Mesh>, [f32; 12], u8)> = with.iter().copied().map(held_key).collect();
     let recs: Vec<records::Record> = with.iter().map(|(.., r)| *r).collect();
     if debugging() {
         for (id, ..) in without {

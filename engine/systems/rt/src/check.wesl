@@ -1,7 +1,7 @@
-// RAEA_RT_SOFT_CHECK (bvh.rs `check`): the same rays through the hardware's TLAS and raea's own LBVH, counted by how
-// they agree. Each ray starts at a random point in the scene's box (the LBVH root's two children) and goes a random
+// RAEA_RT_SOFT_CHECK (bvh.rs `check`): the same rays through the hardware's TLAS and raea's own scene, counted by how
+// they agree. Each ray starts at a random point in the scene's box (the upper tree root's two children) and goes a random
 // way; both take the nearest hit of any instance (ALL) past 0.01, as gi.wesl's first_hit does.
-import raea_sys_rt::trace::{soft_trace, bvh};
+import raea_sys_rt::trace::{soft_trace, top};
 
 enable wgpu_ray_query;
 
@@ -24,12 +24,12 @@ fn unit(seed: ptr<function, u32>) -> f32 {
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
-    let n = bitcast<u32>(bvh[0].y);
+    let n = bitcast<u32>(top[0].y);
     if (n < 2u) {
         return;
     }
-    let lo = min(bvh[1].xyz, bvh[3].xyz);
-    let hi = max(bvh[2].xyz, bvh[4].xyz);
+    let lo = min(top[1].xyz, top[3].xyz);
+    let hi = max(top[2].xyz, top[4].xyz);
     var seed = pcg(id.x + id.y * 4194240u);
     let o = mix(lo, hi, vec3(unit(&seed), unit(&seed), unit(&seed)));
     let z = 2.0 * unit(&seed) - 1.0;

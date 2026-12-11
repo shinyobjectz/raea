@@ -1,17 +1,19 @@
-// raea's own ray scene (R4, bvh.rs): every traced triangle in world space under one LBVH (Karras 2012), built on the
-// GPU when the instances change. flatten puts each instance's triangles into world space, morton gives each a 30-bit
-// code of its centroid, eight 4-bit passes of a stable radix sort (count, scan, scatter) order them, karras makes
-// the n-1 internal nodes, fit gives each its box (one dispatch a level: a node is fitted once both children were in an
-// earlier dispatch, as Metal promises nothing between workgroups within one), and pack writes what gi.wesl's
-// soft_trace reads: a header, the nodes with both children's boxes, then the triangles in sorted order.
+// raea's own ray scene's lower level (R4, bvh.rs): an LBVH (Karras 2012) a mesh, in the mesh's own space, built on the
+// GPU once a mesh, one mesh after another through the same scratch buffers. reset starts a mesh's bounds, flatten
+// reads its triangles from the mesh allocator's slab, morton gives each a 30-bit code of its centroid, eight 4-bit
+// passes of a stable radix sort (count, scan, scatter) order them, karras makes the n-1 internal nodes, fit gives
+// each its box (one dispatch a level: a node is fitted once both children were in an earlier dispatch, as Metal
+// promises nothing between workgroups within one), and pack writes the mesh where trace.wesl's mesh_trace reads it:
+// its nodes with both children's boxes, then its triangles in sorted order, from `first` in `out`. The upper level,
+// the instances, is bvh.rs's own (`top`).
 
 struct Build {
-    /// triangles in all, the first this instance writes, its triangles, its record
+    /// the mesh's triangles; where pack writes it in `out` (vec4s); its triangles again (flatten); unused
     n: u32,
     first: u32,
     count: u32,
     rec: u32,
-    /// its mask, its first vertex in the slab, floats a vertex, its indices (0 none, 1 u16, 2 u32)
+    /// unused, its first vertex in the slab, floats a vertex, its indices (0 none, 1 u16, 2 u32)
     mask: u32,
     first_vertex: u32,
     stride: u32,
@@ -21,7 +23,7 @@ struct Build {
     shift: u32,
     blocks: u32,
     level: u32,
-    /// object to world, by rows
+    /// the transform flatten applies (the identity: a mesh is kept in its own space), by rows
     row0: vec4<f32>,
     row1: vec4<f32>,
     row2: vec4<f32>,
@@ -83,14 +85,22 @@ fn flatten(@builtin(global_invocation_id) id: vec3<u32>) {
     let v0 = corner(ix.x);
     let v1 = corner(ix.y);
     let v2 = corner(ix.z);
-    let t = b.first + i;
-    tris[3u * t] = vec4(v0, bitcast<f32>(b.rec));
-    tris[3u * t + 1u] = vec4(v1, bitcast<f32>(b.mask));
-    tris[3u * t + 2u] = vec4(v2, 0.0);
+    tris[3u * i] = vec4(v0, 0.0);
+    tris[3u * i + 1u] = vec4(v1, 0.0);
+    tris[3u * i + 2u] = vec4(v2, 0.0);
     let c = (v0 + v1 + v2) / 3.0;
     for (var a = 0u; a < 3u; a++) {
         atomicMin(&bounds[a], ordered(c[a]));
         atomicMax(&bounds[a + 3u], ordered(c[a]));
+    }
+}
+
+// a mesh's bounds start empty
+@compute @workgroup_size(1)
+fn reset() {
+    for (var a = 0u; a < 3u; a++) {
+        atomicStore(&bounds[a], 0xffffffffu);
+        atomicStore(&bounds[a + 3u], 0u);
     }
 }
 
@@ -274,6 +284,8 @@ fn karras(@builtin(global_invocation_id) id: vec3<u32>) {
     let right = select(u32(split + 1), u32(split + 1) | LEAF, max(i, j) == split + 1);
     links[2u * u] = left;
     links[2u * u + 1u] = right;
+    // not fitted yet
+    links[2u * n1 + u] = 0u;
 }
 
 // a leaf's box: its triangle's, in sorted order
@@ -320,32 +332,28 @@ fn fit(@builtin(global_invocation_id) id: vec3<u32>) {
     links[2u * n1 + u] = b.level;
 }
 
-// the header (where the triangles start, how many), each internal node's children with their boxes, and each
-// triangle in sorted order as soft_trace tests it: (v0, record), (v1 - v0, mask), (v2 - v0, 0)
+// the mesh from `first` in `out`: each internal node's children with their boxes (4 vec4s), then each triangle in
+// sorted order as mesh_trace tests it: v0, v1 - v0, v2 - v0
 @compute @workgroup_size(64)
 fn pack(@builtin(global_invocation_id) id: vec3<u32>) {
     let u = id.x + id.y * 65535u * 64u;
-    let base = 1u + 4u * (b.n - 1u);
-    if (u == 0u) {
-        out[0] = vec4(bitcast<f32>(base), bitcast<f32>(b.n), 0.0, 0.0);
-    }
+    let base = b.first + 4u * (b.n - 1u);
     if (u < b.n - 1u) {
         let l = links[2u * u];
         let r = links[2u * u + 1u];
         let a = child_box(l);
         let c = child_box(r);
-        out[1u + 4u * u] = vec4(a[0], bitcast<f32>(l));
-        out[2u + 4u * u] = vec4(a[1], bitcast<f32>(r));
-        out[3u + 4u * u] = vec4(c[0], 0.0);
-        out[4u + 4u * u] = vec4(c[1], 0.0);
+        let at = b.first + 4u * u;
+        out[at] = vec4(a[0], bitcast<f32>(l));
+        out[at + 1u] = vec4(a[1], bitcast<f32>(r));
+        out[at + 2u] = vec4(c[0], 0.0);
+        out[at + 3u] = vec4(c[1], 0.0);
     }
     if (u < b.n) {
         let t = vals[u];
-        let v0 = tris[3u * t];
-        let v1 = tris[3u * t + 1u];
-        let v2 = tris[3u * t + 2u];
-        out[base + 3u * u] = v0;
-        out[base + 3u * u + 1u] = vec4(v1.xyz - v0.xyz, v1.w);
-        out[base + 3u * u + 2u] = vec4(v2.xyz - v0.xyz, 0.0);
+        let v0 = tris[3u * t].xyz;
+        out[base + 3u * u] = vec4(v0, 0.0);
+        out[base + 3u * u + 1u] = vec4(tris[3u * t + 1u].xyz - v0, 0.0);
+        out[base + 3u * u + 2u] = vec4(tris[3u * t + 2u].xyz - v0, 0.0);
     }
 }

@@ -1,6 +1,6 @@
 //! A Material's values over the frames (docs/control.feature FC2a): its uniforms and read-only storage buffers as the
 //! frame gives them. The rows send a part's <Material> uniforms and buffers as keyed `own:uniforms` component rows
-//! from each frame they change (raea-runtime-look own_uniforms), and `patch` packs them into the part's OwnMaterial
+//! from each frame they change (raea_runtime_scene::look own_uniforms), and `patch` packs them into the part's OwnMaterial
 //! and its ShaderBuffers, as Bevy's examples change a material's fields and buffers in their update systems
 //! (shader/storage_buffer's colours, sprite_material's dissolve); a ShaderExtension's uniforms go into its shaded
 //! material's slots (`shaded`).

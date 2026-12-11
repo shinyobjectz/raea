@@ -7,7 +7,7 @@ use std::sync::Arc;
 use bevy::math::Mat4;
 use raea_core_program::ir::{Program, V};
 use raea_core_scene::Item;
-use raea_runtime_look::camera;
+use raea_runtime_scene::look::camera;
 use serde_json::json;
 
 fn cam(props: serde_json::Value) -> Item {

@@ -176,7 +176,7 @@ impl FrameRows {
 
     /// The rows with per-frame tables (the timeline's at the clock, or a live scene's rows), each list parsed again only
     /// where it changed. True when a table came or went, a look changed, or a live row's set changed `structural`ly
-    /// (its one set, raea-runtime-look as_table): a live engine warms its next frame up as at a cut (Engine::draw).
+    /// (its one set, raea_runtime_scene::look as_table): a live engine warms its next frame up as at a cut (Engine::draw).
     pub fn parse_looks(&mut self) -> bool {
         // a row's sets are laid on as `vals` makes it
         self.made.iter_mut().for_each(|m| drop(m.take()));

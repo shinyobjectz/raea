@@ -15110,17 +15110,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-kinds"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-core-scene",
- "raea-runtime-look",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-live"
 version = "0.1.0"
 dependencies = [
@@ -15146,16 +15135,6 @@ dependencies = [
  "twox-hash",
  "wgpu",
  "winit",
-]
-
-[[package]]
-name = "raea-runtime-look"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-core-scene",
- "serde_json",
 ]
 
 [[package]]
@@ -15243,8 +15222,6 @@ dependencies = [
  "bevy",
  "raea-core-program",
  "raea-core-scene",
- "raea-runtime-kinds",
- "raea-runtime-look",
  "raea-sys-frame",
  "raea-sys-layers",
  "raea-sys-procmat",

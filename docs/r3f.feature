@@ -380,7 +380,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       # not keyed columns per copy. What it lacks is a colour a copy, and a list that isn't text parsed every frame.
       #   R3F20a. raea/3d <Instances>: an Instance takes `color` (a hex string, or linear [r, g, b]), multiplied with the
       #     material's as three's instanceColor is; a set with colours packs 12 numbers a copy, written as data-at
-      #     {"stride":12,"at":[...]}; engine/runtime/look's inst column is then 13 numbers a copy (placement, linear rgb) with
+      #     {"stride":12,"at":[...]}; engine/runtime/scene/src/look's inst column is then 13 numbers a copy (placement, linear rgb) with
       #     inst_tint 1. scene3d: a tinted set's copies share one TintMaterial (raea-sys-material tint.rs: the standard
       #     material extended by a storage buffer of the copies' colours, read by the copy's MeshTag above the two bits
       #     compose's pass keeps), the buffer rewritten when the frame's list changes; the parent's standard material
@@ -395,7 +395,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       #     inst-2k-48f, inst-20k-48f), with RAEA_FRAME_LOG's react/sync/draw split.
       #   R3F20d. in-instanced in test/parity (2,000 moving copies with colours under a directional light), SSIM >= 0.92.
       Status (11-15): built as planned, the coloured list 13 numbers a copy (placement, linear rgb). scene.ts sends
-        every InstancedMesh with a standard surface as one <Instances>; raea/3d's Instance takes `color`; engine/runtime/look
+        every InstancedMesh with a standard surface as one <Instances>; raea/3d's Instance takes `color`; engine/runtime/scene/src/look
         reads data-at as plain numbers; scene3d's copies of a coloured set share one TintMaterial (raea-sys-material
         tint.rs) whose ShaderBuffer of colours is written in place each frame, each copy's MeshTag its number above
         compose's pass bits (sync_passes keeps them). A list is still text parsed once each frame it shows (R3F20c's
@@ -404,7 +404,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         coloured every frame, 43.7 and 74.6 ms, of which the TintMaterial's pipeline is 0.5 to 0.7 s on the first
         frame (steady frames 10.5 and 46.8 ms). in-instanced SSIM 0.9819; in-things and in-basic unchanged (0.9917);
         a plain <Instances> scene (tools/bench/rerender shot-1, shot-2) the same as 0.1.4's (SSIM 0.99999, 1). Tests:
-        conformance instances (12 numbers a copy), engine/runtime/look a_colour_a_copy, tint's tag bits, test/input.test.tsx
+        conformance instances (12 numbers a copy), engine/runtime/scene/src/look a_colour_a_copy, tint's tag bits, test/input.test.tsx
         (moving and coloured copies stay one Instances; a ShaderMaterial is a mesh a copy), test/instances.test.tsx (the
         three.js host's instanceColor).
 
@@ -521,7 +521,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       And a fullscreen quad drawn into a target (a GPGPU pass, a blur) is that quad's shader run into the image
       And in-fbo, in-pingpong (a GPUComputationRenderer wave) and in-reflector: SSIM at least 0.92 against three.js
       # The plan (r3f-gpu, 11-15). The engine already draws more than one camera (the camera rows cam, cam1, ...: each
-      # with its order, clear and layers, engine/runtime/look camera.rs, raea-sys-frame camera_pass) and names images cameras
+      # with its order, clear and layers, engine/runtime/scene/src/look camera.rs, raea-sys-frame camera_pass) and names images cameras
       # draw into ("render:NAME:WxH", engine/runtime/plugins fields.rs, RenderImages), which a three shader's texture reads.
       # What's missing is a camera row drawing into one of them, and a standard material's map reading one.
       #   R3F23a. Engine: a camera row's `target` ("render:NAME:WxH", or ":float" after it for an Rgba16Float image a
@@ -544,7 +544,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       #     (GPUComputationRenderer's wave), in-reflector (<MeshReflectorMaterial>: its mirrored camera's pass, its
       #     blur, and its material's projective read; the read is an onBeforeCompile patch, so it lands with R3F24).
       # Status (11-15): R3F23a and R3F23b written, unit-tested and in the tree. The engine's camera into an image is a
-      # "rendercam" row (raea-runtime-look rendercam.rs: its image in `into`, since a live row's `target` names the row
+      # "rendercam" row (raea_runtime_scene::look rendercam.rs: its image in `into`, since a live row's `target` names the row
       # a component is on; `on` keyed by step; the ambient light on its own layers, the screen camera's likewise), spawned
       # by raea-render's render_camera (raea-sys-frame camera.rs into_image: IntoImage, no MSAA or dither, Hdr for a
       # float image); every "render:" source resolves through raea-sys-frame's render_image.rs. sdk/r3f: a target is

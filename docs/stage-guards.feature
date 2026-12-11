@@ -104,7 +104,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # Status 11-21 (stage-guards-15): the `shader` column's uniforms follow the frame. A ShaderExtension whose uniform
       # was the frame over 89 (blue to red) drew frame 0's blue all video long on main, and SG9 failed it ("frame 89
       # card: 30136 pixels differ from the frame rendered alone"); now it goes blue, purple, red and SG9 passes. Its
-      # uniforms go as `own:uniforms` rows, as a <Material>'s do (engine/runtime/look own_uniforms, `ext` for a 3D mesh), and
+      # uniforms go as `own:uniforms` rows, as a <Material>'s do (engine/runtime/scene/src/look own_uniforms, `ext` for a 3D mesh), and
       # raea-sys-shader own_live.rs packs them into the shaded material's slots when they change (ShaderExt slots_for).
       # `three` sends its uniforms each frame as `three:uniforms` rows (R3F11).
       # Status 11-22 (branch stage-guards-23): done. The Ribbon is engine/runtime/render/tests/diag/ribbon.tsx, a chain of 48

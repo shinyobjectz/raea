@@ -61,7 +61,7 @@ pub fn image_of(world: &mut World, vals: &BTreeMap<String, V>) -> Result<Option<
 
 /// A camera on a render image (`into`, image_of's), as three draws into a render target: no multisampling (a target has
 /// none unless it asks), no dither, and Hdr for a float image (":float") so its values stay as drawn, unclamped and
-/// signed. Its tone curve is its row's (`tonemap` "none" unless it names one: raea-runtime-look's rendercam.rs). A
+/// signed. Its tone curve is its row's (`tonemap` "none" unless it names one: raea_runtime_scene::look's rendercam.rs). A
 /// screen camera's row (no `into`) is left as it is.
 pub fn into_image(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) -> Result<(), String> {
     let Some(V::S(into)) = vals.get("into") else { return Ok(()) };

@@ -17,7 +17,7 @@ use bevy::math::{Quat, Vec3};
 
 use super::Equirect;
 
-/// An <Environment room>'s source in the camera row's env_srcs (engine/runtime/look camera.rs): `room:` and the blur, in
+/// An <Environment room>'s source in the camera row's env_srcs (engine/runtime/scene/src/look camera.rs): `room:` and the blur, in
 /// radians.
 pub const PREFIX: &str = "room:";
 

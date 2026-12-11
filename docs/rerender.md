@@ -49,7 +49,7 @@ in a cut composition that plays the rendered MP4s.
 
 ## The causes, checked in the code
 
-1. **A render holds one look and one camera.** `engine/runtime/look/src/camera.rs` reads atmosphere, bloom, fog, depth of
+1. **A render holds one look and one camera.** `engine/runtime/scene/src/look/camera.rs` reads atmosphere, bloom, fog, depth of
    field, grade, SSAO, anti-aliasing, shadows, volumetric fog and tonemapping "as the first frame that has each asks",
    once for the whole render. Only `<Grade aberration>` was moved to a per-frame column, and only after it bit someone
    ("it was the first frame's, for every frame"). The skill teaches agents the same rule: "One camera (the first), one

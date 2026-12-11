@@ -11,7 +11,7 @@ use serde_json::Value;
 
 /// The frame's camera, its velocity from where its eye is on the next frame.
 pub(crate) fn camera(its: &[Item], next: Option<&[Item]>, fps: f64) -> Option<Camera> {
-    // where a frame's camera is (raea-runtime-look camera.rs: 5 m back when it doesn't say)
+    // where a frame's camera is (raea_runtime_scene::look camera.rs: 5 m back when it doesn't say)
     fn eye_of(its: &[Item]) -> Option<(&Item, [f64; 3])> {
         let c = its.iter().find(|i| i.kind == "camera")?;
         Some((c, vec3(&c.props, "position", [0.0, 0.0, 5.0])))
@@ -21,7 +21,7 @@ pub(crate) fn camera(its: &[Item], next: Option<&[Item]>, fps: f64) -> Option<Ca
     Some(Camera {
         eye,
         look: vec3(&c.props, "lookAt", [0.0, 0.0, 0.0]),
-        // Bevy's perspective by default (raea-runtime-look camera.rs: 50 degrees), its own near and far when given
+        // Bevy's perspective by default (raea_runtime_scene::look camera.rs: 50 degrees), its own near and far when given
         fov: (!c.props.contains_key("ortho")).then(|| num(&c.props, "fov").unwrap_or(50.0)),
         ortho: num(&c.props, "ortho"),
         near: num(&c.props, "near").unwrap_or(0.1),

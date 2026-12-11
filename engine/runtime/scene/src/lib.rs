@@ -12,11 +12,14 @@ use raea_core_program::ir::{Program, V};
 use serde_json::{Map, Value};
 
 use raea_core_scene::*;
-pub use raea_runtime_look::{camera, column, rgba_of};
-use raea_runtime_look::*;
+/// a 3D composition's look as row columns: the camera, its lens and motion blur, the frame's grade, paint and outline
+pub mod look;
+pub use look::{camera, column, rgba_of};
+use look::*;
 
 // the rows of the kinds placed as a whole (models, panels, decals, plates, fog, fire, splats, mesh sequences, grass)
-use raea_runtime_kinds::*;
+pub mod kinds;
+use kinds::*;
 mod parts;
 use parts::*;
 /// 2D parts' rows (`<Sprite>`, `<Shape2D>`), made with the 3D parts' rows
@@ -297,5 +300,5 @@ fn rows_into_of(all: &[Vec<Item>], tr: &Tracks, p: &mut Program) {
     scene2d::shapes(&tr.shapes2d, p);
     // baked simulations (<MeshSequence>, <Goo>): meshseq.rs
     meshseq::rows(&tr.meshseqs, p);
-    render_cameras(all, &tracks_of(all, &["rendercam"]), p); // cameras into images (R3F23a): raea-runtime-look rendercam.rs
+    render_cameras(all, &tracks_of(all, &["rendercam"]), p); // cameras into images (R3F23a): raea_runtime_scene::look rendercam.rs
 }

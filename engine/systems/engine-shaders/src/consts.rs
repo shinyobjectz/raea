@@ -28,7 +28,7 @@ pub struct ShaderConstants {
 const TYPE: &str = "raea_sys_engine_shaders::consts::ShaderConstants";
 
 /// Every ShaderConstants value the program's first frame has, the last one for a shader and name. A part's components
-/// are `component` rows (engine/runtime/look `components`: its `type`, its `value` as JSON, and `from` when a later frame
+/// are `component` rows (engine/runtime/scene/src/look `components`: its `type`, its `value` as JSON, and `from` when a later frame
 /// brings it, which is left for `changed_later`); a column that holds components inline as JSON is read too.
 pub(super) fn gather(prog: &Program) -> Vec<ShaderConstant> {
     let mut out: Vec<ShaderConstant> = Vec::new();

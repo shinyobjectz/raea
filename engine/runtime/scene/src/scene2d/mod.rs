@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use raea_core_program::ir::{Program, V};
 use raea_core_scene::*;
-use raea_runtime_look::*;
+use crate::look::*;
 use serde_json::Value;
 
 /// a part's name and its props on each frame (None where it's missing), as raea-runtime-scene tracks it

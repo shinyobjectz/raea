@@ -10,9 +10,6 @@ description = "A composition's 3D as raea-render rows: the camera, lights, meshe
 # the scene's parts, and a review's fixed camera (RAEA_CAMERA) in place of the scene's own (its review)
 raea-core-scene = { path = "../../core/scene" }
 raea-core-program = { path = "../../core/program" }
-raea-runtime-look = { path = "../look" }
-# the rows of the kinds placed as a whole (models, splats, grass and the rest)
-raea-runtime-kinds = { path = "../kinds" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
 serde_json = "1"
 # a material's `procedural` prop as its row's columns

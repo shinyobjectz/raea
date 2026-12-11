@@ -1,5 +1,5 @@
 //! Cuts between cameras (docs/rerender.feature RR2): the frames at which the camera row's `shot` steps, another of the
-//! scene's cameras becoming the piece's (<Camera3d is_active>, raea-runtime-look's active.rs).
+//! scene's cameras becoming the piece's (<Camera3d is_active>, raea_runtime_scene::look's active.rs).
 
 /// The frames that start a camera's shot, sorted, found once a load. Such a frame has no frame before it, as a shot
 /// rendered alone hasn't: motion blur's step before it draws the frame itself (Engine::pre_step), and a temporal

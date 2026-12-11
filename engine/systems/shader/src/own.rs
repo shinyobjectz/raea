@@ -429,7 +429,7 @@ fn siblings(src: &str) -> Vec<String> {
     out
 }
 
-/// The Materials made this load, by their spec (its track of values included, raea-runtime-look own_uniforms): parts
+/// The Materials made this load, by their spec (its track of values included, raea_runtime_scene::look own_uniforms): parts
 /// with one spec share one, as Bevy's examples share a handle (shader/storage_buffer's 91 cubes draw with one).
 #[derive(Resource, Default)]
 pub struct OwnMade(pub std::collections::HashMap<String, Handle<OwnMaterial>>);

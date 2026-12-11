@@ -10,7 +10,7 @@ use crate::store::RowKey;
 #[derive(Resource, Default)]
 pub struct RenderImages(pub BTreeMap<String, (Handle<Image>, (u32, u32))>);
 
-/// A string column that may change frame by frame (raea-runtime-look's keyed_strings) as this frame has it: from
+/// A string column that may change frame by frame (raea_runtime_scene::look's keyed_strings) as this frame has it: from
 /// `{col}s` and `{col}_k` when it changes, `col` when it doesn't (`get` reads a column of the row).
 pub fn keyed(get: impl Fn(&str) -> Option<V>, col: &str) -> Option<String> {
     if let (Some(V::S(list)), Some(k)) = (get(&format!("{col}s")), get(&format!("{col}_k"))) {

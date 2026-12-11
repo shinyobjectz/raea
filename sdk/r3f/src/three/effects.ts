@@ -337,7 +337,7 @@ export class Effects {
       }
       case "Bloom": {
         const b = pass as UnrealBloomPass;
-        // raea's 1 is Bevy's 0.15 (engine/runtime/look BLOOM)
+        // raea's 1 is Bevy's 0.15 (engine/runtime/scene/src/look BLOOM)
         const k = Math.min(1, num(p.intensity, 1) * 0.15);
         b.strength = k;
         (this.passes.get("Bloom:keep") as ShaderPass).uniforms.keep.value = 1 - k;

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use raea_core_program::ir::{Program, V};
 use raea_core_scene::*;
-use raea_runtime_look::*;
+use crate::look::*;
 use serde_json::{Map, Value};
 
 /// One part's frames, by its key: the part as each frame has it, or none where it isn't there.

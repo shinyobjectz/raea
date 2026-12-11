@@ -93,7 +93,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
       # the first frame, which RR10 makes 5x faster; RR10's cache takes compiles off every first use instead.
       Given the plan
         | crate             | file                          | lines | job                                                                              |
-        | raea-runtime-look | engine/runtime/look/src/post.rs      | 370   | each frame's post-processing from its own parts (atmosphere, bloom, fog, every Grade field and the vignette, SSAO, anti-aliasing, shadows, volumetric fog, tonemapping and exposure, depth of field's kind); sets that change go in a per-frame table (frame_sets, and frame_set_i keyed), as depth of field's aperture and aberration are already keyed; each light's colour, shadows and shafts as its own table (light_sets) |
+        | raea_runtime_scene::look | engine/runtime/scene/src/look/post.rs      | 370   | each frame's post-processing from its own parts (atmosphere, bloom, fog, every Grade field and the vignette, SSAO, anti-aliasing, shadows, volumetric fog, tonemapping and exposure, depth of field's kind); sets that change go in a per-frame table (frame_sets, and frame_set_i keyed), as depth of field's aperture and aberration are already keyed; each light's colour, shadows and shafts as its own table (light_sets) |
         | raea-sys-frame    | engine/systems/frame/src/tables.rs   | 225   | the frame_looks table generalised: each frame's set laid onto its row (FrameRows::vals), for a frame look and for the post-processing; where a render's frames cut (Cuts: a set that brings or takes a mode) |
         | raea-sys-post     | engine/systems/post/src/camera.rs    | 233   | the post-processing on the camera by group, moved out of raea-runtime-scene3d (camera.rs), which is at its 2,000-line limit; a frame whose row changes a group takes it off and puts it on again, and MSAA goes off with AO or SMAA/FXAA and back on without them |
         | raea-sys-post     | engine/systems/post/src/camera/on.rs | 199   | each group put on and taken off (scene3d's code, moved) |
@@ -103,7 +103,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
         | raea-runtime-gpuframe | engine/runtime/gpuframe/src/downsample.rs | 52 | a supersampled readback shrunk (RAEA_SS), moved out of raea-render to keep it under 2,000 lines |
         | -                 | tools/bench/rerender/rr1.sh         | 106   | the three checks below (equal, ramp, play), each writing its JSON, the frames deleted as they're compared |
         | -                 | tools/bench/rerender/ramp.tsx       | 37    | the 60-frame ramp: grade, bloom, fog colour and vignette moving every frame |
-      Then engine/runtime/look/src/camera.rs stops reading these "as the first frame that has each asks"
+      Then engine/runtime/scene/src/look/camera.rs stops reading these "as the first frame that has each asks"
       And a value (a grade's saturation, bloom's strength, fog's colour, the focus distance) is keyframed like any prop
       And RR0's film rendered as one composition equals its six chunk renders frame for frame (SSIM 1.000000)
       And a grade ramp over 60 frames equals 60 stills each rendered alone with that frame's grade
@@ -140,7 +140,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
       # take the same path as play's but weren't run.
       Given the plan
         | crate              | file                           | lines | job                                                                              |
-        | raea-runtime-look  | engine/runtime/look/src/active.rs     | 82    | which camera draws, per frame: the first active one (`<Camera3d is_active>`), the others dropped; its shot keyed where it steps |
+        | raea_runtime_scene::look  | engine/runtime/scene/src/look/active.rs     | 82    | which camera draws, per frame: the first active one (`<Camera3d is_active>`), the others dropped; its shot keyed where it steps |
         | raea-sys-frame     | engine/systems/frame/src/shots.rs     | 41    | the frames a shot starts at (Shots), and a live camera row's shot changed (Moved) |
         | raea-render        | engine/runtime/render/src/engine.rs    | 490   | a cut drawn as a shot's first frame: the step before it draws the frame itself, with a plugin too; Solari reset (raytrace cut) |
         | raea-runtime-scene | engine/runtime/scene/src/live.rs      | 432   | play's camera row says its shot, and 0 when the first camera is back |

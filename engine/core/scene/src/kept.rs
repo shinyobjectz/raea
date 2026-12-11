@@ -39,11 +39,11 @@ pub fn live_dynamic(kind: &str) -> &'static [&'static str] {
     }
 }
 
-/// A camera column a render keys when it changes (raea-runtime-look camera.rs), which a live frame sends when it does:
+/// A camera column a render keys when it changes (raea_runtime_scene::look camera.rs), which a live frame sends when it does:
 /// its place and look, lens, roll (up_*), view window, ambient, sky and environment, aberration, depth of field, motion
 /// blur, the paint look and its parts' rotations (*_qx..qw). The rest is the first frame's, as a render's is.
 pub fn cam_keyed(k: &str) -> bool {
-    // paint_cut: the paint look's worlds, each cut's centre, radius and style moving frame by frame (raea-runtime-look paint_cut_rows)
+    // paint_cut: the paint look's worlds, each cut's centre, radius and style moving frame by frame (raea_runtime_scene::look paint_cut_rows)
     ["lens_", "mb_", "up_", "view_", "paint_cut"].iter().any(|p| k.starts_with(p))
         || ["_qx", "_qy", "_qz", "_qw"].iter().any(|q| k.ends_with(q))
         || matches!(k, "x" | "y" | "z" | "look_x" | "look_y" | "look_z" | "fov" | "focus" | "ortho" | "ambient" | "skybox_k" | "env_srcs" | "env_i" | "env_k" | "env_rot" | "sky_k" | "aberration" | "dof_aperture" | "paint_bands" | "paint_grain" | "paint_rag" | "paint_seed")

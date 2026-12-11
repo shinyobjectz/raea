@@ -269,7 +269,7 @@ pub fn sync_camera(frame: Res<FrameRows>, edit: Option<Res<Edit>>, mut placed: L
             if let Some(d) = v.get("focus").map(|d| d.num() as f32).filter(|d| dof.focal_distance != *d) {
                 dof.focal_distance = d;
             }
-            // a frame without a <DepthOfField> keys its aperture shut (engine/runtime/look NO_DOF)
+            // a frame without a <DepthOfField> keys its aperture shut (engine/runtime/scene/src/look NO_DOF)
             if let Some(a) = v.get("dof_aperture").map(|a| a.num() as f32).filter(|a| dof.aperture_f_stops != *a) {
                 dof.aperture_f_stops = a;
             }
@@ -286,7 +286,7 @@ pub fn sync_camera(frame: Res<FrameRows>, edit: Option<Res<Edit>>, mut placed: L
                 a.brightness = b.num() as f32;
             }
         }
-        // a camera into an image drawn only on its frames (`on`, keyed: raea-runtime-look's rendercam.rs), written when
+        // a camera into an image drawn only on its frames (`on`, keyed: raea_runtime_scene::look's rendercam.rs), written when
         // the row changes it, so a load's views::off (#48) keeps it off until views::on as it does the rest
         if let (Some(on), Some(c)) = (v.get("on").map(|o| o.num() > 0.5), cam.as_mut()) {
             let was = shown.insert(e, on);

@@ -1,5 +1,5 @@
 //! The engine's readers scanned: every string literal that could be a prop's name in the Rust that turns a part's
-//! data-props into rows and entities (the runtime crates, engine/runtime/render, the systems crates and engine/core/scene's helpers such as light_power; engine/runtime/look reads
+//! data-props into rows and entities (the runtime crates, engine/runtime/render, the systems crates and engine/core/scene's helpers such as light_power; engine/runtime/scene/src/look reads
 //! <Look>'s by name). A prop whose name is one of them is read; one whose name is none of them can't be.
 
 use std::collections::BTreeSet;

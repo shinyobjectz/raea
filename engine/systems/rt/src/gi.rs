@@ -294,11 +294,23 @@ fn update(
     queue: Res<RenderQueue>,
     mut state: ResMut<State>,
 ) {
-    let (Some(grid), Some(scene), Some(records), Some(p)) = (grid, scene, records, p) else { return };
-    let (Some(pipeline), Some(resolve)) = (cache.get_compute_pipeline(p.id), cache.get_compute_pipeline(p.resolve)) else { return };
-    let Some(passes) = p.cache.0.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else { return };
+    let (Some(grid), Some(scene), Some(records), Some(p)) = (grid, scene, records, p) else {
+        crate::debug_once("cache update skipped: no grid, TLAS, records or pipeline yet");
+        return;
+    };
+    let (Some(pipeline), Some(resolve)) = (cache.get_compute_pipeline(p.id), cache.get_compute_pipeline(p.resolve)) else {
+        crate::debug_once("cache update skipped: probe or resolve pipeline not ready");
+        return;
+    };
+    let Some(passes) = p.cache.0.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else {
+        crate::debug_once("cache update skipped: a cache pass's pipeline not ready");
+        return;
+    };
     let Ok(passes) = <[&ComputePipeline; 6]>::try_from(passes) else { return };
-    let Some(voxels) = images.get(grid.voxels.id()) else { return };
+    let Some(voxels) = images.get(grid.voxels.id()) else {
+        crate::debug_once("cache update skipped: voxels not uploaded");
+        return;
+    };
     let (sky, sky_diffuse) = match grid.sky {
         Some((s, d, _, _)) => match (images.get(s), images.get(d)) {
             (Some(s), Some(d)) => (&s.texture_view, &d.texture_view),
@@ -315,6 +327,10 @@ fn update(
     collect(&mut state, p.shown);
     let k = key(&grid);
     let fresh = state.key != Some(k);
+    if fresh {
+        crate::debug_once(&format!("cache fresh at update {}: {k:?}", state.frame));
+    }
+    crate::debug_once("cache update ran");
     state.key = Some(k);
     let budget = env("RAEA_GI_RAYS", 131072u32).max(RAYS);
     let warm = env("RAEA_GI_WARM", 16u32).max(1);

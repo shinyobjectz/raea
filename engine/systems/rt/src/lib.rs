@@ -252,6 +252,19 @@ fn build_blas(
 }
 
 /// The TLAS: every instance whose mesh has a BLAS. One is kept (LT3): built again only when an instance came, went,
+/// What a GI or ray pass did or why it skipped a frame, once a distinct line, under RAEA_RT_DEBUG
+pub fn debug_once(what: &str) {
+    static SAID: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    if std::env::var_os("RAEA_RT_DEBUG").is_none() {
+        return;
+    }
+    let mut said = SAID.lock().unwrap();
+    if !said.iter().any(|s| s == what) {
+        said.push(what.to_string());
+        eprintln!("raea rt debug: {what}");
+    }
+}
+
 /// moved or changed its mask, so a still scene costs a comparison a frame; made anew only when it runs out of room,
 /// with half as much again to spare. Each instance's custom index is its place in the list, where LT4's record table
 /// will keep what a hit on it sees.

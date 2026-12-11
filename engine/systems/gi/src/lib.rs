@@ -148,11 +148,21 @@ fn textures(
     if let Some(c) = clock {
         c.read();
     }
-    let Some(world) = world else { return };
+    let Some(world) = world else {
+        raea_sys_rt::debug_once("gi textures skipped: no world cache yet");
+        return;
+    };
+    if views.is_empty() {
+        raea_sys_rt::debug_once("gi textures: no GiScreen view");
+    }
     kept.0.retain(|e, _| views.contains(*e));
     let (d, l) = (world.sun_dir, world.sun_light);
     for (e, camera, view) in &views {
-        let Some(size) = camera.physical_target_size else { continue };
+        let Some(size) = camera.physical_target_size else {
+            raea_sys_rt::debug_once("gi textures: a view has no target size");
+            continue;
+        };
+        raea_sys_rt::debug_once(&format!("gi textures: view {e} at {size}"));
         let tiles = (size + UVec2::splat(TILE - 1)) / TILE;
         let kept = kept.0.entry(e).or_insert_with(|| probes(&device, tiles));
         if kept.tiles != tiles {
@@ -234,7 +244,10 @@ fn draw(
     mut told: Local<bool>,
     mut ctx: RenderContext,
 ) {
-    let (Some(p), Some(world), Some(view_binding)) = (pipeline, world, uniforms.uniforms.binding()) else { return };
+    let (Some(p), Some(world), Some(view_binding)) = (pipeline, world, uniforms.uniforms.binding()) else {
+        raea_sys_rt::debug_once("gi draw skipped: no pipeline, world cache or view uniforms");
+        return;
+    };
     let (prepass, offset, f) = view.into_inner();
     // a pipeline that failed to build says so once: otherwise the frame quietly draws Bevy's own light (11-18: a WGSL
     // reserved word in probes.wesl measured as raster)
@@ -242,7 +255,10 @@ fn draw(
         *told = true;
         eprintln!("raea gi: effect dropped (gi-pipeline): a raea GI shader failed to build (its error is in the log above); the main pass draws Bevy's own light");
     }
-    let (Some(probes), Some(filter), Some(screen)) = (cache.get_compute_pipeline(p.probes), cache.get_compute_pipeline(p.filter), cache.get_compute_pipeline(p.screen)) else { return };
+    let (Some(probes), Some(filter), Some(screen)) = (cache.get_compute_pipeline(p.probes), cache.get_compute_pipeline(p.filter), cache.get_compute_pipeline(p.screen)) else {
+        raea_sys_rt::debug_once(&format!("gi draw skipped: pipelines {:?} {:?} {:?}", cache.get_compute_pipeline_state(p.probes), cache.get_compute_pipeline_state(p.filter), cache.get_compute_pipeline_state(p.screen)));
+        return;
+    };
     let (Some(depth), Some(normal)) = (prepass.depth_only_view(), prepass.normal_view()) else {
         if !*told {
             *told = true;
@@ -271,6 +287,7 @@ fn draw(
     pass.dispatch_workgroups(f.probes.div_ceil(64), 1, 1);
     pass.set_pipeline(screen);
     pass.dispatch_workgroups(size.width.div_ceil(8), size.height.div_ceil(8), 1);
+    raea_sys_rt::debug_once(&format!("gi draw ran: {} probes, screen {}x{}", f.probes, size.width, size.height));
     drop(pass);
     if let Some(c) = timed {
         enc.resolve_query_set(&c.set, 0..2, &c.resolve, 0);

@@ -190,7 +190,7 @@ pub fn run(args: &[String]) -> R<String> {
         return tools::motion::setup(&args[2..]);
     }
     // `setup blender|godot|forma`, `blender ...`, `godot ...` and `forma ...`: Blender and Godot scripted, forma run (SK11,
-    // apps/engines, apps/forma)
+    // apps/engines, integrations/forma)
     if let Some(done) = raea_app_engines::cli(args) {
         return done;
     }

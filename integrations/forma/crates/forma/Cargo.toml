@@ -7,4 +7,4 @@ publish = false
 description = "`raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) downloaded and run as its own program"
 
 [dependencies]
-raea-io-home = { path = "../../engine/io/home" }
+raea-io-home = { path = "../../../../engine/io/home" }

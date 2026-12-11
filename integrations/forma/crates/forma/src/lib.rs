@@ -1,4 +1,4 @@
-//! `raea setup forma` and `raea forma` (docs/forma.feature). forma (github.com/wrong-nebula/forma) is a headless
+//! `raea setup forma` and `raea forma` (integrations/forma/specs/forma.feature). forma (github.com/wrong-nebula/forma) is a headless
 //! modeller for hard-surface parts: a few lines of its pipe language make a watertight mesh with exact sizes in
 //! milliseconds (gears, brackets, threads, enclosures, a lathed vase, a table). forma is GPL-3.0-or-later and raea is
 //! FSL, so raea never links forma or ships it: setup downloads forma's own release into ~/.raea/tools/forma, as

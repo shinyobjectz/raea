@@ -28,7 +28,7 @@ Feature: forma, a headless modeller for hard-surface parts, run as its own progr
   good; raea gen and CC0 libraries make what looks define.
 
   Background:
-    Given raea pins one forma version (apps/forma VERSION, 0.4.5) with a hash for each download it makes
+    Given raea pins one forma version (integrations/forma/crates/forma VERSION, 0.4.5) with a hash for each download it makes
     And forma lives in ~/.raea/tools/forma, or wherever `git config --global raea.forma` points
 
   Rule: Getting forma

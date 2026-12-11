@@ -67,7 +67,7 @@ fn version(bin: &Path) -> R<String> {
 /// (docs/blender.feature BL29); CUDA, HIP and oneAPI are loaded only when Cycles renders on those GPUs.
 const LINUX_LIBS: &str = "libx11-6 libxi6 libxext6 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libopengl0";
 
-/// A program's stdout, or why it failed (raea_io_home::run, shared with apps/forma).
+/// A program's stdout, or why it failed (raea_io_home::run, shared with integrations/forma).
 pub use raea_io_home::run;
 
 /// This platform's file name in a release folder, for a version.

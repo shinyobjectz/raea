@@ -227,7 +227,7 @@ members = [
     "apps/tools",
     "integrations/character/crates/motion",
     "apps/engines",
-    "apps/forma",
+    "integrations/forma/crates/forma",
     "apps/interchange",
     "apps/make",
     "apps/solid",

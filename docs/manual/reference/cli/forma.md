@@ -2,7 +2,7 @@
 title: "raea forma"
 summary: "Make hard-surface parts from a few lines of forma's language: watertight meshes with exact sizes, written as a .glb raea renders."
 order: 117
-sources: ["apps/forma/src/lib.rs", "apps/tools/src/agent_mcp.rs"]
+sources: ["integrations/forma/crates/forma/src/lib.rs", "apps/tools/src/agent_mcp.rs"]
 ---
 
 `raea forma` runs [forma](https://github.com/wrong-nebula/forma), a headless modeller for hard-surface parts, on a

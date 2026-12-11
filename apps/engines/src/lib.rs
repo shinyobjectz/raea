@@ -2,7 +2,7 @@
 //! finding and setting Blender up is apps/tools/src/blender.rs) and Godot with GodotJS (`raea setup godot`,
 //! `raea godot run|types|open`; sdk/blender and sdk/godot are their TypeScript sides). forma, a headless modeller for
 //! hard-surface parts, runs the same way: downloaded, run as its own program, never linked (`raea setup forma`,
-//! `raea forma`; apps/forma).
+//! `raea forma`; integrations/forma).
 
 /// the Blender a TypeScript script drives (`raea blender run SCRIPT.ts`, sdk/blender)
 pub mod blender_bridge;
@@ -18,7 +18,7 @@ pub mod shot;
 pub mod round;
 
 use raea_app_tools::blender;
-/// `raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) downloaded and run as its own program (apps/forma)
+/// `raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) downloaded and run as its own program (integrations/forma)
 pub use raea_app_forma as forma;
 
 type R<T> = Result<T, String>;

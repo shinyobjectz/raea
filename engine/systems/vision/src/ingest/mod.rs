@@ -7,9 +7,9 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use raea_sys_vision::layout::layout::Layout;
+use crate::layout::layout::Layout;
 use crate::shots::{self, Bound};
-use raea_sys_vision::vision::{self, Vision};
+use crate::vision::{self, Vision};
 
 mod tracks;
 
@@ -55,7 +55,7 @@ pub struct Facts {
     pub shots: Vec<Shot>,
     pub text: Vec<Words>,
     /// what's heard: speech, music, singing, laughter, applause, silence or noise, in spans
-    pub sound: Vec<raea_sys_vision::sound::Span>,
+    pub sound: Vec<crate::sound::Span>,
     pub scene: Vec<String>,
 }
 
@@ -178,7 +178,7 @@ pub fn video(path: &Path, dir: &Path, backend: &str, v: &dyn Vision) -> Result<F
         seconds: r2(duration),
         shots: out,
         text: spans(reads),
-        sound: raea_sys_vision::sound::spans(&raea_sys_vision::sound::model()?, path, backend)?,
+        sound: crate::sound::spans(&crate::sound::model()?, path, backend)?,
         scene,
     };
     std::fs::write(dir.join("facts.json"), serde_json::to_string_pretty(&facts).unwrap()).map_err(|e| e.to_string())?;
@@ -189,8 +189,8 @@ pub fn video(path: &Path, dir: &Path, backend: &str, v: &dyn Vision) -> Result<F
 /// through the face models (the face followed from its last points, found again when lost), hands every third frame
 /// (gestures, and their movement toward energy), the sound's level every 10 ms; only derived numbers come out.
 pub fn performance(path: &Path, backend: &str, fps_wanted: f64) -> Result<crate::performance::Performance, String> {
-    use raea_sys_vision::face;
-    use raea_sys_vision::hands;
+    use crate::face;
+    use crate::hands;
     use crate::performance as perf;
     let models = face::models()?;
     let hand_models = hands::models().ok();
@@ -216,7 +216,7 @@ pub fn performance(path: &Path, backend: &str, fps_wanted: f64) -> Result<crate:
         let t = f.pts;
         let (w, h) = (f.width as usize, f.height as usize);
         let long = w.max(h) as f64;
-        let (pic, pw, ph) = if long > 1280.0 { raea_sys_vision::picture::scaled(&f.rgba, w, h, 1280.0 / long) } else { (f.rgba.clone(), w, h) };
+        let (pic, pw, ph) = if long > 1280.0 { crate::picture::scaled(&f.rgba, w, h, 1280.0 / long) } else { (f.rgba.clone(), w, h) };
         let mut found = match crop { Some(c) => face::mesh(&models, &pic, pw, ph, c)?, None => None };
         if found.is_none() {
             if let Some(c) = face::detect(&models, &pic, pw, ph, true)? {
@@ -253,7 +253,7 @@ pub fn performance(path: &Path, backend: &str, fps_wanted: f64) -> Result<crate:
         }
     }
     // the sound's level every 10 ms (RMS of 16 kHz mono)
-    let pcm = raea_sys_vision::sound::pcm16k(path, backend);
+    let pcm = crate::sound::pcm16k(path, backend);
     let loudness: Vec<f32> = pcm.chunks(160).map(|w| (w.iter().map(|v| v * v).sum::<f32>() / w.len().max(1) as f32).sqrt()).collect();
     let mut p = perf::summarize(&looks, &times, fps, info.duration, &loudness);
     perf::add_gestures(&mut p, &gestures, hand_models.is_some());
@@ -366,7 +366,7 @@ pub fn faces_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
     while t < info.duration {
         let (rgba, w, h) = fit(&d.frame_at(t)?, 640);
         let p = v.people(&rgba, w, h, true)?;
-        let b = |r: &raea_sys_vision::layout::layout::Rect| [r3(r.x), r3(r.y), r3(r.w), r3(r.h)];
+        let b = |r: &crate::layout::layout::Rect| [r3(r.x), r3(r.y), r3(r.w), r3(r.h)];
         let seen: Vec<([f64; 4], f64)> = p.faces.iter().zip(p.face_conf.iter().chain(std::iter::repeat(&1.0))).map(|(r, c)| (b(r), r3(*c as f64))).collect();
         frames.push(serde_json::json!({"t": r2(t), "faces": seen.iter().map(|f| f.0).collect::<Vec<_>>(), "conf": seen.iter().map(|f| f.1).collect::<Vec<_>>(),
             "person": p.person.as_ref().map(b)}));

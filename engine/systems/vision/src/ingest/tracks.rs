@@ -148,8 +148,8 @@ pub fn confirm_faces(raw: &[(f64, Vec<([f64; 4], f64)>)], fps: f64) -> serde_jso
 
 /// Each shot's camera (Perception.swift › camera): frames every 0.5 s (720 px at most), windows of four chained
 /// through their shared frame, Depth Anything 3's camera package, the side from the biggest face, the room vector.
-pub fn camera(path: &Path, shots: &[(f64, f64)], backend: &str, v: &dyn Vision) -> Result<Vec<Option<raea_sys_vision::camera::ShotCamera>>, String> {
-    let m = raea_sys_vision::depth::camera_model()?;
+pub fn camera(path: &Path, shots: &[(f64, f64)], backend: &str, v: &dyn Vision) -> Result<Vec<Option<crate::camera::ShotCamera>>, String> {
+    let m = crate::depth::camera_model()?;
     let mut d = raea_io_media::backend(backend)?.open_video(path)?;
     let person = |p: &[u8], w: usize, h: usize| -> Result<(Vec<u8>, usize, usize), String> { let pe = v.people(p, w, h, false)?; Ok((pe.mask, pe.mw, pe.mh)) };
     let mut out = Vec::new();
@@ -171,14 +171,14 @@ pub fn camera(path: &Path, shots: &[(f64, f64)], backend: &str, v: &dyn Vision) 
         let mut windows = Vec::new();
         let mut i = 0;
         while i + 3 < images.len() {
-            windows.push(raea_sys_vision::depth::camera_window(&m, &images[i..i + 4], &person)?);
+            windows.push(crate::depth::camera_window(&m, &images[i..i + 4], &person)?);
             i += 3;
         }
         let (first, fw, fh) = &images[0];
         let biggest = v.people(first, *fw, *fh, true)?.faces.iter().map(|f| f.w * f.h).fold(0.0, f64::max);
         let side = if biggest >= 0.08 { "front" } else { "back" };
         let room = v.room(first, *fw, *fh)?.map(|r| r.into_iter().map(|x| x as f64).collect());
-        out.push(Some(raea_sys_vision::camera::summary(&windows, images.len(), *fw, *fh, side, room)));
+        out.push(Some(crate::camera::summary(&windows, images.len(), *fw, *fh, side, room)));
     }
     Ok(out)
 }
@@ -190,7 +190,7 @@ pub fn camera(path: &Path, shots: &[(f64, f64)], backend: &str, v: &dyn Vision) 
 /// voice, and a music bed isn't noise; the denoised
 /// sound kept as 16 kHz mono floats for transcription). Each writes its json beside the picture's tracks.
 pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) -> Result<(), String> {
-    let x16 = raea_sys_vision::sound::pcm16k(path, backend);
+    let x16 = crate::sound::pcm16k(path, backend);
     if x16.len() < 16_000 {
         return Ok(());
     }
@@ -304,7 +304,7 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
 /// sample in that order; matte.json holds {"fps", "w", "h", "frames": [{"t", "faces": [[x, y, w, h]]}]} (0..1 from
 /// the top left).
 pub fn matte_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: f64) -> Result<(), String> {
-    let model = raea_sys_vision::depth::model()?;
+    let model = crate::depth::model()?;
     let mut d = raea_io_media::backend(backend)?.open_video(path)?;
     let info = d.info().clone();
     let gh = 96usize;
@@ -315,7 +315,7 @@ pub fn matte_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
     while t < info.duration {
         let (rgba, w, h) = fit(&d.frame_at(t)?, 640);
         let pe = v.people(&rgba, w, h, false)?;
-        let (dv, dw, dh) = raea_sys_vision::depth::inverse_depth(&model, &rgba, w, h)?;
+        let (dv, dw, dh) = crate::depth::inverse_depth(&model, &rgba, w, h)?;
         let dmax = dv.iter().cloned().fold(0f32, f32::max).max(1e-6);
         let grey: Vec<f32> = rgba.chunks(4).map(|p| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32).collect();
         let mut sh = vec![0f32; gw * gh];
@@ -438,7 +438,7 @@ pub fn light_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
             warm += (r - b) / (r + g + b).max(1e-4);
             n += 1.0;
         }
-        let c = raea_sys_vision::vision::coach(v, &rgba, w, h, 0.0, 0.0)?;
+        let c = crate::vision::coach(v, &rgba, w, h, 0.0, 0.0)?;
         frames.push(serde_json::json!({"t": r2(t), "luma": r3(luma / n), "warmth": r3(warm / n), "light": c.light,
             "face_level": c.face_level, "backlit_stops": c.backlit_stops, "key_fill_stops": c.key_fill_stops, "mixed": c.mixed}));
         t += 1.0 / fps;
@@ -451,7 +451,7 @@ pub fn light_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
 /// gap over the eyes' width, the head's turn and the gaze in degrees (positive to the subject's left), the face's centre
 /// (0..1 of the picture). The face is followed from its last points, as performance reads it.
 pub fn mesh_track(path: &Path, dir: &Path, backend: &str, fps: f64) -> Result<(), String> {
-    use raea_sys_vision::face;
+    use crate::face;
     use crate::performance as perf;
     let models = face::models()?;
     let mut d = raea_io_media::backend(backend)?.open_video(path)?;

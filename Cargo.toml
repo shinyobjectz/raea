@@ -66,7 +66,6 @@ members = [
     "engine/systems/fingerprint",
     "engine/systems/fingerprint-use",
     "engine/systems/fingerprint-things",
-    "engine/systems/footage",
     "engine/systems/a11y",
     "engine/systems/bake",
     "engine/systems/motionfaults",

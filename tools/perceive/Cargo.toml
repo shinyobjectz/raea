@@ -7,7 +7,7 @@ publish = false
 description = "raea-perceive: perception from a shell (footage, frames, sound, the models' checks against their references)"
 
 [features]
-denoise = ["raea-sys-footage/denoise"]
+denoise = ["raea-sys-vision/denoise"]
 ocr-portable = ["raea-sys-vision/ocr-portable"]
 face-portable = ["raea-sys-vision/face-portable"]
 vision-portable = ["ocr-portable", "face-portable", "raea-sys-vision/vision-portable"]
@@ -17,7 +17,6 @@ vision-portable = ["ocr-portable", "face-portable", "raea-sys-vision/vision-port
 # soft-audio: a song's sound decoded in process off Apple (Symphonia), where an install has no ffmpeg (#43)
 raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple", "soft-audio"] }
 raea-sys-vision = { path = "../../engine/systems/vision" }
-raea-sys-footage = { path = "../../engine/systems/footage" }
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 

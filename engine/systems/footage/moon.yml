@@ -1,4 +1,0 @@
-id: "raea-sys-footage"
-language: "rust"
-layer: "library"
-tags: [systems]

@@ -109,7 +109,7 @@ pub fn file(path: &Path, backend: &str) -> Result<serde_json::Value, String> {
     let x = if path.extension().is_some_and(|e| e == "f32") {
         std::fs::read(path).map_err(|e| e.to_string())?.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
     } else {
-        raea_sys_vision::sound::pcm16k(path, backend)
+        crate::sound::pcm16k(path, backend)
     };
     let probs = Vad::load()?.probs(&x)?;
     let s = spans(&probs, x.len());

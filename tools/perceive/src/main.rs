@@ -36,8 +36,8 @@
 use raea_sys_vision::camera;
 use raea_sys_vision::layout::coach;
 use raea_sys_vision::layout::layout;
-use raea_sys_footage::performance;
-use raea_sys_footage::shots;
+use raea_sys_vision::performance;
+use raea_sys_vision::shots;
 use serde_json::json;
 
 mod more;
@@ -151,7 +151,7 @@ fn main() {
                     let ms = t.elapsed().as_secs_f64() * 1000.0;
                     let dist = |a: &[[f64; 3]], b: &[[f64; 2]]| { let d: Vec<f64> = a.iter().zip(b).map(|(p, q)| (p[0] - q[0]).hypot(p[1] - q[1])).collect(); (d.iter().sum::<f64>() / d.len() as f64, d.iter().copied().fold(0.0, f64::max)) };
                     let (vs_mp, vs_cm) = (dist(&mesh.points, &mp), dist(&mesh.points, &cm));
-                    let names = raea_sys_footage::performance::BLENDSHAPES;
+                    let names = raea_sys_vision::performance::BLENDSHAPES;
                     let shapes: Vec<f64> = names.iter().zip(&mesh.blendshapes).map(|(n, v)| (*v as f64 - j["mediapipe"]["blendshapes"][n].as_f64().unwrap_or(0.0)).abs()).collect();
                     let followed = face::mesh(&m, img.as_raw(), w, h, face::crop_around(&mesh.points))?.map(|f| dist(&f.points, &mp).0);
                     let cc = &j["coreml"]["crop"];
@@ -217,7 +217,7 @@ fn main() {
             }
             #[cfg(target_vendor = "apple")]
             Some("ingest") => {
-                use raea_sys_footage::ingest;
+                use raea_sys_vision::ingest;
                 let clip = args.get(1).ok_or("ingest CLIP [--store DIR]")?;
                 let store = flag("--store").map(std::path::PathBuf::from).unwrap_or_else(ingest::store);
                 let t = std::time::Instant::now();
@@ -229,7 +229,7 @@ fn main() {
             Some("analyze") => {
                 let (video, dir) = (args.get(1).ok_or("analyze VIDEO DIR")?, args.get(2).ok_or("analyze VIDEO DIR")?);
                 let backend = flag("--backend").unwrap_or_else(|| "apple".into());
-                let f = raea_sys_footage::ingest::video(std::path::Path::new(video), std::path::Path::new(dir), &backend, &raea_sys_vision::vision::AppleVision::default())?;
+                let f = raea_sys_vision::ingest::video(std::path::Path::new(video), std::path::Path::new(dir), &backend, &raea_sys_vision::vision::AppleVision::default())?;
                 println!("{}", serde_json::to_string(&f).unwrap());
                 Ok(())
             }
@@ -237,7 +237,7 @@ fn main() {
             Some("performance-video") => {
                 let video = args.get(1).ok_or("performance-video VIDEO [FPS]")?;
                 let fps = args.get(2).and_then(|f| f.parse().ok()).unwrap_or(15.0);
-                println!("{}", serde_json::to_string(&raea_sys_footage::ingest::performance(std::path::Path::new(video), "apple", fps)?).unwrap());
+                println!("{}", serde_json::to_string(&raea_sys_vision::ingest::performance(std::path::Path::new(video), "apple", fps)?).unwrap());
                 Ok(())
             }
             #[cfg(target_vendor = "apple")]

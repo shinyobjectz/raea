@@ -18,4 +18,4 @@ everywhere.
 Audio is handled as columns: decoding, mixing, resampling and loudness are raea's own code.
 [`docs/licences.feature`](docs/licences.feature) records what each backend links and under which licence.
 
-Used by [`engine/runtime/render/`](../../runtime/render), [`sdk/react/`](../../../sdk/react) and [`engine/systems/footage/`](../../systems/footage).
+Used by [`engine/runtime/render/`](../../runtime/render), [`sdk/react/`](../../../sdk/react) and [`engine/systems/vision/`](../../systems/vision).

@@ -14731,7 +14731,6 @@ version = "0.1.0"
 dependencies = [
  "image",
  "raea-io-media",
- "raea-sys-footage",
  "raea-sys-vision",
  "serde_json",
 ]
@@ -15535,24 +15534,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-footage"
-version = "0.1.0"
-dependencies = [
- "deep_filter",
- "dunce",
- "image",
- "ndarray 0.15.6",
- "ort",
- "raea-io-home",
- "raea-io-media",
- "raea-io-trace",
- "raea-sys-vision",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "raea-sys-frame"
 version = "0.1.0"
 dependencies = [
@@ -16029,7 +16010,10 @@ dependencies = [
 name = "raea-sys-vision"
 version = "0.1.0"
 dependencies = [
+ "deep_filter",
+ "dunce",
  "image",
+ "ndarray 0.15.6",
  "objc2 0.6.5",
  "objc2-core-foundation",
  "objc2-core-graphics",
@@ -16038,12 +16022,15 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-vision",
  "ocrs",
+ "ort",
  "raea-io-home",
  "raea-io-media",
+ "raea-io-trace",
  "rten",
  "rten-tensor",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]

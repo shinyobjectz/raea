@@ -36,8 +36,8 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     - The bench (VF12) runs after every step, on every set, from the kept files alone; its numbers are the progress.
 
   Background:
-    Given the readers raea has: footage perception (engine/systems/footage), Fingerprint's columns (engine/systems/columns: SigLIP 2,
-      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/footage song), OCR,
+    Given the readers raea has: footage perception (engine/systems/vision), Fingerprint's columns (engine/systems/columns: SigLIP 2,
+      CLAP, YAMNet, cached by content hash), Parakeet's words, Beat This!, HTDemucs and Silero VAD (engine/systems/vision song), OCR,
       Depth Anything 3, and raea check's one decode of the picture (raea_app_check::read once.rs)
     And Fingerprint's fingerprint.ts (`about`, `extends`, `applies`, axes, encoder pins), its profiles (FP6e: ranges by
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)

@@ -2,7 +2,7 @@ fact	producer	made today in	readers	note
 sha256	sync	desktop scan; proxy key; columns cache; farm and box media; the feed's take cache	every fact's key	sync hashes once
 probe	index	five probes in raea engine/io/* plus the feed's and platform's ffprobe calls	cut, render, check	the engine keeps one probe to open files
 proxy	index	Modal raea-proxy; platform light copies on the box; the feed's preview proxies	prep, cut, review	540p, 1 s GOP
-shots	index	index media cuts; apps/cli cutplan.ts; engine/systems/footage; the feed's edit.ts	cut, check	a render's own shot changes go in its manifest
+shots	index	index media cuts; apps/cli cutplan.ts; engine/systems/vision; the feed's edit.ts	cut, check	a render's own shot changes go in its manifest
 words	index	index segments (Groq, whisper-base, parakeet); prep via farm /v1/words; raea cut; the feed's take cache; the check on the render	cut (take, Captions), check	word level, seconds, model named; Groq only in the cloud
 levels	index	farm_words.py; apps/cli pace.ts; sdk/goal media.ts and packs/sound.ts; sdk/video airgaps.ts	cut, check	the quiet rule lives in one module
 places	index	sdk/goal run.ts takeGaps; snap.ts; packs/clean.ts; packs/sound.ts; sdk/video take.tsx; airgaps.ts; pace.ts	cut (take), check	the check's editPoints, stored beside the words

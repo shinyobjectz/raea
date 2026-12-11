@@ -1,4 +1,4 @@
-//! A song's energy map from the command line (engine/systems/footage/src/song/song/; raea's song(), useSong() and <SongPlot>).
+//! A song's energy map from the command line (engine/systems/vision/src/song/song/; raea's song(), useSong() and <SongPlot>).
 //!
 //!   raea song FILE [-o OUT.song.json] [--srt S.srt | --srt none] [--plot OUT.png] [--size 2400x1350]
 //!

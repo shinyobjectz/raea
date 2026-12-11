@@ -29,7 +29,7 @@ raea-sys-mesh = { path = "../mesh" }
 intel_tex_2 = "0.5"
 blake3 = "1.8"
 raea-io-home = { path = "../../io/home" }
-# a texture given as a data:image/svg+xml URL, drawn on the CPU (the resvg raea-runtime-js draws SVG with)
+# a texture given as a data:image/svg+xml URL, drawn on the CPU (the resvg raea_page::js draws SVG with)
 resvg = { version = "=0.48.1", default-features = false, features = ["text"], optional = true }
 
 [dev-dependencies]

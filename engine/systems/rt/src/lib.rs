@@ -18,6 +18,7 @@ pub mod records;
 pub mod traced_ao;
 // raea's own ray scene: an LBVH built on the GPU, traced with no hardware ray queries (RAEA_RT=soft, R4)
 pub mod bvh;
+mod lamps;
 // a traced pass's GPU time, read back a frame later (raea GI's and the far sun's stats)
 mod timer;
 

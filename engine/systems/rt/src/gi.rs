@@ -132,22 +132,9 @@ struct Grid {
     sun: Vec4,
     /// the sun's illuminance times its linear colour (lux)
     sun_light: Vec3,
-    /// the point and spot lights, as gi.wesl's `learn` samples them (`Lamp`)
-    lamps: Vec<Lamp>,
+    /// the point and spot lights, as gi.wesl's `lamp_ray` samples them (`Lamp`)
+    lamps: Vec<crate::lamps::Lamp>,
 }
-
-/// A point or spot light as the cache's cells are lit by it (gi.wesl Lamp): where it is and its range (Bevy's), its
-/// intensity (candela: its lumens over 4 pi, as Bevy's lights.wesl has it) times its linear colour, and for a spot
-/// where it aims, the cosines of its outer and inner cone (a point light's outer is -2, so all of it is in the cone)
-#[derive(ShaderType, Clone, Copy, Default)]
-pub struct Lamp {
-    at: Vec4,
-    light: Vec4,
-    aim: Vec4,
-}
-
-/// the most lamps the cache samples (the rest are left out, said once)
-const LAMPS: usize = 1024;
 
 /// the volume kept around the active 3D camera, a probe's spacing at a time (a quarter of the grid's height below the
 /// eye, three quarters above: the street and the fronts, not the ground under it); the camera's sky and the sun
@@ -184,30 +171,12 @@ fn follow(
         .or_else(|| lights.iter().next())
         .map(|(l, t)| (t.back().as_vec3(), Vec3::from_slice(&l.color.to_linear().to_f32_array()[..3]) * l.illuminance))
         .unwrap_or((Vec3::Y, Vec3::ZERO));
-    grid.lamps = lamps(&points, &spots);
+    grid.lamps = crate::lamps::gather(&points, &spots);
     let sun = dir.extend(if sky.is_some() { 1.0 } else { 0.0 });
     if grid.sun != sun || grid.sun_light != light {
         grid.sun = sun;
         grid.sun_light = light;
     }
-}
-
-/// Every lit, visible point and spot light, up to LAMPS
-fn lamps(points: &Query<(&PointLight, &GlobalTransform, &InheritedVisibility)>, spots: &Query<(&SpotLight, &GlobalTransform, &InheritedVisibility)>) -> Vec<Lamp> {
-    let lin = |c: Color, lm: f32| Vec3::from_slice(&c.to_linear().to_f32_array()[..3]) * lm / (4.0 * std::f32::consts::PI);
-    let point = points.iter().map(|(l, t, v)| (v.get() && l.intensity > 0.0, Lamp { at: t.translation().extend(l.range), light: lin(l.color, l.intensity).extend(l.radius), aim: Vec4::new(0.0, 0.0, 0.0, -2.0) }));
-    let spot = spots.iter().map(|(l, t, v)| {
-        let aim = t.forward().as_vec3().extend(l.outer_angle.cos());
-        (v.get() && l.intensity > 0.0, Lamp { at: t.translation().extend(l.range), light: lin(l.color, l.intensity).extend(l.inner_angle.cos()), aim })
-    });
-    let mut out: Vec<Lamp> = point.chain(spot).filter_map(|(lit, lamp)| lit.then_some(lamp)).collect();
-    if out.len() > LAMPS {
-        static SAID: std::sync::Once = std::sync::Once::new();
-        let n = out.len();
-        SAID.call_once(|| eprintln!("raea gi: the cache samples {LAMPS} of the scene's {n} point and spot lights; the rest light no bounce"));
-        out.truncate(LAMPS);
-    }
-    out
 }
 
 #[derive(ShaderType, Clone, Copy)]
@@ -356,7 +325,7 @@ fn update(
         crate::debug_once("cache update skipped: a cache pass's pipeline not ready");
         return;
     };
-    let Ok(passes) = <[&ComputePipeline; 6]>::try_from(passes) else { return };
+    let Ok(passes) = <[&ComputePipeline; crate::cache::PASSES]>::try_from(passes) else { return };
     let Some(voxels) = images.get(grid.voxels.id()) else {
         crate::debug_once("cache update skipped: voxels not uploaded");
         return;
@@ -397,7 +366,7 @@ fn update(
         lamps: UVec4::new(grid.lamps.len() as u32, 0, 0, 0),
     };
     // at least one, as a storage buffer can't be empty; `lamps.x` says how many are real
-    let mut lamps = StorageBuffer::from(if grid.lamps.is_empty() { vec![Lamp::default()] } else { grid.lamps.clone() });
+    let mut lamps = StorageBuffer::from(if grid.lamps.is_empty() { vec![crate::lamps::Lamp::default()] } else { grid.lamps.clone() });
     lamps.write_buffer(&device, &queue);
     let mut uniform = UniformBuffer::from(params);
     uniform.write_buffer(&device, &queue);
@@ -423,7 +392,8 @@ fn update(
         enc.clear_buffer(tags, 0, None);
     }
     let cells = state.cache.as_ref().unwrap();
-    crate::cache::run(&mut enc, &passes, [&group, &cache_group], cells, state.timer.as_ref().filter(|_| timed).map(|t| (&t.set, 0)));
+    let wave_group = crate::cache::bind_wave(&device, &cache.get_bind_group_layout(&crate::cache::wave_layout()), cells);
+    crate::cache::run(&mut enc, &passes, [&group, &cache_group, &wave_group], cells, state.timer.as_ref().filter(|_| timed).map(|t| (&t.set, 0)));
     // The probes, only where they light something. Unshown, their pass keeps one workgroup of `resolve`: on the Mac the
     // cache's last pass writes its end time only when a timed pass follows it (11-18: without one it read 0).
     {

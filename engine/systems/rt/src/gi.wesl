@@ -112,10 +112,12 @@ fn fib(i: u32, n: u32) -> vec3<f32> {
 }
 
 // The queries live in functions of their own, a fresh one each call (traced_ao.wesl: Metal can't reassign one).
-// the first surface along a ray: how far (-1 where the ray reaches the sky), and its instance's record
+// the first surface along a ray: how far (-1 where the ray reaches the sky), its instance's record, and where raea
+// traces its own scene the triangle's normal facing back along the ray (`normal_of`)
 struct Hit {
     t: f32,
     rec: u32,
+    n: vec3<f32>,
 }
 @if(!SOFT_RT) fn first_hit(o: vec3<f32>, d: vec3<f32>) -> Hit {
     var rq: ray_query;
@@ -123,13 +125,13 @@ struct Hit {
     rayQueryProceed(&rq);
     let h = rayQueryGetCommittedIntersection(&rq);
     if (h.kind == RAY_QUERY_INTERSECTION_NONE) {
-        return Hit(-1.0, 0u);
+        return Hit(-1.0, 0u, vec3(0.0));
     }
-    return Hit(h.t, h.instance_custom_data);
+    return Hit(h.t, h.instance_custom_data, vec3(0.0));
 }
 @if(SOFT_RT) fn first_hit(o: vec3<f32>, d: vec3<f32>) -> Hit {
     let h = soft_trace(o, d, 0.01, 10000.0, ALL, false);
-    return Hit(h.t, h.rec);
+    return Hit(h.t, h.rec, h.n);
 }
 
 // The surface's normal where a ray from o along d hit at t, facing back along the ray: the plane through that hit and
@@ -157,10 +159,13 @@ struct Hit {
     return select(n, -n, dot(n, back) < 0.0);
 }
 
-// raea's own scene knows the triangle: its normal, facing back along the ray (-d where the ray finds nothing)
-@if(SOFT_RT) fn hit_normal(o: vec3<f32>, d: vec3<f32>, t: f32) -> vec3<f32> {
-    let h = soft_trace(o, d, 0.01, 10000.0, ALL, false);
+// The normal of what a ray from o along d hit (first_hit's h), facing back along the ray: the triangle's own where
+// raea traces its own scene, else hit_normal's from two rays beside it
+@if(SOFT_RT) fn normal_of(o: vec3<f32>, d: vec3<f32>, h: Hit) -> vec3<f32> {
     return select(h.n, -d, h.t < 0.0);
+}
+@if(!SOFT_RT) fn normal_of(o: vec3<f32>, d: vec3<f32>, h: Hit) -> vec3<f32> {
+    return hit_normal(o, d, h.t);
 }
 
 // whether a point sees the sun: only what casts shadows stops it (lib.rs's CASTS), as the shadow maps have it
@@ -185,13 +190,18 @@ struct Hit {
     return rayQueryGetCommittedIntersection(&rq).kind == RAY_QUERY_INTERSECTION_NONE;
 }
 
-// The light one lamp, picked at random, sends to a surface at o facing n (irradiance, lux), over the chance of picking
-// it: Bevy's falloff (the inverse square, windowed to the lamp's range) and a spot's cone, as raster lights it, and
-// one shadow ray. None when there are no lamps.
-fn lamp_light(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
+// The light one lamp, picked at random, sends to a surface at o facing n if nothing is between (irradiance, lux),
+// over the chance of picking it: Bevy's falloff (the inverse square, windowed to the lamp's range) and a spot's cone,
+// as raster lights it; and the way to the lamp and how far, for its shadow ray. No light when there are no lamps.
+struct LampRay {
+    light: vec3<f32>,
+    dir: vec3<f32>,
+    reach: f32,
+}
+fn lamp_ray(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> LampRay {
     let count = p.lamps.x;
     if (count == 0u) {
-        return vec3(0.0);
+        return LampRay(vec3(0.0), n, 0.0);
     }
     let l = lamps[min(u32(rand(seed) * f32(count)), count - 1u)];
     let to = l.at.xyz - o;
@@ -199,7 +209,7 @@ fn lamp_light(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32>
     let dir = to * inverseSqrt(d2);
     let ndl = dot(n, dir);
     if (ndl <= 0.0) {
-        return vec3(0.0);
+        return LampRay(vec3(0.0), dir, 0.0);
     }
     let window = saturate(1.0 - pow(d2 / (l.at.w * l.at.w), 2.0));
     var e = l.light.rgb * window * window / d2 * ndl;
@@ -208,10 +218,7 @@ fn lamp_light(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32>
         let cone = saturate(dot(-dir, l.aim.xyz) * scale - l.aim.w * scale);
         e *= cone * cone;
     }
-    if (dot(e, e) <= 0.0 || !sees(o, dir, sqrt(d2) - 0.02)) {
-        return vec3(0.0);
-    }
-    return e * f32(count);
+    return LampRay(e * f32(count), dir, sqrt(d2) - 0.02);
 }
 
 // a world direction in the sky cubemap's frame, as Bevy's environment_map.wesl turns it (cubemaps are left-handed)
@@ -303,7 +310,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
             let hit = at + d * h.t;
             var seed = hash(p.run.z * 7919u + round * 104729u + probe * RAYS + li);
             let r = records[h.rec];
-            l = r.albedo.rgb / PI * irradiance_at(hit, hit_normal(at, d, h.t), LIFE, &seed) + r.emission.rgb;
+            l = r.albedo.rgb / PI * irradiance_at(hit, normal_of(at, d, h), LIFE, &seed) + r.emission.rgb;
         }
         light[li] = l;
         dirs[li] = d;
@@ -350,11 +357,47 @@ fn resolve(@builtin(global_invocation_id) id: vec3<u32>) {
     }
 }
 
-// The cache's update, a thread a listed cell (an indirect dispatch: compact.wesl's count): the light arriving at the
-// cell this frame, from the sun through one shadow ray and one bounce by the cosine, which sees the cell it meets
-// (last frame's light there, times the stand-in's albedo) or the sky. Over frames that is every bounce.
+// The cache's update, a wave at a time (R4: the rays in flat buffers, traced by a pass that does nothing else). Each
+// cell chosen this frame (`learns`) learns from the sun through one shadow ray, a lamp through another, and one bounce
+// by the cosine, which sees the cell it meets (last frame's light there, times the stand-in's albedo) or the sky. Over
+// frames that is every bounce. learn_rays lists the cells and writes their three rays; trace_rays traces them; shade
+// takes their hits, and where a bounce met a cell not learned yet, writes a fourth, the sun at the hit, which
+// trace_last traces; finish adds it and leaves each cell's light (rgb) and whether it saw the sun (a) in `learned`.
+const WAVE = 131072u;
+// a ray: where from and how far (xyz, w), which way, and what it asks (w, as a float: 0 none, 1 any CASTS hit, 2 the nearest)
+struct Ray {
+    o: vec4<f32>,
+    d: vec4<f32>,
+}
+// a ray's hit: the normal facing back (xyz) and how far (w; -1 none), and the record (x)
+struct WaveHit {
+    nt: vec4<f32>,
+    rec: vec4<u32>,
+}
+// a listed cell: its place in `live`, its seed, its light so far (rgb) and whether it saw the sun (a), the lamp's light
+// if its ray is clear, and the sun's at the bounce if the fourth ray is clear
+struct Learner {
+    idx: vec4<u32>,
+    e: vec4<f32>,
+    lamp: vec4<f32>,
+    later: vec4<f32>,
+}
+@group(2) @binding(0) var<storage, read_write> rays: array<Ray>;
+@group(2) @binding(1) var<storage, read_write> wave_hits: array<WaveHit>;
+@group(2) @binding(2) var<storage, read_write> learners: array<Learner>;
+// the cells listed; the dispatches for three rays a cell and one (x, y, z each)
+@group(2) @binding(3) var<storage, read_write> wave: array<atomic<u32>, 8>;
+
+const NONE_RAY = 0u;
+const ANY_RAY = 1u;
+const NEAR_RAY = 2u;
+
+fn ray(o: vec3<f32>, reach: f32, d: vec3<f32>, kind: u32) -> Ray {
+    return Ray(vec4(o, reach), vec4(d, f32(kind)));
+}
+
 @compute @workgroup_size(64, 1, 1)
-fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
+fn learn_rays(@builtin(global_invocation_id) id: vec3<u32>) {
     if (id.x >= count) {
         return;
     }
@@ -363,38 +406,129 @@ fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
     if (!learns(cell, &seed)) {
         return;
     }
+    let slot = atomicAdd(&wave[0], 1u);
+    if (slot >= WAVE) {
+        // past the wave's room: kept as it is this frame
+        learned[id.x] = vec4(radiance[cell].rgb, sunlit[cell]);
+        return;
+    }
     let c = cells[cell];
     let n = c.n.xyz;
     let o = c.at.xyz + n * 0.02;
-    var e = vec3(0.0);
-    var seen = 0.0;
     let ndl = dot(n, p.sun_dir.xyz);
-    if (ndl > 0.0 && sees_sun(o, p.sun_dir.xyz)) {
-        e = p.sun.xyz * ndl;
-        seen = 1.0;
+    let lamp = lamp_ray(o, n, &seed);
+    let d = cosine(n, &seed);
+    let at = 4u * slot;
+    rays[at] = ray(o, 10000.0, p.sun_dir.xyz, select(NONE_RAY, ANY_RAY, ndl > 0.0));
+    rays[at + 1u] = ray(o, lamp.reach, lamp.dir, select(NONE_RAY, ANY_RAY, dot(lamp.light, lamp.light) > 0.0));
+    rays[at + 2u] = ray(o, 10000.0, d, NEAR_RAY);
+    rays[at + 3u] = ray(o, 0.0, d, NONE_RAY);
+    learners[slot] = Learner(vec4(id.x, seed, 0u, 0u), vec4(p.sun.xyz * max(ndl, 0.0), 0.0), vec4(lamp.light, 0.0), vec4(0.0));
+}
+
+// the dispatches for this frame's wave: three rays a cell, then one
+@compute @workgroup_size(1, 1, 1)
+fn wave_args() {
+    let n = min(atomicLoad(&wave[0]), WAVE);
+    atomicStore(&wave[1], (3u * n + 63u) / 64u);
+    atomicStore(&wave[2], 1u);
+    atomicStore(&wave[3], 1u);
+    atomicStore(&wave[4], (n + 63u) / 64u);
+    atomicStore(&wave[5], 1u);
+    atomicStore(&wave[6], 1u);
+}
+
+fn trace_ray(r: Ray) -> WaveHit {
+    let kind = u32(r.d.w);
+    if (kind == ANY_RAY) {
+        return WaveHit(vec4(0.0, 0.0, 0.0, select(1.0, -1.0, sees(r.o.xyz, r.d.xyz, r.o.w))), vec4(0u));
     }
+    if (kind == NEAR_RAY) {
+        let h = first_hit(r.o.xyz, r.d.xyz);
+        return WaveHit(vec4(normal_of(r.o.xyz, r.d.xyz, h), h.t), vec4(h.rec, 0u, 0u, 0u));
+    }
+    return WaveHit(vec4(0.0, 0.0, 0.0, -1.0), vec4(0u));
+}
+
+@compute @workgroup_size(64, 1, 1)
+fn trace_rays(@builtin(global_invocation_id) id: vec3<u32>) {
+    let n = min(atomicLoad(&wave[0]), WAVE);
+    if (id.x >= 3u * n) {
+        return;
+    }
+    let at = 4u * (id.x / 3u) + id.x % 3u;
+    wave_hits[at] = trace_ray(rays[at]);
+}
+
+@compute @workgroup_size(64, 1, 1)
+fn shade(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= min(atomicLoad(&wave[0]), WAVE)) {
+        return;
+    }
+    let l = learners[id.x];
+    let cell = live[l.idx.x];
+    var seed = l.idx.y;
+    let at = 4u * id.x;
+    let o = rays[at + 2u].o.xyz;
+    let d = rays[at + 2u].d.xyz;
+    // the sun and the lamp where their rays are clear
+    let sun = u32(rays[at].d.w) == ANY_RAY && wave_hits[at].nt.w < 0.0;
+    var e = select(vec3(0.0), l.e.rgb, sun);
+    let lamp = select(vec3(0.0), l.lamp.rgb, u32(rays[at + 1u].d.w) == ANY_RAY && wave_hits[at + 1u].nt.w < 0.0);
     // the lamps' light, its own mean too (`lamplit`), so a pixel whose raster draws the lamps can take it out
-    let lamp = lamp_light(o, n, &seed);
     e += lamp;
     let kept = select(1.0 / min(radiance[cell].a + 1.0, upkeep.size.z), 1.0, upkeep.run.z == 1u);
     lamplit[cell] = vec4(mix(lamplit[cell].rgb, lamp, kept), 0.0);
-    let d = cosine(n, &seed);
-    let h = first_hit(o, d);
+    let h = wave_hits[at + 2u];
     // whether it reached the sky, into the cell's openness (its own count, so it outlasts the light's mean)
     let was = select(open[cell], vec2(0.0), upkeep.run.z == 1u);
     let frames = min(was.y + 1.0, OPEN_FRAMES);
-    open[cell] = vec2(mix(was.x, select(0.0, 1.0, h.t < 0.0), 1.0 / frames), frames);
-    if (h.t < 0.0) {
+    open[cell] = vec2(mix(was.x, select(0.0, 1.0, h.nt.w < 0.0), 1.0 / frames), frames);
+    var later = vec4(0.0);
+    if (h.nt.w < 0.0) {
         // a cosine sample's irradiance: pi times the radiance it sees
         e += PI * sky_radiance(d);
     } else {
         // what the surface met sends back, its albedo of the light the cell met there has learned (that cell lives as
-        // long as the one reading it), and its own light
-        let r = records[h.rec];
-        e += r.albedo.rgb * irradiance_at(o + d * h.t, hit_normal(o, d, h.t), atomicLoad(&life[cell]), &seed) + PI * r.emission.rgb;
+        // long as the one reading it), and its own light; where that cell is new, the sky's diffuse light and the
+        // sun through the fourth ray (irradiance_at's stand-in)
+        let r = records[h.rec.x];
+        let hit = o + d * h.nt.w;
+        let n = h.nt.xyz;
+        let cached = read(hit, n, atomicLoad(&life[cell]), &seed);
+        e += PI * r.emission.rgb;
+        if (cached.a > 0.0 && finite(cached.rgb)) {
+            e += r.albedo.rgb * cached.rgb;
+        } else {
+            e += r.albedo.rgb * PI * sky_irradiance(n);
+            let ndl = dot(n, p.sun_dir.xyz);
+            if (ndl > 0.0) {
+                rays[at + 3u] = ray(hit + n * 0.02, 10000.0, p.sun_dir.xyz, ANY_RAY);
+                later = vec4(r.albedo.rgb * p.sun.xyz * ndl, 0.0);
+            }
+        }
     }
-    // the light (rgb) and whether the sun was seen (a)
-    learned[id.x] = vec4(select(vec3(0.0), e, finite(e)), seen);
+    learners[id.x].e = vec4(e, select(0.0, 1.0, sun));
+    learners[id.x].later = later;
+}
+
+@compute @workgroup_size(64, 1, 1)
+fn trace_last(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= min(atomicLoad(&wave[0]), WAVE)) {
+        return;
+    }
+    wave_hits[4u * id.x + 3u] = trace_ray(rays[4u * id.x + 3u]);
+}
+
+@compute @workgroup_size(64, 1, 1)
+fn finish(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= min(atomicLoad(&wave[0]), WAVE)) {
+        return;
+    }
+    let l = learners[id.x];
+    let at = 4u * id.x + 3u;
+    let e = l.e.rgb + select(vec3(0.0), l.later.rgb, u32(rays[at].d.w) == ANY_RAY && wave_hits[at].nt.w < 0.0);
+    learned[l.idx.x] = vec4(select(vec3(0.0), e, finite(e)), l.e.a);
 }
 
 // Each cell that learned this frame takes its new light into its mean: up to upkeep.size.z frames, fewer while its

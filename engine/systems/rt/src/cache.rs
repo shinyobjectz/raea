@@ -74,15 +74,28 @@ pub fn layout() -> BindGroupLayoutDescriptor {
     BindGroupLayoutDescriptor::new("raea_gi_cache_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), uniform_buffer::<Upkeep>(false))))
 }
 
-/// the cache's six passes, in the order they run
-pub(crate) struct Passes(pub [CachedComputePipelineId; 6]);
+/// the cache's passes, in the order they run
+pub(crate) const PASSES: usize = 11;
+pub(crate) struct Passes(pub [CachedComputePipelineId; PASSES]);
 
-/// decay, the two sums and the list (compact.wesl), then learn and blend (gi.wesl), each on the probes' group 0 and the
-/// cache's group 1
+/// decay, the two sums and the list (compact.wesl), then the update's wave and blend (gi.wesl), each on the probes'
+/// group 0, the cache's group 1 and the wave's group 2
 pub(crate) fn queue(cache: &PipelineCache, assets: &AssetServer, layouts: &[BindGroupLayoutDescriptor], defs: &[bevy::shader::ShaderDefVal]) -> Passes {
     let (compact, gi) = (assets.load("embedded://raea_sys_rt/compact.wesl"), assets.load("embedded://raea_sys_rt/gi.wesl"));
-    Passes([(&compact, "decay"), (&compact, "scan_cells"), (&compact, "scan_blocks"), (&compact, "list"), (&gi, "learn"), (&gi, "blend")].map(|(shader, entry)| pipeline(cache, "raea_gi_cache", layouts, shader, entry, defs.to_vec())))
+    let layouts = [layouts, &[wave_layout()]].concat();
+    let entries = [(&compact, "decay"), (&compact, "scan_cells"), (&compact, "scan_blocks"), (&compact, "list")].into_iter().chain(["learn_rays", "wave_args", "trace_rays", "shade", "trace_last", "finish", "blend"].map(|e| (&gi, e)));
+    let ids: Vec<_> = entries.map(|(shader, entry)| pipeline(cache, "raea_gi_cache", &layouts, shader, entry, defs.to_vec())).collect();
+    Passes(ids.try_into().unwrap())
 }
+
+/// the update's wave (gi.wesl's group 2): its rays, their hits, the cells it lists, and its count and dispatches
+pub(crate) fn wave_layout() -> BindGroupLayoutDescriptor {
+    let s = || storage_buffer_sized(false, None);
+    BindGroupLayoutDescriptor::new("raea_gi_wave_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (s(), s(), s(), s())))
+}
+
+/// the cells a wave takes at most (gi.wesl WAVE)
+const WAVE: u64 = 131072;
 
 /// One of raea GI's compute passes: `entry` of `shader` over `layouts` with `shader_defs` (bvh.rs `defs`), labelled
 /// `{label}_{entry}`.
@@ -90,16 +103,25 @@ pub(crate) fn pipeline(cache: &PipelineCache, label: &str, layouts: &[BindGroupL
     cache.queue_compute_pipeline(ComputePipelineDescriptor { label: Some(format!("{label}_{entry}").into()), layout: layouts.to_vec(), shader: shader.clone(), entry_point: Some(entry.to_owned().into()), shader_defs, ..default() })
 }
 
-/// The cache's buffers (zeroed: every cell empty) and the update's arguments, copied from the list's.
+/// The cache's buffers (zeroed: every cell empty) and the update's arguments, copied from the list's; the wave's
+/// buffers (wave_layout) and its dispatches, copied from its own.
 pub(crate) struct Buffers {
     pub all: Vec<Buffer>,
     args: Buffer,
+    pub wave: Vec<Buffer>,
+    wave_args: Buffer,
 }
 
 pub(crate) fn buffers(device: &RenderDevice) -> Buffers {
-    let all = BUFFERS.map(|(label, size)| device.create_buffer(&BufferDescriptor { label: Some(label), size, usage: BufferUsages::STORAGE | BufferUsages::COPY_DST | BufferUsages::COPY_SRC, mapped_at_creation: false })).to_vec();
-    let args = device.create_buffer(&BufferDescriptor { label: Some("raea gi cache args"), size: 16, usage: BufferUsages::INDIRECT | BufferUsages::COPY_DST, mapped_at_creation: false });
-    Buffers { all, args }
+    let make = |label: &str, size: u64, usage: BufferUsages| device.create_buffer(&BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
+    let storage = BufferUsages::STORAGE | BufferUsages::COPY_DST | BufferUsages::COPY_SRC;
+    let all = BUFFERS.map(|(label, size)| make(label, size, storage)).to_vec();
+    let wave = [("raea gi wave rays", 128 * WAVE), ("raea gi wave hits", 128 * WAVE), ("raea gi wave cells", 64 * WAVE), ("raea gi wave count", 32)].map(|(label, size)| make(label, size, storage)).to_vec();
+    Buffers { all, args: make("raea gi cache args", 16, BufferUsages::INDIRECT | BufferUsages::COPY_DST), wave, wave_args: make("raea gi wave args", 32, BufferUsages::INDIRECT | BufferUsages::COPY_DST) }
+}
+
+pub(crate) fn bind_wave(device: &RenderDevice, layout: &BindGroupLayout, b: &Buffers) -> BindGroup {
+    device.create_bind_group("raea_gi_wave", layout, &BindGroupEntries::sequential((b.wave[0].as_entire_binding(), b.wave[1].as_entire_binding(), b.wave[2].as_entire_binding(), b.wave[3].as_entire_binding())))
 }
 
 pub(crate) fn bind(device: &RenderDevice, layout: &BindGroupLayout, b: &Buffers, upkeep: BindingResource) -> BindGroup {
@@ -109,27 +131,42 @@ pub(crate) fn bind(device: &RenderDevice, layout: &BindGroupLayout, b: &Buffers,
     device.create_bind_group("raea_gi_cache", layout, &entries)
 }
 
-/// A frame of the cache into `enc`: the upkeep pass, the update's arguments copied out, the update pass. Both groups
-/// are set on each; `times` are the timestamps at the upkeep's start and the update's end.
-pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; 6], groups: [&BindGroup; 2], b: &Buffers, times: Option<(&wgpu::QuerySet, u32)>) {
+/// a compute pass with every group of the cache's set
+fn begin<'a>(enc: &'a mut wgpu::CommandEncoder, label: &'static str, writes: Option<wgpu::ComputePassTimestampWrites<'a>>, groups: [&BindGroup; 3]) -> wgpu::ComputePass<'a> {
+    let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some(label), timestamp_writes: writes });
+    for (i, g) in groups.into_iter().enumerate() {
+        pass.set_bind_group(i as u32, g, &[]);
+    }
+    pass
+}
+
+/// A frame of the cache into `enc`: the upkeep pass, the update's arguments copied out, the wave's cells and rays, its
+/// dispatches copied out, then its traces, shading and the blend. Every group is set on each; `times` are the
+/// timestamps at the upkeep's start and the update's end.
+pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; PASSES], groups: [&BindGroup; 3], b: &Buffers, times: Option<(&wgpu::QuerySet, u32)>) {
     let blocks = (CELLS / 1024) as u32;
     {
         let writes = times.map(|(set, at)| wgpu::ComputePassTimestampWrites { query_set: set, beginning_of_pass_write_index: Some(at), end_of_pass_write_index: None });
-        let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea_gi_cache_upkeep"), timestamp_writes: writes });
-        pass.set_bind_group(0, groups[0], &[]);
-        pass.set_bind_group(1, groups[1], &[]);
+        let mut pass = begin(enc, "raea_gi_cache_upkeep", writes, groups);
         for (pipeline, n) in [(p[0], blocks), (p[1], blocks), (p[2], 1), (p[3], blocks)] {
             pass.set_pipeline(pipeline);
             pass.dispatch_workgroups(n, 1, 1);
         }
     }
     enc.copy_buffer_to_buffer(&b.all[DISPATCH], 0, &b.args, 0, 12);
-    let writes = times.map(|(set, at)| wgpu::ComputePassTimestampWrites { query_set: set, beginning_of_pass_write_index: None, end_of_pass_write_index: Some(at + 1) });
-    let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea_gi_cache_update"), timestamp_writes: writes });
-    pass.set_bind_group(0, groups[0], &[]);
-    pass.set_bind_group(1, groups[1], &[]);
-    for pipeline in [p[4], p[5]] {
-        pass.set_pipeline(pipeline);
+    enc.clear_buffer(&b.wave[3], 0, None);
+    {
+        let mut pass = begin(enc, "raea_gi_cache_rays", None, groups);
+        pass.set_pipeline(p[4]);
         pass.dispatch_workgroups_indirect(&b.args, 0);
+        pass.set_pipeline(p[5]);
+        pass.dispatch_workgroups(1, 1, 1);
+    }
+    enc.copy_buffer_to_buffer(&b.wave[3], 4, &b.wave_args, 0, 24);
+    let writes = times.map(|(set, at)| wgpu::ComputePassTimestampWrites { query_set: set, beginning_of_pass_write_index: None, end_of_pass_write_index: Some(at + 1) });
+    let mut pass = begin(enc, "raea_gi_cache_update", writes, groups);
+    for (pipeline, args, at) in [(p[6], &b.wave_args, 0), (p[7], &b.wave_args, 12), (p[8], &b.wave_args, 12), (p[9], &b.wave_args, 12), (p[10], &b.args, 0)] {
+        pass.set_pipeline(pipeline);
+        pass.dispatch_workgroups_indirect(args, at);
     }
 }

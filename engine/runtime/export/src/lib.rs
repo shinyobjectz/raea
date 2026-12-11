@@ -2,7 +2,7 @@
 //! spec, "Rendering"). React runs on V8 inside Bevy (ReactPlugin); the bridge steps its Clock frame by frame and, from
 //! each committed tree:
 //!
-//!   - the 2D page is laid out and drawn by bevy_ui (raea-runtime-js's page, src/page.rs; transparent where nothing is);
+//!   - the 2D page is laid out and drawn by bevy_ui (raea_page::js's page, src/page.rs; transparent where nothing is);
 //!   - each <Video> is decoded natively (raea-media: VideoToolbox / Symphonia) at its data-source-time and drawn in
 //!     its element's place, so it stacks with the page as the browser would stack it, fitted by the same CSS
 //!     (object-fit);

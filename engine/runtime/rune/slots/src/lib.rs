@@ -3,7 +3,7 @@
 //! (raea-rune-page), drawn by Rune on Bevy's device into an Image (raea-rune-bevy) that the slot shows (raea-page's
 //! ElementImages, as the stage's `<img>` shows its picture).
 //!
-//! - Ops: the page host's commits pass through raea-runtime-dom's split, where raea-rune-layer's Router takes each
+//! - Ops: the page host's commits pass through raea_page::dom's split, where raea-rune-layer's Router takes each
 //!   layer's ops out of the batch; a page whose batches never make a slot isn't routed at all.
 //! - Size: each frame a layer's viewport is its slot's content box in CSS px (its points), at the page's scale.
 //! - Input: a pointer over a slot is a pointer over its layer, at the same point in the slot's content box (the
@@ -22,7 +22,7 @@ use bevy::prelude::*;
 use raea_core_wire::Op;
 use raea_rune_bevy::{RuneLayer, RuneLayerPlugin, SpawnRune, Trees};
 use raea_rune_layer::{Router, creates_slot};
-use raea_runtime_dom::host::Roots;
+use raea_page::dom::host::Roots;
 use raea_sys_page::view3d::ElementImages;
 use raea_sys_page::{Docs, Page};
 
@@ -65,7 +65,7 @@ impl Plugin for RuneSlotsPlugin {
         }
         let slots = Slots::default();
         let inbox = slots.inbox.clone();
-        raea_runtime_dom::host::set_split(Box::new(move |page, ops| split(&inbox, page, ops)));
+        raea_page::dom::host::set_split(Box::new(move |page, ops| split(&inbox, page, ops)));
         app.init_resource::<ElementImages>().init_resource::<input::Pending>().insert_non_send(slots).add_systems(Update, sync);
         input::observe(app);
     }
@@ -130,7 +130,7 @@ fn sync(world: &mut World) {
     world.insert_non_send(slots);
     for (page, msg) in out {
         match serde_json::from_str(&msg) {
-            Ok(v) => raea_runtime_dom::host::deliver_to(world, page, v),
+            Ok(v) => raea_page::dom::host::deliver_to(world, page, v),
             Err(e) => eprintln!("raea-rune-slots: a layer's message that isn't JSON: {e}"),
         }
     }

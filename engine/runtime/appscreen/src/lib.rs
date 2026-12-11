@@ -21,7 +21,7 @@ use bevy::window::{CursorLeft, CursorMoved, WindowEvent};
 use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent};
 use keyboard_types::{Code, Key, Location, Modifiers};
 use raea_page::motion::BlitzPage;
-use raea_runtime_dom::host::{self, WindowInput};
+use raea_page::dom::host::{self, WindowInput};
 
 type R<T> = Result<T, String>;
 
@@ -119,8 +119,8 @@ impl AppScreen {
         app.init_resource::<StepNow>();
         app.add_systems(PreUpdate, step_once.in_set(raea_sys_page::PageSystems::Step));
         let world = app.world_mut();
-        world.init_resource::<raea_runtime_js::HostCalls>();
-        world.insert_resource(raea_runtime_js::UiFrame(f.max(0) as u64));
+        world.init_resource::<raea_page::js::HostCalls>();
+        world.insert_resource(raea_page::js::UiFrame(f.max(0) as u64));
         let root = raea_native::jsengine::at_clock(ms_at(f, fps), || host::mount(world, w.max(1), h.max(1), &code, &[], Some(raea_sys_fonts::context(&fonts))))?;
         // as raea's page host mounts an app (engine/runtime/blitz/host page.rs)
         host::add_style(world, root, "html, body { height: 100%; }");
@@ -145,7 +145,7 @@ impl AppScreen {
         raea_native::jsengine::at_clock(ms_at(f, fps), || {
             page.at_frame(f, fps);
             let world = page.app().world_mut();
-            world.insert_resource(raea_runtime_js::UiFrame(f.max(0) as u64));
+            world.insert_resource(raea_page::js::UiFrame(f.max(0) as u64));
             for (press, ev) in events {
                 // each press a click of its own (a double click needs presses closer than a frame apart)
                 if press {
@@ -204,7 +204,7 @@ impl AppScreen {
             None => {}
         }
         for dy in &now.wheel {
-            // Blitz's wheel is Bevy's way up (raea-runtime-dom gives the DOM -y)
+            // Blitz's wheel is Bevy's way up (raea_page::dom gives the DOM -y)
             put(&mut self.window, WindowEvent::MouseWheel(MouseWheel { unit: MouseScrollUnit::Pixel, x: 0.0, y: -(*dy as f32), window, phase: TouchPhase::Moved }), false);
         }
         let mods = mods_of(&now.keys);

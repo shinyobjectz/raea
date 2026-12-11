@@ -1,4 +1,4 @@
-//! raea-runtime-js's wire ops (src/ops.rs there: what @raea/ui's core and React send) applied to a Blitz document through its
+//! raea_page::js's wire ops (src/ops.rs there: what @raea/ui's core and React send) applied to a Blitz document through its
 //! mutation API, the one Dioxus Native drives (docs/blitz-bevy.feature B1b). An element's props become what a browser
 //! would hold: `className` the class attribute, `style` (React's object) the style attribute's CSS, the rest
 //! attributes as React writes them. A `text` element is a text node.
@@ -24,7 +24,7 @@ pub struct Nodes {
     pub listening: HashMap<u64, Listening>,
     /// each element's props as React last set them (a test id's data-value can be a number, which its attribute isn't)
     pub props: HashMap<u64, Map<String, Value>>,
-    /// each canvas's bitmap as its display list (sdk/ui's `__canvas2d`) drew it, raea-runtime-js's replay
+    /// each canvas's bitmap as its display list (sdk/ui's `__canvas2d`) drew it, raea_page::js's replay
     canvases: HashMap<u64, raea_sys_canvas::Replay>,
     /// scrollers whose scrollTop or scrollLeft the ops set, for the host to tell their scroll events
     pub scrolled: Vec<u64>,
@@ -70,14 +70,14 @@ impl Nodes {
     }
 }
 
-/// The ops applied in order. Ids the ops name that the document doesn't have are skipped, as raea-runtime-js's host does.
+/// The ops applied in order. Ids the ops name that the document doesn't have are skipped, as raea_page::js's host does.
 pub fn apply(doc: &mut BaseDocument, nodes: &mut Nodes, ops: Vec<Op>) {
     let mut styles = Vec::new();
     // canvases whose list or size changed
     let mut canvases = Vec::new();
-    // a created element with autofocus, focused once it's in (as raea-runtime-js's host does, and Chrome on insertion)
+    // a created element with autofocus, focused once it's in (as raea_page::js's host does, and Chrome on insertion)
     let mut autofocus = None;
-    // a created menu, its first item focused once it's in (raea-runtime-js's MenuFocusState::Opening(First))
+    // a created menu, its first item focused once it's in (raea_page::js's MenuFocusState::Opening(First))
     let mut menus = vec![];
     // scrollTop and scrollLeft set (sdk/ui's scrollTo, clamped there): the scroller's offset, not an attribute
     let mut scrolls: Vec<(u64, &'static str, f64)> = Vec::new();
@@ -87,7 +87,7 @@ pub fn apply(doc: &mut BaseDocument, nodes: &mut Nodes, ops: Vec<Op>) {
                 out.push((id, k, v));
             }
         }
-        // scrollEnd set or changed (raea-runtime-js's: to the end whenever it changes): the document scrolls it to its end
+        // scrollEnd set or changed (raea_page::js's: to the end whenever it changes): the document scrolls it to its end
         // once layout has its content (blitz-dom's scroll_to_end)
         if props.get("scrollEnd").is_some_and(|v| !v.is_null()) {
             out.push((id, "scrollEnd", 0.0));
@@ -163,7 +163,7 @@ pub fn apply(doc: &mut BaseDocument, nodes: &mut Nodes, ops: Vec<Op>) {
                         if shift {
                             at.push(Attribute { name: qual(ENTER_IS_KEY), value: "".into() });
                         }
-                        // a menu's item takes the focus (raea-runtime-js's host gives it a TabIndex(0))
+                        // a menu's item takes the focus (raea_page::js's host gives it a TabIndex(0))
                         if props.get("menuItem").is_some_and(|v| v != &Value::Bool(false) && !v.is_null()) && !props.contains_key("tabIndex") {
                             at.push(Attribute { name: qual("tabindex"), value: "0".into() });
                         }

@@ -6,7 +6,7 @@ impl BlitzPage {
     /// The render manifest's videos and text, as laid out (raea check's clipped, safe-area and reading rules read it):
     /// each shown element with a `data-raea-src` (a video: its source, time and box), and each element's own words
     /// (its text children's, inline elements' words going to the nearest element up with a box) with that box, its
-    /// opacity, colour, size, weight and alignment as computed. In document order, as raea-runtime-js's page gave them.
+    /// opacity, colour, size, weight and alignment as computed. In document order, as raea_page::js's page gave them.
     /// And the page's pictures (picture()): what fills the frame besides its words and videos.
     pub fn manifest(&mut self) -> (Vec<serde_json::Value>, Vec<serde_json::Value>, Vec<serde_json::Value>) {
         use serde_json::json;

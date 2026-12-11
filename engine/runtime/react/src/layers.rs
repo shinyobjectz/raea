@@ -9,7 +9,7 @@
 //! The page's image is premultiplied (raea-page's premul pass), drawn as such. A page that's resized gets its new image.
 
 use bevy::prelude::*;
-use raea_runtime_input::pick::PageView;
+use raea_page::input::pick::PageView;
 use raea_sys_page::{Page, PageImage};
 
 /// How a page is placed in the world.
@@ -88,7 +88,7 @@ fn place_layers(
 mod tests {
     use super::*;
     use bevy::ecs::system::RunSystemOnce;
-    use raea_runtime_twins::{PageCommands, PageQuery};
+    use raea_page::twins::{PageCommands, PageQuery};
 
     /// A layer's place in the world is the ECS's (B3 H9): the page's own transforms, React's through its ops and a
     /// system's through PageCommands, move what's drawn on the layer, never the layer's Transform.

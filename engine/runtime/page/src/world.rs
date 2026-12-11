@@ -80,8 +80,8 @@ impl Plugin for WorldPagePlugin {
             .add_systems(PostUpdate, world_page_show.before(raea_sys_page::PageSystems::Commands))
             // the input log's frame is the scene's (B3 H10: a play recorded, a render replayed, by the same index)
             .add_systems(First, input_frame.after(raea_runtime_react::scene::SceneSystems::Frame).before(bevy::picking::PickingSystems::PostInput));
-        if !app.is_plugin_added::<raea_runtime_input::replay::ReplayPlugin>() {
-            app.add_plugins(raea_runtime_input::replay::ReplayPlugin);
+        if !app.is_plugin_added::<raea_page::input::replay::ReplayPlugin>() {
+            app.add_plugins(raea_page::input::replay::ReplayPlugin);
         }
         handlers(app);
         world_input::install(app);
@@ -102,7 +102,7 @@ pub struct ReactPages(pub Vec<Entity>);
 /// the page as they do on its entities. React commits what they set at its next sync, a frame later, as a live
 /// host's handlers do.
 pub(crate) fn handlers(app: &mut App) {
-    use raea_runtime_twins::bridge::dom;
+    use raea_page::twins::bridge::dom;
     app.init_resource::<ReactPages>();
     use serde_json::json;
     fn pointer(p: &dom::BlitzPointerEvent) -> Map<String, Value> {
@@ -120,7 +120,7 @@ pub(crate) fn handlers(app: &mut App) {
     }
     macro_rules! route {
         ($($ty:ident => $kind:literal, $data:expr;)*) => {$(
-            app.add_observer(|ev: On<dom::$ty>, twins: Query<&raea_runtime_twins::PageElement>, react: Query<(&ReactNode, &ReactProps)>, pages: Res<ReactPages>, out: Option<Res<raea_runtime_react::ReactOutbox>>| {
+            app.add_observer(|ev: On<dom::$ty>, twins: Query<&raea_page::twins::PageElement>, react: Query<(&ReactNode, &ReactProps)>, pages: Res<ReactPages>, out: Option<Res<raea_runtime_react::ReactOutbox>>| {
                 let Some(out) = out else { return };
                 let Ok(el) = twins.get(ev.entity) else { return };
                 if !pages.0.contains(&el.page) {
@@ -169,7 +169,7 @@ pub(crate) fn handlers(app: &mut App) {
     }
 }
 
-pub(crate) fn input_frame(scene: Option<Res<raea_runtime_react::scene::SceneFrame>>, mut f: ResMut<raea_runtime_input::replay::InputFrame>) {
+pub(crate) fn input_frame(scene: Option<Res<raea_runtime_react::scene::SceneFrame>>, mut f: ResMut<raea_page::input::replay::InputFrame>) {
     if let Some(s) = scene {
         f.0 = s.0;
     }
@@ -264,7 +264,7 @@ pub(crate) fn sync_doc(world: &mut World, page: Entity, tree: &mut raea_core_wir
         // each React element's twin keyed by its React id (H1's useEntity(ref)); the page's own elements have none
         let ids = nodes.by_id.iter().filter(|(id, _)| **id >= REACT_IDS).map(|(id, n)| (*n, id - REACT_IDS)).collect();
         drop(docs);
-        if let Some(mut t) = world.get_resource_mut::<raea_runtime_twins::bridge::TwinOps>() {
+        if let Some(mut t) = world.get_resource_mut::<raea_page::twins::bridge::TwinOps>() {
             t.0.insert(page, ids);
         }
         docs = world.non_send_mut::<raea_sys_page::Docs>();
@@ -277,7 +277,7 @@ pub(crate) fn sync_doc(world: &mut World, page: Entity, tree: &mut raea_core_wir
 }
 
 pub(crate) fn drop_doc(world: &mut World, page: Entity) {
-    if let Some(mut t) = world.get_resource_mut::<raea_runtime_twins::bridge::TwinOps>() {
+    if let Some(mut t) = world.get_resource_mut::<raea_page::twins::bridge::TwinOps>() {
         t.0.remove(&page);
     }
     world.non_send_mut::<raea_sys_page::Docs>().0.remove(&page);
@@ -338,7 +338,7 @@ pub fn world_page_show(
     mut shows: ResMut<raea_sys_page::view3d::ElementImages>,
     textures: Res<PageTextures>,
     mut sized: ResMut<raea_sys_page::view3d::SizedImages>,
-    mut last_slot: Local<Option<raea_runtime_twins::bridge::dom::NodeId>>,
+    mut last_slot: Local<Option<raea_page::twins::bridge::dom::NodeId>>,
     mut shown: Local<bool>,
     mut commands: Commands,
 ) {
@@ -379,9 +379,9 @@ pub fn world_page_show(
         let Some(cam) = cameras.iter().find(|(_, rt, _)| same_target(rt, &target.target)).map(|(e, _, _)| e) else { return };
         cam
     };
-    commands.entity(cam).insert(raea_runtime_twins::overlay::PageOverlay { page: wp.page });
+    commands.entity(cam).insert(raea_page::twins::overlay::PageOverlay { page: wp.page });
     // (the picture is the overlay pass's; the node is where picking finds the page)
     let node = Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() };
-    commands.spawn((node, UiTargetCamera(cam), raea_runtime_input::pick::PageView::new(wp.page), bevy::picking::Pickable::IGNORE));
+    commands.spawn((node, UiTargetCamera(cam), raea_page::input::pick::PageView::new(wp.page), bevy::picking::Pickable::IGNORE));
     *shown = true;
 }

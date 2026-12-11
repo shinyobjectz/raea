@@ -4,7 +4,7 @@
 //! `loop` and `muted` set it, and @raea/ui's `__seek` (its currentTime set: a time and a count) seeks it. Headless,
 //! Rune decodes the frame at the virtual clock's time, synchronously.
 //!
-//! The news @raea/ui's HTMLMediaElement hears, as the web host's (engine/runtime/dom media.rs): `loadedmetadata` with the
+//! The news @raea/ui's HTMLMediaElement hears, as the web host's (engine/runtime/blitz/src/dom media.rs): `loadedmetadata` with the
 //! size and duration, then `loadeddata`, `seeked` after a seek, `ended`, and `error`.
 
 use std::cell::RefCell;

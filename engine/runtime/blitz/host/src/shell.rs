@@ -45,7 +45,7 @@ mod tests {
         (doc, f)
     }
 
-    /// Cmd and `c` pressed, as raea's window hands Blitz a key (engine/runtime/dom bridge.rs WindowInput: Super is META)
+    /// Cmd and `c` pressed, as raea's window hands Blitz a key (engine/runtime/blitz/src/dom bridge.rs WindowInput: Super is META)
     fn cmd(doc: &mut BaseDocument, c: &str) {
         let ev = BlitzKeyEvent { key: Key::Character(c.into()), code: Code::KeyV, modifiers: Modifiers::META, location: Location::Standard, is_auto_repeating: false, is_composing: false, state: KeyState::Pressed, text: None };
         EventDriver::new(doc, NoopEventHandler).handle_ui_event(UiEvent::KeyDown(ev));

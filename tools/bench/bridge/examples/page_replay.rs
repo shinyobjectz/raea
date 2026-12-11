@@ -2,7 +2,7 @@
 //! a mouse, its input logged as `raea play --input-log` logs it, then rendered from that log, the same pixels.
 //!
 //!   page_replay play LOG DIR     the mouse scripted into Bevy's PointerInput as a window's would be, the pointer
-//!                                recorded each frame (raea_runtime_input::replay::InputRecord) to LOG, frames to DIR/play-F.png
+//!                                recorded each frame (raea_page::input::replay::InputRecord) to LOG, frames to DIR/play-F.png
 //!   page_replay render LOG DIR   the pointer from LOG (InputReplay, before picking), frames to DIR/render-F.png, each
 //!                                compared with play's; PASS when every one is the same bytes, the button showed
 //!                                its :hover, :active and plain looks at the frames it should, and the field the keys
@@ -16,8 +16,8 @@ use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyCode, KeyboardInput, NativeKeyCode};
 use bevy::window::{ExitCondition, WindowEvent};
-use raea_runtime_input::pick::{PageView, PickPlugin};
-use raea_runtime_input::replay::{InputFrame, InputRecord, InputReplay, ReplayPlugin};
+use raea_page::input::pick::{PageView, PickPlugin};
+use raea_page::input::replay::{InputFrame, InputRecord, InputReplay, ReplayPlugin};
 use std::collections::BTreeMap;
 
 const W: u32 = 400;
@@ -51,7 +51,7 @@ fn main() {
             .set(bevy::render::RenderPlugin { synchronous_pipeline_compilation: true, ..default() })
             .disable::<bevy::render::pipelined_rendering::PipelinedRenderingPlugin>(),
     )
-    .add_plugins((raea_page::PagePlugin, PickPlugin, raea_runtime_input::keys::KeysPlugin, ReplayPlugin))
+    .add_plugins((raea_page::PagePlugin, PickPlugin, raea_page::input::keys::KeysPlugin, ReplayPlugin))
     .init_resource::<Shots>()
     .insert_resource(Counter(0))
     // the app's frame: one each update from 0, the log's index and the page's clock
@@ -73,13 +73,13 @@ fn main() {
     ]))
     .unwrap();
     raea_sys_page::ops::apply(app.world_mut().non_send_mut::<raea_sys_page::Docs>().0.get_mut(&page).unwrap(), &mut nodes, ops);
-    let cam = app.world_mut().spawn((Camera2d, Camera { clear_color: ClearColorConfig::Custom(Color::BLACK), ..default() }, target, raea_runtime_twins::overlay::PageOverlay { page })).id();
+    let cam = app.world_mut().spawn((Camera2d, Camera { clear_color: ClearColorConfig::Custom(Color::BLACK), ..default() }, target, raea_page::twins::overlay::PageOverlay { page })).id();
     app.world_mut().spawn((PageView::new(page), Node { position_type: PositionType::Absolute, width: px(W), height: px(H), ..default() }, UiTargetCamera(cam), bevy::picking::Pickable::IGNORE));
     if play {
         app.insert_resource(InputRecord { target: to.clone(), log: Default::default() });
     } else {
         let text = std::fs::read_to_string(log).unwrap_or_else(|e| fail(&format!("{log}: {e}")));
-        let log = raea_runtime_input::replay::parse(&text).unwrap_or_else(|e| fail(&e));
+        let log = raea_page::input::replay::parse(&text).unwrap_or_else(|e| fail(&e));
         app.insert_resource(InputReplay::new(to.clone(), log));
     }
     app.finish();
@@ -110,7 +110,7 @@ fn main() {
         shot.clone().try_into_dynamic().unwrap().to_rgba8().save(format!("{dir}/{name}-{f}.png")).unwrap_or_else(|e| fail(&format!("{dir}: {e}")));
     }
     if play {
-        let log_json = raea_runtime_input::replay::to_json(&app.world().resource::<InputRecord>().log);
+        let log_json = raea_page::input::replay::to_json(&app.world().resource::<InputRecord>().log);
         std::fs::write(log, log_json).unwrap_or_else(|e| fail(&format!("{log}: {e}")));
         println!("page_replay: played {FRAMES} frames, the log in {log}");
         return;

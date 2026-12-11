@@ -23,8 +23,6 @@ raea-core-scene = { path = "../../core/scene" }
 raea-sys-page = { path = "../../systems/page" }
 raea-sys-fonts = { path = "../../systems/fonts" }
 raea-sys-image = { path = "../../systems/image" }
-raea-runtime-twins = { path = "../twins" }
-raea-runtime-input = { path = "../input" }
 raea-core-wire = { path = "../../core/wire" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app"] }
 serde_json = "1"

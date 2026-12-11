@@ -10,9 +10,9 @@ use bevy::picking::pointer::{Location, PointerAction, PointerButton, PointerId, 
 use bevy::prelude::*;
 use bevy::render::render_resource::TextureFormat;
 use bevy::window::ExitCondition;
-use raea_runtime_twins::bridge::dom;
-use raea_runtime_input::pick::{PageView, PickPlugin};
-use raea_sys_page::PageImage; use raea_runtime_twins::PageQuery;
+use raea_page::twins::bridge::dom;
+use raea_page::input::pick::{PageView, PickPlugin};
+use raea_sys_page::PageImage; use raea_page::twins::PageQuery;
 
 const W: u32 = 400;
 const H: u32 = 300;
@@ -56,7 +56,7 @@ fn main() {
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, close_when_requested: false, ..default() })
             .disable::<bevy::render::pipelined_rendering::PipelinedRenderingPlugin>(),
     )
-    .add_plugins((raea_page::PagePlugin, raea_runtime_dom::host::HostPlugin, raea_runtime_dom::host::HostStepPlugin, PickPlugin))
+    .add_plugins((raea_page::PagePlugin, raea_page::dom::host::HostPlugin, raea_page::dom::host::HostStepPlugin, PickPlugin))
     .init_resource::<Heard>()
     .add_systems(Update, show)
     .add_observer(|e: On<dom::Click>, page: Res<ThePage>, q: PageQuery, mut heard: ResMut<Heard>| {
@@ -68,7 +68,7 @@ fn main() {
     let target = RenderTarget::Image(image.into());
     let to = target.normalize(None).expect("the image's target");
     let cam = app.world_mut().spawn((Camera2d, target)).id();
-    let page = raea_runtime_dom::host::mount(app.world_mut(), W, H, BUNDLE, &[], None).unwrap_or_else(|e| {
+    let page = raea_page::dom::host::mount(app.world_mut(), W, H, BUNDLE, &[], None).unwrap_or_else(|e| {
         eprintln!("click_make: mount: {e}");
         std::process::exit(1);
     });

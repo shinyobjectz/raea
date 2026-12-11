@@ -78,7 +78,7 @@ put("localStorage", new Storage_(local, "local"));
 put("sessionStorage", new Storage_(new Map(), null));
 
 // what an earlier run kept, there before the page's own code reads it, as a browser's is: at once from a host that
-// answers net.storage.get synchronously (raea-runtime-js's net.rs). An app reading its settings at load would otherwise
+// answers net.storage.get synchronously (raea_page::js's net.rs). An app reading its settings at load would otherwise
 // see none, then save its defaults over what was kept (raea.app's workspace and dismissed hints, 11-09). A host
 // without the synchronous call answers later, and a bundle reading at load sees only what's been set since.
 const keep = (kept: Record<string, string> | null | undefined) => {

@@ -139,7 +139,7 @@ fn a_resize_is_heard_and_laid_out() {
     assert_eq!(s.rect(0).unwrap()[2], 640.0);
 }
 
-/// A menu (raea-runtime-js's `menu` and `menuitem` roles): a click or Enter selects an item, Escape or a press
+/// A menu (raea_page::js's `menu` and `menuitem` roles): a click or Enter selects an item, Escape or a press
 /// outside closes the menu.
 #[test]
 fn menus_select_and_close() {

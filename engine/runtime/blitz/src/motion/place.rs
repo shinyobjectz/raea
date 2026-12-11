@@ -176,7 +176,7 @@ impl BlitzPage {
     }
 
     /// `place_texture` for the box of `src` at `origin` (a camera's view in its element's box: docs/sdk.feature S3a),
-    /// and for a camera's picture, premultiplied in its stored values, made straight on the way as raea-runtime-js's page
+    /// and for a camera's picture, premultiplied in its stored values, made straight on the way as raea_page::js's page
     /// makes it (B5: `place_premultiplied`). The box is kept inside the texture.
     pub fn place_texture_at(&mut self, id: u64, src: &bevy::render::render_resource::Texture, origin: (u32, u32), w: u32, h: u32, premultiplied: bool) {
         self.placed(id, src, origin, w, h, (premultiplied, false))

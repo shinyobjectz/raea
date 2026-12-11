@@ -9,6 +9,6 @@ description = "State React and the World share: resources and components watched
 [dependencies]
 raea-native = { path = "../native", default-features = false }
 raea-bevy-world = { path = "../bevy-world" }
-raea-runtime-twins = { path = "../twins" }
+raea-page = { path = "../blitz", default-features = false }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app"] }
 serde_json = "1"

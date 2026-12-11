@@ -19,7 +19,7 @@ Feature: Hardware: controls that feel like instruments, heard on raea's own mixe
       them `ui`) as a graph (`<audio data-tone-graph>`) and events (`<audio data-tone-evs>`). Today only a composition
       reaches the mixer: a render bounces it (engine/systems/mix offline.rs) and the stage plays it live (engine/systems/mix live.rs,
       `Live::sync` a frame at a time). A page's own interactions have no way in.
-    - The page's host calls (raea-runtime-js HostCalls; the stage's in engine/runtime/blitz/host src/stage/calls.rs), reached from a page
+    - The page's host calls (raea_page::js HostCalls; the stage's in engine/runtime/blitz/host src/stage/calls.rs), reached from a page
       as `__raea_engine.call(name, args)`.
 
   Status, 11-14: HW0 to HW4 built (engine lane `hardware`; the app's raea-feed branch `hardware`, src/hardware). HW0b

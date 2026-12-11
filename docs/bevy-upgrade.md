@@ -139,7 +139,7 @@ Expect a few days of migration per release. In order of size:
 - bevy-plugins: the generic reflect rows. Regenerate their TypeScript with `raea-bevy-sdk`, and regenerate
   sdk/math/src/animate.gen.ts (`raea-bevy-sdk --types-only`).
 - seedling: the platform plugin over raea-mixer's cpal 0.15 backend.
-- raea-runtime-js (TS and React UI on bevy_ui, docs/ts-native.feature P20): src/host.rs (elements, input, focus, text
+- raea_page::js (TS and React UI on bevy_ui, docs/ts-native.feature P20): src/host.rs (elements, input, focus, text
   fields), src/tw.rs (styles), src/svg.rs and the plugin in src/lib.rs. Nothing else in the crate, and nothing in
   the legacy shell's TSX layer (apps/legacy/shell-bevy/src/tsx.rs), names bevy_ui. The bevy_ui changes 0.20 brings are listed in
   the crate's docs (src/lib.rs, "Bevy upgrades").
@@ -192,7 +192,7 @@ the adopt-0.20 pass (2026-10-22); stills in that pass's report. Anything not lis
   (docs/bevy-0.20.feature, "Replace rt.rs with Solari's scene layer").
 - sdk/react's reset (lib.rs, "reset"): a map of React ids drained, not a query, so despawn_all doesn't fit; it stays.
 - bevy_ui_render's copy (UI encoded for the camera's CompositingSpace, gradients, glyph contrast and placement,
-  shadows) and bevy_text's synthetic bold and italic and `GlyphRaster` went with raea-runtime-js's bevy_ui host in the
+  shadows) and bevy_text's synthetic bold and italic and `GlyphRaster` went with raea_page::js's bevy_ui host in the
   overhaul (10-27): every page is Blitz's, and only that host drew CSS through bevy_ui. bevy_ui_render is crates.io's;
   bevy_text and bevy_ui keep only the parley 0.12 and Taffy 0.15 port below.
 - parley 0.12 and Taffy 0.15 in the vendored bevy_text, bevy_ui and bevy_ui_widgets (vendor/bevy_ui_widgets,
@@ -211,7 +211,7 @@ the adopt-0.20 pass (2026-10-22); stills in that pass's report. Anything not lis
   engine/html/vendor/fontique (CoreText weights and member order, Blink's synthetic-bold threshold, Chrome's generic
   families, unicode_ranges and weight_range overrides) serves only Blitz's git parley through the root
   [patch."https://github.com/linebender/parley"], and goes with engine/html. `@font-face` weight ranges are done
-  without it: raea-runtime-js registers a ranged or variable face at each hundred of its range, a hundredth off on the side
+  without it: raea_page::js registers a ranged or variable face at each hundred of its range, a hundredth off on the side
   CSS's matching looks first, so fontique's Synthesis sets the `wght` axis to the asked weight (css.rs `register`).
   unicode-range waits for a fontique release with per-face ranges.
 

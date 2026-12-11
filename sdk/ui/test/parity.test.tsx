@@ -1,7 +1,7 @@
 // Panels driven through React's adapter: with and without memo they leave the identical host tree after the mount and
 // after every step, compared node for node (kind, props, text, listeners, children), at 20 and at 500 rows, and each
 // step sends only the ops it needs (from the wire's proof bench; the core driver it was compared with went
-// with raea-runtime-js's bevy_ui host, 10-27).
+// with raea_page::js's bevy_ui host, 10-27).
 import { describe, expect, test } from "bun:test";
 import { mount as mountReact } from "../src/react";
 import { restart, type Ev } from "../src/wire";

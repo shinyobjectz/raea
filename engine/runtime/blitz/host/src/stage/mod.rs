@@ -60,9 +60,9 @@ use bevy::render::render_resource::{CommandEncoderDescriptor, TextureFormat};
 use bevy::render::renderer::{RenderDevice, RenderQueue};
 use bevy::render::texture::GpuImage;
 use bevy::render::{Render, RenderApp, RenderSystems};
-use raea_runtime_js::calls::{Answer, HostCalls};
+use raea_page::js::calls::{Answer, HostCalls};
 use raea_sys_page::Docs;
-use raea_runtime_dom::host::Roots;
+use raea_page::dom::host::Roots;
 use raea_sys_page::view3d::ElementImages;
 use serde_json::{Value, json};
 

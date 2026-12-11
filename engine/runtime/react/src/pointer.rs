@@ -3,7 +3,7 @@
 //! as React spells it, `onClick` for PointerClick, `onPointerDown` for PointerPress, `onWheel` for PointerScroll.
 //! One global observer per kind sends `{"t": "uiEvent"}` for each entity up the event's path that has the prop, so a
 //! handler on a parent sees a child's event as React's bubbling has it. A page element's events are Blitz's own
-//! (its twin has `raea_runtime_twins::bridge::dom::*`, not ReactNode), so nothing is sent twice.
+//! (its twin has `raea_page::twins::bridge::dom::*`, not ReactNode), so nothing is sent twice.
 //!
 //! Not yet (docs/sdk.feature S3a, M6, one tree): a Canvas3D mesh is a row of the Engine's scene program, not the
 //! React node's own entity, so a hit on it has no ReactNode to route to; nor is MeshPickingPlugin added (it ray-casts

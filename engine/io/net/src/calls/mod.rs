@@ -1,6 +1,6 @@
 //! The net.* host calls under @raea/ui's platform layer (fetch, WebSocket and localStorage, sdk/ui/src/platform.ts),
 //! answered the same on both app targets (docs/targets.feature T2a, whose call surface lists them): the web target's
-//! engine/runtime/js net.rs and the native host's js.rs each hand a call here with the root that made it and how to answer.
+//! engine/runtime/blitz/src/js net.rs and the native host's js.rs each hand a call here with the root that made it and how to answer.
 //! Nothing here knows Bevy or Rune: a root is whatever key its host gives it (an Entity on web, the page on native).
 //!
 //!   net.fetch {url, method, headers: [[k, v]], body: base64 | null, redirect: "follow" | "error" | "manual"}
@@ -92,7 +92,7 @@ impl<K: Copy + Eq + Hash + Send + 'static> Net<K> {
 const NO_STORE: &str = "no storage (BEVY_TSX_STORAGE isn't set)";
 
 /// localStorage's kept values for `{area}`, as `net.storage.get` answers them, for a host to register as a synchronous
-/// call too: sdk/ui's storage.ts reads them before the page's own code runs, as a browser has them (raea-runtime-js
+/// call too: sdk/ui's storage.ts reads them before the page's own code runs, as a browser has them (raea_page::js
 /// net.rs). Read only at load, so a page that reads its settings then saves them doesn't save its defaults over them.
 pub fn storage_get(args: &Value) -> Result<Value, String> {
     get(args)

@@ -149,7 +149,7 @@ pub fn page_path(src: &str) -> String {
     path.to_string()
 }
 
-/// Blitz's image decoder (blitz-dom's IMAGE_DECODER): every format raea-runtime-js's page decodes, as it does. A data URL's
+/// Blitz's image decoder (blitz-dom's IMAGE_DECODER): every format raea_page::js's page decodes, as it does. A data URL's
 /// format is its MIME type's, a file's its extension's; SVG and what Bevy doesn't read fall to Blitz's own.
 pub fn install_decoder() {
     let _ = blitz_dom::net::IMAGE_DECODER.set(|url, bytes| {
@@ -169,7 +169,7 @@ pub fn install_decoder() {
 /// A page's fetch of its own origin (sdk/ui's platform.ts sends fetch as the host call "net.fetch", and the page is
 /// http://localhost/): the file under the page's roots (RAEA_PAGE_ROOT, FrameNet's confinement), as the server that
 /// serves the page answers it, 404 when there's none; the app's `fetch("/media/x.mp3")` as in Chrome. None for any
-/// other URL, or with no roots, which go out as raea-runtime-js's fetch does.
+/// other URL, or with no roots, which go out as raea_page::js's fetch does.
 pub fn page_fetch(args: &serde_json::Value) -> Option<serde_json::Value> {
     use base64::Engine as _;
     let url = args["url"].as_str()?;

@@ -66,7 +66,7 @@ pub fn frames(app: &mut App, images: &[(Handle<Image>, u32, u32)]) -> Result<Vec
     despawn(app);
     got.into_iter()
         .zip(images)
-        .map(|(g, (_, w, h))| g.map(|d| unpad(d, *w, *h)).ok_or_else(|| format!("raea-runtime-js: the frame didn't come back in {MAX_UPDATES} updates")))
+        .map(|(g, (_, w, h))| g.map(|d| unpad(d, *w, *h)).ok_or_else(|| format!("raea_page::js: the frame didn't come back in {MAX_UPDATES} updates")))
         .collect()
 }
 
@@ -78,7 +78,7 @@ fn wait_for_gpu(app: &App) -> Result<(), String> {
     device
         .poll(PollType::Wait { submission_index: None, timeout: Some(GPU_TIMEOUT) })
         .map(|_| ())
-        .map_err(|e| format!("raea-runtime-js: the GPU didn't finish the frame in {}s: {e}", GPU_TIMEOUT.as_secs()))
+        .map_err(|e| format!("raea_page::js: the GPU didn't finish the frame in {}s: {e}", GPU_TIMEOUT.as_secs()))
 }
 
 /// Rows as the copy aligned them (each a multiple of 256 bytes), packed.

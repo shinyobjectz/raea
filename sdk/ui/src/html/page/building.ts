@@ -87,7 +87,7 @@ export async function build(into: Element, n: HElement, svg: boolean): Promise<v
   }
 }
 
-/** An SVG picture as a data: URL (raea-runtime-js draws `image/svg+xml` data with resvg; its asset loader has no SVG). */
+/** An SVG picture as a data: URL (raea_page::js draws `image/svg+xml` data with resvg; its asset loader has no SVG). */
 async function svgData(url: string): Promise<string> {
   const got = await read(isRemote(url) ? abs(url) : joinPath(P.file, url));
   if (got?.text === undefined) return url;
@@ -100,7 +100,7 @@ async function svgData(url: string): Promise<string> {
 export async function cssUrls(css: string, from: string): Promise<string> {
   const found = [...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)];
   if (!found.length) return css;
-  // (an SVG as a data: URL, which raea-runtime-js draws with resvg: its asset loader reads no .svg file)
+  // (an SVG as a data: URL, which raea_page::js draws with resvg: its asset loader reads no .svg file)
   const subs = await Promise.all(found.map(async (m) => {
     const l = await local(m[2], from);
     if (!/\.svg$/i.test(l.split(/[?#]/)[0]) || isRemote(l)) return l;

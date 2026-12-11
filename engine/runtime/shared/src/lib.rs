@@ -418,7 +418,7 @@ const TWIN: &str = "raea/twin";
 
 fn twin(world: &mut World, p: &Value) -> Value {
     let Some(op) = p.get("op").and_then(Value::as_u64) else { return Value::Null };
-    world.query::<(Entity, &raea_runtime_twins::PageElement)>().iter(world).find(|(_, el)| el.op == Some(op)).map(|(e, _)| json!(e.to_bits())).unwrap_or(Value::Null)
+    world.query::<(Entity, &raea_page::twins::PageElement)>().iter(world).find(|(_, el)| el.op == Some(op)).map(|(e, _)| json!(e.to_bits())).unwrap_or(Value::Null)
 }
 
 #[derive(SystemParam)]

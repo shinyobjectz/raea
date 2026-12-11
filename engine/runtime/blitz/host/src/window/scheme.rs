@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowTheme, WindowThemeChanged};
 use blitz_traits::shell::ColorScheme;
-use raea_runtime_js::HostCalls;
+use raea_page::js::HostCalls;
 use raea_sys_page::PageScheme;
 use serde_json::json;
 

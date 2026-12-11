@@ -1,4 +1,4 @@
-// The platform a React app leans on beyond the DOM (docs/ts-native.feature P17), for the engine raea-runtime-js runs a
+// The platform a React app leans on beyond the DOM (docs/ts-native.feature P17), for the engine raea_page::js runs a
 // bundle on (V8's bare context has the language and Intl, and none of the web's APIs): each global
 // is installed only where the engine has none, so a host that has the real one (bun in tests, a browser) keeps it.
 //
@@ -7,7 +7,7 @@
 //     Blob/File/FileReader, FormData, Headers/Request/Response, ReadableStream (what a Response's body needs),
 //     Storage (localStorage, sessionStorage), history and location (in memory), crypto.getRandomValues/randomUUID,
 //     performance marks and measures, the console's rest, reportError, setInterval's arguments
-//   through the host (raea-runtime-js's built-in calls, engine/runtime/js/src/net.rs):  fetch over http(s) ("net.fetch"),
+//   through the host (raea_page::js's built-in calls, engine/runtime/blitz/src/js/net.rs):  fetch over http(s) ("net.fetch"),
 //     WebSocket ("net.ws.*", its events as the host event "net.ws"), localStorage's persistence ("net.storage.*"),
 //     the system clipboard ("net.clipboard.*"), Web Audio's decodeAudioData ("audio.decode", into an AudioBuffer of an
 //     OfflineAudioContext). data: and blob: URLs never leave JS.

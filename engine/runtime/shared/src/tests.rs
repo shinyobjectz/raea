@@ -136,7 +136,7 @@ fn react_and_the_world_share_one_value() {
     app.update();
     assert_eq!(sent(), vec![json!({"key": "t", "value": null})]);
     let page = app.world_mut().spawn_empty().id();
-    let tw = app.world_mut().spawn(raea_runtime_twins::PageElement { page, node: Default::default(), op: Some(42) }).id();
+    let tw = app.world_mut().spawn(raea_page::twins::PageElement { page, node: Default::default(), op: Some(42) }).id();
     app.update();
     assert_eq!(sent(), vec![json!({"key": "t", "value": tw.to_bits()})]);
     ASKS.lock().unwrap().push(Ask::UnwatchRead { key: "t".into() });

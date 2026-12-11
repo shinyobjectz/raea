@@ -57,7 +57,7 @@ fn main() {
     let mut seen = None;
     for i in 0..600 {
         app.update();
-        let shown = app.world_mut().query_filtered::<(), (With<Camera>, With<raea_runtime_twins::overlay::PageOverlay>)>().iter(app.world()).count() > 0;
+        let shown = app.world_mut().query_filtered::<(), (With<Camera>, With<raea_page::twins::overlay::PageOverlay>)>().iter(app.world()).count() > 0;
         if shown && seen.is_none() {
             seen = Some(i);
         }

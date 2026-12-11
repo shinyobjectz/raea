@@ -1,6 +1,6 @@
 // The cascade for HTML compositions (docs/ts-native.feature P27). An HTML page's stylesheets select by id, tag,
-// attribute and combinator, with specificity, @media, @layer and custom properties that inherit. raea-runtime-js's own sheet
-// (engine/runtime/js/src/sheet.rs) matches a single class or a class inside a class only, so the page's rules are
+// attribute and combinator, with specificity, @media, @layer and custom properties that inherit. raea_page::js's own sheet
+// (engine/runtime/blitz/src/js/sheet.rs) matches a single class or a class inside a class only, so the page's rules are
 // matched here, on dom.ts's elements with dom.ts's selector engine, and each element's winning declarations go to the
 // host as its style, under what its style attribute and its scripts set. What sheet.rs does that this doesn't
 // (@font-face, @keyframes) goes to it as a <style> of those rules alone (html.ts).

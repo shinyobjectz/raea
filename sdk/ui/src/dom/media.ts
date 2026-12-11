@@ -31,7 +31,7 @@ export class HTMLImageElement_ extends HTMLElement_ {
 
 /** video and audio: the source's size and duration as the host decoded them; currentTime, whose set seeks the host's
  *  decoder (`__seek`: the time and a count); play() and pause(), which start and stop the host's player (`__play`: on,
- *  the time, a count and loop; raea-runtime-js media_play.rs plays on the sound's clock, its frames this element's
+ *  the time, a count and loop; raea_page::js media_play.rs plays on the sound's clock, its frames this element's
  *  picture), muted (`__muted`) and volume (`__volume`, 0..1). The host's news keeps currentTime (`time`) and fires playing, timeupdate and ended;
  *  play and pause fire here, as a browser fires them, when they're asked. */
 export class HTMLMediaElement_ extends HTMLElement_ {

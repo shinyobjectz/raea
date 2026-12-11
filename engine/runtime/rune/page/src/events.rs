@@ -1,6 +1,6 @@
 //! Rune's input back over the wire (R3a): each wire element gets Rune handlers only for the events it listens for,
 //! so Rune's hit test hands a gesture to the nearest element that listens, as raea's other host does
-//! (engine/runtime/dom/src/host/bridge.rs). A handler queues `{t: "event", id, event, payload}` on the page's outbox with the
+//! (engine/runtime/blitz/src/dom/host/bridge.rs). A handler queues `{t: "event", id, event, payload}` on the page's outbox with the
 //! same payload that host sends: for pointers, where in the element as fractions of its size, the client point, the
 //! button, the press count and the modifiers. Text fields are Rune text inputs whose edits go back as `change` with the
 //! whole value, one per edit, as the other host sends them.
@@ -108,7 +108,7 @@ fn at(p: &mut Page, id: u64, ev: Ev, m: &PointerEvent, button: u8, detail: u32) 
 }
 
 /// A press's or a move's deepest wire element under the pointer as its `target`, as the other host sends it
-/// (engine/runtime/dom/src/host/bridge.rs): sdk/ui's own hit test reads only classes without their variants (a `hidden md:flex`
+/// (engine/runtime/blitz/src/dom/host/bridge.rs): sdk/ui's own hit test reads only classes without their variants (a `hidden md:flex`
 /// sidebar is hidden to it), so without one a release over it found no element and no click came. It's the topmost
 /// element at the point inside `within` (or `within` itself), the element Rune's hit test, which clips, handed the
 /// gesture to: the page's own boxes don't clip, and a list's rows scrolled out under its header are still there.

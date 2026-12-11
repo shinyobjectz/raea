@@ -97,7 +97,7 @@ missing features: the SDK component or hook, the rows and columns, and the raea-
 | feature | status | the SDK today | rows | needed |
 |---|---|---|---|---|
 | Page layers under and over the 3D | covered | `<Canvas3D layered>`: an `<img data-raea-scene>` slot as its first child takes the 3D's frame as a texture in the page's paint order (blitz-paint `draw_texture`; `engine/runtime/react/src/scene.rs` scene_slot, set_scene_slot, `engine/runtime/live/src/lib.rs` prepare), so page elements before it (and its holder's background) are under the 3D and positioned ones after it over it; the 3D clears to transparent (`scene_clear`) | `camera.bg #00000000` | a render forced through page files (`RAEA_3D=files`) still draws the page over the 3D |
-| Sprites | partial | 2D is the page (HTML/CSS on raea-runtime-js); `<ImagePlane>` puts a picture in 3D | `panel` | sprite sheets: `ImagePlane frame={n} grid={[cols, rows]}` → UV rect columns |
+| Sprites | partial | 2D is the page (HTML/CSS on raea_page::js); `<ImagePlane>` puts a picture in 3D | `panel` | sprite sheets: `ImagePlane frame={n} grid={[cols, rows]}` → UV rect columns |
 | Text in 2D | covered (by the page) | HTML text, brand fonts, captions; not `Text2d` | page | |
 | Text in 3D | partial | `Text3D` (extruded solid letters) | `mesh.shape = text3d(...)` | flat text on a card: a DOM subtree painted to a `panel` (docs/bevy.feature B4) exposed as `<Html3D>` |
 | 2D meshes and materials | missing | use the page (SVG, CSS) | | not needed while the page draws 2D |

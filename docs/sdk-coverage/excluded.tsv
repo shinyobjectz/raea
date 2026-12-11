@@ -18,7 +18,7 @@ element	spacer	obsolete in HTML (non-conforming): Blitz styles it so old pages r
 element	strike	obsolete in HTML (non-conforming): Blitz styles it so old pages render; React's JSX has no such element
 element	tt	obsolete in HTML (non-conforming): Blitz styles it so old pages render; React's JSX has no such element
 element	xmp	obsolete in HTML (non-conforming): Blitz styles it so old pages render; React's JSX has no such element
-bevy	raea_runtime_js::host::TestId	the conformance harness's test id, not an author's
+bevy	raea_page::js::host::TestId	the conformance harness's test id, not an author's
 bevy	bevy_render::globals::GlobalsUniform	the render world's shader globals, written by the renderer each frame
 bevy	bevy_extract::sync_world::MainEntity	the render world's link back to its main-world entity
 bevy	bevy_ecs::observer::distributed_storage::ObservedBy	ECS bookkeeping: which observers watch an entity (an author adds observers with useObserver)

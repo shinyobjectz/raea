@@ -1,4 +1,4 @@
-//! What raea's other host makes of input beyond Rune's handlers (engine/runtime/dom/src/host/bridge.rs), kept by the page
+//! What raea's other host makes of input beyond Rune's handlers (engine/runtime/blitz/src/dom/host/bridge.rs), kept by the page
 //! (R3a) so the headless session and a window (R7a) do the same: the focus (a press moves it to the nearest focusable
 //! element up from its target, `focus` and `blur` go to the elements that listen, and a ref's `focus()` and `blur()`
 //! arrive as emits), keys sent to the focused element when it listens and as the host's own `keydown`/`keyup`

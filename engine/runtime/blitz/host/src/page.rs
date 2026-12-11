@@ -9,7 +9,7 @@
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowEvent};
 use raea_sys_page::Docs;
-use raea_runtime_dom::host::{self, Element, PageAsks, Roots, WindowInput};
+use raea_page::dom::host::{self, Element, PageAsks, Roots, WindowInput};
 use serde_json::{Value, json};
 
 use crate::inject::{Frame, Pending};
@@ -48,7 +48,7 @@ pub struct Mount {
 /// The bundle mounted on a page at `m.size`, and its image on the UI camera.
 pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
     let cam = world.resource::<crate::UiCam>().0;
-    world.init_resource::<raea_runtime_js::HostCalls>();
+    world.init_resource::<raea_page::js::HostCalls>();
     // bevy_text on the page's faces (B0d)
     raea_sys_fonts::share_with_text(world, std::path::Path::new(""));
     let page = host::mount(world, m.size.x, m.size.y, &m.code, &m.preamble, Some(system_fonts()))?;
@@ -63,7 +63,7 @@ pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
             }
         }
         None => {
-            // presses as raea-runtime-js sent a bevy_ui root's; a page of its own CSS hears Chrome's (P11 right-press:
+            // presses as raea_page::js sent a bevy_ui root's; a page of its own CSS hears Chrome's (P11 right-press:
             // pointerdown, mousedown, contextmenu, pointerup, mouseup, auxclick)
             host::bevy_ui_presses(world, page);
             host::add_style(world, page, host::BEVY_UI_CSS);
@@ -78,7 +78,7 @@ pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
     if m.picking {
         // the node itself isn't a hit (bevy_ui's backend would report it above the page's twins, and nothing would
         // reach the page): the page's elements are, through the view
-        world.entity_mut(shows).insert((raea_runtime_input::pick::PageView { page, pass_through: false, keys_when_unfocused: true }, bevy::picking::Pickable::IGNORE));
+        world.entity_mut(shows).insert((raea_page::input::pick::PageView { page, pass_through: false, keys_when_unfocused: true }, bevy::picking::Pickable::IGNORE));
     }
     Ok(page)
 }
@@ -131,7 +131,7 @@ pub fn read_input(mut evs: MessageReader<WindowEvent>, mut out: ResMut<Events>) 
 /// told to the space.
 pub fn input(world: &mut World, mut at: Local<WindowInput>) {
     let page = world.resource::<HostPage>().0;
-    world.resource_mut::<raea_runtime_js::UiFrame>().0 = world.resource::<Frame>().0;
+    world.resource_mut::<raea_page::js::UiFrame>().0 = world.resource::<Frame>().0;
     let evs = std::mem::take(&mut world.resource_mut::<Events>().0);
     for ev in &evs {
         if let WindowEvent::WindowResized(r) = ev {
@@ -155,7 +155,7 @@ pub fn input(world: &mut World, mut at: Local<WindowInput>) {
 /// (PressCount, a double click's 2 as the injector counts it); the pointers and keys are the route's and KeysPlugin's.
 pub fn frame_input(world: &mut World) {
     let page = world.resource::<HostPage>().0;
-    world.resource_mut::<raea_runtime_js::UiFrame>().0 = world.resource::<Frame>().0;
+    world.resource_mut::<raea_page::js::UiFrame>().0 = world.resource::<Frame>().0;
     let evs = std::mem::take(&mut world.resource_mut::<Events>().0);
     for ev in &evs {
         if let WindowEvent::WindowResized(r) = ev {
@@ -163,7 +163,7 @@ pub fn frame_input(world: &mut World) {
         }
     }
     let clicks = world.resource::<Pending>().clicks;
-    world.insert_resource(raea_runtime_input::pick::PressCount(clicks));
+    world.insert_resource(raea_page::input::pick::PressCount(clicks));
 }
 
 /// The window's IME on while a text field has the page's focus, as bevy_ui_widgets turns it on for bevy_ui's page:

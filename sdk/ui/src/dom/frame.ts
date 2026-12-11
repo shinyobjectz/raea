@@ -308,7 +308,7 @@ if (frameClock && g.performance) {
 let laidAt = -1;
 
 /** A box script reads that the last layout doesn't have yet, laid out now, as Chrome lays out on the read: the host's
- *  layout.now (engine/runtime/dom computed.rs) commits what's written, lays the page out and gives its snapshot, whose boxes
+ *  layout.now (engine/runtime/blitz/src/dom computed.rs) commits what's written, lays the page out and gives its snapshot, whose boxes
  *  replace the frame's; the viewport and the observers wait for the frame. Once per change: a box that still isn't
  *  there (display: none) isn't asked for again until something else is written. Off where there's no such call. */
 let noLayoutNow = false;
@@ -330,7 +330,7 @@ export function forceLayout(): boolean {
   return true;
 }
 
-/** The host's call after each frame's layout (engine/runtime/js/src/dom.rs): the snapshot when it changed ("" when
+/** The host's call after each frame's layout (engine/runtime/blitz/src/js/dom.rs): the snapshot when it changed ("" when
  *  it didn't), then resize, matchMedia changes, the observers and the frame's animation callbacks. */
 export function onLayout(json: string) {
   laidAt = wire.writes();

@@ -1,16 +1,16 @@
 //! HTML compositions on the Blitz page (docs/blitz-bevy.feature B5d (1)): an HTML composition page (HTML, CSS, GSAP
-//! and its own scripts) mounted by the host (host.rs) with @raea/ui's HTML runtime (sdk/ui/src/html.ts, raea-runtime-js's
+//! and its own scripts) mounted by the host (host.rs) with @raea/ui's HTML runtime (sdk/ui/src/html.ts, raea_page::js's
 //! html_page::bundle), so the page's scripts work on a DOM whose elements are a Blitz document's, which stylo styles,
-//! Taffy lays out and Vello paints as Chrome would. The same open, seek and frame as raea-runtime-js's HtmlPage (bevy_ui),
+//! Taffy lays out and Vello paints as Chrome would. The same open, seek and frame as raea_page::js's HtmlPage (bevy_ui),
 //! which this replaces.
 
 use std::path::Path;
 
 use bevy::prelude::*;
-use raea_runtime_js::html_page::{self, Prepared, Probe};
+use crate::js::html_page::{self, Prepared, Probe};
 use serde_json::{Value, json};
 
-use raea_runtime_dom::host::{self, PageAsks, Roots};
+use crate::dom::host::{self, PageAsks, Roots};
 use crate::motion::{BlitzPage, Videos};
 use raea_sys_page::{Docs, PageClock};
 
@@ -43,8 +43,8 @@ impl HtmlPage {
         // the host's step and layout snapshot (HostStepPlugin's and HostPlugin's systems: the App is already finished)
         app.add_systems(PreUpdate, host::step.in_set(raea_sys_page::PageSystems::Step)).add_systems(PostUpdate, host::layout_out.after(raea_sys_page::paint));
         let world = app.world_mut();
-        world.init_resource::<raea_runtime_js::HostCalls>();
-        world.resource_mut::<raea_runtime_js::HostCalls>().on("html.read", move |_world, args, answer| {
+        world.init_resource::<crate::js::HostCalls>();
+        world.resource_mut::<crate::js::HostCalls>().on("html.read", move |_world, args, answer| {
             let dir = dir.clone();
             // a fetch blocks on a thread of its own, never the frame
             std::thread::spawn(move || match html_page::read_answer(&dir, &args) {

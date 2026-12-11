@@ -116,7 +116,7 @@ describe("P18 DOM surface: scrolling", () => {
     );
     snap(host, { root: [0, 0, 800, 600], a: [0, 0, 200, 100, 0, 0, 200, 800], ai: [0, 0, 200, 800], b: [200, 0, 100, 100, 0, 0, 100, 800], bi: [200, 0, 100, 800] });
     // a frame: what the page wrote is committed, and each scroller it moved gets its scroll event a frame later, with
-    // the offset the commit left it at (engine/runtime/dom commit.rs)
+    // the offset the commit left it at (engine/runtime/blitz/src/dom commit.rs)
     let from = host.batches.length;
     let late: [number, number][] = [];
     const frame = async () => {

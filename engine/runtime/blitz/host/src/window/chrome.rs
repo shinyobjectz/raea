@@ -8,7 +8,7 @@
 
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use raea_runtime_js::HostCalls;
+use raea_page::js::HostCalls;
 use serde_json::json;
 
 /// How the window's frame is drawn.

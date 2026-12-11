@@ -4,7 +4,7 @@
 // (Helvetica, Arial, SF Pro, Avenir -> Inter; Georgia, Times -> EB Garamond; Menlo, Courier -> JetBrains Mono ...),
 // the bundle's weights (engine/core/fonts) with Google Fonts' for the weights it lacks; any other family comes from Google
 // Fonts; a value whose first family is generic (sans-serif, system-ui) gets Inter put first. The result is @font-face
-// text under the family names the page asks for, which raea-runtime-js's sheet registers.
+// text under the family names the page asks for, which raea_page::js's sheet registers.
 
 import { type Decl, type Rule, blocks, coversLatin, declsOf, stripComments } from "./cascade";
 
@@ -145,7 +145,7 @@ function runs(faces: Face[], covered: Set<string>): Face[] {
   }
   return out.sort((a, b) => a.at - b.at).map((r) => r.face);
 }
-/** A Google Fonts stylesheet's WOFF2 faces of `family`, the subset with Basic Latin only (raea-runtime-js registers a face for
+/** A Google Fonts stylesheet's WOFF2 faces of `family`, the subset with Basic Latin only (raea_page::js registers a face for
  *  every character, unicode-range aside). */
 function googleFaces(css: string, family: string): Face[] {
   const out: Face[] = [];

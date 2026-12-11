@@ -1,7 +1,7 @@
-//! raea's 2D page on Blitz (docs/blitz-bevy.feature B1e): the same calls as raea-runtime-js's page (src/page.rs there),
-//! so sdk/react's BevyPage drives either. The composition's elements arrive as raea-runtime-js's wants, are diffed into its
+//! raea's 2D page on Blitz (docs/blitz-bevy.feature B1e): the same calls as raea_page::js's page (src/page.rs there),
+//! so sdk/react's BevyPage drives either. The composition's elements arrive as raea_page::js's wants, are diffed into its
 //! wire ops by the same Tree, and are applied to a Blitz document (ops.rs); the page is painted by Vello on the App's
-//! device into its Image (lib.rs). A render reads a frame back (raea-runtime-js's offscreen readback, the MP4 encoder's one
+//! device into its Image (lib.rs). A render reads a frame back (raea_page::js's offscreen readback, the MP4 encoder's one
 //! copy); live play draws the page's texture where it is.
 
 use std::collections::HashMap;
@@ -113,7 +113,7 @@ fn pick(last: &[Option<i64>], key: i64) -> Option<(usize, bool)> {
 
 impl Videos {
     /// `v`'s frame at its time, or None when its element shows that frame already. A time past the source's last
-    /// frame (a looped or held clip run long) gives its last frame, as raea-runtime-js's page does.
+    /// frame (a looped or held clip run long) gives its last frame, as raea_page::js's page does.
     pub fn frame(&mut self, v: &raea_core_wire::tree::VideoAt) -> R<Option<raea_io_media::Frame>> {
         if !self.readers.contains_key(&v.file) {
             self.readers.insert(v.file.clone(), vec![Reader { dec: raea_io_media::open_video(&v.file)?, last: None, used: 0 }]);
@@ -229,7 +229,7 @@ impl BlitzPage {
         let mut group = DefaultPlugins
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, close_when_requested: false, ..default() })
             .set(bevy::log::LogPlugin { level: bevy::log::Level::WARN, filter: format!("{}bevy_log=off,bevy_asset::io::web=error,bevy_asset::io::source=error,fontdb=error", bevy::log::DEFAULT_FILTER), ..default() })
-            // the render world stays the App's sub-app, as raea-runtime-js's page keeps it: a readback waits on the device it
+            // the render world stays the App's sub-app, as raea_page::js's page keeps it: a readback waits on the device it
             // finds there (offscreen.rs), and the page's textures are looked up in it. Pipelined, the frame's readback
             // ran 32 updates without a wait and came back empty under a busy 3D render (kitchen/sky.tsx, real/*.tsx)
             .disable::<bevy::render::pipelined_rendering::PipelinedRenderingPlugin>();
@@ -241,7 +241,7 @@ impl BlitzPage {
         app.add_plugins(raea_runtime_plugins::group(group)).add_plugins(PagePlugin);
         app.finish();
         app.cleanup();
-        raea_runtime_js::one_thread(&mut app);
+        crate::js::one_thread(&mut app);
         let config_fonts = fonts.map(raea_sys_fonts::context);
         // bevy_text on the same faces (B0d)
         if let Some(dir) = fonts {

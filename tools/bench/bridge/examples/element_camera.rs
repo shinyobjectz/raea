@@ -47,7 +47,7 @@ fn main() {
     let n = raea_sys_page::ops::node(&nodes, 2).unwrap();
     app.world_mut().resource_mut::<raea_sys_page::view3d::ElementImages>().0.insert((page, n), view.clone());
     // the page over the target, on a camera of its own
-    app.world_mut().spawn((Camera2d, Camera { order: 1, clear_color: ClearColorConfig::Custom(Color::BLACK), ..default() }, RenderTarget::Image(target.clone().into()), raea_runtime_twins::overlay::PageOverlay { page }));
+    app.world_mut().spawn((Camera2d, Camera { order: 1, clear_color: ClearColorConfig::Custom(Color::BLACK), ..default() }, RenderTarget::Image(target.clone().into()), raea_page::twins::overlay::PageOverlay { page }));
     // the box's size sets the camera's: its image follows the element's content box
     app.world_mut().resource_mut::<raea_sys_page::view3d::SizedImages>().0.insert((page, n));
     app.finish();

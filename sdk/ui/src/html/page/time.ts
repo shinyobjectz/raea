@@ -79,7 +79,7 @@ export function setupTime(root: Element | null, aliases: Map<string, string>) {
 }
 
 /** Each video's picture at t: its element (wire id), file and time in the file, for the host to decode and show
- *  (raea-runtime-js's page owns the picture, as raea's does: src/page.rs place_videos). */
+ *  (raea_page::js's page owns the picture, as raea's does: src/page.rs place_videos). */
 export function videosAt(t: number): { id: number; file: string; at: number }[] {
   const out: { id: number; file: string; at: number }[] = [];
   for (const v of S.videos) {

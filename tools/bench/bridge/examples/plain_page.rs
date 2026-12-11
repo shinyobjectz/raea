@@ -76,7 +76,7 @@ fn shoot(mut app: App, a: &Args, target: RenderTarget, shot: Screenshot) -> i32 
         let cams = if a.scene_only {
             app.world_mut().query::<&Camera3d>().iter(app.world()).count()
         } else {
-            app.world_mut().query_filtered::<(), (With<Camera>, With<raea_runtime_twins::overlay::PageOverlay>)>().iter(app.world()).count()
+            app.world_mut().query_filtered::<(), (With<Camera>, With<raea_page::twins::overlay::PageOverlay>)>().iter(app.world()).count()
         };
         if cams > 0 && seen.is_none() {
             seen = Some(i);

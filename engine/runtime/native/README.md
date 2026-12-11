@@ -9,4 +9,4 @@ It holds the host side of the engine (`src/host.rs`, over [`engine/runtime/nativ
 AbortController, crypto, Blob, ...), and seeds the registry with the shell's native tools
 ([`engine/io/shell/`](../../io/shell): the filesystem, HTTP under a policy, SQLite, tar, HTML to Markdown).
 
-[`engine/runtime/js/`](../raea-runtime-js) and [`sdk/react/`](../../../sdk/react) depend on it.
+[`engine/runtime/blitz/src/js/`](../blitz/src/js) and [`sdk/react/`](../../../sdk/react) depend on it.

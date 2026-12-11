@@ -1,4 +1,4 @@
-//! A Blitz page with a Rune layer, through the page host (raea-runtime-dom) in a headless Bevy app: what's under the
+//! A Blitz page with a Rune layer, through the page host (raea_page::dom) in a headless Bevy app: what's under the
 //! marked element is the layer's Rune page's and not the document's, the layer is its slot's size and shown there,
 //! and a press on the layer's button reaches the page's JS as an event of that button.
 
@@ -7,7 +7,7 @@ use bevy::window::ExitCondition;
 use raea_rune_bevy::{Input, RuneLayer, Trees};
 use raea_rune_page::page::Page;
 use raea_rune_slots::{RuneSlotsPlugin, Slots};
-use raea_runtime_dom::host::{self, HostStepPlugin, PageAsks, Roots};
+use raea_page::dom::host::{self, HostStepPlugin, PageAsks, Roots};
 use raea_sys_page::view3d::ElementImages;
 use raea_sys_page::{Docs, PageClock, PageSystems};
 use serde_json::Value;
@@ -104,7 +104,7 @@ fn a_press_held_off_the_layer_still_ends_there() {
     use bevy::picking::backend::HitData;
     use bevy::picking::events::{Pointer, PointerPress, PointerRelease};
     use bevy::picking::pointer::{Location, PointerButton, PointerId};
-    use raea_runtime_twins::bridge::PageElement;
+    use raea_page::twins::bridge::PageElement;
 
     let (mut app, page) = app();
     let w = app.world_mut();

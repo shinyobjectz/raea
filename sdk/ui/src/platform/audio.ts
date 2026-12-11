@@ -4,7 +4,7 @@ import { B64, Blob_, DOMEx, DOMException_, EventTarget_, TOKEN, URL_, b64bytes, 
 
 // ---------------------------------------------------------------- Web Audio: AudioBuffer, OfflineAudioContext.decodeAudioData
 // The part of Web Audio a page reads a file's sound through (a waveform's peaks): decodeAudioData, decoded by the host
-// ("audio.decode", raea-runtime-js's webaudio.rs) and resampled to the context's rate as Chrome does, into an AudioBuffer of
+// ("audio.decode", raea_page::js's webaudio.rs) and resampled to the context's rate as Chrome does, into an AudioBuffer of
 // Float32Arrays. There's no graph yet: an OfflineAudioContext renders its length of silence, and AudioContext, whose
 // nodes play, isn't installed, so a page that looks for it finds it missing rather than half there.
 

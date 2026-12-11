@@ -1,4 +1,4 @@
-//! Pointer input into a layer: the picking events on its slot's twin (raea-runtime-twins: every element's entity),
+//! Pointer input into a layer: the picking events on its slot's twin (raea_page::twins: every element's entity),
 //! queued as they're triggered and given to the layer's tree at the sync, at the same point in the slot's content box
 //! (its CSS px are the layer's points). A wheel's lines are 40 points each, as raea-rune-bevy's overlay takes them.
 
@@ -7,7 +7,7 @@ use bevy::picking::events::{PointerMove, PointerOut, PointerPress, PointerReleas
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 use raea_rune_bevy::{Input, Trees};
-use raea_runtime_twins::bridge::PageElement;
+use raea_page::twins::bridge::PageElement;
 use raea_sys_page::Docs;
 
 use crate::Slots;

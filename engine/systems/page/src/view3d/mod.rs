@@ -19,7 +19,7 @@ use crate::ops::Nodes;
 
 pub mod props;
 
-/// The render layers views are given: past raea-runtime-js's own, which count up from 1 (RenderLayers::layer takes
+/// The render layers views are given: past raea_page::js's own, which count up from 1 (RenderLayers::layer takes
 /// layers below 64).
 const FIRST_LAYER: usize = 32;
 

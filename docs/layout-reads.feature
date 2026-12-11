@@ -102,7 +102,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         - Each runtime has its own ask (engine/runtime/react/src/layout.rs: a LayoutAsk resource in its App, the same Arc
           on its JS thread). One process runs several runtimes: a render's 3D-rows pre-pass, and a bake's workers
           on threads. A shared ask would let one runtime's page answer another's read.
-        - The answer is raea-sys-page's snapshot, the one an app page's DOM already reads (engine/runtime/dom now uses
+        - The answer is raea-sys-page's snapshot, the one an app page's DOM already reads (engine/runtime/blitz/src/dom now uses
           it too). With offsets it adds `o`, from blitz-dom's offset_rect and offsetParent: offsetLeft, offsetTop,
           offsetWidth, offsetHeight, the offsetParent's React id, and whether the element is a non-atomic inline.
         - The render and export answer from their frame's page: the still loop, the 3D loop and the fed render.

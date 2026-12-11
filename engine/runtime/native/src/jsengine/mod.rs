@@ -1,5 +1,5 @@
 //! raea's JS engine, V8 (the `v8` crate, src/v8host.rs), behind one trait (docs/decisions/one-js-engine.md). Every
-//! raea host that runs JS (js-exec and the Node shim in raea-native, a page's roots in raea-runtime-js, React's thread
+//! raea host that runs JS (js-exec and the Node shim in raea-native, a page's roots in raea_page::js, React's thread
 //! in raea-runtime-react, a Rune app in raea-rune-host's js) runs it through this: the host evaluates scripts, calls globals
 //! by name with strings and numbers, and installs its natives as Rust functions. `start()` gives a host its engine.
 

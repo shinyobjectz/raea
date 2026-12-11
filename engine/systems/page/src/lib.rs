@@ -13,8 +13,8 @@
 //!   `render_to_texture` into the page's texture. That's Vello's non-robust path, which never reads anything back
 //!   (B1f); the texture is `Rgba8Unorm` with `STORAGE_BINDING`, sampled by Bevy as sRGB through a view format.
 //!
-//! Above it: raea-runtime-twins (elements as Bevy entities), raea-runtime-dom (TSX roots on a page),
-//! raea-runtime-input (pointer and keys) and raea-page (a composition's page).
+//! Above it: raea_page::twins (elements as Bevy entities), raea_page::dom (TSX roots on a page),
+//! raea_page::input (pointer and keys) and raea-page (a composition's page).
 
 mod draw;
 mod skipped;
@@ -121,7 +121,7 @@ pub fn config(at: Page) -> DocumentConfig {
     config
 }
 
-/// A page's image made, or remade at its pixel size: `Rgba8UnormSrgb`, premultiplied, as raea-runtime-js's page (its
+/// A page's image made, or remade at its pixel size: `Rgba8UnormSrgb`, premultiplied, as raea_page::js's page (its
 /// offscreen target), so whatever draws or reads one page draws or reads the other.
 fn size_images(mut commands: Commands, pages: Query<(Entity, &Page, Option<&PageImage>)>, mut images: ResMut<Assets<Image>>) {
     for (e, page, have) in &pages {

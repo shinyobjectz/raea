@@ -1,5 +1,5 @@
 // bun sdk/ui/test/html-run.ts CASE_DIR [t ...]: an HTML composition loaded by src/html.ts on the stand-in host
-// (test/host.ts), html.read answered here as engine/runtime/js's html_page.rs answers it (project files, and http(s)
+// (test/host.ts), html.read answered here as engine/runtime/blitz/src/js's html_page.rs answers it (project files, and http(s)
 // through raea's cache), then seeked to each t; prints what it reported and the host's tree at the last t.
 import { Host } from "./host";
 import { readdirSync, readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from "node:fs";

@@ -2,7 +2,7 @@
 name = "raea-runtime-react"
 version = "0.1.0"
 edition = "2024"
-description = "React inside Bevy: React's commits become Bevy entities, drawn by bevy_ui (raea-runtime-js)"
+description = "React inside Bevy: React's commits become Bevy entities, drawn by bevy_ui (raea-page's js)"
 license = "FSL-1.1-ALv2"
 
 [features]
@@ -23,7 +23,7 @@ av1 = ["raea-render/av1"]
 # swc and deno_ast, for js-exec, the module seam and the incremental bake's function spans): raea keeps both;
 # the game player (--no-default-features) goes without (lightspeed R7)
 scripts = ["surfaces", "raea-render/scripts"]
-# app screens (`<Screen app>`, raea-runtime-page's screen.rs): a component on @raea/ui's react-dom in a raea-runtime-js root of its own.
+# app screens (`<Screen app>`, raea-runtime-page's screen.rs): a component on @raea/ui's react-dom in a raea_page::js root of its own.
 # raea keeps it; the game player takes it only when asked (raea-app-game `--features player,surfaces`, which export-game checks)
 surfaces = []
 modules = ["raea-native/modules", "raea-runtime-bundle/modules"]
@@ -60,8 +60,6 @@ raea-sys-light-meter = { path = "../../systems/light-meter" }
 # the Blitz page (docs/blitz-bevy.feature), RAEA_PAGE=blitz until it is raea's page (B5)
 raea-page = { path = "../blitz" }
 raea-sys-page = { path = "../../systems/page" }
-raea-runtime-twins = { path = "../twins" }
-raea-runtime-input = { path = "../input" }
 # raea: <Video>/<Audio> decoded natively at their source times (the platform's decoders, Symphonia)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
 # raea's native calls: Manifold solids (raea_render::shape) and the scene's rows; with raea-render's native feature (the page

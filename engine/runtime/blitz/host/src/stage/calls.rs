@@ -3,7 +3,7 @@
 
 use super::*;
 
-pub(super) fn settle(answer: raea_runtime_js::calls::Answer, r: Result<Value, String>) {
+pub(super) fn settle(answer: raea_page::js::calls::Answer, r: Result<Value, String>) {
     match r {
         Ok(v) => answer.ok(v),
         Err(e) => answer.err(e),
@@ -11,7 +11,7 @@ pub(super) fn settle(answer: raea_runtime_js::calls::Answer, r: Result<Value, St
 }
 
 /// A call for the stage's thread to answer; `idle` is the answer while the stage shows nothing.
-fn ask(w: &World, answer: raea_runtime_js::calls::Answer, idle: Value, cmd: impl FnOnce(raea_runtime_js::calls::Answer) -> Cmd) {
+fn ask(w: &World, answer: raea_page::js::calls::Answer, idle: Value, cmd: impl FnOnce(raea_page::js::calls::Answer) -> Cmd) {
     let tx = w.resource::<Stage>().tx.lock().unwrap().clone();
     if let Some(tx) = tx {
         let _ = tx.send(cmd(answer));

@@ -10,7 +10,7 @@
 //!   page.frame_png+watch      {req}: the composited window, {png (base64), frame, w, h}, once read back
 //!   page.state                frame, window, scale, and what the app adds (tree::Extra)
 //!   page.a11y                 the page's accessibility tree, one record per data-testid
-//!   page.actions              the page's actions (`emit("actions", ...)`: raea-runtime-js's SpaceActions)
+//!   page.actions              the page's actions (`emit("actions", ...)`: raea_page::js's SpaceActions)
 //!   page.action+watch         {req, name, args?}: one run, its value once the page has run it
 //!
 //! A `+watch` method answers as an event stream (bevy_remote's HTTP transport): its handler runs at the end of every
@@ -29,7 +29,7 @@ use base64::Engine as _;
 use bevy::prelude::*;
 use bevy::remote::http::RemoteHttpPlugin;
 use bevy::remote::{BrpError, BrpResult, RemotePlugin, error_codes};
-use raea_runtime_js::calls::SpaceActions;
+use raea_page::js::calls::SpaceActions;
 use serde_json::{Value, json};
 
 use crate::inject::{Frame, Pending};

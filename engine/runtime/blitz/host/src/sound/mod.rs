@@ -14,7 +14,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use bevy::prelude::*;
-use raea_runtime_js::calls::HostCalls;
+use raea_page::js::calls::HostCalls;
 use serde_json::{Value, json};
 
 /// How long the mixer runs with nothing fired before its stream stops.

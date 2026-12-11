@@ -9,7 +9,7 @@ use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
 use bevy::render::render_resource::TextureFormat;
 use bevy::window::ExitCondition;
-use raea_runtime_twins::{PageElement, PageQuery};
+use raea_page::twins::{PageElement, PageQuery};
 use raea_runtime_react::scene::ScenePlugin;
 use raea_runtime_page::WorldPagePlugin;
 use raea_runtime_react::{ReactPlugin, ReactText};

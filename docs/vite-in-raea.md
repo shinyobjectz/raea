@@ -127,7 +127,7 @@ an embedded runtime); otherwise such an app builds with its own Vite outside rae
 
 Status 2026-10-24: the fixes below (C0, #1-#11) lived in engine/html (blitz-v8-script, blitz-dom, the page path) and
 were deleted with it in f1b4a17e; only web.js's AbortController fix is left (engine/runtime/native/src/web/), and pages are
-raea-runtime-js's (@raea/ui reimplements IntersectionObserver). The list stays as the gaps a Blitz page in Bevy
+raea_page::js's (@raea/ui reimplements IntersectionObserver). The list stays as the gaps a Blitz page in Bevy
 (docs/blitz-bevy.feature) will meet again, each with its Chrome fixture.
 
 Each gets a fixture first: a small standalone page from jetway-f2 (asked 2026-10-19), no Jetflow code, that shows the

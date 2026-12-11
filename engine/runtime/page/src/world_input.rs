@@ -1,7 +1,7 @@
 //! A plain App's page elements and world layers taking the pointer as a 3D part does (docs/sdk.feature S4a):
 //!
 //! - Drag and drop on a page element: Bevy picking's drag events, which fire on the elements' twins as they do on a
-//!   mesh or a sprite (raea-runtime-input's pick.rs: the page is a picking backend), go to the React element's
+//!   mesh or a sprite (raea_page::input's pick.rs: the page is a picking backend), go to the React element's
 //!   onDragStart, onDrag, onDragEnd, onDragEnter, onDragOver, onDragLeave and onDrop, in Bevy's order (the drop
 //!   before the drag's end), each naming what's dragged (`dragged`: its element's id, when it's an element).
 //! - A page layer in the world (`layer="world"`, a flat <Screen> panel): its mesh is a PageView of the screen's page,
@@ -20,7 +20,7 @@ pub(crate) fn install(app: &mut App) {
 fn install_routes(app: &mut App) {
     macro_rules! route {
         ($($ty:ident => $prop:literal;)*) => {$(
-            app.add_observer(|ev: On<$ty>, twins: Query<&raea_runtime_twins::PageElement>, react: Query<(&ReactNode, &ReactProps)>, pages: Res<ReactPages>, out: Option<Res<raea_runtime_react::ReactOutbox>>| {
+            app.add_observer(|ev: On<$ty>, twins: Query<&raea_page::twins::PageElement>, react: Query<(&ReactNode, &ReactProps)>, pages: Res<ReactPages>, out: Option<Res<raea_runtime_react::ReactOutbox>>| {
                 let mut m = Map::new();
                 // the point in the page's CSS px where the backend hit it, else the pointer's
                 let at = Hit::hit(&*ev).and_then(|h| h.position).map(|p| p.truncate()).unwrap_or(ev.pointer.position);
@@ -76,7 +76,7 @@ macro_rules! over {
 over!(PointerDragEnter.dragged, PointerDragOver.dragged, PointerDragLeave.dragged, PointerDragDrop.dropped);
 
 /// The twin's React element's handler `prop`, when it has one and its page is React's
-fn send(twins: &Query<&raea_runtime_twins::PageElement>, react: &Query<(&ReactNode, &ReactProps)>, pages: &ReactPages, out: Option<&raea_runtime_react::ReactOutbox>, entity: Entity, prop: &str, mut m: Map<String, Value>) {
+fn send(twins: &Query<&raea_page::twins::PageElement>, react: &Query<(&ReactNode, &ReactProps)>, pages: &ReactPages, out: Option<&raea_runtime_react::ReactOutbox>, entity: Entity, prop: &str, mut m: Map<String, Value>) {
     let (Ok(el), Some(out)) = (twins.get(entity), out) else { return };
     let Some(op) = el.op.filter(|_| pages.0.contains(&el.page)) else { return };
     if !react.iter().any(|(n, p)| n.0 == op && p.0.get(prop) == Some(&Value::Bool(true))) {
@@ -91,7 +91,7 @@ fn send(twins: &Query<&raea_runtime_twins::PageElement>, react: &Query<(&ReactNo
 fn panel_views(
     mut commands: Commands,
     wp: Option<Res<WorldPage>>,
-    panels: Query<(Entity, &raea_sys_screen::Screen, Option<&raea_runtime_input::pick::PageView>), With<raea_sys_screen::ScreenPanel>>,
+    panels: Query<(Entity, &raea_sys_screen::Screen, Option<&raea_page::input::pick::PageView>), With<raea_sys_screen::ScreenPanel>>,
     mats: Res<Assets<raea_sys_screen::CrtMaterial>>,
     images: Option<Res<raea_sys_screen::ScreenImages>>,
 ) {
@@ -107,7 +107,7 @@ fn panel_views(
         }
         let Some(page) = page else { continue };
         if view.is_none_or(|v| v.page != page) {
-            commands.entity(e).insert(raea_runtime_input::pick::PageView::new(page));
+            commands.entity(e).insert(raea_page::input::pick::PageView::new(page));
         }
     }
 }
@@ -130,7 +130,7 @@ mod tests {
         let page = app.world_mut().spawn_empty().id();
         app.insert_resource(ReactPages(vec![page]));
         install_routes(&mut app);
-        let el = |op| raea_runtime_twins::PageElement { page, node: raea_runtime_twins::bridge::dom::NodeId::from_u64(op), op: Some(op) };
+        let el = |op| raea_page::twins::PageElement { page, node: raea_page::twins::bridge::dom::NodeId::from_u64(op), op: Some(op) };
         let props = |keys: &[&str]| ReactProps(keys.iter().map(|k| (k.to_string(), Value::Bool(true))).collect());
         let card = app.world_mut().spawn(el(7)).id();
         let bin = app.world_mut().spawn(el(9)).id();

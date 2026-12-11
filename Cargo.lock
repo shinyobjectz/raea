@@ -14232,12 +14232,8 @@ dependencies = [
  "raea-io-home",
  "raea-page",
  "raea-render",
- "raea-runtime-dom",
- "raea-runtime-input",
- "raea-runtime-js",
  "raea-runtime-page",
  "raea-runtime-react",
- "raea-runtime-twins",
  "raea-sys-fonts",
  "raea-sys-image",
  "raea-sys-page",
@@ -14701,24 +14697,33 @@ dependencies = [
 name = "raea-page"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bevy",
  "blitz-dom",
  "blitz-html",
+ "blitz-traits",
+ "cpal 0.15.3",
  "dunce",
  "image",
+ "keyboard-types",
  "parley",
+ "raea-bevy-world",
  "raea-core-wire",
  "raea-gpu-device",
+ "raea-io-home",
  "raea-io-media",
- "raea-runtime-dom",
- "raea-runtime-edit",
- "raea-runtime-input",
- "raea-runtime-js",
+ "raea-io-net",
+ "raea-io-os",
+ "raea-io-trace",
+ "raea-native",
+ "raea-runtime-bundle",
  "raea-runtime-plugins",
- "raea-runtime-twins",
+ "raea-sys-canvas",
  "raea-sys-fonts",
+ "raea-sys-image",
  "raea-sys-layers",
  "raea-sys-page",
+ "serde",
  "serde_json",
  "stylo",
  "url",
@@ -14752,9 +14757,6 @@ dependencies = [
  "raea-page",
  "raea-rune-slots",
  "raea-runtime-bake",
- "raea-runtime-dom",
- "raea-runtime-input",
- "raea-runtime-js",
  "raea-runtime-live",
  "raea-runtime-plugins",
  "raea-runtime-react",
@@ -14944,11 +14946,10 @@ dependencies = [
  "bevy",
  "blitz-dom",
  "raea-core-wire",
+ "raea-page",
  "raea-rune-bevy",
  "raea-rune-layer",
  "raea-rune-page",
- "raea-runtime-dom",
- "raea-runtime-twins",
  "raea-sys-page",
  "rune",
  "serde_json",
@@ -14965,8 +14966,6 @@ dependencies = [
  "raea-native",
  "raea-page",
  "raea-runtime-bundle",
- "raea-runtime-dom",
- "raea-runtime-js",
  "raea-sys-fonts",
  "raea-sys-page",
  "serde_json",
@@ -15051,45 +15050,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-dom"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-dom",
- "blitz-traits",
- "keyboard-types",
- "raea-core-wire",
- "raea-io-net",
- "raea-io-trace",
- "raea-runtime-js",
- "raea-runtime-twins",
- "raea-sys-canvas",
- "raea-sys-image",
- "raea-sys-page",
- "serde_json",
- "stylo",
- "url",
- "vello",
-]
-
-[[package]]
 name = "raea-runtime-ecs"
 version = "0.1.0"
 dependencies = [
  "bevy",
- "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-edit"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-dom",
- "parley",
- "raea-runtime-dom",
- "raea-runtime-js",
- "raea-sys-page",
  "serde_json",
 ]
 
@@ -15167,42 +15131,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-input"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-dom",
- "blitz-html",
- "blitz-traits",
- "keyboard-types",
- "raea-runtime-dom",
- "raea-runtime-twins",
- "raea-sys-page",
- "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-js"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "bevy",
- "cpal 0.15.3",
- "dunce",
- "raea-bevy-world",
- "raea-core-wire",
- "raea-io-home",
- "raea-io-media",
- "raea-io-net",
- "raea-io-os",
- "raea-io-trace",
- "raea-native",
- "raea-runtime-bundle",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-kinds"
 version = "0.1.0"
 dependencies = [
@@ -15264,9 +15192,7 @@ dependencies = [
  "raea-page",
  "raea-render",
  "raea-runtime-appscreen",
- "raea-runtime-input",
  "raea-runtime-react",
- "raea-runtime-twins",
  "raea-runtime-view",
  "raea-sys-facetrack",
  "raea-sys-fonts",
@@ -15315,13 +15241,11 @@ dependencies = [
  "raea-runtime-bundle",
  "raea-runtime-calls",
  "raea-runtime-canvas",
- "raea-runtime-input",
  "raea-runtime-plugins",
  "raea-runtime-scene",
  "raea-runtime-shared",
  "raea-runtime-shots",
  "raea-runtime-track",
- "raea-runtime-twins",
  "raea-runtime-view",
  "raea-sys-animate",
  "raea-sys-bake",
@@ -15388,7 +15312,7 @@ dependencies = [
  "bevy",
  "raea-bevy-world",
  "raea-native",
- "raea-runtime-twins",
+ "raea-page",
  "serde_json",
 ]
 
@@ -15428,22 +15352,6 @@ dependencies = [
  "raea-runtime-calls",
  "raea-sys-bake",
  "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-twins"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "blitz-dom",
- "blitz-html",
- "blitz-traits",
- "keyboard-types",
- "raea-core-wire",
- "raea-sys-page",
- "serde_json",
- "stylo",
- "wgpu",
 ]
 
 [[package]]

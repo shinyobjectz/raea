@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 use blitz_dom::{BaseDocument, Node};
-use raea_runtime_dom::host::Roots;
+use raea_page::dom::host::Roots;
 use raea_sys_a11y::El;
 use raea_sys_page::Docs;
 use raea_sys_page::ops::Nodes;
@@ -86,7 +86,7 @@ fn wire_test_id(nodes: &Nodes, id: u64) -> Option<String> {
 }
 
 /// The `a11y` method on a page: each element with a data-testid as AccessKit has it, by the computation bevy_ui's page
-/// uses (raea-runtime-js's a11y.rs), over the document's elements and the props React set on them.
+/// uses (raea_page::js's a11y.rs), over the document's elements and the props React set on them.
 pub fn records(world: &World, page: Entity) -> Value {
     with_doc(world, page, |doc, n| {
         let mut els = HashMap::new();

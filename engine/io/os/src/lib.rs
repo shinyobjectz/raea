@@ -1,5 +1,5 @@
 //! The system's host calls (docs/targets.feature T2d, agreed on 11-06), answered the same on
-//! both app targets: engine/runtime/js os.rs and engine/runtime/rune js.rs each hand a call here with how to answer.
+//! both app targets: engine/runtime/blitz/src/js os.rs and engine/runtime/rune js.rs each hand a call here with how to answer.
 //!
 //!   os.open {url} -> null                 http, https or mailto in the system's handler; any other scheme refused
 //!   net.clipboard.read {} -> text         the system clipboard, text only (under net because @raea/ui's platform layer

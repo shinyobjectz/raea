@@ -24,7 +24,6 @@ raea-io-trace = { path = "../../../io/trace" }
 # the window as an image the UI camera draws, picking's pointer input, the remote protocol, and every image format the
 # page decodes (raea-page's IMAGE_DECODER decodes through bevy_image): the legacy app's list, which the benches ran on
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust", "bevy_picking", "ui_picking", "bevy_ui_widgets", "bevy_input_focus", "jpeg", "bevy_remote", "tga", "qoi", "tiff", "pnm", "ff", "dds", "exr", "hdr", "webp", "gif", "bmp", "ico"] }
-raea-runtime-js = { path = "../../js" }
 raea-page = { path = ".." }
 raea-sys-page = { path = "../../../systems/page" }
 # headless, the system calls are scripted (docs/targets.feature T2d); on screen off the Mac, the window's links and
@@ -33,10 +32,8 @@ raea-io-os = { path = "../../../io/os" }
 # raea's settings file (~/.raea/env): the window's perf switches, set where the app's window has no shell (main.rs)
 raea-io-home = { path = "../../../io/home" }
 raea-sys-fonts = { path = "../../../systems/fonts" }
-raea-runtime-dom = { path = "../../dom" }
-raea-runtime-input = { path = "../../input" }
 # the page's video and audio decoded by the platform (VideoToolbox, AudioToolbox through AVFoundation), as the legacy app
-# had them: raea-page and raea-runtime-js take raea-io-media without a backend, and only this feature gives them one
+# had them: raea-page takes raea-io-media without a backend (its js module too), and only this feature gives it one
 raea-io-media = { path = "../../../io/media", default-features = false, features = ["apple"] }
 blitz-traits = "=0.3.0-beta.4"
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false }
@@ -85,7 +82,7 @@ block2 = { version = "0.6", optional = true }
 windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 raw-window-handle = { version = "0.6", optional = true }
 
-# here for their features, not called directly: raea-io-media's platform decoders (which raea-page and raea-runtime-js
+# here for their features, not called directly: raea-io-media's platform decoders (which raea-page and its js module
 # use), and the live engine's (raea-runtime-react, raea-runtime-bake, raea-runtime-sound)
 [package.metadata.cargo-shear]
 ignored = ["raea-io-media", "raea-runtime-react", "raea-runtime-bake", "raea-runtime-sound"]

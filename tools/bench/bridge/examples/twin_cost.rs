@@ -66,7 +66,7 @@ fn main() {
 fn run(n: usize, moving: bool) -> (f64, f64) {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins)
-        .add_plugins(raea_runtime_twins::bridge::BridgePlugin::<()>::default())
+        .add_plugins(raea_page::twins::bridge::BridgePlugin::<()>::default())
         .init_non_send::<Docs>()
         .init_resource::<raea_sys_page::PageClock>()
         .init_resource::<Span>();
@@ -104,11 +104,11 @@ fn run(n: usize, moving: bool) -> (f64, f64) {
     app.finish();
     app.cleanup();
     // one thread, so the counts around the twins system are its own
-    raea_runtime_js::one_thread(&mut app);
+    raea_page::js::one_thread(&mut app);
     for _ in 0..WARM {
         app.update();
     }
-    let twins = app.world_mut().query::<&raea_runtime_twins::PageElement>().iter(app.world()).filter(|e| e.page == page).count();
+    let twins = app.world_mut().query::<&raea_page::twins::PageElement>().iter(app.world()).filter(|e| e.page == page).count();
     assert!(twins >= n, "{twins} twins for {n} elements");
     app.world_mut().resource_mut::<Span>().us.clear();
     app.world_mut().resource_mut::<Span>().allocs.clear();

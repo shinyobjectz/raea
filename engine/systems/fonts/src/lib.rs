@@ -150,7 +150,7 @@ pub fn missing(text: &str) {
 
 /// Chrome on macOS (as Safari) gives Times, Helvetica and Courier a taller ascent, to match their Microsoft
 /// counterparts: their ascent and descent rounded to whole pixels, then 15% of the sum added to the ascent
-/// (FontMetrics::AscentDescentWithHacks; raea-runtime-js's css.rs `extra`). That is per size in pixels, which no ascent in
+/// (FontMetrics::AscentDescentWithHacks; raea_page::js's css.rs `extra`). That is per size in pixels, which no ascent in
 /// the font's units gives at every size, so the system's faces are registered again marked for it, with the OS/2
 /// vendor `RaeA`, and the vendored parley_engine applies the hack to marked faces as it measures them: `line-height:
 /// normal` and where text sits in its line are Chrome's. `font` is a TrueType collection or a single face.

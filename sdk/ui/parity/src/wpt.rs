@@ -6,7 +6,7 @@
 //!
 //! Both sides load the pages from the checkout as a server rooted there serves them (`/fonts/ahem.css` is the
 //! checkout's): Chrome over HTTP from a small file server here, the Bevy page through `raea shots --root`
-//! (raea-runtime-js's HtmlPage served mode), which draws each page's first frame over white at 800x600, WPT's viewport (a
+//! (raea_page::js's HtmlPage served mode), which draws each page's first frame over white at 800x600, WPT's viewport (a
 //! page with scripts run by @raea/ui's HTML runtime, once its reftest-wait is gone).
 //!
 //! Left out, with the reason in the run's skipped.jsonl: pages wptserve rewrites (`.sub.`, `.headers`), references

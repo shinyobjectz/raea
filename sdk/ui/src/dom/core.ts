@@ -12,7 +12,7 @@ export const geo = new Map<number, number[]>();
 
 export const STRIDE = 18;
 
-// the viewport before the first snapshot: what the host knew as the bundle loaded (raea-runtime-js's __ui_viewport), so
+// the viewport before the first snapshot: what the host knew as the bundle loaded (raea_page::js's __ui_viewport), so
 // innerWidth and media queries read in a first render are the page's
 const vp0 = (globalThis as { __ui_viewport?: { w: number; h: number; dpr: number } }).__ui_viewport;
 
@@ -437,11 +437,11 @@ export function install() {
   // a key the focused element doesn't hear (or with nothing focused) comes as the host's own keydown: to body
   wire.on("keydown", (v) => run(() => key(S.active ?? body, v)));
   wire.on("keyup", (v) => run(() => keyUp(S.active ?? body, v)));
-  // an img's, video's or audio's source loaded, decoded or seeked (engine/runtime/js src/media_html.rs)
+  // an img's, video's or audio's source loaded, decoded or seeked (engine/runtime/blitz/src/js src/media_html.rs)
   wire.on("media", (v) => run(() => mediaNews(v as MediaNews & { id: number })));
   // document.fonts: the host's word that no @font-face face is still loading (engine/runtime/blitz host.rs)
   wire.on("fonts.ready", () => run(() => fontWaits.splice(0).forEach((done) => done())));
-  // the host's events for this root are Chrome's from now on (engine/runtime/js host.rs: default actions after the
+  // the host's events for this root are Chrome's from now on (engine/runtime/blitz/src/js host.rs: default actions after the
   // handlers, keyup, a secondary press's pointerdown, moves on hover)
   wire.emit("dom", true);
   // the root hears what the document needs from the start (a press anywhere ends a focus, starts a click)

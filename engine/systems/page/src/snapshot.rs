@@ -1,4 +1,4 @@
-//! The page's layout as script reads it: the one snapshot every page's JS gets its boxes from. An app page's (engine/runtime/dom:
+//! The page's layout as script reads it: the one snapshot every page's JS gets its boxes from. An app page's (engine/runtime/blitz/src/dom:
 //! `__ui_layout` after each frame's layout, `layout.now` when script reads a box it changed) and a composition's
 //! (`page.layout`, docs/layout-reads.feature LR1) are this same list, read the same way by sdk/ui's dom and sdk/raea's
 //! page-layout.

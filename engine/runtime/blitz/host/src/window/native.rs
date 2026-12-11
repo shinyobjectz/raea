@@ -23,7 +23,7 @@ use std::sync::Mutex;
 
 use bevy::ecs::system::NonSendMarker;
 use bevy::prelude::*;
-use raea_runtime_js::calls::{Answer, HostCalls};
+use raea_page::js::calls::{Answer, HostCalls};
 use serde_json::{Value, json};
 
 /// Whether calls reach macOS, or are only recorded.

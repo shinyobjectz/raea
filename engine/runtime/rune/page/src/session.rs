@@ -39,7 +39,7 @@ impl Session {
         self.step(dt);
         self.rt.state.media_news();
         // every frame reaches the page's `__ui_layout`, "" when its layout didn't change, as the page host's does
-        // (engine/runtime/dom elements.rs): it's where @raea/ui runs a frame's requestAnimationFrame callbacks, so a JS
+        // (engine/runtime/blitz/src/dom elements.rs): it's where @raea/ui runs a frame's requestAnimationFrame callbacks, so a JS
         // animation that only moves transforms or opacity (Motion's) keeps its frames (T3c)
         if !self.rt.state.outbox.iter().any(|o| matches!(o, Out::Layout(_))) {
             self.rt.state.outbox.push(Out::Layout(String::new()));

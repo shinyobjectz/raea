@@ -46,7 +46,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
     And the mem_assets lines show the main world's image bytes near zero once the scene has settled (r109: 19.5 MB,
       9 of 87 images, all of them pictures raea-sys-sampler and the page read back)
     And a mesh raea builds keeps its main-world copy, because main-world systems read meshes after their first frame:
-      picking (engine/runtime/input pick.rs), a render's layers (engine/systems/frame layer.rs), toon hulls (engine/systems/material
+      picking (engine/runtime/blitz/src/input pick.rs), a render's layers (engine/systems/frame layer.rs), toon hulls (engine/systems/material
       toon.rs), the screen's UVs, sprite3d, and the GI lane's emitters and cells (engine/systems/rt). What it keeps is welded
       (RM7): r109's 618 meshes on the CPU hold 198 MB, where the 11-25 build's held 1.38 GB. Solari's traced copy
       (traceable's Copy) is on the GPU only

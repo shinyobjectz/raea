@@ -16,17 +16,17 @@ use bevy::reflect::structs::Struct;
 use bevy::ui::{ComputedNode, ComputedUiTargetCamera, UiGlobalTransform};
 use bevy::window::{PrimaryWindow, WindowEvent, WindowRef};
 
-use raea_runtime_twins::bridge::{BridgePlugin, PageCommands, PageConflict, PageElement, PageQuery};
+use crate::twins::bridge::{BridgePlugin, PageCommands, PageConflict, PageElement, PageQuery};
 
 use raea_sys_page::PageSystems;
-use raea_runtime_input::keys::KeysPlugin;
-use raea_runtime_input::pick::{PageView, PickPlugin};
+use crate::input::keys::KeysPlugin;
+use crate::input::pick::{PageView, PickPlugin};
 use raea_sys_page::{Docs, Page};
 
 /// A window with a camera on it, picking with the page's backend and route, keys by focus; no page yet.
 fn world(meshes: bool) -> (App, Entity, NormalizedRenderTarget) {
     let mut app = App::new();
-    app.add_plugins((MinimalPlugins, bevy::input::InputPlugin, bevy::picking::PickingPlugin, bevy::picking::InteractionPlugin, BridgePlugin::<raea_runtime_dom::host::Roots>::default(), PickPlugin, KeysPlugin))
+    app.add_plugins((MinimalPlugins, bevy::input::InputPlugin, bevy::picking::PickingPlugin, bevy::picking::InteractionPlugin, BridgePlugin::<crate::dom::host::Roots>::default(), PickPlugin, KeysPlugin))
         .add_message::<WindowEvent>()
         .init_non_send::<Docs>()
         .init_resource::<raea_sys_page::PageClock>()
@@ -215,7 +215,7 @@ fn a_card_passing_behind_a_3d_object() {
     let btn = twin(&mut app, page, "#btn");
     let cube = app.world_mut().resource_mut::<Assets<Mesh>>().add(Mesh::from(Cuboid::new(1.0, 1.0, 1.0)));
     // the cube 3 in front of the card's button
-    let blocker = app.world_mut().spawn((raea_runtime_input::pick::PickableMesh, Mesh3d(cube), GlobalTransform::from_translation(Vec3::new(-1.0, 1.0, 3.0)))).id();
+    let blocker = app.world_mut().spawn((crate::input::pick::PickableMesh, Mesh3d(cube), GlobalTransform::from_translation(Vec3::new(-1.0, 1.0, 3.0)))).id();
     // the card slides right: behind the cube, the cube has the click; past it, the button
     assert_eq!(clicked(&mut app, &to), Some(blocker));
     app.world_mut().entity_mut(quad).insert(GlobalTransform::from_translation(Vec3::new(2.5, 0.0, 0.0)));
@@ -249,7 +249,7 @@ fn a_host_pages_commit_has_its_twins_for_that_frames_game_systems() {
     #[derive(Resource)]
     struct ThePage(Entity);
     let (mut app, _, _) = world(false);
-    app.add_plugins(raea_runtime_dom::host::HostStepPlugin).init_resource::<Seen>();
+    app.add_plugins(crate::dom::host::HostStepPlugin).init_resource::<Seen>();
     let js = r#"
         const flush = (ops) => __ui_flush(JSON.stringify({ v: 1, ops }));
         globalThis.__ui_deliver = (json) => {
@@ -259,11 +259,11 @@ fn a_host_pages_commit_has_its_twins_for_that_frames_game_systems() {
         };
         flush([{ op: "create", id: 1, kind: "div", props: { id: "root" } }, { op: "append", parent: 0, child: 1 }]);
     "#;
-    let page = raea_runtime_dom::host::mount(app.world_mut(), 400, 300, js, &[], None).unwrap();
+    let page = crate::dom::host::mount(app.world_mut(), 400, 300, js, &[], None).unwrap();
     app.insert_resource(ThePage(page)).add_systems(Update, |q: PageQuery, page: Res<ThePage>, mut seen: ResMut<Seen>| seen.0.push(q.by_id(page.0, "made")));
     app.update();
     assert_eq!(app.world().resource::<Seen>().0, vec![None]);
-    raea_runtime_dom::host::post(app.world_mut(), "make", serde_json::Value::Null);
+    crate::dom::host::post(app.world_mut(), "make", serde_json::Value::Null);
     app.update();
     app.update();
     let seen = app.world().resource::<Seen>().0.clone();

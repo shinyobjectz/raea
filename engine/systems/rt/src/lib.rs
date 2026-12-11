@@ -112,6 +112,8 @@ pub fn install(app: &mut App) {
     }
     app.init_resource::<Instances>().init_resource::<Sun>().add_plugins((ExtractResourcePlugin::<Instances>::default(), ExtractResourcePlugin::<Sun>::default())).add_systems(PostUpdate, gather.after(bevy::transform::TransformSystems::Propagate));
     bevy::asset::embedded_asset!(app, "bvh.wesl");
+    bevy::asset::embedded_asset!(app, "check.wesl");
+    bevy::shader::load_shader_library!(app, "trace.wesl");
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
     // the meshes' buffers as BLAS inputs, and as storage for raea's own scene to read its triangles from (bvh.rs), set
     // before any mesh is allocated
@@ -126,6 +128,7 @@ pub fn install(app: &mut App) {
             build_blas.in_set(RenderSystems::PrepareResources),
             build_tlas.in_set(RenderSystems::PrepareResources).after(build_blas),
             bvh::build.in_set(RenderSystems::PrepareResources),
+            bvh::check.in_set(RenderSystems::PrepareResources).after(bvh::build).after(build_tlas),
         ),
     );
 }

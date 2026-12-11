@@ -13,7 +13,7 @@ use bevy::{
         mesh::{allocator::MeshAllocator, RenderMesh},
         render_asset::{ExtractedAssets, RenderAssets},
         render_resource::{
-            binding_types::{storage_buffer_read_only_sized, storage_buffer_sized, uniform_buffer_sized},
+            binding_types::{self, storage_buffer_read_only_sized, storage_buffer_sized, uniform_buffer_sized},
             *,
         },
         renderer::{RenderDevice, RenderQueue},
@@ -25,6 +25,12 @@ use crate::{records, Instances};
 /// Whether raea traces its own scene: the device has no ray queries, or RAEA_RT=soft asks for it.
 pub fn soft(device: &RenderDevice) -> bool {
     crate::gi::switch("RAEA_RT", "soft") || !device.features().contains(WgpuFeatures::EXPERIMENTAL_RAY_QUERY)
+}
+
+/// RAEA_RT_SOFT_CHECK=1, where the device has ray queries: raea's own scene is built beside the TLAS (which the passes
+/// still trace), and each build is checked against it, ray for ray (check.wesl)
+fn checking(device: &RenderDevice) -> bool {
+    !soft(device) && crate::gi::switch("RAEA_RT_SOFT_CHECK", "1")
 }
 
 /// The shader defs of a pass that traces with gi.wesl: SOFT_RT where raea traces its own scene
@@ -50,6 +56,8 @@ const BLOCK: u32 = 1024;
 pub(crate) struct Pipelines {
     layout: BindGroupLayoutDescriptor,
     ids: [CachedComputePipelineId; 8],
+    /// check.wesl's, under RAEA_RT_SOFT_CHECK
+    check: Option<(BindGroupLayoutDescriptor, CachedComputePipelineId)>,
 }
 
 fn layout() -> BindGroupLayoutDescriptor {
@@ -64,13 +72,21 @@ fn layout() -> BindGroupLayoutDescriptor {
 }
 
 pub(crate) fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
-    if !soft(&device) {
+    if !soft(&device) && !checking(&device) {
         return;
     }
     let layout = layout();
     let shader = assets.load("embedded://raea_sys_rt/bvh.wesl");
     let ids = ENTRIES.map(|entry| crate::cache::pipeline(&cache, "raea_rt_bvh", std::slice::from_ref(&layout), &shader, entry, Vec::new()));
-    commands.insert_resource(Pipelines { layout, ids });
+    let check = checking(&device).then(|| {
+        let layout = BindGroupLayoutDescriptor::new(
+            "raea_rt_check_layout",
+            &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (storage_buffer_sized(false, None), storage_buffer_read_only_sized(false, None), binding_types::acceleration_structure())),
+        );
+        let id = crate::cache::pipeline(&cache, "raea_rt_check", std::slice::from_ref(&layout), &assets.load("embedded://raea_sys_rt/check.wesl"), "main", Vec::new());
+        (layout, id)
+    });
+    commands.insert_resource(Pipelines { layout, ids, check });
 }
 
 /// What the last build was of: each instance's mesh, transform and mask, and the mesh changes seen by then
@@ -152,7 +168,10 @@ pub(crate) fn build(
         parts.push(Part { id: *id, vertices: v.buffer, first_vertex: v.range.start, stride: (stride / 4) as u32, indices, tris, rows: m.transpose().to_cols_array()[..12].try_into().unwrap(), mask: *mask, rec: *rec });
     }
     let held = &mut *held;
-    records::keep(&mut commands, &mut held.records, &mut held.record_buf, parts.iter().map(|p| p.rec).collect(), &device, &queue);
+    // (checked beside the TLAS, the TLAS keeps the records)
+    if soft(&device) {
+        records::keep(&mut commands, &mut held.records, &mut held.record_buf, parts.iter().map(|p| p.rec).collect(), &device, &queue);
+    }
     let key: Vec<_> = parts.iter().map(|p| (p.id, p.rows, p.mask)).collect();
     if held.built_at == Some(held.changes) && key == held.key {
         return;
@@ -270,4 +289,39 @@ pub(crate) fn build(
     crate::TLAS_BUILT[0].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     crate::TLAS_BUILT[1].store(parts.len() as u64, std::sync::atomic::Ordering::Relaxed);
     crate::debug_once(&format!("bvh built: {} instances, {n} triangles", parts.len()));
+}
+
+/// RAEA_RT_SOFT_CHECK: a million rays through the TLAS and raea's own scene each time the scene is built, and how they
+/// agree, said on stderr. Waits for the GPU: a check, not a render.
+pub(crate) fn check(bvh: Option<Res<Bvh>>, scene: Option<Res<crate::Scene>>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, device: Res<RenderDevice>, queue: Res<RenderQueue>, mut done: Local<Option<BufferId>>) {
+    let (Some(bvh), Some(scene), Some(p)) = (bvh, scene, p) else { return };
+    let Some((layout, id)) = &p.check else { return };
+    if *done == Some(bvh.0.id()) {
+        return;
+    }
+    let Some(pipeline) = cache.get_compute_pipeline(*id) else { return };
+    *done = Some(bvh.0.id());
+    let tally = device.create_buffer(&BufferDescriptor { label: Some("raea rt check"), size: 32, usage: BufferUsages::STORAGE | BufferUsages::COPY_SRC | BufferUsages::COPY_DST, mapped_at_creation: false });
+    let read = device.create_buffer(&BufferDescriptor { label: Some("raea rt check read"), size: 32, usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST, mapped_at_creation: false });
+    let group = device.create_bind_group("raea_rt_check", &cache.get_bind_group_layout(layout), &BindGroupEntries::sequential((tally.as_entire_binding(), bvh.0.as_entire_binding(), scene.0.as_binding())));
+    let mut enc = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("raea rt check") });
+    enc.clear_buffer(&tally, 0, None);
+    {
+        let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea rt check"), timestamp_writes: None });
+        pass.set_pipeline(pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.dispatch_workgroups(16384, 1, 1);
+    }
+    enc.copy_buffer_to_buffer(&tally, 0, &read, 0, 32);
+    queue.submit([enc.finish()]);
+    read.slice(..).map_async(MapMode::Read, |_| ());
+    if let Err(e) = device.wgpu_device().poll(wgpu::PollType::wait_indefinitely()) {
+        eprintln!("raea rt check: waiting for the GPU failed: {e}");
+        return;
+    }
+    let t: Vec<u32> = match read.slice(..).get_mapped_range() {
+        Ok(view) => view.chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect(),
+        Err(e) => return eprintln!("raea rt check: reading its tally failed: {e}"),
+    };
+    eprintln!("raea rt check: {} rays: {} both miss, {} agree, {} at another distance, {} on another record, {} only the hardware hit, {} only raea's own", t[0], t[1], t[2], t[3], t[4], t[5], t[6]);
 }

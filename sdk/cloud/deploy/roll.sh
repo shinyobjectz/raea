@@ -4,7 +4,8 @@
 # build's version names its commit, so the two move together or renders stop. Only while every box is idle: stopped,
 # or started with nothing going on (its /v1/health `busy`, server/idle.ts), a project's hold aside: an unfinished
 # project's awake alarm touches the hold every few minutes with nothing running, and one such box held every box and
-# the farm off main for a day, so a box with a hold and no process in its work folder moves. Each box's home is on its
+# the farm off main for a day, so a box with a hold (or only a recent request) and nothing running, no process in its
+# work folder and no connection open moves. Each box's home is on its
 # volume, so a box stopped for its new image loses nothing. New boxes copy a healthy box's image (raea-platform's
 # fleet.ts), so they follow.
 #
@@ -55,6 +56,8 @@ curl -fsS -m 10 -H "authorization: Bearer $RAEA_CLOUD_TOKEN" "http://localhost:$
 echo
 # (grep -c exits 1 on a count of 0, and the probe's exit is fly ssh's)
 for p in /proc/[0-9]*; do readlink "$p/cwd"; done 2> /dev/null | grep -cE '^/home/(raea|sprite)/work(/|$)' || true
+# connections open to the server (an upload, an agent's socket, a shell's stream): /proc/net/tcp*, local port, state 01
+cat /proc/net/tcp /proc/net/tcp6 2> /dev/null | awk -v p=":$(printf %04X "${PORT:-8080}")" '$2 ~ p"$" && $4 == "01"' | wc -l
 SH
 )
 why_busy() {
@@ -64,11 +67,15 @@ lines = sys.stdin.read().strip().splitlines()
 try:
     h = json.loads(lines[0])
     procs = int(lines[1])
+    conns = int(lines[2]) if len(lines) > 2 else 0
 except Exception:
     print("its health did not answer"); sys.exit()
 if "busy" in h:
-    # idle.ts names its first reason only, and a hold comes after requests, connections and the server running anything
-    print("" if h["busy"] == "a project holds it" and not procs else h["busy"] or ""); sys.exit()
+    # idle.ts names its first reason only. The awake alarm of an unfinished project touches the hold by a request, so such a
+    # box says "a request came lately" for as long as the project waits (12-11: raea-box-11 held the roll 3 hours with
+    # no agent, job, process or connection). Either reason with nothing running, working or connected moves.
+    quiet = h["busy"] in ("a project holds it", "a request came lately") and not (procs or conns or h.get("running") or h.get("jobs") or h.get("agent"))
+    print("" if quiet else h["busy"] or ""); sys.exit()
 why = [w for w, on in (("agents running", h.get("running")), ("jobs held", h.get("jobs")),
                        (f"{procs} processes in its work folder", procs)) if on]
 print("; ".join(why))'

@@ -15227,7 +15227,6 @@ dependencies = [
  "raea-runtime-calls",
  "raea-runtime-plugins",
  "raea-runtime-scene",
- "raea-runtime-shared",
  "raea-runtime-view",
  "raea-sys-animate",
  "raea-sys-bake",
@@ -15285,17 +15284,6 @@ dependencies = [
  "raea-io-media",
  "raea-io-trace",
  "re_mp4",
-]
-
-[[package]]
-name = "raea-runtime-shared"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-bevy-world",
- "raea-native",
- "raea-page",
- "serde_json",
 ]
 
 [[package]]

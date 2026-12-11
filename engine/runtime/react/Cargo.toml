@@ -55,7 +55,6 @@ xxhash-rust = { version = "0.8", features = ["xxh3"] }
 # a composition's native calls: solids, worlds, media, models and speech, <BlenderShot> and <GodotShot> (shots: blender.shot,
 # godot.shot), matchmove (track: `raea track`, matchmove.solve) and the 2D context's host calls (canvas: layout-reads LR6)
 raea-runtime-calls = { path = "../calls" }
-raea-runtime-shared = { path = "../shared" }
 raea-runtime-scene = { path = "../scene" }
 raea-sys-faults = { path = "../../systems/faults" }
 raea-sys-light-meter = { path = "../../systems/light-meter" }

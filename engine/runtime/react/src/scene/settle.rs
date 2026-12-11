@@ -134,7 +134,7 @@ pub fn settle_with(app: &mut App, want: Option<i64>, secs: f64, answer: &mut cra
         if let Some(e) = crate::BUNDLE_ERROR.lock().unwrap().take() {
             return Err(format!("the composition threw before its first frame: {e}"));
         }
-        // refused only when nothing moves for `secs`, by this runtime's own counts (Settling, raea-runtime-shared
+        // refused only when nothing moves for `secs`, by this runtime's own counts (Settling, raea_runtime_react::shared
         // stall.rs); a call the JS thread is still in counts too, up to HANG_SECS
         let (flushed, work) = js.as_ref().map_or_else(|| (crate::flushed(), crate::JS_NS.load(std::sync::atomic::Ordering::Relaxed)), |j| j.counts());
         let in_call = js.as_ref().map_or_else(crate::js_call_for, |j| j.since(&j.call_since)).is_some_and(|d| d.as_secs_f64() < HANG_SECS);

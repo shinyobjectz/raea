@@ -4,7 +4,7 @@
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
-use crate::JsState;
+use crate::shared::JsState;
 
 /// When the JS threads' current calls began, in ms after JS_BASE plus 1 (0: none is in a call): a render's settle counts
 /// a call still running as progress (a frame's render under load can take seconds before its first flush). A render runs

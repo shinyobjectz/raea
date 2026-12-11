@@ -101,7 +101,7 @@ pub(crate) fn js_thread(bundle: PathBuf, tx: Sender<Batch>, events: Receiver<Str
         *BUNDLE_ERROR.lock().unwrap() = Some(e);
         return;
     }
-    let mut fault = raea_runtime_shared::DropFault::from_env();
+    let mut fault = crate::shared::DropFault::from_env();
     // the next timers call has a timer to run (an empty tick isn't work, #158): the bundle's, an event handler's, or one
     // that came due while the thread waited
     let mut due = true;

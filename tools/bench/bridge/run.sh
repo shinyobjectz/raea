@@ -36,7 +36,7 @@ tests() {
 }
 
 lane build -- cargo test -p raea-page -p raea-page -p raea-page --lib -j 6 > "$WORK/page.log" 2>&1
-lane build -- cargo test -p raea-runtime-react -p raea-runtime-shared -p raea-runtime-page --lib -j 6 > "$WORK/react.log" 2>&1
+lane build -- cargo test -p raea-runtime-react -p raea-runtime-page --lib -j 6 > "$WORK/react.log" 2>&1
 (cd sdk/raea && bun test conformance/hooks.test.tsx) > "$WORK/bun.log" 2>&1
 P=$WORK/page.log
 

@@ -162,7 +162,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           wait_flush, the JS idle), 20 to 120 s and "made no progress" on 0.1.5. It came by chance, when a read
           landed while frames were queued, so long renders with more runtimes hit it more often.
         - The read is answered only when nothing is queued (raea-runtime-react's queued); until then the loop takes
-          a commit a pass and checks the marker. Settling's gone and nudge (raea-runtime-shared stall.rs) are the
+          a commit a pass and checks the marker. Settling's gone and nudge (raea_runtime_react::shared stall.rs) are the
           watchdog.
         - engine/runtime/bake/tests/reads.rs: a hand-written bundle steps frames 0 to 3 and reads after the last, all
           queued before settle looks. Before: "made no progress on frame 0 for 5 s, its marker at frame 3 (done 3)".

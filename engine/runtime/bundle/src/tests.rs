@@ -41,6 +41,20 @@ fn point_sdks_climbs_from_a_nested_file() {
 }
 
 #[test]
+fn a_package_outside_sdk_is_copied_and_imported_by_its_name() {
+    // the character packages live in integrations/character, which the list reaches from sdk/ as ../ (12-10: the
+    // move bundled every import of raea/character as ../character/sdk/src/..., a folder no copy had)
+    let src = "import { Character } from \"@raea/character\";\nimport { Wear } from \"@raea/wear/garment\";\n";
+    assert_eq!(point_sdks(src, "../", &sdks()), src.replace("@raea/character", "../character").replace("@raea/wear/garment", "../wear/garment"));
+    let sdk = raea_io_home::home().join("sdk");
+    let f = raea_io_home::sdk::resolve(&sdk, "raea/character").expect("raea/character in the list");
+    assert_eq!(crate::rewrite::copied(&f, &sdk, "../motion").as_deref(), Some("../character/character"));
+    let f = raea_io_home::sdk::resolve(&sdk, "raea/clock").expect("raea/clock in the list");
+    assert_eq!(crate::rewrite::copied(&f, &sdk, "../motion").as_deref(), Some("../app/clock"));
+    assert_eq!(crate::rewrite::copy_name("@raea/ui/canvas"), "ui");
+}
+
+#[test]
 fn outside_copies_what_the_edit_imports_beyond_its_folder() {
     let t = std::env::temp_dir().join(format!("raea-outside-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&t);

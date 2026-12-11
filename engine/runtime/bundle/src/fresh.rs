@@ -122,9 +122,9 @@ pub fn bundle_fresh(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Option<&P
             std::fs::write(&p, pointed).map_err(|e| e.to_string())?;
         }
     }
-    for (_, d) in &sdks {
+    for (name, d) in &sdks {
         let from = raea_io_home::home().join(d);
-        let to = work.join(d.rsplit('/').nth(1).unwrap_or(d));
+        let to = work.join(crate::rewrite::copy_name(name));
         copy_dir(&from, &to, 0)?;
         // a file in a folder of its package (animate/timelines.ts) is a level further from motion/ and the others
         for rel in sources(&to)? {

@@ -106,13 +106,24 @@ pub fn rewrite_into(src: &str, from_dir: &Path, motion_src: &Path, to_motion: &s
 }
 
 /// An SDK file `f` (under `sdk`) as its copy's import path from a file whose way to motion/ is `to_motion`:
-/// sdk/raea/src/x.ts is `<to_motion>/x`, sdk/<package>/src/x.ts `<package>/x` beside it
-fn copied(f: &Path, sdk: &Path, to_motion: &str) -> Option<String> {
-    let rel = f.strip_prefix(sdk).ok()?.with_extension("");
-    let mut parts = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned());
-    let (pkg, _src) = (parts.next()?, parts.next()?);
-    let rest = parts.collect::<Vec<_>>().join("/");
-    Some(if pkg == "raea" { format!("{to_motion}/{rest}") } else { format!("{}{pkg}/{rest}", to_motion.strip_suffix("motion").unwrap_or(to_motion)) })
+/// sdk/raea/src/x.ts is `<to_motion>/x`, a package's file (its sources wherever the list puts them) `<name>/x` beside
+/// it, `name` its copy's folder (`copy_name`)
+pub(crate) fn copied(f: &Path, sdk: &Path, to_motion: &str) -> Option<String> {
+    let f = normalize(&f.with_extension(""));
+    let under = |dir: &Path| f.strip_prefix(normalize(dir)).ok().map(|r| r.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/"));
+    if let Some(rest) = under(&sdk.join("raea/src")) {
+        return Some(format!("{to_motion}/{rest}"));
+    }
+    let beside = to_motion.strip_suffix("motion").unwrap_or(to_motion);
+    raea_io_home::sdk::packages(sdk).into_iter().find_map(|(name, dir)| under(&sdk.join(dir)).map(|rest| format!("{beside}{}/{rest}", copy_name(&name))))
+}
+
+/// The folder a package's copy takes in the work folder, beside motion/: its own name (@raea/character: character/),
+/// never a piece of its path, which from sdk/ may climb out of it (12-10: the character packages moved to
+/// integrations/character, and every import of raea/character bundled as ../character/sdk/src/...)
+/// (@raea/ui/canvas, a module the list names alone, is the ui package's: ui/)
+pub fn copy_name(name: &str) -> &str {
+    name.strip_prefix("@raea/").unwrap_or(name).split('/').next().unwrap_or(name)
 }
 
 /// The packages the SDK's code moved into, that a bundle may import (docs/sdk.feature S1d), as sdk/tsconfig.base.json
@@ -157,7 +168,7 @@ pub fn sources(root: &Path) -> R<Vec<PathBuf>> {
 pub fn point_sdks(src: &str, up: &str, sdks: &[(String, String)]) -> String {
     let re = regex::Regex::new(r#"(\bfrom\s+)(["'])(@raea/[a-z]+)((?:/[^"']*)?)["']"#).unwrap();
     re.replace_all(src, |c: &regex::Captures| match sdks.iter().find(|(name, _)| *name == &c[3] || name.strip_prefix(&c[3]) == Some(&c[4])) {
-        Some((_, dir)) => format!("{}\"{up}{}{}\"", &c[1], dir.rsplit('/').nth(1).unwrap_or(dir), &c[4]),
+        Some((name, _)) => format!("{}\"{up}{}{}\"", &c[1], copy_name(name), &c[4]),
         None => c[0].to_string(),
     })
     .into_owned()

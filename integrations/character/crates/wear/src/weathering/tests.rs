@@ -75,7 +75,7 @@ fn glb(prims: Vec<Prim>) -> Vec<u8> {
         "meshes": [{"primitives": ps}], "materials": mats, "accessors": acc, "bufferViews": views,
         "buffers": [{"byteLength": bin.len()}],
     });
-    raea_sys_glb::glb_bytes(&j, &bin)
+    raea_sys_atlas::glb::glb_bytes(&j, &bin)
 }
 
 /// Wall A (x 0-4) under a 1 m overhang at 2.5 m, wall B (x 20-24) open, both facing +z on a ground at y 0.
@@ -256,7 +256,7 @@ fn each_texel_carries_its_class_and_the_gutters_a_real_one() {
 }
 
 /// A bake of a real file, run by hand: RAEA_WEAR_SRC (a .glb), RAEA_WEAR_REQ (a request .json), RAEA_WEAR_STORE.
-///   cargo test --release -p raea-sys-weathering -- --ignored bake_a_file --nocapture
+///   cargo test --release -p raea-runtime-wear -- --ignored bake_a_file --nocapture
 #[test]
 #[ignore]
 fn bake_a_file() {

@@ -49,7 +49,7 @@ fn corner() -> Vec<u8> {
         "meshes": [{ "primitives": prims }], "materials": [{ "name": "facade" }, { "name": "ground" }],
         "buffers": [{ "byteLength": bin.len() }], "bufferViews": views, "accessors": accessors,
     });
-    raea_sys_glb::glb_bytes(&j, &bin)
+    raea_sys_atlas::glb::glb_bytes(&j, &bin)
 }
 
 fn request() -> Value {

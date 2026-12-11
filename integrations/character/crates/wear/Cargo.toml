@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea/wear's bake as a native call (wear.bake) and a verb (raea make wear bake): a .glb's cause maps made once in the composition's asset store"
+description = "raea/wear's cause maps baked from a glTF's geometry (rain, run-off, shelter, sun, damp, touch, damage: weathering), as a native call (wear.bake) and a verb (raea make wear bake), made once in the composition's asset store"
 
 [dependencies]
 # the native-call registry
@@ -13,10 +13,16 @@ raea-native = { path = "../../../../engine/runtime/native", default-features = f
 raea-io-assets = { path = "../../../../engine/io/assets" }
 # a bake's time counted as made on first use, not as settling
 raea-sys-bake = { path = "../../../../engine/systems/bake" }
-# the bake itself (integrations/character/specs/wear.feature WR1-WR3, WR9)
-raea-sys-weathering = { path = "../../../../engine/systems/weathering" }
 serde_json = "1"
+# the bake itself (weathering/: integrations/character/specs/wear.feature WR1-WR3, WR9): triangle BVH and ray casts
+# (Apache-2.0; in the tree already through rapier3d)
+parry3d = "0.31"
+rayon = "1"
+sha2 = "0.10"
+image = { version = "0.25", default-features = false, features = ["png"] }
+raea-sys-exposure = { path = "../../../../engine/systems/exposure" }
+# smoothstep (damage)
+raea-core-ease = { path = "../../../../engine/core/ease" }
+# the atlas the cause maps lie over (and the light bake's, docs/bake.feature BK1), and the .glb it reads
+raea-sys-atlas = { path = "../../../../engine/systems/atlas" }
 
-[dev-dependencies]
-# a small wall and floor written as a .glb for the tests
-raea-sys-glb = { path = "../../../../engine/systems/glb" }

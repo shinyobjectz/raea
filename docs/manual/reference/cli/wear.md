@@ -2,7 +2,7 @@
 title: "raea make wear"
 summary: "Bake what weathers a model: where rain reaches and runs, what the sun sees, edges, hollows and touch, as maps raea/wear reads."
 order: 110
-sources: ["integrations/character/crates/wear/src/lib.rs", "engine/systems/weathering/src"]
+sources: ["integrations/character/crates/wear/src/lib.rs", "integrations/character/crates/wear/src/weathering"]
 ---
 
 Weathering in raea has causes. A bake traces them through a `.glb`'s own geometry once: rain and the sky, the sun's

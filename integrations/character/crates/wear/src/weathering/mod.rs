@@ -41,7 +41,8 @@ pub(crate) use raea_sys_atlas::{charts, scene};
 
 type R<T> = Result<T, String>;
 
-/// Bumped when a bake's bytes would change for the same request.
+/// Bumped when a bake's bytes would change for the same request. It keeps the crate's old name, so bakes already in a
+/// store keep their keys.
 const VERSION: &str = "raea-sys-weathering 7";
 
 /// The world the bake's causes come from.

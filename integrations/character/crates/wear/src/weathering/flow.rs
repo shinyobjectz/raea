@@ -5,11 +5,11 @@
 
 use parry3d::glamx::Vec3;
 use parry3d::shape::TriMesh;
-use crate::runoff::{Drop, Kind, Role, Surface, run};
+use crate::weathering::runoff::{Drop, Kind, Role, Surface, run};
 
-use crate::charts::Atlas;
-use crate::scene::{Class, Scene};
-use crate::{Env, Walk};
+use crate::weathering::charts::Atlas;
+use crate::weathering::scene::{Class, Scene};
+use crate::weathering::{Env, Walk};
 
 pub(crate) fn flow(sc: &Scene, at: &Atlas, env: &Env, mesh: &TriMesh, c0: &[[u8; 4]], c1: &mut [[u8; 4]]) {
     let mut uv = vec![[[0f32; 2]; 3]; sc.tri.len()];

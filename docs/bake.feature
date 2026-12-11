@@ -89,15 +89,15 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
     Scenario: BK1. Lightmap UVs for every static mesh
       Given the plan
         | crate               | file                              | lines | job                                                                 |
-        | raea-sys-weathering | engine/systems/weathering/src/lib.rs     | 265   | `layout(glb, request)`: charts.rs's atlas alone, no causes traced: the model with TEXCOORD_1, the atlas's size and density, every texel's point |
-        | raea-sys-weathering | engine/systems/weathering/src/tests.rs   | 351   | a layout alone is the bake's atlas, byte for byte |
+        | raea-runtime-wear   | integrations/character/crates/wear/src/weathering/mod.rs     | 265   | `layout(glb, request)`: charts.rs's atlas alone, no causes traced: the model with TEXCOORD_1, the atlas's size and density, every texel's point |
+        | raea-runtime-wear   | integrations/character/crates/wear/src/weathering/tests.rs   | 351   | a layout alone is the bake's atlas, byte for byte |
       Then every mesh a bake covers gets non-overlapping second UVs, charts at least 2 texels apart at its resolution
       And its texel density follows its world area (a 6 m wall and a 6 cm stapler at the same texels a metre, capped
         by `texels` and a per-bake atlas size), so nothing is stretched or wasted
       And the UVs are a pure function of the mesh: the same mesh gives the same atlas, cached with the bake
       And thin and degenerate triangles are measured: a chart under a texel is merged or flagged, never left unlit
       And one second UV set serves the lightmap and raea/wear's cause maps (Shane, 11-23: the bake works with the wear
-        SDK): engine/systems/weathering (integrations/character/specs/wear.feature WR1) already lays TEXCOORD_1 out for its cause maps and refuses a
+        SDK): integrations/character/crates/wear's weathering (integrations/character/specs/wear.feature WR1) already lays TEXCOORD_1 out for its cause maps and refuses a
         material that reads it, so a second atlas would collide. The light bake lays its maps over weathering's atlas,
         `raea_sys_atlas::layout` (in raea-sys-weathering when BK1 landed; split out at BK2), with the request `raea make wear bake` takes: given the wear bake's own request, it
         is the wear bake's atlas byte for byte (the test says so); a light-only bake asks {env: {density: texels,

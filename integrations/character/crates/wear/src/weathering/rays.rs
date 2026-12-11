@@ -24,8 +24,8 @@ use rayon::prelude::*;
 use raea_sys_exposure::{Driven, Exposer, Frame};
 
 use super::{Env, Walk};
-use crate::charts::Atlas;
-use crate::scene::Scene;
+use crate::weathering::charts::Atlas;
+use crate::weathering::scene::Scene;
 pub(crate) use raea_sys_atlas::rays::{OFF, SKY_REACH, hash, hemi, sample};
 
 const CAVITY_REACH: f32 = 0.5;
@@ -156,7 +156,7 @@ pub(crate) fn causes(sc: &Scene, at: &Atlas, env: &Env, mesh: &TriMesh, c0: &mut
             let open = (0..kc).filter(|&j| !hit(o, hemi(n, sample(i, 3000 + j)), SKY_REACH)).count() as f32 / kc as f32;
             let edge = edges.near(p, reach_of(t.tri));
             let ground = ground(sc, mesh, env, t.tri, p, n);
-            let element = (crate::rays::hash(at.chart_of[t.tri as usize].wrapping_add(17)) & 0xff) as u8;
+            let element = (crate::weathering::rays::hash(at.chart_of[t.tri as usize].wrapping_add(17)) & 0xff) as u8;
             // a: the crack, damage's (touched.rs)
             let c3 = [byte(x.december), byte(x.drift), byte(x.litter), 0];
             ([byte(sky), byte(x.sun), byte(occl), byte(edge)], [byte(ground / GROUND_RANGE), element, byte(open), sc.class[t.tri as usize].code()], c3)

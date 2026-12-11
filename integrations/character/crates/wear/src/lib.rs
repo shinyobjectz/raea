@@ -1,5 +1,5 @@
 //! raea/wear's bake as a native call and a verb (integrations/character/specs/wear.feature WR4): `wear.bake` from a composition and
-//! `raea make wear bake REQUEST.json [-o OUT.json]` from a shell both run raea-sys-weathering's bake of a .glb found from
+//! `raea make wear bake REQUEST.json [-o OUT.json]` from a shell both run the weathering module's bake of a .glb found from
 //! the composition's folder, and keep it in that folder's asset store under the request's content key: made once,
 //! and the same request gives the same files. The runtime hands in where the composition is and how a media path
 //! (staticFile's /media/...) resolves, so this crate needs no engine.
@@ -7,6 +7,8 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
+
+pub mod weathering;
 
 type R<T> = Result<T, String>;
 
@@ -42,7 +44,7 @@ pub fn bake_in(dir: &Path, media: fn(&Path, &str) -> PathBuf, v: &Value) -> R<Va
         return Err(format!("wear.bake: no file at {} (src {src:?}, from {})", file.display(), dir.display()));
     }
     let store = raea_io_assets::Store::beside(&dir.join("edit.tsx")).dir;
-    raea_sys_bake::making(|| raea_sys_weathering::bake(&store, &file, v))
+    raea_sys_bake::making(|| weathering::bake(&store, &file, v))
 }
 
 /// `raea make wear bake REQUEST.json [-o OUT.json]`: the bake from a shell, in the current folder (the composition's).

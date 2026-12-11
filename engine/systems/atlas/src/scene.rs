@@ -11,7 +11,7 @@ use serde_json::{Map, Value, json};
 
 use super::R;
 use crate::charts::Atlas;
-use raea_sys_glb::{Glb, arr, compact, floats, indices, parse, raw};
+use crate::glb::{Glb, arr, compact, floats, indices, parse, raw};
 
 /// A surface's material, which decides how each cause marks it (raea/wear's recipes).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

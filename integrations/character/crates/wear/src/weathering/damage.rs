@@ -19,7 +19,7 @@ use parry3d::query::{Ray, RayCast};
 use rayon::prelude::*;
 
 use raea_core_ease::smoothstep as smooth;
-use crate::touch::{Mat, Point, Spot, Surface};
+use crate::weathering::touch::{Mat, Point, Spot, Surface};
 
 /// A cache key's part: a change to the rules changes every bake that used them.
 pub const VERSION: &str = "raea-sys-damage 3";
@@ -113,7 +113,7 @@ pub fn corners(s: &Surface, pts: &[Point]) -> Vec<Corner> {
     // one corner per cluster: the texels nearest it see it alike; keep their middle
     let mut out: Vec<(Corner, u32)> = Vec::new();
     let mut found = found;
-    found.sort_by_key(|f| crate::touch::seed(f.0));
+    found.sort_by_key(|f| crate::weathering::touch::seed(f.0));
     for (p, n, away) in found {
         match out.iter_mut().find(|(c, _)| c.away.dot(away) > 0.99 && c.n.dot(n) > 0.95 && c.at.distance(p) < CORNER) {
             Some((c, k)) => {
@@ -142,7 +142,7 @@ fn mix(h: u64, k: u64) -> u64 {
 /// A crack's path from a corner: steeper than its diagonal (a wall settles), each step turned up to 20 degrees
 /// about that heading, stopping where the wall ends (another opening, the wall's edge) or at its length.
 pub fn crack(s: &Surface, c: &Corner) -> Vec<Vec3> {
-    let h = crate::touch::seed(c.at);
+    let h = crate::weathering::touch::seed(c.at);
     let len = 0.35 + 0.9 * unit(mix(h, 1));
     let side = c.away.dot(s.up).signum();
     let heading = (c.away + s.up * side * 0.45).normalize_or_zero();
@@ -171,7 +171,7 @@ fn to_segment(p: Vec3, a: Vec3, b: Vec3) -> f32 {
 
 /// Whether the corner at `at` cracks (CRACKED in a hundred do).
 fn cracked(at: Vec3) -> bool {
-    crate::touch::seed(at).rotate_right(29) % 100 < CRACKED
+    crate::weathering::touch::seed(at).rotate_right(29) % 100 < CRACKED
 }
 
 /// Each point's distance to the nearest crack on its own wall (same facing, within 5 cm of its plane), at most REACH;
@@ -226,7 +226,7 @@ pub fn debris(s: &Surface, pts: &[Point], crack: &[f32]) -> Vec<(Spot, f32)> {
         .filter(|(_, l)| *l >= DEBRIS_LOSS)
         .filter_map(|(q, l)| Some((Spot { what: "debris", by: "weather", at: landing(s, q)?, n: s.up, size: DEBRIS }, l)))
         .collect();
-    let mut kept = crate::touch::thin_by(c, GAP_DEBRIS, |x| x.0.at, |_| true);
+    let mut kept = crate::weathering::touch::thin_by(c, GAP_DEBRIS, |x| x.0.at, |_| true);
     kept.sort_by(|a, b| a.0.at.x.total_cmp(&b.0.at.x).then(a.0.at.z.total_cmp(&b.0.at.z)));
     kept
 }

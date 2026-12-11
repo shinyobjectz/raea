@@ -1,5 +1,5 @@
 // raea/wear (integrations/character/specs/wear.feature WR5): a model weathered by what weathers it. `wearBake` bakes a .glb's causes once
-// (rain's reach, the sun, run-off and what it leaves, touch, height over the walk; raea-sys-weathering, kept in the
+// (rain's reach, the sun, run-off and what it leaves, touch, height over the walk; raea-runtime-wear's weathering, kept in the
 // composition's asset store), and `wearShader` gives the shader that draws them on each surface by its material class.
 //
 //   const baked = wearBake({ src: staticFile("house.glb"), classes: { facade: "plaster", rail: "iron", "*": "brick" } });

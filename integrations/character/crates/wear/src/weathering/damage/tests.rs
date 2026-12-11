@@ -6,7 +6,7 @@ use parry3d::glamx::Vec3;
 use parry3d::query::{Ray, RayCast};
 use parry3d::shape::TriMesh;
 
-use crate::touch::{Mat, Point, Surface};
+use crate::weathering::touch::{Mat, Point, Surface};
 
 use super::{CRACKED, REACH, corners, cracked, cracks, debris, loss};
 

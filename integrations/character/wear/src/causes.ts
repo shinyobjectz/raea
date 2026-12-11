@@ -4,13 +4,13 @@
 //   causes1 = flow (run-off passing), deposit (what it left), deposit kind (60 x: 1 grime, 2 rust, 3 copper, 4 zinc), touch
 //   causes2 = ground (height over the walk, 0-4 m), element (the chart's number), open (the whole sky seen), class
 //   causes3 = winter sun (December's), drift (driven snow), litter (where blown leaves and snow settle), crack (1 - the
-//             distance to the nearest crack from an opening's corner over CRACK_REACH; raea-sys-weathering's damage, WR6)
+//             distance to the nearest crack from an opening's corner over CRACK_REACH; raea-runtime-wear's weathering::damage, WR6)
 // The maps load as colour (sRGB) textures, so a colour channel is re-encoded to read the byte the bake wrote; alpha is
 // stored linear. Element and class are numbers, read with textureLoad so a filtered read never blends two into a third.
 
-/** How far the bake keeps a texel's distance to a crack, metres (raea_sys_weathering::damage::REACH). */
+/** How far the bake keeps a texel's distance to a crack, metres (raea_runtime_wear::weathering::damage::REACH). */
 export const CRACK_REACH = 0.25;
-/** The loss potential's edges and weights, as raea_sys_weathering::damage::LOSS has them (its test compares the two): how readily
+/** The loss potential's edges and weights, as raea_runtime_wear::weathering::damage::LOSS has them (its test compares the two): how readily
  *  a coat comes off at the damp foot (ground 0.7-1.3 m), where run-off soaks what the rain doesn't wash (flow 0.5-0.9,
  *  the rain's reach 0.35-0.85), at a knocked arris low down (edge 0.75-0.9, below 1.4-2.2 m) and along a crack
  *  (within 0.12 m); then the soak's, the arris's and (CRACK_WEIGHT) the crack's weight against the foot's 1. */
@@ -52,7 +52,7 @@ fn wear_causes(uv: vec2<f32>) -> WearCauses {
   );
 }
 
-// how readily the coat here comes off (WR6): raea_sys_weathering::damage's loss, so the debris the bake put down lies under it
+// how readily the coat here comes off (WR6): raea_runtime_wear::weathering::damage's loss, so the debris the bake put down lies under it
 fn wear_loss(c: WearCauses) -> f32 {
   let foot = 1.0 - smoothstep(${L[0]}, ${L[1]}, c.ground);
   let soak = smoothstep(${L[2]}, ${L[3]}, c.flow) * (1.0 - smoothstep(${L[4]}, ${L[5]}, c.sky));

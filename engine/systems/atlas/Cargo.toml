@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "The second UV set raea's bakes share: planar charts packed into one atlas over a glTF, and each texel's point"
+description = "The second UV set raea's bakes share: planar charts packed into one atlas over a glTF, and each texel's point; and the .glb it reads and writes back (glb)"
 
 [dependencies]
 # triangle BVH and ray casts (Apache-2.0); in the tree already through rapier3d
@@ -13,4 +13,3 @@ rayon = "1"
 serde_json = "1"
 # a union-find's root (charts merged by shared edges)
 raea-core-shape = { path = "../../core/shape" }
-raea-sys-glb = { path = "../glb" }

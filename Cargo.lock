@@ -15245,12 +15245,17 @@ dependencies = [
 name = "raea-runtime-wear"
 version = "0.1.0"
 dependencies = [
+ "image",
+ "parry3d",
+ "raea-core-ease",
  "raea-io-assets",
  "raea-native",
+ "raea-sys-atlas",
  "raea-sys-bake",
- "raea-sys-glb",
- "raea-sys-weathering",
+ "raea-sys-exposure",
+ "rayon",
  "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -15327,7 +15332,6 @@ version = "0.1.0"
 dependencies = [
  "parry3d",
  "raea-core-shape",
- "raea-sys-glb",
  "rayon",
  "serde_json",
 ]
@@ -15583,13 +15587,6 @@ dependencies = [
  "raea-sys-compose",
  "raea-sys-rt",
  "wgpu",
-]
-
-[[package]]
-name = "raea-sys-glb"
-version = "0.1.0"
-dependencies = [
- "serde_json",
 ]
 
 [[package]]
@@ -16058,21 +16055,6 @@ dependencies = [
  "raea-io-trace",
  "raea-sys-frame",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-weathering"
-version = "0.1.0"
-dependencies = [
- "image",
- "parry3d",
- "raea-core-ease",
- "raea-sys-atlas",
- "raea-sys-exposure",
- "raea-sys-glb",
- "rayon",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]

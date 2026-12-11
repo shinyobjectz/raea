@@ -5,15 +5,15 @@
 
 use parry3d::glamx::Vec3;
 use parry3d::shape::TriMesh;
-use crate::damage;
-use crate::touch::{Mat, Point, Spot, Surface, mark};
+use crate::weathering::damage;
+use crate::weathering::touch::{Mat, Point, Spot, Surface, mark};
 use serde_json::{Value, json};
 
-use crate::Env;
-use crate::charts::Atlas;
-use crate::flow::walks;
-use crate::rays::GROUND_RANGE;
-use crate::scene::{Class, Scene};
+use crate::weathering::Env;
+use crate::weathering::charts::Atlas;
+use crate::weathering::flow::walks;
+use crate::weathering::rays::GROUND_RANGE;
+use crate::weathering::scene::{Class, Scene};
 
 fn mat(c: Class) -> Mat {
     match c {

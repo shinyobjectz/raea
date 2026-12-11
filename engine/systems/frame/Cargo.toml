@@ -11,8 +11,6 @@ description = "A frame's rows as raea's passes read them: FrameRows, the loaded 
 native = ["dep:raea-io-media"]
 
 [dependencies]
-# a row's per-frame tables
-raea-core-tables = { path = "../../core/tables" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "bevy_ui"] }
 raea-core-program = { path = "../../core/program" }
 # a staticFile path (/media/x) as a file: the media folders it can be in (raea-core-scene media_path)

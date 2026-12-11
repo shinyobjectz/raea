@@ -14376,15 +14376,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-core-tables"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "serde_json",
-]
-
-[[package]]
 name = "raea-core-wire"
 version = "0.1.0"
 dependencies = [
@@ -15521,7 +15512,6 @@ dependencies = [
  "bevy",
  "raea-core-program",
  "raea-core-scene",
- "raea-core-tables",
  "raea-io-media",
  "raea-sys-layers",
  "serde_json",

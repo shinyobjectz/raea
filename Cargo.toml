@@ -9,7 +9,6 @@ members = [
     "engine/core/ease",
     "engine/core/fonts",
     "engine/core/program",
-    "engine/core/tables",
     "engine/core/scene",
     "engine/core/shape",
     "engine/core/wire",

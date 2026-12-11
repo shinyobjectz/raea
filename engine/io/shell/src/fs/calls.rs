@@ -3,11 +3,11 @@
 use super::*;
 
 /// The fs.* calls in the registry.
-pub(crate) fn calls() -> Vec<raea_core_calls::Call> {
+pub(crate) fn calls() -> Vec<raea_core_wire::calls::Call> {
     use std::sync::Arc;
     const STAT: &str = "{ isFile: boolean; isDirectory: boolean; isSymbolicLink: boolean; mode: number; size: number; mtimeMs: number; dev: number; ino: number }";
     const ROW: &str = "Record<string, unknown>";
-    let mk = raea_core_calls::Call::new;
+    let mk = raea_core_wire::calls::Call::new;
     let p = |v: &Value| s(v, "path").map(str::to_string);
     vec![
         mk("fs.open", "{ root: string }", "{ id: number; root: string }", "a project folder opened as a filesystem (made if missing)", Arc::new(|v| {

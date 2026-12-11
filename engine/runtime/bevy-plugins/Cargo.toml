@@ -12,7 +12,7 @@ raea-runtime-plugins = { path = "../plugins" }
 # a declaration's Blitz widgets, registered for every page App (declared.rs)
 raea-sys-page = { path = "../../systems/page" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust"] }
-raea-core-calls = { path = "../../core/calls" }
+raea-core-wire = { path = "../../core/wire" }
 raea-bevy-world = { path = "../bevy-world" }
 raea-bevy-calls = { path = "../bevy-calls" }
 raea-bevy-adapters = { path = "../bevy-adapters" }

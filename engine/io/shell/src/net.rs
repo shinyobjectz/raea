@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use serde_json::{Map, Value, json};
 
-use raea_core_calls::{Call, R, dec64, enc64, s};
+use raea_core_wire::calls::{Call, R, dec64, enc64, s};
 
 struct Rule {
     origin: String,

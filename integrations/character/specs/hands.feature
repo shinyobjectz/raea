@@ -134,7 +134,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       Given a <Character> and a thing in a 3D scene
       When the scene says the character takes it (which thing, when, then put where or thrown how)
       Then the engine works out each frame's pose and the thing's place, in a render and in live play alike
-      And TypeScript reaches it as one native call (engine/core/calls), typed, with the report per frame
+      And TypeScript reaches it as one native call (engine/core/wire/src/calls), typed, with the report per frame
       And the body's own motion is whatever the character was playing
 
     @done

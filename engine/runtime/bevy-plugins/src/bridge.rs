@@ -356,9 +356,9 @@ fn id_of(v: &Value) -> R<u64> {
     v.get("app").and_then(Value::as_u64).ok_or_else(|| "app: an app's id (from bevy.app.open)".to_string())
 }
 
-/// The bridge's native calls (raea's native-call registry, raea-core-calls), for TypeScript (sdk/raea/src/bevy.ts).
+/// The bridge's native calls (raea's native-call registry, raea_core_wire::calls), for TypeScript (sdk/raea/src/bevy.ts).
 pub fn register_natives() {
-    raea_core_calls::register(
+    raea_core_wire::calls::register(
         "bevy.app.open",
         "{ plugins: string[]; fps?: number; serve?: number }",
         "{ app: number; methods: string[] }",
@@ -378,17 +378,17 @@ pub fn register_natives() {
             Ok(json!({"app": id, "methods": methods}))
         },
     );
-    raea_core_calls::register("bevy.app.step", "{ apps: number[]; frames?: number }", "number[]", "the apps stepped together, a frame at a time (Time one frame on in each); each one's frame after", |a| {
+    raea_core_wire::calls::register("bevy.app.step", "{ apps: number[]; frames?: number }", "number[]", "the apps stepped together, a frame at a time (Time one frame on in each); each one's frame after", |a| {
         let ids: Vec<u64> = a.get("apps").and_then(Value::as_array).map(|v| v.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
         if ids.is_empty() {
             return Err("apps: one or more app ids".into());
         }
         step(&ids, a.get("frames").and_then(Value::as_u64).unwrap_or(1))
     });
-    raea_core_calls::register("bevy.app.run", "{ app: number; until?: string; fixed?: boolean }", "{ frame: number; done: boolean; schedules: string[] }", "the app's frame run schedule by schedule up to and including `until` (a schedule of Bevy's frame: PreUpdate, Update, PostUpdate...), or to its end; starts the next frame when none is part way", |a| {
+    raea_core_wire::calls::register("bevy.app.run", "{ app: number; until?: string; fixed?: boolean }", "{ frame: number; done: boolean; schedules: string[] }", "the app's frame run schedule by schedule up to and including `until` (a schedule of Bevy's frame: PreUpdate, Update, PostUpdate...), or to its end; starts the next frame when none is part way", |a| {
         run_until(id_of(a)?, a.get("until").and_then(Value::as_str), a.get("fixed").and_then(Value::as_bool).unwrap_or(false))
     });
-    raea_core_calls::register("bevy.app.schedules", "{ app: number }", "string[]", "the schedules a frame of the app runs, in order (Bevy's MainScheduleOrder)", |a| {
+    raea_core_wire::calls::register("bevy.app.schedules", "{ app: number }", "string[]", "the schedules a frame of the app runs, in order (Bevy's MainScheduleOrder)", |a| {
         let id = id_of(a)?;
         APPS.with(|apps| {
             let apps = apps.borrow();
@@ -402,7 +402,7 @@ pub fn register_natives() {
             }).collect::<Vec<_>>()))
         })
     });
-    raea_core_calls::register("bevy.app.call", "{ app: number; method: string; params?: unknown }", "unknown", "a method of the app's BRP table (world.query, world.trigger_event, avian3d/cast_ray, ...) run now", |a| {
+    raea_core_wire::calls::register("bevy.app.call", "{ app: number; method: string; params?: unknown }", "unknown", "a method of the app's BRP table (world.query, world.trigger_event, avian3d/cast_ray, ...) run now", |a| {
         let id = id_of(a)?;
         let method = a.get("method").and_then(Value::as_str).ok_or("method: a BRP method's name")?.to_string();
         let params = a.get("params").cloned().unwrap_or(Value::Null);
@@ -421,7 +421,7 @@ pub fn register_natives() {
             }
         })
     });
-    raea_core_calls::register("bevy.app.close", "{ app: number }", "null", "drop an app", |a| {
+    raea_core_wire::calls::register("bevy.app.close", "{ app: number }", "null", "drop an app", |a| {
         let id = id_of(a)?;
         APPS.with(|apps| apps.borrow_mut().remove(&id));
         Ok(Value::Null)

@@ -47,7 +47,7 @@ mod cjs;
 #[cfg(feature = "modules")]
 mod deadline;
 
-pub use raea_core_calls::{Call, Handler, R, dec64, enc64, register, s};
+pub use raea_core_wire::calls::{Call, Handler, R, dec64, enc64, register, s};
 
 /// The shell's own calls (the web shims', fs, net, sql, archive, js.run) in the registry, once; everything here that
 /// reads the registry seeds it first.
@@ -64,32 +64,32 @@ fn seed() {
             doc: "JavaScript or TypeScript run as an ES module in a fresh isolate (imports only inside root, native calls only from allow)".into(),
             f: Arc::new(js::call),
         });
-        raea_core_calls::register_all(all);
+        raea_core_wire::calls::register_all(all);
     });
 }
 
 /// Whether `name` is registered.
 pub fn has(name: &str) -> bool {
     seed();
-    raea_core_calls::has(name)
+    raea_core_wire::calls::has(name)
 }
 
 /// Runs a call; an unknown name says so.
 pub fn call(name: &str, args: &Value) -> R<Value> {
     seed();
-    raea_core_calls::call(name, args)
+    raea_core_wire::calls::call(name, args)
 }
 
 /// Every registered call, by name.
 pub fn calls() -> Vec<Call> {
     seed();
-    raea_core_calls::calls()
+    raea_core_wire::calls::calls()
 }
 
 /// The TypeScript the SDK imports (sdk/raea/src/native-calls.ts): one entry per call, its arguments and answer.
 pub fn typescript() -> String {
     seed();
-    raea_core_calls::typescript()
+    raea_core_wire::calls::typescript()
 }
 
 /// A WHATWG URL's parts, as the shims' URL class reads them.

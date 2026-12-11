@@ -360,7 +360,7 @@ pub fn drain(world: &mut World) {
     }
 }
 
-/// The queue's native calls (raea-core-calls), for a live game's TypeScript (sdk/raea/src/world.ts).
+/// The queue's native calls (raea_core_wire::calls), for a live game's TypeScript (sdk/raea/src/world.ts).
 /// A live game's window, as its TypeScript asks for it (raea/window, docs/bevy-ts.feature G19): title, size
 /// [w, h], fullscreen, resizable, cursor ("visible" | "hidden" | "locked" | "confined"), decorations. The host that
 /// owns the window (raea play, the legacy app's stage) applies what changed; `version` goes up on each set.
@@ -396,16 +396,16 @@ fn set_window(v: &Value) -> R<Value> {
 }
 
 pub fn register_natives() {
-    if raea_core_calls::has("bevy.world.send") {
+    if raea_core_wire::calls::has("bevy.world.send") {
         return;
     }
-    raea_core_calls::register("raea.window.set", "{ title?: string; size?: [number, number]; fullscreen?: boolean; resizable?: boolean; decorations?: boolean; cursor?: \"visible\" | \"hidden\" | \"locked\" | \"confined\" }", "Record<string, unknown>", "the live game's window settings changed (merged over the ones set before); the window's host applies them", set_window);
-    raea_core_calls::register("raea.window.get", "{}", "Record<string, unknown> | null", "the window settings set so far", |_| Ok(WINDOW.lock().unwrap().1.clone().unwrap_or(Value::Null)));
-    raea_core_calls::register("bevy.world.send", "{ method: string; params?: unknown }", "number", "a BRP method (world.query, world.mutate_components, a plugin's method...) queued for the live Engine's next update: its ticket", |a| {
+    raea_core_wire::calls::register("raea.window.set", "{ title?: string; size?: [number, number]; fullscreen?: boolean; resizable?: boolean; decorations?: boolean; cursor?: \"visible\" | \"hidden\" | \"locked\" | \"confined\" }", "Record<string, unknown>", "the live game's window settings changed (merged over the ones set before); the window's host applies them", set_window);
+    raea_core_wire::calls::register("raea.window.get", "{}", "Record<string, unknown> | null", "the window settings set so far", |_| Ok(WINDOW.lock().unwrap().1.clone().unwrap_or(Value::Null)));
+    raea_core_wire::calls::register("bevy.world.send", "{ method: string; params?: unknown }", "number", "a BRP method (world.query, world.mutate_components, a plugin's method...) queued for the live Engine's next update: its ticket", |a| {
         let method = a.get("method").and_then(Value::as_str).ok_or("method: a BRP method's name")?;
         Ok(json!(send(method, a.get("params").cloned().unwrap_or(Value::Null))))
     });
-    raea_core_calls::register("bevy.world.answer", "{ ticket: number }", "{ value?: unknown; error?: string } | null", "a queued call's answer once the Engine has run it (null before)", |a| {
+    raea_core_wire::calls::register("bevy.world.answer", "{ ticket: number }", "{ value?: unknown; error?: string } | null", "a queued call's answer once the Engine has run it (null before)", |a| {
         let t = a.get("ticket").and_then(Value::as_u64).ok_or("ticket: from bevy.world.send")?;
         Ok(answer(t).unwrap_or(Value::Null))
     });

@@ -1,8 +1,10 @@
 //! The op wire between a page's script and the engine, typed: what a UI driver sends (a batch of ops) and what the
 //! host sends back (events, host events, answers). No Bevy here, so a Bevy upgrade doesn't reach the protocol.
 //! React through @raea/ui's adapter emits these ops (sdk/ui/src/wire.ts is the JS side, and says what each op means).
-//! `tree` diffs a page's elements into ops; `raw` reads a batch's updates where they lie in its JSON.
+//! `tree` diffs a page's elements into ops; `raw` reads a batch's updates where they lie in its JSON. The other way
+//! across, `calls` is raea's native-call registry: every name a script reaches Rust by, with its TypeScript types.
 
+pub mod calls;
 pub mod raw;
 pub mod tree;
 

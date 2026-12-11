@@ -14315,7 +14315,7 @@ dependencies = [
  "raea-bevy-adapters",
  "raea-bevy-calls",
  "raea-bevy-world",
- "raea-core-calls",
+ "raea-core-wire",
  "raea-io-home",
  "raea-runtime-plugins",
  "raea-sys-page",
@@ -14332,7 +14332,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_remote",
- "raea-core-calls",
+ "raea-core-wire",
  "serde",
  "serde_json",
 ]
@@ -14501,14 +14501,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-core-calls"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "serde_json",
-]
-
-[[package]]
 name = "raea-core-ease"
 version = "0.1.0"
 
@@ -14570,6 +14562,7 @@ dependencies = [
 name = "raea-core-wire"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "serde",
  "serde_json",
 ]
@@ -14867,7 +14860,7 @@ dependencies = [
  "dunce",
  "flate2",
  "htmd",
- "raea-core-calls",
+ "raea-core-wire",
  "raea-io-home",
  "raea-io-net",
  "rusqlite",
@@ -14939,7 +14932,7 @@ dependencies = [
  "flate2",
  "getrandom 0.3.4",
  "libc",
- "raea-core-calls",
+ "raea-core-wire",
  "raea-io-home",
  "raea-io-shell",
  "raea-modules",
@@ -23713,7 +23706,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "wsx"
 version = "0.1.0"
 dependencies = [
- "raea-core-calls",
+ "raea-core-wire",
  "serde_json",
  "wasmtime",
  "wasmtime-wasi",

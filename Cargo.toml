@@ -77,7 +77,6 @@ members = [
     "engine/io/shell",
     "engine/gpu/device",
     "engine/core/k",
-    "engine/core/calls",
     "engine/systems/k",
     "engine/systems/tone",
     "engine/systems/mix",

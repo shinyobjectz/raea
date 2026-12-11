@@ -10,7 +10,7 @@ use rusqlite::fallible_iterator::FallibleIterator as _;
 use rusqlite::types::ValueRef;
 use serde_json::{Value, json};
 
-use raea_core_calls::{Call, R, enc64, s};
+use raea_core_wire::calls::{Call, R, enc64, s};
 
 pub(crate) fn calls() -> Vec<Call> {
     let mk = Call::new;

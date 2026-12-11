@@ -17,8 +17,8 @@ compile = ["wasmtime/cranelift"]
 wasmtime = { version = "48.0.8", default-features = false, features = ["runtime", "pulley", "std"] }
 wasmtime-wasi = { version = "48.0.8", default-features = false, features = ["p1"] }
 serde_json = "1"
-# the one native-call layer (its registry; no V8 here): the sandbox's commands as wsx.* calls
-raea-core-calls = { path = "../../../core/calls" }
+# the one native-call layer (its calls, the registry; no V8 here): the sandbox's commands as wsx.* calls
+raea-core-wire = { path = "../../../core/wire" }
 [profile.release]
 lto = true
 codegen-units = 1

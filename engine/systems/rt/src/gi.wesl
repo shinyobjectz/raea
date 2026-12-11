@@ -125,6 +125,31 @@ fn first_hit(o: vec3<f32>, d: vec3<f32>) -> Hit {
     }
     return Hit(h.t, h.instance_custom_data);
 }
+// The surface's normal where a ray from o along d hit at t, facing back along the ray: the plane through that hit and
+// the hits of two rays beside it, parallel and a few millimetres off (a ray query has no triangle's normal, and no
+// vertices to make one). Where a ray beside it misses, or lands much further than the slope a surface could have
+// (an edge, two surfaces), it is the ray's own way back, as it was before (LT4). A cell keyed and lit by that way back
+// stood on a plane across the ray, not on the surface: a floor met at a grazing angle had its cells jittered into
+// the floor, where they saw neither the sun nor the room (the sunroom's gi lit by nothing but the sun).
+fn hit_normal(o: vec3<f32>, d: vec3<f32>, t: f32) -> vec3<f32> {
+    let back = -d;
+    let u = normalize(cross(d, select(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), abs(d.x) > 0.9)));
+    let v = cross(d, u);
+    let e = max(0.002, 0.002 * t);
+    let a = first_hit(o + u * e, d);
+    let b = first_hit(o + v * e, d);
+    if (a.t < 0.0 || b.t < 0.0 || abs(a.t - t) > 30.0 * e || abs(b.t - t) > 30.0 * e) {
+        return back;
+    }
+    let p0 = o + d * t;
+    let c = cross(o + u * e + d * a.t - p0, o + v * e + d * b.t - p0);
+    if (dot(c, c) < 1e-14) {
+        return back;
+    }
+    let n = normalize(c);
+    return select(n, -n, dot(n, back) < 0.0);
+}
+
 // whether a point sees the sun: only what casts shadows stops it (lib.rs's CASTS), as the shadow maps have it
 fn sees_sun(o: vec3<f32>, d: vec3<f32>) -> bool {
     var rq: ray_query;
@@ -253,7 +278,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
             let hit = at + d * h.t;
             var seed = hash(p.run.z * 7919u + round * 104729u + probe * RAYS + li);
             let r = records[h.rec];
-            l = r.albedo.rgb / PI * irradiance_at(hit, -d, LIFE, &seed) + r.emission.rgb;
+            l = r.albedo.rgb / PI * irradiance_at(hit, hit_normal(at, d, h.t), LIFE, &seed) + r.emission.rgb;
         }
         light[li] = l;
         dirs[li] = d;
@@ -337,7 +362,7 @@ fn learn(@builtin(global_invocation_id) id: vec3<u32>) {
         // what the surface met sends back, its albedo of the light the cell met there has learned (that cell lives as
         // long as the one reading it), and its own light
         let r = records[h.rec];
-        e += r.albedo.rgb * irradiance_at(o + d * h.t, -d, atomicLoad(&life[cell]), &seed) + PI * r.emission.rgb;
+        e += r.albedo.rgb * irradiance_at(o + d * h.t, hit_normal(o, d, h.t), atomicLoad(&life[cell]), &seed) + PI * r.emission.rgb;
     }
     // the light (rgb) and whether the sun was seen (a)
     learned[id.x] = vec4(e, seen);

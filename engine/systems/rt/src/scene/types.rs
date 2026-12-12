@@ -1,18 +1,18 @@
-use bevy_asset::Handle;
-use bevy_derive::{Deref, DerefMut};
-use bevy_ecs::{component::Component, prelude::ReflectComponent, template::FromTemplate};
-use bevy_mesh::Mesh;
-use bevy_pbr::{MeshMaterial3d, StandardMaterial};
-use bevy_reflect::{prelude::ReflectDefault, Reflect};
-use bevy_render::sync_world::SyncToRenderWorld;
-use bevy_transform::components::Transform;
+use bevy::asset::Handle;
+use bevy::prelude::{Deref, DerefMut};
+use bevy::ecs::{component::Component, prelude::ReflectComponent, template::FromTemplate};
+use bevy::mesh::Mesh;
+use bevy::pbr::{MeshMaterial3d, StandardMaterial};
+use bevy::reflect::{prelude::ReflectDefault, Reflect};
+use bevy::render::sync_world::SyncToRenderWorld;
+use bevy::transform::components::Transform;
 use derive_more::derive::From;
 
 /// A mesh component used for raytracing.
 ///
 /// The mesh used in this component must have [`Mesh::enable_raytracing`] set to true,
-/// use the following set of vertex attributes: `{POSITION, NORMAL, UV_0, TANGENT}`, use [`bevy_mesh::PrimitiveTopology::TriangleList`],
-/// and use [`bevy_mesh::Indices::U32`].
+/// use the following set of vertex attributes: `{POSITION, NORMAL, UV_0, TANGENT}`, use [`bevy::mesh::PrimitiveTopology::TriangleList`],
+/// and use [`bevy::mesh::Indices::U32`].
 ///
 /// The material used for this entity must be [`MeshMaterial3d<StandardMaterial>`].
 #[derive(
@@ -30,13 +30,13 @@ pub struct RaytracingMesh3d(pub Handle<Mesh>);
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct EnvironmentSun {
     /// Toward the sun, in the panorama's own space: the world's before the environment map light's rotation.
-    pub direction: bevy_math::Vec3,
+    pub direction: bevy::math::Vec3,
     /// The sun disk's angular diameter, in radians.
     pub angular_size: f32,
     /// The illuminance it adds, linear RGB, before the environment map light's intensity.
-    pub illuminance: bevy_math::Vec3,
+    pub illuminance: bevy::math::Vec3,
     /// The sky's radiance around it, linear RGB, before the intensity: what the environment map shows inside the disk.
-    pub sky: bevy_math::Vec3,
+    pub sky: bevy::math::Vec3,
 }
 
 /// raea: the openings a camera's environment map lights the scene through (a skylight, a window), in world space: each
@@ -46,7 +46,7 @@ pub struct EnvironmentSun {
 /// opening is weighted against that sampling (MIS), so the light counts once. Light passes both ways; up to
 /// MAX_SKY_PORTALS are used.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
-pub struct SkyPortals(pub Vec<[bevy_math::Vec3; 3]>);
+pub struct SkyPortals(pub Vec<[bevy::math::Vec3; 3]>);
 
 /// raea: how many sky portals the environment uniform holds (bindings.wesl's array)
 pub const MAX_SKY_PORTALS: usize = 8;

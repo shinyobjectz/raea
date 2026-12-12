@@ -31,7 +31,7 @@
     )
 )]
 
-use bevy_render::{
+use bevy::render::{
     render_resource::{Blas, Buffer, BufferDescriptor, BufferUsages, CommandEncoder, Tlas},
     renderer::RenderDevice,
 };

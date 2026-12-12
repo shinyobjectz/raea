@@ -3,17 +3,17 @@ mod blas;
 mod extract;
 mod types;
 
-use bevy_asset::embedded_asset;
-use bevy_shader::load_shader_library;
+use bevy::asset::embedded_asset;
+use bevy::shader::load_shader_library;
 pub use binder::{prepare_raytracing_scene_resources, UNLIT};
 pub use binder::{RaytracingSceneBindings, RaytracingSceneNeedsPreviousFrameData};
 // raea: EnvironmentSun, a panorama's sun sampled as a light
 pub use types::{EnvironmentSun, RaytracingMesh3d, SkyPortals, MAX_SKY_PORTALS};
 
-use crate::SolariPlugins;
-use bevy_app::{App, Plugin};
-use bevy_ecs::schedule::IntoScheduleConfigs;
-use bevy_render::{
+
+use bevy::app::{App, Plugin};
+use bevy::ecs::schedule::IntoScheduleConfigs;
+use bevy::render::{
     mesh::{
         allocator::{allocate_and_free_meshes, MeshAllocatorSettings},
         RenderMesh,
@@ -32,7 +32,17 @@ use extract::{
     extract_raytracing_scene_meshes_and_materials, extract_raytracing_scene_structural,
     extract_raytracing_scene_transforms, ExtractedEnvironmentMapLight, StandardMaterialAssets,
 };
-use tracing::warn;
+use bevy::log::warn;
+
+/// [`WgpuFeatures`] the scene and the path tracer need (Solari's set).
+pub fn required_wgpu_features() -> bevy::render::settings::WgpuFeatures {
+    use bevy::render::settings::WgpuFeatures;
+    WgpuFeatures::EXPERIMENTAL_RAY_QUERY
+        | WgpuFeatures::BUFFER_BINDING_ARRAY
+        | WgpuFeatures::TEXTURE_BINDING_ARRAY
+        | WgpuFeatures::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING
+        | WgpuFeatures::PARTIALLY_BOUND_BINDING_ARRAY
+}
 
 /// Creates acceleration structures and binding arrays of resources for raytracing.
 pub struct RaytracingScenePlugin;
@@ -50,10 +60,10 @@ impl Plugin for RaytracingScenePlugin {
 
         let render_device = render_app.world().resource::<RenderDevice>();
         let features = render_device.features();
-        if !features.contains(SolariPlugins::required_wgpu_features()) {
+        if !features.contains(crate::scene::required_wgpu_features()) {
             warn!(
                 "RaytracingScenePlugin not loaded. GPU lacks support for required features: {:?}.",
-                SolariPlugins::required_wgpu_features().difference(features)
+                crate::scene::required_wgpu_features().difference(features)
             );
             return;
         }

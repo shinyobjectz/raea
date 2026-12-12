@@ -12,7 +12,7 @@ use super::*;
 use bevy::camera::CameraMainTextureUsages;
 use bevy::core_pipeline::prepass::{DeferredPrepass, DepthPrepass};
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
-use bevy_solari::pathtracer::{Pathtracer, PathtracingPlugin};
+use raea_sys_rt::pathtracer::{Pathtracer, PathtracingPlugin};
 use bevy_solari::prelude::{RaytracingMesh3d, SolariLighting, SolariPlugins};
 
 pub fn add(app: &mut App) {
@@ -264,7 +264,7 @@ fn untraced(cams: Query<(&Camera, Has<SolariLighting>, Has<Pathtracer>), With<Ca
         return;
     }
     let n = point.iter().count();
-    if bevy_solari::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) && !said.0 {
+    if raea_sys_rt::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) && !said.0 {
         said.0 = true;
         eprintln!("raea: {UNTRACED}: the scene's only lights are point or spot lights ({n}), which Solari and the path tracer don't sample (a sun, a sky or an emissive surface they do), so the frame is raster with its shadow maps off");
     } else if n > 0 && !said.1 {

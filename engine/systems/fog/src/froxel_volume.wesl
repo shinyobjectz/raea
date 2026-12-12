@@ -1,7 +1,7 @@
 // A fog volume's shape as the froxel passes read it (froxel_light, froxel_hero, froxel_solari): how much of its density
 // a point in its box has. froxel.rs packs `shape`: x the thinning per metre going up (`falloff`), y the box's height in
 // metres, z the feathered share of the box's half-size at every face (`soft`), w how much narrower its floor is than
-// its top (`taper`). The reference path tracer walks the same volumes (bevy_solari pathtracer/media.wesl).
+// its top (`taper`). The reference path tracer walks the same volumes (raea_sys_rt pathtracer/media.wesl).
 
 import bevy_render::maths::{PI_2, orthonormalize};
 

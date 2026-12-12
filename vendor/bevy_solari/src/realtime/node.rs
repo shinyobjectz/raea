@@ -2,7 +2,7 @@ use super::prepare::{
     SolariLightingResources, LIGHT_TILE_BLOCKS, WORLD_CACHE_ACTIVE_CELLS_COUNT_OFFSET,
     WORLD_CACHE_SIZE,
 };
-use crate::scene::RaytracingSceneBindings;
+use raea_sys_rt::scene::RaytracingSceneBindings;
 #[cfg(all(feature = "dlss", not(feature = "force_disable_dlss")))]
 use bevy_anti_alias::dlss::ViewDlssRayReconstructionTextures;
 use bevy_asset::{load_embedded_asset, AssetServer, Handle};

@@ -1,8 +1,8 @@
 use super::{prepare::PathtracerAccumulationTexture, Pathtracer, PathtracerMedia};
 use crate::scene::RaytracingSceneBindings;
-use bevy_asset::{load_embedded_asset, AssetServer};
-use bevy_ecs::{prelude::*, resource::Resource, system::Commands};
-use bevy_render::{
+use bevy::asset::{load_embedded_asset, AssetServer};
+use bevy::ecs::{prelude::*, resource::Resource, system::Commands};
+use bevy::render::{
     camera::ExtractedCamera,
     render_resource::{
         binding_types::{storage_buffer_read_only_sized, texture_storage_2d, uniform_buffer},
@@ -14,7 +14,7 @@ use bevy_render::{
     renderer::{RenderContext, RenderDevice, ViewQuery},
     view::{ViewTarget, ViewUniform, ViewUniformOffset, ViewUniforms},
 };
-use bevy_utils::default;
+use bevy::utils::default;
 
 /// Resource holding the pathtracer pipeline configuration.
 #[derive(Resource)]

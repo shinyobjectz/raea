@@ -3,23 +3,23 @@ use super::{
     instances::InstanceState,
     StandardMaterialAssets,
 };
-use bevy_asset::AssetId;
-use bevy_color::{Alpha, ColorToComponents, LinearRgba};
-use bevy_image::Image;
-use bevy_material::AlphaMode;
-use bevy_math::{Vec2, Vec3, Vec4};
-use bevy_pbr::StandardMaterial;
-use bevy_platform::collections::{HashMap, HashSet};
-use bevy_render::{
+use bevy::asset::AssetId;
+use bevy::color::{Alpha, ColorToComponents, LinearRgba};
+use bevy::image::Image;
+use bevy::material::AlphaMode;
+use bevy::math::{Vec2, Vec3, Vec4};
+use bevy::pbr::StandardMaterial;
+use bevy::platform::collections::{HashMap, HashSet};
+use bevy::render::{
     impl_atomic_pod,
     render_asset::{ExtractedAssets, RenderAssets},
     render_resource::{AtomicPod, AtomicSparseBufferVec, BufferUsages, Sampler, TextureView},
     texture::GpuImage,
 };
-use bevy_utils::once;
+use bevy::utils::once;
 use bytemuck::{Pod, Zeroable};
 use core::num::NonZeroU32;
-use tracing::{info_span, warn};
+use bevy::log::{info_span, warn};
 
 pub const MAX_TEXTURE_COUNT: NonZeroU32 = NonZeroU32::new(5_000).unwrap();
 const TEXTURE_MAP_NONE: u32 = u32::MAX;
@@ -192,12 +192,12 @@ impl AssetState {
             *slot = Some(image_id);
         }
 
-        if self.new_texture_count(&textures) > self.textures.vacancies(MAX_TEXTURE_COUNT.get()) {
+        if self.new_texture_count(&textures) > self.textures.allocator.vacancies(MAX_TEXTURE_COUNT.get()) {
             // At the limit, release the old set once so a replacement can reuse those slots
             self.release_material_textures(material_id);
             self.material_textures.remove(&material_id);
 
-            if self.new_texture_count(&textures) > self.textures.vacancies(MAX_TEXTURE_COUNT.get())
+            if self.new_texture_count(&textures) > self.textures.allocator.vacancies(MAX_TEXTURE_COUNT.get())
             {
                 once!(warn!(
                     "Solari scene needs more than {} textures. Materials past that limit will not \

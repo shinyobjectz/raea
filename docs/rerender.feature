@@ -155,11 +155,11 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
     Scenario: RR3. A video is made of shot segments, assembled without re-encoding
       Given the plan
         | crate                 | file                           | lines | job                                                                          |
-        | raea-runtime-segments | engine/runtime/segments/src/lib.rs    | 120   | the crate: a render as segments (raea-runtime-export is at its limit)       |
-        | raea-runtime-segments | engine/runtime/segments/src/split.rs  | 160   | where a video splits: at every cut the timeline knows (a Sequence's start, a camera change), never inside a shot, merging shots under a minimum length |
-        | raea-runtime-segments | engine/runtime/segments/src/encode.rs | 180   | each segment encoded as its own run starting on a keyframe, on every backend (VideoToolbox, openh264, rav1e, RR8's) |
-        | raea-runtime-segments | engine/runtime/segments/src/join.rs   | 200   | segments muxed into one MP4 by stream copy (engine/io/media's codec remux, muxide), the sound laid under once from the render's own mix |
-        | raea-runtime-segments | engine/runtime/segments/src/warm.rs   | 120   | a segment's warm-up: the frames before it that temporal effects need (TAA, motion blur, MetalFX), drawn and not kept |
+        | raea-io-media         | engine/io/media/src/segments/mod.rs   | 120   | the module: a render as segments (raea-runtime-export is at its limit)       |
+        | raea-io-media         | engine/io/media/src/segments/split.rs | 160   | where a video splits: at every cut the timeline knows (a Sequence's start, a camera change), never inside a shot, merging shots under a minimum length |
+        | raea-io-media         | engine/io/media/src/segments/encode.rs | 180   | each segment encoded as its own run starting on a keyframe, on every backend (VideoToolbox, openh264, rav1e, RR8's) |
+        | raea-io-media         | engine/io/media/src/segments/join.rs  | 200   | segments muxed into one MP4 by stream copy (engine/io/media's codec remux, muxide), the sound laid under once from the render's own mix |
+        | raea-io-media         | engine/io/media/src/segments/warm.rs  | 120   | a segment's warm-up: the frames before it that temporal effects need (TAA, motion blur, MetalFX), drawn and not kept |
       Then `raea render` makes every video this way
       And a segmented render's decoded frames match a single-run render at the same --quality: SSIM >= 0.999 on every
         frame, and VMAF >= 99 over the film
@@ -169,8 +169,8 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
     Scenario: RR4. Segments are cached by what made them
       Given the plan
         | crate                 | file                           | lines | job                                                                          |
-        | raea-runtime-segments | engine/runtime/segments/src/key.rs    | 220   | a segment's key: its frames' baked rows (the state at its first frame included, so physics and particles count), the assets they read, the render's settings, raea's version |
-        | raea-runtime-segments | engine/runtime/segments/src/store.rs  | 160   | segments on disk by key, beside the whole-video export cache (engine/runtime/bundle/src/cache.rs), with a size cap and the oldest dropped first |
+        | raea-io-media         | engine/io/media/src/segments/key.rs   | 220   | a segment's key: its frames' baked rows (the state at its first frame included, so physics and particles count), the assets they read, the render's settings, raea's version |
+        | raea-io-media         | engine/io/media/src/segments/store.rs | 160   | segments on disk by key, beside the whole-video export cache (engine/runtime/bundle/src/cache.rs), with a size cap and the oldest dropped first |
       Then a render reuses every segment whose key is unchanged and prints "N of M shots redrawn"
       And after change.sh's note, getting the whole film again costs shot 4's frames plus under 1 s
       And the film it gives equals a fresh full render with the cache off (SSIM 1.000000 on reused segments, RR3's
@@ -181,7 +181,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
     Scenario: RR5. Ranges and parallel workers inside one render
       Given the plan
         | crate                 | file                           | lines | job                                                                          |
-        | raea-runtime-segments | engine/runtime/segments/src/workers.rs| 240   | segments drawn by several workers at once, sized from the GPU's memory and the machine's free memory, never past antsy's floor; one worker on a GPU too small for two |
+        | raea-io-media         | engine/io/media/src/segments/workers.rs | 240   | segments drawn by several workers at once, sized from the GPU's memory and the machine's free memory, never past antsy's floor; one worker on a GPU too small for two |
       Then `raea render EDIT.tsx --frames A-B -o OUT.mp4` renders that range as a video
       And a long render splits itself across workers and joins them with RR3; `--workers N` overrides the count
       And the default worker count is the one measured fastest for RR0's film on each machine, recorded here

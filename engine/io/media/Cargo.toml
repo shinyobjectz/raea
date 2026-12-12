@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea's media plane under one name: the seam (codec), the backends compiled in (ffmpeg, portable software, Apple hardware, AV1), and transparent movies (alpha)"
+description = "raea's media plane under one name: the seam (codec), the backends compiled in (ffmpeg, portable software, Apple hardware, AV1), transparent movies (alpha), and a render's video as shot segments joined by stream copy (segments)"
 
 [features]
 default = ["soft", "av1", "apple"]
@@ -19,13 +19,15 @@ h264 = ["soft-audio", "dep:openh264"]
 av1 = ["soft-audio", "dep:rav1d", "dep:rav1e"]
 # c: platform hardware on Apple (AVFoundation / VideoToolbox); other platforms slot in behind the same trait. Every
 # dependency it adds is an Apple target's, so elsewhere it adds nothing
-apple = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-av-foundation", "dep:objc2-core-media", "dep:objc2-avf-audio", "dep:objc2-video-toolbox", "dep:block2", "dep:raea-io-trace"]
+apple = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-av-foundation", "dep:objc2-core-media", "dep:objc2-avf-audio", "dep:objc2-video-toolbox", "dep:block2"]
 # transparent movies (alpha/): ProRes 4444 and HEVC with alpha through VideoToolbox on Apple, QuickTime Animation and
 # PNG movies everywhere (integrations/capcut/specs/capcut.feature CC1)
 alpha = ["apple", "dep:png", "dep:image"]
 
 [dependencies]
 raea-io-home = { path = "../home" }
+# decode errors and slow seeks in the run's trace (Apple's backend), and a segmented render's timings (segments)
+raea-io-trace = { path = "../trace" }
 # raea's own FFmpeg on Windows, fetched the first time a video needs it (ffmpeg_tool)
 raea-io-assets = { path = "../assets" }
 serde = { version = "1", features = ["derive"] }
@@ -69,5 +71,3 @@ objc2-core-media = { version = "0.3", optional = true }
 objc2-avf-audio = { version = "0.3", optional = true }
 objc2-video-toolbox = { version = "0.3", optional = true }
 block2 = { version = "0.6", optional = true }
-# decode errors and slow seeks in the run's trace
-raea-io-trace = { path = "../trace", optional = true }

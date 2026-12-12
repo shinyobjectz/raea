@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use raea_io_media::{EncodeOpts, R, VideoEncoder};
+use crate::{EncodeOpts, R, VideoEncoder};
 
 mod encode;
 mod join;
@@ -28,9 +28,9 @@ pub fn on() -> bool {
 /// `cuts` once the one before holds a second of frames. The ffmpeg baseline's, or with segments off: one run, as before.
 pub fn encoder(codec: &str, out: &Path, opts: &EncodeOpts, ten: bool, cuts: &Cuts) -> R<Box<dyn VideoEncoder>> {
     let b = if segmentable(codec) && on() {
-        Box::new(encode::Segs { name: codec.into(), cuts: cuts.clone(), min: (opts.fps.round() as usize).max(1) }) as Box<dyn raea_io_media::Backend>
+        Box::new(encode::Segs { name: codec.into(), cuts: cuts.clone(), min: (opts.fps.round() as usize).max(1) }) as Box<dyn crate::Backend>
     } else {
-        raea_io_media::backend(codec)?
+        crate::backend(codec)?
     };
     if ten { b.encoder_10bit(out, opts) } else { b.encoder(out, opts) }
 }

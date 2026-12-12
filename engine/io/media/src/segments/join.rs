@@ -5,8 +5,8 @@
 use std::path::Path;
 
 use muxide::api::{AacProfile, AudioCodec, MuxerBuilder, VideoCodec};
-use raea_io_media::codec::remux::{avcc_params, avcc_to_annexb, hvcc_params};
-use raea_io_media::{R, SoundTrack};
+use crate::codec::remux::{avcc_params, avcc_to_annexb, hvcc_params};
+use crate::{R, SoundTrack};
 
 /// A segment's video: its codec and size, and each sample with its key flag, as the muxer takes them.
 pub(crate) struct Track {

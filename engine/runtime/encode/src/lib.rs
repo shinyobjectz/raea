@@ -40,11 +40,11 @@ pub struct RenderOpts {
     /// PNGs kept transparent where the composition draws nothing: an HTML page's canvas clear instead of white (#32)
     pub alpha: bool,
     /// the frames that start shots, found as the frames are made (an outermost Sequence's start, the 3D's camera cut):
-    /// a whole video splits into segments there (raea-runtime-segments)
+    /// a whole video splits into segments there (raea_io_media::segments)
     pub cuts: Cuts,
 }
 
-pub use raea_runtime_segments::Cuts;
+pub use raea_io_media::segments::Cuts;
 
 impl RenderOpts {
     /// ten_bit, or RAEA_EXPORT_10BIT=1
@@ -69,11 +69,11 @@ impl RenderOpts {
     }
 }
 
-/// The encoder for a render's video: a whole one's in segments split at `cuts` (raea-runtime-segments), a part's in
+/// The encoder for a render's video: a whole one's in segments split at `cuts` (raea_io_media::segments), a part's in
 /// one run; 10-bit (P010 frames) when `ten_bit`, else the platform's 8-bit (NV12).
 fn direct_encoder(codec: &str, out: &Path, opts: &raea_io_media::EncodeOpts, ten_bit: bool, cuts: Option<&Cuts>) -> Result<Box<dyn raea_io_media::VideoEncoder>, String> {
     if let Some(c) = cuts {
-        return raea_runtime_segments::encoder(codec, out, opts, ten_bit, c);
+        return raea_io_media::segments::encoder(codec, out, opts, ten_bit, c);
     }
     let b = raea_io_media::backend(codec)?;
     if ten_bit { b.encoder_10bit(out, opts) } else { b.encoder(out, opts) }

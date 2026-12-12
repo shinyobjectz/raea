@@ -1,11 +1,12 @@
 //! A video made as segments and joined by stream copy (docs/rerender.feature RR3), on the portable encoder (openh264):
 //! every frame there once and in order, a keyframe where each segment starts and nowhere a cut was passed over, the
 //! sound laid under once, and the pictures the segments' own.
+#![cfg(feature = "h264")]
 
 use std::path::{Path, PathBuf};
 
 use raea_io_media::{Audio, EncodeOpts};
-use raea_runtime_segments::{Cuts, encoder, join};
+use raea_io_media::segments::{Cuts, encoder, join};
 
 const W: u32 = 64;
 const H: u32 = 64;

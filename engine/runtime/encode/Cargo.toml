@@ -11,7 +11,6 @@ raea-render = { path = "../render", default-features = false, features = ["nativ
 raea-core-program = { path = "../../core/program" }
 raea-sys-frame = { path = "../../systems/frame", features = ["native"] }
 raea-runtime-view = { path = "../view" }
-raea-runtime-segments = { path = "../segments" }
 raea-page = { path = "../blitz" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
 raea-io-home = { path = "../../io/home" }

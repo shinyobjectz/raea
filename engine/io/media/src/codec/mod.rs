@@ -208,7 +208,7 @@ pub trait Backend {
         Err(format!("the {} backend has no 10-bit encoder", self.name()))
     }
     /// `a` encoded as this backend's encoders lay sound under their video (VideoEncoder::finish), for a video put
-    /// together from parts encoded apart (raea-runtime-segments' join).
+    /// together from parts encoded apart (raea_io_media::segments' join).
     fn sound(&self, _a: &Audio) -> R<SoundTrack> {
         Err(format!("the {} backend lays no sound under a joined video", self.name()))
     }

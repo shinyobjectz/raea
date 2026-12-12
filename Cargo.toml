@@ -96,7 +96,6 @@ members = [
     "engine/runtime/view",
     "engine/runtime/world",
     "engine/runtime/encode",
-    "engine/runtime/segments",
     "engine/runtime/plugins",
     "tools/perceive",
     "engine/runtime/render",

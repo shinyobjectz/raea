@@ -5,9 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_io_media::{Audio, Backend, EncodeOpts, EncodeStats, R, VideoDecoder, VideoEncoder};
+use crate::{Audio, Backend, EncodeOpts, EncodeStats, R, VideoDecoder, VideoEncoder};
 
-use crate::split::Cuts;
+use super::split::Cuts;
 
 /// The backend a segmented encoder comes from: `name`'s encoders, unsigned, one a segment.
 pub(crate) struct Segs {
@@ -23,10 +23,10 @@ impl Backend for Segs {
         "segments"
     }
     fn open_video(&self, path: &Path) -> R<Box<dyn VideoDecoder>> {
-        raea_io_media::backend(&self.name)?.open_video(path)
+        crate::backend(&self.name)?.open_video(path)
     }
     fn decode_audio(&self, path: &Path) -> R<Audio> {
-        raea_io_media::backend(&self.name)?.decode_audio(path)
+        crate::backend(&self.name)?.decode_audio(path)
     }
     fn encoder(&self, out: &Path, opts: &EncodeOpts) -> R<Box<dyn VideoEncoder>> {
         Segmented::new(self, out, opts, false)
@@ -73,7 +73,7 @@ impl Segmented {
         }
         if self.cur.is_none() {
             let path = self.dir.join(format!("segment-{:04}.mp4", self.paths.len()));
-            let b = raea_io_media::backend(&self.name)?;
+            let b = crate::backend(&self.name)?;
             self.cur = Some(if self.ten { b.encoder_10bit(&path, &self.opts)? } else { b.encoder(&path, &self.opts)? });
             self.paths.push(path);
             self.len = 0;
@@ -104,11 +104,11 @@ impl VideoEncoder for Segmented {
     fn finish(mut self: Box<Self>, audio: Option<&Audio>) -> R<EncodeStats> {
         self.close()?;
         let sound = match audio {
-            Some(a) => Some(raea_io_media::backend(&self.name)?.sound(a)?),
+            Some(a) => Some(crate::backend(&self.name)?.sound(a)?),
             None => None,
         };
         let t = std::time::Instant::now();
-        let frames = crate::join::join(&self.paths, sound.as_ref(), self.opts.fps, &self.out)?;
+        let frames = super::join::join(&self.paths, sound.as_ref(), self.opts.fps, &self.out)?;
         if raea_io_trace::stat("RAEA_SEGMENTS_TRACE") {
             eprintln!("raea segments: {frames} frames in {} segments joined in {:.1} ms (cuts {:?})", self.paths.len(), t.elapsed().as_secs_f64() * 1e3, self.cuts.all());
         }

@@ -52,8 +52,6 @@ raea-runtime-live = { path = "../../live" }
 raea-runtime-react = { path = "../../react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network"] }
 # and its sound's <Seedling> samples
 raea-runtime-sound = { path = "../../sound", features = ["seedling"] }
-# its bakes find the bundle's functions (raea-runtime-bake's modules, as raea-runtime-react's were)
-raea-runtime-bake = { path = "../../bake", features = ["modules"] }
 raea-gpu-device = { path = "../../../gpu/device" }
 wgpu = "=30.0.1"
 # a picked element's prop written into the game's next version
@@ -82,9 +80,9 @@ windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "
 raw-window-handle = { version = "0.6", optional = true }
 
 # here for their features, not called directly: raea-io-media's platform decoders (which raea-page and its js module
-# use), and the live engine's (raea-runtime-react, raea-runtime-bake, raea-runtime-sound)
+# use), and the live engine's (raea-runtime-react, its bakes included, and raea-runtime-sound)
 [package.metadata.cargo-shear]
-ignored = ["raea-io-media", "raea-runtime-react", "raea-runtime-bake", "raea-runtime-sound"]
+ignored = ["raea-io-media", "raea-runtime-react", "raea-runtime-sound"]
 
 [dev-dependencies]
 # T2b and T2d: the recorded net and system calls (tests/net_calls.rs)

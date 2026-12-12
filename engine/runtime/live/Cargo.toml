@@ -12,7 +12,6 @@ raea-runtime-react = { path = "../react", default-features = false }
 raea-runtime-page = { path = "../page" }
 raea-runtime-sound = { path = "../sound", default-features = false }
 raea-runtime-export = { path = "../export" }
-raea-runtime-bake = { path = "../bake" }
 # which of a part's columns a running world takes frame by frame (live_dynamic): the rest a props change is held on
 raea-runtime-scene = { path = "../scene" }
 raea-render = { path = "../render", default-features = false, features = ["native"] }

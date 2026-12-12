@@ -12,12 +12,10 @@ use std::time::{Duration, Instant};
 use bevy::prelude::*;
 
 pub mod animate;
-/// ZeroHeap Z4: per-frame update ops read in place
-/// ZeroHeap Z1: the counting allocator raea installs (RAEA_ZEROHEAP=1)
+pub mod bake;
 /// a page in the 3D world: world and surface layers (docs/blitz-bevy.feature B3 H5)
 pub mod layers;
 pub mod scene;
-/// raea's 2D page on bevy_ui (P26): every render's and live play's
 /// React's on* props on the entities it makes: Bevy picking's pointer events to their handlers (S2c, B3 H3)
 pub mod pointer;
 /// state React and the World share: useResource, useComponent (docs/blitz-bevy.feature B3 H4)

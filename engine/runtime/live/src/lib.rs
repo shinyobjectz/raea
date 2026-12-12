@@ -73,7 +73,7 @@ pub struct Live {
     /// the elements holding the 3D, and when each one's props were last made see-through (their change tick)
     holders: Vec<Entity>,
     /// a baked timeline (bake.rs): its frames replayed into the page, no JS running; and the frame the page shows
-    baked: Option<std::sync::Arc<raea_runtime_bake::Baked>>,
+    baked: Option<std::sync::Arc<raea_runtime_react::bake::Baked>>,
     /// a game's master (the gain and ceiling its render masters its sound with), worked out on a thread, then held
     game_master: Option<std::sync::mpsc::Receiver<R<Option<(f64, f64)>>>>,
     game_gain: Option<(f64, f64)>,
@@ -109,14 +109,14 @@ impl Live {
         } else {
             let (k, key) = b.keys.iter().rev().find(|(k, _)| *k < f).map(|(k, ops)| (*k, ops)).unwrap_or((b.keys[0].0, &b.keys[0].1));
             // what's under the root now goes (the mirror and the ECS free a removed subtree), then the keyframe's tree
-            batches.push(raea_runtime_bake::RESET.to_string());
+            batches.push(raea_runtime_react::bake::RESET.to_string());
             batches.push(Value::Array(key.clone()).to_string());
             for j in (k + 1)..=f {
                 batches.extend(b.frame_ops[j as usize].iter().cloned());
             }
         }
         for j in batches {
-            if j == raea_runtime_bake::RESET {
+            if j == raea_runtime_react::bake::RESET {
                 // what's fed so far applied, then what's under the root removed (frames re-stepped after an edit come
                 // with a tree of their own: bake_incremental)
                 self.app.update();

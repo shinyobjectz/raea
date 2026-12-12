@@ -111,17 +111,17 @@ impl Live {
             Some(from) => {
                 let old_js = std::env::temp_dir().join(format!("raea-live-{}-{:x}-from.js", std::process::id(), rand_id()));
                 raea_runtime_react::scene::bundle_composition(Path::new(&from), &old_js, &o, None)?;
-                let old = raea_runtime_bake::bake(&old_js)?;
+                let old = raea_runtime_react::bake::bake(&old_js)?;
                 let _ = std::fs::remove_file(&old_js);
                 raea_runtime_react::scene::bundle_composition(&tsx, &js, &o, None)?;
                 let t = std::time::Instant::now();
-                let (b, stepped) = raea_runtime_bake::bake_incremental(&old, &js)?;
+                let (b, stepped) = raea_runtime_react::bake::bake_incremental(&old, &js)?;
                 eprintln!("raea make bake: incremental, {stepped} of {} frames stepped, {:.0} ms", b.frames, t.elapsed().as_secs_f64() * 1e3);
                 b
             }
             None => {
                 raea_runtime_react::scene::bundle_composition(&tsx, &js, &o, None)?;
-                raea_runtime_bake::bake_cached(&js, build_id())?
+                raea_runtime_react::bake::bake_cached(&js, build_id())?
             }
         };
         let (w, h, fps, frames) = (baked.w, baked.h, baked.fps, baked.frames);

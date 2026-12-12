@@ -684,7 +684,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         render with an input log: the ball hovered, clicked, and the box's <R3F> (400 x 400 at 100,100 of 600 x 600)
         the same; tools/bench/render-play's new row sdk/r3f/test/live/pointer.tsx (hover, click, a drag on the empty frame)
         plays and renders the same frames, 1.000000 at frames 6, 12, 18 and 27, and the whole bench 13 of 13 at
-        1.000000. Not yet: a double click, touches as pointers, a timeline baked for the player (raea-runtime-bake
+        1.000000. Not yet: a double click, touches as pointers, a timeline baked for the player (raea_runtime_react::bake
         bakes on the lite runtime)
 
     Scenario: R3F28. A lit TSL material compiled for the tracer too, the same on primary hits

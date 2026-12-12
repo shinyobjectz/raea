@@ -14280,7 +14280,6 @@ dependencies = [
  "raea-native",
  "raea-neural",
  "raea-render",
- "raea-runtime-bake",
  "raea-runtime-bundle",
  "raea-runtime-export",
  "raea-runtime-live",
@@ -14676,7 +14675,6 @@ dependencies = [
  "raea-io-trace",
  "raea-page",
  "raea-rune-bevy",
- "raea-runtime-bake",
  "raea-runtime-live",
  "raea-runtime-plugins",
  "raea-runtime-react",
@@ -14848,19 +14846,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-bake"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-io-home",
- "raea-io-trace",
- "raea-native",
- "raea-runtime-bundle",
- "raea-runtime-react",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-bundle"
 version = "0.1.0"
 dependencies = [
@@ -14937,7 +14922,6 @@ dependencies = [
  "raea-io-trace",
  "raea-page",
  "raea-render",
- "raea-runtime-bake",
  "raea-runtime-page",
  "raea-runtime-react",
  "raea-runtime-scene",
@@ -14986,7 +14970,6 @@ dependencies = [
  "raea-io-net",
  "raea-io-trace",
  "raea-render",
- "raea-runtime-bake",
  "raea-runtime-export",
  "raea-runtime-page",
  "raea-runtime-react",
@@ -15061,7 +15044,9 @@ dependencies = [
  "raea-core-shape",
  "raea-core-wire",
  "raea-io-assets",
+ "raea-io-home",
  "raea-io-media",
+ "raea-io-trace",
  "raea-native",
  "raea-page",
  "raea-render",
@@ -15182,7 +15167,6 @@ dependencies = [
  "raea-core-facts",
  "raea-core-scene",
  "raea-io-media",
- "raea-runtime-bake",
  "raea-runtime-bundle",
  "raea-runtime-page",
  "raea-runtime-react",

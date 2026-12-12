@@ -106,7 +106,6 @@ members = [
     "tools/bench/dual",
     "tools/bench/bridge/swatch",
     "engine/core/alloc",
-    "engine/runtime/bake",
     "engine/runtime/bundle",
     "engine/runtime/shape-web",
     "engine/runtime/calls",

@@ -8,7 +8,7 @@ use std::path::Path;
 use bevy::prelude::*;
 use serde_json::{json, Map, Value};
 
-use raea_runtime_react::{CommitTap, ReactOutbox, ReactPlugin};
+use crate::{CommitTap, ReactOutbox, ReactPlugin};
 
 type R<T> = Result<T, String>;
 
@@ -117,7 +117,7 @@ pub fn code_of(js: &Path) -> R<Code> {
 
 /// The components the frame marker says rendered (`data-raea-comps`, a --comps bundle's).
 fn comps_of(world: &mut World) -> Vec<u32> {
-    let mut q = world.query::<&raea_runtime_react::ReactProps>();
+    let mut q = world.query::<&crate::ReactProps>();
     let s = q.iter(world).find(|p| p.0.contains_key("data-raea-comps")).and_then(|p| p.0.get("data-raea-comps").and_then(Value::as_str).map(str::to_string));
     s.map(|s| s.split(',').filter_map(|c| u32::from_str_radix(c, 16).ok()).collect()).unwrap_or_default()
 }
@@ -129,9 +129,9 @@ fn comps_of(world: &mut World) -> Vec<u32> {
 /// bake_incremental joins a re-stepped run), its keyframes its own. RAEA_BAKE_WORKERS sets how many (default: 4, one
 /// for short timelines).
 pub fn bake(js: &Path) -> R<Baked> {
-    let (t0, timeouts0) = (std::time::Instant::now(), raea_runtime_react::FLUSH_TIMEOUTS.load(std::sync::atomic::Ordering::Relaxed));
+    let (t0, timeouts0) = (std::time::Instant::now(), crate::FLUSH_TIMEOUTS.load(std::sync::atomic::Ordering::Relaxed));
     let mut app = runtime(js);
-    let conf = raea_runtime_react::scene::settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
+    let conf = crate::scene::settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
     let n = |k: &str, d: f64| conf.get(k).and_then(Value::as_f64).unwrap_or(d);
     let (w, h, fps, frames) = (n("width", 1080.0) as u32, n("height", 1920.0) as u32, n("fps", 30.0), n("frames", 1.0).max(1.0) as i64);
     let t_conf = t0.elapsed().as_secs_f64() * 1e3;
@@ -146,14 +146,14 @@ pub fn bake(js: &Path) -> R<Baked> {
             let js = js.to_path_buf();
             std::thread::Builder::new().name("raea make bake".into()).spawn(move || {
                 let mut app = runtime(&js);
-                raea_runtime_react::scene::settle(&mut app, Some(-1), 20.0)?;
+                crate::scene::settle(&mut app, Some(-1), 20.0)?;
                 take_ops(&mut app);
                 step_range(&mut app, a, b, true)
             })
         })
         .collect::<Result<_, _>>()
         .map_err(|e| format!("a bake worker: {e}"))?;
-    let mut keys = vec![(-1, raea_runtime_react::snapshot_ops(app.world()))];
+    let mut keys = vec![(-1, crate::snapshot_ops(app.world()))];
     let first = step_range(&mut app, ranges[0].0, ranges[0].1, false)?;
     let mut frame_ops = Vec::with_capacity(frames as usize);
     let mut comps = Vec::with_capacity(frames as usize);
@@ -170,7 +170,7 @@ pub fn bake(js: &Path) -> R<Baked> {
     }
     if raea_io_trace::stat("RAEA_BAKE_TRACE") {
         eprintln!("raea make bake: settings in {t_conf:.0} ms, {frames} frames in {:.0} ms on {} runtimes, {} flush waits timed out",
-            t0.elapsed().as_secs_f64() * 1e3 - t_conf, ranges.len(), raea_runtime_react::FLUSH_TIMEOUTS.load(std::sync::atomic::Ordering::Relaxed) - timeouts0);
+            t0.elapsed().as_secs_f64() * 1e3 - t_conf, ranges.len(), crate::FLUSH_TIMEOUTS.load(std::sync::atomic::Ordering::Relaxed) - timeouts0);
     }
     Ok(Baked { conf, fps, frames, w, h, init, frame_ops, keys, comps, code: code_of(js)?, has_3d })
 }
@@ -187,7 +187,7 @@ struct Range {
 fn runtime(js: &Path) -> App {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins).add_plugins(ReactPlugin::new(js.to_path_buf()));
-    app.insert_resource(CommitTap::default()).insert_resource(raea_runtime_react::OneBatch::default());
+    app.insert_resource(CommitTap::default()).insert_resource(crate::OneBatch::default());
     app
 }
 
@@ -206,38 +206,38 @@ pub fn runs<'a>(frames: impl IntoIterator<Item = &'a i64>) -> Vec<(i64, i64)> {
 /// trip to Rust between frames, and each frame's commit is applied on its own (OneBatch), `each` reading the world
 /// after it. Stepped one event a frame, each frame waited on the JS thread and back: most of an incremental bake.
 pub fn step_frames(app: &mut App, a: i64, b: i64, each: impl FnMut(&mut App, i64) -> R<()>) -> R<()> {
-    step_frames_with(app, a, b, &mut raea_runtime_react::layout::nothing_drawn(), each)
+    step_frames_with(app, a, b, &mut crate::layout::nothing_drawn(), each)
 }
 
 /// [`step_frames`], a layout read the composition makes answered by `answer` (`page.layout`, docs/layout-reads.feature
 /// LR2): a host that lays a page out answers from it, a pass that draws none with no boxes.
-pub fn step_frames_with(app: &mut App, a: i64, b: i64, answer: &mut raea_runtime_react::layout::Answer, mut each: impl FnMut(&mut App, i64) -> R<()>) -> R<()> {
+pub fn step_frames_with(app: &mut App, a: i64, b: i64, answer: &mut crate::layout::Answer, mut each: impl FnMut(&mut App, i64) -> R<()>) -> R<()> {
     if b <= a {
         return Ok(());
     }
     let ld = |a: &std::sync::atomic::AtomicU64| a.load(std::sync::atomic::Ordering::Relaxed);
-    let (t0, w0, a0, j0) = (std::time::Instant::now(), ld(&raea_runtime_react::FLUSH_WAIT_NS), ld(&raea_runtime_react::APPLY_NS), ld(&raea_runtime_react::JS_NS));
+    let (t0, w0, a0, j0) = (std::time::Instant::now(), ld(&crate::FLUSH_WAIT_NS), ld(&crate::APPLY_NS), ld(&crate::JS_NS));
     let mut t_each = std::time::Duration::ZERO;
     app.world().resource::<ReactOutbox>().send(json!({"t": "event", "name": "raea-frames", "value": {"from": a, "to": b}}));
     // the range's end, for a settle that finds a frame lost to ask for the rest again (#158)
-    app.world_mut().insert_resource(raea_runtime_react::Stepping { to: b });
+    app.world_mut().insert_resource(crate::Stepping { to: b });
     let stepped = (a..b).try_for_each(|g| {
-        raea_runtime_react::scene::settle_with(app, Some(g), 20.0, answer)?;
+        crate::scene::settle_with(app, Some(g), 20.0, answer)?;
         let te = std::time::Instant::now();
         each(app, g)?;
         t_each += te.elapsed();
         Ok::<(), String>(())
     });
-    app.world_mut().remove_resource::<raea_runtime_react::Stepping>();
+    app.world_mut().remove_resource::<crate::Stepping>();
     stepped?;
     if raea_io_trace::stat("RAEA_BAKE_TRACE") {
         let ms = |a: &std::sync::atomic::AtomicU64, z: u64| (ld(a) - z) as f64 / 1e6;
         eprintln!(
             "raea make bake: frames {a}..{b} in {:.1} ms: waited on React {:.1} ms, applying {:.1} ms, JS {:.1} ms (those three across every runtime), recording {:.1} ms",
             t0.elapsed().as_secs_f64() * 1e3,
-            ms(&raea_runtime_react::FLUSH_WAIT_NS, w0),
-            ms(&raea_runtime_react::APPLY_NS, a0),
-            ms(&raea_runtime_react::JS_NS, j0),
+            ms(&crate::FLUSH_WAIT_NS, w0),
+            ms(&crate::APPLY_NS, a0),
+            ms(&crate::JS_NS, j0),
             t_each.as_secs_f64() * 1e3
         );
     }
@@ -254,14 +254,14 @@ fn step_range(app: &mut App, a: i64, b: i64, reset: bool) -> R<Range> {
     let mut r = Range { frame_ops: Vec::with_capacity((b - a) as usize), comps: Vec::with_capacity((b - a) as usize), keys: Vec::new(), has_3d: false };
     // the render's own steps: frame numbers (not live play's {frame, input}), so the commits are a render's. A bake lays
     // no page out, so a layout read is refused, plainly, rather than baked as 0 (docs/layout-reads.feature LR2)
-    let mut answer = raea_runtime_react::layout::no_page("a baked timeline (raea play --baked; play it without --baked)");
+    let mut answer = crate::layout::no_page("a baked timeline (raea play --baked; play it without --baked)");
     step_frames_with(app, a, b, &mut answer, |app, f| {
         r.comps.push(comps_of(app.world_mut()));
         let ops = take_ops(app);
         r.has_3d |= ops.iter().any(|j| j.contains("data-3d"));
-        r.frame_ops.push(if reset && f == a { vec![RESET.to_string(), Value::Array(raea_runtime_react::snapshot_ops(app.world())).to_string()] } else { ops });
+        r.frame_ops.push(if reset && f == a { vec![RESET.to_string(), Value::Array(crate::snapshot_ops(app.world())).to_string()] } else { ops });
         if f % KEY == KEY - 1 {
-            r.keys.push((f, raea_runtime_react::snapshot_ops(app.world())));
+            r.keys.push((f, crate::snapshot_ops(app.world())));
         }
         Ok(())
     })?;
@@ -426,7 +426,7 @@ pub fn bake_incremental(old: &Baked, js: &Path) -> R<(Baked, i64)> {
             let js = js.to_path_buf();
             std::thread::Builder::new().name("raea make bake".into()).spawn(move || {
                 let mut app = runtime(&js);
-                raea_runtime_react::scene::settle(&mut app, Some(-1), 20.0)?;
+                crate::scene::settle(&mut app, Some(-1), 20.0)?;
                 take_ops(&mut app);
                 step_range(&mut app, a, e, true)
             })
@@ -434,7 +434,7 @@ pub fn bake_incremental(old: &Baked, js: &Path) -> R<(Baked, i64)> {
         .collect::<Result<_, _>>()
         .map_err(|e| format!("a bake worker: {e}"))?;
     let mut app = runtime(js);
-    let conf = raea_runtime_react::scene::settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
+    let conf = crate::scene::settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
     if conf != old.conf {
         return full("the composition's settings changed");
     }

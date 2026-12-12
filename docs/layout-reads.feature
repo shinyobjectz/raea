@@ -122,7 +122,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         | render and export       | engine/runtime/export/src/bevy_frame.rs       |
         | preview and live play   | engine/runtime/live/src/draw.rs               |
         | the world's page        | engine/runtime/world/src/page.rs              |
-        | bake                    | engine/runtime/bake                           |
+        | bake                    | engine/runtime/react/src/bake                 |
         | the lite entry          | engine/runtime/bundle/src/entry.rs            |
         | the portable bundle     | the iPhone's player                    |
         | an exported game        | raea-app-game's player                 |
@@ -164,7 +164,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         - The read is answered only when nothing is queued (raea-runtime-react's queued); until then the loop takes
           a commit a pass and checks the marker. Settling's gone and nudge (raea_runtime_react::shared stall.rs) are the
           watchdog.
-        - engine/runtime/bake/tests/reads.rs: a hand-written bundle steps frames 0 to 3 and reads after the last, all
+        - engine/runtime/react/tests/reads.rs: a hand-written bundle steps frames 0 to 3 and reads after the last, all
           queued before settle looks. Before: "made no progress on frame 0 for 5 s, its marker at frame 3 (done 3)".
           After: each frame's settle returns at that frame, 0.4 s for the four.
         - A repro shaped like the report (2160x3840, 30 fps, 752 frames: Sequences, an @font-face font, Imgs, the

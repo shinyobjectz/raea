@@ -52,7 +52,7 @@ STRIP = {"noir-mean": [r"\s*<Look mode=\"ink\"[^>]*/>", r"\s*<Outline [^>]*/>"]}
 
 
 def run(cmd, env=None, log=None):
-    # never from the bake cache: a hit replays a bake that has lost the scene's spot light (engine/runtime/bake/src/lib.rs, seen
+    # never from the bake cache: a hit replays a bake that has lost the scene's spot light (engine/runtime/react/src/bake/mod.rs, seen
     # 2026-10-20 on the volumetric fixture: the first render lit, every repeat without it)
     env = {"RAEA_BAKE_CACHE": "0", **(env or {})}
     print(f"fog-score: {Path(cmd[2]).name} {' '.join(map(str, cmd[3:5]))} {' '.join(f'{k}={v}' for k, v in env.items() if k != 'RAEA_BAKE_CACHE')}", flush=True)

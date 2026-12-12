@@ -16,7 +16,6 @@ raea-io-assets = { path = "../../io/assets" }
 raea-runtime-react = { path = "../react", default-features = false }
 raea-runtime-page = { path = "../page" }
 raea-runtime-sound = { path = "../sound", default-features = false }
-raea-runtime-bake = { path = "../bake" }
 raea-render = { path = "../render", default-features = false, features = ["native", "raytracing"] }
 # a GPU that stopped drawing fails the render (gpu::said)
 raea-sys-frame = { path = "../../systems/frame", features = ["native"] }

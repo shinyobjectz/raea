@@ -19,8 +19,9 @@ const RAYS: u32 = 16u;
 const HISTORY: f32 = 96.0;
 /// the frames its quick mean (and the quick mean of its square) holds, which says when the light has moved (R7)
 const QUICK: f32 = 16.0;
-/// how many of the quick mean's own standard errors the long mean may stand from it before it's clipped back
-const BAND: f32 = 3.0;
+/// how many of the quick mean's own standard errors the long mean may stand from it before it's clipped back (1.5:
+/// 3 left lightbench at 0.191 against 0.188, 1 let the sunroom boil)
+const BAND: f32 = 1.5;
 /// and at least this share of it, so a probe whose light barely varies isn't clipped by its last few frames
 const FLOOR: f32 = 0.03;
 /// the frames the world cache's light counts for in a probe that has lost its history (R7's cache-assisted start)

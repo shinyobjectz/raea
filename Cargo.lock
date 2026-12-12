@@ -14711,7 +14711,6 @@ name = "raea-render-plugins"
 version = "0.1.0"
 dependencies = [
  "bevy",
- "raea-core-program",
  "raea-runtime-plugins",
  "raea-runtime-scene3d",
  "raea-sys-compose",

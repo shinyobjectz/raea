@@ -50,13 +50,14 @@ macro_rules! raea_plugin {
         pub struct RaeaPlugins;
         impl PluginGroup for RaeaPlugins {
             fn build(self) -> PluginGroupBuilder {
-                PluginGroupBuilder::start::<Self>().add(FramePlugin)$(.add($name))*
+                PluginGroupBuilder::start::<Self>()$(.add($name))*
             }
         }
     };
 }
 
 raea_plugin! {
+    FramePlugin: raea_sys_frame::install, "The frame's state that raea's plugins' systems read (the clock, the frame's rows, the loaded edit, the error), empty until something loads an edit: first, so a plain Bevy App that adds the group runs it with nothing of raea's drawn.";
     VolumetricFogPlugin: crate::scene3d::install_fog_shader, "Volumetric fog's shader, its dither seeded from the film frame (scene3d.rs).";
     DepthOfFieldPlugin: crate::dof::install, "Bevy's depth of field, keeping the frame's alpha (dof.rs).";
     EffectStackPlugin: crate::effect_stack::install, "The effect stack (a <Grade>'s aberration and vignette), keeping alpha (effect_stack.rs).";
@@ -97,22 +98,6 @@ raea_plugin! {
     ParityPlugin: raea_sys_parity::install, "The parity probe: a frame's cost and World, written when RAEA_PARITY is set (raea-sys-parity, docs/control.feature FC0a).";
     CameraCutPlugin: crate::cut::install, "A camera that jumps is a cut: its history starts again and its motion blur waits (cut.rs, RT31).";
     MotionBlurPlugin: crate::motion_blur::install, "Motion blur's frame counter pinned to the frame (motion_blur.rs).";
-}
-
-/// The frame's state that raea's plugins' systems read (the clock, the frame's rows, the loaded edit, the error), empty
-/// until something loads an edit: first in RaeaPlugins, so a plain Bevy App that adds the group runs it with nothing
-/// of raea's drawn. Engine::new inserts its own over these when it loads.
-pub struct FramePlugin;
-
-impl Plugin for FramePlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<raea_sys_frame::Clock>().init_resource::<raea_sys_frame::Error>().init_resource::<raea_sys_frame::FrameRows>();
-        if !app.world().contains_resource::<raea_sys_frame::Edit>() {
-            let prog = raea_core_program::ir::Program::default();
-            let timeline = raea_core_program::timeline::Timeline::new(&prog, &[]).expect("an empty timeline");
-            app.insert_resource(raea_sys_frame::Edit { prog, timeline: std::sync::Arc::new(timeline), media: Vec::new() });
-        }
-    }
 }
 
 /// The registered Bevy plugins (plugins.rs), stepping by a clock at `fps` frames a second. Nothing when none are.

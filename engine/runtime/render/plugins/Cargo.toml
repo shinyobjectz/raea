@@ -7,7 +7,6 @@ publish = false
 description = "raea's Engine as Bevy plugins (docs/sdk.feature S6a): RaeaPlugins, each module's install as a Plugin in Engine::new's order, so any Bevy App can draw raea's looks"
 
 [dependencies]
-raea-core-program = { path = "../../../core/program" }
 raea-runtime-plugins = { path = "../../plugins" }
 raea-runtime-scene3d = { path = "../../scene3d" }
 raea-sys-compose = { path = "../../../systems/compose" }

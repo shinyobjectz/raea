@@ -26,7 +26,7 @@ use bevy::render::{
 use binder::{
     build_raytracing_tlas, prepare_raytracing_scene_bind_group, prepare_soft_scene, TlasInstanceSetupPipeline,
 };
-use blas::{compact_raytracing_blas, delete_raytracing_blas, prepare_raytracing_blas, BlasManager};
+use blas::{compact_raytracing_blas, delete_raytracing_blas, prepare_raytracing_blas, track_soft_meshes, BlasManager};
 use extract::{
     extract_raytracing_environment_map_light, extract_raytracing_material_assets,
     extract_raytracing_scene_meshes_and_materials, extract_raytracing_scene_structural,
@@ -110,6 +110,10 @@ impl Plugin for RaytracingScenePlugin {
                 ),
             );
         if soft {
+            render_app.add_systems(
+                Render,
+                track_soft_meshes.in_set(RenderSystems::PrepareAssets).before(prepare_assets::<RenderMesh>).after(allocate_and_free_meshes),
+            );
             render_app.add_systems(
                 Render,
                 prepare_soft_scene

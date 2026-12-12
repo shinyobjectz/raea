@@ -308,7 +308,7 @@ impl InstanceState {
             inputs.mesh_allocator.mesh_vertex_slice(&instance.mesh),
             inputs.mesh_allocator.mesh_index_slice(&instance.mesh),
             inputs.assets.material_slots.get(&instance.material),
-            if inputs.soft { Some(GpuBlasRef::SOFT.0) } else { inputs.blas_manager.device_address(&instance.mesh) },
+            if inputs.soft { inputs.blas_manager.soft_traceable(&instance.mesh).then_some(GpuBlasRef::SOFT.0) } else { inputs.blas_manager.device_address(&instance.mesh) },
         ) else {
             self.deactivate_instance(lights, entity, instance);
             return false;

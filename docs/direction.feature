@@ -150,8 +150,8 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       And the stages are recorded in .raea/project (`[stage] components = passed <sha>` ...), set by the stage's
         review, read by `raea goal next` and by the refusals
       And what the stock paint look gained on 11-10 (light as a gradient; worlds cut per pixel with styles; the
-        camera columns it needs each frame) is taken out of engine/systems/look into the worked example of a project look
-        (DR24), not landed as part of the stock look
+        camera columns it needs each frame) is taken out of engine/systems/post/src/look into the worked example of a
+        project look (DR24), not landed as part of the stock look
       And every scenario below gets its plan table (crate, file, lines, job) when it is claimed; the tables given
         here are for Parts 1 and 2, which everything else stands on
 

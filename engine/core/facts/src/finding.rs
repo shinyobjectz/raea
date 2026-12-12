@@ -4,7 +4,7 @@
 //! type is written from this one (sdk/raea/src/facts.gen.ts, by components.rs `declarations`).
 
 use serde::{Deserialize, Serialize};
-use raea_core_num::fnv1a;
+use raea_core_ease::num::fnv1a;
 use ts_rs::TS;
 
 /// How bad: an error stops a render's exit (unless `--despite`), a warn is shown, a note is said. Ordered worst first.

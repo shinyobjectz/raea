@@ -17,7 +17,7 @@ pub const SKY_REACH: f32 = 400.0;
 
 /// The j-th of a texel's samples in the unit square.
 pub fn sample(texel: u32, j: u32) -> (f32, f32) {
-    let h = raea_core_num::hash_u32(texel.wrapping_mul(2654435761).wrapping_add(0x9e3779b9));
+    let h = raea_core_ease::num::hash_u32(texel.wrapping_mul(2654435761).wrapping_add(0x9e3779b9));
     let (r0, r1) = ((h & 0xffff) as f32 / 65536.0, (h >> 16) as f32 / 65536.0);
     ((0.5 + 0.754_877_7 * j as f32 + r0).fract(), (0.5 + 0.569_840_3 * j as f32 + r1).fract())
 }

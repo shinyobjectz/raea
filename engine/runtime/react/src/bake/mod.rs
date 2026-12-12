@@ -98,7 +98,7 @@ pub fn code_of(js: &Path) -> R<Code> {
         funcs.insert(hashes[i], chain);
     }
     // outside every function: the outermost functions' text left out
-    let mut rest = raea_core_num::Fnv::default();
+    let mut rest = raea_core_ease::num::Fnv::default();
     let mut at = 0;
     for (a, b, parent) in &spans {
         if parent.is_some() || *a < at {
@@ -284,7 +284,7 @@ pub fn bake_cached(js: &Path, build: u64) -> R<Baked> {
         },
     };
     let bytes = std::fs::read(js).map_err(|e| format!("{}: {e}", js.display()))?;
-    let mut fnv = raea_core_num::Fnv(raea_core_num::FNV_OFFSET ^ build);
+    let mut fnv = raea_core_ease::num::Fnv(raea_core_ease::num::FNV_OFFSET ^ build);
     fnv.write(&bytes);
     let key = fnv.finish();
     let path = dir.join(format!("{key:016x}.json"));

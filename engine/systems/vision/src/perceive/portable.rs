@@ -15,7 +15,7 @@ use crate::vision::{People, Read, Seen, Vision};
 use rten_tensor::prelude::*;
 use rten_tensor::NdTensor;
 use std::path::PathBuf;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 const MODNET: (&str, &str, &str) = ("modnet", "model.onnx", "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx");
 const U2NETP: (&str, &str, &str) = ("u2net", "u2netp.onnx", "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx");

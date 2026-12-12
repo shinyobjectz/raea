@@ -14,7 +14,7 @@ use objc2_vision::{
 };
 
 use crate::layout::layout::Rect;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 use crate::vision::{People, Read, Seen, Vision};
 

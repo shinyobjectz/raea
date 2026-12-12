@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use raea_core_num::Fnv;
+use raea_core_ease::num::Fnv;
 use serde_json::{Value, json};
 
 type R<T> = Result<T, String>;

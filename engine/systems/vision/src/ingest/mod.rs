@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use serde::Serialize;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 use crate::layout::layout::Layout;
 use crate::shots::{self, Bound};

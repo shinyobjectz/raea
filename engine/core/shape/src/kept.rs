@@ -118,7 +118,7 @@ pub fn place(expr: &str) -> Option<PathBuf> {
     };
     let (len, time) = this_build();
     let files = files_read(expr);
-    let mut key = raea_core_num::Fnv::default();
+    let mut key = raea_core_ease::num::Fnv::default();
     for b in [expr.as_bytes(), &len.to_le_bytes()[..], &time.to_le_bytes()[..], &files[..]] {
         key.write(b);
     }

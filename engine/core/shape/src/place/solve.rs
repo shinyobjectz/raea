@@ -2,7 +2,7 @@
 //! the free objects it names just enough to hold), each round ending with overlaps pushed apart along their shallower
 //! axis and everything kept in the room or on its support. What still doesn't hold after the rounds is found.
 
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 use serde_json::{Value, json};
 
 use crate::place::rules::{Obj, Room, Rule};

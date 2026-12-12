@@ -7,7 +7,7 @@ publish = false
 description = "The `raea` verbs that script other engines from TypeScript: Blender (`setup blender`, `blender run`) and Godot with GodotJS (`setup godot`, `godot run|types|open`)"
 
 [dependencies]
-raea-core-num = { path = "../../engine/core/num" }
+raea-core-ease = { path = "../../engine/core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../engine/core/args" }
 # forma, a headless modeller (GPL-3.0-or-later), downloaded and run as its own program (integrations/forma)

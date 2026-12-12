@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use crate::coreml::{Input, Model, Units};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 #[derive(Clone, Debug, serde::Serialize, PartialEq)]
 pub struct Span {

@@ -42,7 +42,7 @@ fn direct_sink(tx: Option<&std::sync::mpsc::SyncSender<Vec<u8>>>, lines: &mut Ve
     if let Some(tx) = tx {
         return tx.send(px).map_err(|_| "the encoder stopped".to_string());
     }
-    let hsh = raea_core_num::fnv1a(&px);
+    let hsh = raea_core_ease::num::fnv1a(&px);
     lines.push(format!("{f} {hsh:016x}"));
     Ok(())
 }
@@ -202,7 +202,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
             if let Some(tx) = tx.as_ref() {
                 return tx.send(px).map_err(|_| "the encoder stopped".to_string());
             }
-            let hsh = raea_core_num::fnv1a(&px);
+            let hsh = raea_core_ease::num::fnv1a(&px);
             lines.push(format!("{f} {hsh:016x}"));
             Ok(())
         })?;
@@ -392,7 +392,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
         // hash-only: one line per frame, "frame fnv64-of-rgba", nothing else on disk
         let mut lines = Vec::new();
         let drawn = e.frames(&list, |f, px| {
-            let h = raea_core_num::fnv1a(&px);
+            let h = raea_core_ease::num::fnv1a(&px);
             lines.push(format!("{f} {h:016x}"));
             Ok(())
         });

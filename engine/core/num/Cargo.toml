@@ -1,9 +1,0 @@
-[package]
-name = "raea-core-num"
-version = "0.1.0"
-edition = "2024"
-license = "FSL-1.1-ALv2"
-publish = false
-description = "Numbers that come out the same on every machine and in every build: FNV-1a over bytes, the lowbias32 integer hash, and decimal rounding for numbers written out"
-
-[dependencies]

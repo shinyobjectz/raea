@@ -21,7 +21,7 @@
 //! they can't read is refused with the verb or edit that does it. No ffmpeg binary is involved.
 
 use std::collections::BTreeMap;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 

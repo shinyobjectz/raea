@@ -4,7 +4,7 @@
 use super::*;
 
 pub fn rand01(a: u32, b: u32) -> f32 {
-    (raea_core_num::hash_u32(a.wrapping_mul(0x9e37_79b9) ^ raea_core_num::hash_u32(b)) & 0xff_ffff) as f32 / 16_777_216.0
+    (raea_core_ease::num::hash_u32(a.wrapping_mul(0x9e37_79b9) ^ raea_core_ease::num::hash_u32(b)) & 0xff_ffff) as f32 / 16_777_216.0
 }
 
 /// smooth value noise in 0..1 on an integer lattice, seeded

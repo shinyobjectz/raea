@@ -2,7 +2,7 @@
 //! pipelines.
 
 use super::*;
-use raea_core_num::fnv1a;
+use raea_core_ease::num::fnv1a;
 
 /// Bevy's two prepass shaders patched once each has loaded (dof.rs's swap where Bevy loads them can't be used: Bevy
 /// loads pbr_prepass.wesl as a library as its plugin builds, before raea-render's install runs). The shader assets are

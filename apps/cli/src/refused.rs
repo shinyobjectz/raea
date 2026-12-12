@@ -24,7 +24,7 @@ fn kept(file: &Path) -> Option<PathBuf> {
         Ok(d) => PathBuf::from(d),
         Err(_) => raea_io_home::caches()?.join("refused"),
     };
-    let h = raea_core_num::fnv1a(file.to_string_lossy().as_bytes());
+    let h = raea_core_ease::num::fnv1a(file.to_string_lossy().as_bytes());
     Some(dir.join(format!("{h:016x}.json")))
 }
 

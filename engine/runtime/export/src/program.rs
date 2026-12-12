@@ -1,7 +1,7 @@
 //! The frames as one raea-render program, and the sound lint over it.
 
 use super::*;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 /// The frames as raea-render's IR: pages as image rows, sound as audio rows, 3D as camera, light and mesh rows (docs:
 /// TypeScript-only editing, phase 5: raea-render's IR is the contract; rrl the language, which this once went through, is

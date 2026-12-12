@@ -22,7 +22,7 @@ pub fn export_cache(tsx: &Path, js: &Path, out: &Path, args: &[String]) -> Optio
         Err(_) => raea_io_home::caches()?.join("exports"),
     };
     let bundle = std::fs::read(js).ok()?;
-    let mut key = raea_core_num::Fnv::default();
+    let mut key = raea_core_ease::num::Fnv::default();
     let mut eat = |b: &[u8]| {
         key.write(b);
         key.write(&[0xff]);
@@ -140,7 +140,7 @@ pub fn bundle_cache(tsx: &Path, o: &CompOpts) -> Option<PathBuf> {
         Ok(v) => PathBuf::from(v),
         Err(_) => raea_io_home::caches()?.join("bundles"),
     };
-    let mut key = raea_core_num::Fnv::default();
+    let mut key = raea_core_ease::num::Fnv::default();
     let mut eat = |b: &[u8]| key.write(b);
     fn stat(p: &Path) -> Option<(u64, u128)> {
         let m = std::fs::metadata(p).ok()?;

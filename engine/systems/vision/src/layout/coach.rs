@@ -3,7 +3,7 @@
 //! what Post can't fix. The inputs are Vision's face and person mask; the pixels are read where they're asked for.
 
 use serde::{Deserialize, Serialize};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 use super::layout::{Boxed, Rect};
 

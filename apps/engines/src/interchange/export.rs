@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 use raea_core_scene::{Item, hex, light_power, n, num, tracks_of, vec3};
 use serde_json::{Value, json};
 

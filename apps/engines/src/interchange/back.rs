@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 /// A placement's numbers (x y z, qx qy qz qw, sx sy sz), or None.
 fn nums(a: &Value) -> Option<Vec<f64>> {

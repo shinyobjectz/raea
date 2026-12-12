@@ -4,7 +4,7 @@
 //! their own renders as one composition, and a frame is the same whichever others the render holds.
 
 use super::*;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 /// The camera row's post-processing (`sets`). A frame with no 3D parts holds the set of the 3D frame before it (the
 /// first 3D frame's, before any), so a title card doesn't take the effects off the camera and put them back.

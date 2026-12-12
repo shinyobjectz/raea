@@ -17,7 +17,7 @@
 //! sampled picture), which is outside the picture.
 
 use super::layout::Rect;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 use serde_json::{Value, json};
 
 /// The WCAG AA minimum for `size` px text of `weight` in a composition whose short side is `short` px.

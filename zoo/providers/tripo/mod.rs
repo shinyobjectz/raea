@@ -151,7 +151,7 @@ pub fn defaults(model: &str, inputs: &Map<String, J>, media: &[String], seed: u6
 fn seed_of(inputs: &Map<String, J>, media: &[String]) -> u64 {
     let prompt = inputs.get("prompt").and_then(|p| p.as_str()).unwrap_or("");
     let names = media.iter().flat_map(|m| Path::new(m).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default().into_bytes());
-    raea_core_num::fnv1a(&prompt.bytes().chain(names).collect::<Vec<u8>>()) % 0x7fff_ffff
+    raea_core_ease::num::fnv1a(&prompt.bytes().chain(names).collect::<Vec<u8>>()) % 0x7fff_ffff
 }
 
 fn last_json(stdout: &[u8]) -> Option<J> {

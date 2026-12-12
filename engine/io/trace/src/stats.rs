@@ -11,7 +11,7 @@
 //! channel chosen bare carries "1".
 
 use serde_json::{json, Value};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Mutex, RwLock};

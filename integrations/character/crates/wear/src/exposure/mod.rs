@@ -172,7 +172,7 @@ fn smooth(x: f32) -> f32 {
 fn sample(i: u32, j: u32) -> (f32, f32) {
     const A1: f32 = 0.754_877_7;
     const A2: f32 = 0.569_840_3;
-    let h = raea_core_num::hash_u32(i.wrapping_add(0x9e37_79b9));
+    let h = raea_core_ease::num::hash_u32(i.wrapping_add(0x9e37_79b9));
     let (o1, o2) = ((h & 0xffff) as f32 / 65536.0, (h >> 16) as f32 / 65536.0);
     ((o1 + A1 * j as f32).fract(), (o2 + A2 * j as f32).fract())
 }

@@ -46,7 +46,7 @@ pub fn fingerprint(src: &Path) -> Option<String> {
     }
     const MIB: u64 = 1 << 20;
     let mut f = File::open(src).ok()?;
-    let mut h = raea_core_num::Fnv::default();
+    let mut h = raea_core_ease::num::Fnv::default();
     let mut eat = |b: &[u8]| h.write(b);
     eat(&meta.len().to_le_bytes());
     let mut buf = vec![0u8; MIB.min(meta.len()) as usize];

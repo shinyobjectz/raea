@@ -11,7 +11,7 @@ use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 pub const FPS: f64 = 50.0;
 const SR: u32 = 22_050;

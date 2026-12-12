@@ -190,13 +190,13 @@ fn params(v: &BTreeMap<String, V>) -> [f32; 8] {
 
 /// 0..1 from a few integers
 fn rnd(a: u32, b: u32, c: u32) -> f32 {
-    (raea_core_num::hash_u32(a ^ raea_core_num::hash_u32(b.wrapping_add(0x9e37_79b9) ^ raea_core_num::hash_u32(c.wrapping_mul(0x85eb_ca6b)))) >> 8) as f32 / (1u32 << 24) as f32
+    (raea_core_ease::num::hash_u32(a ^ raea_core_ease::num::hash_u32(b.wrapping_add(0x9e37_79b9) ^ raea_core_ease::num::hash_u32(c.wrapping_mul(0x85eb_ca6b)))) >> 8) as f32 / (1u32 << 24) as f32
 }
 
 /// A position's identity, so corners that were one vertex before unwelding move as one
 fn pkey(p: Vec3) -> u32 {
     let q = (p * 1e4).round();
-    raea_core_num::hash_u32(q.x as i32 as u32 ^ raea_core_num::hash_u32(q.y as i32 as u32 ^ raea_core_num::hash_u32(q.z as i32 as u32)))
+    raea_core_ease::num::hash_u32(q.x as i32 as u32 ^ raea_core_ease::num::hash_u32(q.y as i32 as u32 ^ raea_core_ease::num::hash_u32(q.z as i32 as u32)))
 }
 
 fn unit3(a: u32, b: u32) -> Vec3 {
@@ -221,7 +221,7 @@ fn deform(g: &Glitched, part: &GlitchPart, p: &[f32; 8], all: &[Vec3]) -> (Vec<[
             let k = pkey(*q);
             let u = rnd(k, seed, 7);
             if u < scramble {
-                let j = (raea_core_num::hash_u32(k ^ raea_core_num::hash_u32(seed.wrapping_add(31))) as usize) % all.len();
+                let j = (raea_core_ease::num::hash_u32(k ^ raea_core_ease::num::hash_u32(seed.wrapping_add(31))) as usize) % all.len();
                 let w = ((scramble - u) / 0.12).min(1.0);
                 *q = q.lerp(all[j], w);
             }

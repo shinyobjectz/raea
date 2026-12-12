@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 /// MediaPipe's 52 expression scores, in the model's order.
 pub const BLENDSHAPES: [&str; 52] = [

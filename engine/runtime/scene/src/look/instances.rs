@@ -6,7 +6,7 @@
 //! the shot are keyed (inst_all, inst_k).
 
 use super::*;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 use bevy::math::{EulerRot, Quat};
 use std::fmt::Write;
 

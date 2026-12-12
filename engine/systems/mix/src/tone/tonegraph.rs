@@ -53,7 +53,7 @@ pub fn build(cx: &mut FirewheelContext, voices: NodeID, master: NodeID, json: &s
     let spec: Value = serde_json::from_str(json).map_err(|e| format!("the Tone graph: {e}"))?;
     let nodes = spec.get("nodes").and_then(|v| v.as_array()).cloned().unwrap_or_default();
     let edges: Vec<(u32, u32, u8)> = spec.get("edges").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|e| Some((e.get(0)?.as_u64()? as u32, e.get(1)?.as_u64()? as u32, e.get(2).and_then(|x| x.as_u64()).unwrap_or(0) as u8))).collect()).unwrap_or_default();
-    let mut b = Built { hash: raea_core_num::fnv1a(json.as_bytes()), ..Default::default() };
+    let mut b = Built { hash: raea_core_ease::num::fnv1a(json.as_bytes()), ..Default::default() };
     // solo: any soloed channel mutes every channel that isn't
     let soloing = nodes.iter().any(|n| n.get("options").and_then(|o| o.get("solo")).and_then(|v| v.as_bool()) == Some(true));
     let mut port = 1usize;

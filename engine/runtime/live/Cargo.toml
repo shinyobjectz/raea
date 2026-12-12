@@ -7,7 +7,7 @@ publish = false
 description = "A composition stepped live at the display's rate: its page, 3D and sound each frame, with the person's keys and pointer"
 
 [dependencies]
-raea-core-num = { path = "../../core/num" }
+raea-core-ease = { path = "../../core/ease" }
 dunce = "1"
 raea-runtime-react = { path = "../react", default-features = false }
 raea-runtime-page = { path = "../page" }

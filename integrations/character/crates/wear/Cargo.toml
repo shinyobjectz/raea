@@ -7,7 +7,6 @@ publish = false
 description = "raea/wear's cause maps baked from a glTF's geometry (rain, run-off, shelter, sun, damp, touch, damage: weathering), as a native call (wear.bake) and a verb (raea make wear bake), made once in the composition's asset store"
 
 [dependencies]
-raea-core-num = { path = "../../../../engine/core/num" }
 # the native-call registry
 raea-native = { path = "../../../../engine/runtime/native", default-features = false, features = ["shell"] }
 # the composition's asset store, where a bake is kept

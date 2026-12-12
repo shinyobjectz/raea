@@ -11,7 +11,7 @@ description = "A composition's native calls answered in Rust: Manifold solids, E
 ml = ["dep:raea-zoo", "raea-zoo/ml", "dep:raea-sys-speech"]
 
 [dependencies]
-raea-core-num = { path = "../../core/num" }
+raea-core-ease = { path = "../../core/ease" }
 raea-runtime-plugins = { path = "../plugins" }
 # raea/wear's bake as the native call wear.bake, registered with these (integrations/character/specs/wear.feature WR4)
 raea-runtime-wear = { path = "../../../integrations/character/crates/wear" }

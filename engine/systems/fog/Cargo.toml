@@ -7,7 +7,7 @@ publish = false
 description = "Participating media: froxel fog (one medium in a grid along the view), glass seen through it, flames drawn as volumes, volumetric fog marched at a fraction of the frame and upsampled by depth, and simulated volumes (<Smoke>, <Cloud>, <Contrail>), each a function of the frame"
 
 [dependencies]
-raea-core-num = { path = "../../core/num" }
+raea-core-ease = { path = "../../core/ease" }
 raea-sys-frame = { path = "../frame" }
 # whether the path tracer walks the fog volumes (<Pathtracer media>)
 raea-sys-rt = { path = "../rt" }

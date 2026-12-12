@@ -8,7 +8,7 @@ use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 const SR: usize = 16_000;
 const WIN: usize = 512;

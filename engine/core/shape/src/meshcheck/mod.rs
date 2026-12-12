@@ -14,7 +14,7 @@ pub use topo::find;
 
 pub use glb::Glb;
 use serde_json::{Value, json};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 /// What the person says the model should be.
 #[derive(Default, Clone, Debug)]

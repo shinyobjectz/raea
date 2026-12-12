@@ -4,7 +4,7 @@
 //! Vision (which camera, the room vector) run elsewhere; this is the arithmetic over what they gave.
 
 use serde::{Deserialize, Serialize};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 /// One window of four frames: each frame's rotation (3 x 3 row-major), camera centre and fx; frame 0's separation.
 #[derive(Clone, Debug, Deserialize)]

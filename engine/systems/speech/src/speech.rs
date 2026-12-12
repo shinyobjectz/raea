@@ -52,7 +52,7 @@ pub struct Spec {
 impl Spec {
     /// The line's name: FNV-1a over everything that changes its samples.
     pub fn key(&self) -> String {
-        let mut h = raea_core_num::Fnv::default();
+        let mut h = raea_core_ease::num::Fnv::default();
         for part in [VERSION, &self.text, &self.voice, &self.seed.to_string(), &format!("{:.4}", self.temperature)] {
             h.write(part.as_bytes());
             h.write(&[0]);
@@ -449,7 +449,7 @@ fn read_cache(key: &str) -> Option<(Vec<f32>, Vec<(String, usize, usize)>)> {
 
 #[cfg(test)]
 mod tests {
-    // a line's name is its file in the speech cache: the name the hand-folded FNV-1a gave before it was raea_core_num's
+    // a line's name is its file in the speech cache: the name the hand-folded FNV-1a gave before it was raea_core_ease::num's
     #[test]
     fn line_names_hold() {
         let spec = super::Spec { text: "Hello there.".into(), voice: "alba".into(), seed: 7, temperature: 0.7 };

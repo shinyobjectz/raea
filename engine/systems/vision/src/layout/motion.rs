@@ -145,7 +145,7 @@ pub const BITS: usize = 4096;
 pub type Hv = [u64; BITS / 64];
 
 fn seeded(name: &str) -> Hv {
-    let mut s = raea_core_num::fnv1a(name.as_bytes());
+    let mut s = raea_core_ease::num::fnv1a(name.as_bytes());
     let mut v = [0u64; BITS / 64];
     for w in v.iter_mut() {
         // splitmix64

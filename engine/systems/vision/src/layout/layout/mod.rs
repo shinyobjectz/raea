@@ -5,7 +5,7 @@
 //! `max(by:)` keeps the first maximum).
 
 use serde::{Deserialize, Serialize};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 mod read;
 

@@ -11,7 +11,7 @@
 use super::layout::Rect;
 use super::legible::luminance;
 use serde_json::{json, Value};
-use raea_core_num::round_to;
+use raea_core_ease::num::round_to;
 
 /// One sampled frame's subject.
 #[derive(Clone, Debug, Default)]

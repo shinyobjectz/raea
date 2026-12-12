@@ -11,7 +11,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::rc::Rc;
 
 use serde_json::{Value, json};
-use raea_core_num::fnv1a;
+use raea_core_ease::num::fnv1a;
 
 use crate::js::App;
 use crate::script::Step;

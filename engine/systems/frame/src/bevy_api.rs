@@ -3,7 +3,7 @@
 
 use bevy::render::render_resource::TextureView;
 use bevy::render::view::ViewDepthStencilTexture;
-use raea_core_num::fnv1a;
+use raea_core_ease::num::fnv1a;
 
 /// The view's depth as a shader binding: its depth-only view (Bevy 0.20 split a depth texture's views by aspect; the
 /// main pass's depth is Depth32Float, depth only, so there's always one).

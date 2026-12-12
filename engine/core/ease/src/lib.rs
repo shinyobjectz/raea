@@ -1,11 +1,13 @@
 //! How a value moves between two keys, as a pure function of time (forked from Animato 1.7.1, MIT OR Apache-2.0,
 //! Aarambh Dev Hub; see NOTICE, and rebuilt to be frame-pure): `easing`'s curves (with text names, `reverse()` and
 //! stretched springs), `spring`'s damped oscillator in closed form, `color`'s CSS colours blended in Oklab, and
-//! `interpolate`, what a keyframed value has to do.
+//! `interpolate`, what a keyframed value has to do; and `num`, numbers that come out the same on every machine and in
+//! every build (FNV-1a, the lowbias32 hash, decimal rounding for numbers written out).
 
 pub mod color;
 pub mod easing;
 pub mod interpolate;
+pub mod num;
 pub mod spring;
 
 /// The logistic curve, 1 / (1 + e^-z): a score in log-odds as a chance (a judge's), or a stored logit as an opacity.

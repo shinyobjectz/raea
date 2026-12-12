@@ -13,7 +13,7 @@ import bevy_pbr::render::{
 };
 import bevy_pbr::prepass::io as prepass_io;
 import bevy_render::bindless::{bindless_samplers_filtering, bindless_textures_2d};
-import raea_sys_look::paint_world::{world_at, world_shows};
+import raea_sys_post::look::paint_world::{world_at, world_shows};
 
 @if(BINDLESS)
 import bevy_pbr::render::pbr_bindings::material_indices;

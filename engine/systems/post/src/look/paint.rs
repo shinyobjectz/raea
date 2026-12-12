@@ -124,19 +124,19 @@ pub struct PaintParams {
 
 impl MaterialExtension for Paint {
     fn fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_look/paint.wesl".into()
+        "embedded://raea_sys_post/look/paint.wesl".into()
     }
     // the wind bends cut-out foliage in the vertex stage, in the main pass and the prepass alike (depth, normals and
     // shadow maps), so outlines and cast shadows move with it
     fn vertex_shader() -> ShaderRef {
-        "embedded://raea_sys_look/paint_vertex.wesl".into()
+        "embedded://raea_sys_post/look/paint_vertex.wesl".into()
     }
     fn prepass_vertex_shader() -> ShaderRef {
-        "embedded://raea_sys_look/paint_vertex.wesl".into()
+        "embedded://raea_sys_post/look/paint_vertex.wesl".into()
     }
     // the worlds' cut in the prepass too (Bevy's own prepass fragment otherwise)
     fn prepass_fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_look/paint_prepass.wesl".into()
+        "embedded://raea_sys_post/look/paint_prepass.wesl".into()
     }
 }
 

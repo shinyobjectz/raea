@@ -14716,7 +14716,6 @@ dependencies = [
  "raea-sys-fog",
  "raea-sys-frame",
  "raea-sys-grid",
- "raea-sys-look",
  "raea-sys-material",
  "raea-sys-page",
  "raea-sys-post",
@@ -14749,7 +14748,6 @@ dependencies = [
  "raea-sys-gi",
  "raea-sys-grid",
  "raea-sys-lod",
- "raea-sys-look",
  "raea-sys-material",
  "raea-sys-parity",
  "raea-sys-post",
@@ -15073,7 +15071,6 @@ dependencies = [
  "raea-sys-fog-half",
  "raea-sys-frame",
  "raea-sys-framepass",
- "raea-sys-look",
  "raea-sys-material",
  "raea-sys-post",
  "raea-sys-shader",
@@ -15499,19 +15496,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-look"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-sys-compose",
- "raea-sys-fog",
- "raea-sys-frame",
- "raea-sys-post",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-material"
 version = "0.1.0"
 dependencies = [
@@ -15614,7 +15598,9 @@ dependencies = [
  "bevy",
  "raea-core-program",
  "raea-sys-compose",
+ "raea-sys-fog",
  "raea-sys-frame",
+ "serde_json",
 ]
 
 [[package]]

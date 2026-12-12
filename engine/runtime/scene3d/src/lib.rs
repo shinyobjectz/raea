@@ -40,7 +40,7 @@ use raea_sys_material::{decal, surface};
 use raea_sys_toon as toon;
 use raea_sys_fog::{froxel, froxel_glass};
 use raea_sys_post::lens;
-use raea_sys_look::paint;
+use raea_sys_post::look::paint;
 use raea_runtime_plugins as plugins;
 use bevy::animation::{AnimationPlayer, graph::{AnimationGraph, AnimationGraphHandle, AnimationNodeIndex}};
 use bevy::gltf::Gltf;

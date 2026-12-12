@@ -24,6 +24,7 @@ pub mod outline;
 pub mod steady;
 // the realistic raster preset (renderer plan R1: RAEA_LIGHT=raster-real)
 pub mod realistic;
+pub mod look;
 
 /// A live scene's camera made before its first 3D part (MSAA off, as a 2D scene's is) multisamples once a frame brings
 /// one, as a render's camera does from its load, which sees every frame's rows (#38: kept-mount's cube mounts at frame

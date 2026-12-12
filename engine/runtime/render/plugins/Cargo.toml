@@ -16,7 +16,6 @@ raea-sys-fog = { path = "../../../systems/fog" }
 raea-sys-fog-half = { path = "../../../systems/fog-half" }
 raea-sys-frame = { path = "../../../systems/frame" }
 raea-sys-grid = { path = "../../../systems/grid" }
-raea-sys-look = { path = "../../../systems/look" }
 raea-sys-material = { path = "../../../systems/material" }
 raea-sys-post = { path = "../../../systems/post" }
 raea-sys-screen = { path = "../../../systems/screen" }

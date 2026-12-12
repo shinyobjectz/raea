@@ -17,7 +17,6 @@ raea-sys-shader = { path = "../../systems/shader" }
 raea-sys-fog = { path = "../../systems/fog" }
 raea-sys-fog-half = { path = "../../systems/fog-half" }
 raea-sys-post = { path = "../../systems/post" }
-raea-sys-look = { path = "../../systems/look" }
 raea-runtime-plugins = { path = "../plugins" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "jpeg", "tonemapping_luts", "ktx2", "zstd_rust", "smaa_luts", "area_light_luts", "bevy_gilrs"] }

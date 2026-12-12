@@ -85,10 +85,10 @@ struct LookParams {
 
 impl Material for LookMaterial {
     fn vertex_shader() -> ShaderRef {
-        "embedded://raea_sys_look/look.wesl".into()
+        "embedded://raea_sys_post/look/look.wesl".into()
     }
     fn fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_look/look.wesl".into()
+        "embedded://raea_sys_post/look/look.wesl".into()
     }
     fn alpha_mode(&self) -> AlphaMode {
         // the frame's own cells (modes 3 and 4) cover it; a model's are laid over them

@@ -49,7 +49,7 @@ pub use aov::Aov;
 use raea_sys_frame::*;
 use raea_sys_environment as environment;
 use raea_runtime_scene3d as scene3d;
-use raea_sys_look::look;
+use raea_sys_post::look::look;
 use raea_sys_fog::fire;
 // text in the 3D world, a glyph an entity (raea_runtime_scene3d::text3d)
 use raea_runtime_scene3d::text3d as text3d;

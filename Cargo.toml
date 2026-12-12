@@ -73,7 +73,6 @@ members = [
     "engine/systems/lod",
     "engine/systems/viewbox",
     "engine/systems/environment",
-    "engine/systems/look",
     "engine/systems/compose",
     "engine/systems/material",
     "engine/systems/toon",

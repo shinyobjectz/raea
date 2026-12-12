@@ -621,16 +621,16 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, bevy_trenchbroom::special_textures::LiquidMaterialExt>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialLiquidMaterialExt (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialGlass (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialGrid (raea/plugins/bevy) |
-| `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_look::paint::Paint>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialPaint (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialToonExt (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialPaint (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>` | component | 1 | SurfaceShader (sdk/render/src/3d/materials.tsx) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial>` | component | 1 | Mesh3d (sdk/render/src/bevy3d/core.tsx) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_trenchbroom::special_textures::QuakeSkyMaterial>` | component | 2 | bevy.MeshMaterial3dQuakeSkyMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial>` | component | 2 | bevy.MeshMaterial3dFireMaterial (raea/plugins/bevy) |
-| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_look::look::LookMaterial>` | component | 2 | bevy.MeshMaterial3dLookMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial>` | component | 1 | ShaderMesh (sdk/render/src/3d/bevy.tsx) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial>` | component | 2 | bevy.MeshMaterial3dShadowOnlyMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial>` | component | 2 | bevy.MeshMaterial3dOutlineMaterial (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_post::look::look::LookMaterial>` | component | 2 | bevy.MeshMaterial3dLookMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_screen::CrtMaterial>` | component | 2 | bevy.MeshMaterial3dCrtMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask>` | component | 2 | bevy.MeshMaterial3dSplatMask (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>` | component | 2 | bevy.MeshMaterial3dSplatMaterial (raea/plugins/bevy) |

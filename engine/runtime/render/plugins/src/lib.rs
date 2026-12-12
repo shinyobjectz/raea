@@ -23,7 +23,7 @@ use raea_sys_fog::{fire, froxel, froxel_glass};
 use raea_sys_fog_half as fog_half;
 use raea_sys_frame::bevy_api;
 use raea_sys_grid as grid;
-use raea_sys_look::{look, paint};
+use raea_sys_post::look::{look, paint};
 use raea_sys_material::{decal, shadow_catch, shadow_only};
 use raea_runtime_scene3d::meshseq as meshseq;
 use raea_sys_post::{cut, dof, effect_stack, lens, motion_blur, outline};

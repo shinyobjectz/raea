@@ -9,7 +9,7 @@ use raea_sys_body::rig::{Pose, Posed, Skeleton};
 use raea_sys_body::shape::Thing;
 use serde_json::Value;
 
-use crate::Held;
+use crate::motion::Held;
 
 pub struct Clip {
     pub skel: Skeleton,

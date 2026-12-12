@@ -1,5 +1,5 @@
 //! `raea scene faults EDIT.tsx --composition ID --motion`: the composition's characters held to what a body does
-//! (raea-sys-motionfaults), read from the scene itself, with no clip written out. raea/character's `<Character>` draws
+//! (raea_sys_faults::motion), read from the scene itself, with no clip written out. raea/character's `<Character>` draws
 //! each joint as a marker part named `<name>-<joint>` (its joint.glb) at the joint's place and turn, and every joint's
 //! rest frame is the world's, so a joint's turn from rest against its parent is its parent's world turn undone from its
 //! own: each frame's pose comes back exactly. The skeleton is the body's skeleton.json beside its joint.glb.
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use bevy::math::{Quat, Vec3};
 use raea_core_scene::Item;
 use raea_sys_body::rig::{FINGERS, Pose, Side, Skeleton};
-use raea_sys_motionfaults::{Clip, Fault, Hit, grip, stretches};
+use raea_sys_faults::motion::{Clip, Fault, Hit, grip, stretches};
 use serde_json::Value;
 
 /// A distal bone is tested this far toward its tip (its tip is the skin's end, which rests on what it touches).
@@ -115,7 +115,7 @@ fn hands(skel: &Skeleton, who: &str, frames: &[Vec<Item>], places: &[Vec<Option<
             }
         }
     }
-    // one fault per check and joint while the frames run on, as a clip's are (motionfaults' stretches)
+    // one fault per check and joint while the frames run on, as a clip's are (faults::motion's stretches)
     let mut out = stretches(hits);
     for f in &mut out {
         (f.from, f.to, f.peak) = (numbers[f.from] as usize, numbers[f.to] as usize, numbers[f.peak] as usize);
@@ -152,7 +152,7 @@ pub fn run(dir: &Path, frames: &[(i64, Vec<Item>)], fps: f32) -> Result<(Vec<Fou
             continue;
         };
         let (clip, places) = clip_of(&skel, &who, &items, fps);
-        let mut faults = raea_sys_motionfaults::check(&clip);
+        let mut faults = raea_sys_faults::motion::check(&clip);
         // the clip's frames are the composition's from its first
         for f in &mut faults {
             (f.from, f.to, f.peak) = (numbers[f.from] as usize, numbers[f.to.min(numbers.len() - 1)] as usize, numbers[f.peak] as usize);

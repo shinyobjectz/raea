@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::Fault;
+use crate::motion::Fault;
 
 #[derive(Clone, Debug, Default)]
 pub struct Verdicts {
@@ -38,7 +38,7 @@ impl Verdicts {
     }
 
     pub fn load(path: &std::path::Path) -> Verdicts {
-        Self::of_json(&crate::read_json(path).unwrap_or_default())
+        Self::of_json(&crate::motion::read_json(path).unwrap_or_default())
     }
 
     /// A verdict on a finding at its size.

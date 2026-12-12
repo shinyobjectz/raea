@@ -1,12 +1,12 @@
 //! `raea scene faults --clip CLIP.json|FOLDER [--clip ...]`: a character's motion held to what a body does, frame by frame
-//! (raea-sys-motionfaults): knees that buckle while the foot stands, feet that skate, joints past their range, fingers
+//! (raea_sys_faults::motion): knees that buckle while the foot stands, feet that skate, joints past their range, fingers
 //! twisted or bent back, jolts, and fingers through what the hand holds. A clip is the skeleton's `joints` (and its
 //! `surface`, for the palm), `fps`, and `frames` of `{ root, turns }` (with `thing` for what the hand holds).
 //!
 //! It learns: `--fine KEY` and `--real KEY` on a clip's finding (each line ends with its key: check and joint role)
-//! move that key's line for every run after (raea-sys-motionfaults' verdicts, kept beside the scene judge's model).
+//! move that key's line for every run after (raea_sys_faults::motion's verdicts, kept beside the scene judge's model).
 
-use raea_sys_motionfaults::critic;
+use raea_sys_faults::motion::critic;
 use serde_json::{Value, json};
 
 pub fn cli(args: &[String]) -> Result<String, String> {
@@ -29,19 +29,19 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let as_json = args.iter().any(|a| a == "--json");
     let (mut text, mut out, mut faults) = (String::new(), Vec::new(), 0);
     let store = verdicts_path();
-    let mut verdicts = raea_sys_motionfaults::verdicts::Verdicts::load(&store);
+    let mut verdicts = raea_sys_faults::motion::verdicts::Verdicts::load(&store);
     let (cpath, epath) = critic::paths(&store);
     let judge = critic::Critic::load(&cpath);
     let mut examples = Vec::new();
     let (mut given, mut held) = (0usize, 0usize);
     for file in &files {
         let v: Value = serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?).map_err(|e| format!("{file}: {e}"))?;
-        let clip = raea_sys_motionfaults::clip_of(&v).map_err(|e| format!("{file}: {e}"))?;
-        let mut found = raea_sys_motionfaults::check(&clip);
+        let clip = raea_sys_faults::motion::clip_of(&v).map_err(|e| format!("{file}: {e}"))?;
+        let mut found = raea_sys_faults::motion::check(&clip);
         // verdicts given now, on this clip's findings by key, then every verdict's lines applied
         for (flag, real) in [("--real", true), ("--fine", false)] {
             for k in args.windows(2).filter(|w| w[0] == flag).map(|w| &w[1]) {
-                let hit: Vec<_> = found.iter().filter(|f| raea_sys_motionfaults::verdicts::key(f) == *k).collect();
+                let hit: Vec<_> = found.iter().filter(|f| raea_sys_faults::motion::verdicts::key(f) == *k).collect();
                 if hit.is_empty() {
                     return Err(format!("{file}: no finding has the key {k} (each line ends with its key)"));
                 }
@@ -63,7 +63,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
         let name = std::path::Path::new(file).file_stem().map_or(file.to_string(), |s| s.to_string_lossy().into());
         text += &format!("{name}: {} frames, {} fault{}\n", clip.poses.len(), found.len(), if found.len() == 1 { "" } else { "s" });
         for f in &found {
-            text += &format!("  {:<8} {}  key: {}\n", f.check, f.says, raea_sys_motionfaults::verdicts::key(f));
+            text += &format!("  {:<8} {}  key: {}\n", f.check, f.says, raea_sys_faults::motion::verdicts::key(f));
         }
         out.push(json!({"clip": file, "frames": clip.poses.len(), "faults": found.iter().map(|f| f.to_json()).collect::<Vec<_>>()}));
     }
@@ -91,23 +91,23 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     Ok(text)
 }
 
-/// Faults of each kind planted in every clip (raea-sys-motionfaults' plant), and how many `check` finds: one that is
+/// Faults of each kind planted in every clip (raea_sys_faults::motion's plant), and how many `check` finds: one that is
 /// new against the clip's own faults, of its kind, on its joint (any joint for a grip), over its frame.
 fn seed(files: &[String], n: usize) -> Result<String, String> {
-    use raea_sys_motionfaults::plant::{KINDS, Rng, plant};
+    use raea_sys_faults::motion::plant::{KINDS, Rng, plant};
     use std::collections::BTreeMap;
     let mut tally: BTreeMap<&str, (usize, usize, Vec<f32>, Vec<f32>)> = BTreeMap::new();
     let mut text = String::new();
     for (k, file) in files.iter().enumerate() {
         let v: Value = serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?).map_err(|e| format!("{file}: {e}"))?;
-        let clip = raea_sys_motionfaults::clip_of(&v).map_err(|e| format!("{file}: {e}"))?;
-        let own = raea_sys_motionfaults::check(&clip);
+        let clip = raea_sys_faults::motion::clip_of(&v).map_err(|e| format!("{file}: {e}"))?;
+        let own = raea_sys_faults::motion::check(&clip);
         let mut rng = Rng(0x9e37_79b9_7f4a_7c15 ^ (k as u64 + 1) * 0x1000_0001);
         for kind in KINDS {
             for _ in 0..n {
                 let Some((moved, p)) = plant(&clip, kind, &mut rng) else { continue };
-                let near = |f: &raea_sys_motionfaults::Fault| f.check == p.check && (p.check == "through" || p.check == "skate" || f.joint == p.joint) && f.from <= p.frame + 2 && p.frame <= f.to + 2;
-                let found = raea_sys_motionfaults::check(&moved);
+                let near = |f: &raea_sys_faults::motion::Fault| f.check == p.check && (p.check == "through" || p.check == "skate" || f.joint == p.joint) && f.from <= p.frame + 2 && p.frame <= f.to + 2;
+                let found = raea_sys_faults::motion::check(&moved);
                 let caught = found.iter().any(|f| near(f) && !own.iter().any(|o| o.check == f.check && o.joint == f.joint && o.from <= f.to && f.from <= o.to));
                 let t = tally.entry(p.check).or_default();
                 t.0 += 1;
@@ -124,7 +124,7 @@ fn seed(files: &[String], n: usize) -> Result<String, String> {
     }
     let mut out = format!("planted in {} clips:\n", files.len());
     for (kind, (planted, caught, got, missed)) in &tally {
-        out += &format!("  {kind:<8} {caught}/{planted} caught{}{}\n", if got.is_empty() { String::new() } else { format!(", smallest caught {:.3}", raea_sys_motionfaults::bounds(got).0) }, if missed.is_empty() { String::new() } else { format!(", smallest missed {:.3}", raea_sys_motionfaults::bounds(missed).0) });
+        out += &format!("  {kind:<8} {caught}/{planted} caught{}{}\n", if got.is_empty() { String::new() } else { format!(", smallest caught {:.3}", raea_sys_faults::motion::bounds(got).0) }, if missed.is_empty() { String::new() } else { format!(", smallest missed {:.3}", raea_sys_faults::motion::bounds(missed).0) });
     }
     Ok(out + text.as_str())
 }
@@ -133,12 +133,12 @@ fn seed(files: &[String], n: usize) -> Result<String, String> {
 /// `raea scene faults EDIT.tsx --composition ID --motion`: the composition's characters (chars.rs) held to the motion
 /// checks, verdicts given (`--real`/`--fine KEY`) and applied as `--clip`'s are. And what a change shows: each run's
 /// findings are kept (review/motion.last/<shot>.json), and one the last run reported that's gone now, the character
-/// and its frames the same, was fixed, so it's kept as a real verdict at its size (raea-sys-motionfaults `fixed`).
+/// and its frames the same, was fixed, so it's kept as a real verdict at its size (raea_sys_faults::motion `fixed`).
 pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, frames: &[(i64, Vec<raea_core_scene::Item>)], fps: f32, args: &[String]) -> Result<(String, Value, usize), String> {
-    use raea_sys_motionfaults::verdicts::{fixed, key, record};
+    use raea_sys_faults::motion::verdicts::{fixed, key, record};
     let (found, missing) = crate::chars::run(dir, frames, fps)?;
     let store = verdicts_path();
-    let mut verdicts = raea_sys_motionfaults::verdicts::Verdicts::load(&store);
+    let mut verdicts = raea_sys_faults::motion::verdicts::Verdicts::load(&store);
     let (cpath, epath) = critic::paths(&store);
     let judge = critic::Critic::load(&cpath);
     let mut examples = Vec::new();
@@ -159,7 +159,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
         }
         let mut lines = String::new();
         let was = &last["characters"][&c.who];
-        if was["frames"].as_u64() == Some(c.frames as u64) && last["checks"] == raea_sys_motionfaults::CHECKS {
+        if was["frames"].as_u64() == Some(c.frames as u64) && last["checks"] == raea_sys_faults::motion::CHECKS {
             for (k, v, n) in fixed(was["faults"].as_array().map(Vec::as_slice).unwrap_or(&[]), &c.faults) {
                 verdicts.give_at(&k, v, true);
                 let (check, joint) = k.split_once(':').unwrap_or((&k, ""));
@@ -169,7 +169,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
             }
         }
         keep.insert(c.who.clone(), json!({"frames": c.frames, "faults": c.faults.iter().map(record).collect::<Vec<_>>()}));
-        let mut stand: Vec<&raea_sys_motionfaults::Fault> = Vec::new();
+        let mut stand: Vec<&raea_sys_faults::motion::Fault> = Vec::new();
         for f in &c.faults {
             if stands(f, &verdicts, &judge) {
                 stand.push(f);
@@ -191,7 +191,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
     if let Some(dir) = lastp.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    std::fs::write(&lastp, serde_json::to_string_pretty(&json!({"checks": raea_sys_motionfaults::CHECKS, "characters": keep})).unwrap_or_default()).map_err(|e| format!("{}: {e}", lastp.display()))?;
+    std::fs::write(&lastp, serde_json::to_string_pretty(&json!({"checks": raea_sys_faults::motion::CHECKS, "characters": keep})).unwrap_or_default()).map_err(|e| format!("{}: {e}", lastp.display()))?;
     text += &format!("{held} held back by verdicts and the critic ({} labels), {given} verdicts given, {fixes} fixed since the last run (kept as real) in {}", judge.labels, store.display());
     Ok((text, json!({"characters": rows, "faults": total, "held": held, "fixed": fixes}), total))
 }
@@ -200,7 +200,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
 /// within those sizes, in the finding's own units (degrees past the range for a finger or a limit): a pinky's small
 /// bends fine, its big one real.
 /// A fault that stands: marked real, or not marked fine and scored a fault by the judge.
-fn stands(f: &raea_sys_motionfaults::Fault, verdicts: &raea_sys_motionfaults::verdicts::Verdicts, judge: &critic::Critic) -> bool {
+fn stands(f: &raea_sys_faults::motion::Fault, verdicts: &raea_sys_faults::motion::verdicts::Verdicts, judge: &critic::Critic) -> bool {
     verdicts.real_at(f) || (verdicts.stands(f) && judge.score(f) >= critic::SAY)
 }
 

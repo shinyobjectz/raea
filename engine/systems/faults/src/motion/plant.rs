@@ -13,7 +13,7 @@ use raea_sys_body::limits::angles_of;
 use raea_sys_body::rig::{FINGERS, Side, Skeleton, hand_rest};
 use raea_sys_body::shape::{Solid, Thing};
 
-use crate::{Clip, tip};
+use crate::motion::{Clip, tip};
 
 pub const KINDS: [&str; 6] = ["buckle", "skate", "jolt", "limit", "finger", "through"];
 

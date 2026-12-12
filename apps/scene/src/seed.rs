@@ -9,7 +9,7 @@ use bevy::math::{Mat4, Vec3};
 use serde_json::Value;
 
 use raea_core_scene::{Item, label};
-use raea_sys_motionfaults::plant::Rng;
+use raea_sys_faults::motion::plant::Rng;
 use raea_sys_faults::notice::{Cam, FAULT, Model, Scene, camera};
 
 /// Props this big across or smaller are moved.

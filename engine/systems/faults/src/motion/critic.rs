@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::Fault;
+use crate::motion::Fault;
 
 pub const N: usize = 3;
 /// bias, size over the check's scale (at most 5), ln(1 + frames it lasts)
@@ -176,7 +176,7 @@ impl Critic {
     }
 
     pub fn load(path: &std::path::Path) -> Critic {
-        crate::read_json(path).map_or_else(Critic::prior, |v| Critic::of_json(&v))
+        crate::motion::read_json(path).map_or_else(Critic::prior, |v| Critic::of_json(&v))
     }
 }
 

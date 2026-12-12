@@ -21,7 +21,7 @@ use raea_sys_body::arm::twist_about;
 use raea_sys_body::limits::{angles_of, over, violations};
 use raea_sys_body::rig::{Pose, Posed, Side, Skeleton};
 
-use crate::{Fault, Hit};
+use crate::motion::{Fault, Hit};
 
 const SLACK: f32 = 10.0;
 const JOLT: f32 = 25.0;

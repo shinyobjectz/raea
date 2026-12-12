@@ -126,7 +126,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
         part's box, then each side's candidate triangles once), the lint's output the same on the same scene (60 of 60
         findings, old binary against new), and the render's judged check takes 8.5 s, the lint 7.7 of it
 
-    Scenario: NT10. Faults that only show in motion (@done 2026-11-27, raea-sys-motionfaults)
+    Scenario: NT10. Faults that only show in motion (@done 2026-11-27, raea_sys_faults::motion)
       Given a clip: the skeleton's joints, fps, and each frame's root and turns (and what the hand holds, if anything)
       When `raea scene faults --clip CLIP.json|FOLDER` holds every frame to what a body does
       Then it says, each once per stretch of frames with its worst frame and size:
@@ -162,11 +162,11 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
         thumb points straight up past the rung, not round it, the fault 68a505a fixed on the posts, so real; the index
         looks hooked over the rung where the check measures 41 mm, so it stays unconfirmed. Through findings came up only once every part counted (a mesh's place is often
         in its vertices, its transform at the origin)
-      The grip rule is raea-sys-motionfaults grip::open and the distance raea_sys_faults::notice Scene::reach, both tested
+      The grip rule is raea_sys_faults::motion grip::open and the distance raea_sys_faults::notice Scene::reach, both tested
         (the ladder's frame 200 before and after the fix among them)
       And a fix teaches it: each `--motion` run keeps its findings (review/motion.last/<shot>.json), and one the last
         run reported that's gone now, the character and its frames the same, is kept as a real verdict at its size
-        (raea-sys-motionfaults verdicts::fixed, tested). Run before and at 68a505a, the ladder lab's fix kept 29: the
+        (raea_sys_faults::motion verdicts::fixed, tested). Run before and at 68a505a, the ladder lab's fix kept 29: the
         thumb and index left off the posts (43-54 mm), fingers through them, the index knuckle bent 35°; a rerun keeps 0
       And the pinky, looked at close (a scratch copy of take.tsx with its hand camera on pinky_02_r, frames 448 and
         1077): bent back 20-25° it reads relaxed, round the cup, so finger:pinky_02_l/r fine at 15 past the range; frame
@@ -187,7 +187,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
         --fine is what settles it. Asked of the hat's clip with no context it said meant (0.59), with it mistake (0.72):
         the context moves the answer, for better where the geometry is right
 
-    Scenario: NT11. A motion critic of our own (@done 2026-11-27, raea-sys-motionfaults critic.rs)
+    Scenario: NT11. A motion critic of our own (@done 2026-11-27, raea_sys_faults::motion critic.rs)
       Given every motion verdict as an example: a fix that took a finding away (`fixed`), a look at the render
         (`--real`/`--fine`, `--by claude`), never a planted fault (it would learn the rules back)
       When `raea scene faults train` fits it: a logistic model over a finding's size against its check's scale and the
@@ -241,7 +241,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     sit on the bone's own line (a shin's twist joints): the first cut moved a hand's roll onto one finger, which moves
     the others and has no limits to show it, hid 77 of the crowd's wrists, and the fix-to-verdict path then kept every
     finding the change hid (44 shins and feet, 77 wrists) as a real fix. Those rows are removed, and a fix is now only
-    read between runs of the same checks (motionfaults CHECKS, kept in motion.last). Limit findings: takedown 34 ->
+    read between runs of the same checks (faults::motion's CHECKS, kept in motion.last). Limit findings: takedown 34 ->
     14, sneak 21 -> 6, the crowd's 79 unchanged, every hand finding kept; run twice, 0 fixes either time. The crowd's
     wrists 14° past (a 29° twist on 120 px walkers) are fine up to 15 (by claude): the critic's first fine examples
     off the pinky, 107 on 24 keys, 106 right with each key held out; the takedown's 126-138° wrists still stand. What's left can't be judged from these cameras:

@@ -13997,7 +13997,6 @@ dependencies = [
  "raea-sys-body",
  "raea-sys-faults",
  "raea-sys-light-meter",
- "raea-sys-motionfaults",
  "serde_json",
 ]
 
@@ -15340,6 +15339,7 @@ dependencies = [
  "raea-core-shape",
  "raea-io-home",
  "raea-io-trace",
+ "raea-sys-body",
  "serde_json",
 ]
 
@@ -15624,16 +15624,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "mlx-rs",
-]
-
-[[package]]
-name = "raea-sys-motionfaults"
-version = "0.1.0"
-dependencies = [
- "glam 0.33.12",
- "raea-core-ease",
- "raea-sys-body",
- "serde_json",
 ]
 
 [[package]]

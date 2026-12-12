@@ -2,7 +2,7 @@
 title: "raea scene"
 summary: "Find floating, sunk and clipping 3D parts, say what each part rests on, meter a shot's light, hold every frame to the stage checks a render runs, and list each part's planned detail beside how large the frames show it."
 order: 47
-sources: ["apps/scene/src/lib.rs", "apps/scene/src/light.rs", "apps/scene/src/stage.rs", "apps/scene/src/lod.rs", "engine/systems/faults/src/lod_plan/mod.rs", "engine/systems/faults/src/lod_plan/report.rs", "engine/systems/faults/src/lod_plan/plan.rs", "engine/systems/faults/src/stage/mod.rs", "engine/systems/faults/src/stage/clearance.rs", "engine/systems/faults/src/contact/lint.rs", "engine/systems/faults/src/contact/zfight.rs", "apps/scene/src/faults.rs", "apps/scene/src/seed.rs", "engine/systems/faults/src/notice/mod.rs", "apps/scene/src/motion.rs", "engine/systems/motionfaults/src/lib.rs", "engine/systems/faults/src/endchecks/faults.rs", "apps/scene/src/chars.rs"]
+sources: ["apps/scene/src/lib.rs", "apps/scene/src/light.rs", "apps/scene/src/stage.rs", "apps/scene/src/lod.rs", "engine/systems/faults/src/lod_plan/mod.rs", "engine/systems/faults/src/lod_plan/report.rs", "engine/systems/faults/src/lod_plan/plan.rs", "engine/systems/faults/src/stage/mod.rs", "engine/systems/faults/src/stage/clearance.rs", "engine/systems/faults/src/contact/lint.rs", "engine/systems/faults/src/contact/zfight.rs", "apps/scene/src/faults.rs", "apps/scene/src/seed.rs", "engine/systems/faults/src/notice/mod.rs", "apps/scene/src/motion.rs", "engine/systems/faults/src/motion/mod.rs", "engine/systems/faults/src/endchecks/faults.rs", "apps/scene/src/chars.rs"]
 ---
 
 `raea scene` steps a composition's frames and measures its 3D scene without rendering pictures. `lint` reports
@@ -53,7 +53,7 @@ reported that is gone while both its parts remain is kept as fixed, so real. `ra
 the model to every project's verdicts under FOLDER and keeps it in raea's models folder (notice/faults.json), which
 every run after uses. It reports how many verdicts it gets right fitted without each one's finding, and without each one's whole shot (a scene it hasn't seen). Until then it judges by a written prior (engine/systems/faults/src/notice/model.rs). See docs/notice.feature.
 
-`faults --clip` holds a character's motion to what a body does, frame by frame (raea-sys-motionfaults): a knee that
+`faults --clip` holds a character's motion to what a body does, frame by frame (raea_sys_faults::motion): a knee that
 gives and comes back in a snap while its foot stands (a buckle), a standing foot that slides or glides along the
 ground (a skate), a joint past its anatomical range, a finger bent back, sideways or twisted past its range, a joint or
 the root jolting in one frame, and a finger, the thumb or the palm inside what the hand holds. A clip is JSON: the

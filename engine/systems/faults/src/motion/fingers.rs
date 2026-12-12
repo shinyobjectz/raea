@@ -8,7 +8,7 @@ use glam::{Quat, Vec3};
 use raea_sys_body::arm::twist_about;
 use raea_sys_body::rig::{FINGERS, Pose, Side, Skeleton, hand_rest};
 
-use crate::Hit;
+use crate::motion::Hit;
 
 /// flex, side and twist ranges of a finger's knuckle (01), middle (02) and end (03) joints
 const RANGE: [([f32; 2], [f32; 2], [f32; 2]); 3] = [([-30.0, 100.0], [-30.0, 30.0], [-20.0, 20.0]), ([-10.0, 115.0], [-12.0, 12.0], [-15.0, 15.0]), ([-20.0, 95.0], [-12.0, 12.0], [-15.0, 15.0])];

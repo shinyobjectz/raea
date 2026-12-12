@@ -5,7 +5,7 @@
 use glam::Vec3;
 use raea_sys_body::rig::{FINGERS, Posed, Side, Skeleton, hand_rest};
 
-use crate::{Held, Hit, tip};
+use crate::motion::{Held, Hit, tip};
 
 /// A finger's half thickness, and the thumb's, metres.
 const FINGER_R: f32 = 0.008;

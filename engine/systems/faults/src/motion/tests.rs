@@ -2,9 +2,9 @@ use glam::{Quat, Vec3};
 use raea_sys_body::rig::{Pose, Side, Skeleton, hand_rest, mannequin};
 use raea_sys_body::shape::{Solid, Thing};
 
-use crate::{Clip, Fault, check, clip_of};
+use crate::motion::{Clip, Fault, check, clip_of};
 
-fn clip(skel: &Skeleton, poses: Vec<Pose>, held: Option<crate::Held>) -> Clip {
+fn clip(skel: &Skeleton, poses: Vec<Pose>, held: Option<crate::motion::Held>) -> Clip {
     Clip { skel: skel.clone(), fps: 30.0, poses, held }
 }
 
@@ -12,7 +12,7 @@ fn kinds(f: &[Fault]) -> Vec<String> {
     f.iter().map(|f| format!("{}:{}", f.check, f.joint)).collect()
 }
 
-use crate::plant::bend;
+use crate::motion::plant::bend;
 
 /// both legs bent like a squat by `a` degrees, the body moved so the left ball stays where it stands at rest
 fn squat(skel: &Skeleton, a: f32) -> Pose {
@@ -120,7 +120,7 @@ fn a_thumb_through_the_grip_is_said_and_a_grip_beside_it_is_not() {
     let skel = mannequin();
     let thumb = skel.finger("thumb", Side::L).unwrap()[1];
     let w = skel.fk(&skel.rest());
-    let at = w.pos[thumb].lerp(crate::tip(&skel, &w, thumb), 0.5);
+    let at = w.pos[thumb].lerp(crate::motion::tip(&skel, &w, thumb), 0.5);
     let grip = Solid::Cylinder { half: 0.05, r: 0.012 };
     let through = vec![Some(Thing::new(grip, at)); 4];
     let f = check(&clip(&skel, vec![skel.rest(); 4], Some(through)));
@@ -151,7 +151,7 @@ fn a_clip_reads_from_json() {
 
 #[test]
 fn verdicts_move_a_line_for_that_joint_only() {
-    use crate::verdicts::{Verdicts, key};
+    use crate::motion::verdicts::{Verdicts, key};
     let f = |joint: &str, value: f32| Fault { check: "skate", joint: joint.into(), from: 0, to: 9, peak: 4, value, unit: "m", says: String::new() };
     let mut v = Verdicts::default();
     // a crouch's drag of 9 cm called fine: 9 cm again is held back, 15 cm still stands, the other foot unmoved
@@ -169,7 +169,7 @@ fn verdicts_move_a_line_for_that_joint_only() {
 
 #[test]
 fn a_finding_gone_after_a_change_was_fixed() {
-    use crate::verdicts::{fixed, record};
+    use crate::motion::verdicts::{fixed, record};
     let f = |check: &'static str, joint: &str, from: usize, value: f32| Fault { check, joint: joint.into(), from, to: from + 5, peak: from, value, unit: "deg", says: String::new() };
     let last = vec![record(&f("finger", "RightHandThumb3", 200, 40.0)), record(&f("skate", "LeftFoot", 30, 0.09)), record(&f("buckle", "LeftShin", 100, 15.0))];
     // the thumb fixed; the skate still there, moved a few frames; the buckle still there
@@ -182,8 +182,8 @@ fn a_finding_gone_after_a_change_was_fixed() {
 
 #[test]
 fn a_verdict_on_the_finding_outranks_the_critic() {
-    use crate::critic::{Critic, SAY, features};
-    use crate::verdicts::Verdicts;
+    use crate::motion::critic::{Critic, SAY, features};
+    use crate::motion::verdicts::Verdicts;
     let f = |v: f32| Fault { check: "finger", joint: "RightHandPinky3".into(), from: 0, to: 3, peak: 0, value: v, unit: "deg", says: String::new() };
     // the critic taught that the pinky's small bends are fine, and over-learns it onto the big one
     let ex: Vec<_> = (0..12).map(|k| { let (x, t) = features(&f(10.0 + k as f32 * 0.4)); (x, t, 0.0) }).collect();
@@ -209,11 +209,11 @@ fn a_shin_roll_its_foot_takes_back_is_no_limit_and_one_it_doesnt_is() {
     undone.turns[foot] = roll.inverse() * bent.turns[foot];
     let (a, b) = (skel.fk(&bent), skel.fk(&undone));
     assert!(a.pos.iter().zip(&b.pos).all(|(x, y)| x.distance(*y) < 1e-4), "the roll moved a joint");
-    let hits = crate::legs::limits(&skel, &[undone.clone()]);
+    let hits = crate::motion::legs::limits(&skel, &[undone.clone()]);
     assert!(hits.is_empty(), "{:?}", hits.iter().map(|h| h.what.clone()).collect::<Vec<_>>());
     let mut kept = bent.clone();
     kept.turns[calf] = bent.turns[calf] * roll;
-    assert!(!crate::legs::limits(&skel, &[kept]).is_empty());
+    assert!(!crate::motion::legs::limits(&skel, &[kept]).is_empty());
 }
 
 #[test]
@@ -225,6 +225,6 @@ fn a_hands_roll_stays_on_the_hand_and_a_change_of_checks_is_no_fix() {
     let j = &skel.joints[hand];
     let mut p = skel.rest();
     p.turns[hand] = Quat::from_axis_angle((j.tail - j.head).normalize(), 60f32.to_radians());
-    let hits = crate::legs::limits(&skel, &[p]);
+    let hits = crate::motion::legs::limits(&skel, &[p]);
     assert!(hits.iter().any(|h| h.joint == j.name), "{:?}", hits.iter().map(|h| h.what.clone()).collect::<Vec<_>>());
 }

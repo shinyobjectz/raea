@@ -15,7 +15,7 @@ import raea_sys_gi::frame::{surface, view, now, then, soft, p, Probe, Surface, T
 const PI: f32 = 3.14159265;
 /// rays a probe a frame; a workgroup holds four probes
 const RAYS: u32 = 16u;
-const HISTORY: f32 = 24.0;
+const HISTORY: f32 = 96.0;
 
 var<workgroup> light: array<vec3<f32>, 64>;
 var<workgroup> spot: array<vec4<f32>, 4>;

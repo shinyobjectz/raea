@@ -10,6 +10,7 @@ description = "The light on a 3D shot's subject in lux, metered from the scene's
 raea-core-scene = { path = "../../core/scene" }
 # what it finds, as raea's one Finding (docs/direction.feature DR3)
 raea-core-facts = { path = "../../core/facts" }
-bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
+# Bevy 0.20's own math (the glam bevy_math resolves), so a Vec3 here is the engine's Vec3 with no Bevy linked
+glam = "0.33.12"
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png", "hdr"] }

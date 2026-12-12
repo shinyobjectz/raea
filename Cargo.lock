@@ -15432,7 +15432,7 @@ dependencies = [
 name = "raea-sys-light-meter"
 version = "0.1.0"
 dependencies = [
- "bevy",
+ "glam 0.33.12",
  "image",
  "raea-core-facts",
  "raea-core-scene",

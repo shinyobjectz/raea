@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use bevy::math::{Quat, Vec3};
+use glam::{Quat, Vec3};
 use serde_json::{json, Value};
 
 use raea_core_scene::{ENV, EV100, Item, Part, light_power, hex, num, parts_of, ray_tri, rgb, src_path, vec3};

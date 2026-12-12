@@ -123,12 +123,13 @@ pub fn sync(world: &mut World, extra: &[Group]) {
             (groups[i].off)(world, e);
             (groups[i].on)(world, e, &vals);
         }
+        crate::realistic::refill(world, e);
         let now = brought(world, e);
         for i in 0..3 {
             by[i] |= now[i] && !had[i];
         }
         take_off_brought(world, e, &mut by);
-        let single = vals.contains_key("ssao") || vals.contains_key("aa") || world.get::<PrepassRead>(e).is_some();
+        let single = vals.contains_key("ssao") || vals.contains_key("aa") || world.get::<PrepassRead>(e).is_some() || world.get::<crate::realistic::Realistic>(e).is_some();
         let want = if single { Msaa::Off } else { own };
         let deferred = world.get::<bevy::core_pipeline::prepass::DeferredPrepass>(e).is_some();
         if world.get::<Msaa>(e) != Some(&want) && (want == Msaa::Off || !deferred) {

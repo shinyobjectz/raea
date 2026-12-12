@@ -96,8 +96,10 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
         taa && !has(world, |c| c.contains::<TemporalAntiAliasing>()),
         !taa && want("smaa") && !has(world, |c| c.contains::<Smaa>()),
     ];
+    // put on again after another group took some of its parts off: what it put before stays its own
+    let had = world.get::<Realistic>(e).map_or([false; 6], |r| r.added);
     let mut c = world.entity_mut(e);
-    c.insert((Realistic { added }, Msaa::Off));
+    c.insert((Realistic { added: std::array::from_fn(|i| added[i] || had[i]) }, Msaa::Off));
     if added[0] {
         c.insert(ScreenSpaceAmbientOcclusion { quality_level: ScreenSpaceAmbientOcclusionQualityLevel::High, ..default() });
     }
@@ -122,6 +124,14 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
 /// measures (ssao, bloom, smaa) on this camera
 pub fn camera_on(world: &mut World, e: Entity, vals: &std::collections::BTreeMap<String, raea_core_program::ir::V>) {
     if vals.contains_key("realistic") && world.get::<Realistic>(e).is_none() {
+        put(world, e, &PRESET);
+    }
+}
+
+/// The preset's parts put back on a camera that has it, after a frame's change to another group (a shot with its own
+/// AO or anti-aliasing, and the next without) took them off with its own: camera.rs's `sync`
+pub fn refill(world: &mut World, e: Entity) {
+    if world.get::<Realistic>(e).is_some() {
         put(world, e, &PRESET);
     }
 }

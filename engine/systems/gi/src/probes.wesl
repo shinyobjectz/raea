@@ -6,7 +6,7 @@
 // probe that stood where it stands last frame (its place through last frame's view), kept only when that one was on
 // the same surface. `pool` then takes each probe with its neighbours on its own surface (probe space, D6), and the
 // screen pass (screen.wesl) fills the pixels between by depth and normal.
-import raea_sys_rt::cache::{hash, LIFE};
+import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, lamplit, LIFE, NONE};
 import raea_sys_rt::gi::{first_hit, normal_of, irradiance_at, sky_radiance, cosine, records};
 import raea_sys_gi::frame::{surface, view, now, then, soft, p, Probe, Surface, TILE};
 
@@ -16,6 +16,19 @@ const PI: f32 = 3.14159265;
 /// rays a probe a frame; a workgroup holds four probes
 const RAYS: u32 = 16u;
 const HISTORY: f32 = 96.0;
+/// the frames the world cache's light counts for in a probe that has lost its history (R7's cache-assisted start)
+const SEED: f32 = 8.0;
+
+// the indirect light the world cache has learned at a surface (irradiance, lux): its cell's light less the sun and the
+// lamps, which raster draws (as screen.wesl reads it); none where the cell is new or there is none
+fn cached(at: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec4<f32> {
+    let c = find(at + n * 0.02, n, LIFE, seed);
+    if (c == NONE || radiance[c].a < 1.0) {
+        return vec4(0.0);
+    }
+    let sun = p.sun.xyz * max(dot(cells[c].n.xyz, p.sun_dir.xyz), 0.0) * sunlit[c];
+    return vec4(max(radiance[c].rgb - sun - lamplit[c].rgb, vec3(0.0)), 1.0);
+}
 
 var<workgroup> light: array<vec3<f32>, 64>;
 var<workgroup> spot: array<vec4<f32>, 4>;
@@ -95,6 +108,16 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
                     old = was.e.rgb;
                 }
             }
+        }
+    }
+    // a probe with no history starts from what the cache has learned where it stands, as SEED frames of it, so a
+    // disoccluded surface (or the first frame) shows the cache's settled light, not 16 rays' worth, and settles sooner
+    if (held == 0.0) {
+        var cs = hash(probe * 4513u + 17u);
+        let w = cached(at.xyz, n, &cs);
+        if (w.a > 0.0) {
+            held = SEED;
+            old = w.rgb;
         }
     }
     let k = min(held + 1.0, HISTORY);

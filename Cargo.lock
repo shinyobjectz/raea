@@ -15568,11 +15568,11 @@ dependencies = [
  "image",
  "intel_tex_2",
  "raea-core-program",
+ "raea-core-shape",
  "raea-io-home",
  "raea-io-net",
  "raea-io-trace",
  "raea-sys-frame",
- "raea-sys-mesh",
  "raea-sys-sampler",
  "resvg 0.48.1",
  "serde_json",
@@ -15593,15 +15593,6 @@ name = "raea-sys-memtally"
 version = "0.1.0"
 dependencies = [
  "bevy",
-]
-
-[[package]]
-name = "raea-sys-mesh"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-shape",
- "serde_json",
 ]
 
 [[package]]
@@ -15794,7 +15785,7 @@ dependencies = [
  "bevy",
  "raea-core-program",
  "raea-sys-frame",
- "raea-sys-mesh",
+ "raea-sys-material",
  "raea-sys-sampler",
  "raea-sys-shader",
  "serde_json",

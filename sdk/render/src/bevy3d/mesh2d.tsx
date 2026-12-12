@@ -98,7 +98,7 @@ function shapeOf(el: { type: unknown; props: unknown }): ShapeOf {
 
 /** The primitive's shape, size in px and sides. */
 function primitiveOf(el: { type: unknown; props: unknown }): ShapeOf {
-  // a shape Shape2D has no name for, or a ring: Bevy's mesher builds it (raea-sys-mesh primitive_mesh)
+  // a shape Shape2D has no name for, or a ring: Bevy's mesher builds it (raea_sys_material::mesh primitive_mesh)
   const { vertex_colors: _, ...fields } = el.props as MeshAttributes & Record<string, unknown>;
   const simple = el.type === Circle || el.type === Rectangle || el.type === Ellipse || el.type === RegularPolygon;
   if (!simple || fields.ring !== undefined || fields.inner !== undefined) return { primitive: { primitive: PRIMITIVES.get(el.type), ...fields } };

@@ -85,7 +85,6 @@ members = [
     "engine/systems/compose",
     "engine/systems/material",
     "engine/systems/toon",
-    "engine/systems/mesh",
     "engine/systems/post",
     "engine/systems/fog",
     "engine/systems/fog-half",

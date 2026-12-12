@@ -15,7 +15,7 @@ pub mod decal;
 pub mod fields;
 pub mod lightmap;
 pub mod maps;
-pub use raea_sys_mesh as mesh;
+pub mod mesh;
 pub mod surface;
 pub mod swapped;
 pub mod shadow_only;

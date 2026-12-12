@@ -379,7 +379,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         | crate              | file                                      | lines | job                                                                                       |
         | raea-app-direction | apps/direction/src/systems.rs             | 300   | raea's checks registered by name with their values; a project's TS checks run beside them |
         | raea-core-facts    | engine/core/facts/src/rule.rs             | 180   | Rule: text, check (a name and values, or a path), level; taste's Check as six of them     |
-        | raea-app-direction | apps/direction/src/check.rs               | 320   | `raea check PROJECT                                                                       | EDIT.tsx`: the rules that apply, the frames each reads, the worlds read once, the report and the record |
+        | raea-app-direction | apps/direction/src/check.rs               | 320   | raea check's world source: the rules that apply, the frames each reads, the worlds read once, what it found |
         | raea-app-direction | apps/direction/src/ts.rs                  | 140   | a project's TS checks bundled with raea/check and run on the worlds in raea's JS host     |
         | raea-core-facts    | engine/core/facts/src/brief/controller.rs | 240   | the controller field type `rule`                                                          |
       # Fixed in the code (DR4): the plan had systems.rs run the project's TS checks too. The command (which rules
@@ -391,14 +391,19 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # Fixed in the code (DR4): the system was `(world, frame)`. A rule carries values (the caption band's 0.8, the
       # rider's part names), and a check reads them from its third argument, so one check file serves rules with
       # different limits. The types are generated to sdk/raea/src/facts.gen.ts; a test fails when they differ.
-      Then `raea check [PROJECT|EDIT.tsx] [--composition ID] [--only ID] [--taste T] [--render OUT | --no-render]
-        [--json]` runs every check that applies: raea's floor, the person's taste, the workspace's and the project's
-        rules
+      Then `raea check EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [--json]`
+        runs every check that applies: the person's taste, the workspace's and the project's rules over the
+        composition's frames, then raea's floor and the render's end checks on its newest render
       # Fixed in the code (DR4): this line had `--stage S`, "the project's notes" and VIDEO.mp4 as a third form. Stages
       # are DR10's and notes DR5's and DR6's: until then there is no stage for --stage to pick and no note to run, so
       # each joins `raea check` in its own scenario (DR6 and DR10 now say so). A video has no composition to read into a
       # world, so `raea check VIDEO.mp4` stays apps/check's floor, and a project's floor runs on its newest video render.
       # --composition picks one of a file's compositions; --render and --no-render are DR2's, as `raea world` has them.
+      # Fixed in the code (the one check, docs/check.feature CK7): `raea check EDIT.tsx` is sdk/goal's run.ts like every
+      # other target. check.rs is its world source (`raea check-source world`, findings `world.ID`, --only taking ID or
+      # world.ID); the floor runs once, as run.ts's floor source on the newest render, and a taste line's loudness or
+      # stillness holds that render at its own value. --taste went with the taste pack, and a PROJECT folder is the
+      # project's goals, so a composition is checked by its file.
       And a check says whether it needs a render (`needs: "render"`); on a project or composition with no render,
         `raea check` runs the checks that need none and lists each that waits, with what it waits for (DR2's Waits)
       And a check is told once what it ranges over (`frames: "all" | "cuts" | "lines" | "once" | [..]`) and is run

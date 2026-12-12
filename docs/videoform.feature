@@ -20,7 +20,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
        consistency, and every videoform is tested leave one out.
     5. What ships runs on the models raea ships, on the person's machine. The domain vocabulary is written by the
        person's own AI. No paid model API is in the product.
-    6. Checks start from the composition: a videoform's rules run in `raea check PROJECT` before any render, and
+    6. Checks start from the composition: a videoform's rules run in `raea check EDIT.tsx` before any render, and
        embeddings only for shots that changed.
 
   Start here (the order of work, and where it touches what exists):
@@ -31,7 +31,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
       raea-sys-videoform (engine/systems/videoform: the maths over kept rows) and raea-io-resolve (engine/io/resolve, VF1b). The
       videoform section's types are engine/core/facts/src/brief's videoform.rs.
     - Three small hooks into what exists: fingerprint.ts's optional `videoform` field (engine/systems/fingerprint taxonomy.rs,
-      VF2), `raea context` printing a project's videoform (apps/cli guide.rs, VF2), and `raea check PROJECT` holding
+      VF2), `raea context` printing a project's videoform (apps/cli guide.rs, VF2), and `raea check EDIT.tsx` holding
       the rules of the fingerprint that judges the piece (apps/direction check.rs, VF8).
     - The bench (VF12) runs after every step, on every set, from the kept files alone; its numbers are the progress.
 
@@ -42,7 +42,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
     And Fingerprint's fingerprint.ts (`about`, `extends`, `applies`, axes, encoder pins), its profiles (FP6e: ranges by
       measure name, critique, leave-one-out), `which` (FP14c) and evidence rows (FP2c)
     And taste lines' checks (raea's six forms, a check by name, a `.ts` check written with raea/check over the world;
-      DR4), run by `raea check PROJECT`
+      DR4), run by `raea check EDIT.tsx`
     And the file limit (at most 500 lines): a videoform's code is its own files, and the fingerprint crates grow only
       by a field and a map
     And the layers: a systems crate depends sideways only on a facility, so reading (which uses footage, columns and
@@ -168,7 +168,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
         | raea-app-direction | apps/direction/src/check.rs       | 15    | tastes(): the rules of the fingerprint `which` names for the project, after the person's, the workspace's and the project's taste |
       Then a rule that holds in most references (a punch-in when a number is said; a close-up of the counters in every
         kitchen) is a line in the section's `rules`, with its strength and its check
-      And `raea check PROJECT` holds a piece to the rules of the fingerprint that judges it (raea-sys-fingerprint
+      And `raea check EDIT.tsx` holds a piece to the rules of the fingerprint that judges it (raea-sys-fingerprint
         `which`), beside the person's, the workspace's and the project's taste
       And the person confirms the strongest rules once, on a contact sheet of shot-kind stills, and each answer is
         evidence in the videoform
@@ -210,7 +210,7 @@ Feature: Videoform: the kind of video a person makes again and again, read once 
         | crate              | file                              | lines | job                                                                    |
         | raea-app-videoform | apps/videoform/src/checks.rs      | 220   | the videoform's checks by name over the world: order, slot lengths, coverage, shot lengths, pauses, caption places and sizes |
         | raea-app-direction | apps/direction/src/check.rs       | 15    | the videoform's checks run with the project's rules                    |
-      Then `raea check PROJECT` runs the videoform's rules with raea's floor and the person's taste, in milliseconds
+      Then `raea check EDIT.tsx` runs the videoform's rules with raea's floor and the person's taste, in milliseconds
       And each finding is routed as raea_app_check::cause routes any: a footage's own fault a note, a carried one said
 
     @needs:VF6,VF10

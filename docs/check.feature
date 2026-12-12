@@ -69,3 +69,5 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     And one fault that two sources measure is one finding: a rendered cut's clipped title is the render's
       (`render.clipped`), not a floor one and a render one
     And `raea floor` runs `raea check-source floor`, for raea cloud's farm until its pinned raea has check-source
+    And `raea check EDIT.tsx|NAME.story.ts` runs the world source (`world.ID`: taste lines, the notes' asks, a project's
+      .ts checks) and then the newest render's file sources; `--only ID` takes a rule's id bare or as `world.ID`

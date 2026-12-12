@@ -37,21 +37,21 @@ case_() {
   local out
   out=$("$raea" check "$file" --only "$id" --json "$@" 2>"out/$file.$id.err")
   local code=$?
-  if [ $code -eq 2 ] || ! jq -e .compositions >/dev/null 2>&1 <<<"$out"; then
+  if [ $code -eq 2 ] || ! jq -e .findings >/dev/null 2>&1 <<<"$out"; then
     echo "FAIL $file --only $id: raea check couldn't check it (exit $code): $(tail -3 "out/$file.$id.err") $(head -c 300 <<<"$out")"
     bad=$((bad + 1))
     return
   fi
   local n waits
-  n=$(jq '[.compositions[].findings[]] | length' <<<"$out")
-  waits=$(jq -r '[.compositions[].waits[] | "\(.rule) waits for \(.for)"] | join("; ")' <<<"$out")
+  n=$(jq '[.findings[]] | length' <<<"$out")
+  waits=$(jq -r '[.waits[] | "\(.check) waits for \(.says)"] | join("; ")' <<<"$out")
   local ok=1
   { [ "$want" = none ] && [ "$n" -ne 0 ]; } && ok=0
   { [ "$want" = some ] && [ "$n" -eq 0 ]; } && ok=0
   [ -n "$waits" ] && ok=0
   [ $ok -eq 1 ] || bad=$((bad + 1))
   printf '%s %s --only %s: %s finding(s)%s\n' "$([ $ok -eq 1 ] && echo "ok  " || echo FAIL)" "$file" "$id" "$n" "${waits:+, $waits}"
-  jq -r '.compositions[].findings[] | "       \(.severity) \(.source) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
+  jq -r '.findings[] | "       \(.severity) \(.source) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
 }
 
 case_ lyric.tsx lyric none
@@ -64,9 +64,9 @@ case_ ad.tsx caption none
 case_ ad-cheat.tsx caption some
 case_ ride.tsx rider none
 case_ ride-cheat.tsx rider some
-# a taste line is a named check of its form, run beside the project's own
-case_ ad.tsx text-above none --taste taste.ts
-case_ ad-cheat.tsx text-above some --taste taste.ts
+# a taste line is a named check of its form (the project's taste.ts, read as every check reads it), run beside its own
+case_ ad.tsx text-above none
+case_ ad-cheat.tsx text-above some
 
 if [ $bad -eq 0 ]; then echo "proof: every case as expected"; else echo "proof: $bad case(s) wrong"; fi
 exit $((bad > 0))

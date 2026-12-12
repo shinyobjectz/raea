@@ -52,7 +52,7 @@ not only what was corrected. Notes still matter. They teach what the numbers can
 | Notes become checks, and climb to project, workspace and taste (DR5-DR8, `raea notes keep`) | the path a correction takes to becoming a rule | a videoform's rules start from evidence, not notes |
 | `raea check`: findings and the record (DR3); who can fix what, carried findings, one decode (raea_app_check::cause, PR #205) | the check every pass runs | a videoform's rules join it as more rules |
 | `NAME.script.ts` (scenes, beats, lines, cut); `brief.ts` (`references`, `look`, `mode`, `deliver`) | a storyboard spec, and a brief that names references | no template made from references; references named, never read |
-| `taste.ts` lines: words, and a check that holds them (one of six forms, a check by name, or a `.ts` check on raea/check's world; DR4) | the person's, the workspace's and the project's standing lines, which `raea check PROJECT` and every agent hold work to | none written from references |
+| `taste.ts` lines: words, and a check that holds them (one of six forms, a check by name, or a `.ts` check on raea/check's world; DR4) | the person's, the workspace's and the project's standing lines, which `raea check EDIT.tsx` and every agent hold work to | none written from references |
 | Footage perception (`engine/systems/vision`: shots, cuts, camera, faces, words on screen, scene labels, performance, facts.json) | what each reference shot is | read for raw footage, not for references |
 | Transcription (Parakeet), beats, stems and voice activity (`raea song`, HTDemucs, Silero VAD), OCR | words, pauses, cuts against beats, music under voice, captions | not gathered into a videoform |
 | Index and libraries (SigLIP over a person's media; turbopuffer in the cloud) | finding footage by meaning; vector storage for teams | — |
@@ -82,7 +82,7 @@ Each part of a videoform flows into the part of raea that already does that job:
 |---|---|---|
 | ranges (pace, pauses, shot lengths, loudness, colour, captions) | its own profile (FP6e) | `raea fingerprint score --profile` critiques a cut against them, and leave-one-out is already built |
 | the taste taught later | its own evidence and heads (FP2, FP14b-d) | a note on a piece it judged teaches it, never the person's general fingerprint unless they move it up |
-| rules (coverage, order, event rules, limits) | the section's `rules`, each in a taste line's shape (words, check, values, level) | `raea check PROJECT` runs them for a piece the videoform judges (`which`), beside the taste |
+| rules (coverage, order, event rules, limits) | the section's `rules`, each in a taste line's shape (words, check, values, level) | `raea check EDIT.tsx` runs them for a piece the videoform judges (`which`), beside the taste |
 | structure (slots, their order and lengths) | a `NAME.script.ts` template, which `videoform.template` names | a project made to the videoform starts from it, and agents plan from it as from any storyboard |
 | references | `brief.ts`'s existing `references` shape, `{ target, note }`, with the source kept by content hash | a reference is named the way a brief already names one |
 
@@ -246,7 +246,7 @@ working as it was. This is the one time a reference is needed again, and it's th
    - shot lengths and pauses (the voice's cut points are in the composition);
    - caption places and sizes.
 
-   These are the videoform's rules, run by `raea check PROJECT` with the taste.
+   These are the videoform's rules, run by `raea check EDIT.tsx` with the taste.
 2. **On the render manifest and measures, in seconds:** loudness, light and colour against the profile (`raea
    fingerprint score --profile`).
 3. **On embeddings, only for shots that changed:** each shot against its slot's shot kind (one SigLIP frame a shot);

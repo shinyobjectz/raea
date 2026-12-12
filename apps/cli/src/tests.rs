@@ -33,7 +33,7 @@ fn help_lists_every_verb() {
     let listed = |v: &str| ["raea ", "raea make ", "raea goal "].iter().any(|r| [format!("{r}{v} "), format!("{r}{v}\n")].iter().any(|l| help.contains(l.as_str()))) || help.contains(&format!("| {v} "));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
-    for usage in [raea_app_direction::check::USAGE, raea_app_direction::USAGE, raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
+    for usage in [raea_app_direction::USAGE, raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
         assert!(help.contains(usage), "{usage}");
     }
 }
@@ -257,4 +257,21 @@ fn the_skill_states_the_core_rules_as_motion_md_does() {
             assert!(core.contains(code), "SKILL.md's {title:?} names `{code}`, which motion.md's core rules don't");
         }
     }
+}
+
+#[test]
+fn a_story_is_checked_by_the_world_source() {
+    // `raea check NAME.story.ts` (run.ts) runs `raea check-source world`: with no check that reads a story, a note
+    let d = std::env::temp_dir().join(format!("raea-world-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let story = d.join("a.story.ts");
+    std::fs::write(&story, "export default {}\n").unwrap();
+    let path = story.display().to_string();
+    let r = world(std::slice::from_ref(&path)).unwrap();
+    assert!(!r.bad, "{:?}", r.lines);
+    assert_eq!((r.report["findings"][0]["source"].as_str(), r.report["files"][0].as_str()), (Some("story"), Some(path.as_str())), "{}", r.report);
+    assert!(r.lines.last().is_some_and(|l| l.starts_with("raea check-source world: ")), "{:?}", r.lines);
+    // an --only no rule has is refused, never an empty pass
+    assert!(world(&[path, "--only".into(), "nope".into()]).err().is_some_and(|e| e.contains("no rule here")));
+    std::fs::remove_dir_all(&d).unwrap();
 }

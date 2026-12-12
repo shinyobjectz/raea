@@ -161,7 +161,8 @@ its client's board.
   says it in words and, when something can hold it, names its check: one of raea's forms or checks by name with its
   values, or a `.ts` check written with `raea/check` (craft/ROUTER.md, step 7). Work to them. Add or change one only
   when the person says so: `rule_add` in the app, or a line in the project's (or workspace's) `taste.ts`.
-  `raea check PROJECT` runs every line that applies, with raea's floor, and says what waits for a render.
+  `raea check EDIT.tsx` runs every line that applies over its frames, then raea's floor on its newest render, and
+  says what waits for a render.
 - A taste line is not a note. A feed item is one piece of work (a render, a still, a question): the person reviews it
   once and a note on it is answered by its next version. If the person would say it again on the next piece, it's a
   taste line; if it's about this piece only, it's a note. When the work needs a decision from the person, ask it in

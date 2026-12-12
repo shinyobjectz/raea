@@ -30,12 +30,14 @@ composition drawn without encoding, so what the footage already holds is a note 
 error. A take or a download under the project's `assets/` or `media/` is a source, not a delivery: its loudness is
 reported as a note, since the mix sets the delivery's level.
 
-## Every rule a project holds
+## Every rule a composition holds
 
-On a project, or a composition's file, `raea check` runs every rule that applies to each
-composition: raea's floor on its newest render, and every line with a check in your taste, the workspace's
-`taste.ts` and the project's own. A rule is such a line: its words, and the check that holds it, one of raea's six
-measured forms, one of raea's checks by name with its values, or a `.ts` check of your own by its path.
+On a composition's file (`raea check edit.tsx`), `raea check` runs every rule that applies to each of its compositions
+over its frames, then the floor and the render's end checks on its newest render, as on any export. The rules are
+every line with a check in your taste, the workspace's `taste.ts` and the project's own, and the notes' asks; their
+findings name the source `world` (`world.caption`), and `--only` takes a rule's id bare or that way. A rule is such a
+line: its words, and the check that holds it, one of raea's six measured forms, one of raea's checks by name with its
+values, or a `.ts` check of your own by its path.
 
 raea's reading check, `text-read`, runs on the newest render too, with nothing asking for it. Each text's reading
 time (0.3 s a word, at least a second) is held to the frames it can be read on (in the frame, at an opacity, size and
@@ -74,8 +76,8 @@ last change is still joined, with a note that what it measured may have moved.
 ## Usage
 
 ```sh
-raea check [PROJECT|EDIT.tsx] [--composition ID] [--only ID] [--render OUT | --no-render] [--json]   (every check that applies to each composition, over its frames: raea's floor on its newest render, the person's, the workspace's and the project's taste.ts (each line's check: one of raea's forms or checks by name, or a project's .ts check); what needs a render and has none waits, and says so)
 raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json, and what it found kept in the project's record; exit 1 on an error. `raea goal check` is its old name)
+raea check EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [--json]   (a composition's own rules over its frames (docs/direction.feature DR4): the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's checks by name or a project's .ts check, then its newest render's file checks; a story's checks with no frames; --only takes a rule's id (world.ID or ID); what needs a render and has none waits, and says so)
 raea check TAKE IN-OUT [IN-OUT...] | raea check TAKE [TAKE...] -o NAME.points.json   (whether a clip of a take from IN to OUT, its seconds, starts and ends between words, judged as a render's sound check judges a cut, before anything is rendered; or every place in each take a clip may start and end)
 ```
 
@@ -91,7 +93,7 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 | `--json` | – | Print the findings as JSON (one Finding each, as the project's record keeps them) instead of lines. |
 | `--manifest` | `render.json` | The manifest `raea render --manifest` wrote for this export: where each element was on each frame, for the text, contrast and safe-area checks. |
 | `--no-render` | – | Join no render: run only the checks that need none, and list the rest as waiting. |
-| `--only` | `ID` | Run one rule's check: a check of raea's by name (`text-above`) or a project check's id (its `check({ id })`). |
+| `--only` | `ID,...` | Run only these rules' checks: a goal's check (`floor`), a check of raea's by name (`text-above`, or `world.text-above`) or a project check's id (its `check({ id })`). |
 | `--render` | `OUT` | Join this render instead of the composition's newest in the project's record. |
 | `-o` | `NAME.points.json` | With takes: write where each take's clips may start and end, as JSON. |
 

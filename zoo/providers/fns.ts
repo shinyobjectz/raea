@@ -8,6 +8,7 @@
 //
 //   import { storyExtract } from "../../../zoo/fns.ts";
 //   const { out, version } = await storyExtract({ script });
+import { createHash } from "node:crypto";
 import { chat } from "./openrouter/openrouter.ts";
 
 type J = Record<string, unknown>;
@@ -21,7 +22,7 @@ export type Fn<I, O> = {
   out?: O;
 };
 export type CallOptions<O> = {
-  /** another model or request fields than the row's (a bench's override; the call still reports the version) */
+  /** another model or request fields than the row's (a bench's override): the call reports `id@hash~override` */
   model?: string; params?: J;
   /** the caller's own check of a well-shaped answer: what it says is wrong is re-asked like a schema error */
   check?: (out: O) => string[];
@@ -115,9 +116,18 @@ export function request<I, O>(fn: Fn<I, O>, input: I, o: { model?: string; param
   return body;
 }
 
+/** The version a call reports: the function's own, or, when the caller put another model or request fields in the
+ * row's place, that version with `~` and a hash of what it sent instead, so a recorded answer never names a request
+ * that wasn't the one sent. */
+export function versionOf<I, O>(fn: Fn<I, O>, o: { model?: string; params?: J } = {}): string {
+  const model = o.model ?? fn.model, params = { ...fn.params, ...o.params };
+  if (model === fn.model && canon(params) === canon(fn.params)) return fn.version;
+  return `${fn.version}~${createHash("sha256").update(canon({ model, params })).digest("hex").slice(0, 8)}`;
+}
+
 /** One call: the answer, held to out.schema.json (and the caller's check), with the version that asked. */
 export async function call<I, O>(fn: Fn<I, O>, input: I, o: CallOptions<O> = {}): Promise<Called<O>> {
-  const body = request(fn, input, o);
+  const body = request(fn, input, o), version = versionOf(fn, o);
   const messages = body.messages as J[];
   const t0 = performance.now(), tries = 1 + (o.reasks ?? 1);
   let usd = 0, tokensIn = 0, tokensOut = 0, raw = "", out: unknown, errors: string[] = [], kind: FnError["kind"] = "parse";
@@ -127,12 +137,12 @@ export async function call<I, O>(fn: Fn<I, O>, input: I, o: CallOptions<O> = {})
     tokensIn += j.usage?.prompt_tokens ?? 0;
     tokensOut += j.usage?.completion_tokens ?? 0;
     raw = j.choices?.[0]?.message?.content ?? "";
-    if (j.choices?.[0]?.finish_reason === "length") throw new FnError("finish", fn.version, [`cut off at max_tokens ${body.max_tokens}`], raw, undefined, usd, n);
+    if (j.choices?.[0]?.finish_reason === "length") throw new FnError("finish", version, [`cut off at max_tokens ${body.max_tokens}`], raw, undefined, usd, n);
     out = lenient(raw);
     [kind, errors] = out === undefined ? ["parse", ["the answer isn't one JSON object"]] : ["schema", schemaErrors(out, fn.outSchema)];
     if (!errors.length && o.check) [kind, errors] = ["check", o.check(out as O)];
-    if (!errors.length) return { out: out as O, version: fn.version, model: body.model as string, raw, usd, tokensIn, tokensOut, tries: n, ms: performance.now() - t0 };
+    if (!errors.length) return { out: out as O, version, model: body.model as string, raw, usd, tokensIn, tokensOut, tries: n, ms: performance.now() - t0 };
     messages.push({ role: "assistant", content: raw }, { role: "user", content: fill(fn.reask, { errors: errors.slice(0, 20).map((e) => `- ${e}`).join("\n") }) });
   }
-  throw new FnError(kind, fn.version, errors, raw, out, usd, tries);
+  throw new FnError(kind, version, errors, raw, out, usd, tries);
 }

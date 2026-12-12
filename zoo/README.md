@@ -28,9 +28,11 @@ hash over everything the function asks with, so any edit is a new version and ev
 The runtimes (`providers/fns.ts`, `providers/fns.rs`) render the request, ask through the zoo's one OpenRouter client
 (OpenRouter's structured output when the row says `schema`, from providers that support it), read the answer leniently,
 hold it to `out.schema.json` and the caller's own check, re-ask once with what's wrong, and otherwise throw with the raw
-text: never a default. `fns/<id>/request.snap.json` is the request each example renders to; the TypeScript and Rust
+text: never a default. A caller that asks another model or other request fields than the row's (a bench's override)
+gets the version with `~` and a hash of what it sent instead, so a recorded answer never names a request it wasn't. `fns/<id>/request.snap.json` is the request each example renders to; the TypeScript and Rust
 tests render the same (`cd zoo && bun test`, `cargo test -p raea-zoo`, both in tools/gate.sh or CI). A function may keep
-its known failures beside it (`failures.jsonl`: row ids and what was wrong).
+its known failures beside it (`failures.jsonl`: row ids, their split and what was wrong); its held-out (`test`) rows are
+for measuring, never for tuning a prompt or choosing its examples.
 
 ```ts
 import { storyExtract } from "../../../zoo/fns.ts";

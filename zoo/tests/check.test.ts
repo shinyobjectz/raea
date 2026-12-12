@@ -1,6 +1,7 @@
 // zoo/check.sh --code catches each kind of model a file outside zoo/ can name (zoo/README.md rule 5): a vendor's host,
 // a vendor's model id (ids.tsv), a Hugging Face id and its cache folder. A copy of zoo/ in a scratch git repo, with one
 // planted file per kind, must fail and name every one; the same repo with only a file that names zoo keys must pass.
+// Each runs check.sh whole (gen.py --check, git grep), which takes longer than bun's 5 s default on a busy disk.
 import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,10 +41,10 @@ test("each kind of model named outside zoo/ fails the check, by file", () => {
   expect(code).toBe(1);
   for (const path of Object.keys(PLANTED)) expect(out).toContain(`${path}:1:`);
   expect(out).not.toContain("tools/keys.ts");
-});
+}, 120_000);
 
 test("a file that names models by zoo key passes", () => {
   const { code, out } = repo(CLEAN);
   expect(out).toContain("nothing outside zoo/ names");
   expect(code).toBe(0);
-});
+}, 120_000);

@@ -8,7 +8,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { storyWrite, storyWriteFn } from "../../../zoo/fns.ts";
+import { storyWrite } from "../../../zoo/fns.ts";
 import { raea } from "../../../zoo/ids.ts";
 import { FnError } from "../../../zoo/providers/fns.ts";
 import { checkStory, fromData, rng } from "../src/index.ts";
@@ -80,20 +80,20 @@ async function one(i: number) {
   const brief = `Write a ${p.mood} ${p.kind}${p.kind.includes("launch") || p.kind.includes("ad") ? ` for ${p.brand} (a made-up company: invent what it makes, in its line)` : ""}. Shape: ${p.shape}. Make it specific and surprising, not generic.${LONG_RUN ? " This is a long telling: tellings.main must have between 20 and 40 beats, one per shot (number them in your head as you go), over 12 to 30 world events. A run of shots can show the same event." : ""}`;
   const rounds: { story: unknown; found: string[] }[] = [];
   const check = (j: unknown) => { const r = judgeIt(j); const found = [...r.errors, ...r.findings]; rounds.push({ story: j, found }); return found; };
-  let j: unknown = null, found: string[] = [];
+  let j: unknown = null, found: string[] = [], version = "";
   try {
     const r = await storyWrite({ brief }, { model: MODEL, params: PARAMS, check, reasks: 2, title: "story-corpus" });
     spent += r.usd;
-    j = r.out;
+    [j, version] = [r.out, r.version];
   } catch (e) {
     if (!(e instanceof FnError)) throw e;
     spent += e.usd;
-    [j, found] = [e.kind === "check" ? e.out : null, e.errors];
+    [j, found, version] = [e.kind === "check" ? e.out : null, e.errors, e.version];
     if (e.kind !== "check") appendFileSync(join(OUT, "unparsed.txt"), `--- ${i} (${e.kind}: ${e.errors.slice(0, 3).join("; ")})\n${e.raw.slice(0, 400)}\n...\n${e.raw.slice(-300)}\n`);
   }
   for (let k = 1; k < rounds.length; k++) appendFileSync(join(OUT, "repairs.jsonl"), JSON.stringify({ i, round: k - 1, before: rounds[k - 1].story, found: rounds[k - 1].found, after: rounds[k].story, fixed: !rounds[k].found.length }) + "\n");
   const ok = !!j && !found.length;
-  appendFileSync(join(OUT, ok ? "stories.jsonl" : "rejects.jsonl"), JSON.stringify({ i, premise: p, repaired: rounds.length > 1, model: MODEL, version: storyWriteFn.version, story: j, found }) + "\n");
+  appendFileSync(join(OUT, ok ? "stories.jsonl" : "rejects.jsonl"), JSON.stringify({ i, premise: p, repaired: rounds.length > 1, model: MODEL, version, story: j, found }) + "\n");
   ok ? kept++ : rejected++;
   if (++done % 10 === 0) console.log(`${done}/${N}: kept ${kept}, rejected ${rejected}, spent $${spent.toFixed(3)}`);
 }

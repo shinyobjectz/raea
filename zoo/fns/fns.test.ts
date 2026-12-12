@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ALL } from "../fns.ts";
-import { canon, fill, type Fn, FnError, lenient, request, schemaErrors } from "../providers/fns.ts";
+import { canon, fill, type Fn, FnError, lenient, request, schemaErrors, versionOf } from "../providers/fns.ts";
 
 const fns = ALL as readonly Fn<Record<string, unknown>, unknown>[];
 
@@ -33,4 +33,13 @@ test("answers are read leniently and held to the schema", () => {
   expect(schemaErrors({}, s)).toEqual(["$: needs a"]);
   expect(fill("x {{a}} {{b}} {{ c }}", { a: "t", b: { z: 1, y: [true] } })).toBe('x t {"y":[true],"z":1} {{ c }}');
   expect(() => fill("{{gone}}", {})).toThrow();
+});
+
+test("a call on another model or other request fields than the row's reports a version that says so", () => {
+  const fn = fns[0];
+  expect(versionOf(fn)).toBe(fn.version);
+  expect(versionOf(fn, { model: fn.model, params: fn.params })).toBe(fn.version);
+  const other = versionOf(fn, { model: "some/other-model" });
+  expect(other).toMatch(new RegExp(`^${fn.version}~[0-9a-f]{8}$`));
+  expect(versionOf(fn, { params: { temperature: 0 } })).not.toBe(other);
 });

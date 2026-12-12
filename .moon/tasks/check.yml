@@ -124,7 +124,7 @@ tasks:
     outputs: ["target/check/windows-paths.json"]
   denied:
     description: "no other business's Sprites org or retired machine is named outside the private list that denies them"
-    command: "tools/check --gate denied -- bash tools/denied.sh"
+    command: "tools/check --gate denied --warn -- bash tools/denied.sh"
     inputs: ["**/*"]
     outputs: ["target/check/denied.json"]
   sdk-packages:

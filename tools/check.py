@@ -129,10 +129,12 @@ def main(argv):
     args += [] if files is None else ["--affected", "--stdin"]
     if "--json" not in argv:
         print(f"check: {mode}: {len(want)} gates through moon...", file=sys.stderr)
-    p = run(*args, input="\n".join(files or []) + "\n")
+    report = ROOT / ".moon/cache/runReport.json"  # what moon did with each: passed, failed, cached
+    report.unlink(missing_ok=True)
+    # no file changed: no gate to run (moon reads an empty line on stdin as a file every gate reads)
+    p = run(*args, input="\n".join(files or [])) if files != [] else subprocess.CompletedProcess(args, 0, "", "")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "moon.log").write_text(p.stdout + p.stderr)
-    report = ROOT / ".moon/cache/runReport.json"  # what moon did with each: passed, failed, cached
     actions = json.loads(report.read_text()).get("actions", []) if report.exists() else []
     moon_said = {m[1]: str(a["status"]).lower() for a in actions if (m := re.match(r"RunTask\(repo:([\w-]+)\)", a["label"]))}
     r = {"mode": mode, "gates": [], "findings": []}

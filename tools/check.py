@@ -65,7 +65,7 @@ def parse(name, text, code, warn_only=False, tests=False):
         elif l[0] in " \t":
             m = re.match(r"(\S+?):(\d+):\s*(.*)", l.strip())
             item, at = (m[3], (m[1], int(m[2]))) if m and (ROOT / m[1]).exists() else (l.strip(), ())
-            add("warn" if WARN.search(l) else "error", f"{heading}: {item}" if heading else item, name, *at)
+            add("note" if heading and RATCHET.search(heading) else "warn" if WARN.search(l) else "error", f"{heading}: {item}" if heading else item, name, *at)
         elif i + 1 < len(lines) and lines[i + 1][0] in " \t":
             heading = bare(l).rstrip(":")
         else:

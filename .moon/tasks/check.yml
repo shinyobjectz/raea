@@ -69,7 +69,7 @@ tasks:
   dupes:
     description: "copied Rust, as a ratchet: no more duplicate groups than tools/dupes.max"
     command: "tools/check --gate dupes -- bash tools/dupes.sh"
-    inputs: ["**/*.rs", "tools/dupes.sh", "tools/dupes.max"]
+    inputs: ["**/*.rs", "**/Cargo.toml", "tools/dupes.sh", "tools/dupes.max"]
     outputs: ["target/check/dupes.json"]
   shear:
     description: "no crate declares a dependency it doesn't use (cargo shear)"
@@ -80,7 +80,7 @@ tasks:
     description: "rask: no loose stub, no task mark without its scenario, no planned file over its limit"
     # rask is a submodule (github.com/shinyobjectz/rask): tasks are feature-file scenarios, marked in the code with
     # `// rask: ID what` (docs/agents.md, "Tasks"); cargo builds it when its source is newer than its binary
-    command: "tools/check --gate tasks -- sh -c 'git submodule update --init -q tools/rask && cargo run -q --release --manifest-path tools/rask/Cargo.toml -- check'"
+    command: "tools/check --gate tasks -- sh -c '{ [ -f tools/rask/Cargo.toml ] || git submodule update --init -q tools/rask; } && cargo run -q --release --manifest-path tools/rask/Cargo.toml -- check'"
     inputs: ["**/*"]
     outputs: ["target/check/tasks.json"]
   sdk-coverage:
@@ -93,12 +93,12 @@ tasks:
     description: "every exported prop of the SDK's engine components is read (docs/sdk.feature S8c)"
     # in a target folder of its own, so a release build on target/ doesn't hold it up
     command: "tools/check --gate sdk-props -- cargo run -q --release -p raea-sdk-props --target-dir target/sdk-props -- --check ."
-    inputs: ["sdk/**/*", "integrations/**/*", "tools/sdk-props/**/*", "tools/sdk-props.max"]
+    inputs: ["sdk/**/*", "integrations/**/*", "engine/**/*.rs", "tools/sdk-props/**/*", "tools/sdk-props.max"]
     outputs: ["target/check/sdk-props.json"]
   taxonomy:
     description: "each PascalCase name the SDK exports is Bevy's, a deprecated alias, or listed with its reason"
     command: "tools/check --gate taxonomy -- bash tools/taxonomy.sh --check"
-    inputs: ["sdk/**/*", "tools/taxonomy.sh", "tools/taxonomy.list", "Cargo.lock"]
+    inputs: ["sdk/**/*", "integrations/**/*", "tools/taxonomy.sh", "tools/taxonomy.list", "Cargo.lock"]
     outputs: ["target/check/taxonomy.json"]
     deps: ["sdk-packages"]
   tsc:
@@ -110,7 +110,7 @@ tasks:
   skill-refs:
     description: "the skill's sdk.md and app.md are what tools/skills.sh makes of this tree"
     command: "tools/check --gate skill-refs -- bash tools/skills.sh check-gen"
-    inputs: ["skills/**/*", "sdk/**/*", "apps/**/*", "tools/skills.sh", "tools/skills-app.sh"]
+    inputs: ["skills/**/*", "sdk/**/*", "apps/**/*", "integrations/**/*", "engine/runtime/blitz/host/src/mcp.rs", "tools/skills.sh", "tools/skills-app.sh"]
     outputs: ["target/check/skill-refs.json"]
   skills:
     description: "every skill loads, the plugin lists each, and none prescribes taste (docs/skills/RULES.md)"

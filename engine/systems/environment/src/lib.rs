@@ -335,7 +335,7 @@ pub fn environment(world: &mut World, e: Entity, vals: &BTreeMap<String, V>, ins
     ));
     if let Some(V::S(list)) = vals.get("env_portals") {
         let portals: Vec<[[f32; 3]; 3]> = serde_json::from_str(list).map_err(|e| format!("camera: env_portals: {e}"))?;
-        world.entity_mut(e).insert(bevy::solari::scene::SkyPortals(portals.iter().map(|q| q.map(Vec3::from)).collect()));
+        world.entity_mut(e).insert(bevy_solari::scene::SkyPortals(portals.iter().map(|q| q.map(Vec3::from)).collect()));
     }
     if vals.contains_key("sky_k") {
         let k = num(vals, "sky_k", 0.0);

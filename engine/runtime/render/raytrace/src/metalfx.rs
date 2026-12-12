@@ -29,8 +29,8 @@ use bevy::render::render_resource::TextureFormat;
 use bevy::render::renderer::{RenderContext, RenderDevice, ViewQuery};
 use bevy::render::camera::{ExtractedCamera, TemporalJitter};
 use bevy::render::view::{ExtractedView, ViewTarget};
-use bevy::solari::prelude::SolariLighting;
-use bevy::solari::realtime::SolariGuideTextures;
+use bevy_solari::prelude::SolariLighting;
+use bevy_solari::realtime::SolariGuideTextures;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::Message;
@@ -63,7 +63,7 @@ pub(crate) fn add(app: &mut App) {
     // Solari's own guides (primary surface replacement: a mirror's pixel takes what it reflects, and a glossy one is as
     // far off as what it reflects, RT34), written for every view; a view's `guides` and `reflection_depth` choose whether
     // its denoiser reads them
-    r.world_mut().insert_resource(bevy::solari::realtime::SolariGuideBuffers { reflection_depth: true });
+    r.world_mut().insert_resource(bevy_solari::realtime::SolariGuideBuffers { reflection_depth: true });
 }
 
 // the guides' shader: what it writes and why (the emission's split) is in its file

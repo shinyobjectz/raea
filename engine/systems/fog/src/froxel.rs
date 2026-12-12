@@ -52,8 +52,8 @@ use bevy::{
         Extract, ExtractSchedule, Render, RenderApp, RenderStartup, RenderSystems,
     },
     shader::ShaderDefVal,
-    solari::pathtracer::PathtracerMedia,
 };
+use bevy_solari::pathtracer::PathtracerMedia;
 
 mod views;
 pub use views::*;
@@ -256,7 +256,7 @@ fn draw(
     pipelines: Option<Res<Pipelines>>,
     volumes: Res<Volumes>,
     fires: Res<GridFires>,
-    (solari_pipelines, scene, view_uniforms): (Option<Res<solari::SolariFogPipelines>>, Option<Res<bevy::solari::scene::RaytracingSceneBindings>>, Res<bevy::render::view::ViewUniforms>),
+    (solari_pipelines, scene, view_uniforms): (Option<Res<solari::SolariFogPipelines>>, Option<Res<bevy_solari::scene::RaytracingSceneBindings>>, Res<bevy::render::view::ViewUniforms>),
     mut ctx: RenderContext,
 ) {
     let Some(p) = pipelines else { return };

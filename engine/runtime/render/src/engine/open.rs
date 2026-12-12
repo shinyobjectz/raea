@@ -291,7 +291,7 @@ impl Engine {
 /// A camera that jumped (raea-sys-post cut.rs, RT31): Solari's history starts again, and with it MetalFX's denoiser's,
 /// its scaler's and emit_taa's, which follow Solari's reset.
 #[cfg(feature = "raytracing")]
-fn solari_cut(mut cams: Query<(&raea_sys_post::cut::CameraCut, &mut bevy::solari::prelude::SolariLighting)>) {
+fn solari_cut(mut cams: Query<(&raea_sys_post::cut::CameraCut, &mut bevy_solari::prelude::SolariLighting)>) {
     for (cut, mut s) in &mut cams {
         if cut.0 {
             s.reset = true;

@@ -193,7 +193,7 @@ fn every_flag_a_verb_reads_is_in_the_help() {
         "--game", "--info", "--selftest", "--no-pointer", // an exported game's own player reads these (game.rs player_main)
         "--o", // track and splat take "--o" for -o, a slip they forgive
         "--nope", "--loud", // test fixtures
-        "--help", "--version", // raea's own, before any verb
+        "--help", "--version", "--markdown", // raea's own, before any verb (help --markdown writes the CLI reference)
         "--taste", "--quick", "--things", // refused by name before any verb reads them (goal gone(): a model's opinion is no check)
         "--filter", "--bundle-only", "--define", "--alias", "--node-stub", // `raea test`, raea's own conformance runner, unlisted
     ];

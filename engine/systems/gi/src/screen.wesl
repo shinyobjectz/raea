@@ -37,11 +37,13 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         var still = hash(id.x * 7907u + id.y * 3571u);
         var sum = 0.0;
         var found = 0.0;
-        for (var k = 0; k < 4; k++) {
+        // each cell weighed by how many frames its mean holds, so one claimed a moment ago (a few rays' worth) moves
+        // the pixel little while it settles; eight cells, as one cell's mean still wanders a few percent (R7)
+        for (var k = 0; k < 8; k++) {
             let o = find(at + n * 0.02, n, LIFE, &still);
             if (o != NONE && open[o].y > 0.0) {
-                sum += open[o].x;
-                found += 1.0;
+                sum += open[o].x * open[o].y;
+                found += open[o].y;
             }
         }
         if (found > 0.0) {

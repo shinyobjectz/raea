@@ -40,6 +40,13 @@ A source file is read for its facts once, at the index. Every later layer reads 
 What only a render has, and so stays a render measure: loudness and true peak of the mix, freezes, flashing,
 blotching, black frames, the keys pass.
 
+## Where code lives: each project's role
+
+Every crate and package has a `moon.yml` whose tags say its engine layer (core up to tools) and its Polylith role:
+a `project` is a deployable, a `base` is a thin entry point (CLI verbs, a host shell), a `brick` is one concept behind
+one interface; `contract`, `transport` and `vendor` narrow a brick. New logic goes in a brick; a base only wires bricks
+together. `.moon/workspace.yml` holds the rules, and `tools/layers.sh` refuses an edge that breaks one.
+
 ## Services and what builds them
 
 The target: every service is built by CI from a merged main commit, and answers `/v1/health` with that `commit`.

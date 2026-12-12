@@ -265,10 +265,9 @@ fn the_release_ships_every_setup_script() {
 
 #[test]
 fn guide_names() {
-    // a path under skills/raea/craft, then modes/, verbs/, motion/; the 3D guides with the shell's note
-    assert!(guide(Some("bevy/games")).unwrap().starts_with(GUIDE_NOTE));
+    // a path under skills/raea/craft, then modes/, verbs/, motion/; the 3D guides by `bevy/`, each as its file is
+    assert!(guide(Some("bevy/games")).unwrap() == std::fs::read_to_string(raea_io_home::home().join("skills/raea/3d/games.md")).unwrap());
     assert!(guide(Some("motion/music")).unwrap() == guide(Some("music")).unwrap());
-    assert!(!guide(Some("craft")).unwrap().starts_with(GUIDE_NOTE));
     for n in ["router", "critique", "pitch", "quieter", "bevy", "modes/play", "coverage"] {
         assert!(guide(Some(n)).is_ok(), "{n}");
     }

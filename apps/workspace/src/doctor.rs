@@ -63,7 +63,7 @@ fn field(line: &str, key: &str) -> Option<usize> {
     named.is_some_and(|r| r.trim_start().starts_with(':')).then(|| line.len() - t.len())
 }
 
-/// A brief.ts that still names its goal `make:` (before 11-29): its schema has no such field, so `raea spec`, `raea
+/// A brief.ts that still names its goal `make:`: its schema has no such field, so `raea spec`, `raea
 /// check` and `raea context` refuse the whole brief. The value is a goal as it was (`scene()`, `kit()`, `shot()`,
 /// `cut()`), so the fix is the field's name; a brief that has a `goal:` beside it is the person's to merge.
 fn briefs_with_make(base: &Path, out: &mut Vec<Finding>) {

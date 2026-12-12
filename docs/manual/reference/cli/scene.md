@@ -27,7 +27,7 @@ raea scene export walk.tsx -o out/walk --at 0-120             # each part's plac
 raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]   (the composition's 3D as data other tools build: DIR/scene.json, each part placed (y up, metres) with its shape, material or light, and the camera; meshes/ and models/ beside it)
 ```
 
-Headless: it needs nothing running and opens no window. Takes up to 3 arguments besides its flags.
+Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.
 
 ## Flags
 

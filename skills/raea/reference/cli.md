@@ -193,7 +193,7 @@ Flags: `--as` (1).
 Access: HEADLESS. Arguments besides flags: 2.
 
 ```
-raea workspace init [NAME] [--layout LAYOUT] | raea workspace adopt DIR [--name NAME] | raea workspace [--json]   (a workspace: a git repo of projects under raea.root, ~/Documents/raea unless git config says)
+raea workspace init [NAME] [--layout monorepo|submodules] | raea workspace adopt DIR [--name NAME] [--layout monorepo|submodules] | raea workspace [--json]   (a workspace: a git repo of projects under raea.root, ~/Documents/raea unless git config says)
 ```
 
 Flags: `--json`, `--layout` (1), `--name` (1).
@@ -203,7 +203,7 @@ Flags: `--json`, `--layout` (1), `--name` (1).
 Access: HEADLESS. Arguments besides flags: 2.
 
 ```
-raea project new NAME [--storage inline|submodule] [--client NAME] | raea project tag [NAME] [--client NAME] [--no-client] | raea project split NAME [--remote URL] | raea project join NAME | raea project [--json]   (a project in the workspace: its folder, brief.ts, media/, out/; its client, what raea.app files every card shown from it under (raea cloud's tags: projects don't nest); split and join keep its history)
+raea project new NAME [--storage inline|submodule] [--client NAME] | raea project tag [NAME] [--client NAME] [--no-client] [--json] | raea project split NAME [--remote URL] | raea project join NAME | raea project scan [DIR] [--json] | raea project [--json]   (a project in the workspace: its folder, brief.ts, media/, out/; its client, what raea.app files every card shown from it under (raea cloud's tags: projects don't nest); split and join keep its history; scan lists its compositions and components and what of it isn't connected to raea's project system)
 ```
 
 Flags: `--client` (1), `--json`, `--no-client`, `--remote` (1), `--storage` (1).
@@ -221,7 +221,7 @@ raea hook [claude|codex|gemini|kimi]   (every agent's tool hooks, which raea ski
 Access: HEADLESS. Arguments besides flags: 1.
 
 ```
-raea doctor [--fix] [DIR]   (what doesn't match this raea: an older workspace format, an agent's skill from another version)
+raea doctor [--fix] [DIR]   (what doesn't match this raea: a brief that still names its goal make: (--fix renames it goal:), an older workspace format, an agent's skill from another version)
 ```
 
 Flags: `--fix`.

@@ -323,7 +323,7 @@ impl Cx<'_> {
 /// and fps.
 pub fn lift(g: &Graph, schema: &crate::comfy::schema::Schema) -> Lifted {
     let mut cx = Cx { g, flow: Flow::default(), done: BTreeMap::new() };
-    for (_, n) in g {
+    for n in g.values() {
         if !is_sink(&n.class, schema.get(&n.class).is_some_and(|c| c.output_node)) || n.class == "PreviewAny" {
             continue;
         }

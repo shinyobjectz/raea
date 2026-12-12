@@ -76,7 +76,10 @@ export type Ahead<T = Answer> = { read: () => T; stop: () => void }
 export function sourceAhead(id: string, args: string[], cwd: string, bin = RAEA): Ahead {
   sweep("raea-ahead-")
   const dir = mkdtempSync(path.join(os.tmpdir(), `raea-ahead-${id}-`))
-  const bg = 'set -m; B="$1"; D="$2"; shift 2; ("$B" check-source "$@" -o "$D/out.json" > "$D/stdout" 2> "$D/stderr"; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null & echo $! > "$D/pid"'
+  // the source runs in a process group of its own, led by the pid kept in `pid`, so stopping it ends what it started
+  // too: perl's setpgrp, because sh's `set -m` gives no group without a terminal (dash, Linux's sh)
+  const inner = 'D="$1"; B="$2"; shift 2; "$B" check-source "$@" -o "$D/out.json" > "$D/stdout" 2> "$D/stderr"; echo $? > "$D/done"'
+  const bg = `B="$1"; D="$2"; shift 2; perl -e "setpgrp(0,0); exec @ARGV" sh -c '${inner}' source "$D" "$B" "$@" > /dev/null 2>&1 < /dev/null & echo $! > "$D/pid"`
   if (spawnSync("sh", ["-c", bg, "sh", bin, dir, id, ...args], { cwd }).status !== 0) {
     rmSync(dir, { recursive: true, force: true })
     return { read: () => checkSource(id, args, cwd), stop: () => {} }
@@ -87,9 +90,9 @@ export function sourceAhead(id: string, args: string[], cwd: string, bin = RAEA)
   const stop = () => {
     if (stopped) return
     stopped = true
-    // still running: its whole group (the source and what it started), and the subshell itself had it no group
+    // still running: its whole group, the source and what it started
     const pid = read("pid").trim()
-    if (/^\d+$/.test(pid) && !existsSync(file("done"))) spawnSync("kill", ["-TERM", "--", `-${pid}`, pid], { stdio: "ignore" })
+    if (/^\d+$/.test(pid) && !existsSync(file("done"))) spawnSync("kill", ["-TERM", "--", `-${pid}`], { stdio: "ignore" })
     rmSync(dir, { recursive: true, force: true })
   }
   return {

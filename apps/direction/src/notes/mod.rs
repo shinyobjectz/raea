@@ -2,7 +2,7 @@
 //! sends from the raea app (an edit comment with its pin, or a note on an item) or says in a session to a file,
 //! notes/<round>/<id>.ts, with their words verbatim and no asks. The agent restates each as its asks before anything
 //! in the work changes, each with a check, or a clip for the person to sign. raea check's notes source (`raea check
-//! --only notes`, apps/direction notes.rs) runs each ask's check on the work as it stands, which must fail first, and
+//! --only notes`, source.rs) runs each ask's check on the work as it stands, which must fail first, and
 //! `raea notes ls` says where each note and ask stands and what its restatement still owes. `raea notes post` shows the asks and where they stand on the person's comments in the
 //! app, and their corrections and signs come back with the next take. In a project's world each note is an entity
 //! with a Note.
@@ -15,6 +15,9 @@ use serde_json::json;
 
 pub mod check;
 mod post;
+// raea check's notes source: the person's notes' asks, run through the world source's run (DR6)
+mod source;
+pub use source::{SOURCE_USAGE, source};
 pub mod state;
 mod take;
 

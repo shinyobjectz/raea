@@ -1,11 +1,11 @@
 //! raea check's `notes` source (`raea check-source notes [EDIT.tsx|PROJECT]`, docs/direction.feature DR6): each of the
-//! person's notes' asks run as a rule on the work as it stands, through the world source's run (check.rs run()), on
+//! person's notes' asks run as a rule on the work as it stands, through the world source's run (crate::check::run), on
 //! the composition named or every one in the project. An ask's check must fail first: one that passes on its first run
-//! is refused, and said as an error, as it isn't measuring the ask (raea_app_notes::check::settle keeps what each run
+//! is refused, and said as an error, as it isn't measuring the ask (super::check::settle keeps what each run
 //! found). Each clip the person is to sign is cut from its composition's newest render. Where there are no notes (no
 //! project, or a project with none) it says so, its report's notes false, as the scene source says a composition has
 //! no 3D: raea check passes it over, and refuses it only when --only asked for notes (sdk/goal world.ts notesOf). What
-//! a note is, and where a project's are, is raea_app_notes' alone.
+//! a note is, and where a project's are, is this module's alone (mod.rs).
 
 use std::path::{Path, PathBuf};
 
@@ -30,11 +30,11 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     let Some(project) = record::up(&here, ".raea/project") else {
         return Ok(none(format!("{} isn't in a raea project (no .raea/project at or above it), so it has no notes", here.display())));
     };
-    if raea_app_notes::files(&project).is_empty() {
+    if super::files(&project).is_empty() {
         return Ok(none(format!("no notes in {}: `raea notes take` writes each one the person sends from the raea app or says", project.display())));
     }
-    let notes = raea_app_notes::read(&project, host.ts.eval);
-    let (mut rules, bad) = raea_app_notes::check::rules(&project, &notes);
+    let notes = super::read(&project, host.ts.eval);
+    let (mut rules, bad) = super::check::rules(&project, &notes);
     plain(&mut rules);
     let only = flag(args, "--only");
     crate::check::only(&mut rules, only.as_deref(), "no ask here has that id (raea notes ls lists them)")?;
@@ -50,15 +50,15 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     } else {
         let at = if target.is_dir() { project.clone() } else { target.clone() };
         let ran = run(&project, &at, &rules, args, shots, host)?;
-        let mut kept = raea_app_notes::state::read(&project);
-        let (said, refused) = raea_app_notes::check::settle(&project, &notes, &rules, &ran, &raea_io_trace::utc(std::time::SystemTime::now()).1, &mut kept);
+        let mut kept = super::state::read(&project);
+        let (said, refused) = super::check::settle(&project, &notes, &rules, &ran, &raea_io_trace::utc(std::time::SystemTime::now()).1, &mut kept);
         for (id, note) in refused {
-            let f = Finding::new(&id, Level::Error, "its check passes on the work as it stands, so it isn't measuring the ask", raea_app_notes::check::by(&id).as_str()).fix("write a check that fails on the work as it stands, before the work changes");
+            let f = Finding::new(&id, Level::Error, "its check passes on the work as it stands, so it isn't measuring the ask", super::check::by(&id).as_str()).fix("write a check that fails on the work as it stands, before the work changes");
             found.push(at_file(f, &project.join(note)));
         }
         asks.extend(said);
-        asks.extend(raea_app_notes::check::clips(&project, &notes, &ran, &mut kept));
-        raea_app_notes::state::write(&project, &kept)?;
+        asks.extend(super::check::clips(&project, &notes, &ran, &mut kept));
+        super::state::write(&project, &kept)?;
         for r in ran {
             let file = project.join(r.of.split('#').next().unwrap_or(&r.of));
             lines.push(r.of.clone());
@@ -72,7 +72,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
             }
         }
     }
-    asks.push(raea_app_notes::tally(&project, &notes, &raea_app_notes::state::read(&project)));
+    asks.push(super::tally(&project, &notes, &super::state::read(&project)));
     lines.extend(asks.iter().map(|a| format!("note {a}")));
     lines.push(format!("raea check-source notes: {}", finding::count(&found)));
     let bad = found.iter().any(|f| f.severity == Level::Error);

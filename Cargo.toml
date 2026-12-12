@@ -108,7 +108,6 @@ members = [
     "engine/systems/atlas",
     "apps/check",
     "apps/direction",
-    "apps/notes",
     "apps/fingerprint",
     "apps/workspace",
     "apps/tools",

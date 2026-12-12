@@ -8,8 +8,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::state::{self, Standing};
-use crate::{Eval, R, place, read};
+use crate::notes::state::{self, Standing};
+use crate::notes::{Eval, R, place, read};
 
 /// What was last shown for each note, by where it came from (`.raea/notes-shown.json`): its asks, its states and its
 /// clips. A note shown so already isn't shown again, so a comment isn't marked working again for nothing.

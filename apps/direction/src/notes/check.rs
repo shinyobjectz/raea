@@ -10,8 +10,8 @@ use raea_core_facts::{Finding, Level, record};
 /// A rule as `raea check` runs one: an ask's is one, run through the CLI's Runner.
 pub use raea_core_facts::Rule;
 
-use crate::state::{self, Clip, Failed, Run, State};
-use crate::{Kept, R, place, quoted};
+use crate::notes::state::{self, Clip, Failed, Run, State};
+use crate::notes::{Kept, R, place, quoted};
 
 /// One composition's run: its file from the project (`#ID` after it where the file registers several), what the
 /// rules found and which waited and for what, its newest render, its shots (name, first frame, end) and its rate.

@@ -3,7 +3,7 @@ use std::path::Path;
 use raea_core_facts::Finding;
 
 use super::*;
-use crate::take::take_from;
+use crate::notes::take::take_from;
 
 /// A note file's object as JSON, for a test without raea's TS host: its keys quoted and a comma before a close
 /// dropped (the files take writes are in that form).

@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "How raea takes direction (docs/direction.feature): raea check's world source, a composition's frames as worlds of facts its checks run over (`raea check EDIT.tsx --world` prints them)"
+description = "How raea takes direction (docs/direction.feature): a person's notes (`raea notes`), raea check's world and notes sources, a composition's frames as worlds of facts its checks run over (`raea check EDIT.tsx --world` prints them)"
 
 [dependencies]
 # the command line's flags
@@ -25,7 +25,12 @@ serde_json = "1"
 raea-app-check = { path = "../check" }
 # the project's compositions and components, read from their source (raea_app_workspace::registry)
 raea-app-workspace = { path = "../workspace" }
-# the project's notes, whose asks' checks raea check runs beside its rules (DR6)
-raea-app-notes = { path = "../notes" }
+# a person's notes (notes/): what each run of their asks found kept beside them (serde), and the SHA-256 of a render a
+# clip was cut from (sha2)
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
 # a TS check's run printing nothing to the terminal (its ECHO)
 raea-runtime-react = { path = "../../engine/runtime/react", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"

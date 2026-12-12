@@ -13818,7 +13818,6 @@ dependencies = [
  "dunce",
  "image",
  "raea-app-check",
- "raea-app-notes",
  "raea-app-workspace",
  "raea-core-args",
  "raea-core-facts",
@@ -13828,7 +13827,10 @@ dependencies = [
  "raea-runtime-bundle",
  "raea-runtime-react",
  "raea-runtime-world",
+ "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
 ]
 
 [[package]]
@@ -13961,19 +13963,6 @@ dependencies = [
  "raea-zoo",
  "serde_json",
  "tokenizers",
-]
-
-[[package]]
-name = "raea-app-notes"
-version = "0.1.0"
-dependencies = [
- "raea-core-facts",
- "raea-io-home",
- "raea-io-media",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
 ]
 
 [[package]]
@@ -14241,7 +14230,6 @@ dependencies = [
  "raea-app-lightbake",
  "raea-app-make",
  "raea-app-media",
- "raea-app-notes",
  "raea-app-play",
  "raea-app-playable",
  "raea-app-scene",

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use raea_core_facts::{Pin, note};
 use serde_json::Value;
 
-use crate::{R, files, place, quoted, state, values};
+use crate::notes::{R, files, place, quoted, state, values};
 
 /// What a note asks of the agent before anything changes, said where notes are taken and listed.
 pub(crate) const RESTATE: &str = "restate each note before changing anything: one ask for each thing it asks for, the medium where its words name one (2D, 3D, flat, extruded, real, modelled, voxel), what it is about, and what it doesn't ask for (`not`), so a change keeps the rest";
@@ -195,7 +195,7 @@ fn apply(project: &Path, kept: &[PathBuf], corrections: &[Correction]) -> R<Vec<
         match corrected(&t, c) {
             Some(new) => {
                 std::fs::write(f, new).map_err(|e| format!("{}: {e}", f.display()))?;
-                crate::post::forget(project, &c.from)?;
+                crate::notes::post::forget(project, &c.from)?;
                 let which = if c.ask == 0 { "the note".to_string() } else { format!("ask {}", c.ask) };
                 out.push(format!("{rel}: the person corrected {which}: {}: restate it again", quoted(&c.text, 90)));
             }

@@ -52,7 +52,7 @@ export function worldOf(targets: string[], root: string, flags: string[], only: 
 /** the notes source on each composition named, or with none, on the project when --only asks for notes: started now
  *  (`start`, sourceAhead) and read when the check reaches it, so it runs beside the world source. Stopped, each one
  *  started ends at once (a check that stops early leaves none running), and a read that breaks stops the rest. Where
- *  there are no notes it says so (its report's notes false, as raea_app_notes alone knows a note and the project it is
+ *  there are no notes it says so (its report's notes false, as raea_app_direction::notes alone knows a note and the project it is
  *  in): passed over, unless --only named notes, when it breaks the check, never passing silently */
 export function notesOf(targets: string[], root: string, flags: string[], only: string[] | undefined, start = sourceAhead): Ahead<Notes> {
   const n: Notes = { findings: [], waits: [], files: [], asks: [] }

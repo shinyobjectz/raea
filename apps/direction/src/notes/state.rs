@@ -10,7 +10,7 @@ use raea_core_facts::{Ask, Note};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::R;
+use crate::notes::R;
 
 /// A run of an ask's check: when (UTC), the project's commit ("+" when not all of it was committed), what it found,
 /// and what it waited for instead, when it did.

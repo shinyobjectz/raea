@@ -15,7 +15,7 @@ use raea_sys_frame::camera::{Group, remove};
 type Vals = BTreeMap<String, V>;
 
 /// The camera row's post-processing by group (raea_sys_frame::camera::Group), in the order `apply` puts them on.
-const GROUPS: [Group; 11] = [
+const GROUPS: [Group; 12] = [
     Group { keys: |k| k.starts_with("shadow_"), on: on::shadows, off: |_, _| {} },
     Group { keys: |k| k == "atmosphere" || k.starts_with("atmo_"), on: on::atmosphere, off: on::atmosphere_off },
     Group { keys: |k| k.starts_with("bloom"), on: on::bloom, off: remove::<bevy::post_process::bloom::Bloom> },
@@ -32,6 +32,9 @@ const GROUPS: [Group; 11] = [
     // put on once: their values follow the frame elsewhere (the fringes and the lens in sync_camera, the outline in
     // sync_frame_look)
     Group { keys: |_| false, on: on::once, off: |_, _| {} },
+    // <Camera3d realistic>: the realistic raster preset (realistic.rs), after the groups whose components it adds to,
+    // each of its own put on only where the camera hasn't one
+    Group { keys: |k| k == "realistic", on: crate::realistic::camera_on, off: crate::realistic::camera_off },
 ];
 
 /// What each group last put on a camera (its columns as they were), the multisampling the camera was made with, which a

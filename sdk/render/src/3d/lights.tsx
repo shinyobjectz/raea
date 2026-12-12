@@ -203,6 +203,8 @@ export interface PerspectiveCameraProps {
   target?: string;
   /** the render layers it draws (Bevy's RenderLayers: [0] by default), so a pass draws only its own scene */
   layers?: number[];
+  /** the realistic raster preset on it (<Camera3d realistic>) */
+  realistic?: boolean;
 }
 
 /** The viewpoint the scene is drawn from.

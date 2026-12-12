@@ -238,6 +238,12 @@ export interface Camera3dProps {
    *  first active one, in tree order, is the piece's) is a cut, drawn as a shot rendered alone draws its first frame
    *  (no motion blur from the frame before). True by default */
   is_active?: boolean;
+  /** the realistic raster preset on this camera: ambient occlusion at high quality, natural bloom and SMAA, and every
+   *  light casting shadows (raea-sys-post realistic.rs). Measured against the path tracer it took the trailer room's
+   *  error from 7.68 to 6.67 at no cost to the other scenes (`raea light check`, RAEA_LIGHT=raster-real). An effect
+   *  the camera already has (its own <Bloom>, <AmbientOcclusion> or <AntiAliasing>) is kept in place of the preset's.
+   *  Raster, so no bounced light: for that, <SolariLighting> or <Pathtracer> */
+  realistic?: boolean;
   /** components on the camera: post effects, tone mapping, a skybox */
   children?: ReactNode;
 }
@@ -257,7 +263,8 @@ export type ClearColorConfig = "Default" | "None" | { Custom: Srgba | LinearRgba
  * @bevy bevy_camera::components::Camera3d
  * @bevy bevy_camera::camera::Camera
  * @bevy bevy_camera::projection::Projection */
-export function Camera3d({ transform, projection = { Perspective: {} }, layers, order, clear_color, viewport, is_active, children: kids }: Camera3dProps) {
+export function Camera3d({ transform, projection = { Perspective: {} }, layers, order, clear_color, viewport, is_active, realistic, children: kids }: Camera3dProps) {
+  if (realistic !== undefined && typeof realistic !== "boolean") throw new TypeError(`Camera3d: realistic is true or false, got ${JSON.stringify(realistic)}`);
   if (order !== undefined && !Number.isInteger(order)) throw new TypeError(`Camera3d: order is a whole number, got ${order}`);
   const clear = clearOf(clear_color);
   if (viewport !== undefined) {
@@ -293,7 +300,7 @@ export function Camera3d({ transform, projection = { Perspective: {} }, layers, 
   const lookAt: Vec3 = [eye[0] + f[0], eye[1] + f[1], eye[2] + f[2]];
   // its rotation as its Transform holds it, which the engine places it by (rolled or not), exactly; the look-at point
   // is for what reads a camera by where it looks (its lens's focus, picking, sound)
-  const look = { position: eye, lookAt, rotation: q, ...(layers ? { layers } : {}), ...(order ? { order } : {}), ...clear, ...(viewport ? { viewport } : {}) };
+  const look = { position: eye, lookAt, rotation: q, ...(layers ? { layers } : {}), ...(order ? { order } : {}), ...clear, ...(viewport ? { viewport } : {}), ...(realistic ? { realistic: true } : {}) };
   // not drawing this frame: the camera alone, marked, so the scene knows which of its cameras is (a cut, RR2)
   const off = is_active === false;
   if ("Orthographic" in projection) {

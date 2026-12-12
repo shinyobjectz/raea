@@ -9,7 +9,8 @@
 //! rough reflections flickered unless TAA settled them, which cost the sunroom 0.04. They are worth another look once
 //! raster has bounced light (the plan's R3).
 //!
-//! RAEA_LIGHT=raster-real puts it on every 3D camera, Solari and the path tracer taken off as RAEA_LIGHT=raster does
+//! `<Camera3d realistic>` puts it on that camera (ssao, bloom, smaa: the measured candidate), the camera row's
+//! `realistic` taken on and off by camera.rs's groups like the other post effects. RAEA_LIGHT=raster-real puts it on every 3D camera, Solari and the path tracer taken off as RAEA_LIGHT=raster does
 //! (raea-render-raytrace's force.rs), so `raea light check` measures it beside raster on unedited scenes;
 //! RAEA_LIGHT=raster-real:ssao+ssr+taa puts on only the parts named (PARTS), so each part can be measured alone. What a
 //! scene already has (its own bloom, AO or anti-aliasing) is kept.
@@ -63,46 +64,105 @@ fn on(part: &str) -> bool {
     parts().unwrap_or_default().contains(&part)
 }
 
-/// The preset on every 3D camera and light when RAEA_LIGHT asks for it; otherwise nothing
+/// The preset's systems: on every 3D camera when RAEA_LIGHT asks for it, and every light's shadows on while any
+/// camera has the preset (RAEA_LIGHT's or a `<Camera3d realistic>`'s, `camera_on`)
 pub fn add(app: &mut App) {
+    app.add_systems(PreUpdate, lights.run_if(any_with_component::<Realistic>));
     let Some(parts) = parts() else { return };
     eprintln!("raea: the realistic raster preset on every camera ({}): RAEA_LIGHT (raea-sys-post realistic.rs)", parts.join(", "));
     if on("ssr") {
         app.insert_resource(DefaultOpaqueRendererMethod::deferred());
     }
-    app.add_systems(PreUpdate, (cameras, lights));
+    app.add_systems(PreUpdate, cameras.before(lights));
 }
 
-/// The preset's camera components
+/// A camera with the preset on, and which of its components the preset put there (in `put`'s order: ssao, contact,
+/// ssr, bloom, taa, smaa), so taking it off leaves a scene's own
 #[derive(Component)]
-pub struct Realistic;
+pub struct Realistic {
+    added: [bool; 6],
+}
 
-fn cameras(mut cmd: Commands, q: Query<Entity, (With<Camera3d>, Without<Realistic>)>) {
-    for e in &q {
-        let mut c = cmd.entity(e);
-        c.insert((Realistic, Msaa::Off));
-        if on("ssao") {
-            c.insert_if_new(ScreenSpaceAmbientOcclusion { quality_level: ScreenSpaceAmbientOcclusionQualityLevel::High, ..default() });
-        }
-        if on("contact") {
-            c.insert_if_new(ContactShadows::default());
-        }
-        if on("ssr") {
-            c.insert_if_new(ScreenSpaceReflections::default());
-        }
-        if on("bloom") {
-            c.insert_if_new(Bloom::NATURAL);
-        }
-        if on("taa") {
-            c.insert_if_new(TemporalAntiAliasing::default());
-        } else if on("smaa") {
-            c.insert_if_new(Smaa { preset: SmaaPreset::High });
-        }
+/// The preset's `parts` on the camera `e`: each part's component where the camera hasn't one of its own
+fn put(world: &mut World, e: Entity, parts: &[&str]) {
+    let has = |w: &World, f: fn(&EntityRef) -> bool| f(&w.entity(e));
+    let want = |p: &str| parts.contains(&p);
+    let taa = want("taa");
+    let added = [
+        want("ssao") && !has(world, |c| c.contains::<ScreenSpaceAmbientOcclusion>()),
+        want("contact") && !has(world, |c| c.contains::<ContactShadows>()),
+        want("ssr") && !has(world, |c| c.contains::<ScreenSpaceReflections>()),
+        want("bloom") && !has(world, |c| c.contains::<Bloom>()),
+        taa && !has(world, |c| c.contains::<TemporalAntiAliasing>()),
+        !taa && want("smaa") && !has(world, |c| c.contains::<Smaa>()),
+    ];
+    let mut c = world.entity_mut(e);
+    c.insert((Realistic { added }, Msaa::Off));
+    if added[0] {
+        c.insert(ScreenSpaceAmbientOcclusion { quality_level: ScreenSpaceAmbientOcclusionQualityLevel::High, ..default() });
+    }
+    if added[1] {
+        c.insert(ContactShadows::default());
+    }
+    if added[2] {
+        c.insert(ScreenSpaceReflections::default());
+    }
+    if added[3] {
+        c.insert(Bloom::NATURAL);
+    }
+    if added[4] {
+        c.insert(TemporalAntiAliasing::default());
+    }
+    if added[5] {
+        c.insert(Smaa { preset: SmaaPreset::High });
     }
 }
 
-/// Every light's shadow map on, and its contact shadows with the contact part (set once: a light already casting them
-/// isn't touched, so it isn't marked changed each frame)
+/// `<Camera3d realistic>` (the camera row's `realistic`, raea-sys-post camera.rs): the preset RAEA_LIGHT=raster-real
+/// measures (ssao, bloom, smaa) on this camera
+pub fn camera_on(world: &mut World, e: Entity, vals: &std::collections::BTreeMap<String, raea_core_program::ir::V>) {
+    if vals.contains_key("realistic") && world.get::<Realistic>(e).is_none() {
+        put(world, e, &PRESET);
+    }
+}
+
+/// The preset taken off a camera: the components it put there (a scene's own stay)
+pub fn camera_off(world: &mut World, e: Entity) {
+    let Some(r) = world.get::<Realistic>(e) else { return };
+    let added = r.added;
+    let mut c = world.entity_mut(e);
+    c.remove::<Realistic>();
+    if added[0] {
+        c.remove::<ScreenSpaceAmbientOcclusion>();
+    }
+    if added[1] {
+        c.remove::<ContactShadows>();
+    }
+    if added[2] {
+        c.remove::<ScreenSpaceReflections>();
+    }
+    if added[3] {
+        c.remove::<Bloom>();
+    }
+    if added[4] {
+        c.remove::<TemporalAntiAliasing>();
+    }
+    if added[5] {
+        c.remove::<Smaa>();
+    }
+}
+
+/// RAEA_LIGHT's preset on every 3D camera without it
+fn cameras(world: &mut World) {
+    let Some(parts) = parts() else { return };
+    let new: Vec<Entity> = world.query_filtered::<Entity, (With<Camera3d>, Without<Realistic>)>().iter(world).collect();
+    for e in new {
+        put(world, e, parts);
+    }
+}
+
+/// Every light's shadow map on, and its contact shadows with RAEA_LIGHT's contact part (set once: a light already
+/// casting them isn't touched, so it isn't marked changed each frame)
 fn lights(mut point: Query<&mut PointLight>, mut spot: Query<&mut SpotLight>, mut sun: Query<&mut DirectionalLight>) {
     let contact = on("contact");
     macro_rules! cast {

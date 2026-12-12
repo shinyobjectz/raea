@@ -37,3 +37,10 @@ test("viewport (3d/split_screen): the row carries it as given; refuses fractions
   for (const bad of [{ physical_position: [0.5, 0], physical_size: [1, 1] }, { physical_position: [-1, 0], physical_size: [1, 1] }, { physical_position: [0, 0], physical_size: [0, 1] }])
     expect(() => row({ transform: at, viewport: bad as never })).toThrow(/viewport/);
 });
+
+test("realistic (renderer plan step 3): the camera row carries the raster preset only when asked; refuses a non-boolean", () => {
+  expect(row({ transform: at, realistic: true }).realistic).toBe(true);
+  expect(row({ transform: at })).not.toHaveProperty("realistic");
+  expect(row({ transform: at, realistic: false })).not.toHaveProperty("realistic");
+  expect(() => row({ transform: at, realistic: "yes" as never })).toThrow(/realistic/);
+});

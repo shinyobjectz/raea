@@ -1,5 +1,5 @@
 // gap: SH5
-// How a map is read (a texture field's { path, sampler }, raea-sys-sampler): checker2.png, a 2 x 2 checker (white
+// How a map is read (a texture field's { path, sampler }, raea_sys_material::sampler): checker2.png, a 2 x 2 checker (white
 // top left), stretched over a 2 m square that fills most of the frame, filter "linear": smoothed (the control): the middle is grey.
 // probe: 32 20 r>60 r<200
 // probe: 32 44 r>60 r<200

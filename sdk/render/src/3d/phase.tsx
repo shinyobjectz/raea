@@ -1,5 +1,5 @@
 // <PhaseItem>: your own draw in the camera's opaque phase (docs/control.feature FC2d), as Bevy's
-// shader_advanced/custom_phase_item queues one: raea-sys-phase's PhaseItem on an <Entity>, with its Aabb.
+// shader_advanced/custom_phase_item queues one: raea_sys_shader::phase's PhaseItem on an <Entity>, with its Aabb.
 import { BevyComponent, Entity } from "./all";
 import { assetPath } from "./materials";
 
@@ -38,7 +38,7 @@ export interface PhaseItemProps {
 }
 
 /** Your own pipeline drawing your own buffers in each camera's Opaque3d phase.
- * @bevy raea_sys_phase::PhaseItem */
+ * @bevy raea_sys_shader::phase::PhaseItem */
 export function PhaseItem(p: PhaseItemProps) {
   const { shader, vertex = "vertex", fragment = "fragment", stride, attributes, words, indices, depth = {}, aabb, position } = p;
   if (typeof shader !== "string" || !shader) throw new TypeError(`PhaseItem: shader is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(shader)}`);
@@ -50,7 +50,7 @@ export function PhaseItem(p: PhaseItemProps) {
   const value = { shader: assetPath(shader), vertex, fragment, stride, attributes, words, indices, depth_write: depth.write ?? true, depth_compare: depth.compare ?? "Greater" };
   return (
     <Entity {...(position !== undefined ? { position } : {})}>
-      <BevyComponent type="raea_sys_phase::PhaseItem" value={value} />
+      <BevyComponent type="raea_sys_shader::phase::PhaseItem" value={value} />
       <BevyComponent type="bevy_camera::primitives::Aabb" value={{ center: aabb.center, half_extents: aabb.half_extents }} />
     </Entity>
   );
@@ -73,11 +73,11 @@ export interface MeshPassProps {
 /** The mesh it's inside drawn again by your shader, in a phase of its own after the camera's main opaque pass: onto
  * the colour target, with no depth test unless `depth`, back faces culled (Bevy's shader_advanced/custom_render_phase). It
  * reads the mesh's colours at location 1 under VERTEX_COLORS when the mesh has them.
- * @bevy raea_sys_phase::MeshPass */
+ * @bevy raea_sys_shader::phase::MeshPass */
 export function MeshPass(p: MeshPassProps) {
   const { shader, vertex = "vertex", fragment = "fragment", depth = false } = p;
   if (typeof shader !== "string" || !shader) throw new TypeError(`MeshPass: shader is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(shader)}`);
-  return <BevyComponent type="raea_sys_phase::MeshPass" value={{ shader: assetPath(shader), vertex, fragment, depth: depth === true }} />;
+  return <BevyComponent type="raea_sys_shader::phase::MeshPass" value={{ shader: assetPath(shader), vertex, fragment, depth: depth === true }} />;
 }
 
 export interface ShaderInstancesProps {
@@ -95,14 +95,14 @@ export interface ShaderInstancesProps {
 /** The mesh it's inside drawn once per instance in one draw, by your shader, in the camera's Transparent3d phase, a
  * vertex buffer of your words stepped per instance (Bevy's shader_advanced/custom_shader_instancing). Its instances
  * aren't in the mesh's bounds: give the mesh Bevy's NoFrustumCulling (<BevyComponent type="bevy_camera::visibility::NoFrustumCulling" value={{}} />).
- * @bevy raea_sys_phase::ShaderInstances */
+ * @bevy raea_sys_shader::phase::ShaderInstances */
 export function ShaderInstances(p: ShaderInstancesProps) {
   const { shader, stride, attributes, words } = p;
   if (typeof shader !== "string" || !shader) throw new TypeError(`ShaderInstances: shader is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(shader)}`);
   if (!Number.isInteger(stride) || stride < 4 || stride % 4 !== 0) throw new TypeError(`ShaderInstances: stride is an instance's bytes, a multiple of 4, got ${stride}`);
   if (!Array.isArray(words) || words.length % (stride / 4) !== 0 || !words.every(Number.isFinite)) throw new TypeError(`ShaderInstances: words are each instance's ${stride / 4} numbers, got ${words?.length}`);
   for (const a of attributes) if (!(Number.isInteger(a.offset) && a.offset >= 0 && a.offset < stride && Number.isInteger(a.location) && a.location >= 0)) throw new TypeError(`ShaderInstances: an attribute is { format, offset (under the stride), location }, got ${JSON.stringify(a)}`);
-  return <BevyComponent type="raea_sys_phase::ShaderInstances" value={{ shader: assetPath(shader), stride, attributes, words }} />;
+  return <BevyComponent type="raea_sys_shader::phase::ShaderInstances" value={{ shader: assetPath(shader), stride, attributes, words }} />;
 }
 
 export interface GBufferPassProps {
@@ -119,11 +119,11 @@ export interface GBufferPassProps {
 /** Inside a Camera3d with Bevy's DepthPrepass and DeferredPrepass: your shader over the whole view, written into the
  * deferred G-buffer after the deferred prepass (depth compared GreaterEqual), so Bevy's deferred lighting lights it as
  * any surface, and into the shadow maps of the camera's lights (Bevy's shader_advanced/deferred_raymarch).
- * @bevy raea_sys_phase::GBufferPass */
+ * @bevy raea_sys_shader::phase::GBufferPass */
 export function GBufferPass(p: GBufferPassProps) {
   const { shader, fragment = "fragment", shadow = "" } = p;
   if (typeof shader !== "string" || !shader) throw new TypeError(`GBufferPass: shader is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(shader)}`);
-  return <BevyComponent type="raea_sys_phase::GBufferPass" value={{ shader: assetPath(shader), fragment, shadow }} />;
+  return <BevyComponent type="raea_sys_shader::phase::GBufferPass" value={{ shader: assetPath(shader), fragment, shadow }} />;
 }
 
 export interface MeshShaderPassProps {
@@ -144,12 +144,12 @@ export interface MeshShaderPassProps {
  * the view's colour and depth (compared GreaterEqual) after the main opaque pass (Bevy's
  * shader_advanced/mesh_shader_intro). It needs a GPU with mesh shaders, as Apple silicon's Metal has; elsewhere it
  * draws nothing and says so.
- * @bevy raea_sys_phase::MeshShaderPass */
+ * @bevy raea_sys_shader::phase::MeshShaderPass */
 export function MeshShaderPass(p: MeshShaderPassProps) {
   const { task, mesh, fragment, groups = [1, 1, 1] } = p;
   for (const [k, f] of [["mesh", mesh], ["fragment", fragment], ...(task !== undefined ? [["task", task]] : [])] as const) if (typeof f !== "string" || !f) throw new TypeError(`MeshShaderPass: ${k} is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(f)}`);
   if (!Array.isArray(groups) || groups.length !== 3 || !groups.every((n) => Number.isInteger(n) && n >= 0)) throw new TypeError(`MeshShaderPass: groups is [x, y, z] whole numbers, got ${JSON.stringify(groups)}`);
-  return <BevyComponent type="raea_sys_phase::MeshShaderPass" value={{ task: task === undefined ? "" : assetPath(task), mesh: assetPath(mesh), fragment: assetPath(fragment), groups }} />;
+  return <BevyComponent type="raea_sys_shader::phase::MeshShaderPass" value={{ task: task === undefined ? "" : assetPath(task), mesh: assetPath(mesh), fragment: assetPath(fragment), groups }} />;
 }
 
 export interface DepthCopyProps {
@@ -161,8 +161,8 @@ export interface DepthCopyProps {
 /** Inside a Camera3d: its depth buffer copied each frame, after its prepass and before its main pass, into a depth
  * image a Material samples (Bevy's shader_advanced/render_depth_to_texture, whose depth-only camera has Bevy's
  * DepthPrepass, RenderTarget::None and Msaa off).
- * @bevy raea_sys_phase::DepthCopy */
+ * @bevy raea_sys_shader::phase::DepthCopy */
 export function DepthCopy({ image }: DepthCopyProps) {
   if (typeof image !== "string" || !/^render:[^:]+:\d+x\d+:depth$/.test(image)) throw new TypeError(`DepthCopy: image is a depth image, "render:NAME:WxH:depth", got ${JSON.stringify(image)}`);
-  return <BevyComponent type="raea_sys_phase::DepthCopy" value={{ image }} />;
+  return <BevyComponent type="raea_sys_shader::phase::DepthCopy" value={{ image }} />;
 }

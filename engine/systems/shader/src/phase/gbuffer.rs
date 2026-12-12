@@ -30,7 +30,7 @@ use bevy::render::{Render, RenderApp, RenderStartup, RenderSystems};
 #[derive(Component, Clone, Debug, Default, Reflect, ExtractComponent)]
 #[extract_app(RenderApp)]
 #[reflect(Component, Default)]
-#[type_path = "raea_sys_phase"]
+#[type_path = "raea_sys_shader::phase"]
 pub struct GBufferPass {
     pub shader: String,
     pub fragment: String,
@@ -42,7 +42,7 @@ pub struct GBufferPass {
 
 pub fn install(app: &mut App) {
     app.register_type::<GBufferPass>();
-    app.add_systems(PostUpdate, crate::register::<GBufferPass>);
+    app.add_systems(PostUpdate, crate::phase::register::<GBufferPass>);
     app.add_plugins(ExtractComponentPlugin::<GBufferPass>::default());
     let Some(r) = app.get_sub_app_mut(RenderApp) else { return };
     r.add_systems(RenderStartup, init).add_systems(Render, queue.in_set(RenderSystems::Queue)).add_systems(

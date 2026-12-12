@@ -19,7 +19,7 @@ use bevy::render::sync_world::MainEntityHashSet;
 use bevy::render::view::{ExtractedView, RenderVisibleEntities};
 use bevy::render::{Render, RenderApp, RenderSystems};
 
-use crate::PhaseItem;
+use crate::phase::PhaseItem;
 
 /// A phase item's buffers on the GPU, and what they were made from.
 #[derive(Component)]
@@ -84,7 +84,7 @@ pub(crate) fn vertex_format(f: &str) -> Option<VertexFormat> {
 }
 
 /// Whether any of `attributes` has a format that isn't one of Bevy's VertexFormats here.
-pub(crate) fn unknown_format(attributes: &[crate::PhaseAttribute]) -> bool {
+pub(crate) fn unknown_format(attributes: &[crate::phase::PhaseAttribute]) -> bool {
     for a in attributes {
         if vertex_format(&a.format).is_none() {
             return true;

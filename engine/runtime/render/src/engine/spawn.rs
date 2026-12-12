@@ -269,10 +269,10 @@ pub(crate) fn spawn_3d(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], 
             let (attrs, packed) = (match vals.get("attributes") { Some(V::S(a)) => a.as_str(), _ => "" }, vals.get("compressed").is_some_and(V::truthy));
             // made once per shape and what it's given (share.rs): equal parts hold one Mesh, so Bevy batches them
             let mesh = scene3d::shared_mesh(world, &format!("{expr}\0{uvs}\0{tangents}\0{attrs}\0{packed}"), || raea_sys_material::mesh::shape_mesh(&t.id, &expr, uvs, tangents).and_then(|m| raea_sys_material::mesh::finished(m, attrs, packed).map_err(|e| format!("mesh {}: {e}", t.id))))?;
-            // a three.js shader (raea-sys-three-shader, docs/r3f.feature R3F11): its own material, and the mesh given
+            // a three.js shader (raea_sys_shader::three, docs/r3f.feature R3F11): its own material, and the mesh given
             // what it reads; its pictures' files found as a model's are (the edit's folder, its media)
             let three = match vals.get("three") {
-                Some(V::S(spec)) => raea_sys_three_shader::of_row(world, &t.id, spec, |w, x| match x.as_str() {
+                Some(V::S(spec)) => raea_sys_shader::three::of_row(world, &t.id, spec, |w, x| match x.as_str() {
                     Some(p) if !p.starts_with("render:") => plugins::image(w, &serde_json::Value::String(resolve_src(inserted, p, dir)?.to_string_lossy().into_owned())),
                     _ => plugins::image(w, x),
                 }),
@@ -281,7 +281,7 @@ pub(crate) fn spawn_3d(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], 
             let mesh = match &three {
                 Some((_, own)) => {
                     let buffer = expr.strip_prefix("buffer:").map(raea_core_shape::buffer_json).transpose().map_err(|e| format!("mesh {}: {e}", t.id))?;
-                    let m = raea_sys_three_shader::fitted(world.resource::<Assets<Mesh>>().get(&mesh), &t.id, buffer.as_deref(), own)?;
+                    let m = raea_sys_shader::three::fitted(world.resource::<Assets<Mesh>>().get(&mesh), &t.id, buffer.as_deref(), own)?;
                     scene3d::shared_mesh(world, &format!("{expr}\0{uvs}\0{tangents}\0three:{}", own.join(",")), || Ok(m))?
                 }
                 None => mesh,

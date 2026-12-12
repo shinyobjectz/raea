@@ -25,8 +25,7 @@ use bevy::ui::UiTargetCamera;
 use bevy::ui_render::prelude::{MaterialNode, UiMaterial, UiMaterialKey, UiMaterialPlugin};
 use serde_json::Value;
 
-use crate::layout;
-use crate::ui_bind::{rebind, Rebound};
+use crate::wgsl::{layout, ui_bind::{rebind, Rebound}};
 
 /// The fragment shader every pipeline starts from, swapped in `specialize` for the material's own (its uuid).
 const PLACEHOLDER: Handle<Shader> = uuid_handle!("8c3e0f1a-4b6d-4c2e-9f7a-1d5b3e9c7a20");

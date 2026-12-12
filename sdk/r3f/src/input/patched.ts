@@ -7,7 +7,7 @@
 //
 // Its lighting is Bevy's, as a lit TSL material's is (R3F21): the fragment stage is cut where three's lights begin
 // (<lights_physical_fragment>) and writes the surface it has made by then for raea's engine to light
-// (raea-sys-three-shader's lit stage, glsl.rs): base (diffuseColor), normal (view space, w the roughness), emissive
+// (raea_sys_shader::three's lit stage, glsl.rs): base (diffuseColor), normal (view space, w the roughness), emissive
 // (w the metalness) and the point in world space. A patch that changes what comes after (the light, the output) is
 // named once and left out.
 import * as THREE from "three";

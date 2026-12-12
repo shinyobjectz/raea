@@ -25,8 +25,8 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPipe
 use serde_json::Value;
 
 use crate::own_live::{storage, Packing};
-use crate::ui_bind::{rebind_in, Rebound};
-use crate::{layout, register, Inputs, OwnSurface, Shaded};
+use crate::wgsl::{layout, ui_bind::{rebind_in, Rebound}};
+use crate::{register, Inputs, OwnSurface, Shaded};
 pub use crate::own_images::{depth_image, picture};
 
 /// The fragment shader every pipeline starts from, swapped in `specialize` for the material's own (its uuid).

@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::WgpuFeatures;
 use bevy::render::renderer::RenderDevice;
 
-use crate::ui_bind::ARRAY_LEN;
+use crate::wgsl::ui_bind::ARRAY_LEN;
 
 /// A binding_array<texture_2d<f32>>'s pictures, the spec's list (`bindings`) for the source's `others` binding_array:
 /// in 3D only, on a device with texture binding arrays, at most ARRAY_LEN. A source that declares no texture_2d samples

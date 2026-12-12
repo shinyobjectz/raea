@@ -27,7 +27,7 @@ pub enum MapKind {
 /// A picture as a material's texture: a full mip chain (2x2 box averages, in linear light for colour) sampled
 /// trilinearly and anisotropically, so a tiled floor going away from the camera doesn't shimmer; repeating when the
 /// material tiles its maps, else clamped (a label's edge doesn't bleed into the other side).
-pub fn map_image(pic: image::RgbaImage, kind: MapKind, repeat: bool, sampling: Option<&raea_sys_sampler::Sampling>) -> Image {
+pub fn map_image(pic: image::RgbaImage, kind: MapKind, repeat: bool, sampling: Option<&crate::sampler::Sampling>) -> Image {
     let (w, h) = pic.dimensions();
     let srgb = kind == MapKind::Colour;
     // RM9: block-compressed (BC7) where the GPU reads it, a quarter of RGBA8's bytes; else RGBA8 with its mips
@@ -44,7 +44,7 @@ pub fn map_image(pic: image::RgbaImage, kind: MapKind, repeat: bool, sampling: O
         data,
         format,
         // RM1 (docs/render-memory.feature): the GPU's copy alone. Nothing on the CPU reads a material's map once it's
-        // made (its mips are made here; texture arrays are raea-sys-sampler's own pictures), and the main-world copy
+        // made (its mips are made here; texture arrays are raea_sys_material::sampler's own pictures), and the main-world copy
         // was the whole picture again for the render's length: 2.4 GB of halcyon r109's 21.5 as a sequence, where every
         // frame's pool maps (96 of each) are loaded at its start
         // RAEA_KEEP_CPU_ASSETS=1 keeps the main-world copy too (the A/B control, or a reader found to need it)
@@ -58,7 +58,7 @@ pub fn map_image(pic: image::RgbaImage, kind: MapKind, repeat: bool, sampling: O
         address_mode_v: address,
         ..bevy::image::ImageSamplerDescriptor::linear()
     };
-    // a material's own `sampler` over that (raea-sys-sampler)
+    // a material's own `sampler` over that (raea_sys_material::sampler)
     img.sampler = bevy::image::ImageSampler::Descriptor(match sampling {
         Some(s) => s.over(d),
         None => d,
@@ -257,7 +257,7 @@ pub fn map_picture(t: &Tup, inserted: &[Tup], dir: &Path, col: &str, src: &str) 
 }
 
 /// A map's texture from the load's cache, or made: `make` builds the picture (one file, or two packed into one).
-pub fn cached_map(world: &mut World, key: String, kind: MapKind, repeat: bool, sampling: Option<&raea_sys_sampler::Sampling>, make: impl FnOnce() -> Result<image::RgbaImage, String>) -> Result<Handle<Image>, String> {
+pub fn cached_map(world: &mut World, key: String, kind: MapKind, repeat: bool, sampling: Option<&crate::sampler::Sampling>, make: impl FnOnce() -> Result<image::RgbaImage, String>) -> Result<Handle<Image>, String> {
     // one image per sampler: Bevy keeps the sampler on the Image
     let key = format!("{key}|{}|{}|{}", kind == MapKind::Colour, repeat, sampling.map_or("", |s| s.key.as_str()));
     if let Some(h) = world.get_resource::<Maps>().and_then(|m| m.0.get(&key)) {
@@ -314,12 +314,12 @@ pub fn material(world: &mut World, t: &Tup, inserted: &[Tup], dir: &Path) -> Res
     if repeat {
         m.uv_transform = bevy::math::Affine2::from_scale(Vec2::new(ru, rv));
     }
-    // how each map is read (raea-sys-sampler): `samplers` per map by its prop name, over `sampler` for all of them
-    let all = raea_sys_sampler::Sampling::col(vals, "sampler").map_err(|e| format!("mesh {}: {e}", t.id))?;
-    let own: BTreeMap<String, raea_sys_sampler::Sampling> = match vals.get("samplers") {
+    // how each map is read (raea_sys_material::sampler): `samplers` per map by its prop name, over `sampler` for all of them
+    let all = crate::sampler::Sampling::col(vals, "sampler").map_err(|e| format!("mesh {}: {e}", t.id))?;
+    let own: BTreeMap<String, crate::sampler::Sampling> = match vals.get("samplers") {
         Some(V::S(js)) => {
             let o: serde_json::Map<String, serde_json::Value> = serde_json::from_str(js).map_err(|e| format!("mesh {}: samplers: {e}", t.id))?;
-            o.iter().map(|(k, v)| raea_sys_sampler::Sampling::of(v).map(|s| (k.clone(), s)).map_err(|e| format!("mesh {}: samplers.{k}: {e}", t.id))).collect::<Result<_, _>>()?
+            o.iter().map(|(k, v)| crate::sampler::Sampling::of(v).map(|s| (k.clone(), s)).map_err(|e| format!("mesh {}: samplers.{k}: {e}", t.id))).collect::<Result<_, _>>()?
         }
         _ => BTreeMap::new(),
     };

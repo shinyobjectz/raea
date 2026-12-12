@@ -1,5 +1,5 @@
 // The WGSL text a TSL node material compiles to, read and rewritten (tsl.ts, docs/r3f.feature R3F21): its structs,
-// entry parameters and texture samples, words and indexed reads renamed to the engine's contract (engine/systems/three-shader),
+// entry parameters and texture samples, words and indexed reads renamed to the engine's contract (engine/systems/shader/src/three),
 // and the contract's own vertex attributes and stored types.
 
 /** a refusal: what the graph needs that the engine's contract doesn't carry */
@@ -81,7 +81,7 @@ export const slotsOf = (type: string, array = 1) => (type.startsWith("mat4") ? 4
 
 /** a uniformArray's element type (three's name) as WGSL's */
 export const ELEMENT: Record<string, string> = { float: "f32", vec2: "vec2<f32>", vec3: "vec3<f32>", vec4: "vec4<f32>", color: "vec3<f32>" };
-/** the mesh's own attributes the engine carries (raea-sys-three-shader's ATTRIBUTES) */
+/** the mesh's own attributes the engine carries (raea_sys_shader::three's ATTRIBUTES) */
 export const ATTRIBUTES_OWN = 4;
 
 export const STORED: Record<string, string> = {

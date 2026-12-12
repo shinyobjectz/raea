@@ -111,8 +111,8 @@ pub(crate) fn register<C: Shaded>(world: &mut World) {
 /// `super::NAME` from beside it (raea-sys-shader's folder): the id its module has.
 pub(crate) fn file(world: &mut World, path: &str, kind: &str) -> Result<u128, String> {
     let src = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let krate = raea_sys_shader::own::folder(world, path, &src)?;
-    Ok(raea_sys_shader::register(world, src, &[], kind, &krate))
+    let krate = crate::own::folder(world, path, &src)?;
+    Ok(crate::register(world, src, &[], kind, &krate))
 }
 
 /// The mesh pass's and the instances' pipelines, each Bevy's mesh pipeline under its own specialize.

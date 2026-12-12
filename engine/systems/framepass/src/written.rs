@@ -88,7 +88,7 @@ pub fn build(world: &mut World, o: &serde_json::Map<String, Value>, image: &mut 
                 images.insert(name.clone(), image(world, v).map_err(|e| format!("texture {name}: {e}"))?);
             }
             Decl::Sampler { name, .. } => {
-                let s = samplers.get(name).map(raea_sys_sampler::Sampling::of).transpose().map_err(|e| format!("sampler {name}: {e}"))?;
+                let s = samplers.get(name).map(raea_sys_material::sampler::Sampling::of).transpose().map_err(|e| format!("sampler {name}: {e}"))?;
                 sampled.insert(name.clone(), s.map_or_else(Default::default, |s| s.over(Default::default())));
             }
             Decl::Uniform { .. } => {}

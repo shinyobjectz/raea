@@ -17,7 +17,7 @@ use bevy::render::RenderApp;
 #[derive(Component, Clone, Debug, Default, Reflect, ExtractComponent)]
 #[extract_app(RenderApp)]
 #[reflect(Component, Default)]
-#[type_path = "raea_sys_phase"]
+#[type_path = "raea_sys_shader::phase"]
 pub struct DepthCopy {
     pub image: Handle<Image>,
 }

@@ -1,5 +1,5 @@
 // A three.js shader on a mesh (docs/r3f.feature R3F11): a ShaderMaterial's GLSL or a node material's WGSL, drawn by
-// raea's engine with three's built-ins (raea-sys-three-shader). <R3F> makes one from a ShaderMaterial,
+// raea's engine with three's built-ins (raea_sys_shader::three). <R3F> makes one from a ShaderMaterial,
 // RawShaderMaterial or node material in an R3F scene; written by hand, it runs a three.js shader as it is:
 //   <Mesh><Sphere /><ThreeShaderMaterial glsl={{ vertex, fragment }} uniforms={{ uTime: t }} /></Mesh>
 import { node3d } from "./all";

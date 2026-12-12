@@ -51,7 +51,7 @@ pub fn sprites(tracks: &[Track], p: &mut Program) {
         sheet(p, &mut row, &id, &its);
         // one picture of an atlas (TextureAtlasBuilder): its index in the atlas's list (raea-sys-sprite's atlas.rs)
         if let Some(i) = num(first, "atlasPick") { row.insert("atlas_pick".into(), V::N(i)); }
-        // as JSON: the picture's sampler (Bevy's load_with_settings, raea-sys-sampler's), Bevy's SpriteImageMode as given
+        // as JSON: the picture's sampler (Bevy's load_with_settings, raea_sys_material::sampler's), Bevy's SpriteImageMode as given
         // and its <Material> (Bevy's SpriteMaterial, engine/systems/sprite)
         for (prop, col) in [("sampler", "texture_sampler"), ("image_mode", "image_mode"), ("shader", "shader")] {
             if let Some(s) = first.get(prop) {
@@ -89,7 +89,7 @@ pub fn shapes(tracks: &[Track], p: &mut Program) {
         // its ColorMaterial's texture (a path, or { path, sampler }) and AlphaMode2d ("opaque", "blend", or "mask" with its cutoff)
         let tex = first.get("texture");
         if let Some(t) = tex.and_then(|t| t.as_str().or(t.get("path").and_then(Value::as_str))) { row.insert("texture".into(), V::S(src_path(t))); }
-        // as JSON: the texture's sampler (raea-sys-sampler's), the uv_transform (an Affine2), the mesh's Mesh::ATTRIBUTE_COLOR, its own Material2d and a Bevy primitive
+        // as JSON: the texture's sampler (raea_sys_material::sampler's), the uv_transform (an Affine2), the mesh's Mesh::ATTRIBUTE_COLOR, its own Material2d and a Bevy primitive
         for (col, v) in [("texture_sampler", tex.and_then(|t| t.get("sampler"))), ("uv_transform", first.get("uv_transform")), ("vertex_colors", first.get("vertex_colors")), ("shader", first.get("shader")), ("primitive", first.get("primitive"))] { if let Some(v) = v { row.insert(col.into(), V::S(v.to_string())); } }
         match first.get("alpha_mode") {
             Some(Value::String(a)) => { row.insert("alpha".into(), V::S(a.to_lowercase())); }

@@ -11,9 +11,9 @@
 //! The includes (`#include <common>`) are expanded by the SDK from three's ShaderChunk before the source gets here, and
 //! a material's `defines` come as `#define` lines in front.
 
-use crate::module::Ty;
+use crate::three::module::Ty;
 use std::collections::BTreeMap;
-pub use crate::scan::{scan, Scanned, Var};
+pub use crate::three::scan::{scan, Scanned, Var};
 
 /// three's built-in uniforms: what the vertex stage of a ShaderMaterial is given, and the fragment's
 const VERTEX_BUILTINS: [(&str, &str); 7] = [
@@ -262,8 +262,8 @@ pub fn translate(src: &Source, textures: &[String]) -> Result<Translated, String
             Some(2) => "v.uv".to_string(),
             Some(_) => format!("v.color{}", if ty.floats() == 3 { ".xyz" } else { swz }),
             None => {
-                if attributes.len() == crate::module::ATTRIBUTES {
-                    return Err(format!("attribute {}: a mesh gives a shader at most {} attributes of its own", a.name, crate::module::ATTRIBUTES));
+                if attributes.len() == crate::three::module::ATTRIBUTES {
+                    return Err(format!("attribute {}: a mesh gives a shader at most {} attributes of its own", a.name, crate::three::module::ATTRIBUTES));
                 }
                 attributes.push((a.name.clone(), ty.floats()));
                 format!("v.a{}{swz}", attributes.len() - 1)

@@ -1,6 +1,6 @@
 //! Storage buffers shared by key (docs/r3f.feature R3F22): a three.js storage attribute (TSL's `instancedArray`) is one
 //! buffer the computes that write it (raea-sys-compute three.rs) and the node materials that read it
-//! (raea-sys-three-shader storage.rs) bind by its key ("tsl:0"). Each is Bevy's ShaderBuffer, made once with its size and
+//! (raea_sys_shader::three storage.rs) bind by its key ("tsl:0"). Each is Bevy's ShaderBuffer, made once with its size and
 //! first contents and kept from frame to frame on the GPU (only what the computes write changes it); a new three
 //! session's first frame writes its first contents back. A material reading fewer buffers than it binds has the empty
 //! one (16 zero bytes) in the others.

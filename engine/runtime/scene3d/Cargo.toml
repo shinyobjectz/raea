@@ -13,7 +13,6 @@ raea-sys-material = { path = "../../systems/material" }
 raea-sys-toon = { path = "../../systems/toon" }
 raea-sys-framepass = { path = "../../systems/framepass" }
 raea-sys-compute = { path = "../../systems/compute" }
-raea-sys-sampler = { path = "../../systems/sampler" }
 raea-sys-shader = { path = "../../systems/shader" }
 raea-sys-fog = { path = "../../systems/fog" }
 raea-sys-fog-half = { path = "../../systems/fog-half" }

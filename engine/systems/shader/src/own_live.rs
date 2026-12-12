@@ -11,7 +11,7 @@ use bevy::shader::ShaderDefVal;
 use bevy::sprite_render::{MeshMaterial2d, SpriteMaterial};
 use serde_json::Value;
 
-use crate::layout;
+use crate::wgsl::layout;
 use crate::own::OwnMaterial;
 use crate::own_array::OwnArrayMaterial;
 
@@ -29,7 +29,7 @@ pub struct Packing {
 /// `array<T, N>` or `array<T>` of numbers or [x, y(, z(, w))], a matrix, or a struct of the source's from {field: value}
 /// (a vec3 takes 16 bytes, as a vec4). An empty one is 16 zero bytes (a binding can't be empty).
 pub fn storage(src: &str, defs: &[ShaderDefVal], name: &str, ty: &str, v: &Value) -> Result<ShaderBuffer, String> {
-    Ok(ShaderBuffer::from(crate::storage_layout::words(src, defs, name, ty, v)?))
+    Ok(ShaderBuffer::from(crate::wgsl::storage_layout::words(src, defs, name, ty, v)?))
 }
 
 /// The frame's values for a part whose Material isn't on yet, applied when it is (own.rs put).

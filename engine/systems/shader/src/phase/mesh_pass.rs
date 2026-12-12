@@ -42,7 +42,7 @@ use nonmax::NonMaxU32;
 #[reflect(Component, Default)]
 #[require(VisibilityClass)]
 #[component(on_add = visibility::add_visibility_class::<MeshPass>)]
-#[type_path = "raea_sys_phase"]
+#[type_path = "raea_sys_shader::phase"]
 pub struct MeshPass {
     pub shader: String,
     pub vertex: String,
@@ -56,7 +56,7 @@ pub struct MeshPass {
 
 pub fn install(app: &mut App) {
     app.register_type::<MeshPass>();
-    app.add_systems(PostUpdate, crate::register::<MeshPass>);
+    app.add_systems(PostUpdate, crate::phase::register::<MeshPass>);
     app.add_plugins((ExtractComponentPlugin::<MeshPass>::default(), SortedRenderPhasePlugin::<Pass3d, MeshPipeline>::new(RenderDebugFlags::default())));
     let Some(r) = app.get_sub_app_mut(RenderApp) else { return };
     r.init_resource::<SpecializedMeshPipelines<PassPipeline>>()

@@ -10,10 +10,10 @@ use bevy::camera::visibility::NoFrustumCulling;
 use bevy::mesh::{Indices, VertexAttributeValues};
 use bevy::prelude::*;
 use bevy::render::storage::ShaderBuffer;
-use raea_sys_shader::shared::{first_contents, SharedBuffers};
+use crate::shared::{first_contents, SharedBuffers};
 use serde_json::Value;
 
-use crate::{ThreeShader, ATTRIBUTE};
+use crate::three::{ThreeShader, ATTRIBUTE};
 
 /// The buffers a node material may read, and the first one's binding.
 pub const STORAGE: usize = 2;

@@ -13,7 +13,7 @@ pub fn model(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], dir: &Path
     let toon = super::toon::ToonSpec::of(&t.vals);
     let surfaces = super::surface::of(world, t, inserted, dir)?;
     let shaders = super::model_shaders(t)?;
-    let sampler = raea_sys_sampler::Sampling::col(&t.vals, "sampler").map_err(|e| format!("model {}: {e}", t.id))?;
+    let sampler = raea_sys_material::sampler::Sampling::col(&t.vals, "sampler").map_err(|e| format!("model {}: {e}", t.id))?;
     let inst = model_placements(t)?;
     // placements that change over the shot: moved by sync_instances once the scene is copied to them
     if inst.is_some() {
@@ -257,9 +257,9 @@ pub fn normalise_joint_weights(g: &Gltf, gmeshes: &Assets<bevy::gltf::GltfMesh>,
 /// Models with a MeshToonMaterial: once ready, their meshes' materials swapped for toon ones (toon::apply_to_model),
 /// and the spec cleared. A model whose scene shows no meshes for 30 updates after it's ready is left as it is.
 pub fn toon_models(world: &mut World) {
-    // a <Model sampler> over its own glTF textures, before anything re-covers them (raea-sys-sampler sets it once loaded)
+    // a <Model sampler> over its own glTF textures, before anything re-covers them (raea_sys_material::sampler sets it once loaded)
     let mut q = world.query::<(Entity, &mut Model3d)>();
-    let todo: Vec<(Entity, raea_sys_sampler::Sampling, String)> = q.iter_mut(world).filter(|(_, m)| m.sampler.is_some() && m.ready()).map(|(e, mut m)| (e, m.sampler.take().unwrap(), m.src.clone())).collect();
+    let todo: Vec<(Entity, raea_sys_material::sampler::Sampling, String)> = q.iter_mut(world).filter(|(_, m)| m.sampler.is_some() && m.ready()).map(|(e, mut m)| (e, m.sampler.take().unwrap(), m.src.clone())).collect();
     for (e, s, src) in todo {
         let mut stack = vec![e];
         let mut texs: Vec<Handle<Image>> = Vec::new();
@@ -276,7 +276,7 @@ pub fn toon_models(world: &mut World) {
             }
         }
         for t in texs {
-            raea_sys_sampler::PendingSamplers::give(world, t, s.clone(), format!("model {src}"));
+            raea_sys_material::sampler::PendingSamplers::give(world, t, s.clone(), format!("model {src}"));
         }
     }
     // (and their surfaces re-covered first, surface.rs, in the same wait)

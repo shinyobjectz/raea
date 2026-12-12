@@ -66,9 +66,9 @@ pub fn insert_reflect(world: &mut World, e: Entity, path: &str, json: &Value) ->
     if let Some(material) = path.strip_prefix("material:") {
         return patch_material(world, e, material, json);
     }
-    // a three shader's uniforms this frame (raea-sys-three-shader, docs/r3f.feature R3F11)
+    // a three shader's uniforms this frame (raea_sys_shader::three, docs/r3f.feature R3F11)
     if path == "three:uniforms" {
-        return raea_sys_three_shader::patch(world, e, json);
+        return raea_sys_shader::three::patch(world, e, json);
     }
     // a <Material>'s uniforms and storage buffers this frame (raea-sys-shader own_live.rs, docs/control.feature FC2a)
     if path == "own:uniforms" {

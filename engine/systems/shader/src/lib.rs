@@ -28,9 +28,11 @@ use raea_sys_material::shader_material::{defs, ident, uniform, Uniform, SLOTS, T
 
 mod ext_bind;
 pub mod bindings;
-use raea_sys_shader_wgsl::{layout, storage_layout};
+pub mod wgsl;
+pub mod three;
+pub mod phase;
 /// Uniforms packed in their declared types' WGSL layout (a compute's as written: raea-sys-compute written.rs).
-pub use layout::slots as uniform_slots;
+pub use wgsl::layout::slots as uniform_slots;
 /// Each uniform's bytes by name, packed in its declared type's WGSL layout (a compute as written's, a frame pass as
 /// written's, three's kernels').
 pub fn uniform_bytes(src: &str, declared: &[(String, String)], given: &serde_json::Map<String, Value>, defs: &[ShaderDefVal]) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
@@ -38,7 +40,7 @@ pub fn uniform_bytes(src: &str, declared: &[(String, String)], given: &serde_jso
     Ok(declared.iter().zip(slots).map(|((n, _), s)| (n.clone(), s.iter().flat_map(|v| v.to_array()).flat_map(f32::to_ne_bytes).collect())).collect())
 }
 /// A storage buffer's words in its WGSL type's storage layout (a compute as written's own: raea-sys-compute slab.rs).
-pub use storage_layout::words as storage_words;
+pub use wgsl::storage_layout::words as storage_words;
 pub mod own;
 pub mod own_array;
 mod own_images;
@@ -47,7 +49,6 @@ pub mod own_live;
 pub mod shared;
 mod failed;
 pub mod ui;
-use raea_sys_shader_wgsl::ui_bind;
 
 /// The fragment shader every ShaderExt pipeline starts from, swapped in `specialize` for the material's own. It is a
 /// whole lit surface by itself (no hooks), so a material whose module is missing still draws as standard.
@@ -108,7 +109,7 @@ impl ShaderExt {
             vals.push((n.clone(), given.get(n).map(|x| uniform(n, x).map(|u| u.value)).transpose()?.unwrap_or(*f)));
         }
         let slots = match &r.fields {
-            Some(fields) => layout::pack(fields, &vals)?,
+            Some(fields) => wgsl::layout::pack(fields, &vals)?,
             None => std::array::from_fn(|i| vals.get(i).map_or(Vec4::ZERO, |v| v.1)),
         };
         Ok((slots != self.slots).then_some(slots))
@@ -244,7 +245,7 @@ pub struct Inputs {
     pub src: String,
     pub uniforms: Vec<Uniform>,
     pub textures: Vec<(String, Handle<Image>)>,
-    /// the one texture array, `{layers}` (raea-sys-sampler's arrays)
+    /// the one texture array, `{layers}` (raea_sys_material::sampler's arrays)
     pub array: Option<(String, Handle<Image>)>,
     /// the one binding_array<texture_2d<f32>>, a list of pictures (own.rs, Bevy's texture_binding_array)
     pub bindings: Option<(String, Vec<Handle<Image>>)>,
@@ -281,18 +282,18 @@ impl Inputs {
                     if bindings.is_some() {
                         return Err(format!("{what} has one binding_array, got a second ({k})"));
                     }
-                    let pics = list.iter().enumerate().map(|(i, p)| raea_sys_sampler::texture(world, p, &format!("{what} texture {k}[{i}]"), image).map_err(|e| format!("texture {k}[{i}]: {e}")));
+                    let pics = list.iter().enumerate().map(|(i, p)| raea_sys_material::sampler::texture(world, p, &format!("{what} texture {k}[{i}]"), image).map_err(|e| format!("texture {k}[{i}]: {e}")));
                     bindings = Some((k.clone(), pics.collect::<Result<Vec<_>, _>>()?));
                     continue;
                 }
-                if raea_sys_sampler::arrays::is_array(x) {
+                if raea_sys_material::sampler::arrays::is_array(x) {
                     if array.is_some() {
                         return Err(format!("{what} has one texture array, got a second ({k})"));
                     }
-                    array = Some((k.clone(), raea_sys_sampler::arrays::array(world, x, &format!("{what} texture {k}"), image)?));
+                    array = Some((k.clone(), raea_sys_material::sampler::arrays::array(world, x, &format!("{what} texture {k}"), image)?));
                     continue;
                 }
-                textures.push((k.clone(), raea_sys_sampler::texture(world, x, &format!("{what} texture {k}"), image).map_err(|e| format!("texture {k}: {e}"))?));
+                textures.push((k.clone(), raea_sys_material::sampler::texture(world, x, &format!("{what} texture {k}"), image).map_err(|e| format!("texture {k}: {e}"))?));
             }
         }
         if textures.len() > TEXTURES {
@@ -355,10 +356,10 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
         true => ext_bind::fit(&ins.src, &ins.textures)?,
         false => (ins.src.clone(), ins.textures.iter().map(|x| Some(x.1.clone())).collect()),
     };
-    let (src, slots, fields) = match layout::own_struct(&own, &ins.defs).or_else(|| file.then(|| Ok(vec![]))) {
+    let (src, slots, fields) = match wgsl::layout::own_struct(&own, &ins.defs).or_else(|| file.then(|| Ok(vec![]))) {
         Some(fields) => {
             let (fields, vals) = (fields?, ins.uniforms.iter().map(|u| (u.name.clone(), u.value)).collect::<Vec<_>>());
-            (own, layout::pack(&fields, &vals)?, Some(fields))
+            (own, wgsl::layout::pack(&fields, &vals)?, Some(fields))
         }
         None => (module(&ins.src, &names, &tnames, ins.array.as_ref().map(|a| a.0.as_str())), ins.slots(), None),
     };

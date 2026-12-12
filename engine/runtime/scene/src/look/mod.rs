@@ -434,7 +434,7 @@ pub fn material_fields(p: &mut Program, id: &str, its: &[Item]) {
 }
 
 /// A three.js shader's uniforms, time and render-image textures (a <ThreeShaderMaterial>'s, docs/r3f.feature R3F11), sent as keyed
-/// `three:uniforms` rows from each frame they change, which raea-sys-three-shader's `patch` writes into its slots.
+/// `three:uniforms` rows from each frame they change, which raea_sys_shader::three's `patch` writes into its slots.
 pub fn three_uniforms(p: &mut Program, id: &str, its: &[Item]) {
     let each: Vec<(usize, Value)> = its.iter().enumerate().filter_map(|(f, it)| {
         let m = it.material.as_ref().filter(|m| &*m.kind == "ThreeShaderMaterial")?;

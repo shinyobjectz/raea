@@ -14726,7 +14726,6 @@ dependencies = [
  "raea-sys-shader",
  "raea-sys-splat",
  "raea-sys-sprite",
- "raea-sys-three-shader",
  "raea-sys-toon",
  "raea-sys-viewbox",
  "serde_json",
@@ -14754,17 +14753,14 @@ dependencies = [
  "raea-sys-look",
  "raea-sys-material",
  "raea-sys-parity",
- "raea-sys-phase",
  "raea-sys-post",
  "raea-sys-procmat",
  "raea-sys-rendermap",
  "raea-sys-rt",
- "raea-sys-sampler",
  "raea-sys-screen",
  "raea-sys-shader",
  "raea-sys-splat",
  "raea-sys-sprite",
- "raea-sys-three-shader",
  "raea-sys-toon",
  "raea-sys-volume",
 ]
@@ -15013,7 +15009,6 @@ dependencies = [
  "raea-sys-frame",
  "raea-sys-material",
  "raea-sys-shader",
- "raea-sys-three-shader",
  "serde",
  "serde_json",
 ]
@@ -15083,7 +15078,6 @@ dependencies = [
  "raea-sys-look",
  "raea-sys-material",
  "raea-sys-post",
- "raea-sys-sampler",
  "raea-sys-shader",
  "raea-sys-toon",
  "serde_json",
@@ -15263,7 +15257,6 @@ dependencies = [
  "bevy",
  "raea-sys-frame",
  "raea-sys-material",
- "raea-sys-sampler",
  "raea-sys-shader",
  "serde_json",
 ]
@@ -15391,7 +15384,6 @@ dependencies = [
  "raea-sys-compose",
  "raea-sys-frame",
  "raea-sys-material",
- "raea-sys-sampler",
  "raea-sys-shader",
  "serde_json",
 ]
@@ -15536,7 +15528,6 @@ dependencies = [
  "raea-io-net",
  "raea-io-trace",
  "raea-sys-frame",
- "raea-sys-sampler",
  "resvg 0.48.1",
  "serde_json",
 ]
@@ -15626,17 +15617,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-phase"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "bytemuck",
- "indexmap",
- "nonmax",
- "raea-sys-shader",
-]
-
-[[package]]
 name = "raea-sys-post"
 version = "0.1.0"
 dependencies = [
@@ -15673,15 +15653,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-sampler"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-screen"
 version = "0.1.0"
 dependencies = [
@@ -15699,21 +15670,16 @@ name = "raea-sys-shader"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bytemuck",
+ "image",
+ "indexmap",
+ "naga",
+ "nonmax",
  "raea-gpu-device",
+ "raea-sys-frame",
  "raea-sys-material",
- "raea-sys-sampler",
- "raea-sys-shader-wgsl",
  "serde_json",
  "wgpu",
-]
-
-[[package]]
-name = "raea-sys-shader-wgsl"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-sys-material",
- "serde_json",
 ]
 
 [[package]]
@@ -15749,21 +15715,6 @@ dependencies = [
  "raea-core-program",
  "raea-sys-frame",
  "raea-sys-material",
- "raea-sys-sampler",
- "raea-sys-shader",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-three-shader"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "image",
- "naga",
- "raea-sys-frame",
- "raea-sys-material",
- "raea-sys-sampler",
  "raea-sys-shader",
  "serde_json",
 ]

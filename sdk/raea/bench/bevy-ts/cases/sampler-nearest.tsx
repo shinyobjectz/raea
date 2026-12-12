@@ -1,5 +1,5 @@
 // gap: SH5
-// How a map is read (a texture field's { path, sampler }, raea-sys-sampler): checker2.png, a 2 x 2 checker (white
+// How a map is read (a texture field's { path, sampler }, raea_sys_material::sampler): checker2.png, a 2 x 2 checker (white
 // top left), stretched over a 2 m square that fills most of the frame, filter "nearest": hard: the pixels either side of the middle are white and black.
 // probe: 29 20 r>150 g>150
 // probe: 35 20 r<40 g<40

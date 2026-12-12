@@ -95,7 +95,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         raea's opaque pass has no order; the mascot's face is drawn (crop SSIM 0.96 to 0.99 under the direct rig);
         test/patched.test.ts "a material drawn without the depth test"
       And left: renderOrder among such overlays (the eye's highlight over the eye) is still raea's transparent sort,
-        by distance; three's order needs a sort bias from renderOrder in raea-sys-three-shader (Material::depth_bias),
+        by distance; three's order needs a sort bias from renderOrder in raea_sys_shader::three (Material::depth_bias),
         an engine change
 
     @needs

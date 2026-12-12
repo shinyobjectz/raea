@@ -4,14 +4,23 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Shaders written in TypeScript over the lit standard surface (docs/shaders.feature SH1-SH4): ExtendedMaterial<StandardMaterial, ShaderExt>, its fragment shader chosen per material from the source's hash"
+description = "Shaders written in TypeScript over the lit standard surface (docs/shaders.feature SH1-SH4): ExtendedMaterial<StandardMaterial, ShaderExt>, its fragment shader chosen per material from the source's hash; a WGSL source read as text (wgsl), three.js's shaders drawn by Bevy (three) and your own draws in a camera's phase (phase)"
 
 [dependencies]
 raea-sys-material = { path = "../material" }
-raea-sys-sampler = { path = "../sampler" }
-raea-sys-shader-wgsl = { path = "wgsl" }
 # a shader that does not compile refuses the render (failed.rs)
 raea-gpu-device = { path = "../../gpu/device" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "bevy_ui", "bevy_ui_render"] }
 wgpu = "=30.0.1"
 serde_json = "1"
+# three: a camera drawing into an image (IntoImage) isn't the scene camera whose tone mapping the shaders follow
+raea-sys-frame = { path = "../frame" }
+# three: a picture made in code (a data: URL), decoded as a material's map is
+image = { version = "0.25", default-features = false }
+# three: wgsl-in too: naga 30.0.1's glsl-in calls the interpolator module only spv-in or wgsl-in compiles (natively Bevy
+# turns wgsl-in on; raea-web had nothing that did)
+naga = { version = "=30.0.1", features = ["glsl-in", "wgsl-in", "wgsl-out"] }
+# phase: your vertex and index buffers, queued as Bevy's custom_phase_item queues one
+bytemuck = "1"
+indexmap = "2"
+nonmax = "0.5"

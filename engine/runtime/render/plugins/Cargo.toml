@@ -29,11 +29,8 @@ raea-sys-procmat = { path = "../../../systems/procmat" }
 raea-sys-rt = { path = "../../../systems/rt" }
 raea-sys-gi = { path = "../../../systems/gi" }
 raea-sys-lod = { path = "../../../systems/lod" }
-raea-sys-three-shader = { path = "../../../systems/three-shader" }
 raea-sys-framepass = { path = "../../../systems/framepass" }
 raea-sys-compute = { path = "../../../systems/compute" }
-raea-sys-phase = { path = "../../../systems/phase" }
 raea-sys-parity = { path = "../../../systems/parity" }
 raea-sys-rendermap = { path = "../../../systems/rendermap" }
-raea-sys-sampler = { path = "../../../systems/sampler" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }

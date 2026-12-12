@@ -7,7 +7,7 @@
 
 use bevy::prelude::*;
 
-use crate::ui_bind::{rebind_with, Rebound};
+use crate::wgsl::ui_bind::{rebind_with, Rebound};
 
 /// ShaderExt's slot for a rebind_in slot (a uniform's 0 to 7, a texture's 8, 10, 12, 14, a sampler's 9, 11, ...).
 fn place(slot: usize) -> Result<usize, String> {

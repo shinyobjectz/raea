@@ -192,7 +192,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       Then its GLSL goes as three would compile it: the #includes expanded from three's ShaderChunk, its defines in
         front, the #ifdef blocks its defines settle decided, its uniforms as this frame's numbers and its textures as
         pictures (a picture made in code as a PNG data: URL)
-      And raea-sys-three-shader translates it with naga and runs it with three's built-ins (the matrices, the camera,
+      And raea_sys_shader::three translates it with naga and runs it with three's built-ins (the matrices, the camera,
         a colour and uvs on every vertex, up to 4 attributes of its own, 64 vec4 uniforms, 4 textures)
       And a shader that includes three's tone mapping is tone-mapped by Bevy's, one that doesn't is shown as three's
         canvas shows it
@@ -412,7 +412,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
     Scenario: R3F21. A lit TSL node material is lit by the scene's lights
       Given the plan
         | crate                 | file                                | lines | job                                                    |
-        | raea-sys-three-shader | engine/systems/three-shader/src/surface.rs | 90    | the lit fragment entry: three's surface as Bevy's PbrInput, lit |
+        | raea-sys-shader       | engine/systems/shader/src/three/surface.rs | 90    | the lit fragment entry: three's surface as Bevy's PbrInput, lit |
         | sdk/r3f               | sdk/r3f/src/input/tsl-lit.ts        | 85    | three's builder writing the surface, the lit contract  |
       And a MeshStandardNodeMaterial or MeshPhysicalNodeMaterial (or a Lambert, Phong or toon one) with nodes of its
         own (colorNode, positionNode, normalNode, roughnessNode, metalnessNode, emissiveNode, opacityNode)
@@ -431,7 +431,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         backend) in Chrome at frame 12, where 0.1.4 drew the same blob black (the 11-15 audit's tsl-displace). Proof:
         sdk/r3f test/tsl.test.ts (the lit contract: three_surface returns base, normal, emissive and world, no three
         light code in the graph, the instance carried flat; a Lambert surface rough and unmetallic) and
-        raea-sys-three-shader's surface test; tools/parity.sh runs in-tsl-lit. A displaced mesh's shadow is still its
+        raea_sys_shader::three's surface test; tools/parity.sh runs in-tsl-lit. A displaced mesh's shadow is still its
         undisplaced shape (three-shader's shadow pass is the standard one), and a fragmentNode keeps three's output
 
     @done
@@ -440,7 +440,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         | crate                 | file                                 | lines | job                                                        |
         | raea-sys-shader       | engine/systems/shader/src/shared.rs         | 130   | storage buffers shared by key, kept, reset to their first contents |
         | raea-sys-compute      | engine/systems/compute/src/three.rs         | 220   | three's kernels: the frame's dispatches run once, in order |
-        | raea-sys-three-shader | engine/systems/three-shader/src/storage.rs  | 200   | a node material's storage reads; a mesh drawn as copies    |
+        | raea-sys-shader       | engine/systems/shader/src/three/storage.rs  | 200   | a node material's storage reads; a mesh drawn as copies    |
         | sdk/r3f               | sdk/r3f/src/input/tsl-compute.ts     | 200   | a ComputeNode's WGSL, each dispatch recorded, the Compute part |
         | sdk/r3f               | sdk/r3f/src/input/tsl-storage.ts     | 90    | a storage attribute's key; a material reading it           |
         | sdk/r3f               | sdk/r3f/src/input/tsl-instances.ts   | 90    | a node material on an InstancedMesh as one mesh of copies  |
@@ -592,7 +592,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         WebGLProgram puts in front for its maps (map, alpha, emissive, roughness, metalness, normal, bump and
         displacement), sides, vertex colours and alpha test, and its light counts at 0. Its lighting is Bevy's, as a lit
         TSL material's is (R3F21): the fragment is cut at <lights_physical_fragment> and writes base, normal and
-        roughness, emission and metalness, and the point in world space to four outputs, which raea-sys-three-shader's
+        roughness, emission and metalness, and the point in world space to four outputs, which raea_sys_shader::three's
         lit GLSL stage returns as its surface (glsl.rs Source lit). A patch past the cut (the light, the output colour)
         is named once and left out; so are aoMap and lightMap, and a physical material's sheen, clearcoat and
         transmission. in-patched 0.9717 (drei's MeshWobbleMaterial and MeshDistortMaterial and an app's own waves kept

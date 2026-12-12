@@ -1,8 +1,7 @@
-//! Materials: a row's mesh (primitives and buffers, mesh.rs), its standard material and maps (maps.rs), a model's materials re-covered (surface.rs), decals
-//! (decal.rs), and
-//! surfaces beyond the standard material: toon (cel) surfaces and their ink outlines (toon.rs), meshes that cast
-//! shadows without being drawn (shadow_only.rs), materials written in TypeScript (shader_material.rs, docs/bevy-ts.feature
-//! G20).
+//! Materials: a row's mesh (primitives and buffers, mesh/), its standard material and maps (maps.rs) and how a texture
+//! is read (sampler/), a model's materials re-covered (surface.rs), decals (decal.rs), and surfaces beyond the standard
+//! material: toon (cel) surfaces and their ink outlines (toon.rs), meshes that cast shadows without being drawn
+//! (shadow_only.rs), materials written in TypeScript (shader_material.rs, docs/bevy-ts.feature G20).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -16,6 +15,7 @@ pub mod fields;
 pub mod lightmap;
 pub mod maps;
 pub mod mesh;
+pub mod sampler;
 pub mod surface;
 pub mod swapped;
 pub mod shadow_only;

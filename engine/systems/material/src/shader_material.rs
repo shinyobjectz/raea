@@ -214,14 +214,14 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
             if !ident(k) {
                 return Err(format!("a texture's name is a WGSL identifier, got {k:?}"));
             }
-            if raea_sys_sampler::arrays::is_array(x) {
+            if crate::sampler::arrays::is_array(x) {
                 if arr.is_some() {
                     return Err(format!("a ShaderMaterial has one texture array, got a second ({k})"));
                 }
-                arr = Some((k.clone(), raea_sys_sampler::arrays::array(world, x, &format!("ShaderMaterial texture {k}"), &mut image)?));
+                arr = Some((k.clone(), crate::sampler::arrays::array(world, x, &format!("ShaderMaterial texture {k}"), &mut image)?));
                 continue;
             }
-            texs.push((k.clone(), raea_sys_sampler::texture(world, x, &format!("ShaderMaterial texture {k}"), &mut image).map_err(|e| format!("texture {k}: {e}"))?));
+            texs.push((k.clone(), crate::sampler::texture(world, x, &format!("ShaderMaterial texture {k}"), &mut image).map_err(|e| format!("texture {k}: {e}"))?));
         }
     }
     if texs.len() > TEXTURES {

@@ -70,6 +70,13 @@ export interface ContrastAdaptiveSharpening {
 /** bevy_anti_alias::contrast_adaptive_sharpening::DenoiseCas */
 export type DenoiseCas = boolean;
 
+/** bevy_anti_alias::fxaa::Fxaa */
+export interface Fxaa {
+  enabled: boolean;
+  edge_threshold: Sensitivity;
+  edge_threshold_min: Sensitivity;
+}
+
 /** bevy_anti_alias::fxaa::Sensitivity */
 export type Sensitivity =
   | "Low"
@@ -77,13 +84,6 @@ export type Sensitivity =
   | "High"
   | "Ultra"
   | "Extreme";
-
-/** bevy_anti_alias::fxaa::Fxaa */
-export interface Fxaa {
-  enabled: boolean;
-  edge_threshold: Sensitivity;
-  edge_threshold_min: Sensitivity;
-}
 
 /** bevy_anti_alias::smaa::SmaaPreset */
 export type SmaaPreset =
@@ -148,6 +148,9 @@ export interface SpatialListener {
 export interface GlobalVolume {
   volume: Volume;
 }
+
+/** bevy_camera::camera::ManualTextureViewHandle */
+export type ManualTextureViewHandle = number;
 
 /** bevy_camera::camera::Viewport */
 export interface Viewport {
@@ -329,9 +332,6 @@ export interface Camera {
 
 /** bevy_camera::camera::MainPassResolutionOverride */
 export type MainPassResolutionOverride = [number, number];
-
-/** bevy_camera::camera::ManualTextureViewHandle */
-export type ManualTextureViewHandle = number;
 
 /** bevy_window::window::WindowRef */
 export type WindowRef =
@@ -2591,14 +2591,14 @@ export type MeshMaterial3dOwnMaterial = string | Record<string, unknown> /* bevy
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own_array::OwnArrayMaterial> */
 export type MeshMaterial3dOwnArrayMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_shader::own_array::OwnArrayMaterial>: in a Canvas3D an asset path or the asset inline */;
 
+/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader> */
+export type MeshMaterial3dThreeShader = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_shader::three::ThreeShader>: in a Canvas3D an asset path or the asset inline */;
+
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask> */
 export type MeshMaterial3dSplatMask = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_splat::SplatMask>: in a Canvas3D an asset path or the asset inline */;
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial> */
 export type MeshMaterial3dSplatMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_splat::SplatMaterial>: in a Canvas3D an asset path or the asset inline */;
-
-/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_three_shader::ThreeShader> */
-export type MeshMaterial3dThreeShader = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_three_shader::ThreeShader>: in a Canvas3D an asset path or the asset inline */;
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> */
 export type MeshMaterial3dVolumeMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_volume::VolumeMaterial>: in a Canvas3D an asset path or the asset inline */;
@@ -6077,6 +6077,11 @@ export function MeshMaterial3dOwnArrayMaterial(props: { value?: MeshMaterial3dOw
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own_array::OwnArrayMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
+/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
+export function MeshMaterial3dThreeShader(props: { value?: MeshMaterial3dThreeShader; from?: number }) {
+  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
+}
+
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dSplatMask(props: { value?: MeshMaterial3dSplatMask; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
@@ -6085,11 +6090,6 @@ export function MeshMaterial3dSplatMask(props: { value?: MeshMaterial3dSplatMask
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dSplatMaterial(props: { value?: MeshMaterial3dSplatMaterial; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
-}
-
-/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_three_shader::ThreeShader> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
-export function MeshMaterial3dThreeShader(props: { value?: MeshMaterial3dThreeShader; from?: number }) {
-  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_three_shader::ThreeShader>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
@@ -7728,12 +7728,12 @@ export const bevy = {
   MeshMaterial3dOwnMaterial: component<MeshMaterial3dOwnMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own::OwnMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own_array::OwnArrayMaterial> (component) */
   MeshMaterial3dOwnArrayMaterial: component<MeshMaterial3dOwnArrayMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own_array::OwnArrayMaterial>"),
+  /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader> (component) */
+  MeshMaterial3dThreeShader: component<MeshMaterial3dThreeShader>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask> (component) */
   MeshMaterial3dSplatMask: component<MeshMaterial3dSplatMask>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial> (component) */
   MeshMaterial3dSplatMaterial: component<MeshMaterial3dSplatMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>"),
-  /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_three_shader::ThreeShader> (component) */
-  MeshMaterial3dThreeShader: component<MeshMaterial3dThreeShader>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_three_shader::ThreeShader>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> (component) */
   MeshMaterial3dVolumeMaterial: component<MeshMaterial3dVolumeMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial>"),
   /** bevy_pbr::meshlet::MeshletMesh3d (component) */

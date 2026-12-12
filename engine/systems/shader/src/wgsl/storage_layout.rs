@@ -7,7 +7,7 @@
 use bevy::shader::ShaderDefVal;
 use serde_json::Value;
 
-use crate::layout::{kind, struct_fields, undeclared, word};
+use crate::wgsl::layout::{kind, struct_fields, undeclared, word};
 
 /// The source whose structs a type may name, and the defs its fields' @if read.
 struct Cx<'a> {

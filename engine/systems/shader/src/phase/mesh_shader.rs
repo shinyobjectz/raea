@@ -29,7 +29,7 @@ use bevy::render::{Render, RenderApp, RenderStartup, RenderSystems};
 #[derive(Component, Clone, Debug, Default, Reflect, ExtractComponent)]
 #[extract_app(RenderApp)]
 #[reflect(Component, Default)]
-#[type_path = "raea_sys_phase"]
+#[type_path = "raea_sys_shader::phase"]
 pub struct MeshShaderPass {
     pub task: String,
     pub mesh: String,
@@ -63,7 +63,7 @@ fn register(world: &mut World) {
     'pass: for (e, files) in todo {
         let mut ids = [0; 3];
         for (i, f) in files.iter().enumerate().filter(|(i, f)| *i > 0 || !f.is_empty()) {
-            match crate::file(world, f, "MeshShaderPass") {
+            match crate::phase::file(world, f, "MeshShaderPass") {
                 Ok(id) => ids[i] = id,
                 Err(err) => {
                     error!("MeshShaderPass: its shader {f}: {err}");

@@ -9,8 +9,7 @@ description = "Bevy plugins inside raea's engine: compiled in by a crate that re
 [dependencies]
 raea-sys-frame = { path = "../../systems/frame" }
 raea-sys-material = { path = "../../systems/material" }
-# three.js's shaders (docs/r3f.feature R3F11): a `three:uniforms` row patches a part's uniforms
-raea-sys-three-shader = { path = "../../systems/three-shader" }
+# shaders written in TypeScript, and three.js's (docs/r3f.feature R3F11): a `three:uniforms` row patches a part's uniforms
 raea-sys-shader = { path = "../../systems/shader" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "bevy_state"] }

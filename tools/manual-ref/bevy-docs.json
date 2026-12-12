@@ -5803,36 +5803,36 @@
   "doc": "The camera's passes, in order.",
   "fields": {}
  },
- "raea_sys_phase::DepthCopy": {
+ "raea_sys_shader::phase::DepthCopy": {
   "doc": "The image a camera's depth is copied into each frame.",
   "fields": {}
  },
- "raea_sys_phase::GBufferPass": {
+ "raea_sys_shader::phase::GBufferPass": {
   "doc": "A camera's fullscreen G-buffer draw: its shader file (as written), its G-buffer entry point and its shadow one (\"\" for none).",
   "fields": {
    "registered": "its shader file, registered as written (raea-sys-shader), and the id register gave it"
   }
  },
- "raea_sys_phase::MeshPass": {
+ "raea_sys_shader::phase::MeshPass": {
   "doc": "A mesh's own pass: its shader file (as written) and entry points.",
   "fields": {
    "depth": "whether it tests and writes the view's depth (GreaterEqual), as a mesh in Bevy's opaque phase does",
    "registered": "its shader file, registered as written (raea-sys-shader), and the id register gave it"
   }
  },
- "raea_sys_phase::MeshShaderPass": {
+ "raea_sys_shader::phase::MeshShaderPass": {
   "doc": "A camera's mesh-shader draw: its task shader file (\"\" for none), mesh and fragment shader files, and its workgroup count.",
   "fields": {
    "registered": "its files, registered as written (raea-sys-shader), and the ids register gave them (0 for no task shader)"
   }
  },
- "raea_sys_phase::PhaseItem": {
+ "raea_sys_shader::phase::PhaseItem": {
   "doc": "What a phase item draws: its shader file (as written) and entry points, its vertex buffer's words (32-bit each, each `stride` bytes a vertex) and attributes, its indices (u32), and its depth state: whether it writes depth and how it compares (Bevy's CompareFunction by name).",
   "fields": {
    "registered": "its shader file, registered as written (raea-sys-shader), and the id register gave it"
   }
  },
- "raea_sys_phase::ShaderInstances": {
+ "raea_sys_shader::phase::ShaderInstances": {
   "doc": "A mesh's instances: your shader file (as written), and each instance's `stride` bytes of 32-bit words, read as its `attributes` say.",
   "fields": {
    "registered": "its shader file, registered as written (raea-sys-shader), and the id register gave it"

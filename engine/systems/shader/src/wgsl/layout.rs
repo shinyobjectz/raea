@@ -10,7 +10,7 @@ use bevy::shader::ShaderDefVal;
 /// `@if(DEF)` only when DEF is set true in `defs`. None when the source declares no such binding (raea's own layout).
 pub fn own_struct(src: &str, defs: &[ShaderDefVal]) -> Option<Result<Vec<(String, String)>, String>> {
     // the first not under @if(BINDLESS), which compiles out (ui_bind.rs bindless_spans)
-    let dead = crate::ui_bind::bindless_spans(src);
+    let dead = crate::wgsl::ui_bind::bindless_spans(src);
     let at = src.match_indices("@binding(100)").map(|(i, _)| i).find(|i| !dead.iter().any(|s| s.contains(i)))?;
     let rest = &src[at..];
     let decl = &rest[..rest.find(';')?];

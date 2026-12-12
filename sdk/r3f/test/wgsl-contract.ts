@@ -1,4 +1,4 @@
-// The engine's three-shader contract (engine/systems/three-shader's doc comment), stood in for the tests that compile
+// The engine's three-shader contract (engine/systems/shader/src/three's doc comment), stood in for the tests that compile
 // TSL's WGSL with naga (tsl.test.ts, tsl-trace.test.ts) and for tools/bench/dual's fixtures: the vertex the engine
 // hands three_vertex, the uniforms packed into 64 vec4 slots with an accessor each, and the textures after them.
 import { mkdtempSync, writeFileSync } from "node:fs";

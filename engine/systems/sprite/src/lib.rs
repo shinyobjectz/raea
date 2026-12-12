@@ -81,11 +81,11 @@ pub fn sprite_image(w: u32, h: u32, rgba: Vec<u8>) -> Image {
 }
 
 /// A shape's texture as a sprite's picture is made, read by the row's own sampler (`texture_sampler`, Bevy's
-/// load_with_settings: what it gives over the default, raea-sys-sampler).
+/// load_with_settings: what it gives over the default, raea_sys_material::sampler).
 pub fn shape_image(w: u32, h: u32, rgba: Vec<u8>, v: &BTreeMap<String, V>) -> Result<Image, String> {
     let mut image = sprite_image(w, h, rgba);
-    if let Some(s) = raea_sys_sampler::Sampling::col(v, "texture_sampler")? {
-        image.sampler = ImageSampler::Descriptor(s.over(raea_sys_sampler::descriptor_of(&image.sampler)));
+    if let Some(s) = raea_sys_material::sampler::Sampling::col(v, "texture_sampler")? {
+        image.sampler = ImageSampler::Descriptor(s.over(raea_sys_material::sampler::descriptor_of(&image.sampler)));
     }
     Ok(image)
 }
@@ -112,9 +112,9 @@ pub fn spawn_sprite(world: &mut World, e: Entity, t: &Tup, image: Handle<Image>,
     let (cw, ch) = ((size.x / cols).max(1), (size.y / rows).max(1));
     // the picture's own sampler (<Sprite sampler>, Bevy's load_with_settings), Bevy's default otherwise: a sheet drawn
     // nearest is one given { filter: "nearest" }, as Bevy's ImagePlugin::default_nearest() gives it
-    if let Ok(Some(s)) = raea_sys_sampler::Sampling::col(v, "texture_sampler") {
+    if let Ok(Some(s)) = raea_sys_material::sampler::Sampling::col(v, "texture_sampler") {
         if let Some(mut img) = world.resource_mut::<Assets<Image>>().get_mut(&image) {
-            img.sampler = ImageSampler::Descriptor(s.over(raea_sys_sampler::descriptor_of(&img.sampler)));
+            img.sampler = ImageSampler::Descriptor(s.over(raea_sys_material::sampler::descriptor_of(&img.sampler)));
         }
     }
     // a picture of an atlas (TextureAtlasBuilder): its `atlas_pick`, or the whole atlas

@@ -97,8 +97,8 @@ pub struct Model3d {
     surfaces: Vec<surface::Surface>,
     /// shaders over its materials (shaded.rs), after its surfaces and toon: each spec with the glTF material it names
     shaders: Vec<(Option<String>, serde_json::Value)>,
-    /// how its own glTF textures are read (<Model sampler>, raea-sys-sampler), given once it's ready
-    sampler: Option<raea_sys_sampler::Sampling>,
+    /// how its own glTF textures are read (<Model sampler>, raea_sys_material::sampler), given once it's ready
+    sampler: Option<raea_sys_material::sampler::Sampling>,
     /// clips blended by weight (<Model animations>): each clip's name or index (the row's `mix`, JSON); their times and
     /// weights are the keyed mix{i}_t and mix{i}_w
     mix: Vec<V>,

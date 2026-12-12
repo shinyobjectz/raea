@@ -1,6 +1,6 @@
 //! three.js's shaders drawn by Bevy (docs/r3f.feature R3F11): a ShaderMaterial's or RawShaderMaterial's GLSL, which
 //! naga translates (glsl.rs), and a node material's WGSL, which three's own TSL builder writes in the SDK. Either is
-//! a vertex and a fragment source meeting module.rs's contract; this crate's Material runs them with three's built-ins
+//! a vertex and a fragment source meeting module.rs's contract; this module's Material runs them with three's built-ins
 //! (the model, view and projection matrices, the camera, the mesh's attributes and its own), the material's uniforms
 //! in 254 vec4 slots (changed frame by frame by `three:uniforms` component rows, `patch`), up to four textures, and
 //! three's time.
@@ -42,7 +42,7 @@ pub const ATTRIBUTE: [MeshVertexAttribute; ATTRIBUTES] = [
 
 pub fn install(app: &mut App) {
     app.add_plugins(MaterialPlugin::<ThreeShader>::default());
-    app.init_resource::<raea_sys_shader::shared::SharedBuffers>();
+    app.init_resource::<crate::shared::SharedBuffers>();
     app.add_systems(PostUpdate, (follow_tonemapping, storage::unbounded));
     app.add_systems(PreUpdate, linear::sync);
 }
@@ -205,11 +205,11 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
                 let src = image(world, &pic).map_err(|e| format!("texture {k}: {e}"))?;
                 let h = linear::raw(world, src);
                 if let Some(s) = x.get("sampler") {
-                    raea_sys_sampler::PendingSamplers::give(world, h.clone(), raea_sys_sampler::Sampling::of(s).map_err(|e| format!("texture {k}: {e}"))?, who);
+                    raea_sys_material::sampler::PendingSamplers::give(world, h.clone(), raea_sys_material::sampler::Sampling::of(s).map_err(|e| format!("texture {k}: {e}"))?, who);
                 }
                 h
             } else {
-                raea_sys_sampler::texture(world, x, &who, &mut image).map_err(|e| format!("texture {k}: {e}"))?
+                raea_sys_material::sampler::texture(world, x, &who, &mut image).map_err(|e| format!("texture {k}: {e}"))?
             };
             tex.push((k.clone(), h));
         }

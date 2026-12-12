@@ -23,7 +23,7 @@ use bevy::render::texture::{FallbackImage, GpuImage};
 use bevy::shader::ShaderRef;
 
 use crate::own::{OwnKey, OwnMaterial, PLACEHOLDER};
-use crate::ui_bind::{ARRAY, ARRAY_LEN, OWN_BASE};
+use crate::wgsl::ui_bind::{ARRAY, ARRAY_LEN, OWN_BASE};
 
 /// An OwnMaterial whose source binds a texture array, its pictures `own.array`.
 #[derive(Asset, TypePath, Clone, Debug)]

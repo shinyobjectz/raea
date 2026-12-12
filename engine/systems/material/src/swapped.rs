@@ -18,7 +18,7 @@ use crate::maps::{map_image, panel_picture, MapKind};
 struct Slot {
     col: &'static str,
     kind: MapKind,
-    sampling: Option<raea_sys_sampler::Sampling>,
+    sampling: Option<crate::sampler::Sampling>,
     shown: String,
 }
 
@@ -36,11 +36,11 @@ const COLS: [(&str, &str, MapKind); 5] = [("map", "map", MapKind::Colour), ("nor
 /// The row's swapped maps, if any of its maps is keyed (`{col}s`): put on the part's entity as it spawns.
 pub fn of(t: &Tup, dir: &std::path::Path) -> Result<Option<SwappedMaps>, String> {
     let vals = &t.vals;
-    let all = raea_sys_sampler::Sampling::col(vals, "sampler").map_err(|e| format!("mesh {}: {e}", t.id))?;
-    let own: std::collections::BTreeMap<String, raea_sys_sampler::Sampling> = match vals.get("samplers") {
+    let all = crate::sampler::Sampling::col(vals, "sampler").map_err(|e| format!("mesh {}: {e}", t.id))?;
+    let own: std::collections::BTreeMap<String, crate::sampler::Sampling> = match vals.get("samplers") {
         Some(V::S(js)) => {
             let o: serde_json::Map<String, serde_json::Value> = serde_json::from_str(js).map_err(|e| format!("mesh {}: samplers: {e}", t.id))?;
-            o.iter().filter_map(|(k, v)| raea_sys_sampler::Sampling::of(v).ok().map(|s| (k.clone(), s))).collect()
+            o.iter().filter_map(|(k, v)| crate::sampler::Sampling::of(v).ok().map(|s| (k.clone(), s))).collect()
         }
         _ => Default::default(),
     };

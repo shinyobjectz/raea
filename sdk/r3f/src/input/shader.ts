@@ -1,7 +1,7 @@
 // A three.js ShaderMaterial or RawShaderMaterial as raea's <ThreeShaderMaterial> (docs/r3f.feature R3F11): its GLSL as
 // three would compile it (the #includes expanded from three's ShaderChunk, its `defines` in front), its uniforms as
 // numbers, its textures as pictures. raea's engine translates the GLSL with naga and runs it with three's built-ins
-// (raea-sys-three-shader), so the shader runs as written.
+// (raea_sys_shader::three), so the shader runs as written.
 //
 // What three puts on screen is what raea's engine shows: a ShaderMaterial's colour is the canvas's value unless it
 // includes three's tone mapping, so it goes as "display" (the engine takes it back through Bevy's tone mapping); one

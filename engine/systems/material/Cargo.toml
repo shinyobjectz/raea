@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Meshes and materials: a row's primitive or buffer mesh, a row's standard material and its maps, models' materials re-covered, toon (cel) with ink outlines, shadow-only meshes and materials written in TypeScript"
+description = "Meshes and materials: a row's primitive or buffer mesh, a row's standard material, its maps and how a texture is read, models' materials re-covered, toon (cel) with ink outlines, shadow-only meshes and materials written in TypeScript"
 
 [features]
 # SVG pictures drawn on the CPU (resvg)
@@ -17,7 +17,6 @@ multi-layer = ["bevy/pbr_multi_layer_material_textures"]
 [dependencies]
 raea-io-trace = { path = "../../io/trace" }
 raea-sys-frame = { path = "../frame" }
-raea-sys-sampler = { path = "../sampler" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }
 serde_json = "1"

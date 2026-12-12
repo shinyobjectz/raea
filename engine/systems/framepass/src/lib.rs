@@ -153,7 +153,7 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
 }
 
 /// A pass from a <FramePass>'s spec, {wesl | wgsl, uniforms, textures, at, prepass}, its module added to
-/// Assets<Shader> under the uuid of its hash. `image` resolves a texture as raea-sys-sampler's `texture` does.
+/// Assets<Shader> under the uuid of its hash. `image` resolves a texture as raea_sys_material::sampler's `texture` does.
 pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Value) -> Result<Handle<Image>, String>) -> Result<Pass, String> {
     let o = v.as_object().ok_or_else(|| format!("a frame pass is {{wesl, uniforms, textures, at, prepass}}, got {v}"))?;
     let at = match o.get("at").and_then(Value::as_str) {

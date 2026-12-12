@@ -44,7 +44,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
     And Solari's traced copy of a mesh is made from the CPU copy before that copy is let go, or the mesh is built in
       Solari's layout from the start so one mesh serves both (engine/runtime/render/raytrace/src/solari.rs traceable)
     And the mem_assets lines show the main world's image bytes near zero once the scene has settled (r109: 19.5 MB,
-      9 of 87 images, all of them pictures raea-sys-sampler and the page read back)
+      9 of 87 images, all of them pictures raea_sys_material::sampler and the page read back)
     And a mesh raea builds keeps its main-world copy, because main-world systems read meshes after their first frame:
       picking (engine/runtime/blitz/src/input pick.rs), a render's layers (engine/systems/frame layer.rs), toon hulls (engine/systems/material
       toon.rs), the screen's UVs, sprite3d, and the GI lane's emitters and cells (engine/systems/rt). What it keeps is welded

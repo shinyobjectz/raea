@@ -178,7 +178,7 @@ pub fn build(world: &mut World, o: &serde_json::Map<String, Value>, id: &str, im
     for (k, x) in o.get("images").and_then(Value::as_object).into_iter().flatten() {
         // "render:NAME:WxH", or {src, sampler}: the sampler it is drawn with (Bevy's ImagePlugin::default_nearest, say)
         let (src, sampler) = match x {
-            Value::Object(m) => (m.get("src").unwrap_or(&Value::Null), m.get("sampler").map(raea_sys_sampler::Sampling::of).transpose().map_err(|e| format!("image {k}: {e}"))?),
+            Value::Object(m) => (m.get("src").unwrap_or(&Value::Null), m.get("sampler").map(raea_sys_material::sampler::Sampling::of).transpose().map_err(|e| format!("image {k}: {e}"))?),
             _ => (x, None),
         };
         let h = image(world, src).map_err(|e| format!("image {k}: {e}"))?;
@@ -191,7 +191,7 @@ pub fn build(world: &mut World, o: &serde_json::Map<String, Value>, id: &str, im
             }
             img.texture_descriptor.usage |= TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST;
             if let Some(s) = sampler {
-                img.sampler = bevy::image::ImageSampler::Descriptor(s.over(raea_sys_sampler::descriptor_of(&img.sampler)));
+                img.sampler = bevy::image::ImageSampler::Descriptor(s.over(raea_sys_material::sampler::descriptor_of(&img.sampler)));
             }
         }
         images.insert(k.clone(), h);

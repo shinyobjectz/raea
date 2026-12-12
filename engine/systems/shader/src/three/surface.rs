@@ -9,7 +9,7 @@
 //! the vertex entry sets: Bevy's mesh flags (whether it takes shadows) are read with it. This entry makes Bevy's
 //! PbrInput of that surface and runs the standard material's lighting and its fog, tone mapping and alpha after.
 
-use crate::module::DISPLAY_SLOT;
+use crate::three::module::DISPLAY_SLOT;
 use bevy::prelude::AlphaMode;
 
 /// The vertex entry's last line for a lit material: the varyings carry the instance to the fragment stage.
@@ -73,7 +73,7 @@ mod tests {
         assert!(f.contains(&format!("three_slots.s[{}]", super::DISPLAY_SLOT)));
         assert_eq!(super::alpha_code(bevy::prelude::AlphaMode::Add), 4.0);
         // WESL takes imports only at a module's top: a lit fragment module starts with the entry's
-        let (v, m) = crate::modules("fn three_vertex(v: ThreeVertex) -> ThreeVaryings { var o: ThreeVaryings; return o; }", "fn three_surface(in: ThreeVaryings, front: bool) -> ThreeSurface { var s: ThreeSurface; return s; }", &[], Some(&[]), 0, true);
+        let (v, m) = crate::three::modules("fn three_vertex(v: ThreeVertex) -> ThreeVaryings { var o: ThreeVaryings; return o; }", "fn three_surface(in: ThreeVaryings, front: bool) -> ThreeSurface { var s: ThreeSurface; return s; }", &[], Some(&[]), 0, true);
         assert!(m.starts_with(super::IMPORTS), "{m}");
         assert!(v.contains("o.three_instance = v.instance;"));
     }

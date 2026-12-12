@@ -22,14 +22,14 @@ use bevy::render::sync_world::MainEntity;
 use bevy::render::view::ExtractedView;
 use bevy::render::{Render, RenderApp, RenderSystems};
 
-use crate::PhaseAttribute;
+use crate::phase::PhaseAttribute;
 
 /// A mesh's instances: your shader file (as written), and each instance's `stride` bytes of 32-bit words, read as its
 /// `attributes` say.
 #[derive(Component, Clone, Debug, Default, Reflect, ExtractComponent)]
 #[extract_app(RenderApp)]
 #[reflect(Component, Default)]
-#[type_path = "raea_sys_phase"]
+#[type_path = "raea_sys_shader::phase"]
 pub struct ShaderInstances {
     pub shader: String,
     pub stride: u64,
@@ -42,7 +42,7 @@ pub struct ShaderInstances {
 
 pub fn install(app: &mut App) {
     app.register_type::<ShaderInstances>();
-    app.add_systems(PostUpdate, crate::register::<ShaderInstances>);
+    app.add_systems(PostUpdate, crate::phase::register::<ShaderInstances>);
     app.add_plugins(ExtractComponentPlugin::<ShaderInstances>::default());
     let Some(r) = app.get_sub_app_mut(RenderApp) else { return };
     r.add_render_command::<Transparent3d, DrawInstances>()
@@ -89,7 +89,7 @@ impl SpecializedMeshPipeline for InstancesPipeline {
     fn specialize(&self, key: InstancesKey, layout: &MeshVertexBufferLayoutRef) -> Result<RenderPipelineDescriptor, SpecializedMeshPipelineError> {
         let mut d = self.mesh.specialize(key.mesh, layout)?;
         let shader = Handle::Uuid(bevy::asset::uuid::Uuid::from_u128(key.shader), core::marker::PhantomData);
-        let attributes = key.attributes.iter().map(|(f, offset, location)| VertexAttribute { format: crate::draw::vertex_format(f).unwrap_or(VertexFormat::Float32x4), offset: *offset, shader_location: *location }).collect();
+        let attributes = key.attributes.iter().map(|(f, offset, location)| VertexAttribute { format: crate::phase::draw::vertex_format(f).unwrap_or(VertexFormat::Float32x4), offset: *offset, shader_location: *location }).collect();
         d.vertex.shader = shader.clone();
         d.vertex.buffers.push(VertexBufferLayout { array_stride: key.stride, step_mode: VertexStepMode::Instance, attributes });
         if let Some(f) = d.fragment.as_mut() {
@@ -123,7 +123,7 @@ fn queue(
         for (entity, main, s) in &items {
             let (Some(shader), Some(instance)) = (s.registered.as_ref().map(|r| r.1), instances.render_mesh_queue_data(*main)) else { continue };
             let Some(mesh) = meshes.get(instance.mesh_asset_id()) else { continue };
-            if crate::draw::unknown_format(&s.attributes) {
+            if crate::phase::draw::unknown_format(&s.attributes) {
                 error!("ShaderInstances: an attribute's format isn't Bevy's VertexFormat (Float32x4, Uint32, ...)");
                 continue;
             }

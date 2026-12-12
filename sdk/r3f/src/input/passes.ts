@@ -41,7 +41,7 @@ function onLayer(parts: Part[], layer: number): Part[] {
 }
 
 /** a three shader drawn into a target writes its colour as it is: three tone-maps and encodes only what it draws to
- *  the screen (raea-sys-three-shader's output "target") */
+ *  the screen (raea_sys_shader::three's output "target") */
 function intoTarget(p: Part): Part {
   return p.type === "ThreeShaderMaterial" ? { ...p, props: { ...p.props, output: "target" } } : { ...p, children: p.children?.map(intoTarget) };
 }

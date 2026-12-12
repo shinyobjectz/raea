@@ -1,6 +1,6 @@
 // raea-web parity (docs/r3f.feature R3F11): a three.js ShaderMaterial's GLSL run by raea's engine. naga translates the
 // vertex shader (a sphere rippled along x) and the fragment shader (its normal lit by hand, a uniform colour, a stripe
-// from its uv) and raea-sys-three-shader runs them with three's built-ins.
+// from its uv) and raea_sys_shader::three runs them with three's built-ins.
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Canvas3D } from "raea/3d";
 import { Camera3d } from "raea/camera";

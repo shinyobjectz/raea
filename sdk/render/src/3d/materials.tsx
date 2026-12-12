@@ -155,7 +155,7 @@ export function shaderDefs(owner: string, defs: ShaderDefs): ShaderDefs {
   return defs;
 }
 
-/** How a texture is read (Bevy's ImageSamplerDescriptor; raea-sys-sampler). Each part is optional, over
+/** How a texture is read (Bevy's ImageSamplerDescriptor; raea_sys_material::sampler). Each part is optional, over
  * the texture's own default. A texture file loaded with two samplers is drawn with the last (the load says so). */
 export interface SamplerSpec {
   /** "nearest": hard pixels; "linear": smoothed (a material map's default) */

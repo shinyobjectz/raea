@@ -6,7 +6,7 @@
 # "others": other agents' busy antsy jobs seen during the run (any makes it NOT QUIET).
 # RAEA_LIGHTSPEED_MOTION: the raea to measure (default target/release/raea under this checkout).
 # Bash 3.2 (macOS's /bin/bash, what launchd's CI runs); jq for JSON (lib.jq: Python's rounding, so rows read as the
-# Python harnesses' did), awk for arithmetic, and `raea ci` (apps/ci) for what a shell can't time or
+# Python harnesses' did), awk for arithmetic, and `raea ci` (engine/systems/measure/src/ci) for what a shell can't time or
 # read: milliseconds from a spawn, a process's energy, footprint(1)'s graphics memory.
 
 LS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

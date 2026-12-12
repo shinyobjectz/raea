@@ -66,7 +66,7 @@ raea-app-notes = { path = "../notes" }
 raea-app-fingerprint = { path = "../fingerprint" }
 # `raea index`: every picture on a folder or a drive searchable by words, embedded by SigLIP 2 on this machine (docs/index.feature IX13)
 raea-sys-index = { path = "../../engine/systems/index" }
-raea-app-ci = { path = "../ci" }
+raea-sys-measure = { path = "../../engine/systems/measure" }
 raea-app-tools = { path = "../tools" }
 raea-app-engines = { path = "../engines" }
 # raea scene lint|explain|light|stage (docs/stage-guards.feature)

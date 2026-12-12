@@ -345,7 +345,7 @@ On the core (the default):
 - a render writes the core's bounce before the encoder (`RAEA_AUDIO_BOUNCE=OUT.wav`);
 - a play writes the core's output before the mute and the device (`RAEA_AUDIO_TAP=OUT.wav`), with a JSON beside it
   that records where the timeline sat on the device clock;
-- `raea ci bounce-vs-live` (apps/ci) aligns the two by that origin and compares every sample. It also searches
+- `raea ci bounce-vs-live` (engine/systems/measure/src/ci) aligns the two by that origin and compares every sample. It also searches
   ±50 ms for the offset where they agree best, as a check on the alignment.
 
 | Piece | Compared | Max difference | Samples over 1e-6 | Best offset | Late events | Load (1 min) |

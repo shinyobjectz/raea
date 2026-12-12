@@ -129,7 +129,6 @@ members = [
     "apps/notes",
     "apps/fingerprint",
     "apps/workspace",
-    "apps/ci",
     "apps/tools",
     "integrations/character/crates/motion",
     "apps/engines",

@@ -45,7 +45,7 @@ pub fn main() -> i32 {
         // `floor VIDEO.mp4 …`: the floor's measurable lines on an export, ranked P0-P3, as raea check's floor pack reads them
         Some("floor") => raea_app_check::cli_with(&args[1..], Vec::new()),
         // `ci …`: the gates' sound measurements and lightspeed's process measurements
-        Some("ci") => raea_app_ci::cli(&args[1..]),
+        Some("ci") => raea_sys_measure::ci::cli(&args[1..]),
         _ => {
             raea_runtime_react::CLI.get_or_init(|| cli);
             raea_runtime_react::start();

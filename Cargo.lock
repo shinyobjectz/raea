@@ -13783,15 +13783,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-ci"
-version = "0.1.0"
-dependencies = [
- "regex",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "raea-app-direction"
 version = "0.1.0"
 dependencies = [
@@ -14253,7 +14244,6 @@ dependencies = [
  "dunce",
  "raea-app-capcut",
  "raea-app-check",
- "raea-app-ci",
  "raea-app-direction",
  "raea-app-engines",
  "raea-app-fingerprint",
@@ -14293,6 +14283,7 @@ dependencies = [
  "raea-runtime-wear",
  "raea-sys-fixes",
  "raea-sys-index",
+ "raea-sys-measure",
  "raea-sys-mix",
  "raea-sys-speech",
  "regex",
@@ -15590,6 +15581,11 @@ dependencies = [
 [[package]]
 name = "raea-sys-measure"
 version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "raea-sys-memtally"

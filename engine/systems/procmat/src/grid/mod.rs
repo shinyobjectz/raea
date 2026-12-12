@@ -12,15 +12,9 @@
 //! body's lines stay on its surface; AnnySteps' exporter writes each face's rest-pose position there), without
 //! outlines: grid_models swaps the glTF's standard materials for grid ones once it's loaded.
 
-use std::collections::BTreeMap;
-
-use bevy::prelude::*;
-use raea_core_program::ir::V;
+use super::*;
 use raea_sys_frame::*;
 use raea_sys_fog::froxel_glass;
-use bevy::pbr::{ExtendedMaterial, MaterialExtension};
-use bevy::render::render_resource::{AsBindGroup, ShaderType};
-use bevy::shader::ShaderRef;
 
 pub type GridMaterial = ExtendedMaterial<StandardMaterial, Grid>;
 
@@ -89,7 +83,7 @@ struct GridParams {
 
 impl MaterialExtension for Grid {
     fn fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_grid/grid.wesl".into()
+        "embedded://raea_sys_procmat/grid/grid.wesl".into()
     }
 }
 

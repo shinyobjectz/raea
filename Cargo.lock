@@ -14711,7 +14711,6 @@ dependencies = [
  "raea-sys-environment",
  "raea-sys-fog",
  "raea-sys-frame",
- "raea-sys-grid",
  "raea-sys-material",
  "raea-sys-page",
  "raea-sys-post",
@@ -14741,7 +14740,6 @@ dependencies = [
  "raea-sys-frame",
  "raea-sys-framepass",
  "raea-sys-gi",
- "raea-sys-grid",
  "raea-sys-lod",
  "raea-sys-material",
  "raea-sys-parity",
@@ -15379,16 +15377,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-grid"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-sys-fog",
- "raea-sys-frame",
-]
-
-[[package]]
 name = "raea-sys-index"
 version = "0.1.0"
 dependencies = [
@@ -15594,6 +15582,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-core-program",
+ "raea-sys-fog",
  "raea-sys-frame",
  "serde_json",
 ]

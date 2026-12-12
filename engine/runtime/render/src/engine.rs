@@ -57,7 +57,7 @@ use raea_runtime_scene3d::text3d as text3d;
 use raea_sys_splat as splat;
 // 2D over the 3D, <Sprite> and <Shape2D> (raea-sys-sprite)
 use raea_sys_sprite as sprite2d;
-use raea_sys_grid as grid;
+use raea_sys_procmat::grid;
 // footage behind the 3D and a camera's window on a larger view (<Matchmove>)
 use raea_runtime_scene3d::matchmove as matchmove;
 use raea_sys_material::decal;

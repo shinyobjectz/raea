@@ -67,7 +67,6 @@ members = [
     "engine/runtime/gpuframe",
     "engine/runtime/scene3d",
     "engine/systems/screen",
-    "engine/systems/grid",
     "engine/systems/lod",
     "engine/systems/viewbox",
     "engine/systems/environment",

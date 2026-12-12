@@ -31,7 +31,6 @@ raea-runtime-gpuframe = { path = "../gpuframe", optional = true }
 raea-runtime-scene3d = { path = "../scene3d" }
 raea-runtime-plugins = { path = "../plugins" }
 raea-sys-screen = { path = "../../systems/screen" }
-raea-sys-grid = { path = "../../systems/grid" }
 # the view a camera on the Engine's target draws: the frame above its tag row, or a page's box (#130)
 raea-sys-viewbox = { path = "../../systems/viewbox" }
 raea-sys-environment = { path = "../../systems/environment" }

@@ -2540,9 +2540,6 @@ export type MeshMaterial3dExtendedMaterialStandardMaterialLiquidMaterialExt = st
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>> */
 export type MeshMaterial3dExtendedMaterialStandardMaterialGlass = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>>: in a Canvas3D an asset path or the asset inline */;
 
-/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>> */
-export type MeshMaterial3dExtendedMaterialStandardMaterialGrid = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>>: in a Canvas3D an asset path or the asset inline */;
-
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>> */
 export type MeshMaterial3dExtendedMaterialStandardMaterialTint = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>: in a Canvas3D an asset path or the asset inline */;
 
@@ -2551,6 +2548,9 @@ export type MeshMaterial3dExtendedMaterialStandardMaterialPaint = string | Recor
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>> */
 export type MeshMaterial3dExtendedMaterialStandardMaterialProcedural = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>>: in a Canvas3D an asset path or the asset inline */;
+
+/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::grid::Grid>> */
+export type MeshMaterial3dExtendedMaterialStandardMaterialGrid = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::grid::Grid>>: in a Canvas3D an asset path or the asset inline */;
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>> */
 export type MeshMaterial3dExtendedMaterialStandardMaterialShaderExt = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>: in a Canvas3D an asset path or the asset inline */;
@@ -6000,11 +6000,6 @@ export function MeshMaterial3dExtendedMaterialStandardMaterialGlass(props: { val
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
-/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
-export function MeshMaterial3dExtendedMaterialStandardMaterialGrid(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialGrid; from?: number }) {
-  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
-}
-
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dExtendedMaterialStandardMaterialTint(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialTint; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
@@ -6018,6 +6013,11 @@ export function MeshMaterial3dExtendedMaterialStandardMaterialPaint(props: { val
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dExtendedMaterialStandardMaterialProcedural(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialProcedural; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
+}
+
+/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::grid::Grid>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
+export function MeshMaterial3dExtendedMaterialStandardMaterialGrid(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialGrid; from?: number }) {
+  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::grid::Grid>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
@@ -7702,14 +7702,14 @@ export const bevy = {
   MeshMaterial3dExtendedMaterialStandardMaterialLiquidMaterialExt: component<MeshMaterial3dExtendedMaterialStandardMaterialLiquidMaterialExt>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, bevy_trenchbroom::special_textures::LiquidMaterialExt>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialGlass: component<MeshMaterial3dExtendedMaterialStandardMaterialGlass>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>>"),
-  /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>> (component) */
-  MeshMaterial3dExtendedMaterialStandardMaterialGrid: component<MeshMaterial3dExtendedMaterialStandardMaterialGrid>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialTint: component<MeshMaterial3dExtendedMaterialStandardMaterialTint>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialPaint: component<MeshMaterial3dExtendedMaterialStandardMaterialPaint>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialProcedural: component<MeshMaterial3dExtendedMaterialStandardMaterialProcedural>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>>"),
+  /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::grid::Grid>> (component) */
+  MeshMaterial3dExtendedMaterialStandardMaterialGrid: component<MeshMaterial3dExtendedMaterialStandardMaterialGrid>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::grid::Grid>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialShaderExt: component<MeshMaterial3dExtendedMaterialStandardMaterialShaderExt>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>> (component) */

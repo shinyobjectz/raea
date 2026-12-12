@@ -22,7 +22,7 @@ use raea_sys_environment as environment;
 use raea_sys_fog::{fire, froxel, froxel_glass, volume};
 use raea_sys_fog::half as fog_half;
 use raea_sys_frame::bevy_api;
-use raea_sys_grid as grid;
+use raea_sys_procmat::grid;
 use raea_sys_post::look::{look, paint};
 use raea_sys_material::{decal, shadow_catch, shadow_only};
 use raea_runtime_scene3d::meshseq as meshseq;

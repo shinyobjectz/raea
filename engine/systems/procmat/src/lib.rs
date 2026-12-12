@@ -19,6 +19,9 @@ use raea_sys_frame::num;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
+/// greybox surfaces: world-space graph paper and face outlines over the standard material
+pub mod grid;
+
 pub type ProcMaterial = ExtendedMaterial<StandardMaterial, Procedural>;
 
 pub const PATTERNS: [&str; 9] = ["noise", "wood", "marble", "stone", "brick", "tiles", "fabric", "brushed", "plaster"];

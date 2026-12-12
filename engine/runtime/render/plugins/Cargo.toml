@@ -14,7 +14,6 @@ raea-sys-compose = { path = "../../../systems/compose" }
 raea-sys-environment = { path = "../../../systems/environment" }
 raea-sys-fog = { path = "../../../systems/fog" }
 raea-sys-frame = { path = "../../../systems/frame" }
-raea-sys-grid = { path = "../../../systems/grid" }
 raea-sys-material = { path = "../../../systems/material" }
 raea-sys-post = { path = "../../../systems/post" }
 raea-sys-screen = { path = "../../../systems/screen" }

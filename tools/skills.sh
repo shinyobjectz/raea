@@ -15,6 +15,7 @@
 #                           its own); else the changes since origin/main.
 #                           SKILLS_STRICT=1 (tools/release.sh) is a release's check: RAEA_BIN is the release's own
 #                           build of this tree, so its help is the truth and every difference fails.
+#   tools/skills.sh check-gen  sdk.md and app.md against this tree's source, with no raea built (tools/gate.sh)
 #   tools/skills.sh check-cli  cli.md against RAEA_BIN's help alone, with no feed app: tools/release.sh on a public
 #                           checkout, where RAEA_BIN is the release's own build
 #   tools/skills.sh coverage  each verb, SDK entry and feed tool, and how many a guide or the skill teaches (coverage() below);
@@ -392,6 +393,21 @@ case "${1:-}" in
     rm -f "$d"
     echo "skills: cli.md matches the help of $R"
     ;;
+  check-gen)
+    # the references made from this tree's source alone, with no raea built and no feed app (sdk.md, app.md): the gate
+    # holds them to it on every PR. cli.md is raea-cli's unit test's; feed.md, files.md and platforms.md, a release's
+    f=0
+    for g in sdk app; do
+      d=$(mktemp)
+      if ! diff -u --strip-trailing-cr $SK/raea/reference/$g.md <(gen_$g) > "$d"; then
+        echo "FAIL skills: $SK/raea/reference/$g.md:1: differs from what tools/skills.sh gen makes of this tree; fix: tools/skills.sh gen, and commit it"
+        head -20 "$d"; f=1
+      fi
+      rm -f "${d:?}"
+    done
+    [ $f = 0 ] && echo "skills: sdk.md and app.md match this tree"
+    exit $f
+    ;;
   stale) stale ;;
-  *) echo "usage: tools/skills.sh gen | check | check-cli | stale" >&2; exit 2 ;;
+  *) echo "usage: tools/skills.sh gen | check | check-gen | check-cli | stale" >&2; exit 2 ;;
 esac

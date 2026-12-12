@@ -3,11 +3,12 @@
 # (apps/app is raea's own since 11-16, docs/public-first.feature), read as its files are, so what's generated follows the
 # commit being checked. A tree without it (before 11-16) reads RAEA_APP, the app's own checkout (default apps/app; L0
 # names the shared one), at RAEA_APP_REV, the commit raea's tree records for it (L0 passes its tree's), not whatever that
-# checkout has on disk. check-cli reads none of it.
+# checkout has on disk. check-cli and check-gen read none of it.
 # shellcheck shell=bash
 APP=${RAEA_APP:-apps/app} APP_REV=
-# check-cli reads only raea's help, so it runs where the feed app isn't (a public checkout: release.yml's runners)
-if [ "${1:-}" != check-cli ]; then
+# check-cli reads only raea's help, and check-gen only this tree's source, so they run where the feed app isn't (a public
+# checkout: release.yml's runners, CI's gates job)
+if [ "${1:-}" != check-cli ] && [ "${1:-}" != check-gen ]; then
   # the app in this tree, tracked here: its files as they are, whatever RAEA_APP names
   if git ls-files --error-unmatch apps/app/src/acp/protocol.ts >/dev/null 2>&1; then APP=apps/app; fi
   [ -f "$APP/src/acp/protocol.ts" ] || { echo "skills.sh: no feed app at $APP (RAEA_APP names its checkout)" >&2; exit 2; }

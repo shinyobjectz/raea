@@ -43,5 +43,6 @@ step "sdk props" bash tools/sdk-props.sh --check
 step taxonomy bash tools/taxonomy.sh --check
 # the check itself (raea check's runner and packs)
 step "check tests" sh -c 'cd sdk/goal && bun test test'
+step "skill references" bash tools/skills.sh check-gen
 step skills cargo run -q -p raea-skillcheck -- --skills skills
 exit $fail

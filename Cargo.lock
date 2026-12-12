@@ -13858,6 +13858,7 @@ dependencies = [
  "anyhow",
  "fastrand",
  "raea-app-check",
+ "raea-core-args",
  "raea-io-clef",
  "raea-io-home",
  "raea-sys-fingerprint",

@@ -479,9 +479,9 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         | raea-app-direction | apps/direction/src/notes/take.rs | 280   | what the app sent and what was said, as note files; the person's corrections written in |
         | raea-app-direction | apps/direction/src/notes/post.rs | 120   | each restated note's asks posted back on its comment in the app, once  |
       # Fixed in the code (DR5): the notes were a crate of their own, raea-app-notes (apps/notes), not apps/direction
-      # notes.rs, while apps/direction was 1,504 of its 2,000 lines with its tests; `raea notes check, retire, keep`
-      # came with DR6, DR7 and DR8. Once CI ran apps/direction's tests, the crate folded back into it as its notes
-      # module (apps/direction/src/notes), beside raea check's notes source.
+      # notes.rs, while apps/direction was 1,504 of its 2,000 lines with its tests and DR6, DR7 and DR8 were still to
+      # add to the notes. Once CI ran apps/direction's tests, the crate folded back into it as its notes module
+      # (apps/direction/src/notes), beside raea check's notes source.
       And sdk/raea/src/note.ts (about 90 lines): `note({...})` for notes/<round>/<id>.ts
       And notes sent from the app (review.feature R3a: their words, their pin with its frame, place and part), or
         said in a session

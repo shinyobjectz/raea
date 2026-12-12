@@ -15,7 +15,6 @@ use serde_json::json;
 
 pub mod check;
 mod post;
-// raea check's notes source: the person's notes' asks, run through the world source's run (DR6)
 mod source;
 pub use source::{SOURCE_USAGE, source};
 pub mod state;
@@ -77,11 +76,6 @@ fn go(args: &[String], eval: Eval) -> R<(String, i32)> {
         "post" => Ok(post::post(&project, eval, post::run_raea)),
         v => Err(format!("no verb {v}\n{USAGE}")),
     }
-}
-
-/// The values a flag was given, in order.
-pub(crate) fn values<'a>(args: &'a [String], flag: &str) -> Vec<&'a str> {
-    args.iter().zip(args.iter().skip(1)).filter_map(|(f, v)| (f == flag).then_some(v.as_str())).collect()
 }
 
 /// A note file's round and number: notes/2/n7.ts is (2, 7); anything else under notes/ isn't a note.

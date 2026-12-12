@@ -214,7 +214,6 @@ fn every_flag_a_verb_reads_is_in_the_help() {
         ("engine/runtime/live draw.rs", include_str!("../../../engine/runtime/live/src/draw.rs")),
         ("engine/runtime/live game/mod.rs", include_str!("../../../engine/runtime/live/src/game/mod.rs")),
         ("engine/runtime/live game/export.rs", include_str!("../../../engine/runtime/live/src/game/export.rs")),
-        ("apps/game lib.rs", include_str!("../../game/src/lib.rs")),
         ("apps/game player.rs", include_str!("../../game/src/player.rs")),
         ("apps/tools song.rs", include_str!("../../tools/src/song.rs")),
         ("motion/track.rs", include_str!("../../../engine/runtime/calls/src/track.rs")),

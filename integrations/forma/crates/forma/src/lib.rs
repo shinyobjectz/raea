@@ -233,15 +233,6 @@ pub fn forma(args: &[String]) -> R<String> {
     Ok(report)
 }
 
-/// The verbs here, or None for any other: `setup forma` and `forma ...`.
-pub fn cli(args: &[String]) -> Option<R<String>> {
-    match (args.first()?.as_str(), args.get(1).map(String::as_str)) {
-        ("setup", Some("forma")) => Some(setup(&args[2..])),
-        ("forma", _) => Some(forma(args)),
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,7 +265,6 @@ mod tests {
         for f in ["--check", "--download", "--unit", "--render", "--draw", "--size", "--no-strict", "--topic", "--gbnf"] {
             assert!(USAGE.contains(&format!("[{f}")), "{f}");
         }
-        assert!(cli(&args("setup blender")).is_none() && cli(&args("render x.tsx")).is_none() && cli(&[]).is_none());
     }
 
     #[test]

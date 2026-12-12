@@ -9,11 +9,8 @@ use crate::agent_mcp::user_home;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
-/// `raea hook AGENT`: what each hook does when the harness runs it
 pub mod hook;
-/// what the person sent from the raea app, handed to the agent
 pub mod inbox;
-/// the Stop gate for a `make` job (docs/goal.feature MK2)
 pub mod make;
 
 type R<T> = Result<T, String>;

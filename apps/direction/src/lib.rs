@@ -13,8 +13,7 @@ mod pure;
 // raea check's world source (`raea check EDIT.tsx`): every rule's check, raea's named ones and a project's TS ones,
 // over the worlds (DR4)
 pub mod check;
-// a person's notes on a project as files the work is held to (`raea notes`, DR5), and raea check's notes source, which
-// runs their asks through the world source's run (DR6)
+// a person's notes as files the work is held to (`raea notes`, DR5), and raea check's notes source over them (DR6)
 pub mod notes;
 pub mod systems;
 pub mod ts;

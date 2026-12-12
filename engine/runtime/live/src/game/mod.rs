@@ -9,8 +9,7 @@
 //! size and rate, its 3D, its sound master) and puts the player beside it: a macOS .app (Contents/MacOS, Resources/game,
 //! Info.plist) or a folder (the player and game/), signed ad hoc.
 //!
-//! The player is raea-app-game's `raea-game` (apps/game), the deployable: it reads the package this writes, its
-//! manifest ([`MANIFEST`]), its fonts ([`FONTS`], [`fonts_in`]) and the key sets its self-test cycles ([`DEFAULT_KEYS`]).
+//! The player, raea-app-game's `raea-game`, reads its [`MANIFEST`], its [`FONTS`] ([`fonts_in`]) and [`DEFAULT_KEYS`].
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;

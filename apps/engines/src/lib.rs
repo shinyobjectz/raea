@@ -28,13 +28,12 @@ type R<T> = Result<T, String>;
 
 /// The CLI's verbs here, or None for any other: `setup blender|godot|forma`, `blender ...`, `godot ...` and `forma ...`.
 pub fn cli(args: &[String]) -> Option<R<String>> {
-    if let Some(done) = forma::cli(args) {
-        return Some(done);
-    }
     let second = args.get(1).map(String::as_str);
     Some(match (args.first()?.as_str(), second) {
         ("setup", Some("blender")) => blender::setup(&args[2..]),
         ("setup", Some("godot")) => godot::setup(&args[2..]),
+        ("setup", Some("forma")) => forma::setup(&args[2..]),
+        ("forma", _) => forma::forma(args),
         ("blender", Some("run")) if args.get(2).is_some_and(|s| blender_bridge::is_ts(s)) => blender_ts::run(args),
         ("blender", Some("shot")) => shot::blender(args),
         ("godot", Some("shot")) => shot::godot(args),

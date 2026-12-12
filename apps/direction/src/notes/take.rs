@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use raea_core_facts::{Pin, note};
 use serde_json::Value;
 
-use crate::notes::{R, files, place, quoted, state, values};
+use crate::notes::{R, files, place, quoted, state};
+use raea_core_args::{flag_str, flags};
 
 /// What a note asks of the agent before anything changes, said where notes are taken and listed.
 pub(crate) const RESTATE: &str = "restate each note before changing anything: one ask for each thing it asks for, the medium where its words name one (2D, 3D, flat, extruded, real, modelled, voxel), what it is about, and what it doesn't ask for (`not`), so a change keeps the rest";
@@ -232,7 +233,7 @@ pub(crate) fn take(project: &Path, args: &[String]) -> R<String> {
 /// `take`, reading the inbox files in `dir`.
 pub(crate) fn take_from(dir: &Path, project: &Path, args: &[String]) -> R<String> {
     let name = project.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let inboxes: Vec<PathBuf> = match values(args, "--inbox").first() {
+    let inboxes: Vec<PathBuf> = match flag_str(args, "--inbox") {
         Some(n) => vec![dir.join(format!("{}.jsonl", n.trim_end_matches(".jsonl")))],
         None => {
             let mut v: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jsonl")).collect();
@@ -249,7 +250,7 @@ pub(crate) fn take_from(dir: &Path, project: &Path, args: &[String]) -> R<String
             signs.extend(sign_of(&v, &name));
         }
     }
-    new.extend(values(args, "--said").into_iter().map(str::trim).filter(|w| !w.is_empty()).map(|w| New { words: w.into(), from: "session".into(), pin: None, at: None }));
+    new.extend(flags(args, "--said").iter().map(|w| w.trim()).filter(|w| !w.is_empty()).map(|w| New { words: w.into(), from: "session".into(), pin: None, at: None }));
 
     // a note already in notes/ (by where it came from; one said in a session, by its words too) isn't taken again
     let kept = files(project);

@@ -32,9 +32,15 @@ describe("the world source in raea check", () => {
     expect(() => worldOf(["edit.tsx"], "/p", [], ["nope"], new Set(), () => ({ refused: "--only nope: no rule here has that id" }))).toThrow("no rule here")
   })
 
-  test("a taste line's loudness on a render holds it, not the floor's default", () => {
+  test("a taste line's loudness or stillness on a render holds it, not the floor's default, found or passed", () => {
     const at = (source: string, file: string) => ({ ...finding(source, "error", source), where: { file, goal: null, frames: null, seconds: null, about: [] } })
-    const xs = [at("floor.loudness", "out/a.mp4"), at("world.loudness", "out/a.mp4"), at("floor.loudness", "out/b.mp4"), at("floor.freeze", "out/a.mp4")]
-    expect(heldOver(xs).map((x) => `${x.source} ${x.where.file}`)).toEqual(["world.loudness out/a.mp4", "floor.loudness out/b.mp4", "floor.freeze out/a.mp4"])
+    const xs = [at("floor.loudness", "out/a.mp4"), at("world.loudness", "out/a.mp4"), at("floor.loudness", "out/b.mp4"), at("floor.frozen", "out/a.mp4"), at("floor.frozen", "out/b.mp4")]
+    // a.mp4's loudness held and found too loud; its stillness held and passed (still-max is the floor's frozen)
+    const held = [{ rule: "loudness", file: "out/a.mp4" }, { rule: "frozen", file: "out/a.mp4" }]
+    expect(heldOver(xs, held).map((x) => `${x.source} ${x.where.file}`)).toEqual(["world.loudness out/a.mp4", "floor.loudness out/b.mp4", "floor.frozen out/b.mp4"])
+  })
+  test("the source's held rules come back with each render from the project's root", () => {
+    const w = worldOf(["edit.tsx"], "/p", [], undefined, new Set(), () => ({ report: { files: ["/p/edit.tsx"], findings: [], held: [{ rule: "frozen", file: "/p/out/edit.mp4" }] } }))
+    expect(w.held).toEqual([{ rule: "frozen", file: "out/edit.mp4" }])
   })
 })

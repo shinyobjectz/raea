@@ -73,3 +73,12 @@ fn cuts_are_the_frame_before_and_the_first_frame_of_each_shot_after_the_first() 
     assert_eq!(Frames::of(&json!([3, 4])).unwrap(), Frames::At(vec![3, 4]));
     assert!(Frames::of(&json!("every")).unwrap_err().contains("not \"every\""));
 }
+
+#[test]
+fn raeas_own_rules_each_name_one_of_its_checks() {
+    // a rule naming no check is an error on every composition (check_one: "raea has no check named ...")
+    let names: Vec<&str> = named().iter().map(|n| n.name).collect();
+    for r in crate::check::own() {
+        assert!(names.contains(&r.check.as_str()), "{} is no named check: {names:?}", r.check);
+    }
+}

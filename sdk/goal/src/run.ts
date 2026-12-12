@@ -267,7 +267,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   }
   findings.sort((a, b) => (a.where.file ?? "").localeCompare(b.where.file ?? "") || (a.where.seconds?.[0] ?? -1) - (b.where.seconds?.[0] ?? -1))
   // printed and saved whole: no finding holds half a character (one once broke the check as it printed)
-  findings.splice(0, findings.length, ...collapse(heldOver(findings)).map((x) => ({ ...x, what: wellFormed(x.what), fix: x.fix && wellFormed(x.fix) })))
+  findings.splice(0, findings.length, ...collapse(heldOver(findings, world.held)).map((x) => ({ ...x, what: wellFormed(x.what), fix: x.fix && wellFormed(x.fix) })))
   const errors = findings.filter((x) => x.severity === "error").length
   return {
     object: "goal.check",

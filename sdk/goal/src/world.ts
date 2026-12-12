@@ -16,14 +16,16 @@ export type World = {
   renders: string[]
   /** where each of the notes' asks stands, a line each */
   asks: string[]
+  /** the floor's rules a taste line held on a render at its own value: the floor's default of each gives way there */
+  held: { rule: string; file: string }[]
 }
 
-type Said = { findings?: unknown[]; waits?: { check: string; file: string; says: string }[]; files?: string[]; renders?: string[]; asks?: string[] }
+type Said = { findings?: unknown[]; waits?: { check: string; file: string; says: string }[]; files?: string[]; renders?: string[]; asks?: string[]; held?: { rule: string; file: string }[] }
 
 /** the world source run on each target (`flags`: --composition, --render, --no-render). --only's ids are its when they
  *  are `world.ID`, or an id no goal check has (`goalIds`); an --only of goal checks alone runs none of it */
 export function worldOf(targets: string[], root: string, flags: string[], only: string[] | undefined, goalIds: Set<string>, run = checkSource): World {
-  const w: World = { findings: [], waits: [], files: [], renders: [], asks: [] }
+  const w: World = { findings: [], waits: [], files: [], renders: [], asks: [], held: [] }
   const ids = only?.filter((id) => !goalIds.has(id)).map((id) => id.replace(/^world\./, ""))
   if (ids && !ids.length) return w
   const rel = (f: string) => path.relative(root, path.resolve(root, f))
@@ -42,14 +44,14 @@ export function worldOf(targets: string[], root: string, flags: string[], only: 
     w.files.push(...(r.files ?? []).map(rel))
     w.renders.push(...(r.renders ?? []).map(rel).filter((f) => !w.renders.includes(f)))
     w.asks.push(...(r.asks ?? []))
+    w.held.push(...(r.held ?? []).map((h) => ({ rule: h.rule, file: rel(h.file) })))
   }
   return w
 }
 
 /** a taste line holding a render's loudness or stillness at its own value: the floor's default of that rule, on that
- *  file, gives way to it */
-export function heldOver(xs: Finding[]): Finding[] {
-  const key = (x: Finding) => `${x.where.file}\u0000${x.source.slice(6)}`
-  const held = new Set(xs.filter((x) => x.source.startsWith("world.")).map(key))
-  return xs.filter((x) => !(x.source.startsWith("floor.") && held.has(key(x))))
+ *  file, gives way to it, whether the taste line found a fault there or passed it */
+export function heldOver(xs: Finding[], held: World["held"]): Finding[] {
+  const on = new Set(held.map((h) => `${h.file}\u0000floor.${h.rule}`))
+  return xs.filter((x) => !on.has(`${x.where.file}\u0000${x.source}`))
 }

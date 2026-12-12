@@ -80,12 +80,17 @@ fn rules(project: &Path, host: &Host) -> (Vec<Rule>, Vec<Finding>, Vec<raea_app_
     (out, bad, notes)
 }
 
+/// raea's own rules, held on every composition, each one of systems.rs's named checks: traced light held still, and the
+/// reading check (DR28: its findings keep their own levels, so no rule level).
+pub(crate) fn own() -> Vec<Rule> {
+    let read = Rule { level: None, ..Rule::named("text-read", "text can be read for as long as it needs, and OCR reads it", Default::default(), Level::Warn, "raea") };
+    vec![Rule::named("light-steady", "traced light holds still (raea light steady)", Default::default(), Level::Error, "raea"), read]
+}
+
 /// raea's own rules and every taste file's (the person's, the workspace's, the project's), and a finding for each file
 /// of them raea couldn't read. The floor is raea check's floor source, on the composition's newest render.
 fn held(project: &Path, host: &Host) -> (Vec<Rule>, Vec<Finding>) {
-    // raea's own: traced light held still, and the reading check (DR28: its findings keep their own levels, so no rule level)
-    let read = Rule { level: None, ..Rule::named("text-read", "text can be read for as long as it needs, and OCR reads it", Default::default(), Level::Warn, "raea") };
-    let mut out = vec![Rule::named("light-steady", "traced light holds still (raea light steady)", Default::default(), Level::Error, "raea"), read];
+    let mut out = own();
     let mut bad = Vec::new();
     let name = |f: &Path| f.strip_prefix(project).unwrap_or(f).display().to_string();
     for f in tastes(project, host) {
@@ -132,6 +137,9 @@ struct Checked {
     render: Option<raea_app_notes::check::Rendered>,
     shots: Vec<(String, i64, Option<i64>)>,
     fps: f64,
+    /// the floor's rules a taste line held on the newest render at its own value (each the floor's rule and the render),
+    /// which raea check's floor default gives way to there (sdk/goal world.ts heldOver)
+    held: Vec<(&'static str, String)>,
 }
 
 /// One composition checked against `rules` (`--only`'s already picked), every frame read when `whole` or a check
@@ -183,7 +191,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
     }
     // raea's named checks: the text forms over every frame; the loudness and stillness a taste line holds, measured on
     // the render by the floor at its value (each its form, value and line), and where each was written
-    let (mut held, mut bys) = (Vec::new(), Vec::new());
+    let (mut held, mut bys, mut held_on) = (Vec::new(), Vec::new(), Vec::new());
     let mut light = false;
     for (r, h) in &hows {
         let How::Named(n) = h else { continue };
@@ -202,6 +210,8 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
         match &rendered {
             Some(r) if is_video(r["out"].as_str().unwrap_or("")) => {
                 let a = [r["out"].as_str().unwrap_or("").to_string(), "--manifest".into(), r["manifest"].as_str().unwrap_or("").to_string()];
+                // still-max stands in for the floor's frozen, loudness for its loudness
+                held_on.extend(held.iter().map(|h| (if h.0 == "still-max" { "frozen" } else { h.0 }, a[0].clone())));
                 for mut f in raea_app_check::floor(&a, &held, &[])? {
                     let Some(k) = held.iter().position(|h| h.0 == f.source) else { continue };
                     f.evidence.by = bys[k].clone();
@@ -249,7 +259,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
     shots.sort();
     shots.dedup();
     let fps = worlds.first().map_or(30.0, |w| w.fps);
-    Ok(Checked { file: tsx.to_path_buf(), id, found: finding::ranked(found), waits, render, shots, fps })
+    Ok(Checked { file: tsx.to_path_buf(), id, found: finding::ranked(found), waits, render, shots, fps, held: held_on })
 }
 
 /// Whether a composition is lit by traced light: its file, or a .tsx beside it or a folder down, names SolariLighting.
@@ -352,7 +362,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
         }
     }
     let mut lines: Vec<String> = unread.iter().map(Finding::line).collect();
-    let (mut found, mut files, mut waits, mut renders, mut asks) = (unread, Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut found, mut files, mut waits, mut renders, mut asks, mut held) = (unread, Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     if target.to_string_lossy().ends_with(".story.ts") {
         lines.push(format!("{} (a story: no frames)", target.display()));
         let story = story(&rules, host)?;
@@ -378,6 +388,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
             lines.extend(c.found.iter().map(|f| if f.evidence.by.starts_with("note ") { format!("{}  [{}]", f.line(), f.evidence.by) } else { f.line() }));
             lines.extend(c.waits.iter().map(|(r, w)| format!("waits {r}: needs {w}")));
             waits.extend(c.waits.iter().map(|(r, w)| json!({"check": r, "file": c.file, "says": w})));
+            held.extend(c.held.iter().map(|(rule, file)| json!({"rule": rule, "file": file})));
             if let Some(r) = c.render.filter(|r| is_video(&r.out.to_string_lossy()) && !renders.contains(&r.out)) {
                 renders.push(r.out);
             }
@@ -388,7 +399,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     }
     lines.push(format!("raea check-source world: {}", finding::count(&found)));
     let bad = found.iter().any(|f| f.severity == Level::Error);
-    Ok(raea_app_check::source::Ran { lines, report: json!({"files": files, "findings": found, "waits": waits, "renders": renders, "asks": asks}), bad })
+    Ok(raea_app_check::source::Ran { lines, report: json!({"files": files, "findings": found, "waits": waits, "renders": renders, "asks": asks, "held": held}), bad })
 }
 
 /// A finding with the file it was found in, where it names none.

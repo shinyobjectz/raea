@@ -127,7 +127,7 @@ fn goal_run(args: &[String]) -> Result<i32, String> {
         std::env::set_var("RAEA_GOAL_DOCTOR", serde_json::to_string(&doctor).unwrap_or_default());
     }
     // `--apply -`: the edits on stdin, read here and handed to the run (it has no pipe of its own)
-    let stdin = if args.windows(2).any(|w| (w[0] == "--apply" || w[0] == "--put") && w[1] == "-") { std::io::read_to_string(std::io::stdin()).unwrap_or_default() } else { String::new() };
+    let stdin = if ["--apply", "--put"].iter().any(|f| raea_core_args::flags(args, f).iter().any(|v| v == "-")) { std::io::read_to_string(std::io::stdin()).unwrap_or_default() } else { String::new() };
     let r = raea_native::js::run_node(&script, &args[1..], stdin, std::time::Duration::from_secs(6 * 3600));
     print!("{}", r.stdout);
     eprint!("{}", r.stderr);

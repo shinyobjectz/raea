@@ -293,17 +293,12 @@ fn spec_of(v: &BTreeMap<String, V>) -> Spec {
     }
 }
 
-fn placed(v: &BTreeMap<String, V>) -> (Vec3, Vec3) {
-    let size = Vec3::new(num(v, "scale_x", 1.0), num(v, "scale_y", 1.0), num(v, "scale_z", 1.0)).abs().max(Vec3::splat(1e-3));
-    (Vec3::new(num(v, "x", 0.0), num(v, "y", 0.0) + size.y / 2.0, num(v, "z", 0.0)), size)
-}
-
 fn lin(h: &str, d: [f32; 4]) -> Vec4 {
     Vec4::from_array(colour(Some(&V::S(h.to_string())), d).to_linear().to_f32_array())
 }
 
 fn params(v: &BTreeMap<String, V>, s: &Spec, bands: f32, sun: Vec3) -> VolumeParams {
-    let (center, size) = placed(v);
+    let (center, size) = placed(v, 1e-3);
     let f = |k: usize| lin(s.fire.get(k).map(String::as_str).unwrap_or("#ffffff"), [1.0, 0.5, 0.1, 1.0]);
     VolumeParams {
         center,
@@ -338,7 +333,7 @@ fn shadow_of(v: &BTreeMap<String, V>) -> f32 {
 /// A fire row with a `sim` (fire.rs hands it here): a unit box standing on its foot, the simulation, its texture.
 pub fn spawn(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     let spec = spec_of(vals);
-    let (_, size) = placed(vals);
+    let (_, size) = placed(vals, 1e-3);
     let sim = Sim::new(spec.clone(), size);
     let [nx, ny, nz] = sim.n;
     let mut img = Image::new_fill(Extent3d { width: nx as u32, height: ny as u32, depth_or_array_layers: nz as u32 }, TextureDimension::D3, &[0, 255, 0, 255], TextureFormat::Rgba8Unorm, bevy::asset::RenderAssetUsages::default());
@@ -386,7 +381,7 @@ pub fn sync_volumes(
         .unwrap_or(0.0);
     for (e, mut vol) in &mut q {
         let Some(v) = frame.vals(e) else { continue };
-        let (_, size) = placed(&v);
+        let (_, size) = placed(&v, 1e-3);
         let t = num(&v, "time", 0.0);
         vol.sim.run_to(t, size);
         if raea_io_trace::stat("RAEA_VOLUME_DEBUG") {

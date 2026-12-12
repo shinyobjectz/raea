@@ -21,7 +21,8 @@ pub struct Lane {
     pub fade_out: f64,
 }
 
-fn db(x: f64) -> f64 {
+/// A gain in dB as a linear amplitude factor
+pub fn db(x: f64) -> f64 {
     10f64.powf(x / 20.0)
 }
 

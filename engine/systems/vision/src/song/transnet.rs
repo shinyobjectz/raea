@@ -3,21 +3,16 @@
 //! probability that a shot ends there. The official windowing: frames at 48 x 27 RGB, 100-frame windows stepping by
 //! 50, padded with the first and last frame, the middle 50 predictions of each kept (ai/meaning/bench/transnetv2/tn.py).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
-
-pub fn model_path() -> PathBuf {
-    raea_io_home::models().join("transnetv2/transnetv2.onnx")
-}
 
 pub struct TransNet(Session);
 
 impl TransNet {
     pub fn load() -> Result<TransNet, String> {
-        let s = (|| -> ort::Result<Session> { super::onnx::session("transnet", model_path()) })().map_err(|e| format!("transnetv2: {e}"))?;
-        Ok(TransNet(s))
+        Ok(TransNet(super::onnx::load("transnet", "transnetv2/transnetv2.onnx", "transnetv2")?))
     }
 
     /// Per-frame probabilities (single: a shot ends at this frame; many: within a transition) for 48 x 27 RGB frames.

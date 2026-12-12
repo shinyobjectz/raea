@@ -33,9 +33,7 @@ struct Loads {
     csv: HashMap<String, Handle<LoadedCsv<Row>>>,
 }
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "common_assets", install, group: None, on_demand: false });
-}
+registered!("common_assets");
 
 fn install(app: &mut App) {
     app.add_plugins((

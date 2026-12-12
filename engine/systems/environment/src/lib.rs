@@ -27,6 +27,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::TextureFormat;
 use raea_core_program::eval::Tup;
 use raea_core_program::ir::V;
+use raea_core_ease::color::srgb_to_linear;
 use raea_sys_frame::*;
 use raea_sys_frame::bevy_api;
 use bevy::core_pipeline::Skybox;
@@ -142,10 +143,6 @@ struct Equirect {
     w: usize,
     h: usize,
     px: Vec<[f32; 3]>,
-}
-
-fn srgb_to_linear(c: f32) -> f32 {
-    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
 }
 
 /// A panorama file decoded: Radiance HDR and 8-bit pictures through `image`, OpenEXR through ffmpeg (as a PFM, so

@@ -1,5 +1,20 @@
 //! The render path's kernels as plain Rust, bit-equal to the K text (the CPU render, docs/cpu.feature C1).
 
+/// `out[j] = word(j)` for every word, the words split into one band per thread (`threads` of them)
+fn bands(out: &mut [u32], threads: usize, word: impl Fn(usize) -> u32 + Sync) {
+    let per = out.len().div_ceil(threads.max(1));
+    std::thread::scope(|sc| {
+        for (b, chunk) in out.chunks_mut(per).enumerate() {
+            let word = &word;
+            sc.spawn(move || {
+                for (i, o) in chunk.iter_mut().enumerate() {
+                    *o = word(b * per + i);
+                }
+            });
+        }
+    });
+}
+
 /// kernels/nv12.k as plain Rust, on `threads` threads (the CPU render, docs/cpu.feature C1): the same fixed-point
 /// formula per output word, the words split into bands; bit-equal.
 pub fn nv12_cpu(rgba: &[u32], w: usize, h: usize, threads: usize) -> Vec<u32> {
@@ -35,19 +50,8 @@ pub fn nv12_cpu(rgba: &[u32], w: usize, h: usize, threads: usize) -> Vec<u32> {
         }
         wd
     };
-    let n = ny + nuv;
-    let per = n.div_ceil(threads.max(1));
-    std::thread::scope(|sc| {
-        for (b, chunk) in out[..n].chunks_mut(per).enumerate() {
-            let word = &word;
-            sc.spawn(move || {
-                for (i, o) in chunk.iter_mut().enumerate() {
-                    *o = word(b * per + i);
-                }
-            });
-        }
-    });
-    out[n] = rgba[h * w + 8];
+    bands(&mut out[..ny + nuv], threads, word);
+    out[ny + nuv] = rgba[h * w + 8];
     out
 }
 
@@ -74,19 +78,8 @@ pub fn p010_cpu(rgba: &[u32], w: usize, h: usize, threads: usize) -> Vec<u32> {
         let v = (512 + ((115138 * r - 104581 * g - 10557 * b + 131072) >> 18)) as u32;
         u << 6 | v << 22
     };
-    let n = ny + nuv;
-    let per = n.div_ceil(threads.max(1));
-    std::thread::scope(|sc| {
-        for (b, chunk) in out[..n].chunks_mut(per).enumerate() {
-            let word = &word;
-            sc.spawn(move || {
-                for (i, o) in chunk.iter_mut().enumerate() {
-                    *o = word(b * per + i);
-                }
-            });
-        }
-    });
-    out[n] = rgba[h * w + 8];
+    bands(&mut out[..ny + nuv], threads, word);
+    out[ny + nuv] = rgba[h * w + 8];
     out
 }
 

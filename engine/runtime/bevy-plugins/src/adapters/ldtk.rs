@@ -29,6 +29,4 @@ fn select_level(changed: Query<&CurrentLevel, Changed<CurrentLevel>>, mut comman
     }
 }
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "ldtk", install, group: None, on_demand: false });
-}
+registered!("ldtk");

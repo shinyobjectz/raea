@@ -349,9 +349,7 @@ impl OnePole {
     }
 }
 
-pub fn db(x: f64) -> f64 {
-    10f64.powf(x / 20.0)
-}
+pub use raea_io_media::audio::db;
 
 pub fn hz_midi(f: f64) -> f64 {
     69.0 + 12.0 * (f.max(1e-6) / 440.0).log2()

@@ -10,6 +10,8 @@ description = "An <Environment>: equirectangular panoramas made into cubemaps, l
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
 raea-sys-frame = { path = "../frame" }
+# an 8-bit panorama's sRGB as linear light
+raea-core-ease = { path = "../../core/ease" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }
 raea-sys-rt = { path = "../rt" }

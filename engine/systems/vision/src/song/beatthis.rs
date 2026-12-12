@@ -7,7 +7,7 @@
 //! default; its DBN option needs madmom, whose models are non-commercial): a peak is a logit over 0 that is the
 //! maximum within 3 frames either side, adjacent peaks are averaged, and each downbeat moves to its nearest beat.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
@@ -19,10 +19,6 @@ const HOP: usize = 441;
 const MELS: usize = 128;
 const CHUNK: usize = 1500;
 const BORDER: usize = 6;
-
-pub fn model_path() -> PathBuf {
-    raea_io_home::models().join("beat-this/beat_this_small0.onnx")
-}
 
 pub fn fft(re: &mut [f64], im: &mut [f64]) {
     let n = re.len();
@@ -155,8 +151,7 @@ pub struct BeatThis(Session);
 
 impl BeatThis {
     pub fn load() -> Result<BeatThis, String> {
-        let s = (|| -> ort::Result<Session> { super::onnx::session("beatthis", model_path()) })().map_err(|e| format!("beat this: {e}"))?;
-        Ok(BeatThis(s))
+        Ok(BeatThis(super::onnx::load("beatthis", "beat-this/beat_this_small0.onnx", "beat this")?))
     }
 
     /// Per-frame beat and downbeat logits for a spectrogram, chunked as the package does.

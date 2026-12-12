@@ -18,9 +18,7 @@ macro_rules! rapier_adapter {
             app.add_systems(Update, build_colliders);
         }
 
-        pub fn register() {
-            raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: $name, install, group: None, on_demand: false });
-        }
+        registered!($name);
     };
 }
 

@@ -1,5 +1,6 @@
 //! mediabunny's coders (`raea/media`): VideoToolbox video, AudioToolbox and Symphonia audio, engine frames.
 
+use raea_core_wire::calls::enc64;
 use serde_json::{Value, json};
 
 use super::{Picture, R, State, ecs, f, s, u};
@@ -10,11 +11,6 @@ fn b64(v: &Value, k: &str) -> R<Vec<u8>> {
         Some(s) => base64::engine::general_purpose::STANDARD.decode(s).map_err(|e| format!("{k}: {e}")),
         None => Ok(Vec::new()),
     }
-}
-
-fn enc64(b: &[u8]) -> String {
-    use base64::Engine as _;
-    base64::engine::general_purpose::STANDARD.encode(b)
 }
 
 /// mediabunny's transformation of a frame (VideoSampleTransformationDescription), on NV12: rotated clockwise, flipped

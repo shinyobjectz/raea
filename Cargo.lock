@@ -14378,6 +14378,7 @@ version = "0.1.0"
 dependencies = [
  "dunce",
  "image",
+ "raea-core-ease",
  "raea-io-home",
  "ruzstd",
  "serde_json",
@@ -14830,6 +14831,7 @@ dependencies = [
  "raea-core-args",
  "raea-core-scene",
  "raea-core-shape",
+ "raea-core-wire",
  "raea-io-assets",
  "raea-io-media",
  "raea-io-net",
@@ -15251,6 +15253,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "image",
+ "raea-core-ease",
  "raea-core-program",
  "raea-sys-frame",
  "raea-sys-rt",

@@ -122,6 +122,24 @@ fn comps_of(world: &mut World) -> Vec<u32> {
     s.map(|s| s.split(',').filter_map(|c| u32::from_str_radix(c, 16).ok()).collect()).unwrap_or_default()
 }
 
+/// Each range stepped in its own app and JS runtime on a thread of its own (its first frame a RESET and that runtime's
+/// whole tree, step_range's `reset`), once that runtime's settings and first ops are taken
+fn spawn_workers(js: &Path, ranges: &[(i64, i64)]) -> R<Vec<std::thread::JoinHandle<R<Range>>>> {
+    ranges
+        .iter()
+        .map(|&(a, b)| {
+            let js = js.to_path_buf();
+            std::thread::Builder::new().name("raea make bake".into()).spawn(move || {
+                let mut app = runtime(&js);
+                crate::scene::settle(&mut app, Some(-1), 20.0)?;
+                take_ops(&mut app);
+                step_range(&mut app, a, b, true)
+            })
+        })
+        .collect::<Result<_, _>>()
+        .map_err(|e| format!("a bake worker: {e}"))
+}
+
 /// `tsx`'s composition baked (its bundle at `js`, made by the caller): every frame stepped once, its commits kept.
 ///
 /// Frames are pure, so the bake is split across runtimes (lightspeed T3, L1): the first range on this thread, each
@@ -140,19 +158,7 @@ pub fn bake(js: &Path) -> R<Baked> {
     let workers = std::env::var("RAEA_BAKE_WORKERS").ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or(4).clamp(1, 16).min((frames / 60).max(1));
     let span = (((frames + workers - 1) / workers + KEY - 1) / KEY) * KEY;
     let ranges: Vec<(i64, i64)> = (0..workers).map(|k| (k * span, ((k + 1) * span).min(frames))).filter(|(a, b)| a < b).collect();
-    let later: Vec<std::thread::JoinHandle<R<Range>>> = ranges[1..]
-        .iter()
-        .map(|&(a, b)| {
-            let js = js.to_path_buf();
-            std::thread::Builder::new().name("raea make bake".into()).spawn(move || {
-                let mut app = runtime(&js);
-                crate::scene::settle(&mut app, Some(-1), 20.0)?;
-                take_ops(&mut app);
-                step_range(&mut app, a, b, true)
-            })
-        })
-        .collect::<Result<_, _>>()
-        .map_err(|e| format!("a bake worker: {e}"))?;
+    let later = spawn_workers(js, &ranges[1..])?;
     let mut keys = vec![(-1, crate::snapshot_ops(app.world()))];
     let first = step_range(&mut app, ranges[0].0, ranges[0].1, false)?;
     let mut frame_ops = Vec::with_capacity(frames as usize);
@@ -419,20 +425,7 @@ pub fn bake_incremental(old: &Baked, js: &Path) -> R<(Baked, i64)> {
             s = e;
         }
     }
-    let later: Vec<std::thread::JoinHandle<R<Range>>> = pieces
-        .iter()
-        .skip(1)
-        .map(|&(a, e)| {
-            let js = js.to_path_buf();
-            std::thread::Builder::new().name("raea make bake".into()).spawn(move || {
-                let mut app = runtime(&js);
-                crate::scene::settle(&mut app, Some(-1), 20.0)?;
-                take_ops(&mut app);
-                step_range(&mut app, a, e, true)
-            })
-        })
-        .collect::<Result<_, _>>()
-        .map_err(|e| format!("a bake worker: {e}"))?;
+    let later = spawn_workers(js, pieces.get(1..).unwrap_or_default())?;
     let mut app = runtime(js);
     let conf = crate::scene::settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
     if conf != old.conf {

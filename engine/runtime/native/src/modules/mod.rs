@@ -273,18 +273,9 @@ pub fn to_commonjs(url: &str, text: String) -> Result<String, Refusal> {
     Ok(out.text)
 }
 
+/// `s` as a JavaScript string literal (JSON's escaping)
 fn json(s: &str) -> String {
-    let mut o = String::from("\"");
-    for c in s.chars() {
-        match c {
-            '"' => o.push_str("\\\""),
-            '\\' => o.push_str("\\\\"),
-            '\n' => o.push_str("\\n"),
-            c => o.push(c),
-        }
-    }
-    o.push('"');
-    o
+    serde_json::to_string(s).unwrap_or_default()
 }
 
 /// `text` (a JavaScript module at `url`) with each import specifier `map` gives a new one for replaced: static imports,

@@ -4,7 +4,7 @@
 //! get_speech_timestamps with the defaults (speech at 0.5, out under 0.35, 250 ms shortest speech, 100 ms of silence
 //! to end one, 30 ms of padding, shared halfway when two spans are closer than 60 ms).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
@@ -13,16 +13,11 @@ const SR: usize = 16_000;
 const WIN: usize = 512;
 const CTX: usize = 64;
 
-pub fn model_path() -> PathBuf {
-    raea_io_home::models().join("silero-vad/silero_vad.onnx")
-}
-
 pub struct Vad(Session);
 
 impl Vad {
     pub fn load() -> Result<Vad, String> {
-        let s = (|| -> ort::Result<Session> { super::onnx::session("silero-vad", model_path()) })().map_err(|e| format!("silero vad: {e}"))?;
-        Ok(Vad(s))
+        Ok(Vad(super::onnx::load("silero-vad", "silero-vad/silero_vad.onnx", "silero vad")?))
     }
 
     /// The speech probability of each 512-sample window (32 ms) of 16 kHz mono.

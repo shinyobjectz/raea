@@ -20,6 +20,8 @@ raea-core-shape = { path = "../../core/shape" }
 # ECS worlds on Bevy's own ECS (ecs.*), a crate of their own
 raea-runtime-ecs = { path = "../ecs" }
 raea-core-scene = { path = "../../core/scene" }
+# bytes to base64 for the media calls, as every native call writes them
+raea-core-wire = { path = "../../core/wire" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
 raea-io-net = { path = "../../io/net" }
 raea-sys-mix = { path = "../../systems/mix" }

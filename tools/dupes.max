@@ -41,5 +41,9 @@
 # IndexAllocator::release (sound Mixer::premastered), blas.rs:261's closure (layers export lib.rs:189) and
 # bind_group.rs's closure (page fonts google.rs:32)
 # Down one when raea-app-fingerprint's flag became raea_core_args::flag_str, the function it copied: 292 -> 291.
-exact=291
-near=59
+# Down to 281/58 when the small Rust copies went into the bricks that own them: runtime-calls' enc64 (raea-core-wire),
+# meshseq's and environment's srgb_to_linear (raea-core-ease), the two hand JSON string escapers (serde_json), vision's
+# median and four ONNX loaders, mix's db (raea-io-media's), fog's placed, core-k's thread bands, react bake's
+# workers, twelve bevy-plugins register() (registered!) and wire's array walks (each_element).
+exact=281
+near=58

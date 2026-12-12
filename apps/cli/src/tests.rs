@@ -118,6 +118,8 @@ fn a_verb_refuses_what_it_doesnt_take() {
     }
     // the record read back is the check's own report (CK7): the old verb is refused with where it went, and check takes
     // its flags
+    let why = run(&a(&["floor", "cut.mp4", "-o", "f.json"])).unwrap_err();
+    assert!(why.starts_with("raea floor is gone") && why.contains("raea check-source floor"), "{why}");
     let why = run(&a(&["findings", "--open"])).unwrap_err();
     assert!(why.starts_with(&format!("raea {} is gone", "findings")) && why.contains("`raea check FILE --json`"), "{why}");
     assert_eq!(stray(&help, &a(&["check", "out/a.mp4", "--open", "--since", "20261210-1200", "--about", "Hook", "--json"])), None);

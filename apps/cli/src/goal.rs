@@ -29,6 +29,8 @@ pub fn gone(args: &[String]) -> Option<String> {
         // each flag put to a model again: its opinion, not a check (readings and postmortem keep their own --ask N)
         (Some("fingerprint"), Some("score")) if args.iter().any(|a| a == "--ask") => "raea fingerprint score --ask",
         // the project's record read back is the check's own report, set against the entry before (docs/check.feature CK7)
+        // the floor's old name, kept while raea cloud's farm still called it (docs/check.feature)
+        (Some("floor"), _) => return Some("raea floor is gone (docs/check.feature): `raea check FILE` measures the floor on any export, and `raea check-source floor VIDEO.mp4 -o OUT.json` runs it alone".into()),
         (Some("findings"), _) => return Some("raea findings is gone (docs/check.feature CK7): `raea check FILE --json` says each finding new or carried since which entry of the project's record, and what the check before it found that is fixed (--open for what stands, --since ENTRY, --about NAME)".into()),
         _ => return None,
     };

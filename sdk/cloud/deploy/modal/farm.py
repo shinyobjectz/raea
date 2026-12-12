@@ -1059,7 +1059,7 @@ def coordinate(id: str, args: list[str], opts: dict):
 
 
 def floor_here(args, work, log):
-    """A cut's floor (`raea floor CUT --manifest M`: its clipped text, contrast, freezes, flashing, loudness, blotching)
+    """A cut's floor (`raea check-source floor CUT --manifest M`: its clipped text, contrast, freezes, flashing, loudness, blotching)
     measured on the farm beside the job's end rather than in it: the cut and its manifest copied aside on the volume,
     floor_run spawned on them, and its call named beside the cut (CUT-stem.floor-call), which comes back to the box with
     the job's files. The box's check fetches the findings (GET /v1/floor/CALL, sdk/goal packs/floor.ts floorAhead) while
@@ -1095,7 +1095,7 @@ FLOOR_SEEN_S = 120
 @app.function(cpu=8, memory=8192, volumes={ROOT: vol}, timeout=600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
 def floor_run(aside: str) -> dict:
     """floor_here's measure: the release raea's floor on the cut copied aside, as {raea, findings} (the shape the box's
-    check keeps), or {refused} when raea floor said why it couldn't. The copy is gone after"""
+    check keeps), or {refused} when the floor source said why it couldn't. The copy is gone after"""
     try:
         seen = False
         for _ in range(FLOOR_SEEN_S):
@@ -1112,10 +1112,10 @@ def floor_run(aside: str) -> dict:
         shutil.copyfile(f"{aside}/cut.render.json", f"{tmp}/cut.render.json")
         # the farm's own raea (a build of main when it has one: its floor reads every text's contrast in one pass, #461,
         # where the release's seeks once per text, 41 of a cut's 57 s), its report named as the release the box runs
-        r = subprocess.run([raea_path(), "floor", "cut.mp4", "--manifest", "cut.render.json", "-o", "floor.json"], cwd=tmp, capture_output=True, text=True, timeout=500,
-                           env={**os.environ, "HOME": "/tmp/home", "RAEA_RECORD": "off", "RAEA_FLOOR_MEASURING": "1"})
+        r = subprocess.run([raea_path(), "check-source", "floor", "cut.mp4", "--manifest", "cut.render.json", "-o", "floor.json"], cwd=tmp, capture_output=True, text=True, timeout=500,
+                           env={**os.environ, "HOME": "/tmp/home", "RAEA_RECORD": "off"})
         if not os.path.isfile(f"{tmp}/floor.json"):
-            return {"refused": (r.stderr or r.stdout).strip()[-300:] or f"raea floor exited {r.returncode}"}
+            return {"refused": (r.stderr or r.stdout).strip()[-300:] or f"raea check-source floor exited {r.returncode}"}
         with open(f"{tmp}/floor.json") as f:
             return {"raea": RAEA, "findings": json.load(f).get("findings", [])}
     finally:

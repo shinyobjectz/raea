@@ -68,7 +68,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     And what the check found is kept in the project's record through `raea check-source record`, beside the renders'
     And one fault that two sources measure is one finding: a rendered cut's clipped title is the render's
       (`render.clipped`), not a floor one and a render one
-    And `raea floor` runs `raea check-source floor`, for raea cloud's farm until its pinned raea has check-source
+    And raea cloud's farm measures a cut's floor with `raea check-source floor`, and `raea floor` is refused with where it went
     And `raea check EDIT.tsx|NAME.story.ts` runs the world source (`world.ID`: taste lines, the notes' asks, a project's
       .ts checks) and then the newest render's file sources; `--only ID` takes a rule's id bare or as `world.ID`
     And the record source sets each entry against the one before of its kind (record::compare), so `raea check --json`

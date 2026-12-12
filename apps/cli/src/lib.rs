@@ -41,8 +41,6 @@ pub fn main() -> i32 {
             return 2;
         }
     };
-    // `floor VIDEO.mp4 …` is `check-source floor` under its old name, which raea cloud's farm calls (sdk/cloud farm.py)
-    let args = if args.first().is_some_and(|a| a == "floor") { [vec!["check-source".to_string()], args].concat() } else { args };
     match args.first().map(String::as_str) {
         // `ci …`: the gates' sound measurements and lightspeed's process measurements
         Some("ci") => raea_sys_measure::ci::cli(&args[1..]),

@@ -12,8 +12,8 @@ import { checkSource } from "../source.ts"
 import { bookkeeping } from "./naming.ts"
 import { TEXT_OWNER } from "./render.ts"
 
-/** a floor report's findings, read: raea's, or a farm's on an older raea that writes the flat shape (readFinding reads
- *  both until the farm's raea writes this one) */
+/** a floor report's findings, read and held to the finding shape (readFinding drops what isn't one); the farm runs the
+ *  same raea's check-source floor, so its findings come in this shape */
 const readAll = (xs: unknown): Finding[] => (Array.isArray(xs) ? xs : []).map((x) => readFinding(x)).filter((x): x is Finding => !!x)
 /** what the floor said when it refused to measure, as a note */
 const refused = (file: string, said: string) => [finding("floor", "note", `the floor couldn't measure ${path.basename(file)}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}`, "raea check")]

@@ -1,8 +1,7 @@
 //! `raea check-source ID ARGS... [-o OUT.json]`: one of `raea check`'s Rust sources, run by its one orchestrator
 //! (sdk/goal/src/run.ts) and never the other way round, so no source runs the check it is part of. A source prints its
 //! lines, writes its report to -o as JSON, and exits 1 when it found an error, 2 when it couldn't run (said after
-//! REFUSED, with its usage when it was called wrong). `raea floor` is `check-source floor` under its old name, which raea cloud's farm calls until it runs a raea
-//! that has this verb.
+//! REFUSED, with its usage when it was called wrong).
 
 use std::path::PathBuf;
 

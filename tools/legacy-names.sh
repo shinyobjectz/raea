@@ -79,6 +79,8 @@ NAMES=(
   '(raea-fingerprint/columns|RAEA_COLUMNS)\b => the index'"'"'s rows by sha256 (Store::rows, docs/index.feature IX15)'
   'RAEA_CLAP_DTYPE\b => nothing: CLAP is fp32 only'
   # the one check (docs/check.feature CK7): the record read back is the check's own report
+  'raea floor\b => raea check FILE, or raea check-source floor VIDEO.mp4 -o OUT.json alone'
+  'RAEA_FLOOR_MEASURING\b => nothing: the farm runs check-source floor, and nothing read the flag'
   'raea findings\b => raea check FILE --json (each finding new or carried since which entry, and what is fixed; --open for what stands)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'

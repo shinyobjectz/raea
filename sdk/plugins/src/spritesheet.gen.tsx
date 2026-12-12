@@ -225,7 +225,7 @@ export interface Cache {
   meshes: Record<string, string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_mesh::mesh::Mesh>: in a Canvas3D an asset path or the asset inline */>;
 }
 
-/** raea_bevy_adapters::spritesheet::SheetAnimation */
+/** raea_bevy_plugins::adapters::spritesheet::SheetAnimation */
 export interface SheetAnimation {
   image: string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_image::image::Image>: in a Canvas3D an asset path or the asset inline */;
   image_size: [number, number];
@@ -256,9 +256,9 @@ export function CacheResource(props: { value?: Partial<Cache> }) {
   return <BevyResource type="bevy_spritesheet_animation::systems::sprite3d::Cache" value={props.value ?? {"materials":{},"meshes":{}}} />;
 }
 
-/** raea_bevy_adapters::spritesheet::SheetAnimation (component); default {"image":{"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"},"image_size":[1,1],"columns":1,"rows":1,"frames":[0],"frame_ms":100,"size":[32.0,32.0]} */
+/** raea_bevy_plugins::adapters::spritesheet::SheetAnimation (component); default {"image":{"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"},"image_size":[1,1],"columns":1,"rows":1,"frames":[0],"frame_ms":100,"size":[32.0,32.0]} */
 export function SheetAnimation(props: { value?: Partial<SheetAnimation>; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::spritesheet::SheetAnimation" value={props.value ?? {"image":{"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"},"image_size":[1,1],"columns":1,"rows":1,"frames":[0],"frame_ms":100,"size":[32.0,32.0]}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::spritesheet::SheetAnimation" value={props.value ?? {"image":{"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"},"image_size":[1,1],"columns":1,"rows":1,"frames":[0],"frame_ms":100,"size":[32.0,32.0]}} from={props.from} />;
 }
 
 /** spritesheet's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -285,8 +285,8 @@ export const spritesheet = {
   SpritesheetAnimation: component<SpritesheetAnimation>("bevy_spritesheet_animation::components::spritesheet_animation::SpritesheetAnimation"),
   /** bevy_spritesheet_animation::systems::sprite3d::Cache (resource) */
   Cache: resource<Cache>("bevy_spritesheet_animation::systems::sprite3d::Cache"),
-  /** raea_bevy_adapters::spritesheet::SheetAnimation (component) */
-  SheetAnimation: component<SheetAnimation>("raea_bevy_adapters::spritesheet::SheetAnimation"),
+  /** raea_bevy_plugins::adapters::spritesheet::SheetAnimation (component) */
+  SheetAnimation: component<SheetAnimation>("raea_bevy_plugins::adapters::spritesheet::SheetAnimation"),
 };
 
 void BevyResource;

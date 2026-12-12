@@ -13,7 +13,7 @@ use bevy_northstar::prelude::{GridSettingsBuilder, Nav, OrdinalGrid3d, PathfindA
 use bevy_remote::BrpResult;
 use serde_json::{Value, json};
 
-use crate::{entity, fail, params};
+use crate::calls::{entity, fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "northstar/grid" => grid, "northstar/path" => path);

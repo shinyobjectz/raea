@@ -81,7 +81,7 @@ export type EntityIid = string;
 /** bevy_ecs_ldtk::components::level_iid::LevelIid */
 export type LevelIid = string;
 
-/** raea_bevy_adapters::ldtk::CurrentLevel */
+/** raea_bevy_plugins::adapters::ldtk::CurrentLevel */
 export interface CurrentLevel {
   index: number;
 }
@@ -136,9 +136,9 @@ export function LevelIid(props: { value?: LevelIid; from?: number }) {
   return <BevyComponent type="bevy_ecs_ldtk::components::level_iid::LevelIid" value={props.value ?? ""} from={props.from} />;
 }
 
-/** raea_bevy_adapters::ldtk::CurrentLevel (component); default {"index":0} */
+/** raea_bevy_plugins::adapters::ldtk::CurrentLevel (component); default {"index":0} */
 export function CurrentLevel(props: { value?: Partial<CurrentLevel>; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::ldtk::CurrentLevel" value={props.value ?? {"index":0}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::ldtk::CurrentLevel" value={props.value ?? {"index":0}} from={props.from} />;
 }
 
 /** ldtk's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -175,8 +175,8 @@ export const ldtk = {
   EntityIid: component<EntityIid>("bevy_ecs_ldtk::components::entity_iid::EntityIid"),
   /** bevy_ecs_ldtk::components::level_iid::LevelIid (component) */
   LevelIid: component<LevelIid>("bevy_ecs_ldtk::components::level_iid::LevelIid"),
-  /** raea_bevy_adapters::ldtk::CurrentLevel (component) */
-  CurrentLevel: component<CurrentLevel>("raea_bevy_adapters::ldtk::CurrentLevel"),
+  /** raea_bevy_plugins::adapters::ldtk::CurrentLevel (component) */
+  CurrentLevel: component<CurrentLevel>("raea_bevy_plugins::adapters::ldtk::CurrentLevel"),
 };
 
 void BevyResource;

@@ -25,7 +25,7 @@ use bevy_quinnet::server::{EndpointAddrConfiguration, QuinnetServer, ServerEndpo
 use bevy_remote::BrpResult;
 use serde_json::{Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 const LOCAL: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 

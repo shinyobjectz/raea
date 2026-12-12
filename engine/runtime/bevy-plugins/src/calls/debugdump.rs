@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use bevy_remote::BrpResult;
 use serde_json::{Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "debugdump/schedules" => schedules, "debugdump/schedule" => schedule);

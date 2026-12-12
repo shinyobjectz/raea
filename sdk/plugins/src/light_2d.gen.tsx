@@ -159,7 +159,7 @@ export interface SpotLight2d {
 /** bevy_light_2d::occluder::LightOccluder2dVisibility */
 export type LightOccluder2dVisibility = boolean;
 
-/** raea_bevy_adapters::light_2d::Lighting2d */
+/** raea_bevy_plugins::adapters::light_2d::Lighting2d */
 export interface Lighting2d {
   color: [number, number, number];
   brightness: number;
@@ -185,9 +185,9 @@ export function LightOccluder2dVisibility(props: { value?: LightOccluder2dVisibi
   return <BevyComponent type="bevy_light_2d::occluder::LightOccluder2dVisibility" value={props.value ?? false} from={props.from} />;
 }
 
-/** raea_bevy_adapters::light_2d::Lighting2d (component); default {"color":[1.0,1.0,1.0],"brightness":0.0} */
+/** raea_bevy_plugins::adapters::light_2d::Lighting2d (component); default {"color":[1.0,1.0,1.0],"brightness":0.0} */
 export function Lighting2d(props: { value?: Partial<Lighting2d>; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::light_2d::Lighting2d" value={props.value ?? {"color":[1.0,1.0,1.0],"brightness":0.0}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::light_2d::Lighting2d" value={props.value ?? {"color":[1.0,1.0,1.0],"brightness":0.0}} from={props.from} />;
 }
 
 /** light_2d's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -212,8 +212,8 @@ export const light2d = {
   SpotLight2d: component<SpotLight2d>("bevy_light_2d::light::SpotLight2d"),
   /** bevy_light_2d::occluder::LightOccluder2dVisibility (component) */
   LightOccluder2dVisibility: component<LightOccluder2dVisibility>("bevy_light_2d::occluder::LightOccluder2dVisibility"),
-  /** raea_bevy_adapters::light_2d::Lighting2d (component) */
-  Lighting2d: component<Lighting2d>("raea_bevy_adapters::light_2d::Lighting2d"),
+  /** raea_bevy_plugins::adapters::light_2d::Lighting2d (component) */
+  Lighting2d: component<Lighting2d>("raea_bevy_plugins::adapters::light_2d::Lighting2d"),
 };
 
 void BevyResource;

@@ -22,47 +22,47 @@ pub fn install() {
     #[cfg(feature = "common_assets")]
     crate::common_assets::register();
     #[cfg(feature = "console")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "console", install: |app| { crate::AddOnce::add_once(bevy_console::ConsolePlugin, app); raea_bevy_calls::console::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "console", install: |app| { crate::AddOnce::add_once(bevy_console::ConsolePlugin, app); crate::calls::console::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "debugdump")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "debugdump", install: |app| { raea_bevy_calls::debugdump::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "debugdump", install: |app| { crate::calls::debugdump::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "easings")]
-    raea_bevy_adapters::easings::register();
+    crate::adapters::easings::register();
     #[cfg(feature = "egui")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "egui", install: |app| { crate::AddOnce::add_once(bevy_egui::EguiPlugin::default(), app); app.register_type::<bevy_egui::EguiContextSettings>().register_type_data::<bevy_egui::EguiContextSettings, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_egui::EguiGlobalSettings>().register_type_data::<bevy_egui::EguiGlobalSettings, ::bevy::ecs::reflect::ReflectResource>().register_type_data::<bevy_egui::EguiGlobalSettings, ::bevy::ecs::reflect::ReflectComponent>(); raea_bevy_calls::egui::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "egui", install: |app| { crate::AddOnce::add_once(bevy_egui::EguiPlugin::default(), app); app.register_type::<bevy_egui::EguiContextSettings>().register_type_data::<bevy_egui::EguiContextSettings, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_egui::EguiGlobalSettings>().register_type_data::<bevy_egui::EguiGlobalSettings, ::bevy::ecs::reflect::ReflectResource>().register_type_data::<bevy_egui::EguiGlobalSettings, ::bevy::ecs::reflect::ReflectComponent>(); crate::calls::egui::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "enhanced_input")]
     crate::enhanced_input::register();
     #[cfg(feature = "enoki")]
-    raea_bevy_adapters::enoki::register();
+    crate::adapters::enoki::register();
     #[cfg(feature = "flair")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "flair", install: |app| { crate::AddOnce::add_once(bevy_flair::FlairPlugin, app); }, group: None, on_demand: false });
     #[cfg(feature = "hanabi")]
     crate::hanabi::register();
     #[cfg(feature = "http")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "http", install: |app| { crate::AddOnce::add_once(bevy_http_client::HttpClientPlugin, app); raea_bevy_calls::http::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "http", install: |app| { crate::AddOnce::add_once(bevy_http_client::HttpClientPlugin, app); crate::calls::http::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "hui")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "hui", install: |app| { crate::AddOnce::add_once(bevy_hui::prelude::HuiPlugin, app); app.register_type::<bevy_hui::prelude::HtmlNode>().register_type_data::<bevy_hui::prelude::HtmlNode, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::Tags>().register_type_data::<bevy_hui::prelude::Tags, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::TemplateProperties>().register_type_data::<bevy_hui::prelude::TemplateProperties, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::TemplateScope>().register_type_data::<bevy_hui::prelude::TemplateScope, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::UiId>().register_type_data::<bevy_hui::prelude::UiId, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::UiTarget>().register_type_data::<bevy_hui::prelude::UiTarget, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::UiWatch>().register_type_data::<bevy_hui::prelude::UiWatch, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::OnUiPress>().register_type_data::<bevy_hui::prelude::OnUiPress, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::OnUiSpawn>().register_type_data::<bevy_hui::prelude::OnUiSpawn, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::OnUiEnter>().register_type_data::<bevy_hui::prelude::OnUiEnter, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::OnUiExit>().register_type_data::<bevy_hui::prelude::OnUiExit, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::OnUiChange>().register_type_data::<bevy_hui::prelude::OnUiChange, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::HtmlStyle>().register_type_data::<bevy_hui::prelude::HtmlStyle, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::InteractionTimer>().register_type_data::<bevy_hui::prelude::InteractionTimer, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::PressedTimer>().register_type_data::<bevy_hui::prelude::PressedTimer, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_hui::prelude::HoverTimer>().register_type_data::<bevy_hui::prelude::HoverTimer, ::bevy::ecs::reflect::ReflectComponent>(); }, group: None, on_demand: false });
     #[cfg(feature = "inspector")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "inspector", install: |app| { crate::AddOnce::add_once(bevy_inspector_egui::quick::WorldInspectorPlugin::new(), app); }, group: None, on_demand: true });
     #[cfg(feature = "kira")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "kira", install: |app| { crate::AddOnce::add_once(bevy_kira_audio::AudioPlugin, app); raea_bevy_calls::kira::calls(app); }, group: None, on_demand: true });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "kira", install: |app| { crate::AddOnce::add_once(bevy_kira_audio::AudioPlugin, app); crate::calls::kira::calls(app); }, group: None, on_demand: true });
     #[cfg(feature = "ldtk")]
-    raea_bevy_adapters::ldtk::register();
+    crate::adapters::ldtk::register();
     #[cfg(feature = "leafwing")]
     crate::leafwing::register();
     #[cfg(feature = "light_2d")]
-    raea_bevy_adapters::light_2d::register();
+    crate::adapters::light_2d::register();
     #[cfg(feature = "lightyear")]
     crate::lightyear::register();
     #[cfg(feature = "lookup_curve")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "lookup_curve", install: |app| { crate::AddOnce::add_once(bevy_lookup_curve::LookupCurvePlugin, app); raea_bevy_calls::lookup_curve::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "lookup_curve", install: |app| { crate::AddOnce::add_once(bevy_lookup_curve::LookupCurvePlugin, app); crate::calls::lookup_curve::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "navigator")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "navigator", install: |app| { crate::AddOnce::add_once(vleue_navigator::prelude::VleueNavigatorPlugin, app); raea_bevy_calls::navigator::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "navigator", install: |app| { crate::AddOnce::add_once(vleue_navigator::prelude::VleueNavigatorPlugin, app); crate::calls::navigator::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "noise")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "noise", install: |app| { raea_bevy_calls::noise::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "noise", install: |app| { crate::calls::noise::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "noisy")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "noisy", install: |app| { crate::AddOnce::add_once(noisy_bevy::NoisyShaderPlugin, app); raea_bevy_calls::noisy::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "noisy", install: |app| { crate::AddOnce::add_once(noisy_bevy::NoisyShaderPlugin, app); crate::calls::noisy::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "northstar")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "northstar", install: |app| { crate::AddOnce::add_once(bevy_northstar::prelude::NorthstarPlugin::<bevy_northstar::prelude::OrdinalNeighborhood3d>::default(), app); raea_bevy_calls::northstar::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "northstar", install: |app| { crate::AddOnce::add_once(bevy_northstar::prelude::NorthstarPlugin::<bevy_northstar::prelude::OrdinalNeighborhood3d>::default(), app); crate::calls::northstar::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "obj")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "obj", install: |app| { crate::AddOnce::add_once(bevy_obj::ObjPlugin, app); }, group: None, on_demand: false });
     #[cfg(feature = "pancam")]
@@ -74,45 +74,45 @@ pub fn install() {
     #[cfg(feature = "progress")]
     use iyes_progress as _;
     #[cfg(feature = "quinnet")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "quinnet", install: |app| { crate::AddOnce::add_once((bevy_quinnet::server::QuinnetServerPlugin::default(), bevy_quinnet::client::QuinnetClientPlugin::default()), app); raea_bevy_calls::quinnet::calls(app); }, group: None, on_demand: true });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "quinnet", install: |app| { crate::AddOnce::add_once((bevy_quinnet::server::QuinnetServerPlugin::default(), bevy_quinnet::client::QuinnetClientPlugin::default()), app); crate::calls::quinnet::calls(app); }, group: None, on_demand: true });
     #[cfg(feature = "rand")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "rand", install: |app| { crate::AddOnce::add_once(bevy_rand::prelude::EntropyPlugin::<bevy_rand::prelude::WyRand>::default(), app); }, group: None, on_demand: false });
     #[cfg(feature = "rapier2d")]
-    raea_bevy_adapters::rapier2d::register();
+    crate::adapters::rapier2d::register();
     #[cfg(feature = "rapier3d")]
-    raea_bevy_adapters::rapier3d::register();
+    crate::adapters::rapier3d::register();
     #[cfg(feature = "save")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "save", install: |app| { raea_bevy_calls::save::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "save", install: |app| { crate::calls::save::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "simple_tilemap")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "simple_tilemap", install: |app| { crate::AddOnce::add_once(bevy_simple_tilemap::prelude::SimpleTileMapPlugin, app); raea_bevy_calls::simple_tilemap::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "simple_tilemap", install: |app| { crate::AddOnce::add_once(bevy_simple_tilemap::prelude::SimpleTileMapPlugin, app); crate::calls::simple_tilemap::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "skein")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "skein", install: |app| { crate::AddOnce::add_once(bevy_skein::SkeinPlugin { handle_brp: false }, app); }, group: None, on_demand: false });
     #[cfg(feature = "smud")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "smud", install: |app| { crate::AddOnce::add_once(bevy_smud::SmudPlugin, app); }, group: None, on_demand: false });
     #[cfg(feature = "sprite3d")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "sprite3d", install: |app| { crate::AddOnce::add_once(bevy_sprite3d::Sprite3dPlugin, app); raea_bevy_calls::sprite3d::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "sprite3d", install: |app| { crate::AddOnce::add_once(bevy_sprite3d::Sprite3dPlugin, app); crate::calls::sprite3d::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "spritesheet")]
-    raea_bevy_adapters::spritesheet::register();
+    crate::adapters::spritesheet::register();
     #[cfg(feature = "swatch")]
     raea_sys_page::widgets::register_page_plugin(|app| { raea_sys_page::widgets::AppPageWidgets::page_widget(app, "x-swatch", || Box::new(raea_bench_swatch::Swatch::default())); });
     #[cfg(feature = "swatch")]
     use raea_bench_swatch as _;
     #[cfg(feature = "text3d")]
-    raea_bevy_adapters::text3d::register();
+    crate::adapters::text3d::register();
     #[cfg(feature = "tiled")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "tiled", install: |app| { crate::AddOnce::add_once(bevy_ecs_tiled::prelude::TiledPlugin(bevy_ecs_tiled::prelude::TiledPluginConfig { tiled_types_export_file: None, ..Default::default() }), app); }, group: None, on_demand: false });
     #[cfg(feature = "tilemap")]
-    raea_bevy_adapters::tilemap::register();
+    crate::adapters::tilemap::register();
     #[cfg(feature = "tnua")]
     crate::tnua::register();
     #[cfg(feature = "trauma_shake")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "trauma_shake", install: |app| { crate::AddOnce::add_once(bevy_trauma_shake::TraumaPlugin, app); app.register_type::<bevy_trauma_shake::Shake>().register_type_data::<bevy_trauma_shake::Shake, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_trauma_shake::ShakeSettings>().register_type_data::<bevy_trauma_shake::ShakeSettings, ::bevy::ecs::reflect::ReflectComponent>(); raea_bevy_calls::trauma_shake::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "trauma_shake", install: |app| { crate::AddOnce::add_once(bevy_trauma_shake::TraumaPlugin, app); app.register_type::<bevy_trauma_shake::Shake>().register_type_data::<bevy_trauma_shake::Shake, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_trauma_shake::ShakeSettings>().register_type_data::<bevy_trauma_shake::ShakeSettings, ::bevy::ecs::reflect::ReflectComponent>(); crate::calls::trauma_shake::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "trenchbroom")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "trenchbroom", install: |app| { crate::AddOnce::add_once(bevy_trenchbroom::TrenchBroomPlugins(bevy_trenchbroom::config::TrenchBroomConfig::new("raea")), app); }, group: None, on_demand: false });
     #[cfg(feature = "tween")]
-    raea_bevy_adapters::tween::register();
+    crate::adapters::tween::register();
     #[cfg(feature = "tweening")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "tweening", install: |app| { crate::AddOnce::add_once(bevy_tweening::TweeningPlugin, app); raea_bevy_calls::tweening::calls(app); }, group: None, on_demand: false });
+    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "tweening", install: |app| { crate::AddOnce::add_once(bevy_tweening::TweeningPlugin, app); crate::calls::tweening::calls(app); }, group: None, on_demand: false });
     #[cfg(feature = "vector_shapes")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "vector_shapes", install: |app| { crate::AddOnce::add_once(bevy_vector_shapes::ShapePlugin::default(), app); app.register_type::<bevy_vector_shapes::prelude::DiscComponent>().register_type_data::<bevy_vector_shapes::prelude::DiscComponent, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::LineComponent>().register_type_data::<bevy_vector_shapes::prelude::LineComponent, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::RectangleComponent>().register_type_data::<bevy_vector_shapes::prelude::RectangleComponent, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::RegularPolygonComponent>().register_type_data::<bevy_vector_shapes::prelude::RegularPolygonComponent, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::TriangleComponent>().register_type_data::<bevy_vector_shapes::prelude::TriangleComponent, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::ShapeMaterial>().register_type_data::<bevy_vector_shapes::prelude::ShapeMaterial, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::ShapeFill>().register_type_data::<bevy_vector_shapes::prelude::ShapeFill, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::Shape3d>().register_type_data::<bevy_vector_shapes::prelude::Shape3d, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::ShapeOrigin>().register_type_data::<bevy_vector_shapes::prelude::ShapeOrigin, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_vector_shapes::prelude::Canvas>().register_type_data::<bevy_vector_shapes::prelude::Canvas, ::bevy::ecs::reflect::ReflectComponent>(); }, group: None, on_demand: false });
     #[cfg(feature = "vox")]
@@ -135,19 +135,19 @@ pub fn declared() -> Vec<Declared> {
     #[cfg(feature = "common_assets")] v.push(Declared { name: "common_assets", krate: "bevy_common_assets", source: "version = \"=0.18.0\"", prefixes: &["bevy_common_assets::", "raea_bevy_plugins::common_assets::"], needs: &[], headless: &["assets"], on_demand: false });
     #[cfg(feature = "console")] v.push(Declared { name: "console", krate: "bevy_console", source: "version = \"=0.19.0\"", prefixes: &["bevy_console::"], needs: &["egui"], headless: &["shader", "image", "input", "window"], on_demand: false });
     #[cfg(feature = "debugdump")] v.push(Declared { name: "debugdump", krate: "bevy_mod_debugdump", source: "version = \"=0.17.0\"", prefixes: &["bevy_mod_debugdump::"], needs: &[], headless: &[], on_demand: false });
-    #[cfg(feature = "easings")] v.push(Declared { name: "easings", krate: "bevy_easings", source: "version = \"=0.20.0\"", prefixes: &["bevy_easings::", "raea_bevy_adapters::easings::"], needs: &[], headless: &[], on_demand: false });
+    #[cfg(feature = "easings")] v.push(Declared { name: "easings", krate: "bevy_easings", source: "version = \"=0.20.0\"", prefixes: &["bevy_easings::", "raea_bevy_plugins::adapters::easings::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "egui")] v.push(Declared { name: "egui", krate: "bevy_egui", source: "version = \"=0.43.1\"", prefixes: &["bevy_egui::"], needs: &[], headless: &["shader", "image", "input", "window"], on_demand: false });
     #[cfg(feature = "enhanced_input")] v.push(Declared { name: "enhanced_input", krate: "bevy_enhanced_input", source: "version = \"=0.27.0\"", prefixes: &["bevy_enhanced_input::", "raea_bevy_plugins::enhanced_input::"], needs: &[], headless: &["input"], on_demand: false });
-    #[cfg(feature = "enoki")] v.push(Declared { name: "enoki", krate: "bevy_enoki", source: "version = \"=0.8.0\"", prefixes: &["bevy_enoki::", "raea_bevy_adapters::enoki::"], needs: &[], headless: &[], on_demand: false });
+    #[cfg(feature = "enoki")] v.push(Declared { name: "enoki", krate: "bevy_enoki", source: "version = \"=0.8.0\"", prefixes: &["bevy_enoki::", "raea_bevy_plugins::adapters::enoki::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "flair")] v.push(Declared { name: "flair", krate: "bevy_flair", source: "version = \"=0.9.0\"", prefixes: &["bevy_flair::", "bevy_flair_core::", "bevy_flair_style::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "hanabi")] v.push(Declared { name: "hanabi", krate: "bevy_hanabi", source: "git = \"https://github.com/djeedai/bevy_hanabi\", rev = \"77630ff1eed8b104f34e91d23e9440428dc5ab01\"", prefixes: &["bevy_hanabi::", "raea_bevy_plugins::hanabi::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "http")] v.push(Declared { name: "http", krate: "bevy_http_client", source: "version = \"=0.12.0\"", prefixes: &["bevy_http_client::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "hui")] v.push(Declared { name: "hui", krate: "bevy_hui", source: "version = \"=0.8.0\"", prefixes: &["bevy_hui::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "inspector")] v.push(Declared { name: "inspector", krate: "bevy-inspector-egui", source: "version = \"=0.38.0\"", prefixes: &["bevy_inspector_egui::"], needs: &["egui"], headless: &[], on_demand: true });
     #[cfg(feature = "kira")] v.push(Declared { name: "kira", krate: "bevy_kira_audio", source: "version = \"=0.27.1\"", prefixes: &["bevy_kira_audio::"], needs: &[], headless: &["assets"], on_demand: true });
-    #[cfg(feature = "ldtk")] v.push(Declared { name: "ldtk", krate: "bevy_ecs_ldtk", source: "version = \"=0.16.0\"", prefixes: &["bevy_ecs_ldtk::", "raea_bevy_adapters::ldtk::"], needs: &["tilemap"], headless: &[], on_demand: false });
+    #[cfg(feature = "ldtk")] v.push(Declared { name: "ldtk", krate: "bevy_ecs_ldtk", source: "version = \"=0.16.0\"", prefixes: &["bevy_ecs_ldtk::", "raea_bevy_plugins::adapters::ldtk::"], needs: &["tilemap"], headless: &[], on_demand: false });
     #[cfg(feature = "leafwing")] v.push(Declared { name: "leafwing", krate: "leafwing-input-manager", source: "version = \"=0.22.0\"", prefixes: &["leafwing_input_manager::", "raea_bevy_plugins::leafwing::"], needs: &[], headless: &["input"], on_demand: false });
-    #[cfg(feature = "light_2d")] v.push(Declared { name: "light_2d", krate: "bevy_light_2d", source: "version = \"=0.11.0\"", prefixes: &["bevy_light_2d::", "raea_bevy_adapters::light_2d::"], needs: &[], headless: &[], on_demand: false });
+    #[cfg(feature = "light_2d")] v.push(Declared { name: "light_2d", krate: "bevy_light_2d", source: "version = \"=0.11.0\"", prefixes: &["bevy_light_2d::", "raea_bevy_plugins::adapters::light_2d::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "lightyear")] v.push(Declared { name: "lightyear", krate: "lightyear", source: "version = \"=0.31.0\"", prefixes: &["lightyear", "bevy_replicon::", "raea_bevy_plugins::lightyear::", "aeronet_io::"], needs: &[], headless: &[], on_demand: true });
     #[cfg(feature = "lookup_curve")] v.push(Declared { name: "lookup_curve", krate: "bevy_lookup_curve", source: "version = \"=0.13.0\"", prefixes: &["bevy_lookup_curve::"], needs: &[], headless: &["assets"], on_demand: false });
     #[cfg(feature = "navigator")] v.push(Declared { name: "navigator", krate: "vleue_navigator", source: "version = \"=0.17.0\"", prefixes: &["vleue_navigator::"], needs: &[], headless: &["assets", "mesh", "gizmos"], on_demand: false });
@@ -161,17 +161,17 @@ pub fn declared() -> Vec<Declared> {
     #[cfg(feature = "progress")] v.push(Declared { name: "progress", krate: "iyes_progress", source: "version = \"=0.18.0\"", prefixes: &["iyes_progress::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "quinnet")] v.push(Declared { name: "quinnet", krate: "bevy_quinnet", source: "version = \"=0.22.0\"", prefixes: &["bevy_quinnet::"], needs: &[], headless: &[], on_demand: true });
     #[cfg(feature = "rand")] v.push(Declared { name: "rand", krate: "bevy_rand", source: "version = \"=0.16.0\"", prefixes: &["bevy_rand::", "bevy_prng::"], needs: &[], headless: &[], on_demand: false });
-    #[cfg(feature = "rapier2d")] v.push(Declared { name: "rapier2d", krate: "bevy_rapier2d", source: "version = \"=0.37.0\"", prefixes: &["bevy_rapier2d::", "raea_bevy_adapters::rapier2d::"], needs: &[], headless: &[], on_demand: false });
-    #[cfg(feature = "rapier3d")] v.push(Declared { name: "rapier3d", krate: "bevy_rapier3d", source: "version = \"=0.37.0\"", prefixes: &["bevy_rapier3d::", "raea_bevy_adapters::rapier3d::"], needs: &[], headless: &[], on_demand: false });
+    #[cfg(feature = "rapier2d")] v.push(Declared { name: "rapier2d", krate: "bevy_rapier2d", source: "version = \"=0.37.0\"", prefixes: &["bevy_rapier2d::", "raea_bevy_plugins::adapters::rapier2d::"], needs: &[], headless: &[], on_demand: false });
+    #[cfg(feature = "rapier3d")] v.push(Declared { name: "rapier3d", krate: "bevy_rapier3d", source: "version = \"=0.37.0\"", prefixes: &["bevy_rapier3d::", "raea_bevy_plugins::adapters::rapier3d::"], needs: &[], headless: &[], on_demand: false });
      v.push(Declared { name: "remote", krate: "bevy_remote", source: "version = \"=0.20.0\"", prefixes: &["bevy_remote::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "save")] v.push(Declared { name: "save", krate: "moonshine-save", source: "version = \"=0.8.0\"", prefixes: &["moonshine_save::"], needs: &[], headless: &["assets"], on_demand: false });
     #[cfg(feature = "simple_tilemap")] v.push(Declared { name: "simple_tilemap", krate: "bevy_simple_tilemap", source: "version = \"=0.21.0\"", prefixes: &["bevy_simple_tilemap::"], needs: &[], headless: &["shader", "image"], on_demand: false });
     #[cfg(feature = "skein")] v.push(Declared { name: "skein", krate: "bevy_skein", source: "version = \"=0.7.0-rc.1\"", prefixes: &["bevy_skein::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "smud")] v.push(Declared { name: "smud", krate: "bevy_smud", source: "version = \"=0.15.0\"", prefixes: &["bevy_smud::"], needs: &[], headless: &["shader", "mesh"], on_demand: false });
-    #[cfg(feature = "sprite3d")] v.push(Declared { name: "sprite3d", krate: "bevy_sprite3d", source: "version = \"=10.1.0\"", prefixes: &["bevy_sprite3d::", "raea_bevy_calls::sprite3d::"], needs: &[], headless: &["image", "mesh", "pbr"], on_demand: false });
-    #[cfg(feature = "spritesheet")] v.push(Declared { name: "spritesheet", krate: "bevy_spritesheet_animation", source: "version = \"=8.0.1\"", prefixes: &["bevy_spritesheet_animation::", "raea_bevy_adapters::spritesheet::"], needs: &[], headless: &[], on_demand: false });
+    #[cfg(feature = "sprite3d")] v.push(Declared { name: "sprite3d", krate: "bevy_sprite3d", source: "version = \"=10.1.0\"", prefixes: &["bevy_sprite3d::", "raea_bevy_plugins::calls::sprite3d::"], needs: &[], headless: &["image", "mesh", "pbr"], on_demand: false });
+    #[cfg(feature = "spritesheet")] v.push(Declared { name: "spritesheet", krate: "bevy_spritesheet_animation", source: "version = \"=8.0.1\"", prefixes: &["bevy_spritesheet_animation::", "raea_bevy_plugins::adapters::spritesheet::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "swatch")] v.push(Declared { name: "swatch", krate: "raea-bench-swatch", source: "path = \"../../../tools/bench/bridge/swatch\"", prefixes: &["raea_bench_swatch::"], needs: &[], headless: &[], on_demand: false });
-    #[cfg(feature = "text3d")] v.push(Declared { name: "text3d", krate: "bevy_rich_text3d", source: "version = \"=0.8.0\"", prefixes: &["bevy_rich_text3d::", "raea_bevy_adapters::text3d::"], needs: &[], headless: &[], on_demand: false });
+    #[cfg(feature = "text3d")] v.push(Declared { name: "text3d", krate: "bevy_rich_text3d", source: "version = \"=0.8.0\"", prefixes: &["bevy_rich_text3d::", "raea_bevy_plugins::adapters::text3d::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "tiled")] v.push(Declared { name: "tiled", krate: "bevy_ecs_tiled", source: "version = \"=0.14.0\"", prefixes: &["bevy_ecs_tiled::"], needs: &["tilemap"], headless: &[], on_demand: false });
     #[cfg(feature = "tilemap")] v.push(Declared { name: "tilemap", krate: "bevy_ecs_tilemap", source: "version = \"=0.20.0\"", prefixes: &["bevy_ecs_tilemap::"], needs: &[], headless: &[], on_demand: false });
     #[cfg(feature = "tnua")] v.push(Declared { name: "tnua", krate: "bevy-tnua", source: "version = \"=0.33.0\"", prefixes: &["bevy_tnua", "raea_bevy_plugins::tnua::"], needs: &["avian"], headless: &["assets", "mesh"], on_demand: false });

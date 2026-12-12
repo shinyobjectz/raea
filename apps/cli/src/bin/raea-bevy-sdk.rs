@@ -31,8 +31,8 @@ fn ts_name(short: &str) -> String {
     out
 }
 
-/// The crates raea's own types for a plugin live in (its adapters, calls and bridge)
-const RAEA_OWN: [&str; 3] = ["raea_bevy_plugins::", "raea_bevy_adapters::", "raea_bevy_calls::"];
+/// The crate raea's own types for a plugin live in (its adapters, calls and bridge modules)
+const RAEA_OWN: [&str; 1] = ["raea_bevy_plugins::"];
 
 /// The roots in the order they take names: the plugin's own first (its first prefix, and raea's types for it, in
 /// RAEA_OWN), then those of the crates it brings in (its other prefixes). A name two of them share is the plugin's

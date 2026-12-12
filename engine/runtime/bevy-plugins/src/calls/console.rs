@@ -12,7 +12,7 @@ use bevy_console::{ConsoleCommandEntered, ConsoleConfiguration, ConsoleSet, Prin
 use bevy_remote::BrpResult;
 use serde_json::{Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "console/run" => run, "console/output" => output, "console/commands" => commands);

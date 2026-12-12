@@ -13,7 +13,7 @@ use bevy_remote::BrpResult;
 use noisy_bevy::{fbm_simplex_2d_seeded, fbm_simplex_3d_seeded, simplex_noise_2d_seeded, simplex_noise_3d_seeded, worley_2d};
 use serde_json::{Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "noisy/sample" => sample, "noisy/grid" => grid);

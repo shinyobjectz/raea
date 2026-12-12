@@ -5624,7 +5624,7 @@
   "doc": "Adding this component will spawn the world as a child of that entity. Once it's spawned, the entity will have a `WorldInstance` component.",
   "fields": {}
  },
- "raea_bevy_adapters::easings::EaseRepeat": {
+ "raea_bevy_plugins::adapters::easings::EaseRepeat": {
   "doc": "How an easing repeats.",
   "fields": {
    "Once": "once, and it stays at the end",
@@ -5632,18 +5632,18 @@
    "PingPong": "there and back"
   }
  },
- "raea_bevy_adapters::easings::EaseSpriteColor": {
+ "raea_bevy_plugins::adapters::easings::EaseSpriteColor": {
   "doc": "Eases the entity's Sprite colour to `to` over `seconds`, from its colour when this is added or changed.",
   "fields": {}
  },
- "raea_bevy_adapters::easings::EaseTransform": {
+ "raea_bevy_plugins::adapters::easings::EaseTransform": {
   "doc": "Eases the entity's Transform to `to` over `seconds`, from where it is when this is added or changed.",
   "fields": {
    "function": "Bevy's easing curves: \"Linear\" and the ones bevy_easings has too (\"QuadraticInOut\", \"BounceOut\", ...; see method)",
    "repeat": "Bevy's easing curves: \"Linear\" and the ones bevy_easings has too (\"QuadraticInOut\", \"BounceOut\", ...; see method)"
   }
  },
- "raea_bevy_adapters::enoki::Sparks": {
+ "raea_bevy_plugins::adapters::enoki::Sparks": {
   "doc": "A stream of particles from the entity it's on, built into an enoki spawner and effect when added.",
   "fields": {
    "every": "seconds between bursts",
@@ -5657,32 +5657,32 @@
    "gravity": "downward pull, pixels a second each second"
   }
  },
- "raea_bevy_adapters::ldtk::CurrentLevel": {
+ "raea_bevy_plugins::adapters::ldtk::CurrentLevel": {
   "doc": "The level to show, by its index in the project (0 the first); put it on the LdtkProjectHandle's entity.",
   "fields": {}
  },
- "raea_bevy_adapters::light_2d::Lighting2d": {
+ "raea_bevy_plugins::adapters::light_2d::Lighting2d": {
   "doc": "The 2D overlay's ambient light, from any entity it's on.",
   "fields": {
    "color": "linear RGB",
    "brightness": "linear RGB"
   }
  },
- "raea_bevy_adapters::rapier2d::ColliderShape": {
+ "raea_bevy_plugins::adapters::rapier2d::ColliderShape": {
   "doc": "A 2D collider's shape, built into rapier's Collider on the entity it's on (metres, +y up).",
   "fields": {
    "Cuboid": "half of its size on each axis",
    "Capsule": "along y: half the straight part's height, and the radius of its ends"
   }
  },
- "raea_bevy_adapters::rapier3d::ColliderShape": {
+ "raea_bevy_plugins::adapters::rapier3d::ColliderShape": {
   "doc": "A 2D collider's shape, built into rapier's Collider on the entity it's on (metres, +y up).",
   "fields": {
    "Cuboid": "half of its size on each axis",
    "Capsule": "along y: half the straight part's height, and the radius of its ends"
   }
  },
- "raea_bevy_adapters::spritesheet::SheetAnimation": {
+ "raea_bevy_plugins::adapters::spritesheet::SheetAnimation": {
   "doc": "A sprite playing cells of a sheet in a loop, built into a Sprite and a SpritesheetAnimation when added.",
   "fields": {
    "image_size": "the image's size in pixels (the atlas is laid out before the image loads)",
@@ -5693,7 +5693,7 @@
    "size": "its size on the frame in pixels"
   }
  },
- "raea_bevy_adapters::text3d::Label3d": {
+ "raea_bevy_plugins::adapters::text3d::Label3d": {
   "doc": "One line of text drawn as a mesh in the 3D scene, built into bevy_rich_text3d's parts when added.",
   "fields": {
    "size": "glyph size in atlas pixels",
@@ -5702,7 +5702,7 @@
    "font": "a loaded font's family (\"Fira Mono\", the one always loaded)"
   }
  },
- "raea_bevy_calls::sprite3d::SpriteQuad": {
+ "raea_bevy_plugins::calls::sprite3d::SpriteQuad": {
   "doc": "A sprite on a quad: Bevy's Sprite and bevy_sprite3d's Sprite3d from one reflected component",
   "fields": {
    "image": "the image, as the bridge reads any Handle<Image>: a path (beside the composition, or in media), an inline {width, height, pixels} picture, or \"render:NAME\"",
@@ -5715,7 +5715,7 @@
    "atlas": "a cell of a sprite sheet, when the image is one"
   }
  },
- "raea_bevy_calls::sprite3d::SpriteSheet": {
+ "raea_bevy_plugins::calls::sprite3d::SpriteSheet": {
   "doc": "A grid of equal cells, numbered row by row from the top left",
   "fields": {}
  },

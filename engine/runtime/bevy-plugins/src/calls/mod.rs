@@ -1,7 +1,7 @@
 //! The methods TypeScript calls on a declared Bevy plugin with no reflected API of its own (docs/plugins.feature PL0b).
-//! A declaration's `"calls": "<module>"` names a module here (or one of raea-bevy-plugins' own, for calls that need
-//! its bridge); tools/bevy-plugins.sh sync writes the module lines and this crate's dependencies by feature, and
-//! raea-bevy-plugins' registration adds the module's `calls(app)` to the plugin's install. Each method is a system on
+//! A declaration's `"calls": "<module>"` names a module here (or one at the crate's root, for calls that need
+//! its bridge); tools/bevy-plugins.sh sync writes the module lines and the crate's dependencies by feature, and
+//! the crate's registration adds the module's `calls(app)` to the plugin's install. Each method is a system on
 //! bevy_remote's table, so a program (raea/bevy's BevyApp.call) and any BRP client reach it alike.
 
 use bevy::prelude::*;
@@ -54,7 +54,7 @@ pub fn add_method<M>(app: &mut App, name: &str, handler: impl IntoSystem<In<Opti
 #[macro_export]
 macro_rules! methods {
     ($app:expr, $($name:literal => $handler:expr),+ $(,)?) => {
-        $($crate::add_method($app, $name, $handler);)+
+        $($crate::calls::add_method($app, $name, $handler);)+
     };
 }
 

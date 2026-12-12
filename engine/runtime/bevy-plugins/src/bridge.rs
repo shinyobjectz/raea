@@ -64,8 +64,8 @@ pub fn remote_call(world: &mut World, name: &str, args: Value) -> Option<R<Value
     raea_runtime_plugins::bevy_world::remote(world, name, args)
 }
 
-// the method helpers every calls module and adapter uses, from raea-bevy-calls (where most calls live)
-pub use raea_bevy_calls::{add_method, entity, fail, params};
+// the method helpers every calls module and adapter uses, from the calls module (where most calls live)
+pub use crate::calls::{add_method, entity, fail, params};
 
 #[derive(serde::Deserialize)]
 struct StateParams {

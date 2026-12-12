@@ -14,7 +14,7 @@ use bevy_remote::BrpResult;
 use bevy_simple_tilemap::{Tile, TileFlags, TileMap};
 use serde_json::{Value, json};
 
-use crate::{entity, fail, params};
+use crate::calls::{entity, fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "simple_tilemap/map" => map, "simple_tilemap/set" => set, "simple_tilemap/get" => get, "simple_tilemap/clear" => clear);

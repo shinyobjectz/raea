@@ -58,14 +58,11 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CRATE=$ROOT/engine/runtime/bevy-plugins
 TOML=$CRATE/Cargo.toml
 DECLARED=$CRATE/src/declared.rs
-# most calls live in their own crate (raea-bevy-calls): a declaration's "calls" module is there when its file is,
-# else in this one (calls that need the bridge, avian's)
-CALLS=$ROOT/engine/runtime/bevy-calls
-CALLS_TOML=$CALLS/Cargo.toml
-# and most adapters in theirs (raea-bevy-adapters), the same way: there when the file is, else in this crate (the ones
-# that need its bridge, lightyear's)
-ADAPTERS=$ROOT/engine/runtime/bevy-adapters
-ADAPTERS_TOML=$ADAPTERS/Cargo.toml
+# most calls are modules of src/calls: a declaration's "calls" module is there when its file is, else at the crate's
+# root (calls that need the bridge, avian's); most adapters are modules of src/adapters the same way (lightyear's,
+# which needs the bridge, is at the root)
+CALLS=$CRATE/src/calls
+ADAPTERS=$CRATE/src/adapters
 SDK=$ROOT/target/release/raea-bevy-sdk
 
 die() { echo "bevy-plugins: $*" >&2; exit 1; }
@@ -195,11 +192,11 @@ cmd_sync() {
   local files=("$@")
   [ $# -gt 0 ] || while read -r f; do files+=("$f"); done < <(declarations)
   [ ${#files[@]} -gt 0 ] || die "no package.json declares raea.plugins"
-  local all minor deps feats cdeps cfeats reg list name spec crate src fl dname dspec dline seen="" skipped="" own=""
+  local all minor deps feats reg list name spec crate src fl dname dspec dline seen="" skipped="" own=""
   all=$(merged "${files[@]}")
   minor=$(bevy_minor)
   [ -n "$minor" ] || die "can't read the bevy pin in $TOML"
-  deps=$(mktemp); feats=$(mktemp); cdeps=$(mktemp); cfeats=$(mktemp); adeps=$(mktemp); afeats=$(mktemp); reg=$(mktemp); list=$(mktemp)
+  deps=$(mktemp); feats=$(mktemp); reg=$(mktemp); list=$(mktemp)
   for name in $(jq -r 'keys[]' <<<"$all"); do
     [[ "$name" =~ ^[a-z][a-z0-9_]*$ ]] || die "plugin name $name: lowercase letters, digits and _ (it is a cargo feature and a Rust name)"
     spec=$(jq -c --arg n "$name" '.[$n]' <<<"$all")
@@ -214,21 +211,15 @@ cmd_sync() {
     fl=$(features_of "$spec" "$minor" | toml_list)
     local builtin; builtin=$(jq -r '.builtin // false' <<<"$spec")
     local fdeps=""
-    # calls in raea-bevy-calls, or an adapter in raea-bevy-adapters: the plugin's crate and its "deps" are that crate's
-    # too, behind a feature of its name (its side)
-    local calls in_calls=false cfdeps="" ad out_adapter=false side="" sdeps sfeats
+    # calls in src/calls, or an adapter in src/adapters
+    local calls in_calls=false ad out_adapter=false
     calls=$(jq -r '.calls // empty' <<<"$spec")
-    [ -n "$calls" ] && [ -f "$CALLS/src/$calls.rs" ] && in_calls=true && side=calls && sdeps=$cdeps && sfeats=$cfeats
+    [ -n "$calls" ] && [ -f "$CALLS/$calls.rs" ] && in_calls=true
     ad=$(jq -r '.adapter // empty' <<<"$spec")
-    if [ -n "$ad" ] && [ -f "$ADAPTERS/src/$ad.rs" ]; then
-      [ -z "$side" ] || die "$name: calls in engine/runtime/bevy-calls and an adapter in engine/runtime/bevy-adapters; keep its code in one"
-      out_adapter=true side=adapters sdeps=$adeps sfeats=$afeats
+    if [ -n "$ad" ] && [ -f "$ADAPTERS/$ad.rs" ]; then
+      [ $in_calls = false ] || die "$name: calls in src/calls and an adapter in src/adapters; keep its code in one"
+      out_adapter=true
     fi
-    # a library whose only code is those calls (no plugin, no types to register here), or a plugin an adapter there
-    # installs, is that crate's alone
-    local here=true
-    [ $in_calls = true ] && [ "$(jq -r '(.library // false) and (.reflect | not)' <<<"$spec")" = true ] && here=false
-    [ $out_adapter = true ] && here=false
     if [ "$builtin" = true ]; then
       # always compiled in, with no features; its features go behind a feature of its own name, so a workspace build
       # (which compiles this crate with none) doesn't unify them into everyone's Bevy. A crate the manifest already
@@ -236,29 +227,17 @@ cmd_sync() {
       grep -q "^$crate = " <(sed '/>>> declared dependencies/,$d' "$TOML") || echo "$crate = { $src, default-features = false }" >> "$deps"
       fdeps=$(features_of "$spec" "$minor" | jq -r --arg c "$crate" '[.[] | "\"\($c)/\(.)\""] | join(", ")')
     else
-      if [ $here = true ]; then
-        echo "$crate = { $src, optional = true, default-features = false, features = [$fl] }" >> "$deps"
-        fdeps="\"dep:$crate\""
-      fi
-      if [ -n "$side" ]; then
-        echo "$crate = { $src, optional = true, default-features = false, features = [$fl] }" >> "$sdeps"
-        cfdeps="\"dep:$crate\""
-      fi
+      echo "$crate = { $src, optional = true, default-features = false, features = [$fl] }" >> "$deps"
+      fdeps="\"dep:$crate\""
     fi
     for dname in $(jq -r '.deps // {} | keys[]' <<<"$spec"); do
       dspec=$(jq -c --arg d "$dname" '.deps[$d]' <<<"$spec")
       case " $seen " in *" $dname "*) die "$dname is a dependency of two plugins: declare it in one" ;; esac
       seen="$seen $dname"
       dline="$dname = { $(source_of "$dspec" "$minor" "$name's $dname"), optional = true, default-features = false, features = [$(jq '.features // []' <<<"$dspec" | toml_list)] }"
-      if [ -n "$side" ]; then
-        echo "$dline" >> "$sdeps"
-        cfdeps="${cfdeps:+$cfdeps, }\"dep:$dname\""
-      else
-        echo "$dline" >> "$deps"
-        fdeps="${fdeps:+$fdeps, }\"dep:$dname\""
-      fi
+      echo "$dline" >> "$deps"
+      fdeps="${fdeps:+$fdeps, }\"dep:$dname\""
     done
-    [ -n "$side" ] && { echo "$name = [$cfdeps]" >> "$sfeats"; fdeps="${fdeps:+$fdeps, }\"raea-bevy-$side/$name\""; }
     echo "$name = [$fdeps$(needs_of "$spec")]" >> "$feats"
     # the registration raea-render sees, and what the generator and the bridge read
     local prefixes headless ondemand plugin adapter rcrate
@@ -280,17 +259,17 @@ cmd_sync() {
     if [ "$builtin" = true ] && [ -z "$adapter" ]; then
       continue
     elif [ $out_adapter = true ]; then
-      printf '    %s\n    raea_bevy_adapters::%s::register();\n' "$cfg" "$adapter" >> "$reg"
+      printf '    %s\n    crate::adapters::%s::register();\n' "$cfg" "$adapter" >> "$reg"
     elif [ -n "$adapter" ]; then
-      [ -f "$CRATE/src/$adapter.rs" ] || die "$name's adapter src/$adapter.rs doesn't exist in engine/runtime/bevy-adapters or engine/runtime/bevy-plugins"
+      [ -f "$CRATE/src/$adapter.rs" ] || die "$name's adapter $adapter.rs doesn't exist in engine/runtime/bevy-plugins/src/adapters or src"
       printf '    %s\n    crate::%s::register();\n' "$cfg" "$adapter" >> "$reg"
     else
       local extra="$reflect" library
       library=$(jq -r '.library // false' <<<"$spec")
       if [ -n "$calls" ]; then
-        if [ $in_calls = true ]; then extra="$extra raea_bevy_calls::$calls::calls(app);"
+        if [ $in_calls = true ]; then extra="$extra crate::calls::$calls::calls(app);"
         else
-          [ -f "$CRATE/src/$calls.rs" ] || die "$name's calls src/$calls.rs doesn't exist in engine/runtime/bevy-calls or engine/runtime/bevy-plugins"
+          [ -f "$CRATE/src/$calls.rs" ] || die "$name's calls $calls.rs doesn't exist in engine/runtime/bevy-plugins/src/calls or src"
           extra="$extra crate::$calls::calls(app);"
         fi
       fi
@@ -311,9 +290,9 @@ cmd_sync() {
     spec=$(jq -c --arg n "$name" '.[$n]' <<<"$all")
     unreleased "$spec" "$minor" && continue
     for m in $(jq -r '[.adapter // empty, .calls // empty] | unique[]' <<<"$spec"); do
-      if [ "$m" = "$(jq -r '.calls // empty' <<<"$spec")" ] && [ -f "$CALLS/src/$m.rs" ]; then
+      if [ "$m" = "$(jq -r '.calls // empty' <<<"$spec")" ] && [ -f "$CALLS/$m.rs" ]; then
         printf '#[cfg(feature = "%s")]\npub mod %s;\n' "$name" "$m" >> "$cmods"
-      elif [ "$m" = "$(jq -r '.adapter // empty' <<<"$spec")" ] && [ -f "$ADAPTERS/src/$m.rs" ]; then
+      elif [ "$m" = "$(jq -r '.adapter // empty' <<<"$spec")" ] && [ -f "$ADAPTERS/$m.rs" ]; then
         printf '#[cfg(feature = "%s")]\npub mod %s;\n' "$name" "$m" >> "$amods"
       else
         printf '#[cfg(feature = "%s")]\npub mod %s;\n' "$name" "$m" >> "$mods"
@@ -325,12 +304,8 @@ cmd_sync() {
   splice "$TOML" "declared dependencies" "$deps"
   splice "$TOML" "declared features" "$feats"
   splice "$CRATE/src/lib.rs" "declared modules" "$mods"
-  splice "$CALLS_TOML" "declared dependencies" "$cdeps"
-  splice "$CALLS_TOML" "declared features" "$cfeats"
-  splice "$CALLS/src/lib.rs" "declared modules" "$cmods"
-  splice "$ADAPTERS_TOML" "declared dependencies" "$adeps"
-  splice "$ADAPTERS_TOML" "declared features" "$afeats"
-  splice "$ADAPTERS/src/lib.rs" "declared modules" "$amods"
+  splice "$CALLS/mod.rs" "declared modules" "$cmods"
+  splice "$ADAPTERS/mod.rs" "declared modules" "$amods"
   {
     echo "// Generated by tools/bevy-plugins.sh sync for Bevy $minor from:"
     # the files that declare what this crate builds (raea's own plugins and references to them add nothing here)
@@ -354,7 +329,7 @@ cmd_sync() {
     echo "    v"
     echo "}"
   } > "$DECLARED"
-  rm -f "$deps" "$feats" "$cdeps" "$cfeats" "$adeps" "$afeats" "$reg" "$list" "$mods" "$cmods" "$amods"
+  rm -f "$deps" "$feats" "$reg" "$list" "$mods" "$cmods" "$amods"
   echo "bevy-plugins: synced $(jq -r 'keys | length' <<<"$all") declarations for Bevy $minor from ${#files[@]} file(s)"
   [ -z "$skipped" ] || echo "bevy-plugins: no release for Bevy $minor, left out:$skipped"
   [ -z "$own" ] || echo "bevy-plugins: raea's own, in every build (nothing to sync):$own"

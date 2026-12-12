@@ -13,7 +13,7 @@ use bevy_remote::BrpResult;
 use noise::{Billow, Fbm, MultiFractal, NoiseFn, OpenSimplex, Perlin, RidgedMulti, Seedable, Simplex, Value as ValueNoise, Worley};
 use serde_json::{Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "noise/sample" => sample, "noise/grid" => grid);

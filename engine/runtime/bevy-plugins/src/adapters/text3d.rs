@@ -33,7 +33,7 @@ pub(crate) fn install(app: &mut App) {
     if !app.is_plugin_added::<Text3dPlugin>() {
         app.add_plugins(Text3dPlugin::default());
     }
-    app.world_mut().resource_mut::<LoadFonts>().font_embedded.push(include_bytes!("../../../../vendor/bevy_text/src/FiraMono-subset.ttf"));
+    app.world_mut().resource_mut::<LoadFonts>().font_embedded.push(include_bytes!("../../../../../vendor/bevy_text/src/FiraMono-subset.ttf"));
     app.register_type::<Label3d>();
     app.add_systems(Update, build_labels);
 }

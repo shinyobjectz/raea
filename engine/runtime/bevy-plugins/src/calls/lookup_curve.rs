@@ -13,7 +13,7 @@ use bevy_lookup_curve::{Knot, KnotInterpolation, LookupCurve, Tangent};
 use bevy_remote::BrpResult;
 use serde_json::{Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     app.init_resource::<Curves>();

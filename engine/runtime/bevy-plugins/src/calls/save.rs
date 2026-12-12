@@ -14,7 +14,7 @@ use bevy_remote::BrpResult;
 use moonshine_save::prelude::{Loaded, Save, SaveWorld, Saved, TriggerLoad, TriggerSave, Unload, LoadWorld, load_on_default_event, save_on_default_event};
 use serde_json::{Value, json};
 
-use crate::{add_method, entity, fail, params};
+use crate::calls::{add_method, entity, fail, params};
 
 pub fn calls(app: &mut App) {
     app.add_observer(save_on_default_event).add_observer(load_on_default_event).add_observer(saved).add_observer(loaded);

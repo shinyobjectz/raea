@@ -177,13 +177,13 @@ export type EaseFunction =
   | { Steps: [number, JumpAt] }
   | { Elastic: number };
 
-/** raea_bevy_adapters::easings::EaseRepeat */
+/** raea_bevy_plugins::adapters::easings::EaseRepeat */
 export type EaseRepeat =
   | "Once"
   | "Loop"
   | "PingPong";
 
-/** raea_bevy_adapters::easings::EaseSpriteColor */
+/** raea_bevy_plugins::adapters::easings::EaseSpriteColor */
 export interface EaseSpriteColor {
   to: Color;
   seconds: number;
@@ -198,7 +198,7 @@ export interface Transform {
   scale: [number, number, number];
 }
 
-/** raea_bevy_adapters::easings::EaseTransform */
+/** raea_bevy_plugins::adapters::easings::EaseTransform */
 export interface EaseTransform {
   to: Transform;
   seconds: number;
@@ -206,14 +206,14 @@ export interface EaseTransform {
   repeat: EaseRepeat;
 }
 
-/** raea_bevy_adapters::easings::EaseSpriteColor (component); default {"to":{"LinearRgba":{"red":1.0,"green":1.0,"blue":1.0,"alpha":1.0}},"seconds":1.0,"function":"Linear","repeat":"Once"} */
+/** raea_bevy_plugins::adapters::easings::EaseSpriteColor (component); default {"to":{"LinearRgba":{"red":1.0,"green":1.0,"blue":1.0,"alpha":1.0}},"seconds":1.0,"function":"Linear","repeat":"Once"} */
 export function EaseSpriteColor(props: { value?: Partial<EaseSpriteColor>; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::easings::EaseSpriteColor" value={props.value ?? {"to":{"LinearRgba":{"red":1.0,"green":1.0,"blue":1.0,"alpha":1.0}},"seconds":1.0,"function":"Linear","repeat":"Once"}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::easings::EaseSpriteColor" value={props.value ?? {"to":{"LinearRgba":{"red":1.0,"green":1.0,"blue":1.0,"alpha":1.0}},"seconds":1.0,"function":"Linear","repeat":"Once"}} from={props.from} />;
 }
 
-/** raea_bevy_adapters::easings::EaseTransform (component); default {"to":{"translation":[0.0,0.0,0.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0]},"seconds":1.0,"function":"Linear","repeat":"Once"} */
+/** raea_bevy_plugins::adapters::easings::EaseTransform (component); default {"to":{"translation":[0.0,0.0,0.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0]},"seconds":1.0,"function":"Linear","repeat":"Once"} */
 export function EaseTransform(props: { value?: Partial<EaseTransform>; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::easings::EaseTransform" value={props.value ?? {"to":{"translation":[0.0,0.0,0.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0]},"seconds":1.0,"function":"Linear","repeat":"Once"}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::easings::EaseTransform" value={props.value ?? {"to":{"translation":[0.0,0.0,0.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0]},"seconds":1.0,"function":"Linear","repeat":"Once"}} from={props.from} />;
 }
 
 /** easings's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -230,10 +230,10 @@ export function EasingsSettings(props: {
 /** Typed handles for a TypeScript App (raea/bevy): `app.spawn(with(easings.X, value))`, `app.trigger(easings.E, value)`. */
 export const easings = {
   plugin: "easings" as const,
-  /** raea_bevy_adapters::easings::EaseSpriteColor (component) */
-  EaseSpriteColor: component<EaseSpriteColor>("raea_bevy_adapters::easings::EaseSpriteColor"),
-  /** raea_bevy_adapters::easings::EaseTransform (component) */
-  EaseTransform: component<EaseTransform>("raea_bevy_adapters::easings::EaseTransform"),
+  /** raea_bevy_plugins::adapters::easings::EaseSpriteColor (component) */
+  EaseSpriteColor: component<EaseSpriteColor>("raea_bevy_plugins::adapters::easings::EaseSpriteColor"),
+  /** raea_bevy_plugins::adapters::easings::EaseTransform (component) */
+  EaseTransform: component<EaseTransform>("raea_bevy_plugins::adapters::easings::EaseTransform"),
 };
 
 void BevyResource;

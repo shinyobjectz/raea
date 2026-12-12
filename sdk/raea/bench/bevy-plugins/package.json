@@ -477,7 +477,7 @@
           ],
           "plugin": "bevy_rapier3d::prelude::RapierPhysicsPlugin::<bevy_rapier3d::prelude::NoUserData>::default()",
           "adapter": "rapier3d",
-          "types": ["bevy_rapier3d::", "raea_bevy_adapters::rapier3d::"]
+          "types": ["bevy_rapier3d::", "raea_bevy_plugins::adapters::rapier3d::"]
         },
         "rapier2d": {
           "crate": "bevy_rapier2d",
@@ -493,7 +493,7 @@
           ],
           "plugin": "bevy_rapier2d::prelude::RapierPhysicsPlugin::<bevy_rapier2d::prelude::NoUserData>::default()",
           "adapter": "rapier2d",
-          "types": ["bevy_rapier2d::", "raea_bevy_adapters::rapier2d::"]
+          "types": ["bevy_rapier2d::", "raea_bevy_plugins::adapters::rapier2d::"]
         },
         "avian_pickup": {
           "crate": "avian_pickup",
@@ -561,7 +561,7 @@
           ],
           "plugin": "bevy_ecs_ldtk::LdtkPlugin",
           "adapter": "ldtk",
-          "types": ["bevy_ecs_ldtk::", "raea_bevy_adapters::ldtk::"],
+          "types": ["bevy_ecs_ldtk::", "raea_bevy_plugins::adapters::ldtk::"],
           "proof": "draws LDtk levels through tilemap: needs the renderer",
           "needs": [
             "tilemap"
@@ -874,7 +874,7 @@
           },
           "plugin": "bevy_sprite3d::Sprite3dPlugin",
           "calls": "sprite3d",
-          "types": ["bevy_sprite3d::", "raea_bevy_calls::sprite3d::"],
+          "types": ["bevy_sprite3d::", "raea_bevy_plugins::calls::sprite3d::"],
           "headless": [
             "image",
             "mesh",
@@ -892,7 +892,7 @@
             "3d"
           ],
           "adapter": "spritesheet",
-          "types": ["bevy_spritesheet_animation::", "raea_bevy_adapters::spritesheet::"]
+          "types": ["bevy_spritesheet_animation::", "raea_bevy_plugins::adapters::spritesheet::"]
         },
         "light_2d": {
           "crate": "bevy_light_2d",
@@ -903,7 +903,7 @@
           },
           "plugin": "bevy_light_2d::prelude::Light2dPlugin",
           "adapter": "light_2d",
-          "types": ["bevy_light_2d::", "raea_bevy_adapters::light_2d::"]
+          "types": ["bevy_light_2d::", "raea_bevy_plugins::adapters::light_2d::"]
         },
         "text3d": {
           "crate": "bevy_rich_text3d",
@@ -923,7 +923,7 @@
             ]
           },
           "adapter": "text3d",
-          "types": ["bevy_rich_text3d::", "raea_bevy_adapters::text3d::"]
+          "types": ["bevy_rich_text3d::", "raea_bevy_plugins::adapters::text3d::"]
         },
         "smud": {
           "crate": "bevy_smud",
@@ -952,7 +952,7 @@
           },
           "plugin": "bevy_enoki::EnokiPlugin",
           "adapter": "enoki",
-          "types": ["bevy_enoki::", "raea_bevy_adapters::enoki::"]
+          "types": ["bevy_enoki::", "raea_bevy_plugins::adapters::enoki::"]
         },
         "firework": {
           "crate": "bevy_firework",
@@ -1161,7 +1161,7 @@
           ],
           "plugin": "bevy_easings::EasingsPlugin::<()>::default()",
           "adapter": "easings",
-          "types": ["bevy_easings::", "raea_bevy_adapters::easings::"]
+          "types": ["bevy_easings::", "raea_bevy_plugins::adapters::easings::"]
         },
         "animation_graph": {
           "crate": "bevy_animation_graph",

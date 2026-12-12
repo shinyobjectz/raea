@@ -1,9 +1,9 @@
 //! Adapters for declared Bevy plugins whose API isn't reflected (docs/plugins.feature PL7, PL8): a plugin that keeps
 //! its state in assets or builders TypeScript can't name gets a reflected component of ours (enoki's Sparks,
 //! spritesheet's SheetAnimation) that builds the plugin's own types when it's added. A declaration's
-//! `"adapter": "<module>"` names a module here when its file is (else one of raea-bevy-plugins' own, for adapters
-//! that need its bridge); tools/bevy-plugins.sh sync writes the module lines and this crate's dependencies by feature,
-//! and raea-bevy-plugins' install calls the module's `register()`, which registers its plugin with raea-render's hooks.
+//! `"adapter": "<module>"` names a module here when its file is (else one at the crate's root, for adapters
+//! that need its bridge); tools/bevy-plugins.sh sync writes the module lines and the crate's dependencies by feature,
+//! and the crate's install calls the module's `register()`, which registers its plugin with raea-render's hooks.
 
 /// rapier3d's and rapier2d's install and register, the same but for the crate each module imports: rapier's plugin
 /// (added once: every registered plugin shares one App), the module's ColliderShape and its build_colliders system

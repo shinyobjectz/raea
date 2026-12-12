@@ -18,7 +18,7 @@ use bevy_tweening::lens::{SpriteColorLens, TextColorLens, TransformPositionLens,
 use bevy_tweening::{RepeatCount, RepeatStrategy, Tween, TweenAnim};
 use serde_json::{Value, json};
 
-use crate::{entity, fail, params};
+use crate::calls::{entity, fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "tweening/tween" => tween, "tweening/playing" => playing);

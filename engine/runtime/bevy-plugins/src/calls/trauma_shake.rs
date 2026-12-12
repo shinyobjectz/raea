@@ -12,7 +12,7 @@ use bevy_remote::BrpResult;
 use bevy_trauma_shake::Shake;
 use serde_json::{Value, json};
 
-use crate::{entity, fail, params};
+use crate::calls::{entity, fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "trauma_shake/add" => add, "trauma_shake/get" => get);

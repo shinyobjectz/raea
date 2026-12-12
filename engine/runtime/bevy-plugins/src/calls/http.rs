@@ -12,7 +12,7 @@ use bevy_http_client::prelude::*;
 use bevy_remote::BrpResult;
 use serde_json::{Map, Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "http/request" => request, "http/response" => response);

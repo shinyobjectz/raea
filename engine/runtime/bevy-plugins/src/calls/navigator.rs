@@ -13,7 +13,7 @@ use bevy_remote::BrpResult;
 use serde_json::{Value, json};
 use vleue_navigator::NavMesh;
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "navigator/mesh" => mesh, "navigator/path" => path);

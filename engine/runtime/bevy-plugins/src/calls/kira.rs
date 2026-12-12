@@ -13,7 +13,7 @@ use bevy_kira_audio::PlaybackState;
 use bevy_remote::BrpResult;
 use serde_json::{Value, json};
 
-use crate::{fail, params};
+use crate::calls::{fail, params};
 
 pub fn calls(app: &mut App) {
     crate::methods!(app, "kira/play" => play, "kira/state" => state, "kira/stop" => stop, "kira/volume" => volume);

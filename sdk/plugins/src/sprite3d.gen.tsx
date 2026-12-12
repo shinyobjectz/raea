@@ -16,7 +16,7 @@ export interface LinearRgba {
   alpha: number;
 }
 
-/** raea_bevy_calls::sprite3d::SpriteSheet */
+/** raea_bevy_plugins::calls::sprite3d::SpriteSheet */
 export interface SpriteSheet {
   tile: [number, number];
   columns: number;
@@ -24,7 +24,7 @@ export interface SpriteSheet {
   index: number;
 }
 
-/** raea_bevy_calls::sprite3d::SpriteQuad */
+/** raea_bevy_plugins::calls::sprite3d::SpriteQuad */
 export interface SpriteQuad {
   image: string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_image::image::Image>: in a Canvas3D an asset path or the asset inline */;
   pixels_per_metre: number;
@@ -36,9 +36,9 @@ export interface SpriteQuad {
   atlas: SpriteSheet | null;
 }
 
-/** raea_bevy_calls::sprite3d::SpriteQuad (component) */
+/** raea_bevy_plugins::calls::sprite3d::SpriteQuad (component) */
 export function SpriteQuad(props: { value?: Partial<SpriteQuad>; from?: number }) {
-  return <BevyComponent type="raea_bevy_calls::sprite3d::SpriteQuad" value={props.value ?? {"image":{"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"},"pixels_per_metre":100.0,"pivot":null,"unlit":false,"double_sided":true,"blend":false,"emissive":{"red":0.0,"green":0.0,"blue":0.0,"alpha":1.0},"atlas":null}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::calls::sprite3d::SpriteQuad" value={props.value ?? {"image":{"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"},"pixels_per_metre":100.0,"pivot":null,"unlit":false,"double_sided":true,"blend":false,"emissive":{"red":0.0,"green":0.0,"blue":0.0,"alpha":1.0},"atlas":null}} from={props.from} />;
 }
 
 /** sprite3d's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -55,8 +55,8 @@ export function Sprite3dSettings(props: {
 /** Typed handles for a TypeScript App (raea/bevy): `app.spawn(with(sprite3d.X, value))`, `app.trigger(sprite3d.E, value)`. */
 export const sprite3d = {
   plugin: "sprite3d" as const,
-  /** raea_bevy_calls::sprite3d::SpriteQuad (component) */
-  SpriteQuad: component<SpriteQuad>("raea_bevy_calls::sprite3d::SpriteQuad"),
+  /** raea_bevy_plugins::calls::sprite3d::SpriteQuad (component) */
+  SpriteQuad: component<SpriteQuad>("raea_bevy_plugins::calls::sprite3d::SpriteQuad"),
 };
 
 void BevyResource;

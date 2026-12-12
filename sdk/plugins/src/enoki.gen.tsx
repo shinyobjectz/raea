@@ -13,7 +13,7 @@ export type OneShot =
   | "Deactivate"
   | "Despawn";
 
-/** raea_bevy_adapters::enoki::Sparks */
+/** raea_bevy_plugins::adapters::enoki::Sparks */
 export interface Sparks {
   every: number;
   amount: number;
@@ -31,9 +31,9 @@ export function OneShot(props: { value?: OneShot; from?: number }) {
   return <BevyComponent type="bevy_enoki::update::OneShot" value={props.value ?? "Deactivate"} from={props.from} />;
 }
 
-/** raea_bevy_adapters::enoki::Sparks (component); default {"every":0.05000000074505806,"amount":4,"lifetime":1.0,"speed":120.0,"direction":[0.0,1.0],"spread":0.0,"size":6.0,"color":[1.0,0.6000000238418579,0.20000000298023224,1.0],"gravity":0.0} */
+/** raea_bevy_plugins::adapters::enoki::Sparks (component); default {"every":0.05000000074505806,"amount":4,"lifetime":1.0,"speed":120.0,"direction":[0.0,1.0],"spread":0.0,"size":6.0,"color":[1.0,0.6000000238418579,0.20000000298023224,1.0],"gravity":0.0} */
 export function Sparks(props: { value?: Partial<Sparks>; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::enoki::Sparks" value={props.value ?? {"every":0.05000000074505806,"amount":4,"lifetime":1.0,"speed":120.0,"direction":[0.0,1.0],"spread":0.0,"size":6.0,"color":[1.0,0.6000000238418579,0.20000000298023224,1.0],"gravity":0.0}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::enoki::Sparks" value={props.value ?? {"every":0.05000000074505806,"amount":4,"lifetime":1.0,"speed":120.0,"direction":[0.0,1.0],"spread":0.0,"size":6.0,"color":[1.0,0.6000000238418579,0.20000000298023224,1.0],"gravity":0.0}} from={props.from} />;
 }
 
 /** enoki's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -52,8 +52,8 @@ export const enoki = {
   plugin: "enoki" as const,
   /** bevy_enoki::update::OneShot (component) */
   OneShot: component<OneShot>("bevy_enoki::update::OneShot"),
-  /** raea_bevy_adapters::enoki::Sparks (component) */
-  Sparks: component<Sparks>("raea_bevy_adapters::enoki::Sparks"),
+  /** raea_bevy_plugins::adapters::enoki::Sparks (component) */
+  Sparks: component<Sparks>("raea_bevy_plugins::adapters::enoki::Sparks"),
 };
 
 void BevyResource;

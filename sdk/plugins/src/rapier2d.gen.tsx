@@ -464,7 +464,7 @@ export interface DebugRenderContext {
   scale_lengths_by_length_unit: boolean;
 }
 
-/** raea_bevy_adapters::rapier2d::ColliderShape */
+/** raea_bevy_plugins::adapters::rapier2d::ColliderShape */
 export type ColliderShape =
   | { Ball: { radius: number } }
   | { Cuboid: { half_size: [number, number] } }
@@ -770,9 +770,9 @@ export function DebugRenderContextResource(props: { value: DebugRenderContext })
   return <BevyResource type="bevy_rapier2d::render::DebugRenderContext" value={props.value ?? null} />;
 }
 
-/** raea_bevy_adapters::rapier2d::ColliderShape (component); default {"Ball":{"radius":0.5}} */
+/** raea_bevy_plugins::adapters::rapier2d::ColliderShape (component); default {"Ball":{"radius":0.5}} */
 export function ColliderShape(props: { value?: ColliderShape; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::rapier2d::ColliderShape" value={props.value ?? {"Ball":{"radius":0.5}}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::rapier2d::ColliderShape" value={props.value ?? {"Ball":{"radius":0.5}}} from={props.from} />;
 }
 
 /** rapier2d's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -909,8 +909,8 @@ export const rapier2d = {
   SolverGroups: component<SolverGroups>("bevy_rapier2d::geometry::collider::SolverGroups"),
   /** bevy_rapier2d::render::DebugRenderContext (resource) */
   DebugRenderContext: resource<DebugRenderContext>("bevy_rapier2d::render::DebugRenderContext"),
-  /** raea_bevy_adapters::rapier2d::ColliderShape (component) */
-  ColliderShape: component<ColliderShape>("raea_bevy_adapters::rapier2d::ColliderShape"),
+  /** raea_bevy_plugins::adapters::rapier2d::ColliderShape (component) */
+  ColliderShape: component<ColliderShape>("raea_bevy_plugins::adapters::rapier2d::ColliderShape"),
 };
 
 void BevyResource;

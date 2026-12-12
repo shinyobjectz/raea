@@ -60,8 +60,8 @@ cargo feature and its name in raea-render's registry. The bench's declaration is
 | `versions` | the source for each Bevy minor: a crates.io requirement, `{git, rev}` (rev must be a commit hash), or `{path}`. `version` is one requirement for every Bevy. |
 | `features` | the plugin's cargo features. Its default features are always off. |
 | `plugin` | the Rust expression `app.add_plugins` takes. This is the one line of Rust a plain plugin needs, and it lives in the declaration. |
-| `calls` | an escape hatch: `<name>.rs`'s `calls(app)` adds methods to the call bridge. It lives in engine/runtime/bevy-calls (raea-bevy-calls, which then owns the crate and its `deps`, behind a feature of the plugin's name) unless it needs the bridge itself (avian's), then in engine/runtime/bevy-plugins/src |
-| `adapter` | an escape hatch: `<name>.rs`'s `register()` registers the plugin itself, often through a reflected component of ours that builds its unreflected types (enoki's Sparks). It lives in engine/runtime/bevy-adapters (raea-bevy-adapters, which then owns the crate and its `deps`) unless it needs raea-bevy-plugins' bridge (lightyear, hanabi), then in engine/runtime/bevy-plugins/src |
+| `calls` | an escape hatch: `<name>.rs`'s `calls(app)` adds methods to the call bridge. It lives in engine/runtime/bevy-plugins/src/calls (raea_bevy_plugins::calls) unless it needs the bridge itself (avian's), then in engine/runtime/bevy-plugins/src |
+| `adapter` | an escape hatch: `<name>.rs`'s `register()` registers the plugin itself, often through a reflected component of ours that builds its unreflected types (enoki's Sparks). It lives in engine/runtime/bevy-plugins/src/adapters (raea_bevy_plugins::adapters) unless it needs raea-bevy-plugins' bridge (lightyear, hanabi), then in engine/runtime/bevy-plugins/src |
 | `deps` | crates the adapter needs, behind the same feature |
 | `types` | type-path prefixes to generate (default: the crate's own). A crate that re-exports a workspace of its own lists each (`bevy_flair_core::`, `bevy_flair_style::`) |
 | `reflect` | `{components, resources, messages, defaults}`: public paths of types that derive Reflect but that the crate never registers (a library) or registers without `#[reflect(Component)]` (`Resource`, `Message`, or `Default` for a type that implements it, so a value may give only some fields). The plugin's install registers each with that type data, so TypeScript can insert or write it |
@@ -328,7 +328,7 @@ pointer in the primary window, which with `mouse` also presses or lets go there.
 error?, vertices?}`, where `type` is the asset's type path (or its loader's name for it, when it isn't reflected) and a
 Mesh gives its vertex count. `type` on load picks the loader when an extension has several.
 
-**easings** has an adapter (engine/runtime/bevy-adapters/src/easings.rs), since bevy_easings' EasingComponent is generic,
+**easings** has an adapter (engine/runtime/bevy-plugins/src/adapters/easings.rs), since bevy_easings' EasingComponent is generic,
 unreflected and private: `EaseTransform {to, seconds, function, repeat}` eases the entity's Transform to `to`, and
 `EaseSpriteColor` its Sprite's colour, from where it is when the component is added or changed. `function` is Bevy's
 EaseFunction; Linear and the 30 curves bevy_easings also has map across, and the rest ease linearly with a warning.

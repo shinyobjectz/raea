@@ -146,7 +146,7 @@ export interface Text3d {
   segments: ([Text3dSegment, SegmentStyle])[];
 }
 
-/** raea_bevy_adapters::text3d::Label3d */
+/** raea_bevy_plugins::adapters::text3d::Label3d */
 export interface Label3d {
   text: string;
   size: number;
@@ -200,9 +200,9 @@ export function Text3d(props: { value: Text3d; from?: number }) {
   return <BevyComponent type="bevy_rich_text3d::text3d::Text3d" value={props.value ?? null} from={props.from} />;
 }
 
-/** raea_bevy_adapters::text3d::Label3d (component); default {"text":"","size":64.0,"world_scale":0.5,"color":[1.0,1.0,1.0,1.0],"font":"Fira Mono"} */
+/** raea_bevy_plugins::adapters::text3d::Label3d (component); default {"text":"","size":64.0,"world_scale":0.5,"color":[1.0,1.0,1.0,1.0],"font":"Fira Mono"} */
 export function Label3d(props: { value?: Partial<Label3d>; from?: number }) {
-  return <BevyComponent type="raea_bevy_adapters::text3d::Label3d" value={props.value ?? {"text":"","size":64.0,"world_scale":0.5,"color":[1.0,1.0,1.0,1.0],"font":"Fira Mono"}} from={props.from} />;
+  return <BevyComponent type="raea_bevy_plugins::adapters::text3d::Label3d" value={props.value ?? {"text":"","size":64.0,"world_scale":0.5,"color":[1.0,1.0,1.0,1.0],"font":"Fira Mono"}} from={props.from} />;
 }
 
 /** text3d's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -237,8 +237,8 @@ export const text3d = {
   Text3dStyle: component<Text3dStyle>("bevy_rich_text3d::styling::Text3dStyle"),
   /** bevy_rich_text3d::text3d::Text3d (component) */
   Text3d: component<Text3d>("bevy_rich_text3d::text3d::Text3d"),
-  /** raea_bevy_adapters::text3d::Label3d (component) */
-  Label3d: component<Label3d>("raea_bevy_adapters::text3d::Label3d"),
+  /** raea_bevy_plugins::adapters::text3d::Label3d (component) */
+  Label3d: component<Label3d>("raea_bevy_plugins::adapters::text3d::Label3d"),
 };
 
 void BevyResource;

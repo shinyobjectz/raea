@@ -19,8 +19,6 @@ members = [
     "engine/systems/compute",
     "engine/systems/parity",
     "engine/systems/shader",
-    "engine/runtime/bevy-calls",
-    "engine/runtime/bevy-adapters",
     "engine/runtime/bevy-plugins",
     "apps/bundle",
     "apps/cli",

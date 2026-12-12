@@ -12,7 +12,7 @@ use bevy_remote::BrpResult;
 use bevy_sprite3d::Sprite3d;
 use serde_json::{Value, json};
 
-use crate::{add_method, entity, fail, params};
+use crate::calls::{add_method, entity, fail, params};
 
 /// A sprite on a quad: Bevy's Sprite and bevy_sprite3d's Sprite3d from one reflected component
 #[derive(Component, Reflect, Clone, Debug)]

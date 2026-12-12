@@ -5,8 +5,10 @@
 //! TypeRegistry; `bridge` gives TypeScript a plain headless App with any of them, and bevy_remote's method table to call
 //! into it. What a plugin needed by hand (its adapter or its calls) is a module here, named by its declaration.
 
+pub mod adapters;
 mod asset;
 pub mod bridge;
+pub mod calls;
 mod input;
 mod needs;
 

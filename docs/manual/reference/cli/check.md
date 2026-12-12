@@ -2,7 +2,7 @@
 title: "raea check"
 summary: "The one check: a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness."
 order: 43
-sources: ["sdk/goal/src/run.ts", "sdk/goal/src/world.ts", "apps/check/src/source.rs", "apps/check/src/lib.rs", "apps/direction/src/check.rs", "apps/direction/src/world.rs", "apps/direction/src/notes.rs", "apps/scene/src/source.rs", "engine/systems/faults/src/contact/lint.rs", "engine/systems/faults/src/stage/mod.rs", "engine/systems/faults/src/lod_plan/mod.rs", "engine/systems/faults/src/notice/mod.rs", "engine/systems/faults/src/motion/mod.rs", "apps/scene/src/clearance.rs", "sdk/goal/src/mesh.ts", "engine/io/gen/src/fit.rs", "engine/core/shape/src/meshcheck/mod.rs", "engine/runtime/world/src/lib.rs", "engine/core/facts/src/record.rs", "sdk/raea/src/check.ts"]
+sources: ["sdk/goal/src/run.ts", "sdk/goal/src/world.ts", "apps/check/src/source.rs", "apps/check/src/lib.rs", "apps/direction/src/check.rs", "apps/direction/src/world.rs", "apps/direction/src/notes/source.rs", "apps/scene/src/source.rs", "engine/systems/faults/src/contact/lint.rs", "engine/systems/faults/src/stage/mod.rs", "engine/systems/faults/src/lod_plan/mod.rs", "engine/systems/faults/src/notice/mod.rs", "engine/systems/faults/src/motion/mod.rs", "apps/scene/src/clearance.rs", "sdk/goal/src/mesh.ts", "engine/io/gen/src/fit.rs", "engine/core/shape/src/meshcheck/mod.rs", "engine/runtime/world/src/lib.rs", "engine/core/facts/src/record.rs", "sdk/raea/src/check.ts"]
 ---
 
 `raea check` is the one check. A render runs it on its own export at its end and keeps what it found in

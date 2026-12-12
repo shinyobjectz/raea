@@ -500,7 +500,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR6. Each ask gets a check that fails now, or a clip to sign
       # Status 11-10: built. An ask names its check (one of raea's by name, or a .ts check by its path from the note's
       # folder), its values, the composition it is about (`of`) and, where it can't be measured, its proof, a clip to
-      # sign. raea check's notes source (`raea check --only notes`, once a verb of notes'; apps/direction notes.rs, lent
+      # sign. raea check's notes source (`raea check --only notes`, once a verb of notes'; apps/direction notes/source.rs, lent
       # the CLI's TS host) runs each ask's check as a rule through the world source's run, only on the composition the
       # ask names (Rule.of), and keeps what each ask has been through in
       # .raea/notes-checks.json: a check whose first run passes is refused (an error, exit 1); one that fails is kept with its

@@ -1,7 +1,7 @@
 // raea check on a composition or a story (docs/direction.feature DR4, DR6): the world source (`raea check-source world`,
 // apps/direction check.rs) runs the taste lines over each composition's frames, or a story's checks with no frames, and
 // names each composition's newest video render, whose file checks run.ts runs next; the notes source (`raea
-// check-source notes`, apps/direction notes.rs) runs the person's notes' asks; the scene source (`raea check-source
+// check-source notes`, apps/direction notes/source.rs) runs the person's notes' asks; the scene source (`raea check-source
 // scene`, apps/scene) steps a 3D composition's frames and holds them to its rules.
 import path from "node:path"
 import type { Finding } from "raea/check"

@@ -2,7 +2,7 @@
 //! rule a composition is held to, run over its worlds. The rules come from the taste files (the person's, the
 //! workspace's and the project's); each is one of raea's named checks (systems.rs) or a project's TS check (ts.rs), and
 //! where it was written changes nothing about how it runs. The notes' asks run the same way, as the notes source
-//! (notes.rs, through run()). A check that needs a render runs on the
+//! (notes/source.rs, through run()). A check that needs a render runs on the
 //! composition's newest render; with none, it waits, and says what for. sdk/goal's run.ts runs this source, then the
 //! newest render's file sources (the floor, the render's end checks), and keeps what they found in the record.
 

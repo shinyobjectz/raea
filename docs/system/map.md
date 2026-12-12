@@ -44,8 +44,8 @@ blotching, black frames, the keys pass.
 
 Every crate and package has a `moon.yml` whose tags say its engine layer (core up to tools) and its Polylith role:
 a `project` is a deployable, a `base` is a thin entry point (CLI verbs, a host shell), a `brick` is one concept behind
-one interface; `contract`, `transport` and `vendor` narrow a brick. New logic goes in a brick; a base only wires bricks
-together. `.moon/workspace.yml` holds the rules, and `tools/layers.sh` refuses an edge that breaks one.
+one interface (`contract` and `vendor` narrow one), and only a base reaches a `transport`. New logic goes in a brick;
+a base only wires bricks together. `.moon/workspace.yml` holds the rules, and `tools/layers.sh` refuses an edge that breaks one.
 
 ## Services and what builds them
 

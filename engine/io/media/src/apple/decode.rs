@@ -201,16 +201,10 @@ impl VideoDecoder for Decoder {
     fn info(&self) -> &Info {
         &self.info
     }
-    fn frame_at(&mut self, t: f64) -> R<Frame> {
+    fn frame(&mut self, t: f64, nv12: bool) -> R<Frame> {
         // every Objective-C object made while decoding is released here (this thread has no run loop to drain a pool)
         objc2::rc::autoreleasepool(|_| {
-            self.mode(false);
-            self.frame_at_pooled(t)
-        })
-    }
-    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
-        objc2::rc::autoreleasepool(|_| {
-            self.mode(true);
+            self.mode(nv12);
             self.frame_at_pooled(t)
         })
     }

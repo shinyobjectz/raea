@@ -301,16 +301,10 @@ impl<D: VideoDecoder> VideoDecoder for Ranged<D> {
     fn info(&self) -> &Info {
         self.src.info()
     }
-    fn frame_at(&mut self, t: f64) -> R<Frame> {
+    fn frame(&mut self, t: f64, nv12: bool) -> R<Frame> {
         match self.copy_at(t)? {
-            Some((s, d)) => d.frame_at(t - s).map(|f| Frame { pts: f.pts + s, ..f }),
-            None => self.src.frame_at(t),
-        }
-    }
-    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
-        match self.copy_at(t)? {
-            Some((s, d)) => d.frame_nv12_at(t - s).map(|f| Frame { pts: f.pts + s, ..f }),
-            None => self.src.frame_nv12_at(t),
+            Some((s, d)) => d.frame(t - s, nv12).map(|f| Frame { pts: f.pts + s, ..f }),
+            None => self.src.frame(t, nv12),
         }
     }
     // the source's own frame index (its presentation times, nothing decoded): a range's first and last count the

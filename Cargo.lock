@@ -14468,7 +14468,6 @@ dependencies = [
  "objc2-video-toolbox",
  "openh264",
  "opus",
- "png 0.17.16",
  "raea-core-ease",
  "raea-io-assets",
  "raea-io-home",

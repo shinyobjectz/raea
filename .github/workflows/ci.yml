@@ -52,7 +52,8 @@ jobs:
           bash tools/public-guard.sh range "$base..HEAD"
 
   gates:
-    # L0's repo-wide steps that need no GPU: tools/gate.sh
+    # the repo-wide gates that need no GPU (tools/check, each a moon task in .moon/tasks/check.yml): on a pull request the
+    # gates its changes touch, on main every gate
     # On a Namespace runner (CI_LINUX_RUNNER; GitHub's own runner when unset, as in a fork), whose cache volume keeps
     # cargo's downloads, the installed tools and the build folder between runs
     runs-on: ${{ vars.CI_LINUX_RUNNER && fromJSON(vars.CI_LINUX_RUNNER) || 'ubuntu-24.04' }}
@@ -85,10 +86,15 @@ jobs:
           # apps/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
           cargo install --locked --root ~/.cache/raea-ci-tools cargo-shear@1.14.0 cargo-dupes@0.2.1
           echo ~/.cache/raea-ci-tools/bin >> "$GITHUB_PATH"
-      - name: gate
-        # the one list of repo-wide checks (tools/gate.sh), the same one agents run: docs/system/'s register and census, the
-        # zoo, names, layers, sizes, dependencies, tasks, SDK coverage and the check's own tests
-        run: bash tools/gate.sh
+      - name: the pull request's base, which tools/check compares with
+        if: github.event_name == 'pull_request'
+        run: git fetch -q --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
+      - name: check
+        # the one list of repo-wide checks, the same one agents run: docs/system/'s register and census, the zoo, names,
+        # layers, sizes, dependencies, tasks, types, SDK coverage and the check's own tests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: if [ -n "$BASE" ]; then tools/check --base "$BASE"; else tools/check --all; fi
 
   cloud:
     # sdk/cloud's tests that need no container or farm (its npm test): the box server's pure parts and memory guard,

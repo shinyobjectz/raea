@@ -2,7 +2,9 @@
 
 Build helpers shared by every crate.
 
-- `gate.sh`: the one list of repo-wide checks, run by CI's gates job and by agents before a pull request.
+- `check` (`check.py`): the repo's one check. Every gate is a moon task of the root project, kept once in
+  `.moon/tasks/check.yml`; `tools/check` runs the gates a change touches (`--all` every gate, `--json` for machines)
+  and prints each finding as `raea check` does. CI's gates job and agents before a pull request run it.
 - `system.sh` (`system.py`): checks `docs/system/` (map.md says what it holds): `check` runs every probe in
   `docs/system/broken.tsv` and the special-case census, `drift` compares what runs on the boxes with main, `list` prints
   the register.

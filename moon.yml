@@ -1,0 +1,5 @@
+# The development project: the workspace itself, whose tasks are the repo's gates (.moon/tasks/check.yml; tools/check
+# runs them). It builds nothing and no project depends on it.
+language: "unknown"
+layer: "tool"
+tags: [tools, project, public]

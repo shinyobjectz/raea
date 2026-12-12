@@ -25,7 +25,7 @@ reaches it yet).
 | plugin | declared | 0 | 0 | 56 | 0 | 0 | 21 | 0 | 0 | 77 |
 | **all** | | **501** | **1030** | **56** | **55** | **14** | **21** | **21** | **9** | **1707** |
 
-Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in tools/agents/check) keeps it from dropping.
+Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in tools/check) keeps it from dropping.
 
 ## Bevy types (the plugin build's TypeRegistry)
 

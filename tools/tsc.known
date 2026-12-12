@@ -1,0 +1,75 @@
+examples/materials/wear/wear.tsx: TS2503: Cannot find namespace 'JSX'.
+integrations/character/sdk/src/character/eyes.ts: TS2305: Module '"./all"' has no exported member 'Vec3'.
+integrations/character/sdk/src/index.ts: TS2308: Module "./matching" has already exported a member named 'Mark'. Consider explicitly re-exporting to resolve the ambiguity.
+integrations/playable/sdk/src/export/walk.ts: TS2307: Cannot find module 'react-dom/server' or its corresponding type declarations.
+integrations/playable/sdk/src/host/bevy.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+integrations/playable/sdk/src/host/bevy.ts: TS7006: Parameter 'o' implicitly has an 'any' type.
+integrations/playable/sdk/src/host/bevy/fill.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+integrations/playable/sdk/src/host/bevy/gl.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+integrations/playable/sdk/src/host/main.tsx: TS2307: Cannot find module 'react-dom' or its corresponding type declarations.
+integrations/playable/sdk/src/host/main.tsx: TS2307: Cannot find module 'react-dom/client' or its corresponding type declarations.
+integrations/playable/sdk/src/host/tone.ts: TS2307: Cannot find module 'tone' or its corresponding type declarations.
+sdk/r3f/src/three/extras.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/extras.ts: TS2307: Cannot find module 'three/examples/jsm/objects/Sky.js' or its corresponding type declarations.
+sdk/r3f/src/three/extras.ts: TS7006: Parameter 'c' implicitly has an 'any' type.
+sdk/r3f/src/three/extras.ts: TS7006: Parameter 'i' implicitly has an 'any' type.
+sdk/r3f/src/three/geometry.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/lights.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/lights.ts: TS2307: Cannot find module 'three/examples/jsm/lights/RectAreaLightUniformsLib.js' or its corresponding type declarations.
+sdk/r3f/src/three/materials.ts: TS18046: 'have' is of type 'unknown'.
+sdk/r3f/src/three/materials.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/paint.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/paint.ts: TS7006: Parameter 'o' implicitly has an 'any' type.
+sdk/r3f/src/three/paint.ts: TS7006: Parameter 'sh' implicitly has an 'any' type.
+sdk/r3f/src/three/paint.ts: TS7006: Parameter 'sh' implicitly has an 'any' type.
+sdk/r3f/src/three/room.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/room.ts: TS2307: Cannot find module 'three/examples/jsm/environments/RoomEnvironment.js' or its corresponding type declarations.
+sdk/r3f/src/three/scene.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/scene.ts: TS2307: Cannot find module 'three/examples/jsm/loaders/EXRLoader.js' or its corresponding type declarations.
+sdk/r3f/src/three/scene.ts: TS2307: Cannot find module 'three/examples/jsm/loaders/HDRLoader.js' or its corresponding type declarations.
+sdk/r3f/src/three/scene.ts: TS2307: Cannot find module 'three/examples/jsm/objects/Sky.js' or its corresponding type declarations.
+sdk/r3f/src/three/shader.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/things.ts: TS2307: Cannot find module 'three' or its corresponding type declarations.
+sdk/r3f/src/three/things.ts: TS2307: Cannot find module 'three/examples/jsm/libs/meshopt_decoder.module.js' or its corresponding type declarations.
+sdk/r3f/src/three/things.ts: TS2307: Cannot find module 'three/examples/jsm/loaders/GLTFLoader.js' or its corresponding type declarations.
+sdk/r3f/src/three/things.ts: TS2307: Cannot find module 'three/examples/jsm/utils/SkeletonUtils.js' or its corresponding type declarations.
+sdk/r3f/src/three/things.ts: TS2532: Object is possibly 'undefined'.
+sdk/r3f/src/three/things.ts: TS7006: Parameter 'mat' implicitly has an 'any' type.
+sdk/r3f/src/three/things.ts: TS7006: Parameter 'o' implicitly has an 'any' type.
+sdk/r3f/src/three/things.ts: TS7006: Parameter 'o' implicitly has an 'any' type.
+sdk/r3f/src/three/things.ts: TS7006: Parameter 'o' implicitly has an 'any' type.
+sdk/r3f/src/three/things.ts: TS7006: Parameter 'o' implicitly has an 'any' type.
+sdk/raea/src/prelude.ts: TS2308: Module "./3d" has already exported a member named 'FogFalloff'. Consider explicitly re-exporting to resolve the ambiguity.
+sdk/render/src/index.ts: TS2308: Module "./3d" has already exported a member named 'FogFalloff'. Consider explicitly re-exporting to resolve the ambiguity.
+sdk/shell/src/commands.ts: TS2307: Cannot find module 'just-bash/browser' or its corresponding type declarations.
+sdk/shell/src/commands.ts: TS7006: Parameter 'a' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'c' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
+sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
+sdk/shell/src/fs.ts: TS2307: Cannot find module 'just-bash/browser' or its corresponding type declarations.
+sdk/shell/src/index.ts: TS2307: Cannot find module 'just-bash/browser' or its corresponding type declarations.
+sdk/ui/src/dom/element.ts: TS2531: Object is possibly 'null'.
+sdk/ui/src/platform/audio.ts: TS2353: Object literal may only specify known properties, and 'id' does not exist in type '{ ev: string; data?: string | undefined; binary?: boolean | undefined; code?: number | undefined; reason?: string | undefined; clean?: boolean | undefined; protocol?: string | undefined; error?: boolean | undefined; }'.
+sdk/ui/src/platform/audio.ts: TS2353: Object literal may only specify known properties, and 'id' does not exist in type '{ ev: string; data?: string | undefined; binary?: boolean | undefined; code?: number | undefined; reason?: string | undefined; clean?: boolean | undefined; protocol?: string | undefined; error?: boolean | undefined; }'.
+sdk/ui/src/platform/audio.ts: TS2353: Object literal may only specify known properties, and 'id' does not exist in type '{ ev: string; data?: string | undefined; binary?: boolean | undefined; code?: number | undefined; reason?: string | undefined; clean?: boolean | undefined; protocol?: string | undefined; error?: boolean | undefined; }'.
+sdk/ui/src/platform/core.ts: TS7015: Element implicitly has an 'any' type because index expression is not of type 'number'.
+sdk/ui/src/platform/events.ts: TS7006: Parameter 'x' implicitly has an 'any' type.
+sdk/ui/src/platform/url.ts: TS7023: 'origin' implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+sdk/ui/src/react.ts: TS2307: Cannot find module 'react-reconciler' or its corresponding type declarations.
+sdk/ui/src/react.ts: TS2307: Cannot find module 'react-reconciler/constants' or its corresponding type declarations.
+sdk/ui/src/react.ts: TS2345: Argument of type 'Element_ | { id: number; }' is not assignable to parameter of type 'Node_'.
+sdk/web/src/index.tsx: TS2307: Cannot find module 'react-dom' or its corresponding type declarations.
+sdk/web/src/index.tsx: TS2307: Cannot find module 'react-dom/client' or its corresponding type declarations.

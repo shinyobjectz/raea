@@ -15,5 +15,5 @@ Pull requests are taken case by case. Open an issue first and say what you'd lik
 before you spend time on code. A contribution that lands keeps you as the author of your commits in this repository's
 history.
 
-Before you open one, run `tools/gate.sh`: it is the list of checks CI runs on every pull request. `AGENTS.md` says what
-to do when you find something broken.
+Before you open one, run `tools/check`: it runs the checks CI runs on every pull request, those your change touches.
+`AGENTS.md` says what to do when you find something broken.

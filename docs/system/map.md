@@ -46,6 +46,8 @@ Every crate and package has a `moon.yml` whose tags say its engine layer (core u
 a `project` is a deployable, a `base` is a thin entry point (CLI verbs, a host shell), a `brick` is one concept behind
 one interface (`contract` and `vendor` narrow one), and only a base reaches a `transport`. New logic goes in a brick;
 a base only wires bricks together. `.moon/workspace.yml` holds the rules, and `tools/layers.sh` refuses an edge that breaks one.
+The root project (`repo`, the development project) holds the repo's gates as tasks (`.moon/tasks/check.yml`), which
+`tools/check` runs: an exception to a gate is a row in `broken.tsv`, not a line in an allow file.
 
 ## Services and what builds them
 

@@ -11,13 +11,16 @@
 # - Its visibility: `public` in this repo, `private` in the platform's; public never depends on private.
 # moon also lets a tag depend on its own tag, layers.sh doesn't: a rule names its own tag where it may.
 projects:
-  - "apps/**/moon.yml"
-  - "engine/**/moon.yml"
-  - "sdk/**/moon.yml"
-  - "tools/**/moon.yml"
-  - "examples/**/moon.yml"
-  - "zoo/**/moon.yml"
-  - "integrations/**/moon.yml"
+  globs:
+    - "apps/**/moon.yml"
+    - "engine/**/moon.yml"
+    - "sdk/**/moon.yml"
+    - "tools/**/moon.yml"
+    - "examples/**/moon.yml"
+    - "zoo/**/moon.yml"
+    - "integrations/**/moon.yml"
+  sources:
+    repo: "."
 constraints:
   # our own layers and roles (the tags below), not moon's generic application/library/tool ladder
   enforceLayerRelationships: false

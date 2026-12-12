@@ -1,20 +1,20 @@
 #!/bin/bash
-# S8a's tsc (docs/sdk.feature): the SDK's library sources (sdk/*/src) and the committed compositions (content/) typed
-# by the SDK umbrella's TypeScript, with bun's own types (sdk/raea/tsconfig.check.json; the packages' tsconfig.json is
-# unchanged). A ratchet: tools/bench/tsc/known.txt lists the errors there were when it started, each as file, code and
-# message (no line or column, so an edit above one doesn't move it). Exits 1 on an error not in the list; one fixed
-# is printed so the list can shrink.
+# S8a's tsc (docs/sdk.feature): the SDK's library sources (sdk/*/src, integrations/*/sdk/src) and the committed
+# compositions (content/, examples/) typed by the SDK umbrella's TypeScript, with bun's own types
+# (sdk/raea/tsconfig.check.json; the packages' tsconfig.json is unchanged). A ratchet, run by tools/check: tools/tsc.known
+# lists the errors left, each as file, code and message (no line or column, so an edit above one doesn't move it).
+# Exits 1 on an error not in the list; one fixed is printed so the list can shrink.
 #
-#   tools/bench/tsc/run.sh            check
-#   tools/bench/tsc/run.sh --accept   rewrite known.txt to this run's errors (only to shrink it, or with the owner's say)
+#   tools/tsc.sh            check
+#   tools/tsc.sh --accept   rewrite tools/tsc.known to this run's errors; refused when that is more errors than it lists
 set -uo pipefail
 # one collation for sort and comm, here and in known.txt: under a locale's, comm can misread a sorted list, and a known
 # error reads as both fixed and new
 export LC_ALL=C
-cd "$(dirname "$0")/../../.."
+cd "$(dirname "$0")/.."
 CHECK=sdk/raea/tsconfig.check.json
 TSC=$(dirname "$CHECK")/node_modules/.bin/tsc
-KNOWN=tools/bench/tsc/known.txt
+KNOWN=tools/tsc.known
 [ -x "$TSC" ] || { echo "FAIL tsc: $TSC missing (bun install in $(dirname "$CHECK"))"; exit 1; }
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
@@ -23,8 +23,9 @@ trap 'rm -rf "$out"' EXIT
 sed -nE 's|^(\.\./)*([^(]+)\([0-9]+,[0-9]+\): error (TS[0-9]+): (.*)$|\2: \3: \4|p' "$out/raw" \
   | sed -E 's|^content/|content/|; s|^([a-z]+/src/)|sdk/\1|' | sort > "$out/now"
 if [ "${1:-}" = "--accept" ]; then
+  [ "$(wc -l < "$out/now")" -le "$(wc -l < "$KNOWN")" ] || { echo "FAIL tsc: refused, more errors than $KNOWN lists"; exit 1; }
   cp "$out/now" "$KNOWN"
-  echo "tsc: known.txt now $(wc -l < "$KNOWN" | tr -d ' ') errors"
+  echo "tsc: tools/tsc.known now $(wc -l < "$KNOWN" | tr -d ' ') errors"
   exit 0
 fi
 [ -f "$KNOWN" ] || { echo "FAIL tsc: no $KNOWN (run with --accept once)"; exit 1; }

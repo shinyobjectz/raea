@@ -120,22 +120,32 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
             let t0 = max(max(min(ax, bx), min(ay, by)), max(min(az, bz), vec4(tmin)));
             let t1 = min(min(max(ax, bx), max(ay, by)), min(max(az, bz), vec4(far)));
             let hit = (t0 <= t1) & (kids != vec4(WIDE_NONE));
-            var t = select(vec4(1e30), t0, hit);
-            var k = kids;
-            // a sorting network over the four, nearest first
-            sort2(&t, &k, 0, 1);
-            sort2(&t, &k, 2, 3);
-            sort2(&t, &k, 0, 2);
-            sort2(&t, &k, 1, 3);
-            sort2(&t, &k, 1, 2);
-            for (var j = 3; j > 0; j--) {
-                if (t[j] < 1e30 && depth < DEPTH) {
-                    stack[depth] = k[j];
-                    depth += 1u;
-                }
+            let t = select(vec4(1e30), t0, hit);
+            // a sorting network over the four in scalars, nearest first: no vector indexed at run time, which Metal
+            // keeps in memory, not registers (that version traced the trailer room's GI in 6.48 ms against 5.92)
+            var ta = t.x; var ka = kids.x;
+            var tb = t.y; var kb = kids.y;
+            var tc = t.z; var kc = kids.z;
+            var td = t.w; var kd = kids.w;
+            order(&ta, &ka, &tb, &kb);
+            order(&tc, &kc, &td, &kd);
+            order(&ta, &ka, &tc, &kc);
+            order(&tb, &kb, &td, &kd);
+            order(&tb, &kb, &tc, &kc);
+            if (td < 1e30 && depth < DEPTH) {
+                stack[depth] = kd;
+                depth += 1u;
             }
-            if (t[0] < 1e30) {
-                node = k[0];
+            if (tc < 1e30 && depth < DEPTH) {
+                stack[depth] = kc;
+                depth += 1u;
+            }
+            if (tb < 1e30 && depth < DEPTH) {
+                stack[depth] = kb;
+                depth += 1u;
+            }
+            if (ta < 1e30) {
+                node = ka;
                 continue;
             }
         }
@@ -150,16 +160,15 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
 
 const WIDE_NONE = 0x7fffffffu;
 
-// t's and k's entries i and j in order of t
-fn sort2(t: ptr<function, vec4<f32>>, k: ptr<function, vec4<u32>>, i: i32, j: i32) {
-    if ((*t)[j] < (*t)[i]) {
-        let tt = (*t)[i];
-        (*t)[i] = (*t)[j];
-        (*t)[j] = tt;
-        let kk = (*k)[i];
-        (*k)[i] = (*k)[j];
-        (*k)[j] = kk;
-    }
+// two (distance, child) pairs in order of distance
+fn order(t0: ptr<function, f32>, k0: ptr<function, u32>, t1: ptr<function, f32>, k1: ptr<function, u32>) {
+    let swap = *t1 < *t0;
+    let t = *t0;
+    let k = *k0;
+    *t0 = select(t, *t1, swap);
+    *k0 = select(k, *k1, swap);
+    *t1 = select(*t1, t, swap);
+    *k1 = select(*k1, k, swap);
 }
 
 // An internal node's children the ray enters (its four rows: the left box with both children, the right box): the

@@ -14,6 +14,7 @@
 
 use std::collections::HashMap;
 
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::{
     core_pipeline::{
         prepass::{DepthPrepass, MotionVectorPrepass, ViewPrepassTextures},
@@ -187,33 +188,41 @@ fn draw(
     cache: Res<PipelineCache>,
     mut ctx: RenderContext,
 ) {
-    let Some(p) = pipeline else { return };
-    let (camera, target, prepass, f) = view.into_inner();
-    let id = if target.main_texture_format() == super::bevy_api::HDR_FORMAT { p.hdr } else { p.ldr };
-    let (Some(rp), Some(motion), Some(depth)) = (cache.get_render_pipeline(id), prepass.motion_vectors_view(), prepass.depth_only_view()) else {
-        return;
-    };
-    let post = target.post_process_write();
-    let group = ctx.render_device().create_bind_group(
-        "steady_group",
-        &cache.get_bind_group_layout(&p.layout),
-        &BindGroupEntries::sequential((post.source, &f.read.default_view, motion, depth, &p.linear, f.params.as_entire_binding())),
-    );
-    let attach = |view| Some(RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: Operations::default() });
-    let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
-        label: Some("steady"),
-        color_attachments: &[attach(post.destination), attach(&f.write.default_view)],
-        depth_stencil_attachment: None,
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    });
-    pass.set_pipeline(rp);
-    pass.set_bind_group(0, &group, &[]);
-    if let Some(v) = camera.viewport.as_ref() {
-        pass.set_viewport(v.physical_position.x as f32, v.physical_position.y as f32, v.physical_size.x as f32, v.physical_size.y as f32, v.depth.start, v.depth.end);
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/steady"));
+    (|| {
+        let Some(p) = pipeline else { return };
+        let (camera, target, prepass, f) = view.into_inner();
+        let id = if target.main_texture_format() == super::bevy_api::HDR_FORMAT { p.hdr } else { p.ldr };
+        let (Some(rp), Some(motion), Some(depth)) = (cache.get_render_pipeline(id), prepass.motion_vectors_view(), prepass.depth_only_view()) else {
+            return;
+        };
+        let post = target.post_process_write();
+        let group = ctx.render_device().create_bind_group(
+            "steady_group",
+            &cache.get_bind_group_layout(&p.layout),
+            &BindGroupEntries::sequential((post.source, &f.read.default_view, motion, depth, &p.linear, f.params.as_entire_binding())),
+        );
+        let attach = |view| Some(RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: Operations::default() });
+        let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
+            label: Some("steady"),
+            color_attachments: &[attach(post.destination), attach(&f.write.default_view)],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(rp);
+        pass.set_bind_group(0, &group, &[]);
+        if let Some(v) = camera.viewport.as_ref() {
+            pass.set_viewport(v.physical_position.x as f32, v.physical_position.y as f32, v.physical_size.x as f32, v.physical_size.y as f32, v.depth.start, v.depth.end);
+        }
+        pass.draw(0..3, 0..1);
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
     }
-    pass.draw(0..3, 0..1);
 }
 
 #[cfg(test)]

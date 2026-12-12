@@ -13,6 +13,7 @@
 
 use std::collections::HashMap;
 
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::core_pipeline::schedule::camera_driver;
 use bevy::prelude::*;
 use bevy::render::{
@@ -312,81 +313,89 @@ fn queue(c: Option<Res<Computes>>, mut s: ResMut<State>, cache: Res<PipelineCach
 
 /// Each compute whose pipeline and images are ready, dispatched in order in one compute pass.
 fn dispatch(c: Option<Res<Computes>>, mut s: ResMut<State>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, shared: Res<RenderAssets<GpuShaderBuffer>>, slabs: Slabs, mut ctx: RenderContext) {
-    let Some(c) = c else { return };
-    let device = ctx.render_device().clone();
-    let mut groups = vec![];
-    // three's runs first, in order, up to the first whose pipeline or buffers aren't on the GPU yet (held, with every
-    // run after it, for the next frame)
-    let ready = s.backlog.iter().map_while(|r| three_group(&device, &cache, &s.three, &shared, r)).collect::<Vec<_>>();
-    s.backlog.drain(..ready.len());
-    groups.extend(ready);
-    'computes: for (n, k) in c.list.iter().enumerate() {
-        if k.three.is_some() {
-            continue;
-        }
-        if let Some(w) = &k.written {
-            let Some((layout, id)) = w.entry.as_ref().and_then(|e| s.written.get(&(k.shader, e.clone()))) else { continue };
-            let (Some(pipeline), layout) = (cache.get_compute_pipeline(*id), cache.get_bind_group_layout(layout)) else { continue };
-            // its own buffers made once and kept; a mesh's slab once the allocator has placed it
-            let (mut bufs, mut ranges) = (std::collections::BTreeMap::new(), HashMap::new());
-            for (name, b) in &w.buffers {
-                let buf = match b {
-                    written::Bound::Own(bytes) => s.buffers.entry((n, k.shader, name.clone())).or_insert_with(|| storage(&device, bytes)).clone(),
-                    written::Bound::Mesh { id: Some(id), indices, .. } => {
-                        let Some((buf, r)) = slab::slab_of(&slabs.0, &slabs.1, *id, *indices) else { continue 'computes };
-                        ranges.insert(name.as_str(), r);
-                        buf
-                    }
-                    written::Bound::Mesh { id: None, .. } => continue 'computes,
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/compute"));
+    (|| {
+        let Some(c) = c else { return };
+        let device = ctx.render_device().clone();
+        let mut groups = vec![];
+        // three's runs first, in order, up to the first whose pipeline or buffers aren't on the GPU yet (held, with every
+        // run after it, for the next frame)
+        let ready = s.backlog.iter().map_while(|r| three_group(&device, &cache, &s.three, &shared, r)).collect::<Vec<_>>();
+        s.backlog.drain(..ready.len());
+        groups.extend(ready);
+        'computes: for (n, k) in c.list.iter().enumerate() {
+            if k.three.is_some() {
+                continue;
+            }
+            if let Some(w) = &k.written {
+                let Some((layout, id)) = w.entry.as_ref().and_then(|e| s.written.get(&(k.shader, e.clone()))) else { continue };
+                let (Some(pipeline), layout) = (cache.get_compute_pipeline(*id), cache.get_bind_group_layout(layout)) else { continue };
+                // its own buffers made once and kept; a mesh's slab once the allocator has placed it
+                let (mut bufs, mut ranges) = (std::collections::BTreeMap::new(), HashMap::new());
+                for (name, b) in &w.buffers {
+                    let buf = match b {
+                        written::Bound::Own(bytes) => s.buffers.entry((n, k.shader, name.clone())).or_insert_with(|| storage(&device, bytes)).clone(),
+                        written::Bound::Mesh { id: Some(id), indices, .. } => {
+                            let Some((buf, r)) = slab::slab_of(&slabs.0, &slabs.1, *id, *indices) else { continue 'computes };
+                            ranges.insert(name.as_str(), r);
+                            buf
+                        }
+                        written::Bound::Mesh { id: None, .. } => continue 'computes,
+                    };
+                    bufs.insert(name.clone(), buf);
+                }
+                let uniforms = match w.ranged {
+                    true => match w.packer.pack(&|b, end| ranges.get(b).map(|r| r[end as usize])) {
+                        Ok((u, _)) => u,
+                        Err(e) => {
+                            error!("Compute {}: {e}", w.id);
+                            continue;
+                        }
+                    },
+                    false => w.uniforms.clone(),
                 };
-                bufs.insert(name.clone(), buf);
+                if let Some(group) = written::group(&device, &layout, w, &images, &bufs, &uniforms) {
+                    groups.push((pipeline, group, k.workgroups));
+                }
+                continue;
             }
-            let uniforms = match w.ranged {
-                true => match w.packer.pack(&|b, end| ranges.get(b).map(|r| r[end as usize])) {
-                    Ok((u, _)) => u,
-                    Err(e) => {
-                        error!("Compute {}: {e}", w.id);
-                        continue;
-                    }
-                },
-                false => w.uniforms.clone(),
-            };
-            if let Some(group) = written::group(&device, &layout, w, &images, &bufs, &uniforms) {
-                groups.push((pipeline, group, k.workgroups));
+            let Some((layout, id)) = s.pipelines.get(&(k.shader, k.buffers.len(), k.images.len())) else { continue };
+            let Some(pipeline) = cache.get_compute_pipeline(*id) else { continue };
+            let Some(views) = k.images.iter().map(|h| images.get(h.id())).collect::<Option<Vec<_>>>() else { continue };
+            let layout = cache.get_bind_group_layout(layout);
+            for (name, data) in &k.buffers {
+                s.buffers.entry((n, k.shader, name.clone())).or_insert_with(|| storage(&device, &data.iter().flat_map(|f| f.to_ne_bytes()).collect::<Vec<_>>()));
             }
-            continue;
-        }
-        let Some((layout, id)) = s.pipelines.get(&(k.shader, k.buffers.len(), k.images.len())) else { continue };
-        let Some(pipeline) = cache.get_compute_pipeline(*id) else { continue };
-        let Some(views) = k.images.iter().map(|h| images.get(h.id())).collect::<Option<Vec<_>>>() else { continue };
-        let layout = cache.get_bind_group_layout(layout);
-        for (name, data) in &k.buffers {
-            s.buffers.entry((n, k.shader, name.clone())).or_insert_with(|| storage(&device, &data.iter().flat_map(|f| f.to_ne_bytes()).collect::<Vec<_>>()));
-        }
-        let mut bytes: Vec<u8> = Vec::with_capacity(UNIFORM_BYTES as usize);
-        for v in std::iter::once(Vec4::new(c.time, 0.0, 0.0, 0.0)).chain(k.slots.iter().copied()) {
-            for f in v.to_array() {
-                bytes.extend_from_slice(&f.to_ne_bytes());
+            let mut bytes: Vec<u8> = Vec::with_capacity(UNIFORM_BYTES as usize);
+            for v in std::iter::once(Vec4::new(c.time, 0.0, 0.0, 0.0)).chain(k.slots.iter().copied()) {
+                for f in v.to_array() {
+                    bytes.extend_from_slice(&f.to_ne_bytes());
+                }
             }
+            let uniform = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("raea_compute"), contents: &bytes, usage: BufferUsages::UNIFORM });
+            let mut entries = vec![BindGroupEntry { binding: 0, resource: uniform.as_entire_binding() }];
+            for (i, (name, _)) in k.buffers.iter().enumerate() {
+                entries.push(BindGroupEntry { binding: 1 + i as u32, resource: s.buffers[&(n, k.shader, name.clone())].as_entire_binding() });
+            }
+            for (i, v) in views.iter().enumerate() {
+                entries.push(BindGroupEntry { binding: (1 + BUFFERS + i) as u32, resource: BindingResource::TextureView(&v.texture_view) });
+            }
+            groups.push((pipeline, device.create_bind_group("raea_compute", &layout, &entries), k.workgroups));
         }
-        let uniform = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("raea_compute"), contents: &bytes, usage: BufferUsages::UNIFORM });
-        let mut entries = vec![BindGroupEntry { binding: 0, resource: uniform.as_entire_binding() }];
-        for (i, (name, _)) in k.buffers.iter().enumerate() {
-            entries.push(BindGroupEntry { binding: 1 + i as u32, resource: s.buffers[&(n, k.shader, name.clone())].as_entire_binding() });
+        if groups.is_empty() {
+            return;
         }
-        for (i, v) in views.iter().enumerate() {
-            entries.push(BindGroupEntry { binding: (1 + BUFFERS + i) as u32, resource: BindingResource::TextureView(&v.texture_view) });
+        let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some("raea_compute"), timestamp_writes: None });
+        for (pipeline, group, [x, y, z]) in &groups {
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(0, group, &[]);
+            pass.dispatch_workgroups(*x, *y, *z);
         }
-        groups.push((pipeline, device.create_bind_group("raea_compute", &layout, &entries), k.workgroups));
-    }
-    if groups.is_empty() {
-        return;
-    }
-    let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some("raea_compute"), timestamp_writes: None });
-    for (pipeline, group, [x, y, z]) in &groups {
-        pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, group, &[]);
-        pass.dispatch_workgroups(*x, *y, *z);
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
     }
 }
 

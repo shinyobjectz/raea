@@ -10,6 +10,7 @@
 //! reach, in metres: they fade out over its last third; none by default), outline_skip (the composition passes with no
 //! line: compose.rs). Needs Msaa::Off (set where the camera is made).
 
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::{
     core_pipeline::{prepass::ViewPrepassTextures, schedule::Core3d, Core3dSystems, FullscreenShader},
     prelude::*,
@@ -99,27 +100,35 @@ fn draw(
     uniforms: Res<ComponentUniforms<InkOutline>>,
     mut ctx: RenderContext,
 ) {
-    let Some(p) = pipeline else { return };
-    let (target, prepass, index, _) = view.into_inner();
-    let id = if target.main_texture_format() == super::bevy_api::HDR_FORMAT { p.hdr } else { p.ldr };
-    let (Some(rp), Some(binding), Some(depth), Some(normal)) = (cache.get_render_pipeline(id), uniforms.uniforms().binding(), prepass.depth_only_view(), prepass.normal_view()) else {
-        return;
-    };
-    let post = target.post_process_write();
-    let group = ctx.render_device().create_bind_group(
-        "ink_outline_group",
-        &cache.get_bind_group_layout(&p.layout),
-        &BindGroupEntries::sequential((post.source, &p.sampler, binding.clone(), depth, normal)),
-    );
-    let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
-        label: Some("ink_outline"),
-        color_attachments: &[Some(RenderPassColorAttachment { view: post.destination, depth_slice: None, resolve_target: None, ops: Operations::default() })],
-        depth_stencil_attachment: None,
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    });
-    pass.set_pipeline(rp);
-    pass.set_bind_group(0, &group, &[index.index()]);
-    pass.draw(0..3, 0..1);
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/outline"));
+    (|| {
+        let Some(p) = pipeline else { return };
+        let (target, prepass, index, _) = view.into_inner();
+        let id = if target.main_texture_format() == super::bevy_api::HDR_FORMAT { p.hdr } else { p.ldr };
+        let (Some(rp), Some(binding), Some(depth), Some(normal)) = (cache.get_render_pipeline(id), uniforms.uniforms().binding(), prepass.depth_only_view(), prepass.normal_view()) else {
+            return;
+        };
+        let post = target.post_process_write();
+        let group = ctx.render_device().create_bind_group(
+            "ink_outline_group",
+            &cache.get_bind_group_layout(&p.layout),
+            &BindGroupEntries::sequential((post.source, &p.sampler, binding.clone(), depth, normal)),
+        );
+        let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
+            label: Some("ink_outline"),
+            color_attachments: &[Some(RenderPassColorAttachment { view: post.destination, depth_slice: None, resolve_target: None, ops: Operations::default() })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(rp);
+        pass.set_bind_group(0, &group, &[index.index()]);
+        pass.draw(0..3, 0..1);
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
+    }
 }

@@ -15,6 +15,7 @@
 //! On with RAEA_GI=1, on every 3D camera, which gets its depth and normal prepasses, with MSAA off. The screen passes'
 //! GPU milliseconds go into RAEA_GI_STATS beside the cache's (raea-sys-rt gi.rs SCREEN_MS), a frame timed at a time.
 
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::{
     core_pipeline::{
         prepass::{DepthPrepass, NormalPrepass, ViewPrepassTextures},
@@ -234,55 +235,63 @@ fn draw(
     mut told: Local<bool>,
     mut ctx: RenderContext,
 ) {
-    let (Some(p), Some(world), Some(view_binding)) = (pipeline, world, uniforms.uniforms.binding()) else {
-        raea_sys_rt::debug_once("gi draw skipped: no pipeline, world cache or view uniforms");
-        return;
-    };
-    let (prepass, offset, f) = view.into_inner();
-    // a pipeline that failed to build says so once: otherwise the frame quietly draws Bevy's own light (11-18: a WGSL
-    // reserved word in probes.wesl measured as raster)
-    if !*told && [p.probes, p.filter, p.screen].iter().any(|id| matches!(cache.get_compute_pipeline_state(*id), CachedPipelineState::Err(_))) {
-        *told = true;
-        eprintln!("raea gi: effect dropped (gi-pipeline): a raea GI shader failed to build (its error is in the log above); the main pass draws Bevy's own light");
-    }
-    let (Some(probes), Some(filter), Some(screen)) = (cache.get_compute_pipeline(p.probes), cache.get_compute_pipeline(p.filter), cache.get_compute_pipeline(p.screen)) else {
-        raea_sys_rt::debug_once(&format!("gi draw skipped: pipelines {:?} {:?} {:?}", cache.get_compute_pipeline_state(p.probes), cache.get_compute_pipeline_state(p.filter), cache.get_compute_pipeline_state(p.screen)));
-        return;
-    };
-    let (Some(depth), Some(normal)) = (prepass.depth_only_view(), prepass.normal_view()) else {
-        if !*told {
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/gi"));
+    (|| {
+        let (Some(p), Some(world), Some(view_binding)) = (pipeline, world, uniforms.uniforms.binding()) else {
+            raea_sys_rt::debug_once("gi draw skipped: no pipeline, world cache or view uniforms");
+            return;
+        };
+        let (prepass, offset, f) = view.into_inner();
+        // a pipeline that failed to build says so once: otherwise the frame quietly draws Bevy's own light (11-18: a WGSL
+        // reserved word in probes.wesl measured as raster)
+        if !*told && [p.probes, p.filter, p.screen].iter().any(|id| matches!(cache.get_compute_pipeline_state(*id), CachedPipelineState::Err(_))) {
             *told = true;
-            eprintln!("raea gi: effect dropped (gi-no-prepass): the view has no depth or normal prepass this frame, so the main pass draws Bevy's own light");
+            eprintln!("raea gi: effect dropped (gi-pipeline): a raea GI shader failed to build (its error is in the log above); the main pass draws Bevy's own light");
         }
-        return;
-    };
-    let group = ctx.render_device().create_bind_group(
-        "raea_gi_screen",
-        &cache.get_bind_group_layout(&p.layout),
-        &BindGroupEntries::sequential((view_binding, depth, normal, &f.screen.default_view, f.now.as_entire_binding(), f.then.as_entire_binding(), f.params.as_entire_binding(), f.soft.as_entire_binding())),
-    );
-    let size = f.screen.texture.size();
-    // timed when the last timed frame's times are read
-    let timed = clock.filter(|c| c.step.load(Ordering::Acquire) == IDLE);
-    let writes = timed.as_ref().map(|c| wgpu::ComputePassTimestampWrites { query_set: &c.set, beginning_of_pass_write_index: Some(0), end_of_pass_write_index: Some(1) });
-    let enc = ctx.command_encoder();
-    let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea_gi_screen"), timestamp_writes: writes });
-    pass.set_bind_group(0, &world.rays, &[]);
-    pass.set_bind_group(1, &world.group, &[]);
-    pass.set_bind_group(2, &group, &[offset.offset]);
-    // four probes a workgroup, then a thread a probe, then a thread a pixel
-    pass.set_pipeline(probes);
-    pass.dispatch_workgroups(f.probes.div_ceil(4), 1, 1);
-    pass.set_pipeline(filter);
-    pass.dispatch_workgroups(f.probes.div_ceil(64), 1, 1);
-    pass.set_pipeline(screen);
-    pass.dispatch_workgroups(size.width.div_ceil(8), size.height.div_ceil(8), 1);
-    raea_sys_rt::debug_once(&format!("gi draw ran: {} probes, screen {}x{}", f.probes, size.width, size.height));
-    drop(pass);
-    if let Some(c) = timed {
-        enc.resolve_query_set(&c.set, 0..2, &c.resolve, 0);
-        enc.copy_buffer_to_buffer(&c.resolve, 0, &c.read, 0, 16);
-        c.step.store(COPIED, Ordering::Release);
+        let (Some(probes), Some(filter), Some(screen)) = (cache.get_compute_pipeline(p.probes), cache.get_compute_pipeline(p.filter), cache.get_compute_pipeline(p.screen)) else {
+            raea_sys_rt::debug_once(&format!("gi draw skipped: pipelines {:?} {:?} {:?}", cache.get_compute_pipeline_state(p.probes), cache.get_compute_pipeline_state(p.filter), cache.get_compute_pipeline_state(p.screen)));
+            return;
+        };
+        let (Some(depth), Some(normal)) = (prepass.depth_only_view(), prepass.normal_view()) else {
+            if !*told {
+                *told = true;
+                eprintln!("raea gi: effect dropped (gi-no-prepass): the view has no depth or normal prepass this frame, so the main pass draws Bevy's own light");
+            }
+            return;
+        };
+        let group = ctx.render_device().create_bind_group(
+            "raea_gi_screen",
+            &cache.get_bind_group_layout(&p.layout),
+            &BindGroupEntries::sequential((view_binding, depth, normal, &f.screen.default_view, f.now.as_entire_binding(), f.then.as_entire_binding(), f.params.as_entire_binding(), f.soft.as_entire_binding())),
+        );
+        let size = f.screen.texture.size();
+        // timed when the last timed frame's times are read
+        let timed = clock.filter(|c| c.step.load(Ordering::Acquire) == IDLE);
+        let writes = timed.as_ref().map(|c| wgpu::ComputePassTimestampWrites { query_set: &c.set, beginning_of_pass_write_index: Some(0), end_of_pass_write_index: Some(1) });
+        let enc = ctx.command_encoder();
+        let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea_gi_screen"), timestamp_writes: writes });
+        pass.set_bind_group(0, &world.rays, &[]);
+        pass.set_bind_group(1, &world.group, &[]);
+        pass.set_bind_group(2, &group, &[offset.offset]);
+        // four probes a workgroup, then a thread a probe, then a thread a pixel
+        pass.set_pipeline(probes);
+        pass.dispatch_workgroups(f.probes.div_ceil(4), 1, 1);
+        pass.set_pipeline(filter);
+        pass.dispatch_workgroups(f.probes.div_ceil(64), 1, 1);
+        pass.set_pipeline(screen);
+        pass.dispatch_workgroups(size.width.div_ceil(8), size.height.div_ceil(8), 1);
+        raea_sys_rt::debug_once(&format!("gi draw ran: {} probes, screen {}x{}", f.probes, size.width, size.height));
+        drop(pass);
+        if let Some(c) = timed {
+            enc.resolve_query_set(&c.set, 0..2, &c.resolve, 0);
+            enc.copy_buffer_to_buffer(&c.resolve, 0, &c.read, 0, 16);
+            c.step.store(COPIED, Ordering::Release);
+        }
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
     }
 }
 

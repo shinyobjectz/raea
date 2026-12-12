@@ -7,7 +7,7 @@ use serde_json::{Value as J, json};
 use crate::comfy;
 use crate::flow::{Flow, Step};
 use crate::run::{Local, Run};
-use raea_core_args::flag_str;
+use raea_core_args::{flag_str, flags};
 use raea_zoo::made::Made;
 
 pub const USAGE: &str = "raea gen models [--kind image|video|audio] [--query WORDS] | balance | types [-o FILE] | flow FLOW.ts [-o FLOW.json]
@@ -119,7 +119,7 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
         "image" | "video" | "music" | "sfx" | "speech" | "mesh" | "text" => {
             let prompt = args.get(1).filter(|p| !p.starts_with("--")).ok_or(USAGE)?;
             only(args, 2, &[RUN_FLAGS, MAKE_FLAGS])?;
-            let images: Vec<&str> = args.windows(2).filter(|w| w[0] == "--image").map(|w| w[1].as_str()).collect();
+            let images = flags(args, "--image");
             let mut flow = Flow::default();
             for (k, f) in images.iter().enumerate() {
                 let abs = dunce::canonicalize(f).map_err(|e| format!("{f}: {e}"))?;

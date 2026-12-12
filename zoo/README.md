@@ -31,8 +31,9 @@ hold it to `out.schema.json` and the caller's own check, re-ask once with what's
 text: never a default. A caller that asks another model or other request fields than the row's (a bench's override)
 gets the version with `~` and a hash of what it sent instead, so a recorded answer never names a request it wasn't. `fns/<id>/request.snap.json` is the request each example renders to; the TypeScript and Rust
 tests render the same (`cd zoo && bun test`, `cargo test -p raea-zoo`, both in tools/gate.sh or CI). A function may keep
-its known failures beside it (`failures.jsonl`: row ids, their split and what was wrong); its held-out (`test`) rows are
-for measuring, never for tuning a prompt or choosing its examples.
+its known failures beside it (`failures.jsonl`: row ids, their split and what was wrong), from train and val rows only:
+held-out (`test`) rows are for measuring, never for tuning a prompt or choosing its examples, so their failures are never
+committed where an optimizer could read them (zoo/fns/fns.test.ts fails a test row in any failures.jsonl).
 
 ```ts
 import { storyExtract } from "../../../zoo/fns.ts";

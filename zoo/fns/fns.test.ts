@@ -43,3 +43,15 @@ test("a call on another model or other request fields than the row's reports a v
   expect(other).toMatch(new RegExp(`^${fn.version}~[0-9a-f]{8}$`));
   expect(versionOf(fn, { params: { temperature: 0 } })).not.toBe(other);
 });
+
+describe("failure sets", () => {
+  // a held-out row's failure kept where an optimizer reads it would tune the prompt on its test set
+  test("no function keeps a test row's failure", () => {
+    for (const f of fns) {
+      let text = "";
+      try { text = readFileSync(join(import.meta.dir, f.id, "failures.jsonl"), "utf8"); } catch { continue; }
+      const test = text.split("\n").filter(Boolean).filter((l) => JSON.parse(l).split === "test");
+      expect(test.length, `${f.id}/failures.jsonl holds ${test.length} test rows`).toBe(0);
+    }
+  });
+});

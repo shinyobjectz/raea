@@ -146,7 +146,6 @@ members = [
     "integrations/playable/crates/playable",
     "tools/sdk-props",
     "tools/skillcheck",
-    "integrations/character/tools/hands-audit",
 ]
 exclude = [
     "engine/runtime/sandbox/rtools",

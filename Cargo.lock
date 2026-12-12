@@ -14421,14 +14421,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-hands-audit"
-version = "0.1.0"
-dependencies = [
- "glam 0.33.12",
- "raea-sys-body",
-]
-
-[[package]]
 name = "raea-io-assets"
 version = "0.1.0"
 dependencies = [

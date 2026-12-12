@@ -70,13 +70,6 @@ export interface ContrastAdaptiveSharpening {
 /** bevy_anti_alias::contrast_adaptive_sharpening::DenoiseCas */
 export type DenoiseCas = boolean;
 
-/** bevy_anti_alias::fxaa::Fxaa */
-export interface Fxaa {
-  enabled: boolean;
-  edge_threshold: Sensitivity;
-  edge_threshold_min: Sensitivity;
-}
-
 /** bevy_anti_alias::fxaa::Sensitivity */
 export type Sensitivity =
   | "Low"
@@ -84,6 +77,13 @@ export type Sensitivity =
   | "High"
   | "Ultra"
   | "Extreme";
+
+/** bevy_anti_alias::fxaa::Fxaa */
+export interface Fxaa {
+  enabled: boolean;
+  edge_threshold: Sensitivity;
+  edge_threshold_min: Sensitivity;
+}
 
 /** bevy_anti_alias::smaa::SmaaPreset */
 export type SmaaPreset =
@@ -148,9 +148,6 @@ export interface SpatialListener {
 export interface GlobalVolume {
   volume: Volume;
 }
-
-/** bevy_camera::camera::ManualTextureViewHandle */
-export type ManualTextureViewHandle = number;
 
 /** bevy_camera::camera::Viewport */
 export interface Viewport {
@@ -332,6 +329,9 @@ export interface Camera {
 
 /** bevy_camera::camera::MainPassResolutionOverride */
 export type MainPassResolutionOverride = [number, number];
+
+/** bevy_camera::camera::ManualTextureViewHandle */
+export type ManualTextureViewHandle = number;
 
 /** bevy_window::window::WindowRef */
 export type WindowRef =

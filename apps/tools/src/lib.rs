@@ -19,5 +19,3 @@ pub mod agent_hooks;
 pub mod agent_grokbot;
 /// where each agent reads a person's skills
 pub mod agent_skills;
-/// `raea setup blender` and `raea blender run`
-pub mod blender;

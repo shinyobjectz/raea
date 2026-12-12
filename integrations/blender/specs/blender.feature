@@ -218,7 +218,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
         made (6 objects), the last 4.000 m out, volume 1.000, in Blender 5.2.4 LTS"
       And on that Windows, with uv on PATH, setup exited 1: the MCP add-on's installer (uvx mcp-for-blender
         install-addon) prints an arrow that Python can't encode for the cp1252 console, and threw. Setup now runs it
-        with PYTHONIOENCODING=utf-8 and PYTHONUTF8=1 (apps/tools blender.rs); so run there, it installed the add-on
+        with PYTHONIOENCODING=utf-8 and PYTHONUTF8=1 (apps/engines blender.rs); so run there, it installed the add-on
         and exited 0
 
   Rule: Blender in a raea project: a shot drawn by Blender, a scene sent to Blender and its changes read back

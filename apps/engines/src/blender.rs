@@ -17,7 +17,7 @@ const LTS: &str = "5.2";
 
 /// Where raea keeps a tool it downloads, ~/.raea/tools/NAME: Blender here, Godot in apps/engines.
 pub fn own_dir(name: &str) -> R<PathBuf> {
-    Ok(crate::agent_mcp::user_home()?.join(".raea/tools").join(name))
+    Ok(raea_io_home::user_home().ok_or("no home folder (HOME)")?.join(".raea/tools").join(name))
 }
 
 /// The Blender binary inside raea's own download, per platform.
@@ -41,7 +41,7 @@ pub fn find() -> Option<(PathBuf, &'static str)> {
         return Some((p, "raea's download"));
     }
     let mut apps = vec![PathBuf::from("/Applications/Blender.app/Contents/MacOS/Blender")];
-    if let Ok(h) = crate::agent_mcp::user_home() {
+    if let Some(h) = raea_io_home::user_home() {
         apps.push(h.join("Applications/Blender.app/Contents/MacOS/Blender"));
     }
     if let Some(p) = apps.into_iter().find(|p| cfg!(target_os = "macos") && p.is_file()) {

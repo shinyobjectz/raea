@@ -1,7 +1,7 @@
 // raea's own ray scene traced (renderer R4; bvh.rs builds it), in two levels as the hardware's is. `top`: a header
 // (where the instances start, how many), the upper tree's internal nodes over the instances' world boxes, then each
 // instance (5 vec4s: its world-to-mesh transform by rows, then where its mesh starts in `meshes`, its triangles, its
-// record and its mask). `meshes`: each mesh's own LBVH in its own space (bvh.wesl's pack). Bound at group 0, bindings
+// record and its mask). `meshes`: each mesh's own tree in its own space, four-wide (bvh.wesl's pack, R8). Bound at group 0, bindings
 // 1 and 10: gi.wesl's, where the TLAS is when the hardware traces (SOFT_RT), and check.wesl's.
 @group(0) @binding(1) var<storage, read> top: array<vec4<f32>>;
 @group(0) @binding(10) var<storage, read> meshes: array<vec4<f32>>;
@@ -78,7 +78,7 @@ fn soft_trace(o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f32, mask: u32, first
 // first found when `first`: its distance and its normal, in the mesh's space.
 fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f32, first: bool) -> Traced {
     var best = Traced(-1.0, 0u, vec3(0.0));
-    let tris = start + 4u * (n - 1u);
+    let tris = start + 7u * (n - 1u);
     var far = tmax;
     var stack: array<u32, DEPTH>;
     var depth = 0u;
@@ -108,16 +108,34 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
                 }
             }
         } else {
-            let at = start + 4u * node;
-            let next = visit(meshes[at], meshes[at + 1u], meshes[at + 2u], meshes[at + 3u], o, inv, tmin, far);
-            if (next.y != LEAF - 1u) {
-                if (depth < DEPTH) {
-                    stack[depth] = next.y;
+            // four boxes at once: the children the ray enters, the farther pushed first so the nearest is taken next
+            let at = start + 7u * node;
+            let kids = bitcast<vec4<u32>>(meshes[at + 6u]);
+            let ax = (meshes[at] - o.x) * inv.x;
+            let ay = (meshes[at + 1u] - o.y) * inv.y;
+            let az = (meshes[at + 2u] - o.z) * inv.z;
+            let bx = (meshes[at + 3u] - o.x) * inv.x;
+            let by = (meshes[at + 4u] - o.y) * inv.y;
+            let bz = (meshes[at + 5u] - o.z) * inv.z;
+            let t0 = max(max(min(ax, bx), min(ay, by)), max(min(az, bz), vec4(tmin)));
+            let t1 = min(min(max(ax, bx), max(ay, by)), min(max(az, bz), vec4(far)));
+            let hit = (t0 <= t1) & (kids != vec4(WIDE_NONE));
+            var t = select(vec4(1e30), t0, hit);
+            var k = kids;
+            // a sorting network over the four, nearest first
+            sort2(&t, &k, 0, 1);
+            sort2(&t, &k, 2, 3);
+            sort2(&t, &k, 0, 2);
+            sort2(&t, &k, 1, 3);
+            sort2(&t, &k, 1, 2);
+            for (var j = 3; j > 0; j--) {
+                if (t[j] < 1e30 && depth < DEPTH) {
+                    stack[depth] = k[j];
                     depth += 1u;
                 }
             }
-            if (next.x != LEAF - 1u) {
-                node = next.x;
+            if (t[0] < 1e30) {
+                node = k[0];
                 continue;
             }
         }
@@ -128,6 +146,20 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
         node = stack[depth];
     }
     return best;
+}
+
+const WIDE_NONE = 0x7fffffffu;
+
+// t's and k's entries i and j in order of t
+fn sort2(t: ptr<function, vec4<f32>>, k: ptr<function, vec4<u32>>, i: i32, j: i32) {
+    if ((*t)[j] < (*t)[i]) {
+        let tt = (*t)[i];
+        (*t)[i] = (*t)[j];
+        (*t)[j] = tt;
+        let kk = (*k)[i];
+        (*k)[i] = (*k)[j];
+        (*k)[j] = kk;
+    }
 }
 
 // An internal node's children the ray enters (its four rows: the left box with both children, the right box): the

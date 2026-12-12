@@ -4,7 +4,8 @@
 // passes of a stable radix sort (count, scan, scatter) order them, karras makes the n-1 internal nodes, fit gives
 // each its box (one dispatch a level: a node is fitted once both children were in an earlier dispatch, as Metal
 // promises nothing between workgroups within one), and pack writes the mesh where trace.wesl's mesh_trace reads it:
-// its nodes with both children's boxes, then its triangles in sorted order, from `first` in `out`. The upper level,
+// a four-wide node for each binary node (its grandchildren: the binary tree two levels at a time, R8; a node at an
+// odd depth is written and never reached), then its triangles in sorted order, from `first` in `out`. The upper level,
 // the instances, is bvh.rs's own (`top`).
 
 struct Build {
@@ -332,22 +333,46 @@ fn fit(@builtin(global_invocation_id) id: vec3<u32>) {
     links[2u * n1 + u] = b.level;
 }
 
-// the mesh from `first` in `out`: each internal node's children with their boxes (4 vec4s), then each triangle in
-// sorted order as mesh_trace tests it: v0, v1 - v0, v2 - v0
+// the mesh from `first` in `out`: each internal node as a four-wide one over its grandchildren (a child that is a
+// triangle stands for itself), seven vec4s: the four boxes' lo x, lo y, lo z, hi x, hi y, hi z, then their links
+// (NONE where fewer than four), so trace.wesl tests four boxes in one vec4's arithmetic; then each triangle in sorted
+// order as mesh_trace tests it: v0, v1 - v0, v2 - v0
+const NONE = 0x7fffffffu;
 @compute @workgroup_size(64)
 fn pack(@builtin(global_invocation_id) id: vec3<u32>) {
     let u = id.x + id.y * 65535u * 64u;
-    let base = b.first + 4u * (b.n - 1u);
+    let base = b.first + 7u * (b.n - 1u);
     if (u < b.n - 1u) {
-        let l = links[2u * u];
-        let r = links[2u * u + 1u];
-        let a = child_box(l);
-        let c = child_box(r);
-        let at = b.first + 4u * u;
-        out[at] = vec4(a[0], bitcast<f32>(l));
-        out[at + 1u] = vec4(a[1], bitcast<f32>(r));
-        out[at + 2u] = vec4(c[0], 0.0);
-        out[at + 3u] = vec4(c[1], 0.0);
+        var kids = vec4(NONE);
+        var lo = array(vec4(0.0), vec4(0.0), vec4(0.0));
+        var hi = array(vec4(0.0), vec4(0.0), vec4(0.0));
+        var k = 0u;
+        for (var side = 0u; side < 2u; side++) {
+            let c = links[2u * u + side];
+            var two = vec2(c, NONE);
+            if ((c & LEAF) == 0u) {
+                two = vec2(links[2u * c], links[2u * c + 1u]);
+            }
+            for (var j = 0u; j < 2u; j++) {
+                if (two[j] != NONE) {
+                    var x = child_box(two[j]);
+                    kids[k] = two[j];
+                    for (var axis = 0u; axis < 3u; axis++) {
+                        lo[axis][k] = x[0][axis];
+                        hi[axis][k] = x[1][axis];
+                    }
+                    k += 1u;
+                }
+            }
+        }
+        let at = b.first + 7u * u;
+        out[at] = lo[0];
+        out[at + 1u] = lo[1];
+        out[at + 2u] = lo[2];
+        out[at + 3u] = hi[0];
+        out[at + 4u] = hi[1];
+        out[at + 5u] = hi[2];
+        out[at + 6u] = bitcast<vec4<f32>>(kids);
     }
     if (u < b.n) {
         let t = vals[u];

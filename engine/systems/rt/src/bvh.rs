@@ -157,6 +157,12 @@ fn source<'a>(id: AssetId<Mesh>, meshes: &'a RenderAssets<RenderMesh>, alloc: &'
     (stride % 4 == 0 && tris > 0).then(|| Source { vertices: v.buffer, first_vertex: v.range.start, stride: (stride / 4) as u32, indices: ix.map(|(ix, f)| (ix.buffer, ix.range.start, if f == IndexFormat::Uint16 { 1 } else { 2 })), tris })
 }
 
+/// The vec4s a mesh of n triangles takes in the meshes buffer (bvh.wesl's pack): a wide node for each of its n - 1
+/// binary nodes (7 vec4s: its up to four grandchildren's boxes by axis, then their links), then 3 a triangle (R8)
+fn bvh_words(n: u32) -> u32 {
+    7 * (n - 1) + 3 * n
+}
+
 /// Every mesh's tree into one buffer, each built on the GPU in turn through the same scratch buffers.
 fn build_meshes(sources: &[(AssetId<Mesh>, Source)], bounds: &HashMap<AssetId<Mesh>, (Vec3, Vec3)>, passes: &[&ComputePipeline], layout: &BindGroupLayout, held: &mut Held, device: &RenderDevice, queue: &RenderQueue) -> Buffer {
     let buffer = |label: &str, size: u64, usage: BufferUsages| device.create_buffer(&BufferDescriptor { label: Some(label), size: size.max(16), usage, mapped_at_creation: false });
@@ -167,7 +173,7 @@ fn build_meshes(sources: &[(AssetId<Mesh>, Source)], bounds: &HashMap<AssetId<Me
     for (id, m) in sources {
         let (lo, hi) = bounds.get(id).copied().unwrap_or((Vec3::ZERO, Vec3::ZERO));
         placed.insert(*id, Placed { start: at, tris: m.tris, lo, hi });
-        at += 4 * (m.tris - 1) + 3 * m.tris;
+        at += bvh_words(m.tris);
     }
     let out = buffer("raea rt meshes", 16 * at as u64, s);
     let tris = buffer("raea rt bvh triangles", 48 * most, s);

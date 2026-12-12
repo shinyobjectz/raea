@@ -1,10 +1,14 @@
 // docs/check.feature: one check, run once after the render, one line a rule a file, our own text from the manifest.
 import { expect, test } from "bun:test"
+import { spawnSync } from "node:child_process"
 import { mkdtempSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { finding, type Level } from "raea/check"
-import { renderAlone, renderFindings } from "../src/packs/render.ts"
+import { finding, type Level, runOnce } from "raea/check"
+import type { FileFacts } from "../src/facts.ts"
+import { RAEA } from "../src/media.ts"
+import { floorAlone, floorPack } from "../src/packs/floor.ts"
+import renderPack, { renderAlone, renderFindings } from "../src/packs/render.ts"
 import { checksOf, collapse, keptCheck } from "../src/run.ts"
 
 const at = (s: number, says = "a caption under the app's buttons") => finding("floor", "error", says, "", { file: "a.mp4", seconds: [s, s + 1] })
@@ -46,20 +50,45 @@ test("CK2: the render's own findings, one line a kind; safe-area is measured on 
     { check: "clipping", level: "info", says: "fine" },
   ] })
   expect(said).toHaveLength(1)
-  expect(said[0].what).toBe("font-missing: Inter isn't installed (and 1 more like it)")
+  expect([said[0].source, said[0].what]).toEqual(["font-missing", "Inter isn't installed (and 1 more like it)"])
   // a render on this raea writes the one shape, read the same
   const now = renderFindings({ findings: [finding("font-missing", "error", "Inter isn't installed", "raea render")] })
-  expect(now.map((x) => [x.source, x.what])).toEqual([["font-missing", "font-missing: Inter isn't installed"]])
+  expect(now.map((x) => [x.source, x.what])).toEqual([["font-missing", "Inter isn't installed"]])
 })
 
 test("CK2b: with no floor pack to measure the app's buttons, the render's own safe-area line is kept (12-06)", () => {
   const m = { findings: [{ check: "safe-area", level: "warn", says: "SUNMELT sits in the app's UI zone at the right" }] }
-  expect(renderFindings(m, false).map((x) => x.what)).toEqual(["safe-area: SUNMELT sits in the app's UI zone at the right"])
+  expect(renderFindings(m, false).map((x) => [x.source, x.what])).toEqual([["safe-area", "SUNMELT sits in the app's UI zone at the right"]])
   // a title card's goal (rules) holds no floor pack, so its render pack keeps the line; a cut's holds both, and drops it
   const ids = (c: any) => checksOf(c, "render").filter((k) => k.id === "render" || k.id === "floor").map((k) => k.id)
   expect(ids({ kind: "rules", rules: [] })).toEqual(["render"])
   expect(checksOf({ kind: "rules", rules: [] } as any, "render").find((k) => k.id === "render")).toBe(renderAlone as any)
   expect(checksOf({ kind: "cut" } as any, "render").find((k) => k.id === "render")).not.toBe(renderAlone as any)
+})
+
+test("CK2c: a rendered cut's one clipped title is one finding, the render's, not a floor one and a render one", async () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-one-title-"))
+  const abs = path.join(d, "a.mp4")
+  writeFileSync(abs, "x")
+  const title = "“Hook” runs off the frame (box 900,800 400x80 in 1080x1920); fit it or break the line"
+  // the render's end checks held its text to check-text's rules as it drew (its manifest's findings)...
+  const manifest = { fps: 30, frames: [], findings: [finding("clipped", "error", title, "raea render", { frames: [0, 1] })] }
+  writeFileSync(path.join(d, "a.render.json"), JSON.stringify(manifest))
+  // ...and the floor measured the same title on the video, beside a loudness it alone measures (its report kept beside it)
+  const floor = [finding("clipped", "error", title, "raea check", { frames: [0, 1] }), finding("loudness", "warn", "-19 LUFS, under -14", "raea check")]
+  const version = String(spawnSync(RAEA, ["--version"], { encoding: "utf8" }).stdout ?? "").trim()
+  writeFileSync(path.join(d, "a.floor.json"), JSON.stringify({ raea: version, findings: floor }))
+  const later = new Date(Date.now() + 60_000)
+  utimesSync(path.join(d, "a.floor.json"), later, later)
+  const f = { path: "a.mp4", abs, root: d, kind: "video", made: true, manifest } as unknown as FileFacts
+  const both = await runOnce([{ check: floorPack, on: f, fps: 30 }, { check: renderPack, on: f, fps: 30 }])
+  expect(both.findings.map((x) => x.source).sort()).toEqual(["floor.loudness", "render.clipped"])
+  // a goal with the floor alone keeps its clipped line: nothing else holds it there
+  const alone = await runOnce([{ check: floorAlone, on: f, fps: 30 }])
+  expect(alone.findings.map((x) => x.source).sort()).toEqual(["floor.clipped", "floor.loudness"])
+  const ids = (c: any) => checksOf(c, "render").filter((k) => k.id === "floor")
+  expect(ids({ kind: "cut", packs: { render: false } })).toEqual([floorAlone])
+  expect(ids({ kind: "cut" })).toEqual([floorPack])
 })
 
 test("CK3: one line a rule a file across levels: the worst leads, the rest counted under it (12-05, run 5)", () => {

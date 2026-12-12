@@ -59,37 +59,6 @@ fn flat_dark_is_clean_and_stepped_dark_is_blotchy() {
     assert_eq!(x264_crf(b"Lavf61 VideoToolbox"), None);
 }
 
-#[test]
-fn taste_checks_hold_text_to_the_persons_line() {
-    let taste: raea_core_facts::brief::Taste = serde_json::from_value(json!({"title": "Shane's taste", "sections": [{"heading": "Always", "rules": [
-        {"text": "Captions sit clear of the bottom.", "check": {"form": "text-above", "value": 62.0}},
-        {"text": "No glow"},
-        {"text": "Text holds two seconds", "check": {"form": "text-hold", "value": 2.0}},
-    ]}]})).unwrap();
-    let rules = taste_rules(&[taste]);
-    assert_eq!(rules, vec![
-        Taste { form: "text-above", value: 62.0, line: "Captions sit clear of the bottom.".into() },
-        Taste { form: "text-hold", value: 2.0, line: "Text holds two seconds".into() },
-    ]);
-    let low = Run { text: "Render anything.".into(), from: 1.0, to: 4.0, box_: [800.0, 800.0, 300.0, 60.0], boxes: vec![[800.0, 800.0, 300.0, 60.0]], colors: vec![], inks: vec![], color: String::new(), size: 48.0 };
-    let high = Run { text: "raea".into(), from: 5.0, to: 6.0, box_: [800.0, 300.0, 300.0, 60.0], boxes: vec![[800.0, 300.0, 300.0, 60.0]], colors: vec![], inks: vec![], color: String::new(), size: 48.0 };
-    let (mut issues, mut passed) = (vec![], vec![]);
-    taste_text(&rules, &[low, high], 1920.0, 1080.0, &mut issues, &mut passed);
-    let says: Vec<_> = issues.iter().map(|i| (i.rule, i.p, i.at)).collect();
-    // the low caption breaks the placement line (860 of 1080 is 80%); the short one breaks the hold
-    assert_eq!(says, vec![("text-above", 1, Some(1.0)), ("text-hold", 1, Some(5.0))], "a taste line is the named check of its form (DR4)");
-}
-
-/// `RAEA_CHECK_ARGS="film.mp4 --manifest film.render.json --taste DIR" cargo test -p raea-runtime-react --lib
-/// check::tests::on_a_real_export -- --ignored --nocapture`: the CLI on real files, without building raea
-#[test]
-#[ignore]
-fn on_a_real_export() {
-    let args: Vec<String> = std::env::var("RAEA_CHECK_ARGS").expect("RAEA_CHECK_ARGS").split_whitespace().map(String::from).collect();
-    let code = cli_with(&args, Vec::new());
-    println!("exit {code}");
-}
-
 /// a 440 Hz tone at `db` dBFS for each (from, to) in seconds, at the lint's rate
 fn tone(len: f64, parts: &[(f64, f64, f64)]) -> Vec<f32> {
     (0..(len * SR as f64) as usize)

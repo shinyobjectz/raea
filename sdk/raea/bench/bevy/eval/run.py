@@ -2,7 +2,7 @@
 """Does the Bevy skills library teach? GLM 5.3 Flash (OpenRouter) writes one composition per 3D or game brief, with a
 `craft` tool to read the guides: the motion guides and the bevy router (both in the system prompt) and the bevy topics
 behind the tool, each read through `raea guide NAME`, the one rule that finds a guide wherever the skill keeps it (the
-guides moved once and this read paths that were gone; docs/system/broken.tsv B043).
+guides moved once and this read paths that were gone; docs/system/broken.tsv B044).
 Each first answer is rendered at its first, middle and last frame with raea. A first-try success renders all
 three frames, its middle frame isn't blank, and its source uses what the brief asks for (a regex per brief).
 Tokens and cost come from OpenRouter's usage. Writes OUT/results.json and prints the table.

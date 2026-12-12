@@ -1,43 +1,28 @@
-// The floor pack: raea's own measure of a made video against the floor, from its Rust (apps/check, `raea floor VIDEO`,
-// with its render manifest): clipped text, contrast, safe areas, freezes, flashing, cues, loudness, blotching, a
-// placeholder brand kit
+// The floor pack: raea's own measure of a made video against the floor, from its Rust (apps/check, `raea check-source
+// floor VIDEO`, with its render manifest): clipped text, contrast, safe areas, freezes, flashing, cues, loudness,
+// blotching, a placeholder brand kit
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { check, type Finding, finding, found, readFinding } from "raea/check"
+import { check, type Check, type Finding, finding, found, readFinding } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { decode, freshBeside, RAEA, SCENE_EXT, stem } from "../media.ts"
+import { checkSource } from "../source.ts"
 import { bookkeeping } from "./naming.ts"
+import { TEXT_OWNER } from "./render.ts"
 
 /** a floor report's findings, read: raea's, or a farm's on an older raea that writes the flat shape (readFinding reads
  *  both until the farm's raea writes this one) */
 const readAll = (xs: unknown): Finding[] => (Array.isArray(xs) ? xs : []).map((x) => readFinding(x)).filter((x): x is Finding => !!x)
-/** what raea floor said when it refused to measure, as a note */
-const refused = (file: string, said: string) => [finding("floor", "note", `raea floor couldn't measure ${path.basename(file)}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}`, "raea floor")]
+/** what the floor said when it refused to measure, as a note */
+const refused = (file: string, said: string) => [finding("floor", "note", `the floor couldn't measure ${path.basename(file)}: ${said.replace(/^REFUSED\s+/, "").slice(0, 300)}`, "raea check")]
 
-/** set in the raea a measure runs: a measure inside it never falls back to `raea check`, which would measure again */
-const MEASURING = "RAEA_FLOOR_MEASURING"
-
-/** raea's measure of a file, its findings as it wrote them (-o) */
+/** raea's measure of a file (`raea check-source floor`), its findings; a refusal (a farm run's 24 frames: "flashing
+ *  can't be screened") is the floor's note, never measured again some other way */
 export function measure(args: string[], cwd: string, spawn: typeof spawnSync = spawnSync): Finding[] {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-"))
-  try {
-    const out = path.join(dir, "check.json")
-    const run = (verb: string) => spawn(RAEA, [verb, ...args, "-o", out], { cwd, encoding: "utf8", env: { ...process.env, RAEA_RECORD: "off", [MEASURING]: "1" }, maxBuffer: 1 << 24 })
-    // `raea floor` since 12-04; a raea from before it measures as `raea check VIDEO`. Only then: a floor that ran and
-    // refused (12-07: "flashing can't be screened" on a farm run's 24 frames) answered, and `raea check` is the goal
-    // check, whose floor pack measured again, and again: on raea 0.1.17 each farm run's check nested `raea check` in
-    // `raea check` until its container's time ran out (28-80 s of a 40-88 s run; on a box, until it was killed)
-    let r = run("floor")
-    const said = String(r.stderr || r.stdout || "").trim()
-    if (!existsSync(out) && /\bREFUSED\b/.test(said)) return refused(args[0], said)
-    if (!existsSync(out) && !process.env[MEASURING]) r = run("check")
-    if (!existsSync(out)) throw new Error(`raea floor ${args[0]} wrote no report: ${String(r.stderr || r.stdout).trim().slice(-200)}`)
-    return readAll(JSON.parse(readFileSync(out, "utf8")).findings)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  const a = checkSource("floor", args, cwd, spawn)
+  return "refused" in a ? refused(args[0], a.refused) : readAll(a.report.findings)
 }
 
 /** a video's floor report, kept beside it */
@@ -96,13 +81,13 @@ export function floorAhead(f: FileFacts): void {
   // turn (an early stop, a throw) leaves no measure running on
   const bg = id && url
     ? '(sh "$2/fetch.sh" "$@") > /dev/null 2>&1 < /dev/null &'
-    : 'B="$1"; D="$2"; shift 4; T=; command -v timeout > /dev/null && T="timeout 600"; ($T "$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
-  const r = spawnSync("sh", ["-c", bg, "sh", RAEA, dir, url ?? "", id, ...args], { cwd: f.root, env: { ...process.env, RAEA_RECORD: "off", [MEASURING]: "1" } })
+    : 'B="$1"; D="$2"; shift 4; T=; command -v timeout > /dev/null && T="timeout 600"; ($T "$B" check-source floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
+  const r = spawnSync("sh", ["-c", bg, "sh", RAEA, dir, url ?? "", id, ...args], { cwd: f.root })
   if (r.status === 0) ahead.set(key, dir)
 }
 
 /** sh fetch.sh RAEA DIR URL CALL VIDEO [--manifest M]: the farm's floor for CALL into DIR/check.json (or a refusal into
- *  DIR/log), as raea floor would write them, then DIR/done. The farm holds each ask up to a minute and answers 202 while
+ *  DIR/log), as the floor source would write them, then DIR/done. The farm holds each ask up to a minute and answers 202 while
  *  it measures; any other answer, or 9 asks, and the cut is measured here as before */
 export const FETCH_SH = `B="$1"; D="$2"; U="$3"; C="$4"; shift 4
 n=0; s=202
@@ -123,7 +108,7 @@ else:
 RAEA_PY
 then echo 0 > "$D/done"; exit 0; fi
 T=; command -v timeout > /dev/null && T="timeout 600"
-$T "$B" floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done"
+$T "$B" check-source floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done"
 `
 
 /** floorAhead's folders an earlier check left behind (it ended before the floor's turn): gone after 15 minutes */
@@ -178,8 +163,6 @@ function keptFloor(abs: string, manifest: string | undefined): Finding[] | null 
     return null
   }
 }
-
-const say = (x: Finding) => found({ level: x.severity, says: x.what, fix: x.fix ?? undefined, frames: x.where.frames ?? undefined })
 
 /** what the floor reports that isn't a fault in the delivery (12-04, round 26: 48 of client E's 85 floor lines were
  *  "3 words need 1.0 s to read" on captions, which follow speech at its own pace, and 4 a brand kit's provenance): a
@@ -261,15 +244,28 @@ export function dropped(stretches: [number, number][], manifest: { fps?: number;
   return out
 }
 
-export const floorPack = check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["render", "publish", "done"] }, async (f) => {
-  if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
-  const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
-  for (const x of faultsOf(floorAheadOr(f.abs, m, f.root))) say(x)
-  if (m) {
+/** The floor's findings on a made video as faults (faultsOf) and the drawing the renderer dropped, without check-text's
+ *  rules the render pack holds when it runs beside it (TEXT_OWNER) and the render's end checks ran (its manifest has
+ *  findings): one clipped title is one finding, the render's */
+function floorFindings(measured: Finding[], manifest: { findings?: unknown[] } | undefined, blackAt: [number, number][], renderRuns: boolean): Finding[] {
+  const theirs = renderRuns && Array.isArray(manifest?.findings)
+  return [...faultsOf(measured).filter((x) => !(theirs && TEXT_OWNER[x.source] === "render")), ...(manifest ? dropped(blackAt, manifest as Parameters<typeof dropped>[1]) : [])]
+}
+
+const floorOn = (renderRuns: boolean): Check =>
+  check<FileFacts>({ id: "floor", text: "no clipped text, low contrast, freeze, flash or loudness out of range", over: "file", at: ["render", "publish", "done"] }, async (f) => {
+    if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
+    const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
     let manifest
     try {
-      manifest = JSON.parse(readFileSync(m, "utf8"))
+      manifest = m && JSON.parse(readFileSync(m, "utf8"))
     } catch {}
-    for (const x of dropped(blacks(f.abs), manifest)) say(x)
-  }
-})
+    const measured = floorAheadOr(f.abs, m, f.root)
+    for (const x of floorFindings(measured, manifest, manifest ? blacks(f.abs) : [], renderRuns))
+      found({ level: x.severity, says: x.what, fix: x.fix ?? undefined, frames: x.where.frames ?? undefined, rule: x.source && x.source !== "floor" ? x.source : undefined })
+  })
+
+/** beside the render pack, which holds the text the render's end checks measured */
+export const floorPack = floorOn(true)
+/** with no render pack: every rule of the floor's kept */
+export const floorAlone = floorOn(false)

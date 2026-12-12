@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A composition rendered to frames and files: React stepped frame by frame, its pages, 3D and sound made into one raea-render program; and its commits baked by frame"
+description = "A composition rendered to frames and files: React stepped frame by frame, its pages, 3D and sound made into one raea-render program; and its commits baked by frame; and an edit rendered to a file (encode): Bevy's 3D or the direct GPU path, its sound mixed on the one mixer core, encoded, HTML compositions lowered to an edit and a Blitz page"
 
 [dependencies]
 raea-io-trace = { path = "../../io/trace" }
@@ -17,10 +17,8 @@ raea-runtime-sound = { path = "../sound", default-features = false }
 raea-runtime-bake = { path = "../bake" }
 raea-render = { path = "../render", default-features = false, features = ["native", "raytracing"] }
 # a GPU that stopped drawing fails the render (gpu::said)
-raea-sys-frame = { path = "../../systems/frame" }
+raea-sys-frame = { path = "../../systems/frame", features = ["native"] }
 # the draws a render takes of each frame (<Pathtracer samples>)
-# renders to files: RenderOpts, render, render_fed
-raea-runtime-encode = { path = "../encode" }
 raea-page = { path = "../blitz" }
 raea-sys-page = { path = "../../systems/page" }
 raea-sys-layers = { path = "../../systems/layers" }
@@ -41,6 +39,9 @@ raea-sys-light-meter = { path = "../../systems/light-meter" }
 # --clay: every standard surface grey (its clay switch)
 raea-runtime-scene3d = { path = "../scene3d" }
 raea-sys-mix = { path = "../../systems/mix" }
+# encode/: whether the direct path has a GPU (raea_sys_k::Gpu), and raea's home (its fonts, a page's files, the renders folder)
+raea-sys-k = { path = "../../systems/k" }
+raea-io-home = { path = "../../io/home" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app"] }
 image = { version = "0.25", default-features = false, features = ["png", "hdr"] }
 serde_json = "1"

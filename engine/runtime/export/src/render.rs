@@ -440,9 +440,9 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     if !pictures && sound.is_none() && !rows.iter().any(|t| t.kind == "audio") {
         no_sound_but_declared(js, &wanted, total)?;
     }
-    let opts = raea_runtime_encode::RenderOpts { frames: if png { Some(vec![0]) } else { None }, sound, ..a.encode_opts() };
+    let opts = crate::encode::RenderOpts { frames: if png { Some(vec![0]) } else { None }, sound, ..a.encode_opts() };
     let tr = std::time::Instant::now();
-    raea_runtime_encode::render(&p, &rows, &work, &target, &opts)?;
+    crate::encode::render(&p, &rows, &work, &target, &opts)?;
     if times {
         eprintln!("raea times: raea-render's render (pages composited over the clips, encoded) {:.0} ms", tr.elapsed().as_secs_f64() * 1e3);
     }

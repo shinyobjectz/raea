@@ -61,7 +61,7 @@ raea/transnetv2	desktop	ships	ONNX Runtime (engine/systems/vision song/transnet.
 raea/htdemucs	cloud	ships	ONNX Runtime (farm)	htdemucs_core.onnx	volume raea-models:/raea/htdemucs	MIT	2026-12-06	
 raea/htdemucs	desktop	ships	ONNX Runtime (engine/systems/vision song/stems.rs)	htdemucs_core.onnx	~/.local/share/raea-models/htdemucs	MIT	2026-12-06	how a fresh install gets it is unchecked
 raea/silero-vad	cloud	ships	ONNX Runtime (farm)	silero_vad.onnx	volume raea-models:/raea/silero-vad and /feed/silero-vad	MIT	2026-12-06	
-raea/silero-vad	desktop	ships	ONNX Runtime (engine/systems/vision song/vad.rs, apps/voice turns.rs)	silero_vad.onnx	~/.local/share/raea-models/silero-vad	MIT	2026-12-06	
+raea/silero-vad	desktop	ships	ONNX Runtime (engine/systems/vision song/vad.rs, engine/systems/speech voice/turns.rs)	silero_vad.onnx	~/.local/share/raea-models/silero-vad	MIT	2026-12-06	
 raea/yamnet	cloud	ships	ONNX Runtime (farm)	yamnet.onnx	volume raea-models:/raea/yamnet	Apache-2.0	unverified	
 raea/yamnet	mac	ships	Core ML (perception sound) and ONNX Runtime (engine/systems/index encode/yamnet.rs)	yamnet.onnx	~/.local/share/raea-models/yamnet; else fetched once from the public repo's models-1	Apache-2.0	unverified	
 raea/yamnet	windows+linux	ships	ONNX Runtime (engine/systems/index encode/yamnet.rs)	yamnet.onnx	fetched once from the public repo's models-1	Apache-2.0	unverified	
@@ -72,15 +72,15 @@ raea/clap	desktop	ships	ONNX Runtime (engine/systems/index encode/models.rs)	Xen
 raea/embeddinggemma-2	cloud	ships	ONNX Runtime	onnx-community/embeddinggemma-2-ONNX (quantized)	volume raea-models:/library (models.sh --all)	Gemma terms	2026-12-06	
 raea/embeddinggemma-2	desktop	ships	ONNX Runtime (engine/systems/index encode/models.rs, the app library)	onnx-community/embeddinggemma-2-ONNX (quantized)	~/.raea/models or the feed cache	Gemma terms	2026-12-06	
 raea/parakeet	cloud	none	ONNX Runtime	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	volume raea-models:/feed (models.sh --all)	CC BY 4.0	2026-12-06	Shane 12-03/12-06: in the cloud only Groq Whisper transcribes; the Parakeet app (raea-words) is gone (#372). models.sh --all still copies the file to raea-models:/feed: to stop
-raea/parakeet	desktop	ships	ONNX Runtime (apps/voice asr.rs)	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	~/.cache/raea-feed/models/parakeet-tdt-0.6b-v3	CC BY 4.0	2026-12-06	the desktop keeps Parakeet (Shane 12-06); the cloud is Groq Whisper only
+raea/parakeet	desktop	ships	ONNX Runtime (engine/systems/speech voice/asr.rs)	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	~/.cache/raea-feed/models/parakeet-tdt-0.6b-v3	CC BY 4.0	2026-12-06	the desktop keeps Parakeet (Shane 12-06); the cloud is Groq Whisper only
 raea/pocket-tts	cloud	ships	ONNX Runtime	KevinAHM/pocket-tts-onnx english_2026-04 (int8) + kyutai/pocket-tts-without-voice-cloning voice embeddings; mlx-community/pocket-tts tokenizer	volume raea-models:/feed (models.sh --all)	unread here	2026-12-06	
 raea/pocket-tts	desktop	ships	ONNX Runtime (engine/systems/speech pocket)	KevinAHM/pocket-tts-onnx english_2026-04 (int8) + kyutai/pocket-tts-without-voice-cloning voice embeddings; mlx-community/pocket-tts tokenizer	~/.cache/raea-feed/models/pocket-tts	unread here	2026-12-06	
 raea/smart-turn	cloud	ships	ONNX Runtime	smart-turn-v3	volume raea-models:/feed (models.sh --all)	unread here	unverified	
-raea/smart-turn	desktop	ships	ONNX Runtime (apps/voice)	smart-turn-v3	~/.cache/raea-feed/models/smart-turn-v3	unread here	unverified	
+raea/smart-turn	desktop	ships	ONNX Runtime (engine/systems/speech voice/)	smart-turn-v3	~/.cache/raea-feed/models/smart-turn-v3	unread here	unverified	
 raea/rtdetr-v2	cloud+desktop	ships	ONNX Runtime (engine/runtime/neural score.rs)	onnx-community/rtdetr_v2_r18vd-ONNX	fetched on first use	Apache-2.0	unverified	where the farm runs it is unchecked
-raea/kimodo	cloud+desktop	ships	PyTorch in a uv environment (integrations/character/crates/kimodo torch.rs: the CUDA build where there's an NVIDIA driver, else CPU)	nvidia/Kimodo-SOMA-RP-v1	~/.cache/raea-feed/models/kimodo (+ kimodo-torch)	unread here	unverified	
-raea/kimodo-text	mac	ships	MLX 8-bit (integrations/character/crates/kimodo)	mlx-community/Meta-Llama-3-8B-Instruct-8bit + McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised adapters (and its -mntp)	~/.cache/raea-feed/models/kimodo-text	Llama 3 licence	unverified	
-raea/kimodo-text	cloud+windows+linux	ships	PyTorch (integrations/character/crates/kimodo torch/run.py)	meta-llama/Meta-Llama-3-8B-Instruct	HF cache	Llama 3 licence	unverified	
+raea/kimodo	cloud+desktop	ships	PyTorch in a uv environment (integrations/character/crates/motion/src/kimodo/torch.rs: the CUDA build where there's an NVIDIA driver, else CPU)	nvidia/Kimodo-SOMA-RP-v1	~/.cache/raea-feed/models/kimodo (+ kimodo-torch)	unread here	unverified	
+raea/kimodo-text	mac	ships	MLX 8-bit (integrations/character/crates/motion/src/kimodo)	mlx-community/Meta-Llama-3-8B-Instruct-8bit + McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised adapters (and its -mntp)	~/.cache/raea-feed/models/kimodo-text	Llama 3 licence	unverified	
+raea/kimodo-text	cloud+windows+linux	ships	PyTorch (integrations/character/crates/motion/torch/run.py)	meta-llama/Meta-Llama-3-8B-Instruct	HF cache	Llama 3 licence	unverified	
 raea/mediapipe	mac	ships	Core ML (engine/systems/vision: face, hands, gestures, hair, pose, selfie multiclass)	MediaPipe face/hand/gesture/hair/pose/selfie-multiclass	~/.local/share/raea-models/mediapipe-*	Apache-2.0	unverified	
 raea/mediapipe	cloud+windows+linux	none	-	-	-	-	unverified	parity owed: Core ML only
 raea/edgetam	mac	ships	Core ML (engine/systems/vision object.rs)	EdgeTAM image encoder + mask decoder	~/.local/share/raea-models/edgetam	unread here	unverified	

@@ -86,7 +86,7 @@ Fix everything the batch shows, then render the batch again. Don't render one st
 
 ```sh
 raea render piece.tsx -o piece.mp4 --manifest render.json
-raea check piece.mp4 --manifest render.json -o piece.check.json
+raea check piece.mp4 --manifest render.json
 ```
 
 The render checks its own export at its end (`raea check`, kept in piece.check.json); run `raea check` on it to check

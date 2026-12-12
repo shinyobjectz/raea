@@ -41,7 +41,7 @@ fn first_error(e: &Entry) -> Option<String> {
 fn after_render(c: &Path, record: &[Entry], i: usize, changed: u64) -> String {
     let e = &record[i];
     if let Some(err) = first_error(e) {
-        return format!("fix {}: {err} (its render {} found it; `raea findings {}` lists them all)", name(c), e.id, name(c));
+        return format!("fix {}: {err} (its render {} found it; `raea check {}` lists them all)", name(c), e.id, name(c));
     }
     let video = record[..=i].iter().rposition(|k| k.by == "raea render" && k.of == e.of && k.out.as_deref().is_some_and(|o| o.ends_with(".mp4")));
     let Some((v, out)) = video.and_then(|v| Some((v, record[v].out.as_deref()?))) else {
@@ -50,9 +50,8 @@ fn after_render(c: &Path, record: &[Entry], i: usize, changed: u64) -> String {
     if record[v].at < changed {
         return format!("render the video again: {} changed after {} made {out}", name(c), record[v].id);
     }
-    let check = out.replace(".mp4", ".check.json");
     match record[v + 1..].iter().rev().find(|k| (k.by.as_str(), k.of.as_str()) == ("raea check", out)) {
-        None => format!("check {out}: `raea check {out} -o {check}` (add --manifest when the render wrote one)"),
+        None => format!("check {out}: `raea check {out}` (it reads the render's manifest beside it)"),
         Some(k) => match first_error(k) {
             Some(err) => format!("polish {out}: {err} (`raea guide polish`)"),
             None => format!("show {out}: post it to the project's feed (feed_post), or give the person its path, and read their notes"),

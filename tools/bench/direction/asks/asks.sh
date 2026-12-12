@@ -34,21 +34,21 @@ case_() {
   local out
   out=$("$raea" check "$file" --only "$id" --json 2>"out/$file.$id.err")
   local code=$?
-  if [ $code -eq 2 ] || ! jq -e .compositions >/dev/null 2>&1 <<<"$out"; then
+  if [ $code -eq 2 ] || ! jq -e .findings >/dev/null 2>&1 <<<"$out"; then
     echo "FAIL $file --only $id: raea check couldn't check it (exit $code): $(tail -3 "out/$file.$id.err") $(head -c 300 <<<"$out")"
     bad=$((bad + 1))
     return
   fi
   local n waits
-  n=$(jq '[.compositions[].findings[]] | length' <<<"$out")
-  waits=$(jq -r '[.compositions[].waits[] | "\(.rule) waits for \(.for)"] | join("; ")' <<<"$out")
+  n=$(jq '[.findings[]] | length' <<<"$out")
+  waits=$(jq -r '[.waits[] | "\(.check) waits for \(.says)"] | join("; ")' <<<"$out")
   local ok=1
   { [ "$want" = none ] && [ "$n" -ne 0 ]; } && ok=0
   { [ "$want" = some ] && [ "$n" -eq 0 ]; } && ok=0
   [ -n "$waits" ] && ok=0
   [ $ok -eq 1 ] || bad=$((bad + 1))
   printf '%s %s --only %s: %s finding(s)%s\n' "$([ $ok -eq 1 ] && echo "ok  " || echo FAIL)" "$file" "$id" "$n" "${waits:+, $waits}"
-  jq -r '.compositions[].findings[] | "       \(.severity) \(.source) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
+  jq -r '.findings[] | "       \(.severity) \(.source) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
 }
 
 echo "1. the worked checks, each on a piece that holds its ask and on its cheats"

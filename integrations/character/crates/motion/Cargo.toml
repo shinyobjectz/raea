@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "`raea make motion` and `raea setup motion`: body motion made by Kimodo on this machine, on MLX on a Mac, on PyTorch elsewhere"
+description = "`raea make motion` and `raea setup motion`: body motion made by Kimodo (nv-tlabs/kimodo: SOMA body motion from a line of text and constraints) on this machine, on raea's MLX facility on a Mac, on PyTorch elsewhere"
 
 [dependencies]
 # a take's joints as vectors (score.rs)
@@ -14,5 +14,15 @@ raea-io-home = { path = "../../../../engine/io/home" }
 serde_json = "1"
 # the verbs' flags read as a render reads its own
 raea-runtime-bundle = { path = "../../../../engine/runtime/bundle" }
-# Kimodo on MLX on a Mac, on PyTorch elsewhere (raea-sys-kimodo's torch.rs, plain Rust that runs the environment it makes)
-raea-sys-kimodo = { path = "../kimodo" }
+# Kimodo's own errors (kimodo/)
+anyhow = "1"
+# a path handed to Python without Windows' \\?\ prefix (kimodo/torch.rs)
+dunce = "1"
+
+# Kimodo's networks run on MLX, Apple silicon's: elsewhere kimodo/ is its plain-Rust parts (the skeleton, the
+# constraints, features to joints, the clip file) and torch.rs, which runs upstream Kimodo on PyTorch
+[target.'cfg(target_os = "macos")'.dependencies]
+raea-sys-mlx = { path = "../../../../engine/systems/mlx" }
+raea-zoo = { path = "../../../../zoo", features = ["ml"] }
+mlx-rs = "=0.34.0"
+tokenizers = { version = "0.23", default-features = false, features = ["onig"] }

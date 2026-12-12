@@ -13760,10 +13760,10 @@ dependencies = [
  "dunce",
  "image",
  "raea-app-layers",
- "raea-io-capcut",
  "raea-io-home",
  "raea-io-media",
  "raea-runtime-bundle",
+ "serde_json",
 ]
 
 [[package]]
@@ -13779,15 +13779,6 @@ dependencies = [
  "raea-io-media",
  "raea-io-trace",
  "raea-sys-measure",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-ci"
-version = "0.1.0"
-dependencies = [
- "regex",
- "serde",
  "serde_json",
 ]
 
@@ -13919,7 +13910,7 @@ dependencies = [
  "raea-io-media",
  "raea-page",
  "raea-render",
- "raea-runtime-encode",
+ "raea-runtime-export",
  "raea-sys-frame",
  "serde_json",
 ]
@@ -13928,11 +13919,16 @@ dependencies = [
 name = "raea-app-motion"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "dunce",
  "glam 0.33.12",
+ "mlx-rs",
  "raea-io-home",
  "raea-runtime-bundle",
- "raea-sys-kimodo",
+ "raea-sys-mlx",
+ "raea-zoo",
  "serde_json",
+ "tokenizers",
 ]
 
 [[package]]
@@ -14021,19 +14017,6 @@ dependencies = [
  "raea-io-home",
  "raea-runtime-bundle",
  "raea-runtime-export",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-voice"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "cpal 0.15.3",
- "ort",
- "raea-io-trace",
- "raea-sys-speech",
- "raea-zoo",
  "serde_json",
 ]
 
@@ -14261,7 +14244,6 @@ dependencies = [
  "dunce",
  "raea-app-capcut",
  "raea-app-check",
- "raea-app-ci",
  "raea-app-direction",
  "raea-app-engines",
  "raea-app-fingerprint",
@@ -14276,7 +14258,6 @@ dependencies = [
  "raea-app-scene",
  "raea-app-targets",
  "raea-app-tools",
- "raea-app-voice",
  "raea-app-workspace",
  "raea-bevy-plugins",
  "raea-core-alloc",
@@ -14302,7 +14283,9 @@ dependencies = [
  "raea-runtime-wear",
  "raea-sys-fixes",
  "raea-sys-index",
+ "raea-sys-measure",
  "raea-sys-mix",
+ "raea-sys-speech",
  "regex",
  "serde",
  "serde_json",
@@ -14416,14 +14399,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-hands-audit"
-version = "0.1.0"
-dependencies = [
- "glam 0.33.12",
- "raea-sys-body",
-]
-
-[[package]]
 name = "raea-io-assets"
 version = "0.1.0"
 dependencies = [
@@ -14433,14 +14408,6 @@ dependencies = [
  "ruzstd",
  "serde_json",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "raea-io-capcut"
-version = "0.1.0"
-dependencies = [
- "raea-io-home",
- "serde_json",
 ]
 
 [[package]]
@@ -14936,26 +14903,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-encode"
-version = "0.1.0"
-dependencies = [
- "raea-core-program",
- "raea-gpu-device",
- "raea-io-home",
- "raea-io-media",
- "raea-io-net",
- "raea-page",
- "raea-render",
- "raea-runtime-segments",
- "raea-runtime-view",
- "raea-sys-frame",
- "raea-sys-k",
- "raea-sys-mix",
- "serde_json",
- "wgpu",
-]
-
-[[package]]
 name = "raea-runtime-export"
 version = "0.1.0"
 dependencies = [
@@ -14967,13 +14914,13 @@ dependencies = [
  "raea-core-scene",
  "raea-gpu-device",
  "raea-io-assets",
+ "raea-io-home",
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
  "raea-page",
  "raea-render",
  "raea-runtime-bake",
- "raea-runtime-encode",
  "raea-runtime-page",
  "raea-runtime-react",
  "raea-runtime-scene",
@@ -14982,6 +14929,7 @@ dependencies = [
  "raea-runtime-view",
  "raea-sys-faults",
  "raea-sys-frame",
+ "raea-sys-k",
  "raea-sys-layers",
  "raea-sys-light-meter",
  "raea-sys-mix",
@@ -15149,16 +15097,6 @@ dependencies = [
  "raea-sys-shader",
  "raea-sys-toon",
  "serde_json",
-]
-
-[[package]]
-name = "raea-runtime-segments"
-version = "0.1.0"
-dependencies = [
- "muxide",
- "raea-io-media",
- "raea-io-trace",
- "re_mp4",
 ]
 
 [[package]]
@@ -15543,20 +15481,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-kimodo"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "dunce",
- "mlx-rs",
- "raea-io-home",
- "raea-sys-mlx",
- "raea-zoo",
- "serde_json",
- "tokenizers",
-]
-
-[[package]]
 name = "raea-sys-layers"
 version = "0.1.0"
 dependencies = [
@@ -15639,6 +15563,11 @@ dependencies = [
 [[package]]
 name = "raea-sys-measure"
 version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "raea-sys-memtally"
@@ -15830,8 +15759,10 @@ name = "raea-sys-speech"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "cpal 0.15.3",
  "ort",
  "raea-io-home",
+ "raea-io-trace",
  "raea-zoo",
  "serde_json",
  "tokenizers",

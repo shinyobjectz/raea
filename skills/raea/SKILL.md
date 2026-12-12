@@ -161,7 +161,8 @@ its client's board.
   says it in words and, when something can hold it, names its check: one of raea's forms or checks by name with its
   values, or a `.ts` check written with `raea/check` (craft/ROUTER.md, step 7). Work to them. Add or change one only
   when the person says so: `rule_add` in the app, or a line in the project's (or workspace's) `taste.ts`.
-  `raea check PROJECT` runs every line that applies, with raea's floor, and says what waits for a render.
+  `raea check EDIT.tsx` runs every line that applies over its frames, then raea's floor on its newest render, and
+  says what waits for a render.
 - A taste line is not a note. A feed item is one piece of work (a render, a still, a question): the person reviews it
   once and a note on it is answered by its next version. If the person would say it again on the next piece, it's a
   taste line; if it's about this piece only, it's a note. When the work needs a decision from the person, ask it in
@@ -231,15 +232,15 @@ raea render piece.tsx --at 0,45,89 -o frames/                 # stills to look a
 raea render piece.tsx --alpha -o frames/                     # transparent PNGs, for an overlay in another editor
 raea render piece.tsx -o out/piece.mp4 --manifest out/render.json
 raea check out/piece.mp4                                     # what that render's check found, read back (exit 1 on an ERROR)
-raea findings --open                                          # what still stands, from every render and check so far
+raea check out/piece.mp4 --open                              # only what still stands
 ```
 
-In a project, every render and check is kept in its record (`.raea/record/`), so `raea findings` tells you where the
-piece stands without rereading old check files: for each thing rendered or checked, what its last run fixed, what is
-new and what it carries (and since which render). `--open` keeps only what stands, `--about NAME` one part,
-`--check ID` one check, `--since RENDER` sets it against an earlier run, and `--json` is for a script. Read it before
-you fix and after each render; say what it lists rather than "looks good". A render with an error exits 1; when the
-person accepts one, `raea render ... --despite CHECK "why"` lets it through, and findings lists what was let through.
+In a project, every render and check is kept in its record (`.raea/record/`), so `raea check` tells you where the
+piece stands against the check before it: each finding new or carried (and since which entry), and what that check
+found that is now fixed. `--open` keeps only what stands, `--about NAME` one part, `--only ID` one check, `--since
+ENTRY` sets it against an earlier entry, and `--json` is for a script. Read it before you fix and after each render;
+say what it lists rather than "looks good". A render with an error exits 1; when the person accepts one, `raea render
+... --despite CHECK "why"` lets it through.
 
 The person's fingerprint is what raea has learned of their eye on this machine, from their notes, marks and
 approvals: context to read before you make the piece, not a grade after it. `raea fingerprint report` says what each

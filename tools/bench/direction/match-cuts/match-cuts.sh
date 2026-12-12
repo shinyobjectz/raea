@@ -43,18 +43,18 @@ case_() {
   local comp=$1 id=$2 want=$3 out code n
   out=$("$raea" check graybox.tsx --composition "$comp" --only "$id" --json 2>"out/$comp.$id.err")
   code=$?
-  if [ $code -eq 2 ] || ! jq -e .compositions >/dev/null 2>&1 <<<"$out"; then
+  if [ $code -eq 2 ] || ! jq -e .findings >/dev/null 2>&1 <<<"$out"; then
     echo "FAIL $comp --only $id: raea check couldn't check it (exit $code): $(tail -3 "out/$comp.$id.err")"
     bad=$((bad + 1))
     return
   fi
-  n=$(jq '[.compositions[].findings[]] | length' <<<"$out")
+  n=$(jq '[.findings[]] | length' <<<"$out")
   local ok=1
   { [ "$want" = none ] && [ "$n" -ne 0 ]; } && ok=0
   { [ "$want" = some ] && [ "$n" -eq 0 ]; } && ok=0
   [ $ok -eq 1 ] || bad=$((bad + 1))
   printf '%s %s --only %s: %s finding(s)\n' "$([ $ok -eq 1 ] && echo "ok  " || echo FAIL)" "$comp" "$id" "$n"
-  jq -r '.compositions[].findings[] | "       \(.severity) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
+  jq -r '.findings[] | "       \(.severity) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
 }
 case_ graybox n1.1 none
 for c in off drift renamed late unfilled behind jlate lstop; do case_ "$c" n1.1 some; done

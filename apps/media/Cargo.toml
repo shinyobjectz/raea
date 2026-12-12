@@ -11,7 +11,7 @@ raea-sys-frame = { path = "../../engine/systems/frame" }
 raea-io-home = { path = "../../engine/io/home" }
 raea-render = { path = "../../engine/runtime/render", default-features = false, features = ["native"] }
 # renders to files: RenderOpts, render, render_fed, render_file
-raea-runtime-encode = { path = "../../engine/runtime/encode" }
+raea-runtime-export = { path = "../../engine/runtime/export" }
 raea-io-media = { path = "../../engine/io/media", default-features = false }
 raea-page = { path = "../../engine/runtime/blitz" }
 serde_json = "1"

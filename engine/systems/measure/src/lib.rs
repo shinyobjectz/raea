@@ -178,3 +178,6 @@ pub fn onset(env: &[f32], at: f64) -> Option<f64> {
 
 #[cfg(test)]
 mod tests;
+/// `raea ci`: the sound and process measurements the gates and lightspeed's harnesses make, where bash can't do the
+/// sample math or time to the millisecond
+pub mod ci;

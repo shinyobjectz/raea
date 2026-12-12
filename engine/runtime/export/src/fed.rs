@@ -223,13 +223,13 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     // RAEA_REACT_AHEAD=0: each frame asked for in its turn, as before; and with the Engine's reads, whose frame f - 1
     // is stepped before f is asked for (engine_before)
     let ahead = std::env::var("RAEA_REACT_AHEAD").as_deref() != Ok("0") && !raea_runtime_react::shared::engine_reads();
-    let cuts = raea_runtime_encode::Cuts::default();
+    let cuts = crate::encode::Cuts::default();
     let alpha = cx.args.alpha;
-    let r = raea_runtime_encode::render_fed(
+    let r = crate::encode::render_fed(
         &pic,
         work,
         out,
-        &raea_runtime_encode::RenderOpts { cuts: cuts.clone(), ..cx.args.encode_opts() },
+        &crate::encode::RenderOpts { cuts: cuts.clone(), ..cx.args.encode_opts() },
         |f| {
             if f == 0 {
                 raea_runtime_react::startup_mark("the fed render's first frame");

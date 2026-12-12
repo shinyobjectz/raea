@@ -83,11 +83,11 @@ Rules for captions that read well:
 
 ```sh
 raea render edit.tsx -o edit.mp4 --manifest render.json
-raea check edit.mp4 --manifest render.json --words words.json
+raea check edit.mp4 --manifest render.json
 ```
 
-With `--words`, the check finds cues that miss the word they were tied to, captions on screen too briefly to read,
-and caption contrast against the footage.
+With the cut's words.json beside the export, the check finds captions that don't say what is heard while they are
+on screen; it also finds captions on screen too briefly to read, and caption contrast against the footage.
 
 ## Mistakes to avoid
 

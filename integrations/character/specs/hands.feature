@@ -333,7 +333,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # the rig is we want perfect seemless motion, npc behaivior, not colliding with things not bending down
       # weirdly we want something that is complete. as well i notice you use teal which loosk broken stubbed
       # fingers, broken face, weird body type and skelton." He was right. The scenarios above were judged on
-      # wrists and palm centres, on stills, on a drawn character. integrations/character/tools/hands-audit runs six takes on a clean
+      # wrists and palm centres, on stills, on a drawn character. integrations/character/crates/body/src/bin/raea-hands-audit.rs runs six takes on a clean
       # body (turbo, 1,588 skin samples, every finger segment) at 60 frames a second and prints the worst of
       # each measure. First run: body joints jumping up to 6,000 degrees a second in one frame; finger skin 14
       # to 22 mm inside what it holds; the waist 99 mm inside a box drawn back for a throw; fingers 10 to 30 mm
@@ -387,7 +387,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # on at once), and the squat's give is a smooth measure of the room the head and chest have (finding the
       # least give that cleared jumped): that take's worst joint jump 1,706 to 707. Left in it: fingers 20 mm
       # in the table's top as the hands leave, finger skin 15 mm in the box, hips down to 24 per cent later.
-      Given the six takes of integrations/character/tools/hands-audit on a clean body with real fingers
+      Given the six takes of integrations/character/crates/body/src/bin/raea-hands-audit.rs on a clean body with real fingers
       Then no skin is in the thing beyond a pad's give (2 mm), none in the scene or the body
       And every finger meant to hold has its pad on the thing, by a grip chosen for the thing's size and shape
       And no joint's speed changes by more than 300 degrees a second in a frame, fingers included
@@ -436,7 +436,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
 
     @done
     Scenario: HG19. On SOMA's own skin a held thing has no skin of the hand in it
-      # 11-15, the audit (integrations/character/tools/hands-audit) on SOMA's body: fingers stood 17 to 36 mm inside a held box and cup.
+      # 11-15, the audit (integrations/character/crates/body/src/bin/raea-hands-audit.rs) on SOMA's body: fingers stood 17 to 36 mm inside a held box and cup.
       # Three causes, each in the system. A joint bent until its own bone met the surface, and carried the bones
       # past it in (a knuckle 60 degrees onto a box's face, the next two bones 24 and 35 mm inside): it now stops
       # when any bone past it meets. The curl read each bone's skin as riding that bone alone, where the skin is

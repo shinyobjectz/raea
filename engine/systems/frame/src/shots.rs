@@ -13,7 +13,7 @@ pub struct Shots(pub Vec<i64>);
 pub struct Moved;
 
 /// The frame an engine last drew as a cut (Engine::pre_step), whichever said so: a render splits its video there
-/// (raea-runtime-segments).
+/// (raea_io_media::segments).
 #[derive(bevy::prelude::Resource)]
 pub struct Cut(pub i64);
 

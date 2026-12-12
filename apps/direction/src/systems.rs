@@ -1,7 +1,8 @@
 //! raea's own checks by name (docs/direction.feature DR4): each a system over a composition's worlds, held to its
 //! rule's values, as a project's TS check is (sdk/raea/src/check.ts). Taste's six forms are six of them, with the same
 //! names and values: the four text forms run over every frame's Text with no render; loudness and still-max are
-//! measured on the newest render itself, in the floor's pass (`floor`: raea check's floor on that render).
+//! measured on the newest render itself by the floor at the rule's value (raea check's own floor runs there as its floor
+//! source). raea's own rules (check.rs `own`) name checks here too.
 
 use std::collections::BTreeMap;
 
@@ -77,7 +78,7 @@ pub fn named() -> Vec<Named> {
         n("text-margin", false, Frames::All, "text keeps a margin from the frame's edges"),
         n("loudness", true, Frames::Once, "the mix is at its loudness"),
         n("still-max", true, Frames::Once, "the picture is never still for too long"),
-        n("floor", true, Frames::Once, "raea's floor: what every finished piece must meet"),
+        n("light-steady", false, Frames::Once, "traced light holds still: the newest hold of each frame (raea light steady)"),
         n("text-read", true, Frames::All, "text on screen can be read for as long as it needs, and OCR reads what can be read (read.rs)"),
     ]
 }

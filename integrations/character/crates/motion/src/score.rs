@@ -4,8 +4,8 @@
 //! Collision is a skeletal proxy: capsules round the spine and a sphere for the head, sized for SOMA's average adult;
 //! the mesh check on the body a clip drives is the join's (sheet3d's join.py: head-in-body frames).
 
-use raea_sys_kimodo::decode::Motion;
-use raea_sys_kimodo::skeleton::Skeleton;
+use crate::kimodo::decode::Motion;
+use crate::kimodo::skeleton::Skeleton;
 
 use glam::Vec3;
 

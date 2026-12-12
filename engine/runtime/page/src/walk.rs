@@ -270,7 +270,7 @@ pub(crate) fn undrawn(kind: &str) -> bool {
 }
 
 /// Where the page's outermost Sequences start this frame (each box's data-raea-start; none inside another, none in a
-/// 3D part): the shots its timeline knows, for a render that splits its video at them (raea-runtime-segments).
+/// 3D part): the shots its timeline knows, for a render that splits its video at them (raea_io_media::segments).
 pub fn shot_starts(react: &mut World) -> Vec<i64> {
     let (mut out, mut stack) = (Vec::new(), raea_runtime_react::scene::surface(react).into_iter().collect::<Vec<_>>());
     while let Some(e) = stack.pop() {

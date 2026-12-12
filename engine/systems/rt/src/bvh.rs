@@ -45,6 +45,8 @@ pub fn defs(device: &RenderDevice) -> Vec<bevy::shader::ShaderDefVal> {
 pub struct Bvh {
     pub top: Buffer,
     pub meshes: Buffer,
+    /// where each mesh's tree is in `meshes`, for another upper tree over the same meshes (the scene binder's, PT2)
+    pub(crate) placed: HashMap<AssetId<Mesh>, Placed>,
 }
 
 /// bvh.wesl's passes, in the order a mesh's build runs them
@@ -97,7 +99,7 @@ pub(crate) fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<
 
 /// Where a mesh's tree starts in `Bvh::meshes` (vec4s), its triangles, and its box in its own space
 #[derive(Clone, Copy, PartialEq)]
-struct Placed {
+pub(crate) struct Placed {
     start: u32,
     tris: u32,
     lo: Vec3,
@@ -262,6 +264,31 @@ fn build_meshes(sources: &[(AssetId<Mesh>, Source)], bounds: &HashMap<AssetId<Me
     out
 }
 
+/// An upper tree over instances of placed meshes (each its mesh's tree, its world-from-mesh transform, its record and
+/// its mask) as trace.wesl's `top` reads it: a header (where the instances start, how many), the tree over their world
+/// boxes, then each instance (its world-to-mesh transform by rows, its mesh's start and triangles, record and mask),
+/// written into `old` if it fits, else a new buffer.
+pub(crate) fn write_top(items: &[(Placed, Mat4, u32, u32)], old: Option<Buffer>, label: &'static str, device: &RenderDevice, queue: &RenderQueue) -> Buffer {
+    let boxes: Vec<_> = items.iter().map(|(p, m, ..)| world_box(m, p.lo, p.hi)).collect();
+    let nodes = upper(&boxes);
+    let base = 1 + 4 * nodes.len() as u32;
+    let mut words: Vec<f32> = vec![f32::from_bits(base), f32::from_bits(items.len() as u32), 0.0, 0.0];
+    words.extend(nodes.iter().flatten());
+    for (p, m, rec, mask) in items {
+        let inv = m.inverse().transpose().to_cols_array();
+        words.extend(&inv[..12]);
+        words.extend([f32::from_bits(p.start), f32::from_bits(p.tris), f32::from_bits(*rec), f32::from_bits(*mask)]);
+        words.extend([0.0; 4]);
+    }
+    let bytes: Vec<u8> = words.iter().flat_map(|f| f.to_le_bytes()).collect();
+    let top = match old {
+        Some(t) if t.size() >= bytes.len() as u64 => t,
+        _ => device.create_buffer(&BufferDescriptor { label: Some(label), size: (bytes.len() as u64 * 3 / 2).max(64), usage: BufferUsages::STORAGE | BufferUsages::COPY_DST, mapped_at_creation: false }),
+    };
+    queue.write_buffer(&top, 0, &bytes);
+    top
+}
+
 /// The upper tree over boxes (lo, hi): its internal nodes, each its two children with their boxes as trace.wesl's
 /// `visit` reads them (16 floats: left lo and the left child, left hi and the right child, right lo, right hi), a
 /// child that is a box being LEAF and its place. Split at the median of the longest side of its boxes' centres. Node 0
@@ -359,27 +386,10 @@ pub(crate) fn build(
         held.meshes_at = Some(held.changes);
         crate::debug_once(&format!("bvh meshes built: {} meshes, {} triangles", sources.len(), sources.iter().map(|(_, s)| s.tris).sum::<u32>()));
     }
-    // the upper tree: each instance's world box, then the tree, then each instance (world to mesh, its mesh, record
-    // and mask)
-    let boxes: Vec<_> = traced.iter().map(|(id, m, ..)| { let p = held.placed[id]; world_box(m, p.lo, p.hi) }).collect();
-    let nodes = upper(&boxes);
-    let base = 1 + 4 * nodes.len() as u32;
-    let mut words: Vec<f32> = vec![f32::from_bits(base), f32::from_bits(traced.len() as u32), 0.0, 0.0];
-    words.extend(nodes.iter().flatten());
-    for (k, (id, m, mask, _)) in traced.iter().enumerate() {
-        let p = held.placed[id];
-        let inv = m.inverse().transpose().to_cols_array();
-        words.extend(&inv[..12]);
-        words.extend([f32::from_bits(p.start), f32::from_bits(p.tris), f32::from_bits(k as u32), f32::from_bits(*mask as u32)]);
-        words.extend([0.0; 4]);
-    }
-    let bytes: Vec<u8> = words.iter().flat_map(|f| f.to_le_bytes()).collect();
-    let top = match held.top.take() {
-        Some(t) if t.size() >= bytes.len() as u64 => t,
-        _ => device.create_buffer(&BufferDescriptor { label: Some("raea rt top"), size: (bytes.len() as u64 * 3 / 2).max(64), usage: BufferUsages::STORAGE | BufferUsages::COPY_DST, mapped_at_creation: false }),
-    };
-    queue.write_buffer(&top, 0, &bytes);
-    commands.insert_resource(Bvh { top: top.clone(), meshes: held.meshes.clone().unwrap() });
+    // the upper tree, its record each instance's place
+    let items: Vec<_> = traced.iter().enumerate().map(|(k, (id, m, mask, _))| (held.placed[id], *m, k as u32, *mask as u32)).collect();
+    let top = write_top(&items, held.top.take(), "raea rt top", &device, &queue);
+    commands.insert_resource(Bvh { top: top.clone(), meshes: held.meshes.clone().unwrap(), placed: held.placed.clone() });
     held.top = Some(top);
     held.key = key;
     crate::spent(1, t0);

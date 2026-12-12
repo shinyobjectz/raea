@@ -19,7 +19,8 @@
 import bevy_render::view::View;
 import bevy_render::maths::{PI_2, orthonormalize};
 import bevy_pbr::render::utils::{rand_f, rand_vec2f};
-import raea_sys_rt::scene::bindings::{trace_ray, light_sources, RAY_T_MIN, RAY_T_MAX};
+import raea_sys_rt::scene::bindings::{light_sources, RAY_T_MIN, RAY_T_MAX};
+import raea_sys_rt::scene::rays::{trace_ray};
 import raea_sys_rt::scene::sampling::{generate_random_light_sample, trace_visibility, sample_environment_map_light, ResolvedLightSample};
 import raea_sys_fog::froxel_volume::{Volume, volume_weight, volume_depth, henyey_greenstein, sample_phase};
 

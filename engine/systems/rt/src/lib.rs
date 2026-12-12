@@ -52,7 +52,7 @@ use bevy::{
     },
 };
 
-/// Every visible opaque mesh instance (its mesh, world transform, mask and record), from the main world each frame,
+/// Every visible mesh instance (its mesh, world transform, mask and record; see-through ones only SEE), from the main world each frame,
 /// and beside each its mesh's box in its own space (lo, hi) where Bevy has one (raea's own scene's upper tree, bvh.rs)
 #[derive(Resource, Default, Clone, ExtractResource)]
 #[extract_app(bevy::render::RenderApp)]
@@ -62,6 +62,9 @@ struct Instances(Vec<(AssetId<Mesh>, Mat4, u8, records::Record)>, Vec<Option<(Ve
 /// sun ray tests, so a film's shadow-only stand-ins and its non-casting walls shade the sun as its shadow maps do
 pub const CASTS: u8 = 1;
 pub const ALL: u8 = 2;
+/// a see-through instance (`see_through`): in the scene so the path tracer's soft trace finds its mesh's tree (PT2), but
+/// without ALL or CASTS, so no GI, sun or AO ray meets it
+pub const SEE: u8 = 4;
 
 /// The sun: the direction to it, from the first directional light that casts shadows.
 #[derive(Resource, Default, Clone, Copy, ExtractResource)]
@@ -159,11 +162,12 @@ fn gather(
     instances.1.clear();
     for (mesh, t, vis, mat, no_shadow, aabb) in &meshes {
         let mat = mat.and_then(|m| mats.get(&m.0));
-        if !vis.get() || mat.is_some_and(see_through) {
+        if !vis.get() {
             continue;
         }
         let rec = mat.map_or(records::STAND_IN, |m| records::record(m, &images, &mut means));
-        instances.0.push((mesh.id(), t.to_matrix(), if no_shadow { ALL } else { ALL | CASTS }, rec));
+        let mask = if mat.is_some_and(see_through) { SEE } else if no_shadow { ALL } else { ALL | CASTS };
+        instances.0.push((mesh.id(), t.to_matrix(), mask, rec));
         instances.1.push(aabb.map(|b| (Vec3::from(b.center - b.half_extents), Vec3::from(b.center + b.half_extents))));
     }
     if let Some((_, t)) = lights.iter().find(|(l, _)| l.shadow_maps_enabled).or_else(|| lights.iter().next()) {
@@ -173,7 +177,7 @@ fn gather(
     if debugging() {
         let all: Vec<_> = lights.iter().map(|(l, t)| (l.shadow_maps_enabled, t.back().as_vec3())).collect();
         let skipped = meshes.iter().filter(|(_, _, v, m, ..)| v.get() && m.and_then(|m| mats.get(&m.0)).is_some_and(see_through)).count();
-        eprintln!("raea rt: directional lights (shadows, to light) {all:?}; see-through skipped {skipped}; hidden {}", meshes.iter().filter(|(_, _, v, ..)| !v.get()).count());
+        eprintln!("raea rt: directional lights (shadows, to light) {all:?}; see-through (traced only by the path tracer) {skipped}; hidden {}", meshes.iter().filter(|(_, _, v, ..)| !v.get()).count());
         for (_, _, v, m, ..) in &meshes {
             if let Some(m) = m.and_then(|m| mats.get(&m.0)).filter(|m| v.get() && see_through(m)) {
                 eprintln!("raea rt: see-through: alpha_mode {:?} base alpha {} transmission {}", m.alpha_mode, m.base_color.alpha(), m.specular_transmission);

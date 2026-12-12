@@ -3,6 +3,7 @@ mod assets;
 mod bind_group;
 mod environment;
 mod setup;
+mod soft;
 mod instances;
 mod lights;
 mod tlas;
@@ -19,6 +20,7 @@ use self::lights::LightState;
 use self::tlas::TlasState;
 pub use self::setup::TlasInstanceSetupPipeline;
 pub use self::tlas::build_raytracing_tlas;
+pub use self::soft::prepare_soft_scene;
 use super::{blas::BlasManager, extract::StandardMaterialAssets, RaytracingMesh3d};
 use bevy::ecs::{
     entity::Entity,
@@ -56,6 +58,10 @@ pub struct RaytracingSceneBindings {
     bind_groups: BindGroupCacheState,
     environment_map_light_sampler: Sampler,
     environment_map_light_buffer: StorageBuffer<GpuEnvironmentMapLight>,
+    /// raea (PT2): traced by raea's own scene in the shaders (bvh::soft: RAEA_RT=soft, or no ray queries), its upper
+    /// tree over this binder's slots and rt's mesh trees once built (soft.rs), bound where the TLASes are
+    pub soft: bool,
+    soft_scene: Option<(Buffer, Buffer)>,
 }
 
 impl RaytracingSceneBindings {
@@ -69,6 +75,9 @@ impl RaytracingSceneBindings {
 impl FromWorld for RaytracingSceneBindings {
     fn from_world(world: &mut World) -> Self {
         let render_device = world.resource::<RenderDevice>();
+        let soft = crate::bvh::soft(render_device);
+        // slots 5 and 6: the TLASes, or raea's own scene's upper tree and mesh trees (trace.wesl, SCENE_SOFT)
+        let scene = || if soft { storage_buffer_read_only_sized(false, None) } else { acceleration_structure() };
 
         let bind_group_layout = BindGroupLayoutDescriptor::new(
             "raytracing_scene_bind_group_layout",
@@ -81,8 +90,8 @@ impl FromWorld for RaytracingSceneBindings {
                         .count(MAX_TEXTURE_COUNT),
                     sampler(SamplerBindingType::Filtering).count(MAX_TEXTURE_COUNT),
                     storage_buffer_read_only_sized(false, None),
-                    acceleration_structure(),
-                    acceleration_structure(),
+                    scene(),
+                    scene(),
                     storage_buffer_read_only_sized(false, None),
                     storage_buffer_read_only_sized(false, None),
                     storage_buffer_read_only_sized(false, None),
@@ -123,6 +132,8 @@ impl FromWorld for RaytracingSceneBindings {
             bind_groups: BindGroupCacheState::new(render_device),
             environment_map_light_sampler,
             environment_map_light_buffer,
+            soft,
+            soft_scene: None,
         }
     }
 }
@@ -144,7 +155,7 @@ pub fn prepare_raytracing_scene_resources(
     render_device: Res<RenderDevice>,
     render_queue: Res<RenderQueue>,
     pipeline_cache: Res<PipelineCache>,
-    instance_setup_pipeline: Res<TlasInstanceSetupPipeline>,
+    instance_setup_pipeline: Option<Res<TlasInstanceSetupPipeline>>,
     mut bindings: ResMut<RaytracingSceneBindings>,
 ) {
     let bindings = &mut *bindings;
@@ -172,6 +183,7 @@ pub fn prepare_raytracing_scene_resources(
         assets: &bindings.assets,
         blas_manager: &blas_manager,
         mesh_allocator: &mesh_allocator,
+        soft: bindings.soft,
     };
     bindings.instances.refresh_instances(
         &inputs,
@@ -186,7 +198,8 @@ pub fn prepare_raytracing_scene_resources(
     // Upload the above writes
     write_sparse_buffers(bindings, &render_device, &render_queue);
 
-    // Prepare the next TLAS
+    // Prepare the next TLAS (raea: none when the shaders trace raea's own scene, soft.rs)
+    let Some(instance_setup_pipeline) = instance_setup_pipeline.filter(|_| !bindings.soft) else { return };
     let build_ready = !bindings.tlas.uses_raw_build()
         || instance_setup_pipeline
             .id

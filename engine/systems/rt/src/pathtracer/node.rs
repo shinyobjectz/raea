@@ -53,6 +53,8 @@ pub fn init_pathtracer_pipelines(
             bind_group_layout.clone(),
         ],
         shader: load_embedded_asset!(asset_server.as_ref(), "pathtracer.wesl"),
+        // raea (PT2): raea's own scene traced in the shader, where the TLAS is (binder/soft.rs)
+        shader_defs: if scene_bindings.soft { vec!["SCENE_SOFT".into()] } else { Vec::new() },
         ..default()
     });
 

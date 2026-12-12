@@ -1,4 +1,4 @@
 id: "raea-app-engines"
 language: "rust"
-layer: "application"
-tags: [apps]
+layer: "library"
+tags: [apps, base, public]

@@ -1,4 +1,4 @@
 id: "sdk-video"
 language: "typescript"
 layer: "library"
-tags: [ts]
+tags: [ts, brick, public]

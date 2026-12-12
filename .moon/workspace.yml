@@ -1,7 +1,15 @@
 # The monorepo's one system (moonrepo): every crate and package is a project with a moon.yml beside its manifest.
-# moon reads the edges from Cargo.toml and package.json, and refuses one that breaks the layers below when it builds
-# the graph. The layers, lowest first: core io gpu systems runtime sdk apps tools. A project may depend on a lower
-# layer, and sideways within core, io, gpu, runtime, apps and tools; within systems only on a `facility` crate.
+# moon reads the edges from Cargo.toml and package.json; tools/layers.sh holds every edge to the rules below. A project
+# carries three kinds of tag, and an edge must keep the rule of each tag its dependent has:
+# - Its layer, lowest first: core io gpu systems runtime sdk apps tools. A project may depend on a lower layer, and
+#   sideways within core, io, gpu, runtime, apps and tools; within systems only on a `facility` crate.
+# - Its Polylith role. A `project` is a deployable (a binary, a cdylib, a deployed image), assembling bases and bricks.
+#   A `base` is a thin entry point (CLI verbs, routes, a host shell) wiring bricks, used only by projects. A `brick` is
+#   one concept behind one interface (in the engine, one Bevy plugin or a pure crate), using only bricks. A `contract`
+#   (an interface across a boundary) and `vendor` (third-party code) are bricks with a narrower rule of their own; a
+#   `transport` (a contract over a wire) is tagged in place of brick, so only a base reaches it.
+# - Its visibility: `public` in this repo, `private` in the platform's; public never depends on private.
+# moon also lets a tag depend on its own tag, layers.sh doesn't: a rule names its own tag where it may.
 projects:
   - "apps/**/moon.yml"
   - "engine/**/moon.yml"
@@ -11,7 +19,7 @@ projects:
   - "zoo/**/moon.yml"
   - "integrations/**/moon.yml"
 constraints:
-  # our own layers (the tags below), not moon's generic application/library/tool ladder: apps/ holds libraries the CLI assembles
+  # our own layers and roles (the tags below), not moon's generic application/library/tool ladder
   enforceLayerRelationships: false
   tagRelationships:
     core: [core]
@@ -22,5 +30,12 @@ constraints:
     sdk: [core, io, gpu, systems, runtime, sdk]
     apps: [core, io, gpu, systems, runtime, sdk, apps]
     tools: [core, io, gpu, systems, runtime, sdk, apps, tools]
+    project: [base, brick]
+    base: [brick, contract, transport, vendor]
+    brick: [brick, contract, vendor]
+    transport: [contract, vendor]
+    contract: [vendor]
+    vendor: [vendor]
+    public: [public]
 vcs:
   defaultBranch: "main"

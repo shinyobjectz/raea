@@ -1,4 +1,4 @@
 id: "raea-rune-host"
 language: "rust"
-layer: "library"
-tags: [runtime]
+layer: "application"
+tags: [runtime, project, public]

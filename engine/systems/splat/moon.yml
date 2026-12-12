@@ -1,4 +1,4 @@
 id: "raea-sys-splat"
 language: "rust"
 layer: "library"
-tags: [systems]
+tags: [systems, brick, public]

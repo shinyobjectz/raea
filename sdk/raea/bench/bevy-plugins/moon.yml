@@ -1,4 +1,4 @@
 id: "sdk-raea-bench-bevy-plugins"
 language: "typescript"
-layer: "library"
-tags: [ts]
+layer: "application"
+tags: [ts, project, public]

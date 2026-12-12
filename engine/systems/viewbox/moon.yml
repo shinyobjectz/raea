@@ -1,4 +1,4 @@
 id: "raea-sys-viewbox"
 language: "rust"
 layer: "library"
-tags: [systems]
+tags: [systems, brick, public]

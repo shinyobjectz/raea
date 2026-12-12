@@ -6,5 +6,5 @@ sdk/cloud/deploy/modal/ingest.py	its GPU probe is JavaScript run in an image tha
 tools/sao/setup.py	ships in the release beside tools/local_setup.py and runs without the repo; the release doesn't pack zoo/python yet
 integrations/character/tools/idol/steps/common.py	runs on Modal from integrations/character/tools/idol's own image, which doesn't carry the zoo yet
 integrations/character/tools/idol/steps/s1_sources.py	runs on Modal from integrations/character/tools/idol's own image, which doesn't carry the zoo yet
-integrations/character/crates/kimodo/src/lib.rs	its Specs build only on macOS against MLX, which this change couldn't compile on the shared disk
-integrations/character/crates/kimodo/torch/run.py	kept in the raea binary (include_str!) and run on its own, so it can't import the zoo
+integrations/character/crates/motion/src/kimodo/mod.rs	its Specs build only on macOS against MLX, which this change couldn't compile on the shared disk
+integrations/character/crates/motion/torch/run.py	kept in the raea binary (include_str!) and run on its own, so it can't import the zoo

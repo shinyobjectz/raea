@@ -264,7 +264,7 @@ pub fn run(args: &[String]) -> R<String> {
         Some("song") => return tools::song::song(args),
         // `track CLIP.mp4 [--subject X,Y,W,H] [--from S]`: the clip's camera solved for <Matchmove> (motion/track.rs)
         Some("track") => return motion::track::track(args),
-        // `motion "LINE" [--keys KEYS.json]`: body motion made by Kimodo, on MLX on a Mac, on PyTorch elsewhere (apps/tools motion.rs, raea-sys-kimodo)
+        // `motion "LINE" [--keys KEYS.json]`: body motion made by Kimodo, on MLX on a Mac, on PyTorch elsewhere (raea-app-motion, integrations/character/crates/motion)
         Some("motion") => return tools::motion::motion(args),
         // `gen …`: generation flows on made.app, fal, Replicate, OpenRouter, Modal and ComfyUI, and ComfyUI workflows read
         // and written (raea-io-gen, through apps/tools generate.rs for the local models)

@@ -38,11 +38,11 @@ mod model {
     use anyhow::Result;
     use raea_zoo::ml::models::{Spec, ensure};
 
-    use crate::constraints::{Conditions, conditions};
-    use crate::decode::{DIM, Motion, decode};
-    use crate::net::Net;
-    use crate::skeleton::Skeleton;
-    use crate::stats::Stats;
+    use crate::kimodo::constraints::{Conditions, conditions};
+    use crate::kimodo::decode::{DIM, Motion, decode};
+    use crate::kimodo::net::Net;
+    use crate::kimodo::skeleton::Skeleton;
+    use crate::kimodo::stats::Stats;
 
     /// The motion model: 1.13 GB.
     pub const MOTION: Spec = Spec {
@@ -111,7 +111,7 @@ mod model {
         pub stats: Stats,
         pub skeleton: Skeleton,
         text_dir: Option<PathBuf>,
-        text: Option<crate::text::Encoder>,
+        text: Option<crate::kimodo::text::Encoder>,
         /// where each line's numbers are kept once read (CH15c: the encoder runs once a line), and whether the
         /// encoder may be fetched into the models folder when a line is new
         lines: Option<PathBuf>,
@@ -143,12 +143,12 @@ mod model {
 
         /// A line's 4096 numbers, or none for an empty line.
         pub fn encode(&mut self, line: &str) -> Result<(String, Option<Vec<f32>>)> {
-            let clean = crate::text::sanitize(line);
+            let clean = crate::kimodo::text::sanitize(line);
             if clean.is_empty() {
                 return Ok((clean, None));
             }
             let kept = self.lines.as_ref().map(|d| d.join(line_key(&clean)));
-            if let Some(b) = kept.as_ref().and_then(|p| std::fs::read(p).ok()).filter(|b| b.len() == 4 * crate::net::TEXT_DIM as usize) {
+            if let Some(b) = kept.as_ref().and_then(|p| std::fs::read(p).ok()).filter(|b| b.len() == 4 * crate::kimodo::net::TEXT_DIM as usize) {
                 return Ok((clean, Some(b.chunks(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())));
             }
             if self.text.is_none() {
@@ -157,7 +157,7 @@ mod model {
                     (None, true) => ensure(&TEXT, &mut |f, n| if n % (1 << 30) < (1 << 16) { eprintln!("kimodo: fetching the text encoder's {f}: {} MB", n >> 20) })?,
                     (None, false) => anyhow::bail!("kimodo: a line with words needs the text encoder's folder"),
                 };
-                self.text = Some(crate::text::Encoder::load(&dir)?);
+                self.text = Some(crate::kimodo::text::Encoder::load(&dir)?);
             }
             let (t, e) = self.text.as_ref().unwrap().encode(line)?;
             if let Some(p) = kept {
@@ -178,12 +178,12 @@ mod model {
             let noise = match noise {
                 Some(n) => n,
                 None => {
-                    own = crate::sample::noise(ask.seed, ask.frames * DIM);
+                    own = crate::kimodo::sample::noise(ask.seed, ask.frames * DIM);
                     &own
                 }
             };
-            let features = crate::sample::sample(&self.net, noise, ask.frames, ask.steps, text, cond.as_ref().map(|c| (c.obs.as_slice(), c.mask.as_slice())), ask.cfg)?;
-            Ok(Made { motion: decode(&features, &self.stats, &self.skeleton), features, line: crate::text::sanitize(ask.line) })
+            let features = crate::kimodo::sample::sample(&self.net, noise, ask.frames, ask.steps, text, cond.as_ref().map(|c| (c.obs.as_slice(), c.mask.as_slice())), ask.cfg)?;
+            Ok(Made { motion: decode(&features, &self.stats, &self.skeleton), features, line: crate::kimodo::text::sanitize(ask.line) })
         }
     }
 }

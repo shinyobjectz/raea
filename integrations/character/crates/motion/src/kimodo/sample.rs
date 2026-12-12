@@ -6,8 +6,8 @@
 use anyhow::Result;
 use mlx_rs::{Array, ops};
 
-use crate::decode::DIM;
-use crate::net::{Net, TEXT_DIM};
+use crate::kimodo::decode::DIM;
+use crate::kimodo::net::{Net, TEXT_DIM};
 
 pub const BASE_STEPS: usize = 1000;
 
@@ -100,7 +100,7 @@ pub fn sample(net: &Net, noise: &[f32], frames: usize, steps: usize, text: Optio
         x = ops::add(&ops::multiply(&pred, &Array::from_f32(a))?, &ops::multiply(&eps, &Array::from_f32(b))?)?;
         x.eval()?;
     }
-    crate::net::f32_array(&x)
+    crate::kimodo::net::f32_array(&x)
 }
 
 /// Starting noise from a seed: Box-Muller over a PCG32 stream. Not numpy's or torch's: a seed here is not the same

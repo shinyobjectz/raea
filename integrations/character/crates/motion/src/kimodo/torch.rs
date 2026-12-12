@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail};
 /// upstream Kimodo, at the commit the MLX port was checked against (tests.rs)
 pub const KIMODO: &str = "e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954";
 /// what the environment's Python runs: written beside the environment before each use, so it is always this binary's
-pub const RUNNER: &str = include_str!("../torch/run.py");
+pub const RUNNER: &str = include_str!("../../torch/run.py");
 /// The environment's packages: what generation imports, at upstream's own pins (docker_requirements.txt at KIMODO,
 /// compiled by uv; the cloud runner installed that list on 11-15), and Kimodo at KIMODO with what it brings. PyTorch is
 /// left to uv's pick for the machine (--torch-backend auto: its CUDA build for the NVIDIA driver there, else CPU only),
@@ -185,8 +185,8 @@ impl Torch {
         }
         let b = read.context("Kimodo on PyTorch wrote no features")?;
         let features: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
-        if features.len() != job.frames * crate::decode::DIM {
-            bail!("Kimodo on PyTorch gave {} numbers, not {} frames of {}", features.len(), job.frames, crate::decode::DIM);
+        if features.len() != job.frames * crate::kimodo::decode::DIM {
+            bail!("Kimodo on PyTorch gave {} numbers, not {} frames of {}", features.len(), job.frames, crate::kimodo::decode::DIM);
         }
         Ok(Made { features, info: last_json(&o.stdout)? })
     }

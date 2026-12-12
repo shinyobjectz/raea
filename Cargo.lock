@@ -13928,11 +13928,16 @@ dependencies = [
 name = "raea-app-motion"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "dunce",
  "glam 0.33.12",
+ "mlx-rs",
  "raea-io-home",
  "raea-runtime-bundle",
- "raea-sys-kimodo",
+ "raea-sys-mlx",
+ "raea-zoo",
  "serde_json",
+ "tokenizers",
 ]
 
 [[package]]
@@ -15521,20 +15526,6 @@ dependencies = [
  "raea-gpu-device",
  "serde_json",
  "wgpu",
-]
-
-[[package]]
-name = "raea-sys-kimodo"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "dunce",
- "mlx-rs",
- "raea-io-home",
- "raea-sys-mlx",
- "raea-zoo",
- "serde_json",
- "tokenizers",
 ]
 
 [[package]]

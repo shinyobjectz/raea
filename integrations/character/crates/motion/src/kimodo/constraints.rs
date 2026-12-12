@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
-use crate::decode::{DIM, J};
-use crate::skeleton::{M3, Skeleton, fk, floats as nums};
-use crate::stats::Stats;
+use crate::kimodo::decode::{DIM, J};
+use crate::kimodo::skeleton::{M3, Skeleton, fk, floats as nums};
+use crate::kimodo::stats::Stats;
 
 /// Each of the frames' 369 numbers: what is asked (normalised) and whether it is asked (1) or free (0).
 pub struct Conditions {
@@ -21,9 +21,9 @@ fn axis_angle(a: [f32; 3]) -> M3 {
     let angle = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
     let (x, y, z) = (a[0] / (angle + 1e-6), a[1] / (angle + 1e-6), a[2] / (angle + 1e-6));
     let k = [[0.0, -z, y], [z, 0.0, -x], [-y, x, 0.0]];
-    let kk = crate::skeleton::mul(&k, &k);
+    let kk = crate::kimodo::skeleton::mul(&k, &k);
     let (s, c) = (angle.sin(), 1.0 - angle.cos());
-    let mut m = crate::skeleton::EYE;
+    let mut m = crate::kimodo::skeleton::EYE;
     for i in 0..3 {
         for j in 0..3 {
             m[i][j] += s * k[i][j] + c * kk[i][j];

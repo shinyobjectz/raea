@@ -1,6 +1,6 @@
 """raea make motion on PyTorch, for the machines MLX doesn't run on (Linux, Windows): upstream Kimodo (nv-tlabs/kimodo, code
 Apache-2.0) in the Python environment `raea setup motion` makes in raea's models folder (kimodo-torch), run by raea
-(integrations/character/crates/kimodo/src/torch.rs), which keeps this file in its binary and writes it beside the environment before each use.
+(integrations/character/crates/motion/src/kimodo/torch.rs), which keeps this file in its binary and writes it beside the environment before each use.
 
     python -I run.py fetch DIR             the weights into DIR, each repository at a fixed revision: Kimodo-SOMA-RP-v1
                                            (NVIDIA Open Model License), LLM2Vec's two adapters (MIT) and Meta Llama 3 8B

@@ -144,7 +144,7 @@ impl Encoder {
         let sin = Array::from_slice(&f.iter().map(|a| a.sin()).collect::<Vec<_>>(), &[1, 1, l, HEAD_DIM]);
         let rope = |a: &Array| -> Result<Array> {
             let half = HEAD_DIM / 2;
-            let (a1, a2) = (crate::net::slice(a, 3, 0, half)?, crate::net::slice(a, 3, half, HEAD_DIM)?);
+            let (a1, a2) = (crate::kimodo::net::slice(a, 3, 0, half)?, crate::kimodo::net::slice(a, 3, half, HEAD_DIM)?);
             let rot = ops::concatenate(&[ops::negative(&a2)?, a1], 3)?;
             Ok(ops::add(&ops::multiply(a, &cos)?, &ops::multiply(&rot, &sin)?)?)
         };
@@ -165,7 +165,7 @@ impl Encoder {
             x.eval()?;
         }
         let x = rms(&x, self.w.get("model.norm.weight")?)?;
-        let mean = crate::net::slice(&x, 1, l - n, l)?.mean_axis(1, false)?;
-        Ok((t, crate::net::f32_array(&mean)?))
+        let mean = crate::kimodo::net::slice(&x, 1, l - n, l)?.mean_axis(1, false)?;
+        Ok((t, crate::kimodo::net::f32_array(&mean)?))
     }
 }

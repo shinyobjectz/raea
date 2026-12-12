@@ -9,8 +9,8 @@ use std::sync::Once;
 
 use mlx_rs::Array;
 
-use crate::decode::DIM;
-use crate::net::f32_array;
+use crate::kimodo::decode::DIM;
+use crate::kimodo::net::f32_array;
 
 static TF32_OFF: Once = Once::new();
 
@@ -53,7 +53,7 @@ fn max_abs(a: &[f32], b: &[f32]) -> f32 {
 
 #[test]
 fn sanitising_a_line_matches_kimodo() {
-    use crate::text::sanitize;
+    use crate::kimodo::text::sanitize;
     assert_eq!(sanitize("  a person walks forward and stops "), "A person walks forward and stops.");
     assert_eq!(sanitize("wave at the camera"), "Wave at the camera.");
     assert_eq!(sanitize("A drunk man staggers. then he SITS down!"), "A drunk man staggers. Then he sits down!");
@@ -64,8 +64,8 @@ fn sanitising_a_line_matches_kimodo() {
 fn the_denoiser_matches_pytorch() {
     exact();
     let (Some(r), Some(dir)) = (fixture("denoiser.safetensors"), motion_dir()) else { return };
-    let st = crate::stats::Stats::load(&dir).unwrap();
-    let net = crate::net::Net::load(&dir, &st).unwrap();
+    let st = crate::kimodo::stats::Stats::load(&dir).unwrap();
+    let net = crate::kimodo::net::Net::load(&dir, &st).unwrap();
     // A: zero text, no constraints, t = 500, 150 frames
     let t = Array::from_slice(&[v(&r, "A_t")[0] as i32], &[1]);
     let y = net.denoise(&r["A_x"], &[150], &mlx_rs::ops::zeros::<f32>(&[1, 1, 4096]).unwrap(), &t, &mlx_rs::ops::zeros::<f32>(&[1]).unwrap(), None).unwrap();
@@ -91,8 +91,8 @@ fn the_denoiser_matches_pytorch() {
 fn a_whole_generation_matches_pytorch() {
     exact();
     let (Some(r), Some(dir)) = (fixture("gen_text_walk_stop.safetensors"), motion_dir()) else { return };
-    let k = crate::Kimodo::open(&dir, None).unwrap();
-    let ask = crate::Ask { line: "A person walks forward and stops.", frames: 150, seed: 0, steps: 100, constraints: None, cfg: (2.0, 2.0) };
+    let k = crate::kimodo::Kimodo::open(&dir, None).unwrap();
+    let ask = crate::kimodo::Ask { line: "A person walks forward and stops.", frames: 150, seed: 0, steps: 100, constraints: None, cfg: (2.0, 2.0) };
     let made = k.make(&ask, Some(&v(&r, "text")), Some(&v(&r, "noise"))).unwrap();
     let want = v(&r, "posed_joints");
     let got: Vec<f32> = made.motion.joints77.iter().flatten().flatten().copied().collect();
@@ -110,9 +110,9 @@ fn constraints_become_pytorchs_conditions() {
     let (Some(r), Some(dir)) = (fixture("cond_03.safetensors"), motion_dir()) else { return };
     let path = std::env::var("RAEA_KIMODO_REF").map(PathBuf::from).unwrap_or_else(|_| cache().join("ref/rust")).join("cond_03_constraints.json");
     let c: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let st = crate::stats::Stats::load(&dir).unwrap();
-    let sk = crate::skeleton::Skeleton::soma().unwrap();
-    let got = crate::constraints::conditions(&c, 150, &st, &sk).unwrap();
+    let st = crate::kimodo::stats::Stats::load(&dir).unwrap();
+    let sk = crate::kimodo::skeleton::Skeleton::soma().unwrap();
+    let got = crate::kimodo::constraints::conditions(&c, 150, &st, &sk).unwrap();
     let (mask, obs) = (v(&r, "mask"), v(&r, "obs"));
     assert_eq!(got.mask, mask, "the same numbers are constrained");
     let err = got.obs.iter().zip(&got.mask).zip(obs.iter().zip(&mask)).map(|((a, m), (b, n))| (a * m - b * n).abs()).fold(0.0, f32::max);
@@ -129,12 +129,12 @@ fn a_line_becomes_a_clip_file() {
     let keys: Option<serde_json::Value> = std::env::var("RAEA_KIMODO_KEYS").ok().map(|p| serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap());
     let frames = std::env::var("RAEA_KIMODO_FRAMES").map(|f| f.parse().unwrap()).unwrap_or(150);
     let t0 = std::time::Instant::now();
-    let mut k = crate::Kimodo::fetch(&mut |f, n| eprintln!("fetching {f}: {} MB", n >> 20)).unwrap();
+    let mut k = crate::kimodo::Kimodo::fetch(&mut |f, n| eprintln!("fetching {f}: {} MB", n >> 20)).unwrap();
     let (clean, emb) = k.encode(&line).unwrap();
     let loaded = t0.elapsed().as_secs_f64();
-    let ask = crate::Ask { line: &line, frames, seed: 1, steps: 100, constraints: keys.as_ref(), cfg: (2.0, 2.0) };
+    let ask = crate::kimodo::Ask { line: &line, frames, seed: 1, steps: 100, constraints: keys.as_ref(), cfg: (2.0, 2.0) };
     let made = k.make(&ask, emb.as_deref(), None).unwrap();
-    let clip = crate::decode::clip_json(&made.motion, &k.skeleton, 1, 100, &clean, keys.is_some());
+    let clip = crate::kimodo::decode::clip_json(&made.motion, &k.skeleton, 1, 100, &clean, keys.is_some());
     std::fs::write(&out, clip.to_string()).unwrap();
     eprintln!("{clean:?}: {frames} frames in {:.1} s after {loaded:.1} s loading and encoding -> {out}", t0.elapsed().as_secs_f64() - loaded);
 }
@@ -143,7 +143,7 @@ fn a_line_becomes_a_clip_file() {
 fn the_8bit_text_encoder_matches_the_reference() {
     exact();
     let (Some(r), Some(dir)) = (fixture("text_walk_stop.safetensors"), text_dir()) else { return };
-    let enc = crate::text::Encoder::load(&dir).unwrap();
+    let enc = crate::kimodo::text::Encoder::load(&dir).unwrap();
     let (line, e) = enc.encode("a person walks forward and stops").unwrap();
     assert_eq!(line, "A person walks forward and stops.");
     let cos = |a: &[f32], b: &[f32]| {

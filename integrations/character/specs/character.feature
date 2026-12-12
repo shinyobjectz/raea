@@ -292,7 +292,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # model (a small diffusion transformer): its weights converted and run in MLX, checked against the PyTorch
       # motion for the same line, constraints, seed and noise. Before anything ships to users: the licences of
       # converted weights (NVIDIA's Open Model License for Kimodo, Meta's Llama 3 licence for the encoder).
-      # 11-16. Done in Rust, no Python: raea-sys-kimodo runs Kimodo-SOMA-RP-v1's denoiser and LLM2Vec on MLX from
+      # 11-16. Done in Rust, no Python: kimodo (raea-app-motion's) runs Kimodo-SOMA-RP-v1's denoiser and LLM2Vec on MLX from
       # the checkpoints' own files (nothing converted: mlx-community's 8-bit Llama 3 8B Instruct, McGill-NLP's two
       # adapters run beside it unmerged), and `raea make motion "LINE" [--keys KEYS.json]` writes the clip fromkimodo.ts
       # reads. Against PyTorch: the denoiser within 2e-3; a whole 100-step generation from the same noise and text
@@ -324,7 +324,7 @@ Feature: The character SDK as one system: SOMA bodies, Kimodo motion, generated 
       # (kimodo-torch): Python 3.11 by uv, PyTorch as uv picks it for the machine's driver, upstream's own pins for the
       # rest; then the same Kimodo-SOMA-RP-v1 checkpoint, LLM2Vec's two adapters, and Llama 3 8B Instruct in bf16 from
       # NousResearch's ungated copy, whose four weight files have Meta's SHA-256 (read with the account's access, 11-17)
-      # and are checked against it. The runner (integrations/character/crates/kimodo/torch/run.py, kept in the binary) calls Kimodo as its
+      # and are checked against it. The runner (integrations/character/crates/motion/torch/run.py, kept in the binary) calls Kimodo as its
       # generate script does (post_processing=False) and hands back the sampler's features; decode.rs makes the clip,
       # so both backends write one file. The denoiser runs on CUDA with an NVIDIA GPU, else the CPU; the text encoder
       # beside it on a GPU of 18 GB or more, else the CPU (about 18 GB of memory, refused below 17). 11-17: the Rust

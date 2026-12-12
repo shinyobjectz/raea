@@ -11,8 +11,8 @@ use mlx_rs::{Array, Dtype, fast, ops};
 use raea_sys_mlx::nn::linear;
 use raea_sys_mlx::weights::Weights;
 
-use crate::decode::DIM;
-use crate::stats::Stats;
+use crate::kimodo::decode::DIM;
+use crate::kimodo::stats::Stats;
 
 pub const LATENT: i32 = 1024;
 pub const HEADS: i32 = 8;

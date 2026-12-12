@@ -51,7 +51,6 @@ members = [
     "engine/systems/tone",
     "engine/systems/mix",
     "engine/systems/mlx",
-    "integrations/character/crates/kimodo",
     "engine/systems/speech",
     "engine/systems/vision",
     "engine/systems/index",

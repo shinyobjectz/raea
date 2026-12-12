@@ -1,14 +1,17 @@
-//! `raea make motion "LINE" [--keys KEYS.json] ...`: body motion made on this machine by Kimodo (raea-sys-kimodo): a SOMA clip
+//! `raea make motion "LINE" [--keys KEYS.json] ...`: body motion made on this machine by Kimodo (kimodo/): a SOMA clip
 //! from a line of words and, with --keys, Kimodo constraints (full-body keyframes, hand or foot targets, a root path:
 //! what sdk/body/tools/between.ts writes). The clip is the file sdk/body/tools/fromkimodo.ts reads, the same one the
 //! cloud runner wrote (integrations/character/specs/character.feature CH15b, CH15c).
 //!
 //! Which backend makes it is the machine's: MLX on a Mac (Apple silicon), PyTorch elsewhere (Linux, Windows), in the
-//! environment `raea setup motion` makes (raea-sys-kimodo torch.rs). Both hand decode.rs the sampler's features, so
+//! environment `raea setup motion` makes (kimodo/torch.rs). Both hand decode.rs the sampler's features, so
 //! both write one file; their noise differs, so a seed is a different take on each.
 
 use std::path::PathBuf;
 
+/// Kimodo itself: the skeleton, the constraints, features to joints and the clip file everywhere, the networks on MLX on
+/// a Mac, and upstream Kimodo on PyTorch elsewhere (torch.rs)
+pub mod kimodo;
 mod score;
 
 use raea_runtime_bundle::flag;
@@ -93,9 +96,9 @@ fn out_path(out: Option<String>, clean: &str) -> PathBuf {
 }
 
 /// the take with the lowest score of those made, its seed, and a line per take ("" for a single take)
-fn keep_best(takes: Vec<(u64, raea_sys_kimodo::decode::Motion)>, sk: &raea_sys_kimodo::skeleton::Skeleton) -> (u64, raea_sys_kimodo::decode::Motion, Option<score::Score>, String) {
+fn keep_best(takes: Vec<(u64, crate::kimodo::decode::Motion)>, sk: &crate::kimodo::skeleton::Skeleton) -> (u64, crate::kimodo::decode::Motion, Option<score::Score>, String) {
     let one = takes.len() == 1;
-    let mut scored: Vec<(u64, raea_sys_kimodo::decode::Motion, score::Score)> = takes.into_iter().map(|(s, m)| { let sc = score::score(&m, sk); (s, m, sc) }).collect();
+    let mut scored: Vec<(u64, crate::kimodo::decode::Motion, score::Score)> = takes.into_iter().map(|(s, m)| { let sc = score::score(&m, sk); (s, m, sc) }).collect();
     let report = if one { String::new() } else { scored.iter().map(|(s, _, sc)| format!("\n  seed {s}: {}", sc.line())).collect::<String>() };
     scored.sort_by(|a, b| a.2.total.total_cmp(&b.2.total));
     let (s, m, sc) = scored.remove(0);
@@ -112,7 +115,7 @@ fn with_score(mut clip: serde_json::Value, sc: &Option<score::Score>, tried: usi
 }
 
 /// how far the hips end from where they start, on the ground
-fn travel(m: &raea_sys_kimodo::decode::Motion) -> f32 {
+fn travel(m: &crate::kimodo::decode::Motion) -> f32 {
     let r = &m.root;
     let (a, b) = (r[0], r[r.len() - 1]);
     ((b[0] - a[0]).powi(2) + (b[2] - a[2]).powi(2)).sqrt()
@@ -120,13 +123,13 @@ fn travel(m: &raea_sys_kimodo::decode::Motion) -> f32 {
 
 /// Kimodo's PyTorch environment: raea's models folder's kimodo-torch
 #[cfg(not(target_os = "macos"))]
-fn torch_env() -> raea_sys_kimodo::torch::Torch {
-    raea_sys_kimodo::torch::Torch::at(raea_io_home::models().join("kimodo-torch"))
+fn torch_env() -> crate::kimodo::torch::Torch {
+    crate::kimodo::torch::Torch::at(raea_io_home::models().join("kimodo-torch"))
 }
 
 #[cfg(not(target_os = "macos"))]
 fn make(ask: Ask) -> R<String> {
-    use raea_sys_kimodo::{decode, skeleton::Skeleton, stats::Stats, torch};
+    use crate::kimodo::{decode, skeleton::Skeleton, stats::Stats, torch};
     let t = torch_env();
     let missing = t.missing();
     if !missing.is_empty() {
@@ -188,18 +191,18 @@ fn make(ask: Ask) -> R<String> {
     }
     let t0 = std::time::Instant::now();
     let mut progress = fetching();
-    let mut k = raea_sys_kimodo::Kimodo::fetch(&mut progress).map_err(|e| format!("raea motion: {e}"))?;
+    let mut k = crate::kimodo::Kimodo::fetch(&mut progress).map_err(|e| format!("raea motion: {e}"))?;
     let (clean, emb) = k.encode(&ask.words).map_err(|e| format!("raea motion: {e}"))?;
     let load_s = t0.elapsed().as_secs_f64();
     let t1 = std::time::Instant::now();
     let mut takes = Vec::new();
     for s in ask.seed..ask.seed + ask.seeds as u64 {
-        let made_from = raea_sys_kimodo::Ask { line: &ask.words, frames: ask.frames, seed: s, steps: ask.steps, constraints: ask.constraints.as_ref(), cfg: (2.0, 2.0) };
+        let made_from = crate::kimodo::Ask { line: &ask.words, frames: ask.frames, seed: s, steps: ask.steps, constraints: ask.constraints.as_ref(), cfg: (2.0, 2.0) };
         takes.push((s, k.make(&made_from, emb.as_deref(), None).map_err(|e| format!("raea motion: {e}"))?.motion));
     }
     let gen_s = t1.elapsed().as_secs_f64();
     let (seed, motion, sc, report) = keep_best(takes, &k.skeleton);
-    let clip = with_score(raea_sys_kimodo::decode::clip_json(&motion, &k.skeleton, seed, ask.steps, &clean, ask.constraints.is_some()), &sc, ask.seeds);
+    let clip = with_score(crate::kimodo::decode::clip_json(&motion, &k.skeleton, seed, ask.steps, &clean, ask.constraints.is_some()), &sc, ask.seeds);
     let out = out_path(ask.out, &clean);
     std::fs::write(&out, serde_json::to_string(&clip).unwrap_or_default()).map_err(|e| format!("{}: {e}", out.display()))?;
     Ok(format!(
@@ -244,14 +247,14 @@ pub fn setup(args: &[String]) -> R<String> {
 
 #[cfg(target_os = "macos")]
 fn setup_here(check: bool) -> R<String> {
-    let was = raea_sys_kimodo::installed();
+    let was = crate::kimodo::installed();
     if !check && was.iter().any(|m| !m.2) {
         raea_io_home::offline("raea setup motion's models").map_err(|e| format!("raea setup motion: {e}"))?;
         let mut progress = fetching();
-        raea_sys_kimodo::fetch_all(&mut progress).map_err(|e| format!("raea setup motion: {e}"))?;
+        crate::kimodo::fetch_all(&mut progress).map_err(|e| format!("raea setup motion: {e}"))?;
     }
-    let now = raea_sys_kimodo::installed();
-    let mut lines = vec!["  backend      MLX, on this Mac's GPU (raea-sys-kimodo, no Python)".to_string()];
+    let now = crate::kimodo::installed();
+    let mut lines = vec!["  backend      MLX, on this Mac's GPU (kimodo/, no Python)".to_string()];
     for ((name, dir, had), (_, _, has)) in was.iter().zip(&now) {
         let what = if *name == "kimodo" { "the motion model: Kimodo-SOMA-RP-v1, 1.1 GB, NVIDIA Open Model License" } else { "the text encoder: Llama 3 8B Instruct in 8 bits (Meta Llama 3 Community License) with LLM2Vec's adapters (MIT), 8.8 GB" };
         let state = match (had, has) {
@@ -290,7 +293,7 @@ fn setup_here(check: bool) -> R<String> {
                     Some(g) => format!("{g}, {} (CUDA {})", gb("vram_gb"), p["cuda"].as_str().unwrap_or("?")),
                     None => "none that PyTorch sees (no NVIDIA GPU, or its driver)".into(),
                 };
-                lines.push(format!("  backend      PyTorch {}, upstream Kimodo {}", p["torch"].as_str().unwrap_or("?"), &raea_sys_kimodo::torch::KIMODO[..7]));
+                lines.push(format!("  backend      PyTorch {}, upstream Kimodo {}", p["torch"].as_str().unwrap_or("?"), &crate::kimodo::torch::KIMODO[..7]));
                 lines.push(format!("  machine      GPU: {gpu}; memory {}; {} CPU threads", gb("ram_gb"), p["threads"]));
                 lines.push(format!("  runs on      the denoiser: {}; the text encoder (a new line only): {}", p["motion"].as_str().unwrap_or("?"), p["text"].as_str().unwrap_or("?")));
                 if p["text"] == "cpu" && p["ram_gb"].as_f64().is_some_and(|r| r < 18.0) {

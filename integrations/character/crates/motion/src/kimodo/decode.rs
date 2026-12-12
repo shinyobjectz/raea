@@ -2,8 +2,8 @@
 //! numbers (normalised) are: smooth root place 3, heading cos and sin 2, the 30 joints' places from the smooth root
 //! 90, their world turns as two matrix columns 180, their speeds 90, foot contacts 4.
 
-use crate::skeleton::{M3, Skeleton, fk, mul, transpose};
-use crate::stats::Stats;
+use crate::kimodo::skeleton::{M3, Skeleton, fk, mul, transpose};
+use crate::kimodo::stats::Stats;
 
 pub const DIM: usize = 369;
 pub const J: usize = 30;
@@ -47,7 +47,7 @@ pub fn decode(features: &[f32], st: &Stats, sk: &Skeleton) -> Motion {
         let mut loc = sk.relaxed77.clone();
         for j in 0..J {
             let p = sk.parents30[j];
-            let parent = if p < 0 || j == 0 { crate::skeleton::EYE } else { g30[p as usize] };
+            let parent = if p < 0 || j == 0 { crate::kimodo::skeleton::EYE } else { g30[p as usize] };
             loc[sk.slice30in77[j]] = mul(&transpose(&parent), &g30[j]);
         }
         local77.push(loc);

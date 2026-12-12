@@ -13837,10 +13837,8 @@ dependencies = [
  "raea-app-check",
  "raea-io-clef",
  "raea-io-home",
- "raea-sys-columns",
  "raea-sys-fingerprint",
- "raea-sys-fingerprint-things",
- "raea-sys-fingerprint-use",
+ "raea-sys-index",
  "serde",
  "serde_json",
 ]
@@ -15319,25 +15317,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-columns"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "fastrand",
- "half",
- "image",
- "ort",
- "raea-io-home",
- "raea-io-media",
- "raea-zoo",
- "rustfft",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tokenizers",
-]
-
-[[package]]
 name = "raea-sys-compose"
 version = "0.1.0"
 dependencies = [
@@ -15427,35 +15406,13 @@ name = "raea-sys-fingerprint"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "raea-io-home",
- "raea-sys-columns",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-fingerprint-things"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "fastrand",
- "raea-sys-columns",
- "raea-sys-fingerprint-use",
- "raea-sys-layers",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-fingerprint-use"
-version = "0.1.0"
-dependencies = [
- "anyhow",
  "dunce",
  "fastrand",
  "image",
+ "raea-io-home",
  "raea-io-media",
- "raea-sys-columns",
- "raea-sys-fingerprint",
+ "raea-sys-index",
+ "raea-sys-layers",
  "serde",
  "serde_json",
 ]
@@ -15548,25 +15505,27 @@ dependencies = [
  "block2 0.6.2",
  "dunce",
  "half",
+ "image",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-av-foundation",
  "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-core-media",
- "objc2-core-ml",
- "objc2-core-video",
  "objc2-foundation 0.3.2",
  "objc2-image-io",
  "objc2-photos",
  "objc2-quick-look-thumbnailing",
  "ort",
  "raea-io-home",
+ "raea-io-media",
  "raea-zoo",
  "rayon",
  "rusqlite",
+ "rustfft",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokenizers",
  "walkdir",
 ]

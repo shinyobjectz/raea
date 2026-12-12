@@ -218,7 +218,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
 
     Scenario: IX13. Where the work runs
       Then the engine does the work, in its own crate (engine/systems/index, raea-sys-index: sources, decode, embed, store,
-        search, the encoders) on ONNX Runtime (raea-sys-ml), the same on a Mac, Linux, Windows and a box, and `raea
+        search, the encoders) on ONNX Runtime (raea-zoo's ml), the same on a Mac, Linux, Windows and a box, and `raea
         index` drives it: add, status, search, serve (a resident process the feed's host keeps, JSON lines)
       And the feed shows it: the Index plugin (its sources' switches and the counter), Settings → Index, and search,
         which asks `raea index search` and the deep index and fuses them

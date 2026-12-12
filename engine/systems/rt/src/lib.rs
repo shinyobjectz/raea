@@ -149,7 +149,7 @@ fn see_through(m: &StandardMaterial) -> bool {
 
 #[allow(clippy::too_many_arguments)]
 fn gather(
-    meshes: Query<(&Mesh3d, &GlobalTransform, &InheritedVisibility, Option<&MeshMaterial3d<StandardMaterial>>, Has<bevy::light::NotShadowCaster>, Option<&bevy::camera::primitives::Aabb>)>,
+    meshes: Query<(&Mesh3d, &GlobalTransform, &InheritedVisibility, Option<&MeshMaterial3d<StandardMaterial>>, Has<bevy::light::NotShadowCaster>, Option<&bevy::camera::primitives::Aabb>, Option<&scene::RaytracingMesh3d>)>,
     lights: Query<(&DirectionalLight, &GlobalTransform)>,
     mats: Res<Assets<StandardMaterial>>,
     images: Res<Assets<Image>>,
@@ -160,14 +160,18 @@ fn gather(
     let t0 = std::time::Instant::now();
     instances.0.clear();
     instances.1.clear();
-    for (mesh, t, vis, mat, no_shadow, aabb) in &meshes {
+    // the mesh traced: an entity's RaytracingMesh3d where it has one (raea-render-raytrace's twin of its mesh, the same
+    // triangles laid out as Solari's scene reads them), so the scene binder's slots and this list name the same meshes
+    // (PT2's soft scene shares these trees)
+    for (mesh, t, vis, mat, no_shadow, aabb, twin) in &meshes {
+        let mesh = twin.map_or(mesh.id(), |t| t.0.id());
         let mat = mat.and_then(|m| mats.get(&m.0));
         if !vis.get() {
             continue;
         }
         let rec = mat.map_or(records::STAND_IN, |m| records::record(m, &images, &mut means));
         let mask = if mat.is_some_and(see_through) { SEE } else if no_shadow { ALL } else { ALL | CASTS };
-        instances.0.push((mesh.id(), t.to_matrix(), mask, rec));
+        instances.0.push((mesh, t.to_matrix(), mask, rec));
         instances.1.push(aabb.map(|b| (Vec3::from(b.center - b.half_extents), Vec3::from(b.center + b.half_extents))));
     }
     if let Some((_, t)) = lights.iter().find(|(l, _)| l.shadow_maps_enabled).or_else(|| lights.iter().next()) {

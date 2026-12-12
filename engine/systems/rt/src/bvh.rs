@@ -355,41 +355,56 @@ pub(crate) fn build(
         crate::debug_once("bvh build waits on its pipelines");
         return;
     };
-    // the instances it can trace: a mesh it can read and a box for it
-    let mut sources: Vec<(AssetId<Mesh>, Source)> = Vec::new();
+    // the meshes this frame's instances want, each with its box (the instance's Aabb, or the box its mesh's tree was
+    // built with); an instance with neither waits
+    let mut wanted: Vec<AssetId<Mesh>> = Vec::new();
     let mut bounds = HashMap::default();
     let mut traced = Vec::new();
     for ((id, m, mask, rec), b) in instances.0.iter().zip(&instances.1) {
-        let Some(b) = b else { continue };
-        if !sources.iter().any(|(s, _)| s == id) {
-            let Some(s) = source(*id, &meshes, &alloc) else { continue };
-            sources.push((*id, s));
-            bounds.insert(*id, *b);
+        let Some(b) = b.or_else(|| held.placed.get(id).map(|p| (p.lo, p.hi))) else { continue };
+        if bounds.insert(*id, b).is_none() {
+            wanted.push(*id);
         }
         traced.push((*id, *m, *mask, *rec));
     }
+    // the mesh trees again when a mesh changed or a wanted one has none. A mesh missing from a frame's instances keeps
+    // its tree (a rebuild only drops it when something else needs one), and a rebuild waits while a mesh with a tree
+    // can't be read (its data moving): built without it, every instance of it would leave the scene for those frames
+    // (renderer PT2: the room's shot lost 6030 of 9189 slots on one)
+    let mut rebuilt = false;
+    if held.meshes_at != Some(held.changes) || wanted.iter().any(|id| !held.placed.contains_key(id)) {
+        let mut sources: Vec<(AssetId<Mesh>, Source)> = Vec::new();
+        let mut waits = false;
+        for id in &wanted {
+            match source(*id, &meshes, &alloc) {
+                Some(s) => sources.push((*id, s)),
+                None => waits |= held.placed.contains_key(id) && !extracted.removed.contains(id),
+            }
+        }
+        if waits {
+            crate::debug_once("bvh meshes wait: a mesh with a tree can't be read this frame");
+        } else {
+            sources.sort_by_key(|(id, _)| *id);
+            let built = build_meshes(&sources, &bounds, &passes, &cache.get_bind_group_layout(&p.layout), held, &device, &queue);
+            held.meshes = Some(built);
+            held.meshes_at = Some(held.changes);
+            rebuilt = true;
+            crate::debug_once(&format!("bvh meshes built: {} meshes, {} triangles", sources.len(), sources.iter().map(|(_, s)| s.tris).sum::<u32>()));
+        }
+    }
+    traced.retain(|(id, ..)| held.placed.contains_key(id));
     if soft(&device) {
         records::keep(&mut commands, &mut held.records, &mut held.record_buf, traced.iter().map(|t| t.3).collect(), &device, &queue);
     }
-    let mut same_meshes = held.meshes_at == Some(held.changes) && held.placed.len() == sources.len();
-    for (id, _) in &sources {
-        same_meshes &= held.placed.contains_key(id);
-    }
     let key: Vec<_> = traced.iter().map(crate::held_key).collect();
-    if same_meshes && key == held.key && held.top.is_some() {
+    let Some(meshes_buf) = held.meshes.clone() else { return };
+    if !rebuilt && key == held.key && held.top.is_some() {
         return;
-    }
-    if !same_meshes {
-        sources.sort_by_key(|(id, _)| *id);
-        let built = build_meshes(&sources, &bounds, &passes, &cache.get_bind_group_layout(&p.layout), held, &device, &queue);
-        held.meshes = Some(built);
-        held.meshes_at = Some(held.changes);
-        crate::debug_once(&format!("bvh meshes built: {} meshes, {} triangles", sources.len(), sources.iter().map(|(_, s)| s.tris).sum::<u32>()));
     }
     // the upper tree, its record each instance's place
     let items: Vec<_> = traced.iter().enumerate().map(|(k, (id, m, mask, _))| (held.placed[id], *m, k as u32, *mask as u32)).collect();
     let top = write_top(&items, held.top.take(), "raea rt top", &device, &queue);
-    commands.insert_resource(Bvh { top: top.clone(), meshes: held.meshes.clone().unwrap(), placed: held.placed.clone() });
+    commands.insert_resource(Bvh { top: top.clone(), meshes: meshes_buf, placed: held.placed.clone() });
     held.top = Some(top);
     held.key = key;
     crate::spent(1, t0);

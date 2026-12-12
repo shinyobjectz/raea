@@ -9,7 +9,9 @@
 //!   depth(uv)      with `prepass`: the distance from the camera in metres (a perspective camera's; nothing drawn is
 //!                  1e30)
 //!   normal(uv)     with `prepass`: the surface's world-space normal
-//! `at`: "before-tonemap" (the HDR frame, after bloom) or "after-tonemap" (the display colours; the default).
+//! `at`: "after-main" (the lit HDR frame straight after the main pass, before TAA, motion blur and bloom: a project's
+//! own lighting, fog or GI composite), "before-tonemap" (the HDR frame, after bloom) or "after-tonemap" (the display
+//! colours; the default). Renderer plan step 2 (G1): the slots a project's pass takes beside raea's built-ins.
 //!
 //! `in.uv` spans the camera's Viewport, not its target: the Engine's target is w x (h + 1), a tag row under the frame,
 //! and Bevy's frame textures are the target's size, so a pass drawn over the whole texture saw uv 0..1 over h + 1 rows
@@ -17,7 +19,7 @@
 //! and normal() map its uv back onto the texture.
 //!
 //! Plugin install: follow (PostUpdate) reads FrameRows and writes each camera's FramePasses, which the render world
-//! draws in Core3dSystems::PostProcess, before or after tonemapping. No messages, no public SystemSets.
+//! draws after Core3dSystems::MainPass (after-main), or in Core3dSystems::PostProcess before or after tonemapping. No messages, no public SystemSets.
 
 use std::collections::HashMap;
 
@@ -46,6 +48,7 @@ pub mod written;
 /// Where in the frame a pass runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum At {
+    AfterMain,
     BeforeTonemap,
     AfterTonemap,
 }
@@ -163,7 +166,8 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
     let at = match o.get("at").and_then(Value::as_str) {
         None | Some("after-tonemap") => At::AfterTonemap,
         Some("before-tonemap") => At::BeforeTonemap,
-        Some(a) => return Err(format!("a frame pass's `at` is \"before-tonemap\" or \"after-tonemap\", got {a:?}")),
+        Some("after-main") => At::AfterMain,
+        Some(a) => return Err(format!("a frame pass's `at` is \"after-main\", \"before-tonemap\" or \"after-tonemap\", got {a:?}")),
     };
     if o.contains_key("file") {
         let (shader, w) = written::build(world, o, &mut image)?;
@@ -203,7 +207,8 @@ pub fn install(app: &mut App) {
     render_app.add_systems(RenderStartup, init_pipelines);
     // queued before wait_pipelines (RenderSystems::Render), so a pass's first frame has its pipeline
     render_app.add_systems(Render, queue.in_set(RenderSystems::Queue));
-    render_app.add_systems(Core3d, (draw::<true>.before(tonemapping), draw::<false>.after(tonemapping)).in_set(Core3dSystems::PostProcess));
+    render_app.add_systems(Core3d, (draw::<BEFORE_TONEMAP>.before(tonemapping), draw::<AFTER_TONEMAP>.after(tonemapping)).in_set(Core3dSystems::PostProcess));
+    render_app.add_systems(Core3d, draw::<AFTER_MAIN>.after(Core3dSystems::MainPass).before(Core3dSystems::EarlyPostProcess));
 }
 
 /// Each pass's uniforms from its row's keyed `uniforms` this frame, as written or inline (a bad one is logged); the
@@ -335,14 +340,19 @@ fn deep(part: Option<UVec2>, port: Option<UVec2>, k: f32) -> Vec3 {
     (share / (1.0 + 2.0 * k)).extend(k)
 }
 
-/// The passes placed before tone mapping (BEFORE) or after it.
-fn draw<const BEFORE: bool>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, mut ctx: RenderContext) {
+/// `draw`'s slots, as `At`'s
+const AFTER_MAIN: u8 = 0;
+const BEFORE_TONEMAP: u8 = 1;
+const AFTER_TONEMAP: u8 = 2;
+
+/// The passes placed at the slot AT (AFTER_MAIN, BEFORE_TONEMAP or AFTER_TONEMAP).
+fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, mut ctx: RenderContext) {
     // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
     let rec = ctx.diagnostic_recorder();
-    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), if BEFORE { "raea/framepass_before_tonemap" } else { "raea/framepass_after_tonemap" }));
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), ["raea/framepass_after_main", "raea/framepass_before_tonemap", "raea/framepass_after_tonemap"][AT as usize]));
     (|| {
         let Some(p) = p else { return };
-        let at = if BEFORE { At::BeforeTonemap } else { At::AfterTonemap };
+        let at = [At::AfterMain, At::BeforeTonemap, At::AfterTonemap][AT as usize];
         let (target, passes, extracted, prepass, camera, part, over) = view.into_inner();
         // a perspective camera's near plane, from its infinite reverse-Z projection
         let near = extracted.clip_from_view.w_axis.z;

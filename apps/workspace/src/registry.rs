@@ -20,17 +20,6 @@ pub use read::{Facts, Prop};
 /// The nearest folder at or above a path that holds a marker (.raea/workspace, .raea/project), as the record finds it.
 pub use raea_core_facts::record::up;
 
-/// The workspace's shared folder of one kind (docs/layout.feature: shared/compositions, components, assets, artifacts),
-/// which every project can call on as @shared/<kind>/. A workspace from before shared/ keeps that kind at its root
-/// (artifacts/) until `raea workspace tidy` moves it, and it's read there meanwhile.
-pub fn shared_dir(ws: &Path, kind: &str) -> PathBuf {
-    let old = ws.join(kind);
-    if !ws.join("shared").is_dir() && old.is_dir() {
-        return old;
-    }
-    ws.join("shared").join(kind)
-}
-
 /// A name as a folder: lowercase, dashes.
 pub fn slug(s: &str) -> String {
     let mut out = String::new();

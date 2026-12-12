@@ -118,9 +118,6 @@ fn num(fl: &BTreeMap<String, String>, k: &str) -> R<Option<f64>> {
     fl.get(k).map(|v| v.parse::<f64>().map_err(|_| format!("--{k} takes a number (seconds), not {v:?}"))).transpose()
 }
 
-/// The verbs `raea media` answers here.
-pub const VERBS: &[&str] = &["probe", "still", "sheet", "audio", "loudness", "motion", "cuts", "freezes", "proxy", "share", "lod", "trim", "concat", "encode", "help"];
-
 pub fn cli(args: &[String]) -> i32 {
     let Some(verb) = args.first() else {
         println!("usage: raea media <probe|still|sheet|audio|loudness|motion|cuts|proxy|share|lod|trim|concat|encode> FILE ... (raea media help)");

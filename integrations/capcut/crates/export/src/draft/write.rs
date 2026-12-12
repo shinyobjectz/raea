@@ -9,11 +9,10 @@ use serde_json::{Value, json};
 
 use super::*;
 
-/// What a write made: the draft's folder and id, its length, draft_meta_info.json's object (registration reads it),
+/// What a write made: the draft's folder, its length, draft_meta_info.json's object (registration reads it),
 /// draft_info.json's size, and what doesn't carry exactly.
 pub struct Written {
     pub dir: PathBuf,
-    pub draft_id: String,
     pub duration_us: i64,
     pub meta: Value,
     pub info_bytes: usize,
@@ -103,10 +102,9 @@ fn fill(tl: &Timeline, tmp: &Path, dir: &Path, root: &Path, name: &str, markers:
     put(tmp, "Timelines/project.json.bak", &project)?;
     let layout = json!({"dockItems": [{"dockIndex": 0, "ratio": 1, "timelineIds": [built.timeline_id], "timelineNames": ["Timeline 01"]}], "layoutOrientation": 1});
     put(tmp, "timeline_layout.json", &serde_json::to_vec(&layout).map_err(|e| e.to_string())?)?;
-    let draft_id = uid();
     let mut meta: Value = serde_json::from_str(skeleton::DRAFT_META).expect("skeleton.rs holds JSON");
     meta["draft_fold_path"] = json!(dir.display().to_string());
-    meta["draft_id"] = json!(draft_id);
+    meta["draft_id"] = json!(uid());
     meta["draft_name"] = json!(name);
     meta["draft_root_path"] = json!(root.display().to_string());
     meta["draft_timeline_materials_size_"] = json!(info.len());
@@ -130,5 +128,5 @@ fn fill(tl: &Timeline, tmp: &Path, dir: &Path, root: &Path, name: &str, markers:
     if let Some(jpg) = cover {
         put(tmp, "draft_cover.jpg", jpg)?;
     }
-    Ok(Written { dir: dir.to_path_buf(), draft_id, duration_us: built.duration_us, meta, info_bytes: info.len(), warnings: built.warnings })
+    Ok(Written { dir: dir.to_path_buf(), duration_us: built.duration_us, meta, info_bytes: info.len(), warnings: built.warnings })
 }

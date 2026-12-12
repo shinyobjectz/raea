@@ -374,14 +374,12 @@ pub mod dom {
     }
 
     /// An HTML drag's state as an event of it has it (@raea/ui's dnd.ts makes the drag from the pointer events, as
-    /// Chrome does, so Blitz has none of its own): where the pointer is in the page, in CSS px, the effects agreed so
-    /// far, and the types of the data dragged
+    /// Chrome does, so Blitz has none of its own): where the pointer is in the page, in CSS px, and the types of the
+    /// data dragged
     #[derive(Clone, Debug, Default)]
     pub struct DragData {
         pub x: f32,
         pub y: f32,
-        pub drop_effect: String,
-        pub effect_allowed: String,
         pub types: Vec<String>,
     }
 
@@ -397,9 +395,6 @@ pub mod dom {
                     pub propagation_stopped: bool,
                 }
             )*
-
-            /// The DOM names of the drag events (dragstart ... dragend)
-            pub const DRAG_KINDS: &[&str] = &[$($name),*];
 
             /// a drag event `name` triggered on `at` as its kind's event
             pub(super) fn trigger_drag(commands: &mut Commands, at: Entity, target: Entity, name: &str, data: &DragData, default_prevented: bool, propagation_stopped: bool) {
@@ -425,7 +420,7 @@ pub struct Fired {
     stopped: bool,
 }
 
-/// A fired event's data: Blitz's, or an HTML drag's (by its DOM name, one of dom::DRAG_KINDS)
+/// A fired event's data: Blitz's, or an HTML drag's (by its DOM name: dragstart ... dragend)
 enum Data {
     Dom(DomEventData),
     Drag(String, dom::DragData),

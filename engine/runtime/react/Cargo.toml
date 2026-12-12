@@ -9,8 +9,6 @@ license = "FSL-1.1-ALv2"
 # Bevy plugins (raea-bevy-plugins): physics, GPU particles, tweens; raea-bevy-sdk generates their TypeScript
 bevy-plugins = ["dep:raea-bevy-plugins"]
 avian = ["bevy-plugins", "raea-bevy-plugins/avian"]
-hanabi = ["bevy-plugins", "raea-bevy-plugins/hanabi"]
-tweening = ["bevy-plugins", "raea-bevy-plugins/tweening"]
 default = ["h264", "av1", "scripts", "modules", "network", "ml"]
 # ONNX models and Pocket TTS speech for compositions (raea-runtime-calls: raea-zoo's ml and raea-sys-speech)
 ml = ["raea-runtime-calls/ml"]

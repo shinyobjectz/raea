@@ -283,11 +283,6 @@ fn by_kind(m: &Goal) -> Vec<String> {
     }
 }
 
-/// What the job shows but doesn't deliver: the plan's own list, else review/ and previews/.
-pub fn previews(m: &Goal) -> Vec<String> {
-    if m.previews.is_empty() { vec!["review/".into(), "previews/".into()] } else { m.previews.clone() }
-}
-
 /// A name a file lands as: [a-z0-9_], not empty.
 pub fn is_name(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')

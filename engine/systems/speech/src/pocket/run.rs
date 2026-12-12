@@ -91,11 +91,6 @@ impl Pocket {
     }
 
     /// Output rate (24 kHz).
-    /// Encode a clip voice's state to disk (the child process's whole job: `EXE --encode-voice NAME`).
-    pub fn encode_voice(&mut self, voice: &str) -> anyhow::Result<()> {
-        self.voice_state(voice).map(|_| ())
-    }
-
     pub fn sample_rate(&self) -> u32 {
         self.sample_rate
     }
@@ -247,14 +242,6 @@ impl Pocket {
                 let saved = Self::voice_dir().join(".state").join(format!("{name}-{}-{stamp}.safetensors", meta.len()));
                 let state = match saved.exists().then(|| safetensors(&saved)).transpose()? {
                     Some(s) => self.state_from_saved(voice, &s)?,
-                    // the encoding's ~3 GB peak runs in a child process when the app names one (ENCODER), so the
-                    // app's own footprint never holds it (memguard kills a job over 6 GB)
-                    None if ENCODER.get().is_some() => {
-                        let exe = ENCODER.get().unwrap();
-                        let st = std::process::Command::new(exe).args(["--encode-voice", voice]).status()?;
-                        anyhow::ensure!(st.success() && saved.exists(), "encoding {voice}'s clip failed ({st})");
-                        self.state_from_saved(voice, &safetensors(&saved)?)?
-                    }
                     None => {
                         let state = self.clip_state(&clip)?;
                         if let Err(e) = self.save_state(&state, &saved) {

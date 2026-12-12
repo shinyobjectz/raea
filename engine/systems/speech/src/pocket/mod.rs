@@ -236,9 +236,6 @@ impl Model {
     }
 }
 
-/// The executable that encodes a clip voice in a child process (`EXE --encode-voice NAME`); unset, it runs in-process.
-pub static ENCODER: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
-
 pub struct Pocket {
     tokenizer: tokenizers::Tokenizer,
     text_conditioner: Model,

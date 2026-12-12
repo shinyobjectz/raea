@@ -349,20 +349,6 @@ impl OnePole {
     }
 }
 
-/// An LFO (sine), Tone's frequency in Hz, phase in turns.
-#[derive(Clone, Copy, Default)]
-pub struct Lfo {
-    pub phase: f64,
-}
-
-impl Lfo {
-    pub fn next(&mut self, freq: f64, rate: f64) -> f64 {
-        let v = (self.phase * TAU).sin();
-        self.phase = (self.phase + freq / rate).rem_euclid(1.0);
-        v
-    }
-}
-
 pub fn db(x: f64) -> f64 {
     10f64.powf(x / 20.0)
 }

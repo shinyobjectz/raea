@@ -83,8 +83,6 @@ pub struct ThreeShader {
     cull: Option<Face>,
     depth_write: bool,
     depth_test: bool,
-    /// whether its colour is what three's canvas shows (taken back through Bevy's tone mapping) or scene light
-    display: bool,
     /// drawn into a render image (`output` "target"): its colour written as it is, as three draws into a target (no
     /// tone mapping, colour space or exposure), so the screen camera's tone mapping isn't followed
     into: bool,
@@ -302,7 +300,6 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
         cull,
         depth_write: o.get("depthWrite").and_then(Value::as_bool).unwrap_or(!transparent),
         depth_test: o.get("depthTest").and_then(Value::as_bool).unwrap_or(true),
-        display,
         into: output == "target",
         layout,
         bound: bound.clone(),

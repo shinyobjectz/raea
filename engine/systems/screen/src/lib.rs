@@ -1,7 +1,7 @@
 //! Screens (`<Screen>` in raea/3d): a live picture on a surface in the 3D scene, drawn as a CRT or a flat
 //! panel. The picture is a nested composition or game (or a video in one) that the page lays out at its own size and
 //! the host paints into a texture each frame (react's engine/runtime/page/src/screen.rs, Dom::paint_node_texture); the host copies it
-//! into the screen's image here (`Engine::screen_targets`) before the frame draws, so a render and a live play show the
+//! into the screen's image here (`screen_targets`, `copy_screen`) before the frame draws, so a render and a live play show the
 //! same picture on the same frame. Nothing in here reads a clock: the flicker is seeded by the film frame.
 //!
 //! Where a screen goes:

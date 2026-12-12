@@ -41,8 +41,6 @@ pub struct Called {
     pub model: String,
     pub raw: String,
     pub cents: f64,
-    pub tokens_in: u64,
-    pub tokens_out: u64,
     pub tries: usize,
 }
 
@@ -228,12 +226,9 @@ impl Fn {
         let mut body = self.request(input)?;
         let schema = parsed(self.out_schema, "out_schema");
         let (mut cents, mut raw, mut kind, mut errors) = (0.0, String::new(), Kind::Parse, Vec::new());
-        let (mut tokens_in, mut tokens_out) = (0, 0);
         for n in 1..=2 {
             let v = client.chat(&body).map_err(|e| self.fail(Kind::Http, vec![e], raw.clone(), cents))?;
             cents += v["usage"]["cost"].as_f64().unwrap_or(0.0) * 100.0;
-            tokens_in += v["usage"]["prompt_tokens"].as_u64().unwrap_or(0);
-            tokens_out += v["usage"]["completion_tokens"].as_u64().unwrap_or(0);
             raw = v["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string();
             if v["choices"][0]["finish_reason"] == "length" {
                 return Err(self.fail(Kind::Finish, vec![format!("cut off at max_tokens {}", body["max_tokens"])], raw, cents));
@@ -241,7 +236,7 @@ impl Fn {
             (kind, errors) = match lenient(&raw) {
                 None => (Kind::Parse, vec!["the answer isn't one JSON object".to_string()]),
                 Some(out) => match schema_errors(&out, &schema, "$") {
-                    e if e.is_empty() => return Ok(Called { out, version: self.version, model: body["model"].as_str().unwrap_or(self.model).to_string(), raw, cents, tokens_in, tokens_out, tries: n }),
+                    e if e.is_empty() => return Ok(Called { out, version: self.version, model: body["model"].as_str().unwrap_or(self.model).to_string(), raw, cents, tries: n }),
                     e => (Kind::Schema, e),
                 },
             };

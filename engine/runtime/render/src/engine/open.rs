@@ -48,7 +48,7 @@ impl Engine {
             // statistics buffer": one second's bevy_passes lost) and bevy_time's "did not receive the time from the render world" (raea steps Time by frame)
             .set(bevy::log::LogPlugin { level: bevy::log::Level::WARN, filter: format!("{}bevy_log=off,bevy_asset::io::web=error,bevy_asset::io::source=error,fontdb=error,bevy_render::diagnostic::internal=error,bevy_time=error", bevy::log::DEFAULT_FILTER), ..default() })
             // glTF models (scene3d) load from the paths their rows name, which are the edit's files wherever they are.
-            // Hot reload (Bevy's file_watcher, in the bevy-all build) only when asked, RAEA_BEVY_WATCH=1: a render or a
+            // Hot reload (Bevy's file_watcher, in a plugin build's bevy features) only when asked, RAEA_BEVY_WATCH=1: a render or a
             // baked play reloading an asset mid-run would draw frames that a render alone doesn't
             .set(bevy::asset::AssetPlugin { unapproved_path_mode: bevy::asset::UnapprovedPathMode::Allow, meta_check: bevy::asset::AssetMetaCheck::Never, watch_for_changes_override: Some(std::env::var_os("RAEA_BEVY_WATCH").is_some()), ..default() })
             // pipelines compile on the render thread as a frame queues them, as Bevy always compiles them on macOS. On

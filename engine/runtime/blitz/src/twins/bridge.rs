@@ -75,7 +75,7 @@ impl Twins {
     }
 }
 
-/// Finding twins by id, class or selector (H1): `PageQuery` reads the documents, so it's for systems on the main
+/// Finding twins by id or selector (H1): `PageQuery` reads the documents, so it's for systems on the main
 /// thread (the documents are a non-send resource).
 #[derive(SystemParam)]
 pub struct PageQuery<'w> {

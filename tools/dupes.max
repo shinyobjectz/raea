@@ -37,5 +37,6 @@
 # workers, twelve bevy-plugins register() (registered!) and wire's array walks (each_element).
 # Down to 273/50 when the native app target went: the accessors and closures of its crates that matched others by
 # shape went with them.
-exact=273
+# Down to 269 after Blitz's PageCommands kept set_style alone and raea-sys-material dropped its multi-layer feature.
+exact=269
 near=50

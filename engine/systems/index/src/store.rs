@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, source TEXT NOT NULL R
   sha256 TEXT, state INTEGER NOT NULL DEFAULT 0, err TEXT, UNIQUE (source, locator));
 CREATE INDEX IF NOT EXISTS items_state ON items (source, state);
 CREATE INDEX IF NOT EXISTS items_sha ON items (sha256);
+CREATE INDEX IF NOT EXISTS items_waiting ON items (source) WHERE state = 0;
 CREATE TABLE IF NOT EXISTS rows (model TEXT NOT NULL, row INTEGER NOT NULL, item INTEGER NOT NULL, t REAL NOT NULL DEFAULT 0, PRIMARY KEY (model, row));
 CREATE INDEX IF NOT EXISTS rows_item ON rows (item);
 CREATE TABLE IF NOT EXISTS dense (item INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, step INTEGER NOT NULL, dur REAL NOT NULL);
@@ -251,7 +252,8 @@ impl Store {
         }
     }
 
-    /// How many items wait for the fast pass, in one source or all: search leaves them out until they're embedded
+    /// How many items wait for the fast pass, in one source or all: search leaves them out until they're embedded. Every
+    /// search asks, so it reads the small items_waiting index (only the waiting items), never the whole list.
     pub fn waiting(&self, source: Option<&str>) -> Result<u64> {
         let n: i64 = self.db.query_row("SELECT COUNT(*) FROM items WHERE state = 0 AND (?1 IS NULL OR source = ?1)", [source], |r| r.get(0))?;
         Ok(n as u64)

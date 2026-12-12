@@ -13,7 +13,7 @@
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 

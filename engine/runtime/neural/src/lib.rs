@@ -5,7 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use raea_runtime_bundle::{R, flag};
+use raea_core_args::flag;
+
+type R<T> = Result<T, String>;
 
 pub const USAGE: &str = "raea neural mlxdlss DIR -o OUT [--model M.dlssmodel] [--intensity X] [--profile P] [--skin-structure X] [--local-structure X] [--steady A]";
 

@@ -89,7 +89,7 @@ pub fn taste_file(dir: &Path, name: &str) -> Option<(PathBuf, String)> {
 pub fn spec_cli(args: &[String]) -> R<String> {
     const USAGE: &str = "usage: raea spec FILE.ts [--as brief|script|taste|parts]";
     let file = args.iter().enumerate().find(|(i, a)| !a.starts_with("--") && (*i == 0 || args[i - 1] != "--as")).map(|(_, a)| PathBuf::from(a)).ok_or(USAGE)?;
-    let kind = args.iter().position(|a| a == "--as").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| {
+    let kind = raea_core_args::flag(args, "--as").unwrap_or_else(|| {
         let base = file.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
         ["brief", "script", "parts"].iter().find(|k| base.contains(*k)).map(|k| k.to_string()).unwrap_or_else(|| "taste".into())
     });

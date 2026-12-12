@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use raea_app_layers::many;
 use draft::Kind;
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 
 pub type R<T> = Result<T, String>;
 

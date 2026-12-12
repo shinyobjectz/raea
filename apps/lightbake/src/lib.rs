@@ -11,10 +11,12 @@
 
 pub mod compare;
 
-use raea_runtime_bundle::{flag, R};
+use raea_core_args::flag;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+
+pub(crate) type R<T> = Result<T, String>;
 
 pub const USAGE: &str = "raea make bake light EDIT.tsx [--composition ID] [--samples N] | raea make bake light --compare DIR [--sets FILE] [--set NAME] [--samples N] [--fresh]   (bounce light baked into lightmaps on raea's ray tracer; --compare measures the test set against Cycles' bake and still, docs/bake.feature)";
 

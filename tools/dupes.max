@@ -34,5 +34,5 @@
 # groups. Its hash_str was the exact pair of tone tonegraph.rs hash, which now matches rune video.rs fnv by shape only.
 # Down one when raea-native's seed() gated the shell's calls behind its feature: its pair with raea-runtime-calls'
 # ml.rs is near now, not exact, in a near group that was already there: 290/59 -> 289/59.
-exact=289
+exact=288
 near=59

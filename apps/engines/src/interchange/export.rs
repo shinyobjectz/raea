@@ -15,7 +15,7 @@ pub const USAGE: &str = "raea scene export EDIT.tsx -o DIR [--composition ID] [-
 
 /// The frames asked for: --frame N, every frame of --at A-B, else 0.
 fn frames_of(args: &[String]) -> R<Vec<i64>> {
-    let fl = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1));
+    let fl = |k: &str| raea_core_args::flag_str(args, k);
     if let Some(span) = fl("--at") {
         let (a, b) = span.split_once('-').ok_or("--at takes A-B, the first and last frame")?;
         let (a, b): (i64, i64) = (a.trim().parse().map_err(|_| "--at A-B: A is a frame")?, b.trim().parse().map_err(|_| "--at A-B: B is a frame")?);
@@ -256,7 +256,7 @@ pub fn export(args: &[String]) -> R<(PathBuf, Value)> {
     let edit = args.get(2).ok_or(USAGE)?;
     let tsx = dunce::canonicalize(&PathBuf::from(edit)).map_err(|e| format!("{edit}: {e}"))?;
     let dir = tsx.parent().ok_or("the edit's folder")?.to_path_buf();
-    let out = args.iter().position(|a| a == "-o").and_then(|i| args.get(i + 1)).ok_or(USAGE)?;
+    let out = raea_core_args::flag_str(args, "-o").ok_or(USAGE)?;
     let out = std::path::absolute(out).map_err(|e| e.to_string())?;
     let frames = frames_of(args)?;
     let js = std::env::temp_dir().join(format!("raea-scene-export-{}.js", std::process::id()));

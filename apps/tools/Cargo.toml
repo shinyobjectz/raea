@@ -15,8 +15,8 @@ raea-io-home = { path = "../../engine/io/home" }
 # the forma version the `forma` MCP server is pinned to (agent_mcp.rs; forma itself is fetched by npx, never linked)
 raea-app-forma = { path = "../../integrations/forma/crates/forma" }
 serde_json = "1"
-# the verbs' flags read as a render reads its own
-raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 raea-runtime-export = { path = "../../engine/runtime/export" }
 # `raea make motion` and `raea setup motion` (integrations/character/crates/motion), still reached as tools::motion
 raea-app-motion = { path = "../../integrations/character/crates/motion" }

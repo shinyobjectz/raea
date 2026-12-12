@@ -7,6 +7,8 @@ publish = false
 description = "A composition rendered to frames and files: React stepped frame by frame, its pages, 3D and sound made into one raea-render program; and its commits baked by frame; and an edit rendered to a file (encode): Bevy's 3D or the direct GPU path, its sound mixed on the one mixer core, encoded, HTML compositions lowered to an edit and a Blitz page"
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../core/args" }
 raea-io-trace = { path = "../../io/trace" }
 dunce = "1"
 raea-runtime-view = { path = "../view" }

@@ -87,7 +87,7 @@ pub fn check_file(path: &Path, want: &Want, out: Option<&Path>) -> Result<J, Str
 
 /// `raea gen check ...`
 pub fn command(args: &[String]) -> Result<String, String> {
-    let flag = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
+    let flag = |k: &str| raea_core_args::flag(args, k);
     let file = args.get(1).filter(|f| !f.starts_with("--")).ok_or(USAGE)?;
     let num = |k: &str| flag(k).map(|v| v.parse::<f64>().map_err(|_| format!("{k} takes a number, got {v:?}"))).transpose();
     let dims = flag("--dims").map(|d| {

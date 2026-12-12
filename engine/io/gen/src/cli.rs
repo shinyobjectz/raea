@@ -7,6 +7,7 @@ use serde_json::{Value as J, json};
 use crate::comfy;
 use crate::flow::{Flow, Step};
 use crate::run::{Local, Run};
+use raea_core_args::flag_str;
 use raea_zoo::made::Made;
 
 pub const USAGE: &str = "raea gen models [--kind image|video|audio] [--query WORDS] | balance | types [-o FILE] | flow FLOW.ts [-o FLOW.json]
@@ -18,10 +19,6 @@ pub const USAGE: &str = "raea gen models [--kind image|video|audio] [--query WOR
        raea gen comfy run WORKFLOW.json [-o DIR]   (any workflow as it is, on the ComfyUI server: its input files uploaded, every output fetched)
        raea gen comfy view WORKFLOW.json [-o FILE] | comfy set WORKFLOW.json CHANGES.json   (nodes, settings by name, links, groups; edits written back)
        raea gen comfy schema [URL] | comfy coverage DIR | comfy up";
-
-fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(String::as_str)
-}
 
 /// A JSON file's value, or an error naming the file.
 fn read_json(p: impl AsRef<Path>) -> Result<J, String> {
@@ -70,9 +67,9 @@ fn only(args: &[String], from: usize, known: &[&[(&str, bool)]]) -> Result<(), S
 }
 
 fn runner<'a>(args: &[String], base: &Path, local: Option<&'a dyn Local>) -> Result<Run<'a>, String> {
-    let dir = flag(args, "-o").map(PathBuf::from).unwrap_or_else(|| base.join("gen"));
+    let dir = flag_str(args, "-o").map(PathBuf::from).unwrap_or_else(|| base.join("gen"));
     let mut r = Run::new(dir, base.to_path_buf());
-    if let Some(c) = flag(args, "--max-cents") {
+    if let Some(c) = flag_str(args, "--max-cents") {
         r.max_cents = c.parse().map_err(|_| format!("--max-cents takes whole cents (250 for $2.50), got {c:?}"))?;
     }
     r.policy.exact = args.iter().any(|a| a == "--exact");
@@ -90,8 +87,8 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
     let verb = args.first().map(String::as_str).unwrap_or("");
     match verb {
         "models" => {
-            let kind = flag(args, "--kind");
-            let q = flag(args, "--query").map(str::to_ascii_lowercase);
+            let kind = flag_str(args, "--kind");
+            let q = flag_str(args, "--query").map(str::to_ascii_lowercase);
             let mut out = String::new();
             for m in Made::from_settings()?.models()? {
                 if kind.is_some_and(|k| m["kind"] != k) || q.as_ref().is_some_and(|q| !m.to_string().to_ascii_lowercase().contains(q)) {
@@ -140,21 +137,21 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
                 "mesh" => ("mesh.generate", if refs.is_empty() { json!({"prompt": prompt}) } else { json!({"prompt": prompt, "image": refs[0]}) }),
                 _ => ("text.generate", if refs.is_empty() { json!({"prompt": prompt}) } else { json!({"prompt": prompt, "image": refs[0]}) }),
             };
-            if let Some(s) = flag(args, "--seconds").and_then(|s| s.parse::<f64>().ok()) {
+            if let Some(s) = flag_str(args, "--seconds").and_then(|s| s.parse::<f64>().ok()) {
                 inputs["seconds"] = json!(s);
             }
-            if let Some(a) = flag(args, "--aspect") {
+            if let Some(a) = flag_str(args, "--aspect") {
                 inputs["aspect_ratio"] = json!(a);
             }
             // a mesh's fit: its real height and box, and a turn to face +z (raea gen check, after it's made)
             if verb == "mesh" {
                 let mut fit = serde_json::Map::new();
                 for k in ["h", "turn", "faces"] {
-                    if let Some(v) = flag(args, &format!("--{k}")) {
+                    if let Some(v) = flag_str(args, &format!("--{k}")) {
                         fit.insert(k.into(), json!(v.parse::<f64>().map_err(|_| format!("--{k} takes a number, got {v:?}"))?));
                     }
                 }
-                if let Some(d) = flag(args, "--dims") {
+                if let Some(d) = flag_str(args, "--dims") {
                     let v: Vec<f64> = d.split(',').filter_map(|x| x.trim().parse().ok()).collect();
                     if v.len() != 3 {
                         return Err(format!("--dims takes W,D,H in metres, got {d:?}"));
@@ -166,7 +163,7 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
                 }
             }
             let mut step = Step::new(op, inputs);
-            step.model = flag(args, "--model").map(|m| if m.contains(':') { m.to_string() } else { format!("made:{m}") });
+            step.model = flag_str(args, "--model").map(|m| if m.contains(':') { m.to_string() } else { format!("made:{m}") });
             flow.steps.insert("out".into(), step);
             flow.out = vec!["out".into()];
             flow.check()?;
@@ -181,10 +178,10 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
         }
         "check" => crate::fit::command(args),
         "comfy" => comfy_verb(&args[1..]),
-        "flow" => write_or_print(&read_flow(args.get(1).ok_or(USAGE)?)?.to_json(), flag(args, "-o")),
+        "flow" => write_or_print(&read_flow(args.get(1).ok_or(USAGE)?)?.to_json(), flag_str(args, "-o")),
         "types" => {
             let ts = crate::types::typescript();
-            match flag(args, "-o") {
+            match flag_str(args, "-o") {
                 Some(o) => std::fs::write(o, &ts).map(|_| format!("wrote {o}")).map_err(|e| format!("{o}: {e}")),
                 None => Ok(ts),
             }
@@ -200,15 +197,15 @@ fn comfy_verb(args: &[String]) -> Result<String, String> {
             l.flow.check()?;
             let kept = l.flow.steps.values().filter(|s| s.op == "comfy").count();
             eprintln!("raea gen: {} steps ({} named, {} kept as ComfyUI nodes), {} outputs", l.flow.steps.len(), l.flow.steps.len() - kept, kept, l.flow.out.len());
-            write_or_print(&l.flow.to_json(), flag(args, "-o"))
+            write_or_print(&l.flow.to_json(), flag_str(args, "-o"))
         }
         "needs" => {
             let path = args.get(1).ok_or(USAGE)?;
-            write_or_print(&comfy::needs::needs(&read_json(path)?, &comfy::schema::load()), flag(args, "-o"))
+            write_or_print(&comfy::needs::needs(&read_json(path)?, &comfy::schema::load()), flag_str(args, "-o"))
         }
         "export" => {
             let flow = read_flow(args.get(1).ok_or(USAGE)?)?;
-            write_or_print(&comfy::export(&flow)?, flag(args, "-o"))
+            write_or_print(&comfy::export(&flow)?, flag_str(args, "-o"))
         }
         "schema" => {
             let mut c = comfy::server::Comfy::from_settings();
@@ -224,7 +221,7 @@ fn comfy_verb(args: &[String]) -> Result<String, String> {
         "coverage" => coverage(Path::new(args.get(1).ok_or(USAGE)?)),
         "run" => run_workflow(args),
         // a workflow as a whiteboard shows it, and a board's edits written back into it (apps/app whiteboards, CF1-2)
-        "view" => write_or_print(&comfy::view::view(&read_json(args.get(1).ok_or(USAGE)?)?, &comfy::schema::load())?, flag(args, "-o")),
+        "view" => write_or_print(&comfy::view::view(&read_json(args.get(1).ok_or(USAGE)?)?, &comfy::schema::load())?, flag_str(args, "-o")),
         "set" => {
             let path = args.get(1).ok_or(USAGE)?;
             let mut w = read_json(path)?;
@@ -321,7 +318,7 @@ fn run_workflow(args: &[String]) -> Result<String, String> {
     }
     let pid = server.queue(&comfy::read::to_api(&g))?;
     let entry = server.wait(&pid, std::time::Duration::from_secs(3600))?;
-    let dir = PathBuf::from(flag(args, "-o").unwrap_or("comfy-out"));
+    let dir = PathBuf::from(flag_str(args, "-o").unwrap_or("comfy-out"));
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut files = Vec::new();
     // which node made each file too, so a whiteboard puts it beside its Save node (apps/app CF2)

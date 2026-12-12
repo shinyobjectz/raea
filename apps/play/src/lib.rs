@@ -135,7 +135,7 @@ fn key_source(args: &[String]) -> R<()> {
 pub fn play(args: &[String]) -> R<String> {
     key_source(args)?;
     raea_runtime_live::warm_audio();
-    let flag = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned();
+    let flag = |n: &str| raea_core_args::flag(args, n);
     let tsx = PathBuf::from(args.get(1).ok_or("raea play EDIT.tsx [--size WxH] [--seconds S] [--autoplay] [--no-vsync] [--json OUT]")?);
     let size = flag("--size").and_then(|s| s.split_once('x').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))).unwrap_or((1080, 1920));
     let mut run = Run {

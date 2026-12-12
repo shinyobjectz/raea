@@ -39,7 +39,8 @@ raea-io-assets = { path = "../../io/assets" }
 raea-sys-bake = { path = "../../systems/bake" }
 # matchmove's clip and its solve run beside the composition's bundle (track.rs)
 dunce = "1"
-raea-runtime-bundle = { path = "../bundle" }
+# the command line's flags
+raea-core-args = { path = "../../core/args" }
 # the page's font database (every face the composition loaded), which a canvas draws its text in
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = ["svg"] }
 

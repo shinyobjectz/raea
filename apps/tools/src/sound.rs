@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 
 mod library;
 pub use library::*;

@@ -7,6 +7,8 @@ publish = false
 description = "`raea workspace` and `raea project`: a workspace's folders and projects, each change a commit"
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 dunce = "1"
 raea-io-home = { path = "../../engine/io/home" }
 # git, which a workspace is: the PATH's, else on Windows the app's or raea's own (raea_io_assets::git)

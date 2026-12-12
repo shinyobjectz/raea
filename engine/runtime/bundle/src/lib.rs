@@ -6,6 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
+use raea_core_args::flag;
 use serde_json::{Map, Value, json};
 
 mod cache;
@@ -27,14 +28,6 @@ mod tests;
 pub mod cssurls;
 
 pub type R<T> = Result<T, String>;
-
-/// A flag's value (`--out x`): the first of `flags`, each value of a flag given more than once (`--real a --real b`).
-pub fn flag(args: &[String], name: &str) -> Option<String> {
-    flags(args, name).into_iter().next()
-}
-pub fn flags(args: &[String], name: &str) -> Vec<String> {
-    args.iter().zip(args.iter().skip(1)).filter(|(k, _)| *k == name).map(|(_, v)| v.clone()).collect()
-}
 
 /// The space's brand kit for a composition `w` px wide: the nearest brand/brand.css at or above the edit's folder (up
 /// to four levels), its @import lines dropped (fonts load by name), then `:root { --brand-scale: 2.5 * w / 1080 }`.

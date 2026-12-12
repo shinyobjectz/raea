@@ -10,7 +10,7 @@
 //! same engine a composition's render uses, so a human can check the map against the song.
 
 use std::path::{Path, PathBuf};
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 

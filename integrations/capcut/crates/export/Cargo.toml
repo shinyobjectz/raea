@@ -8,7 +8,8 @@ description = "`raea export capcut`: a composition as a CapCut draft ready in it
 
 [dependencies]
 dunce = "1"
-raea-runtime-bundle = { path = "../../../../engine/runtime/bundle" }
+# the command line's flags
+raea-core-args = { path = "../../../../engine/core/args" }
 serde_json = "1"
 raea-io-media = { path = "../../../../engine/io/media", default-features = false, features = ["soft-audio", "apple", "alpha"] }
 raea-io-home = { path = "../../../../engine/io/home" }

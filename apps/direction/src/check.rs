@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use raea_core_facts::brief::taste;
 use raea_core_facts::{finding, record, Facts, Finding, Level, Rule, Shot};
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 use raea_runtime_world::{Ask, Render};
 use serde_json::{json, Value};
 

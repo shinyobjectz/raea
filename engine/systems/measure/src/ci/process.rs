@@ -13,7 +13,7 @@ pub(crate) fn unix_ms() -> f64 {
 }
 
 pub(crate) fn time(args: &[String]) -> Result<i32, String> {
-    let to = flag(args, "--to").ok_or("usage: raea ci time --to OUT.json -- CMD...")?;
+    let to = flag_str(args, "--to").ok_or("usage: raea ci time --to OUT.json -- CMD...")?;
     let cmd = after_dashes(args)?;
     let start = unix_ms();
     let t0 = Instant::now();
@@ -96,7 +96,7 @@ pub(crate) fn reap(mut c: std::process::Child, secs: f64) {
 }
 
 pub(crate) fn num_flag(args: &[String], name: &str, default: f64) -> Result<f64, String> {
-    flag(args, name).map(|s| s.parse().map_err(|_| format!("{name} {s}: not a number"))).transpose().map(|v| v.unwrap_or(default))
+    flag_str(args, name).map(|s| s.parse().map_err(|_| format!("{name} {s}: not a number"))).transpose().map(|v| v.unwrap_or(default))
 }
 
 pub(crate) fn energy(args: &[String]) -> Result<(), String> {

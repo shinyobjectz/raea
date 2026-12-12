@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use raea_runtime_react::scene::flag;
+use raea_core_args::flag;
 use raea_runtime_live::Live;
 
 mod export;

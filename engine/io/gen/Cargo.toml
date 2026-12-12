@@ -7,6 +7,8 @@ publish = false
 description = "Generation flows: the flow format and its ops, made.app's models at provider cost, ComfyUI workflows read and written, the runner that routes each step to made, fal, Replicate, OpenRouter, Modal, a ComfyUI server or a local model, and a generated model measured and fitted"
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../core/args" }
 dunce = "1"
 # the hosted vendors' clients and the zoo's keys
 raea-zoo = { path = "../../../zoo" }

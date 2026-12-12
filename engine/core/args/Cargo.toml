@@ -1,0 +1,9 @@
+[package]
+name = "raea-core-args"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "FSL-1.1-ALv2"
+description = "A command line's flags: the value after a flag, and each value of a flag given more than once"
+
+[dependencies]

@@ -88,7 +88,7 @@ pub fn install(args: &[String]) -> R<String> {
     if args.first().map(String::as_str) != Some("install") {
         return Err(format!("usage: {USAGE}"));
     }
-    let agent = args.iter().position(|a| a == "--agent").and_then(|i| args.get(i + 1)).ok_or("which agent: --agent claude|codex|kimi|gemini|grokbot")?;
+    let agent = raea_core_args::flag_str(args, "--agent").ok_or("which agent: --agent claude|codex|kimi|gemini|grokbot")?;
     let to = tools::agent_skills::folder(agent)?;
     let (from, v) = (shipped()?, version());
     let mut out = String::new();

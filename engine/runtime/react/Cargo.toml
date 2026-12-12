@@ -32,6 +32,8 @@ modules = ["raea-native/modules", "raea-runtime-bundle/modules"]
 network = ["raea-render/network", "raea-native/net"]
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../core/args" }
 raea-runtime-plugins = { path = "../plugins" }
 raea-runtime-view = { path = "../view" }
 raea-io-assets = { path = "../../io/assets" }

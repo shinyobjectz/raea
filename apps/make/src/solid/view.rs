@@ -129,7 +129,7 @@ pub(crate) fn at(src: &str, part: &str) -> Option<usize> {
 }
 
 pub(crate) fn out_dir(args: &[String]) -> Option<PathBuf> {
-    args.iter().position(|a| a == "-o").and_then(|i| args.get(i + 1)).map(PathBuf::from)
+    raea_core_args::flag_str(args, "-o").map(PathBuf::from)
 }
 
 #[cfg(test)]

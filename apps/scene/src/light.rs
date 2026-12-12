@@ -2,7 +2,8 @@
 
 use serde_json::{Value, json};
 
-use raea_runtime_bundle::{bundle_composition, comp_opts, flag};
+use raea_core_args::flag;
+use raea_runtime_bundle::{bundle_composition, comp_opts};
 use raea_runtime_export::{Frame, all_items, scene_frames_to};
 
 /// One composition's frames, stepped.

@@ -41,9 +41,9 @@ pub fn rendered(args: &[String]) -> i32 {
     let mut found = finding::taken();
     let through = despite(args, std::env::var("RAEA_DESPITE").ok());
     let excused: Vec<Despite> = through.iter().map(|(c, w)| Despite { check: c.clone(), why: w.clone() }).collect();
-    let out = raea_runtime_bundle::flag(args, "-o").or_else(|| raea_runtime_bundle::flag(args, "--review")).map(PathBuf::from);
+    let out = raea_core_args::flag(args, "-o").or_else(|| raea_core_args::flag(args, "--review")).map(PathBuf::from);
     // the manifest every render writes beside its output (DR2), or where --manifest put it
-    let manifest = raea_runtime_bundle::flag(args, "--manifest").map(PathBuf::from).or_else(|| Some(raea_runtime_world::manifest_for(out.as_deref()?, std::path::Path::new(args.get(1)?))));
+    let manifest = raea_core_args::flag(args, "--manifest").map(PathBuf::from).or_else(|| Some(raea_runtime_world::manifest_for(out.as_deref()?, std::path::Path::new(args.get(1)?))));
     if let Some(m) = manifest {
         if let Some(mut v) = std::fs::read(&m).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
             // a video's text, held to the check's text rules as it finishes, a check's round sooner

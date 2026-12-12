@@ -59,7 +59,7 @@ pub fn render_moment(args: &[String]) -> i32 {
     if args.first().map(String::as_str) != Some("render") || off("RAEA_GOAL_RENDER") || off("RAEA_RECORD") {
         return 0;
     }
-    let flag = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+    let flag = |name: &str| raea_core_args::flag(args, name);
     let Some(out) = flag("-o").filter(|o| matches!(Path::new(o).extension().and_then(|e| e.to_str()), Some("mp4" | "mov" | "webm")) && Path::new(o).is_file()) else {
         return 0;
     };

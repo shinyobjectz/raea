@@ -7,6 +7,8 @@ publish = false
 description = "What a render's output measures, read with ffmpeg: each frame's light and movement, a text's contrast against its pixels, the mix's loudness and when a sound starts in it; and raea ci, the sound and process measurements the gates and lightspeed's harnesses make (a bounce against live play, clicks, ducking, a command's wall time, energy and graphics memory)"
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../core/args" }
 # raea ci (ci/): its JSON, the raw numbers passed through as written, and the numbers read out of a command's output
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }

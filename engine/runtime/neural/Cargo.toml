@@ -8,5 +8,5 @@ description = "raea neural: DLSS 5 neural rendering on a `render --aov` folder t
 
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
-# the CLI's flag reader and result type
-raea-runtime-bundle = { path = "../bundle" }
+# the command line's flags
+raea-core-args = { path = "../../core/args" }

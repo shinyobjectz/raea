@@ -13,6 +13,8 @@ face-portable = ["raea-sys-vision/face-portable"]
 vision-portable = ["ocr-portable", "face-portable", "raea-sys-vision/vision-portable"]
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 # frames come from the media plane (VideoToolbox on Apple, ffmpeg or the software decoders elsewhere)
 # soft-audio: a song's sound decoded in process off Apple (Symphonia), where an install has no ffmpeg (#43)
 raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple", "soft-audio"] }

@@ -36,6 +36,7 @@
 //! These replace lightspeed's Python (energy.py's libproc read, gpumem.py's footprint parse,
 //! export.py's patch sampling, ios.py's pixel loop) with the same reads in the same order.
 
+use raea_core_args::flag_str;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Value, json};
@@ -76,10 +77,6 @@ pub fn cli(args: &[String]) -> i32 {
 }
 
 const RATE: usize = 48000;
-
-fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(String::as_str)
-}
 
 /// A WAV as the mixer core writes it (a 44-byte header, 32-bit float, interleaved): its format tag, channels, rate and
 /// the samples after the "data" tag
@@ -124,8 +121,8 @@ fn bounce_vs_live(args: &[String]) -> Result<(), String> {
         [b, t, ..] => (b.as_str(), t.as_str()),
         _ => return Err("usage: raea ci bounce-vs-live BOUNCE.wav TAP.wav [--skip SECONDS] [--json OUT]".into()),
     };
-    let skip: f64 = flag(args, "--skip").map(|s| s.parse().map_err(|_| format!("--skip {s}: not a number"))).transpose()?.unwrap_or(0.0);
-    let out = flag(args, "--json");
+    let skip: f64 = flag_str(args, "--skip").map(|s| s.parse().map_err(|_| format!("--skip {s}: not a number"))).transpose()?.unwrap_or(0.0);
+    let out = flag_str(args, "--json");
     let (fb, cb, rb, b) = wav(bounce)?;
     let (ft, ct, rt, t) = wav(tap)?;
     for (f, p) in [(fb, bounce), (ft, tap)] {

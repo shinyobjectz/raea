@@ -9,8 +9,8 @@ description = "raea light check: each scene on each light path against its path-
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde_json = "1"
-# the CLI's flag reader and result type
-raea-runtime-bundle = { path = "../bundle" }
+# the command line's flags
+raea-core-args = { path = "../../core/args" }
 # the home folder on every OS (HOME, then USERPROFILE)
 raea-io-home = { path = "../../io/home" }
 # a held frame's findings kept in its project's record, where raea check reads them

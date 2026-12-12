@@ -13,9 +13,11 @@ pub mod metrics;
 pub mod report;
 
 use raea_light::{metric, Scene};
-use raea_runtime_bundle::{flag, R};
+use raea_core_args::flag;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+
+pub(crate) type R<T> = Result<T, String>;
 
 pub const USAGE: &str = "raea bench denoise [--backend raea,metalfx,dlss,off] [CASE...] [--cases FILE] [-o DIR] [--spp N] [--fresh]";
 

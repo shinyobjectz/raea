@@ -7,6 +7,8 @@ publish = false
 description = "`raea playable`: a raea game exported as a playable ad, one page or ZIP per ad network (integrations/playable/specs/playables.feature)"
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../../../engine/core/args" }
 dunce = "1"
 # the game and integrations/playable/sdk's host bundled into one page by raea's own bundler (Rolldown, in process)
 raea-runtime-bundle = { path = "../../../../engine/runtime/bundle" }

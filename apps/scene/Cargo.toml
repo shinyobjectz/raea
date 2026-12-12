@@ -7,6 +7,8 @@ publish = false
 description = "raea scene lint|explain|faults|light|stage|lod: a composition's frames stepped without drawing and held to the contact, light and stage checks"
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 raea-runtime-export = { path = "../../engine/runtime/export" }
 # raea scene faults: contact's lint, stage's checks, whether a viewer would notice each finding (and the judge learning

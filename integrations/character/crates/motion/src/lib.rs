@@ -14,7 +14,7 @@ use std::path::PathBuf;
 pub mod kimodo;
 mod score;
 
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 

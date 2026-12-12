@@ -248,7 +248,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // (Vision, the default on Apple) | lk (pyramidal Lucas-Kanade, flow_portable.rs)
             let video = args.get(1).ok_or("flow VIDEO [--fps 8] [--side 256] [--backend apple|lk]")?;
             let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "lk".into() });
-            let opt = |k: &str, d: f64| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(d);
+            let opt = |k: &str, d: f64| raea_core_args::flag_str(args, k).and_then(|v| v.parse().ok()).unwrap_or(d);
             let (fps, side) = (opt("--fps", 8.0), opt("--side", 256.0) as usize);
             let mut child = std::process::Command::new("ffmpeg")
                 .args(["-v", "error", "-i", video, "-an", "-vf", &format!("fps={fps},scale={side}:{side}:flags=bilinear"), "-pix_fmt", "bgra", "-f", "rawvideo", "-"])

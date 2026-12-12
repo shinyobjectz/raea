@@ -1,7 +1,7 @@
 //! The bench's table and its JSON (docs/denoise.feature DN0): a line a case and backend, and against MetalFX, the first
 //! bar, how many of its six numbers (FLIP, flicker, the worst whole-frame spike, blotches, |bias|, the worst lag) each backend meets on that case.
 
-use raea_runtime_bundle::R;
+use crate::R;
 use serde_json::{json, Value};
 use std::path::Path;
 

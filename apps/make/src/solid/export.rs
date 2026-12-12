@@ -8,7 +8,7 @@ use std::path::Path;
 
 use raea_core_shape::Manifold;
 use raea_core_shape::solidinfo::{Measured, measure};
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 use serde_json::{Value, json};
 
 /// How far the read-back may differ, as a share of the solid's own value.

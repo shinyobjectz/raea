@@ -44,7 +44,7 @@ mod more;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let flag = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned();
+    let flag = |n: &str| raea_core_args::flag(&args, n);
     let r = (|| -> Result<(), String> {
         match args.first().map(String::as_str) {
             Some("samples") => {

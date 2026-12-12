@@ -7,7 +7,8 @@ publish = false
 description = "`raea export layers`: a composition as its layers (captions, graphics, footage, under, sound) and the timeline that places them, layers.json, which every editor's export is written from (integrations/layers/specs/layers.feature LA4)"
 
 [dependencies]
-raea-runtime-bundle = { path = "../../../../engine/runtime/bundle" }
+# the command line's flags
+raea-core-args = { path = "../../../../engine/core/args" }
 raea-io-media = { path = "../../../../engine/io/media", default-features = false, features = ["soft-audio", "apple", "alpha"] }
 # the renderer's own lookup of a staticFile path (/media/x), so the export finds the files the render drew
 raea-core-scene = { path = "../../../../engine/core/scene" }

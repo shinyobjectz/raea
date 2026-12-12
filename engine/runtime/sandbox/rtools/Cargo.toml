@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 [workspace]
 [dependencies]
+# find's -name and -type, read as every raea verb reads its flags
+raea-core-args = { path = "../../../core/args" }
 regex-lite = "0.1.9"
 [profile.release]
 opt-level = "z"

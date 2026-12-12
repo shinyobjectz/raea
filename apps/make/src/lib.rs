@@ -14,6 +14,7 @@ pub mod solid;
 
 use std::path::{Path, PathBuf};
 
+use raea_core_args::flag_str;
 use raea_core_facts::brief::goal::Goal;
 use serde_json::Value;
 
@@ -96,10 +97,6 @@ pub fn read_goal_named(brief: &Path, name: Option<&str>) -> Result<Option<Goal>,
 /// The flags that take a value: what follows them isn't a positional argument.
 const VALUED: [&str; 8] = ["--only", "--model", "--tripo", "--meshy", "--name", "--to", "--out", "--goal"];
 
-fn flag<'a>(args: &'a [String], k: &str) -> Option<&'a str> {
-    args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).map(String::as_str)
-}
-
 /// The positional arguments after the verb (words), flags and their values left out.
 pub fn positional(args: &[String], skip: usize) -> Vec<String> {
     let mut out = Vec::new();
@@ -119,7 +116,7 @@ pub fn positional(args: &[String], skip: usize) -> Vec<String> {
 
 /// A flag's comma list (`--only a,b`), empty when it isn't given.
 fn list(args: &[String], k: &str) -> Vec<String> {
-    let Some(v) = flag(args, k) else { return vec![] };
+    let Some(v) = flag_str(args, k) else { return vec![] };
     v.split(',').map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect()
 }
 
@@ -148,14 +145,14 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
         return Err(USAGE.into());
     }
     let dir = pos.get(dir_at).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    let (brief, m) = job(&dir, flag(args, "--goal"))?;
+    let (brief, m) = job(&dir, flag_str(args, "--goal"))?;
     let here = brief.parent().unwrap_or(Path::new(".")).to_path_buf();
     let only = list(args, "--only");
     let dry = args.iter().any(|a| a == "--dry");
-    let out_or = |d: PathBuf| flag(args, "--out").map(PathBuf::from).unwrap_or(d);
+    let out_or = |d: PathBuf| flag_str(args, "--out").map(PathBuf::from).unwrap_or(d);
     match verb {
         "blockout" => floor::draw_plan(&here, &m, !args.iter().any(|a| a == "--no-review")),
-        "refs" => kit::refs(&here, &m, &only, flag(args, "--model"), dry),
+        "refs" => kit::refs(&here, &m, &only, flag_str(args, "--model"), dry),
         "sheet" => match args.get(2).map(String::as_str) {
             Some("refs") => kit::sheet_refs(&here, &m),
             Some("picks") => kitout::pick_sheet(&here, &m, &only),
@@ -164,12 +161,12 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
         },
         "gen" => {
             let (tripo, meshy) = kit::generators();
-            kit::generate(&here, &m, &only, flag(args, "--tripo").unwrap_or(&tripo), flag(args, "--meshy").unwrap_or(&meshy), dry)
+            kit::generate(&here, &m, &only, flag_str(args, "--tripo").unwrap_or(&tripo), flag_str(args, "--meshy").unwrap_or(&meshy), dry)
         }
         "pick-sheet" => kitout::pick_sheet(&here, &m, &only),
         "pick" => kit::choose(&here, &m, &pos[0], &pos[1], &pos[2]),
         "prep" => kit::prep(&here, &m, &only),
-        "kit" => kitout::land(&here, &m, flag(args, "--name"), flag(args, "--to")),
+        "kit" => kitout::land(&here, &m, flag_str(args, "--name"), flag_str(args, "--to")),
         "framing" => shots::framing(&here, &m, &only, &out_or(here.join("review"))),
         "lenschart" => shots::lenschart(&here, &m, &pos[0], &out_or(here.join("review"))),
         _ => Err(USAGE.into()),

@@ -3,6 +3,7 @@
 //! the repo's own .git/config, so `git config workspace.layout` answers from the committed file; git never loads a
 //! committed config by itself. Every change raea makes here is a commit.
 use super::*;
+use raea_core_args::flag_str;
 use std::process::Command;
 
 const USAGE: &str = "usage: raea workspace [--json] | raea workspace init [NAME] [--layout monorepo|submodules] | raea workspace adopt DIR [--name NAME] [--layout monorepo|submodules]\n       raea project [--json] | raea project new NAME [--storage inline|submodule] [--client NAME] | raea project tag [NAME] [--client NAME | --no-client] [--json] | raea project split NAME [--remote URL] | raea project join NAME | raea project scan [DIR] [--json]";
@@ -86,11 +87,6 @@ pub(crate) fn set(file: &Path, key: &str, value: &str) -> R<()> {
 fn all(file: &Path) -> Vec<(String, String)> {
     let list = config(Some(file), &["--list", "-z"]).unwrap_or_default();
     list.split('\0').filter_map(|e| e.split_once('\n')).map(|(k, v)| (k.to_string(), v.to_string())).collect()
-}
-
-/// The value after `name` in args.
-pub(crate) fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(String::as_str)
 }
 
 /// The words of a command that aren't flags or a flag's value.
@@ -205,8 +201,8 @@ pub fn workspace(args: &[String]) -> R<String> {
     let w = words(args);
     match w.first().copied() {
         None => show_workspace(args.iter().any(|a| a == "--json")),
-        Some("init") => init(w.get(1).copied(), flag(args, "--layout")),
-        Some("adopt") => adopt(Path::new(w.get(1).ok_or(USAGE)?), flag(args, "--name"), flag(args, "--layout")),
+        Some("init") => init(w.get(1).copied(), flag_str(args, "--layout")),
+        Some("adopt") => adopt(Path::new(w.get(1).ok_or(USAGE)?), flag_str(args, "--name"), flag_str(args, "--layout")),
         Some(v) => Err(format!("raea workspace has no {v:?}\n{USAGE}")),
     }
 }
@@ -366,14 +362,14 @@ pub fn project(args: &[String]) -> R<String> {
         None => show_project(args.iter().any(|a| a == "--json")),
         Some("new") => {
             let name = *w.get(1).ok_or(USAGE)?;
-            let said = new_project(name, flag(args, "--storage"))?;
-            match flag(args, "--client") {
+            let said = new_project(name, flag_str(args, "--storage"))?;
+            match flag_str(args, "--client") {
                 Some(c) => Ok(format!("{said}\n{}", tag(Some(name), Some(c), false, false)?)),
                 None => Ok(said),
             }
         }
-        Some("tag") => tag(w.get(1).copied(), flag(args, "--client"), args.iter().any(|a| a == "--no-client"), args.iter().any(|a| a == "--json")),
-        Some("split") => storage::split(w.get(1).ok_or(USAGE)?, flag(args, "--remote")),
+        Some("tag") => tag(w.get(1).copied(), flag_str(args, "--client"), args.iter().any(|a| a == "--no-client"), args.iter().any(|a| a == "--json")),
+        Some("split") => storage::split(w.get(1).ok_or(USAGE)?, flag_str(args, "--remote")),
         Some("join") => storage::join(w.get(1).ok_or(USAGE)?),
         // PJ8: the folder's compositions and components, and what isn't connected
         Some("scan") => {

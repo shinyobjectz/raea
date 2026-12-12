@@ -14,7 +14,8 @@
 //! measured frames: a cache gaining or losing energy the longer it runs), and DIR/steady.png shows where: each large square by its deviation, white at MAX_SHOWN percent.
 
 use crate::metric::{self, Luma};
-use raea_runtime_bundle::{flag, R};
+use crate::R;
+use raea_core_args::flag;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 

@@ -18,10 +18,7 @@ pub const ABOUT: &str = "a game as a playable ad: one page or ZIP per network (a
 
 /// A path as an import specifier (no Windows verbatim prefix, which Rolldown can't open): raea-bundle's own
 pub(crate) use raea_runtime_bundle::spec;
-
-fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(String::as_str)
-}
+use raea_core_args::flag_str;
 
 /// The folder whose node_modules holds a package the page carries (three.js to draw 3D, Tone.js to play a raea/tone
 /// graph): the project's own (`raea add three@0.185.0`), else the copy beside integrations/playable/sdk or sdk/r3f in raea's own files
@@ -119,20 +116,20 @@ fn bundle(game: &Path, home: &Path, carry: Carry) -> R<String> {
 pub fn cli(args: &[String]) -> R<String> {
     let game = args.get(1).filter(|a| !a.starts_with('-')).ok_or(USAGE)?;
     let game = dunce::canonicalize(game).map_err(|e| format!("{game}: {e}"))?;
-    let out = PathBuf::from(flag(args, "-o").ok_or(format!("-o DIR is required: {USAGE}"))?);
-    let networks: Vec<&str> = flag(args, "--networks").map(|n| n.split(',').filter(|s| !s.is_empty()).collect()).unwrap_or_else(|| pages::NETWORKS.to_vec());
+    let out = PathBuf::from(flag_str(args, "-o").ok_or(format!("-o DIR is required: {USAGE}"))?);
+    let networks: Vec<&str> = flag_str(args, "--networks").map(|n| n.split(',').filter(|s| !s.is_empty()).collect()).unwrap_or_else(|| pages::NETWORKS.to_vec());
     if let Some(bad) = networks.iter().find(|n| !pages::NETWORKS.contains(n)) {
         return Err(format!("raea playable: no network {bad} (one of {})", pages::NETWORKS.join(", ")));
     }
-    let orientation = flag(args, "--orientation").unwrap_or("both");
+    let orientation = flag_str(args, "--orientation").unwrap_or("both");
     if !["portrait", "landscape", "both"].contains(&orientation) {
         return Err("--orientation is portrait, landscape or both".into());
     }
-    let store = serde_json::json!({"ios": flag(args, "--ios").unwrap_or(""), "android": flag(args, "--android").unwrap_or("")}).to_string();
-    let card = serde_json::json!({"title": flag(args, "--title").unwrap_or(""), "cta": flag(args, "--cta").unwrap_or("Play now")}).to_string();
+    let store = serde_json::json!({"ios": flag_str(args, "--ios").unwrap_or(""), "android": flag_str(args, "--android").unwrap_or("")}).to_string();
+    let card = serde_json::json!({"title": flag_str(args, "--title").unwrap_or(""), "cta": flag_str(args, "--cta").unwrap_or("Play now")}).to_string();
     // the files' name: the brief's (`playable({ playable: { name } })`), else the game's file name
     let stem = game.file_stem().map(|s| s.to_string_lossy().into_owned());
-    let name = flag(args, "--name").map(str::to_string).or(stem).unwrap_or_else(|| "playable".into());
+    let name = flag_str(args, "--name").map(str::to_string).or(stem).unwrap_or_else(|| "playable".into());
     if name.is_empty() || name.contains(['/', '\\']) {
         return Err(format!("--name {name:?}: a file name, no folders"));
     }

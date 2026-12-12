@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
@@ -132,7 +132,7 @@ pub fn register() {
         |v| {
             let src = v.get("src").and_then(Value::as_str).ok_or("matchmove.solve: src, the clip (staticFile(\"x.mp4\"))")?;
             let dir = crate::composition_dir().unwrap_or_else(|| PathBuf::from("."));
-            let clip = raea_runtime_bundle::media_path(&dir, src);
+            let clip = raea_core_scene::media_path(&dir, src);
             let mut p = v.as_object().cloned().unwrap_or_default();
             p.remove("src");
             let store = raea_io_assets::Store::beside(&dir.join("edit.tsx"));

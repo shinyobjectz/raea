@@ -4,8 +4,7 @@
 //! its RMSE (sRGB 0..1 over every pixel and channel, as docs/blender-research.md's table) and in stops (raea light
 //! check's distance); a lightmap against Cycles' in stops, texel by texel on the same UVs (map_stops).
 
-use crate::{key, library, run, Ran, Set};
-use raea_runtime_bundle::R;
+use crate::{key, library, run, Ran, Set, R};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 

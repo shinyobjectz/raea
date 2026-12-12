@@ -6,7 +6,8 @@
 //!                                                  sooner than its video
 //!   raea render EDIT.tsx -o OUT.mp4 --audio A.wav  the video, and beside it the very bounce it carries (before AAC),
 //!                                                  from the same pass: every render path writes RAEA_AUDIO_BOUNCE
-use raea_runtime_bundle::{R, flag};
+use raea_core_args::flag;
+use raea_runtime_bundle::R;
 use std::path::{Path, PathBuf};
 
 fn is_wav(p: &Path) -> bool {

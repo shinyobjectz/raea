@@ -251,8 +251,7 @@ fn run(util: &str, args: &[String], out: &mut dyn Write) -> R {
         }
         "find" => {
             let root = args.first().filter(|a| !a.starts_with('-')).map(|s| s.as_str()).unwrap_or(".");
-            let opt = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
-            let (name, ty) = (opt("-name"), opt("-type"));
+            let (name, ty) = (raea_core_args::flag(args, "-name"), raea_core_args::flag(args, "-type"));
             let mut all = Vec::new();
             walk(Path::new(root), &mut all);
             for p in all {

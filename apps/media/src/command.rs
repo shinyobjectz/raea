@@ -43,7 +43,7 @@ pub fn command(args: &[String]) -> i32 {
 }
 
 fn run(args: Vec<String>) {
-    let flag = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned();
+    let flag = |n: &str| raea_core_args::flag(&args, n);
     let flag_on = |n: &str| args.iter().any(|a| a == n);
     let arg = |i: usize| args.get(i).cloned().unwrap_or_else(|| fail("missing argument (see apps/media/src/command.rs)"));
     match args.first().map(String::as_str).unwrap_or("") {

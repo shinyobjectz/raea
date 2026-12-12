@@ -9,7 +9,8 @@
 use serde_json::json;
 
 use raea_core_facts::{Level, finding};
-use raea_runtime_bundle::{bundle_composition, comp_opts, flag};
+use raea_core_args::flag;
+use raea_runtime_bundle::{bundle_composition, comp_opts};
 use raea_runtime_export::{all_items, scene_frames_to};
 
 /// A composition's frames stepped without drawing, for `stage` and `lod`: each frame's parts from --from to --to (every

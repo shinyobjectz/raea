@@ -11,6 +11,8 @@ description = "`raea play`: a composition played live, in a window of its own or
 ml = ["raea-runtime-react/ml", "dep:raea-sys-speech", "raea-runtime-sound/ml"]
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 raea-runtime-plugins = { path = "../../engine/runtime/plugins" }
 raea-runtime-react = { path = "../../engine/runtime/react", default-features = false }
 raea-runtime-live = { path = "../../engine/runtime/live" }

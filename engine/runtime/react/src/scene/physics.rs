@@ -43,7 +43,7 @@ pub const USAGE: &str = "raea make physics bake REQUEST.json [-o OUT.json] | phy
 pub fn cli(args: &[String]) -> R<String> {
     let usage = USAGE;
     let verb = args.get(1).map(String::as_str).ok_or(usage)?;
-    let fl = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned();
+    let fl = |n: &str| raea_core_args::flag(args, n);
     let read = |p: &str| -> R<Value> { serde_json::from_slice(&std::fs::read(p).map_err(|e| format!("{p}: {e}"))?).map_err(|e| format!("{p}: {e}")) };
     let v = match verb {
         "bake" => at(|p| bake(p, &read(args.get(2).ok_or(usage)?)?))?,

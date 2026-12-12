@@ -20,6 +20,8 @@ path = "src/bin/raea-bevy-sdk.rs"
 required-features = ["bevy-plugins"]
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 dunce = "1"
 raea-runtime-plugins = { path = "../../engine/runtime/plugins" }
 raea-io-home = { path = "../../engine/io/home" }

@@ -54,7 +54,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let model = Model::load();
     let judged = raea_sys_faults::notice::judge(&found, &views, w, h, &model);
     // faults of known size planted and judged: the judge measured, nothing kept (seed.rs)
-    if let Some(n) = raea_runtime_bundle::flag(args, "--seed") {
+    if let Some(n) = raea_core_args::flag(args, "--seed") {
         let n = n.parse::<usize>().map_err(|_| "--seed takes how many faults to plant")?;
         return Ok(crate::seed::run(&now, &next, &views, &found, w, h, &model, n));
     }
@@ -66,7 +66,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     let mut rows = labels::fixed(&labels::last(&project, &shot), &keys, &parts);
     let fixed = rows.len();
     for (name, real) in [("--real", true), ("--fine", false)] {
-        for key in raea_runtime_bundle::flags(args, name) {
+        for key in raea_core_args::flags(args, name) {
             let j = judged.iter().find(|j| j.fault.key == key).ok_or_else(|| format!("{name} {key}: no finding by that key on this shot (keys are listed with --json, or after each line)"))?;
             rows.push(labels::row(&key, real, "marked", &shot, &j.x, &j.toks));
         }

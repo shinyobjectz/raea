@@ -26,6 +26,7 @@ use std::path::{Path, PathBuf};
 use bevy::prelude::*;
 use serde_json::{Map, Value, json};
 
+pub(crate) use raea_core_args::flag;
 pub(crate) use raea_runtime_react::scene::*;
 pub(crate) use raea_runtime_react::{ReactKind, ReactOutbox, ReactPlugin, ReactProps};
 

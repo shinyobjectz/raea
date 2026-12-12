@@ -19,6 +19,8 @@ player = []
 surfaces = ["raea-runtime-react/surfaces"]
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 dunce = "1"
 raea-runtime-react = { path = "../../engine/runtime/react", default-features = false }
 raea-runtime-page = { path = "../../engine/runtime/page" }

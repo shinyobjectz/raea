@@ -12,7 +12,7 @@
 use std::path::{Path, PathBuf};
 
 use raea_core_facts::{Finding, Level, finding};
-use raea_runtime_bundle::flag;
+use raea_core_args::flag;
 use serde_json::{Map, Value, json};
 
 mod export;

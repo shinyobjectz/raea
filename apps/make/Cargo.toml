@@ -14,9 +14,9 @@ raea-zoo = { path = "../../zoo" }
 raea-core-facts = { path = "../../engine/core/facts" }
 # a lens's field of view (MK15's lens chart), as the review sheets work it out
 raea-core-scene = { path = "../../engine/core/scene" }
-# solid.rs: --set's and the CLI's flags, read as the bundler reads them, and the solid built, measured and written as
-# .glb (engine/core/shape)
-raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
+# solid.rs: the solid built, measured and written as .glb (engine/core/shape)
 raea-core-shape = { path = "../../engine/core/shape" }
 # the contact sheets: tiles composited, labels drawn in the system's fonts
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

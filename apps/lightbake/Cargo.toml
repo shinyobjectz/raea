@@ -9,8 +9,8 @@ description = "raea make bake light: bounce light baked into lightmaps on raea's
 [dependencies]
 # the frames' distance in stops, as raea light check measures it (LT1)
 raea-light = { path = "../../engine/runtime/light" }
-# the CLI's flag reader and result type
-raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 # raea's own files (the test set, the Blender library scripts) and the home folder
 raea-io-home = { path = "../../engine/io/home" }
 image = { version = "0.25", default-features = false, features = ["png"] }

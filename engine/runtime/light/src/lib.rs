@@ -17,10 +17,12 @@ mod cost;
 mod kinds;
 pub mod steady;
 
-use raea_runtime_bundle::{flag, R};
+use raea_core_args::flag;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
+
+pub(crate) type R<T> = Result<T, String>;
 
 /// The light paths that trace, whose light is built over frames and can move with nothing else moving.
 const TRACED: [&str; 2] = ["solari", "gi"];

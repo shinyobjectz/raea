@@ -16,9 +16,8 @@ use firewheel::FirewheelContext;
 use firewheel::node::NodeID;
 use serde_json::Value;
 
-use crate::fx::FxNode;
+use crate::tone::{fx::FxNode, tone::{Inst, Kind}};
 use raea_io_media::pcm::Pcm;
-use crate::tone::{Inst, Kind};
 
 /// The voices node's stereo outputs: port 0 goes straight to the master, the rest to instruments and buses.
 pub const PORTS: usize = 32;

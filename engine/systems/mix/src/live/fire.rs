@@ -14,10 +14,10 @@ impl Live {
         self.settle_clock();
         let now = self.cx.audio_clock_corrected().samples.0 + self.head_base;
         if let Some(g) = graph
-            && raea_sys_tone::tonegraph::hash(g) != self.built.hash
+            && crate::tone::tonegraph::hash(g) != self.built.hash
         {
             self.built.tear_down(&mut self.cx, self.voices);
-            match raea_sys_tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, now, &mut |f| crate::open_whole(f)) {
+            match crate::tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, now, &mut |f| crate::open_whole(f)) {
                 Ok(b) => self.built = b,
                 Err(e) => eprintln!("raea mixer: {e}"),
             }

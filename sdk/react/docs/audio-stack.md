@@ -53,7 +53,7 @@ TSX frame ──► sounds + notes ──► Score (one rule) ──► events o
 | cpal 0.15 | output | the device; the callback pulls Firewheel's processor | `engine/systems/mix/src/live.rs` |
 | Score | output | the one rule from frames to events, shared by play and render | `engine/systems/mix/src/score.rs` |
 | raea/tone | authoring | Tone.js's API (instruments, effects, channels, Transport, Loop/Part/Sequence/Pattern) compiled to a graph and events | `sdk/raea/src/tone.tsx` |
-| Tone graph on the core | output | the edit's Tone graph as Firewheel nodes: instruments (tone.rs), effects and channels with ducking (fx.rs) | `engine/systems/tone/src/tonegraph.rs` |
+| Tone graph on the core | output | the edit's Tone graph as Firewheel nodes: instruments (tone.rs), effects and channels with ducking (fx.rs) | `engine/systems/mix/src/tone/tonegraph.rs` |
 | raea/music | authoring | the shorthand: Part and Sequence on named instruments, `<Music>`, MIDI in and out, played through Tone | `sdk/raea/src/music.tsx` |
 | bevy_seedling 0.8 | output | a game's samples, pools and effect chains (raea's Tone effects and limiter registered as seedling nodes) in seedling's graph stepped beside the game, a chunk a frame into the core | `seedling/` (raea-seedling), `<Seedling>` in raea/seedling |
 | TokenSynth | generation (offline) | a Sampler's root notes from a timbre prompt, made once and cached as PCM | raea-render assets `tokensynth`, tools/tokensynth |
@@ -210,9 +210,9 @@ from Tone's docs run unchanged (sdk/raea/conformance/tone.test.tsx runs 18 of th
 - **What a frame emits.** The registry renders `ToneOut` in every composition once the module is imported. Each frame
   it emits the graph (`<audio data-tone-graph>`, the same every frame) and the events whose time falls in the last
   three frames (`<audio data-tone-evs>`). Both are ordinary elements: they bake, replay and seek like any other.
-- **Core side: the graph** (engine/systems/tone/src/tonegraph.rs). Each instrument plays from its own pair of the voices node's 32
+- **Core side: the graph** (engine/systems/mix/src/tone/tonegraph.rs). Each instrument plays from its own pair of the voices node's 32
   stereo outputs. Every other node (effects, Channel, Volume, Gain, Panner, buses, the Destination) is a ToneFx node
-  (engine/systems/tone/src/fx/). Tone's connections are Firewheel edges; a ducked channel's key goes to its sidechain input.
+  (engine/systems/mix/src/tone/fx/). Tone's connections are Firewheel edges; a ducked channel's key goes to its sidechain input.
   Instruments are mixer/src/tone.rs.
 - **Core side: the events** (engine/systems/mix/src/score.rs `tone`). Each event fires once, by its key, on its own sample:
   `round(t * 48000)`, not the frame's sample. Parameter ramps are sample-exact. LFOs run on the timeline's time (from

@@ -23,5 +23,3 @@ audioadapter-buffers = { version = "4.0.0", default-features = false, features =
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio"] }
 # the Tone graph and events (JSON from raea/tone)
 serde_json = "1"
-# its instruments and effects
-raea-sys-tone = { path = "../tone" }

@@ -38,7 +38,7 @@ pub struct Engine {
     cx: FirewheelContext,
     voices: firewheel::node::NodeID,
     master: firewheel::node::NodeID,
-    built: raea_sys_tone::tonegraph::Built,
+    built: crate::tone::tonegraph::Built,
     pub score: Score,
     pcms: HashMap<PathBuf, Option<Arc<Pcm>>>,
     pub clock: usize,
@@ -65,10 +65,10 @@ impl Engine {
         let items: Vec<(Sound, Arc<Pcm>)> = cue.sounds.iter().filter_map(|s| pcms.entry(s.file.to_path_buf()).or_insert_with(|| Pcm::open(&s.file, true)).clone().map(|p| (s.clone(), p))).collect();
         // the edit's Tone graph, built the first frame it shows (and again if it changes)
         let g = cue.tone.graph.as_ref().unwrap_or(&crate::DEFAULT_GRAPH);
-        if raea_sys_tone::tonegraph::hash(g) != self.built.hash
+        if crate::tone::tonegraph::hash(g) != self.built.hash
         {
             self.built.tear_down(&mut self.cx, self.voices);
-            self.built = raea_sys_tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, origin, &mut |f| crate::open_whole(f))?;
+            self.built = crate::tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, origin, &mut |f| crate::open_whole(f))?;
         }
         let mut evs = self.score.frame(f, &items, &self.built.bus_port);
         if let Some(a) = &cue.tone.pcm {

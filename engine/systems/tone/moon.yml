@@ -1,4 +1,0 @@
-id: "raea-sys-tone"
-language: "rust"
-layer: "library"
-tags: [systems, facility]

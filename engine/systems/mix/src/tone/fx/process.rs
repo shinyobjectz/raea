@@ -11,7 +11,7 @@ pub(crate) struct Fx {
     pub(crate) p: Vec<Ramp>,
     pub(crate) filt: [Cascade; 2],
     pub(crate) bq: [[Biquad; 4]; 2],
-    pub(crate) conv: Option<Box<[crate::conv::Conv; 2]>>,
+    pub(crate) conv: Option<Box<[crate::tone::conv::Conv; 2]>>,
     pub(crate) mods: Vec<Mod>,
     pub(crate) fb: [f32; 2],
     pub(crate) phaser: [Vec<Biquad>; 2],
@@ -263,7 +263,7 @@ impl AudioNodeProcessor for Fx {
                 }
                 K::Convolver => {
                     if let Some(c) = self.conv.as_mut() {
-                        let start = (tl + s as i64) % crate::conv::B as i64 == 0;
+                        let start = (tl + s as i64) % crate::tone::conv::B as i64 == 0;
                         (y0, y1) = (c[0].run(x0, start), c[1].run(x1, start));
                     } else {
                         (y0, y1) = (0.0, 0.0);

@@ -38,7 +38,7 @@ use serde_json::Value;
 pub const RATE: u32 = 48_000;
 const BLOCK: u32 = 1024;
 
-/// One of raea's Tone effects (engine/systems/tone/src/fx/: Filter, Reverb, Freeverb, FeedbackDelay, Compressor, EQ3, Convolver,
+/// One of raea's Tone effects (engine/systems/mix/src/tone/fx/: Filter, Reverb, Freeverb, FeedbackDelay, Compressor, EQ3, Convolver,
 /// PitchShift, ...) as a seedling node: `kind` is Tone's class name, `options` its options (Tone's names and defaults).
 /// Its LFOs and ramps run on seedling's clock, which here is the timeline's.
 #[derive(Component, Clone, Debug, PartialEq)]
@@ -67,7 +67,7 @@ impl AudioNode for ToneFx {
 
     fn construct_processor(&self, _: &NoConfig, cx: ConstructProcessorContext) -> Result<impl AudioNodeProcessor, NodeError> {
         let ir = (self.kind == "Convolver").then(|| self.options.get("url").and_then(|u| u.as_str()).and_then(|f| raea_io_media::decode_audio_window(Path::new(f), 0.0, 30.0).ok()).map(Arc::new)).flatten();
-        let node = raea_sys_tone::fx::FxNode { kind: self.kind.clone(), params: self.options.clone(), origin: 0, muted: false, ir };
+        let node = raea_sys_mix::tone::fx::FxNode { kind: self.kind.clone(), params: self.options.clone(), origin: 0, muted: false, ir };
         Ok(node.processor(cx.stream_info.sample_rate.get() as f64))
     }
 }

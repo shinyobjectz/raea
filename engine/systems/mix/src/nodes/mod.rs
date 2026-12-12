@@ -28,7 +28,7 @@ pub struct Stats {
 
 enum Src {
     Pcm { pcm: Arc<raea_io_media::pcm::Pcm>, pos: f64, step: f64 },
-    Tone(Box<raea_sys_tone::tone::ToneVoice>),
+    Tone(Box<crate::tone::tone::ToneVoice>),
 }
 
 struct Voice {
@@ -88,7 +88,7 @@ impl AudioNode for VoicesNode {
     type Configuration = ();
 
     fn info(&self, _: &()) -> Result<AudioNodeInfo, NodeError> {
-        Ok(AudioNodeInfo::new().debug_name("raea voices").channel_config(ChannelConfig { num_inputs: ChannelCount::ZERO, num_outputs: ChannelCount::new((raea_sys_tone::tonegraph::PORTS * 2) as u32).unwrap() }))
+        Ok(AudioNodeInfo::new().debug_name("raea voices").channel_config(ChannelConfig { num_inputs: ChannelCount::ZERO, num_outputs: ChannelCount::new((crate::tone::tonegraph::PORTS * 2) as u32).unwrap() }))
     }
 
     fn construct_processor(&self, _: &(), cx: ConstructProcessorContext) -> Result<impl AudioNodeProcessor, NodeError> {
@@ -152,7 +152,7 @@ impl AudioNodeProcessor for VoicesProc {
                     {
                         old.env.stopping = Some((edge.max(1), edge.max(1)));
                     }
-                    let mut tv = raea_sys_tone::tone::ToneVoice::new(inst, freq, vel, dur.map(|d| d as u64), self.rate, seed, offset, play_dur);
+                    let mut tv = crate::tone::tone::ToneVoice::new(inst, freq, vel, dur.map(|d| d as u64), self.rate, seed, offset, play_dur);
                     tv.skip(late);
                     self.voices.push(Voice { id, src: Src::Tone(Box::new(tv)), env: env0(1.0, if late > 0 { edge } else { 0 }, 0), port, node: Some(node) });
                 }
@@ -166,7 +166,7 @@ impl AudioNodeProcessor for VoicesProc {
                             continue;
                         }
                         if let Src::Tone(tv) = &mut v.src {
-                            let player = matches!(tv.inst.kind, raea_sys_tone::tone::Kind::Player);
+                            let player = matches!(tv.inst.kind, crate::tone::tone::Kind::Player);
                             let matches = freq.is_none_or(|f| (tv.freq - f).abs() < 0.01 * f.max(1.0) || player);
                             if !matches || tv.releasing() {
                                 continue;
@@ -248,7 +248,7 @@ impl AudioNodeProcessor for VoicesProc {
         }
         for v in self.voices.iter_mut() {
             let e = &mut v.env;
-            let port = v.port.min(raea_sys_tone::tonegraph::PORTS - 1);
+            let port = v.port.min(crate::tone::tonegraph::PORTS - 1);
             let (l_out, r_out) = {
                 let (a, b) = buffers.outputs.split_at_mut(port * 2 + 1);
                 (&mut a[port * 2][..n], &mut b[0][..n])

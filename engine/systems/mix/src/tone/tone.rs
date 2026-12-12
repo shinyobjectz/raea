@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use crate::dsp::*;
+use crate::tone::dsp::*;
 use raea_io_media::pcm::Pcm;
 
 #[derive(Clone, Copy, PartialEq, Debug)]

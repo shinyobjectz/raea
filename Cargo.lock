@@ -15210,7 +15210,6 @@ dependencies = [
  "raea-io-media",
  "raea-io-trace",
  "raea-sys-mix",
- "raea-sys-tone",
  "serde_json",
 ]
 
@@ -15615,7 +15614,6 @@ dependencies = [
  "raea-io-home",
  "raea-io-media",
  "raea-io-trace",
- "raea-sys-tone",
  "serde_json",
 ]
 
@@ -15813,15 +15811,6 @@ dependencies = [
  "raea-sys-material",
  "raea-sys-sampler",
  "raea-sys-shader",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-tone"
-version = "0.1.0"
-dependencies = [
- "firewheel",
- "raea-io-media",
  "serde_json",
 ]
 

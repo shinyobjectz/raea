@@ -49,7 +49,6 @@ members = [
     "engine/gpu/device",
     "engine/core/k",
     "engine/systems/k",
-    "engine/systems/tone",
     "engine/systems/mix",
     "engine/systems/mlx",
     "engine/systems/speech",

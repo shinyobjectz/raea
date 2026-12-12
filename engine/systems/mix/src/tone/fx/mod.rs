@@ -11,7 +11,7 @@ use firewheel::event::ProcEvents;
 use firewheel::node::{AudioNode, AudioNodeInfo, AudioNodeProcessor, ConstructProcessorContext, NodeError, ProcBuffers, ProcExtra, ProcInfo, ProcessStatus};
 use serde_json::Value;
 
-use crate::dsp::*;
+use crate::tone::dsp::*;
 
 mod process;
 
@@ -52,7 +52,7 @@ impl FxNode {
     pub fn processor(&self, rate: f64) -> impl AudioNodeProcessor + use<> {
         let mut fx = Fx::new(&self.kind, &self.params, rate, self.origin, self.muted);
         if let Some(ir) = &self.ir {
-            fx.conv = Some(Box::new(crate::conv::pair(ir, rate, self.params.get("normalize").and_then(|v| v.as_bool()).unwrap_or(true))));
+            fx.conv = Some(Box::new(crate::tone::conv::pair(ir, rate, self.params.get("normalize").and_then(|v| v.as_bool()).unwrap_or(true))));
         }
         fx
     }

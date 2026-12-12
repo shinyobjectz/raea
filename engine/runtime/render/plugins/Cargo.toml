@@ -32,5 +32,4 @@ raea-sys-lod = { path = "../../../systems/lod" }
 raea-sys-framepass = { path = "../../../systems/framepass" }
 raea-sys-compute = { path = "../../../systems/compute" }
 raea-sys-parity = { path = "../../../systems/parity" }
-raea-sys-rendermap = { path = "../../../systems/rendermap" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }

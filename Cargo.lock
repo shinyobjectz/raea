@@ -14718,7 +14718,6 @@ dependencies = [
  "raea-sys-grid",
  "raea-sys-look",
  "raea-sys-material",
- "raea-sys-memtally",
  "raea-sys-page",
  "raea-sys-post",
  "raea-sys-procmat",
@@ -14755,7 +14754,6 @@ dependencies = [
  "raea-sys-parity",
  "raea-sys-post",
  "raea-sys-procmat",
- "raea-sys-rendermap",
  "raea-sys-rt",
  "raea-sys-screen",
  "raea-sys-shader",
@@ -15543,13 +15541,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-memtally"
-version = "0.1.0"
-dependencies = [
- "bevy",
-]
-
-[[package]]
 name = "raea-sys-mix"
 version = "0.1.0"
 dependencies = [
@@ -15634,14 +15625,6 @@ dependencies = [
  "raea-core-program",
  "raea-sys-frame",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-rendermap"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-sys-frame",
 ]
 
 [[package]]

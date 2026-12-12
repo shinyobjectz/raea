@@ -20,6 +20,7 @@ pub mod layer;
 pub mod pick;
 /// the shadow maps' size when a scene doesn't give one (smaller where the GPU has little memory of its own)
 pub mod shadow;
+pub mod memtally;
 /// a free camera over the scene (docs/preview.feature PV1c)
 pub mod view;
 /// pipelined updates: the render world drawing the last frame while the main world runs this one
@@ -32,6 +33,7 @@ pub use state::*;
 /// a named image a camera draws into ("render:NAME:WxH"), as every source naming it gets it (R3F23a)
 pub mod render_image;
 pub use render_image::RenderKind;
+pub mod rendermap;
 /// a row's per-frame tables (a frame's look, the camera's post-processing), laid onto it frame by frame
 pub mod tables;
 /// the frames where another camera becomes the piece's (a cut between cameras, RR2)

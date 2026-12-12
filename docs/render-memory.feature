@@ -29,7 +29,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
   Scenario: RM0. Each world's assets after every mark
     Given the plan
       | crate       | file                              | lines | job                                                                 |
-      | raea-sys-memtally | engine/systems/memtally/src/lib.rs | 140   | after each mark (raea-render's `mem_mark`) one `mem_assets` line per App: its main world's meshes, images and storage buffers with their CPU bytes, its render world's meshes and images with their GPU bytes |
+      | raea-sys-frame    | engine/systems/frame/src/memtally/mod.rs | 140   | after each mark (raea-render's `mem_mark`) one `mem_assets` line per App: its main world's meshes, images and storage buffers with their CPU bytes, its render world's meshes and images with their GPU bytes |
     When a render runs with RAEA_MEM_MARKS=1
     Then each mark is followed, at each App's next update, by "mem_assets app N main: meshes M (K on the CPU) X MB,
       images ... MB, buffers ... MB" and "mem_assets app N render: meshes M X MB, images M Y MB"

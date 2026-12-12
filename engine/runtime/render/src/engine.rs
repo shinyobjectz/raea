@@ -128,7 +128,7 @@ impl Drop for Engine {
 #[cfg(feature = "native")] pub(crate) use raea_io_trace::stat; #[cfg(not(feature = "native"))] pub(crate) fn stat(_: &str) -> bool { false } // a stat channel (engine/io/trace stats.rs, nobuild NB2a); the web's build has none
 /// RAEA_MEM_MARKS: one line on stderr per start-up phase, "mem_mark <ms since the first mark> <phys_footprint MB>
 /// <phase>", to line up with a memory timeline (the footprint is the process's, as the OS counts it). Each App's
-/// assets follow it, as raea-sys-memtally tallies them (RM0).
+/// assets follow it, as raea_sys_frame::memtally tallies them (RM0).
 pub fn mem_mark(what: &str) {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     static T0: std::sync::OnceLock<bevy::platform::time::Instant> = std::sync::OnceLock::new();
@@ -138,7 +138,7 @@ pub fn mem_mark(what: &str) {
     let t = T0.get_or_init(bevy::platform::time::Instant::now).elapsed().as_secs_f64() * 1e3;
     let mb = phys_footprint().map(|b| format!("{:.1}", b as f64 / 1048576.0)).unwrap_or_else(|| "?".into());
     eprintln!("mem_mark {t:.1} {mb} {what}");
-    raea_sys_memtally::marked();
+    raea_sys_frame::memtally::marked();
 }
 
 /// The edit has 3D rows (a light or a mesh): its camera draws through the 3D pipeline, and the Apple encoder runs

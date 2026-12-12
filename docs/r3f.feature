@@ -560,7 +560,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       # Status (11-15, later): R3F23c built. A pass is keyed by its target, what it drew (its scene and the lone mesh's
       # material) and its count, so GPUComputationRenderer's start and step passes into each of its two targets keep their
       # own layer and camera frame to frame. A material's texture follows the target drawn this frame: a map naming render
-      # images is keyed (maps, map_k; raea-sys-rendermap), a ShaderMaterial's (and a node material's) through its
+      # images is keyed (maps, map_k; raea_sys_frame::rendermap), a ShaderMaterial's (and a node material's) through its
       # three:uniforms rows (three-shader's patch, by texture name). A three shader drawn into a target writes its colour as
       # it is (output "target": three tone-maps and encodes only what it draws to the screen). A still with a camera into a
       # render image steps every frame before it (runtime-scene carries_state), so a start drawn at frame 0 is there at 12.

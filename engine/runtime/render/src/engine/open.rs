@@ -193,7 +193,7 @@ impl Engine {
         }
         raea_runtime_scene3d::hold::install(&mut app, live); // a part held by a hand, and wireframe (docs/scene-feed.feature SF4c, SF3e)
         if super::stat("RAEA_MEM_MARKS") {
-            raea_sys_memtally::install(&mut app); // RM0: each world's assets after a mark
+            raea_sys_frame::memtally::install(&mut app); // RM0: each world's assets after a mark
         }
         mem_mark("engine: plugins built (DefaultPlugins, the render device)");
         Ok(Opening { app, prog: prog.clone(), inserted: inserted.to_vec(), dir: dir.to_path_buf(), timeline, live })

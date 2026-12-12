@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A frame's rows as raea's passes read them: FrameRows, the loaded edit, the clock, a row's values, colours and sources, the cuts between cameras, and the passes' share of Bevy's render API"
+description = "A frame's rows as raea's passes read them: FrameRows, the loaded edit, the clock, a row's values, colours and sources, the cuts between cameras, a material's map naming a render image frame by frame (rendermap), where a render's memory goes (memtally), and the passes' share of Bevy's render API"
 
 [features]
 # the clips' decoders (Media)

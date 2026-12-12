@@ -1,4 +1,0 @@
-id: "raea-sys-rendermap"
-language: "rust"
-layer: "library"
-tags: [systems]

@@ -12,7 +12,6 @@ pub struct LayerKey(pub String);
 /// The key a stamped element or part's props give it (raea-sys-layers owns it: the page's half reads it too).
 pub use raea_sys_layers::{key_from_props, key_of};
 
-
 /// With `raea render --layers`, frame `f`'s 3D recorded as layer indices (raea-sys-layers, docs/review.feature R2b):
 /// every shown mesh drawn on the CPU from the frame's camera, nearest first, as the layer of the nearest part up from
 /// it with a LayerKey (none: it still hides what's behind it). Skinned meshes are posed as their joints are; morph

@@ -171,7 +171,7 @@ pub(crate) fn meshes_rows(tr: &Tracks, names: &[String], p: &mut Program) {
         }
         for (prop, col) in [("map", "map"), ("normalMap", "normal_map"), ("roughnessMap", "rough_map"), ("metalnessMap", "metal_map"), ("metallicRoughnessMap", "mr_map"), ("aoMap", "ao_map"), ("emissiveMap", "emissive_map"), ("depthMap", "depth_map"), ("clearcoatNormalMap", "clearcoat_normal_map")] {
             let Some(src) = m0.get(prop).and_then(Value::as_str) else { continue };
-            // render images an app ping-pongs between are keyed frame by frame (R3F23c: raea-sys-rendermap); a picture is its first frame's
+            // render images an app ping-pongs between are keyed frame by frame (R3F23c: raea_sys_frame::rendermap); a picture is its first frame's
             // a swapped map (raea_core_scene::SWAPPED_MAPS on a plain standard surface: raea-sys-material's SwappedMaps,
             // docs/render-memory.feature RM6) is keyed too: one texture whose picture the engine swaps, where each
             // picture once cut a part of its own, all of them made at load (a pool's 96 water normal maps)

@@ -7,14 +7,14 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use raea_core_program::ir::V;
-use raea_sys_fog::froxel;
+use crate::froxel;
 use raea_sys_frame::camera::{Group, remove};
 use raea_sys_frame::{colour, num, Clock};
 
 type Vals = BTreeMap<String, V>;
 
 /// The volumetric fog group: every `vfog` column.
-pub const VFOG: Group = Group { keys: |k| k.starts_with("vfog"), on: vfog, off: remove::<(froxel::FroxelFog, crate::HalfFog, bevy::light::VolumetricFog, FogDither)> };
+pub const VFOG: Group = Group { keys: |k| k.starts_with("vfog"), on: vfog, off: remove::<(froxel::FroxelFog, crate::half::HalfFog, bevy::light::VolumetricFog, FogDither)> };
 
 /// Volumetric fog: light in the air inside each fog volume. Its jitter is raea's dither (install_fog_shader): 0 here,
 /// and with `vfog_dither` set each frame by sync_fog_dither from the film frame, so a frame's fog is a function of the
@@ -63,7 +63,7 @@ pub fn vfog(world: &mut World, e: Entity, vals: &Vals) {
         froxel::insert(world, e, f);
     } else {
         froxel::tuning::record(e, if reference { "reference" } else { "march" }, None);
-        crate::insert(world, e, fog, if reference { 1.0 } else { num(vals, "vfog_resolution", 1.0) });
+        crate::half::insert(world, e, fog, if reference { 1.0 } else { num(vals, "vfog_resolution", 1.0) });
         if !reference && vals.get("vfog_dither").is_some_and(V::truthy) {
             world.entity_mut(e).insert(FogDither);
         }
@@ -82,7 +82,7 @@ pub struct FogDither;
 /// The dither's seed for this frame: Bevy's `jitter`, which raea's shader reads as 1 + the film frame mod 64 (0 is no
 /// dither). The film frame, not the engine's update count, so a frame rendered alone and the same frame reached in play
 /// march the same samples.
-pub fn sync_fog_dither(clock: Res<Clock>, mut q: Query<&mut bevy::light::VolumetricFog, With<FogDither>>, mut half: Query<&mut crate::HalfFog, With<FogDither>>) {
+pub fn sync_fog_dither(clock: Res<Clock>, mut q: Query<&mut bevy::light::VolumetricFog, With<FogDither>>, mut half: Query<&mut crate::half::HalfFog, With<FogDither>>) {
     let seed = 1.0 + clock.0.rem_euclid(64) as f32;
     for mut f in &mut q {
         if f.jitter != seed {

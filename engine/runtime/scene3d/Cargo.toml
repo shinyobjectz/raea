@@ -15,7 +15,6 @@ raea-sys-framepass = { path = "../../systems/framepass" }
 raea-sys-compute = { path = "../../systems/compute" }
 raea-sys-shader = { path = "../../systems/shader" }
 raea-sys-fog = { path = "../../systems/fog" }
-raea-sys-fog-half = { path = "../../systems/fog-half" }
 raea-sys-post = { path = "../../systems/post" }
 raea-runtime-plugins = { path = "../plugins" }
 raea-core-program = { path = "../../core/program" }

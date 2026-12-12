@@ -83,7 +83,7 @@ fn sets(vals: &Vals, extra: &[Group]) -> Vec<Vals> {
 }
 
 /// The camera row's post-processing put on the camera `e`, as `vals` has it (the camera's first row): GROUPS, then
-/// `extra`, a system's own groups that this crate can't name (raea-sys-fog-half's VFOG, which raea-runtime-scene3d gives).
+/// `extra`, a system's own groups given beside them (raea-sys-fog's VFOG, which raea-runtime-scene3d gives).
 pub fn apply(world: &mut World, e: Entity, vals: &Vals, extra: &[Group]) {
     let had = brought(world, e);
     for g in GROUPS.iter().chain(extra) {

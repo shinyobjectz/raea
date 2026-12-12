@@ -76,8 +76,6 @@ members = [
     "engine/systems/toon",
     "engine/systems/post",
     "engine/systems/fog",
-    "engine/systems/fog-half",
-    "engine/systems/volume",
     "engine/runtime/view",
     "engine/runtime/world",
     "engine/runtime/plugins",

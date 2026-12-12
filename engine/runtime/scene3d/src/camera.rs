@@ -1,5 +1,5 @@
 use super::*;
-pub use raea_sys_fog_half::camera::{FogDither, VFOG, fog_reference, sync_fog_dither};
+pub use raea_sys_fog::half::camera::{FogDither, VFOG, fog_reference, sync_fog_dither};
 
 /// Each camera's post-processing as this frame's row has it (raea-sys-post camera.rs), volumetric fog's group with it.
 pub fn sync_post(world: &mut World) {

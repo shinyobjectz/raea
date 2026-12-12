@@ -598,6 +598,7 @@ bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMat
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_trenchbroom::special_textures::QuakeSkyMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial>	component
+bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::volume::VolumeMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_catch::ShadowCatchMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial>	component
@@ -609,7 +610,6 @@ bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader>	com
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial>	component
-bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial>	component
 bevy_pbr::meshlet::MeshletMesh3d	component
 bevy_pbr::pbr_material::StandardMaterial	asset
 bevy_pbr::ssao::ScreenSpaceAmbientOcclusion	component

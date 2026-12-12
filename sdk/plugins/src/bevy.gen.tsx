@@ -2567,6 +2567,9 @@ export type MeshMaterial3dQuakeSkyMaterial = string | Record<string, unknown> /*
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial> */
 export type MeshMaterial3dFireMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_fog::fire::FireMaterial>: in a Canvas3D an asset path or the asset inline */;
 
+/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::volume::VolumeMaterial> */
+export type MeshMaterial3dVolumeMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_fog::volume::VolumeMaterial>: in a Canvas3D an asset path or the asset inline */;
+
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial> */
 export type MeshMaterial3dShaderMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_material::shader_material::ShaderMaterial>: in a Canvas3D an asset path or the asset inline */;
 
@@ -2599,9 +2602,6 @@ export type MeshMaterial3dSplatMaterial = string | Record<string, unknown> /* be
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial> */
 export type MeshMaterial3dOutlineMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_toon::OutlineMaterial>: in a Canvas3D an asset path or the asset inline */;
-
-/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> */
-export type MeshMaterial3dVolumeMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_volume::VolumeMaterial>: in a Canvas3D an asset path or the asset inline */;
 
 /** bevy_pbr::meshlet::MeshletMesh3d */
 export type MeshletMesh3d = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::meshlet::asset::MeshletMesh>: in a Canvas3D an asset path or the asset inline */;
@@ -6045,6 +6045,11 @@ export function MeshMaterial3dFireMaterial(props: { value?: MeshMaterial3dFireMa
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
+/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::volume::VolumeMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
+export function MeshMaterial3dVolumeMaterial(props: { value?: MeshMaterial3dVolumeMaterial; from?: number }) {
+  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::volume::VolumeMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
+}
+
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dShaderMaterial(props: { value?: MeshMaterial3dShaderMaterial; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
@@ -6098,11 +6103,6 @@ export function MeshMaterial3dSplatMaterial(props: { value?: MeshMaterial3dSplat
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dOutlineMaterial(props: { value?: MeshMaterial3dOutlineMaterial; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
-}
-
-/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
-export function MeshMaterial3dVolumeMaterial(props: { value?: MeshMaterial3dVolumeMaterial; from?: number }) {
-  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
 /** bevy_pbr::meshlet::MeshletMesh3d (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
@@ -7720,6 +7720,8 @@ export const bevy = {
   MeshMaterial3dQuakeSkyMaterial: component<MeshMaterial3dQuakeSkyMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_trenchbroom::special_textures::QuakeSkyMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial> (component) */
   MeshMaterial3dFireMaterial: component<MeshMaterial3dFireMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial>"),
+  /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::volume::VolumeMaterial> (component) */
+  MeshMaterial3dVolumeMaterial: component<MeshMaterial3dVolumeMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::volume::VolumeMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial> (component) */
   MeshMaterial3dShaderMaterial: component<MeshMaterial3dShaderMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_catch::ShadowCatchMaterial> (component) */
@@ -7742,8 +7744,6 @@ export const bevy = {
   MeshMaterial3dSplatMaterial: component<MeshMaterial3dSplatMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial> (component) */
   MeshMaterial3dOutlineMaterial: component<MeshMaterial3dOutlineMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial>"),
-  /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> (component) */
-  MeshMaterial3dVolumeMaterial: component<MeshMaterial3dVolumeMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial>"),
   /** bevy_pbr::meshlet::MeshletMesh3d (component) */
   MeshletMesh3d: component<MeshletMesh3d>("bevy_pbr::meshlet::MeshletMesh3d"),
   /** bevy_pbr::ssao::ScreenSpaceAmbientOcclusion (component) */

@@ -160,7 +160,7 @@ fn init_pipelines(mut commands: Commands, view_layouts: Res<MeshPipelineViewLayo
         comp_layouts: [comp(false), comp(true)],
         // raea's copy of Bevy's fog shader, registered over the embedded one (scene3d::install_fog_shader)
         fog_shader: assets.load("embedded://bevy_pbr/volumetric_fog/volumetric_fog.wesl"),
-        pass_shader: assets.load("embedded://raea_sys_fog_half/fog_half.wesl"),
+        pass_shader: assets.load("embedded://raea_sys_fog/half/fog_half.wesl"),
         fullscreen: fullscreen.to_vertex_state(),
     });
 }

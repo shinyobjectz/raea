@@ -19,8 +19,8 @@ use raea_runtime_plugins as plugins;
 use raea_runtime_scene3d as scene3d;
 use raea_sys_compose::{compose, passes};
 use raea_sys_environment as environment;
-use raea_sys_fog::{fire, froxel, froxel_glass};
-use raea_sys_fog_half as fog_half;
+use raea_sys_fog::{fire, froxel, froxel_glass, volume};
+use raea_sys_fog::half as fog_half;
 use raea_sys_frame::bevy_api;
 use raea_sys_grid as grid;
 use raea_sys_post::look::{look, paint};
@@ -33,7 +33,6 @@ use raea_sys_splat as splat;
 use raea_sys_sprite as sprite2d;
 use raea_runtime_scene3d::text3d as text3d;
 use raea_sys_toon as toon;
-use raea_sys_volume as volume;
 
 macro_rules! raea_plugin {
     ($($name:ident: $install:path, $doc:literal;)*) => {

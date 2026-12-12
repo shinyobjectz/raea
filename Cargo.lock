@@ -14738,7 +14738,6 @@ dependencies = [
  "raea-sys-compute",
  "raea-sys-environment",
  "raea-sys-fog",
- "raea-sys-fog-half",
  "raea-sys-frame",
  "raea-sys-framepass",
  "raea-sys-gi",
@@ -14754,7 +14753,6 @@ dependencies = [
  "raea-sys-splat",
  "raea-sys-sprite",
  "raea-sys-toon",
- "raea-sys-volume",
 ]
 
 [[package]]
@@ -15065,7 +15063,6 @@ dependencies = [
  "raea-runtime-plugins",
  "raea-sys-compute",
  "raea-sys-fog",
- "raea-sys-fog-half",
  "raea-sys-frame",
  "raea-sys-framepass",
  "raea-sys-material",
@@ -15339,21 +15336,10 @@ dependencies = [
  "bytemuck",
  "raea-core-program",
  "raea-io-trace",
+ "raea-sys-compose",
  "raea-sys-frame",
  "raea-sys-rt",
- "raea-sys-volume",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-fog-half"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-sys-compose",
- "raea-sys-fog",
- "raea-sys-frame",
  "wgpu",
 ]
 
@@ -15744,17 +15730,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "raea-sys-volume"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-program",
- "raea-io-trace",
- "raea-sys-frame",
- "serde_json",
 ]
 
 [[package]]

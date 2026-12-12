@@ -21,11 +21,7 @@
 //! A row is a fire row (`<Fire>` and these share it: fire.rs hands a row with `sim` here) whose columns are fire's
 //! (x y z the box's foot, scale_x/y/z its size, time) plus `sim`: the spec as JSON (see `Spec`), and `shadow`.
 
-use std::collections::BTreeMap;
-
-use bevy::prelude::*;
-use raea_core_program::ir::V;
-use raea_sys_frame::*;
+use super::*;
 use bevy::image::{ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy::light::NotShadowCaster;
 use bevy::pbr::{Material, MaterialPlugin, MeshMaterial3d};
@@ -249,7 +245,7 @@ struct VolumeParams {
 
 impl Material for VolumeMaterial {
     fn fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_volume/volume.wesl".into()
+        "embedded://raea_sys_fog/volume/volume.wesl".into()
     }
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Blend
@@ -260,7 +256,7 @@ impl Material for VolumeMaterial {
     /// in the lights' shadow maps: volume_shadow.wesl marches each texel's ray and writes where the volume stops
     /// the light (a volume with `shadow` 0 is a NotShadowCaster, so it draws nothing there)
     fn prepass_fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_volume/volume_shadow.wesl".into()
+        "embedded://raea_sys_fog/volume/volume_shadow.wesl".into()
     }
     fn specialize(
         _pipeline: &bevy::pbr::MaterialPipeline,

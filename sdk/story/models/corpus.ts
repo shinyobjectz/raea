@@ -8,10 +8,10 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { storyWrite, storyWriteFn } from "../../../zoo/fns.ts";
 import { raea } from "../../../zoo/ids.ts";
-import { chat } from "../../../zoo/providers/openrouter/openrouter.ts";
-import { checkStory, fromData, rng, toData, type AnyStory } from "../src/index.ts";
-import { launch } from "../test/fixture.ts";
+import { FnError } from "../../../zoo/providers/fns.ts";
+import { checkStory, fromData, rng } from "../src/index.ts";
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const N = Number(process.argv[2] ?? 10);
@@ -55,27 +55,9 @@ function premise(i: number): { kind: string; shape: string; brand: string; mood:
   return { kind: k[0], shape: k[2], brand, mood: MOODS[Math.floor(r() * MOODS.length)] };
 }
 
-const GUIDE = `You write stories as data for raea/story. A story is one JSON object:
-- values: what's at stake, each {neg, pos} (McKee's value, e.g. {"neg":"buried","pos":"free"}).
-- facts: named facts, each a sentence.
-- agents: characters, each {want, need, lie, mask, role, believes}. mask is one of hero, mentor, ally, herald, threshold, shapeshifter, shadow, trickster, gift. For an ad or launch, role "customer" for the person and "brand" for the product.
-- world: events IN THE ORDER THEY HAPPEN, each {who, with, does, because, needs, sets, unsets, learns, turns, ends, dilemma, claim, proof, routine}. Every event after the first names its cause in "because" (an earlier event), unless it's "routine": true (how things are every day). "turns" moves values in whole steps from -3 to 3 (e.g. {"freedom": -2}); every event that matters turns something. "ends" settles an agent's want or need ({"hero": "need"}). A "dilemma" lists the two options a character chooses between. A "claim" made to the audience names its "proof" (facts that event sets).
-- tellings: one telling named "main": a list of beats in the order the audience sees them. Each beat: {shows: [event keys], feel, reveals, hides, asks, setup, pays, onScreen, says}. A beat can show an event out of order (a flash-forward hook). "asks" raises a question (a fact the audience wants); a later beat "reveals" it. "setup" plants a named setup; a later beat "pays" it. EVERY beat has "onScreen": one or two concrete sentences of what the viewer sees, and usually "says": lines [{who, says}] (who is an agent key or "narrator"). onScreen and says are the only words a viewer gets, so they must carry the story on their own.
-- idea: {value, side, counter}: the value the story is about and what it argues.
-Facts are KEYS: believes, needs, sets, unsets, learns, proof, reveals, hides and asks hold fact keys you declared in "facts", never sentences (a question the audience has is a fact key in asks, revealed later). Knowledge is tracked: an agent can only act on ("needs") a fact they believe from the start, or that an earlier event they were in (as who or with) set or learned.
-Rules the checker holds you to: every beat turns a value or reveals something; each beat after the first follows from what was seen (a cause shown earlier or in the same beat); a big turn (2 or more) is set up; every setup is paid; a want or need is settled by the end; a claim has proof shown by then; the focus value ends somewhere different from where it began. Keys are short camelCase words. Use only the keys you declare.
-Here is one valid story, a 30-second launch film:
-${JSON.stringify(toData(launch as AnyStory))}
-Answer with the JSON object only.`;
-
-async function ask(messages: { role: string; content: string }[]): Promise<{ text: string; usd: number }> {
-  const j = await chat({ model: MODEL, messages, temperature: 1, max_tokens: process.argv.includes("--long") ? 14000 : 9000, reasoning: process.argv.includes("--long") ? { enabled: false } : { max_tokens: 1500 }, response_format: { type: "json_object" }, usage: { include: true } }, { title: "story-corpus", tries: 3, backoffMs: 2000 });
-  const text = j.choices?.[0]?.message?.content ?? "";
-  if (!text) appendFileSync(join(OUT, "empty.jsonl"), JSON.stringify({ finish: j.choices?.[0]?.finish_reason, native: j.choices?.[0]?.native_finish_reason, usage: j.usage, err: j.error }) + "\n");
-  return { text, usd: j.usage?.cost ?? 0 };
-}
-
-const parse = (t: string) => { try { return JSON.parse(t.replace(/^```(json)?|```$/g, "").trim()); } catch { return null; } };
+// written by the zoo function story.write (zoo/fns/story.write/prompt.md) on the corpus model, with its own length and
+// reasoning budget; the checker's findings are re-asked by the function, up to two rounds
+const PARAMS = LONG_RUN ? { max_tokens: 14000, reasoning: { enabled: false } } : { max_tokens: 9000, reasoning: { max_tokens: 1500 } };
 
 function judgeIt(j: unknown) {
   const { story, errors } = fromData(j);
@@ -95,26 +77,23 @@ const start = existsSync(join(OUT, "stories.jsonl")) ? readFileSync(join(OUT, "s
 
 async function one(i: number) {
   const p = premise(i);
-  const msgs = [
-    { role: "system", content: GUIDE },
-    { role: "user", content: `Write a ${p.mood} ${p.kind}${p.kind.includes("launch") || p.kind.includes("ad") ? ` for ${p.brand} (a made-up company: invent what it makes, in its line)` : ""}. Shape: ${p.shape}. Make it specific and surprising, not generic.${LONG_RUN ? " This is a long telling: tellings.main must have between 20 and 40 beats, one per shot (number them in your head as you go), over 12 to 30 world events. A run of shots can show the same event." : ""}` },
-  ];
-  const first = await ask(msgs);
-  spent += first.usd;
-  let j = parse(first.text), r = judgeIt(j), repaired = false;
-  if (!j) appendFileSync(join(OUT, "unparsed.txt"), `--- ${i}\n${first.text.slice(0, 400)}\n...\n${first.text.slice(-300)}\n`);
-  const convo = [...msgs, { role: "assistant", content: first.text }];
-  for (let round = 0; round < 2 && j && (r.errors.length || r.findings.length); round++) {
-    convo.push({ role: "user", content: `The checker found:\n${[...r.errors, ...r.findings].join("\n")}\nFix every one and answer with the whole corrected JSON object only.` });
-    const fix = await ask(convo);
-    spent += fix.usd;
-    convo.push({ role: "assistant", content: fix.text });
-    const j2 = parse(fix.text), r2 = judgeIt(j2);
-    appendFileSync(join(OUT, "repairs.jsonl"), JSON.stringify({ i, round, before: j, found: [...r.errors, ...r.findings], after: j2, fixed: !!j2 && !r2.errors.length && !r2.findings.length }) + "\n");
-    j = j2; r = r2; repaired = true;
+  const brief = `Write a ${p.mood} ${p.kind}${p.kind.includes("launch") || p.kind.includes("ad") ? ` for ${p.brand} (a made-up company: invent what it makes, in its line)` : ""}. Shape: ${p.shape}. Make it specific and surprising, not generic.${LONG_RUN ? " This is a long telling: tellings.main must have between 20 and 40 beats, one per shot (number them in your head as you go), over 12 to 30 world events. A run of shots can show the same event." : ""}`;
+  const rounds: { story: unknown; found: string[] }[] = [];
+  const check = (j: unknown) => { const r = judgeIt(j); const found = [...r.errors, ...r.findings]; rounds.push({ story: j, found }); return found; };
+  let j: unknown = null, found: string[] = [];
+  try {
+    const r = await storyWrite({ brief }, { model: MODEL, params: PARAMS, check, reasks: 2, title: "story-corpus" });
+    spent += r.usd;
+    j = r.out;
+  } catch (e) {
+    if (!(e instanceof FnError)) throw e;
+    spent += e.usd;
+    [j, found] = [e.kind === "check" ? e.out : null, e.errors];
+    if (e.kind !== "check") appendFileSync(join(OUT, "unparsed.txt"), `--- ${i} (${e.kind}: ${e.errors.slice(0, 3).join("; ")})\n${e.raw.slice(0, 400)}\n...\n${e.raw.slice(-300)}\n`);
   }
-  const ok = !!j && !r.errors.length && !r.findings.length;
-  appendFileSync(join(OUT, ok ? "stories.jsonl" : "rejects.jsonl"), JSON.stringify({ i, premise: p, repaired, model: MODEL, story: j, found: [...r.errors, ...r.findings] }) + "\n");
+  for (let k = 1; k < rounds.length; k++) appendFileSync(join(OUT, "repairs.jsonl"), JSON.stringify({ i, round: k - 1, before: rounds[k - 1].story, found: rounds[k - 1].found, after: rounds[k].story, fixed: !rounds[k].found.length }) + "\n");
+  const ok = !!j && !found.length;
+  appendFileSync(join(OUT, ok ? "stories.jsonl" : "rejects.jsonl"), JSON.stringify({ i, premise: p, repaired: rounds.length > 1, model: MODEL, version: storyWriteFn.version, story: j, found }) + "\n");
   ok ? kept++ : rejected++;
   if (++done % 10 === 0) console.log(`${done}/${N}: kept ${kept}, rejected ${rejected}, spent $${spent.toFixed(3)}`);
 }

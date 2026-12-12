@@ -4,7 +4,7 @@ The generator's schema is the story's own (data.ts beatSchema): it can't name an
 
   python story_models.py train   TASK [--rows ~/.vd/story/rows] [--iters N] [--base Qwen/Qwen3-0.6B]
   python story_models.py predict TASK --split test [--adapter DIR | --zero-shot] [--limit N]
-  python story_models.py frontier TASK --split test --model anthropic/claude-sonnet-5.5 [--limit N]
+  python story_models.py frontier TASK --split test --model anthropic/claude-sonnet-5.5 [--limit N]   (extract: models/fn-rows.ts)
   python story_models.py export  TASK --adapter DIR            (LoRA fused, then ONNX int4 for ort: DIR/onnx)
   python story_models.py onnx    TASK --split test --adapter DIR  (predictions from the ONNX model, under the schema)
 
@@ -23,16 +23,12 @@ from pathlib import Path
 HOME = Path.home()
 ZOO = Path(__file__).resolve().parents[3] / "zoo"
 sys.path[:0] = [str(ZOO / "python"), str(ZOO / "providers/openrouter")]
-import openrouter_chat, zoo_ids  # noqa: E402
+import openrouter_chat, zoo_fns, zoo_ids  # noqa: E402
 
 SYSTEM = {
-    "extract": (
-        "You read a short film or game script and write the story behind it as raea/story JSON: values (what's at "
-        "stake, each {neg, pos}), facts (named facts), agents (want, need, lie, mask, role), world (events in the order "
-        "they happen, each {who, does, because, sets, turns ...}; every event after the first names its cause or is "
-        "routine; turns move values -3..3) and tellings.main (the beats in the script's order, each {shows: [event "
-        "keys], feel, reveals, hides, asks, setup, pays}). Keys are short camelCase words. Answer with JSON only."
-    ),
+    # the zoo function story.extract's instructions (zoo/fns/story.extract/prompt.md): one copy, for the hosted model
+    # (bun models/fn-rows.ts) and the small one trained here alike
+    "extract": zoo_fns.FNS["story.extract"]["system"],
     "steps": (
         "You read a long film or game script a chunk at a time. You are given KNOWN, what earlier chunks found, in "
         "story lines (VALUE key: neg / pos, FACT key: text, AGENT key: want | need | lie | mask, EVENT key: who -- does "
@@ -301,6 +297,9 @@ def chain(a):
 
 
 def frontier(a):
+    if a.task == "extract":
+        raise SystemExit("story_models.py: the extractor on a hosted model is the zoo function story.extract, run and scored by "
+                         "bun models/fn-rows.ts extract --split SPLIT (one prompt, one request, its version on every row)")
     rd = rows_dir(a)
     schemas = json.load(open(rd / "schemas.json"))
     rows = read_jsonl(rd / a.task / f"{a.split}.jsonl")[: a.limit or None]

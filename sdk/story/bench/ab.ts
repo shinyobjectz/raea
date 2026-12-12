@@ -15,11 +15,12 @@
 //   bun tools/bench/ab.ts [--samples 2] [--only id,id] [--out DIR] [--writer M] [--jobs 8] [--reuse RUN_DIR] [--arms A,C,B,D,E]
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { storyExtract, storyWrite } from "../../../zoo/fns.ts";
 import { raea } from "../../../zoo/ids.ts";
+import { FnError } from "../../../zoo/providers/fns.ts";
 import { chat } from "../../../zoo/providers/openrouter/openrouter.ts";
 import { join } from "node:path";
-import { checkStory, fromData, LENSES, readThrough, resolved, rng, scriptOf, toData, toLines, type AnyStory } from "../src/index.ts";
-import { launch } from "../test/fixture.ts";
+import { checkStory, fromData, LENSES, readThrough, resolved, rng, scriptOf, toLines, type AnyStory } from "../src/index.ts";
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const SAMPLES = Number(arg("--samples", "2"));
@@ -71,27 +72,8 @@ const EDIT = (p: Prompt) => `Now read your script as a hard story editor would, 
 List what you find in a sentence each under "critique", then fix all of it. Answer with one JSON object:
 {"critique": [string], "title": string, "beats": [...same shape as before]}.`;
 
-const GUIDE = `You write stories as data for raea/story. A story is one JSON object:
-- values: what's at stake, each {neg, pos} (McKee's value, e.g. {"neg":"buried","pos":"free"}).
-- facts: named facts, each a sentence.
-- agents: characters, each {want, need, lie, mask, role, believes, arc}. mask is one of hero, mentor, ally, herald, threshold, shapeshifter, shadow, trickster, gift. For an ad or launch, role "customer" for the person and "brand" for the product. arc "negative" for a tragedy's hero.
-- world: events IN THE ORDER THEY HAPPEN, each {who, with, does, because, needs, sets, unsets, learns, turns, ends, dilemma, claim, proof, routine}. Every event after the first names its cause in "because" (an earlier event), unless it's "routine": true. "turns" moves values in whole steps from -3 to 3; every event that matters turns something. "ends" settles an agent's want or need ({"hero": "need"}). A "dilemma" lists the two options a character chooses between. A "claim" made to the audience names its "proof" (facts that event or an earlier one sets). "unsets" undoes a fact (a lie exposed).
-- tellings: one telling named "main": the beats in the order the audience sees them. Each beat: {id, shows: [event keys], feel, reveals, hides, asks, setup, pays, onScreen, says, seconds, surprise, meant}. A beat can show an event out of order (a flash-forward hook). "asks" raises a question (a fact the audience wants); a later beat "reveals" it. "setup" plants a named setup; a later beat "pays" it. EVERY beat has "onScreen" (one or two concrete sentences of what the viewer sees), "seconds", and usually "says": [{who, says}] (who is an agent key or "narrator"). onScreen and says are the only words a viewer gets, so they carry the story alone. surprise: "meant" on a beat whose shock is the point; meant: ["check"] on a beat where a finding is deliberate (a breather a journey wants).
-- idea: {value, side, counter}: the value the story is about and what it argues.
-- lenses: the framework names it's held to.
-Facts are KEYS: believes, needs, sets, unsets, learns, proof, reveals, hides and asks hold fact keys you declared in "facts", never sentences. Knowledge is tracked: an agent can only act on ("needs") a fact they believe from the start, or that an earlier event they were in (as who or with) set or learned.
-A checker reads it: every beat turns a value or reveals something; each beat follows from what was seen; a big turn (2 or more) is set up; every setup is paid; a want or need is settled; a claim has proof shown by then; the focus value moves; and each named lens finds its stages. Keys are short camelCase words. Use only the keys you declare.
-One valid story, a 30-second launch film:
-${JSON.stringify(toData(launch as AnyStory))}
-Answer with the JSON object only.`;
-
-const EXTRACT = `You read a script and record, as story data, ONLY what the script shows. Never add a cause, a setup, a fact or a
-feeling the script doesn't show on screen or in its lines: if a beat happens with no shown reason, leave "because" out;
-if nothing in a beat moves a value, give its event no turn. The format:
-- values: what's at stake, each {neg, pos}. facts: named facts, each a sentence. agents: each {want, need, role} as far as the script shows.
-- world: events in the order they happen in the story, each {who, with, does, because (an earlier event the script shows causing it), needs, sets, learns, turns (value: -3..3), ends ({agent: "want"|"need"}), claim, proof, routine}.
-- tellings: {"main": one beat per numbered beat of the script, in order, each {shows: [event keys], reveals, asks, setup, pays}}: exactly as many beats as the script has.
-Facts are keys. A character "needs" a fact only when the script shows them acting on it. Answer with the JSON object only.`;
+// The raea/story arm writes with the zoo function story.write, and every arm's script is read back by story.extract
+// (zoo/fns/<id>/prompt.md: one copy of each prompt, versioned by its hash).
 
 const JUDGE = (brief: string, scripts: [string, string][]) => `${["", "One writer", "Two writers", "Three writers", "Four writers", "Five writers"][scripts.length]} answered the same brief. Read each script as the
 viewer gets it, then rank them. The brief: ${brief}
@@ -139,21 +121,35 @@ function findingsOf(j: J, lenses: string[]): { blocking: string[]; all: J[]; sto
   return { blocking: found.filter((f) => f.level !== "note").map((f) => `${f.level} ${f.check} at ${f.about}: ${f.says}${f.fix ? ` (fix: ${f.fix})` : ""}`), all: found, story };
 }
 async function sdk(p: Prompt): Promise<Arm> {
-  const msgs: J[] = [{ role: "system", content: GUIDE }, { role: "user", content: `${p.brief}\nHold it to these lenses: ${p.lenses.join(", ")}.` }];
-  let usd = 0, ms = 0, calls = 0, j: J | null = null;
   const log: J[] = [];
-  for (let round = 0; round < 3; round++) {
-    const r = await ask(WRITER, msgs);
-    usd += r.usd; ms += r.ms; calls++;
-    j = parse(r.text);
-    if (!j) { log.push({ round, parse: "failed", finish: r.finish, chars: r.text.length }); msgs.push({ role: "assistant", content: r.text }, { role: "user", content: "That wasn't one JSON object. Answer with the whole story as one JSON object only." }); continue; }
-    let f: ReturnType<typeof findingsOf>;
-    try { f = findingsOf(j, p.lenses); }
-    catch (e) { log.push({ round, crash: String((e as Error).stack).slice(0, 1200) }); writeFileSync(join(OUT, `crash-${p.id}-${Date.now()}.json`), JSON.stringify({ story: j, stack: String((e as Error).stack) })); break; }
-    log.push({ round, blocking: f.blocking, notes: f.all.filter((x) => x.level === "note").length });
-    if (!f.blocking.length || round === 2) break;
-    msgs.push({ role: "assistant", content: r.text }, { role: "user", content: `The checker found:\n${f.blocking.map((x) => `- ${x}`).join("\n")}\nFix each one (or, where a finding is a choice you mean, mark the beat with meant: ["check"]) and answer with the whole corrected story as one JSON object.` });
+  let crashed = false;
+  // the checker's blocking findings are re-asked by the function (up to two rounds); a crash keeps the story as it is
+  const check = (j: J): string[] => {
+    if (crashed) return [];
+    try {
+      const f = findingsOf(j, p.lenses);
+      log.push({ round: log.length, blocking: f.blocking, notes: f.all.filter((x) => x.level === "note").length });
+      return f.blocking;
+    } catch (e) {
+      crashed = true;
+      log.push({ round: log.length, crash: String((e as Error).stack).slice(0, 1200) });
+      writeFileSync(join(OUT, `crash-${p.id}-${Date.now()}.json`), JSON.stringify({ story: j, stack: String((e as Error).stack) }));
+      return [];
+    }
+  };
+  let j: J | null, usd: number, ms: number, calls: number;
+  const t = performance.now();
+  try {
+    const r = await storyWrite({ brief: `${p.brief}\nHold it to these lenses: ${p.lenses.join(", ")}.` }, { model: WRITER, check, reasks: 2, title: "story-ab" });
+    [j, usd, calls] = [r.out as J, r.usd, r.tries];
+    log.push({ version: r.version });
+  } catch (e) {
+    if (!(e instanceof FnError)) throw e;
+    [j, usd, calls] = [(e.out as J) ?? null, e.usd, e.tries];
+    log.push({ version: e.version, failed: e.kind, errors: e.errors.slice(0, 5) });
   }
+  spent += usd;
+  ms = performance.now() - t;
   let final: J | null = null;
   if (j) {
     const { story } = fromData(j);
@@ -219,23 +215,25 @@ function tidy(j: J): J {
   }
   return j;
 }
-type Extracted = { checks: J[] | null; errors: string[]; usd: number; beats: number; data?: J };
+type Extracted = { checks: J[] | null; errors: string[]; usd: number; beats: number; data?: J; version?: string };
 async function extract(s: string): Promise<Extracted> {
-  let usd = 0;
-  const msgs: J[] = [{ role: "system", content: EXTRACT }, { role: "user", content: s }];
-  for (let t = 0; t < 3; t++) {
-    const r = await ask(EXTRACTOR, msgs, { tokens: 30000 });
-    usd += r.usd;
-    const raw = parse(r.text), j = raw ? tidy(raw) : null;
-    const d = j ? fromData(j) : { story: null, errors: [{ at: "", says: "not JSON" }] };
-    if (d.story && !d.errors.length) {
-      try { return { checks: checkStory(d.story, "main").map((f) => ({ check: f.check, level: f.level, about: f.about, says: f.says })), errors: [], usd, beats: (j!.tellings?.main ?? []).length, data: j! }; }
-      catch (e) { writeFileSync(join(OUT, `crash-extract-${Date.now()}.json`), JSON.stringify({ story: j, stack: String((e as Error).stack) })); return { checks: null, errors: [`crash: ${(e as Error).message}`], usd, beats: 0 }; }
-    }
-    msgs.push({ role: "assistant", content: r.text }, { role: "user", content: `Fix these and answer with the whole JSON object:\n${d.errors.slice(0, 20).map((e) => `- ${e.at}: ${e.says}`).join("\n")}` });
-    if (t === 2) return { checks: null, errors: d.errors.slice(0, 5).map((e) => `${e.at}: ${e.says}`), usd, beats: 0 };
+  // tidied, then read by fromData: what's still wrong is re-asked by the function (up to two rounds)
+  const seen: { read?: ReturnType<typeof fromData> } = {};
+  const check = (raw: J): string[] => {
+    seen.read = fromData(tidy(raw));
+    return seen.read.story && !seen.read.errors.length ? [] : seen.read.errors.slice(0, 20).map((e) => `${e.at}: ${e.says}`);
+  };
+  try {
+    const r = await storyExtract({ script: s }, { model: EXTRACTOR, check, reasks: 2, title: "story-ab" });
+    spent += r.usd;
+    const j = r.out as J;
+    try { return { checks: checkStory(seen.read!.story!, "main").map((f) => ({ check: f.check, level: f.level, about: f.about, says: f.says })), errors: [], usd: r.usd, beats: (j.tellings?.main ?? []).length, data: j, version: r.version }; }
+    catch (e) { writeFileSync(join(OUT, `crash-extract-${Date.now()}.json`), JSON.stringify({ story: j, stack: String((e as Error).stack) })); return { checks: null, errors: [`crash: ${(e as Error).message}`], usd: r.usd, beats: 0, version: r.version }; }
+  } catch (e) {
+    if (!(e instanceof FnError)) throw e;
+    spent += e.usd;
+    return { checks: null, errors: e.errors.slice(0, 5), usd: e.usd, beats: 0, version: e.version };
   }
-  return { checks: null, errors: ["unreachable"], usd, beats: 0 };
 }
 
 async function pool<T, R>(xs: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {

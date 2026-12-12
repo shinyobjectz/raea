@@ -249,5 +249,5 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
         script, read it back as data, check it, fix by beat
       And the plan:
         | crate | file                         | lines | job                                     |
-        | sdk   | sdk/story/bench/ab.ts        | 330   | the five arms, extraction, the judges   |
+        | sdk   | sdk/story/bench/ab.ts        | 291   | the five arms, extraction, the judges   |
         | sdk   | sdk/story/bench/ab-report.ts | 140   | ranks, pairs, extraction, cost          |

@@ -23,6 +23,8 @@ step system bash tools/system.sh check
 step zoo bash zoo/check.sh --code
 # the typed prompt functions' request snapshots and runtimes (zoo/fns), and check.sh catching each kind of model
 step "zoo tests" sh -c 'cd zoo && bun test'
+# raea/story, whose tests also hold the zoo functions it calls to the story's own schema and example
+step "story tests" sh -c 'cd sdk/story && bun test test'
 step layers bash tools/layers.sh
 step names bash tools/names.sh
 # nothing names what raea's one loop replaced (docs/goal.feature MK41)

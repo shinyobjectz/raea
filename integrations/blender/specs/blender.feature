@@ -43,13 +43,13 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
     @done
     Scenario: BL8. cloth.py: a cloth simulated and baked to a morph-target clip
     @done
-    Scenario: BL9. Each script has run once on a real asset and its output passes raea gen check
+    Scenario: BL9. Each script has run once on a real asset and its output passes raea check MODEL.glb
 
   Rule: Measured triggers
 
     @done
     Scenario: BL10. Triangles over the budget for the viewing distance name decimate.py
-      Given gen check's --seen M (or scene lint's camera distance to the model)
+      Given the mesh source's --seen M (or scene.contact's camera distance to the model)
       Then the budget is 150 000 triangles at 1 m or closer, falling with the square of the distance, at least 2 000
     @done
     Scenario: BL11. A wrong piece count names repair.py (generator debris) or split.py (fewer parts than --parts)
@@ -62,7 +62,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
     @done
     Scenario: BL15. A model the brief says moves (--rig) with no skin names rig.py
     @done
-    Scenario: BL16. A format raea can't load (gen check FILE.fbx, a Model src .obj) names convert.py
+    Scenario: BL16. A format raea can't load (raea check FILE.fbx, a Model src .obj) names convert.py
 
   Rule: The skill
 

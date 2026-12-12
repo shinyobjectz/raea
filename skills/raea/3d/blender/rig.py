@@ -2,7 +2,7 @@
 # animation="Reach">, the clip at the Sequence's time). Blender rigs; raea decides when a pose plays.
 #   raea blender run blender/rig.py IN.glb OUT.glb --bone NAME=HX,HY,HZ:TX,TY,TZ[:PARENT] ... \
 #       [--pose CLIP=BONE:RX,RY,RZ/BONE:RX,RY,RZ ...] [--weights rigid|auto] [--frames 24]
-# Points are in raea's frame (metres, y up, the model's own space: gen check's box), head to tail. A pose turns bones
+# Points are in raea's frame (metres, y up, the model's own space: the mesh source's box), head to tail. A pose turns bones
 # by degrees about their own axes (X bends along the bone's plane, Y twists, Z bends sideways) and the clip eases from
 # rest to it over --frames; every model also gets "Rest". --weights rigid gives each vertex wholly to its nearest bone
 # (a lamp, a machine, a robot: parts that don't bend); auto is Blender's heat weighting (a creature, cloth-like parts),

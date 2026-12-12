@@ -18,6 +18,9 @@
 //       source on a 3D composition (its frames stepped: contact, stage, lod, light; --frames, --clearance M, and
 //       scene.faults and scene.motion when --only names them, with --real KEY / --fine KEY a verdict on one of their
 //       findings); then its newest video render is a file checked as above.
+//   raea check MODEL.glb [--h M] [--dims W,D,H] [--turn DEG] [--faces N | --seen M] [--parts a,b] [--rig] [--solid]
+//              [--fit FIXED.glb] [--json]
+//       a model measured before a scene uses it by the mesh source (mesh.ts); --fit writes the fitted copy
 //   raea check EDIT.tsx --world [--frames N|A-B|A,B] [--find JSON] [--part NAME] [--no-layout] [--json]
 //       not a check: the composition's frames as the facts its checks run over, and a 3D one's scene (world.ts
 //       worldFacts)
@@ -41,6 +44,7 @@ import { flag, gapsMain, pointsMain, positional, SPAN } from "./points.ts"
 import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
 import { heldOver, notesOf, SCENE_FLAGS, sceneFlags, sceneOf, WORLD, worldFacts, worldOf } from "./world.ts"
+import { MESH, MESH_FLAGS, meshOf } from "./mesh.ts"
 
 /** packs a brief may still name that raea took out, with why: skipped, and said so (a brief never crashes the check) */
 const GONE_PACKS: Record<string, string> = {
@@ -202,7 +206,7 @@ function planOf(goals: Contract[]): string[] {
   return out
 }
 
-export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: string; only?: string[]; cwd?: string; manifest?: string; world?: string[]; scene?: string[] }): Promise<Report> {
+export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: string; only?: string[]; cwd?: string; manifest?: string; world?: string[]; scene?: string[]; mesh?: string[] }): Promise<Report> {
   const at = o.at ?? "done"
   const cwd = o.cwd ?? process.cwd()
   const root = rootOf(o.files?.length ? path.dirname(path.resolve(cwd, o.files[0])) : cwd) ?? cwd
@@ -247,7 +251,11 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   const scene = sceneOf(targets, root, o.scene ?? [], o.only, world.flat)
   findings.push(...scene.findings)
   for (const f of scene.files) allFiles.add(f)
-  const picked = [...named.filter((f) => !WORLD.test(f)), ...world.renders]
+  // a model named: measured by the mesh source, never a file the packs read
+  const meshes = meshOf(named, root, o.mesh ?? [], o.only)
+  findings.push(...meshes.findings)
+  for (const f of meshes.files) allFiles.add(f)
+  const picked = [...named.filter((f) => !WORLD.test(f) && !MESH.test(f)), ...world.renders]
   for (const contract of goals) {
     const name = contract ? nameOf(contract) : "floor"
     const deliverables = deliverablesOf(contract)
@@ -302,7 +310,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     errors,
     warnings: findings.filter((x) => x.severity === "warn").length,
     files: [...allFiles].sort(),
-    checks: [...new Set([...(targets.length ? ["world"] : []), ...(notes.asks.length ? ["notes"] : []), ...(scene.files.length ? ["scene"] : []), ...verdicts.flatMap((v) => v.checks)])],
+    checks: [...new Set([...(targets.length ? ["world"] : []), ...(notes.asks.length ? ["notes"] : []), ...(scene.files.length ? ["scene"] : []), ...(meshes.files.length ? ["mesh"] : []), ...verdicts.flatMap((v) => v.checks)])],
     findings,
     waits,
     broke,
@@ -365,19 +373,20 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`raea check: --at is one of ${MOMENTS.join(", ")}`)
       return 2
     }
-    const files = positional(a, ["--at", "--only", "--manifest", "--goal", "--render", "--since", "--about", ...SCENE_FLAGS])
+    const files = positional(a, ["--at", "--only", "--manifest", "--goal", "--render", "--since", "--about", ...SCENE_FLAGS, ...MESH_FLAGS.filter(([, v]) => v).map(([f]) => f)])
     const comp = flag(a, "--composition")
     const out = flag(a, "--render")
     const world = [...(comp ? ["--composition", comp] : []), ...(out ? ["--render", path.resolve(out)] : []), ...(a.includes("--no-render") ? ["--no-render"] : [])]
     let r: Report
     try {
       const scene = sceneFlags(a)
-      r = await goalCheck({ files, at, goal: flag(a, "--goal"), only: flag(a, "--only")?.split(",").filter(Boolean), manifest: flag(a, "--manifest"), world, scene })
+      const mesh = MESH_FLAGS.flatMap(([f, valued]) => (!valued ? (a.includes(f) ? [f] : []) : flag(a, f) === undefined ? [] : [f, f === "--fit" ? path.resolve(flag(a, f) as string) : (flag(a, f) as string)]))
+      r = await goalCheck({ files, at, goal: flag(a, "--goal"), only: flag(a, "--only")?.split(",").filter(Boolean), manifest: flag(a, "--manifest"), world, scene, mesh })
     } catch (e) {
       console.error(`raea check: ${(e as Error).message}`)
       return 2
     }
-    writeReport(r, r.files.filter((f) => !WORLD.test(f) && files.some((n) => path.resolve(n) === path.join(r.root, f))))
+    writeReport(r, r.files.filter((f) => !WORLD.test(f) && !MESH.test(f) && files.some((n) => path.resolve(n) === path.join(r.root, f))))
     // kept in the project's record, the one writer beside the renders' (DR3), and set against the entry before
     const since = flag(a, "--since")
     const kept = checkSource("record", [path.join(r.root, "review", "goal.json"), ...(since ? ["--since", since] : [])], r.root)

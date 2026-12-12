@@ -37,7 +37,7 @@ Each step reads the scene, kit or shot goal from the brief.ts at or above DIR an
     fal, into `out/kit/gen/ID/` (`--tripo`, `--meshy` to change either; `--dry` quotes it).
   - `raea make pick-sheet` fits both models to the object's real size and draws each in colour and in clay beside
     the reference: `review/picks.png`. `raea make pick ID tripo|meshy "why"` records the pick in out/kit/picks.json.
-  - `raea make prep` fits each pick to its real size with `raea gen check`, makes a quarter-triangle `ID_lod1.glb`
+  - `raea make prep` fits each pick to its real size with `raea check MODEL.glb`, makes a quarter-triangle `ID_lod1.glb`
     beside it (`raea blender run blender/decimate.py`), and writes a `.glb.json` sidecar for each.
   - `raea make kit` lands the kit as a component set: the workspace's `shared/components/KIT/` (else the project's
     `components/KIT/`, or `--to`), one component per object importing its model and LOD from beside it, `lineup.tsx`

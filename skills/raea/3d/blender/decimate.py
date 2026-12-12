@@ -1,6 +1,6 @@
 # decimate.py: a model over its triangle budget brought under it, its UVs and materials kept.
 #   raea blender run blender/decimate.py IN.glb OUT.glb TARGET [--lods 0.5,0.25]
-# TARGET is a triangle count (20000) or a ratio of what it has (0.25); gen check's and scene lint's `fix` give the
+# TARGET is a triangle count (20000) or a ratio of what it has (0.25); the mesh source's and scene.contact's `fix` give the
 # count for its viewing distance. --lods also writes OUT.lod1.glb, OUT.lod2.glb at those fractions of TARGET, for far
 # placements of the same thing (raea draws the file a Model names; use the small one where it's seen far).
 # A model with shape keys is refused (a collapse can't keep them): decimate its source before it's rigged.

@@ -21,7 +21,7 @@ mod tests_keys;
 /// ComfyUI both ways: a workflow read into named nodes and lifted to a flow, a flow written back as an API-format
 /// workflow, and a ComfyUI server as a place a step runs
 pub mod comfy;
-/// a generated model measured and fitted before a scene uses it (raea gen check)
+/// a generated model measured and fitted before a scene uses it (raea check's mesh source)
 pub mod fit;
 pub mod flow;
 pub mod modal;

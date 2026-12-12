@@ -393,7 +393,7 @@ pub fn lint_with(now: &[Item], next: &[Item], clips: bool) -> (Vec<Value>, usize
         let inside = raea_core_scene::zfight::sorted(&parts[i].tris, None);
         if let Some((n, area, at)) = inside.fight {
             out.push(json!({"part": parts[i].label, "check": "zfight", "level": "warning", "faces": n, "area": (area * 1e6).round() / 1e6, "at": [at.x, at.y, at.z], "spots": spots(&inside.spots),
-                "says": format!("{} has faces doubled in one plane inside it ({n} pair{}, {:.1} cm² shared): they flicker where they show; delete the doubles (raea gen check -o)", parts[i].label, if n == 1 { "" } else { "s" }, area * 1e4)}));
+                "says": format!("{} has faces doubled in one plane inside it ({n} pair{}, {:.1} cm² shared): they flicker where they show; delete the doubles (raea check MODEL.glb --fit FIXED.glb)", parts[i].label, if n == 1 { "" } else { "s" }, area * 1e4)}));
         }
     }
     (out, errors)

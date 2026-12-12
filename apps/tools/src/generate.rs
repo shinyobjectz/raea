@@ -1,5 +1,6 @@
 //! `raea gen …` (raea-io-gen's verbs), with raea's own local models as the flow's `local:` backend: sao for sound
-//! effects, made through the edit's asset store as a render would.
+//! effects, made through the edit's asset store as a render would; and raea check's mesh source (raea-io-gen's fit.rs),
+//! which the CLI hosts beside its other sources.
 
 use std::path::{Path, PathBuf};
 
@@ -31,6 +32,9 @@ impl raea_io_gen::run::Local for Local {
 pub fn generate(args: &[String]) -> Result<String, String> {
     raea_io_gen::cli::command(&args[1..], Some(&Local))
 }
+
+/// raea check's mesh source: a model measured and fitted (`raea check-source mesh MODEL.glb ...`).
+pub use raea_io_gen::fit::{SOURCE_USAGE as MESH_USAGE, source as mesh};
 
 #[cfg(test)]
 mod tests {

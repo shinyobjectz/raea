@@ -1,6 +1,6 @@
 // raea check's Rust sources, run through `raea check-source ID ARGS -o OUT.json` (apps/check source.rs): the floor, the
-// record, and the sources of a target the goal packs don't read (a composition's world, notes and scene). run.ts is their one
-// orchestrator; a source never runs the check it is part of.
+// record, and the sources of a target the goal packs don't read (a composition's world, notes and scene, and a model's
+// mesh). run.ts is their one orchestrator; a source never runs the check it is part of.
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
 import os from "node:os"
@@ -9,7 +9,7 @@ import { type Finding, findingId, readFinding } from "raea/check"
 import { RAEA } from "./media.ts"
 
 /** the sources whose findings are `ID.rule`, beside the goal packs' */
-export const SOURCES = ["world", "notes", "scene"]
+export const SOURCES = ["world", "notes", "scene", "mesh"]
 
 /** what --only asks of source `id`: undefined, all of it (no --only, or the source named whole); null, none of it;
  *  else its own rule ids. `notes.n1.2` is the notes source's n1.2; a bare id is the world source's when no goal check

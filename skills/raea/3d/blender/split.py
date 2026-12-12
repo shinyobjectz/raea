@@ -1,6 +1,6 @@
 # split.py: one blob cut into named parts, so a part can move on its own (a vise's jaw, a cabinet's door).
 #   raea blender run blender/split.py IN.glb OUT.glb NAME=X0,Y0,Z0,X1,Y1,Z1 ... [--rest body] [--each]
-# Each box is in raea's frame (metres, y up, the model's own space, as gen check's box reports it); the faces whose
+# Each box is in raea's frame (metres, y up, the model's own space, as the mesh source's box reports it); the faces whose
 # centres fall inside it become the part NAME, and the rest is --rest. OUT holds every part as its own node. --each
 # also writes OUT.NAME.glb per part with its origin at the part's bottom centre, to place and move in TSX
 # (<Model src=".../vise.jaw.glb" position={...}>): raea moves whole files, not a file's nodes.
@@ -80,7 +80,7 @@ def main():
     for o in ms:
         o.select_set(True)
     bpy.context.view_layer.objects.active = ms[0]
-    # boxes are in the model's world: a fitted model's meshes sit under a parent node (gen check's raea-fixed)
+    # boxes are in the model's world: a fitted model's meshes sit under a parent node (the mesh source's raea-fixed)
     bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     if len(ms) > 1:
         bpy.ops.object.join()
@@ -96,7 +96,7 @@ def main():
         lo, hi = blender_box(v)
         inside = [all(lo[k] <= p.center[k] <= hi[k] for k in range(3)) for p in body.data.polygons]
         if not any(inside):
-            fail(f"{name}: no faces inside its box; read the model's box with raea gen check and try again")
+            fail(f"{name}: no faces inside its box; read the model's box with raea check MODEL.glb --json and try again")
         part = body.copy()
         part.data = body.data.copy()
         bpy.context.scene.collection.objects.link(part)

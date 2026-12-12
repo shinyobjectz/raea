@@ -235,7 +235,7 @@ pub fn fix(g: &Glb, scale: f64, turn: f64, translate: [f64; 3]) -> Result<Vec<u8
     }));
     let top = nodes.len() - 1;
     j["scenes"][scene]["nodes"] = json!([top]);
-    j["asset"]["generator"] = json!(format!("{} + raea gen check", j["asset"]["generator"].as_str().unwrap_or("unknown")));
+    j["asset"]["generator"] = json!(format!("{} + raea check", j["asset"]["generator"].as_str().unwrap_or("unknown")));
     g.with_json(&j)
 }
 
@@ -249,7 +249,7 @@ pub fn said_fix(fix: &str) -> Option<String> {
     } else {
         format!("turns it {}° about y", v["turn"].as_f64()?)
     };
-    Some(format!("run this check again with -o FIXED.glb, which {does}"))
+    Some(format!("run this check again with --fit FIXED.glb, which {does}"))
 }
 
 #[cfg(test)]

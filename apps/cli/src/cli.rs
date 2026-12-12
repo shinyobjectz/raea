@@ -100,22 +100,21 @@ pub fn traces(args: &[String]) -> R<String> {
 /// `raea check`'s host (the TS evaluator, the bundle runner, taste's kinds) for its composition sources.
 const CHECK: raea_app_direction::check::Host = raea_app_direction::check::Host { ts: raea_app_direction::ts::Host { eval: spec::spec_json, run: run_bundle }, kinds: taste_kinds };
 /// raea check's sources this binary holds beside apps/check's: the world source (a composition's or a story's checks,
-/// DR4) and the notes source (the person's notes' asks, DR6), lent its TS evaluator and bundle runner, and the scene
-/// source (a composition's 3D frames stepped, nothing drawn).
-const SOURCES: &[raea_app_check::source::Source] = &[
-    raea_app_check::source::Source { id: "world", usage: raea_app_direction::check::SOURCE_USAGE, run: world },
+/// DR4) and the notes source (the person's notes' asks, DR6), lent its TS evaluator and bundle runner, the scene
+/// source (a composition's 3D frames stepped, nothing drawn) and the mesh source (a model measured and fitted).
+pub(crate) const SOURCES: &[raea_app_check::source::Source] = &[
+    raea_app_check::source::Source { id: "world", usage: raea_app_direction::check::SOURCE_USAGE, run: |a| raea_app_direction::check::source(a, &CHECK) },
     raea_app_check::source::Source { id: "notes", usage: raea_app_direction::notes::SOURCE_USAGE, run: notes },
     raea_app_check::source::Source { id: "scene", usage: raea_app_scene::SOURCE_USAGE, run: |a| ran(raea_app_scene::source(a)) },
+    raea_app_check::source::Source { id: "mesh", usage: tools::generate::MESH_USAGE, run: |a| ran(tools::generate::mesh(a)) },
 ];
+/// The notes source, lent the host the world source has: an ask's check is one of the world's rules.
+fn notes(args: &[String]) -> R<raea_app_check::source::Ran> {
+    raea_app_direction::notes::source(args, &CHECK)
+}
 /// A source's lines, report and whether it found an error, as raea check's sources answer.
 fn ran(got: R<(Vec<String>, serde_json::Value, bool)>) -> R<raea_app_check::source::Ran> {
     got.map(|(lines, report, bad)| raea_app_check::source::Ran { lines, report, bad })
-}
-pub(crate) fn world(args: &[String]) -> R<raea_app_check::source::Ran> {
-    raea_app_direction::check::source(args, &CHECK)
-}
-pub(crate) fn notes(args: &[String]) -> R<raea_app_check::source::Ran> {
-    raea_app_direction::notes::source(args, &CHECK)
 }
 
 /// `raea run SCRIPT.ts`: a TypeScript program against the engine, headless (the native calls: solids, ECS

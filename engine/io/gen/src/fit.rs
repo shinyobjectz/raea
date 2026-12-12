@@ -1,4 +1,5 @@
-//! A generated model measured and fitted before a scene uses it (raea_core_shape::meshcheck): `raea gen check MODEL.glb`, and
+//! A generated model measured and fitted before a scene uses it (raea_core_shape::meshcheck): raea check's mesh source
+//! (`raea check MODEL.glb`, through `raea check-source mesh`), and
 //! every mesh.generate output of a run, by its step's `size` input (`{h, dims, turn, faces}`: its real height in
 //! metres, its real width, depth and height, the degrees to turn its front to +z, its triangle budget). With `h` or
 //! `turn`, the output under its own name is rewritten fitted (scaled, turned, its origin at the bottom centre); the
@@ -12,7 +13,10 @@ use serde_json::{Value as J, json};
 
 use crate::flow::Flow;
 
-pub const USAGE: &str = "raea gen check MODEL.glb [--h METRES] [--dims W,D,H] [--turn DEG] [--faces N | --seen METRES] [--parts a,b] [--rig] [--solid] [-o FIXED.glb] [--json]   (a model measured: size, pivot, facing, triangles, loose pieces, holes, textures, and the Blender script each fault needs; -o writes it fitted)";
+pub const SOURCE_USAGE: &str = "raea check-source mesh MODEL.glb|.gltf|.fbx|.obj|.blend|.usd|.usdz|.stl|.ply [--h METRES] [--dims W,D,H] [--turn DEG] [--faces N | --seen METRES] [--parts a,b] [--rig] [--solid] [--fit FIXED.glb] [-o OUT.json]   (raea check's mesh source: a model measured: size, pivot, facing, triangles, loose pieces, holes, textures, and the Blender script each fault needs; a format raea can't load is an error with its convert step; --fit writes it fitted; a model that isn't there is refused)";
+
+/// The model files the mesh source takes, by extension: what raea loads and what it says how to convert.
+pub const MODELS: [&str; 9] = ["glb", "gltf", "fbx", "obj", "blend", "usd", "usdz", "stl", "ply"];
 
 /// A step's `fit` input, or the flags, as what the person wants of the model.
 pub fn want_of(v: &J) -> Want {
@@ -30,7 +34,7 @@ fn as_findings(mut r: J) -> J {
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(|v| Finding::read(v, "raea gen check"))
+            .filter_map(|v| Finding::read(v, "raea check"))
             .map(|mut f| {
                 if let Some(cut) = f.fix.as_ref().and_then(|x| f.what.strip_suffix(&format!("; fix: {x}"))) {
                     f.what = cut.to_string();
@@ -85,10 +89,20 @@ pub fn check_file(path: &Path, want: &Want, out: Option<&Path>) -> Result<J, Str
     Ok(as_findings(r))
 }
 
-/// `raea gen check ...`
-pub fn command(args: &[String]) -> Result<String, String> {
+/// `raea check-source mesh MODEL ...`: its lines, its report (the file, what was measured, its findings, what --fit
+/// wrote) and whether an error is among them.
+pub fn source(args: &[String]) -> Result<(Vec<String>, J, bool), String> {
     let flag = |k: &str| raea_core_args::flag(args, k);
-    let file = args.get(1).filter(|f| !f.starts_with("--")).ok_or(USAGE)?;
+    // the model: the one argument that is no flag's and no flag's value
+    let valued = ["--h", "--dims", "--turn", "--faces", "--seen", "--parts", "--fit", "-o"];
+    let file = args.iter().enumerate().find(|(i, a)| !a.starts_with('-') && (*i == 0 || !valued.contains(&args[i - 1].as_str()))).map(|(_, a)| a).ok_or(SOURCE_USAGE)?;
+    let ext = Path::new(file).extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    if !MODELS.contains(&ext.as_str()) {
+        return Err(format!("{file}: the mesh source takes a model ({}), not a .{ext}", MODELS.join(", ")));
+    }
+    if !Path::new(file).is_file() {
+        return Err(format!("{file}: no such model"));
+    }
     let num = |k: &str| flag(k).map(|v| v.parse::<f64>().map_err(|_| format!("{k} takes a number, got {v:?}"))).transpose();
     let dims = flag("--dims").map(|d| {
         let v: Vec<f64> = d.split(',').filter_map(|x| x.trim().parse().ok()).collect();
@@ -97,18 +111,11 @@ pub fn command(args: &[String]) -> Result<String, String> {
     let parts = flag("--parts").map(|p| raea_core_shape::meshcheck::parts(&p)).unwrap_or_default();
     let on = |k: &str| args.iter().any(|a| a == k);
     let want = Want { h: num("--h")?, dims, faces: num("--faces")?.map(|f| f as usize), turn: num("--turn")?.unwrap_or(0.0), seen: num("--seen")?, parts, rig: on("--rig"), solid: on("--solid"), file: None };
-    let out = flag("-o");
-    let r = check_file(Path::new(file), &want, out.as_deref().map(Path::new))?;
-    let text = if args.iter().any(|a| a == "--json") {
-        serde_json::to_string_pretty(&r).unwrap_or_default()
-    } else {
-        say(&r)
-    };
-    if failed(&r) {
-        println!("{text}");
-        std::process::exit(1);
-    }
-    Ok(text)
+    let out = flag("--fit");
+    let mut r = check_file(Path::new(file), &want, out.as_deref().map(Path::new))?;
+    r["files"] = json!([file]);
+    let bad = failed(&r);
+    Ok((say(&r).lines().map(str::to_string).collect(), r, bad))
 }
 
 /// The findings as lines, worst first, then what was measured, then their count.
@@ -118,7 +125,7 @@ pub fn say(r: &J) -> String {
     // a file raea can't read has no measures: its summary says so instead of nulls
     let measured = if m["triangles"].is_null() { "not read".to_string() } else { format!("{} triangles, {} x {} x {} m", m["triangles"], m["size"][0], m["size"][1], m["size"][2]) };
     t.push(format!("{}: {measured}{}", r["file"].as_str().unwrap_or("model"), r["wrote"].as_str().map(|w| format!("; fitted copy {w}")).unwrap_or_default()));
-    t.push(format!("raea gen check: {}", r["count"].as_str().unwrap_or("")));
+    t.push(format!("the model: {}", r["count"].as_str().unwrap_or("")));
     t.join("\n")
 }
 
@@ -159,9 +166,9 @@ mod tests {
             {"check": "facing", "level": "ok", "says": "fine"}]}));
         let f = &r["findings"][0];
         assert_eq!((f["what"].as_str(), f["where"]["about"][0]["name"].as_str()), (Some("its origin is off"), Some("chair.glb")));
-        assert_eq!(f["fix"].as_str(), Some("run this check again with -o FIXED.glb, which puts its origin at the bottom centre"));
+        assert_eq!(f["fix"].as_str(), Some("run this check again with --fit FIXED.glb, which puts its origin at the bottom centre"));
         assert_eq!((r["count"].as_str(), r.get("found").is_none()), (Some("0 errors, 1 warn, 0 notes"), true));
-        // a warning passes `raea gen check`; an error fails it
+        // a warning passes the mesh source; an error fails it
         assert!(!failed(&r));
         assert!(failed(&as_findings(json!({"file": "chair.fbx", "found": [{"check": "format", "level": "error", "says": "raea loads glTF"}]}))));
     }

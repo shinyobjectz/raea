@@ -82,14 +82,15 @@ NAMES=(
   'raea floor\b => raea check FILE, or raea check-source floor VIDEO.mp4 -o OUT.json alone'
   'RAEA_FLOOR_MEASURING\b => nothing: the farm runs check-source floor, and nothing read the flag'
   'raea findings\b => raea check FILE --json (each finding new or carried since which entry, and what is fixed; --open for what stands)'
+  'raea gen check\b => raea check MODEL.glb (raea check'"'"'s mesh source; --fit FIXED.glb where gen check took -o)'
+  'raea scene (lint|explain|faults|light|stage|lod)\b => raea check EDIT.tsx (raea check'"'"'s scene source: scene.contact, scene.stage, scene.lod, scene.light, scene.clearance, scene.faults, scene.motion; --world for its facts; --real KEY / --fine KEY for a verdict; tools/bench/notice for training)'
+  'raea notes check\b => raea check [EDIT.tsx] --only notes (raea check'"'"'s notes source; --only notes.ID for one ask)'
+  'raea world\b => raea check EDIT.tsx --world (a composition'"'"'s frames as facts: --frames N|A-B|A,B, --find JSON, --json)'
   # a fingerprint is heads over the index'"'"'s rows (docs/fingerprint.feature FP3a, FP8c): no service of its own, no reembed
   'fingerprint (serve|stop)\b => any raea fingerprint verb, in its own process over the index'"'"'s rows; the encoders stay loaded in raea index serve (its read op)'
   'RAEA_FINGERPRINT_HERE\b => nothing: every raea fingerprint verb runs in its own process'
   'fingerprint reembed\b => any raea fingerprint verb, which moves a fingerprint'"'"'s evidence to this machine'"'"'s encoders from the index'"'"'s rows'
   '(fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b => raea index serve (engine/systems/index/src/serve.rs), the one resident process'
-  'raea scene (lint|explain|faults|light|stage|lod)\b => raea check EDIT.tsx (raea check'"'"'s scene source: scene.contact, scene.stage, scene.lod, scene.light, scene.clearance, scene.faults, scene.motion; --world for its facts; --real KEY / --fine KEY for a verdict; tools/bench/notice for training)'
-  'raea notes check\b => raea check [EDIT.tsx] --only notes (raea check'"'"'s notes source; --only notes.ID for one ask)'
-  'raea world\b => raea check EDIT.tsx --world (a composition'"'"'s frames as facts: --frames N|A-B|A,B, --find JSON, --json)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the one check's spec, which names what it removed, and the refusals themselves (gone(), regroup())

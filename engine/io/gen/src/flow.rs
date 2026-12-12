@@ -195,7 +195,7 @@ impl Flow {
         let mut keys = BTreeMap::new();
         for id in self.order()? {
             let s = &self.steps[&id];
-            // a mesh's `size` is fitted after the model is made (raea gen check), so it doesn't make another model
+            // a mesh's `size` is fitted after the model is made (fit.rs, raea check's mesh source), so it doesn't make another model
             let inputs = J::Object(s.inputs.iter().filter(|(k, _)| !(s.op == "mesh.generate" && k.as_str() == "size")).map(|(k, v)| (k.clone(), v.clone())).collect());
             let resolved = substitute(&inputs, &|r| keys.get(r).map(|k: &String| format!("key:{k}")));
             let mut text = format!("{}\u{0}{}\u{0}{}", s.op, s.model.as_deref().unwrap_or(""), canonical(&resolved));

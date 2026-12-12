@@ -177,7 +177,7 @@ impl Finding {
 
     /// One kept as JSON, read back: this shape, or the flat one raea wrote before it (a record's or a manifest's
     /// `{check, level, about, frames, says, measure, fix, by}`, and the older commands' `{check, level, says}` with
-    /// what it is about as `part`, `into`, `on` or `file`: scene lint, gen check, solid info). `by` is what found it
+    /// what it is about as `part`, `into`, `on` or `file`: the scene and mesh sources, solid info). `by` is what found it
     /// when the JSON doesn't say. None for what isn't a finding, and for an older command's "ok", a pass. A `fix` that
     /// is an object says its command (`run`) or else itself as JSON.
     pub fn read(v: &serde_json::Value, by: &str) -> Option<Finding> {
@@ -361,8 +361,8 @@ mod tests {
     #[test]
     fn the_older_commands_json_reads_as_findings_and_a_pass_as_none() {
         let v = serde_json::json!({"check": "format", "level": "error", "file": "chair.fbx", "says": "raea loads glTF", "fix": {"run": "raea blender run convert.py"}});
-        let f = Finding::read(&v, "raea gen check").unwrap();
-        assert_eq!((f.severity, f.r#where.file.as_deref(), f.fix.as_deref(), f.evidence.by.as_str()), (Level::Error, Some("chair.fbx"), Some("raea blender run convert.py"), "raea gen check"));
+        let f = Finding::read(&v, "raea check").unwrap();
+        assert_eq!((f.severity, f.r#where.file.as_deref(), f.fix.as_deref(), f.evidence.by.as_str()), (Level::Error, Some("chair.fbx"), Some("raea blender run convert.py"), "raea check"));
         assert!(f.r#where.about.is_empty() && f.line().contains("chair.fbx"), "a v1 file is where's, and its line names it");
         assert_eq!(Finding::read(&serde_json::json!({"check": "expect.volume", "level": "warning", "says": "s", "fix": {"scale": 2}}), "x").unwrap().fix.as_deref(), Some("{\"scale\":2}"));
         assert_eq!(Finding::read(&serde_json::json!({"check": "expect.volume", "level": "ok", "says": "within"}), "x"), None);

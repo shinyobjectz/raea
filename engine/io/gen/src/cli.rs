@@ -13,7 +13,6 @@ use raea_zoo::made::Made;
 pub const USAGE: &str = "raea gen models [--kind image|video|audio] [--query WORDS] | balance | types [-o FILE] | flow FLOW.ts [-o FLOW.json]
        raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" [--model M] [--image FILE]... [--seconds S] [--aspect W:H] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)
        raea gen mesh \"PROMPT\" [--image FILE] [--h METRES] [--dims W,D,H] [--turn DEG]   (the model checked and fitted: its real height, origin at the bottom centre)
-       raea gen check MODEL.glb [--h METRES] [--dims W,D,H] [--turn DEG] [--faces N | --seen METRES] [--parts a,b] [--rig] [--solid] [-o FIXED.glb] [--json]
        raea gen plan FLOW.json|FLOW.ts [--exact] | raea gen run FLOW.json|FLOW.ts [-o DIR] [--max-cents N] [--exact] [--comfy-on-replicate] [--no-local] [--no-tripo]
        raea gen comfy import WORKFLOW.json [-o FLOW.json] | comfy export FLOW.json|FLOW.ts [-o WORKFLOW.json] | comfy needs WORKFLOW.json [-o NEEDS.json]
        raea gen comfy run WORKFLOW.json [-o DIR]   (any workflow as it is, on the ComfyUI server: its input files uploaded, every output fetched)
@@ -143,7 +142,7 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
             if let Some(a) = flag_str(args, "--aspect") {
                 inputs["aspect_ratio"] = json!(a);
             }
-            // a mesh's fit: its real height and box, and a turn to face +z (raea gen check, after it's made)
+            // a mesh's fit: its real height and box, and a turn to face +z (raea check's mesh source, fit.rs, after it's made)
             if verb == "mesh" {
                 let mut fit = serde_json::Map::new();
                 for k in ["h", "turn", "faces"] {
@@ -176,7 +175,6 @@ pub fn command(args: &[String], local: Option<&dyn Local>) -> Result<String, Str
             crate::fit::after_run(&flow, &mut done);
             write_or_print(&done, None)
         }
-        "check" => crate::fit::command(args),
         "comfy" => comfy_verb(&args[1..]),
         "flow" => write_or_print(&read_flow(args.get(1).ok_or(USAGE)?)?.to_json(), flag_str(args, "-o")),
         "types" => {

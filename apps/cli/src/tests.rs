@@ -149,6 +149,11 @@ fn a_verb_refuses_what_it_doesnt_take() {
     assert_eq!(gone(&a(&["scene", "export", "e.tsx", "-o", "out"])), None, "scene export is the engines' and stays");
     assert_eq!(stray(&help, &a(&["check", "e.tsx", "--only", "scene.clearance", "--clearance", "0.6", "--frames", "0-90", "--composition", "a,b"])), None);
     assert_eq!(stray(&help, &a(&["check", "e.tsx", "--world", "--part", "Hero"])), None);
+    // a model's measure is check's mesh source (C9): gen check is refused with where it went; gen's other verbs stay
+    let why = run(&a(&["gen", "check", "chair.glb", "-o", "fit.glb"])).unwrap_err();
+    assert!(why.contains("gen check is gone") && why.contains("raea check MODEL.glb") && why.contains("--fit"), "{why}");
+    assert_eq!(gone(&a(&["gen", "mesh", "a chair", "--h", "0.8"])), None);
+    assert_eq!(stray(&help, &a(&["check", "chair.glb", "--h", "0.8", "--dims", "0.5,0.5,0.8", "--turn", "90", "--seen", "3", "--parts", "seat,back", "--rig", "--solid", "--fit", "chair-fit.glb", "--json"])), None);
     // the old call is refused in one message naming the one check
     for v in ["check", "seen", "look", "judge", "gates"] {
         let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();
@@ -292,10 +297,16 @@ fn the_skill_states_the_core_rules_as_motion_md_does() {
     }
 }
 
+/// One of the sources the CLI hosts, by its id, as `raea check-source ID` runs it.
+fn hosted(id: &str) -> fn(&[String]) -> R<raea_app_check::source::Ran> {
+    SOURCES.iter().find(|s| s.id == id).map(|s| s.run).unwrap()
+}
+
 #[test]
 fn the_notes_source_says_where_there_are_none() {
     // `raea check-source notes` outside a project, or in one with no notes, says so (notes false, and why): raea check
     // (run.ts) passes it over, or refuses it when --only named notes, never an empty pass
+    let notes = hosted("notes");
     let d = std::env::temp_dir().join(format!("raea-notes-src-{}", std::process::id()));
     std::fs::create_dir_all(d.join(".raea")).unwrap();
     let dir = d.display().to_string();
@@ -323,6 +334,17 @@ fn the_scene_source_refuses_what_isnt_there() {
 }
 
 #[test]
+fn the_mesh_source_refuses_what_isnt_there() {
+    // `raea check MODEL.glb` (run.ts) runs `raea check-source mesh`: no model, one that isn't there, or a file that is no
+    // model is refused (exit 2), never a pass
+    let m = |args: &[&str]| tools::generate::mesh(&args.iter().map(|x| x.to_string()).collect::<Vec<_>>()).err().unwrap_or_default();
+    assert!(m(&[]).contains("raea check-source mesh MODEL.glb"));
+    assert!(m(&["/no/such/chair.glb", "--h", "0.8"]).contains("no such model"));
+    assert!(m(&["notes.txt"]).contains("takes a model"));
+    assert!(m(&["--fit", "out.glb"]).contains("raea check-source mesh MODEL.glb"), "a flag's value is no model");
+}
+
+#[test]
 fn a_story_is_checked_by_the_world_source() {
     // `raea check NAME.story.ts` (run.ts) runs `raea check-source world`: with no check that reads a story, a note
     let d = std::env::temp_dir().join(format!("raea-world-{}", std::process::id()));
@@ -330,6 +352,7 @@ fn a_story_is_checked_by_the_world_source() {
     let story = d.join("a.story.ts");
     std::fs::write(&story, "export default {}\n").unwrap();
     let path = story.display().to_string();
+    let world = hosted("world");
     let r = world(std::slice::from_ref(&path)).unwrap();
     assert!(!r.bad, "{:?}", r.lines);
     assert_eq!((r.report["findings"][0]["source"].as_str(), r.report["files"][0].as_str()), (Some("story"), Some(path.as_str())), "{}", r.report);

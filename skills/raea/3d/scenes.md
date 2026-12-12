@@ -79,13 +79,13 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
 | **a rule**: a creature, a limb, a handle grown from a body, a melted or poured form | `sdf.*` fields with smooth unions, `.solid()` (`bevy/meshes`, "Organic shapes and growth") | it must bend (rig.py, after `raea make solid export`) |
 | **a rule**: too many or too organic to place by hand: trees, terrain, boulders, succulents, a vase's profile | `grow.tree`, `grow.terrain`, `grow.boulder`, `grow.rosette`, `grow.loft` | never |
 | **a rule**: a lawn, a meadow, a field of copies | `<Grass>`, `<Instances>` with `scatter()` (`bevy/meshes`) | never |
-| **looks**, seen close (under about 2 m) or a hero: appliances, tools, electronics, crockery, food | `raea gen` mesh, `tripo:H3.1` (`motion/gen`) | `raea gen check` names a script: over the triangle budget for `--seen` (decimate.py), debris or holes (repair.py), one blob where `--parts` names moving parts (split.py), no skeleton with `--rig` (rig.py) |
+| **looks**, seen close (under about 2 m) or a hero: appliances, tools, electronics, crockery, food | `raea gen` mesh, `tripo:H3.1` (`motion/gen`) | `raea check MODEL.glb` names a script: over the triangle budget for `--seen` (decimate.py), debris or holes (repair.py), one blob where `--parts` names moving parts (split.py), no skeleton with `--rig` (rig.py) |
 | **looks**, seen far, to be edited or rigged, or numerous | `raea gen` mesh, `tripo:P2` (quads) | the same checks; P2's quads rig better |
 | **looks**: an exact real asset exists under CC0 (Poly Haven, ambientCG) | `<Model>` (`bevy/assets`) | it's FBX, OBJ or .blend (convert.py), or heavier than its distance needs (decimate.py) |
 | far background | a generated picture on an `ImagePlane` | never |
 
 - Every generated row carries its real height, and for boxy things its dims (generators invent depth):
-  `raea gen mesh "..." --h 0.9 --turn 0` measures the model and fits it on the way in (`raea gen check` reports
+  `raea gen mesh "..." --h 0.9 --turn 0` measures the model and fits it on the way in (`raea check MODEL.glb` reports
   size, facing, pivot, pieces and triangles).
 - A reference picture for each generated prop uses the scan template: *Studio product photograph of a single real
   object, photorealistic, true colours, [condition], soft even diffused light, plain pale grey seamless background,
@@ -145,7 +145,7 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
 ### The checks
 
 Only measured faults hold the work (raea docs/check.feature), and each says its fix: `raea check`'s scene.contact (floats and
-sinks at the feet, clips with the move that clears them, faces z-fighting in one plane), `raea gen check` on every
+sinks at the feet, clips with the move that clears them, faces z-fighting in one plane), `raea check MODEL.glb` on every
 generated model, `raea check EDIT.tsx --only scene.clearance --clearance 0.45` on a moving camera, the render's own end checks (a part out of
 place or under its planned detail, light that jumps or boils), and the deliverables' counts. How it should look is
 this guide's, the brief's and the target's, read while you build: nothing grades it after.
@@ -162,7 +162,7 @@ this guide's, the brief's and the target's, read while you build: nothing grades
 
 - Fixed cameras and a clay pass are what every strong source judges on. Colour hides bad form, and a moving camera
   hides regressions.
-- Measured checks (lint, light, exposure, gen check) catch what eyes miss: a 3 cm float, a fridge at 4 m tall, a
+- Measured checks (raea check's scene and mesh sources, exposure) catch what eyes miss: a 3 cm float, a fridge at 4 m tall, a
   frame two stops under.
 
 ## Common mistakes

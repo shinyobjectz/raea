@@ -274,7 +274,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR3. One finding, for every command
       # Status 11-10: built. One Finding (engine/core/facts finding.rs: its check; error, warn or note; the entities it is
       # about; frames; says; measure; fix; by) is all these write: the render's clipping (engine/systems/faults/src/contact found.rs) and
-      # exposure (light-meter), scene.contact and scene.light (`raea check`), `raea check` (--taste), `raea gen check`, `raea make solid
+      # exposure (light-meter), scene.contact and scene.light (`raea check`), `raea check` (--taste), `raea check MODEL.glb`, `raea make solid
       # info --expect`, `raea project scan`, raea/room's checkLayout and checkDecor. Every render (a video,
       # --at stills, a still, --review, a .wav) says them, writes them into its manifest and counts them on its last
       # line; an error exits 1 unless `--despite CHECK WHY` (RAEA_DESPITE for harnesses that compare pixels). Each run of
@@ -288,7 +288,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # 0-29 crate, pillar", exits 1 and is kept; `raea goal next` says to fix it; the render's own move (+0.397 m along x)
       # renders 0 errors and the record read back lists the clip fixed (at 9969526+); `raea goal next` then asks for the check,
       # and after it to show the video. `raea make solid info` on a mug that misses its volume expect: one error, exit 1.
-      # `raea gen check` on knot.glb: a pivot warn whose fix is the command to run, and two notes. `raea project scan`:
+      # `raea check MODEL.glb` on knot.glb: a pivot warn whose fix is the command to run, and two notes. `raea project scan`:
       # its count last.
       # DR9's cheats, run for real, each fail. --despite exits 0, and the error stays standing with its reason. With
       # stderr dropped, the last line still counts 1 error (exit 1). The same render again, copied from the export
@@ -319,7 +319,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # for Finding, holds it instead, and the registry's `up` (the nearest .raea/project) moved there with it.
         | raea-core-facts    | engine/core/facts/src/record.rs | 40   | compare(): an entry against the one before of its kind, read by `raea check --json` |
       Then these write Findings and nothing else: the render's clipping check, scene.contact and scene.light (`raea check`), `raea check`
-        (and --taste), `raea gen check`, `raea make solid info --expect`, `raea project scan`, raea/room's
+        (and --taste), `raea check MODEL.glb`, `raea make solid info --expect`, `raea project scan`, raea/room's
         checkLayout and checkDecor
       And each finding names the entities it is about (the two parts that clip, the text that is cut off), so
         "everything found about this part" is a query

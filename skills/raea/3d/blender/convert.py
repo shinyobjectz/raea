@@ -4,7 +4,7 @@
 # else the maps in --textures DIR (or a textures/ folder beside it) found by their usual names (diff or albedo or
 # basecolor, nor_gl or normal, rough, metal, ao). --unit auto scales a model whose biggest side is over 50 (authored in
 # centimetres or millimetres) to metres. Float maps (EXR) are written as 8-bit and every map is scaled down to
-# --max-texture pixels a side (2048; 1024 for a prop seen from metres away). Then: raea gen check OUT.glb --h HEIGHT.
+# --max-texture pixels a side (2048; 1024 for a prop seen from metres away). Then: raea check OUT.glb --h HEIGHT.
 import bpy, sys, os, json, glob
 
 NAME = "convert.py"

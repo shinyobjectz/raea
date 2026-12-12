@@ -40,7 +40,7 @@ pub fn ref_prompt(m: &Goal, o: &Object) -> String {
     format!("{style}. {what}. {SCAN}")
 }
 
-/// `--h`, `--dims` or nothing: how gen check fits an object to its real size.
+/// `--h`, `--dims` or nothing: how the mesh source fits an object to its real size.
 pub fn size_args(o: &Object) -> Vec<String> {
     if let Some([w, d, h]) = o.dims {
         return vec!["--dims".into(), format!("{w},{d},{h}")];
@@ -51,10 +51,10 @@ pub fn size_args(o: &Object) -> Vec<String> {
     Vec::new()
 }
 
-/// How `raea gen check -o` fits one generator's model to the object's size: its height (`--h`, which is what scales;
+/// How the mesh source's `--fit` fits one generator's model to the object's size: its height (`--h`, which is what scales;
 /// a boxy object's is the third of its dims) and, for a boxy one, a quarter turn when the model's long side lies
 /// across (x) where the plan's lies front to back (z), or the other way: generators don't agree on which way is front.
-/// `measured` is the raw model's [w, h, d] (`raea gen check --json`'s measured.size).
+/// `measured` is the raw model's [w, h, d] (the mesh source's measured.size).
 pub fn fit_args(o: &Object, measured: Option<[f64; 3]>) -> Vec<String> {
     let mut a = size_args(o);
     if let Some([w, d, h]) = o.dims {
@@ -71,10 +71,23 @@ pub fn fit_args(o: &Object, measured: Option<[f64; 3]>) -> Vec<String> {
     a
 }
 
-/// The raw model's size [w, h, d], measured by `raea gen check --json`.
+/// raea check's mesh source on a model (`raea check-source mesh MODEL ARGS -o OUT.json`): its report, written whether
+/// or not it found an error; a model it refused (no report) is an error here.
+fn mesh_report(model: &Path, args: &[String]) -> Result<Value, String> {
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let out = std::env::temp_dir().join(format!("raea-mesh-{}-{}.json", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let mut a = vec!["check-source".into(), "mesh".into(), model.display().to_string()];
+    a.extend(args.iter().cloned());
+    a.extend(["-o".into(), out.display().to_string()]);
+    let said = raea(&a, &[]);
+    let got = std::fs::read_to_string(&out).map_err(|_| format!("raea check-source mesh {}: {}", model.display(), said.err().unwrap_or_default()));
+    let _ = std::fs::remove_file(&out);
+    serde_json::from_str(&got?).map_err(|e| format!("{}: {e}", model.display()))
+}
+
+/// The raw model's size [w, h, d], measured by the mesh source.
 pub fn measured_size(model: &Path) -> Option<[f64; 3]> {
-    let out = raea(&["gen".into(), "check".into(), model.display().to_string(), "--json".into()], &[]).ok()?;
-    let v = json_of(&out)?;
+    let v = mesh_report(model, &[]).ok()?;
     let s = v["measured"]["size"].as_array()?;
     Some([s.first()?.as_f64()?, s.get(1)?.as_f64()?, s.get(2)?.as_f64()?])
 }
@@ -249,11 +262,9 @@ pub fn choose(dir: &Path, m: &Goal, id: &str, generator: &str, why: &str) -> Res
     Ok(format!("picked {generator} for {id}: {}", why.trim()))
 }
 
-/// The triangles gen check measured.
+/// The triangles the mesh source measured.
 fn triangles(glb: &Path) -> Result<u64, String> {
-    let out = raea(&["gen".into(), "check".into(), glb.display().to_string(), "--json".into()], &[]).or_else(|e| if e.contains('{') { Ok(e) } else { Err(e) })?;
-    let v: Value = serde_json::from_str(out.trim()).map_err(|e| format!("gen check {}: {e}", glb.display()))?;
-    v["measured"]["triangles"].as_u64().ok_or_else(|| format!("gen check couldn't read {}", glb.display()))
+    mesh_report(glb, &[])?["measured"]["triangles"].as_u64().ok_or_else(|| format!("the mesh source couldn't read {}", glb.display()))
 }
 
 /// Each pick fitted to its real size (front -Y, bottom-centre, metres) and a quarter-triangle LOD1 beside it, each
@@ -271,13 +282,12 @@ pub fn prep(dir: &Path, m: &Goal, only: &[String]) -> Result<String, String> {
         let to = dir.join("out/kit").join(&o.id);
         std::fs::create_dir_all(&to).map_err(|e| format!("{}: {e}", to.display()))?;
         let full = to.join(format!("{}.glb", o.id));
-        let mut args = vec!["gen".into(), "check".into(), src.display().to_string()];
-        args.extend(fit_args(o, measured_size(&src)));
-        args.extend(["-o".into(), full.display().to_string()]);
-        // gen check exits non-zero on a finding it can't fix; the fitted copy is still written, and its findings said
-        let _ = raea(&args, &[]);
+        let mut args = fit_args(o, measured_size(&src));
+        args.extend(["--fit".into(), full.display().to_string()]);
+        // the mesh source exits non-zero on a finding it can't fix; the fitted copy is still written, and its findings said
+        let _ = mesh_report(&src, &args);
         if !full.is_file() {
-            return Err(format!("{}: gen check wrote no fitted copy of {}", o.id, src.display()));
+            return Err(format!("{}: the mesh source wrote no fitted copy of {}", o.id, src.display()));
         }
         let tris = triangles(&full)?;
         let lod = to.join(format!("{}_lod1.glb", o.id));

@@ -1,7 +1,7 @@
 # repair.py: a model's surface mended: doubled vertices merged, loose debris dropped, holes filled, normals pointed out;
 # or, with --voxel, rebuilt as one closed surface.
 #   raea blender run blender/repair.py IN.glb OUT.glb [--debris 0.005] [--voxel SIZE_M] [--keep-pieces]
-# --debris: a separate piece with fewer than this share of the triangles is dropped (gen check's "loose bits");
+# --debris: a separate piece with fewer than this share of the triangles is dropped (the mesh source's "loose bits");
 # --keep-pieces keeps every piece (a tool modelled in parts). --voxel remeshes to a closed surface at that cell size in
 # metres: for a mesh too broken to mend (it loses its UVs and textures, so bake.py after it). Prints what it changed.
 import bpy, bmesh, sys, os, json

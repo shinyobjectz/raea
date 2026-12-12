@@ -5,7 +5,7 @@
 # count and a geometry-node setup as the mesh it makes on the file's frame: take a scatter's source meshes, not the
 # scattered ground. The rest of the file stays loaded while it exports, so what the named things read from still
 # works, and they export from a scene of their own, so a collection the file's view layer leaves out still exports.
-# Lights and cameras aren't written. Then: raea gen check OUT.glb --h HEIGHT -o FIXED.glb (a library lays its assets
+# Lights and cameras aren't written. Then: raea check OUT.glb --h HEIGHT --fit FIXED.glb (a library lays its assets
 # out in a row, so the origin is rarely under the object).
 import bpy, sys, os, json
 

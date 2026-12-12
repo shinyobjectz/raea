@@ -1,6 +1,6 @@
 //! raea-render as a library: raea's render engine. An edit is a Program (rows spawned and keyed per frame, ir.rs), made by
-//! raea from a composition (or by raea-runtime-encode from an HTML page); it's drawn by Bevy (engine.rs). Renders to
-//! files, the direct GPU path and the sound are raea-runtime-encode's; the media verbs are raea-app-media's.
+//! raea from a composition (or by raea-runtime-export's encode from an HTML page); it's drawn by Bevy (engine.rs). Renders to
+//! files, the direct GPU path and the sound are raea-runtime-export's encode; the media verbs are raea-app-media's.
 
 // the image codecs raea-render links (PNG, JPEG), shared with dependents (the media verbs among them) without a second copy
 pub use image;

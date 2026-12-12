@@ -93,7 +93,6 @@ members = [
     "engine/systems/volume",
     "engine/runtime/view",
     "engine/runtime/world",
-    "engine/runtime/encode",
     "engine/runtime/plugins",
     "tools/perceive",
     "engine/runtime/render",

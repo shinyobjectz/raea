@@ -13910,7 +13910,7 @@ dependencies = [
  "raea-io-media",
  "raea-page",
  "raea-render",
- "raea-runtime-encode",
+ "raea-runtime-export",
  "raea-sys-frame",
  "serde_json",
 ]
@@ -14903,25 +14903,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-encode"
-version = "0.1.0"
-dependencies = [
- "raea-core-program",
- "raea-gpu-device",
- "raea-io-home",
- "raea-io-media",
- "raea-io-net",
- "raea-page",
- "raea-render",
- "raea-runtime-view",
- "raea-sys-frame",
- "raea-sys-k",
- "raea-sys-mix",
- "serde_json",
- "wgpu",
-]
-
-[[package]]
 name = "raea-runtime-export"
 version = "0.1.0"
 dependencies = [
@@ -14933,13 +14914,13 @@ dependencies = [
  "raea-core-scene",
  "raea-gpu-device",
  "raea-io-assets",
+ "raea-io-home",
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
  "raea-page",
  "raea-render",
  "raea-runtime-bake",
- "raea-runtime-encode",
  "raea-runtime-page",
  "raea-runtime-react",
  "raea-runtime-scene",
@@ -14948,6 +14929,7 @@ dependencies = [
  "raea-runtime-view",
  "raea-sys-faults",
  "raea-sys-frame",
+ "raea-sys-k",
  "raea-sys-layers",
  "raea-sys-light-meter",
  "raea-sys-mix",

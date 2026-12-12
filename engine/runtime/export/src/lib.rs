@@ -31,6 +31,9 @@ pub(crate) use raea_runtime_react::{ReactKind, ReactOutbox, ReactPlugin, ReactPr
 
 mod bevy_frame;
 use bevy_frame::*;
+/// an edit rendered to a file: by Bevy or the direct GPU or CPU path, its sound mixed on the one mixer core and encoded,
+/// and HTML compositions lowered to an edit and a Blitz page
+pub mod encode;
 mod keys;
 mod pages;
 use pages::*;
@@ -98,8 +101,8 @@ pub struct RenderArgs {
 
 impl RenderArgs {
     /// The encoder's options these flags ask for.
-    fn encode_opts(&self) -> raea_runtime_encode::RenderOpts {
-        raea_runtime_encode::RenderOpts { ten_bit: self.ten_bit, kbps: self.kbps, quality: self.quality, ..Default::default() }
+    fn encode_opts(&self) -> crate::encode::RenderOpts {
+        crate::encode::RenderOpts { ten_bit: self.ten_bit, kbps: self.kbps, quality: self.quality, ..Default::default() }
     }
 }
 

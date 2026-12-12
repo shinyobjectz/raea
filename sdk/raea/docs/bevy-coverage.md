@@ -13,7 +13,7 @@ The path, end to end:
 | 2 | `engine/runtime/react/src/scene/read.rs` `read3d`, `motion/holders.rs` `scene_of` | each frame's 3D elements read back as a tree (through plain wrapper elements such as a Sequence's div) |
 | 3 | `engine/runtime/scene` | the frames become rows: parts matched across frames by `name` (else kind and shape, in tree order), every changing value keyed per frame, a part missing from a frame hidden there |
 | 4 | `engine/runtime/render/src/engine.rs` `load_shared` + `engine/runtime/scene3d/src/lib.rs` | rows become Bevy entities (`Camera3d`, `DirectionalLight`/`PointLight`/`SpotLight`, `Mesh3d` + `StandardMaterial`, `WorldAssetRoot` for glTF); `sync_meshes`, `sync_camera`, `sync_lights`, `sync_models` move them each frame from the frame's rows |
-| 5 | render: `raea render` → `raea_runtime_encode::render` (Engine::new); play: `Live::scene_3d` → `scene_program` → `Engine::new_live`; a game played live: `motion::live_scene` → `LiveScene` (each frame's own state) → `Engine::set_rows` | the same rows and the same code draw both, so a render equals its play by construction (checked by `sdk/raea/bench/bevy/check.sh`) |
+| 5 | render: `raea render` → `raea_runtime_export::encode::render` (Engine::new); play: `Live::scene_3d` → `scene_program` → `Engine::new_live`; a game played live: `motion::live_scene` → `LiveScene` (each frame's own state) → `Engine::set_rows` | the same rows and the same code draw both, so a render equals its play by construction (checked by `sdk/raea/bench/bevy/check.sh`) |
 
 ## Summary
 

@@ -104,7 +104,7 @@ pub fn render_fed(
     let t_frames = std::time::Instant::now();
     let mut n = 0;
     // how far it's got, for whatever shows it (progress.rs)
-    let mut meter = crate::progress::Progress::start(out, list.len());
+    let mut meter = crate::encode::progress::Progress::start(out, list.len());
     let dt = v.render_nv12_fed(&list, feed, |f, px| {
         n += 1;
         meter.frame();
@@ -149,7 +149,7 @@ pub fn render_fed(
 }
 
 /// As render; with a page (an HTML composition's own paint, html.rs) as the overlay over the clips, on the direct path.
-pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &RenderOpts, page: Option<crate::html::HtmlPage>) -> Result<(), String> {
+pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &RenderOpts, page: Option<crate::encode::html::HtmlPage>) -> Result<(), String> {
     // no frame of this render known to be the scene's own black yet (engine.rs `black_checked`)
     raea_gpu_device::check::scene_black(Some(false));
     raea_gpu_device::check::mem_fits(prog.width, prog.height, None)?;
@@ -200,7 +200,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
             }));
         }
         let t_frames = std::time::Instant::now();
-        let mut meter = crate::progress::Progress::start(out, list.len());
+        let mut meter = crate::encode::progress::Progress::start(out, list.len());
         let tm = v.render_nv12(&list, |f, px| {
             meter.frame();
             if let Some(tx) = tx.as_ref() {
@@ -274,7 +274,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
         }
         let t_frames = std::time::Instant::now();
         let mut n = 0;
-        let mut meter = crate::progress::Progress::start(out, list.len());
+        let mut meter = crate::encode::progress::Progress::start(out, list.len());
         let dt = v
             .render_nv12(&list, |f, px| {
                 meter.frame();

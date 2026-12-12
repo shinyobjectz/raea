@@ -32,7 +32,7 @@ pub fn render(args: &[String]) -> Option<R<String>> {
         Ok(a) => a,
         Err(e) => return Some(Err(format!("{a}: {e}"))),
     };
-    // read where each render path bounces (raea-runtime-export sound.rs and fed.rs, raea-runtime-encode sound.rs); set
+    // read where each render path bounces (raea-runtime-export sound.rs and fed.rs, raea-runtime-export encode/sound.rs); set
     // before the render starts, as cli.rs sets RAEA_ROOT
     unsafe { std::env::set_var("RAEA_AUDIO_BOUNCE", a) };
     None

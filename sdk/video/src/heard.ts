@@ -1,5 +1,5 @@
-// A take heard: parakeet-mlx's tokens joined into words, the one place it's done. `raea cut` (native.ts) and the feed's
-// host (apps/app/host/take.ts) both import it.
+// A take heard: parakeet-mlx's tokens joined into words, the one place it's done. `raea cut` (apps/cli/src/native.ts)
+// and the feed's host (apps/app/host/take.ts) both import it from here (@raea/video/heard), so no app reads a CLI file.
 
 /** A word heard, in the take's own seconds */
 export type Heard = { text: string; start: number; end: number };

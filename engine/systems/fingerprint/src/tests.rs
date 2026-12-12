@@ -143,7 +143,7 @@ fn about_extends_and_applies_round_trip() {
 fn word_heads_score_noise_and_clipping_from_words_alone() {
     let spike = std::env::var_os("FP_SPIKE").map(std::path::PathBuf::from).unwrap_or_else(|| raea_io_home::user_home().unwrap().join("films/fingerprint-spike"));
     let items: Vec<serde_json::Value> = serde_json::from_slice(&std::fs::read(spike.join("clap/items.json")).unwrap()).unwrap();
-    let mut enc = raea_sys_index::Encoders::load().unwrap();
+    let mut enc = raea_sys_index::Encoders::default();
     let w = Words::build(&mut enc, &base("me")).unwrap();
     let mut z = std::collections::HashMap::<(&str, &str), Vec<f32>>::new();
     for it in items.iter().filter(|i| i["len"].as_f64() == Some(2.0)) {
@@ -273,6 +273,36 @@ fn a_row_on_old_encoders_waits() {
     l.rows[0].pin = None;
     assert_eq!(l.features(0), new.as_slice());
     assert_eq!(l.for_axis("blur"), vec![0, 1, 2, 3]);
+}
+
+/// FP8c on made-up index rows (no model files): a row waiting on old encoders moves to the index's rows of its media,
+/// a bootstrap's damaged row and a row whose media the index can't find keep waiting, and a head trains on what moved
+#[test]
+fn waiting_rows_move_to_the_index_rows() {
+    use raea_sys_index::{CLAP, Columns, SIG, YAM, dense, look::LOOK, store::Store};
+    let tmp = std::env::temp_dir().join(format!("raea-fp-moved-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let mut store = Store::open(&tmp.join("index")).unwrap();
+    let file = tmp.join("clip.mp4");
+    std::fs::write(&file, b"made-up rows stand in for its reading").unwrap();
+    let col = |n: usize, w: usize, x: f32| (0..n * w).map(|i| ((i % 7) as f32 - 3.0) / 8.0 + x).collect::<Vec<f32>>();
+    let c = Columns { media: "s1".into(), dur: 4.0, sig: col(16, SIG, 0.25), look: col(16, LOOK, 0.0), clap: col(3, CLAP, 0.0), yam: col(8, YAM, 0.0), level: col(40, 1, 0.0), text: vec![] };
+    dense::save(&mut store, &file, &c).unwrap();
+    let mut l = Ledger::default();
+    for (media, source, bad) in [("s1", "teach", true), ("s1", "damage", true), ("gone", "teach", false), ("s1", "teach", false)] {
+        let mut r = row("blur", bad, "p");
+        (r.media, r.source, r.pin) = (media.into(), source.into(), Some(crate::evidence::pin_of(&[("siglip".to_string(), "0123456789".to_string())].into())));
+        l.push(r, &vec![0.0; width()]);
+    }
+    assert_eq!(l.rows[0].pin.as_deref(), Some("siglip:01234567"));
+    assert_eq!(l.for_axis("blur"), Vec::<usize>::new(), "no head trains on rows of other encoders");
+    let (moved, left) = l.refresh(|sha| dense::load(&store, sha)).unwrap();
+    assert_eq!((moved, left), (2, 2));
+    let back = dense::load(&store, "s1").unwrap().unwrap();
+    assert_eq!(l.features(0), crate::evidence::features(&back, 0.0, 2.0).as_slice(), "its features are the index rows' window");
+    assert_eq!(l.rows.iter().map(|r| r.pin.is_none()).collect::<Vec<_>>(), [true, false, false, true]);
+    assert_eq!(l.for_axis("blur"), vec![0, 3]);
+    let _ = std::fs::remove_dir_all(&tmp);
 }
 
 /// FP6b: pairs alone make a Bradley-Terry head that ranks, held out by project

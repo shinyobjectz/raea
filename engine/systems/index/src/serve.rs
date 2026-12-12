@@ -2,7 +2,8 @@
 //! Each ask on stdin carries an `id` and an `op` and gets one answer with the same id on stdout; the fast pass's
 //! progress comes between them as `{"ev": ...}` lines. Indexing runs on a worker with its own connection and SigLIP
 //! 2's image tower, searches on a searcher that keeps the text tower and the rows loaded, so a search answers while a
-//! drive is still going in.
+//! drive is still going in. A file read whole (the dense pass, dense.rs) goes to a reader that keeps every encoder
+//! loaded once it has, so the app is the one process holding the models: nothing else stays resident to keep them.
 //!   {"id":1,"op":"add","path":"/Volumes/Photos"}               a folder or a drive: listed, then embedded
 //!   {"id":2,"op":"search","q":"a red car","k":60,"source":ID}  `source` optional: one source's
 //!   {"id":3,"op":"similar","item":42,"k":60}                   what looks like an item
@@ -13,13 +14,16 @@
 //!   {"id":8,"op":"rows","after":-1,"limit":500}                searchable rows after a row, with their vectors (IX10)
 //!   {"id":9,"op":"rows","sha":SHA,"model":KEY,"from":0,"to":2}  a file's rows by its content (IX15); `model` is the
 //!                                                              fast pass's unless named (dense.rs KEYS), the span optional
+//!   {"id":10,"op":"read","path":"/abs/clip.mp4"}              the file read whole by every encoder unless its content was
+//!                                                              (IX15): {sha, dur, models}, the rows op's sha and keys
 //! A search or a similar answers {hits, waiting, rows, ms}: `waiting` is how many items (of its source, or all) the fast
 //! pass hasn't embedded yet, a new file or one an older model embedded, which no hit can be until it has.
 //! A search with "vector": true also answers its query's vector (export.rs: base64 of f16), to ask raea's cloud too.
 //! Events: ready {home, model}, progress (lib.rs Progress: stage listing|embedding|done|stopped, newest item ids),
 //! error {root, message}. A thumbnail is home/thumbs/<id % 256>/<id>.jpg.
 
-use crate::encode::{models, siglip};
+use crate::dense::{self, KEYS};
+use crate::encode::{Encoders, models, siglip};
 use crate::search::{self, Rows};
 use crate::store::{MODEL, Store};
 use anyhow::{Result, anyhow};
@@ -42,10 +46,30 @@ struct Shared {
 }
 
 impl Shared {
+    fn new() -> Shared {
+        Shared { out: Mutex::new(std::io::stdout()), epoch: AtomicU64::new(0), stop: Arc::new(AtomicBool::new(false)), running: Mutex::new(None), waiting: Mutex::new(vec![]) }
+    }
+
     fn send(&self, v: &Value) {
         let mut o = self.out.lock().unwrap_or_else(|e| e.into_inner());
         let _ = writeln!(o, "{v}");
         let _ = o.flush();
+    }
+
+    /// An ask's answer, or its error, under its id
+    fn reply(&self, id: Value, r: Result<Value>) {
+        match r {
+            Ok(mut v) => {
+                v["id"] = id;
+                self.send(&v);
+            }
+            Err(e) => self.send(&json!({ "id": id, "error": format!("{e:#}") })),
+        }
+    }
+
+    /// The index at `dir` on a thread's own connection, or its error sent
+    fn open(&self, dir: &Path) -> Option<Store> {
+        Store::open(dir).map_err(|e| self.send(&json!({ "ev": "error", "message": format!("the index at {}: {e:#}", dir.display()) }))).ok()
     }
 
     fn progress(&self, p: &crate::Progress) {
@@ -62,7 +86,7 @@ enum Find {
 }
 
 pub fn serve(dir: &Path) -> Result<()> {
-    let sh = Arc::new(Shared { out: Mutex::new(std::io::stdout()), epoch: AtomicU64::new(0), stop: Arc::new(AtomicBool::new(false)), running: Mutex::new(None), waiting: Mutex::new(vec![]) });
+    let sh = Arc::new(Shared::new());
     let mut store = Store::open(dir)?;
     let (jobs, jrx) = mpsc::channel::<PathBuf>();
     let (finds, frx) = mpsc::channel::<Find>();
@@ -73,6 +97,11 @@ pub fn serve(dir: &Path) -> Result<()> {
     let finder = {
         let (sh, dir) = (sh.clone(), dir.to_path_buf());
         std::thread::spawn(move || find(&sh, &dir, frx))
+    };
+    let (reads, rrx) = mpsc::channel::<(Value, PathBuf)>();
+    let reader = {
+        let (sh, dir) = (sh.clone(), dir.to_path_buf());
+        std::thread::spawn(move || read(&sh, &dir, rrx))
     };
     // what was there before: each folder (and Photos) listed again (new files in, changed ones redone) and its waiting
     // pictures embedded
@@ -96,18 +125,16 @@ pub fn serve(dir: &Path) -> Result<()> {
             }
         };
         let id = ask.get("id").cloned().unwrap_or(Value::Null);
-        match answer(&sh, &mut store, &jobs, &finds, &ask, id.clone()) {
-            Ok(Some(mut v)) => {
-                v["id"] = id;
-                sh.send(&v);
-            }
-            Ok(None) => {}
-            Err(e) => sh.send(&json!({ "id": id, "error": format!("{e:#}") })),
+        // an ask the searcher or the reader answers has no answer here
+        if let Some(r) = answer(&sh, &mut store, (&jobs, &finds, &reads), &ask, id.clone()).transpose() {
+            sh.reply(id, r);
         }
     }
-    // the feed went away: the searches asked are answered, the batch in hand is written, then out
+    // the feed went away: the searches and reads asked are answered, the batch in hand is written, then out
     drop(finds);
+    drop(reads);
     let _ = finder.join();
+    let _ = reader.join();
     sh.stop.store(true, Ordering::Relaxed);
     sh.waiting.lock().unwrap().clear();
     drop(jobs);
@@ -115,7 +142,10 @@ pub fn serve(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn answer(sh: &Shared, store: &mut Store, jobs: &mpsc::Sender<PathBuf>, finds: &mpsc::Sender<Find>, ask: &Value, id: Value) -> Result<Option<Value>> {
+/// Where an ask goes when it isn't answered at once: the indexer, the searcher, the reader
+type Queues<'a> = (&'a mpsc::Sender<PathBuf>, &'a mpsc::Sender<Find>, &'a mpsc::Sender<(Value, PathBuf)>);
+
+fn answer(sh: &Shared, store: &mut Store, (jobs, finds, reads): Queues, ask: &Value, id: Value) -> Result<Option<Value>> {
     let s = |k: &str| ask[k].as_str().map(String::from);
     let k = ask.get("k").and_then(Value::as_u64).unwrap_or(60).clamp(1, 2000) as usize;
     match ask.get("op").and_then(Value::as_str).unwrap_or("") {
@@ -155,6 +185,11 @@ fn answer(sh: &Shared, store: &mut Store, jobs: &mpsc::Sender<PathBuf>, finds: &
             finds.send(Find::Like { id, item, k, source: s("source") }).map_err(|_| anyhow!("the searcher stopped"))?;
             Ok(None)
         }
+        "read" => {
+            let path = s("path").ok_or_else(|| anyhow!("read needs a file's path"))?;
+            reads.send((id, PathBuf::from(path))).map_err(|_| anyhow!("the reader stopped"))?;
+            Ok(None)
+        }
         "warm" => {
             finds.send(Find::Warm { id }).map_err(|_| anyhow!("the searcher stopped"))?;
             Ok(None)
@@ -182,16 +217,13 @@ fn answer(sh: &Shared, store: &mut Store, jobs: &mpsc::Sender<PathBuf>, finds: &
             sh.stop.store(true, Ordering::Relaxed);
             Ok(Some(json!({ "ok": true })))
         }
-        op => anyhow::bail!("no op {op:?}: add, search, similar, warm, status, remove, stop, rows"),
+        op => anyhow::bail!("no op {op:?}: add, search, similar, warm, status, remove, stop, rows, read"),
     }
 }
 
 /// The worker: one folder at a time, listed then embedded, SigLIP 2's image tower loaded on its first picture
 fn work(sh: &Shared, dir: &Path, jobs: mpsc::Receiver<PathBuf>) {
-    let mut store = match Store::open(dir) {
-        Ok(s) => s,
-        Err(e) => return sh.send(&json!({ "ev": "error", "message": format!("the index at {}: {e:#}", dir.display()) })),
-    };
+    let Some(mut store) = sh.open(dir) else { return };
     let mut vision: Option<siglip::Vision> = None;
     for root in jobs {
         let r = root.to_string_lossy().into_owned();
@@ -226,10 +258,7 @@ fn work(sh: &Shared, dir: &Path, jobs: mpsc::Receiver<PathBuf>) {
 
 /// The searcher: the text tower loaded once, the rows grown from the file's tail before each search
 fn find(sh: &Shared, dir: &Path, finds: mpsc::Receiver<Find>) {
-    let store = match Store::open(dir) {
-        Ok(s) => s,
-        Err(e) => return sh.send(&json!({ "ev": "error", "message": format!("the index at {}: {e:#}", dir.display()) })),
-    };
+    let Some(store) = sh.open(dir) else { return };
     let mut text: Option<siglip::Text> = None;
     let mut rows = Rows::default();
     let mut seen = u64::MAX;
@@ -277,12 +306,37 @@ fn find(sh: &Shared, dir: &Path, finds: mpsc::Receiver<Find>) {
                 }
             }
         })();
-        match r {
-            Ok(mut v) => {
-                v["id"] = id;
-                sh.send(&v);
-            }
-            Err(e) => sh.send(&json!({ "id": id, "error": format!("{e:#}") })),
-        }
+        sh.reply(id, r);
+    }
+}
+
+/// The reader: each file read whole on encoders loaded at its first read and kept for the server's life, never behind
+/// a drive going in; content read before answers from its rows with no model loaded
+fn read(sh: &Shared, dir: &Path, reads: mpsc::Receiver<(Value, PathBuf)>) {
+    let Some(mut store) = sh.open(dir) else { return };
+    let mut enc = Encoders::default();
+    for (id, path) in reads {
+        let t = Instant::now();
+        let r = dense::columns(&mut store, &mut enc, &path).map(|c| json!({ "sha": c.media, "dur": c.dur, "models": KEYS.map(|k| k.0), "ms": t.elapsed().as_secs_f64() * 1e3 }));
+        sh.reply(id, r);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// IX15: a read goes to the reader with its id, so the asking thread answers the next ask at once; one with no path
+    /// is refused
+    #[test]
+    fn a_read_goes_to_the_reader() {
+        let dir = std::env::temp_dir().join(format!("raea-serve-read-{}", std::process::id()));
+        let mut store = Store::open(&dir).unwrap();
+        let ((jobs, _j), (finds, _f), (reads, read)) = (mpsc::channel(), mpsc::channel(), mpsc::channel());
+        let ask = |v: Value, store: &mut Store| answer(&Shared::new(), store, (&jobs, &finds, &reads), &v, v["id"].clone());
+        assert!(ask(json!({ "id": 3, "op": "read", "path": "/x/clip.mp4" }), &mut store).unwrap().is_none());
+        assert_eq!(read.try_recv().unwrap(), (json!(3), PathBuf::from("/x/clip.mp4")));
+        assert!(ask(json!({ "id": 4, "op": "read" }), &mut store).unwrap_err().to_string().contains("path"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

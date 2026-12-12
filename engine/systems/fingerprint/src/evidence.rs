@@ -7,7 +7,7 @@ use anyhow::Result;
 use raea_sys_index::store::{f16s, f32s};
 use crate::window::Modality;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Rows written before the text modality (FP1b) are as wide as every other modality: each is given an empty text
@@ -160,12 +160,40 @@ impl Ledger {
         rows.iter().map(|&i| self.rows[i].project.clone()).collect()
     }
 
-    /// A row's features replaced, as re-embedding does
+    /// A row's features replaced, as moving it to new encoders does
     pub fn set_features(&mut self, i: usize, f: &[f32]) {
         let w = width();
         let at = self.rows[i].at as usize * w;
         self.feats[at..at + w].copy_from_slice(f);
     }
+
+    /// The rows waiting on other encoders' features (FP8c) moved to this machine's, from the index's rows of their
+    /// media: `cols` gives a sha256's columns (the index reads its file again where it last saw it), or None when the
+    /// file isn't there. A bootstrap's damaged rows aren't rows of the clean file, so they wait for the bootstrap to run
+    /// again. Returns how many moved and how many still wait.
+    pub fn refresh(&mut self, mut cols: impl FnMut(&str) -> Result<Option<raea_sys_index::Columns>>) -> Result<(usize, usize)> {
+        let remade = |r: &Row| r.pin.is_some() && !matches!(r.source.as_str(), "damage" | "cheat");
+        let waiting: BTreeSet<String> = self.rows.iter().filter(|r| remade(r)).map(|r| r.media.clone()).collect();
+        let mut moved = 0;
+        for sha in waiting {
+            // a file changed in place since it was read is other content: its rows keep waiting
+            let Some(c) = cols(&sha)?.filter(|c| c.media == sha) else { continue };
+            for i in 0..self.rows.len() {
+                if self.rows[i].media == sha && remade(&self.rows[i]) {
+                    let x = features(&c, self.rows[i].a, self.rows[i].b);
+                    self.set_features(i, &x);
+                    self.rows[i].pin = None;
+                    moved += 1;
+                }
+            }
+        }
+        Ok((moved, self.rows.iter().filter(|r| r.pin.is_some()).count()))
+    }
+}
+
+/// An encoder set's short name, as a waiting row's pin
+pub fn pin_of(p: &BTreeMap<String, String>) -> String {
+    p.iter().map(|(k, v)| format!("{k}:{}", &v[..v.len().min(8)])).collect::<Vec<_>>().join(",")
 }
 
 /// A window's features for a row, every modality, from a file's columns

@@ -82,6 +82,11 @@ NAMES=(
   'raea floor\b => raea check FILE, or raea check-source floor VIDEO.mp4 -o OUT.json alone'
   'RAEA_FLOOR_MEASURING\b => nothing: the farm runs check-source floor, and nothing read the flag'
   'raea findings\b => raea check FILE --json (each finding new or carried since which entry, and what is fixed; --open for what stands)'
+  # a fingerprint is heads over the index'"'"'s rows (docs/fingerprint.feature FP3a, FP8c): no service of its own, no reembed
+  'fingerprint (serve|stop)\b => any raea fingerprint verb, in its own process over the index'"'"'s rows; the encoders stay loaded in raea index serve (its read op)'
+  'RAEA_FINGERPRINT_HERE\b => nothing: every raea fingerprint verb runs in its own process'
+  'fingerprint reembed\b => any raea fingerprint verb, which moves a fingerprint'"'"'s evidence to this machine'"'"'s encoders from the index'"'"'s rows'
+  '(fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b => raea index serve (engine/systems/index/src/serve.rs), the one resident process'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the one check's spec, which names what it removed, and the refusals themselves (gone(), regroup())

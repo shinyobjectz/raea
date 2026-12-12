@@ -75,7 +75,8 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
 
     Scenario: IX15. A file read whole, once, for every reader
       Given a file a fingerprint reads (one it scores, bootstraps, teaches or profiles)
-      When the dense pass reads it (Encoders::columns, engine/systems/index dense.rs)
+      When the dense pass reads it (dense.rs columns, in the verb's process; or `raea index serve`'s read op,
+        `{"op":"read","path":FILE}`, on encoders the app's server keeps loaded)
       Then every encoder reads it whole: SigLIP 2 base p16-224 at 4 fps with each frame's look, CLAP per 2 s window
         every 1 s, YAMNet per 0.48 s, the level per 0.1 s, and EmbeddingGemma 2 per passage of a script, brief or page
       And its rows go in the index beside the fast pass's, one model a column (dense.rs KEYS), and its item gets the
@@ -84,6 +85,9 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
       And every reader asks for rows by content: Store::rows(sha256, model, span) in Rust, and `raea index serve`'s
         rows op with a sha (`{"op":"rows","sha":SHA,"model":KEY,"from":A,"to":B}`); there is no second cache
       And SigLIP 2's patch tokens are made on demand for FP12's patch heads and never kept
+      And its rows are pinned to the encoders that read them: when one is replaced (or the store is older than the
+        record), every file's dense rows go, said once, and each file is read again when next asked for; an encoder
+        added changes none (dense.rs renew; rows_of_other_encoders_are_read_again)
       Status: fingerprint reads every file through it, and its rows replace fingerprint's old per-file cache, which
         the default index removes the first time it opens
       And when the fast pass's model changes, an item counts as done only with rows under the new model's key: opening

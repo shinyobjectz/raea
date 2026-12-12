@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "`raea fingerprint` (docs/fingerprint.feature FP3a): new, bootstrap, teach, score and report, run by a resident service on localhost that keeps the encoders loaded"
+description = "`raea fingerprint` (docs/fingerprint.feature FP3a): new, bootstrap, teach, score and report, heads over the index's rows, each verb in its own process"
 
 [dependencies]
 raea-io-home = { path = "../../engine/io/home" }
@@ -13,7 +13,7 @@ raea-io-home = { path = "../../engine/io/home" }
 raea-sys-fingerprint = { path = "../../engine/systems/fingerprint" }
 # the critic a note is read by: a fresh session of the project's own agent (critic.rs)
 raea-io-clef = { path = "../../engine/io/clef" }
-# the encoders, and the index that keeps what they read
+# the index's rows a verb reads, and its encoders for what it hasn't read
 raea-sys-index = { path = "../../engine/systems/index" }
 # raea check's floor on the file: its findings go in the summary, and a check wins over a head (FP4c)
 raea-app-check = { path = "../check" }

@@ -112,7 +112,7 @@ mod tests {
         let files: Vec<PathBuf> = std::fs::read_to_string(list).unwrap().lines().filter(|l| !l.is_empty()).map(PathBuf::from).collect();
         let out = PathBuf::from(std::env::var("OUT").expect("OUT"));
         std::fs::create_dir_all(&out).unwrap();
-        let mut enc = Encoders::load().unwrap();
+        let mut enc = Encoders::default();
         let said = bootstrap(&mut enc, &out, &files, PER, &mut |s| eprintln!("{s}")).unwrap();
         eprintln!("{}", serde_json::to_string_pretty(&said).unwrap());
     }

@@ -123,6 +123,11 @@ fn a_verb_refuses_what_it_doesnt_take() {
     let why = run(&a(&["findings", "--open"])).unwrap_err();
     assert!(why.starts_with(&format!("raea {} is gone", "findings")) && why.contains("`raea check FILE --json`"), "{why}");
     assert_eq!(stray(&help, &a(&["check", "out/a.mp4", "--open", "--since", "20261210-1200", "--about", "Hook", "--json"])), None);
+    // fingerprint's own service and reembed are refused with where their work went (FP3a, FP8c)
+    for (g, to) in [(&["fingerprint", "serve"][..], "raea index serve"), (&["fingerprint", "stop", "--fp", "me"], "raea index serve"), (&["fingerprint", "reembed", "media/"], "index's rows")] {
+        let why = run(&a(g)).unwrap_err();
+        assert!(why.starts_with(&format!("raea fingerprint {} is gone: ", g[1])) && why.contains(to), "{why}");
+    }
     // the old call is refused in one message naming the one check
     for v in ["check", "seen", "look", "judge", "gates"] {
         let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();

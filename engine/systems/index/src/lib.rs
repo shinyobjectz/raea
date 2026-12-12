@@ -23,7 +23,7 @@ pub mod serve;
 pub mod store;
 pub mod walk;
 
-pub use encode::{CLAP, CLAP_HOP, CLAP_WIN, Columns, Encoders, FPS, SIG, TEXT, YAM, YAM_HOP, look, media, models, pieces};
+pub use encode::{CLAP, CLAP_HOP, CLAP_WIN, Columns, Encoders, FPS, SIG, TEXT, YAM, YAM_HOP, look, media, models, pieces, same_encoders};
 
 use anyhow::Result;
 use std::path::{Path, PathBuf};

@@ -14,6 +14,9 @@ pub const GOAL_TS: &[&str] = &["check", "tasks"];
 /// said so with where their part went, so an old skill or AGENTS.md that names one is set right at once.
 pub fn gone(args: &[String]) -> Option<String> {
     let v = |i: usize| args.get(i).map(String::as_str);
+    if let Some(why) = moved(v(0), v(1)) {
+        return Some(why);
+    }
     let what = match (v(0), v(1)) {
         (Some("ask"), _) => "raea ask",
         (Some("judge"), _) => "raea judge",
@@ -35,6 +38,18 @@ pub fn gone(args: &[String]) -> Option<String> {
         _ => return None,
     };
     Some(format!("{what} is gone (docs/check.feature): `raea check` is the one check, and a render checks its own output at its end. How the work should look and sound is the raea skill's and its guides', read while you make it; nothing grades it after."))
+}
+
+/// Verbs whose work moved to another part, refused with where it went: fingerprint is heads over the index's rows
+/// (docs/fingerprint.feature FP3a, FP8c), so it keeps no service of its own and moves its own evidence
+fn moved(verb: Option<&str>, sub: Option<&str>) -> Option<String> {
+    let (verb, sub) = (verb?, sub?);
+    let instead = match (verb, sub) {
+        ("fingerprint", "serve" | "stop") => "every `raea fingerprint` verb runs in its own process over the index's rows, and the one process that keeps the encoders loaded is the index's (`raea index serve`, its read op, which the raea app keeps)",
+        ("fingerprint", "reembed") => "every `raea fingerprint` verb moves a fingerprint's evidence to this machine's encoders itself, from the index's rows of its media",
+        _ => return None,
+    };
+    Some(format!("raea {verb} {sub} is gone: {instead}"))
 }
 
 /// The goal verbs' usage, under the help's (usage.rs reads each verb's flags from it).

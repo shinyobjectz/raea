@@ -50,8 +50,9 @@ Use `--in workspace` for every project in the workspace.
 Sharing copies the axes and the evidence (embeddings, spans and labels) into the workspace or project, to travel with
 its repository. It never shares media or trained weights: each teammate's Mac trains its own from everyone's
 evidence, and each person's evidence sits in its own folder so two people labelling at once never edit the same
-file. When raea's encoders change, `raea fingerprint reembed FOLDER` moves the evidence to the new ones wherever it
-finds the media.
+file. When raea's encoders change, the next `raea fingerprint` verb moves the evidence to the new ones itself, reading
+each piece again wherever the index last saw it; evidence whose media it can't find waits, and says so, until a verb
+reads that file at its new place.
 
 ```sh
 raea fingerprint diff me ana                                # where two tastes differ, and the moments that show it

@@ -132,16 +132,20 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         sharpness) columns, kept as the file's rows in the index under its content hash and the step's version
         (docs/index.feature IX15; platform.feature: derived files are a cache)
       And SigLIP 2's 14 x 14 patch tokens (300 KB a frame) are kept only for flagged or marked frames, and remade on demand
-      And the columns are made inside the feed host, which keeps the models loaded (earshot's CLI pays 20-40 s a call)
+      And the columns are made once and kept as the index's rows, so a file read before costs no model load, and the one
+        process that keeps the models loaded is the index's: `raea index serve`, which the feed host keeps (earshot's
+        CLI pays 20-40 s a call)
       And the Library's EmbeddingGemma 2 rows (v, a, t a segment) are read where they exist, never remade
       And every encoder runs on ort (raea-zoo's ml) everywhere; on the Mac SigLIP 2 moves to MLX (raea-sys-mlx) once
         docs/mlx.feature MX5 gives it a path, never Core ML's GPU, and any new runtime path is checked against ONNX fp32
         at cosine 0.999 or better before its columns are kept
       And no encoder runs through transformers.js or Python; the spike's transformers.js vectors are only the reference
       And 11-12: the encoders make every column above but the patch tokens (FP12a) and the Library's EmbeddingGemma 2
-        rows (FP1b), in the resident service `raea fingerprint serve` rather than the feed host; on ort, SigLIP on the
-        CPU. They now live in the index (raea-sys-index encode/), whose dense pass keeps their rows by the file's sha256
-        in place of the old columns cache. Parity with the spike (`cargo test -p raea-sys-index -- --ignored`): CLAP
+        rows (FP1b); on ort, SigLIP on the CPU. They now live in the index (raea-sys-index encode/), whose dense pass
+        keeps their rows by the file's sha256 in place of the old columns cache, pinned to the encoders that read them
+        (dense.rs renew: rows of a replaced encoder are read again). Fingerprint keeps no service of its own: each
+        encoder loads, in the verb's own process, only for what the index hasn't read, and `raea index serve`'s read op
+        reads a file whole on encoders it keeps loaded for the app. Parity with the spike (`cargo test -p raea-sys-index -- --ignored`): CLAP
         audio on 260 clips mean and worst cosine 1.00000, CLAP text on 40 descriptions 1.00000, SigLIP 2 against Python
         onnxruntime on 16 frames 1.000000
 
@@ -169,7 +173,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
       And fingerprint.ts names its encoders by id and hash, and a head refuses columns from any other
       And 11-12: the folder is as above, with fingerprint.json beside fingerprint.ts (what it last evaluated to, for
         hosts without a TS evaluator) and words.json beside words.f16; a fingerprint pins its encoders by id and sha256
-        and a verb refuses columns from others (`reembed` moves it, FP8c)
+        and a verb never reads columns from others (it moves the fingerprint to this machine's, FP8c)
 
     @needs:FP2a @done
     Scenario: FP2b. An axis
@@ -255,11 +259,12 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         | raea-sys-fingerprint | engine/systems/fingerprint/src/score.rs   | 220   | per-window axis scores, the moments a note is expected on, the summary and the timeline |
         | raea-app-fingerprint   | apps/fingerprint/src/lib.rs        | 120   | `raea fingerprint`: its usage, flags and the verbs' dispatch (raea-cli is at its 2,000-line limit, so the verbs are their own crate) |
         | raea-app-fingerprint   | apps/fingerprint/src/verbs.rs      | 260   | new, bootstrap, teach, score (with raea check's findings, the check winning) and report |
-        | raea-app-fingerprint   | apps/fingerprint/src/serve.rs      | 150   | the resident service that keeps the encoders loaded, on localhost; the verbs start it on demand |
+        | raea-sys-index         | engine/systems/index/src/serve.rs  | 340   | `raea index serve`'s read op: a file read whole on encoders it keeps loaded, the one resident process |
       When I run `raea fingerprint score FILE [--fp NAME]`
       Then it prints a summary first: the moments the fingerprint expects a note on, each with its axis named in the
         person's words and the checks' findings; every axis's score per window with --json
-      And it runs in the feed host with the models already loaded
+      And it reads the file's rows from the index, so a file read before (by the feed's `raea index serve` or an earlier
+        verb) is scored with no model loaded
       And `raea fingerprint teach FILE --axis A --at T [--bad|--good] [--span S] [--box x0,y0,x1,y1]` adds an evidence
         row from the CLI or an agent
       And the watch timeline shows the same as a lane (the player's lane plugins)
@@ -469,12 +474,15 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
     Scenario: FP8c. Encoder upgrades keep the evidence
       Given the plan
         | crate                  | file                               | lines | job                                                                    |
-        | raea-app-fingerprint | apps/fingerprint/src/reembed.rs | 110 | rows moved to this machine's encoders where their media is found |
+        | raea-sys-fingerprint | engine/systems/fingerprint/src/evidence.rs | 200 | waiting rows moved to this machine's encoders from the index's rows of their media |
       Then when an encoder is replaced, rows whose media is present are re-embedded and the heads retrained; rows
         without media keep the old pin until re-labelled
-      And 11-12: `raea fingerprint reembed PLACE...`; each row carries the pin it was embedded on, and a scoring
-        fingerprint on other encoders refuses and names reembed. Tests: a_row_on_old_encoders_waits,
-        a_pin_names_each_encoder_and_its_hash
+      And 11-12: each row carries the pin it was embedded on. Any `raea fingerprint` verb moves a fingerprint trained
+        on other encoders itself (apps/fingerprint verbs.rs on_these_encoders): its rows are pinned to the old encoders
+        first, then each waiting row whose media the index has read takes this machine's features from the index's
+        rows (the file read again where the index last saw it), its words and heads are made again, and the rows still
+        waiting are said and train nothing. A bootstrap's damaged rows wait for the bootstrap to run again. Tests:
+        a_row_on_old_encoders_waits, waiting_rows_move_to_the_index_rows (made-up index rows, no model files)
 
   Rule: FP14. Many fingerprints: one person's evidence, a fingerprint for each kind of work
     # Separate fingerprints that each start from nothing split a person's labels, and their labels are the scarce part.

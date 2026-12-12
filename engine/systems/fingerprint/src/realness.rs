@@ -136,7 +136,7 @@ mod real {
         // a category with no recordings (TokenSynth's bass and organ) can't be held out against anything
         let recorded: Vec<String> = items.iter().filter(|i| !i.made()).map(|i| i.category.clone()).collect();
         items.retain(|i| recorded.contains(&i.category));
-        let mut enc = raea_sys_index::Encoders::load().unwrap();
+        let mut enc = raea_sys_index::Encoders::default();
         let x: Vec<(Item, Vec<f32>)> = items
             .into_iter()
             .map(|i| {

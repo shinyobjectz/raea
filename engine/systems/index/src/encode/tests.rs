@@ -30,7 +30,7 @@ fn vec_of(v: &serde_json::Value) -> Vec<f32> {
 #[test]
 #[ignore]
 fn clap_audio_matches_the_spike() {
-    let mut e = Encoders::load().unwrap();
+    let mut e = Encoders::default();
     let items: Vec<serde_json::Value> = serde_json::from_slice(&std::fs::read(spike().join("clap/items.json")).unwrap()).unwrap();
     let refs = reference();
     let by: std::collections::HashMap<String, Vec<f32>> = refs.iter().skip(1).map(|r| (r["id"].as_str().unwrap().to_string(), vec_of(&r["vec"]))).collect();
@@ -58,7 +58,7 @@ fn clap_audio_matches_the_spike() {
 #[test]
 #[ignore]
 fn clap_text_matches_the_spike() {
-    let mut e = Encoders::load().unwrap();
+    let mut e = Encoders::default();
     let t = &reference()[0];
     let names: Vec<String> = t["names"].as_array().unwrap().iter().map(|n| n.as_str().unwrap().to_string()).collect();
     let texts: Vec<String> = names
@@ -82,12 +82,12 @@ fn clap_text_matches_the_spike() {
 #[test]
 #[ignore]
 fn siglip_matches_onnx_fp32() {
-    let mut e = Encoders::load().unwrap();
+    let mut e = Encoders::default();
     let raw = std::fs::read(spike().join("ref/siglip_frames.u8")).unwrap();
     let frames: Vec<media::Rgb> = raw.chunks(media::SIDE * media::SIDE * 3).map(|c| c.to_vec()).collect();
     let mut want = f32s(&spike().join("ref/siglip_pooled.f32"));
     normalise(&mut want, SIG);
-    let got = e.vision.embed(&frames).unwrap();
+    let got = e.vision().unwrap().embed(&frames).unwrap();
     let worst = (0..frames.len()).map(|i| cos(&got[i * SIG..(i + 1) * SIG], &want[i * SIG..(i + 1) * SIG])).fold(1.0f32, f32::min);
     eprintln!("SigLIP 2, Rust ort against Python onnxruntime (fp32, the same pixels): {} frames, worst cosine {worst:.6}", frames.len());
     assert!(worst >= 0.999);
@@ -109,7 +109,7 @@ fn clap_bank_is_slaney() {
 #[test]
 #[ignore]
 fn a_script_and_a_still_get_rows() {
-    let mut e = Encoders::load().unwrap();
+    let mut e = Encoders::default();
     let dir = std::env::temp_dir().join(format!("raea-pieces-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let script = dir.join("ad.md");

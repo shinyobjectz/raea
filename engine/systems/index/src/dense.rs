@@ -1,15 +1,18 @@
 //! The dense pass (docs/index.feature IX15): a file read whole on demand by every encoder (encode/: SigLIP 2 at 4 fps,
 //! the look, CLAP, YAMNet, the level, EmbeddingGemma 2's passages), its rows kept in the index beside the fast pass's,
 //! one model a column, and the file's item given its sha256 so the rows are found by content. A fingerprint reads a
-//! file's rows through here (Encoders::columns); a file read before is never read again, wherever it has moved.
+//! file's rows through here (columns, Encoders::columns), and the app through `raea index serve`'s read and rows ops;
+//! a file read before is never read again, wherever it has moved, unless the encoders that read it were replaced
+//! (renew): rows are pinned to the encoders that made them, as a fingerprint's heads are.
 //!
 //! A file read whole is an item of the `files:` source, keyed by its path. When a listed folder's item is that file
 //! (same path, size and time), it gets the sha256 too, so its fast rows are found by content as well.
 
-use crate::encode::{CLAP, CLAP_HOP, Columns, Encoders, FPS, SIG, TEXT, YAM, YAM_HOP, look::LOOK, media};
+use crate::encode::{CLAP, CLAP_HOP, Columns, Encoders, FPS, SIG, TEXT, YAM, YAM_HOP, look::LOOK, media, same_encoders};
 use crate::store::{Store, put};
 use anyhow::Result;
-use rusqlite::{TransactionBehavior, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// How a column is made: a change to any of them bumps it, and every file is read again
@@ -89,19 +92,56 @@ pub fn load(store: &Store, sha: &str) -> Result<Option<Columns>> {
     Ok(Some(Columns { media: sha.to_string(), dur, sig: next(), look: next(), clap: next(), yam: next(), level: next(), text: next() }))
 }
 
+/// The encoders the dense rows were read by: their pins, kept as JSON in the store's meta under 'dense'
+fn read_by(db: &Connection) -> Result<Option<BTreeMap<String, String>>> {
+    let v: Option<String> = db.query_row("SELECT value FROM meta WHERE key = 'dense'", [], |r| r.get(0)).optional()?;
+    Ok(v.and_then(|v| serde_json::from_str(&v).ok()))
+}
+
+/// The dense rows held to the encoders `here` pins. When the ones that read them aren't these (an encoder replaced, or
+/// a store from before the record), every file's dense rows go, said once, and each file is read again the next time
+/// it's asked for, so no head is ever handed rows of other encoders. An encoder added since changes nothing.
+pub fn renew(store: &mut Store, here: &BTreeMap<String, String>) -> Result<()> {
+    if read_by(&store.db)?.as_ref() == Some(here) {
+        return Ok(());
+    }
+    let tx = store.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let was = read_by(&tx)?;
+    if was.as_ref() == Some(here) {
+        return Ok(());
+    }
+    let gone = if was.as_ref().is_some_and(|w| same_encoders(w, here)) {
+        0
+    } else {
+        tx.execute("DELETE FROM rows WHERE model LIKE 'dense-%'", [])?;
+        tx.execute("DELETE FROM dense", [])?
+    };
+    tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('dense', ?1)", [serde_json::to_string(here)?])?;
+    tx.commit()?;
+    if gone > 0 {
+        eprintln!("the index: {gone} files were read whole by other encoders than this machine's; each is read again the next time it's asked for");
+    }
+    Ok(())
+}
+
+/// A file's columns: its rows in `store` when the dense pass has read its content with this machine's encoders, else
+/// read whole now (the encoders load on this first need) and kept
+pub fn columns(store: &mut Store, enc: &mut Encoders, file: &Path) -> Result<Columns> {
+    let sha = media::sha256(file)?;
+    renew(store, &enc.pins()?)?;
+    if let Some(c) = load(store, &sha)? {
+        return Ok(c);
+    }
+    let mut c = enc.read(file)?;
+    c.media = sha;
+    save(store, file, &c)?;
+    Ok(c)
+}
+
 impl Encoders {
-    /// A file's columns: its rows in the index when the dense pass has read its content, else read whole now and kept
-    /// ($RAEA_INDEX_HOME, else ~/.raea/library/fast)
+    /// A file's columns in the default index ($RAEA_INDEX_HOME, else ~/.raea/library/fast): columns()
     pub fn columns(&mut self, file: &Path) -> Result<Columns> {
-        let mut store = Store::open(&Store::default_dir())?;
-        let sha = media::sha256(file)?;
-        if let Some(c) = load(&store, &sha)? {
-            return Ok(c);
-        }
-        let mut c = self.read(file)?;
-        c.media = sha;
-        save(&mut store, file, &c)?;
-        Ok(c)
+        columns(&mut Store::open(&Store::default_dir())?, self, file)
     }
 }
 
@@ -151,6 +191,28 @@ mod tests {
         assert_eq!(save(&mut store, &file, &again).unwrap(), item);
         assert_eq!(load(&store, "abc").unwrap().unwrap().sig, again.sig);
         assert!(store.rows("nothing", KEYS[0].0, None).unwrap().t.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Rows are pinned to the encoders that read them: a store from before the record and an encoder replaced have every
+    /// file read again, an encoder added keeps them
+    #[test]
+    fn rows_of_other_encoders_are_read_again() {
+        let dir = std::env::temp_dir().join(format!("raea-dense-pins-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut store = Store::open(&dir.join("home")).unwrap();
+        let file = dir.join("still.png");
+        std::fs::write(&file, b"not really a picture").unwrap();
+        let c = Columns { media: "abc".into(), dur: 1.0, sig: rows(1, SIG, 0.1), look: rows(1, LOOK, 0.2), ..Columns::default() };
+        let pins = |v: &[(&str, &str)]| v.iter().map(|(k, x)| (k.to_string(), x.to_string())).collect::<BTreeMap<_, _>>();
+        save(&mut store, &file, &c).unwrap();
+        renew(&mut store, &pins(&[("siglip", "a")])).unwrap();
+        assert!(load(&store, "abc").unwrap().is_none(), "rows nobody pinned could be any encoder's");
+        save(&mut store, &file, &c).unwrap();
+        renew(&mut store, &pins(&[("siglip", "a"), ("gemma", "g")])).unwrap();
+        assert_eq!(load(&store, "abc").unwrap().map(|c| c.sig), Some(c.sig.clone()), "an encoder added changes none of the rows");
+        renew(&mut store, &pins(&[("siglip", "b"), ("gemma", "g")])).unwrap();
+        assert!(load(&store, "abc").unwrap().is_none(), "a replaced encoder's rows are never handed out");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

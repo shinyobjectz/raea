@@ -1,9 +1,11 @@
-//! The verbs, run with the encoders loaded: new, bootstrap, teach and score; and report, which needs no encoders.
+//! The verbs over the index's rows, the encoders loading only for what it hasn't read: new, bootstrap, teach and score;
+//! and report, which reads no rows.
 
 use crate::{Eval, at, flag, has, listed, named, words};
 use anyhow::{Context, Result, anyhow, bail};
-use raea_sys_index::{Encoders, FPS, media};
-use raea_sys_fingerprint::evidence::{Ledger, Row, features};
+use raea_sys_index::store::Store;
+use raea_sys_index::{Encoders, FPS, media, same_encoders};
+use raea_sys_fingerprint::evidence::{Ledger, Row, features, pin_of};
 use raea_sys_fingerprint::folder::{Folder, root};
 use raea_sys_fingerprint::inherit;
 use raea_sys_fingerprint::score::{Scored, clock, score, summary, timeline};
@@ -15,8 +17,6 @@ use raea_sys_fingerprint::{report_text, retrain};
 use serde_json::json;
 use std::path::Path;
 
-/// The fingerprint a verb is about: --fp, else the one `new` made first, else "me"
-
 /// A verb's answer and exit code
 pub(crate) fn run(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval, say: &mut dyn FnMut(String)) -> (String, i32) {
     let rest = &args[1..];
@@ -25,7 +25,6 @@ pub(crate) fn run(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval, s
         "bootstrap" => boot(enc, rest, cwd, eval, say),
         "teach" => teach(enc, rest, cwd, eval),
         "approve" => approved(enc, rest, cwd, eval),
-        "reembed" => reembedded(enc, rest, cwd, eval),
         "pair" | "versions" => paired(enc, args[0].as_str(), rest, cwd, eval),
         "learn-notes" => learned(enc, rest, cwd, eval),
         "move" => moved(enc, rest, eval),
@@ -67,7 +66,7 @@ fn new(enc: &mut Encoders, args: &[String]) -> Result<(String, i32)> {
     };
     let from = parent.as_ref().map(|p| format!("{}'s axes", p.name)).unwrap_or_else(|| "raea's base taxonomy".into());
     let mut fp = shaped(&short, args, parent);
-    fp.encoders = enc.pins();
+    fp.encoders = enc.pins()?;
     dir.create(&fp)?;
     let w = Words::build(enc, &fp)?;
     dir.write_words(&w)?;
@@ -87,31 +86,15 @@ fn new(enc: &mut Encoders, args: &[String]) -> Result<(String, i32)> {
     ))
 }
 
-/// The fingerprint, its encoders checked against this machine's, and its words, made again when they changed
-/// The fingerprint a verb uses (pick.rs: --fp, else the one that judges the file), its axes with its parents', and its
-/// words
+/// The fingerprint a verb uses (pick.rs: --fp, else the one that judges the file), on this machine's encoders
+/// (on_these_encoders), its axes with its parents', and its words, made again when they changed
 pub(crate) fn open(enc: &mut Encoders, args: &[String], eval: Eval, file: Option<&Path>) -> Result<(Folder, Fingerprint, Words)> {
     let dir = crate::pick::chosen(args, file).0;
     let mut raw = dir.read(Some(eval))?;
-    let here = enc.pins();
-    if raw.encoders.is_empty() {
-        raw.encoders = here;
-        dir.rewrite(&raw)?;
-    } else if here.iter().filter(|(k, v)| raw.encoders.get(*k) == Some(*v)).count() == raw.encoders.len() && raw.encoders != here {
-        // an encoder added since (EmbeddingGemma 2, FP1b) doesn't change the ones it was trained on
-        raw.encoders = here;
-        dir.rewrite(&raw)?;
-    } else if raw.encoders != here {
-        bail!(
-            "{} was trained on other encoders ({:?}) than this machine has ({:?}); its heads refuse these columns. `raea fingerprint reembed FOLDER...` moves its evidence to these, re-embedding the rows whose media it finds",
-            dir.ts().display(),
-            raw.encoders,
-            here
-        );
-    }
+    let moved = on_these_encoders(enc, &dir, &mut raw)?;
     // a fingerprint that extends another judges with its parents' axes too (FP14b)
     let fp = inherit::axes(&raw, &inherit::parents(&raw, Some(eval)));
-    let w = match dir.words().filter(|w| !w.stale(&fp)) {
+    let w = match dir.words().filter(|w| !moved && !w.stale(&fp)) {
         Some(w) => w,
         None => {
             let w = Words::build(enc, &fp)?;
@@ -119,14 +102,50 @@ pub(crate) fn open(enc: &mut Encoders, args: &[String], eval: Eval, file: Option
             w
         }
     };
-    // a shared fingerprint arrives with evidence and no heads: this machine trains its own (FP8a)
-    if !dir.dir.join("heads.safetensors").is_file() {
+    // a shared fingerprint arrives with evidence and no heads: this machine trains its own (FP8a), as one whose evidence
+    // just moved to new encoders does
+    if moved || !dir.dir.join("heads.safetensors").is_file() {
         let l = dir.ledger()?;
         if !l.rows.is_empty() {
             retrain(&dir, &fp, &w, &l, None)?;
         }
     }
     Ok((dir, fp, w))
+}
+
+/// The fingerprint on this machine's encoders (FP8c). One trained on others is moved to them: its rows still on their
+/// old features wait, pinned to the old encoders, and every waiting row whose media the index has read (wherever it
+/// last saw the file, read again now) takes this machine's features from the index's rows. Rows that still wait are
+/// said, never trained on. An encoder added since (EmbeddingGemma 2, FP1b) changes none of the ones it was trained on.
+/// Returns whether its evidence or encoders changed, so its words and heads are made again.
+fn on_these_encoders(enc: &mut Encoders, dir: &Folder, fp: &mut Fingerprint) -> Result<bool> {
+    let here = enc.pins()?;
+    let mut l = dir.ledger()?;
+    let replaced = !fp.encoders.is_empty() && !same_encoders(&fp.encoders, &here);
+    if replaced {
+        // the rows pinned before the fingerprint names its new encoders, so a move cut short never passes old
+        // features off as new ones
+        let old = pin_of(&fp.encoders);
+        l.rows.iter_mut().filter(|r| r.pin.is_none()).for_each(|r| r.pin = Some(old.clone()));
+        dir.write_ledger(&l)?;
+    }
+    if fp.encoders != here {
+        fp.encoders = here;
+        dir.rewrite(fp)?;
+    }
+    if l.rows.iter().all(|r| r.pin.is_none()) {
+        return Ok(replaced);
+    }
+    let store = Store::open(&Store::default_dir())?;
+    let (n, left) = l.refresh(|sha| match store.locate(sha)? {
+        Some(file) => enc.columns(&file).with_context(|| format!("reading {} again for {}", file.display(), dir.ts().display())).map(Some),
+        None => Ok(None),
+    })?;
+    dir.write_ledger(&l)?;
+    if n > 0 || left > 0 {
+        eprintln!("raea fingerprint: {} on this machine's encoders: {n} rows moved from the index's rows of their media; {left} wait on their old ones and train nothing (a bootstrap's: run it again; a file the index can't find: a verb that reads it at its new place)", dir.ts().display());
+    }
+    Ok(replaced || n > 0)
 }
 
 fn boot(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval, say: &mut dyn FnMut(String)) -> Result<(String, i32)> {
@@ -171,18 +190,6 @@ fn approved(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Resu
     let (mut out, _) = crate::approve::approve(enc, &dir, &fp, args, cwd, project_of)?;
     let tr = retrain(&dir, &fp, &w, &dir.ledger()?, None)?;
     out += &format!("{} axes gating\n", tr.heads.iter().filter(|h| h.state == "gating").count());
-    Ok((out, 0))
-}
-
-/// `reembed`: the evidence moved to this machine's encoders (reembed.rs, FP8c), the words remade and the heads retrained
-fn reembedded(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval) -> Result<(String, i32)> {
-    let dir = crate::pick::chosen(args, None).0;
-    let raw = dir.read(Some(eval))?;
-    let (fp, out) = crate::reembed::reembed(enc, &dir, raw, enc.pins(), args, cwd)?;
-    let fp = inherit::axes(&fp, &inherit::parents(&fp, Some(eval)));
-    let w = Words::build(enc, &fp)?;
-    dir.write_words(&w)?;
-    retrain(&dir, &fp, &w, &dir.ledger()?, None)?;
     Ok((out, 0))
 }
 

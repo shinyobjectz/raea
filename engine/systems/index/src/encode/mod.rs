@@ -23,6 +23,7 @@ pub mod siglip;
 mod yamnet;
 
 use anyhow::{Context, Result};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Frames a second in the picture column
@@ -58,34 +59,51 @@ impl Columns {
     }
 }
 
-/// The encoders, loaded once (the resident service keeps one): the text towers load on first use.
+/// The encoders, each loaded on its first use: a reader of content the index has already read whole loads none, and
+/// the resident `raea index serve` keeps one for its reads (serve.rs), so it loads each model once.
+#[derive(Default)]
 pub struct Encoders {
-    files: models::Files,
-    vision: siglip::Vision,
-    clap: clap::Audio,
-    yam: yamnet::Yamnet,
+    files: Option<models::Files>,
+    vision: Option<siglip::Vision>,
+    clap: Option<clap::Audio>,
+    yam: Option<yamnet::Yamnet>,
     vision_text: Option<siglip::Text>,
     clap_text: Option<clap_text::Text>,
     gemma: Option<gemma::Text>,
 }
 
-impl Encoders {
-    pub fn load() -> Result<Encoders> {
-        let files = models::locate()?;
-        let vision = siglip::Vision::load(&files.sig.vision)?;
-        let clap = clap::Audio::load(&files.clap_audio)?;
-        let yam = yamnet::Yamnet(raea_zoo::ml::session(&files.yam).context("YAMNet")?);
-        Ok(Encoders { files, vision, clap, yam, vision_text: None, clap_text: None, gemma: None })
+/// The model in `slot`, loaded from this machine's files (located, and fetched once, on the first model's load) the
+/// first time it's asked for
+fn get<'a, T>(files: &mut Option<models::Files>, slot: &'a mut Option<T>, load: impl FnOnce(&models::Files) -> Result<T>) -> Result<&'a mut T> {
+    if slot.is_none() {
+        *slot = Some(load(located(files)?)?);
     }
+    Ok(slot.as_mut().expect("loaded"))
+}
 
-    /// Each encoder's id and its file's sha256: a fingerprint's heads are pinned to these
-    pub fn pins(&self) -> std::collections::BTreeMap<String, String> {
-        let mut p: std::collections::BTreeMap<String, String> = self.files.pins().into_iter().collect();
+/// This machine's encoder files, located on first need
+fn located(files: &mut Option<models::Files>) -> Result<&models::Files> {
+    if files.is_none() {
+        *files = Some(models::locate()?);
+    }
+    Ok(files.as_ref().expect("located"))
+}
+
+/// Whether rows read by the encoders `had` pinned are rows of the encoders `here` pins: every one of them unchanged.
+/// An encoder added since (EmbeddingGemma 2, fetched for a first script) changes none of the rows read before it.
+pub fn same_encoders(had: &BTreeMap<String, String>, here: &BTreeMap<String, String>) -> bool {
+    had.keys().all(|k| had.get(k) == here.get(k))
+}
+
+impl Encoders {
+    /// Each encoder's id and its file's sha256: a fingerprint's heads and the dense pass's rows are pinned to these
+    pub fn pins(&mut self) -> Result<BTreeMap<String, String>> {
+        let mut p: BTreeMap<String, String> = located(&mut self.files)?.pins().into_iter().collect();
         // EmbeddingGemma 2 is pinned once it's on this machine: a fingerprint made before it keeps working (FP1b)
         if let Some((m, _)) = models::gemma_here() {
             p.insert("embeddinggemma-2/model_quantized.onnx_data".into(), models::pin(&m.with_extension("onnx_data")));
         }
-        p
+        Ok(p)
     }
 
     /// A file read whole by every encoder (the dense pass's work; dense.rs keeps the rows and reads them back): a script,
@@ -114,16 +132,20 @@ impl Encoders {
         Ok(Columns { media: String::new(), dur, sig, look, clap, yam, level: media::levels(pcm16, 16_000), text: Vec::new() })
     }
 
+    fn vision(&mut self) -> Result<&mut siglip::Vision> {
+        get(&mut self.files, &mut self.vision, |f| siglip::Vision::load(&f.sig.vision))
+    }
+
     /// The picture columns of frames at FPS: SigLIP 2's pooled vectors and each frame's look
     pub fn picture(&mut self, frames: &[media::Rgb]) -> Result<(Vec<f32>, Vec<f32>)> {
-        let sig = self.vision.embed(frames)?;
+        let sig = self.vision()?.embed(frames)?;
         Ok((sig, frames.iter().flat_map(|f| look::look(f)).collect()))
     }
 
     /// Each frame's 196 patch tokens, L2-normalised (siglip.rs tower): FP12's patch heads read them. An export that
     /// gives another count (a class token first, another grid) is refused, since a patch's place would be wrong
     pub fn patches(&mut self, frames: &[media::Rgb]) -> Result<Vec<f32>> {
-        let v = self.vision.tower(frames, "last_hidden_state")?;
+        let v = self.vision()?.tower(frames, "last_hidden_state")?;
         anyhow::ensure!(v.len() == frames.len() * 196 * SIG, "SigLIP 2 gave {} patch values for {} frames, not 196 x {SIG} each", v.len(), frames.len());
         Ok(v)
     }
@@ -138,8 +160,9 @@ impl Encoders {
             clips.push(&pcm48[s.min(pcm48.len())..(s + win).min(pcm48.len())]);
             s += hop;
         }
-        let clap = self.clap.embed(&clips)?;
-        Ok((clap, self.yam.embed(pcm16)?))
+        let clap = self.clap_clips(&clips)?;
+        let yam = get(&mut self.files, &mut self.yam, |f| Ok(yamnet::Yamnet(raea_zoo::ml::session(&f.yam).context("YAMNet")?)))?;
+        Ok((clap, yam.embed(pcm16)?))
     }
 
     /// EmbeddingGemma 2's text model, loaded on first use (fetched once when the app's library hasn't it)
@@ -159,10 +182,7 @@ impl Encoders {
 
     /// Words as CLAP text vectors (sound axes), L2-normalised, one row each
     pub fn words_sound(&mut self, texts: &[String]) -> Result<Vec<f32>> {
-        if self.clap_text.is_none() {
-            self.clap_text = Some(clap_text::Text::load(&self.files.clap_text, &self.files.clap_tokenizer)?);
-        }
-        self.clap_text.as_mut().unwrap().embed(texts)
+        get(&mut self.files, &mut self.clap_text, |f| clap_text::Text::load(&f.clap_text, &f.clap_tokenizer))?.embed(texts)
     }
 
     /// CLAP text vectors padded to `len` tokens: only for checking against a padded batch (tests)
@@ -173,15 +193,12 @@ impl Encoders {
 
     /// Words as SigLIP 2 text vectors (picture axes), L2-normalised, one row each
     pub fn words_picture(&mut self, texts: &[String]) -> Result<Vec<f32>> {
-        if self.vision_text.is_none() {
-            self.vision_text = Some(siglip::Text::load(&self.files.sig)?);
-        }
-        self.vision_text.as_mut().unwrap().embed(texts)
+        get(&mut self.files, &mut self.vision_text, |f| siglip::Text::load(&f.sig))?.embed(texts)
     }
 
     /// CLAP on clips of 48 kHz sound given directly (a test against the reference, or a damaged clip)
     pub fn clap_clips(&mut self, clips: &[&[f32]]) -> Result<Vec<f32>> {
-        self.clap.embed(clips)
+        get(&mut self.files, &mut self.clap, |f| clap::Audio::load(&f.clap_audio))?.embed(clips)
     }
 }
 

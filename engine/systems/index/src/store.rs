@@ -252,6 +252,14 @@ impl Store {
         }
     }
 
+    /// Where the content with this sha256 is now: the path of an item that has it, still a file of the size it had
+    /// when it was read (a fingerprint's waiting rows are read again from it, docs/fingerprint.feature FP8c)
+    pub fn locate(&self, sha: &str) -> Result<Option<PathBuf>> {
+        let mut q = self.db.prepare_cached("SELECT locator, size FROM items WHERE sha256 = ?1")?;
+        let found: Vec<(String, i64)> = q.query_map([sha], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+        Ok(found.into_iter().map(|(l, n)| (PathBuf::from(l), n)).find(|(p, n)| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() as i64 == *n)).map(|(p, _)| p))
+    }
+
     /// How many items wait for the fast pass, in one source or all: search leaves them out until they're embedded. Every
     /// search asks, so it reads the small items_waiting index (only the waiting items), never the whole list.
     pub fn waiting(&self, source: Option<&str>) -> Result<u64> {

@@ -28,7 +28,7 @@ scripts = ["surfaces", "raea-render/scripts"]
 surfaces = []
 modules = ["raea-native/modules", "raea-runtime-bundle/modules"]
 # the network (the engine's http(s) assets, the shell's net.*: ureq + rustls): raea keeps it; the game player
-# goes without and reads the fonts its export packaged (raea-app-game FONTS)
+# goes without and reads the fonts its export packaged (raea_runtime_live::game::FONTS)
 network = ["raea-render/network", "raea-native/net"]
 
 [dependencies]

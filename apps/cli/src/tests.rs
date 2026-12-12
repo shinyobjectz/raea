@@ -33,7 +33,7 @@ fn help_lists_every_verb() {
     let listed = |v: &str| ["raea ", "raea make ", "raea goal "].iter().any(|r| [format!("{r}{v} "), format!("{r}{v}\n")].iter().any(|l| help.contains(l.as_str()))) || help.contains(&format!("| {v} "));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
-    for usage in [raea_app_direction::notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, raea_app_engines::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
+    for usage in [raea_app_direction::notes::USAGE, raea_runtime_live::game::USAGE, raea_app_playable::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, raea_app_engines::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
         assert!(help.contains(usage), "{usage}");
     }
 }
@@ -190,7 +190,7 @@ fn every_flag_a_verb_reads_is_in_the_help() {
     }
     let not_ours = [
         "--sign", "--timestamp", "--retry", "--uuid", "--out", // what raea passes to codesign, curl, xcrun and raea-perceive
-        "--game", "--info", "--selftest", "--no-pointer", // an exported game's own player reads these (game.rs player_main)
+        "--game", "--info", "--selftest", "--no-pointer", // an exported game's own player reads these (apps/game player_main)
         "--o", // track and splat take "--o" for -o, a slip they forgive
         "--nope", "--loud", // test fixtures
         "--help", "--version", "--markdown", // raea's own, before any verb (help --markdown writes the CLI reference)
@@ -212,8 +212,9 @@ fn every_flag_a_verb_reads_is_in_the_help() {
         ("engine/runtime/live open.rs", include_str!("../../../engine/runtime/live/src/open.rs")),
         ("engine/runtime/live sound.rs", include_str!("../../../engine/runtime/live/src/sound.rs")),
         ("engine/runtime/live draw.rs", include_str!("../../../engine/runtime/live/src/draw.rs")),
+        ("engine/runtime/live game/mod.rs", include_str!("../../../engine/runtime/live/src/game/mod.rs")),
+        ("engine/runtime/live game/export.rs", include_str!("../../../engine/runtime/live/src/game/export.rs")),
         ("apps/game lib.rs", include_str!("../../game/src/lib.rs")),
-        ("apps/game export.rs", include_str!("../../game/src/export.rs")),
         ("apps/game player.rs", include_str!("../../game/src/player.rs")),
         ("apps/tools song.rs", include_str!("../../tools/src/song.rs")),
         ("motion/track.rs", include_str!("../../../engine/runtime/calls/src/track.rs")),

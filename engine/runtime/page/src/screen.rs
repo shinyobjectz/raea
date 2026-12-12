@@ -19,7 +19,7 @@ use crate::appscreen::{AppScreen, Routed};
 use serde_json::Value;
 
 /// What an app's prebuilt bundle is called beside its module (`chat.tsx` -> `chat.tsx.surface.js`, its CSS
-/// `chat.tsx.surface.css`): an exported game's (game.rs gather).
+/// `chat.tsx.surface.css`): an exported game's (raea_runtime_live::game, gather.rs).
 pub use crate::appscreen::{BUNDLED, BUNDLED_CSS, build as build_app};
 
 /// A render's input log, by frame: what reached the app screens in the play it logged (its `apps`), given them again

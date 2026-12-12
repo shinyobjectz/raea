@@ -13877,20 +13877,13 @@ dependencies = [
 name = "raea-app-game"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
  "dunce",
  "raea-core-args",
  "raea-gpu-device",
  "raea-io-home",
- "raea-io-media",
- "raea-io-net",
- "raea-runtime-export",
  "raea-runtime-live",
- "raea-runtime-page",
  "raea-runtime-react",
- "regex",
  "serde_json",
- "twox-hash",
  "winit",
 ]
 
@@ -14225,7 +14218,6 @@ dependencies = [
  "raea-app-direction",
  "raea-app-engines",
  "raea-app-fingerprint",
- "raea-app-game",
  "raea-app-layers",
  "raea-app-lightbake",
  "raea-app-make",
@@ -14921,12 +14913,16 @@ dependencies = [
 name = "raea-runtime-live"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bevy",
  "cpal 0.15.3",
  "dunce",
  "image",
+ "raea-core-args",
  "raea-core-program",
  "raea-gpu-device",
+ "raea-io-home",
+ "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
  "raea-render",
@@ -14938,6 +14934,7 @@ dependencies = [
  "raea-runtime-sound",
  "raea-sys-frame",
  "raea-sys-mix",
+ "regex",
  "serde_json",
  "twox-hash",
  "wgpu",

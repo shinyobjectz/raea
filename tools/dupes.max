@@ -28,7 +28,7 @@
 #          engine/systems/foliage's hash_str and Rng::range, gone with the crate (below)
 #   near:  engine/runtime/live props.rs Live::controls/held (accessors); engine/io/media/src/av1.rs and soft Backend::sound (one-line forwards)
 # Moved one from exact to near when styles.gen.ts stopped being written beside the edit: 293/57 -> 292/58, the same 350
-# groups. styles.rs's file-time closure went with the write, and apps/game export.rs:72 (the newest file by time), its
+# groups. styles.rs's file-time closure went with the write, and engine/runtime/live game/export.rs:72 (the newest file by time), its
 # exact pair, now matches apps/media lod.rs:243 (a file's size) by shape only.
 # Moved one from exact to near when raea-sys-foliage was removed (nothing called it): 292/58 -> 291/59, the same 350
 # groups. Its hash_str was the exact pair of tone tonegraph.rs hash, which now matches rune video.rs fnv by shape only.

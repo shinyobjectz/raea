@@ -29,5 +29,12 @@ wgpu = "=30.0.1"
 winit = "=0.30.13"
 image = { version = "0.25", default-features = false, features = ["png", "hdr"] }
 twox-hash = { version = "2", default-features = false, features = ["xxhash3_64"] }
+# `raea export-game` (game/): its flags, the player's symbols kept under the home folder, a sound packaged as FLAC by
+# the portable encoder, the paths a bundle names (regex), and the packaged fonts written out of their data URLs (base64)
+raea-core-args = { path = "../../core/args" }
+raea-io-home = { path = "../../io/home" }
+raea-io-media = { path = "../../io/media", default-features = false }
+regex = "1"
+base64 = "0.22"
 # the output device warmed before the mixer opens it (warm_audio), the same cpal the legacy app uses
 cpal = "0.15"

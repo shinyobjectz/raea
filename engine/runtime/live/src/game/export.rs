@@ -1,7 +1,7 @@
 use super::*;
 
 /// The key sets the self-test cycles through when the export names none: arrows, space, a run and jump, and nothing.
-pub(crate) const DEFAULT_KEYS: &str = "ArrowLeft,ArrowRight,ArrowUp,ArrowDown, ,ArrowRight+ArrowUp,";
+pub const DEFAULT_KEYS: &str = "ArrowLeft,ArrowRight,ArrowUp,ArrowDown, ,ArrowRight+ArrowUp,";
 
 /// The player's dSYM (profile.game's packed split debuginfo: the shipped player has no symbols) kept by its UUID under
 /// ~/Library/Caches/raea/dsym, so a player's panic.txt or crash.txt (which carry the UUID and load address) can be
@@ -93,8 +93,8 @@ pub fn export(args: &[String]) -> R<String> {
             opts.push(p.display().to_string());
         }
     }
-    // on live play's runtime, or React for an edit drawing R3F (raea_runtime_live::needs_react)
-    if !raea_runtime_live::needs_react(&dir) {
+    // on live play's runtime, or React for an edit drawing R3F (crate::needs_react)
+    if !crate::needs_react(&dir) {
         opts.push("--lite".into());
     }
     let js = game.join("bundle.js");

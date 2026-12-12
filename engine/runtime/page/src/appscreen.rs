@@ -26,7 +26,7 @@ use raea_page::dom::host::{self, WindowInput};
 type R<T> = Result<T, String>;
 
 /// What a prebuilt app screen's script is called beside its module (`kit.tsx` -> `kit.tsx.surface.js`): an exported
-/// game's, which bundles nothing (apps/game gather.rs). Its CSS is beside it as [`BUNDLED_CSS`].
+/// game's, which bundles nothing (raea_runtime_live::game, gather.rs). Its CSS is beside it as [`BUNDLED_CSS`].
 pub const BUNDLED: &str = ".surface.js";
 pub const BUNDLED_CSS: &str = ".surface.css";
 

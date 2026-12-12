@@ -802,9 +802,7 @@ bevy_rich_text3d::styling::Text3dStyle	component
 bevy_rich_text3d::text3d::Text3d	component
 bevy_scene::scene_component::SceneComponentInfo	component
 bevy_smud::components::SmudShape	component
-bevy_solari::pathtracer::Pathtracer	component
 bevy_solari::realtime::SolariLighting	component
-bevy_solari::scene::types::RaytracingMesh3d	component
 bevy_sprite::picking_backend::SpritePickingCamera	component
 bevy_sprite::picking_backend::SpritePickingSettings	resource
 bevy_sprite::sprite::Anchor	component
@@ -1113,7 +1111,9 @@ raea_runtime_plugins::character::CharacterPose	component
 raea_sys_engine_shaders::consts::ShaderConstants	component
 raea_sys_frame::layer::LayerKey	component
 raea_sys_lod::Detail	component
+raea_sys_rt::pathtracer::Pathtracer	component
 raea_sys_rt::pathtracer::PathtracerSettings	component
+raea_sys_rt::scene::types::RaytracingMesh3d	component
 raea_sys_shader::phase::DepthCopy	component
 raea_sys_shader::phase::GBufferPass	component
 raea_sys_shader::phase::MeshPass	component

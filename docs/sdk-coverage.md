@@ -833,9 +833,7 @@ Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_rich_text3d::text3d::Text3d` | component | 2 | text3d.Text3d (raea/plugins/text3d) |
 | `bevy_scene::scene_component::SceneComponentInfo` | component | 2 | bevy.SceneComponentInfo (raea/plugins/bevy) |
 | `bevy_smud::components::SmudShape` | component | 2 | smud.SmudShape (raea/plugins/smud) |
-| `bevy_solari::pathtracer::Pathtracer` | component | 2 | bevy.Pathtracer (raea/plugins/bevy) |
 | `bevy_solari::realtime::SolariLighting` | component | 2 | bevy.SolariLighting (raea/plugins/bevy) |
-| `bevy_solari::scene::types::RaytracingMesh3d` | component | 2 | bevy.RaytracingMesh3d (raea/plugins/bevy) |
 | `bevy_sprite::picking_backend::SpritePickingCamera` | component | 2 | bevy.SpritePickingCamera (raea/plugins/bevy) |
 | `bevy_sprite::picking_backend::SpritePickingSettings` | resource | 2 | bevy.SpritePickingSettings (raea/plugins/bevy) |
 | `bevy_sprite::sprite::Anchor` | component | 2 | bevy.Anchor (raea/plugins/bevy) |
@@ -1144,7 +1142,9 @@ Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in too
 | `raea_sys_engine_shaders::consts::ShaderConstants` | component | unmapped |  |
 | `raea_sys_frame::layer::LayerKey` | component | unmapped |  |
 | `raea_sys_lod::Detail` | component | unmapped |  |
+| `raea_sys_rt::pathtracer::Pathtracer` | component | 2 | bevy.Pathtracer (raea/plugins/bevy) |
 | `raea_sys_rt::pathtracer::PathtracerSettings` | component | unmapped |  |
+| `raea_sys_rt::scene::types::RaytracingMesh3d` | component | 2 | bevy.RaytracingMesh3d (raea/plugins/bevy) |
 | `raea_sys_shader::phase::DepthCopy` | component | 1 | DepthCopy (sdk/render/src/3d/phase.tsx) |
 | `raea_sys_shader::phase::GBufferPass` | component | 1 | GBufferPass (sdk/render/src/3d/phase.tsx) |
 | `raea_sys_shader::phase::MeshPass` | component | 1 | MeshPass (sdk/render/src/3d/phase.tsx) |

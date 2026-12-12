@@ -12,6 +12,9 @@
 //!
 //! What a game asks seedling for this frame is a list of `Play`s (keyed: a key not seen before starts its player, one
 //! no longer asked for stops it). TSX games ask with `<Seedling>` (raea/seedling); Rust can drive `Host::app`.
+//!
+//! Plugin SeedlingOnCore: adds seedling's core plugin and raea's nodes, writes its settings and (PostStartup)
+//! CoreStream, and orders seedling's clock (TimeSystems) after MessageUpdateSystems. No messages or public sets.
 
 use std::collections::HashMap;
 use std::num::{NonZeroU32, NonZero};
@@ -466,3 +469,6 @@ mod tests {
         assert!((speed - 343.0 / 333.0).abs() < 1e-3, "approaching at 10 m/s: speed {speed}");
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(false, |app| { app.add_plugins((bevy::asset::AssetPlugin::default(), bevy::transform::TransformPlugin)); }, SeedlingOnCore { fps: 30.0 });

@@ -9,3 +9,6 @@ description = "The parity probe (docs/control.feature FC0a): what a frame cost a
 [dependencies]
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "ui_bevy_render", "bevy_picking"] }
 serde_json = "1"
+
+[dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }

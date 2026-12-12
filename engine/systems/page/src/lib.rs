@@ -15,6 +15,9 @@
 //!
 //! Above it: raea_page::twins (elements as Bevy entities), raea_page::dom (TSX roots on a page),
 //! raea_page::input (pointer and keys) and raea-page (a composition's page).
+//!
+//! Plugin PaintPlugin: reads each Page and Docs and writes PageImage, images and the Vello scenes, in its public sets
+//! PageSystems (PostUpdate: Commands, Restyle, Layout, Twins, Paint, in that order). No messages.
 
 mod draw;
 mod skipped;
@@ -391,3 +394,6 @@ pub fn open_doc(world: &mut World, w: u32, h: u32, fonts: Option<blitz_dom::Font
     world.non_send_mut::<Docs>().0.insert(page, doc);
     (page, Nodes::new(body))
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, |_| {}, PaintPlugin);

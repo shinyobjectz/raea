@@ -13802,6 +13802,7 @@ dependencies = [
  "image",
  "libc",
  "raea-app-media",
+ "raea-core-args",
  "raea-core-facts",
  "raea-io-home",
  "raea-io-media",
@@ -14059,7 +14060,6 @@ version = "0.1.0"
 dependencies = [
  "dunce",
  "oxc",
- "raea-app-check",
  "raea-core-args",
  "raea-core-facts",
  "raea-io-assets",

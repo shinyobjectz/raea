@@ -23,7 +23,7 @@ pub const SOURCE_USAGE: &str = "raea check-source notes [EDIT.tsx|PROJECT] [--co
 /// `raea check-source notes [EDIT.tsx|PROJECT] ...`: its lines, and its report: the compositions checked, what the
 /// asks' checks found (a refused ask an error on its note), what waits, and each ask's line, its clips' and the tally.
 pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
-    let target = PathBuf::from(raea_app_check::words(args, &["--composition", "--only", "--render", "-o"]).first().copied().unwrap_or("."));
+    let target = PathBuf::from(raea_core_args::words(args, &["--composition", "--only", "--render", "-o"]).first().copied().unwrap_or("."));
     let here = if target.is_dir() { target.clone() } else { target.parent().filter(|p| !p.as_os_str().is_empty()).map_or_else(|| PathBuf::from("."), Path::to_path_buf) };
     let here = dunce::canonicalize(&here).map_err(|e| format!("{}: {e}", here.display()))?;
     let none = |says: String| raea_app_check::source::Ran { lines: vec![says.clone()], report: json!({"notes": false, "says": says, "files": [], "findings": [], "asks": []}), bad: false };

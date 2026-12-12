@@ -91,7 +91,7 @@ fn all(file: &Path) -> Vec<(String, String)> {
 
 /// The words of a command that aren't flags or a flag's value.
 fn words(args: &[String]) -> Vec<&str> {
-    raea_app_check::words(args, &["--layout", "--storage", "--name", "--remote", "--client"])
+    raea_core_args::words(args, &["--layout", "--storage", "--name", "--remote", "--client"])
 }
 
 // a name as a folder (slug), and the nearest folder holding a marker (up): the registry's, which reads projects with

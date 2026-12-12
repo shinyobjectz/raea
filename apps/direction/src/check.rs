@@ -353,7 +353,7 @@ pub(crate) fn is_video(out: &str) -> bool {
 /// (each where it was found), what waits and for what, the notes' asks' lines and each composition's newest video
 /// render.
 pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
-    let target = raea_app_check::words(args, &["--composition", "--only", "--render", "--frames", "--find", "-o"]).first().map(PathBuf::from).ok_or("raea check-source world: which EDIT.tsx or NAME.story.ts?")?;
+    let target = raea_core_args::words(args, &["--composition", "--only", "--render", "--frames", "--find", "-o"]).first().map(PathBuf::from).ok_or("raea check-source world: which EDIT.tsx or NAME.story.ts?")?;
     // the facts its checks run over, printed: no rule runs
     if args.iter().any(|a| a == "--world") {
         return crate::world::facts(&target, args);

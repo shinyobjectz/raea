@@ -1,5 +1,4 @@
-# B045: verbs (a base) and logic other crates use (a brick) in one crate, until phase 1 moves the logic out
 id: "raea-app-workspace"
 language: "rust"
 layer: "library"
-tags: [apps, base, brick, public]
+tags: [apps, brick, public]

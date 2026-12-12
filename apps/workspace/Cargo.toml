@@ -7,7 +7,7 @@ publish = false
 description = "`raea workspace` and `raea project`: a workspace's folders and projects, each change a commit"
 
 [dependencies]
-# the command line's flags
+# the command line's flags and words
 raea-core-args = { path = "../../engine/core/args" }
 dunce = "1"
 raea-io-home = { path = "../../engine/io/home" }
@@ -19,5 +19,3 @@ serde_json = "1"
 oxc = { version = "=0.152.0", features = ["ast_visit"] }
 # the project's record of what renders and checks found, which raea goal next reads (docs/direction.feature DR3)
 raea-core-facts = { path = "../../engine/core/facts" }
-# a command's words (its arguments that aren't flags or their values), read as raea check reads them
-raea-app-check = { path = "../check" }

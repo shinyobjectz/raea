@@ -31,9 +31,9 @@ CONF=$HOME/.config/raea-cloud
 FLY_CONF=${RAEA_FLY_ENV:-$CONF/fly.env}
 ORG=$([ -f "$FLY_CONF" ] && sed -n 's/^RAEA_FLY_ORG=//p' "$FLY_CONF" | tail -1 || true)
 [ -n "$ORG" ] || { echo "fly box: write RAEA_FLY_ORG=<the Fly org raea owns> in $FLY_CONF (fly orgs list)"; exit 2; }
-# Content Jet's org and any other business's: never (private/cloud/sprites-denied.txt lists them for Sprites too)
+# another business's org: never (the private list, private/cloud/sprites-denied.txt, names them for Sprites too)
 DENIED=$(git -C "$HERE" rev-parse --show-toplevel 2> /dev/null)/private/cloud/sprites-denied.txt
-if { [ -f "$DENIED" ] && grep -qxF "$ORG" "$DENIED"; } || [ "$ORG" = kamal-hafid ]; then
+if [ -f "$DENIED" ] && grep -qxF "$ORG" "$DENIED"; then
   echo "fly box: $ORG belongs to another business; raea's boxes go in an org raea owns"; exit 2
 fi
 REGION=${RAEA_FLY_REGION:-iad}

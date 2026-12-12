@@ -300,7 +300,9 @@ impl Plugin for PaintPlugin {
             .init_resource::<view3d::ElementImages>()
             .init_resource::<view3d::SizedImages>()
             .init_resource::<view3d::NextLayer>()
-            .add_systems(PostUpdate, (size_images.in_set(PageSystems::Commands), (view3d::size_to_boxes, view3d::element_images).chain().in_set(PageSystems::Commands), widgets::attach.in_set(PageSystems::Commands), resolve.in_set(PageSystems::Restyle), paint.in_set(PageSystems::Paint)));
+            // the sets in their order, and the queued changes in one order (each but size_images holds the documents)
+            .configure_sets(PostUpdate, PageSystems::order())
+            .add_systems(PostUpdate, ((size_images, widgets::attach, view3d::size_to_boxes, view3d::element_images).chain().in_set(PageSystems::Commands), resolve.in_set(PageSystems::Restyle), paint.in_set(PageSystems::Paint)));
         if let Some(r) = app.get_sub_app_mut(RenderApp) {
             r.init_resource::<draw::Vello>()
                 .init_resource::<draw::Scenes>()
@@ -330,6 +332,13 @@ pub enum PageSystems {
     Twins,
     /// each changed page painted into its Vello scene
     Paint,
+}
+
+impl PageSystems {
+    /// PostUpdate's sets in H8's order, for each plugin that runs systems in them to configure alike.
+    pub fn order() -> bevy::ecs::schedule::ScheduleConfigs<bevy::ecs::schedule::InternedSystemSet> {
+        (PageSystems::Commands, PageSystems::Restyle, PageSystems::Layout, PageSystems::Twins, PageSystems::Paint).chain()
+    }
 }
 
 /// A page whose elements a React tree renders (its ops write them: every page motion.rs's open_doc opens), so H9's

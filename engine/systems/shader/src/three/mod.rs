@@ -43,7 +43,8 @@ pub const ATTRIBUTE: [MeshVertexAttribute; ATTRIBUTES] = [
 pub fn install(app: &mut App) {
     app.add_plugins(MaterialPlugin::<ThreeShader>::default());
     app.init_resource::<crate::shared::SharedBuffers>();
-    app.add_systems(PostUpdate, (follow_tonemapping, storage::unbounded));
+    // the tonemapping a material follows written before unbounded reads the materials
+    app.add_systems(PostUpdate, (follow_tonemapping, storage::unbounded).chain());
     app.add_systems(PreUpdate, linear::sync);
 }
 

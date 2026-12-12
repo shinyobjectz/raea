@@ -56,7 +56,6 @@ pub struct MeshPass {
 
 pub fn install(app: &mut App) {
     app.register_type::<MeshPass>();
-    app.add_systems(PostUpdate, crate::phase::register::<MeshPass>);
     app.add_plugins((ExtractComponentPlugin::<MeshPass>::default(), SortedRenderPhasePlugin::<Pass3d, MeshPipeline>::new(RenderDebugFlags::default())));
     let Some(r) = app.get_sub_app_mut(RenderApp) else { return };
     r.init_resource::<SpecializedMeshPipelines<PassPipeline>>()

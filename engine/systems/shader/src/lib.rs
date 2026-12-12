@@ -320,6 +320,11 @@ impl Inputs {
 /// `module` and its `defs` added to Assets<Shader> under the uuid of their hash salted with `kind`, as
 /// embedded://`krate`/m{id}.wesl; returns the uuid.
 pub fn register(world: &mut World, module: String, defs: &[ShaderDefVal], kind: &str, krate: &str) -> u128 {
+    register_in(&mut world.resource_mut::<Assets<Shader>>(), module, defs, kind, krate)
+}
+
+/// register for a system that holds Assets<Shader>, not the World.
+pub(crate) fn register_in(shaders: &mut Assets<Shader>, module: String, defs: &[ShaderDefVal], kind: &str, krate: &str) -> u128 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     module.hash(&mut h);
     defs.hash(&mut h);
@@ -328,7 +333,6 @@ pub fn register(world: &mut World, module: String, defs: &[ShaderDefVal], kind: 
     let id = ((hi as u128) << 64) | h.finish() as u128;
     failed::ours(id);
     let aid = AssetId::<Shader>::Uuid { uuid: bevy::asset::uuid::Uuid::from_u128(id) };
-    let mut shaders = world.resource_mut::<Assets<Shader>>();
     if shaders.get(aid).is_none() {
         let mut shader = Shader::from_wesl(module, format!("embedded://{krate}/m{id:032x}.wesl"));
         shader.shader_defs = defs.to_vec();

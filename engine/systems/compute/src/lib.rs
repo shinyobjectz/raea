@@ -171,7 +171,9 @@ pub fn install(app: &mut App) {
     app.init_resource::<Computes>();
     app.init_resource::<raea_sys_shader::shared::SharedBuffers>();
     app.add_plugins(ExtractResourcePlugin::<Computes>::default());
-    app.add_systems(PostUpdate, (follow, three::follow, stamp).chain());
+    // before the assets' events go out: three::follow (exclusive) makes and changes shared buffers, which then reach the
+    // render world this frame, not the next by whichever order it ran in
+    app.add_systems(PostUpdate, (follow, three::follow, stamp).chain().before(bevy::asset::AssetEventSystems));
     let Some(render_app) = app.get_sub_app_mut(RenderApp) else { return };
     render_app.init_resource::<State>();
     render_app.add_systems(Render, queue.in_set(RenderSystems::Queue));

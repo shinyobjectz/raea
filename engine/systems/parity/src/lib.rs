@@ -336,7 +336,8 @@ impl Plugin for Reserve {
         for _ in 0..WINIT_ENTITIES {
             app.world_mut().spawn_empty();
         }
-        app.add_systems(First, created);
+        // after Bevy's message swap (exclusive): unordered, the messages went out before or after it by the run
+        app.add_systems(First, created.after(bevy::ecs::message::MessageUpdateSystems));
     }
 }
 

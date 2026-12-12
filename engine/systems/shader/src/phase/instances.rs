@@ -42,7 +42,6 @@ pub struct ShaderInstances {
 
 pub fn install(app: &mut App) {
     app.register_type::<ShaderInstances>();
-    app.add_systems(PostUpdate, crate::phase::register::<ShaderInstances>);
     app.add_plugins(ExtractComponentPlugin::<ShaderInstances>::default());
     let Some(r) = app.get_sub_app_mut(RenderApp) else { return };
     r.add_render_command::<Transparent3d, DrawInstances>()

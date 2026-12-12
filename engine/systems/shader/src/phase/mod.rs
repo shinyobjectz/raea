@@ -14,6 +14,7 @@ use bevy::camera::visibility::{self, VisibilityClass};
 use bevy::prelude::*;
 use bevy::render::extract_component::{ExtractComponent, ExtractComponentPlugin};
 use bevy::render::RenderApp;
+use bevy::shader::Shader;
 
 mod depth_copy;
 mod draw;
@@ -87,32 +88,24 @@ macro_rules! shaded {
 shaded!(PhaseItem: "PhaseItem", MeshPass: "MeshPass", ShaderInstances: "ShaderInstances", GBufferPass: "GBufferPass");
 
 /// Each new or changed `C`'s shader file read and registered as written (a file it can't read is logged).
-pub(crate) fn register<C: Shaded>(world: &mut World) {
-    let mut q = world.query_filtered::<(Entity, &C), Changed<C>>();
-    let mut todo = Vec::new();
-    for (e, c) in q.iter(world) {
+fn register<C: Shaded>(mut q: Query<&mut C, Changed<C>>, mut shaders: ResMut<Assets<Shader>>) {
+    for mut c in &mut q {
         if c.kept().map(|r| r.0.as_str()) != Some(c.shader()) {
-            todo.push((e, c.shader().to_owned()));
-        }
-    }
-    for (e, path) in todo {
-        match file(world, &path, C::NAME) {
-            Ok(id) => {
-                if let Some(mut c) = world.get_mut::<C>(e) {
-                    c.keep((path, id));
-                }
+            let path = c.shader().to_owned();
+            match file(&mut shaders, &path, C::NAME) {
+                Ok(id) => c.keep((path, id)),
+                Err(err) => error!("{}: its shader {path}: {err}", C::NAME),
             }
-            Err(err) => error!("{}: its shader {path}: {err}", C::NAME),
         }
     }
 }
 
 /// A shader file read and registered as written, in an embedded folder of its own with each module it imports by
 /// `super::NAME` from beside it (raea-sys-shader's folder): the id its module has.
-pub(crate) fn file(world: &mut World, path: &str, kind: &str) -> Result<u128, String> {
+pub(crate) fn file(shaders: &mut Assets<Shader>, path: &str, kind: &str) -> Result<u128, String> {
     let src = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let krate = crate::own::folder(world, path, &src)?;
-    Ok(crate::register(world, src, &[], kind, &krate))
+    let krate = crate::own::folder(shaders, path, &src)?;
+    Ok(crate::register_in(shaders, src, &[], kind, &krate))
 }
 
 /// The mesh pass's and the instances' pipelines, each Bevy's mesh pipeline under its own specialize.
@@ -123,7 +116,9 @@ fn pipelines(mut commands: Commands, mesh: Res<bevy::pbr::MeshPipeline>) {
 
 pub fn install(app: &mut App) {
     app.register_type::<PhaseItem>();
-    app.add_systems(PostUpdate, register::<PhaseItem>);
+    // the passes' shaders in one order, and in Assets<Shader> before its events go out this frame
+    let passes = (register::<PhaseItem>, register::<MeshPass>, register::<ShaderInstances>, register::<GBufferPass>, mesh_shader::register);
+    app.add_systems(PostUpdate, passes.chain().before(bevy::asset::AssetEventSystems));
     app.add_plugins(ExtractComponentPlugin::<PhaseItem>::default());
     draw::install(app);
     mesh_pass::install(app);

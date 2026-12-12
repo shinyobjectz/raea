@@ -101,7 +101,7 @@ pub fn install(app: &mut App) {
     if let Some(render) = app.get_sub_app_mut(bevy::render::RenderApp) {
         render.insert_resource(baked).add_systems(
             bevy::render::Render,
-            note_baked.after(bevy::pbr::generate::filtering_system).before(bevy::render::RenderSystems::Render),
+            note_baked.after(bevy::render::RenderSystems::ExtractCommands).after(bevy::pbr::generate::filtering_system).before(bevy::render::RenderSystems::Render),
         );
     }
 }

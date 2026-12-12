@@ -197,7 +197,7 @@ impl<R: OpIds> Plugin for BridgePlugin<R> {
             .init_resource::<Claims>()
             .add_message::<PageConflict>()
             .configure_sets(PreUpdate, PageSystems::Step.after(PageSystems::Events).after(bevy::picking::PickingSystems::Last))
-            .configure_sets(PostUpdate, (PageSystems::Commands, PageSystems::Restyle, PageSystems::Layout, PageSystems::Twins, PageSystems::Paint).chain())
+            .configure_sets(PostUpdate, PageSystems::order())
             .add_systems(PostUpdate, (apply_commands.in_set(PageSystems::Commands), twins::<R, true>.in_set(PageSystems::Twins)));
     }
 }

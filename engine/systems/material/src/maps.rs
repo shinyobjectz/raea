@@ -138,6 +138,12 @@ fn bc7_chain(pic: &image::RgbaImage, srgb: bool) -> Option<(Vec<u8>, u32, u32, u
     Some((out, levels, w, h))
 }
 
+// intel_tex_2's prebuilt ASTC kernels call C++'s personality routine, which nothing else links on Linux into a binary
+// that has no other C++ in it (this crate's tests)
+#[cfg(target_os = "linux")]
+#[link(name = "stdc++")]
+unsafe extern "C" {}
+
 /// One mip level's BC7 blocks, row by row of blocks: a level under 4 texels a side padded out by its edge texels, and
 /// a big one cut into bands of block rows encoded on as many threads as there are cores.
 fn bc7_level(settings: &intel_tex_2::bc7::EncodeSettings, texels: &[u8], w: u32, h: u32) -> Vec<u8> {

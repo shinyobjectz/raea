@@ -26,7 +26,7 @@ use serde_json::Value;
 
 use crate::own_live::{storage, Packing};
 use crate::wgsl::{layout, ui_bind::{rebind_in, Rebound}};
-use crate::{register, Inputs, OwnSurface, Shaded};
+use crate::{register_in, Inputs, OwnSurface, Shaded};
 pub use crate::own_images::{depth_image, picture};
 
 /// The fragment shader every pipeline starts from, swapped in `specialize` for the material's own (its uuid).
@@ -316,15 +316,16 @@ pub fn build(world: &mut World, v: &Value, image: &mut impl FnMut(&mut World, &V
         b.push(world.resource_mut::<Assets<ShaderBuffer>>().add(ShaderBuffer::from(vec![0u32; 4])));
     }
     let packing = Arc::new(Packing { src: src.clone(), uniforms, storages, defs: ins.defs.clone() });
-    let krate = folder(world, path, &src)?;
-    let shader = register(world, src, &ins.defs, "raea own material", &krate);
+    let mut shaders = world.resource_mut::<Assets<Shader>>();
+    let krate = folder(&mut shaders, path, &src)?;
+    let shader = register_in(&mut shaders, src, &ins.defs, "raea own material", &krate);
     let vertex = match o.get("vertex").and_then(Value::as_str) {
         None => 0,
         Some(p) => {
             let s = std::fs::read_to_string(p).map_err(|e| format!("{what}'s vertex {p}: {e}"))?;
             let s = rebind_in(&s, groups, what, true).map_err(|e| format!("{p}: {e}"))?.src;
-            let krate = folder(world, p, &s)?;
-            register(world, s, &ins.defs, "raea own material vertex", &krate)
+            let krate = folder(&mut shaders, p, &s)?;
+            register_in(&mut shaders, s, &ins.defs, "raea own material vertex", &krate)
         }
     };
     let own = o.get("own").and_then(Value::as_object).cloned().unwrap_or_default();
@@ -376,7 +377,7 @@ fn alpha_mode(v: Option<&Value>) -> Result<Option<AlphaMode>, String> {
 
 /// The embedded folder a file's module goes in (raea_sys_shader/d{hash of its folder}), with every module it imports
 /// by `super::NAME` registered there from its own folder, and theirs in turn.
-pub fn folder(world: &mut World, path: &str, src: &str) -> Result<String, String> {
+pub fn folder(shaders: &mut Assets<Shader>, path: &str, src: &str) -> Result<String, String> {
     let dir = std::path::Path::new(path).parent().unwrap_or(std::path::Path::new("."));
     let mut h = std::collections::hash_map::DefaultHasher::new();
     dir.hash(&mut h);
@@ -394,7 +395,7 @@ pub fn folder(world: &mut World, path: &str, src: &str) -> Result<String, String
         let mut h = std::collections::hash_map::DefaultHasher::new();
         (&at, &s).hash(&mut h);
         let id = AssetId::<Shader>::Uuid { uuid: bevy::asset::uuid::Uuid::from_u64_pair(h.finish(), 0x5d1e_7a3c) };
-        let _ = world.resource_mut::<Assets<Shader>>().insert(id, Shader::from_wesl(s, at));
+        let _ = shaders.insert(id, Shader::from_wesl(s, at));
         done.push(name);
     }
     Ok(krate)

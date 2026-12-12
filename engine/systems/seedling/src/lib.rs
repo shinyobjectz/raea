@@ -112,6 +112,9 @@ impl Plugin for SeedlingOnCore {
             // one frame per update: seedling's queue lifetimes count Bevy time
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / self.fps.max(1.0))))
             .add_systems(PostStartup, start_stream.in_set(SeedlingStartupSystems::StreamInitialization))
+            // seedling's audio clock (its systems in and after TimeSystems) after Bevy's message swap, which is exclusive:
+            // unordered, the two ran in either order from one run to the next
+            .configure_sets(First, bevy::time::TimeSystems.after(bevy::ecs::message::MessageUpdateSystems))
             .register_simple_node::<ToneFx>()
             .register_simple_node::<CoreLimiter>();
     }

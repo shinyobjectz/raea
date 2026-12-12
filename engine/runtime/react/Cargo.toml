@@ -30,6 +30,7 @@ modules = ["raea-native/modules", "raea-runtime-bundle/modules"]
 network = ["raea-render/network", "raea-native/net"]
 
 [dependencies]
+raea-core-num = { path = "../../core/num" }
 # the command line's flags
 raea-core-args = { path = "../../core/args" }
 # plugins' rows, and the one BRP layer (its bevy_world): shared.rs reads and writes React's values through it (B3 H4)

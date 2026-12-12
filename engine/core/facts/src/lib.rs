@@ -15,7 +15,7 @@ pub mod words;
 pub use words::{transcript_words, word_key};
 
 pub mod finding;
-pub use finding::{About, Evidence, Finding, Level, Measure, Where, fnv1a};
+pub use finding::{About, Evidence, Finding, Level, Measure, Where};
 
 // what a render adds to a frame's world, and what waits for one (DR2)
 pub mod rendered;

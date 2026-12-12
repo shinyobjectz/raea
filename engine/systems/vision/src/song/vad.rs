@@ -8,6 +8,7 @@ use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
+use raea_core_num::round_to;
 
 const SR: usize = 16_000;
 const WIN: usize = 512;
@@ -108,9 +109,8 @@ pub fn file(path: &Path, backend: &str) -> Result<serde_json::Value, String> {
     };
     let probs = Vad::load()?.probs(&x)?;
     let s = spans(&probs, x.len());
-    let r3 = |v: f64| (v * 1000.0).round() / 1000.0;
-    Ok(serde_json::json!({"model": "silero-vad v5", "spans": s.iter().map(|(a, b)| [r3(*a as f64 / SR as f64), r3(*b as f64 / SR as f64)]).collect::<Vec<_>>(),
-        "speech_s": r3(s.iter().map(|(a, b)| (b - a) as f64).sum::<f64>() / SR as f64), "seconds": r3(t.elapsed().as_secs_f64())}))
+    Ok(serde_json::json!({"model": "silero-vad v5", "spans": s.iter().map(|(a, b)| [round_to(*a as f64 / SR as f64, 3), round_to(*b as f64 / SR as f64, 3)]).collect::<Vec<_>>(),
+        "speech_s": round_to(s.iter().map(|(a, b)| (b - a) as f64).sum::<f64>() / SR as f64, 3), "seconds": round_to(t.elapsed().as_secs_f64(), 3)}))
 }
 
 #[cfg(test)]

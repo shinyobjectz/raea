@@ -46,13 +46,8 @@ pub fn fingerprint(src: &Path) -> Option<String> {
     }
     const MIB: u64 = 1 << 20;
     let mut f = File::open(src).ok()?;
-    let mut h: u64 = 0xcbf29ce484222325;
-    let mut eat = |b: &[u8]| {
-        for x in b {
-            h ^= *x as u64;
-            h = h.wrapping_mul(0x100000001b3);
-        }
-    };
+    let mut h = raea_core_num::Fnv::default();
+    let mut eat = |b: &[u8]| h.write(b);
     eat(&meta.len().to_le_bytes());
     let mut buf = vec![0u8; MIB.min(meta.len()) as usize];
     f.read_exact(&mut buf).ok()?;
@@ -63,7 +58,7 @@ pub fn fingerprint(src: &Path) -> Option<String> {
         f.read_to_end(&mut buf).ok()?;
         eat(&buf);
     }
-    let fp = format!("{h:016x}");
+    let fp = format!("{:016x}", h.finish());
     SEEN.lock().ok()?.get_or_insert_with(HashMap::new).insert(key, fp.clone());
     Some(fp)
 }

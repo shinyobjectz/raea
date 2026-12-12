@@ -57,5 +57,5 @@ pub fn frames(out: &Path, size: (u32, u32), fps: f64, quality: Option<f32>, audi
         None => None,
     };
     let stats = enc.finish(sound.as_ref())?;
-    Ok(json!({"wrote": out, "frames": frames, "seconds": round3(secs), "width": w, "height": h, "fps": round3(fps), "bytes": stats.bytes, "sound": sound.is_some()}))
+    Ok(json!({"wrote": out, "frames": frames, "seconds": round_to(secs, 3), "width": w, "height": h, "fps": round_to(fps, 3), "bytes": stats.bytes, "sound": sound.is_some()}))
 }

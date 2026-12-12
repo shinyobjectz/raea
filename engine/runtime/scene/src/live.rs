@@ -68,7 +68,7 @@ impl LiveScene {
             // frame's own, where play held the first frame's (RR1: render = play)
             if let Some(c) = rgba_of(&bg) {
                 for (k, name) in ["bg_r", "bg_g", "bg_b", "bg_a"].into_iter().enumerate() {
-                    cam.insert(name.into(), V::N(r6(c[k])));
+                    cam.insert(name.into(), V::N(round_to(c[k], 6)));
                 }
             }
             cam.insert("bg".into(), V::S(bg));

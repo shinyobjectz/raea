@@ -3,16 +3,8 @@
 
 use super::*;
 
-pub fn hash(mut x: u32) -> u32 {
-    x ^= x >> 16;
-    x = x.wrapping_mul(0x7feb_352d);
-    x ^= x >> 15;
-    x = x.wrapping_mul(0x846c_a68b);
-    x ^ (x >> 16)
-}
-
 pub fn rand01(a: u32, b: u32) -> f32 {
-    (hash(a.wrapping_mul(0x9e37_79b9) ^ hash(b)) & 0xff_ffff) as f32 / 16_777_216.0
+    (raea_core_num::hash_u32(a.wrapping_mul(0x9e37_79b9) ^ raea_core_num::hash_u32(b)) & 0xff_ffff) as f32 / 16_777_216.0
 }
 
 /// smooth value noise in 0..1 on an integer lattice, seeded

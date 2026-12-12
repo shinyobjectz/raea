@@ -98,21 +98,17 @@ pub fn code_of(js: &Path) -> R<Code> {
         funcs.insert(hashes[i], chain);
     }
     // outside every function: the outermost functions' text left out
-    let mut rest = 0xcbf2_9ce4_8422_2325u64;
+    let mut rest = raea_core_num::Fnv::default();
     let mut at = 0;
     for (a, b, parent) in &spans {
         if parent.is_some() || *a < at {
             continue;
         }
-        for byte in text[at..*a].bytes() {
-            rest = (rest ^ byte as u64).wrapping_mul(0x100_0000_01b3);
-        }
+        rest.write(text[at..*a].as_bytes());
         at = *b;
     }
-    for byte in text[at..].bytes() {
-        rest = (rest ^ byte as u64).wrapping_mul(0x100_0000_01b3);
-    }
-    Ok(Code { funcs, shells, rest })
+    rest.write(text[at..].as_bytes());
+    Ok(Code { funcs, shells, rest: rest.finish() })
 }
 
 /// The components the frame marker says rendered (`data-raea-comps`, a --comps bundle's).
@@ -288,10 +284,9 @@ pub fn bake_cached(js: &Path, build: u64) -> R<Baked> {
         },
     };
     let bytes = std::fs::read(js).map_err(|e| format!("{}: {e}", js.display()))?;
-    let mut key: u64 = 0xcbf2_9ce4_8422_2325 ^ build;
-    for b in &bytes {
-        key = (key ^ *b as u64).wrapping_mul(0x100_0000_01b3);
-    }
+    let mut fnv = raea_core_num::Fnv(raea_core_num::FNV_OFFSET ^ build);
+    fnv.write(&bytes);
+    let key = fnv.finish();
     let path = dir.join(format!("{key:016x}.json"));
     if let Ok(text) = std::fs::read(&path) {
         match serde_json::from_slice::<Value>(&text).map_err(|e| e.to_string()).and_then(|v| from_json(v)) {

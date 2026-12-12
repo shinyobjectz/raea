@@ -62,7 +62,7 @@ fn fonts_out(css: &str, game: &Path) -> R<String> {
         };
         let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| format!("fonts.css: {e}"))?;
         // FNV-1a of the face: the same face under another family is the same file
-        let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3));
+        let h = raea_core_num::fnv1a(&bytes);
         let rel = format!("fonts/{h:016x}.{ext}");
         let to = game.join(&rel);
         if !to.exists() {

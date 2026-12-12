@@ -108,7 +108,6 @@ pub fn confirm_faces(raw: &[(f64, Vec<([f64; 4], f64)>)], fps: f64) -> serde_jso
             break;
         }
     }
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let out: Vec<serde_json::Value> = tracks.iter().enumerate().map(|(id, tr)| {
         let mut visible = false;
         let mut below = 0usize;
@@ -137,9 +136,9 @@ pub fn confirm_faces(raw: &[(f64, Vec<([f64; 4], f64)>)], fps: f64) -> serde_jso
             }
             let smooth = (!recent.is_empty()).then(|| {
                 let med = |i: usize| { let mut v: Vec<f64> = recent.iter().map(|b| b[i]).collect(); v.sort_by(f64::total_cmp); v[v.len() / 2] };
-                [r3(med(0)), r3(med(1)), r3(med(2)), r3(med(3))]
+                [round_to(med(0), 3), round_to(med(1), 3), round_to(med(2), 3), round_to(med(3), 3)]
             });
-            serde_json::json!({"t": raw[k].0, "conf": r3(conf), "visible": visible, "box": if visible { serde_json::json!(smooth) } else { serde_json::Value::Null }})
+            serde_json::json!({"t": raw[k].0, "conf": round_to(conf, 3), "visible": visible, "box": if visible { serde_json::json!(smooth) } else { serde_json::Value::Null }})
         }).collect();
         serde_json::json!({"id": id, "samples": samples})
     }).collect();
@@ -196,14 +195,13 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
     }
     let mpath = dir.join("manifest.json");
     let save = |m: &Manifest| std::fs::write(&mpath, serde_json::to_string_pretty(m).unwrap()).map_err(|e| e.to_string());
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let db = |xs: &mut dyn Iterator<Item = f32>| -> Option<f64> {
         let (mut s, mut n) = (0.0f64, 0usize);
         for v in xs {
             s += (v as f64) * (v as f64);
             n += 1;
         }
-        (n > 0).then(|| r2(10.0 * (s / n as f64 + 1e-12).log10()))
+        (n > 0).then(|| round_to(10.0 * (s / n as f64 + 1e-12).log10(), 2))
     };
     if !m.steps.contains_key("vad") {
         let t = std::time::Instant::now();
@@ -215,7 +213,7 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
         }
         let talk = db(&mut x16.iter().zip(&speech).filter(|(_, s)| **s).map(|(v, _)| *v));
         let floor = db(&mut x16.iter().zip(&speech).filter(|(_, s)| !**s).map(|(v, _)| *v));
-        let j = serde_json::json!({"model": "silero-vad v5", "spans": spans.iter().map(|(a, b)| [r3(*a as f64 / 16_000.0), r3(*b as f64 / 16_000.0)]).collect::<Vec<_>>(),
+        let j = serde_json::json!({"model": "silero-vad v5", "spans": spans.iter().map(|(a, b)| [round_to(*a as f64 / 16_000.0, 3), round_to(*b as f64 / 16_000.0, 3)]).collect::<Vec<_>>(),
             "talk_db": talk, "floor_db": floor});
         std::fs::write(dir.join("vad.json"), j.to_string()).map_err(|e| e.to_string())?;
         m.steps.insert("vad".into(), t.elapsed().as_secs_f64());
@@ -249,7 +247,7 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
         let (bl, dl) = crate::song::beatthis::BeatThis::load()?.logits(&crate::song::beatthis::spectrogram(&music22))?;
         let (mb, md) = crate::song::beatthis::beats(&bl, &dl);
         let j = serde_json::json!({"model": "htdemucs", "levels_per_second": 20, "levels_db": levels,
-            "music_beats": mb.into_iter().map(r3).collect::<Vec<_>>(), "music_downbeats": md.into_iter().map(r3).collect::<Vec<_>>()});
+            "music_beats": mb.into_iter().map(|x| round_to(x, 3)).collect::<Vec<_>>(), "music_downbeats": md.into_iter().map(|x| round_to(x, 3)).collect::<Vec<_>>()});
         std::fs::write(dir.join("stems.json"), j.to_string()).map_err(|e| e.to_string())?;
         m.steps.insert("stems".into(), t.elapsed().as_secs_f64());
         save(m)?;
@@ -274,7 +272,7 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
             (am > 1e-12).then(|| (p.iter().map(|v| v.ln()).sum::<f64>() / p.len() as f64).exp() / am)
         };
         let fl: Vec<f64> = between.iter().filter_map(|i| flat(*i)).collect();
-        let flatness = (!fl.is_empty()).then(|| r3(fl.iter().sum::<f64>() / fl.len() as f64));
+        let flatness = (!fl.is_empty()).then(|| round_to(fl.iter().sum::<f64>() / fl.len() as f64, 3));
         let gate = !spans.is_empty() && floor.is_some_and(|f| f > -40.0) && flatness.is_some_and(|f| f > 0.3);
         #[cfg(feature = "denoise")]
         let ran = if gate {
@@ -310,7 +308,6 @@ pub fn matte_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
     let gh = 96usize;
     let gw = ((gh as f64 * info.width as f64 / info.height.max(1) as f64).round() as usize).clamp(16, 256);
     let (mut matte, mut depth, mut sharp, mut frames) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let mut t = 0.0;
     while t < info.duration {
         let (rgba, w, h) = fit(&d.frame_at(t)?, 640);
@@ -338,7 +335,7 @@ pub fn matte_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
                 sharp.push((sh[c] / n[c].max(1.0) * 4.0).min(255.0) as u8);
             }
         }
-        frames.push(serde_json::json!({"t": r2(t), "faces": pe.faces.iter().map(|f| [r3(f.x), r3(f.y), r3(f.w), r3(f.h)]).collect::<Vec<_>>()}));
+        frames.push(serde_json::json!({"t": round_to(t, 2), "faces": pe.faces.iter().map(|f| [round_to(f.x, 3), round_to(f.y, 3), round_to(f.w, 3), round_to(f.h, 3)]).collect::<Vec<_>>()}));
         t += 1.0 / fps;
     }
     for (name, b) in [("matte.bin", &matte), ("depth.bin", &depth), ("sharp.bin", &sharp)] {
@@ -355,7 +352,6 @@ pub fn matte_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
 pub fn attention_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: f64) -> Result<(), String> {
     let mut d = raea_io_media::backend(backend)?.open_video(path)?;
     let info = d.info().clone();
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let mut frames = Vec::new();
     let mut t = 0.0;
     while t < info.duration {
@@ -376,12 +372,12 @@ pub fn attention_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, f
                     }
                 }
                 let focus = 1.0 - ent / ((mw * mh) as f64).ln();
-                let peak = [r3(((best.0 % mw) as f64 + 0.5) / mw as f64), r3(((best.0 / mw) as f64 + 0.5) / mh as f64)];
+                let peak = [round_to(((best.0 % mw) as f64 + 0.5) / mw as f64, 3), round_to(((best.0 / mw) as f64 + 0.5) / mh as f64, 3)];
                 let (rv, rr) = match rival(&m, mw, mh) {
-                    Some((q, r)) => (serde_json::json!([r3(q[0]), r3(q[1])]), r3(r)),
+                    Some((q, r)) => (serde_json::json!([round_to(q[0], 3), round_to(q[1], 3)]), round_to(r, 3)),
                     None => (serde_json::Value::Null, 0.0),
                 };
-                frames.push(serde_json::json!({"t": r2(t), "centre": [r3(cx), r3(cy)], "peak": peak, "focus": r3(focus), "rival": rv, "rival_ratio": rr, "rival_floor": true}));
+                frames.push(serde_json::json!({"t": round_to(t, 2), "centre": [round_to(cx, 3), round_to(cy, 3)], "peak": peak, "focus": round_to(focus, 3), "rival": rv, "rival_ratio": rr, "rival_floor": true}));
             }
         }
         t += 1.0 / fps;
@@ -426,7 +422,6 @@ pub fn rival(m: &[f32], mw: usize, mh: usize) -> Option<([f64; 2], f64)> {
 pub fn light_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: f64) -> Result<(), String> {
     let mut d = raea_io_media::backend(backend)?.open_video(path)?;
     let info = d.info().clone();
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let mut frames = Vec::new();
     let mut t = 0.0;
     while t < info.duration {
@@ -439,7 +434,7 @@ pub fn light_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
             n += 1.0;
         }
         let c = crate::vision::coach(v, &rgba, w, h, 0.0, 0.0)?;
-        frames.push(serde_json::json!({"t": r2(t), "luma": r3(luma / n), "warmth": r3(warm / n), "light": c.light,
+        frames.push(serde_json::json!({"t": round_to(t, 2), "luma": round_to(luma / n, 3), "warmth": round_to(warm / n, 3), "light": c.light,
             "face_level": c.face_level, "backlit_stops": c.backlit_stops, "key_fill_stops": c.key_fill_stops, "mixed": c.mixed}));
         t += 1.0 / fps;
     }
@@ -456,7 +451,6 @@ pub fn mesh_track(path: &Path, dir: &Path, backend: &str, fps: f64) -> Result<()
     let models = face::models()?;
     let mut d = raea_io_media::backend(backend)?.open_video(path)?;
     let info = d.info().clone();
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let (mut frames, mut crop, mut last): (Vec<serde_json::Value>, Option<face::Crop>, Option<Vec<f32>>) = (Vec::new(), None, None);
     let mut t = 0.0;
     while t < info.duration {
@@ -473,11 +467,11 @@ pub fn mesh_track(path: &Path, dir: &Path, backend: &str, fps: f64) -> Result<()
                 let pts: Vec<Vec<f64>> = m.points.iter().map(|p| p.to_vec()).collect();
                 let l = perf::look(&pts, &m.blendshapes, t, last.as_deref());
                 let (cx, cy) = (m.points.iter().map(|p| p[0]).sum::<f64>() / 478.0 / w as f64, m.points.iter().map(|p| p[1]).sum::<f64>() / 478.0 / h as f64);
-                frames.push(serde_json::json!({"t": r2(t), "mouth": r3(l.mouth), "head_yaw": r3(l.head_yaw), "gaze_yaw": r3(l.yaw), "cx": r3(cx), "cy": r3(cy)}));
+                frames.push(serde_json::json!({"t": round_to(t, 2), "mouth": round_to(l.mouth, 3), "head_yaw": round_to(l.head_yaw, 3), "gaze_yaw": round_to(l.yaw, 3), "cx": round_to(cx, 3), "cy": round_to(cy, 3)}));
                 last = Some(m.blendshapes);
             }
             None => {
-                frames.push(serde_json::json!({"t": r2(t)}));
+                frames.push(serde_json::json!({"t": round_to(t, 2)}));
                 last = None;
             }
         }

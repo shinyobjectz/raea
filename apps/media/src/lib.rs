@@ -21,6 +21,7 @@
 //! they can't read is refused with the verb or edit that does it. No ffmpeg binary is involved.
 
 use std::collections::BTreeMap;
+use raea_core_num::round_to;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -166,7 +167,7 @@ fn run(verb: &str, pos: &[String], fl: &BTreeMap<String, String>) -> R<Option<Va
                 return Ok(None);
             }
             write_wav(&a, &o)?;
-            Ok(Some(json!({"wrote": o, "rate": a.rate, "channels": a.channels.len(), "seconds": round3(a.duration())})))
+            Ok(Some(json!({"wrote": o, "rate": a.rate, "channels": a.channels.len(), "seconds": round_to(a.duration(), 3)})))
         }
         "loudness" => {
             let (from, to) = range()?;
@@ -181,7 +182,7 @@ fn run(verb: &str, pos: &[String], fl: &BTreeMap<String, String>) -> R<Option<Va
             let n = num(fl, "noise")?.unwrap_or(0.001);
             let min = num(fl, "min")?.unwrap_or(2.0);
             let f = freezes(&file()?, n, min)?;
-            Ok(Some(json!({"file": file()?, "noise": n, "min": min, "freezes": f.iter().map(|(s, e)| json!({"start": round3(*s), "duration": e.map(|e| round3(e.0)), "end": e.map(|e| round3(e.1))})).collect::<Vec<_>>()})))
+            Ok(Some(json!({"file": file()?, "noise": n, "min": min, "freezes": f.iter().map(|(s, e)| json!({"start": round_to(*s, 3), "duration": e.map(|e| round_to(e.0, 3)), "end": e.map(|e| round_to(e.1, 3))})).collect::<Vec<_>>()})))
         }
         "cuts" => {
             let th = num(fl, "threshold")?.unwrap_or(0.08);

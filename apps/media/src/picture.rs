@@ -95,17 +95,16 @@ pub fn sheet(files: &[PathBuf], n: usize, w: u32, out: &Path) -> R<Value> {
     let texts: Vec<String> = if files.len() == 1 { tiles.iter().map(|(t, _)| clock(*t)).collect() } else { files.iter().map(|f| f.file_name().unwrap_or_default().to_string_lossy().into_owned()).collect() };
     let labels = out.with_extension("labels.json");
     std::fs::write(&labels, serde_json::to_string_pretty(&json!({"labels": cell_labels(&texts, &heights, w, th, cols, rows)})).unwrap_or_default()).map_err(|e| format!("{}: {e}", labels.display()))?;
-    Ok(json!({"wrote": out, "labels": labels, "tiles": tiles.len(), "at": tiles.iter().map(|(t, _)| round3(*t)).collect::<Vec<_>>(), "width": sheet.width(), "height": sheet.height()}))
+    Ok(json!({"wrote": out, "labels": labels, "tiles": tiles.len(), "at": tiles.iter().map(|(t, _)| round_to(*t, 3)).collect::<Vec<_>>(), "width": sheet.width(), "height": sheet.height()}))
 }
 
 /// Each cell's label: its text and its box in the sheet's own 0-1 (a cell `w` wide, its picture `heights[k]` tall in a row
 /// `th` tall), in the sheet's order, left to right then down.
 fn cell_labels(texts: &[String], heights: &[u32], w: u32, th: u32, cols: u32, rows: u32) -> Vec<Value> {
     let (sw, sh) = ((cols * w) as f64, (rows * th) as f64);
-    let r4 = |v: f64| (v * 1e4).round() / 1e4;
     texts.iter().zip(heights).enumerate().map(|(k, (text, h))| {
         let (x, y) = (((k as u32 % cols) * w) as f64, ((k as u32 / cols) * th) as f64);
-        json!({"text": text, "box": [r4(x / sw), r4(y / sh), r4((x + w as f64) / sw), r4((y + *h as f64) / sh)]})
+        json!({"text": text, "box": [round_to(x / sw, 4), round_to(y / sh, 4), round_to((x + w as f64) / sw, 4), round_to((y + *h as f64) / sh, 4)]})
     }).collect()
 }
 

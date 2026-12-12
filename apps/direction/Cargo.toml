@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "How raea takes direction (docs/direction.feature): `raea world`, a composition's frame as one world of facts, queried across media"
+description = "How raea takes direction (docs/direction.feature): raea check's world source, a composition's frames as worlds of facts its checks run over (`raea check EDIT.tsx --world` prints them)"
 
 [dependencies]
 # the command line's flags

@@ -17,7 +17,7 @@ impl BlitzPage {
         self.layers();
     }
 
-    /// The page laid out and nothing drawn (`raea world`, docs/direction.feature DR1): the main world's schedules run
+    /// The page laid out and nothing drawn (`raea check --world`, docs/direction.feature DR1): the main world's schedules run
     /// (styles, layout) until its fonts and images are in, the render world's never, so the GPU is given no work. What
     /// `manifest` and `boxes` read after it is what `draw` would have laid out.
     pub fn lay_out(&mut self) {

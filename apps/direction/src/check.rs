@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use raea_core_facts::brief::taste;
 use raea_core_facts::{finding, record, Facts, Finding, Level, Rule, Shot};
 use raea_core_args::flag;
-use raea_runtime_world::{Ask, Render};
+use raea_runtime_world::Ask;
 use serde_json::{json, Value};
 
 use crate::systems::{self, Frames};
@@ -19,7 +19,8 @@ use crate::ts;
 type R<T> = Result<T, String>;
 
 /// The world source's line among raea check's sources.
-pub const SOURCE_USAGE: &str = "raea check-source world EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [-o OUT.json]   (raea check's world source: the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's named checks or a project's .ts check, over each composition's frames, or a story's checks with no frames; what needs a render and has none waits; the report names each composition's newest video render, whose file sources raea check runs next)";
+pub const SOURCE_USAGE: &str = "raea check-source world EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [-o OUT.json]   (raea check's world source: the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's named checks or a project's .ts check, over each composition's frames, or a story's checks with no frames; what needs a render and has none waits; the report names each composition's newest video render, whose file sources raea check runs next)
+       raea check-source world EDIT.tsx --world [--composition ID] [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--render OUT | --no-render] [-o OUT.json]   (the frames as the facts those checks run over, not a check: each frame's layers, text, parts, camera, shots, clips, cues and lines as entities with components, with what its newest render measured or what waits for one; --find is one query across media; the report's facts)";
 
 /// What the CLI lends `raea check`: its TS evaluator and headless run, and the taste kinds a mode needs (as `raea
 /// context` reads the person's taste).
@@ -172,11 +173,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
         How::Named(n) => n.render && n.frames.whole(),
     });
     let join_on = (!join_all).then(|| hows.iter().flat_map(|(_, h)| match h { How::File(m) if m.render => if let Frames::At(v) = &m.frames { v.clone() } else { vec![] }, _ => vec![] }).chain([0]).collect());
-    let render_how = match (flag(args, "--render"), args.iter().any(|a| a == "--no-render")) {
-        (Some(o), _) => Render::From(o.into()),
-        (None, true) => Render::Off,
-        (None, false) => Render::Newest,
-    };
+    let render_how = crate::world::render_of(args)?;
     let mut opts_args = vec![tsx.display().to_string()];
     if let Some(i) = &id {
         opts_args.extend(["--composition".to_string(), i.clone()]);
@@ -348,7 +345,11 @@ fn is_video(out: &str) -> bool {
 /// (each where it was found), what waits and for what, the notes' asks' lines and each composition's newest video
 /// render.
 pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
-    let target = raea_app_check::words(args, &["--composition", "--only", "--render", "-o"]).first().map(PathBuf::from).ok_or("raea check-source world: which EDIT.tsx or NAME.story.ts?")?;
+    let target = raea_app_check::words(args, &["--composition", "--only", "--render", "--frames", "--find", "-o"]).first().map(PathBuf::from).ok_or("raea check-source world: which EDIT.tsx or NAME.story.ts?")?;
+    // the facts its checks run over, printed: no rule runs
+    if args.iter().any(|a| a == "--world") {
+        return crate::world::facts(&target, args);
+    }
     // the folder it is in, made whole (`lyric.tsx`'s is the empty path): a rule's check is a path from it
     let here = target.parent().filter(|p| !p.as_os_str().is_empty()).map_or_else(|| PathBuf::from("."), Path::to_path_buf);
     let here = dunce::canonicalize(&here).map_err(|e| format!("{}: {e}", here.display()))?;

@@ -1,5 +1,5 @@
 // raea/check: a check is a system over the world (docs/direction.feature DR4). `raea check` reads each composition's
-// frames into worlds holding the components `raea world` prints (raea-core-facts; their types are facts.gen.ts,
+// frames into worlds holding the components `raea check --world` prints (raea-core-facts; their types are facts.gen.ts,
 // generated from the Rust), joins the composition's newest render, and runs every check that applies on the frames it
 // says it ranges over. A check finds entities, measures, and calls `found`; it never prints. raea's own checks are
 // the same thing written in Rust, run under the same names, and a check reads the same for a mesh, a caption, a cut
@@ -241,7 +241,7 @@ function aboutOf(world: World, id: number): About {
   return { name: String(name ?? `entity ${id}`), ...(typeof key === "string" ? { key } : {}) } as About;
 }
 
-/** A frame's facts as `raea world --json` prints them. */
+/** A frame's facts as `raea check EDIT.tsx --world --json` prints them. */
 export interface Facts {
   /** the frame, from the composition's first */
   frame: number;

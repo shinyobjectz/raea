@@ -1,5 +1,5 @@
 //! A transcript's words, in every shape raea's transcripts come in: a project's words.json, a take's
-//! TAKE.words.json, `raea render --words`. What `raea check` (apps/check text.rs) and `raea world` (a Clip's and a
+//! TAKE.words.json, `raea render --words`. What `raea check` (apps/check text.rs) and the world source (a Clip's and a
 //! Line's words) both read.
 
 use serde_json::Value;

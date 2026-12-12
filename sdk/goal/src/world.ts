@@ -3,6 +3,7 @@
 // with no frames, and names each composition's newest video render, whose file checks run.ts runs next.
 import path from "node:path"
 import { type Finding, findingId, readFinding } from "raea/check"
+import { flag, positional } from "./points.ts"
 import { checkSource } from "./source.ts"
 
 /** a target the world source checks: a composition (EDIT.tsx) or a story (NAME.story.ts) */
@@ -54,4 +55,37 @@ export function worldOf(targets: string[], root: string, flags: string[], only: 
 export function heldOver(xs: Finding[], held: World["held"]): Finding[] {
   const on = new Set(held.map((h) => `${h.file}\u0000floor.${h.rule}`))
   return xs.filter((x) => !on.has(`${x.where.file}\u0000${x.source}`))
+}
+
+/** the flags `raea check EDIT.tsx --world` hands the world source, and which take a value */
+const FACTS: [string, boolean][] = [["--composition", true], ["--frames", true], ["--find", true], ["--render", true], ["--no-layout", false], ["--no-render", false]]
+
+/** `raea check EDIT.tsx --world ...` (docs/direction.feature DR1): the composition's frames as the facts its checks run
+ *  over, from the world source's --world, printed (--json: as JSON). Not a check: nothing is kept, and it exits 0, or
+ *  2 when it can't read them */
+export function worldFacts(a: string[], run = checkSource): number {
+  const targets = positional(a, FACTS.filter(([, v]) => v).map(([f]) => f))
+  if (targets.length !== 1 || !/\.tsx$/.test(targets[0])) {
+    console.error(`raea check --world: one composition (EDIT.tsx), not ${targets.length ? targets.join(" ") : "none"}`)
+    return 2
+  }
+  // a flag of the check's (--at, --only...) means nothing to the facts: refused, never dropped
+  const other = a.filter((x) => x.startsWith("--") && x !== "--world" && x !== "--json" && !FACTS.some(([f]) => f === x))
+  if (other.length) {
+    console.error(`raea check --world doesn't take ${other.join(" ")} (it takes ${FACTS.map(([f]) => f).join(", ")} and --json)`)
+    return 2
+  }
+  const flags: string[] = []
+  for (const [f, valued] of FACTS) {
+    const v = flag(a, f)
+    if (!valued && a.includes(f)) flags.push(f)
+    else if (valued && v !== undefined) flags.push(f, f === "--render" ? path.resolve(v) : v)
+  }
+  const r = run("world", [path.resolve(targets[0]), "--world", ...flags], process.cwd())
+  if ("refused" in r) {
+    console.error(`raea check: ${r.refused}`)
+    return 2
+  }
+  console.log(a.includes("--json") ? JSON.stringify(r.report.facts, null, 1) : (r.lines ?? []).join("\n"))
+  return 0
 }

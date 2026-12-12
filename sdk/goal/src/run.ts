@@ -15,6 +15,8 @@
 //   raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT|--no-render] [--only ID,...] [--json]
 //       the world source first (world.ts): the composition's own rules over its frames, or a story's; then its newest
 //       video render is a file checked as above.
+//   raea check EDIT.tsx --world [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--json]
+//       not a check: the composition's frames as the facts its checks run over (world.ts worldFacts)
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
@@ -34,7 +36,7 @@ import { placeReport } from "./packs/place.ts"
 import { flag, gapsMain, pointsMain, positional, SPAN } from "./points.ts"
 import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
-import { heldOver, WORLD, worldOf } from "./world.ts"
+import { heldOver, WORLD, worldFacts, worldOf } from "./world.ts"
 
 /** packs a brief may still name that raea took out, with why: skipped, and said so (a brief never crashes the check) */
 const GONE_PACKS: Record<string, string> = {
@@ -324,7 +326,8 @@ export function text(r: Report): string {
 
 const USAGE = `raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
 raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT | --no-render] [--only ID,...] [--json]
-  either takes --since ENTRY, --open and --about NAME
+raea check EDIT.tsx --world [--composition ID] [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--render OUT | --no-render] [--json]
+  either check takes --since ENTRY, --open and --about NAME
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
 raea make place FILE [--at S[,S...]] [--box WxH]
 raea check TAKE IN-OUT [IN-OUT...]
@@ -334,6 +337,7 @@ export async function main(argv: string[]): Promise<number> {
   const [verb, ...a] = argv
   if (verb === "check" && a.some((x) => SPAN.test(x))) return pointsMain(a)
   if (verb === "check" && /\.points\.json$/.test(flag(a, "-o") ?? "")) return gapsMain(a)
+  if (verb === "check" && a.includes("--world")) return worldFacts(a)
   if (verb === "check") {
     const at = (flag(a, "--at") ?? "done") as Moment
     if (!MOMENTS.includes(at)) {

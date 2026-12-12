@@ -1,4 +1,5 @@
-//! A command line's flags, read the one way every raea verb reads them: a flag's value is the word after it.
+//! A command line's flags, read the one way every raea verb reads them: a flag's value is the word after it, and
+//! `--frames` names frames one way everywhere.
 
 /// A flag's value (`--out x`), borrowed from the arguments; `None` when the flag isn't given or ends the line.
 pub fn flag_str<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
@@ -13,6 +14,23 @@ pub fn flag(args: &[String], name: &str) -> Option<String> {
 /// Each value of a flag given more than once (`--real a --real b`), in order.
 pub fn flags(args: &[String], name: &str) -> Vec<String> {
     args.iter().zip(args.iter().skip(1)).filter(|(k, _)| *k == name).map(|(_, v)| v.clone()).collect()
+}
+
+/// The frames `--frames` names, in order: one (N), a range (A-B, each frame of it) or a list (A,B,C); None when it
+/// isn't given. A range that runs backwards, or a word that is no frame number, is refused.
+pub fn frames(args: &[String]) -> Result<Option<Vec<i64>>, String> {
+    let Some(r) = flag_str(args, "--frames") else { return Ok(None) };
+    let n = |s: &str| s.trim().parse::<i64>().map_err(|_| format!("--frames takes frame numbers (N, A-B or A,B), got \"{s}\""));
+    match r.split_once('-') {
+        Some((a, b)) => {
+            let (a, b) = (n(a)?, n(b)?);
+            if b < a {
+                return Err(format!("--frames {r} runs backwards"));
+            }
+            Ok(Some((a..=b).collect()))
+        }
+        None => r.split(',').map(n).collect::<Result<Vec<i64>, String>>().map(Some),
+    }
 }
 
 #[cfg(test)]
@@ -30,6 +48,16 @@ mod tests {
         assert_eq!(flag(&a, "--real").as_deref(), Some("a"));
         assert_eq!(flags(&a, "--real"), ["a", "b"]);
         assert_eq!(flag(&a, "--missing"), None);
+    }
+
+    #[test]
+    fn frames_one_range_or_list() {
+        assert_eq!(frames(&args("check e.tsx")), Ok(None));
+        assert_eq!(frames(&args("check --frames 3")), Ok(Some(vec![3])));
+        assert_eq!(frames(&args("check --frames 3-5")), Ok(Some(vec![3, 4, 5])));
+        assert_eq!(frames(&args("check --frames 0,48,96")), Ok(Some(vec![0, 48, 96])));
+        assert!(frames(&args("check --frames 5-3")).unwrap_err().contains("runs backwards"));
+        assert!(frames(&args("check --frames x")).unwrap_err().contains("frame numbers"));
     }
 
     #[test]

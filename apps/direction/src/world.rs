@@ -1,12 +1,11 @@
-//! `raea world EDIT.tsx`: a composition's frame as one world (docs/direction.feature DR1), read with React stepped and
-//! nothing drawn; the page laid out unless `--no-layout`. `--find` is one query of it, raea/ecs's find: the entities
+//! `raea check EDIT.tsx --world` (the world source's `--world`, docs/direction.feature DR1): a composition's frames as
+//! one world each, read with React stepped and nothing drawn; the page laid out unless `--no-layout`. Not a check: the
+//! facts the world source's checks run over, printed. `--find` is one query of them, raea/ecs's find: the entities
 //! with every component `with` names, none `without` names, and each `where` field equal (`"Layer.medium": "2d-type"`).
 
 use raea_runtime_world::{Ask, Entity, Facts, Render};
 use raea_core_args::flag;
 use serde_json::{json, Value};
-
-pub const USAGE: &str = "raea world EDIT.tsx [--composition ID] [--frame N | --at A-B|A,B] [--find JSON] [--no-layout] [--render OUT | --no-render] [--json]   (a frame as one world: its layers, text, parts, camera, shots, clips, cues and lines as entities with components, each measured, with what its newest render measured (contrast, light and movement, loudness, onsets, covers) or what waits for one; --find '{\"with\": [\"Text\", \"Layer\"], \"where\": {\"Layer.medium\": \"2d-type\"}}' is one query across media)";
 
 /// A query: the components an entity has, those it hasn't, and fields (Component.field.field) equal to a value.
 #[derive(Debug, Default, PartialEq)]
@@ -56,24 +55,9 @@ pub fn find<'a>(w: &'a Facts, q: &Find) -> Vec<&'a Entity> {
     w.entities.iter().filter(|e| q.holds(e)).collect()
 }
 
+/// The frames `--frames` names (raea_core_args::frames), each its own world; frame 0 when it names none.
 fn frames(args: &[String]) -> Result<Vec<i64>, String> {
-    let n = |s: &str, k: &str| s.trim().parse::<i64>().map_err(|_| format!("{k} takes frame numbers, got \"{s}\""));
-    match (flag(args, "--frame").as_deref(), flag(args, "--at").as_deref()) {
-        (Some(_), Some(_)) => Err("give --frame or --at, not both".into()),
-        (Some(f), None) => Ok(vec![n(f, "--frame")?]),
-        // as render's --at: a list (A,B,C), or a range (A-B), each frame its own world
-        (None, Some(r)) => match r.split_once('-') {
-            Some((a, b)) => {
-                let (a, b) = (n(a, "--at")?, n(b, "--at")?);
-                if b < a {
-                    return Err(format!("--at {r} runs backwards"));
-                }
-                Ok((a..=b).collect())
-            }
-            None => r.split(',').map(|f| n(f, "--at")).collect(),
-        },
-        (None, None) => Ok(vec![0]),
-    }
+    Ok(raea_core_args::frames(args)?.unwrap_or_else(|| vec![0]))
 }
 
 /// One entity as a line: its id, parent and each component's gist.
@@ -140,8 +124,9 @@ fn resources(w: &Facts) -> Vec<String> {
     out
 }
 
-/// Which render's facts join: `--render OUT`, none with `--no-render`, else the newest in the project's record.
-fn render(args: &[String]) -> Result<Render, String> {
+/// Which render's facts join: `--render OUT`, none with `--no-render`, else the newest in the project's record. The
+/// world source's checks join theirs the same way.
+pub(crate) fn render_of(args: &[String]) -> Result<Render, String> {
     match (flag(args, "--render"), args.iter().any(|a| a == "--no-render")) {
         (Some(_), true) => Err("give --render or --no-render, not both".into()),
         (Some(o), false) => Ok(Render::From(o.into())),
@@ -150,37 +135,28 @@ fn render(args: &[String]) -> Result<Render, String> {
     }
 }
 
-fn run(args: &[String]) -> Result<String, String> {
-    let edit = args.iter().find(|a| a.ends_with(".tsx")).ok_or(USAGE)?;
-    let q = flag(args, "--find").as_deref().map(Find::parse).transpose()?;
-    let ask = Ask { frames: frames(args)?, layout: !args.iter().any(|a| a == "--no-layout"), render: render(args)?, join_on: None };
-    let worlds = raea_runtime_world::read(std::path::Path::new(edit), &raea_runtime_bundle::comp_opts(args)?, &ask)?;
-    if args.iter().any(|a| a == "--json") {
-        let one = |w: &Facts| match &q {
-            Some(q) => json!({"frame": w.frame, "found": find(w, q)}),
-            None => serde_json::to_value(w).unwrap_or(Value::Null),
-        };
-        let v = if worlds.len() == 1 { one(&worlds[0]) } else { Value::Array(worlds.iter().map(one).collect()) };
-        return Ok(serde_json::to_string_pretty(&v).unwrap_or_default());
+/// `raea check-source world EDIT.tsx --world ...`: the frames as facts, its lines (each frame's resources and entities,
+/// or what `--find` found) and its report's `facts` (one world, or a list of them; with `--find`, what each found).
+pub fn facts(edit: &std::path::Path, args: &[String]) -> Result<raea_app_check::source::Ran, String> {
+    if edit.extension().is_none_or(|x| x != "tsx") {
+        return Err(format!("--world reads a composition's frames: {} is no EDIT.tsx", edit.display()));
     }
-    let mut out = Vec::new();
+    let q = flag(args, "--find").as_deref().map(Find::parse).transpose()?;
+    let ask = Ask { frames: frames(args)?, layout: !args.iter().any(|a| a == "--no-layout"), render: render_of(args)?, join_on: None };
+    let worlds = raea_runtime_world::read(edit, &raea_runtime_bundle::comp_opts(args)?, &ask)?;
+    let one = |w: &Facts| match &q {
+        Some(q) => json!({"frame": w.frame, "found": find(w, q)}),
+        None => serde_json::to_value(w).unwrap_or(Value::Null),
+    };
+    let facts = if worlds.len() == 1 { one(&worlds[0]) } else { Value::Array(worlds.iter().map(one).collect()) };
+    let mut lines = Vec::new();
     for w in &worlds {
         let shown = q.as_ref().map_or_else(|| w.entities.iter().collect(), |q| find(w, q));
-        out.push(format!("frame {} ({}x{} at {} fps): {} of {} entities", w.frame, w.width, w.height, w.fps, shown.len(), w.entities.len()));
-        out.extend(resources(w));
-        out.extend(shown.into_iter().map(line));
+        lines.push(format!("frame {} ({}x{} at {} fps): {} of {} entities", w.frame, w.width, w.height, w.fps, shown.len(), w.entities.len()));
+        lines.extend(resources(w));
+        lines.extend(shown.into_iter().map(line));
     }
-    Ok(out.join("\n"))
-}
-
-/// `raea world ...`: its exit code.
-pub fn cli(args: &[String]) -> i32 {
-    let got = run(args);
-    match &got {
-        Ok(s) => println!("{s}"),
-        Err(e) => eprintln!("raea world: {e}"),
-    }
-    if got.is_ok() { 0 } else { 2 }
+    Ok(raea_app_check::source::Ran { lines, report: json!({"facts": facts}), bad: false })
 }
 
 #[cfg(test)]
@@ -221,9 +197,13 @@ mod tests {
         assert!(Find::parse(r#"{"has": ["Text"]}"#).unwrap_err().contains("no \"has\""));
         assert!(Find::parse("Text").is_err());
         let a = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-        assert_eq!(frames(&a(&["e.tsx", "--at", "3-5"])).unwrap(), vec![3, 4, 5]);
-        assert!(frames(&a(&["--at", "5-3"])).unwrap_err().contains("backwards"));
-        assert_eq!(frames(&a(&["--at", "3,7"])).unwrap(), vec![3, 7], "a list, as render's --at");
+        assert_eq!(frames(&a(&["e.tsx", "--frames", "3-5"])).unwrap(), vec![3, 4, 5]);
+        assert!(frames(&a(&["--frames", "5-3"])).unwrap_err().contains("backwards"));
+        assert_eq!(frames(&a(&["--frames", "3,7"])).unwrap(), vec![3, 7], "a list, as render's --at");
+        assert_eq!(frames(&a(&["--frames", "12"])).unwrap(), vec![12]);
         assert_eq!(frames(&a(&["e.tsx"])).unwrap(), vec![0]);
+        assert!(frames(&a(&["--frames", "x"])).is_err());
+        // --render and --no-render together are refused, never one of them picked
+        assert!(render_of(&a(&["--render", "o.mp4", "--no-render"])).is_err());
     }
 }

@@ -253,7 +253,7 @@ pub(crate) fn contrast(video: &str, runs: &[Run], w: f64, h: f64, probe: &Probe,
             (crop[0] + crop[2] <= probe.w as u32 && crop[1] + crop[3] <= probe.h as u32).then_some((r, t, crop))
         })
         .collect();
-    // the same measure `raea world` joins to a text from its render (raea-sys-measure, DR2), of each colour its words
+    // the same measure the world source joins to a text from its render (raea-sys-measure, DR2), of each colour its words
     // are drawn in (an accent word's beside the line's)
     let jobs: Vec<(usize, f64, [u32; 4], &str)> = texts.iter().enumerate().flat_map(|(i, (r, t, crop))| r.middle_inks().into_iter().map(move |c| (i, *t, *crop, c))).collect();
     // with ffmpeg, all of them from one pass over the video (raea_sys_measure::contrasts: 54 texts in about the 5 s a

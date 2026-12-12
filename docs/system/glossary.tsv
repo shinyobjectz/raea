@@ -56,7 +56,7 @@ feed	raea app in public, raea-feed for the repo	the desktop app (raea-feed, "rae
 director	goes with the feed's v2 shaping (rows mark it delete)	the feed's Kimi shaping agent; the chat's workspace-root session
 perception	folded into `TAKE.scene.json`	`perception.json` (face boxes and safe bands per clip); model outputs about footage in general
 scene	scene facts for the reading; scene for 3D	the farm's `/v1/scene` reading; the scene goal kind; 3D scenes; a tutorial chapter's view
-facts	facts = per-file index facts; the frame world is world (`raea world`)	`engine/core/facts::Facts` (a frame as a world of components); the index's per-file record (target)
+facts	facts = per-file index facts; the frame world is world (`raea check --world`)	`engine/core/facts::Facts` (a frame as a world of components); the index's per-file record (target)
 edit	edit = the composition	`edit.tsx`; the check moment `edit`; a timeline Op; a plan edit by task id; the person's edit comments
 timeline	qualified names (editor timeline, element schedule)	raea/timeline (Sequence/Series); @raea/timeline (the editor's tracks model); remocn's element schedule; song timelines
 layers	passes for exports, layers for masks	editor export passes (layers.json); the player's per-frame masks (`.layers`)

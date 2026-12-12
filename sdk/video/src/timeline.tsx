@@ -77,7 +77,7 @@ function Shifted(props: {
   style?: CSSProperties;
   className?: string;
   label?: string;
-  /** the composition frame after its last, when it ends (`raea world`'s Shot, docs/direction.feature DR1) */
+  /** the composition frame after its last, when it ends (the world's Shot, `raea check --world`, docs/direction.feature DR1) */
   end?: number;
   /** the composition frame its media stops at, when not `end` (a Loop pass's end): a fadeOut ends there */
   stops?: number;

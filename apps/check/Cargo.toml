@@ -8,14 +8,14 @@ description = "`raea check`: the floor's measurable lines on an export, ranked P
 
 [dependencies]
 # taste.ts rules, as the raea CLI evaluates them (its brief; docs/projects.feature PJ0)
-# a transcript's words, read as `raea world` reads them (docs/direction.feature DR1)
+# a transcript's words, read as the world source reads them (docs/direction.feature DR1)
 raea-core-facts = { path = "../../engine/core/facts" }
 raea-io-home = { path = "../../engine/io/home" }
 # a check's record named by when it was (UTC, DR3)
 raea-io-trace = { path = "../../engine/io/trace" }
 # ffmpeg's flag for every decoded frame, by its version
 raea-io-media = { path = "../../engine/io/media", default-features = false }
-# caption contrast and loudness, measured as `raea world` measures a render (DR2)
+# caption contrast and loudness, measured as the world source measures a render (DR2)
 raea-sys-measure = { path = "../../engine/systems/measure" }
 # what read.rs reads of a video when FFmpeg isn't installed: raea's own decoders
 raea-app-media = { path = "../media" }

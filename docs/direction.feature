@@ -160,7 +160,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
 
     @needs:DR0 @done
     Scenario: DR1. A composition's frame as a world, with no render
-      # Status 11-10: built. `raea world` reads any composition's frames into raea-core-facts worlds, each entity's
+      # Status 11-10: built. `raea check EDIT.tsx --world` (once its own verb) reads any composition's frames into raea-core-facts worlds, each entity's
       # Source from the code stamps. Real reads (release binary, M5 Pro): content/rome/film.tsx frame 900 is the 3D
       # layer (camera moving, parts measured, the caesar-bg model "not measured": raea can't read its triangles), four
       # cues with their sources, a picture at 7% and seven runs of laid-out type ("49 BC" 34 px, "The Dictator" 72 px,
@@ -185,11 +185,11 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         | raea-runtime-world | engine/runtime/world/src/timeline.rs  | 330   | the page and timeline: layers in document order, shots (Sequences), clips, cues, lines (the project's words.json, <Speech>) |
         | raea-runtime-world | engine/runtime/world/src/page.rs      | 60    | the page laid out with nothing drawn (BevyPage::lay_out) and read as the render's manifest reads it |
         | raea-runtime-world | engine/runtime/world/src/source.rs    | 90    | Source from the stamps: file, line, the component named at the nearest use, the layer key |
-        | raea-app-direction | apps/direction/src/world.rs    | 200   | `raea world`: the frame's world as text or JSON, or one query of it    |
+        | raea-app-direction | apps/direction/src/world.rs    | 200   | `raea check --world`: the frame's world as text or JSON, or one query of it |
       And three new crates hold Parts 1 and 2 (raea-cli and raea-runtime-export are at their 2,000-line limits, and
         raea-app-check is six lines under its own): engine/core/facts, engine/runtime/world, apps/direction
       And a project of any kind: a React video, a footage edit, a page, a game, a 3D scene, or several composited
-      When `raea world EDIT.tsx [--composition ID] [--frame N | --at A-B|A,B] [--find JSON] [--no-layout] [--json]` runs
+      When `raea check EDIT.tsx --world [--composition ID] [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--json]` runs
       Then the frame is one world: its 3D items, timeline, clips and cues read as `raea scene lint` reads a 3D frame
         today (React stepped, no engine, no GPU)
       And the page's text and boxes come from the page's layout, which before this only a render did (the manifest's
@@ -211,7 +211,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         StandsOn and HangsFrom are set by DR16, Masks and MaskedBy by DR19, SungAt by DR19's lyric checks, CausedBy by DR21
       # Fixed in the code (DR1): the plan gave a Shot "its camera's move" and a Cue "its cause's entity". A world is one
       # frame, and a shot's whole move needs every frame of it: each frame's Camera carries its velocity instead, and a
-      # range read (--at A-B) is the shot's move frame by frame. A sound's cause is nothing the tree says yet; DR21
+      # range read (--frames A-B) is the shot's move frame by frame. A sound's cause is nothing the tree says yet; DR21
       # gives a cue its cause, so CausedBy is its to set. A <Speech> line has no word times until it's transcribed.
       And a query spans media: "every Text whose Layer is 2d-type and that no Part masks during its Line" is one find
       And the same frame gives the same world whenever it's asked for, and a range of frames gives one a frame
@@ -219,7 +219,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     @needs:DR1 @done
     Scenario: DR2. What only a render knows joins the same world
       # Status 11-10: built. Every render writes its manifest beside its output (OUT.render.json, or DIR/NAME.render.json
-      # for frames; --manifest still moves it): 54 KB and no measurable time on a 150-frame shot. `raea world` joins the
+      # for frames; --manifest still moves it): 54 KB and no measurable time on a 150-frame shot. `raea check --world` joins the
       # composition's newest render in the project's record (the newest whose manifest has this composition's size and
       # rate and whose output still exists), or the one `--render OUT` names; `--no-render` joins none. It adds each
       # text's Contrast against its pixels, the frame's Picture (a resource) and each shot's (the mean of its frames; a
@@ -403,7 +403,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # are DR10's and notes DR5's and DR6's: until then there is no stage for --stage to pick and no note to run, so
       # each joins `raea check` in its own scenario (DR6 and DR10 now say so). A video has no composition to read into a
       # world, so `raea check VIDEO.mp4` stays apps/check's floor, and a project's floor runs on its newest video render.
-      # --composition picks one of a file's compositions; --render and --no-render are DR2's, as `raea world` has them.
+      # --composition picks one of a file's compositions; --render and --no-render are DR2's, as `raea check --world` has them.
       # Fixed in the code (the one check, docs/check.feature CK7): `raea check EDIT.tsx` is sdk/goal's run.ts like every
       # other target. check.rs is its world source (`raea check-source world`, findings `world.ID`, --only taking ID or
       # world.ID); the floor runs once, as run.ts's floor source on the newest render, and a taste line's loudness or

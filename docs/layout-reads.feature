@@ -137,7 +137,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           a canvas drawn through one drew nothing. Lite's hosts now keep bevy-react's nodes (BevyElement,
           BevyCanvasElement, BevyTextNode) linked as React's tree is, and set a ref when its host is made and clear it
           when it's dropped. entry_lite installs canvas2d and the DOM reads as React's entry does.
-        - raea world answers from the page it lays its frames out with (made for a read even under --no-layout).
+        - raea check --world answers from the page it lays its frames out with (made for a read even under --no-layout).
         - A baked timeline (raea play --baked) lays no page out while it bakes: a read is refused with "a baked timeline
           (raea play --baked; play it without --baked) lays no page out", not baked as 0.
         - #54's repro played live puts "here" at x 342, as the render and Chrome do (x 0 before). Every probe

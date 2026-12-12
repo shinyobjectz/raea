@@ -61,7 +61,7 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
 
     @done
     Scenario: MC3. thirds.ts: at each cut the hooked part sits at its thirds place on the frame before and the frame after
-      # Status 11-10: built. landsOnThirds(chain) reads raea world's facts on the cut frames only, with no render. A part
+      # Status 11-10: built. landsOnThirds(chain) reads the world's facts (raea check --world) on the cut frames only, with no render. A part
       # is measured by its world box through the frame's camera, which is aimed with lookingAt or a rotation; a text by its
       # laid-out box. On the bench's graybox it finds nothing, and it finds each of the nine cheats above. It runs from a
       # note's ask (--only n1.1) or a controller's rule (--only and the check file's name: morning). The whole bench,

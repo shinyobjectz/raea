@@ -33,7 +33,7 @@ fn help_lists_every_verb() {
     let listed = |v: &str| ["raea ", "raea make ", "raea goal "].iter().any(|r| [format!("{r}{v} "), format!("{r}{v}\n")].iter().any(|l| help.contains(l.as_str()))) || help.contains(&format!("| {v} "));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
-    for usage in [raea_app_direction::USAGE, raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
+    for usage in [raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
         assert!(help.contains(usage), "{usage}");
     }
 }
@@ -128,6 +128,10 @@ fn a_verb_refuses_what_it_doesnt_take() {
         let why = run(&a(g)).unwrap_err();
         assert!(why.starts_with(&format!("raea fingerprint {} is gone: ", g[1])) && why.contains(to), "{why}");
     }
+    // a frame's facts are check's --world (C5): the old verb is refused with where it went, and check takes its flags
+    let why = run(&a(&["world", "e.tsx", "--frame", "3"])).unwrap_err();
+    assert!(why.contains("world is gone") && why.contains("raea check EDIT.tsx --world"), "{why}");
+    assert_eq!(stray(&help, &a(&["check", "e.tsx", "--world", "--composition", "Main", "--frames", "3-5", "--find", "{}", "--no-layout", "--no-render", "--json"])), None);
     // the old call is refused in one message naming the one check
     for v in ["check", "seen", "look", "judge", "gates"] {
         let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();
@@ -284,6 +288,11 @@ fn a_story_is_checked_by_the_world_source() {
     assert_eq!((r.report["findings"][0]["source"].as_str(), r.report["files"][0].as_str()), (Some("story"), Some(path.as_str())), "{}", r.report);
     assert!(r.lines.last().is_some_and(|l| l.starts_with("raea check-source world: ")), "{:?}", r.lines);
     // an --only no rule has is refused, never an empty pass
-    assert!(world(&[path, "--only".into(), "nope".into()]).err().is_some_and(|e| e.contains("no rule here")));
+    assert!(world(&[path.clone(), "--only".into(), "nope".into()]).err().is_some_and(|e| e.contains("no rule here")));
+    // --world reads a composition's frames: a story is refused, and so is a --find it can't read, before anything is read
+    assert!(world(&[path, "--world".into()]).err().is_some_and(|e| e.contains("no EDIT.tsx")));
+    let edit = d.join("edit.tsx").display().to_string();
+    assert!(world(&[edit.clone(), "--world".into(), "--find".into(), r#"{"has": ["Text"]}"#.into()]).err().is_some_and(|e| e.contains("no \"has\"")));
+    assert!(world(&[edit, "--world".into(), "--frames".into(), "9-3".into()]).err().is_some_and(|e| e.contains("backwards")));
     std::fs::remove_dir_all(&d).unwrap();
 }

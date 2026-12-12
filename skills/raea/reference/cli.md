@@ -383,10 +383,11 @@ Access: HEADLESS. Arguments besides flags: any number.
 ```
 raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--since ENTRY] [--open] [--about NAME] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json, and what it found kept in the project's record, each finding new or carried since which entry, and what the check before it found that is fixed (--since ENTRY: against that entry; --open: only what stands; --about NAME: one part's or text's); exit 1 on an error. `raea goal check` is its old name)
 raea check EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [--since ENTRY] [--open] [--about NAME] [--json]   (a composition's own rules over its frames (docs/direction.feature DR4): the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's checks by name or a project's .ts check, then its newest render's file checks; a story's checks with no frames; --only takes a rule's id (world.ID or ID); what needs a render and has none waits, and says so)
+raea check EDIT.tsx --world [--composition ID] [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--render OUT | --no-render] [--json]   (not a check: a composition's frames as the facts its checks run over (docs/direction.feature DR1), each frame's layers, text, parts, camera, shots, clips, cues and lines as entities with components, each measured, with what its newest render measured (contrast, light and movement, loudness, onsets, covers) or what waits for one; --find '{"with": ["Text", "Layer"], "where": {"Layer.medium": "2d-type"}}' is one query across media; nothing is kept)
 raea check TAKE IN-OUT [IN-OUT...] | raea check TAKE [TAKE...] -o NAME.points.json   (whether a clip of a take from IN to OUT, its seconds, starts and ends between words, judged as a render's sound check judges a cut, before anything is rendered; or every place in each take a clip may start and end)
 ```
 
-Flags: `--about` (1), `--at` (1), `--composition` (1), `--goal` (1), `--json`, `--manifest` (1), `--no-render`, `--only` (1), `--open`, `--render` (1), `--since` (1), `-o` (1).
+Flags: `--about` (1), `--at` (1), `--composition` (1), `--find` (1), `--frames` (1), `--goal` (1), `--json`, `--manifest` (1), `--no-layout`, `--no-render`, `--only` (1), `--open`, `--render` (1), `--since` (1), `--world`, `-o` (1).
 
 ## raea make solid
 
@@ -430,16 +431,6 @@ raea make lenschart SHOT [DIR] [--out DIR]   (a shot's first frame at 18, 24, 35
 ```
 
 Flags: `--at` (1), `--box` (1), `--dry`, `--meshy` (1), `--model` (1), `--name` (1), `--no-review`, `--only` (1), `--out` (1), `--to` (1), `--tripo` (1).
-
-## raea world
-
-Access: HEADLESS. Arguments besides flags: 1.
-
-```
-raea world EDIT.tsx [--composition ID] [--frame N | --at A-B|A,B] [--find JSON] [--no-layout] [--render OUT | --no-render] [--json]   (a frame as one world: its layers, text, parts, camera, shots, clips, cues and lines as entities with components, each measured, with what its newest render measured (contrast, light and movement, loudness, onsets, covers) or what waits for one; --find '{"with": ["Text", "Layer"], "where": {"Layer.medium": "2d-type"}}' is one query across media)
-```
-
-Flags: `--at` (1), `--composition` (1), `--find` (1), `--frame` (1), `--json`, `--no-layout`, `--no-render`, `--render` (1).
 
 ## raea notes
 

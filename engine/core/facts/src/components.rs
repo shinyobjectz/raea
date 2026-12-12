@@ -16,7 +16,7 @@ pub struct Entity {
     pub components: BTreeMap<String, Value>,
 }
 
-/// One frame of a composition as a world: what a check queries, and what `raea world` prints.
+/// One frame of a composition as a world: what a check queries, and what `raea check --world` prints.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Facts {
     pub frame: i64,

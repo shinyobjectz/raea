@@ -214,7 +214,7 @@ pub(crate) fn ffmpeg_stderr(args: &[&str]) -> R<String> {
 
 /// -14 LUFS integrated (±1) and a true peak at or below -1 dBTP (the floor's mix line)
 pub(crate) fn loudness(video: &str, taste: Option<&Taste>, issues: &mut Vec<Issue>, passed: &mut Vec<String>) -> R<()> {
-    // the same measure `raea world` joins to a render as its Mix (raea-sys-measure, DR2), or raea's own without FFmpeg
+    // the same measure the world source joins to a render as its Mix (raea-sys-measure, DR2), or raea's own without FFmpeg
     let measured = if crate::read::native() { crate::read::loudness(video) } else { raea_sys_measure::loudness(std::path::Path::new(video)) };
     let Some((i, peak)) = measured else { return Ok(()) };
     let mut ok = true;

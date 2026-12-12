@@ -236,7 +236,7 @@ impl BevyPage {
         serde_json::json!({"frame": f, "videos": videos, "text": text, "pictures": pictures})
     }
 
-    /// The page laid out, nothing drawn (`raea world`): what `manifest_frame` and `boxes` read after a `sync`.
+    /// The page laid out, nothing drawn (`raea check --world`): what `manifest_frame` and `boxes` read after a `sync`.
     pub fn lay_out(&mut self) {
         self.page.lay_out();
     }

@@ -39,7 +39,7 @@ and the command says so.
 Every render writes its manifest beside its output: `OUT.render.json` (`DIR/NAME.render.json` for a folder of
 frames), or where `--manifest` says. It holds what each frame showed as laid out (each text's words, box, colour, the
 colours its words are drawn in when one differs, such as a caption's accent word, and size, each video's source and time, each picture's box), the sounds heard and what the render found. `raea check`
-reads it, and so does [`raea world`](world.md), which measures the output against it when a check asks.
+reads it, and so does [`raea check --world`](check.md#a-compositions-facts), which measures the output against it when a check asks.
 
 A render checks what it draws: 3D parts passing into each other (the clipping check), how its 3D is staged (3D type
 too small or turned to read, page type over a part, parts that snap, a camera that lurches, frames with almost nothing
@@ -93,7 +93,7 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 | `--kbps` | `N` | A fixed video bitrate in kbit/s, in place of the default that follows size and frame rate. |
 | `--layers` | – | Write `NAME.layers` beside the export: which layer (a 3D part, an element, its text, an image or a video, by where its JSX is written) each pixel of each frame shows, for raea's player to select layers by clicking. The manifest (`--manifest`, or `NAME.render.json` beside it) names it. The export cache is skipped. |
 | `--lite` | – | Draw with raea's live view runtime instead of React, as a live game does. Used by the app when it opens a game. |
-| `--manifest` | `render.json` | Write the render's manifest to this file instead of beside the output: the composition's length in frames (`length`, whichever frames were rendered), every frame's element boxes as drawn, what the render found and the sounds heard, which `raea check` and `raea world` read. |
+| `--manifest` | `render.json` | Write the render's manifest to this file instead of beside the output: the composition's length in frames (`length`, whichever frames were rendered), every frame's element boxes as drawn, what the render found and the sounds heard, which `raea check` reads (and its `--world` facts). |
 | `--perception` | `P.json` | The perception the composition's Clock reads (faces, boxes, one for every frame or by frame), when it isn't the `perception.json` beside it. |
 | `--props` | `JSON\|P.json` | Input props, as a JSON object or a file holding one. `getInputProps()` returns them, and they go over the composition's `defaultProps` before `calculateMetadata` runs. |
 | `--quality` | `draft\|high\|master\|0..1` | Constant-quality encoding: `draft` for previews, `high` for most deliveries, `master` for type and hard edges, or a number from 0 to 1. On Windows and Linux (OpenH264) it scales the bitrate instead, and once a frame fits at OpenH264's finest quantiser (12), a higher setting writes the same file. |

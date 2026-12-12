@@ -27,7 +27,7 @@ impl Page {
     /// made for the read, asked for or not.
     pub(crate) fn answer(&mut self, react: &mut World, f: i64, fps: f64, request: &str) -> Result<String, String> {
         if self.page.is_none() {
-            self.page = Some(raea_runtime_page::BevyPage::new(self.size.0, self.size.1, &self.dir).map_err(|e| format!("raea world couldn't make the page to answer a layout read: {e}"))?);
+            self.page = Some(raea_runtime_page::BevyPage::new(self.size.0, self.size.1, &self.dir).map_err(|e| format!("the world couldn't make the page to answer a layout read: {e}"))?);
         }
         let page = self.page.as_mut().ok_or("no page")?;
         page.at_frame(f, fps);
@@ -54,7 +54,7 @@ impl Page {
             Ok::<Value, String>(page.manifest_frame(f))
         })();
         got.map_err(|e| {
-            eprintln!("raea world: the page wasn't laid out ({e}), so its text has no box or size (needs: \"render\")");
+            eprintln!("raea check: the page wasn't laid out ({e}), so its text has no box or size (needs: \"render\")");
             self.failed = true;
         })
         .ok()

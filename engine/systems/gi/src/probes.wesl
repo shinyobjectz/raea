@@ -150,7 +150,8 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
         let spread = sqrt(max(q2 - q * q, 0.0) / QUICK);
         let band = max(BAND * spread, FLOOR * q);
         let long_y = luma(old);
-        let clipped = clamp(long_y, q - band, q + band);
+        // twice the room above: one bright ray in many (a sunlit patch) leaves most quick means below the true one
+        let clipped = clamp(long_y, q - band, q + 2.0 * band);
         if (long_y > 1e-6 && clipped != long_y) {
             old *= clipped / long_y;
         } else if (long_y <= 1e-6 && clipped > 1e-6) {

@@ -73,10 +73,15 @@ fn record(args: &[String]) -> R<Ran> {
     if brief.is_file() {
         of.push((brief, all.iter().filter(|x| x.r#where.file.as_deref().is_none_or(|f| !files.contains(&f))).cloned().collect()));
     }
-    // an entry --since names that the record hasn't is refused before anything is kept, never read as "all new"
+    // an entry --since names that no earlier check of these things has (none, or another thing's, a render's) is refused
+    // before anything is kept, never read as "all new"
     let since = crate::flag(args, "--since");
-    if let Some(s) = since.as_deref().filter(|s| !record::up(&root, ".raea/project").is_some_and(|p| record::read(&p).iter().any(|e| e.id.starts_with(s)))) {
-        return Err(format!("--since {s}: no entry in the project's record starts with it"));
+    if let Some(s) = since {
+        let project = record::up(&root, ".raea/project");
+        let ofs: Vec<String> = project.iter().flat_map(|p| of.iter().map(move |(f, _)| record::rel(p, f))).collect();
+        if !project.is_some_and(|p| record::read(&p).iter().any(|e| e.kind == "check" && ofs.contains(&e.of) && e.id.starts_with(s))) {
+            return Err(format!("--since {s}: no earlier raea check of what this one checks has an entry in the project's record that starts with it"));
+        }
     }
     let stamp = raea_io_trace::utc(std::time::SystemTime::now()).1;
     let kept: Vec<record::Entry> = of.iter().filter_map(|(f, xs)| record::keep("raea check", f, None, xs, vec![], &stamp)).collect();
@@ -175,8 +180,11 @@ mod tests {
         // against the first again (--since), and an entry the record hasn't, refused before anything is kept
         let (_, third) = run(&[&clip], &["--since", one["id"].as_str().unwrap()]);
         assert_eq!((third["entries"][0]["against"].as_str(), third["entries"][0]["fixed"][0]["id"].as_str()), (one["id"].as_str(), Some(dark.id.as_str())));
+        // a render's entry of the same file is no earlier check of it: refused too, never "all new"
+        let render = record::keep("raea render", &root.join("out/a.mp4"), Some(&root.join("out/a.mp4")), &[], vec![], "20200101-000000").unwrap();
         let kept = record::read(&root).len();
         assert_eq!(run(&[&clip], &["--since", "nope"]).0, 2);
+        assert_eq!(run(&[&clip], &["--since", &render.id]).0, 2);
         assert_eq!(record::read(&root).len(), kept);
         std::fs::remove_dir_all(&root).unwrap();
     }

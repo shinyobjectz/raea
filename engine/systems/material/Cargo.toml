@@ -23,7 +23,8 @@ bevy = { version = "=0.20.0", default-features = false, features = ["std", "defa
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
 raea-io-net = { path = "../../io/net" }
-raea-sys-mesh = { path = "../mesh" }
+# a row's buffer mesh (mesh/), read as engine/core/shape reads it
+raea-core-shape = { path = "../../core/shape" }
 # BC7 maps (maps.rs bc7_chain, docs/render-memory.feature RM9): Intel's ISPC texture kernels, prebuilt for macOS, Linux
 # and Windows on x86_64 and arm64; content names for the encoded blocks kept in raea's caches
 intel_tex_2 = "0.5"

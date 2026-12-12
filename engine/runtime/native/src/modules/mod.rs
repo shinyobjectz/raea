@@ -338,7 +338,7 @@ pub fn rewrite_specifiers(url: &str, text: &str, mut map: impl FnMut(&str) -> Op
 
 /// Every function in a script (declarations, expressions, arrows; methods left out), as byte ranges of `text` with the
 /// index of the function enclosing it: what each one's `Function.prototype.toString()` gives back, for telling which
-/// functions an edit changed (engine/runtime/bake/src/lib.rs: a timeline re-stepped only where a changed component renders).
+/// functions an edit changed (engine/runtime/react/src/bake/mod.rs: a timeline re-stepped only where a changed component renders).
 pub fn function_spans(text: &str) -> Result<Vec<(usize, usize, Option<usize>)>, Refusal> {
     use deno_ast::swc::ast::{ArrowExpr, FnDecl, FnExpr};
     use deno_ast::swc::ecma_visit::{Visit, VisitWith};

@@ -4,7 +4,7 @@
 use parry3d::glamx::Vec3;
 use parry3d::shape::TriMesh;
 
-use crate::{DECEMBER, Driven, Exposer, Frame, YEAR, sun_path};
+use crate::exposure::{DECEMBER, Driven, Exposer, Frame, YEAR, sun_path};
 
 const BERLIN: Frame = Frame { up: Vec3::Y, north: Vec3::NEG_Z, lat: 52.5 };
 

@@ -1,5 +1,5 @@
 //! A row's mesh from JSON: one of Bevy's primitive shapes by name, meshed by Bevy's own meshers (rings and extrusions
-//! of its 2D ones too), or a buffer mesh's own vertex buffers. raea-sys-material re-exports it as its `mesh`.
+//! of its 2D ones too), or a buffer mesh's own vertex buffers.
 
 use bevy::prelude::*;
 

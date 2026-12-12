@@ -2,26 +2,26 @@
 //!   sky     rain reach: rays up the rain's cone (its axis the way rain comes from, `Env::spread` wide), each seen one
 //!           counting n.d, over what an open level roof gets; a wall facing the wind gets some, one under a deep
 //!           cornice little, one facing away almost none
-//!   sun     the share of the whole year's sun path the point sees, weighted by n.s (raea-sys-exposure)
+//!   sun     the share of the whole year's sun path the point sees, weighted by n.s (raea_runtime_wear::exposure)
 //!   cavity  the share of short rays (CAVITY_REACH, cosine-weighted) that hit something: hollows, joints, corners
 //!   edge    nearness to a convex arris, sharper edges counting more; a free edge (a panel's border with nothing
 //!           continuing past it) counts as an arris, one running into another surface (a wall's foot) doesn't
 //!   ground  the drop to the walking surface below: a ray down, through anything that isn't a walking class
 //!   open    the share of the whole sky seen (cosine-weighted, any distance): where the air reaches whatever the rain
 //!           does, so soot settles on a sheltered east front and a court's floor stays dark and damp
-//! and causes3 (raea-sys-exposure, integrations/character/specs/wear.feature WR9): December's sun, a storm's driven snow and the litter traps.
+//! and causes3 (raea_runtime_wear::exposure, integrations/character/specs/wear.feature WR9): December's sun, a storm's driven snow and the litter traps.
 //! Samples are a rotated R2 sequence per texel, so the result is the same on every run.
 
 use std::collections::HashMap;
 
-use raea_sys_exposure::cone;
+use crate::exposure::cone;
 
 use parry3d::glamx::Vec3;
 use parry3d::query::{Ray, RayCast};
 use parry3d::shape::TriMesh;
 use rayon::prelude::*;
 
-use raea_sys_exposure::{Driven, Exposer, Frame};
+use crate::exposure::{Driven, Exposer, Frame};
 
 use super::{Env, Walk};
 use crate::weathering::charts::Atlas;

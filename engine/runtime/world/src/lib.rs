@@ -88,10 +88,10 @@ fn stepped(js: &Path, tsx: &Path, ask: &Ask, words: Option<&Value>) -> R<(Vec<Fa
     let page = std::cell::RefCell::new(page::Page::new(ask.layout, w, h, dir));
     let at = std::cell::Cell::new(0i64);
     let mut snaps: BTreeMap<i64, Snap> = BTreeMap::new();
-    for (a, b) in raea_runtime_bake::runs(&all) {
+    for (a, b) in raea_runtime_react::bake::runs(&all) {
         at.set(a);
         let mut answer = |w: &mut bevy::prelude::World, q: &str| page.borrow_mut().answer(w, at.get(), fps, q);
-        raea_runtime_bake::step_frames_with(&mut app, a, b, &mut answer, |app, f| {
+        raea_runtime_react::bake::step_frames_with(&mut app, a, b, &mut answer, |app, f| {
             at.set(f + 1);
             let world = app.world_mut();
             let nodes = scene_of(world);
@@ -132,7 +132,7 @@ mod tests {
     #[test]
     fn neighbouring_frames_step_as_one_range() {
         let s: BTreeSet<i64> = [3, 4, 5, 9, 10, 20].into_iter().collect();
-        assert_eq!(raea_runtime_bake::runs(&s), vec![(3, 6), (9, 11), (20, 21)]);
-        assert!(raea_runtime_bake::runs(&BTreeSet::new()).is_empty());
+        assert_eq!(raea_runtime_react::bake::runs(&s), vec![(3, 6), (9, 11), (20, 21)]);
+        assert!(raea_runtime_react::bake::runs(&BTreeSet::new()).is_empty());
     }
 }

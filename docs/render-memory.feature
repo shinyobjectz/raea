@@ -37,7 +37,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
 
   @needs:RM0 @done
   Scenario: RM1. Meshes and maps on the GPU only, once nothing on the CPU reads them
-    Then a mesh raea builds (engine/systems/mesh, its indexed buffers, meshseq) and a material's maps (engine/systems/material maps.rs)
+    Then a mesh raea builds (engine/systems/material/src/mesh, its indexed buffers, meshseq) and a material's maps (engine/systems/material maps.rs)
       keep no main-world copy after they are uploaded, where nothing in the main world reads them after: their bounds
       are taken at spawn, and picking, the end checks' clipping, raea_sys_faults::contact, LOD and Solari's traced copy are
       each checked to read what they need first
@@ -122,7 +122,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
   @needs:RM1 @done
   Scenario: RM7. A mesh as few vertices as its corners need
     Then a Manifold shape's mesh is indexed (U32) and welded where corners share a place and a normal exactly
-      (engine/systems/mesh welded): halcyon's shapes had 4.65 corners to each vertex, so the raster mesh, its main-world copy
+      (engine/systems/material/src/mesh welded): halcyon's shapes had 4.65 corners to each vertex, so the raster mesh, its main-world copy
       and Solari's traced copy are each about a third of what they were (r109's main-world meshes 0.56 GB to 0.20 GB)
     And a shape with its own UVs or colours a corner (a <BufferMesh>) is left as it is; RAEA_NO_WELD=1 is the control
     And a frame held 96 frames settles to the same picture welded or not, with no more boiling (numbers above)
@@ -137,7 +137,7 @@ Feature: Render memory: a realistic set renders well under 16 GB
       its BLAKE3) and passes `buffer:@NAME` on, so the scene, every frame's row, the store and the evaluator hold 40
       characters, not the vertex arrays
     And the part is known again each frame by the text's length and xxh3 without naming it again
-    And every reader of a buffer shape (raea-sys-mesh shape_mesh, the three shader's fit, interchange's export) reads
+    And every reader of a buffer shape (raea_sys_material::mesh shape_mesh, the three shader's fit, interchange's export) reads
       the kept file through raea_core_shape::buffer_json, so what is drawn and exported is the same
     And buffers/ (and the kept solids' shapes/) holds 4 GB at most: each process's first write into it removes the
       least recently used files, and never one read or written in the last two hours (every read touches its file),

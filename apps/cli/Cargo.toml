@@ -36,8 +36,6 @@ raea-runtime-wear = { path = "../../integrations/character/crates/wear" }
 # the sound of its renders and plays: <Seedling> samples and speech (raea-runtime-sound's features)
 raea-runtime-sound = { path = "../../engine/runtime/sound", features = ["seedling", "ml"] }
 raea-runtime-export = { path = "../../engine/runtime/export" }
-# a bake finds the bundle's functions (raea-native's modules), so an edit re-bakes only the frames it changed
-raea-runtime-bake = { path = "../../engine/runtime/bake", features = ["modules"] }
 raea-runtime-live = { path = "../../engine/runtime/live" }
 raea-core-alloc = { path = "../../engine/core/alloc" }
 raea-render = { path = "../../engine/runtime/render", default-features = false }
@@ -111,5 +109,5 @@ bevy-plugins = ["dep:raea-bevy-plugins", "raea-runtime-react/bevy-plugins"]
 catalog = ["bevy-plugins", "raea-bevy-plugins/catalog"]
 
 [package.metadata.cargo-shear]
-# depended on only to turn their features on (raea-runtime-bake's modules, raea-runtime-sound's seedling and ml)
-ignored = ["raea-runtime-bake", "raea-runtime-sound"]
+# depended on only to turn its features on (raea-runtime-sound's seedling and ml)
+ignored = ["raea-runtime-sound"]

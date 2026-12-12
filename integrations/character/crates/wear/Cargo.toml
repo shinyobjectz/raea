@@ -20,7 +20,6 @@ parry3d = "0.31"
 rayon = "1"
 sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["png"] }
-raea-sys-exposure = { path = "../../../../engine/systems/exposure" }
 # smoothstep (damage)
 raea-core-ease = { path = "../../../../engine/core/ease" }
 # the atlas the cause maps lie over (and the light bake's, docs/bake.feature BK1), and the .glb it reads

@@ -29,7 +29,7 @@ fn looked(js: &Path, dir: &Path, frames: &[i64], first: bool) -> R<(bool, bool)>
     settle(&mut app, Some(-1), 20.0)?.ok_or("the composition's settings didn't arrive")?;
     let (mut held, mut carries) = (false, false);
     for &f in frames {
-        raea_runtime_bake::step_frames(&mut app, f, f + 1, |app, _| {
+        raea_runtime_react::bake::step_frames(&mut app, f, f + 1, |app, _| {
             let scene = scene_of(app.world_mut());
             held |= !scene.is_empty();
             carries |= raea_runtime_scene::carries_state(&scene);
@@ -75,7 +75,7 @@ pub fn scene_frames(js: &Path, dir: &Path, upto: i64, whole: bool, wanted: &[i64
     type Scenes = Vec<(i64, Vec<Node3>, Option<String>)>;
     let step = |app: &mut App, a: i64, b: i64| -> R<Scenes> {
         let mut out: Scenes = Vec::with_capacity((b - a).max(0) as usize);
-        raea_runtime_bake::step_frames(app, a, b, |app, f| {
+        raea_runtime_react::bake::step_frames(app, a, b, |app, f| {
             let scene = scene_of(app.world_mut());
             let clear = scene_clear(app.world_mut());
             out.push((f, scene, clear));
@@ -91,7 +91,7 @@ pub fn scene_frames(js: &Path, dir: &Path, upto: i64, whole: bool, wanted: &[i64
     let scenes = 'scenes: {
         if !around.is_empty() && around.len() * 2 < total as usize {
             // each run of neighbouring frames stepped as one range, the runs one after another in the one runtime
-            let runs = raea_runtime_bake::runs(&around);
+            let runs = raea_runtime_react::bake::runs(&around);
             let stepped: Scenes = runs.into_iter().map(|(a, b)| step(&mut app, a, b)).collect::<R<Vec<_>>>()?.into_iter().flatten().collect();
             raea_runtime_react::startup_mark(&format!("the 3D's rows: {} of {total} frames stepped (the wanted ones and their neighbours)", stepped.len()));
             if !stepped.iter().any(|s| raea_runtime_scene::carries_state(&s.1)) {

@@ -276,11 +276,11 @@ pub(crate) fn meshes_rows(tr: &Tracks, names: &[String], p: &mut Program) {
         }
         layers_column(&mut row, &its[0].props);
         instances_column(p, &mut row, &id, &its);
-        // its geometry's own vertex attributes (JSON, Mesh3d `attributes`), from the first frame: raea-sys-mesh with_attributes
+        // its geometry's own vertex attributes (JSON, Mesh3d `attributes`), from the first frame: raea_sys_material::mesh with_attributes
         if let Some(Value::String(a)) = its[0].props.get("attributes") {
             row.insert("attributes".into(), V::S(a.clone()));
         }
-        // its geometry compressed, as Bevy's compressed_mesh(regular) (Mesh3d `compressed`): raea-sys-mesh finished
+        // its geometry compressed, as Bevy's compressed_mesh(regular) (Mesh3d `compressed`): raea_sys_material::mesh finished
         if its[0].props.get("compressed").and_then(Value::as_bool) == Some(true) {
             row.insert("compressed".into(), V::N(1.0));
         }

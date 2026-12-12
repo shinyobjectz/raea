@@ -154,7 +154,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         indices, normals, uvs}"
       Then contact, scene.contact (`raea check`) and `raea check --world` and `raea scene export` read it as its triangles, and export writes each
         such part as GLB (POSITION, NORMAL, TEXCOORD_0) and OBJ (v, vn, vt), without Manifold, as it needn't be closed
-      And 11-16: built on branch img2raea (engine/core/shape/src/buffer.rs; raea-sys-mesh re-exports buffer_tris), unit tests
+      And 11-16: built on branch img2raea (engine/core/shape/src/buffer.rs; raea_sys_material::mesh re-exports buffer_tris), unit tests
         in core-shape and interchange pass; before it every such part stopped `raea scene` with "unexpected ':' in a
         shape"; the knife's end-to-end export waits for a raea rebuild
 

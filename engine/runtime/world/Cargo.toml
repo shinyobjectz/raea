@@ -12,7 +12,6 @@ raea-core-facts = { path = "../../core/facts" }
 raea-core-scene = { path = "../../core/scene" }
 raea-runtime-scene = { path = "../scene" }
 raea-runtime-react = { path = "../react", default-features = false }
-raea-runtime-bake = { path = "../bake" }
 raea-runtime-bundle = { path = "../bundle" }
 # the page laid out with nothing drawn (BevyPage::lay_out), its text and boxes read as a render's manifest reads them
 raea-runtime-page = { path = "../page" }

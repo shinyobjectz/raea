@@ -1,5 +1,5 @@
 //! #158: a stepped range's frames are each taken by their own settle when the composition reads its layout while they're
-//! still queued: what step_frames relies on (here, as raea-runtime-react is at its size limit). React steps a range
+//! still queued: what bake's step_frames relies on. React steps a range
 //! (raea-frames) back to back without waiting on Rust, and a component that measures
 //! itself in a layout effect blocks its thread on page.layout; settle answered that read by applying every queued
 //! commit at once, so the frames between went by unread and the settle for the first of them waited on a frame already

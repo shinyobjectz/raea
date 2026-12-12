@@ -747,7 +747,7 @@ be treated as non-exact.
    play. GPU particles come second: opaque presets first, blended ones gated loosely. Tweening isn't worth adopting.
 
 Live games call plugin methods since 2026-10-22: `raea/world`'s `send(method, params)` queues a call
-(`bevy.world.send`), raea-render's Engine runs it at the start of its next update through engine/runtime/bevy-world (the one BRP
+(`bevy.world.send`), raea-render's Engine runs it at the start of its next update through engine/runtime/plugins/src/bevy_world (the one BRP
 layer bridge.rs, the legacy shell's world.rs and raea-render share), and `answer(ticket)` reads it from the next frame
 (sdk/raea/bench/bevy-ts/cases/live-plugin.tsx casts avian3d/cast_ray from a live game). A `BevyApp` program can also
 run TypeScript systems in a named schedule of its frame (`app.system("Update", fn)`, `bevy.app.run`).

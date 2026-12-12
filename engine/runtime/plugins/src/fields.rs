@@ -17,12 +17,12 @@ pub use raea_sys_frame::RenderImages;
 pub struct Loading(pub Vec<(String, UntypedHandle)>);
 /// The live game's world-call natives (bevy.world.send, bevy.world.answer), for a host to register before a page loads.
 pub fn register_world_natives() {
-    raea_bevy_world::register_natives();
+    crate::bevy_world::register_natives();
 }
 
 /// The live game's window settings (raea/window) and their version, for the host that owns the window.
 pub fn window_settings() -> (u64, Option<Value>) {
-    raea_bevy_world::window_settings()
+    crate::bevy_world::window_settings()
 }
 
 /// A world call's entity named as the edit names it: a part's name or row id.

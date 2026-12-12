@@ -50,20 +50,20 @@ fn world_save_and_load() {
     app.update();
     app.update();
     let w = app.world_mut();
-    let dad = raea_bevy_world::call(w, "world.spawn_entity", json!({"components": {"bevy_ecs::name::Name": "dad"}})).unwrap()["entity"].as_u64().unwrap();
-    let kid = raea_bevy_world::call(w, "world.spawn_entity", json!({"components": {"bevy_ecs::name::Name": "kid", "bevy_ecs::hierarchy::ChildOf": "dad"}})).unwrap()["entity"].as_u64().unwrap();
+    let dad = crate::bevy_world::call(w, "world.spawn_entity", json!({"components": {"bevy_ecs::name::Name": "dad"}})).unwrap()["entity"].as_u64().unwrap();
+    let kid = crate::bevy_world::call(w, "world.spawn_entity", json!({"components": {"bevy_ecs::name::Name": "kid", "bevy_ecs::hierarchy::ChildOf": "dad"}})).unwrap()["entity"].as_u64().unwrap();
     let (dad, kid) = (Entity::from_bits(dad), Entity::from_bits(kid));
     assert_eq!(w.get::<ChildOf>(kid).map(|c| c.parent()), Some(dad));
-    let saved = raea_bevy_world::call(w, "raea/world.save", json!({})).unwrap();
+    let saved = crate::bevy_world::call(w, "raea/world.save", json!({})).unwrap();
     assert_eq!(saved["entities"].as_object().map(|o| o.len()), Some(2), "{saved}");
-    let loaded = raea_bevy_world::call(w, "raea/world.load", json!({"world": saved})).unwrap();
+    let loaded = crate::bevy_world::call(w, "raea/world.load", json!({"world": saved})).unwrap();
     let map = loaded["entities"].as_object().unwrap();
     let new = |e: Entity| Entity::from_bits(map[&e.to_bits().to_string()].as_u64().unwrap());
     let (dad2, kid2) = (new(dad), new(kid));
     assert_ne!(dad2, dad);
     assert_eq!(w.get::<Name>(kid2).map(|n| n.as_str()), Some("kid"));
     assert_eq!(w.get::<ChildOf>(kid2).map(|c| c.parent()), Some(dad2), "the loaded kid's parent is the loaded dad");
-    let d = raea_bevy_world::call(w, "raea/diagnostics", json!({})).unwrap();
+    let d = crate::bevy_world::call(w, "raea/diagnostics", json!({})).unwrap();
     assert!(d.get("entity_count").is_some() && d.get("fps").is_some(), "{d}");
 }
 

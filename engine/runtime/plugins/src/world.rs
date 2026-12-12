@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// The World methods raea-render gives every host (engine/runtime/bevy-world's Methods table, asked before BRP's own):
+/// The World methods raea-render gives every host (engine/runtime/plugins/src/bevy_world's Methods table, asked before BRP's own):
 ///   world.spawn_entity, world.insert_components  BRP's, with each component read by the Fields processor (a Handle
 ///                       field as a path, an inline asset, a shape, buffers or a primitive; an Entity field as a name)
 ///   raea/world.save     {entities?: [bits]}: Bevy's DynamicWorld of those entities (default: every named one) and
@@ -23,7 +23,7 @@ pub fn world_methods(app: &mut App) {
     if !app.is_plugin_added::<EntityCountDiagnosticsPlugin>() {
         app.add_plugins(EntityCountDiagnosticsPlugin::default());
     }
-    let mut m = app.world_mut().get_resource_or_init::<raea_bevy_world::Methods>();
+    let mut m = app.world_mut().get_resource_or_init::<crate::bevy_world::Methods>();
     m.0.insert("world.spawn_entity".into(), spawn_entity);
     m.0.insert("world.insert_components".into(), insert_components);
     m.0.insert("raea/world.save".into(), world_save);

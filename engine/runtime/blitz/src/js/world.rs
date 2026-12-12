@@ -1,5 +1,5 @@
 //! The world API (docs/ts-native.feature P22, docs/bevy-ts.feature): a root reaches the whole Bevy world through the
-//! Bevy Remote Protocol's own methods, run in-process by engine/runtime/bevy-world (the layer every raea runtime shares), so TS
+//! Bevy Remote Protocol's own methods, run in-process by engine/runtime/plugins/src/bevy_world (the layer every raea runtime shares), so TS
 //! can do whatever BRP can on anything Reflect and registered, with no binding of ours:
 //!
 //!   reads   world.get_components, world.get_resources, world.query, world.list_components, world.list_resources,
@@ -18,7 +18,7 @@
 use bevy::prelude::*;
 use serde_json::Value;
 
-pub use raea_bevy_world::{READS, WRITES, Watches};
+pub use raea_runtime_plugins::bevy_world::{READS, WRITES, Watches};
 
 const SEP: char = '\u{1f}';
 
@@ -32,13 +32,13 @@ pub fn watch(world: &mut World, root: Entity, v: &Value) {
     if let Some(k) = v["key"].as_str() {
         v["key"] = Value::from(key_of(root, k));
     }
-    if let Err(e) = raea_bevy_world::watch(world, &v) {
+    if let Err(e) = raea_runtime_plugins::bevy_world::watch(world, &v) {
         eprintln!("raea_page::js: {e}");
     }
 }
 
 pub fn unwatch(world: &mut World, root: Entity, v: &Value) {
-    raea_bevy_world::unwatch(world, &key_of(root, v["key"].as_str().unwrap_or("")));
+    raea_runtime_plugins::bevy_world::unwatch(world, &key_of(root, v["key"].as_str().unwrap_or("")));
 }
 
 /// Each watch read now; the ones whose answer changed since it was last sent, as messages for their roots.
@@ -46,7 +46,7 @@ pub fn changed(world: &mut World) -> Vec<(Entity, Value)> {
     if !world.contains_resource::<Watches>() {
         return vec![];
     }
-    raea_bevy_world::changed(world)
+    raea_runtime_plugins::bevy_world::changed(world)
         .into_iter()
         .filter_map(|mut m| {
             let full = m["key"].as_str()?.to_string();
@@ -80,12 +80,12 @@ mod tests {
     #[test]
     fn spawn_mutate_get_query() {
         let mut w = world();
-        let e = raea_bevy_world::call(&mut w, "world.spawn_entity", json!({"components": {T: {"translation": [1.0, 2.0, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0]}}})).unwrap();
+        let e = raea_runtime_plugins::bevy_world::call(&mut w, "world.spawn_entity", json!({"components": {T: {"translation": [1.0, 2.0, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0]}}})).unwrap();
         let e = e["entity"].clone();
-        raea_bevy_world::call(&mut w, "world.mutate_components", json!({"entity": e, "component": T, "path": "translation.y", "value": 5.0})).unwrap();
-        let got = raea_bevy_world::call(&mut w, "world.get_components", json!({"entity": e, "components": [T]})).unwrap();
+        raea_runtime_plugins::bevy_world::call(&mut w, "world.mutate_components", json!({"entity": e, "component": T, "path": "translation.y", "value": 5.0})).unwrap();
+        let got = raea_runtime_plugins::bevy_world::call(&mut w, "world.get_components", json!({"entity": e, "components": [T]})).unwrap();
         assert_eq!(got["components"][T]["translation"], json!([1.0, 5.0, 3.0]));
-        assert!(raea_bevy_world::call(&mut w, "world.nope", Value::Null).is_err());
+        assert!(raea_runtime_plugins::bevy_world::call(&mut w, "world.nope", Value::Null).is_err());
     }
 
     #[test]

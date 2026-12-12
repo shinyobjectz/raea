@@ -26,7 +26,7 @@ pub enum Ev {
     /// it fades out over `fade` samples and goes
     Stop { id: u64, fade: u32 },
     /// a Tone instrument's note on (attack, or attack-release over `dur` samples), out of its port
-    ToneOn { id: u64, node: u32, port: usize, inst: Arc<raea_sys_tone::tone::Inst>, freq: f64, vel: f32, dur: Option<u32>, seed: u64, offset: f64, play_dur: Option<f64> },
+    ToneOn { id: u64, node: u32, port: usize, inst: Arc<crate::tone::tone::Inst>, freq: f64, vel: f32, dur: Option<u32>, seed: u64, offset: f64, play_dur: Option<f64> },
     /// its notes released (one frequency, or all of them: releaseAll, a Player's stop)
     ToneOff { node: u32, freq: Option<f64> },
     /// an instrument's volume (dB) over `ramp` samples
@@ -36,7 +36,7 @@ pub enum Ev {
 /// A Tone event's destination: the voices node, or one of the graph's ToneFx nodes (by its Tone id).
 pub enum ToneOut {
     Voice(Ev),
-    Fx(u32, raea_sys_tone::fx::FxEv),
+    Fx(u32, crate::tone::fx::FxEv),
 }
 
 struct Run {
@@ -195,7 +195,7 @@ impl Score {
         Some((self.t(f), Ev::Start { id, pcm: Pcm::from_audio(&format!("chunk{f}"), a), at: 0.0, rate: 1.0, gain: 1.0, fade_in: 0, port }))
     }
 
-    pub fn tone(&mut self, f: i64, built: &raea_sys_tone::tonegraph::Built, evs: &[serde_json::Value]) -> Vec<(i64, ToneOut)> {
+    pub fn tone(&mut self, f: i64, built: &crate::tone::tonegraph::Built, evs: &[serde_json::Value]) -> Vec<(i64, ToneOut)> {
         let _ = f;
         let mut list: Vec<&serde_json::Value> = evs.iter().collect();
         let key = |e: &serde_json::Value| e.get("k").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -246,7 +246,7 @@ impl Score {
                             out.push((t, ToneOut::Voice(Ev::ToneVol { node, db: value, ramp })));
                         }
                     } else if built.fx.contains_key(&node) {
-                        out.push((t, ToneOut::Fx(node, raea_sys_tone::fx::FxEv::Param { name, value, ramp, exp })));
+                        out.push((t, ToneOut::Fx(node, crate::tone::fx::FxEv::Param { name, value, ramp, exp })));
                     }
                 }
                 _ => {}

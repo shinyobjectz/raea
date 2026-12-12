@@ -156,7 +156,7 @@ export interface Shape2DProps extends Place2dProps {
   shader?: Record<string, unknown>;
   /** one of Bevy's 2D primitives in place of `shape`, its reflected fields over Bevy's default: { primitive:
    * "Capsule2d", radius: 25, half_length: 25 }; a 2D shape given `inner` (the same shape's fields) is Bevy's Ring, or
-   * given `ring: thickness` its to_ring (raea-sys-mesh primitive_mesh). A Mesh2d's primitive child makes it. */
+   * given `ring: thickness` its to_ring (raea_sys_material::mesh primitive_mesh). A Mesh2d's primitive child makes it. */
   primitive?: Record<string, unknown>;
 }
 

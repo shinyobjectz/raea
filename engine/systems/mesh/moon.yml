@@ -1,4 +1,0 @@
-id: "raea-sys-mesh"
-language: "rust"
-layer: "library"
-tags: [systems, facility]

@@ -182,13 +182,13 @@ pub fn spawn_shape(world: &mut World, e: Entity, t: &Tup, texture: Option<Handle
         return text2d::spawn(world, e, spec).map_err(|err| format!("{} {err}", t.id));
     }
     let (w, h) = (num(v, "w", 100.0), num(v, "h", 100.0));
-    // one of Bevy's 2D primitives as raea-sys-mesh reads it (a Mesh2d's <CircularSector>, <Capsule2d>, a ring), or a shape
+    // one of Bevy's 2D primitives as raea_sys_material::mesh reads it (a Mesh2d's <CircularSector>, <Capsule2d>, a ring), or a shape
     let primitive = match v.get("primitive") {
         Some(V::S(s)) => Some(serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(s).map_err(|e| format!("Shape2D {}: primitive: {e}", t.id))?),
         _ => None,
     };
     let mut mesh = match (&primitive, v.get("shape")) {
-        (Some(p), _) => raea_sys_mesh::primitive_mesh(p).map_err(|e| format!("Shape2D {}: {e}", t.id))?,
+        (Some(p), _) => raea_sys_material::mesh::primitive_mesh(p).map_err(|e| format!("Shape2D {}: {e}", t.id))?,
         (None, Some(V::S(s))) if s == "circle" => Mesh::from(Circle::new(w / 2.0)),
         (None, Some(V::S(s))) if s == "ellipse" => Mesh::from(Ellipse::new(w / 2.0, h / 2.0)),
         (None, Some(V::S(s))) if s == "triangle" => Mesh::from(Triangle2d::new(Vec2::new(0.0, h / 2.0), Vec2::new(-w / 2.0, -h / 2.0), Vec2::new(w / 2.0, -h / 2.0))),

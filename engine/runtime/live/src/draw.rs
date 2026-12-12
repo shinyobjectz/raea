@@ -82,7 +82,7 @@ impl Live {
             }
         }
         let gone = |id: u64, from: i64| -> i64 {
-            let (child, until) = (format!("\"child\":{id}"), (from + raea_runtime_bake::KEY).min(b.frames));
+            let (child, until) = (format!("\"child\":{id}"), (from + raea_runtime_react::bake::KEY).min(b.frames));
             (from.max(0)..until).find(|&f| b.frame_ops.get(f as usize).is_some_and(|ops| ops.iter().any(|o| o.contains("\"remove") && o.contains(&child)))).unwrap_or(until)
         };
         clips.into_values().map(|c| json!({"name": c.name, "start": c.start, "end": gone(c.id, c.last_key + 1), "depth": c.depth, "holds": c.holds})).collect()

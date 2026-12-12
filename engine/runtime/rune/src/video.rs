@@ -152,7 +152,7 @@ impl Video {
     }
 }
 
-/// FNV-1a over `b`: stable across runs and machines, no dependency. The same hash as engine/systems/tone's tonegraph.rs `hash`
+/// FNV-1a over `b`: stable across runs and machines, no dependency. The same hash as engine/systems/mix/src/tone's tonegraph.rs `hash`
 /// (the host can't depend on engine/systems/): a fix to one goes to the other.
 fn fnv(b: &[u8]) -> u64 {
     b.iter().fold(0xcbf2_9ce4_8422_2325, |h, &x| (h ^ x as u64).wrapping_mul(0x100_0000_01b3))

@@ -14163,7 +14163,6 @@ dependencies = [
  "raea-bench-swatch",
  "raea-bevy-adapters",
  "raea-bevy-calls",
- "raea-bevy-world",
  "raea-core-wire",
  "raea-io-home",
  "raea-runtime-plugins",
@@ -14173,17 +14172,6 @@ dependencies = [
  "serde_json",
  "symphonia",
  "vleue_navigator",
-]
-
-[[package]]
-name = "raea-bevy-world"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "bevy_remote",
- "raea-core-wire",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -14280,7 +14268,6 @@ dependencies = [
  "raea-native",
  "raea-neural",
  "raea-render",
- "raea-runtime-bake",
  "raea-runtime-bundle",
  "raea-runtime-export",
  "raea-runtime-live",
@@ -14631,7 +14618,6 @@ dependencies = [
  "image",
  "keyboard-types",
  "parley",
- "raea-bevy-world",
  "raea-core-wire",
  "raea-gpu-device",
  "raea-io-home",
@@ -14676,7 +14662,6 @@ dependencies = [
  "raea-io-trace",
  "raea-page",
  "raea-rune-bevy",
- "raea-runtime-bake",
  "raea-runtime-live",
  "raea-runtime-plugins",
  "raea-runtime-react",
@@ -14848,19 +14833,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-bake"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-io-home",
- "raea-io-trace",
- "raea-native",
- "raea-runtime-bundle",
- "raea-runtime-react",
- "serde_json",
-]
-
-[[package]]
 name = "raea-runtime-bundle"
 version = "0.1.0"
 dependencies = [
@@ -14937,7 +14909,6 @@ dependencies = [
  "raea-io-trace",
  "raea-page",
  "raea-render",
- "raea-runtime-bake",
  "raea-runtime-page",
  "raea-runtime-react",
  "raea-runtime-scene",
@@ -14986,7 +14957,6 @@ dependencies = [
  "raea-io-net",
  "raea-io-trace",
  "raea-render",
- "raea-runtime-bake",
  "raea-runtime-export",
  "raea-runtime-page",
  "raea-runtime-react",
@@ -15035,9 +15005,10 @@ name = "raea-runtime-plugins"
 version = "0.1.0"
 dependencies = [
  "bevy",
- "raea-bevy-world",
+ "bevy_remote",
  "raea-core-program",
  "raea-core-shape",
+ "raea-core-wire",
  "raea-io-trace",
  "raea-sys-frame",
  "raea-sys-material",
@@ -15053,7 +15024,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-bevy-plugins",
- "raea-bevy-world",
  "raea-core-alloc",
  "raea-core-animate",
  "raea-core-args",
@@ -15061,7 +15031,9 @@ dependencies = [
  "raea-core-shape",
  "raea-core-wire",
  "raea-io-assets",
+ "raea-io-home",
  "raea-io-media",
+ "raea-io-trace",
  "raea-native",
  "raea-page",
  "raea-render",
@@ -15167,7 +15139,6 @@ dependencies = [
  "raea-native",
  "raea-sys-atlas",
  "raea-sys-bake",
- "raea-sys-exposure",
  "rayon",
  "serde_json",
  "sha2 0.10.9",
@@ -15183,7 +15154,6 @@ dependencies = [
  "raea-core-facts",
  "raea-core-scene",
  "raea-io-media",
- "raea-runtime-bake",
  "raea-runtime-bundle",
  "raea-runtime-page",
  "raea-runtime-react",
@@ -15210,7 +15180,6 @@ dependencies = [
  "raea-io-media",
  "raea-io-trace",
  "raea-sys-mix",
- "raea-sys-tone",
  "serde_json",
 ]
 
@@ -15319,13 +15288,6 @@ dependencies = [
  "raea-core-program",
  "raea-sys-frame",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-exposure"
-version = "0.1.0"
-dependencies = [
- "parry3d",
 ]
 
 [[package]]
@@ -15569,11 +15531,11 @@ dependencies = [
  "image",
  "intel_tex_2",
  "raea-core-program",
+ "raea-core-shape",
  "raea-io-home",
  "raea-io-net",
  "raea-io-trace",
  "raea-sys-frame",
- "raea-sys-mesh",
  "raea-sys-sampler",
  "resvg 0.48.1",
  "serde_json",
@@ -15597,15 +15559,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-mesh"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-core-shape",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-mix"
 version = "0.1.0"
 dependencies = [
@@ -15615,7 +15568,6 @@ dependencies = [
  "raea-io-home",
  "raea-io-media",
  "raea-io-trace",
- "raea-sys-tone",
  "serde_json",
 ]
 
@@ -15796,7 +15748,7 @@ dependencies = [
  "bevy",
  "raea-core-program",
  "raea-sys-frame",
- "raea-sys-mesh",
+ "raea-sys-material",
  "raea-sys-sampler",
  "raea-sys-shader",
  "serde_json",
@@ -15813,15 +15765,6 @@ dependencies = [
  "raea-sys-material",
  "raea-sys-sampler",
  "raea-sys-shader",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-tone"
-version = "0.1.0"
-dependencies = [
- "firewheel",
- "raea-io-media",
  "serde_json",
 ]
 

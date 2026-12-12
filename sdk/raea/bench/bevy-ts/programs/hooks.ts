@@ -1,5 +1,5 @@
 // gap: G16
-// Component hooks and observers inside the App (BevyApp.hook, raea/observe in engine/runtime/bevy-world, G16b): an Add hook on
+// Component hooks and observers inside the App (BevyApp.hook, raea/observe in engine/runtime/plugins/src/bevy_world, G16b): an Add hook on
 // Name gives each named entity a Transform at x 9 in the same flush as its spawn, so the very next read sees it, with
 // no frame stepped; a Remove hook records the entity; after stop() a new name gets nothing. Prints one JSON line; a
 // wrong answer prints FAIL and throws.

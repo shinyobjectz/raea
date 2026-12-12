@@ -52,6 +52,7 @@ pub use choose::*;
 mod reflect;
 pub use reflect::*;
 pub mod character;
+pub mod bevy_world;
 #[cfg(test)]
 mod tests;
 
@@ -152,11 +153,11 @@ pub fn install(app: &mut App, fps: f64) {
     app.register_type_data::<core::ops::Range<f32>, ReflectDeserialize>();
     app.register_type_data::<core::ops::Range<f32>, ReflectSerialize>();
     // a live game's world calls (sdk/raea/src/world.ts): queued by its TypeScript, run here at the update's start
-    // (engine/runtime/bevy-world, the layer BevyApp programs and pages share), entities named as the edit names them
-    raea_bevy_world::register_natives();
+    // (engine/runtime/plugins/src/bevy_world, the layer BevyApp programs and pages share), entities named as the edit names them
+    crate::bevy_world::register_natives();
     // the queue is the process's: React's App in this process leaves it to this one (its names resolve here)
-    raea_bevy_world::claim();
-    app.add_systems(First, raea_bevy_world::drain);
+    crate::bevy_world::claim();
+    app.add_systems(First, crate::bevy_world::drain);
     world_methods(app);
     character::register(app);
     // materials written in TypeScript (<ShaderMaterial>, shader_material.rs): the render Engine only
@@ -370,7 +371,7 @@ pub fn apply_rows(world: &mut World, inserted: &[Tup], ents: &[Entity], dir: &Pa
     }
     let media = inserted.iter().filter(|t| t.kind == "media").cloned().collect();
     world.insert_resource(Refs { dir: dir.to_path_buf(), names: by_name, media });
-    world.insert_resource(raea_bevy_world::EntityNames(row_names));
+    world.insert_resource(crate::bevy_world::EntityNames(row_names));
     world.insert_resource(Loading::default());
     if active(world) {
         let mut c = world.resource_mut::<PluginClock>();

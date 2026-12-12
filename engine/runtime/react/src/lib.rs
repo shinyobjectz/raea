@@ -12,12 +12,10 @@ use std::time::{Duration, Instant};
 use bevy::prelude::*;
 
 pub mod animate;
-/// ZeroHeap Z4: per-frame update ops read in place
-/// ZeroHeap Z1: the counting allocator raea installs (RAEA_ZEROHEAP=1)
+pub mod bake;
 /// a page in the 3D world: world and surface layers (docs/blitz-bevy.feature B3 H5)
 pub mod layers;
 pub mod scene;
-/// raea's 2D page on bevy_ui (P26): every render's and live play's
 /// React's on* props on the entities it makes: Bevy picking's pointer events to their handlers (S2c, B3 H3)
 pub mod pointer;
 /// state React and the World share: useResource, useComponent (docs/blitz-bevy.feature B3 H4)
@@ -259,7 +257,7 @@ pub fn start() {
     startup_mark("bevy plugins installed");
     // render and play run a world's calls on the Engine, whose names are the edit's, made after the page's first
     // frames: React's App leaves the queue to it (shared.rs drains it only in a plain App's process)
-    raea_bevy_world::claim();
+    raea_runtime_plugins::bevy_world::claim();
     // the Engine's reads (on unless RAEA_ENGINE_READS=0): React's watches, reads and systems answered by the Engine's
     // World (shared.rs)
     if shared::engine_reads_asked() {

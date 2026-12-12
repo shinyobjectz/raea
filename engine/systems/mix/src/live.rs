@@ -70,7 +70,7 @@ pub struct Live {
     /// the device stream stopped while nothing plays (rest): its callback rendered silence through the graph for as long
     /// as a paused stage stayed open (lightspeed R6); the next sync starts it again
     resting: bool,
-    built: raea_sys_tone::tonegraph::Built,
+    built: crate::tone::tonegraph::Built,
     pub stats: Arc<Stats>,
     tap: Option<(PathBuf, Arc<Mutex<Vec<f32>>>)>,
     /// when the stream was opened, and whether its clock has been waited for (settle_clock)
@@ -247,7 +247,7 @@ impl Live {
                     self.anchors.push((f, due - t));
                     // the Tone graph's LFOs and ramps follow the timeline's new place
                     for id in self.built.fx.values() {
-                        self.cx.queue_event_for(*id, event(raea_sys_tone::fx::FxEv::Origin(due - t)));
+                        self.cx.queue_event_for(*id, event(crate::tone::fx::FxEv::Origin(due - t)));
                     }
                 } else if d.abs() > DEADBAND {
                     let step = (d.signum() * d.abs().min(SLEW) * rate as f64).round() as i64;
@@ -279,10 +279,10 @@ impl Live {
         }
         // the edit's Tone graph, built the first frame it shows (and again if it changes)
         let g = tone.graph.as_ref().unwrap_or(&crate::DEFAULT_GRAPH);
-        if raea_sys_tone::tonegraph::hash(g) != self.built.hash
+        if crate::tone::tonegraph::hash(g) != self.built.hash
         {
             self.built.tear_down(&mut self.cx, self.voices);
-            match raea_sys_tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, origin, &mut |f| crate::open_whole(f)) {
+            match crate::tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, origin, &mut |f| crate::open_whole(f)) {
                 Ok(b) => self.built = b,
                 Err(e) => eprintln!("raea mixer: {e}"),
             }

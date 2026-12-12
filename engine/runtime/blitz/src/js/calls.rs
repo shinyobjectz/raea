@@ -103,7 +103,7 @@ pub fn call(world: &mut World, root: Entity, id: u64, name: &str, args: Value) {
         match calls.fns.get(name) {
             Some(f) => f(world, args, answer),
             // the world API: any BRP method, run now (src/world.rs)
-            None if crate::js::world::READS.contains(&name) || crate::js::world::WRITES.contains(&name) => match raea_bevy_world::call(world, name, args) {
+            None if crate::js::world::READS.contains(&name) || crate::js::world::WRITES.contains(&name) => match raea_runtime_plugins::bevy_world::call(world, name, args) {
                 Ok(v) => answer.ok(v),
                 Err(e) => answer.err(e),
             },

@@ -499,9 +499,10 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR6. Each ask gets a check that fails now, or a clip to sign
       # Status 11-10: built. An ask names its check (one of raea's by name, or a .ts check by its path from the note's
       # folder), its values, the composition it is about (`of`) and, where it can't be measured, its proof, a clip to
-      # sign. `raea notes check` runs each ask's check as a rule through `raea check`'s run (apps/direction, lent by the
-      # CLI), only on the composition the ask names (Rule.of), and keeps what each ask has been through in
-      # .raea/notes-checks.json: a check whose first run passes is refused (exit 1); one that fails is kept with its
+      # sign. raea check's notes source (`raea check --only notes`, once a verb of notes'; apps/direction notes.rs, lent
+      # the CLI's TS host) runs each ask's check as a rule through the world source's run, only on the composition the
+      # ask names (Rule.of), and keeps what each ask has been through in
+      # .raea/notes-checks.json: a check whose first run passes is refused (an error, exit 1); one that fails is kept with its
       # values, and the work may change; a check changed after it failed is to be shown failing again. Each finding's
       # `by` is its ask (note n1.2), so two asks running one check are counted apart, and `raea check` runs the notes'
       # checks beside the rules, marking their findings with the ask. A clip is cut with ffmpeg from the composition's
@@ -539,11 +540,11 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # relations; and a person retiring a note is DR7's.
       Given the plan
         | crate              | file                           | lines | job                                                                    |
-        | raea-app-notes     | apps/notes/src/check.rs        | 260   | `raea notes check`: each ask's check run as a rule on the work as it stands (the CLI lends apps/direction's run); a first run that passes is refused |
+        | raea-app-notes     | apps/notes/src/check.rs        | 260   | each ask's check as a rule, settled against what it has been through (a first run that passes is refused), and its clip cut |
         | raea-app-notes     | apps/notes/src/state.rs        | 220   | what each ask has been through, in .raea/notes-checks.json: its check as it first failed, its last run, its clip and the person's sign; to check, failing, passing, to sign, signed |
         | raea-app-notes     | apps/notes/src/post.rs         | 220   | each note's state on its comment in the app, and each clip to sign     |
         | raea-app-notes     | apps/notes/src/take.rs         | 300   | the person's signs from the app: their name and the render's hash      |
-        | raea-app-direction | apps/direction/src/check.rs    | 400   | the notes' asks as rules beside the others, each finding's `by` its ask; the notes' rules alone, for `raea notes check` |
+        | raea-app-direction | apps/direction/src/notes.rs    | 90    | raea check's notes source: the notes' asks run through the world source's run, each finding's `by` its ask |
         | raea-core-facts    | engine/core/facts/src/note.rs         | 260   | an ask's composition (Ask.of): where its check runs and its clip is cut from |
         | raea-core-facts    | engine/core/facts/src/rule.rs         | 200   | a rule held to one composition (Rule.of), as an ask's is               |
         | raea-runtime-world | engine/runtime/world/src/covers.rs    | 180   | a plain element that covers another is named by the component it was drawn in |
@@ -566,7 +567,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # is the model's own axis given in the values until DR11 measures it, and StandsOn is measured from the boxes (a
       # bottom on a top, inside its footprint) until DR16 declares it; "occlusion" is a cover by the subject where the
       # render has one (a page layer), and a 3D or footage subject is DR19's.
-      Then an ask's check is a system (DR4) written in the note's file or named from raea's, and `raea notes check`
+      Then an ask's check is a system (DR4) written in the note's file or named from raea's, and `raea check --only notes`
         must show it failing on the work as it stands before the work may change (a check that already passes is
         refused: it isn't measuring the ask)
       And `raea check` runs the project's notes' checks with its rules (moved here from DR4, which has no notes to run)

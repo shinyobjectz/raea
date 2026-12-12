@@ -87,6 +87,7 @@ NAMES=(
   'RAEA_FINGERPRINT_HERE\b => nothing: every raea fingerprint verb runs in its own process'
   'fingerprint reembed\b => any raea fingerprint verb, which moves a fingerprint'"'"'s evidence to this machine'"'"'s encoders from the index'"'"'s rows'
   '(fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b => raea index serve (engine/systems/index/src/serve.rs), the one resident process'
+  'raea notes check\b => raea check [EDIT.tsx] --only notes (raea check'"'"'s notes source; --only notes.ID for one ask)'
   'raea world\b => raea check EDIT.tsx --world (a composition'"'"'s frames as facts: --frames N|A-B|A,B, --find JSON, --json)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'

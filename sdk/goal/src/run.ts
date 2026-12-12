@@ -13,8 +13,9 @@
 //       finding, new or carried since which entry, and what the check before it found that is fixed (marked()). Exit 1 on an error, 2 when it can't run (brief.ts doesn't load). A check that needs what this machine
 //       hasn't (a transcriber) waits, and says what for; it holds nothing.
 //   raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT|--no-render] [--only ID,...] [--json]
-//       the world source first (world.ts): the composition's own rules over its frames, or a story's; then its newest
-//       video render is a file checked as above.
+//       the world source first (world.ts): the composition's own rules over its frames, or a story's, and the notes
+//       source on a composition (the person's notes' asks; `--only notes` with no file, on the project); then its
+//       newest video render is a file checked as above.
 //   raea check EDIT.tsx --world [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--json]
 //       not a check: the composition's frames as the facts its checks run over (world.ts worldFacts)
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
@@ -36,7 +37,7 @@ import { placeReport } from "./packs/place.ts"
 import { flag, gapsMain, pointsMain, positional, SPAN } from "./points.ts"
 import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
-import { heldOver, WORLD, worldFacts, worldOf } from "./world.ts"
+import { heldOver, notesOf, WORLD, worldFacts, worldOf } from "./world.ts"
 
 /** packs a brief may still name that raea took out, with why: skipped, and said so (a brief never crashes the check) */
 const GONE_PACKS: Record<string, string> = {
@@ -126,7 +127,7 @@ export type Report = {
   broke: { check: string; file: string | null; says: string }[]
   /** the goals' own problems (doctor), said before anything runs */
   plan: string[]
-  /** where each of the notes' asks stands, from a composition's check */
+  /** where each of the notes' asks stands, from the notes source */
   asks: string[]
 }
 
@@ -222,10 +223,17 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   const allFiles = new Set<string>()
   // a composition or a story named: the world source's, and the composition's newest render a file checked like any
   const targets = named.filter((f) => WORLD.test(f))
+  // the person's notes' asks on the compositions named, or the project's with --only notes: started first, so they run
+  // while the world source does, and read after it
+  const notesAhead = notesOf(targets, root, o.world ?? [], o.only)
   const world = worldOf(targets, root, o.world ?? [], o.only, new Set(goals.flatMap((g) => checksOf(g, at).map((c) => c.id))))
   findings.push(...world.findings)
   waits.push(...world.waits)
   for (const f of world.files) allFiles.add(f)
+  const notes = notesAhead()
+  findings.push(...notes.findings)
+  waits.push(...notes.waits)
+  for (const f of notes.files) allFiles.add(f)
   const picked = [...named.filter((f) => !WORLD.test(f)), ...world.renders]
   for (const contract of goals) {
     const name = contract ? nameOf(contract) : "floor"
@@ -281,12 +289,12 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     errors,
     warnings: findings.filter((x) => x.severity === "warn").length,
     files: [...allFiles].sort(),
-    checks: [...new Set([...(targets.length ? ["world"] : []), ...verdicts.flatMap((v) => v.checks)])],
+    checks: [...new Set([...(targets.length ? ["world"] : []), ...(notes.asks.length ? ["notes"] : []), ...verdicts.flatMap((v) => v.checks)])],
     findings,
     waits,
     broke,
     plan: planOf(all),
-    asks: world.asks,
+    asks: notes.asks,
     fixed: [],
   }
 }

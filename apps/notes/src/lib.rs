@@ -1,9 +1,9 @@
 //! A person's notes on a project (docs/direction.feature DR5, DR6). `raea notes take` writes each note the person
 //! sends from the raea app (an edit comment with its pin, or a note on an item) or says in a session to a file,
 //! notes/<round>/<id>.ts, with their words verbatim and no asks. The agent restates each as its asks before anything
-//! in the work changes, each with a check, or a clip for the person to sign. `raea notes check` runs each ask's check
-//! on the work as it stands, which must fail first, and `raea notes ls` says where each note and ask stands and what
-//! its restatement still owes. `raea notes post` shows the asks and where they stand on the person's comments in the
+//! in the work changes, each with a check, or a clip for the person to sign. raea check's notes source (`raea check
+//! --only notes`, apps/direction notes.rs) runs each ask's check on the work as it stands, which must fail first, and
+//! `raea notes ls` says where each note and ask stands and what its restatement still owes. `raea notes post` shows the asks and where they stand on the person's comments in the
 //! app, and their corrections and signs come back with the next take. In a project's world each note is an entity
 //! with a Note.
 
@@ -18,7 +18,7 @@ mod post;
 pub mod state;
 mod take;
 
-pub const USAGE: &str = "raea notes take [PROJECT] [--inbox NAME] [--said WORDS]... | raea notes check [PROJECT] [--composition ID] [--render OUT | --no-render] | raea notes ls [PROJECT] [--json] | raea notes post [PROJECT]   (a person's notes as files the work is held to: take writes each note sent from the raea app or said in a session to notes/ROUND/ID.ts, the words verbatim, to be restated as asks before anything changes, and writes in each correction and sign the person sent back; check runs each ask's check on the work as it stands, which must fail before the work changes (a check that passes first is refused), and cuts each clip the person is to sign from the newest render; ls says where each note and ask stands (to restate, to check, failing, to sign, passing, signed) and what its restatement still owes; post shows each note's asks and where they stand on its comment in the raea app, and each clip to sign)";
+pub const USAGE: &str = "raea notes take [PROJECT] [--inbox NAME] [--said WORDS]... | raea notes ls [PROJECT] [--json] | raea notes post [PROJECT]   (a person's notes as files the work is held to: take writes each note sent from the raea app or said in a session to notes/ROUND/ID.ts, the words verbatim, to be restated as asks before anything changes, and writes in each correction and sign the person sent back; `raea check --only notes` runs each ask's check on the work as it stands, which must fail before the work changes (a check that passes first is refused), and cuts each clip the person is to sign from the newest render; ls says where each note and ask stands (to restate, to check, failing, to sign, passing, signed) and what its restatement still owes; post shows each note's asks and where they stand on its comment in the raea app, and each clip to sign)";
 
 /// Evaluates a .ts file's default export to its JSON (the CLI's spec host).
 pub type Eval = fn(&Path) -> Result<String, String>;
@@ -26,7 +26,7 @@ pub type Eval = fn(&Path) -> Result<String, String>;
 pub(crate) type R<T> = Result<T, String>;
 
 /// The flags `raea notes` takes, and whether each takes a value.
-const FLAGS: [(&str, bool); 6] = [("--inbox", true), ("--said", true), ("--json", false), ("--composition", true), ("--render", true), ("--no-render", false)];
+const FLAGS: [(&str, bool); 3] = [("--inbox", true), ("--said", true), ("--json", false)];
 
 /// One note file: where it is in the project, and the note, or why it can't be read.
 pub struct Kept {
@@ -34,10 +34,9 @@ pub struct Kept {
     pub note: R<Note>,
 }
 
-/// `raea notes VERB ...`, printed; its exit code (1: a note that can't be read, or an ask's check refused; 2: the
-/// command was wrong). `run` is `raea check`'s run of rules on the project's compositions (apps/direction).
-pub fn cli(args: &[String], eval: Eval, run: check::Runner) -> i32 {
-    match go(args, eval, run) {
+/// `raea notes VERB ...`, printed; its exit code (1: a note that can't be read; 2: the command was wrong).
+pub fn cli(args: &[String], eval: Eval) -> i32 {
+    match go(args, eval) {
         Ok((out, code)) => {
             println!("{out}");
             code
@@ -49,7 +48,7 @@ pub fn cli(args: &[String], eval: Eval, run: check::Runner) -> i32 {
     }
 }
 
-fn go(args: &[String], eval: Eval, run: check::Runner) -> R<(String, i32)> {
+fn go(args: &[String], eval: Eval) -> R<(String, i32)> {
     let Some(verb) = args.first().map(String::as_str).filter(|v| !matches!(*v, "--help" | "-h" | "help")) else {
         return Ok((USAGE.into(), 0));
     };
@@ -72,7 +71,6 @@ fn go(args: &[String], eval: Eval, run: check::Runner) -> R<(String, i32)> {
     match verb {
         "take" => take::take(&project, rest).map(|s| (s, 0)),
         "ls" => Ok(ls(&project, rest.iter().any(|a| a == "--json"), eval)),
-        "check" => check::check(&project, rest, eval, run),
         "post" => Ok(post::post(&project, eval, post::run_raea)),
         v => Err(format!("no verb {v}\n{USAGE}")),
     }
@@ -127,7 +125,7 @@ fn standings(project: &Path, n: &Note, file: &Path, s: &state::State) -> (u32, s
 }
 
 /// How many notes stand where: "5 notes: 2 failing, 1 to restate".
-pub(crate) fn tally(project: &Path, notes: &[Kept], s: &state::State) -> String {
+pub fn tally(project: &Path, notes: &[Kept], s: &state::State) -> String {
     let mut t: BTreeMap<&str, usize> = BTreeMap::new();
     for k in notes {
         *t.entry(k.note.as_ref().map_or("can't be read", |n| standings(project, n, &k.file, s).1.word())).or_default() += 1;

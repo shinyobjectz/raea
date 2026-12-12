@@ -13,6 +13,8 @@ mod pure;
 // raea check's world source (`raea check EDIT.tsx`): every rule's check, raea's named ones and a project's TS ones,
 // over the worlds (DR4)
 pub mod check;
+// raea check's notes source: the person's notes' asks, run through the world source's run (DR6)
+pub mod notes;
 pub mod systems;
 pub mod ts;
 // text-read: each text's reading time held to when it can be read, and what OCR reads of it (DR28)

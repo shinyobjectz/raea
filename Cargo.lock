@@ -13942,7 +13942,6 @@ dependencies = [
  "raea-core-facts",
  "raea-io-home",
  "raea-io-media",
- "raea-io-trace",
  "serde",
  "serde_json",
  "sha2 0.10.9",

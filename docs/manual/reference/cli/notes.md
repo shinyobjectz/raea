@@ -20,7 +20,7 @@ raea notes take
 raea notes take --said "hold the end card a second longer"
 raea notes ls
 raea notes post
-raea notes check
+raea check --only notes
 ```
 
 ```ts
@@ -49,12 +49,15 @@ copy one into the project's `checks/`. `of` names the composition the ask is abo
 (`#ID` after it where the file registers several): its check runs only there. Where an ask can't be measured, its
 proof is a clip: `proof: { shot, sign: true }` (or `frames: [from, to]`).
 
-`raea notes check` runs each ask's check on the work as it stands. A check must fail before the work changes: one that
-passes on its first run is refused, since it isn't measuring the ask, and the command exits 1. Once it has failed, the
-work may change until it passes. A check changed after it failed is to be shown failing again. The check also cuts
-each clip the person is to sign from its composition's newest render (`.raea/notes-clips/ID.mp4`, cut again only when
-the render or the frames change). `raea check` runs the notes' checks beside the project's rules, and each finding
-says which ask it is for (`[note n1.2]`), so two asks that use one check are told apart.
+`raea check --only notes` runs each ask's check on the work as it stands, as raea check's notes source (with a
+composition, `raea check EDIT.tsx` runs it beside the composition's other rules whenever the project has notes;
+`--only notes.n1.2` runs one ask). A check must fail before the work changes: one that passes on its first run is
+refused, since it isn't measuring the ask, and is said as an error, so the check exits 1. Once it has failed, the work
+may change until it passes. A check changed after it failed is to be shown failing again. The source also cuts each
+clip the person is to sign from its composition's newest render (`.raea/notes-clips/ID.mp4`, cut again only when the
+render or the frames change). Each finding is `notes.ID` and says which ask it is for (`[note n1.2]`), so two asks
+that use one check are told apart; each ask's line and the notes' tally follow the findings (`ASK`). A project with no
+notes is refused when `--only notes` asks for them.
 
 `raea notes ls` says where each note and each of its asks stands, and what its restatement still owes: a second
 reading where several sentences became one ask, a medium its words name that no ask asks for or turns down, and what
@@ -78,7 +81,7 @@ person retires it.
 ## Usage
 
 ```sh
-raea notes take [PROJECT] [--inbox NAME] [--said WORDS]... | raea notes check [PROJECT] [--composition ID] [--render OUT | --no-render] | raea notes ls [PROJECT] [--json] | raea notes post [PROJECT]   (a person's notes as files the work is held to: take writes each note sent from the raea app or said in a session to notes/ROUND/ID.ts, the words verbatim, to be restated as asks before anything changes, and writes in each correction and sign the person sent back; check runs each ask's check on the work as it stands, which must fail before the work changes (a check that passes first is refused), and cuts each clip the person is to sign from the newest render; ls says where each note and ask stands (to restate, to check, failing, to sign, passing, signed) and what its restatement still owes; post shows each note's asks and where they stand on its comment in the raea app, and each clip to sign)
+raea notes take [PROJECT] [--inbox NAME] [--said WORDS]... | raea notes ls [PROJECT] [--json] | raea notes post [PROJECT]   (a person's notes as files the work is held to: take writes each note sent from the raea app or said in a session to notes/ROUND/ID.ts, the words verbatim, to be restated as asks before anything changes, and writes in each correction and sign the person sent back; `raea check --only notes` runs each ask's check on the work as it stands, which must fail before the work changes (a check that passes first is refused), and cuts each clip the person is to sign from the newest render; ls says where each note and ask stands (to restate, to check, failing, to sign, passing, signed) and what its restatement still owes; post shows each note's asks and where they stand on its comment in the raea app, and each clip to sign)
 ```
 
 Needs the raea app's host running on this machine (to show post's asks on the person's comments; take and ls run headless). Takes up to 2 arguments besides its flags.
@@ -87,11 +90,8 @@ Needs the raea app's host running on this machine (to show post's asks on the pe
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
-| `--composition` | `ID` | With `check`: check one composition of the project instead of every one. |
 | `--inbox` | `NAME` | With `take`: read only this inbox, `~/.raea/inbox/NAME.jsonl` (`RAEA_INBOX_DIR` moves the folder); every inbox when left out. |
 | `--json` | – | With `ls`: each note as JSON, with its file, its state and what its restatement still owes. |
-| `--no-render` | – | With `check`: join no render, so the checks that need one wait and no clip is cut. |
-| `--render` | `OUT` | With `check`: join this render instead of the composition's newest in the project's record. |
 | `--said` | `WORDS` | With `take`: a note the person said in this session, taken as written; give it once per note. |
 
 <!-- generated:end -->

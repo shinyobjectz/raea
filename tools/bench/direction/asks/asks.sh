@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # DR6's proof (docs/direction.feature): a note's asks held by checks.
 #  1. The worked checks (skills/raea/craft/checks, copied to checks/ as a project copies them), each named by an ask in
-#     notes/1, run by `raea check FILE --only nX.Y` on a piece that holds the ask and on each cheat that must fail it.
+#     notes/1, run by `raea check FILE --only notes.nX.Y` (the notes source) on each cheat that must fail it, then on a
+#     piece that holds the ask: an ask's check must fail first, so the piece that passes it comes after a cheat.
 #  2. The notes' flow on a project of its own: a note said, restated as an ask about one composition, checked on the
 #     work as it stands (it must fail first), the work changed until it passes; an ask whose check passes on its first
 #     run is refused; an ask the person signs gets its clip cut from the newest render, and their sign from the app's
@@ -27,12 +28,12 @@ cd "$work" || exit 2
 for p in lyric lyric-deep lyric-bare lyric-words; do "$raea" render "$p.tsx" -o "out/$p.mp4" --layers >"out/$p.log" 2>&1 || { echo "asks: raea render $p.tsx failed:"; tail -5 "out/$p.log"; exit 2; }; done
 
 bad=0
-# FILE ID WANT: `raea check FILE --only ID` finds nothing (WANT none) or something (WANT some), waits for nothing,
+# FILE ID WANT: `raea check FILE --only notes.ID` finds nothing (WANT none) or something (WANT some), waits for nothing,
 # and every finding it prints is shown
 case_() {
   local file=$1 id=$2 want=$3
   local out
-  out=$("$raea" check "$file" --only "$id" --json 2>"out/$file.$id.err")
+  out=$("$raea" check "$file" --only "notes.$id" --json 2>"out/$file.$id.err")
   local code=$?
   if [ $code -eq 2 ] || ! jq -e .findings >/dev/null 2>&1 <<<"$out"; then
     echo "FAIL $file --only $id: raea check couldn't check it (exit $code): $(tail -3 "out/$file.$id.err") $(head -c 300 <<<"$out")"
@@ -51,21 +52,21 @@ case_() {
   jq -r '.findings[] | "       \(.severity) \(.source) \(.where.frames // "" | tostring): \(.what)"' <<<"$out"
 }
 
-echo "1. the worked checks, each on a piece that holds its ask and on its cheats"
-case_ ride.tsx n1.1 none
+echo "1. the worked checks, each on its cheats, then on a piece that holds its ask"
 for c in ride-left ride-into ride-gone; do case_ "$c.tsx" n1.1 some; done
-case_ lyric.tsx n2.1 none
+case_ ride.tsx n1.1 none
 for c in lyric-deep lyric-bare lyric-words; do case_ "$c.tsx" n2.1 some; done
-case_ office.tsx n3.1 none
-case_ office.tsx n3.2 none
+case_ lyric.tsx n2.1 none
 case_ office-turned.tsx n3.1 some
 case_ office-kettle.tsx n3.2 some
 case_ office-renamed.tsx n3.1 some
 case_ office-renamed.tsx n3.2 some
-case_ hold.tsx n4.1 none
+case_ office.tsx n3.1 none
+case_ office.tsx n3.2 none
 for c in hold-short hold-renamed; do case_ "$c.tsx" n4.1 some; done
-case_ office.tsx n5.1 none
+case_ hold.tsx n4.1 none
 for c in orb orb-renamed orb-tiny; do case_ "$c.tsx" n5.1 some; done
+case_ office.tsx n5.1 none
 
 # 2. the flow, in a project of its own. The work as it stands: a desk turned from its chair with the kettle on it, and
 # the reveal held two seconds
@@ -97,7 +98,7 @@ edit() {
   bun -e 'const [f, a, b] = process.argv.slice(1); const t = await Bun.file(f).text(); if (!t.includes(a)) { console.error(`${f}: no ${a}`); process.exit(1); } await Bun.write(f, t.replace(a, b));' "$@" || { echo "asks: couldn't edit $1"; exit 2; }
 }
 take=("$raea" notes take "$flow")
-check=("$raea" notes check "$flow")
+check=("$raea" check --only notes)
 ls_=("$raea" notes ls "$flow")
 
 echo "2. the notes' flow"
@@ -122,7 +123,7 @@ step "ls: failing, and the refused ask to check again" 0 "  n1.1 every desk face
 # the refused ask's check made to measure it: the kettle by its name
 edit notes/1/n3.ts '"teapot"' '"kettle"'
 cmd=("${check[@]}" --no-render)
-step "the kettle's check, measuring it now, fails first" 0 "n3.1 notes/1/n3.ts: \"no kettle stands on a desk\": fails on the work as it stands (1 finding)" "n1.1 notes/1/n1.ts: \"every desk faces its chair\": failing (1 finding)"
+step "the kettle's check, measuring it now, fails first" 1 "n3.1 notes/1/n3.ts: \"no kettle stands on a desk\": fails on the work as it stands (1 finding)" "n1.1 notes/1/n1.ts: \"every desk faces its chair\": failing (1 finding)"
 
 # the work changes as the notes ask, and the hold is rendered for its clip
 cp "$work/office.tsx" office.tsx
@@ -152,7 +153,7 @@ step "ls: signed" 0 "  n2.2 the person sees the longer reveal and signs it; not:
 # the hold is shortened after its render: failing again, and the signed clip is no longer the work
 sed 's|id="hold-short"|id="hold"|' "$work/hold-short.tsx" >hold.tsx
 cmd=("${check[@]}")
-step "the hold shortened again: failing, and its clip from a render that is no longer the work" 0 \
+step "the hold shortened again: failing, and its clip from a render that is no longer the work" 1 \
   "n2.1 notes/1/n2.ts: \"the reveal holds four seconds\": failing (1 finding)" \
   "n2.2 notes/1/n2.ts: its clip waits for a render of hold.tsx#hold as it stands: it changed after its newest render"
 cmd=("${ls_[@]}")

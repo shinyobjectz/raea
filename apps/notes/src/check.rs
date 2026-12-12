@@ -1,8 +1,8 @@
-//! `raea notes check` (docs/direction.feature DR6): each ask's check run as a rule on the work as it stands, through
-//! `raea check`'s run (apps/direction, which the CLI lends). An ask's check must fail first: one that passes on its
-//! first run is refused, as it isn't measuring the ask, and the work may change only once it has failed. What each run
-//! found is kept (state.rs); `raea check` keeps it too, when it runs the notes' checks beside its rules. An ask the
-//! person signs gets its clip cut here, from its composition's newest render.
+//! The notes' asks as raea check runs them (docs/direction.feature DR6): each ask's check a rule on the work as it
+//! stands, run by raea check's notes source (apps/direction notes.rs, through the world source's run). An ask's check
+//! must fail first: one that passes on its first run is refused, as it isn't measuring the ask, and the work may change
+//! only once it has failed (settle()). What each run found is kept (state.rs). An ask the person signs gets its clip cut
+//! here, from its composition's newest render (clips()).
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,7 @@ use raea_core_facts::{Finding, Level, record};
 pub use raea_core_facts::Rule;
 
 use crate::state::{self, Clip, Failed, Run, State};
-use crate::{Eval, Kept, R, place, quoted, read};
+use crate::{Kept, R, place, quoted};
 
 /// One composition's run: its file from the project (`#ID` after it where the file registers several), what the
 /// rules found and which waited and for what, its newest render, its shots (name, first frame, end) and its rate.
@@ -30,10 +30,6 @@ pub struct Rendered {
     pub stale: bool,
     pub frames: i64,
 }
-
-/// Runs rules on a project's compositions as `raea check` runs its own (taking its --composition, --render and
-/// --no-render), every frame read when `whole` (a clip's shot is found in them).
-pub type Runner = fn(&Path, &[Rule], &[String], bool) -> R<Vec<Ran>>;
 
 /// An ask's rule's `by`, which its findings carry, so two asks that run one check are told apart.
 pub fn by(id: &str) -> String {
@@ -80,10 +76,10 @@ pub fn rules(project: &Path, notes: &[Kept]) -> (Vec<Rule>, Vec<Finding>) {
 }
 
 /// What a run of the notes' rules says of each ask whose rule was among `rules` (`--only` runs one), kept in `s`: a
-/// line for each, and whether one was refused (its first run passed).
-pub fn settle(project: &Path, notes: &[Kept], rules: &[Rule], ran: &[Ran], stamp: &str, s: &mut State) -> (Vec<String>, bool) {
+/// line for each, and the asks refused (their first run passed), each its id and its note's file.
+pub fn settle(project: &Path, notes: &[Kept], rules: &[Rule], ran: &[Ran], stamp: &str, s: &mut State) -> (Vec<String>, Vec<(String, PathBuf)>) {
     let commit = record::commit(project, ".");
-    let (mut out, mut refused) = (Vec::new(), false);
+    let (mut out, mut refused) = (Vec::new(), Vec::new());
     for (number, k, n) in numbered(project, notes) {
         for (i, a) in n.asks.iter().enumerate() {
             let id = state::id(number, i + 1);
@@ -97,7 +93,7 @@ pub fn settle(project: &Path, notes: &[Kept], rules: &[Rule], ran: &[Ran], stamp
             out.push(match (&run.waits, found, first) {
                 (Some(w), _, _) => format!("{head}: waits for {w}"),
                 (None, 0, true) => {
-                    refused = true;
+                    refused.push((id.clone(), k.file.clone()));
                     kept.refused = Some(run.clone());
                     format!("{head}: refused: its check passes on the work as it stands, so it isn't measuring the ask; write one that fails now, before the work changes")
                 }
@@ -205,32 +201,4 @@ pub fn clips(project: &Path, notes: &[Kept], ran: &[Ran], s: &mut State) -> Vec<
         }
     }
     out
-}
-
-/// `raea notes check`: each ask's check on the work as it stands, and each clip to sign cut; 1 when an ask was
-/// refused or a note can't be read.
-pub(crate) fn check(project: &Path, args: &[String], eval: Eval, run: Runner) -> R<(String, i32)> {
-    let notes = read(project, eval);
-    let (rules, bad) = rules(project, &notes);
-    let signs = notes.iter().filter_map(|k| k.note.as_ref().ok()).flat_map(|n| &n.asks).any(|a| a.proof.as_ref().is_some_and(|p| p.sign));
-    let mut out: Vec<String> = bad.iter().map(Finding::line).collect();
-    if rules.is_empty() && !signs {
-        out.push("no ask has a check or a clip to sign yet: restate the notes' asks with one each (raea notes ls)".into());
-        return Ok((out.join("\n"), i32::from(!bad.is_empty())));
-    }
-    let ran = run(project, &rules, args, signs)?;
-    let stamp = raea_io_trace::utc(std::time::SystemTime::now()).1;
-    let mut s = state::read(project);
-    let (lines, refused) = settle(project, &notes, &rules, &ran, &stamp, &mut s);
-    // each ask's line, then what its check found
-    for l in lines {
-        let id = l.split(' ').next().unwrap_or("").to_string();
-        out.push(l);
-        out.extend(found_by(&ran, &id).map(|f| format!("  {}", f.line())));
-    }
-    out.extend(clips(project, &notes, &ran, &mut s));
-    state::write(project, &s)?;
-    let tally = crate::tally(project, &notes, &s);
-    out.push(tally);
-    Ok((out.join("\n"), i32::from(refused || !bad.is_empty())))
 }

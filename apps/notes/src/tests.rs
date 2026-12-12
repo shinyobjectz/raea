@@ -241,7 +241,7 @@ fn an_asks_check_must_fail_first_and_one_that_passes_first_is_refused() {
     // the first run passes n1.1 (refused) and fails n1.2; each counts only its own findings
     let mut s = state::State::new();
     let (lines, refused) = check::settle(&p, &notes, &rules, &run_of(vec![found("n1.2"), found("n1.2")]), "20261110-120000", &mut s);
-    assert!(refused);
+    assert_eq!(refused, [("n1.1".to_string(), PathBuf::from("notes/1/n1.ts"))], "the refused ask and its note's file");
     assert!(lines[0].contains("n1.1 notes/1/n1.ts: \"every desk faces its chair\": refused: its check passes on the work as it stands"), "{lines:?}");
     assert!(lines[1].contains("n1.2 notes/1/n1.ts: \"every chair faces its desk\": fails on the work as it stands (2 findings)"), "{lines:?}");
     assert!(matches!(ask(&s, 0), state::Standing::ToCheck(why) if why.contains("passed on its first run")));
@@ -251,7 +251,7 @@ fn an_asks_check_must_fail_first_and_one_that_passes_first_is_refused() {
     check::settle(&p, &notes, &rules, &run_of(vec![found("n1.1")]), "20261110-120100", &mut s);
     assert_eq!((ask(&s, 0), ask(&s, 1)), (state::Standing::Failing(1), state::Standing::Passing));
     let (lines, refused) = check::settle(&p, &notes, &rules, &run_of(vec![]), "20261110-120200", &mut s);
-    assert!(!refused && lines.iter().all(|l| l.ends_with(": passing")), "{lines:?}");
+    assert!(refused.is_empty() && lines.iter().all(|l| l.ends_with(": passing")), "{lines:?}");
 
     // --only runs one: the other isn't judged on a run it wasn't in
     let (lines, _) = check::settle(&p, &notes, &rules[1..], &run_of(vec![found("n1.2")]), "20261110-120300", &mut s);

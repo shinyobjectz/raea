@@ -1,10 +1,11 @@
-// raea check on a composition or a story (docs/direction.feature DR4): the world source (`raea check-source world`,
-// apps/direction check.rs) runs the taste lines and the notes' asks over each composition's frames, or a story's checks
-// with no frames, and names each composition's newest video render, whose file checks run.ts runs next.
+// raea check on a composition or a story (docs/direction.feature DR4, DR6): the world source (`raea check-source world`,
+// apps/direction check.rs) runs the taste lines over each composition's frames, or a story's checks with no frames, and
+// names each composition's newest video render, whose file checks run.ts runs next; the notes source (`raea
+// check-source notes`, apps/direction notes.rs) runs the person's notes' asks.
 import path from "node:path"
-import { type Finding, findingId, readFinding } from "raea/check"
+import type { Finding } from "raea/check"
 import { flag, positional } from "./points.ts"
-import { checkSource } from "./source.ts"
+import { checkSource, onlyFor, sourceAhead, sourced } from "./source.ts"
 
 /** a target the world source checks: a composition (EDIT.tsx) or a story (NAME.story.ts) */
 export const WORLD = /\.tsx$|\.story\.ts$/
@@ -15,39 +16,63 @@ export type World = {
   waits: { check: string; file: string | null; says: string }[]
   files: string[]
   renders: string[]
-  /** where each of the notes' asks stands, a line each */
-  asks: string[]
   /** the floor's rules a taste line held on a render at its own value: the floor's default of each gives way there */
   held: { rule: string; file: string }[]
 }
 
-type Said = { findings?: unknown[]; waits?: { check: string; file: string; says: string }[]; files?: string[]; renders?: string[]; asks?: string[]; held?: { rule: string; file: string }[] }
+type Said = { findings?: unknown[]; waits?: { check: string; file: string; says: string }[]; files?: string[]; renders?: string[]; asks?: string[]; held?: { rule: string; file: string }[]; notes?: boolean; says?: string }
 
-/** the world source run on each target (`flags`: --composition, --render, --no-render). --only's ids are its when they
- *  are `world.ID`, or an id no goal check has (`goalIds`); an --only of goal checks alone runs none of it */
+/** what the notes source found: its findings (`notes.ID`), what waits, the compositions it ran on and each ask's line */
+export type Notes = Pick<World, "findings" | "waits" | "files"> & { asks: string[] }
+
+/** the world source run on each target (`flags`: --composition, --render, --no-render), its --only from raea check's
+ *  (onlyFor: `world.ID`, or an id no goal check and no other source has); an --only of none of its ids runs none of it */
 export function worldOf(targets: string[], root: string, flags: string[], only: string[] | undefined, goalIds: Set<string>, run = checkSource): World {
-  const w: World = { findings: [], waits: [], files: [], renders: [], asks: [], held: [] }
-  const ids = only?.filter((id) => !goalIds.has(id)).map((id) => id.replace(/^world\./, ""))
-  if (ids && !ids.length) return w
+  const w: World = { findings: [], waits: [], files: [], renders: [], held: [] }
+  const ids = onlyFor("world", only, goalIds)
+  if (ids === null) return w
   const rel = (f: string) => path.relative(root, path.resolve(root, f))
   for (const t of targets) {
     const a = run("world", [path.join(root, t), ...flags, ...(ids ? ["--only", ids.join(",")] : [])], root)
     if ("refused" in a) throw new Error(a.refused)
     const r = a.report as Said
-    for (const v of r.findings ?? []) {
-      const x = readFinding(v, "raea check")
-      if (!x) continue
-      const source = `world.${x.source}`
-      const where = { ...x.where, file: x.where.file ? rel(x.where.file) : t }
-      w.findings.push({ ...x, source, id: findingId(source, where.file, where.about, x.what), where })
-    }
+    w.findings.push(...sourced("world", r.findings, root, t))
     for (const x of r.waits ?? []) w.waits.push({ check: `world.${x.check}`, file: rel(x.file), says: x.says })
     w.files.push(...(r.files ?? []).map(rel))
     w.renders.push(...(r.renders ?? []).map(rel).filter((f) => !w.renders.includes(f)))
-    w.asks.push(...(r.asks ?? []))
     w.held.push(...(r.held ?? []).map((h) => ({ rule: h.rule, file: rel(h.file) })))
   }
   return w
+}
+
+/** the notes source on each composition named, or with none, on the project when --only asks for notes: started now
+ *  (`start`, sourceAhead) and read when the returned function is called, so it runs beside the world source. Where
+ *  there are no notes it says so (its report's notes false, as raea_app_notes alone knows a note and the project it is
+ *  in): passed over, unless --only named notes, when it breaks the check, never passing silently */
+export function notesOf(targets: string[], root: string, flags: string[], only: string[] | undefined, start = sourceAhead): () => Notes {
+  const n: Notes = { findings: [], waits: [], files: [], asks: [] }
+  const ids = onlyFor("notes", only, new Set())
+  const asked = only?.some((o) => o.split(".")[0] === "notes") ?? false
+  const on = targets.filter((t) => !/\.story\.ts$/.test(t))
+  if (ids === null || (!asked && !on.length)) return () => n
+  const rel = (f: string) => path.relative(root, path.resolve(root, f))
+  const started = (on.length ? on : ["."]).map((t) => [t, start("notes", [path.join(root, t), ...flags, ...(ids ? ["--only", ids.join(",")] : [])], root)] as const)
+  return () => {
+    for (const [t, read] of started) {
+      const a = read()
+      if ("refused" in a) throw new Error(a.refused)
+      const r = a.report as Said
+      if (r.notes === false) {
+        if (asked) throw new Error(`--only ${only?.join(",")}: ${r.says ?? "no notes"}`)
+        continue
+      }
+      n.findings.push(...sourced("notes", r.findings, root, t === "." ? null : t))
+      for (const x of r.waits ?? []) n.waits.push({ check: `notes.${x.check}`, file: rel(x.file), says: x.says })
+      n.files.push(...(r.files ?? []).map(rel).filter((f) => !n.files.includes(f)))
+      n.asks.push(...(r.asks ?? []))
+    }
+    return n
+  }
 }
 
 /** a taste line holding a render's loudness or stillness at its own value: the floor's default of that rule, on that

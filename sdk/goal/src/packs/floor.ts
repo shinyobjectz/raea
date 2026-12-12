@@ -2,13 +2,13 @@
 // floor VIDEO`, with its render manifest): clipped text, contrast, safe areas, freezes, flashing, cues, loudness,
 // blotching, a placeholder brand kit
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { check, type Check, type Finding, finding, found, readFinding } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { decode, freshBeside, RAEA, SCENE_EXT, stem } from "../media.ts"
-import { checkSource } from "../source.ts"
+import { checkSource, sweep } from "../source.ts"
 import { bookkeeping } from "./naming.ts"
 import { TEXT_OWNER } from "./render.ts"
 
@@ -64,7 +64,7 @@ export function floorAhead(f: FileFacts): void {
   const m = [`${stem(f.abs)}.render.json`, `${stem(f.abs)}.manifest.json`].find(existsSync)
   const key = aheadKey(f.abs, m)
   if (ahead.has(key) || keptFloor(f.abs, m)) return
-  sweepAhead()
+  sweep("raea-floor-ahead-")
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-ahead-"))
   const args = [f.abs, ...(m ? ["--manifest", m] : [])]
   // the farm's measure of this cut, made beside its render's end (sdk/cloud farm.py floor_here), fetched rather than
@@ -110,20 +110,6 @@ then echo 0 > "$D/done"; exit 0; fi
 T=; command -v timeout > /dev/null && T="timeout 600"
 $T "$B" check-source floor "$@" -o "$D/check.json" > "$D/log" 2>&1; echo $? > "$D/done"
 `
-
-/** floorAhead's folders an earlier check left behind (it ended before the floor's turn): gone after 15 minutes */
-function sweepAhead(): void {
-  const tmp = os.tmpdir()
-  try {
-    for (const n of readdirSync(tmp)) {
-      if (!n.startsWith("raea-floor-ahead-")) continue
-      const d = path.join(tmp, n)
-      try {
-        if (Date.now() - statSync(d).mtimeMs > 15 * 60_000) rmSync(d, { recursive: true, force: true })
-      } catch {}
-    }
-  } catch {}
-}
 
 /** floorOf, reading a measure floorAhead started when there is one: waited for (up to 10 minutes), then its report, or
  *  a refusal as a note; anything else is measured here, as floorOf would */

@@ -132,6 +132,13 @@ fn a_verb_refuses_what_it_doesnt_take() {
     let why = run(&a(&["world", "e.tsx", "--frame", "3"])).unwrap_err();
     assert!(why.contains("world is gone") && why.contains("raea check EDIT.tsx --world"), "{why}");
     assert_eq!(stray(&help, &a(&["check", "e.tsx", "--world", "--composition", "Main", "--frames", "3-5", "--find", "{}", "--no-layout", "--no-render", "--json"])), None);
+    // the notes' asks are check's notes source (C6): the old verb is refused with where it went; notes' own verbs stay
+    let why = run(&a(&["notes", "check", "--no-render"])).unwrap_err();
+    assert!(why.contains("notes check is gone") && why.contains("--only notes"), "{why}");
+    for ok in [&["notes", "take", "--said", "x"][..], &["notes", "ls", "--json"], &["notes", "post"]] {
+        assert_eq!(gone(&a(ok)), None, "{ok:?}");
+    }
+    assert_eq!(stray(&help, &a(&["check", "--only", "notes", "--composition", "a,b", "--no-render"])), None);
     // the old call is refused in one message naming the one check
     for v in ["check", "seen", "look", "judge", "gates"] {
         let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();
@@ -273,6 +280,20 @@ fn the_skill_states_the_core_rules_as_motion_md_does() {
             assert!(core.contains(code), "SKILL.md's {title:?} names `{code}`, which motion.md's core rules don't");
         }
     }
+}
+
+#[test]
+fn the_notes_source_says_where_there_are_none() {
+    // `raea check-source notes` outside a project, or in one with no notes, says so (notes false, and why): raea check
+    // (run.ts) passes it over, or refuses it when --only named notes, never an empty pass
+    let d = std::env::temp_dir().join(format!("raea-notes-src-{}", std::process::id()));
+    std::fs::create_dir_all(d.join(".raea")).unwrap();
+    let dir = d.display().to_string();
+    let says = |r: raea_app_check::source::Ran| (r.report["notes"] == false && !r.bad).then(|| r.report["says"].as_str().unwrap_or_default().to_string()).unwrap_or_default();
+    assert!(says(notes(std::slice::from_ref(&dir)).unwrap()).contains("isn't in a raea project"), "no .raea/project yet");
+    std::fs::write(d.join(".raea/project"), "").unwrap();
+    assert!(says(notes(std::slice::from_ref(&dir)).unwrap()).contains("no notes in"));
+    std::fs::remove_dir_all(&d).unwrap();
 }
 
 #[test]

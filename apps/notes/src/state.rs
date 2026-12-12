@@ -157,13 +157,13 @@ pub fn standing(a: &Ask, k: Option<&Kept>) -> Standing {
     if a.check.is_some() {
         let failed = k.and_then(|k| k.failed.as_ref());
         match (failed, k.and_then(|k| k.last.as_ref())) {
-            (Some(f), _) if !same_check(a, f) => return Standing::ToCheck("its check changed since it failed: show the new one failing (raea notes check)".into()),
+            (Some(f), _) if !same_check(a, f) => return Standing::ToCheck("its check changed since it failed: show the new one failing (raea check --only notes)".into()),
             (Some(_), Some(Run { waits: Some(w), .. })) => return Standing::ToCheck(format!("its check waits for {w}")),
             (Some(_), Some(r)) if r.found > 0 => return Standing::Failing(r.found),
             (Some(_), _) => {}
             (None, _) if k.and_then(|k| k.refused.as_ref()).is_some() => return Standing::ToCheck("its check passed on its first run, so it isn't measuring the ask: write one that fails on the work as it stands".into()),
             (None, Some(Run { waits: Some(w), .. })) => return Standing::ToCheck(format!("its check waits for {w}")),
-            (None, _) => return Standing::ToCheck("its check isn't shown failing on the work yet (raea notes check)".into()),
+            (None, _) => return Standing::ToCheck("its check isn't shown failing on the work yet (raea check --only notes)".into()),
         }
         if !sign {
             return Standing::Passing;
@@ -172,7 +172,7 @@ pub fn standing(a: &Ask, k: Option<&Kept>) -> Standing {
     let clip = k.and_then(|k| k.clip.as_ref());
     match (clip, k.and_then(|k| k.signed.as_ref())) {
         // the agent's move until there's a clip of the work as it stands: to check, not the person's to sign
-        (None, _) => Standing::ToCheck("no clip yet: render, and raea notes check cuts it from the newest render".into()),
+        (None, _) => Standing::ToCheck("no clip yet: render, and raea check --only notes cuts it from the newest render".into()),
         (Some(c), _) if c.stale => Standing::ToCheck(format!("{} changed after the render its clip is cut from: render it again", c.of)),
         (Some(c), Some(s)) if s.render == c.render => Standing::Signed(s.name.clone()),
         (Some(_), Some(s)) => Standing::ToSign(format!("{} signed an older render; its clip is new", s.name.as_deref().unwrap_or("the person"))),

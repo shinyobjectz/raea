@@ -3,7 +3,14 @@
 import { describe, expect, test } from "bun:test"
 import path from "node:path"
 import { finding } from "raea/check"
-import { heldOver, worldFacts, worldOf } from "../src/world.ts"
+import type { Answer } from "../src/source.ts"
+import { heldOver, notesOf, worldFacts, worldOf } from "../src/world.ts"
+
+// a source started now and read later (sourceAhead): asked at once, as run.ts starts it before the world source
+const ahead = (run: (id: string, args: string[]) => Answer) => (id: string, args: string[]) => {
+  const a = run(id, args)
+  return () => a
+}
 
 const said = (calls: string[][]) => (id: string, args: string[]) => {
   calls.push([id, ...args])
@@ -18,7 +25,7 @@ describe("the world source in raea check", () => {
     expect(calls).toEqual([["world", "/p/edit.tsx", "--no-render"]])
     expect(w.findings.map((x) => [x.source, x.where.file, x.where.frames])).toEqual([["world.n1.1", "edit.tsx", [3, 9]]])
     expect(w.waits).toEqual([{ check: "world.text-read", file: "edit.tsx", says: "a render" }])
-    expect([w.files, w.renders, w.asks.length]).toEqual([["edit.tsx"], ["out/edit.mp4"], 1])
+    expect([w.files, w.renders]).toEqual([["edit.tsx"], ["out/edit.mp4"]])
   })
 
   test("--only: a bare id or world.ID is the source's, a goal check's id runs none of it", () => {
@@ -73,5 +80,46 @@ describe("raea check EDIT.tsx --world", () => {
     expect(quiet(() => worldFacts(["a.mp4", "--world"], ok))).toBe(2)
     expect(quiet(() => worldFacts(["a.tsx", "--world", "--at", "render"], ok))).toBe(2)
     expect(quiet(() => worldFacts(["a.tsx", "--world"], () => ({ refused: "a.tsx: no such file" })))).toBe(2)
+  })
+})
+
+describe("the notes source in raea check", () => {
+  const said = (calls: string[][]) => (id: string, args: string[]) => {
+    calls.push([id, ...args])
+    const f = { ...finding("n1.1", "error", "its check passes on the work as it stands, so it isn't measuring the ask", "note n1.1"), where: { file: "notes/1/n1.ts", goal: null, frames: null, seconds: null, about: [] } }
+    return { report: { notes: true, files: ["edit.tsx"], findings: [f], waits: [], asks: ["n1.1 notes/1/n1.ts: refused", "1 note: 1 to check"] } }
+  }
+  // the source where there are no notes: it says so itself (apps/direction notes.rs), raea check never looks for them
+  const none = (calls: string[][]) => (id: string, args: string[]) => {
+    calls.push([id, ...args])
+    return { report: { notes: false, says: "no notes in /p: `raea notes take` writes each one", files: [], findings: [], asks: [] } }
+  }
+
+  test("on a composition: asked of the source, whatever the project's root; its findings are notes.ID, its asks said", () => {
+    const calls: string[][] = []
+    const n = notesOf(["edit.tsx"], "/p", ["--no-render"], undefined, ahead(said(calls)))()
+    expect(calls).toEqual([["notes", "/p/edit.tsx", "--no-render"]])
+    expect(n.findings.map((x) => [x.source, x.severity, x.where.file])).toEqual([["notes.n1.1", "error", "notes/1/n1.ts"]])
+    expect([n.files, n.asks.length]).toEqual([["edit.tsx"], 2])
+  })
+
+  test("where the source has no notes it is passed over; a story or an --only of other sources doesn't ask it", () => {
+    const calls: string[][] = []
+    const n = notesOf(["edit.tsx"], "/p", [], undefined, ahead(none(calls)))()
+    expect([n.findings, n.files, n.asks]).toEqual([[], [], []])
+    expect(calls).toEqual([["notes", "/p/edit.tsx"]])
+    notesOf(["a.story.ts"], "/p", [], undefined, ahead(said(calls)))()
+    notesOf(["edit.tsx"], "/p", [], ["world.text-read", "floor"], ahead(said(calls)))()
+    notesOf([], "/p", [], undefined, ahead(said(calls)))()
+    expect(calls.length).toBe(1)
+  })
+
+  test("--only notes runs it on the project with no file, notes.ID one ask; no notes then breaks the check, never passes silently", () => {
+    const calls: string[][] = []
+    notesOf([], "/p", [], ["notes"], ahead(said(calls)))()
+    notesOf(["edit.tsx"], "/p", [], ["notes.n1.2", "floor"], ahead(said(calls)))()
+    expect(calls).toEqual([["notes", "/p"], ["notes", "/p/edit.tsx", "--only", "n1.2"]])
+    expect(() => notesOf([], "/p", [], ["notes"], ahead(none([])))()).toThrow("--only notes: no notes in /p")
+    expect(() => notesOf(["edit.tsx"], "/p", [], ["notes.n1.2"], ahead(() => ({ refused: "--only n1.2: no ask here has that id" })))()).toThrow("no ask here")
   })
 })

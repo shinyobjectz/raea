@@ -65,7 +65,7 @@ Needs the raea app's host running on this machine; then waits for a person's cli
 | `--ask` | `LINE` | What you want from the person, shown with the item. With `--on` and `--working`: one ask you read the comment as (give it once per ask), shown on the comment for the person to correct. |
 | `--choice` | `A` | With `--question`: one answer to pick; give it once per answer. Stills given instead are the choices. |
 | `--choose` | `LABEL FILE...` | One option for the person to pick, named, its files after it; give it once per option, 2 to 6. Their pick comes back as `{"kind":"answer","choice":LABEL}`. |
-| `--clip` | `FILE` | With `--sign`: the clip the person is to sign, cut from the render (`raea notes check` cuts it). |
+| `--clip` | `FILE` | With `--sign`: the clip the person is to sign, cut from the render (`raea check --only notes` cuts it). |
 | `--despite` | `CHECK WHY` | A check the render still fails, and why it goes to the person anyway; give it once per check. `raea show` refuses a render whose record still holds an error, naming each, and the why is shown on the item. |
 | `--detail` | `PARAGRAPH` | The paragraph the viewer opens from the `--label` before it. |
 | `--done` | `ID` | Marks the person's edit comment done (give it once per comment), on the item named by `--on`, or with files on the item they `--replaces`. |

@@ -97,15 +97,19 @@ pub fn traces(args: &[String]) -> R<String> {
     Ok(out)
 }
 
-/// `raea check`'s host (the TS evaluator, the bundle runner, taste's kinds), which runs the notes' asks too (DR6).
+/// `raea check`'s host (the TS evaluator, the bundle runner, taste's kinds) for its composition sources.
 const CHECK: raea_app_direction::check::Host = raea_app_direction::check::Host { ts: raea_app_direction::ts::Host { eval: spec::spec_json, run: run_bundle }, kinds: taste_kinds };
-/// raea check's world source (a composition's or a story's checks, DR4), lent this binary's TS evaluator and bundle runner.
-const WORLD: raea_app_check::source::Source = raea_app_check::source::Source { id: "world", usage: raea_app_direction::check::SOURCE_USAGE, run: world };
+/// raea check's sources this binary lends its TS evaluator and bundle runner: the world source (a composition's or a
+/// story's checks, DR4) and the notes source (the person's notes' asks, DR6).
+const SOURCES: &[raea_app_check::source::Source] = &[
+    raea_app_check::source::Source { id: "world", usage: raea_app_direction::check::SOURCE_USAGE, run: world },
+    raea_app_check::source::Source { id: "notes", usage: raea_app_direction::notes::SOURCE_USAGE, run: notes },
+];
 pub(crate) fn world(args: &[String]) -> R<raea_app_check::source::Ran> {
     raea_app_direction::check::source(args, &CHECK)
 }
-fn notes_run(project: &Path, rules: &[raea_app_notes::check::Rule], args: &[String], whole: bool) -> R<Vec<raea_app_notes::check::Ran>> {
-    raea_app_direction::check::run(project, rules, args, whole, &CHECK)
+pub(crate) fn notes(args: &[String]) -> R<raea_app_check::source::Ran> {
+    raea_app_direction::notes::source(args, &CHECK)
 }
 
 /// `raea run SCRIPT.ts`: a TypeScript program against the engine, headless (the native calls: solids, ECS
@@ -207,8 +211,8 @@ pub fn run(args: &[String]) -> R<String> {
     if args[0] == "hook" { return raea_app_check::hook::hook(&args[1..]); }
     if args[0] == "check" { return goal_ts(&[&["goal".to_string()], args].concat()); }
     // `check-source ID ...`: one of raea check's Rust sources, run by its orchestrator (sdk/goal/src/run.ts), unlisted
-    if args[0] == "check-source" { std::process::exit(raea_app_check::source::cli(&args[1..], &[WORLD])); }
-    if args[0] == "notes" { std::process::exit(raea_app_notes::cli(&args[1..], spec::spec_json, notes_run)); } // a person's notes as files, restated as asks, each with a check (DR5, DR6)
+    if args[0] == "check-source" { std::process::exit(raea_app_check::source::cli(&args[1..], SOURCES)); }
+    if args[0] == "notes" { std::process::exit(raea_app_notes::cli(&args[1..], spec::spec_json)); } // a person's notes as files, restated as asks, each checked by raea check's notes source (DR5, DR6)
     if args[0] == "fingerprint" { std::process::exit(raea_app_fingerprint::cli(&args[1..], spec::spec_json)); } // a person's sense of good work as axes over on-device encoders (docs/fingerprint.feature FP3a, FP14a)
     if args[0] == "index" { std::process::exit(raea_sys_index::cli::cli(&args[1..])); } // every picture on a folder or a drive searchable by words (docs/index.feature IX13)
     if args[0] == "traces" { return traces(args); }

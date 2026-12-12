@@ -132,9 +132,15 @@ pub fn run_script(args: &[String]) -> R<i32> {
 
 pub fn run(args: &[String]) -> R<String> {
     // no arguments, or asking for help: the usage, plainly (the render line's refusal is for a render missing its file)
-    // `help --json`: the same help, each verb's usage, flags and access tag (tools/skills.sh gen reads it)
+    // `help --json`: the same help, each verb's usage, flags and access tag
     if args.len() == 2 && args[0] == "help" && args[1] == "--json" {
         return Ok(usage::help_json(&run(&["help".to_string()])?).to_string());
+    }
+    // `help --markdown`: skills/raea/reference/cli.md, written from the same help
+    if args.len() == 2 && args[0] == "help" && args[1] == "--markdown" {
+        let md = usage::help_markdown(&run(&["help".to_string()])?);
+        // printed with a line end of its own, so the file's last one is left off here
+        return Ok(md.strip_suffix('\n').unwrap_or(&md).to_string());
     }
     if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
         let neural_usage = neural::USAGE;

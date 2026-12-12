@@ -65,6 +65,16 @@ fn help_json_is_every_listed_verb() {
 }
 
 #[test]
+fn the_cli_reference_is_this_help() {
+    // skills/raea/reference/cli.md is `raea help --markdown`: a usage line changed without regenerating it fails here,
+    // not at a release's tools/skills.sh check-cli. A Windows checkout's CRLF line ends don't count
+    let committed = include_str!("../../../skills/raea/reference/cli.md").replace("\r\n", "\n");
+    let made = crate::usage::help_markdown(&run(&["help".to_string()]).unwrap());
+    let at = committed.lines().zip(made.lines()).position(|(a, b)| a != b);
+    assert!(committed == made, "skills/raea/reference/cli.md differs from the help at line {}: run tools/skills.sh gen and commit it", at.map_or(committed.lines().count().min(made.lines().count()) + 1, |i| i + 1));
+}
+
+#[test]
 fn a_verb_refuses_what_it_doesnt_take() {
     let help = run(&["help".to_string()]).unwrap();
     let a = |s: &[&str]| s.iter().map(|a| a.to_string()).collect::<Vec<_>>();

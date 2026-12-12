@@ -21,7 +21,7 @@
 #                           check warns on each one untaught
 #   tools/skills.sh stale   every section with sources, by how many commits to them it has missed since it last changed
 #
-# Sources: cli.md from `raea help --json` (apps/cli/src/usage.rs); feed.md from FEED_TOOLS (apps/app
+# Sources: cli.md from `raea help --markdown` (apps/cli/src/usage.rs); feed.md from FEED_TOOLS (apps/app
 # src/acp/protocol.ts), with each tool's access tag; files.md from a workspace and project raea makes in a scratch
 # folder, and the ~/.raea paths apps/cli and the feed's host name; sdk.md from the exports of each sdk/raea/src entry.
 # RAEA_BIN picks the raea (default: this checkout's target/debug/raea, else target/release/raea, else PATH); where the
@@ -44,23 +44,8 @@ raea_bin() {
 }
 
 gen_cli() {
-  "$R" help --json | jq -r --arg head "$HEAD_LINE" '
-    $head, "",
-    "# raea CLI",
-    "",
-    "Every verb `raea help` lists, with its forms, its flags (and how many values follow each) and where it runs:",
-    "HEADLESS needs nothing running; HOST needs the raea app'"'"'s host; PERSON waits on a click. A verb refuses a flag",
-    "or an argument its usage doesn'"'"'t name, so these lists are what it takes.",
-    "",
-    (.verbs[] |
-      # an asset tool reads as `raea make TOOL` (docs/goal.feature MK45): its usage says so, its verb is the tool
-      .verb as $v | (if ((.usage[0] // "") | startswith("raea make \($v)")) then "make \($v)" else $v end) as $name |
-      "## raea \($name)", "",
-      "Access: \(.access). " + (if .own_parser then "Its arguments go to a parser of its own: `raea \($name)` alone lists them." else "Arguments besides flags: \(if .args == null then "any number" else .args end)." end), "",
-      "```", (.usage[]), "```", "",
-      (if (.flags | length) > 0 then
-        ("Flags: " + ([.flags[] | "`\(.flag)`" + (if .values > 0 then " (\(.values))" else "" end)] | join(", ")) + "."), ""
-       else empty end))'
+  # raea writes it from its own help (apps/cli/src/usage.rs help_markdown); its unit test holds the committed file to it
+  "$R" help --markdown
 }
 
 gen_platforms() {

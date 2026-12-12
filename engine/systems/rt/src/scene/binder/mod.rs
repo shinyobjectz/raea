@@ -1,6 +1,8 @@
 mod allocator;
 mod assets;
 mod bind_group;
+mod environment;
+mod setup;
 mod instances;
 mod lights;
 mod tlas;
@@ -8,30 +10,32 @@ mod tlas_build;
 
 use self::assets::{AssetState, MAX_TEXTURE_COUNT};
 pub use self::bind_group::{prepare_raytracing_scene_bind_group, UNLIT};
-use self::bind_group::{BindGroupCacheState, GpuEnvironmentMapLight};
+use self::bind_group::BindGroupCacheState;
+use self::environment::GpuEnvironmentMapLight;
 use self::instances::{
     ChangedInstanceFilter, InstanceInputs, InstanceQueryData, InstanceState, MAX_MESH_SLAB_COUNT,
 };
 use self::lights::LightState;
 use self::tlas::TlasState;
-pub use self::tlas::{build_raytracing_tlas, TlasInstanceSetupPipeline};
+pub use self::setup::TlasInstanceSetupPipeline;
+pub use self::tlas::build_raytracing_tlas;
 use super::{blas::BlasManager, extract::StandardMaterialAssets, RaytracingMesh3d};
-use bevy_ecs::{
+use bevy::ecs::{
     entity::Entity,
     lifecycle::RemovedComponents,
     resource::Resource,
     system::{Query, Res, ResMut},
     world::{FromWorld, World},
 };
-use bevy_pbr::ExtractedDirectionalLight;
-use bevy_render::{
+use bevy::pbr::ExtractedDirectionalLight;
+use bevy::render::{
     mesh::allocator::MeshAllocator,
     render_asset::{ExtractedAssets, RenderAssets},
     render_resource::{binding_types::*, *},
     renderer::{RenderDevice, RenderQueue},
     texture::GpuImage,
 };
-use tracing::info_span;
+use bevy::log::info_span;
 
 /// Insert this resource into the render world to make the raytracing scene retain the previous
 /// frame's TLAS and the light id translation table that maps into it.

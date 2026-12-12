@@ -1,12 +1,12 @@
 use super::Pathtracer;
-use bevy_ecs::{
+use bevy::ecs::{
     component::Component,
     entity::Entity,
     query::With,
     system::{Commands, Query, Res, ResMut},
 };
-use bevy_image::ToExtents;
-use bevy_render::{
+use bevy::image::ToExtents;
+use bevy::render::{
     camera::ExtractedCamera,
     render_resource::{TextureDescriptor, TextureDimension, TextureFormat, TextureUsages},
     renderer::RenderDevice,

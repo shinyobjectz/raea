@@ -8,9 +8,10 @@
 
 extern crate alloc;
 
-pub mod pathtracer;
 pub mod realtime;
-pub mod scene;
+// raea: the scene binder and the path tracer moved to raea-sys-rt (raea_sys_rt::scene, raea_sys_rt::pathtracer, the
+// renderer plan's PT1); SolariLighting reads its scene from there until R9 deletes it
+pub use raea_sys_rt::scene;
 
 /// The solari prelude.
 ///
@@ -18,11 +19,11 @@ pub mod scene;
 pub mod prelude {
     pub use super::SolariPlugins;
     pub use crate::realtime::SolariLighting;
-    pub use crate::scene::RaytracingMesh3d;
+    pub use raea_sys_rt::scene::RaytracingMesh3d;
 }
 
 use crate::realtime::SolariLightingPlugin;
-use crate::scene::RaytracingScenePlugin;
+use raea_sys_rt::scene::RaytracingScenePlugin;
 use bevy_app::{PluginGroup, PluginGroupBuilder};
 use bevy_render::settings::WgpuFeatures;
 

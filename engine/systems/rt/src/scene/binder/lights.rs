@@ -1,20 +1,20 @@
 use super::allocator::SlotAllocator;
-use bevy_color::ColorToComponents;
-use bevy_ecs::{
+use bevy::color::ColorToComponents;
+use bevy::ecs::{
     entity::{Entity, EntityHashSet},
     system::Query,
 };
-use bevy_math::{ops::cos, Vec3};
-use bevy_pbr::ExtractedDirectionalLight;
+use bevy::math::{ops::cos, Vec3};
+use bevy::pbr::ExtractedDirectionalLight;
 use crate::scene::extract::ExtractedEnvironmentMapLight;
 use crate::scene::EnvironmentSun;
-use bevy_platform::collections::{HashMap, HashSet};
-use bevy_render::render_resource::{AtomicSparseBufferVec, BufferUsages};
-use bevy_render::{impl_atomic_pod, render_resource::AtomicPod};
+use bevy::platform::collections::{HashMap, HashSet};
+use bevy::render::render_resource::{AtomicSparseBufferVec, BufferUsages};
+use bevy::render::{impl_atomic_pod, render_resource::AtomicPod};
 use bytemuck::{Pod, Zeroable};
 use core::sync::atomic::{AtomicBool, Ordering};
 use core::{f32::consts::TAU, hash::Hash};
-use tracing::info_span;
+use bevy::log::info_span;
 
 const LIGHT_NOT_PRESENT_THIS_FRAME: u32 = u32::MAX;
 
@@ -113,19 +113,10 @@ impl GpuLightSource {
         }
     }
 
-    fn new_directional_light(directional_light_id: u32) -> GpuLightSource {
-        Self {
-            kind: 1,
-            id: directional_light_id,
-        }
-    }
-
-    /// raea: a sky portal (bindings.wesl LIGHT_SOURCE_KIND_SKY_PORTAL), its index in the environment uniform
-    fn new_sky_portal(portal_id: u32) -> GpuLightSource {
-        Self {
-            kind: 3,
-            id: portal_id,
-        }
+    /// a light of a kind bindings.wesl knows by number (LIGHT_SOURCE_KIND_DIRECTIONAL 1, raea's SKY_PORTAL 3), and
+    /// its index: the directional light's slot, or the portal's in the environment uniform
+    fn of_kind(kind: u32, id: u32) -> GpuLightSource {
+        Self { kind, id }
     }
 }
 
@@ -227,7 +218,7 @@ impl LightState {
                 .grow_and_set(slot, GpuDirectionalLight::new(directional_light));
             self.add_light(
                 LightSourceId::Directional(entity),
-                GpuLightSource::new_directional_light(slot),
+                GpuLightSource::of_kind(1, slot),
             );
         }
 
@@ -239,7 +230,7 @@ impl LightState {
                 .grow_and_set(slot, GpuDirectionalLight::environment_sun(&sun, environment));
             self.add_light(
                 LightSourceId::Directional(Entity::PLACEHOLDER),
-                GpuLightSource::new_directional_light(slot),
+                GpuLightSource::of_kind(1, slot),
             );
         }
 
@@ -256,12 +247,12 @@ impl LightState {
 
         // raea: the environment's sky portals, one light each, as the environment uniform packs them (bind_group.rs)
         let portals = if environment.cubemap.is_some() && environment.intensity > 0.0 {
-            super::bind_group::pack_sky_portals(&environment.portals).0
+            super::environment::pack_sky_portals(&environment.portals).0
         } else {
             0
         };
         for portal in 0..portals {
-            self.add_light(LightSourceId::SkyPortal(portal), GpuLightSource::new_sky_portal(portal));
+            self.add_light(LightSourceId::SkyPortal(portal), GpuLightSource::of_kind(3, portal));
         }
         for portal in portals..self.sky_portals {
             self.remove_light(LightSourceId::SkyPortal(portal));
@@ -353,7 +344,7 @@ impl LightState {
 #[cfg(test)]
 mod tests {
     use super::{LightIndex, LightSourceId};
-    use bevy_ecs::entity::Entity;
+    use bevy::ecs::entity::Entity;
 
     #[test]
     fn light_index_keeps_sources_on_the_same_entity_independent() {

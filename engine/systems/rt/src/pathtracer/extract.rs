@@ -1,11 +1,11 @@
 use super::{prepare::PathtracerAccumulationTexture, Pathtracer};
-use bevy_camera::Camera;
-use bevy_ecs::{
+use bevy::camera::Camera;
+use bevy::ecs::{
     entity::EntityHashMap,
     system::{Commands, Local, ResMut},
 };
-use bevy_render::{sync_world::RenderEntity, MainWorld};
-use bevy_transform::components::GlobalTransform;
+use bevy::render::{sync_world::RenderEntity, MainWorld};
+use bevy::transform::components::GlobalTransform;
 
 // raea: `reset` is one-shot, as SolariLighting's is (realtime/extract.rs): cleared in the main world once it's
 // extracted. It stayed set, so a cut under the path tracer (raea-render-raytrace `cut`) restarted its accumulation

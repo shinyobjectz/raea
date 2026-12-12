@@ -4,26 +4,26 @@ use super::{
     lights::{GpuLightSource, LightSourceId, LightState},
     BlasManager, RaytracingMesh3d, RaytracingSceneBindings,
 };
-use bevy_asset::AssetId;
-use bevy_ecs::{
+use bevy::asset::AssetId;
+use bevy::ecs::{
     entity::{Entity, EntityHashMap, EntityHashSet},
     query::{Changed, Or, With},
     system::Query,
 };
-use bevy_math::{Affine3, Affine3Ext, Vec4};
-use bevy_mesh::Mesh;
-use bevy_pbr::{MeshMaterial3d, PreviousGlobalTransform, StandardMaterial};
-use bevy_platform::collections::HashMap;
-use bevy_render::{
+use bevy::math::{Affine3, Affine3Ext, Vec4};
+use bevy::mesh::Mesh;
+use bevy::pbr::{MeshMaterial3d, PreviousGlobalTransform, StandardMaterial};
+use bevy::platform::collections::HashMap;
+use bevy::render::{
     impl_atomic_pod,
     mesh::allocator::MeshAllocator,
     render_resource::{AtomicPod, AtomicSparseBufferVec, Buffer, BufferId, BufferUsages},
 };
-use bevy_transform::components::GlobalTransform;
-use bevy_utils::once;
+use bevy::transform::components::GlobalTransform;
+use bevy::utils::once;
 use bytemuck::{Pod, Zeroable};
 use core::{hash::Hash, num::NonZeroU32};
-use tracing::{info_span, warn};
+use bevy::log::{info_span, warn};
 
 pub const MAX_MESH_SLAB_COUNT: NonZeroU32 = NonZeroU32::new(500).unwrap();
 
@@ -45,7 +45,7 @@ pub struct GpuTransform([Vec4; 3]);
 impl GpuTransform {
     /// The three rows as the flat row-major 3x4 a [`TlasInstance`] wants.
     ///
-    /// [`TlasInstance`]: bevy_render::render_resource::TlasInstance
+    /// [`TlasInstance`]: bevy::render::render_resource::TlasInstance
     fn rows(self) -> [f32; 12] {
         bytemuck::cast(self)
     }

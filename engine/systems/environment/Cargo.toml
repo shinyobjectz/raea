@@ -12,4 +12,4 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 raea-sys-frame = { path = "../frame" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }
-bevy_solari = { path = "../../../vendor/bevy_solari" }
+raea-sys-rt = { path = "../rt" }

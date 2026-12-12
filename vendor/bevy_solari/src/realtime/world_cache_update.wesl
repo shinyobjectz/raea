@@ -2,8 +2,8 @@ import bevy_core_pipeline::tonemapping::tonemapping_luminance as luminance;
 import bevy_pbr::render::utils::{rand_f, rand_range_u, sample_cosine_hemisphere};
 import bevy_render::maths::PI;
 import package::realtime::presample_light_tiles::unpack_resolved_light_sample;
-import package::scene::sampling::{calculate_resolved_light_contribution, trace_visibility, sample_environment_map_light, sky_portal_light_pdf, ray_origin_toward_sample};
-import package::scene::bindings::{trace_ray, resolve_ray_hit_full, face_hit, RAY_T_MIN, RAY_T_MAX};
+import raea_sys_rt::scene::sampling::{calculate_resolved_light_contribution, trace_visibility, sample_environment_map_light, sky_portal_light_pdf, ray_origin_toward_sample};
+import raea_sys_rt::scene::bindings::{trace_ray, resolve_ray_hit_full, face_hit, RAY_T_MIN, RAY_T_MAX};
 import package::realtime::world_cache_query::query_world_cache_found;
 import package::realtime::bindings::{
     light_tile_resolved_samples,

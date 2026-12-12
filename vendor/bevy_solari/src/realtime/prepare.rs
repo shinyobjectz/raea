@@ -1,5 +1,5 @@
 use super::SolariLighting;
-use crate::scene::RaytracingSceneNeedsPreviousFrameData;
+use raea_sys_rt::scene::RaytracingSceneNeedsPreviousFrameData;
 #[cfg(all(feature = "dlss", not(feature = "force_disable_dlss")))]
 use bevy_anti_alias::dlss::{
     Dlss, DlssRayReconstructionFeature, ViewDlssRayReconstructionTextures,

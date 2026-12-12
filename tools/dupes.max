@@ -34,5 +34,11 @@
 # groups. Its hash_str was the exact pair of tone tonegraph.rs hash, which now matches rune video.rs fnv by shape only.
 # Down one when raea-native's seed() gated the shell's calls behind its feature: its pair with raea-runtime-calls'
 # ml.rs is near now, not exact, in a near group that was already there: 290/59 -> 289/59.
-exact=288
+# Raised once more, 12-12, when Solari's scene binder and path tracer moved from vendor/ into raea-sys-rt (renderer
+# plan PT1; vendored code isn't counted, raea's is): 288 -> 292. Its two copies within the binder were folded (the
+# light sources' kind constructors into GpuLightSource::of_kind, RetainedBindingArray's forwarding vacancies); the four
+# left are one-liners matching other crates by shape: SlotAllocator/LightIndex get (body rig.rs Skeleton::joint),
+# IndexAllocator::release (sound Mixer::premastered), blas.rs:261's closure (layers export lib.rs:189) and
+# bind_group.rs's closure (page fonts google.rs:32)
+exact=292
 near=59

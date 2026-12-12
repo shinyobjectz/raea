@@ -322,7 +322,7 @@ export function Pathtracer(p: PathtracerProps = {}) {
   const settings = p.samples !== undefined || p.media !== undefined;
   return (
     <>
-      <BevyComponent type="bevy_solari::pathtracer::Pathtracer" value={{ reset: p.reset ?? false }} />
+      <BevyComponent type="raea_sys_rt::pathtracer::Pathtracer" value={{ reset: p.reset ?? false }} />
       {settings && <BevyComponent type="raea_sys_rt::pathtracer::PathtracerSettings" value={{ samples: p.samples ?? 1, media: p.media ?? true }} />}
     </>
   );

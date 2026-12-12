@@ -4,8 +4,18 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "The scene as the GPU's ray tracer sees it (a BLAS a mesh, a TLAS a frame), and traced ambient occlusion against it"
+description = "The scene as the GPU's ray tracer sees it (a BLAS a mesh, a TLAS a frame, raea's own tree), its materials and lights bound for tracing, the path tracer, raea GI's cache and traced ambient occlusion"
 
 [dependencies]
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }
 wgpu = "=30.0.1"
+# the scene binder and path tracer (from bevy_solari, PT1)
+bytemuck = "1"
+# Bevy's impl_atomic_pod! names these from the crate that calls it
+bevy_derive = "=0.20.0"
+bevy_platform = { version = "=0.20.0", default-features = false, features = ["std"] }
+derive_more = { version = "2", default-features = false, features = ["from"] }
+
+[package.metadata.cargo-shear]
+# named only inside Bevy's impl_atomic_pod! (scene/binder), which cargo-shear can't see into
+ignored = ["bevy_derive", "bevy_platform"]

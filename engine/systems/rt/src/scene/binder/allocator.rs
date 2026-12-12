@@ -1,4 +1,4 @@
-use bevy_platform::collections::HashMap;
+use bevy::platform::collections::HashMap;
 use core::{hash::Hash, num::NonZeroU32};
 
 /// A free-list allocator for `u32` array indices meant for GPU allocations.
@@ -84,7 +84,7 @@ impl<K: Eq + Hash> SlotAllocator<K> {
     }
 
     /// How many more distinct keys can be taken on before running past `capacity`.
-    fn vacancies(&self, capacity: u32) -> u32 {
+    pub(super) fn vacancies(&self, capacity: u32) -> u32 {
         self.indices.vacancies(capacity)
     }
 }
@@ -103,7 +103,7 @@ struct BindingSlot<T> {
 ///
 /// `dirty` marks that the contents have changed and the bind group has to be rebuilt.
 pub struct RetainedBindingArray<K, T> {
-    allocator: SlotAllocator<K>,
+    pub(super) allocator: SlotAllocator<K>,
     slots: Vec<Option<BindingSlot<T>>>,
     pub dirty: bool,
 }
@@ -121,17 +121,13 @@ impl<K: Eq + Hash, T> RetainedBindingArray<K, T> {
         self.allocator.contains(key)
     }
 
-    /// How many more distinct keys can be held before running past `capacity`.
-    pub fn vacancies(&self, capacity: u32) -> u32 {
-        self.allocator.vacancies(capacity)
-    }
 
     /// Whether [`Self::acquire`] would be able to hand out a reference to `key`.
     ///
     /// Callers that need more than one slot at once check this for all of them before acquiring
     /// any, so that they never have to hand a slot straight back.
     pub fn has_room(&self, key: &K, capacity: u32) -> bool {
-        self.contains(key) || self.vacancies(capacity) > 0
+        self.contains(key) || self.allocator.vacancies(capacity) > 0
     }
 
     /// The array's contents in slot order, with `None` for slots that are currently free.

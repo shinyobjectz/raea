@@ -1,22 +1,22 @@
 use super::{EnvironmentSun, RaytracingMesh3d, RaytracingSceneBindings, SkyPortals};
-use bevy_asset::{AssetEvent, AssetId, Assets, Handle};
-use bevy_camera::Camera;
-use bevy_ecs::{
+use bevy::asset::{AssetEvent, AssetId, Assets, Handle};
+use bevy::camera::Camera;
+use bevy::ecs::{
     lifecycle::RemovedComponents,
     message::MessageReader,
     query::{Added, Changed, Or, With},
     resource::Resource,
     system::{Commands, Query, Res, ResMut},
 };
-use bevy_image::Image;
-use bevy_light::{EnvironmentMapLight, GeneratedEnvironmentMapLight};
-use bevy_math::Quat;
-use bevy_pbr::{MeshMaterial3d, PreviousGlobalTransform, StandardMaterial};
-use bevy_platform::collections::HashMap;
-use bevy_render::{sync_world::RenderEntity, Extract};
-use bevy_transform::components::GlobalTransform;
-use bevy_utils::once;
-use tracing::warn;
+use bevy::image::Image;
+use bevy::light::{EnvironmentMapLight, GeneratedEnvironmentMapLight};
+use bevy::math::Quat;
+use bevy::pbr::{MeshMaterial3d, PreviousGlobalTransform, StandardMaterial};
+use bevy::platform::collections::HashMap;
+use bevy::render::{sync_world::RenderEntity, Extract};
+use bevy::transform::components::GlobalTransform;
+use bevy::utils::once;
+use bevy::log::warn;
 
 /// Creates or removes components in the render world related to raytracing instances.
 pub fn extract_raytracing_scene_structural(
@@ -161,7 +161,7 @@ pub struct ExtractedEnvironmentMapLight {
     // raea: the camera's EnvironmentSun
     pub sun: Option<EnvironmentSun>,
     // raea: the camera's SkyPortals
-    pub portals: Vec<[bevy_math::Vec3; 3]>,
+    pub portals: Vec<[bevy::math::Vec3; 3]>,
 }
 
 /// Finds the environment map light to use for the raytraced scene, if any.

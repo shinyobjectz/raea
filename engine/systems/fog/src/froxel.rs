@@ -53,7 +53,7 @@ use bevy::{
     },
     shader::ShaderDefVal,
 };
-use bevy_solari::pathtracer::PathtracerMedia;
+use raea_sys_rt::pathtracer::PathtracerMedia;
 
 mod views;
 pub use views::*;
@@ -124,7 +124,7 @@ struct GpuVolume {
 /// How the fog dims light on its way to a point of it (<VolumetricFog shadow>). The froxel passes scatter light once, so
 /// dimming it by the whole extinction loses the light the medium scatters on toward the point (white fog under a
 /// uniform sky: 0.75 of the truth's); not dimming it keeps light that a grey or thick medium absorbs (grey fog: 0.60
-/// against 0.40). The path tracer is the truth they're measured against (bevy_solari pathtracer/media.wesl):
+/// against 0.40). The path tracer is the truth they're measured against (raea_sys_rt pathtracer/media.wesl):
 /// absorption alone matched it (grey 0.411 against 0.398, white 1.000; the hall's air 0.955 of the truth's, Bevy's
 /// 0.939), so it's the default.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -206,7 +206,7 @@ fn prepare_volumes(mut volumes: ResMut<Volumes>, device: Res<RenderDevice>, queu
     }
     *volumes.buffer.get_mut() = list;
     volumes.buffer.write_buffer(&device, &queue);
-    // the reference path tracer walks the same volumes (bevy_solari pathtracer/media.wesl); <Pathtracer media={false}>
+    // the reference path tracer walks the same volumes (raea_sys_rt pathtracer/media.wesl); <Pathtracer media={false}>
     // (or RAEA_PT_MEDIA=0) leaves them out of it, for a frame without its air
     if let Some(mut media) = media {
         media.0 = if raea_sys_rt::pathtracer::media(&traced) { volumes.buffer.buffer().cloned() } else { None };
@@ -256,7 +256,7 @@ fn draw(
     pipelines: Option<Res<Pipelines>>,
     volumes: Res<Volumes>,
     fires: Res<GridFires>,
-    (solari_pipelines, scene, view_uniforms): (Option<Res<solari::SolariFogPipelines>>, Option<Res<bevy_solari::scene::RaytracingSceneBindings>>, Res<bevy::render::view::ViewUniforms>),
+    (solari_pipelines, scene, view_uniforms): (Option<Res<solari::SolariFogPipelines>>, Option<Res<raea_sys_rt::scene::RaytracingSceneBindings>>, Res<bevy::render::view::ViewUniforms>),
     mut ctx: RenderContext,
 ) {
     let Some(p) = pipelines else { return };

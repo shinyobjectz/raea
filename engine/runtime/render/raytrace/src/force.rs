@@ -7,7 +7,7 @@
 //! changes.
 
 use bevy::prelude::*;
-use bevy_solari::pathtracer::Pathtracer;
+use raea_sys_rt::pathtracer::Pathtracer;
 use bevy_solari::prelude::SolariLighting;
 
 /// The light path RAEA_LIGHT asks for.

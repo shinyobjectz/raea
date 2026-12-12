@@ -1,25 +1,28 @@
 mod extract;
 mod node;
 mod prepare;
+// <Pathtracer>'s samples and media (raea's, beside the tracer)
+mod settings;
+pub use settings::*;
 
-use crate::{scene::RaytracingSceneBindings, SolariPlugins};
-use bevy_app::{App, Plugin};
-use bevy_asset::embedded_asset;
-use bevy_camera::Hdr;
-use bevy_core_pipeline::{
+use crate::scene::RaytracingSceneBindings;
+use bevy::app::{App, Plugin};
+use bevy::asset::embedded_asset;
+use bevy::camera::Hdr;
+use bevy::core_pipeline::{
     schedule::{Core3d, Core3dSystems},
     tonemapping::tonemapping,
 };
-use bevy_ecs::{component::Component, reflect::ReflectComponent, schedule::IntoScheduleConfigs};
-use bevy_reflect::{std_traits::ReflectDefault, Reflect};
-use bevy_render::{
+use bevy::ecs::{component::Component, reflect::ReflectComponent, schedule::IntoScheduleConfigs};
+use bevy::reflect::{std_traits::ReflectDefault, Reflect};
+use bevy::render::{
     init_gpu_resource, renderer::RenderDevice, ExtractSchedule, Render, RenderApp, RenderStartup,
     RenderSystems,
 };
 use extract::extract_pathtracer;
 use node::{init_pathtracer_pipelines, pathtracer};
 use prepare::prepare_pathtracer_accumulation_texture;
-use tracing::warn;
+use bevy::log::warn;
 
 /// Non-realtime pathtracing.
 ///
@@ -30,7 +33,7 @@ pub struct PathtracingPlugin;
 impl Plugin for PathtracingPlugin {
     fn build(&self, app: &mut App) {
         embedded_asset!(app, "pathtracer.wesl");
-        bevy_shader::load_shader_library!(app, "media.wesl");
+        bevy::shader::load_shader_library!(app, "media.wesl");
     }
 
     fn finish(&self, app: &mut App) {
@@ -38,10 +41,10 @@ impl Plugin for PathtracingPlugin {
 
         let render_device = render_app.world().resource::<RenderDevice>();
         let features = render_device.features();
-        if !features.contains(SolariPlugins::required_wgpu_features()) {
+        if !features.contains(crate::scene::required_wgpu_features()) {
             warn!(
                 "PathtracingPlugin not loaded. GPU lacks support for required features: {:?}.",
-                SolariPlugins::required_wgpu_features().difference(features)
+                crate::scene::required_wgpu_features().difference(features)
             );
             return;
         }
@@ -68,8 +71,8 @@ impl Plugin for PathtracingPlugin {
 
 /// raea: the participating media the path tracer walks (media.wesl): raea_sys_fog's froxel.rs puts its fog volumes'
 /// buffer here each frame (froxel_volume.wesl's `Volume`). None: the tracer walks a single empty volume.
-#[derive(bevy_ecs::resource::Resource, Default)]
-pub struct PathtracerMedia(pub Option<bevy_render::render_resource::Buffer>);
+#[derive(bevy::ecs::resource::Resource, Default)]
+pub struct PathtracerMedia(pub Option<bevy::render::render_resource::Buffer>);
 
 #[derive(Component, Reflect, Default, Clone)]
 #[reflect(Component, Default, Clone)]

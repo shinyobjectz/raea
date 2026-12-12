@@ -14,7 +14,8 @@
 use super::*;
 use bevy::render::render_resource::binding_types::texture_storage_2d;
 use bevy::render::view::{ViewUniform, ViewUniformOffset, ViewUniforms};
-use bevy_solari::{realtime::SolariLighting, scene::RaytracingSceneBindings};
+use bevy_solari::realtime::SolariLighting;
+use raea_sys_rt::scene::RaytracingSceneBindings;
 
 /// What the pass reads besides the grid (froxel_solari.wesl's `SolariFog`).
 #[derive(ShaderType, Clone, Copy, Default)]

@@ -10,7 +10,7 @@
 // This imports raea_sys_fog's shader library, which raea always installs beside Solari.
 
 import bevy_pbr::render::utils::rand_f;
-import package::scene::bindings::RAY_T_MAX;
+import raea_sys_rt::scene::bindings::RAY_T_MAX;
 import raea_sys_fog::froxel_volume::{Volume, volume_weight};
 
 // pathtracer/node.rs: PathtracerMedia's buffer (a single empty volume when the scene has none)

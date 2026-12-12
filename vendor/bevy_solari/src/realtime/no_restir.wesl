@@ -1,7 +1,7 @@
 import package::realtime::gbuffer_utils::gpixel_resolve;
 import package::realtime::initial_path::generate_initial_paths;
 import package::realtime::bindings::{constants, depth_buffer, gbuffer, view, view_output};
-import package::scene::bindings::RAY_T_MAX;
+import raea_sys_rt::scene::bindings::RAY_T_MAX;
 import package::realtime::world_cache_query::{query_world_cache, WORLD_CACHE_CELL_LIFETIME};
 
 enable wgpu_ray_query;

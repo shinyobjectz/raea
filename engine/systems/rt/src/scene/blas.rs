@@ -1,12 +1,12 @@
 use alloc::collections::VecDeque;
-use bevy_asset::AssetId;
-use bevy_ecs::{
+use bevy::asset::AssetId;
+use bevy::ecs::{
     resource::Resource,
     system::{Res, ResMut},
 };
-use bevy_mesh::{Indices, Mesh};
-use bevy_platform::collections::HashMap;
-use bevy_render::{
+use bevy::mesh::{Indices, Mesh};
+use bevy::platform::collections::HashMap;
+use bevy::render::{
     diagnostic::{DiagnosticsRecorder, RecordDiagnostics},
     mesh::{
         allocator::{MeshAllocator, MeshBufferSlice},

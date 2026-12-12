@@ -1,7 +1,7 @@
 // @raea/render/scene: parts placed by where they meet a surface, not by typed heights. A model's reach below its
 // origin is measured from its own triangles under its turn and scale (the engine's scene.bounds, every node of the
 // glTF), so a bowl knocked onto its rim, a mug tipped onto its side or a crumb at any angle sits on its surface exactly,
-// at every frame of a pose. `raea scene lint` checks the result (docs/scene.feature).
+// at every frame of a pose. scene.contact (`raea check`) checks the result (docs/scene.feature).
 //
 //   <Place src={staticFile("mug.glb")} on={island.top} at={[1.36, 1.8]} rotation={[tip, Math.PI / 2, 0]} />
 //   const y = standOn(staticFile("mug.glb"), island.top, [tip, Math.PI / 2, 0]);   // the same height, for a pose track

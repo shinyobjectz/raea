@@ -235,7 +235,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
       Then `<LightBake>` around a composition's static parts bakes them on the first frame a render, a play or a
         `render --at` needs it, and every later frame and run reads the kept bake
       And it lights raea's own Mesh3d, solids and raea/room parts in place, as well as a <Model>'s meshes, so the
-        parts stay parts: `raea scene lint`, `raea render --review` and `raea make` see each one, not one baked model
+        parts stay parts: scene.contact (`raea check`), `raea render --review` and `raea make` see each one, not one baked model
       And a change to a static part, a material, the sky or a setting changes the key and bakes again; a change to
         anything outside <LightBake> (the camera, a moving part, the sun's direct light) doesn't
       And `raea make bake light EDIT.tsx` bakes ahead of a render and says what it baked (meshes, texels, samples, time)

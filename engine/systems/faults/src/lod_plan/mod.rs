@@ -18,7 +18,7 @@ use crate::stage::{View, called, corners, crossing, model_box, own_box, see_thro
 
 // the levels a job's plan gives its objects (`lod` on brief.ts's make objects, MK22)
 pub mod plan;
-// the table `raea scene lod` prints
+// the table `raea check --world` prints
 mod report;
 pub use report::{ordered, table};
 
@@ -118,7 +118,7 @@ struct Part {
 }
 
 /// Each frame as it comes: per part, how often it was in the frame, where it was largest, and the frames it was seen
-/// finer than its plan. A render keeps only the parts with a plan; `every` keeps all (`raea scene lod`'s table).
+/// finer than its plan. A render keeps only the parts with a plan; `every` keeps all (`raea check --world`'s table).
 pub struct Lods {
     plan: HashMap<String, u8>,
     every: bool,

@@ -7,12 +7,12 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
   enough to run everywhere (Core ML). Motion too: knees buckling in a walk, fingers twisting round a grip, a thumb
   through a gun's handle, which no still shows.
 
-  What raea already had. The geometry checks were further along than the clipping suggests: `raea scene lint`
+  What raea already had. The geometry checks were further along than the clipping suggests: scene.contact (`raea check`)
   (raea_sys_faults::contact) finds floating, sunk, in-the-air and clipping parts from their real triangles, and z-fighting
   (engine/core/scene/src/zfight, MK8); the render's own clip check reports overlaps where the camera sees them; the motion lint
   (integrations/character/sdk lint.ts) finds jerks and knee buckles against the motion library's own range.
 
-  Why clipping still got through, measured 11-27 on room 106 of the Halcyon (approved that day): `raea scene lint`
+  Why clipping still got through, measured 11-27 on room 106 of the Halcyon (approved that day): scene.contact (`raea check`)
   said 32 errors and 11 warnings. Most were a room's shell meeting itself where no camera can look (wall slabs into
   the ceiling slab, the carpet's edge under the walls), beside real ones (socks 3.4 mm over the carpet, a sun hat 4 mm
   over the table). A list where most errors don't matter gets skimmed, and the clip that shows goes with the rest.
@@ -36,13 +36,13 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
        the parts' names keyed by kind ("air:map"), starting from a written prior (model.rs). It runs in microseconds;
        Core ML isn't needed for it. A model that needs one (the motion critic, NT11) runs on MLX or Core ML.
     4. It learns from verdicts kept beside each project: findings marked real or fine, and findings that went away
-       because someone moved a part (labels.rs). `raea scene faults train` fits it to every project's verdicts.
+       because someone moved a part (labels.rs). `notice train` (tools/bench/notice) fits it to every project's verdicts.
 
   Rule: Judging the lint's findings by sight (built: engine/systems/faults/src/notice, apps/scene faults.rs)
 
     @done
     Scenario: NT1. Every frame's camera asked
-      Given `raea scene faults EDIT.tsx [--composition ID] [--frame N]`
+      Given `raea check EDIT.tsx --only scene.faults [--composition ID] [--frames N]`
       Then the composition is stepped without drawing, the lint runs on frame N, and each fault it finds is judged
         over up to 48 frames' cameras spread over the shot
       And a finding's spots come from the lint: a z-fight's shared patches (engine/core/scene/src/zfight `spots`, each with the way
@@ -72,6 +72,9 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       Given a finding's key, printed after its line (`floats:r106_socks|r106_carpet`)
       Then `--real KEY` or `--fine KEY` (each may repeat) keeps a verdict in the project's review/faults.labels.jsonl
         with the finding's features and words as they were, so training never re-runs a scene
+      And they are raea check's: `raea check EDIT.tsx --only scene.faults --real KEY` (scene.motion's the same), and a
+        key no finding has refuses the whole call with nothing kept, not even the other verdicts; a finding seen but
+        likely fine is a note there with its key, so it can be called real
 
     @done
     Scenario: NT5. A fix is a verdict
@@ -80,7 +83,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
 
     @done
     Scenario: NT6. Training
-      Given `raea scene faults train [FOLDER]`
+      Given `notice train [FOLDER]` (tools/bench/notice)
       Then every review/faults.labels.jsonl under FOLDER (4 folders deep) is read, the newest verdict on each finding
         winning, and the model fitted: each weight held toward its prior and each word's toward nothing, so a few
         verdicts nudge it and many move it; it says how many verdicts the prior and the fitted judge agree with
@@ -94,7 +97,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
 
     @done
     Scenario: NT8. Faults of known size
-      Given `raea scene faults EDIT.tsx --seed N`
+      Given `notice faults EDIT.tsx --seed N` (tools/bench/notice)
       Then N props that rest as they should are each moved once (sunk 5-40 mm, lifted 2-30 mm, or lifted 8-30 cm into
         the air), the lint run again and the planted finding judged; it says how many the lint found, and how many the
         judge calls faults among those plain to see (2 px or more), those seen smaller, and those no camera sees
@@ -120,7 +123,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
         lifted or doubled-face finding judged through the render's own cameras (up to 48), and only the likely faults
         said, as warnings, with the chance and how large they show
       And RAEA_FAULTS_CHECK=0 leaves it out
-      Measured: halcyon shot-bed, a 640x360 still of frame 30: the same one fault `raea scene faults` says there
+      Measured: halcyon shot-bed, a 640x360 still of frame 30: the same one fault scene.faults (`raea check --only scene.faults`) says there
         (r106_small_kit's doubled faces, 0.93, 6.3 px). It first added 30.6 s, nearly all the lint's older `touching`
         test (every axis-aligned ray against every nearby triangle); its rays now skip what their line can't meet (the
         part's box, then each side's candidate triangles once), the lint's output the same on the same scene (60 of 60
@@ -128,7 +131,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
 
     Scenario: NT10. Faults that only show in motion (@done 2026-11-27, raea_sys_faults::motion)
       Given a clip: the skeleton's joints, fps, and each frame's root and turns (and what the hand holds, if anything)
-      When `raea scene faults --clip CLIP.json|FOLDER` holds every frame to what a body does
+      When `notice clip CLIP.json|FOLDER` (tools/bench/notice) holds every frame to what a body does
       Then it says, each once per stretch of frames with its worst frame and size:
         | check   | what                                                                                  |
         | buckle  | a standing knee that gives (folds or snaps straight) 12° or more and back in 2 frames |
@@ -145,9 +148,9 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       And it learns: each finding's key is its check and SOMA joint (skate:LeftFoot); `--fine KEY` raises that key's
         line to just above the finding's size and `--real KEY` lowers it, kept in raea's models folder
         (notice/motion.json; verdicts.rs)
-      And `--motion` reads them from a composition itself (apps/scene/src/chars.rs): each <Character>'s joint parts
-        give every frame's pose exactly (rest frames are the world's), and each finger bone is tested as a segment
-        against the scene's other parts' triangles
+      And scene.motion (`raea check EDIT.tsx --only scene.motion`) reads them from a composition itself
+        (apps/scene/src/chars.rs): each <Character>'s joint parts give every frame's pose exactly (rest frames are the
+        world's), and each finger bone is tested as a segment against the scene's other parts' triangles
       Measured: projects/sheet3d compositions/take.tsx, teal over 1,470 frames: 268 findings, most fingers "bent back".
         At frame 1391 (the hand model driven to 2.5 on its first axis) the render shows the right hand's fingers kinked
         and knotted: real. A pinky 20-25° back through much of the take is unconfirmed at the shot's distance, and
@@ -190,7 +193,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     Scenario: NT11. A motion critic of our own (@done 2026-11-27, raea_sys_faults::motion critic.rs)
       Given every motion verdict as an example: a fix that took a finding away (`fixed`), a look at the render
         (`--real`/`--fine`, `--by claude`), never a planted fault (it would learn the rules back)
-      When `raea scene faults train` fits it: a logistic model over a finding's size against its check's scale and the
+      When `notice train` (tools/bench/notice) fits it: a logistic model over a finding's size against its check's scale and the
         words of what it is (its check, its joint's family, its key), the frames it lasts held at its prior for now
       Then a motion finding is said when a verdict called its key real at its size, or the verdicts' lines let it
         stand and the critic scores it 0.5 or more

@@ -317,21 +317,24 @@ def shape_changes(world_json, fps=None):
 
 
 def preflight(entry, comp=None, frame=0, frames=None, fps=None):
-    """raea's own checks that need no render, run before a render takes its place in the queue: `scene lint` (3D parts
-    floating, sunk, clipping; and the bundle itself) and `check --world --no-render` (the frame laid out as a world). A maker once
-    waited 14 minutes in the queue for a render refused in 6 seconds for their own mistake. (ok, seconds, what failed)."""
+    """raea's own checks that need no render, run before a render takes its place in the queue: raea check's scene source
+    on its contact rule alone (3D parts floating, sunk, clipping; and the bundle itself) and `check --world --no-render`
+    (the frame laid out as a world). A maker once waited 14 minutes in the queue for a render refused in 6 seconds for
+    their own mistake. (ok, seconds, what failed). The scene source is run as `raea check-source scene`, not `raea check
+    --only scene.contact`: raea check keeps its report in review/goal.json and the project's record, and a .json written
+    under the film's folder makes the next look or render bundle again (TRAPS.md)."""
     import raea_run
     if os.environ.get("VD_NO_PREFLIGHT") == "1":
         return True, 0.0, ""
     raea = raea_run.checked_binary(say=False)
-    extra = (["--composition", comp] if comp else []) + ["--frame", str(frame)]
+    extra = (["--composition", comp] if comp else []) + ["--frames", str(frame)]
     # world lays out every moment of the look (no render), so a part whose shape changes between them is named
     span = (["--composition", comp] if comp else []) + (["--frames", ",".join(map(str, frames)), "--json"] if frames and len(frames) > 1 else ["--frames", str(frame)])
     env = raea_run.raea_env()
     t0 = time.monotonic()
     procs = [(name, subprocess.Popen([raea, *cmd, entry.name, *args, *tail], cwd=entry.parent, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                      stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW))
-             for name, cmd, args, tail in (("scene lint", ["scene", "lint"], extra, []), ("check --world", ["check"], span, ["--world", "--no-render"]))]
+             for name, cmd, args, tail in (("check-source scene --only contact", ["check-source", "scene"], extra, ["--only", "contact"]), ("check --world", ["check"], span, ["--world", "--no-render"]))]
     bad, notes = [], []
     for name, pr in procs:
         try:
@@ -348,7 +351,7 @@ def preflight(entry, comp=None, frame=0, frames=None, fps=None):
             continue
         if name == "check --world" and pr.returncode == 0:
             notes += [f"shape: {l}" for l in shape_changes(out, fps)]
-        if pr.returncode == 0 or (name == "scene lint" and "has no 3D" in out):   # a page film has nothing for scene lint
+        if pr.returncode == 0 or (name != "check --world" and "has no 3D" in out):   # a page film has nothing for the scene source
             continue
         lines = [l.strip() for l in out.splitlines() if l.strip()]
         refused = [l for l in lines if any(w in l for w in ("REFUSED", "couldn't", "timed out", "threw", "Error:"))]
@@ -356,7 +359,7 @@ def preflight(entry, comp=None, frame=0, frames=None, fps=None):
             # what the render would refuse too: the bundle doesn't build, the composition throws, the frame can't be laid out
             bad.append(f"raea {name}: " + " | ".join((refused or lines[-3:])[:4]))
         else:
-            # scene lint's placement findings (a part floating, sunk or clipping) don't stop a render, and a film that
+            # the scene source's placement findings (a part floating, sunk or clipping) don't stop a render, and a film that
             # rendered for its maker had several by design: said, not stopped on
             notes.append(f"raea {name} (not stopping): " + " | ".join(lines[:3]))
     for n in notes:
@@ -403,7 +406,7 @@ def must_preflight(entry, comp, frame=0, frames=None, fps=None):
     if not ok:
         raise SystemExit(f"stopped before the render queue ({secs:.1f} s of checks, no render):\n{why}")
     if secs:
-        print(f"preflight: scene lint and check --world ran in {secs:.1f} s, before the queue; nothing a render would refuse", file=sys.stderr)
+        print(f"preflight: the scene source's contact rule and check --world ran in {secs:.1f} s, before the queue; nothing a render would refuse", file=sys.stderr)
 
 
 def run(args, **kw):
@@ -2458,7 +2461,7 @@ def main(argv=None):
     s.set_defaults(fn=cmd_new)
     s = sub.add_parser("look", help="many moments as one picture, and what did not draw",
                        description="Needs ENTRY.tsx (with --composition and --at), or a vd new folder (score.json gives the composition and the moments). "
-                                   "Runs raea scene lint and world --no-render first and stops on a fault before taking a place in the render queue.")
+                                   "Runs raea check's scene source (its contact rule) and check --world --no-render first and stops on a fault before taking a place in the render queue.")
     s.add_argument("entry", nargs="?"); s.add_argument("--at", help="seconds, comma separated. One moment gives that frame at full size (up to 1920 wide, a JPEG with its time in a "
                    "band above it), for checking type and edges; several make one contact sheet")
     s.add_argument("-o", dest="out"); s.add_argument("--composition")
@@ -2476,7 +2479,7 @@ def main(argv=None):
     s.add_argument("--from", dest="from_"); s.add_argument("--to"); s.set_defaults(fn=cmd_render)
     s = sub.add_parser("export", help="the finished film: picture rendered once, sound copied on",
                        description="Needs ENTRY.tsx with --composition (any film), or a vd new folder. Sound: --sound WAV, else score.json's, else the entry's own rendered alone. "
-                                   "Runs raea scene lint and world --no-render first. "
+                                   "Runs raea check's scene source (its contact rule) and check --world --no-render first. "
                                    f"The film goes to {OUTROOT}{os.sep}NAME{os.sep}NAME.mp4 (NAME: the folder's name, or the entry's) unless -o names it; "
                                    f"each export that works is also kept as a numbered cut, {OUTROOT}{os.sep}NAME{os.sep}cuts{os.sep}NAME-cutN.mp4 with its share copy "
                                    "and sheets (N counts up; the film named above is always the latest cut, and a failed export removes no finished cut); "

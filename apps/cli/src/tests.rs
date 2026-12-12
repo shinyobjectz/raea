@@ -33,7 +33,7 @@ fn help_lists_every_verb() {
     let listed = |v: &str| ["raea ", "raea make ", "raea goal "].iter().any(|r| [format!("{r}{v} "), format!("{r}{v}\n")].iter().any(|l| help.contains(l.as_str()))) || help.contains(&format!("| {v} "));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
-    for usage in [raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_app_scene::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
+    for usage in [raea_app_notes::USAGE, raea_app_game::USAGE, raea_app_playable::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_runtime_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, tools::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
         assert!(help.contains(usage), "{usage}");
     }
 }
@@ -139,6 +139,16 @@ fn a_verb_refuses_what_it_doesnt_take() {
         assert_eq!(gone(&a(ok)), None, "{ok:?}");
     }
     assert_eq!(stray(&help, &a(&["check", "--only", "notes", "--composition", "a,b", "--no-render"])), None);
+    // the scene verbs are check's scene source (C7): each old verb refused with where it went, and check takes its flags
+    for v in ["lint", "explain", "faults", "light", "stage", "lod"] {
+        let why = run(&a(&["scene", v, "e.tsx"])).unwrap_err();
+        assert!(why.contains("scene lint|explain") && why.contains("scene source") && why.contains("--real KEY") && why.contains("tools/bench/notice"), "{why}");
+    }
+    // a verdict on a scene.faults or scene.motion finding is check's, as scene faults --real/--fine was (NT4)
+    assert_eq!(stray(&help, &a(&["check", "e.tsx", "--only", "scene.faults", "--real", "floats:a|b", "--fine", "air:c|", "--by", "claude"])), None);
+    assert_eq!(gone(&a(&["scene", "export", "e.tsx", "-o", "out"])), None, "scene export is the engines' and stays");
+    assert_eq!(stray(&help, &a(&["check", "e.tsx", "--only", "scene.clearance", "--clearance", "0.6", "--frames", "0-90", "--composition", "a,b"])), None);
+    assert_eq!(stray(&help, &a(&["check", "e.tsx", "--world", "--part", "Hero"])), None);
     // the old call is refused in one message naming the one check
     for v in ["check", "seen", "look", "judge", "gates"] {
         let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();
@@ -293,6 +303,22 @@ fn the_notes_source_says_where_there_are_none() {
     assert!(says(notes(std::slice::from_ref(&dir)).unwrap()).contains("isn't in a raea project"), "no .raea/project yet");
     std::fs::write(d.join(".raea/project"), "").unwrap();
     assert!(says(notes(std::slice::from_ref(&dir)).unwrap()).contains("no notes in"));
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+#[test]
+fn the_scene_source_refuses_what_isnt_there() {
+    // `raea check-source scene` with no composition, one that isn't there, or a rule it hasn't: refused, never a pass
+    let s = |args: &[&str]| raea_app_scene::source(&args.iter().map(|x| x.to_string()).collect::<Vec<_>>()).err().unwrap_or_default();
+    assert!(s(&[]).contains("which EDIT.tsx"));
+    assert!(s(&["/no/such/edit.tsx"]).contains("/no/such/edit.tsx"));
+    let d = std::env::temp_dir().join(format!("raea-scene-src-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let edit = d.join("edit.tsx");
+    std::fs::write(&edit, "export default () => null\n").unwrap();
+    let e = edit.display().to_string();
+    assert!(s(&[&e, "--only", "contacts"]).contains("no rule contacts"));
+    assert!(s(&[&e, "--frames", "9-3"]).contains("backwards"));
     std::fs::remove_dir_all(&d).unwrap();
 }
 

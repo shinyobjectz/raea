@@ -122,8 +122,8 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | img2threejs gate          | raea                                                                                  |
         | Divine Eye views          | `raea render EDIT.tsx --review DIR`: hero, front, right, top, iso, low, colour and clay |
         | turntable                 | a composition turning the model, `raea render` to frames                              |
-        | self-intersection         | `raea scene lint` (clipping), `raea scene explain`                                    |
-        | attachment anchor         | `raea scene lint`: what rests on what, what floats or sinks                           |
+        | self-intersection         | scene.contact (`raea check`) (clipping), `raea check --world`                                    |
+        | attachment anchor         | scene.contact (`raea check`): what rests on what, what floats or sinks                           |
         | surface and lighting pass | `raea render --aov` (normals, depth) and the light meter                              |
         | chirality                 | the review's front and right views against the reference                              |
       And the gates also pass IR1's parity on the model, so what the skill approved in raea looks the same in three.js
@@ -152,7 +152,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
     Scenario: IR10. A three.js scene's geometry in scene lint, explain and export
       Given an R3F or <Three program> scene, whose geometry raea holds as <BufferMesh> shape "buffer:{positions,
         indices, normals, uvs}"
-      Then contact, `raea scene lint|explain` and `raea scene export` read it as its triangles, and export writes each
+      Then contact, scene.contact (`raea check`) and `raea check --world` and `raea scene export` read it as its triangles, and export writes each
         such part as GLB (POSITION, NORMAL, TEXCOORD_0) and OBJ (v, vn, vt), without Manifold, as it needn't be closed
       And 11-16: built on branch img2raea (engine/core/shape/src/buffer.rs; raea-sys-mesh re-exports buffer_tris), unit tests
         in core-shape and interchange pass; before it every such part stopped `raea scene` with "unexpected ':' in a
@@ -184,7 +184,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
         | props      | each thing as a part at its depth and size                                        | img2raea (IR8), or an image-to-3D model    |
         | far away   | what has no depth worth building: a panorama or splat behind                      | <Environment>, <Splat> (raea make splat)        |
         | light      | the sun's and sky's direction and colour, then exposure                           | the picture's shading; engine/systems/light-meter |
-        | contact    | nothing floats, sinks or clips                                                    | `raea scene lint`                          |
+        | contact    | nothing floats, sinks or clips                                                    | scene.contact (`raea check`)                          |
       And what can be made procedurally is: terrain, rocks and trees by engine/core/shape/src/grow, grass by engine/runtime/scene3d/src/grass, floors and
         walls by engine/systems/procmat, the picture giving their settings rather than their meshes
 

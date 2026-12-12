@@ -1,5 +1,5 @@
 // raea check's Rust sources, run through `raea check-source ID ARGS -o OUT.json` (apps/check source.rs): the floor, the
-// record, and the sources of a target the goal packs don't read (a composition's world and notes). run.ts is their one
+// record, and the sources of a target the goal packs don't read (a composition's world, notes and scene). run.ts is their one
 // orchestrator; a source never runs the check it is part of.
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
@@ -9,7 +9,7 @@ import { type Finding, findingId, readFinding } from "raea/check"
 import { RAEA } from "./media.ts"
 
 /** the sources whose findings are `ID.rule`, beside the goal packs' */
-export const SOURCES = ["world", "notes"]
+export const SOURCES = ["world", "notes", "scene"]
 
 /** what --only asks of source `id`: undefined, all of it (no --only, or the source named whole); null, none of it;
  *  else its own rule ids. `notes.n1.2` is the notes source's n1.2; a bare id is the world source's when no goal check
@@ -65,31 +65,49 @@ function answered(id: string, dir: string, stdout: string, stderr: string, exit:
   throw new Error(`raea check-source ${id} wrote no report (exit ${exit}): ${said.slice(-300)}`)
 }
 
+/** a source started ahead: `read` waits for its answer; `stop` ends it at once, with whatever it started, and removes
+ *  its folder. Reading stops it too, so whichever comes first, it is stopped once and nothing is left running */
+export type Ahead<T = Answer> = { read: () => T; stop: () => void }
+
 /** checkSource started now and answered when read, so it runs while the check waits on another source: through sh,
- *  detached from the check, as raea's runtime has no async spawn (floor.ts floorAhead). Read, it is waited for up to
- *  10 minutes, then broken; where sh can't start it, it runs when read */
-export function sourceAhead(id: string, args: string[], cwd: string): () => Answer {
+ *  detached from the check in a process group of its own (set -m), as raea's runtime has no async spawn (floor.ts
+ *  floorAhead). Read, it is waited for up to 10 minutes, then broken; where sh can't start it, it runs when read.
+ *  `bin`: the raea that runs it (a test's stand-in) */
+export function sourceAhead(id: string, args: string[], cwd: string, bin = RAEA): Ahead {
   sweep("raea-ahead-")
   const dir = mkdtempSync(path.join(os.tmpdir(), `raea-ahead-${id}-`))
-  const bg = 'B="$1"; D="$2"; shift 2; ("$B" check-source "$@" -o "$D/out.json" > "$D/stdout" 2> "$D/stderr"; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null &'
-  if (spawnSync("sh", ["-c", bg, "sh", RAEA, dir, id, ...args], { cwd }).status !== 0) {
+  const bg = 'set -m; B="$1"; D="$2"; shift 2; ("$B" check-source "$@" -o "$D/out.json" > "$D/stdout" 2> "$D/stderr"; echo $? > "$D/done") > /dev/null 2>&1 < /dev/null & echo $! > "$D/pid"'
+  if (spawnSync("sh", ["-c", bg, "sh", bin, dir, id, ...args], { cwd }).status !== 0) {
     rmSync(dir, { recursive: true, force: true })
-    return () => checkSource(id, args, cwd)
+    return { read: () => checkSource(id, args, cwd), stop: () => {} }
   }
-  const read = (f: string) => (existsSync(path.join(dir, f)) ? readFileSync(path.join(dir, f), "utf8") : "")
-  return () => {
-    try {
-      for (let i = 0; i < 12_000 && !existsSync(path.join(dir, "done")); i++) spawnSync("sleep", ["0.05"])
-      if (!existsSync(path.join(dir, "done"))) throw new Error(`raea check-source ${id} gave no answer in 10 minutes`)
-      return answered(id, dir, read("stdout"), read("stderr"), read("done").trim())
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
+  const file = (f: string) => path.join(dir, f)
+  const read = (f: string) => (existsSync(file(f)) ? readFileSync(file(f), "utf8") : "")
+  let stopped = false
+  const stop = () => {
+    if (stopped) return
+    stopped = true
+    // still running: its whole group (the source and what it started), and the subshell itself had it no group
+    const pid = read("pid").trim()
+    if (/^\d+$/.test(pid) && !existsSync(file("done"))) spawnSync("kill", ["-TERM", "--", `-${pid}`, pid], { stdio: "ignore" })
+    rmSync(dir, { recursive: true, force: true })
+  }
+  return {
+    read: () => {
+      try {
+        for (let i = 0; i < 12_000 && !existsSync(file("done")); i++) spawnSync("sleep", ["0.05"])
+        if (!existsSync(file("done"))) throw new Error(`raea check-source ${id} gave no answer in 10 minutes`)
+        return answered(id, dir, read("stdout"), read("stderr"), read("done").trim())
+      } finally {
+        stop()
+      }
+    },
+    stop,
   }
 }
 
-/** the folders a check that ended early left in the temp folder under `prefix` (sourceAhead's, floorAhead's): gone
- *  after 15 minutes */
+/** the folders a check killed before it could stop its sources left in the temp folder under `prefix` (sourceAhead's,
+ *  floorAhead's): gone after 15 minutes */
 export function sweep(prefix: string): void {
   const tmp = os.tmpdir()
   try {

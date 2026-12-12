@@ -184,11 +184,11 @@ export interface ModelProps {
   /** it may pass through other parts on purpose (a blade into a body, a ghost through a wall): raea's clipping
    * check leaves it out */
   allowOverlap?: boolean;
-  /** set at an angle on purpose (a bowl knocked over, a mug on its side): `raea scene lint` doesn't call it
+  /** set at an angle on purpose (a bowl knocked over, a mug on its side): scene.contact (`raea check`) doesn't call it
    * tilted */
   posed?: boolean;
   /** it hangs in the air on purpose, touching nothing (a balloon, a sign on wires that aren't modelled):
-   * `raea scene lint` doesn't call it left in the air */
+   * scene.contact (`raea check`) doesn't call it left in the air */
   floating?: boolean;
   /** a clip to play: its name in the file, or its index */
   animation?: string | number;

@@ -2,7 +2,7 @@
 //! that can't be read, parts that snap, a camera that lurches or reverses, and frames with nothing composed in them.
 //! Each reads the parts every frame holds (raea_core_scene's items, as raea_sys_faults::contact does) through the frame's
 //! camera, and reports the part, the frames and the fix. They read the scene, not the pixels, so they run without
-//! drawing (`raea scene stage`) as well as at the end of every render. A render hands them its frames as they come
+//! drawing (scene.stage (`raea check`)) as well as at the end of every render. A render hands them its frames as they come
 //! (Staging): each frame is read into what the checks keep of it (its camera, its words' sizes, its named parts' places,
 //! how much of it is covered) and let go, so a long render's checks never hold its frames' parts (SG4a).
 

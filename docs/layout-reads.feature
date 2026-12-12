@@ -170,7 +170,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         - A repro shaped like the report (2160x3840, 30 fps, 752 frames: Sequences, an @font-face font, Imgs, the
           six-layer Freeze blur, a component that measures itself in a layout effect) rendered with --alpha to a
           folder of PNGs: 0.1.5 refused it after 21 s with no frame written; the fix wrote all 752
-          frames in 72 s. Its pre-pass alone (raea scene light) failed every run before, and passed 12 of 12 after.
+          frames in 72 s. Its pre-pass alone (raea check's scene.light) failed every run before, and passed 12 of 12 after.
 
     Scenario: LR13. A pre-pass's runtimes keep their errors apart
       Given a render's 3D-rows pre-pass runs several runtimes in one process, each with its own ask (LR1)

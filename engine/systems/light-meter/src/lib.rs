@@ -1,4 +1,4 @@
-//! `raea scene light EDIT.tsx`: the light on a shot's subject, metered as a cinematographer's incident meter
+//! raea check's scene.light and its facts: the light on a shot's subject, metered as a cinematographer's incident meter
 //! reads it, from the scene's own lights and geometry on one frame (CPU, no engine, as the lint steps it). The subject is
 //! what the camera's centre looks at (or `--part NAME`); the light on it is said light by light in lux, each light
 //! seen or shadowed by rays against the scene's triangles (a light without castShadow lights through everything, as

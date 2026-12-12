@@ -208,7 +208,7 @@ Every component you write or add gets a fixture: a small composition that render
 | kind | its fixture shows | and checks |
 |---|---|---|
 | 2D card or part | its longest and shortest text, both shapes (9:16 and 16:9), over a light and a dark frame | readable type and contrast (`raea check`), in its band, cued on its words |
-| 3D object | it at its real size beside a 1.8 m figure or a 1 m cube, from its usual distance and close | `stands-on` (it touches the floor and floats nowhere), no clipping, within its triangle budget for the distance (`raea scene lint`) |
+| 3D object | it at its real size beside a 1.8 m figure or a 1 m cube, from its usual distance and close | `stands-on` (it touches the floor and floats nowhere), no clipping, within its triangle budget for the distance (`raea check`'s scene.contact) |
 | material | the four-finishes sheet | it looks like its name under two lights (look at the sheet); tiling reads at the face's real size |
 | shader | two frames apart, on its shapes, lit | it moves when it should; nothing dropped in the log |
 | a set | every component of the set placed once | its components' checks, together |

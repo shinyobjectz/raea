@@ -1,5 +1,5 @@
 //! What the meter finds, as raea's one Finding (docs/direction.feature DR3): a cut that jumps in exposure or drifts in
-//! white balance, about its two shots; and `raea scene light`'s text, its findings counted last.
+//! white balance, about its two shots; and the light's text in raea check's scene facts, its findings counted last.
 
 use raea_core_facts::{Finding, Level, finding};
 use serde_json::Value;
@@ -14,7 +14,7 @@ pub fn cut_findings(cuts: &[Value]) -> Vec<Finding> {
             if c[k] != true {
                 continue;
             }
-            let mut f = Finding::new(check, Level::Warn, c["says"].as_str().unwrap_or_default(), "raea scene light");
+            let mut f = Finding::new(check, Level::Warn, c["says"].as_str().unwrap_or_default(), "raea check");
             for s in [&c["from"], &c["to"]] {
                 f = f.about(s.as_str().unwrap_or_default(), None);
             }
@@ -27,7 +27,7 @@ pub fn cut_findings(cuts: &[Value]) -> Vec<Finding> {
     found
 }
 
-/// `raea scene light`'s text: each shot's meter at its frames, each cut, then the cuts' findings and their count.
+/// The light's text (raea check's scene facts): each shot's meter at its frames, each cut, then the cuts' findings and their count.
 pub fn report(shots: &[(String, Vec<(i64, Value)>)], cuts: &[Value]) -> String {
     let mut t = Vec::new();
     for (c, m) in shots {
@@ -40,7 +40,7 @@ pub fn report(shots: &[(String, Vec<(i64, Value)>)], cuts: &[Value]) -> String {
     }
     let found = cut_findings(cuts);
     t.extend(found.iter().map(Finding::line));
-    t.push(format!("raea scene light: {}", finding::count(&found)));
+    t.push(format!("the light: {}", finding::count(&found)));
     t.join("\n")
 }
 
@@ -58,6 +58,6 @@ mod tests {
         let fs = cut_findings(&cuts);
         assert_eq!(fs.iter().map(|f| f.source.as_str()).collect::<Vec<_>>(), ["light-jump", "light-drift"]);
         assert_eq!((fs[0].r#where.about[1].name.as_str(), fs[1].evidence.measure.as_ref().map(|m| (m.value, m.unit.as_str()))), ("close", Some((25.0, "mired"))));
-        assert!(report(&[], &cuts).ends_with("raea scene light: 0 errors, 2 warns, 0 notes"));
+        assert!(report(&[], &cuts).ends_with("the light: 0 errors, 2 warns, 0 notes"));
     }
 }

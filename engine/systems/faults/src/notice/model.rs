@@ -53,7 +53,7 @@ impl Model {
         Model { w: PRIOR, tokens: BTreeMap::new(), labels: 0, from: "the prior".into() }
     }
 
-    /// The model kept in raea's models folder (notice/faults.json, what `raea scene faults train` writes), else the prior.
+    /// The model kept in raea's models folder (notice/faults.json, what `notice train` (tools/bench/notice) writes), else the prior.
     pub fn load() -> Model {
         let p = path();
         std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Model::of_json(&v)).map(|mut m| {

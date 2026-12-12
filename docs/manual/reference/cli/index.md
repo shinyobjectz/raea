@@ -65,7 +65,6 @@ What the work is held to (brief.ts's `goal`, checked by `raea goal`), and what's
 | [`raea goal`](goal.md) | The loop: the brief's goals, every rule each is held to, run at four moments (while editing, a render's end, a hand-over, a stop) by `raea check`; the brief's plan by `raea goal tasks`; the next steps. |
 | [`raea check`](check.md) | The one check: a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness. |
 | [`raea fingerprint`](fingerprint.md) | A person's sense of good work, learned on this Mac: axes with small heads over on-device encoders that score a render moment by moment and say what they can't judge yet. |
-| [`raea scene`](scene.md) | Find floating, sunk and clipping 3D parts, say what each part rests on, meter a shot's light, hold every frame to the stage checks a render runs, and list each part's planned detail beside how large the frames show it. |
 | [`raea light`](light.md) | Measure a scene's light on each light path against its path-traced reference: distance in stops, the worst tile, flicker and cost. |
 | [`raea bench`](bench.md) | Each case on each denoiser against its converged truth: FLIP, RMSE, bias, flicker, blotches, lag after a disocclusion or a light going out, a frame's cost, and how many of MetalFX's numbers each meets. |
 | [`raea doctor`](doctor.md) | Find what doesn't match this version of raea: old brief files, an older workspace format, an agent's stale skill. |
@@ -117,6 +116,7 @@ What a project is made from, each a `raea make TOOL`: components, solids, clothe
 | [`raea gen`](gen.md) | Generate images, video, music, sound, speech, 3D models and text through made.app, fal, Replicate, OpenRouter, Modal or ComfyUI. |
 | [`raea blender`](blender.md) | Run a Blender Python script headless, with raea's library of mesh scripts: convert, decimate, repair, split, bake, rig, cloth. |
 | [`raea godot`](godot.md) | Run a TypeScript script against Godot's whole API in a headless Godot with GodotJS, record what it draws as frames, or open the editor on the project. |
+| [`raea scene`](scene.md) | Write a composition's 3D out as data other tools build: each part placed with its shape, material or light, and the camera. |
 | [`raea forma`](forma.md) | Make hard-surface parts from a few lines of forma's language: watertight meshes with exact sizes, written as a .glb raea renders. |
 
 ## Agents and setup

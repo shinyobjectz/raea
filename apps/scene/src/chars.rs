@@ -1,4 +1,4 @@
-//! `raea scene faults EDIT.tsx --composition ID --motion`: the composition's characters held to what a body does
+//! The scene source's `motion` rule reads its characters here: the composition's characters held to what a body does
 //! (raea_sys_faults::motion), read from the scene itself, with no clip written out. raea/character's `<Character>` draws
 //! each joint as a marker part named `<name>-<joint>` (its joint.glb) at the joint's place and turn, and every joint's
 //! rest frame is the world's, so a joint's turn from rest against its parent is its parent's world turn undone from its

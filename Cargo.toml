@@ -105,6 +105,7 @@ members = [
     "tools/bench/bridge",
     "tools/bench/bevy-parity",
     "tools/bench/lightbench",
+    "tools/bench/notice",
     "tools/bench/dual",
     "tools/bench/bridge/swatch",
     "engine/core/alloc",

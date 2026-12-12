@@ -1,6 +1,6 @@
 //! The clipping check's and the lint's results as Findings (docs/direction.feature DR3): the parts each is about by
 //! name, the number it turns on, and the move that fixes it. The lint's own list keeps every part's support (what
-//! `raea scene explain` prints and a review frames its cameras by); only its faults are findings.
+//! `raea check --world` prints and a review frames its cameras by); only its faults are findings.
 
 use raea_core_facts::{Finding, Level};
 use serde_json::Value;
@@ -69,7 +69,7 @@ mod tests {
             json!({"part": "lamp", "check": "floats", "level": "error", "says": "lamp floats 12 mm above desk", "on": "desk", "gap": 0.012, "fix": {"y": 0.75, "dy": -0.012}}),
             json!({"part": "vase", "check": "tilted", "level": "warning", "on": "desk", "degrees": 7.5, "says": "vase leans 7.5° off level on desk"}),
         ];
-        let fs = lint_findings(&found, 30, "raea scene lint");
+        let fs = lint_findings(&found, 30, "raea check's scene.contact");
         assert_eq!(fs.len(), 2);
         let lamp = &fs[0];
         assert_eq!((lamp.severity, lamp.r#where.frames, lamp.r#where.about.iter().map(|a| a.name.as_str()).collect::<Vec<_>>()), (Level::Error, Some([30, 31]), vec!["lamp", "desk"]));

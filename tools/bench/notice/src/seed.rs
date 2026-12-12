@@ -1,4 +1,4 @@
-//! `raea scene faults EDIT.tsx --seed N`: the judge measured on faults of known size. N props that rest as they should
+//! `notice faults EDIT.tsx --seed N`: the judge measured on faults of known size. N props that rest as they should
 //! are each moved once (sunk into what they stand on, lifted a few millimetres off it, or lifted into the air), the
 //! lint run again, and the planted fault's finding judged. What it says: how many the lint found, and of those a camera
 //! sees at two pixels or more, how many the judge calls faults; of those no camera sees, how many it still calls one.

@@ -396,7 +396,7 @@ Feature: Stage guards: a 3D render an agent can't break
     and `raea check`, and reports the part, the frame and the fix, as P1 unless it says otherwise.
     SG10, SG12, SG13 and SG14 are raea_sys_faults::stage (engine/systems/faults/src/stage): they read each frame's parts through its camera
     (view.rs; lib.rs finds the shots' cuts), run at the end of every render beside the clipping check
-    (engine/runtime/export/src/scene.rs), and run without drawing in `raea scene stage`, which moved with lint, explain and
+    (engine/runtime/export/src/scene.rs), and run without drawing in scene.stage (`raea check`), which moved with lint, explain and
     light out of raea-runtime-export into raea-app-scene (apps/scene) so the export crate keeps room under 2,000 lines.
 
     @done
@@ -464,9 +464,9 @@ Feature: Stage guards: a 3D render an agent can't break
         | @raea/render   | sdk/render/src/3d/text.tsx   | +3    | RichText's `read` prop                                                          |
         | raea_sys_faults::stage | engine/systems/faults/src/stage/cover.rs   | 113   | parts in front of the words: a 3x3 grid's lines to the eye against each part's own box |
         | @raea/render   | sdk/render/src/3d/shapes.tsx | +14   | Text3D's `read`, carried on its mesh                                            |
-        | raea-app-scene | apps/scene/src/stage.rs      | 38    | `raea scene stage`: every frame stepped without drawing, the checks, errors fail it |
+        | raea-app-scene | apps/scene/src/stage.rs      | 38    | scene.stage (`raea check`): every frame stepped without drawing, the checks, errors fail it |
         | raea-app-scene | apps/scene/src/lib.rs        | 59    | `raea scene`, moved from raea-runtime-export (lint and explain) with light.rs  |
-        | raea-app-scene | apps/scene/src/light.rs      | 58    | `raea scene light`, moved                                                       |
+        | raea-app-scene | apps/scene/src/light.rs      | 58    | scene.light (`raea check`; its meter in `--world`), moved                                                       |
         | raea-runtime-export | engine/runtime/export/src/scene.rs | 35 | a render's items, and its end checks: clipping, then staging                    |
       Then every RichText and Text3D is checked on every frame it shows:
         | measure                              | limit                                              |
@@ -494,7 +494,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # sampled on a 3x3 grid through the middle of the letters, each point's line to the eye tested against every
       # other part's own box in that part's space; more than half stopped more than an em short of the words, for half
       # a second, is a type-hidden error naming the part. Words never hide words (a block is mostly air), nor do
-      # see-through parts (opacity under 0.5), a part round the camera, or a model (no box here). raea scene stage over
+      # see-through parts (opacity under 0.5), a part round the camera, or a model (no box here). raea check's scene.stage over
       # the 48 clean scenes: no finding added or lost. Over 14 scenes with 3D type: the heros game's spoken captions
       # (Text3D at 26 px capitals on a 1920-line frame, 39 needed, carried by a turning camera) give one type-small
       # error and two type-time warnings; nothing else changes. On the essay film: 26 type-hidden errors, every other
@@ -533,8 +533,8 @@ Feature: Stage guards: a 3D render an agent can't break
       # 1:20; each takes data-allow-overlap (Stay already fails on its dolly reversal at 1:12, SG13). Branch
       # stage-guards-12: the 3D guide's rule 9 and the skill's 3D router name type-over-part and data-allow-overlap
       # (raea-skills #112). Branch stage-guards-13: the findings are said in the order they start (a HashMap's order
-      # changed from run to run). Left: `raea scene stage` doesn't know the page, since it draws none.
-      # Status 11-22 (branch stage-guards-23): done. `raea scene stage` lays out no page, by design: it is the look
+      # changed from run to run). Left: scene.stage (`raea check`) doesn't know the page, since it draws none.
+      # Status 11-22 (branch stage-guards-23): done. scene.stage (`raea check`) lays out no page, by design: it is the look
       # before a render and draws nothing. It says the page's checks run in raea render, and a frame it reads empty is
       # a warning there, since the page's words or pictures may fill it; a render knows the page and fails it.
 
@@ -672,7 +672,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # Status 11-21 (branch stage-guards): skills/raea/craft/bevy.md's rules 5 and 8-10 say these (grow by scale, one
       # clock, type that reads, a camera that settles). Branch stage-guards-7: rules 4, 5, 9, 10 and 11 name the check
       # that holds each (SG2's names, line-of-parts and part-snap, the type checks and read={false}, camera-lurch and
-      # camera-reverse, raea scene stage, frame-empty and subject-cut, raea show --despite), Line3d and cameraPath are
+      # camera-reverse, raea check's scene.stage, frame-empty and subject-cut, raea show --despite), Line3d and cameraPath are
       # the recipes, and craft/floor.md refuses labels written into the 3D, naming Label (SG8). Left: SG9's re-render.
       # Status 11-22 (branch stage-guards-23): done. craft/floor.md refuses a 3D film rendered a shot at a time
       # (`frame-pure`: a shot a process works round an engine fault, so report it with raea bug), and its Labels line

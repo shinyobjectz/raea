@@ -11,8 +11,8 @@ Go to Blender only when a check names a script. Each of these findings carries i
 
 | the check says | found by | the script |
 |---|---|---|
-| a format raea can't load (FBX, OBJ, .blend, STL, PLY) | `raea gen check`, `raea scene lint` | `convert.py` |
-| more triangles than its distance from the camera can show (150 000 at 1 m or closer, falling with the square of the distance, never under 2 000) | `raea gen check --seen M`, `raea scene lint` (its distance from the camera) | `decimate.py` |
+| a format raea can't load (FBX, OBJ, .blend, STL, PLY) | `raea gen check`, `raea check EDIT.tsx` (scene.contact) | `convert.py` |
+| more triangles than its distance from the camera can show (150 000 at 1 m or closer, falling with the square of the distance, never under 2 000) | `raea gen check --seen M`, `raea check EDIT.tsx` (scene.contact: its distance from the camera) | `decimate.py` |
 | loose debris, holes, edges shared by three faces, when it must be solid | `raea gen check --solid` | `repair.py` |
 | fewer pieces than the parts the brief says move (a vise's jaw, a lid, a door) | `raea gen check --parts jaw,body` | `split.py` |
 | it needs textures, but a solid only has box UVs | `raea make solid info` (the file exports `needs = { textured: true }`) | `raea make solid export`, then `bake.py --into-colour` |
@@ -20,7 +20,7 @@ Go to Blender only when a check names a script. Each of these findings carries i
 | a cloth lies on or hangs from something | the brief | `cloth.py` |
 
 Never use Blender yourself for layout, cameras, lights, final materials or animation timing: those are TSX, where
-they are frame-pure and checked (`raea scene lint`, `raea scene light`, the review sheets). "I know bpy" is no reason to model
+they are frame-pure and checked (`raea check`'s scene.contact and scene.light, the review sheets). "I know bpy" is no reason to model
 something in Blender: a thing defined by numbers is a solid, and one defined by its looks is generated or downloaded.
 
 A gap in solids (a fillet it can't make, real UVs) goes through `raea make solid export`, then a script. Log it in the

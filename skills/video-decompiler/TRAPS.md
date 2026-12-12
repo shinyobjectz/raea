@@ -38,7 +38,7 @@ Checked again on raea 0.1.2 (Windows, 17 November 2026), one small film per trap
 - **`-webkit-text-stroke` doesn't draw.** Use SVG `<text>` with a stroke. (`background-clip: text` did not draw on rc4 and draws on 0.1.2.)
 
 - **`soft_shadow_size` above about 1 gave a noisy, dithered shadow edge** on rc4; near 0.5 the edge was clean. (On 0.1.2, 0.5 and 2 drew byte-identical shadows in one scene: the setting may not apply.)
-- **Overlapping meshes** were refused on rc4 unless each carried `allowOverlap`. 0.1.2's render draws them; the check is `raea scene lint`'s.
+- **Overlapping meshes** were refused on rc4 unless each carried `allowOverlap`. 0.1.2's render draws them; the check is `raea check`'s scene.contact.
 - **Two letters of a `Text3D` are two separate solids**: turn the word on its side and one hangs in the air. Join them (a cast bar) or set each down.
 - **Textured spheres and rings (seen in one film):** A `Sphere` without `uv` is an icosphere; with an equirectangular map it draws a jagged zig-zag seam. With `uv={[sectors, stacks]}` it has no seam (on 0.1.2 `raea/mesh` and `raea/3d` export the same Sphere and Torus). Sphere and Torus have their axis on z, not y: a globe's pole faces the side and a ring stands upright (turn them with `Quat.mul(Quat.fromRotationY(spin), Quat.fromRotationX(-Math.PI / 2))`). On rc4 the `raea/mesh` Torus drew its ring larger than `major_radius`; on 0.1.2 it passes through the radius.
 - **A directional fill flattens a room in one step.** Put a `RectLight` where the light would really come from: the window, the sunlit wall.

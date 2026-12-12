@@ -11,7 +11,7 @@ Feature: Scenes that know where things meet
 
   Rule: Measured: the kitchen as the island shots see it (wreck.tsx, composition b, frame 0; 2026-10-21, M5 Pro)
     Scenario: Linting the kitchen
-      When `raea scene explain kitchen/wreck.tsx --composition b --frame 0` runs
+      When `raea check kitchen/wreck.tsx --world --composition b --frames 0` runs
       Then 149 parts are measured in 4-7 s on the CPU, with no engine and no GPU
       And it finds faults a viewer would see:
         | part                                     | finding                                   | why                                     |
@@ -51,7 +51,7 @@ Feature: Scenes that know where things meet
       Then crumbs hovering on each other read as mounted on each other
 
   Rule: The lint (built: engine/systems/faults/src/contact/lint.rs)
-    `raea scene lint|explain EDIT.tsx [--composition ID] [--frame N] [--json]` steps the composition's React to
+    `raea check EDIT.tsx [--composition ID] [--frames N]` (scene.contact) and its `--world` steps the composition's React to
     the frame without the engine (scene_frames_to, as the clipping check does) and measures every mesh and glTF model
     from its real triangles in the world. See-through, unlit, allowOverlap and animating parts aren't faulted but are
     still surfaces others rest on.
@@ -134,7 +134,7 @@ Feature: Scenes that know where things meet
 
     Scenario: Exposure from a meter, not typed
       Given a shot's key subject (a named part, or by default what the camera's centre looks at)
-      When `raea scene light EDIT.tsx --composition ID [--frame N] [--part NAME] [--json]` runs (CPU, no
+      When `raea check EDIT.tsx --world --composition ID [--frames N] [--part NAME] [--json]` runs (CPU, no
         engine, as the lint does)
       Then it gives the incident light on the subject in lux, split light by light, each light's share seen or in
         shadow (rays against the scene's triangles), the light's colour (its mix of colour temperatures), the key to
@@ -144,7 +144,7 @@ Feature: Scenes that know where things meet
         between two shots of one subject under one rig is the same brightness by construction
 
     Scenario: Built: the meter (engine/systems/light-meter), on the island shots (wreck.tsx a-h, 2026-10-21)
-      When `raea scene light kitchen/wreck.tsx --composition a,b,d,e,f,g,h` runs (62 s, CPU)
+      When `raea check kitchen/wreck.tsx --only scene.light --composition a,b,d,e,f,g,h` runs (62 s, CPU)
       Then each shot is metered at its first and last frames, on its subject and on the whole picture (a matrix meter:
         7 by 5 rays across the frame, the light where each lands averaged in stops), and each cut on the picture
       And it finds: the bounce light over the island (bounce-top, a point light 25 cm above the stone, no shadows) is

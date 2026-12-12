@@ -108,7 +108,7 @@ the rest come from `raea`.
    Never push in and pull back, or pan one way then the other, within 1.5 s. A camera still moving while words are up
    gives them their reading time first. `raea render` fails on a speed that changes over 2x within 3 frames
    (`camera-lurch`) and on a dolly in and back out (`camera-reverse`): SG13.
-11. **Render and look.** Before a render, `raea scene stage edit.tsx` steps every frame without drawing and runs the
+11. **Render and look.** Before a render, `raea check edit.tsx` steps every frame without drawing and runs the
    checks above, and the render runs them again at its end, beside clipping: it fails when almost nothing is on screen
    for a second (`frame-empty`: the page's background colour or gradient isn't something on screen; a room's walls, or
    words in the page, are) and warns when the shot's part is cut by the edge (`subject-cut`), SG14. Render stills

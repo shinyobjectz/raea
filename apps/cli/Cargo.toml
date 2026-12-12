@@ -71,7 +71,7 @@ raea-sys-index = { path = "../../engine/systems/index" }
 raea-sys-measure = { path = "../../engine/systems/measure" }
 raea-app-tools = { path = "../tools" }
 raea-app-engines = { path = "../engines" }
-# raea scene lint|explain|light|stage (docs/stage-guards.feature)
+# raea check's scene source (docs/stage-guards.feature)
 raea-app-scene = { path = "../scene" }
 # raea voice (raea-sys-speech's voice)
 raea-sys-speech = { path = "../../engine/systems/speech" }

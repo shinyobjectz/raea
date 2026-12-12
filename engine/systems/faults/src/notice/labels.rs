@@ -6,7 +6,7 @@
 //!   from its fix there, and one whose part is still found under another check (a gap that became a mount) wasn't
 //!   fixed, only renamed. The last run's findings are kept in review/faults.last.json for that.
 //!
-//! `raea scene faults train` gathers every project's labels under a folder and fits the model (model.rs).
+//! `notice train` (tools/bench/notice) gathers every project's labels under a folder and fits the model (model.rs).
 
 use std::path::{Path, PathBuf};
 

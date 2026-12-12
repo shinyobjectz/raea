@@ -367,10 +367,10 @@ export interface MeshProps extends PointerHandlers3d {
   /** it may pass through other parts on purpose (a blade into a body, a ghost through a wall): raea's clipping
    * check leaves it out */
   allowOverlap?: boolean;
-  /** set at an angle on purpose (a bowl knocked over, a mug on its side): `raea scene lint` doesn't call it tilted */
+  /** set at an angle on purpose (a bowl knocked over, a mug on its side): scene.contact (`raea check`) doesn't call it tilted */
   posed?: boolean;
   /** it hangs in the air on purpose, touching nothing (a balloon, a sign on wires that aren't modelled):
-   * `raea scene lint` doesn't call it left in the air */
+   * scene.contact (`raea check`) doesn't call it left in the air */
   floating?: boolean;
   /** its planned detail, 0 (the hero) to 4 (far): how large it is meant to be seen. A render that shows it finer
    * says so (`lod-closer`); a grey box or a far backdrop is planned at 3 or 4 (PlannedLod) */

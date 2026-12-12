@@ -18,7 +18,7 @@ pub fn bundle_composition(tsx: &Path, out_js: &Path, o: &CompOpts, portable: Opt
 }
 
 pub use raea_runtime_scene::{LiveScene, Shot};
-// `raea scene lint|explain|light` and the scene.* native calls (place() stands models on surfaces with scene.bounds),
+// `raea check`'s scene source and the scene.* native calls (place() stands models on surfaces with scene.bounds),
 // over raea_sys_faults::contact and raea-sys-light-meter
 mod contact;
 

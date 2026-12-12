@@ -91,7 +91,7 @@ impl Exposure {
         if self.over_stops > 1.5 {
             out.push(("warning", format!("{what}: {:+.1} stops over mid grey: the frame reads washed out unless it is meant high-key", self.over_stops)));
         } else if self.over_stops < -2.5 {
-            out.push(("warning", format!("{what}: {:+.1} stops under mid grey: the frame reads dark unless it is meant low-key (`raea scene light` meters the subject)", self.over_stops)));
+            out.push(("warning", format!("{what}: {:+.1} stops under mid grey: the frame reads dark unless it is meant low-key (`raea check EDIT.tsx --world` meters the subject)", self.over_stops)));
         }
         if self.p99 - self.p01 < 0.25 {
             out.push(("note", format!("{what}: flat, the 1st to 99th percentile spans only {:.2} of the range (little contrast)", self.p99 - self.p01)));

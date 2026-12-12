@@ -14606,6 +14606,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "raea-notice-bench"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "raea-app-scene",
+ "raea-core-args",
+ "raea-core-scene",
+ "raea-sys-faults",
+ "serde_json",
+]
+
+[[package]]
 name = "raea-page"
 version = "0.1.0"
 dependencies = [

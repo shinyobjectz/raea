@@ -67,7 +67,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     | a composition stepped with no engine   | engine/runtime/export/src/fed.rs scene_frames (each frame's 3D items), engine/runtime/export/src/scene.rs | 3D items only; the page's text and layers aren't in it |
     | an edit as rows and keyed columns      | engine/core/program (ir, eval, timeline)                  | the renderer's own; nothing queries it for checks                        |
     | what each frame shows, as laid out     | `raea render --manifest` (engine/runtime/export/src/lib.rs write_manifest): each text's words and box, each video's source and time, the 3D's clipping, the sounds heard, the layers | written only when asked for; read by `raea check` alone; its clipping list is a second copy of what was printed |
-    | parts that clip, float, sink           | engine/systems/faults/src/contact (every render), `raea scene lint`   | findings are printed text or loose JSON `{check, level, says}`           |
+    | parts that clip, float, sink           | engine/systems/faults/src/contact (every render), scene.contact (`raea check`)   | findings are printed text or loose JSON `{check, level, says}`           |
     | an export's floor                      | apps/check (`raea check`: text, picture, flash, sound; `--taste`) | its own `Issue {rule, p, at, says}`; exports only     |
       # `raea check` reads a video through FFmpeg where it's installed and through raea's own decoders where it isn't
       # (apps/check/src/read.rs; RAEA_CHECK_NATIVE=1 forces them): the same findings either way, held there by its tests/parity.rs.
@@ -190,7 +190,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         raea-app-check is six lines under its own): engine/core/facts, engine/runtime/world, apps/direction
       And a project of any kind: a React video, a footage edit, a page, a game, a 3D scene, or several composited
       When `raea check EDIT.tsx --world [--composition ID] [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--json]` runs
-      Then the frame is one world: its 3D items, timeline, clips and cues read as `raea scene lint` reads a 3D frame
+      Then the frame is one world: its 3D items, timeline, clips and cues read as scene.contact (`raea check`) reads a 3D frame
         today (React stepped, no engine, no GPU)
       And the page's text and boxes come from the page's layout, which before this only a render did (the manifest's
         "as laid out"): this scenario adds a layout-only
@@ -274,7 +274,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR3. One finding, for every command
       # Status 11-10: built. One Finding (engine/core/facts finding.rs: its check; error, warn or note; the entities it is
       # about; frames; says; measure; fix; by) is all these write: the render's clipping (engine/systems/faults/src/contact found.rs) and
-      # exposure (light-meter), `raea scene lint|light`, `raea check` (--taste), `raea gen check`, `raea make solid
+      # exposure (light-meter), scene.contact and scene.light (`raea check`), `raea check` (--taste), `raea gen check`, `raea make solid
       # info --expect`, `raea project scan`, raea/room's checkLayout and checkDecor. Every render (a video,
       # --at stills, a still, --review, a .wav) says them, writes them into its manifest and counts them on its last
       # line; an error exits 1 unless `--despite CHECK WHY` (RAEA_DESPITE for harnesses that compare pixels). Each run of
@@ -318,7 +318,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # all write or read it, and apps/direction brings raea-runtime-world with it; engine/core/facts, which each already uses
       # for Finding, holds it instead, and the registry's `up` (the nearest .raea/project) moved there with it.
         | raea-core-facts    | engine/core/facts/src/record.rs | 40   | compare(): an entry against the one before of its kind, read by `raea check --json` |
-      Then these write Findings and nothing else: the render's clipping check, `raea scene lint|light`, `raea check`
+      Then these write Findings and nothing else: the render's clipping check, scene.contact and scene.light (`raea check`), `raea check`
         (and --taste), `raea gen check`, `raea make solid info --expect`, `raea project scan`, raea/room's
         checkLayout and checkDecor
       And each finding names the entities it is about (the two parts that clip, the text that is cut off), so
@@ -705,7 +705,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       And `raea blocking check` needs no render: the clipping check on every frame, the lint, every relation (DR16),
         every mark reached when its line or beat says
       And it answers fast enough to be run on every save: a scene of 5,000 parts in under ten seconds a frame and
-        a two-minute piece in under two minutes, measured in CI. Measured 11-10: `raea scene lint --frame 27 --json`
+        a two-minute piece in under two minutes, measured in CI. Measured 11-10: `raea check EDIT.tsx --only scene.contact --frames 27 --json`
         on one 80-frame shot of the abandoned film (a few thousand parts) had given no answer after 7 minutes at
         3.4 GB and was stopped; whether it is slow or stuck there isn't known yet, and finding out is this scenario's
         first step

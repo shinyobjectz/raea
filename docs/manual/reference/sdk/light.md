@@ -304,7 +304,7 @@ function readSky(src: string, rotation?: number): SkyRead
 ### `roomExposure`
 
 The exposure a camera sets for the room, as <ToneMapping exposure>: an incident meter's EV100 (log2 E·100/250, as
-`raea scene light` reads it) on the room's light, its bounce (`indoor`, as Daylight's) plus `extra` lux, and
+scene.light (`raea check`; its meter in `--world`) reads it) on the room's light, its bounce (`indoor`, as Daylight's) plus `extra` lux, and
 the engine's exposure for it (EV100 = 9.7 - exposure). The windows burn out, as a room's do in a real camera.
 
 ```ts

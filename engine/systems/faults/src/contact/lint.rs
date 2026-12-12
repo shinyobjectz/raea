@@ -1,4 +1,4 @@
-//! `raea scene lint|explain EDIT.tsx`: where each part of a 3D scene meets the others, measured from their real
+//! `raea check's scene source EDIT.tsx`: where each part of a 3D scene meets the others, measured from their real
 //! geometry on one frame. A part sits on what's under it (rays straight down from its lowest points find the surface
 //! and the gap, to the tenth of a millimetre), hangs from or is mounted on what touches its top or sides, or is in the
 //! air. A part a few millimetres above its surface floats, one whose foot is below the surface it stands on is sunk,

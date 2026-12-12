@@ -28,8 +28,8 @@ The brief template and the builder prompt to paste are in `bevy/prompts`. A kit 
   part as its object's id (`<Mesh3d name="kiosk">`), or put `lod={3}` on the part itself; a parent
   `<Entity transform lod={4}>` plans everything inside it. Every render then says `lod-closer` when a shot shows a
   part finer than planned (a camera move added later, a box you meant to replace and forgot), and
-  `raea scene lod EDIT.tsx` lists every part's plan beside the largest the frames show it, the unplanned ones too.
-  Two levels finer is an error; one holds `raea check` until you build it up and replan it, keep the camera
+  `raea check EDIT.tsx --world` lists every part's plan beside the largest the frames show it, the unplanned ones too.
+  Two levels finer is an error (scene.lod); one holds `raea check` until you build it up and replan it, keep the camera
   off it, or answer it in NOTES.md on a line with `lod` and its name.
 - NOTES.md beside the brief ends with `## What the skill got wrong`: what the guides or tools led you into. The notes
   pack checks it's there once the work is.
@@ -108,20 +108,20 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
    - Furniture, then heroes, then mid-size things, then clutter. Block each one out at its planned bounds first.
    - Then work each part through its levels: silhouette, then structure, then detail.
    - Build ONE of a repeated thing, check it, then pattern it.
-   - After each object, run `raea scene lint EDIT.tsx --json --part ID`. It must show nothing floating, sunk or
+   - After each object, run `raea check EDIT.tsx --only scene.contact --about ID --json`. It must show nothing floating, sunk or
      clipping. Apply its `{y, dy}` fixes in code, never by eye. Each joint in the connection map must touch.
      A thing left in the air touching nothing is an error: lower it by the distance the lint gives. What's meant to
      hang there (a balloon, a sign on wires that aren't modelled) takes `floating`; a part whose own material glows
      (a lamp's panel, a neon tube) is left alone. `posed` does the same for a lean, `allowOverlap` for a clip.
 4. **Light, practicals first.** Give every practical its real kelvin, and add fills last, weak.
-   - Check with `raea scene light EDIT.tsx --part HERO --json`.
+   - Check with `raea check EDIT.tsx --world --part HERO --json` (the light on the hero).
    - Read the EXPOSURE line `raea render` prints for every still. It gives mean luma, the 1st and 99th percentiles,
      what clips and what crushes, and the stops from mid grey.
 5. **Surfaces.** Give every material one wear recipe, at different strengths: chipped edges, dirt in gaps, dust on
    tops, grime at the floor line (`ProceduralExtension`'s `dust`, `dirt` and `edges`, or `WearExtension` on paint; see `bevy/materials`). Leave nothing a
    flat default colour. Lay out printed matter as a 2D composition, render it to a PNG, use the PNG as the map, then
    age it.
-6. **Motion, last and small.** First `raea scene stage EDIT.tsx`: it steps every frame without drawing and holds it
+6. **Motion, last and small.** First `raea check EDIT.tsx`: its scene source steps every frame without drawing and holds it
    to the checks the render fails on (3D words too small or turned too far to read, a part that snaps, a camera that
    lurches or goes in and back out, frames with almost nothing on screen). A sign nobody is meant to read takes
    `read={false}`. Then `raea render EDIT.tsx -o out/scene.mp4`: it checks its export as it ends (`raea check`).
@@ -144,9 +144,9 @@ and its materials as jobs (`<Mat job="steel" />`), so a note can name it and the
 
 ### The checks
 
-Only measured faults hold the work (raea docs/check.feature), and each says its fix: `raea scene lint` (floats and
+Only measured faults hold the work (raea docs/check.feature), and each says its fix: `raea check`'s scene.contact (floats and
 sinks at the feet, clips with the move that clears them, faces z-fighting in one plane), `raea gen check` on every
-generated model, `raea scene stage --clearance 0.45` on a moving camera, the render's own end checks (a part out of
+generated model, `raea check EDIT.tsx --only scene.clearance --clearance 0.45` on a moving camera, the render's own end checks (a part out of
 place or under its planned detail, light that jumps or boils), and the deliverables' counts. How it should look is
 this guide's, the brief's and the target's, read while you build: nothing grades it after.
 

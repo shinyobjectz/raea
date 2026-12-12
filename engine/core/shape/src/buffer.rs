@@ -1,6 +1,6 @@
 //! A mesh given by its own vertices: a <BufferMesh>'s shape, "buffer:{positions, indices?, normals?, uvs?}" (what
 //! raea/r3f makes of every three.js geometry), read as the triangles a CSG expression's are, so contact,
-//! `raea scene lint|explain` and `raea scene export` read it instead of skipping it; and any triangles written out as a
+//! scene.contact (`raea check`) and `raea check --world` and `raea scene export` read it instead of skipping it; and any triangles written out as a
 //! mesh file with their normals and texture coordinates. It needn't be closed, so it never goes through Manifold.
 
 use crate::Tris;

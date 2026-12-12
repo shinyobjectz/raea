@@ -1,5 +1,5 @@
 //! A composition's frames read into worlds of facts (docs/direction.feature DR1). React is stepped to each frame as
-//! `raea scene lint` steps it, and nothing is drawn: the frame's 3D items (scene.rs), its page laid out with no paint
+//! scene.contact (`raea check`) steps it, and nothing is drawn: the frame's 3D items (scene.rs), its page laid out with no paint
 //! (page.rs) and its timeline's shots, clips, cues and lines (timeline.rs) become entities with components
 //! (raea-core-facts), so one query can span every medium a piece has.
 
@@ -42,13 +42,16 @@ pub struct Ask {
 /// One stepped frame: its 3D, its React tree, and its page as laid out.
 struct Snap {
     scene: Vec<raea_core_scene::Item>,
+    /// it held any 3D (a data-3d root), as raea check's scene source reads a frame
+    held: bool,
     tree: Vec<timeline::El>,
     laid: Option<Value>,
 }
 
-/// The frames of `tsx`'s composition (`o` picks it) as worlds, one a frame, in `ask.frames`' order. The same frame
-/// gives the same world each time: frames are pure.
-pub fn read(tsx: &Path, o: &CompOpts, ask: &Ask) -> R<Vec<Facts>> {
+/// The frames of `tsx`'s composition (`o` picks it) as worlds, one a frame, in `ask.frames`' order, and whether any frame
+/// stepped held 3D: asked for every frame, a false is the scene source's "no 3D", known without stepping again. The same
+/// frame gives the same world each time: frames are pure.
+pub fn read(tsx: &Path, o: &CompOpts, ask: &Ask) -> R<(Vec<Facts>, bool)> {
     let tsx = dunce::canonicalize(&tsx).map_err(|e| format!("{}: {e}", tsx.display()))?;
     let js = std::env::temp_dir().join(format!("raea-world-{}-{:?}.js", std::process::id(), std::thread::current().id()));
     // every element and part stamped with its place in the code, so each entity has its Source (as the stage's
@@ -63,7 +66,7 @@ pub fn read(tsx: &Path, o: &CompOpts, ask: &Ask) -> R<Vec<Facts>> {
     got
 }
 
-fn stepped(js: &Path, tsx: &Path, ask: &Ask, words: Option<&Value>) -> R<Vec<Facts>> {
+fn stepped(js: &Path, tsx: &Path, ask: &Ask, words: Option<&Value>) -> R<(Vec<Facts>, bool)> {
     use raea_runtime_react::scene::{edit_dir, scene_of, settle};
     let dir = tsx.parent().ok_or("the edit has no folder")?;
     edit_dir(dir);
@@ -91,9 +94,10 @@ fn stepped(js: &Path, tsx: &Path, ask: &Ask, words: Option<&Value>) -> R<Vec<Fac
         raea_runtime_bake::step_frames_with(&mut app, a, b, &mut answer, |app, f| {
             at.set(f + 1);
             let world = app.world_mut();
-            let scene = raea_runtime_scene::items_of(&scene_of(world));
+            let nodes = scene_of(world);
+            let (held, scene) = (!nodes.is_empty(), raea_runtime_scene::items_of(&nodes));
             let (tree, laid) = if wanted.contains(&f) { (timeline::tree(world), page.borrow_mut().laid_out(world, f, fps)) } else { (Vec::new(), None) };
-            snaps.insert(f, Snap { scene, tree, laid });
+            snaps.insert(f, Snap { scene, held, tree, laid });
             Ok(())
         })?;
     }
@@ -118,7 +122,7 @@ fn stepped(js: &Path, tsx: &Path, ask: &Ask, words: Option<&Value>) -> R<Vec<Fac
     if let Some(r) = render {
         r.keep();
     }
-    Ok(worlds)
+    Ok((worlds, snaps.values().any(|s| s.held)))
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@
 //! matter. It learns only from real verdicts, never from planted faults (it would learn the rules back): a fix that
 //! took a finding away, or a look at the render (`--real`, `--fine`). Unlike a key's line (verdicts.rs), a word it
 //! learns carries to its neighbours: a pinky called fine bent back says something about the ring finger.
-//! Its examples are kept beside its model (raea's models folder, notice/motion.labels.jsonl); `raea scene faults
+//! Its examples are kept beside its model (raea's models folder, notice/motion.labels.jsonl); `raea check's scene.faults
 //! train` fits it.
 
 use std::collections::BTreeMap;

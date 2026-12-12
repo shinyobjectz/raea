@@ -21,7 +21,7 @@ use serde_json::Value;
 
 use raea_core_scene::{Item, excused, gltf_tris, src_path, vec3};
 
-// what each part rests on, and the parts that float, sink or clip (`raea scene lint|explain`)
+// what each part rests on, and the parts that float, sink or clip (scene.contact (`raea check`) and `raea check --world`)
 pub mod lint;
 pub use lint::{lint, lint_with};
 // a model's box and a seat's facing (scene.bounds, scene.facing)

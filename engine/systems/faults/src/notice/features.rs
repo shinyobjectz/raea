@@ -64,7 +64,7 @@ pub const FAULTS: [&str; 8] = ["floats", "sunk", "air", "clips", "zfight", "tilt
 /// A mounted part this far over what's under it is a candidate (a picture on a wall is one, a lamp lifted against it another).
 const LIFTED: f64 = 0.003;
 
-/// A lint finding (raea_sys_faults::contact's own row, `raea scene lint|explain --json`) as a Fault, None if it's no fault.
+/// A lint finding (raea_sys_faults::contact's own row, the scene source's) as a Fault, None if it's no fault.
 pub fn fault(v: &Value) -> Option<Fault> {
     let check = v["check"].as_str()?.to_string();
     let lifted = check == "mounted" && v["gap"].as_f64().is_some_and(|g| g > LIFTED);

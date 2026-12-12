@@ -6,10 +6,11 @@ import { finding } from "raea/check"
 import type { Answer } from "../src/source.ts"
 import { heldOver, notesOf, worldFacts, worldOf } from "../src/world.ts"
 
-// a source started now and read later (sourceAhead): asked at once, as run.ts starts it before the world source
-const ahead = (run: (id: string, args: string[]) => Answer) => (id: string, args: string[]) => {
+// a source started now and read later (sourceAhead): asked at once, as run.ts starts it before the world source; each
+// stop said in `stops`
+const ahead = (run: (id: string, args: string[]) => Answer, stops: string[] = []) => (id: string, args: string[]) => {
   const a = run(id, args)
-  return () => a
+  return { read: () => a, stop: () => void stops.push(id) }
 }
 
 const said = (calls: string[][]) => (id: string, args: string[]) => {
@@ -69,17 +70,51 @@ describe("raea check EDIT.tsx --world", () => {
       calls.push([id, ...args])
       return { report: { facts: { frame: 3, found: [] } }, lines: ["frame 3 (1080x1920 at 30 fps): 0 of 4 entities"] }
     }
-    expect(quiet(() => worldFacts(["e.tsx", "--world", "--frames", "3", "--find", "{}", "--render", "out/a.mp4", "--json"], run))).toBe(0)
+    expect(quiet(() => worldFacts(["e.tsx", "--world", "--frames", "3", "--find", "{}", "--render", "out/a.mp4", "--json"], run, ahead(run)))).toBe(0)
     expect(calls[0].slice(0, 2)).toEqual(["world", path.resolve("e.tsx")])
     expect(calls[0].slice(2)).toEqual(["--world", "--frames", "3", "--find", "{}", "--render", path.resolve("out/a.mp4")])
+    // a --find asks the world's entities alone: no scene
+    expect(calls.length).toBe(1)
+  })
+  test("a 3D composition's scene facts after the world's, its source started beside it; a 2D one's none", () => {
+    const calls: string[][] = []
+    let printed = ""
+    const run = (threeD: boolean) => (id: string, args: string[]) => {
+      calls.push([id, ...args])
+      return id === "scene" ? { report: threeD ? { "3d": true, facts: { light: {} } } : { "3d": false }, lines: ["light: key"] } : { report: { facts: { frame: 0 } }, lines: ["frame 0"] }
+    }
+    const log = console.log
+    console.log = (x: string) => {
+      printed = x
+    }
+    try {
+      expect(worldFacts(["e.tsx", "--world", "--part", "Hero", "--frames", "2", "--json"], run(true), ahead(run(true)))).toBe(0)
+      expect(JSON.parse(printed)).toEqual({ world: { frame: 0 }, scene: { light: {} } })
+      expect(calls[0]).toEqual(["scene", path.resolve("e.tsx"), "--facts", "--frames", "2", "--part", "Hero"])
+      expect(calls[1]).toEqual(["world", path.resolve("e.tsx"), "--world", "--frames", "2"])
+      expect(worldFacts(["e.tsx", "--world"], run(false), ahead(run(false)))).toBe(0)
+      expect(printed).toBe("frame 0")
+    } finally {
+      console.log = log
+    }
   })
   test("no composition, two, a check's flag, or the source refusing: exit 2, never a silent pass", () => {
     const ok = () => ({ report: { facts: {} }, lines: [] })
-    expect(quiet(() => worldFacts(["--world"], ok))).toBe(2)
-    expect(quiet(() => worldFacts(["a.tsx", "b.tsx", "--world"], ok))).toBe(2)
-    expect(quiet(() => worldFacts(["a.mp4", "--world"], ok))).toBe(2)
-    expect(quiet(() => worldFacts(["a.tsx", "--world", "--at", "render"], ok))).toBe(2)
-    expect(quiet(() => worldFacts(["a.tsx", "--world"], () => ({ refused: "a.tsx: no such file" })))).toBe(2)
+    expect(quiet(() => worldFacts(["--world"], ok, ahead(ok)))).toBe(2)
+    expect(quiet(() => worldFacts(["a.tsx", "b.tsx", "--world"], ok, ahead(ok)))).toBe(2)
+    expect(quiet(() => worldFacts(["a.mp4", "--world"], ok, ahead(ok)))).toBe(2)
+    expect(quiet(() => worldFacts(["a.tsx", "--world", "--at", "render"], ok, ahead(ok)))).toBe(2)
+    expect(quiet(() => worldFacts(["a.tsx", "--world"], () => ({ refused: "a.tsx: no such file" }), ahead(ok)))).toBe(2)
+  })
+  test("the scene source started ahead is stopped however the world's ends: refused, thrown, or read", () => {
+    const ok = () => ({ report: { facts: {} }, lines: [] })
+    const stops: string[] = []
+    expect(quiet(() => worldFacts(["a.tsx", "--world"], () => ({ refused: "a.tsx: no such file" }), ahead(ok, stops)))).toBe(2)
+    expect(stops).toEqual(["scene"])
+    expect(() => worldFacts(["a.tsx", "--world"], () => { throw new Error("broke") }, ahead(ok, stops))).toThrow("broke")
+    expect(stops).toEqual(["scene", "scene"])
+    expect(quiet(() => worldFacts(["a.tsx", "--world"], ok, ahead(ok, stops)))).toBe(0)
+    expect(stops.length).toBe(3)
   })
 })
 
@@ -97,7 +132,7 @@ describe("the notes source in raea check", () => {
 
   test("on a composition: asked of the source, whatever the project's root; its findings are notes.ID, its asks said", () => {
     const calls: string[][] = []
-    const n = notesOf(["edit.tsx"], "/p", ["--no-render"], undefined, ahead(said(calls)))()
+    const n = notesOf(["edit.tsx"], "/p", ["--no-render"], undefined, ahead(said(calls))).read()
     expect(calls).toEqual([["notes", "/p/edit.tsx", "--no-render"]])
     expect(n.findings.map((x) => [x.source, x.severity, x.where.file])).toEqual([["notes.n1.1", "error", "notes/1/n1.ts"]])
     expect([n.files, n.asks.length]).toEqual([["edit.tsx"], 2])
@@ -105,21 +140,30 @@ describe("the notes source in raea check", () => {
 
   test("where the source has no notes it is passed over; a story or an --only of other sources doesn't ask it", () => {
     const calls: string[][] = []
-    const n = notesOf(["edit.tsx"], "/p", [], undefined, ahead(none(calls)))()
+    const n = notesOf(["edit.tsx"], "/p", [], undefined, ahead(none(calls))).read()
     expect([n.findings, n.files, n.asks]).toEqual([[], [], []])
     expect(calls).toEqual([["notes", "/p/edit.tsx"]])
-    notesOf(["a.story.ts"], "/p", [], undefined, ahead(said(calls)))()
-    notesOf(["edit.tsx"], "/p", [], ["world.text-read", "floor"], ahead(said(calls)))()
-    notesOf([], "/p", [], undefined, ahead(said(calls)))()
+    notesOf(["a.story.ts"], "/p", [], undefined, ahead(said(calls))).read()
+    notesOf(["edit.tsx"], "/p", [], ["world.text-read", "floor"], ahead(said(calls))).read()
+    notesOf([], "/p", [], undefined, ahead(said(calls))).read()
     expect(calls.length).toBe(1)
   })
 
   test("--only notes runs it on the project with no file, notes.ID one ask; no notes then breaks the check, never passes silently", () => {
     const calls: string[][] = []
-    notesOf([], "/p", [], ["notes"], ahead(said(calls)))()
-    notesOf(["edit.tsx"], "/p", [], ["notes.n1.2", "floor"], ahead(said(calls)))()
+    notesOf([], "/p", [], ["notes"], ahead(said(calls))).read()
+    notesOf(["edit.tsx"], "/p", [], ["notes.n1.2", "floor"], ahead(said(calls))).read()
     expect(calls).toEqual([["notes", "/p"], ["notes", "/p/edit.tsx", "--only", "n1.2"]])
-    expect(() => notesOf([], "/p", [], ["notes"], ahead(none([])))()).toThrow("--only notes: no notes in /p")
-    expect(() => notesOf(["edit.tsx"], "/p", [], ["notes.n1.2"], ahead(() => ({ refused: "--only n1.2: no ask here has that id" })))()).toThrow("no ask here")
+    expect(() => notesOf([], "/p", [], ["notes"], ahead(none([]))).read()).toThrow("--only notes: no notes in /p")
+    expect(() => notesOf(["edit.tsx"], "/p", [], ["notes.n1.2"], ahead(() => ({ refused: "--only n1.2: no ask here has that id" }))).read()).toThrow("no ask here")
+  })
+
+  test("one refusal stops every notes source started, and a check that stops before reading them stops them all", () => {
+    const stops: string[] = []
+    const refuses = (id: string, args: string[]) => (args[0] === "/p/a.tsx" ? { refused: "a.tsx: no such file" } : said([])(id, args))
+    expect(() => notesOf(["a.tsx", "b.tsx"], "/p", [], undefined, ahead(refuses, stops)).read()).toThrow("no such file")
+    expect(stops).toEqual(["notes", "notes"])
+    notesOf(["a.tsx", "b.tsx"], "/p", [], undefined, ahead(said([]), stops)).stop()
+    expect(stops.length).toBe(4)
   })
 })

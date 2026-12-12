@@ -1,4 +1,4 @@
-//! One finding, for every command (docs/direction.feature DR3): what the clipping check, `raea scene lint`, `raea check`
+//! One finding, for every command (docs/direction.feature DR3): what the clipping check, scene.contact (`raea check`), `raea check`
 //! and the rest write, in one shape, so "everything found about this part" is one query and a count means the same
 //! thing whichever command printed it. raea check's ranks and lint's words map onto its three levels. Its TypeScript
 //! type is written from this one (sdk/raea/src/facts.gen.ts, by components.rs `declarations`).

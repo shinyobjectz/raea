@@ -46,7 +46,7 @@ pub(crate) fn ended(e: raea_sys_faults::endchecks::EndChecks) -> Told {
     e.told(raea_render::engine::mem_mark)
 }
 
-/// `--frame N`, 0 when it isn't given (scene lint and render --review).
+/// `--frame N`, 0 when it isn't given (render --review).
 pub fn frame_of(args: &[String]) -> Result<i64, String> {
     match flag(args, "--frame") {
         Some(f) => f.parse().map_err(|_| "--frame takes a frame number".to_string()),

@@ -1,4 +1,4 @@
-//! Whether a viewer would notice a 3D scene's fault (`raea scene faults`). The lint (raea_sys_faults::contact) measures every
+//! Whether a viewer would notice a 3D scene's fault (scene.faults (`raea check --only scene.faults`)). The lint (raea_sys_faults::contact) measures every
 //! part against every other wherever they meet, so it finds what no camera sees as readily as what every frame shows:
 //! on room 106 of the Halcyon (approved 11-27), 32 errors, most of them walls meeting the ceiling inside the slab.
 //! A list that long gets skimmed, and the clip that shows gets missed with the rest.

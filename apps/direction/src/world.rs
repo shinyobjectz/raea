@@ -143,7 +143,7 @@ pub fn facts(edit: &std::path::Path, args: &[String]) -> Result<raea_app_check::
     }
     let q = flag(args, "--find").as_deref().map(Find::parse).transpose()?;
     let ask = Ask { frames: frames(args)?, layout: !args.iter().any(|a| a == "--no-layout"), render: render_of(args)?, join_on: None };
-    let worlds = raea_runtime_world::read(edit, &raea_runtime_bundle::comp_opts(args)?, &ask)?;
+    let (worlds, _) = raea_runtime_world::read(edit, &raea_runtime_bundle::comp_opts(args)?, &ask)?;
     let one = |w: &Facts| match &q {
         Some(q) => json!({"frame": w.frame, "found": find(w, q)}),
         None => serde_json::to_value(w).unwrap_or(Value::Null),

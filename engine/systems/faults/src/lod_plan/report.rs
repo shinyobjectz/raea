@@ -1,4 +1,4 @@
-//! What is said of planned detail once the frames are read: the table `raea scene lod` prints (MK23).
+//! What is said of planned detail once the frames are read: the table `raea check --world` prints (MK23).
 
 use crate::lod_plan::{Seen, level};
 

@@ -147,6 +147,8 @@ struct Checked {
     /// the floor's rules a taste line held on the newest render at its own value (each the floor's rule and the render),
     /// which raea check's floor default gives way to there (sdk/goal world.ts heldOver)
     held: Vec<(&'static str, String)>,
+    /// whether any frame holds 3D, known when every frame was read (the scene source needn't step it again to say no)
+    three_d: Option<bool>,
 }
 
 /// One composition checked against `rules` (`--only`'s already picked), every frame read when `whole` or a check
@@ -185,7 +187,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
         opts_args.extend(["--composition".to_string(), i.clone()]);
     }
     let opts = raea_runtime_bundle::comp_opts(&opts_args)?;
-    let worlds = raea_runtime_world::read(tsx, &opts, &Ask { frames: asked, layout: true, render: render_how, join_on })?;
+    let (worlds, held_3d) = raea_runtime_world::read(tsx, &opts, &Ask { frames: asked, layout: true, render: render_how, join_on })?;
     let rendered = worlds.first().and_then(|w| w.resources.get("Rendered")).cloned();
     let mut waits = Vec::new();
     let needs = |w: &mut Vec<(String, String)>, r: &Rule| w.push((r.id.clone(), "a render (raea render EDIT.tsx)".into()));
@@ -262,7 +264,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
     shots.sort();
     shots.dedup();
     let fps = worlds.first().map_or(30.0, |w| w.fps);
-    Ok(Checked { file: tsx.to_path_buf(), id, found: finding::ranked(found), waits, render, shots, fps, held: held_on })
+    Ok(Checked { file: tsx.to_path_buf(), id, found: finding::ranked(found), waits, render, shots, fps, held: held_on, three_d: whole.then_some(held_3d) })
 }
 
 /// Whether a composition is lit by traced light: its file, or a .tsx beside it or a folder down, names SolariLighting.
@@ -365,7 +367,11 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     only(&mut rules, flag(args, "--only").as_deref(), "no rule here has that id")?;
     let mut lines: Vec<String> = unread.iter().map(Finding::line).collect();
     let (mut found, mut files, mut waits, mut renders, mut held) = (unread, Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    // whether the compositions hold 3D, when every frame of each was read: raea check passes the scene source over a
+    // false rather than step the frames again (sdk/goal world.ts sceneOf); null when it doesn't know
+    let mut three_d = Some(false);
     if target.to_string_lossy().ends_with(".story.ts") {
+        three_d = None;
         lines.push(format!("{} (a story: no frames)", target.display()));
         let story = story(&rules, host)?;
         lines.extend(story.iter().map(Finding::line));
@@ -378,6 +384,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
             all.push(check_one(&tsx, id, &mine, args, false, host)?);
         }
         for c in all {
+            three_d = three_d.zip(c.three_d).map(|(a, b)| a || b);
             lines.push(format!("{}{}", c.file.display(), c.id.as_ref().map(|i| format!(" ({i})")).unwrap_or_default()));
             lines.extend(c.found.iter().map(Finding::line));
             lines.extend(c.waits.iter().map(|(r, w)| format!("waits {r}: needs {w}")));
@@ -392,7 +399,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     }
     lines.push(format!("raea check-source world: {}", finding::count(&found)));
     let bad = found.iter().any(|f| f.severity == Level::Error);
-    Ok(raea_app_check::source::Ran { lines, report: json!({"files": files, "findings": found, "waits": waits, "renders": renders, "held": held}), bad })
+    Ok(raea_app_check::source::Ran { lines, report: json!({"files": files, "findings": found, "waits": waits, "renders": renders, "held": held, "3d": three_d}), bad })
 }
 
 /// A finding with the file it was found in, where it names none.

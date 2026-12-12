@@ -1,0 +1,21 @@
+[package]
+name = "raea-notice-bench"
+version = "0.1.0"
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "The notice bench: the viewer model and the motion critic fitted to the verdicts raea check's scene.faults and scene.motion keep, each measured on faults of known size, and clips checked alone (docs/notice.feature)"
+
+[[bin]]
+name = "notice"
+path = "src/main.rs"
+
+[dependencies]
+# the scene source's shots, its faults and motion runners and its one reading of verdicts, which this bench measures
+raea-app-scene = { path = "../../../apps/scene" }
+# the command line's flags
+raea-core-args = { path = "../../../engine/core/args" }
+raea-sys-faults = { path = "../../../engine/systems/faults" }
+raea-core-scene = { path = "../../../engine/core/scene" }
+bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
+serde_json = "1"

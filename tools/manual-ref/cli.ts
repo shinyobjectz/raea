@@ -27,10 +27,10 @@ const verbs: Verb[] = JSON.parse(run(["help", "--json"])).verbs
 const GROUPS: [string, string, string[]][] = [
   ["Render", "Render, play and package what you wrote.", ["render", "play", "export-game", "playable", "export", "bundle", "app", "run"]],
   ["Projects", "The workspace, its projects and what a project holds.", ["init", "workspace", "project", "spec", "add", "brand", "library", "index"]],
-  ["Goal and checks", "What the work is held to (brief.ts's `goal`, checked by `raea goal`), and what's wrong before anyone watches it.", ["goal", "check", "fingerprint", "scene", "light", "bench", "doctor", "hook", "traces"]],
+  ["Goal and checks", "What the work is held to (brief.ts's `goal`, checked by `raea goal`), and what's wrong before anyone watches it.", ["goal", "check", "fingerprint", "light", "bench", "doctor", "hook", "traces"]],
   ["Footage", "Takes, cuts and the camera, from your own media.", ["media", "words", "cut", "frame", "track", "mezz", "neural"]],
   ["Sound", "Music read, voices, and the audio setup.", ["song", "setup-audio", "voice"]],
-  ["raea make: the asset tools", "What a project is made from, each a `raea make TOOL`: components, solids, clothes and motion for SOMA's body, splats, physics, light and weathering bakes, foley and instruments; and generated media, Blender, Godot and forma.", ["make", "component", "solid", "clothes", "motion", "splat", "physics", "bake", "wear", "sao", "tokensynth", "sounds", "gen", "blender", "godot", "forma"]],
+  ["raea make: the asset tools", "What a project is made from, each a `raea make TOOL`: components, solids, clothes and motion for SOMA's body, splats, physics, light and weathering bakes, foley and instruments; and generated media, Blender, Godot and forma.", ["make", "component", "solid", "clothes", "motion", "splat", "physics", "bake", "wear", "sao", "tokensynth", "sounds", "gen", "blender", "godot", "scene", "forma"]],
   ["Agents and setup", "What an agent reads and shows the person, and the tools raea installs.", ["guide", "fix", "context", "notes", "show", "skill", "skills", "setup", "bug"]],
 ]
 /** a verb as it is typed: an asset tool is under make (`make solid`), every other verb is itself */

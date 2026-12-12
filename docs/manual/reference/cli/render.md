@@ -43,7 +43,7 @@ reads it, and so does [`raea check --world`](check.md#a-compositions-facts), whi
 
 A render checks what it draws: 3D parts passing into each other (the clipping check), how its 3D is staged (3D type
 too small or turned to read, page type over a part, parts that snap, a camera that lurches, frames with almost nothing
-on screen; `raea scene stage` runs these without drawing, all but the page's) and its pictures' exposure (clipping to
+on screen; scene.stage (`raea check`) runs these without drawing, all but the page's) and its pictures' exposure (clipping to
 white, crushing to black). Page words meant to sit on a part go in an element with `data-allow-overlap`. A video with 3D
 in it, longer than 60 frames, is also checked for frame purity: every 300th frame, its last, and the frame after each
 change of more than 20 parts are rendered again on their own and held to the video's. A patch that differs is an error

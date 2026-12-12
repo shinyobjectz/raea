@@ -1,164 +1,121 @@
-//! `raea scene faults EDIT.tsx`: the lint's findings judged as a viewer of the shot would see them (raea_sys_faults::notice):
-//! every frame's camera asked where each one shows and how large, a small model saying how likely it is to read as a
-//! fault, the likeliest first. Hidden ones (walls meeting the ceiling inside the slab) are counted, not listed.
+//! The scene source's `faults` rule: the contact lint's findings judged as a viewer of the shot would see them
+//! (raea_sys_faults::notice): every frame's camera asked where each one shows and how large, a small model saying how
+//! likely it is to read as a fault. The likely ones are errors, and the ones seen but likely fine notes, each with its
+//! key, so a verdict can call one real; hidden ones (walls meeting the ceiling inside the slab) are left out.
 //!
-//! It learns: `--real KEY` and `--fine KEY` keep a verdict on a finding beside the project (review/
-//! faults.labels.jsonl), and a finding the last run said that's gone while both its parts remain is kept as fixed,
-//! so real. `raea scene faults train [FOLDER]` fits the model to every project's verdicts under FOLDER.
+//! It learns: a finding the last run said that's gone while both its parts remain is kept as fixed, so real, and a
+//! verdict given on a finding by its key (given.rs: `--real KEY`, `--fine KEY`) is kept with the finding's features
+//! and words as they were (review/faults.labels.jsonl beside the project), so training never re-runs a scene. Fitting
+//! the model and planting faults to measure it are the notice bench's (tools/bench/notice), which calls judged().
 
 use serde_json::{Value, json};
 
-use raea_runtime_bundle::{bundle_composition, comp_opts};
-use raea_runtime_export::{frame_of, items};
+use raea_core_facts::{Finding, Level};
+use raea_core_scene::Item;
 use raea_sys_faults::notice::{FAULT, Judged, Model, labels};
+
+use crate::given::{Given, Keep};
+use crate::source::Shot;
 
 /// The most frames whose cameras are asked (evenly over the shot).
 const CAMERAS: usize = 48;
 
-pub fn cli(args: &[String]) -> Result<String, String> {
-    let Some(edit) = args.get(2) else { return Err(crate::USAGE.into()) };
-    if edit == "train" {
-        return train(args.get(3).map(String::as_str));
-    }
-    if edit == "--clip" {
-        return crate::motion::cli(args);
-    }
-    let tsx = dunce::canonicalize(std::path::PathBuf::from(edit)).map_err(|e| format!("{edit}: {e}"))?;
-    let dir = tsx.parent().unwrap().to_path_buf();
-    let frame = frame_of(args)?;
-    let opts = comp_opts(args)?;
-    let shot = opts.composition.clone().unwrap_or_default();
-    let js = std::env::temp_dir().join(format!("raea-faults-{}.js", std::process::id()));
-    bundle_composition(&tsx, &js, &opts, None)?;
-    let got = raea_runtime_export::scene_frames(&js, &dir, 0, true, &[]);
-    let _ = std::fs::remove_file(&js);
-    let (frames, w, h, fps) = got?.ok_or("the composition has no 3D")?;
-    // the composition's characters held to what a body does, read from the scene (chars.rs)
-    if args.iter().any(|a| a == "--motion") {
-        let all: Vec<(i64, Vec<raea_core_scene::Item>)> = frames.iter().map(|fr| (fr.0, items(&fr.1))).collect();
-        let (text, v, n) = crate::motion::composition(&tsx, &shot, &dir, &all, fps as f32, args)?;
-        return finish(if args.iter().any(|a| a == "--json") { serde_json::to_string_pretty(&v).unwrap_or_default() } else { text }, n);
-    }
-    let k = frames.iter().position(|(f, _)| *f == frame).ok_or_else(|| format!("no frame {frame}"))?;
-    let other = if k + 1 < frames.len() { k + 1 } else { k.saturating_sub(1) };
-    let (now, next) = (items(&frames[k].1), items(&frames[other].1));
+/// One frame of a shot judged: the lint's raw findings, the frame's parts and the next frame's, the cameras' frames,
+/// each finding judged, and the model that judged them.
+pub struct Judging {
+    pub found: Vec<Value>,
+    pub now: Vec<Item>,
+    pub next: Vec<Item>,
+    pub views: Vec<Vec<Item>>,
+    pub judged: Vec<Judged>,
+    pub model: Model,
+}
+
+/// Frame `frame` of `shot` linted and each finding judged over the frame's own camera and evenly over the rest.
+pub fn judged(shot: &Shot, frame: i64) -> Result<Judging, String> {
+    let (k, other) = shot.at(frame)?;
+    let (now, next) = (shot.items[k].clone(), shot.items[other].clone());
     let (found, _) = raea_sys_faults::contact::lint(&now, &next);
-    // the cameras: the frame's own and evenly over the rest of the shot
-    let step = frames.len().div_ceil(CAMERAS).max(1);
+    let step = shot.items.len().div_ceil(CAMERAS).max(1);
     let mut views = vec![now.clone()];
-    for (i, (_, fr)) in frames.iter().enumerate() {
-        if i != k && i % step == 0 {
-            views.push(items(fr));
-        }
-    }
+    views.extend(shot.items.iter().enumerate().filter(|(i, _)| *i != k && i % step == 0).map(|(_, its)| its.clone()));
     let model = Model::load();
-    let judged = raea_sys_faults::notice::judge(&found, &views, w, h, &model);
-    // faults of known size planted and judged: the judge measured, nothing kept (seed.rs)
-    if let Some(n) = raea_core_args::flag(args, "--seed") {
-        let n = n.parse::<usize>().map_err(|_| "--seed takes how many faults to plant")?;
-        return Ok(crate::seed::run(&now, &next, &views, &found, w, h, &model, n));
-    }
+    let judged = raea_sys_faults::notice::judge(&found, &views, shot.w, shot.h, &model);
+    Ok(Judging { found, now, next, views, judged, model })
+}
 
-    // what it learns from: this run against the last, and any verdict given now
-    let project = labels::project_of(&tsx);
-    let keys: Vec<String> = judged.iter().map(|j| j.fault.key.clone()).collect();
+/// What a run learns from, held in `keep` for the end of the run: this run against the last (a finding gone while its
+/// parts remain was fixed, so real) and each verdict `given` on a finding judged here, by whom it says, beside the
+/// project of `tsx` for shot `comp`. The keys a verdict went to.
+fn learn(tsx: &std::path::Path, comp: &str, judged: &[Judged], found: &[Value], given: &Given, keep: &mut Keep) -> Vec<String> {
+    let project = labels::project_of(tsx);
+    let keys: Vec<String> = judged.iter().map(|x| x.fault.key.clone()).collect();
     let parts: Vec<String> = found.iter().flat_map(|v| ["part", "on", "into"].into_iter().filter_map(move |n| v[n].as_str())).map(String::from).collect();
-    let mut rows = labels::fixed(&labels::last(&project, &shot), &keys, &parts);
-    let fixed = rows.len();
-    for (name, real) in [("--real", true), ("--fine", false)] {
-        for key in raea_core_args::flags(args, name) {
-            let j = judged.iter().find(|j| j.fault.key == key).ok_or_else(|| format!("{name} {key}: no finding by that key on this shot (keys are listed with --json, or after each line)"))?;
-            rows.push(labels::row(&key, real, "marked", &shot, &j.x, &j.toks));
-        }
+    let mut rows = labels::fixed(&labels::last(&project, comp), &keys, &parts);
+    let mut used = Vec::new();
+    for (key, real) in &given.keys {
+        let Some(x) = judged.iter().find(|x| x.fault.key == *key) else { continue };
+        rows.push(labels::row(key, *real, &given.by, comp, &x.x, &x.toks));
+        used.push(key.clone());
     }
-    labels::append(&project, &rows)?;
-    let last: Vec<Value> = judged.iter().map(|j| json!({"key": j.fault.key, "part": j.fault.part, "into": j.fault.into, "x": j.x, "toks": j.toks, "shot": shot})).collect();
-    labels::keep_last(&project, &shot, last)?;
-
-    let faults: Vec<&Judged> = judged.iter().filter(|j| j.p >= FAULT).collect();
-    let hidden = judged.iter().filter(|j| j.seen.shown == 0).count();
-    if args.iter().any(|a| a == "--json") {
-        let rows: Vec<Value> = judged
-            .iter()
-            .map(|j| json!({"key": j.fault.key, "check": j.fault.check, "part": j.fault.part, "into": j.fault.into, "p": (j.p * 1e3).round() / 1e3, "fault": j.p >= FAULT,
-                "seen": {"frames": j.seen.frames, "shown": j.seen.shown, "px": (j.seen.px * 10.0).round() / 10.0, "near": (j.seen.near * 1e3).round() / 1e3}, "says": j.fault.says}))
-            .collect();
-        let text = serde_json::to_string_pretty(&json!({"frame": frame, "model": model.from, "labels": model.labels, "findings": rows, "faults": faults.len(), "hidden": hidden, "fixed": fixed})).unwrap_or_default();
-        return finish(text, faults.len());
-    }
-    let mut out: Vec<String> = Vec::new();
-    for j in &judged {
-        if j.seen.shown == 0 && j.p < FAULT {
-            continue;
-        }
-        let tag = if j.p >= FAULT { "FAULT" } else { "maybe" };
-        out.push(format!("{:.2} {tag} {}  (seen on {}/{} frames, {:.1} px, {:.2} m off)  key: {}", j.p, j.fault.says, j.seen.shown, j.seen.frames, j.seen.px, j.seen.near, j.fault.key));
-    }
-    out.push(format!(
-        "frame {frame}: {} findings, {} likely faults, {} seen but likely fine, {hidden} no camera sees; judged by {} ({} labels){}",
-        judged.len(),
-        faults.len(),
-        judged.len() - faults.len() - judged.iter().filter(|j| j.seen.shown == 0 && j.p < FAULT).count(),
-        model.from,
-        model.labels,
-        if fixed > 0 { format!("; {fixed} fixed since the last run, kept as real") } else { String::new() }
-    ));
-    finish(out.join("\n"), faults.len())
+    let last: Vec<Value> = judged.iter().map(|x| json!({"key": x.fault.key, "part": x.fault.part, "into": x.fault.into, "x": x.x, "toks": x.toks, "shot": comp})).collect();
+    let comp = comp.to_string();
+    keep.later(move || {
+        labels::append(&project, &rows)?;
+        labels::keep_last(&project, &comp, last)
+    });
+    used
 }
 
-/// Faults fail it, as the lint's errors do.
-fn finish(text: String, faults: usize) -> Result<String, String> {
-    if faults > 0 {
-        println!("{text}");
-        std::process::exit(1);
-    }
-    Ok(text)
+/// The rule on frame `frame` of `shot`: each finding a viewer would likely read as a fault, an error about its part
+/// (its key the finding's, printed after its line, for a verdict on it), with how likely, and each one seen but likely
+/// fine a note (the "maybe" ones, so `--real KEY` can still find its key); what was fixed since the last run and the
+/// verdicts `given` learnt from (held in `keep`), with the keys they went to.
+pub(crate) fn findings(shot: &Shot, frame: i64, given: &Given, keep: &mut Keep) -> Result<(Vec<Finding>, Vec<String>), String> {
+    let j = judged(shot, frame)?;
+    let used = learn(&shot.tsx, &shot.comp, &j.judged, &j.found, given, keep);
+    let found = j.judged
+        .iter()
+        .filter(|x| x.p >= FAULT || x.seen.shown > 0)
+        .map(|x| {
+            let seen = format!(" (seen on {}/{} frames, {:.1} px; judged by {}, {} labels)  key: {}", x.seen.shown, x.seen.frames, x.seen.px, j.model.from, j.model.labels, x.fault.key);
+            let (level, maybe) = if x.p >= FAULT { (Level::Error, "") } else { (Level::Note, "likely fine as seen: ") };
+            Finding::new(&x.fault.check, level, format!("{maybe}{}{seen}", x.fault.says), "raea check").about(x.fault.part.clone(), Some(x.fault.key.clone())).frames(frame, frame + 1).measure("noticed", f64::from(x.p), "p", Some(f64::from(FAULT)))
+        })
+        .collect();
+    Ok((found, used))
 }
 
-/// `raea scene faults train [FOLDER]`: every project's verdicts under FOLDER (default: here) fitted, the model kept in
-/// raea's models folder for every run after.
-fn train(root: Option<&str>) -> Result<String, String> {
-    let root = std::path::PathBuf::from(root.unwrap_or("."));
-    let files = labels::files(&root, 4);
-    let ex: Vec<_> = files.iter().flat_map(|f| labels::examples(f)).collect();
-    if ex.is_empty() {
-        return Err(format!("no verdicts under {} (review/faults.labels.jsonl: --real KEY, --fine KEY, and fixes)", root.display()));
-    }
-    let m = Model::fit(&ex);
-    let right = ex.iter().filter(|(x, t, y)| (m.score(x, t) >= FAULT) == (*y >= 0.5)).count();
-    let before = ex.iter().filter(|(x, t, y)| (Model::prior().score(x, t) >= FAULT) == (*y >= 0.5)).count();
-    let p = raea_sys_faults::notice::model::path();
-    std::fs::create_dir_all(p.parent().unwrap()).map_err(|e| e.to_string())?;
-    std::fs::write(&p, serde_json::to_string_pretty(&m.to_json()).unwrap_or_default()).map_err(|e| format!("{}: {e}", p.display()))?;
-    let real = ex.iter().filter(|e| e.2 >= 0.5).count();
-    // held out: each finding (one finding judged on two shots shares its words) fitted without, then asked
-    let (held, finds) = held_out(&ex.iter().map(|e| (e.1.clone(), e.0.clone(), e.1.clone(), e.2)).collect::<Vec<_>>());
-    // and a shot at a time (each project's own shot names, so a shot is a project's view): a scene it has never seen
-    let by_shot: Vec<_> = files.iter().enumerate().flat_map(|(n, f)| labels::shots(f).into_iter().map(move |(s, x, t, y)| (format!("{n}/{s}"), x, t, y))).collect();
-    let (unseen, names) = held_out(&by_shot);
-    Ok(format!(
-        "{} verdicts on {} findings from {} projects ({real} real, {} fine): the prior agreed with {before}, the fitted judge with {right}, with {held} each fitted without its own finding (held out), and with {unseen} each fitted without its whole shot ({} shots, a scene it hasn't seen); kept in {}\n{}",
-        ex.len(),
-        finds,
-        files.len(),
-        ex.len() - real,
-        names,
-        p.display(),
-        crate::motion::train()?
-    ))
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-/// Verdicts a judge gets right fitted without their own group (a finding's words, a shot): each group left out in
-/// turn, fitted on the rest, then asked. With how many groups there were.
-fn held_out<K: Ord>(rows: &[(K, Vec<f32>, Vec<String>, f32)]) -> (usize, usize) {
-    let mut groups: Vec<&K> = rows.iter().map(|r| &r.0).collect();
-    groups.sort();
-    groups.dedup();
-    let (mut right, n) = (0, groups.len());
-    for g in groups {
-        let rest: Vec<_> = rows.iter().filter(|r| &r.0 != g).map(|r| (r.1.clone(), r.2.clone(), r.3)).collect();
-        let m = Model::fit(&rest);
-        right += rows.iter().filter(|r| &r.0 == g && (m.score(&r.1, &r.2) >= FAULT) == (r.3 >= 0.5)).count();
+    fn one(key: &str) -> Judged {
+        let fault = raea_sys_faults::notice::Fault { key: key.into(), check: "floats".into(), part: "a".into(), into: Some("b".into()), says: "a floats over b".into(), spots: Vec::new(), area: false, size: 0.1, small: false };
+        Judged { fault, seen: Default::default(), x: vec![0.5], toks: vec!["floats".into()], p: 0.9 }
     }
-    (right, n)
+
+    #[test]
+    fn one_unknown_key_refuses_every_verdict_and_writes_no_label() {
+        let d = std::env::temp_dir().join(format!("raea-faults-learn-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("brief.ts"), "").unwrap();
+        let tsx = d.join("room.tsx");
+        let found = [one("floats:a|b")];
+        let a = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let labels = d.join("review/faults.labels.jsonl");
+        // a good key and one no finding has: refused, and nothing kept, not even the good key's label or this run's last
+        let given = Given::of(&a(&["--real", "floats:a|b", "--fine", "floats:x|y"])).unwrap();
+        let mut keep = Keep::default();
+        let used = learn(&tsx, "Main", &found, &[], &given, &mut keep);
+        assert!(keep.write(&given, &used).unwrap_err().starts_with("--fine floats:x|y"));
+        assert!(!labels.exists() && !d.join("review").exists(), "a refused verdict wrote beside the project");
+        // the good key alone: its label row kept
+        let given = Given::of(&a(&["--real", "floats:a|b"])).unwrap();
+        let mut keep = Keep::default();
+        let used = learn(&tsx, "Main", &found, &[], &given, &mut keep);
+        keep.write(&given, &used).unwrap();
+        assert_eq!(std::fs::read_to_string(&labels).unwrap().lines().count(), 1);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 }

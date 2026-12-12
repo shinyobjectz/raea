@@ -14,10 +14,13 @@
 //       hasn't (a transcriber) waits, and says what for; it holds nothing.
 //   raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT|--no-render] [--only ID,...] [--json]
 //       the world source first (world.ts): the composition's own rules over its frames, or a story's, and the notes
-//       source on a composition (the person's notes' asks; `--only notes` with no file, on the project); then its
-//       newest video render is a file checked as above.
-//   raea check EDIT.tsx --world [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--json]
-//       not a check: the composition's frames as the facts its checks run over (world.ts worldFacts)
+//       source on a composition (the person's notes' asks; `--only notes` with no file, on the project), and the scene
+//       source on a 3D composition (its frames stepped: contact, stage, lod, light; --frames, --clearance M, and
+//       scene.faults and scene.motion when --only names them, with --real KEY / --fine KEY a verdict on one of their
+//       findings); then its newest video render is a file checked as above.
+//   raea check EDIT.tsx --world [--frames N|A-B|A,B] [--find JSON] [--part NAME] [--no-layout] [--json]
+//       not a check: the composition's frames as the facts its checks run over, and a 3D one's scene (world.ts
+//       worldFacts)
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
@@ -37,7 +40,7 @@ import { placeReport } from "./packs/place.ts"
 import { flag, gapsMain, pointsMain, positional, SPAN } from "./points.ts"
 import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
-import { heldOver, notesOf, WORLD, worldFacts, worldOf } from "./world.ts"
+import { heldOver, notesOf, SCENE_FLAGS, sceneFlags, sceneOf, WORLD, worldFacts, worldOf } from "./world.ts"
 
 /** packs a brief may still name that raea took out, with why: skipped, and said so (a brief never crashes the check) */
 const GONE_PACKS: Record<string, string> = {
@@ -199,7 +202,7 @@ function planOf(goals: Contract[]): string[] {
   return out
 }
 
-export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: string; only?: string[]; cwd?: string; manifest?: string; world?: string[] }): Promise<Report> {
+export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: string; only?: string[]; cwd?: string; manifest?: string; world?: string[]; scene?: string[] }): Promise<Report> {
   const at = o.at ?? "done"
   const cwd = o.cwd ?? process.cwd()
   const root = rootOf(o.files?.length ? path.dirname(path.resolve(cwd, o.files[0])) : cwd) ?? cwd
@@ -224,16 +227,26 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   // a composition or a story named: the world source's, and the composition's newest render a file checked like any
   const targets = named.filter((f) => WORLD.test(f))
   // the person's notes' asks on the compositions named, or the project's with --only notes: started first, so they run
-  // while the world source does, and read after it
+  // while the world source does, and read after it; stopped however the world source ends, so a refusal leaves none
+  // running
   const notesAhead = notesOf(targets, root, o.world ?? [], o.only)
-  const world = worldOf(targets, root, o.world ?? [], o.only, new Set(goals.flatMap((g) => checksOf(g, at).map((c) => c.id))))
+  const [world, notes] = (() => {
+    try {
+      return [worldOf(targets, root, o.world ?? [], o.only, new Set(goals.flatMap((g) => checksOf(g, at).map((c) => c.id)))), notesAhead.read()] as const
+    } finally {
+      notesAhead.stop()
+    }
+  })()
   findings.push(...world.findings)
   waits.push(...world.waits)
   for (const f of world.files) allFiles.add(f)
-  const notes = notesAhead()
   findings.push(...notes.findings)
   waits.push(...notes.waits)
   for (const f of notes.files) allFiles.add(f)
+  // a 3D composition's frames stepped and held to the scene's rules, unless the world source read them all and saw none
+  const scene = sceneOf(targets, root, o.scene ?? [], o.only, world.flat)
+  findings.push(...scene.findings)
+  for (const f of scene.files) allFiles.add(f)
   const picked = [...named.filter((f) => !WORLD.test(f)), ...world.renders]
   for (const contract of goals) {
     const name = contract ? nameOf(contract) : "floor"
@@ -289,7 +302,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     errors,
     warnings: findings.filter((x) => x.severity === "warn").length,
     files: [...allFiles].sort(),
-    checks: [...new Set([...(targets.length ? ["world"] : []), ...(notes.asks.length ? ["notes"] : []), ...verdicts.flatMap((v) => v.checks)])],
+    checks: [...new Set([...(targets.length ? ["world"] : []), ...(notes.asks.length ? ["notes"] : []), ...(scene.files.length ? ["scene"] : []), ...verdicts.flatMap((v) => v.checks)])],
     findings,
     waits,
     broke,
@@ -333,7 +346,7 @@ export function text(r: Report): string {
 
 
 const USAGE = `raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
-raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT | --no-render] [--only ID,...] [--json]
+raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT | --no-render] [--only ID,...] [--frames N|A-B] [--clearance M] [--real KEY]... [--fine KEY]... [--json]
 raea check EDIT.tsx --world [--composition ID] [--frames N|A-B|A,B] [--find JSON] [--no-layout] [--render OUT | --no-render] [--json]
   either check takes --since ENTRY, --open and --about NAME
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
@@ -352,13 +365,14 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`raea check: --at is one of ${MOMENTS.join(", ")}`)
       return 2
     }
-    const files = positional(a, ["--at", "--only", "--manifest", "--goal", "--composition", "--render", "--since", "--about"])
+    const files = positional(a, ["--at", "--only", "--manifest", "--goal", "--render", "--since", "--about", ...SCENE_FLAGS])
     const comp = flag(a, "--composition")
     const out = flag(a, "--render")
     const world = [...(comp ? ["--composition", comp] : []), ...(out ? ["--render", path.resolve(out)] : []), ...(a.includes("--no-render") ? ["--no-render"] : [])]
     let r: Report
     try {
-      r = await goalCheck({ files, at, goal: flag(a, "--goal"), only: flag(a, "--only")?.split(",").filter(Boolean), manifest: flag(a, "--manifest"), world })
+      const scene = sceneFlags(a)
+      r = await goalCheck({ files, at, goal: flag(a, "--goal"), only: flag(a, "--only")?.split(",").filter(Boolean), manifest: flag(a, "--manifest"), world, scene })
     } catch (e) {
       console.error(`raea check: ${(e as Error).message}`)
       return 2

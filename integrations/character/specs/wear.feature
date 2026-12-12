@@ -293,18 +293,18 @@ Feature: raea/wear, weathering that has a cause
         the look follows, with wetting and drying eased over the minutes they take (the rates ASSUMED until measured)
       And the wind's direction for driven snow is a bake input (causes3 g), ASSUMED east to north-east for Berlin's
         winter storms until the DWD's records are read; the rain's stays west
-      And the bake's half as built (11-17), in its own crate, raea-sys-exposure, which also took the sun's path out
+      And the bake's half as built (11-17), in its own module, raea_runtime_wear::exposure, which also took the sun's path out
         of the bake (raea-sys-weathering 4 keys on it; the request's sun.season is gone)
         | crate               | file                            | lines | job                                                   |
-        | raea-sys-exposure   | engine/systems/exposure/src/lib.rs     | 199   | the sun by date, driven weather, litter              |
-        | raea-sys-exposure   | engine/systems/exposure/src/tests.rs   | 91    | synthetic fronts checked by number                   |
+        | raea_runtime_wear::exposure | integrations/character/crates/wear/src/exposure/mod.rs   | 199   | the sun by date, driven weather, litter              |
+        | raea_runtime_wear::exposure | integrations/character/crates/wear/src/exposure/tests.rs | 91    | synthetic fronts checked by number                   |
         | raea-runtime-wear   | integrations/character/crates/wear/src/weathering/rays.rs  | 260   | causes0 g the year's sun; causes3 per texel          |
       And its rules: the year's sun is the middle day of each month, every 2 hours the sun stands 3 degrees up;
         December's is days 335, 355 and 15, every hour; drift is the sky term's measure up a storm's cone (from the
         east-north-east, 60 degrees off the vertical, 25 wide, all ASSUMED); litter on faces looking up is 0.7 x the
         share of eight low rays (10 degrees up) meeting something within 1.5 m, plus 0.3 x the share of five rays
         toward the wind meeting something within 3 m (weights and reaches ASSUMED)
-      And proof (`cargo test -p raea-sys-exposure`, 4 tests): the noon sun stands 14.1 degrees at the December
+      And proof (`cargo test -p raea-runtime-wear exposure::`, 4 tests): the noon sun stands 14.1 degrees at the December
         solstice and 60.9 in June at 52.5 N; a south wall sees December's sun and a north one none, though it sees
         some of the year's; a wall facing the storm takes as much drift as a level roof and its lee none; litter
         gathers in a kerb's gutter and in a wall's lee, never on open road or a face that doesn't look up; through

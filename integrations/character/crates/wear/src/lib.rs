@@ -2,12 +2,13 @@
 //! `raea make wear bake REQUEST.json [-o OUT.json]` from a shell both run the weathering module's bake of a .glb found from
 //! the composition's folder, and keep it in that folder's asset store under the request's content key: made once,
 //! and the same request gives the same files. The runtime hands in where the composition is and how a media path
-//! (staticFile's /media/...) resolves, so this crate needs no engine.
+//! (staticFile's /media/...) resolves, so this crate needs no engine. The bake builds its sun and causes3 on exposure.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+pub mod exposure;
 pub mod weathering;
 
 type R<T> = Result<T, String>;

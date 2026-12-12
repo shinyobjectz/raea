@@ -62,7 +62,6 @@ members = [
     "engine/systems/measure",
     "engine/systems/tweak",
     "engine/systems/filters",
-    "engine/systems/exposure",
     "engine/systems/procmat",
     "engine/systems/page",
     "engine/systems/frame",

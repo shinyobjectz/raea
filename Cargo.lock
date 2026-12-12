@@ -15167,7 +15167,6 @@ dependencies = [
  "raea-native",
  "raea-sys-atlas",
  "raea-sys-bake",
- "raea-sys-exposure",
  "rayon",
  "serde_json",
  "sha2 0.10.9",
@@ -15318,13 +15317,6 @@ dependencies = [
  "raea-core-program",
  "raea-sys-frame",
  "serde_json",
-]
-
-[[package]]
-name = "raea-sys-exposure"
-version = "0.1.0"
-dependencies = [
- "parry3d",
 ]
 
 [[package]]

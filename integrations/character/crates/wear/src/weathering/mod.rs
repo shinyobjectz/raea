@@ -130,7 +130,7 @@ pub fn bake(store: &Path, src: &Path, req: &Value) -> R<Value> {
     key.update(VERSION.as_bytes());
     key.update(runoff::VERSION.as_bytes());
     key.update(touch::VERSION.as_bytes());
-    key.update(raea_sys_exposure::VERSION.as_bytes());
+    key.update(crate::exposure::VERSION.as_bytes());
     key.update(damage::VERSION.as_bytes());
     key.update(canonical(&strip_src(req)).as_bytes());
     key.update(&bytes);

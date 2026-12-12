@@ -20,7 +20,7 @@ use parry3d::shape::TriMesh;
 #[cfg(test)]
 mod tests;
 
-pub const VERSION: &str = "raea-sys-exposure 2";
+pub const VERSION: &str = "raea-sys-exposure 2"; // a bake cache key: the old crate name stays, so stored bakes stay valid
 
 /// Days of the year (1-366) for the whole year's sun: the middle of each month.
 pub const YEAR: [f32; 12] = [15.0, 46.0, 74.0, 105.0, 135.0, 166.0, 196.0, 227.0, 258.0, 288.0, 319.0, 349.0];

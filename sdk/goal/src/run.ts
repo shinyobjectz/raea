@@ -2,14 +2,15 @@
 // raea's own engine (raea's Rust runs this file with Node's core) or under node on a box. A brief's `goal` is one goal
 // or several in order (a workflow): each is checked alone, and the report says each one's verdict and the whole's.
 //
-//   raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--json]
+//   raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--since ENTRY]
+//              [--open] [--about NAME] [--json]
 //       the project is the folder with brief.ts (from FILE's folder or this one, upwards); its goals are brief.ts's
 //       `goal`, and with none, the floor. The files are the ones named, else (publish, done) every deliverable and
 //       every video or still made under out/. Each check whose moments include --at (done by default) runs: a file
 //       check on each file, a job check once. A file's check after its render is kept beside it (FILE.check.json) and
 //       publish and done read it while it's fresh, never running it again. One line a rule a file. Writes
 //       review/goal.json, keeps it in the project's record (`raea check-source record`, source.ts) and prints each
-//       finding. Exit 1 on an error, 2 when it can't run (brief.ts doesn't load). A check that needs what this machine
+//       finding, new or carried since which entry, and what the check before it found that is fixed (marked()). Exit 1 on an error, 2 when it can't run (brief.ts doesn't load). A check that needs what this machine
 //       hasn't (a transcriber) waits, and says what for; it holds nothing.
 //   raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT|--no-render] [--only ID,...] [--json]
 //       the world source first (world.ts): the composition's own rules over its frames, or a story's; then its newest
@@ -18,7 +19,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { type Check, type Finding, findingId, type Moment, MOMENTS, runOnce, type Threw } from "raea/check"
+import { type Check, type Finding, findingId, type Moment, MOMENTS, readFinding, runOnce, type Threw } from "raea/check"
 import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, unknownPacks } from "./contract.ts"
 import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
 import * as media from "./media.ts"
@@ -95,6 +96,9 @@ export function collapse(xs: Finding[]): Finding[] {
   })
 }
 
+/** a finding against the record: new, or carried since the entry that first had it (and what it was about, renamed) */
+export type Marked = Finding & { status?: "new" | "carried"; since?: string | null; was?: string[] }
+
 /** one goal's verdict at a moment */
 export type GoalVerdict = { name: string; kind: Contract["kind"] | "floor"; step: string | null; after: string[]; passed: boolean; errors: number; warnings: number; checks: string[]; files: string[] }
 export type Report = {
@@ -111,7 +115,9 @@ export type Report = {
   warnings: number
   files: string[]
   checks: string[]
-  findings: Finding[]
+  findings: Marked[]
+  /** what the thing's entry before this check had that it hasn't, from the project's record */
+  fixed: Finding[]
   /** checks that couldn't run here, and what they wait for */
   waits: { check: string; file: string | null; says: string }[]
   /** checks that broke: a fault in the check, which fails the run */
@@ -279,6 +285,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     broke,
     plan: planOf(all),
     asks: world.asks,
+    fixed: [],
   }
 }
 
@@ -299,10 +306,12 @@ const secs = (s: [number, number] | null) => (!s ? "" : s[1] - s[0] <= 0.1 ? `${
 export function text(r: Report): string {
   const t: string[] = []
   for (const p of r.plan) t.push(`PLAN  ${p}`)
-  for (const { severity, source, where, what, fix } of r.findings) {
+  for (const { severity, source, where, what, fix, status, since } of r.findings) {
     if (severity === "note" && r.at === "edit") continue
-    t.push(`${severity === "error" ? "ERROR" : severity === "warn" ? "WARN " : "NOTE "} ${r.goals.length > 1 && where.goal ? `${where.goal}/` : ""}${source}${where.file ? ` ${where.file}` : ""}  ${secs(where.seconds)}${what}${fix ? `\n      fix: ${fix}` : ""}`)
+    const carried = status === "carried" ? ` (carried since ${since})` : ""
+    t.push(`${severity === "error" ? "ERROR" : severity === "warn" ? "WARN " : "NOTE "} ${r.goals.length > 1 && where.goal ? `${where.goal}/` : ""}${source}${where.file ? ` ${where.file}` : ""}  ${secs(where.seconds)}${what}${carried}${fix ? `\n      fix: ${fix}` : ""}`)
   }
+  for (const { source, where, what } of r.fixed) t.push(`FIXED ${source}${where.file ? ` ${where.file}` : ""}  ${what}`)
   for (const w of r.waits) t.push(`WAITS ${w.check}${w.file ? ` ${w.file}` : ""}  ${w.says}`)
   for (const b of r.broke) t.push(`BROKE ${b.check}${b.file ? ` ${b.file}` : ""}  ${b.says}`)
   for (const a of r.asks ?? []) t.push(`ASK   ${a}`)
@@ -315,6 +324,7 @@ export function text(r: Report): string {
 
 const USAGE = `raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
 raea check EDIT.tsx|NAME.story.ts [--composition ID] [--render OUT | --no-render] [--only ID,...] [--json]
+  either takes --since ENTRY, --open and --about NAME
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
 raea make place FILE [--at S[,S...]] [--box WxH]
 raea check TAKE IN-OUT [IN-OUT...]
@@ -330,7 +340,7 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`raea check: --at is one of ${MOMENTS.join(", ")}`)
       return 2
     }
-    const files = positional(a, ["--at", "--only", "--manifest", "--goal", "--composition", "--render"])
+    const files = positional(a, ["--at", "--only", "--manifest", "--goal", "--composition", "--render", "--since", "--about"])
     const comp = flag(a, "--composition")
     const out = flag(a, "--render")
     const world = [...(comp ? ["--composition", comp] : []), ...(out ? ["--render", path.resolve(out)] : []), ...(a.includes("--no-render") ? ["--no-render"] : [])]
@@ -342,11 +352,17 @@ export async function main(argv: string[]): Promise<number> {
       return 2
     }
     writeReport(r, r.files.filter((f) => !WORLD.test(f) && files.some((n) => path.resolve(n) === path.join(r.root, f))))
-    // kept in the project's record, the one writer beside the renders' (DR3): what `raea findings` and `raea goal next` read
-    const kept = checkSource("record", [path.join(r.root, "review", "goal.json")], r.root)
-    if ("refused" in kept) throw new Error(`the record refused the report: ${kept.refused}`)
-    const ids = (kept.report.entries as { id: string }[]).map((e) => e.id)
-    console.log(a.includes("--json") ? JSON.stringify(r, null, 1) : `${text(r)}${ids.length ? `\nkept in the project's record as ${ids.join(", ")}` : ""}`)
+    // kept in the project's record, the one writer beside the renders' (DR3), and set against the entry before
+    const since = flag(a, "--since")
+    const kept = checkSource("record", [path.join(r.root, "review", "goal.json"), ...(since ? ["--since", since] : [])], r.root)
+    if ("refused" in kept) {
+      console.error(`raea check: ${kept.refused}`)
+      return 2
+    }
+    const entries = kept.report.entries as Kept[]
+    const shown = marked(r, entries, { open: a.includes("--open"), about: flag(a, "--about") })
+    writeFileSync(path.join(r.root, "review", "goal.json"), `${JSON.stringify(marked(r, entries), null, 1)}\n`)
+    console.log(a.includes("--json") ? JSON.stringify(shown, null, 1) : `${text(shown)}${entries.length ? `\nkept in the project's record as ${entries.map((e) => e.id).join(", ")}` : ""}`)
     return r.passed ? 0 : 1
   }
   if (verb === "tasks") return tasksMain(a)
@@ -373,6 +389,18 @@ export async function main(argv: string[]): Promise<number> {
     return 0
   }
   return usage()
+}
+
+/** an entry the record source kept: each finding's status by id, against the entry before, and what that one had fixed */
+export type Kept = { id: string; of: string; against: string | null; status: Record<string, { status: "new" | "carried"; since: string | null; was?: string[] }>; fixed: unknown[] }
+
+/** the report as the record sees it: each finding new or carried since when, and what was fixed (none with `open`, only
+ *  what stands); `about` keeps the findings about one part or text, by name or key */
+export function marked(r: Report, kept: Kept[], o: { open?: boolean; about?: string } = {}): Report {
+  const status = new Map(kept.flatMap((e) => Object.entries(e.status)))
+  const of = (x: Finding) => !o.about || x.where.about.some((t) => t.name === o.about || t.key === o.about)
+  const fixed = o.open ? [] : kept.flatMap((e) => e.fixed.map((v) => readFinding(v))).filter((x): x is Finding => !!x && of(x))
+  return { ...r, findings: r.findings.filter(of).map((x) => ({ ...x, ...status.get(x.id) })), fixed }
 }
 
 function usage(): number {

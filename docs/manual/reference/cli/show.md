@@ -21,7 +21,7 @@ or a browser.
 
 A render that still holds an error isn't shown. `raea show` looks each file up in its project's record: when the
 newest `raea render` that wrote it found an error it wasn't let through with (`raea render --despite`), the show is
-refused and each error named (`raea findings --open` lists them too). Fix it and render again, or say why it goes
+refused and each error named (`raea check FILE --open` lists them too). Fix it and render again, or say why it goes
 anyway with `--despite CHECK "why"`, once per check; the person reads the why on the item.
 
 The person's edit comments are tasks they watch. The inbox line that carries them gives each one's id; `--on ITEM

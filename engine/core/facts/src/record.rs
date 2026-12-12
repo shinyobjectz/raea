@@ -1,8 +1,8 @@
 //! The project's record (docs/direction.feature DR3): what each render and each `raea check` found, one JSON file
 //! apiece under the project's .raea/record/, with the commit the project was at. raea check keeps its entries through
-//! `raea check-source record` (apps/check source.rs). `raea findings` reads it back across renders (what was fixed, what
-//! is new, what is carried) and `raea goal next` reads what stands. A file outside a raea
-//! project (no .raea/project at or above it) has no record.
+//! `raea check-source record` (apps/check source.rs), which sets each new entry against the one before it (compare():
+//! what was fixed, what is new, what is carried and since when) for `raea check --json`; `raea goal next` reads what
+//! stands. A file outside a raea project (no .raea/project at or above it) has no record.
 
 use std::path::{Path, PathBuf};
 
@@ -157,6 +157,30 @@ pub fn changes<'a>(before: &'a [Finding], now: &'a [Finding]) -> Changes<'a> {
     Changes { fixed, new, carried: now.iter().filter(|f| has(before, f)).collect(), renamed }
 }
 
+/// The latest of one thing's entries (oldest first) set against the one before it, or the earlier one `since` names
+/// (its id, else the newest whose id starts with it): that entry, and what changed.
+pub struct Compared<'a> {
+    pub against: Option<&'a Entry>,
+    pub changes: Changes<'a>,
+}
+
+pub fn compare<'a>(entries: &[&'a Entry], since: Option<&str>) -> Option<Compared<'a>> {
+    let (now, earlier) = entries.split_last()?;
+    let against = match since {
+        // the entry named, else the newest that starts so (a time names the run of that minute)
+        Some(id) => earlier.iter().rev().find(|e| e.id == id).or_else(|| earlier.iter().rev().find(|e| e.id.starts_with(id))).copied(),
+        None => earlier.last().copied(),
+    };
+    let now: &'a Entry = *now;
+    Some(Compared { against, changes: changes(against.map_or(&[][..], |b| &b.findings), &now.findings) })
+}
+
+/// The oldest entry of the unbroken run up to the latest that all found `f`.
+pub fn carried_since(entries: &[&Entry], f: &Finding) -> String {
+    let run = entries.iter().rev().take_while(|e| e.findings.iter().any(|g| g.id == f.id));
+    run.last().map(|e| e.id.clone()).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,7 +189,9 @@ mod tests {
     #[test]
     fn a_render_is_kept_in_its_projects_record_and_compared_with_the_one_before() {
         let root = std::env::temp_dir().join(format!("raea-record-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
+        if root.exists() {
+            std::fs::remove_dir_all(&root).unwrap();
+        }
         std::fs::create_dir_all(root.join(".raea")).unwrap();
         std::fs::write(root.join(".raea/project"), "").unwrap();
         std::fs::write(root.join("edit.tsx"), "").unwrap();
@@ -194,6 +220,31 @@ mod tests {
         let _ = crate::finding::taken();
         crate::finding::replay(&root.join("cached.findings"));
         assert_eq!(crate::finding::taken(), vec![tilt]);
-        let _ = std::fs::remove_dir_all(&root);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    fn entry(id: &str, fs: Vec<Finding>) -> Entry {
+        Entry { id: id.into(), at: 0, by: "raea check".into(), of: "edit.tsx".into(), out: None, kind: "check".into(), commit: None, findings: fs, despite: vec![] }
+    }
+
+    #[test]
+    fn the_latest_entry_against_the_one_before_says_fixed_new_and_carried_since_when() {
+        let clips = Finding::new("clips", Level::Error, "rider in seat", "raea check").about("rider", None);
+        let tilt = Finding::new("tilted", Level::Warn, "vase leans", "raea check").about("vase", None);
+        let float = Finding::new("floats", Level::Error, "lamp floats", "raea check").about("lamp", None);
+        let es = [entry("a", vec![clips.clone(), tilt.clone()]), entry("b", vec![clips.clone(), tilt]), entry("c", vec![clips.clone(), float])];
+        let refs: Vec<&Entry> = es.iter().collect();
+        let c = compare(&refs, None).unwrap();
+        assert_eq!((c.against.map(|e| e.id.as_str()), c.changes.new[0].source.as_str(), c.changes.fixed[0].source.as_str()), (Some("b"), "floats", "tilted"));
+        assert_eq!((c.changes.carried[0].source.as_str(), carried_since(&refs, &clips)), ("clips", "a".to_string()));
+        // against a named entry
+        let c = compare(&refs, Some("a")).unwrap();
+        assert_eq!((c.against.map(|e| e.id.as_str()), c.changes.fixed.len()), (Some("a"), 1));
+        // a part renamed, measured the same on the same frames, is no fix
+        let crate_ = Finding::new("clips", Level::Error, "crate in pillar", "raea check").about("crate", None).frames(0, 30).measure("depth", 0.241, "m", None);
+        let boxed = Finding::new("clips", Level::Error, "box in pillar", "raea check").about("box", None).frames(0, 30).measure("depth", 0.241, "m", None);
+        let es = [entry("a", vec![crate_]), entry("b", vec![boxed])];
+        let c = compare(&es.iter().collect::<Vec<_>>(), None).unwrap();
+        assert_eq!((c.changes.fixed.len(), c.changes.new.len(), c.changes.renamed[0].0.r#where.about[0].name.as_str()), (0, 0, "crate"));
     }
 }

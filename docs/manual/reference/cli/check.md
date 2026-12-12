@@ -2,7 +2,7 @@
 title: "raea check"
 summary: "The one check: a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness."
 order: 43
-sources: ["sdk/goal/src/run.ts", "apps/check/src/source.rs", "apps/check/src/lib.rs", "apps/direction/src/check.rs", "sdk/raea/src/check.ts"]
+sources: ["sdk/goal/src/run.ts", "sdk/goal/src/world.ts", "apps/check/src/source.rs", "apps/check/src/lib.rs", "apps/direction/src/check.rs", "engine/core/facts/src/record.rs", "sdk/raea/src/check.ts"]
 ---
 
 `raea check` is the one check. A render runs it on its own export at its end and keeps what it found in
@@ -10,7 +10,7 @@ OUT.check.json beside it; run it yourself to check an export again. On an export
 floor asks of a finished piece. Each finding is an error, a warn or a note (raea's one finding, as `raea scene lint` and a
 render's manifest have it), says on which frames and how to fix it, and the command exits 1 while an error stands.
 A check of a file in a raea project keeps its findings in the project's record (`.raea/record/`), beside its
-renders', which `raea findings` and `raea goal next` read.
+renders', and says what changed since the check before it (below); `raea goal next` reads it too.
 
 ```sh
 raea render piece.tsx -o piece.mp4 --manifest render.json
@@ -29,6 +29,26 @@ again; try something else, or say why it stands. A rule an encode can cause (blo
 composition drawn without encoding, so what the footage already holds is a note and only what the encode added is an
 error. A take or a download under the project's `assets/` or `media/` is a source, not a delivery: its loudness is
 reported as a note, since the mix sets the delivery's level.
+
+## Against the record
+
+Every `raea check` and `raea render` of a file in a raea project keeps what it found in the project's record,
+`.raea/record/`: one entry a run, with what was checked or rendered, what it wrote and the commit the project was at
+(with a `+` when the file had changes not yet committed). Each check is set against the entry before it of the same
+thing and kind (a check against a check), so each finding is new or carried, with the entry it has stood since, and
+what the check before found that this one hasn't is fixed.
+
+```sh
+raea check out/piece.mp4 --json                       # each finding's status and since; "fixed": what's gone
+raea check out/piece.mp4 --open                       # only what stands
+raea check piece.tsx --about crate                    # only what is about the crate
+raea check out/piece.mp4 --since 20261110-165445      # against that entry instead of the one before
+```
+
+A finding is the same one in a later run when its rule and what it is about (or, about nothing, its words) are the
+same, whatever frames it is on, so a clip that moves as the piece is cut stays one finding. Nothing is fixed by hiding
+it: a part renamed without moving reads as carried, with the name it had (`was`), and a clip the camera turns away
+from is still said, as a note that it stands in the scene unseen.
 
 ## Every rule a composition holds
 
@@ -76,8 +96,8 @@ last change is still joined, with a note that what it measured may have moved.
 ## Usage
 
 ```sh
-raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json, and what it found kept in the project's record; exit 1 on an error. `raea goal check` is its old name)
-raea check EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [--json]   (a composition's own rules over its frames (docs/direction.feature DR4): the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's checks by name or a project's .ts check, then its newest render's file checks; a story's checks with no frames; --only takes a rule's id (world.ID or ID); what needs a render and has none waits, and says so)
+raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--since ENTRY] [--open] [--about NAME] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json, and what it found kept in the project's record, each finding new or carried since which entry, and what the check before it found that is fixed (--since ENTRY: against that entry; --open: only what stands; --about NAME: one part's or text's); exit 1 on an error. `raea goal check` is its old name)
+raea check EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [--since ENTRY] [--open] [--about NAME] [--json]   (a composition's own rules over its frames (docs/direction.feature DR4): the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's checks by name or a project's .ts check, then its newest render's file checks; a story's checks with no frames; --only takes a rule's id (world.ID or ID); what needs a render and has none waits, and says so)
 raea check TAKE IN-OUT [IN-OUT...] | raea check TAKE [TAKE...] -o NAME.points.json   (whether a clip of a take from IN to OUT, its seconds, starts and ends between words, judged as a render's sound check judges a cut, before anything is rendered; or every place in each take a clip may start and end)
 ```
 
@@ -87,6 +107,7 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
+| `--about` | `NAME` | Only the findings about this part or text, by its name or key. |
 | `--at` | `edit\|render\|publish\|done` | The moment it checks at: each goal's rules that hold then (done unless said). |
 | `--composition` | `ID` | Check one composition of the file or project instead of every one. |
 | `--goal` | `NAME` | Check one goal of brief.ts instead of every one. |
@@ -94,7 +115,9 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 | `--manifest` | `render.json` | The manifest `raea render --manifest` wrote for this export: where each element was on each frame, for the text, contrast and safe-area checks. |
 | `--no-render` | – | Join no render: run only the checks that need none, and list the rest as waiting. |
 | `--only` | `ID,...` | Run only these rules' checks: a goal's check (`floor`), a check of raea's by name (`text-above`, or `world.text-above`) or a project check's id (its `check({ id })`). |
+| `--open` | – | Only what stands: leave out what the check before found that is fixed. |
 | `--render` | `OUT` | Join this render instead of the composition's newest in the project's record. |
+| `--since` | `ENTRY` | Set this check against that entry of the record (its id, or the start of one, like a time) instead of the one before. |
 | `-o` | `NAME.points.json` | With takes: write where each take's clips may start and end, as JSON. |
 
 <!-- generated:end -->

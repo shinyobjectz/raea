@@ -64,7 +64,7 @@ pub fn rendered(args: &[String]) -> i32 {
     // a render that is part of another (a review's tiles, RAEA_RECORD=off) leaves the entry to that one (record::keep)
     let file = args.get(1).filter(|a| !a.starts_with('-')).map(PathBuf::from);
     if let Some(e) = file.and_then(|f| record::keep("raea render", &f, out.as_deref(), &found, excused, &raea_io_trace::utc(SystemTime::now()).1)) {
-        println!("raea render: kept in the project's record as {} (raea findings reads it)", e.id);
+        println!("raea render: kept in the project's record as {} (raea check reads it)", e.id);
     }
     let (line, code) = ending(&found, &through);
     println!("{line}");

@@ -39,7 +39,7 @@ raea show --group "Day: sun through the doors" A.png B.png --group "Night: pract
   Lay the files out in groups the person sees side by side, each titled before the colon and said after it in a plain
   line (never shorthand); the files after a --group are its own. Keep it short: enough to know what each group is.
 raea show FILE... --despite CHECK "why"
-  A render that still holds an error (raea findings --open lists them) isn't shown: fix it and render again, or say
+  A render that still holds an error (raea check FILE --open lists them) isn't shown: fix it and render again, or say
   why it goes anyway, once per check; the person reads the why on the item. One let through at the render (raea render
   --despite) needs none.
 raea show FILE... --label "PLACE TAG" [--detail "PARAGRAPH"] --label ... | --labels LABELS.json

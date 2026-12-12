@@ -41,7 +41,7 @@ fn first_error(e: &Entry) -> Option<String> {
 fn after_render(c: &Path, record: &[Entry], i: usize, changed: u64) -> String {
     let e = &record[i];
     if let Some(err) = first_error(e) {
-        return format!("fix {}: {err} (its render {} found it; `raea findings {}` lists them all)", name(c), e.id, name(c));
+        return format!("fix {}: {err} (its render {} found it; `raea check {}` lists them all)", name(c), e.id, name(c));
     }
     let video = record[..=i].iter().rposition(|k| k.by == "raea render" && k.of == e.of && k.out.as_deref().is_some_and(|o| o.ends_with(".mp4")));
     let Some((v, out)) = video.and_then(|v| Some((v, record[v].out.as_deref()?))) else {

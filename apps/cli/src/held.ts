@@ -81,7 +81,7 @@ export function held(files: string[], cwd: string, despite: Despite[], h: Record
   const open = openErrors(files, cwd, despite, h);
   if (!open.length) return undefined;
   const checks = [...new Set(open.map((l) => l.split(": ")[1]))];
-  return `not shown: the render still holds ${open.length === 1 ? "an error" : `${open.length} errors`} (raea findings --open):\n  ${open.slice(0, 12).join("\n  ")}${open.length > 12 ? `\n  and ${open.length - 12} more` : ""}\nfix ${open.length === 1 ? "it" : "them"} and render again, or say why it goes anyway: ${checks.map((c) => `--despite ${c} "why"`).join(" ")} (the person reads the why on the item)`;
+  return `not shown: the render still holds ${open.length === 1 ? "an error" : `${open.length} errors`} (raea check FILE --open):\n  ${open.slice(0, 12).join("\n  ")}${open.length > 12 ? `\n  and ${open.length - 12} more` : ""}\nfix ${open.length === 1 ? "it" : "them"} and render again, or say why it goes anyway: ${checks.map((c) => `--despite ${c} "why"`).join(" ")} (the person reads the why on the item)`;
 }
 
 /** The ask line the person reads, with what was let through and why. */

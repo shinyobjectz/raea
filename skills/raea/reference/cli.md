@@ -381,12 +381,12 @@ raea context PROJECT   (what to read before working on a project: taste, brief, 
 Access: HEADLESS. Arguments besides flags: any number.
 
 ```
-raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json, and what it found kept in the project's record; exit 1 on an error. `raea goal check` is its old name)
-raea check EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [--json]   (a composition's own rules over its frames (docs/direction.feature DR4): the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's checks by name or a project's .ts check, then its newest render's file checks; a story's checks with no frames; --only takes a rule's id (world.ID or ID); what needs a render and has none waits, and says so)
+raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--since ENTRY] [--open] [--about NAME] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json, and what it found kept in the project's record, each finding new or carried since which entry, and what the check before it found that is fixed (--since ENTRY: against that entry; --open: only what stands; --about NAME: one part's or text's); exit 1 on an error. `raea goal check` is its old name)
+raea check EDIT.tsx|NAME.story.ts [--composition ID] [--only ID,...] [--render OUT | --no-render] [--since ENTRY] [--open] [--about NAME] [--json]   (a composition's own rules over its frames (docs/direction.feature DR4): the person's, the workspace's and the project's taste.ts lines and the notes' asks, each one of raea's checks by name or a project's .ts check, then its newest render's file checks; a story's checks with no frames; --only takes a rule's id (world.ID or ID); what needs a render and has none waits, and says so)
 raea check TAKE IN-OUT [IN-OUT...] | raea check TAKE [TAKE...] -o NAME.points.json   (whether a clip of a take from IN to OUT, its seconds, starts and ends between words, judged as a render's sound check judges a cut, before anything is rendered; or every place in each take a clip may start and end)
 ```
 
-Flags: `--at` (1), `--composition` (1), `--goal` (1), `--json`, `--manifest` (1), `--no-render`, `--only` (1), `--render` (1), `-o` (1).
+Flags: `--about` (1), `--at` (1), `--composition` (1), `--goal` (1), `--json`, `--manifest` (1), `--no-render`, `--only` (1), `--open`, `--render` (1), `--since` (1), `-o` (1).
 
 ## raea make solid
 
@@ -440,16 +440,6 @@ raea world EDIT.tsx [--composition ID] [--frame N | --at A-B|A,B] [--find JSON] 
 ```
 
 Flags: `--at` (1), `--composition` (1), `--find` (1), `--frame` (1), `--json`, `--no-layout`, `--no-render`, `--render` (1).
-
-## raea findings
-
-Access: HEADLESS. Arguments besides flags: 1.
-
-```
-raea findings [PROJECT|EDIT.tsx] [--about NAME] [--check ID] [--open] [--since RENDER] [--json]   (what each render and raea check found, from the project's record: fixed, new and carried since the one before, or since RENDER; --open: only what stands)
-```
-
-Flags: `--about` (1), `--check` (1), `--json`, `--open`, `--since` (1).
 
 ## raea notes
 

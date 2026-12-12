@@ -116,6 +116,11 @@ fn a_verb_refuses_what_it_doesnt_take() {
     for ok in [&["fingerprint", "readings", "p", "--ask", "5"][..], &["fingerprint", "postmortem", "--ask", "3"], &["fingerprint", "score", "c.mp4", "--was", "o.mp4"]] {
         assert_eq!(gone(&a(ok)), None, "{ok:?}");
     }
+    // the record read back is the check's own report (CK7): the old verb is refused with where it went, and check takes
+    // its flags
+    let why = run(&a(&["findings", "--open"])).unwrap_err();
+    assert!(why.starts_with(&format!("raea {} is gone", "findings")) && why.contains("`raea check FILE --json`"), "{why}");
+    assert_eq!(stray(&help, &a(&["check", "out/a.mp4", "--open", "--since", "20261210-1200", "--about", "Hook", "--json"])), None);
     // the old call is refused in one message naming the one check
     for v in ["check", "seen", "look", "judge", "gates"] {
         let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();

@@ -10,10 +10,8 @@ pub use rendered::rendered;
 // frame purity at a render's end: a sample of its frames rendered again and held to the video's (SG9)
 mod pure;
 
-// `raea findings`: the project's record read back, fixed, new and carried (DR3)
-pub mod findings;
-
-// `raea check PROJECT | EDIT.tsx`: every rule's check, raea's named ones and a project's TS ones, over the worlds (DR4)
+// raea check's world source (`raea check EDIT.tsx`): every rule's check, raea's named ones and a project's TS ones,
+// over the worlds (DR4)
 pub mod check;
 pub mod systems;
 pub mod ts;

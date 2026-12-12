@@ -28,7 +28,7 @@ pub struct Source {
 /// The sources this crate holds. A host adds the ones that need what it lends (the CLI's TS evaluator and bundle runner).
 pub const SOURCES: &[Source] = &[Source { id: "floor", usage: crate::USAGE, run: crate::floor_source }, Source { id: "record", usage: RECORD_USAGE, run: record }];
 
-pub const RECORD_USAGE: &str = "raea check-source record REPORT.json [-o OUT.json]   (what raea check found, its review/goal.json, kept in the project's record: an entry for each file it checked and one for the brief's own findings; RAEA_RECORD=off keeps none)";
+pub const RECORD_USAGE: &str = "raea check-source record REPORT.json [--since ENTRY] [-o OUT.json]   (what raea check found, its review/goal.json, kept in the project's record: an entry for each file it checked and one for the brief's own findings, each set against the thing's entry before it (or the one ENTRY starts): each finding new or carried since which entry, and what was fixed; RAEA_RECORD=off keeps none)";
 
 /// `raea check-source ID ARGS...` with `more` sources beside this crate's: its exit code.
 pub fn cli(args: &[String], more: &[Source]) -> i32 {
@@ -59,9 +59,10 @@ pub fn cli(args: &[String], more: &[Source]) -> i32 {
 
 /// The record source: what run.ts found (its report) kept in the project's record, the one place renders and checks are
 /// kept (DR3). Each file it checked gets an entry with the findings in it, the clean ones too, so a later run can say
-/// what was fixed; the brief gets one with the rest (a job check's, what no file it checked holds).
+/// what was fixed; the brief gets one with the rest (a job check's, what no file it checked holds). Each entry kept is set
+/// against the thing's one before it (record::compare): its report gives each finding's status, by id, and what was fixed.
 fn record(args: &[String]) -> R<Ran> {
-    let at = crate::words(args, &["-o"]).first().copied().ok_or(RECORD_USAGE)?;
+    let at = crate::words(args, &["-o", "--since"]).first().copied().ok_or(RECORD_USAGE)?;
     let r: Value = serde_json::from_str(&std::fs::read_to_string(at).map_err(|e| format!("{at}: {e}"))?).map_err(|e| format!("{at}: {e}"))?;
     let root = PathBuf::from(r["root"].as_str().ok_or_else(|| format!("{at}: no root, so not a raea check report"))?);
     let all: Vec<Finding> = r["findings"].as_array().into_iter().flatten().filter_map(|v| Finding::read(v, "raea check")).collect();
@@ -72,11 +73,34 @@ fn record(args: &[String]) -> R<Ran> {
     if brief.is_file() {
         of.push((brief, all.iter().filter(|x| x.r#where.file.as_deref().is_none_or(|f| !files.contains(&f))).cloned().collect()));
     }
+    // an entry --since names that the record hasn't is refused before anything is kept, never read as "all new"
+    let since = crate::flag(args, "--since");
+    if let Some(s) = since.as_deref().filter(|s| !record::up(&root, ".raea/project").is_some_and(|p| record::read(&p).iter().any(|e| e.id.starts_with(s)))) {
+        return Err(format!("--since {s}: no entry in the project's record starts with it"));
+    }
     let stamp = raea_io_trace::utc(std::time::SystemTime::now()).1;
     let kept: Vec<record::Entry> = of.iter().filter_map(|(f, xs)| record::keep("raea check", f, None, xs, vec![], &stamp)).collect();
     let ids: Vec<&str> = kept.iter().map(|e| e.id.as_str()).collect();
     let lines = if ids.is_empty() { Vec::new() } else { vec![format!("raea check: kept in the project's record as {}", ids.join(", "))] };
-    Ok(Ran { lines, report: json!({"entries": kept.iter().map(|e| json!({"id": e.id, "of": e.of})).collect::<Vec<_>>()}), bad: false })
+    let history = kept.first().and_then(|_| record::up(&root, ".raea/project")).map(|p| record::read(&p)).unwrap_or_default();
+    let mut entries = Vec::new();
+    for e in &kept {
+        let mine: Vec<&record::Entry> = history.iter().filter(|h| (&h.of, &h.kind) == (&e.of, &e.kind)).collect();
+        let Some(c) = record::compare(&mine, since.as_deref()) else { continue };
+        let mut status = serde_json::Map::new();
+        for f in &c.changes.new {
+            status.insert(f.id.clone(), json!({"status": "new", "since": null}));
+        }
+        for f in &c.changes.carried {
+            status.insert(f.id.clone(), json!({"status": "carried", "since": record::carried_since(&mine, f)}));
+        }
+        // a part renamed is the same finding under its new name: carried, and what it was about before
+        for (was, f) in &c.changes.renamed {
+            status.insert(f.id.clone(), json!({"status": "carried", "since": c.against.map(|a| &a.id), "was": was.r#where.about.iter().map(|a| &a.name).collect::<Vec<_>>()}));
+        }
+        entries.push(json!({"id": e.id, "of": e.of, "against": c.against.map(|a| &a.id), "status": status, "fixed": c.changes.fixed}));
+    }
+    Ok(Ran { lines, report: json!({"entries": entries}), bad: false })
 }
 
 #[cfg(test)]
@@ -89,7 +113,7 @@ mod tests {
     }
 
     /// What `raea check` found is kept in the project's record through the record source, an entry for each file it
-    /// checked (a clean one too) and one for the brief's own, which `raea findings` and `raea goal next` read
+    /// checked (a clean one too) and one for the brief's own, which `raea check --json` and `raea goal next` read
     #[test]
     fn a_check_is_kept_in_its_projects_record() {
         let root = std::env::temp_dir().join(format!("raea-source-record-{}", std::process::id()));
@@ -116,6 +140,44 @@ mod tests {
         assert_eq!(cli(&s(&["nothing"]), &[]), 2);
         std::fs::write(&report, "{}").unwrap();
         assert_eq!(cli(&s(&["record", report.to_str().unwrap()]), &[]), 2);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// `raea check --json` across two runs: each finding new or carried since the entry that first had it, and what the
+    /// run before had that this one hasn't, fixed
+    #[test]
+    fn a_second_check_says_what_is_new_carried_and_fixed() {
+        let root = std::env::temp_dir().join(format!("raea-source-status-{}", std::process::id()));
+        std::fs::create_dir_all(root.join(".raea")).unwrap();
+        std::fs::create_dir_all(root.join("out")).unwrap();
+        for f in [".raea/project", "out/a.mp4"] {
+            std::fs::write(root.join(f), "").unwrap();
+        }
+        let at = |rule: &str, about: &str| {
+            let mut f = Finding::new(rule, Level::Error, format!("{about} is wrong"), "raea check").about(about, None);
+            f.r#where.file = Some("out/a.mp4".into());
+            f
+        };
+        let (clip, dark, loud) = (at("floor.clipped", "Hook"), at("floor.blotching", "Shot 2"), at("floor.loudness", "mix"));
+        let (report, out) = (root.join("goal.json"), root.join("kept.json"));
+        let run = |fs: &[&Finding], more: &[&str]| {
+            std::fs::write(&report, json!({"root": root, "files": ["out/a.mp4"], "findings": fs}).to_string()).unwrap();
+            let code = cli(&s(&[&["record", report.to_str().unwrap(), "-o", out.to_str().unwrap()], more].concat()), &[]);
+            (code, serde_json::from_str::<Value>(&std::fs::read_to_string(&out).unwrap_or_default()).unwrap_or_default())
+        };
+        let (_, first) = run(&[&clip, &dark], &[]);
+        let one = &first["entries"][0];
+        assert_eq!((one["status"][&clip.id]["status"].as_str(), one["status"][&dark.id]["status"].as_str(), one["against"].as_str()), (Some("new"), Some("new"), None), "{first}");
+        let (_, second) = run(&[&clip, &loud], &[]);
+        let two = &second["entries"][0];
+        assert_eq!((two["status"][&clip.id]["status"].as_str(), two["status"][&clip.id]["since"].as_str()), (Some("carried"), one["id"].as_str()), "{second}");
+        assert_eq!((two["status"][&loud.id]["status"].as_str(), two["fixed"][0]["id"].as_str(), two["against"].as_str()), (Some("new"), Some(dark.id.as_str()), one["id"].as_str()));
+        // against the first again (--since), and an entry the record hasn't, refused before anything is kept
+        let (_, third) = run(&[&clip], &["--since", one["id"].as_str().unwrap()]);
+        assert_eq!((third["entries"][0]["against"].as_str(), third["entries"][0]["fixed"][0]["id"].as_str()), (one["id"].as_str(), Some(dark.id.as_str())));
+        let kept = record::read(&root).len();
+        assert_eq!(run(&[&clip], &["--since", "nope"]).0, 2);
+        assert_eq!(record::read(&root).len(), kept);
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

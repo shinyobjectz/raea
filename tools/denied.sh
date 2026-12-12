@@ -22,7 +22,7 @@ while read -r d; do skip+=(-g "!${d#./}/**"); done < <(cd "$ROOT" && find . -max
 hits=$(cd "$ROOT" && rg -n -i -F -f "$pat" --no-ignore-exclude --hidden -g '!.git' -g '!private/cloud/sprites-denied.txt' ${skip[@]+"${skip[@]}"} . 2> /dev/null)
 if [ -n "$hits" ]; then
   echo "denied: a name from private/cloud/sprites-denied.txt (another business's org, or a machine retired from one):" >&2
-  echo "$hits" | cut -c1-200 >&2
+  echo "$hits" | cut -c1-200 | sed 's#^\./#  #' >&2
   exit 1
 fi
 echo "denied: none of the $(wc -l < "$pat" | tr -d ' ') denied names outside their list"

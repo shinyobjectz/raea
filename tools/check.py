@@ -125,12 +125,10 @@ def main(argv):
     want = names or public
     for n in want:
         (OUT / f"{n}.json").unlink(missing_ok=True)
-    args = ["moon", "exec", *[f"repo:{n}" for n in want], "--on-failure", "continue", "--summary", "none"]
-    args += [] if files is None else ["--affected", "--stdin"]
+    args = ["moon", "exec", *[f"repo:{n}" for n in want], "--on-failure", "continue", "--summary", "none", *(["--affected", "--stdin"] if files else [])]
     if "--json" not in argv:
         print(f"check: {mode}: {len(want)} gates through moon...", file=sys.stderr)
-    report = ROOT / ".moon/cache/runReport.json"  # what moon did with each: passed, failed, cached
-    report.unlink(missing_ok=True)
+    (report := ROOT / ".moon/cache/runReport.json").unlink(missing_ok=True)  # what moon did with each: passed, failed, cached
     # no file changed: no gate to run (moon reads an empty line on stdin as a file every gate reads)
     p = run(*args, input="\n".join(files or [])) if files != [] else subprocess.CompletedProcess(args, 0, "", "")
     OUT.mkdir(parents=True, exist_ok=True)

@@ -12,8 +12,8 @@ wgpu = "=30.0.1"
 # the scene binder and path tracer (from bevy_solari, PT1)
 bytemuck = "1"
 # Bevy's impl_atomic_pod! names these from the crate that calls it
-bevy_derive = "=0.20.0"
-bevy_platform = { version = "=0.20.0", default-features = false, features = ["std"] }
+bevy_derive = "0.20"
+bevy_platform = { version = "0.20", default-features = false, features = ["std"] }
 derive_more = { version = "2", default-features = false, features = ["from"] }
 
 [package.metadata.cargo-shear]

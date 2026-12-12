@@ -350,6 +350,9 @@ pub(crate) fn build(
     let held = &mut *held;
     if !extracted.removed.is_empty() || !extracted.modified.is_empty() {
         held.changes += 1;
+        if std::env::var_os("RAEA_RT_TRACE").is_some() {
+            eprintln!("raea rt trace: (bvh) meshes changed: {} removed, {} modified, {} added", extracted.removed.len(), extracted.modified.len(), extracted.added.len());
+        }
     }
     let Some(passes) = p.ids.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else {
         crate::debug_once("bvh build waits on its pipelines");
@@ -389,6 +392,9 @@ pub(crate) fn build(
             held.meshes = Some(built);
             held.meshes_at = Some(held.changes);
             rebuilt = true;
+            if std::env::var_os("RAEA_RT_TRACE").is_some() {
+                eprintln!("raea rt trace: mesh trees built: {} meshes", sources.len());
+            }
             crate::debug_once(&format!("bvh meshes built: {} meshes, {} triangles", sources.len(), sources.iter().map(|(_, s)| s.tris).sum::<u32>()));
         }
     }

@@ -22,6 +22,8 @@ pub struct Held {
 
 pub fn prepare_soft_scene(bvh: Option<Res<Bvh>>, device: Res<RenderDevice>, queue: Res<RenderQueue>, mut bindings: ResMut<RaytracingSceneBindings>, mut held: Local<Held>) {
     let (true, Some(bvh)) = (bindings.soft, bvh) else { return };
+    static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut key: Vec<_> = bindings.instances.drawable().collect();
     key.sort_unstable_by_key(|k| k.0);
     let missing = key.iter().filter(|(_, mesh, ..)| !bvh.placed.contains_key(mesh)).count();
@@ -30,6 +32,15 @@ pub fn prepare_soft_scene(bvh: Option<Res<Bvh>>, device: Res<RenderDevice>, queu
     }
     if key == held.key && held.meshes == Some(bvh.meshes.id()) && held.top.is_some() {
         return;
+    }
+    if std::env::var_os("RAEA_RT_TRACE").is_some() {
+        let changed = key.iter().filter(|k| !held.key.contains(k)).count();
+        let masks: std::collections::BTreeMap<u8, usize> = key.iter().fold(Default::default(), |mut m, k| { *m.entry(k.3).or_default() += 1; m });
+        for k in key.iter().filter(|k| !held.key.contains(k)).take(300) {
+            let was = held.key.iter().find(|h| h.0 == k.0);
+            eprintln!("raea rt trace: update {call}: slot {} mesh {:?} mask {} at ({:.3}, {:.3}, {:.3}) was {:?}", k.0, k.1, k.3, k.2[3], k.2[7], k.2[11], was.map(|h| (h.1 == k.1, h.3, h.2[3], h.2[7], h.2[11])));
+        }
+        eprintln!("raea rt trace: update {call}: soft top: {} slots, {changed} new or changed, {missing} missing, meshes buffer changed {}, masks {masks:?}", key.len(), held.meshes != Some(bvh.meshes.id()));
     }
     // a slot's rows: the world-from-local affine's three rows (GpuTransform)
     let items: Vec<_> = key

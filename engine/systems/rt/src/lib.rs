@@ -113,6 +113,19 @@ pub(crate) fn reach(var: &str, least: f32, or: f32) -> Option<f32> {
     Some(v.parse::<f32>().ok().filter(|r| *r > least).unwrap_or(or))
 }
 
+/// trace.wesl, the soft trace's library, loaded once: by install, or at build by the scene's plugin, whose shaders
+/// import it when the scene is traced in software (an install at finish would load it after the engine's shaders
+/// were read from a tree, RAEA_ENGINE_SHADERS, so its own edits there never drew)
+pub fn trace_library(app: &mut App) {
+    #[derive(Resource)]
+    struct Loaded;
+    if app.world().contains_resource::<Loaded>() {
+        return;
+    }
+    app.insert_resource(Loaded);
+    bevy::shader::load_shader_library!(app, "trace.wesl");
+}
+
 pub fn install(app: &mut App) {
     // (once, whether a traced pass or traced AO asked first)
     if app.world().contains_resource::<Instances>() {
@@ -121,7 +134,7 @@ pub fn install(app: &mut App) {
     app.init_resource::<Instances>().init_resource::<Sun>().add_plugins((ExtractResourcePlugin::<Instances>::default(), ExtractResourcePlugin::<Sun>::default())).add_systems(PostUpdate, gather.after(bevy::transform::TransformSystems::Propagate));
     bevy::asset::embedded_asset!(app, "bvh.wesl");
     bevy::asset::embedded_asset!(app, "check.wesl");
-    bevy::shader::load_shader_library!(app, "trace.wesl");
+    trace_library(app);
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
     // the meshes' buffers as BLAS inputs, and as storage for raea's own scene to read its triangles from (bvh.rs), set
     // before any mesh is allocated

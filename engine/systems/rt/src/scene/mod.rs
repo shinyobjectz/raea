@@ -59,6 +59,7 @@ impl Plugin for RaytracingScenePlugin {
         load_shader_library!(app, "bindings.wesl");
         load_shader_library!(app, "sampling.wesl");
         load_shader_library!(app, "rays.wesl");
+        crate::trace_library(app);
         embedded_asset!(app, "binder/setup_tlas_instances.wesl");
     }
 

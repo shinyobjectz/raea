@@ -29,6 +29,11 @@ struct Traced {
 const NO_ALPHA = 0xffffffffu;
 const LEAF = 0x80000000u;
 const DEPTH = 64u;
+// a mesh tree's stack: up to three children pushed a wide level, and a tree no deeper than ceil((30 + log2 n) / 2)
+// wide levels (bvh.wesl's delta breaks equal Morton codes by index, so each binary level adds a bit to the shared
+// prefix): 96 holds any mesh up to 2^32 triangles. 64 dropped subtrees of the room's large meshes for some rays (PT2:
+// the trailer room's ceiling corner lost ~40% of its light on two shot frames)
+const MESH_DEPTH = 96u;
 
 // The nearest triangle a ray meets between tmin and tmax whose instance's mask meets `mask`, or the first found when
 // `first`. A stack of the upper tree's nodes still to visit, the nearer child first; each instance reached takes the
@@ -99,7 +104,7 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
     var best = Traced(-1.0, 0u, vec3(0.0), 0u, vec2(0.0));
     let tris = start + 7u * (n - 1u);
     var far = tmax;
-    var stack: array<u32, DEPTH>;
+    var stack: array<u32, MESH_DEPTH>;
     var depth = 0u;
     var node = select(0u, LEAF, n == 1u);
     let inv = 1.0 / select(d, vec3(1e-30), abs(d) < vec3(1e-30));
@@ -152,15 +157,15 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
             order(&ta, &ka, &tc, &kc);
             order(&tb, &kb, &td, &kd);
             order(&tb, &kb, &tc, &kc);
-            if (td < 1e30 && depth < DEPTH) {
+            if (td < 1e30 && depth < MESH_DEPTH) {
                 stack[depth] = kd;
                 depth += 1u;
             }
-            if (tc < 1e30 && depth < DEPTH) {
+            if (tc < 1e30 && depth < MESH_DEPTH) {
                 stack[depth] = kc;
                 depth += 1u;
             }
-            if (tb < 1e30 && depth < DEPTH) {
+            if (tb < 1e30 && depth < MESH_DEPTH) {
                 stack[depth] = kb;
                 depth += 1u;
             }

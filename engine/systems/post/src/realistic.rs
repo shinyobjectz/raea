@@ -118,22 +118,55 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
     if added[5] {
         c.insert(Smaa { preset: SmaaPreset::High });
     }
+    // screen-space reflections read the deferred G-buffer: opaque materials drawn deferred (every camera's, as
+    // RAEA_LIGHT's ssr part has them)
+    if added[2] {
+        world.insert_resource(DefaultOpaqueRendererMethod::deferred());
+    }
 }
 
 /// `<Camera3d realistic>` (the camera row's `realistic`, raea-sys-post camera.rs): the preset RAEA_LIGHT=raster-real
-/// measures (ssao, bloom, smaa) on this camera
+/// measures (ssao, bloom, smaa) on this camera, or the parts it names ("bloom+smaa", PARTS)
 pub fn camera_on(world: &mut World, e: Entity, vals: &std::collections::BTreeMap<String, raea_core_program::ir::V>) {
-    if vals.contains_key("realistic") && world.get::<Realistic>(e).is_none() {
-        put(world, e, &PRESET);
+    let Some(v) = vals.get("realistic") else { return };
+    if world.get::<Realistic>(e).is_some() {
+        return;
+    }
+    let parts = camera_parts(v);
+    put(world, e, &parts);
+    world.entity_mut(e).insert(Parts(parts));
+}
+
+/// The parts a camera row's `realistic` names: all of PRESET for `true`, else its "+"-joined names (the SDK refuses
+/// any not in PARTS; one that isn't is said and left out)
+fn camera_parts(v: &raea_core_program::ir::V) -> Vec<&'static str> {
+    match v {
+        raea_core_program::ir::V::S(s) => s
+            .split('+')
+            .filter_map(|p| {
+                let found = PARTS.iter().find(|k| **k == p).copied();
+                if found.is_none() {
+                    eprintln!("raea: {p} isn't a part of the realistic preset ({}); left out", PARTS.join(", "));
+                }
+                found
+            })
+            .collect(),
+        _ => PRESET.to_vec(),
     }
 }
+
+/// The parts a `<Camera3d realistic>` named, which `refill` puts back
+#[derive(Component)]
+pub struct Parts(Vec<&'static str>);
 
 /// The preset's parts put back on a camera that has it, after a frame's change to another group (a shot with its own
 /// AO or anti-aliasing, and the next without) took them off with its own: camera.rs's `sync`
 pub fn refill(world: &mut World, e: Entity) {
-    if world.get::<Realistic>(e).is_some() {
-        put(world, e, &PRESET);
+    if world.get::<Realistic>(e).is_none() {
+        return;
     }
+    let parts = world.get::<Parts>(e).map_or_else(|| parts().unwrap_or(&PRESET).to_vec(), |p| p.0.clone());
+    put(world, e, &parts);
 }
 
 /// The preset taken off a camera: the components it put there (a scene's own stay)
@@ -141,7 +174,7 @@ pub fn camera_off(world: &mut World, e: Entity) {
     let Some(r) = world.get::<Realistic>(e) else { return };
     let added = r.added;
     let mut c = world.entity_mut(e);
-    c.remove::<Realistic>();
+    c.remove::<(Realistic, Parts)>();
     if added[0] {
         c.remove::<ScreenSpaceAmbientOcclusion>();
     }
@@ -171,10 +204,10 @@ fn cameras(world: &mut World) {
     }
 }
 
-/// Every light's shadow map on, and its contact shadows with RAEA_LIGHT's contact part (set once: a light already
-/// casting them isn't touched, so it isn't marked changed each frame)
-fn lights(mut point: Query<&mut PointLight>, mut spot: Query<&mut SpotLight>, mut sun: Query<&mut DirectionalLight>) {
-    let contact = on("contact");
+/// Every light's shadow map on, and its contact shadows with the contact part (RAEA_LIGHT's or a camera's; set once: a
+/// light already casting them isn't touched, so it isn't marked changed each frame)
+fn lights(named: Query<&Parts>, mut point: Query<&mut PointLight>, mut spot: Query<&mut SpotLight>, mut sun: Query<&mut DirectionalLight>) {
+    let contact = on("contact") || named.iter().any(|p| p.0.contains(&"contact"));
     macro_rules! cast {
         ($q:ident) => {
             for mut l in &mut $q {

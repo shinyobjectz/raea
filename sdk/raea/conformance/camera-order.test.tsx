@@ -44,3 +44,9 @@ test("realistic (renderer plan step 3): the camera row carries the raster preset
   expect(row({ transform: at, realistic: false })).not.toHaveProperty("realistic");
   expect(() => row({ transform: at, realistic: "yes" as never })).toThrow(/realistic/);
 });
+
+test("realistic as a list of parts: the row names them; an unknown or empty list is refused", () => {
+  expect(row({ transform: at, realistic: ["bloom", "smaa"] }).realistic).toBe("bloom+smaa");
+  expect(() => row({ transform: at, realistic: ["glow"] as never })).toThrow(/ssao, contact, ssr, bloom, taa, smaa/);
+  expect(() => row({ transform: at, realistic: [] })).toThrow(/realistic/);
+});

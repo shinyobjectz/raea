@@ -1,6 +1,7 @@
 //! The project's record (docs/direction.feature DR3): what each render and each `raea check` found, one JSON file
-//! apiece under the project's .raea/record/, with the commit the project was at. `raea findings` reads it back across
-//! renders (what was fixed, what is new, what is carried) and `raea goal next` reads what stands. A file outside a raea
+//! apiece under the project's .raea/record/, with the commit the project was at. raea check keeps its entries through
+//! `raea check-source record` (apps/check source.rs). `raea findings` reads it back across renders (what was fixed, what
+//! is new, what is carried) and `raea goal next` reads what stands. A file outside a raea
 //! project (no .raea/project at or above it) has no record.
 
 use std::path::{Path, PathBuf};
@@ -98,8 +99,12 @@ pub fn kind(by: &str, out: Option<&Path>) -> String {
 }
 
 /// What `by` found of `file` (writing `out`) kept in its project's record, named by `stamp` (UTC, 20261110-161530)
-/// and the file's name: the entry, or None outside a project.
+/// and the file's name: the entry, or None outside a project, and for a run inside another (RAEA_RECORD=off: a review's
+/// tiles, a check's own render), which leaves the entry to that one.
 pub fn keep(by: &str, file: &Path, out: Option<&Path>, findings: &[Finding], despite: Vec<Despite>, stamp: &str) -> Option<Entry> {
+    if std::env::var("RAEA_RECORD").is_ok_and(|v| v == "off") {
+        return None;
+    }
     // made absolute first: a bare name's parent is "", which names no folder
     let project = up(real(file).parent()?, ".raea/project")?;
     let dir = project.join(".raea/record");

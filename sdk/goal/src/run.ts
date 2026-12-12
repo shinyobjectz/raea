@@ -8,8 +8,9 @@
 //       every video or still made under out/. Each check whose moments include --at (done by default) runs: a file
 //       check on each file, a job check once. A file's check after its render is kept beside it (FILE.check.json) and
 //       publish and done read it while it's fresh, never running it again. One line a rule a file. Writes
-//       review/goal.json and prints each finding. Exit 1 on an error, 2 when it can't run (brief.ts doesn't load). A
-//       check that needs what this machine hasn't (a transcriber) waits, and says what for; it holds nothing.
+//       review/goal.json, keeps it in the project's record (`raea check-source record`, source.ts) and prints each
+//       finding. Exit 1 on an error, 2 when it can't run (brief.ts doesn't load). A check that needs what this machine
+//       hasn't (a transcriber) waits, and says what for; it holds nothing.
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
@@ -20,13 +21,13 @@ import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
 import * as media from "./media.ts"
 import { loadProject, type Project } from "./project.ts"
 import { PACK_CHECKS } from "./packs/index.ts"
-import { floorAhead } from "./packs/floor.ts"
-import { keptGaps, snapped } from "./snap.ts"
+import { floorAhead, floorAlone } from "./packs/floor.ts"
+import { checkSource } from "./source.ts"
 import { renderAlone } from "./packs/render.ts"
 import { deliverablesOf } from "./packs/job.ts"
 import { bookkeeping } from "./packs/naming.ts"
 import { placeReport } from "./packs/place.ts"
-import { editPoints } from "./packs/sound.ts"
+import { flag, gapsMain, pointsMain, positional, SPAN } from "./points.ts"
 import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
 
@@ -34,10 +35,6 @@ import { wellFormed } from "./text.ts"
 const GONE_PACKS: Record<string, string> = {
   montage: "gone (12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault; the montage guide is how to cut one",
 }
-
-/** the checks every project is held to once, whatever its goals: none in the loop (12-04: `registered`, how brief.ts
- *  imports files, failed every client D cut, and the taste check waits on every box; neither is a fault in the work) */
-const ALWAYS: Check[] = []
 
 /** the moments a deliverable's own check, run once after its render, stands for: publish and done read it, never run it again */
 const REUSED: Moment[] = ["publish", "done"]
@@ -157,8 +154,9 @@ function madeUnder(root: string): string[] {
 /** the checks that hold a goal at a moment: its packs', then its own */
 export function checksOf(contract: Contract | null, at: Moment, only?: string[]): Check[] {
   const packs = packsOf(contract)
-  // the render's own UI-zone lines are the floor pack's to measure when it runs, else the render pack keeps them
-  const of = (p: (typeof packs)[number]) => (p === "render" && !packs.includes("floor") ? [renderAlone as Check] : PACK_CHECKS[p])
+  // check-text's rules are held once where the render and floor packs both run (render.ts TEXT_OWNER); alone, each keeps all
+  const alone = { render: !packs.includes("floor") && renderAlone, floor: !packs.includes("render") && floorAlone } as Record<string, Check | false>
+  const of = (p: (typeof packs)[number]) => (alone[p] ? [alone[p] as Check] : PACK_CHECKS[p])
   const all = [...packs.flatMap(of), ...((contract?.checks ?? []) as Check[])]
   const seen = new Set<string>()
   return all.filter((c) => {
@@ -206,9 +204,6 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     for (const t of r.threw) (t.waits ? waits : broke).push({ check: t.check, file: file?.path ?? null, says: t.says })
   }
   const job = (contract: Contract | null, deliverables: string[], files: FileFacts[]): Job => ({ root, brief, briefText: null, contract, project, moment: at, deliverables, files, run: runIn(root) })
-  // the project's own: once, whatever its goals
-  const once = ALWAYS.filter((c) => momentsOf(c).includes(at) && (!o.only?.length || o.only.includes(c.id)))
-  for (const c of once) keep(null, null, await runOnce([{ check: c, on: job(null, [], []) }]))
   const verdicts: GoalVerdict[] = []
   const allFiles = new Set<string>()
   for (const contract of goals) {
@@ -242,7 +237,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
         for (const f of files) {
           const k = kept.get(f.path)
           // run once, after its render: what it found then stands (its own findings, at this goal)
-          if (k?.checks.includes(c.id)) findings.push(...k.findings.filter((x) => x.source === c.id).map((x) => ({ ...x, where: { ...x.where, goal: contract ? name : null } })))
+          if (k?.checks.includes(c.id)) findings.push(...k.findings.filter((x) => x.source === c.id || x.source.startsWith(`${c.id}.`)).map((x) => ({ ...x, where: { ...x.where, goal: contract ? name : null } })))
           else keep(contract ? name : null, f, await runOnce([{ check: c, on: f, fps: f.fps }]))
         }
     }
@@ -265,7 +260,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     errors,
     warnings: findings.filter((x) => x.severity === "warn").length,
     files: [...allFiles].sort(),
-    checks: [...new Set([...once.map((c) => c.id), ...verdicts.flatMap((v) => v.checks)])],
+    checks: [...new Set(verdicts.flatMap((v) => v.checks))],
     findings,
     waits,
     broke,
@@ -302,11 +297,6 @@ export function text(r: Report): string {
   return t.join("\n")
 }
 
-function flag(a: string[], name: string): string | undefined {
-  const i = a.indexOf(name)
-  return i >= 0 ? a[i + 1] : undefined
-}
-const positional = (a: string[], valued: string[]) => a.filter((x, i) => !x.startsWith("-") && !valued.includes(a[i - 1] ?? ""))
 
 const USAGE = `raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--json]
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|-
@@ -333,7 +323,11 @@ export async function main(argv: string[]): Promise<number> {
       return 2
     }
     writeReport(r, r.files.filter((f) => files.some((n) => path.resolve(n) === path.join(r.root, f))))
-    console.log(a.includes("--json") ? JSON.stringify(r, null, 1) : text(r))
+    // kept in the project's record, the one writer beside the renders' (DR3): what `raea findings` and `raea goal next` read
+    const kept = checkSource("record", [path.join(r.root, "review", "goal.json")], r.root)
+    if ("refused" in kept) throw new Error(`the record refused the report: ${kept.refused}`)
+    const ids = (kept.report.entries as { id: string }[]).map((e) => e.id)
+    console.log(a.includes("--json") ? JSON.stringify(r, null, 1) : `${text(r)}${ids.length ? `\nkept in the project's record as ${ids.join(", ")}` : ""}`)
     return r.passed ? 0 : 1
   }
   if (verb === "tasks") return tasksMain(a)
@@ -360,128 +354,6 @@ export async function main(argv: string[]): Promise<number> {
     return 0
   }
   return usage()
-}
-
-/** a clip's span in its take's own seconds, like 85.01-91.40 */
-const SPAN = /^\d+(\.\d+)?-\d+(\.\d+)?$/
-
-/** `raea check TAKE IN-OUT [IN-OUT...]
-raea check TAKE [TAKE...] -o NAME.points.json`: whether a clip of TAKE from IN to OUT (seconds in TAKE) starts and
- *  ends between words, judged as the render check's sound pack judges a cut's clips, before anything is rendered. 12-07:
- *  round 46's client D agent moved four cut words to new cut words over three render passes of about 4 minutes each,
- *  learning whether each new point was clean only from the next render. Exit 1 when a point cuts a word. */
-async function pointsMain(a: string[]): Promise<number> {
-  const take = a.find((x) => !x.startsWith("-") && !SPAN.test(x))
-  const spans = a.filter((x) => SPAN.test(x)).map((x) => x.split("-").map(Number)).filter(([i, o]) => o > i)
-  if (!take || !existsSync(take) || !spans.length) {
-    console.error("raea check TAKE IN-OUT [IN-OUT...]: seconds in TAKE, like raea check footage/Interview2.mp4 85.01-91.40")
-    return 2
-  }
-  const abs = path.resolve(take)
-  let words: media.Word[]
-  try {
-    words = await media.words(abs, true)
-  } catch (e) {
-    console.error(`raea check ${path.basename(take)}: ${(e as Error).message}`)
-    return 2
-  }
-  const FPS = 1000
-  let bad = 0
-  let gaps: Awaited<ReturnType<typeof takeGaps>> | undefined
-  for (const [tin, tout] of spans) {
-    const found = editPoints({ src: abs, from: 0, to: Math.round((tout - tin) * FPS), at: tin }, FPS, words, media.levels(abs, tin - 0.5, tout + 0.5))
-    const errors = found.filter((x) => x.level === "error")
-    bad += errors.length
-    console.log(`${errors.length ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
-    for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
-    const u = errors.length ? snapped(tin, tout, { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) }, (gaps ??= await keptGaps(abs, takeGaps))) : null
-    if (u) console.log(`  USE   ${path.basename(take)} ${u[0].toFixed(2)}-${u[1].toFixed(2)} s: both edges where no word is cut; put it in place of ${tin.toFixed(2)}-${tout.toFixed(2)}`)
-  }
-  return bad ? 1 : 0
-}
-
-/** `raea check TAKE [TAKE...] -o NAME.points.json`: where in each take a clip may start and where it may end, as
- *  {"TAKE": {"in": [[a, b], ...], "out": [[a, b], ...]}} in the take's seconds (TAKE its name without the extension):
- *  every point the render check's own rule (editPoints, on the take's words and its level) passes, in 20 ms steps near a
- *  word and 100 ms in a long quiet, kept where two or more run together (12-07, round 54: typed points cut six words
- *  that only a render of about 4 minutes found). raea check TAKE IN-OUT's USE span is made from them (snap.ts) */
-async function gapsMain(a: string[]): Promise<number> {
-  const o = flag(a, "-o")!
-  const takes = positional(a, ["-o"]).filter((x) => VIDEO.test(x))
-  if (!takes.length) {
-    console.error("raea check TAKE [TAKE...] -o NAME.points.json: where each take's clips may start and end")
-    return 2
-  }
-  const out: Record<string, { in: number[][]; out: number[][] }> = {}
-  let bad = 0
-  for (const take of takes) {
-    const abs = path.resolve(take)
-    const name = path.basename(take).replace(/\.[^.]+$/, "")
-    try {
-      out[name] = await takeGaps(abs)
-      console.log(`${path.basename(take)}: ${out[name].in.length} places to start, ${out[name].out.length} to end`)
-    } catch (e) {
-      bad++
-      console.error(`raea check ${path.basename(take)}: ${(e as Error).message}`)
-    }
-  }
-  mkdirSync(path.dirname(path.resolve(o)), { recursive: true })
-  writeFileSync(o, JSON.stringify(out))
-  return bad ? 1 : 0
-}
-
-const VIDEO = /\.(mp4|mov|m4v|webm|mkv|wav|mp3|m4a)$/i
-
-/** one take's places to start and end a clip (gapsMain): each point no word holds, judged as the render check
- *  judges a clip's in (the 3 s after it) and its out (the 3 s before it), with the level read around it as it reads it */
-export async function takeGaps(abs: string, step = 0.02): Promise<{ in: number[][]; out: number[][] }> {
-  const words = [...(await media.words(abs, true))].sort((p, q) => p.start - q.start)
-  const L = media.levels(abs)
-  const dur = L.start + L.db.length / 100
-  const W = 3
-  const FPS = 1000
-  const slice = (x: number, y: number): media.Levels => {
-    const i = Math.max(0, Math.round((x - L.start) * 100))
-    const j = Math.min(L.db.length, Math.round((y - L.start) * 100))
-    return { start: L.start + i / 100, db: L.db.slice(i, j) }
-  }
-  const near = (x: number, y: number) => words.filter((w) => w.end >= x && w.start <= y)
-  const ins: number[][] = []
-  const outs: number[][] = []
-  // close to a word every `step`; in a long quiet, where nothing changes, every 100 ms
-  const edges = words.flatMap((w) => [w.start, w.end])
-  let e = 0
-  for (let t = 0, dt = step; t <= dur + 1e-9; t = Math.round((t + dt) * 100) / 100) {
-    while (e + 1 < edges.length && edges[e + 1] <= t) e++
-    const d = Math.min(...[edges[e], edges[e + 1]].filter((x) => x !== undefined).map((x) => Math.abs(x - t)), 9)
-    const was = dt
-    dt = d > 0.6 ? 0.1 : step
-    // inside a word (one a transcriber timed past WORD_MAX is read by its sound, as the check does) no point is clean
-    if (words.some((w) => w.start + 0.02 < t && w.end - 0.02 > t && w.end - w.start <= 2.5)) continue
-    const wi = Math.min(W, dur - t)
-    if (wi >= 0.5) {
-      const f = editPoints({ src: abs, from: 0, to: Math.round(wi * FPS), at: t }, FPS, near(t - 1, t + wi + 1), slice(t - 0.5, t + wi + 0.5))
-      if (!f.some((x) => x.level === "error" && x.at === 0)) ins.push([t, was])
-    }
-    const wo = Math.min(W, t)
-    if (wo >= 0.5) {
-      const f = editPoints({ src: abs, from: 0, to: Math.round(wo * FPS), at: t - wo }, FPS, near(t - wo - 1, t + 1), slice(t - wo - 0.5, t + 0.5))
-      if (!f.some((x) => x.level === "error" && x.at !== 0)) outs.push([t, was])
-    }
-  }
-  return { in: runs(ins), out: runs(outs) }
-}
-
-/** the points that passed, each with the step that reached it, as the runs they make (one step apart), [first, last];
- *  a run of one point is left out */
-function runs(ts: number[][]): number[][] {
-  const out: number[][] = []
-  for (const [t, dt] of ts) {
-    const r = out[out.length - 1]
-    if (r && t - r[1] <= dt * 1.5) r[1] = t
-    else out.push([t, t])
-  }
-  return out.filter(([x, y]) => y - x >= 0.015)
 }
 
 function usage(): number {

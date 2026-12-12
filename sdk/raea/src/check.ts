@@ -173,6 +173,9 @@ export interface Found {
   measure?: Omit<Measure, "limit"> & { limit?: number };
   /** what to change, when there is one thing to change */
   fix?: string;
+  /** the rule within the check that found it, when the check holds several (the floor's `blotching`): its source is
+   * then `CHECK.RULE` (`floor.blotching`), one source a rule */
+  rule?: string;
 }
 
 let running: { world: World; frame: number; check: Check; plan: Planned; out: Finding[]; fps?: number } | null = null;
@@ -188,7 +191,7 @@ export function found(f: Found): void {
   const frames = f.frames ?? fromSeconds ?? (frame < 0 ? null : ([frame, frame + 1] as [number, number]));
   // the finding's own level, else its rule's, else the check's
   const severity = f.level ?? plan.level ?? c.level ?? "error";
-  out.push(finding(c.id, severity, f.says, plan.by ?? "", { frames, about }, f.fix ?? null, f.measure ? ({ ...f.measure, limit: f.measure.limit ?? null } as Measure) : null));
+  out.push(finding(f.rule ? `${c.id}.${f.rule}` : c.id, severity, f.says, plan.by ?? "", { frames, about }, f.fix ?? null, f.measure ? ({ ...f.measure, limit: f.measure.limit ?? null } as Measure) : null));
 }
 
 /** A finding, as raea-core-facts' `Finding::new` and its builder make one: its id from where it is. */

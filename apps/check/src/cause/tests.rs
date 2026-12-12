@@ -85,7 +85,8 @@ fn the_earlier_check_is_of_the_composition_s_other_export() {
     let entry = |id: &str, by: &str, of: &str, out: Option<&str>, kind: &str, findings: Vec<Finding>| record::Entry { id: id.into(), at: 0, by: by.into(), of: of.into(), out: out.map(Into::into), kind: kind.into(), commit: None, findings, despite: vec![] };
     let entries = [
         entry("20261116-170223-a", "raea render", "compositions/a.tsx", Some("out/a-v1.mp4"), "video", vec![]),
-        entry("20261116-170252-a-v1", "raea check", "out/a-v1.mp4", None, "check", vec![finding("blotching", Some(96), "worst 13%")]),
+        // raea check keeps the floor's rules under the floor's source (floor.blotching)
+        entry("20261116-170252-a-v1", "raea check", "out/a-v1.mp4", None, "check", vec![finding("floor.blotching", Some(96), "worst 13%")]),
         entry("20261116-171601-a-v2", "raea render", "compositions/a-v2.tsx", Some("out/a-v2.mp4"), "video", vec![]),
     ];
     for e in &entries {

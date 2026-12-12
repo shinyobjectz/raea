@@ -2,8 +2,8 @@
 //! composition's worlds. The rules come from raea's floor and the taste files: the person's, the workspace's and the
 //! project's; each is one of raea's named checks (systems.rs) or a project's TS check (ts.rs), and where it was
 //! written changes nothing about how it runs. A check that needs a render runs on the
-//! composition's newest render; with none, it waits, and the command says what for. `raea check VIDEO.mp4` is the
-//! floor alone (apps/check).
+//! composition's newest render; with none, it waits, and the command says what for. `raea check VIDEO.mp4` is sdk/goal's
+//! run.ts, whose floor pack runs the floor source (apps/check).
 
 use std::path::{Path, PathBuf};
 
@@ -357,12 +357,6 @@ fn join_on_of(worlds: &[Facts]) -> Option<Vec<i64>> {
     (!on.is_empty()).then_some(on)
 }
 
-/// Whether `raea check`'s arguments name a file that isn't a composition (a video, a still: the floor alone, apps/check)
-/// rather than a project, a folder or an EDIT.tsx.
-pub fn of_video(args: &[String]) -> bool {
-    raea_app_check::words(args, &TAKES).first().is_some_and(|a| !a.ends_with(".tsx") && !Path::new(a).is_dir())
-}
-
 fn is_video(out: &str) -> bool {
     Path::new(out).extension().and_then(|x| x.to_str()).is_some_and(|x| matches!(x.to_ascii_lowercase().as_str(), "mp4" | "mov"))
 }
@@ -458,5 +452,14 @@ fn check_story(file: &Path, rules: &[Rule], unread: Vec<Finding>, args: &[String
 
 /// `raea check ...`: its exit code (1 on an error found, 2 when it couldn't check).
 pub fn cli(args: &[String], host: &Host) -> i32 {
-    raea_app_check::said(check(args, host), "raea check: ")
+    match check(args, host) {
+        Ok((report, bad)) => {
+            println!("{report}");
+            i32::from(bad)
+        }
+        Err(e) => {
+            eprintln!("raea check: {e}");
+            2
+        }
+    }
 }

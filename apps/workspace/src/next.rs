@@ -50,9 +50,8 @@ fn after_render(c: &Path, record: &[Entry], i: usize, changed: u64) -> String {
     if record[v].at < changed {
         return format!("render the video again: {} changed after {} made {out}", name(c), record[v].id);
     }
-    let check = out.replace(".mp4", ".check.json");
     match record[v + 1..].iter().rev().find(|k| (k.by.as_str(), k.of.as_str()) == ("raea check", out)) {
-        None => format!("check {out}: `raea check {out} -o {check}` (add --manifest when the render wrote one)"),
+        None => format!("check {out}: `raea check {out}` (it reads the render's manifest beside it)"),
         Some(k) => match first_error(k) {
             Some(err) => format!("polish {out}: {err} (`raea guide polish`)"),
             None => format!("show {out}: post it to the project's feed (feed_post), or give the person its path, and read their notes"),

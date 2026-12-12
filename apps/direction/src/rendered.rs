@@ -61,8 +61,8 @@ pub fn rendered(args: &[String]) -> i32 {
             let _ = std::fs::write(&m, v.to_string());
         }
     }
-    // a render that is part of another (a review's tiles) leaves the entry to that one
-    let file = args.get(1).filter(|a| !a.starts_with('-') && std::env::var("RAEA_RECORD").as_deref() != Ok("off")).map(PathBuf::from);
+    // a render that is part of another (a review's tiles, RAEA_RECORD=off) leaves the entry to that one (record::keep)
+    let file = args.get(1).filter(|a| !a.starts_with('-')).map(PathBuf::from);
     if let Some(e) = file.and_then(|f| record::keep("raea render", &f, out.as_deref(), &found, excused, &raea_io_trace::utc(SystemTime::now()).1)) {
         println!("raea render: kept in the project's record as {} (raea findings reads it)", e.id);
     }
@@ -72,8 +72,8 @@ pub fn rendered(args: &[String]) -> i32 {
 }
 
 /// What a video render's text breaks, from its manifest (raea_app_check::text, the rules `raea check` holds it to): text
-/// off the frame is an error, as the check has it; text in a UI zone a warn, by the default zones, since the platform's
-/// are the check's to decide (`--platform`); reading time waits for the check, which has the transcript to tell a
+/// off the frame is an error, as the check has it; text in a UI zone a warn, by the default zones, since the floor that
+/// raea check runs holds those as errors; reading time waits for the check, which has the transcript to tell a
 /// caption the voice reads out from one that has to be read.
 fn text_found(manifest: &Value) -> Vec<Finding> {
     let runs = raea_app_check::text::text_runs(manifest);
@@ -84,7 +84,7 @@ fn text_found(manifest: &Value) -> Vec<Finding> {
     for mut i in issues.into_iter().filter(|i| i.rule != "reading") {
         if i.rule == "safe-area" {
             i.p = 2;
-            i.says.push_str(" (by the default zones: `raea check --platform P` holds it to the platform's)");
+            i.says.push_str(" (by the default zones, the strictest networks' for its shape)");
         }
         found.push(i.finding("raea render", fps));
     }
@@ -112,7 +112,7 @@ mod tests {
         let found = text_found(&json!({"width": 1080, "height": 1920, "fps": 24, "frames": frames}));
         let got: Vec<(&str, Level)> = found.iter().map(|f| (f.source.as_str(), f.severity)).collect();
         assert_eq!(got, vec![("clipped", Level::Error), ("safe-area", Level::Warn)], "{found:?}");
-        assert!(found[1].what.contains("--platform"));
+        assert!(found[1].what.contains("default zones"));
         assert_eq!(found[0].r#where.frames, Some([0, 1]));
     }
 

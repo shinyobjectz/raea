@@ -151,13 +151,19 @@ pub fn piece(stem: &str) -> String {
 
 /// The same finding in another export: the same rule, about the same thing, at the same moment (within a second; a
 /// finding about the whole piece matches one about the whole piece). Its words may differ ("worst 13%", "worst 15%").
+/// The rule is its source's last part: raea check keeps the floor's `blotching` as `floor.blotching`.
 pub fn alike(a: &Finding, b: &Finding, fps: f64) -> bool {
     let about = |f: &Finding| f.r#where.about.iter().map(|a| a.key.clone().unwrap_or_else(|| a.name.clone())).collect::<Vec<_>>();
-    a.source == b.source && about(a) == about(b) && match (a.r#where.frames, b.r#where.frames) {
+    rule(&a.source) == rule(&b.source) && about(a) == about(b) && match (a.r#where.frames, b.r#where.frames) {
         (Some([x, _]), Some([y, _])) => ((x - y).abs() as f64) <= fps.max(1.0),
         (None, None) => true,
         _ => false,
     }
+}
+
+/// A source's rule: its last part (`floor.blotching`'s `blotching`), or the source itself
+fn rule(source: &str) -> &str {
+    source.rsplit_once('.').map_or(source, |(_, r)| r)
 }
 
 /// Each finding an earlier check had at the same moment says so, and that its fix hasn't moved it: rank and words

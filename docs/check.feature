@@ -60,3 +60,12 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     Then raea's skill, its guides, `raea help`, the AGENTS.md raea writes, raea cloud's method, workflows and skills, and
       the desktop app all name `raea check` as the one way to check, and none names ask, judge, seen, frames check or a
       lines.txt words check
+
+  Scenario: CK7 one orchestrator, its sources, one record
+    Given `raea check` on any target
+    Then sdk/goal's run.ts runs it, and each of raea's Rust parts runs as a source through `raea check-source ID`, which
+      never runs the check it is part of
+    And what the check found is kept in the project's record through `raea check-source record`, beside the renders'
+    And one fault that two sources measure is one finding: a rendered cut's clipped title is the render's
+      (`render.clipped`), not a floor one and a render one
+    And `raea floor` runs `raea check-source floor`, for raea cloud's farm until its pinned raea has check-source

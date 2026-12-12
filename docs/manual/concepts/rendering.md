@@ -78,17 +78,16 @@ A render checks its own export at its end. To check one again, render with a man
 
 ```sh
 raea render piece.tsx -o piece.mp4 --manifest render.json
-raea check piece.mp4 --manifest render.json --words words.json --platform tiktok -o check.json
+raea check piece.mp4 --manifest render.json
 ```
 
 The manifest records where every element was on every frame, so the check can say which element a problem belongs
 to. The check measures:
 
-- clipped text, text under the platform's buttons, and text over a face
+- clipped text, text under the networks' buttons (the strictest zones for its shape), and text over a face
 - captions on screen too briefly to read, and caption contrast against the pixels behind them
 - frozen stretches and flashing past the safe limit
-- cues that miss the word they were tied to (with `--words`)
-- loudness, sound that stops dead, and sound that fights the voice
+- loudness and sound that stops dead
 - blotching in dark areas
 
 Each finding is ranked P0 (broken) to P3 (polish) and comes with its fix. The command exits 1 while any P0 or P1

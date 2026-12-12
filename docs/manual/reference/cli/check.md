@@ -2,7 +2,7 @@
 title: "raea check"
 summary: "The one check: a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness."
 order: 43
-sources: ["apps/check/src/lib.rs", "apps/direction/src/check.rs", "sdk/raea/src/check.ts"]
+sources: ["sdk/goal/src/run.ts", "apps/check/src/source.rs", "apps/check/src/lib.rs", "apps/direction/src/check.rs", "sdk/raea/src/check.ts"]
 ---
 
 `raea check` is the one check. A render runs it on its own export at its end and keeps what it found in
@@ -14,14 +14,14 @@ renders', which `raea findings` and `raea goal next` read.
 
 ```sh
 raea render piece.tsx -o piece.mp4 --manifest render.json
-raea check piece.mp4 --manifest render.json --words words.json --platform tiktok -o check.json
+raea check piece.mp4 --manifest render.json
 ```
 
-What a full check can see depends on what you give it. The file alone gives loudness, true peak, sound that stops
-dead, frozen stretches and blotching in dark areas. The render's manifest adds text clipped off the frame, text under
-the platform's buttons, captions held too briefly and caption contrast. The transcript adds cues away from their
-word and music fighting the voice; the perception adds text over a face. A taste file adds the person's own rules,
-each an error when broken, since their rule beats the floor's default.
+What the floor can see depends on what the render left beside the export. The file alone gives loudness, true peak,
+sound that stops dead, frozen stretches and blotching in dark areas. The render's manifest (beside the export, or
+named with `--manifest`) adds text clipped off the frame, text under the networks' buttons (the strictest zones for
+its shape), captions held too briefly and caption contrast. Text clipped off the frame is one finding, the render's
+own (`render.clipped`): its end checks measured the same text as it drew it.
 
 On a render made in a raea project, the check also uses the project's record. A finding an earlier export of the
 same composition had at the same moment ends `[also in …]`: the change between them didn't move it, so don't do that
@@ -75,26 +75,25 @@ last change is still joined, with a note that what it measured may have moved.
 
 ```sh
 raea check [PROJECT|EDIT.tsx] [--composition ID] [--only ID] [--render OUT | --no-render] [--json]   (every check that applies to each composition, over its frames: raea's floor on its newest render, the person's, the workspace's and the project's taste.ts (each line's check: one of raea's forms or checks by name, or a project's .ts check); what needs a render and has none waits, and says so)
-raea check VIDEO.mp4 [--manifest render.json] [--words W.json] [--perception P.json] [--shape 16:9|9:16|4:5|1:1] [--platform tiktok|reels|shorts] [-o check.json]   (an export against the floor: clipped text, contrast, safe areas, freezes, flashing, cues, loudness, blotching, a placeholder brand kit; its findings errors, warns and notes)
+raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (the one check (docs/check.feature): every rule each goal of brief.ts holds at that moment, real faults only, one line a rule a file; with no goal, the floor. A render runs it on its output at its end and keeps OUT.check.json beside it; publish and done read that and never run it again. review/goal.json, and what it found kept in the project's record; exit 1 on an error. `raea goal check` is its old name)
+raea check TAKE IN-OUT [IN-OUT...] | raea check TAKE [TAKE...] -o NAME.points.json   (whether a clip of a take from IN to OUT, its seconds, starts and ends between words, judged as a render's sound check judges a cut, before anything is rendered; or every place in each take a clip may start and end)
 ```
 
-Headless: it needs nothing running and opens no window. Takes up to 1 argument besides its flags.
+Headless: it needs nothing running and opens no window. Takes any number of arguments besides its flags.
 
 ## Flags
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
+| `--at` | `edit\|render\|publish\|done` | The moment it checks at: each goal's rules that hold then (done unless said). |
 | `--composition` | `ID` | Check one composition of the file or project instead of every one. |
+| `--goal` | `NAME` | Check one goal of brief.ts instead of every one. |
 | `--json` | – | Print the findings as JSON (one Finding each, as the project's record keeps them) instead of lines. |
 | `--manifest` | `render.json` | The manifest `raea render --manifest` wrote for this export: where each element was on each frame, for the text, contrast and safe-area checks. |
 | `--no-render` | – | Join no render: run only the checks that need none, and list the rest as waiting. |
 | `--only` | `ID` | Run one rule's check: a check of raea's by name (`text-above`) or a project check's id (its `check({ id })`). |
-| `--perception` | `P.json` | Where the face is on each frame (the `perception.json` `raea cut` writes), to find text over a face. |
-| `--platform` | `P` | Check the safe areas against this platform's buttons and captions. |
 | `--render` | `OUT` | Join this render instead of the composition's newest in the project's record. |
-| `--shape` | `S` | The delivery's aspect ratio, for its safe areas. |
-| `--words` | `W.json` | The transcript, to check cues against their words and the voice against the music. |
-| `-o` | `check.json` | Write the findings as JSON, for a later review or for `raea goal next`. |
+| `-o` | `NAME.points.json` | With takes: write where each take's clips may start and end, as JSON. |
 
 <!-- generated:end -->
 

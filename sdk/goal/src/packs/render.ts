@@ -7,33 +7,34 @@ import { check, type Finding, found, readFinding } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { bookkeeping } from "./naming.ts"
 
-/** what the floor pack measures again on the video itself (the app's UI zones): read there, not twice, when the floor
- *  pack runs; a goal without it (rules, a scene, a playable) keeps the render's own line (12-06: a desktop title card's
- *  render found SUNMELT in the right-hand button zone, and its kept check said nothing) */
-const MEASURED_AGAIN = new Set(["safe-area"])
+/** check-text's rules (apps/check text.rs), which the render's end checks and the floor both hold a rendered video's
+ *  text to, each held by one of them where both run, so one fault is one finding: the render keeps what it measured as
+ *  it drew (text clipped off the frame); the floor what needs more than the manifest (the platform's UI zones). A
+ *  goal holding one of the two packs keeps every rule in it */
+export const TEXT_OWNER: Record<string, "render" | "floor"> = { clipped: "render", "safe-area": "floor" }
 
 /** the manifest's findings (a farm on an older raea writes them flat: readFinding reads both), one a kind: the first
- *  of each (by source and severity), with how many more there were */
+ *  of each (by source and severity), with how many more there were; the floor's own rules left to it when it runs */
 export function renderFindings(manifest: unknown, floorRuns = true): Finding[] {
   const kept = (manifest as { findings?: unknown[] } | null)?.findings ?? []
   const all = kept.map((x) => readFinding(x, "raea render")).filter((x): x is Finding => !!x && x.severity !== "note")
   const firsts = new Map<string, { x: Finding; more: number }>()
   for (const x of all) {
     const k = x.source || "render"
-    if (floorRuns && MEASURED_AGAIN.has(k)) continue
+    if (floorRuns && TEXT_OWNER[k] === "floor") continue
     const key = `${k} ${x.severity}`
     const had = firsts.get(key)
     if (had) had.more++
     else firsts.set(key, { x, more: 0 })
   }
-  return [...firsts.values()].map(({ x, more }) => ({ ...x, what: `${x.source || "render"}: ${x.what}${more ? ` (and ${more} more like it)` : ""}` }))
+  return [...firsts.values()].map(({ x, more }) => ({ ...x, what: `${x.what}${more ? ` (and ${more} more like it)` : ""}` }))
 }
 
 const renderPack = (floorRuns: boolean) =>
   check<FileFacts>({ id: "render", text: "nothing the render's own end checks found", over: "file", at: ["render", "publish", "done"] }, async (f) => {
     if (!f.made || bookkeeping(f.path) || !f.manifest) return
     for (const x of renderFindings(f.manifest, floorRuns))
-      found({ level: x.severity, says: x.what, fix: x.fix ?? undefined, frames: x.where.frames ?? undefined })
+      found({ level: x.severity, says: x.what, fix: x.fix ?? undefined, frames: x.where.frames ?? undefined, rule: x.source || undefined })
   })
 
 /** beside the floor pack, which measures the app's UI zones on the video itself */

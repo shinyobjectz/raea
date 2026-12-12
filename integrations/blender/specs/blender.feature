@@ -11,7 +11,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
   Background:
     Given a Blender step is a saved script in the project's blender/ folder, run by `raea blender run`, re-run when
       its source changes; the library ships in skills/raea/3d/blender/ and `raea blender run blender/X.py`
-      copies a library script there the first time
+      copies a library script there the first time, with the _step.py the library's scripts share
     And every script takes its arguments after `--`, writes one .glb with the source's licence sidecar beside it
       (MODEL.glb.json), and exits non-zero with the reason when it can't do its job
     And a step is triggered by a measured finding, never by taste: each finding below carries its fix as text

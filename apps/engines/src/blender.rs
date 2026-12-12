@@ -252,20 +252,30 @@ pub fn setup(args: &[String]) -> R<String> {
 
 /// The library's scripts (skills/raea/3d/blender: convert, decimate, repair, split, bake, rig, cloth): a fix
 /// names `blender/X.py`, and the first run copies the library's X.py into the project's blender/ folder, where it is
-/// kept with the project and edited for it (integrations/blender/specs/blender.feature, Background). A script already there is never replaced.
+/// kept with the project and edited for it (integrations/blender/specs/blender.feature, Background). The library's
+/// scripts share _step.py (arguments, the licence sidecar, loading and saving), which comes along when a script there
+/// imports it and the folder lacks it. A file already there is never replaced.
 fn library(script: &str) -> R<()> {
     let p = Path::new(script);
     let (Some(name), Some(dir)) = (p.file_name(), p.parent()) else { return Ok(()) };
-    if p.exists() || dir.file_name().is_none_or(|d| d != "blender") {
+    if dir.file_name().is_none_or(|d| d != "blender") {
         return Ok(());
     }
-    let from = raea_io_home::home().join("skills/raea/3d/blender").join(name);
-    if !from.is_file() {
-        return Ok(());
+    let lib = raea_io_home::home().join("skills/raea/3d/blender");
+    let copy = |name: &std::ffi::OsStr| -> R<()> {
+        let (from, to) = (lib.join(name), dir.join(name));
+        if to.exists() || !from.is_file() {
+            return Ok(());
+        }
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        std::fs::copy(&from, &to).map_err(|e| format!("{}: {e}", to.display()))?;
+        eprintln!("copied the library's {} into {} (it is the project's now: edit it there)", name.to_string_lossy(), dir.display());
+        Ok(())
+    };
+    copy(name)?;
+    if std::fs::read_to_string(p).is_ok_and(|s| s.contains("from _step import")) {
+        copy("_step.py".as_ref())?;
     }
-    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    std::fs::copy(&from, p).map_err(|e| format!("{}: {e}", p.display()))?;
-    eprintln!("copied the library's {} into {} (it is the project's now: edit it there)", name.to_string_lossy(), dir.display());
     Ok(())
 }
 

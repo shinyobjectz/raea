@@ -321,7 +321,7 @@ pub fn register() {
         }
         #[cfg(feature = "ml")]
         ml::register();
-        // bevy.world.send, bevy.world.answer: a live game's queued world calls (engine/runtime/bevy-world, drained by raea-render)
+        // bevy.world.send, bevy.world.answer: a live game's queued world calls (engine/runtime/plugins/src/bevy_world, drained by raea-render)
         raea_runtime_plugins::register_world_natives();
     });
 }

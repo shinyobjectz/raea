@@ -1,6 +1,6 @@
 //! raea_page::js: TypeScript running natively in a Bevy app, under raea's Blitz page (engine/runtime/blitz). What's
 //! here is the part the page and raea-runtime-react build on: the JS engine (src/js: V8), native calls (src/calls.rs),
-//! the World API from engine/runtime/bevy-world (src/world.rs), bundling (src/bundle.rs), fetches (src/net.rs,
+//! the World API from engine/runtime/plugins/src/bevy_world (src/world.rs), bundling (src/bundle.rs), fetches (src/net.rs,
 //! src/html_page.rs), and video and audio decoding (src/media_html.rs). Canvas 2D, the accessibility records, images,
 //! offscreen targets and the 3D view element are systems (engine/systems/page/src/canvas, engine/systems/a11y,
 //! engine/systems/page).

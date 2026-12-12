@@ -257,7 +257,7 @@ pub fn start() {
     startup_mark("bevy plugins installed");
     // render and play run a world's calls on the Engine, whose names are the edit's, made after the page's first
     // frames: React's App leaves the queue to it (shared.rs drains it only in a plain App's process)
-    raea_bevy_world::claim();
+    raea_runtime_plugins::bevy_world::claim();
     // the Engine's reads (on unless RAEA_ENGINE_READS=0): React's watches, reads and systems answered by the Engine's
     // World (shared.rs)
     if shared::engine_reads_asked() {

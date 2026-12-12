@@ -1,5 +1,5 @@
 // gap: G17
-// Handles through world calls, world save/load and diagnostics (raea-render's host methods in engine/runtime/bevy-world's Methods
+// Handles through world calls, world save/load and diagnostics (raea-render's host methods in engine/runtime/plugins/src/bevy_world's Methods
 // table, G17b and G18), from a render's TypeScript (raea/world):
 //   middle     world.spawn_entity with a Mesh3d as "shape:box(...)" and an inline StandardMaterial: plain BRP can't read a
 //              handle field; raea-render's Fields processor builds both, so a red box appears

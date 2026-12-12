@@ -38,7 +38,7 @@ pub fn run_pending(world: &mut World) {
         }
         for (method, params) in next {
             if let Err(e) = call_one(world, &method, params) {
-                eprintln!("raea-bevy-world: an observer's {method}: {e}");
+                eprintln!("raea_runtime_plugins::bevy_world: an observer's {method}: {e}");
             }
         }
     }

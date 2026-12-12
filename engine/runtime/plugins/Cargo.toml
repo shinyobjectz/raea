@@ -15,8 +15,10 @@ raea-sys-shader = { path = "../../systems/shader" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "bevy_state"] }
 serde = "1"
+# the one in-process Bevy Remote Protocol layer (bevy_world/): BRP's method table and handlers, the op wire's names
+bevy_remote = { version = "=0.20.0", default-features = false }
+raea-core-wire = { path = "../../core/wire" }
 raea-core-shape = { path = "../../core/shape" }
-raea-bevy-world = { path = "../bevy-world" }
 serde_json = "1"
 # which plugins an Engine chose, into the run's trace (choose.rs)
 raea-io-trace = { path = "../../io/trace" }

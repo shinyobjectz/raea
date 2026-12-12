@@ -148,9 +148,9 @@ fn react_and_the_world_share_one_value() {
     ASKS.lock().unwrap().push(Ask::WatchRead { key: "s".into(), method: "raea/state.get".into(), params: json!({"state": mode}) });
     app.update();
     assert_eq!(sent(), vec![json!({"key": "s", "value": "Menu"})]);
-    let t = raea_bevy_world::send("raea/state.set", json!({"state": mode, "value": "Play"}));
+    let t = raea_runtime_plugins::bevy_world::send("raea/state.set", json!({"state": mode, "value": "Play"}));
     app.update();
-    assert_eq!(raea_bevy_world::answer(t), Some(json!({"value": null})));
+    assert_eq!(raea_runtime_plugins::bevy_world::answer(t), Some(json!({"value": null})));
     app.update();
     assert_eq!(app.world().resource::<State<Mode>>().get(), &Mode::Play);
     assert_eq!(sent(), vec![json!({"key": "s", "value": "Play"})]);

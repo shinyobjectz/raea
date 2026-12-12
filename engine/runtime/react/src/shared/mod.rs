@@ -10,14 +10,14 @@
 //!   store. Any BRP read is watched the same way by a key of React's (`world.watch {key, method, params}`: useQuery's
 //!   world.query), sent as `{key, value}` (or `{key, value: null, error}`); so is `raea/twin {op}`, the entity of an
 //!   element's twin (B3 H1: a React page's element is keyed by its op id, what a ref holds), useEntity(ref)'s answer.
-//! - Observers: `world.observe {key, event, entity?}` (or a component hook: `on`, `component`) is raea-bevy-world's
+//! - Observers: `world.observe {key, event, entity?}` (or a component hook: `on`, `component`) is raea_runtime_plugins::bevy_world's
 //!   observer in the World; what it saw each frame is sent as `{key, events: [{entity, event}]}` (useObserver). `app.share_resource::<Score>()` / `share_component::<Health>()` register the type and push it always (a
 //!   component on every entity whose copy changed), watched or not.
 //! - React to World: a write is the native call `world.write {path, entity?, value}`, queued and set in the World in
 //!   PreUpdate (a system sees it that frame) as BRP's world.insert_resources / world.insert_components; the World's
 //!   value then comes back as any change does, so React holds no second copy.
 //!
-//! Reads and writes go through raea-bevy-world, the one BRP layer every runtime shares (/world's queued calls are
+//! Reads and writes go through raea_runtime_plugins::bevy_world, the one BRP layer every runtime shares (/world's queued calls are
 //! drained here too unless an Engine in the process claimed them, so a plain App answers them), under the type path
 //! bevy.ts's handles name.
 
@@ -60,7 +60,7 @@ impl ReactOutbox {
 static ASKS: Mutex<Vec<Ask>> = Mutex::new(Vec::new());
 
 /// The Engine's reads (docs/sdk.feature S2d; on by default, RAEA_ENGINE_READS=0 turns them off): in a process whose
-/// Engine runs raea-bevy-world's queue (render, live play), React's watches, reads, systems, observers and writes are
+/// Engine runs raea_runtime_plugins::bevy_world's queue (render, live play), React's watches, reads, systems, observers and writes are
 /// the Engine's World's, where a composition's <Mesh3d>s are, not React's App's. React's App hands them on here (twin
 /// reads stay: twins are the page's) and the Engine's copy of this channel (engine_side) takes them; its pushes come
 /// back through ENGINE_OUT.
@@ -81,7 +81,7 @@ pub fn engine_reads_asked() -> bool {
 
 /// React's asks go to the Engine: the Engine's reads on and an Engine that runs the queue.
 pub fn engine_reads() -> bool {
-    engine_reads_asked() && raea_bevy_world::CLAIMED.load(std::sync::atomic::Ordering::Relaxed)
+    engine_reads_asked() && raea_runtime_plugins::bevy_world::CLAIMED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 #[derive(Debug, Clone)]
@@ -177,8 +177,8 @@ pub fn setup(app: &mut App) {
             let ask = match v.get("key").and_then(Value::as_str) {
                 Some(key) => {
                     let method = v.get("method").and_then(Value::as_str).ok_or("world.watch: a key's watch names its method")?;
-                    if !raea_bevy_world::READS.contains(&method) && method != TWIN {
-                        return Err(format!("world.watch: {method} isn't a read that can be watched: {}", raea_bevy_world::READS.join(", ")));
+                    if !raea_runtime_plugins::bevy_world::READS.contains(&method) && method != TWIN {
+                        return Err(format!("world.watch: {method} isn't a read that can be watched: {}", raea_runtime_plugins::bevy_world::READS.join(", ")));
                     }
                     Ask::WatchRead { key: key.into(), method: method.into(), params: v.get("params").cloned().unwrap_or(Value::Null) }
                 }
@@ -224,8 +224,8 @@ pub fn setup(app: &mut App) {
             Ok(Value::Null)
         });
     });
-    raea_bevy_world::register_natives();
-    channel(app).add_systems(PreUpdate, (asks, raea_bevy_world::drain_unclaimed).chain().in_set(ShareSystems::Writes));
+    raea_runtime_plugins::bevy_world::register_natives();
+    channel(app).add_systems(PreUpdate, (asks, raea_runtime_plugins::bevy_world::drain_unclaimed).chain().in_set(ShareSystems::Writes));
 }
 
 /// The channel's state and its Last systems (what changed collected, then sent), in React's App or an Engine's.
@@ -306,8 +306,8 @@ fn apply(world: &mut World, queued: Vec<Ask>) {
         match a {
             Ask::Write { path, entity, value } => {
                 let r = match entity {
-                    None => raea_bevy_world::call(world, "world.insert_resources", json!({"resource": path, "value": value})),
-                    Some(e) => raea_bevy_world::call(world, "world.insert_components", json!({"entity": e, "components": {&path: value}})),
+                    None => raea_runtime_plugins::bevy_world::call(world, "world.insert_resources", json!({"resource": path, "value": value})),
+                    Some(e) => raea_runtime_plugins::bevy_world::call(world, "world.insert_components", json!({"entity": e, "components": {&path: value}})),
                 };
                 if let Err(e) = r {
                     error!("raea: React's write to {path}: {e}");
@@ -327,7 +327,7 @@ fn apply(world: &mut World, queued: Vec<Ask>) {
             }
             Ask::Observe { params } => {
                 let key = params["key"].as_str().unwrap_or_default().to_string();
-                match raea_bevy_world::observe(world, &params) {
+                match raea_runtime_plugins::bevy_world::observe(world, &params) {
                     Ok(_) => {
                         world.resource_mut::<Observed>().0.insert(key);
                     }
@@ -338,7 +338,7 @@ fn apply(world: &mut World, queued: Vec<Ask>) {
                 }
             }
             Ask::Unobserve { key } => {
-                raea_bevy_world::unobserve(world, &key);
+                raea_runtime_plugins::bevy_world::unobserve(world, &key);
                 world.resource_mut::<Observed>().0.remove(&key);
             }
             Ask::System { key, query } => {
@@ -359,8 +359,8 @@ fn watched(world: &mut World) {
     };
     for (path, entity) in asked {
         let now = match entity {
-            None => raea_bevy_world::call(world, "world.get_resources", json!({"resource": path})).ok().and_then(|v| v.get("value").cloned()),
-            Some(e) => raea_bevy_world::call(world, "world.get_components", json!({"entity": e, "components": [path], "strict": false}))
+            None => raea_runtime_plugins::bevy_world::call(world, "world.get_resources", json!({"resource": path})).ok().and_then(|v| v.get("value").cloned()),
+            Some(e) => raea_runtime_plugins::bevy_world::call(world, "world.get_components", json!({"entity": e, "components": [path], "strict": false}))
                 .ok()
                 .and_then(|v| v.get("components")?.get(&path).cloned()),
         };
@@ -382,7 +382,7 @@ fn watched(world: &mut World) {
     for (key, query) in systems {
         let mut p = json!({"key": key, "tick": frame});
         if let Some(q) = query {
-            match raea_bevy_world::call(world, "world.query", q) {
+            match raea_runtime_plugins::bevy_world::call(world, "world.query", q) {
                 Ok(v) => p["value"] = v,
                 Err(e) => p["error"] = json!(e),
             }
@@ -391,14 +391,14 @@ fn watched(world: &mut World) {
     }
     let keys: Vec<String> = world.resource::<Observed>().0.iter().cloned().collect();
     for key in keys {
-        let events = raea_bevy_world::observed(world, &key);
+        let events = raea_runtime_plugins::bevy_world::observed(world, &key);
         if events.as_array().is_some_and(|a| !a.is_empty()) {
             world.resource_mut::<WorldPushes>().0.push(json!({"key": key, "events": events}));
         }
     }
     let reads: Vec<(String, String, Value)> = world.resource::<Reads>().0.iter().map(|(k, (m, p, _))| (k.clone(), m.clone(), p.clone())).collect();
     for (key, method, params) in reads {
-        let r = if method == TWIN { Ok(twin(world, &params)) } else { raea_bevy_world::call(world, &method, params) };
+        let r = if method == TWIN { Ok(twin(world, &params)) } else { raea_runtime_plugins::bevy_world::call(world, &method, params) };
         let now = match r {
             Ok(v) => json!({"key": key, "value": v}),
             Err(e) => json!({"key": key, "value": null, "error": e}),

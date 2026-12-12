@@ -13,7 +13,6 @@ raea-runtime-plugins = { path = "../plugins" }
 raea-sys-page = { path = "../../systems/page" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust"] }
 raea-core-wire = { path = "../../core/wire" }
-raea-bevy-world = { path = "../bevy-world" }
 raea-bevy-calls = { path = "../bevy-calls" }
 raea-bevy-adapters = { path = "../bevy-adapters" }
 serde = { version = "1", features = ["derive"] }

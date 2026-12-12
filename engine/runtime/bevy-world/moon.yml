@@ -1,4 +1,0 @@
-id: "raea-bevy-world"
-language: "rust"
-layer: "library"
-tags: [runtime]

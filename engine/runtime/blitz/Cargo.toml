@@ -47,7 +47,6 @@ raea-io-net = { path = "../../io/net" }
 # the native target answers them
 raea-io-host = { path = "../../io/host", features = ["os", "calls"] }
 # the world API: BRP's methods run in-process, watched reads (shared with every raea runtime)
-raea-bevy-world = { path = "../bevy-world" }
 serde = { version = "1", features = ["derive"] }
 # the JS engine (V8)
 raea-native = { path = "../native", default-features = false, features = ["shell"] }

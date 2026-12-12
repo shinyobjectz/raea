@@ -27,7 +27,6 @@ members = [
     "engine/runtime/bevy-calls",
     "engine/runtime/bevy-adapters",
     "engine/runtime/bevy-plugins",
-    "engine/runtime/bevy-world",
     "apps/bundle",
     "apps/cli",
     "engine/runtime/neural",

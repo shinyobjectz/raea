@@ -14163,7 +14163,6 @@ dependencies = [
  "raea-bench-swatch",
  "raea-bevy-adapters",
  "raea-bevy-calls",
- "raea-bevy-world",
  "raea-core-wire",
  "raea-io-home",
  "raea-runtime-plugins",
@@ -14173,17 +14172,6 @@ dependencies = [
  "serde_json",
  "symphonia",
  "vleue_navigator",
-]
-
-[[package]]
-name = "raea-bevy-world"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "bevy_remote",
- "raea-core-wire",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -14630,7 +14618,6 @@ dependencies = [
  "image",
  "keyboard-types",
  "parley",
- "raea-bevy-world",
  "raea-core-wire",
  "raea-gpu-device",
  "raea-io-home",
@@ -15018,9 +15005,10 @@ name = "raea-runtime-plugins"
 version = "0.1.0"
 dependencies = [
  "bevy",
- "raea-bevy-world",
+ "bevy_remote",
  "raea-core-program",
  "raea-core-shape",
+ "raea-core-wire",
  "raea-io-trace",
  "raea-sys-frame",
  "raea-sys-material",
@@ -15036,7 +15024,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "raea-bevy-plugins",
- "raea-bevy-world",
  "raea-core-alloc",
  "raea-core-animate",
  "raea-core-args",

@@ -60,8 +60,8 @@ pub fn on_step(f: fn(Duration)) {
 /// A method of the World's table run on it now: an instant method's answer, or a watching method's answer for this
 /// frame (null when it has nothing new). None if the World has no such method.
 pub fn remote_call(world: &mut World, name: &str, args: Value) -> Option<R<Value>> {
-    // the layer every runtime shares (engine/runtime/bevy-world): the same method table, run the same way
-    raea_bevy_world::remote(world, name, args)
+    // the layer every runtime shares (engine/runtime/plugins/src/bevy_world): the same method table, run the same way
+    raea_runtime_plugins::bevy_world::remote(world, name, args)
 }
 
 // the method helpers every calls module and adapter uses, from raea-bevy-calls (where most calls live)
@@ -77,13 +77,13 @@ struct StateParams {
 /// `raea/state.get {state}`: the state's current value (a States type, by type path), or null when it isn't set up.
 fn state_get(In(p): In<Option<Value>>, world: &World) -> BrpResult {
     let StateParams { state, .. } = params(p)?;
-    raea_bevy_world::state_get(world, &state).map_err(fail)
+    raea_runtime_plugins::bevy_world::state_get(world, &state).map_err(fail)
 }
 
 /// `raea/state.set {state, value}`: the state's next state (it changes at the next StateTransition, in the next frame).
 fn state_set(In(p): In<Option<Value>>, world: &mut World) -> BrpResult {
     let StateParams { state, value } = params(p)?;
-    raea_bevy_world::state_set(world, &state, value.unwrap_or(Value::Null)).map(|_| Value::Null).map_err(fail)
+    raea_runtime_plugins::bevy_world::state_set(world, &state, value.unwrap_or(Value::Null)).map(|_| Value::Null).map_err(fail)
 }
 
 /// A client asked the App's program to stop (raea/stop), which the program reads with raea/stopped: how a BRP client
@@ -412,7 +412,7 @@ pub fn register_natives() {
             // the App's table, then the shared layer's own methods (raea/observe, raea/observed, raea/unobserve)
             match remote_call(p.app.world_mut(), &method, params.clone()) {
                 Some(r) => r,
-                None if method.starts_with("raea/") => raea_bevy_world::call(p.app.world_mut(), &method, params),
+                None if method.starts_with("raea/") => raea_runtime_plugins::bevy_world::call(p.app.world_mut(), &method, params),
                 None => {
                     let mut m = p.app.world().resource::<RemoteMethods>().methods();
                     m.sort();

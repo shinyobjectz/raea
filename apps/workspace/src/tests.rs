@@ -91,6 +91,34 @@ fn doctor_connects_a_projects_files() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+// a live project's brief from before 11-29: `make:` where `goal:` is now, which this raea's schema refuses whole
+#[test]
+fn doctor_fix_renames_a_briefs_make_to_goal() {
+    let old = include_str!("fixtures/brief-make.ts");
+    let d = scratch("doctor-make");
+    std::fs::write(d.join("brief.ts"), old).unwrap();
+    let found = doctor::findings(&d, &[], "0.0.1");
+    assert_eq!(found.len(), 1, "{:?}", found.iter().map(|f| &f.says).collect::<Vec<_>>());
+    assert!(found[0].says.contains("brief.ts:7: names its goal `make:`") && found[0].fixable(), "{}", found[0].says);
+    // without --fix nothing is written
+    let out = doctor::doctor(&[d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap();
+    assert!(out.starts_with("CHECKED  1 to fix (1 by raea doctor --fix)"), "{out}");
+    assert_eq!(std::fs::read_to_string(d.join("brief.ts")).unwrap(), old);
+    let out = doctor::doctor(&["--fix".into(), d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap();
+    assert!(out.starts_with("APPLIED  1 of 1 fixed"), "{out}");
+    // the field's name and nothing else: the shot's own `make:` deeper in, the comment and the line endings stay
+    assert_eq!(std::fs::read_to_string(d.join("brief.ts")).unwrap(), old.replacen("  make:", "  goal:", 1));
+    assert!(doctor::findings(&d, &[], "0.0.1").is_empty(), "a migrated brief has nothing left to fix");
+    // a brief with both is the person's to merge: said, never rewritten
+    let both = old.replacen("  title:", "  goal: [],\n  title:", 1);
+    std::fs::write(d.join("brief.ts"), &both).unwrap();
+    let found = doctor::findings(&d, &[], "0.0.1");
+    assert!(found.len() == 1 && !found[0].fixable() && found[0].says.contains("has a `goal:` too"), "{:?}", found.iter().map(|f| &f.says).collect::<Vec<_>>());
+    doctor::doctor(&["--fix".into(), d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap();
+    assert_eq!(std::fs::read_to_string(d.join("brief.ts")).unwrap(), both);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn doctor_finds_old_skills() {
     let d = scratch("doctor");

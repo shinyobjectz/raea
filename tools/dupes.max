@@ -40,5 +40,6 @@
 # left are one-liners matching other crates by shape: SlotAllocator/LightIndex get (body rig.rs Skeleton::joint),
 # IndexAllocator::release (sound Mixer::premastered), blas.rs:261's closure (layers export lib.rs:189) and
 # bind_group.rs's closure (page fonts google.rs:32)
-exact=292
+# Down one when raea-app-fingerprint's flag became raea_core_args::flag_str, the function it copied: 292 -> 291.
+exact=291
 near=59

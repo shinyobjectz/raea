@@ -198,12 +198,8 @@ struct LampRay {
     dir: vec3<f32>,
     reach: f32,
 }
-fn lamp_ray(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> LampRay {
-    let count = p.lamps.x;
-    if (count == 0u) {
-        return LampRay(vec3(0.0), n, 0.0);
-    }
-    let l = lamps[min(u32(rand(seed) * f32(count)), count - 1u)];
+// one lamp's light at o facing n, unshadowed, the way to it and how far
+fn lamp_at(l: Lamp, o: vec3<f32>, n: vec3<f32>) -> LampRay {
     let to = l.at.xyz - o;
     let d2 = max(dot(to, to), 1e-4);
     let dir = to * inverseSqrt(d2);
@@ -218,7 +214,35 @@ fn lamp_ray(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> LampRay {
         let cone = saturate(dot(-dir, l.aim.xyz) * scale - l.aim.w * scale);
         e *= cone * cone;
     }
-    return LampRay(e * f32(count), dir, sqrt(d2) - 0.02);
+    return LampRay(e, dir, sqrt(d2) - 0.02);
+}
+
+// The lamp a cell's shadow ray goes to, by resampled importance (ReSTIR's RIS): LAMP_CANDIDATES lamps drawn uniformly
+// and weighed by their unshadowed light (no rays), one kept by weighted reservoir sampling, its light scaled by the
+// candidates' mean weight over its own, so the estimate stays unbiased up to shadowing. R6 measured 8 against one
+// uniform lamp, 4 and 16, and against keeping each cell's reservoir across frames (the cache's mean already does that).
+const LAMP_CANDIDATES: u32 = 8u;
+fn lamp_ray(o: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> LampRay {
+    let count = p.lamps.x;
+    if (count == 0u) {
+        return LampRay(vec3(0.0), n, 0.0);
+    }
+    var kept = LampRay(vec3(0.0), n, 0.0);
+    var kept_p = 0.0;
+    var total = 0.0;
+    for (var i = 0u; i < LAMP_CANDIDATES; i++) {
+        let r = lamp_at(lamps[min(u32(rand(seed) * f32(count)), count - 1u)], o, n);
+        let w = luma(r.light) * f32(count);
+        total += w;
+        if (w > 0.0 && rand(seed) * total < w) {
+            kept = r;
+            kept_p = luma(r.light);
+        }
+    }
+    if (kept_p <= 0.0) {
+        return LampRay(vec3(0.0), n, 0.0);
+    }
+    return LampRay(kept.light * (total / (f32(LAMP_CANDIDATES) * kept_p)), kept.dir, kept.reach);
 }
 
 // a world direction in the sky cubemap's frame, as Bevy's environment_map.wesl turns it (cubemaps are left-handed)

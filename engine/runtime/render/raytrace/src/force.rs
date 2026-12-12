@@ -7,8 +7,8 @@
 //! changes.
 
 use bevy::prelude::*;
-use bevy::solari::pathtracer::Pathtracer;
-use bevy::solari::prelude::SolariLighting;
+use bevy_solari::pathtracer::Pathtracer;
+use bevy_solari::prelude::SolariLighting;
 
 /// The light path RAEA_LIGHT asks for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

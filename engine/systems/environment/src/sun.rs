@@ -5,7 +5,7 @@
 //! for the denoiser to keep. The raster passes don't read it.
 
 use bevy::prelude::*;
-use bevy::solari::scene::EnvironmentSun;
+use bevy_solari::scene::EnvironmentSun;
 use std::f32::consts::PI;
 
 use super::{num, Equirect, FrameRows};

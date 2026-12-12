@@ -10,9 +10,10 @@ fn tripo_routes_and_args() {
     // a host with the CLI and a key: Tripo itself; without: the same model on fal
     assert_eq!(route(&s, &Policy { tripo: true, ..Default::default() }).unwrap().0, Backend::Tripo(String::new()));
     assert_eq!(route(&s, &Policy::default()).unwrap().0, Backend::Fal(raea_zoo::tripo::fal_twin("", 0)));
-    s.model = Some("tripo:H3.1".into());
-    assert_eq!(route(&s, &Policy::default()).unwrap().0, Backend::Tripo("H3.1".into()));
-    let a = raea_zoo::tripo::args("H3.1", &s.inputs, &[], std::path::Path::new("/tmp/o"), false);
+    let h3 = raea_zoo::raea::tripo::TRIPO_H3;
+    s.model = Some(format!("tripo:{h3}"));
+    assert_eq!(route(&s, &Policy::default()).unwrap().0, Backend::Tripo(h3.into()));
+    let a = raea_zoo::tripo::args(h3, &s.inputs, &[], std::path::Path::new("/tmp/o"), false);
     let line = a.join(" ");
     assert!(line.starts_with("make a CRT television --model H3.1 --seed 7"), "{line}");
     assert!(line.contains("-p texture_quality=detailed") && line.contains("-p face_limit=8000") && line.ends_with("-o /tmp/o"), "{line}");
@@ -24,10 +25,10 @@ fn tripo_routes_and_args() {
     assert_eq!(line.matches("face_limit=").count(), 1, "{line}");
     assert!(line.contains("-p auto_size=true") && line.contains("-p pbr=true") && line.contains("-p texture_seed=7") && !line.contains("orientation"), "{line}");
     let bare = Step::new("mesh.generate", json!({"prompt": "a CRT television"}));
-    let a = raea_zoo::tripo::args("H3.1", &bare.inputs, &["/x/tv.png".into()], std::path::Path::new("/tmp/o"), false).join(" ");
+    let a = raea_zoo::tripo::args(h3, &bare.inputs, &["/x/tv.png".into()], std::path::Path::new("/tmp/o"), false).join(" ");
     assert!(a.contains("-p orientation=align_image") && a.contains("-p face_limit=30000"), "{a}");
     // no seed given: one from the step, the same every run
-    let again = raea_zoo::tripo::args("H3.1", &bare.inputs, &["/x/tv.png".into()], std::path::Path::new("/tmp/o"), false).join(" ");
+    let again = raea_zoo::tripo::args(h3, &bare.inputs, &["/x/tv.png".into()], std::path::Path::new("/tmp/o"), false).join(" ");
     assert_eq!(a, again);
     // P2 keeps its own topology; bare geometry gets no texture settings
     let geo = Step::new("mesh.generate", json!({"prompt": "a CRT television", "texture": false}));

@@ -24,6 +24,7 @@ raea/nano-banana-2	made	-	nano_banana_2
 raea/nano-banana-2	fal	-	fal-ai/nano-banana-2
 raea/nano-banana-2	fal	edit	fal-ai/nano-banana-2/edit
 raea/meshy-7.1	fal	-	meshy/v7.1/image-to-3d
+raea/tripo	tripo	h3	H3.1
 raea/gemini-3.1-flash-image	openrouter	-	google/gemini-3.1-flash-image
 raea/topaz-upscale-image	made	-	topaz_upscale_image
 raea/bria-background-removal	made	-	bria_background_removal
@@ -47,3 +48,6 @@ raea/story-bench	openrouter	extractor	google/gemini-3.7-flash
 raea/story-bench	openrouter	judge	openai/gpt-5.4
 raea/story-bench	openrouter	judge2	google/gemini-3.1-pro-preview
 raea/story-bench	openrouter	corpus	anthropic/claude-haiku-5.5
+raea/clef	cloudflare	omni	clef-omni
+raea/clef	cloudflare	flash	clef-flash
+raea/faster-whisper-small	hf	-	Systran/faster-whisper-small

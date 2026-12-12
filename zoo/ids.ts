@@ -85,7 +85,7 @@ export const raea = {
   elevenlabs_sfx_v2: { key: "raea/elevenlabs-sfx-v2", made: "elevenlabs_sound_effects_v2" },
   mirelo_sfx_1_5: { key: "raea/mirelo-sfx-1.5", made: "mirelo_sfx_1_5" },
   elevenlabs_turbo_v2_5: { key: "raea/elevenlabs-turbo-v2.5", made: "elevenlabs_turbo_v2_5" },
-  tripo: { key: "raea/tripo" },
+  tripo: { key: "raea/tripo", tripo_h3: "H3.1" },
   meshy_7_1: { key: "raea/meshy-7.1", fal: "meshy/v7.1/image-to-3d" },
   kimi_k3_1_pro: { key: "raea/kimi-k3.1-pro", openrouter: "moonshotai/kimi-k3.1-pro" },
   glm_5_3_flash: { key: "raea/glm-5.3-flash", openrouter: "z-ai/glm-5.3-flash" },
@@ -94,5 +94,7 @@ export const raea = {
   fish_tts: { key: "raea/fish-tts", fish: "s2.1-pro", fish_drama: "drama-3" },
   any_comfyui_workflow: { key: "raea/any-comfyui-workflow", replicate: "fofr/any-comfyui-workflow" },
   comfy_api_nodes: { key: "raea/comfy-api-nodes" },
+  clef: { key: "raea/clef", cloudflare_omni: "clef-omni", cloudflare_flash: "clef-flash" },
+  faster_whisper_small: { key: "raea/faster-whisper-small", hf: "Systran/faster-whisper-small" },
   story_bench: { key: "raea/story-bench", openrouter_writer: "anthropic/claude-sonnet-5.5", openrouter_extractor: "google/gemini-3.7-flash", openrouter_judge: "openai/gpt-5.4", openrouter_judge2: "google/gemini-3.1-pro-preview", openrouter_corpus: "anthropic/claude-haiku-5.5" },
 } as const;

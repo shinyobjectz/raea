@@ -81,7 +81,7 @@ IDS = {
     "raea/elevenlabs-sfx-v2": {"made": "elevenlabs_sound_effects_v2"},
     "raea/mirelo-sfx-1.5": {"made": "mirelo_sfx_1_5"},
     "raea/elevenlabs-turbo-v2.5": {"made": "elevenlabs_turbo_v2_5"},
-    "raea/tripo": {},
+    "raea/tripo": {"tripo_h3": "H3.1"},
     "raea/meshy-7.1": {"fal": "meshy/v7.1/image-to-3d"},
     "raea/kimi-k3.1-pro": {"openrouter": "moonshotai/kimi-k3.1-pro"},
     "raea/glm-5.3-flash": {"openrouter": "z-ai/glm-5.3-flash"},
@@ -90,5 +90,7 @@ IDS = {
     "raea/fish-tts": {"fish": "s2.1-pro", "fish_drama": "drama-3"},
     "raea/any-comfyui-workflow": {"replicate": "fofr/any-comfyui-workflow"},
     "raea/comfy-api-nodes": {},
+    "raea/clef": {"cloudflare_omni": "clef-omni", "cloudflare_flash": "clef-flash"},
+    "raea/faster-whisper-small": {"hf": "Systran/faster-whisper-small"},
     "raea/story-bench": {"openrouter_writer": "anthropic/claude-sonnet-5.5", "openrouter_extractor": "google/gemini-3.7-flash", "openrouter_judge": "openai/gpt-5.4", "openrouter_judge2": "google/gemini-3.1-pro-preview", "openrouter_corpus": "anthropic/claude-haiku-5.5"},
 }

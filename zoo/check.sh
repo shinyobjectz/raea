@@ -70,10 +70,11 @@ done < <(grep -v '^#' "$here/providers/providers.tsv" | grep .)
 
 [ $code = 1 ] || exit 0
 raea=$(cd "$here/.." && pwd)
-orgs='stabilityai|atauser001|mlboydaisuke|timm|black-forest-labs|diffusers|speridlabs|moonshotai|z-ai|onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote|fal-ai|tripo3d|meshy|anthropic|fofr|KevinAHM|McGill-NLP'
+orgs='stabilityai|atauser001|mlboydaisuke|timm|black-forest-labs|diffusers|speridlabs|moonshotai|z-ai|onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote|fal-ai|tripo3d|meshy|anthropic|fofr|KevinAHM|McGill-NLP|Systran'
 
 # Outside zoo/, nothing names a vendor's host, the variable its key is read from, or a model id: code calls the zoo's
-# client (zoo/providers) and names a model by its zoo key (ids.rs, ids.ts, python/zoo_ids.py). Read in raea's own files
+# client (zoo/providers) and names a model by its zoo key (ids.rs, ids.ts, python/zoo_ids.py); a Hugging Face model is
+# caught by its id or by its cache folder's name (models--ORG--NAME). Read in raea's own files
 # (git ls-files); prose (Markdown, the broken register) says these to people and isn't read. code.allow names the few
 # files that must, each with why.
 skip=(':!zoo' ':!*.md' ':!docs/system/*.tsv')
@@ -87,7 +88,7 @@ done < <(grep -v '^#' "$here/providers/providers.tsv" | grep .)
 alt() { local IFS='|'; sed 's/[.+]/\\&/g' <<<"$*"; }
 ids=$(awk -F'\t' '!/^#/ && NF { print $4 }' "$here/ids.tsv" | paste -sd' ' -)
 outside=$(git -C "$raea" grep -n -I -E -e "($(alt "${hosts[@]}"))([/\"'\`:?]|$)" -e "(^|[^A-Za-z0-9_])($(alt "${envs[@]}"))([^A-Za-z0-9_]|$)" \
-  -e "[\"'\`]([a-z]+:)?($(alt $ids))([^A-Za-z0-9._-]|$)" -e "[\"'\`]([a-z]+:)?($orgs)/[A-Za-z0-9._-]+" -- . "${skip[@]}") || [ $? = 1 ] || { echo "zoo: git grep failed"; exit 1; }
+  -e "[\"'\`]([a-z]+:)?($(alt $ids))([^A-Za-z0-9._-]|$)" -e "[\"'\`]([a-z]+:)?($orgs)/[A-Za-z0-9._-]+" -e "models--($orgs)--[A-Za-z0-9._-]+" -- . "${skip[@]}") || [ $? = 1 ] || { echo "zoo: git grep failed"; exit 1; }
 outside=$(grep -v -e '"nvidia/cuda"' <<<"$outside" | grep . || true)
 if [ -n "$outside" ]; then
   echo "zoo: outside zoo/, a vendor's host, key variable or model id (call zoo/providers' client, name the zoo key):"
@@ -104,7 +105,7 @@ unrender=${UNRENDER:-$HOME/Documents/raea/raea/projects/unrender}
 for d in footage tools people; do [ -d "$unrender/$d" ] && roots+=("$unrender/$d"); done
 missing=$(grep -rhoE "\"($orgs)/[A-Za-z0-9._-]+\"" --include='*.rs' --include='*.ts' --include='*.py' --include='*.sh' \
             --exclude-dir=node_modules --exclude-dir=target --exclude-dir=vendor --exclude-dir=.venv "${roots[@]}" 2>/dev/null |
-          tr -d '"' | grep -vE '^nvidia/cuda$' | sort -u | while read -r id; do grep -qF "$id" <<<"$listed" || echo "$id"; done)
+          tr -d '"' | grep -vE '^nvidia/cuda$' | sort -u | while read -r id; do grep -qF "$id" <<<"$listed" || echo "$id"; done || true)
 if [ -n "$missing" ]; then
   echo "zoo: in code, named by no row:"
   sed 's/^/  /' <<<"$missing"

@@ -19,11 +19,10 @@ use crate::shots::raea;
 
 /// What every reference prompt ends with: one object, whole, on a plain ground, in even light (the scan template).
 pub const SCAN: &str = "One object only, whole and centred, on a plain light grey background, soft even studio light, a three-quarter view from slightly above. Its own printed labels only, from the one maker named; no real brands, no text overlays.";
-/// The two generators every reference goes to (MK11).
-pub const TRIPO: &str = "tripo:H3.1";
-/// Meshy 7.1 on fal, by its zoo key
-pub fn meshy() -> String {
-    format!("fal:{}", raea_zoo::raea::meshy_7_1::FAL)
+/// The two generators every reference goes to (MK11), by their zoo keys: Tripo's H3.1 through its CLI, and Meshy 7.1
+/// on fal
+pub fn generators() -> (String, String) {
+    (format!("tripo:{}", raea_zoo::raea::tripo::TRIPO_H3), format!("fal:{}", raea_zoo::raea::meshy_7_1::FAL))
 }
 /// Face limits: a hero, a small prop.
 const HERO_FACES: u32 = 150_000;

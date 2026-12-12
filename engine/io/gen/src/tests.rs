@@ -211,7 +211,7 @@ fn partner_3d_and_chat_nodes_route_to_fal_and_openrouter() {
     });
     let s = schema::load();
     let f = lift(&read(&g, &s).unwrap(), &s).flow;
-    assert_eq!((f.steps["n2"].op.as_str(), f.steps["n2"].model.as_deref()), ("mesh.generate", Some(format!("fal:{}", raea_zoo::tripo::fal_twin("H3.1", 1)).as_str())));
+    assert_eq!((f.steps["n2"].op.as_str(), f.steps["n2"].model.as_deref()), ("mesh.generate", Some(format!("fal:{}", raea_zoo::tripo::fal_twin(raea_zoo::raea::tripo::TRIPO_H3, 1)).as_str())));
     assert_eq!(f.steps["n2"].inputs["image"], "@n1");
     assert_eq!(f.steps["n4"].op, "text.generate");
     assert!(f.steps["n4"].model.as_deref().unwrap().starts_with("openrouter:"));

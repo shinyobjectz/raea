@@ -252,6 +252,7 @@ pub mod raea {
     }
     pub mod tripo {
         pub const KEY: &str = "raea/tripo";
+        pub const TRIPO_H3: &str = "H3.1";
     }
     pub mod meshy_7_1 {
         pub const KEY: &str = "raea/meshy-7.1";
@@ -282,6 +283,15 @@ pub mod raea {
     }
     pub mod comfy_api_nodes {
         pub const KEY: &str = "raea/comfy-api-nodes";
+    }
+    pub mod clef {
+        pub const KEY: &str = "raea/clef";
+        pub const CLOUDFLARE_OMNI: &str = "clef-omni";
+        pub const CLOUDFLARE_FLASH: &str = "clef-flash";
+    }
+    pub mod faster_whisper_small {
+        pub const KEY: &str = "raea/faster-whisper-small";
+        pub const HF: &str = "Systran/faster-whisper-small";
     }
     pub mod story_bench {
         pub const KEY: &str = "raea/story-bench";

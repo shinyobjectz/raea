@@ -12,6 +12,7 @@ replicate	Replicate	api.replicate.com	REPLICATE_API_TOKEN	Rust
 made	made.app	made.app/api|www.made.app	MADE_API_KEY	Rust
 fish	Fish	api.fish.audio	FISH_API_KEY	Rust
 tripo	Tripo	tripo3d.ai	TRIPO_API_KEY	Rust: its CLI on the user's key
+cloudflare	Workers AI	api.cloudflare.com	-	TypeScript: Clef's decision models (raea/clef) for the playtest and story benches; its account and token are read by clef.ts
 minimax	MiniMax	api.minimax.io	-	none here: raea cloud's agent (raea-platform)
 kimi	kimi.com	api.kimi.com	-	none here: the desktop feed's director (raea-platform)
 elevenlabs	ElevenLabs	api.elevenlabs.io	-	none: its models are reached through made.app

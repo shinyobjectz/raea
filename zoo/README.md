@@ -101,7 +101,7 @@ A Modal image that runs zoo-managed code adds the folder: `.add_local_dir(Path.h
 and `RAEA_ZOO=/root/zoo`.
 
 Hosted models are rows too (Shane 12-06: "all models need to be in zoo and their apis"): every model raea sends a
-request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, kimi.com, Replicate) has a row whose
+request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, kimi.com, Replicate, Workers AI) has a row whose
 runtime starts `hosted API, <provider>` and whose `where` is the provider's, and its vendor is a row of
 `providers/providers.tsv`. A catalog the person picks from (`providers/comfy_nodes.rs`, ComfyUI's partner API nodes as
 made, fal and OpenRouter models) is one row naming the file.

@@ -4,8 +4,9 @@
 // never goes to a cloud model. Writes OUT/judge.json; prints each finding and the calls and cost.
 //   bun sdk/react/bench/playtest/judge.ts OUT [--playtest EDIT.playtest.ts] [--dry]
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { raea } from "../../../../zoo/ids.ts";
+import { clef, clefUsd } from "../../../../zoo/providers/cloudflare/clef.ts";
 import { loadModule } from "./load";
 import { read, type Check, type ClefQuestion, type PlaytestSpec } from "raea/playtest";
 
@@ -84,22 +85,9 @@ function context(keys: string[], entry: any): string {
   return parts.join(" ");
 }
 
-function cloudflare() {
-  // the environment first, then raea's settings file ($RAEA_ENV_FILE, else ~/.raea/env)
-  let file = "";
-  try {
-    file = fs.readFileSync(process.env.RAEA_ENV_FILE ?? path.join(os.homedir(), ".raea/env"), "utf8");
-  } catch {}
-  const get = (k: string) => process.env[k] || file.split("\n").find((l) => l.startsWith(k + "="))?.slice(k.length + 1).trim().replace(/^"|"$/g, "");
-  const acct = get("CLOUDFLARE_ACCOUNT_ID"), token = get("CLOUDFLARE_API_TOKEN");
-  if (!acct || !token) throw new Error("set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (environment or ~/.raea/env)");
-  return { acct, token };
-}
-
 /** One clef-omni call: native questions by id, about one media file (an image, a video or an audio clip) after `state`. */
 export async function ask(media: string, state: string, questions: Record<string, ClefQuestion>): Promise<{ answers: Record<string, any>; cost: number }> {
-  const { acct, token } = cloudflare();
-  const body: Record<string, unknown> = { model: "clef-omni", state, questions };
+  const body: Record<string, unknown> = { model: raea.clef.cloudflare_omni, state, questions };
   if (media) {
     const b64 = fs.readFileSync(media).toString("base64");
     const ext = path.extname(media).slice(1);
@@ -107,13 +95,8 @@ export async function ask(media: string, state: string, questions: Record<string
     else if (["wav", "mp3", "m4a"].includes(ext)) body.audio = [`data:audio/${ext === "mp3" ? "mpeg" : ext};base64,${b64}`];
     else body.images = [`data:image/${ext === "png" ? "png" : ext === "webp" ? "webp" : "jpeg"};base64,${b64}`];
   }
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acct}/ai/run/@cf/cloudflare/clef-omni`, {
-    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body),
-    signal: AbortSignal.timeout(120_000),
-  });
-  const j: any = await res.json();
-  if (!j.success) throw new Error(`clef: ${JSON.stringify(j.errors)}`);
-  return { answers: j.result.answers, cost: (j.result?.usage?.input_tokens ?? 0) * 0.15 / 1e6 };
+  const result = await clef(raea.clef.cloudflare_omni, body);
+  return { answers: result.answers, cost: clefUsd(result) };
 }
 
 if (import.meta.main) {

@@ -162,7 +162,10 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
             Some("framing") => shots::framing(&here, &m, &only, &out_or(here.join("review"))),
             _ => Err("raea make sheet refs|picks|framing [DIR]".into()),
         },
-        "gen" => kit::generate(&here, &m, &only, flag(args, "--tripo").unwrap_or(kit::TRIPO), &flag(args, "--meshy").map(String::from).unwrap_or_else(kit::meshy), dry),
+        "gen" => {
+            let (tripo, meshy) = kit::generators();
+            kit::generate(&here, &m, &only, flag(args, "--tripo").unwrap_or(&tripo), flag(args, "--meshy").unwrap_or(&meshy), dry)
+        }
         "pick-sheet" => kitout::pick_sheet(&here, &m, &only),
         "pick" => kit::choose(&here, &m, &pos[0], &pos[1], &pos[2]),
         "prep" => kit::prep(&here, &m, &only),

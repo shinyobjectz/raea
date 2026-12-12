@@ -8,3 +8,4 @@ integrations/character/tools/idol/steps/common.py	runs on Modal from integration
 integrations/character/tools/idol/steps/s1_sources.py	runs on Modal from integrations/character/tools/idol's own image, which doesn't carry the zoo yet
 integrations/character/crates/kimodo/src/lib.rs	its Specs build only on macOS against MLX, which this change couldn't compile on the shared disk
 integrations/character/crates/kimodo/torch/run.py	kept in the raea binary (include_str!) and run on its own, so it can't import the zoo
+skills/video-decompiler/tools/lean.py	the video-decompiler skill installs and runs on its own (a Claude plugin copies skills/ without zoo/), so it names its transcriber's cache folder itself: zoo.tsv's raea/faster-whisper-small

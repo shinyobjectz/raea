@@ -73,13 +73,14 @@ fn a_reference_prompt_is_style_object_and_scan() {
 #[test]
 fn both_generators_get_each_reference() {
     let m = kit();
-    let f = crate::kit::gen_flow(&m, &m.objects[0], std::path::Path::new("/r/rotary_phone.png"), crate::kit::TRIPO, &crate::kit::meshy());
+    let (tripo, meshy) = crate::kit::generators();
+    let f = crate::kit::gen_flow(&m, &m.objects[0], std::path::Path::new("/r/rotary_phone.png"), &tripo, &meshy);
     assert_eq!(f["out"], serde_json::json!(["tripo", "meshy"]));
-    assert_eq!(f["steps"]["tripo"]["model"], "tripo:H3.1");
+    assert_eq!(f["steps"]["tripo"]["model"], tripo.as_str());
     assert_eq!(f["steps"]["tripo"]["in"]["x_face_limit"], 150000);
-    assert_eq!(f["steps"]["meshy"]["model"], crate::kit::meshy());
+    assert_eq!(f["steps"]["meshy"]["model"], meshy.as_str());
     assert_eq!(f["steps"]["meshy"]["in"]["image"], "@ref");
-    let small = crate::kit::gen_flow(&m, &m.objects[1], std::path::Path::new("/r/clock.png"), crate::kit::TRIPO, &crate::kit::meshy());
+    let small = crate::kit::gen_flow(&m, &m.objects[1], std::path::Path::new("/r/clock.png"), &tripo, &meshy);
     assert_eq!(small["steps"]["tripo"]["in"]["x_face_limit"], 60000);
     assert_eq!(crate::kit::gen_file(r#"{"out": {"out": "/g/out.png"}, "cents": 4}"#), Some(PathBuf::from("/g/out.png")));
     assert_eq!(crate::kit::gen_file(r#"{"out": {"out": ["/g/a.png", "/g/b.png"]}}"#), Some(PathBuf::from("/g/a.png")));

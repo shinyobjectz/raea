@@ -2,12 +2,19 @@
 //! for every harness, each written where and how that harness reads hooks: before a shell command, `raea hook AGENT`
 //! steers media opened in the Mac's viewer to `raea show`; after a file is saved, it checks nothing (a render checks its
 //! own output, docs/check.feature CK1) and only hands the session what the person sent from the raea app
-//! (apps/check/src/inbox.rs). Claude Code's run after every tool, and Claude Code's and Codex's as a turn ends too, where
+//! (inbox.rs). Claude Code's run after every tool, and Claude Code's and Codex's as a turn ends too, where
 //! `raea check --at done` holds the brief's goals. An event that already has a `raea hook` entry keeps it, its matcher widened
 //! to this raea's when an older raea wrote a narrower one.
 use crate::agent_mcp::user_home;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+
+/// `raea hook AGENT`: what each hook does when the harness runs it
+pub mod hook;
+/// what the person sent from the raea app, handed to the agent
+pub mod inbox;
+/// the Stop gate for a `make` job (docs/goal.feature MK2)
+pub mod make;
 
 type R<T> = Result<T, String>;
 

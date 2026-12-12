@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "The `raea` verbs that run raea's model tools: sao, tokensynth, setup-audio, sounds, splat, song and gen"
+description = "The `raea` verbs that run raea's model tools (sao, tokensynth, setup-audio, sounds, splat, song and gen) and the agent's hooks (`raea hook`)"
 
 [dependencies]
 dunce = "1"
@@ -12,6 +12,8 @@ raea-io-assets = { path = "../../engine/io/assets" }
 # generation flows: made.app, fal, Replicate, OpenRouter, Modal, ComfyUI (`raea gen`)
 raea-io-gen = { path = "../../engine/io/gen" }
 raea-io-home = { path = "../../engine/io/home" }
+# `raea hook`: the Stop gate's findings and the hash of what it last said (agent_hooks/make.rs, hook.rs)
+raea-core-facts = { path = "../../engine/core/facts" }
 # the forma version the `forma` MCP server is pinned to (agent_mcp.rs; forma itself is fetched by npx, never linked)
 raea-app-forma = { path = "../../integrations/forma/crates/forma" }
 serde_json = "1"

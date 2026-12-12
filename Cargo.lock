@@ -14047,6 +14047,7 @@ dependencies = [
  "raea-app-forma",
  "raea-app-motion",
  "raea-core-args",
+ "raea-core-facts",
  "raea-io-assets",
  "raea-io-gen",
  "raea-io-home",

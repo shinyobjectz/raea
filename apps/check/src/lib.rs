@@ -30,11 +30,6 @@ pub mod read;
 use read::Probe;
 /// the flashing screen (WCAG 2.3.1): a pure measure of the decoded pixels flashing.rs feeds it
 pub mod flash;
-pub mod hook;
-/// what the person sent from the raea app, handed to the agent
-pub mod inbox;
-/// the Stop gate for a `make` job (docs/goal.feature MK2)
-pub mod make;
 /// `raea check-source ID ...`: the sources run.ts runs, by id (the floor, the record)
 pub mod source;
 #[cfg(test)]

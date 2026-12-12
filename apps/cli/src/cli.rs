@@ -219,7 +219,7 @@ pub fn run(args: &[String]) -> R<String> {
         return spec::spec_cli(&args[1..]);
     }
     // `hook [AGENT]`: every agent harness's tool hooks (A5d): raea show over Preview, the one check as a turn ends (SK10)
-    if args[0] == "hook" { return raea_app_check::hook::hook(&args[1..]); }
+    if args[0] == "hook" { return tools::agent_hooks::hook::hook(&args[1..]); }
     if args[0] == "check" { return goal_ts(&[&["goal".to_string()], args].concat()); }
     // `check-source ID ...`: one of raea check's Rust sources, run by its orchestrator (sdk/goal/src/run.ts), unlisted
     if args[0] == "check-source" { std::process::exit(raea_app_check::source::cli(&args[1..], SOURCES)); }

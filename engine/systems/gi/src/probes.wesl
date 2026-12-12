@@ -17,10 +17,12 @@ const PI: f32 = 3.14159265;
 const RAYS: u32 = 16u;
 /// the most frames a probe's mean holds while its light holds still (R7: 24 boiled the trailer room's walls)
 const HISTORY: f32 = 96.0;
-/// the frames its quick mean holds, which says when the light has moved (R7)
+/// the frames its quick mean (and the quick mean of its square) holds, which says when the light has moved (R7)
 const QUICK: f32 = 16.0;
-/// how far the long mean may stand from the quick one, of the brighter, before it's halved (down to QUICK frames)
-const DRIFT: f32 = 0.3;
+/// how many of the quick mean's own standard errors the long mean may stand from it before it's clipped back
+const BAND: f32 = 3.0;
+/// and at least this share of it, so a probe whose light barely varies isn't clipped by its last few frames
+const FLOOR: f32 = 0.03;
 /// the frames the world cache's light counts for in a probe that has lost its history (R7's cache-assisted start)
 const SEED: f32 = 8.0;
 
@@ -106,6 +108,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
     var held = 0.0;
     var old = vec3(0.0);
     var quick = 0.0;
+    var quick2 = 0.0;
     if (p.run.w == 1u) {
         let c = p.then_clip * vec4(at.xyz, 1.0);
         if (c.w > 0.0) {
@@ -117,6 +120,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
                     held = was.at.w;
                     old = was.e.rgb;
                     quick = was.e.w;
+                    quick2 = was.n.w;
                 }
             }
         }
@@ -131,18 +135,29 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
             old = w.rgb;
         }
     }
-    // the light's level over the last QUICK frames beside the long mean's: a long mean holds the cache's first, darker
-    // frames (lightbench's stills, 0.190 -> 0.198) and a change of light for seconds, so where they part by more than
-    // DRIFT the long one is halved each frame they stay apart (down to QUICK); held still, the long mean stands and the
-    // light doesn't boil. A hard cut to 8 frames read 16 rays' noise as a change and boiled the sunroom (2.15%)
+    // the light's level over the last QUICK frames, and how much it varies, beside the long mean: a long mean holds a
+    // cache's first, darker frames (lightbench's stills, 0.188 -> 0.193) and a change of light for seconds, but cut by
+    // a fixed share it read the sunroom's noise as change and lost its steadiness. So the long mean is clipped, as TAA
+    // clips its history, into the band the quick mean's noise allows (BAND standard errors): where 16 rays a frame
+    // are noisy it keeps all its frames, where they agree it follows the light at once
     let y = luma(e);
-    let fresh_quick = select(y, mix(quick, y, 1.0 / min(held + 1.0, QUICK)), held > 0.0 && quick > 0.0);
-    let long_y = luma(old);
-    if (held > QUICK && abs(fresh_quick - long_y) > DRIFT * max(max(fresh_quick, long_y), 1e-4)) {
-        held = max(QUICK, held * 0.5);
+    let has = held >= QUICK && quick > 0.0;
+    let a = select(1.0, 1.0 / min(held + 1.0, QUICK), has);
+    let q = mix(select(y, quick, has), y, a);
+    let q2 = mix(select(y * y, quick2, has), y * y, a);
+    if (has) {
+        let spread = sqrt(max(q2 - q * q, 0.0) / QUICK);
+        let band = max(BAND * spread, FLOOR * q);
+        let long_y = luma(old);
+        let clipped = clamp(long_y, q - band, q + band);
+        if (long_y > 1e-6 && clipped != long_y) {
+            old *= clipped / long_y;
+        } else if (long_y <= 1e-6 && clipped > 1e-6) {
+            old = e;
+        }
     }
     let k = min(held + 1.0, HISTORY);
-    now[probe] = Probe(vec4(at.xyz, k), vec4(n, 0.0), vec4(mix(old, e, 1.0 / k), fresh_quick));
+    now[probe] = Probe(vec4(at.xyz, k), vec4(n, q2), vec4(mix(old, e, 1.0 / k), q));
 }
 
 // Each probe with the probes up to two tiles around it that stand on its surface (their planes and normals alike), the

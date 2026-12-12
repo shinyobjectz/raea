@@ -19,7 +19,7 @@ tags = lambda t: ",".join(sorted(t)); ids = {(p[a][0], p[b][0]) for a, b, _ in e
 dirs = {os.path.realpath(v["source"]): v["id"] for v in g["data"].values()}; src = lambda d: dirs.get(os.path.realpath(d))
 cargo = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version=1", "--offline"], capture_output=True, text=True, check=True).stdout)
 unseen = sorted({f"  {a} -> {b}" for k in cargo["packages"] for d in k["dependencies"] if "path" in d
-                 for a, b in [(src(os.path.dirname(k["manifest_path"])), src(d["path"]))] if b and (a, b) not in ids})
+                 for a, b in [(src(os.path.dirname(k["manifest_path"])), src(d["path"]))] if a and b and (a, b) not in ids})
 unseen and sys.exit("layers: moon misses these Cargo edges (a platform-specific dependency: add it to the crate moon.yml dependsOn):\n" + "\n".join(unseen))
 bad = sorted({f"  {p[a][0]} ({tags(p[a][1])}) -> {p[b][0]} ({tags(p[b][1])})"
               for a, b, _ in edges for t in p[a][1] & allowed.keys() if not p[b][1] & allowed[t]})

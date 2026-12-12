@@ -66,12 +66,11 @@ jobs:
         run: |
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
           cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
-          cargo build --profile dist --locked -p raea-rune-host
           cargo build --profile dist --locked -p raea-page-host --features window
           cargo build --profile dist --locked -p raea-perceive
           if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi
           mkdir ship
-          cp target/dist/raea target/dist/libraea_bundle.so target/dist/raea-rune-host target/dist/raea-page-host target/dist/raea-perceive ship/
+          cp target/dist/raea target/dist/libraea_bundle.so target/dist/raea-page-host target/dist/raea-perceive ship/
       - name: Free the build's disk
         if: ${{ !startsWith(runner.name, 'nsc-') }}
         run: rm -rf target

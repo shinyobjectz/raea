@@ -1,8 +1,7 @@
 //! `raea app check` on the web target: the app on raea-page-host headless, driven over BRP as ui-parity drives it. After
 //! the mount and after each step, `--settle` frames run and then until two frames lay out the same, and the frame is
-//! written as NN-name.png with its elements (by data-testid) in tree.json, as raea-rune-host writes them. unmapped.json
-//! is empty on web: Blitz takes the page's CSS as Chrome does, with no table of mapped props (what native wouldn't draw
-//! is T4a's report). A page that throws, or a host that exits, fails the check with its log's tail.
+//! written as NN-name.png with its elements (by data-testid) in tree.json. A page that throws, or a host that exits,
+//! fails the check with its log's tail.
 
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -195,7 +194,6 @@ pub fn check(a: &Ask) -> Result<String, String> {
     drop(h);
     let tree = out.join("tree.json");
     std::fs::write(&tree, serde_json::to_string_pretty(&trees).unwrap()).map_err(|e| format!("{}: {e}", tree.display()))?;
-    std::fs::write(out.join("unmapped.json"), "[]\n").map_err(|e| e.to_string())?;
     if !errors.is_empty() {
         return Err(format!("the page reported {} error(s) (page-host.log): {}", errors.len(), errors.join(" | ")));
     }

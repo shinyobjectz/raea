@@ -85,7 +85,6 @@ jobs:
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
           t() { s=$SECONDS; "$@"; echo "::notice::Windows ARM64 $(( (SECONDS - s) / 60 )) min: ${*:7}"; }
           t cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
-          t cargo build --profile dist --locked -p raea-rune-host
           t cargo build --profile dist --locked -p raea-page-host --features window
           t cargo build --profile dist --locked -p raea-perceive
       - name: What raea.exe is and imports
@@ -149,7 +148,6 @@ jobs:
           path: |
             target/dist/raea.exe
             target/dist/raea_bundle.dll
-            target/dist/raea-rune-host.exe
             target/dist/raea-page-host.exe
             target/dist/raea-perceive.exe
           retention-days: 7

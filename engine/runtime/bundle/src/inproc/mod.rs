@@ -1,7 +1,7 @@
 //! raea-bundle (apps/bundle: Rolldown, lightningcss, the Z3 compile) as a library loaded at run time, never linked: its
-//! crates' Cargo features would reach raea's own (f60e0b7). Found at RAEA_BUNDLE_LIB or beside this binary. A crate of its own
-//! (libloading and serde_json, nothing of raea's) so a host that must not reach Bevy (the native target's tests,
-//! docs/targets.feature T1c) loads it as engine/runtime/bundle does.
+//! crates' Cargo features would reach raea's own (f60e0b7). Found at RAEA_BUNDLE_LIB or beside this binary. Nothing of
+//! Bevy is in this crate's tree, so a host that must not reach Bevy (the native target's tests, docs/targets.feature T1c)
+//! loads it through here as the render does.
 
 /// An app's script, as both targets run it
 pub mod app;

@@ -258,7 +258,7 @@ pub fn code_of(file: &Path) -> R<(String, String)> {
     build(file)
 }
 
-/// `file` bundled as an app screen (raea-runtime-bundle-lib's app bundle, its default export given the screen's size):
+/// `file` bundled as an app screen (raea-runtime-bundle's inproc app bundle, its default export given the screen's size):
 /// its script, and its CSS, what its modules import, then Tailwind's for the classes its folder uses, as `raea app`
 /// builds an app's (apps/targets web.rs).
 pub fn build(file: &Path) -> R<(String, String)> {

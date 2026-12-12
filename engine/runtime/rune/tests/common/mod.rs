@@ -1,5 +1,5 @@
 //! What the tests share: an app (tests/apps) or an example of @raea/rune (sdk/rune/examples), bundled as raea bundles
-//! it (engine/runtime/bundle/lib app.rs: raea-bundle's library beside the test binary, or RAEA_BUNDLE_LIB) and mounted at
+//! it (engine/runtime/bundle/src/inproc/app.rs: raea-bundle's library beside the test binary, or RAEA_BUNDLE_LIB) and mounted at
 //! 800x600.
 use std::path::{Path, PathBuf};
 
@@ -12,7 +12,7 @@ fn home() -> PathBuf {
 
 /// `file`'s script
 pub fn script(file: &Path) -> String {
-    raea_runtime_bundle_lib::app::bundle(file, &home(), raea_runtime_bundle_lib::app::WINDOW).unwrap().0
+    raea_runtime_bundle::inproc::app::bundle(file, &home(), raea_runtime_bundle::inproc::app::WINDOW).unwrap().0
 }
 
 /// tests/apps/`name`

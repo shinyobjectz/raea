@@ -29,7 +29,7 @@ png = "0.18"
 bevy = ["dep:raea-rune-bevy", "dep:bevy"]
 
 [dev-dependencies]
-# the tests bundle their apps as raea does (engine/runtime/bundle/lib app.rs), with nothing of Bevy in their tree
-raea-runtime-bundle-lib = { path = "../bundle/lib" }
+# the tests bundle their apps as raea does (engine/runtime/bundle's inproc/app.rs), with nothing of Bevy in their tree
+raea-runtime-bundle = { path = "../bundle" }
 # T2b and T2d: the recorded net and system calls (tests/net.rs)
 raea-io-host = { path = "../../io/host", features = ["serve", "recorded"] }

@@ -64,7 +64,7 @@ pub fn bundle(app: &Path, home: &Path, props: &str) -> Result<(String, String), 
             "script": {"js": home.join("sdk/react/js"), "motion": home.join("sdk/raea/src"), "shell": home.join("sdk/shell/src/index.ts"), "aliases": ui(home), "stubs": []},
             "defines": {},
         });
-        crate::bundle(&entry_file, opts)
+        super::bundle(&entry_file, opts)
     });
     let _ = std::fs::remove_dir_all(&work);
     r.map_err(|e| format!("couldn't bundle {}: {}", app.display(), e.lines().filter(|l| !l.trim().is_empty()).take(8).collect::<Vec<_>>().join(" | ")))

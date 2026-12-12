@@ -14817,7 +14817,7 @@ dependencies = [
  "raea-native",
  "raea-rune-bevy",
  "raea-rune-page",
- "raea-runtime-bundle-lib",
+ "raea-runtime-bundle",
  "rune",
  "serde",
  "serde_json",
@@ -14856,27 +14856,17 @@ dependencies = [
  "dunce",
  "junction",
  "libc",
+ "libloading 0.8.9",
  "raea-core-args",
  "raea-core-scene",
  "raea-io-home",
  "raea-io-media",
  "raea-io-trace",
  "raea-native",
- "raea-runtime-bundle-lib",
  "raea-sys-layers",
  "regex",
  "serde_json",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "raea-runtime-bundle-lib"
-version = "0.1.0"
-dependencies = [
- "dunce",
- "libloading 0.8.9",
- "raea-io-home",
- "serde_json",
 ]
 
 [[package]]

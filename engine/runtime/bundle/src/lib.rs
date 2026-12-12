@@ -12,6 +12,8 @@ use serde_json::{Map, Value, json};
 mod cache;
 mod entry;
 mod fresh;
+/// raea-bundle's library, loaded at run time
+pub mod inproc;
 mod outside;
 pub mod pid;
 mod rewrite;

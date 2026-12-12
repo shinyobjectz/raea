@@ -92,9 +92,6 @@ pub fn bundle_tests(files: &[PathBuf], out: &Path, filter: Option<&str>, extra: 
     bundle_entry(&entry, out, extra)
 }
 
-/// raea-bundle's library, loaded at run time (engine/runtime/bundle/lib: raea-runtime-bundle-lib)
-pub use raea_runtime_bundle_lib as inproc;
-
 /// Whether a composition's elements are stamped with their place in the code (apps/bundle stamp.rs): the app's editor
 /// sets RAEA_SOURCE_STAMPS=1 on the renders it asks for, so its render manifest says which JSX drew what
 pub fn stamps() -> bool {

@@ -110,7 +110,6 @@ members = [
     "engine/core/alloc",
     "engine/runtime/bake",
     "engine/runtime/bundle",
-    "engine/runtime/bundle/lib",
     "engine/runtime/shape-web",
     "engine/runtime/calls",
     "engine/runtime/ecs",

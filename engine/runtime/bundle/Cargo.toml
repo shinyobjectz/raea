@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A composition's TSX bundled into one script the engine runs, with its entry, cache and styles"
+description = "A composition's TSX bundled into one script the engine runs, with its entry, cache and styles, by raea-bundle's library loaded at run time (inproc)"
 
 [features]
 # styles.gen.ts's Tailwind compile, run as an ES module on the engine (raea-native's js-exec)
@@ -27,10 +27,10 @@ raea-io-media = { path = "../../io/media", default-features = false, features = 
 raea-sys-layers = { path = "../../systems/layers" }
 serde_json = "1"
 regex = "1"
-# raea-bundle's library (apps/bundle: Rolldown) loaded at run time (fresh.rs inproc), never a Cargo dependency:
+# raea-bundle's library (apps/bundle: Rolldown) loaded at run time (inproc/), never a Cargo dependency:
 # Rolldown's crates turn on serde_json's preserve_order and arbitrary_precision, and features unify across a binary
 # (f60e0b7: every JSON map an IndexMap, every number its text, pong's apply 87 -> 159 allocations)
-raea-runtime-bundle-lib = { path = "lib" }
+libloading = "0.8"
 
 # whether the render that left a work folder still runs (pid.rs), asked of the system rather than a `kill` on PATH
 [target.'cfg(unix)'.dependencies]

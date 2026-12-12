@@ -1,5 +1,5 @@
 //! The native target: raea-rune-host (docs/rune.feature), handed the verb, the app's script and its window. raea bundles
-//! the app (engine/runtime/bundle/lib app.rs, the same script the web target runs), as the page host is handed its bundle:
+//! the app (engine/runtime/bundle/src/inproc/app.rs, the same script the web target runs), as the page host is handed its bundle:
 //! no bun (docs/targets.feature T1c).
 
 use std::path::{Path, PathBuf};

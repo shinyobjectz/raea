@@ -1,4 +1,0 @@
-id: "raea-runtime-bundle-lib"
-language: "rust"
-layer: "library"
-tags: [runtime]

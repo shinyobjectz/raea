@@ -1,5 +1,5 @@
 //! raea-rune-host: an app's script drawn by Rune. The script is the one raea bundles (`raea app run|check|bundle APP.tsx
-//! --target native` hands it here; engine/runtime/bundle/lib app.rs), as the page host is handed its bundle: no bun (T1c).
+//! --target native` hands it here; engine/runtime/bundle/src/inproc/app.rs), as the page host is handed its bundle: no bun (T1c).
 //!
 //!   raea-rune-host run app.js [--size 800x600]
 //!   raea-rune-host --headless app.js [--script steps.json] [--png out/] [--size 800x600] [--settle 12] [--video OUT.mp4 [--audio FILE]]

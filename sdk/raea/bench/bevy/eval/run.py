@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Does the Bevy skills library teach? GLM 5.3 Flash (OpenRouter) writes one composition per 3D or game brief, with a
-`craft` tool to read the craft files, in two conditions:
-  before: the motion files as they were before the library (motion.md, motion/3d and the other motion/* topics,
-          from git rev BEFORE_REV)
-  after:  the same, as they are now, plus the bevy router (in the system prompt) and its topics behind the tool
+`craft` tool to read the guides: the motion guides and the bevy router (both in the system prompt) and the bevy topics
+behind the tool, each read through `raea guide NAME`, the one rule that finds a guide wherever the skill keeps it (the
+guides moved once and this read paths that were gone; docs/system/broken.tsv B043).
 Each first answer is rendered at its first, middle and last frame with raea. A first-try success renders all
 three frames, its middle frame isn't blank, and its source uses what the brief asks for (a regex per brief).
 Tokens and cost come from OpenRouter's usage. Writes OUT/results.json and prints the table.
-   run.py [--samples N] [--out DIR] [--only before|after]
+The library's "before" arm (the motion files before it, at a commit of the private history before public raea) can't
+be read from this repository, so only the library as it is now is measured.
+   run.py [--samples N] [--out DIR]
 """
 import concurrent.futures as cf, json, os, pathlib, re, subprocess, sys
 
@@ -17,12 +18,10 @@ import openrouter_chat, zoo_ids  # noqa: E402
 
 MODEL = zoo_ids.IDS["raea/glm-5.3-flash"]["openrouter"]
 PRICE_IN, PRICE_OUT = 0.048e-6, 0.20e-6  # $ per token (OpenRouter, 2026-10-18)
-BEFORE_REV = "d565763"  # the rows path landed, the SDK and the library not yet
 BIN = ROOT / "target/release/raea"
 ARGS = sys.argv[1:]
 SAMPLES = int(ARGS[ARGS.index("--samples") + 1]) if "--samples" in ARGS else 3
 OUT = pathlib.Path(ARGS[ARGS.index("--out") + 1]) if "--out" in ARGS else pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / "raea-bevy-eval"
-ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else None
 
 BRIEFS = [
     ("product", "A 4-second product shot, 1080x1080 at 30 fps: a perfume bottle (model it from simple shapes) on a "
@@ -56,20 +55,21 @@ ROLE = ("You write one complete composition file (edit.tsx) for raea's TypeScrip
         "colours yourself as hex strings.")
 
 
-def craft_files(cond):
-    """name -> text for the craft tool, and the system prompt's router text."""
-    names = ["motion", "motion/compositions", "motion/timing", "motion/animating", "motion/assets", "motion/3d", "motion/games", "motion/rendering"]
-    if cond == "after":
-        names += ["bevy"] + [f"bevy/{t}" for t in ["scene", "lights", "materials", "meshes", "animation", "games", "assets", "post", "limits"]]
+# the guides the craft tool offers, by the names `raea guide` takes (its list: raea guide)
+GUIDES = ["motion", "compositions", "timing", "animating", "assets", "3d", "games", "rendering", "bevy"] + \
+    [f"bevy/{t}" for t in ["scene", "lights", "materials", "meshes", "animation", "games", "assets", "post", "limits"]]
+
+
+def craft_files():
+    """name -> text for the craft tool, each from `raea guide NAME` in this checkout, and the system prompt's router
+    text (motion, then bevy). A guide raea can't find stops the run before any model is asked."""
     files = {}
-    for n in names:
-        rel = f"skills/raea/craft/{n}.md"
-        if cond == "before":
-            files[n] = subprocess.run(["git", "-C", str(ROOT), "show", f"{BEFORE_REV}:{rel}"], capture_output=True, text=True, check=True).stdout
-        else:
-            files[n] = (ROOT / rel).read_text()
-    router = files["motion"] + ("\n\n" + files["bevy"] if cond == "after" else "")
-    return files, router
+    for n in GUIDES:
+        p = subprocess.run(["env", f"RAEA_HOME={ROOT}", str(BIN), "guide", n], capture_output=True, text=True)
+        if p.returncode != 0 or not p.stdout.strip():
+            raise SystemExit(f"run.py: raea guide {n} refused: {(p.stdout + p.stderr).strip()[:300]}")
+        files[n] = p.stdout
+    return files, files["motion"] + "\n\n" + files["bevy"]
 
 
 def chat(messages, tools):
@@ -78,7 +78,7 @@ def chat(messages, tools):
 
 
 def write(cond, brief, k):
-    files, router = craft_files(cond)
+    files, router = craft_files()
     tools = [{"type": "function", "function": {"name": "craft", "description": "Read a craft file by name.",
               "parameters": {"type": "object", "properties": {"name": {"type": "string", "enum": sorted(files)}}, "required": ["name"]}}}]
     msgs = [{"role": "system", "content": ROLE + "\n\n" + router}, {"role": "user", "content": brief[1]}]
@@ -150,7 +150,8 @@ def judge(cond, brief, k, answer):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    conds = [ONLY] if ONLY else ["before", "after"]
+    conds = ["now"]
+    craft_files()  # every guide found before anything is asked
     jobs = [(c, b, k) for c in conds for b in BRIEFS for k in range(SAMPLES)]
     answers = {}
     with cf.ThreadPoolExecutor(8) as ex:

@@ -14,7 +14,7 @@ reaches it yet).
 | area | kind | tier 1 | tier 2 | tier 3 | not rendered | SVG attribute only | blocked upstream | excluded | unmapped | total |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | bevy | asset | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 |
-| bevy | component | 60 | 869 | 0 | 0 | 0 | 0 | 1 | 0 | 930 |
+| bevy | component | 67 | 890 | 0 | 0 | 0 | 0 | 1 | 9 | 967 |
 | bevy | event | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
 | bevy | message | 0 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 |
 | bevy | resource | 4 | 86 | 0 | 0 | 0 | 0 | 1 | 0 | 91 |
@@ -22,10 +22,10 @@ reaches it yet).
 | css | longhand | 248 | 0 | 0 | 44 | 14 | 0 | 1 | 0 | 307 |
 | css | shorthand | 60 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 71 |
 | element | html | 113 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 131 |
-| plugin | declared | 0 | 0 | 53 | 0 | 0 | 21 | 0 | 3 | 77 |
-| **all** | | **494** | **1009** | **53** | **55** | **14** | **21** | **21** | **3** | **1670** |
+| plugin | declared | 0 | 0 | 56 | 0 | 0 | 21 | 0 | 0 | 77 |
+| **all** | | **501** | **1030** | **56** | **55** | **14** | **21** | **21** | **9** | **1707** |
 
-Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in tools/agents/check) keeps it from dropping.
+Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in tools/agents/check) keeps it from dropping.
 
 ## Bevy types (the plugin build's TypeRegistry)
 
@@ -621,19 +621,25 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, bevy_trenchbroom::special_textures::LiquidMaterialExt>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialLiquidMaterialExt (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialGlass (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialGrid (raea/plugins/bevy) |
-| `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialToonExt (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialTint (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialPaint (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>>` | component | 1 | ProceduralExtension (sdk/render/src/bevy3d/procedural.tsx) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>` | component | 1 | SurfaceShader (sdk/render/src/3d/materials.tsx) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>>` | component | 2 | bevy.MeshMaterial3dExtendedMaterialStandardMaterialToonExt (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial>` | component | 1 | Mesh3d (sdk/render/src/bevy3d/core.tsx) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<bevy_trenchbroom::special_textures::QuakeSkyMaterial>` | component | 2 | bevy.MeshMaterial3dQuakeSkyMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial>` | component | 2 | bevy.MeshMaterial3dFireMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial>` | component | 1 | ShaderMesh (sdk/render/src/3d/bevy.tsx) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_catch::ShadowCatchMaterial>` | component | 2 | bevy.MeshMaterial3dShadowCatchMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial>` | component | 2 | bevy.MeshMaterial3dShadowOnlyMaterial (raea/plugins/bevy) |
-| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial>` | component | 2 | bevy.MeshMaterial3dOutlineMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_post::look::look::LookMaterial>` | component | 2 | bevy.MeshMaterial3dLookMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_screen::CrtMaterial>` | component | 2 | bevy.MeshMaterial3dCrtMaterial (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own::OwnMaterial>` | component | 2 | bevy.MeshMaterial3dOwnMaterial (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own_array::OwnArrayMaterial>` | component | 2 | bevy.MeshMaterial3dOwnArrayMaterial (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader>` | component | 2 | bevy.MeshMaterial3dThreeShader (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask>` | component | 2 | bevy.MeshMaterial3dSplatMask (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>` | component | 2 | bevy.MeshMaterial3dSplatMaterial (raea/plugins/bevy) |
+| `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial>` | component | 2 | bevy.MeshMaterial3dOutlineMaterial (raea/plugins/bevy) |
 | `bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial>` | component | 2 | bevy.MeshMaterial3dVolumeMaterial (raea/plugins/bevy) |
 | `bevy_pbr::meshlet::MeshletMesh3d` | component | 2 | bevy.MeshletMesh3d (raea/plugins/bevy) |
 | `bevy_pbr::pbr_material::StandardMaterial` | asset | 1 | StandardMaterial (sdk/render/src/bevy3d/materials.tsx) |
@@ -839,13 +845,16 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_sprite_render::mesh2d::color_material::ColorMaterial` | asset | 1 | Shape2D (sdk/render/src/3d/sprite.tsx) |
 | `bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_smud::render::SmudMaterial>` | component | 2 | bevy.MeshMaterial2dSmudMaterial (raea/plugins/bevy) |
 | `bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::mesh2d::color_material::ColorMaterial>` | component | 1 | Shape2D (sdk/render/src/3d/sprite.tsx) |
+| `bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::mesh2d::extended_material::ExtendedMaterial2d<bevy_sprite_render::sprite_mesh::sprite_mesh_material::SpriteMeshMaterial, bevy_sprite_render::sprite_mesh::sprite_extended_material::SpriteMaterialExtension<raea_sys_shader::own::OwnMaterial>>>` | component | 2 | bevy.MeshMaterial2dExtendedMaterial2dSpriteMeshMaterialSpriteMaterialExtensionOwnMaterial (raea/plugins/bevy) |
 | `bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::sprite_mesh::sprite_mesh_material::SpriteMeshMaterial>` | component | 1 | Sprite (sdk/render/src/3d/sprite.tsx) |
 | `bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::tilemap_chunk::tilemap_chunk_material::TilemapChunkMaterial>` | component | 2 | bevy.MeshMaterial2dTilemapChunkMaterial (raea/plugins/bevy) |
+| `bevy_sprite_render::mesh2d::material::MeshMaterial2d<raea_sys_shader::own::OwnMaterial>` | component | 2 | bevy.MeshMaterial2dOwnMaterial (raea/plugins/bevy) |
 | `bevy_sprite_render::mesh2d::wireframe2d::Mesh2dWireframe` | component | 2 | bevy.Mesh2dWireframe (raea/plugins/bevy) |
 | `bevy_sprite_render::mesh2d::wireframe2d::NoWireframe2d` | component | 2 | bevy.NoWireframe2d (raea/plugins/bevy) |
 | `bevy_sprite_render::mesh2d::wireframe2d::Wireframe2d` | component | 2 | bevy.Wireframe2d (raea/plugins/bevy) |
 | `bevy_sprite_render::mesh2d::wireframe2d::Wireframe2dColor` | component | 2 | bevy.Wireframe2dColor (raea/plugins/bevy) |
 | `bevy_sprite_render::mesh2d::wireframe2d::Wireframe2dConfig` | resource | 2 | bevy.Wireframe2dConfig (raea/plugins/bevy) |
+| `bevy_sprite_render::sprite_mesh::sprite_extended_material::SpriteMaterial<raea_sys_shader::own::OwnMaterial>` | component | 2 | bevy.SpriteMaterialOwnMaterial (raea/plugins/bevy) |
 | `bevy_sprite_render::sprite_mesh::sprite_mesh_material::SpriteMeshMaterial` | asset | 1 | Sprite (sdk/render/src/3d/sprite.tsx) |
 | `bevy_sprite_render::tilemap_chunk::TilemapChunk` | component | 2 | bevy.TilemapChunk (raea/plugins/bevy) |
 | `bevy_sprite_render::tilemap_chunk::TilemapChunkMeshCache` | resource | 2 | bevy.TilemapChunkMeshCache (raea/plugins/bevy) |
@@ -902,6 +911,8 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_transform_interpolation::interpolation::ScaleInterpolation` | component | 2 | avian.ScaleInterpolation (raea/plugins/avian) |
 | `bevy_transform_interpolation::interpolation::TransformInterpolation` | component | 2 | avian.TransformInterpolation (raea/plugins/avian) |
 | `bevy_transform_interpolation::interpolation::TranslationInterpolation` | component | 2 | avian.TranslationInterpolation (raea/plugins/avian) |
+| `bevy_trauma_shake::Shake` | component | 2 | trauma_shake.Shake (raea/plugins/trauma_shake) |
+| `bevy_trauma_shake::ShakeSettings` | component | 2 | trauma_shake.ShakeSettings (raea/plugins/trauma_shake) |
 | `bevy_trenchbroom::class::builtin::base::KillTarget` | component | 2 | trenchbroom.KillTarget (raea/plugins/trenchbroom) |
 | `bevy_trenchbroom::class::builtin::base::Target` | component | 2 | trenchbroom.Target (raea/plugins/trenchbroom) |
 | `bevy_trenchbroom::class::builtin::base::Targetable` | component | 2 | trenchbroom.Targetable (raea/plugins/trenchbroom) |
@@ -982,6 +993,7 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_ui_render::debug_overlay::GlobalUiDebugOptions` | resource | 2 | bevy.GlobalUiDebugOptions (raea/plugins/bevy) |
 | `bevy_ui_render::debug_overlay::UiDebugOptions` | component | 2 | bevy.UiDebugOptions (raea/plugins/bevy) |
 | `bevy_ui_render::image::ImageNodeTextureAtlasLayout` | component | 2 | bevy.ImageNodeTextureAtlasLayout (raea/plugins/bevy) |
+| `bevy_ui_render::ui_material::MaterialNode<raea_sys_shader::ui::RaeaUiMaterial>` | component | 2 | bevy.MaterialNodeRaeaUiMaterial (raea/plugins/bevy) |
 | `bevy_ui_widgets::Activate` | event | 2 | bevy.Activate (raea/plugins/bevy) |
 | `bevy_ui_widgets::button::ActivateOnPress` | component | 2 | bevy.ActivateOnPress (raea/plugins/bevy) |
 | `bevy_ui_widgets::button::Button` | component | 2 | bevy.Button (raea/plugins/bevy) |
@@ -1106,6 +1118,16 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `lightyear_replication::prespawn::PreSpawned` | component | 2 | lightyear.PreSpawned (raea/plugins/lightyear) |
 | `lightyear_replication::receive::Persistent` | component | 2 | lightyear.Persistent (raea/plugins/lightyear) |
 | `lightyear_replication::send::ReplicatedFrom` | component | 2 | lightyear.ReplicatedFrom (raea/plugins/lightyear) |
+| `raea_bevy_plugins::adapters::easings::EaseSpriteColor` | component | 2 | easings.EaseSpriteColor (raea/plugins/easings) |
+| `raea_bevy_plugins::adapters::easings::EaseTransform` | component | 2 | easings.EaseTransform (raea/plugins/easings) |
+| `raea_bevy_plugins::adapters::enoki::Sparks` | component | 2 | enoki.Sparks (raea/plugins/enoki) |
+| `raea_bevy_plugins::adapters::ldtk::CurrentLevel` | component | 2 | ldtk.CurrentLevel (raea/plugins/ldtk) |
+| `raea_bevy_plugins::adapters::light_2d::Lighting2d` | component | 2 | light_2d.Lighting2d (raea/plugins/light_2d) |
+| `raea_bevy_plugins::adapters::rapier2d::ColliderShape` | component | 2 | rapier2d.ColliderShape (raea/plugins/rapier2d) |
+| `raea_bevy_plugins::adapters::rapier3d::ColliderShape` | component | 2 | rapier3d.ColliderShape (raea/plugins/rapier3d) |
+| `raea_bevy_plugins::adapters::spritesheet::SheetAnimation` | component | 2 | spritesheet.SheetAnimation (raea/plugins/spritesheet) |
+| `raea_bevy_plugins::adapters::text3d::Label3d` | component | 2 | text3d.Label3d (raea/plugins/text3d) |
+| `raea_bevy_plugins::calls::sprite3d::SpriteQuad` | component | 2 | sprite3d.SpriteQuad (raea/plugins/sprite3d) |
 | `raea_bevy_plugins::enhanced_input::OnFoot` | component | 2 | enhanced_input.OnFoot (raea/plugins/enhanced_input) |
 | `raea_bevy_plugins::hanabi::Particles` | component | 2 | hanabi.Particles (raea/plugins/hanabi) |
 | `raea_bevy_plugins::lightyear::Announce` | message | 2 | lightyear.Announce (raea/plugins/lightyear) |
@@ -1115,6 +1137,21 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `raea_bevy_plugins::lightyear::Teleport` | event | 2 | lightyear.Teleport (raea/plugins/lightyear) |
 | `raea_bevy_plugins::tnua::TnuaInput` | component | 2 | tnua.TnuaInput (raea/plugins/tnua) |
 | `raea_core_animate::spec::Animation` | component | 1 | Animate (sdk/math/src/animate/components.tsx) |
+| `raea_render_raytrace::RenderScale` | component | unmapped |  |
+| `raea_render_raytrace::SolariSettings` | component | unmapped |  |
+| `raea_runtime_plugins::character::CharacterGoal` | component | unmapped |  |
+| `raea_runtime_plugins::character::CharacterPose` | component | unmapped |  |
+| `raea_sys_engine_shaders::consts::ShaderConstants` | component | unmapped |  |
+| `raea_sys_frame::layer::LayerKey` | component | unmapped |  |
+| `raea_sys_lod::Detail` | component | unmapped |  |
+| `raea_sys_rt::pathtracer::PathtracerSettings` | component | unmapped |  |
+| `raea_sys_shader::phase::DepthCopy` | component | 1 | DepthCopy (sdk/render/src/3d/phase.tsx) |
+| `raea_sys_shader::phase::GBufferPass` | component | 1 | GBufferPass (sdk/render/src/3d/phase.tsx) |
+| `raea_sys_shader::phase::MeshPass` | component | 1 | MeshPass (sdk/render/src/3d/phase.tsx) |
+| `raea_sys_shader::phase::MeshShaderPass` | component | 1 | MeshShaderPass (sdk/render/src/3d/phase.tsx) |
+| `raea_sys_shader::phase::PhaseItem` | component | 1 | PhaseItem (sdk/render/src/3d/phase.tsx) |
+| `raea_sys_shader::phase::ShaderInstances` | component | 1 | ShaderInstances (sdk/render/src/3d/phase.tsx) |
+| `raea_sys_sprite::Draws2d` | component | unmapped |  |
 
 ## Plugins (package.json raea.plugins)
 
@@ -1144,7 +1181,7 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `obj` | declared | 3 | raea.plugins: "obj" (bevy_obj) |
 | `asset_loader` | declared | 3 | raea.plugins: "asset_loader" (bevy_asset_loader): compiled in, no Plugin to register |
 | `progress` | declared | 3 | raea.plugins: "progress" (iyes_progress): compiled in, no Plugin to register |
-| `save` | declared | 3 | raea.plugins: "save" (moonshine-save): compiled in, no Plugin to register |
+| `save` | declared | 3 | raea.plugins: "save" (moonshine-save) |
 | `svg` | declared | blocked upstream | bevy_svg's latest release (0.19.0) is on bevy ^0.19. Exit: a release of bevy_svg on Bevy 0.20 |
 | `vox` | declared | 3 | raea.plugins: "vox" (bevy_vox_scene) |
 | `aseprite` | declared | 3 | raea.plugins: "aseprite" (bevy_aseprite_ultra) |
@@ -1175,10 +1212,10 @@ Reached (tiers 1-3): **1556**. The ratchet (`tools/sdk-coverage --check`, in too
 | `flair` | declared | 3 | raea.plugins: "flair" (bevy_flair) |
 | `text_input` | declared | blocked upstream | bevy_simple_text_input's latest release (0.15.0) is on bevy ^0.19.0. Exit: a release of bevy_simple_text_input on Bevy 0.20 |
 | `ui_anchor` | declared | blocked upstream | bevy_ui_anchor's latest release (0.12.0) is on bevy ^0.19.0. Exit: a release of bevy_ui_anchor on Bevy 0.20 |
-| `navigator` | declared | unmapped | vleue_navigator: declared for 0.20, not registered in the plugin build |
-| `northstar` | declared | unmapped | bevy_northstar: declared for 0.20, not registered in the plugin build |
+| `navigator` | declared | 3 | raea.plugins: "navigator" (vleue_navigator) |
+| `northstar` | declared | 3 | raea.plugins: "northstar" (bevy_northstar) |
 | `tween` | declared | 3 | raea.plugins: "tween" (bevy_tween) |
-| `easings` | declared | unmapped | bevy_easings: declared for 0.20, not registered in the plugin build |
+| `easings` | declared | 3 | raea.plugins: "easings" (bevy_easings) |
 | `animation_graph` | declared | blocked upstream | bevy_animation_graph's latest release (0.11.0) is on bevy ^0.19. Exit: a release of bevy_animation_graph on Bevy 0.20 |
 | `lookup_curve` | declared | 3 | raea.plugins: "lookup_curve" (bevy_lookup_curve) |
 | `ik` | declared | blocked upstream | bevy_mod_inverse_kinematics's latest release (0.12.0) is on bevy ^0.19. Exit: a release of bevy_mod_inverse_kinematics on Bevy 0.20 |

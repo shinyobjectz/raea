@@ -29,7 +29,7 @@
     "bevy": {
       "crate": "bevy",
       "version": "v0.20.0",
-      "schema": "94eb2e3b694607f8"
+      "schema": "f234761b0568b6d6"
     },
     "leafwing": {
       "crate": "leafwing-input-manager",
@@ -53,23 +53,23 @@
     },
     "rapier3d": {
       "crate": "bevy_rapier3d",
-      "version": "",
-      "schema": "f40ba23a1929c944"
+      "version": "v0.37.0",
+      "schema": "01e30dbef4861694"
     },
     "rapier2d": {
       "crate": "bevy_rapier2d",
-      "version": "",
-      "schema": "d5ed8a57e02a4dfa"
+      "version": "v0.37.0",
+      "schema": "b5403251eefaad44"
     },
     "tilemap": {
       "crate": "bevy_ecs_tilemap",
-      "version": "",
+      "version": "v0.20.0",
       "schema": "7005a65f8e2a4165"
     },
     "ldtk": {
       "crate": "bevy_ecs_ldtk",
-      "version": "",
-      "schema": "dcc07c35fddd43ae"
+      "version": "v0.16.0",
+      "schema": "5f06a2940977032b"
     },
     "tiled": {
       "crate": "bevy_ecs_tiled",
@@ -103,7 +103,7 @@
     },
     "save": {
       "crate": "moonshine-save",
-      "version": "",
+      "version": "v0.8.0",
       "schema": "29d3be85d09e76b5"
     },
     "vox": {
@@ -128,7 +128,7 @@
     },
     "debugdump": {
       "crate": "bevy_mod_debugdump",
-      "version": "",
+      "version": "v0.17.0",
       "schema": "29d3be85d09e76b5"
     },
     "console": {
@@ -149,22 +149,22 @@
     "sprite3d": {
       "crate": "bevy_sprite3d",
       "version": "v10.1.0",
-      "schema": "3fc254e6fcc21bde"
+      "schema": "e2c210efb9081200"
     },
     "spritesheet": {
       "crate": "bevy_spritesheet_animation",
-      "version": "",
-      "schema": "2111f4259e81d198"
+      "version": "v8.0.1",
+      "schema": "6c676e8354099c3e"
     },
     "light_2d": {
       "crate": "bevy_light_2d",
-      "version": "",
-      "schema": "fdad3f08cdcef6b8"
+      "version": "v0.11.0",
+      "schema": "c4767efb28b1b50e"
     },
     "text3d": {
       "crate": "bevy_rich_text3d",
-      "version": "",
-      "schema": "a0dcd4dfa163ab3d"
+      "version": "v0.8.0",
+      "schema": "41a0da140a7b9efc"
     },
     "smud": {
       "crate": "bevy_smud",
@@ -173,8 +173,8 @@
     },
     "enoki": {
       "crate": "bevy_enoki",
-      "version": "",
-      "schema": "68fc2d663c783b97"
+      "version": "v0.8.0",
+      "schema": "ee323a76bbff0fe9"
     },
     "big_space": {
       "crate": "big_space",
@@ -218,13 +218,13 @@
     },
     "tween": {
       "crate": "bevy_tween",
-      "version": "",
+      "version": "v0.14.1",
       "schema": "35dfc968f011addd"
     },
     "easings": {
       "crate": "bevy_easings",
-      "version": "",
-      "schema": "5f15df68dd9ca6ff"
+      "version": "v0.20.0",
+      "schema": "03f6be2bea9bdb28"
     },
     "lookup_curve": {
       "crate": "bevy_lookup_curve",
@@ -238,7 +238,7 @@
     },
     "noise": {
       "crate": "noise",
-      "version": "",
+      "version": "v0.9.0",
       "schema": "29d3be85d09e76b5"
     },
     "proc_gen": {

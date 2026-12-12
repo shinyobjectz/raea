@@ -1,5 +1,5 @@
 # The plugin build's TypeRegistry: every component, resource, event, message, state and asset (tools/sdk-coverage --registry)
-# compiled plugins: aseprite avian avian2d bevy big_space common_assets console debugdump egui enhanced_input enoki flair hanabi http hui inspector kira ldtk leafwing light_2d lightyear lookup_curve noise noisy obj pancam panorbit proc_gen quinnet rand rapier2d rapier3d simple_tilemap skein smud sprite3d spritesheet text3d tiled tilemap tnua trauma_shake trenchbroom tween tweening vector_shapes vox yoleck
+# compiled plugins: aseprite avian avian2d bevy big_space common_assets console debugdump easings egui enhanced_input enoki flair hanabi http hui inspector kira ldtk leafwing light_2d lightyear lookup_curve navigator noise noisy northstar obj pancam panorbit proc_gen quinnet rand rapier2d rapier3d save simple_tilemap skein smud sprite3d spritesheet text3d tiled tilemap tnua trauma_shake trenchbroom tween tweening vector_shapes vox yoleck
 aeronet_io::Session	component
 aeronet_io::SessionEndpoint	component
 aeronet_io::packet::NoClearBuffers	resource
@@ -590,19 +590,25 @@ bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMat
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, bevy_trenchbroom::special_textures::LiquidMaterialExt>>	component
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_fog::froxel_glass::Glass>>	component
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>>	component
-bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>>	component
+bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>	component
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>>	component
+bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>>	component
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>	component
+bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>>	component
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<bevy_trenchbroom::special_textures::QuakeSkyMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_fog::fire::FireMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shader_material::ShaderMaterial>	component
+bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_catch::ShadowCatchMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial>	component
-bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_post::look::look::LookMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_screen::CrtMaterial>	component
+bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own::OwnMaterial>	component
+bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::own_array::OwnArrayMaterial>	component
+bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_shader::three::ThreeShader>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>	component
+bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial>	component
 bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial>	component
 bevy_pbr::meshlet::MeshletMesh3d	component
 bevy_pbr::pbr_material::StandardMaterial	asset
@@ -808,13 +814,16 @@ bevy_sprite::text2d::Text2dShadow	component
 bevy_sprite_render::mesh2d::color_material::ColorMaterial	asset
 bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_smud::render::SmudMaterial>	component
 bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::mesh2d::color_material::ColorMaterial>	component
+bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::mesh2d::extended_material::ExtendedMaterial2d<bevy_sprite_render::sprite_mesh::sprite_mesh_material::SpriteMeshMaterial, bevy_sprite_render::sprite_mesh::sprite_extended_material::SpriteMaterialExtension<raea_sys_shader::own::OwnMaterial>>>	component
 bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::sprite_mesh::sprite_mesh_material::SpriteMeshMaterial>	component
 bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_sprite_render::tilemap_chunk::tilemap_chunk_material::TilemapChunkMaterial>	component
+bevy_sprite_render::mesh2d::material::MeshMaterial2d<raea_sys_shader::own::OwnMaterial>	component
 bevy_sprite_render::mesh2d::wireframe2d::Mesh2dWireframe	component
 bevy_sprite_render::mesh2d::wireframe2d::NoWireframe2d	component
 bevy_sprite_render::mesh2d::wireframe2d::Wireframe2d	component
 bevy_sprite_render::mesh2d::wireframe2d::Wireframe2dColor	component
 bevy_sprite_render::mesh2d::wireframe2d::Wireframe2dConfig	resource
+bevy_sprite_render::sprite_mesh::sprite_extended_material::SpriteMaterial<raea_sys_shader::own::OwnMaterial>	component
 bevy_sprite_render::sprite_mesh::sprite_mesh_material::SpriteMeshMaterial	asset
 bevy_sprite_render::tilemap_chunk::TilemapChunk	component
 bevy_sprite_render::tilemap_chunk::TilemapChunkMeshCache	resource
@@ -871,6 +880,8 @@ bevy_transform_interpolation::interpolation::RotationInterpolation	component
 bevy_transform_interpolation::interpolation::ScaleInterpolation	component
 bevy_transform_interpolation::interpolation::TransformInterpolation	component
 bevy_transform_interpolation::interpolation::TranslationInterpolation	component
+bevy_trauma_shake::Shake	component
+bevy_trauma_shake::ShakeSettings	component
 bevy_trenchbroom::class::builtin::base::KillTarget	component
 bevy_trenchbroom::class::builtin::base::Target	component
 bevy_trenchbroom::class::builtin::base::Targetable	component
@@ -951,6 +962,7 @@ bevy_ui_render::UiAntiAlias	component
 bevy_ui_render::debug_overlay::GlobalUiDebugOptions	resource
 bevy_ui_render::debug_overlay::UiDebugOptions	component
 bevy_ui_render::image::ImageNodeTextureAtlasLayout	component
+bevy_ui_render::ui_material::MaterialNode<raea_sys_shader::ui::RaeaUiMaterial>	component
 bevy_ui_widgets::Activate	event
 bevy_ui_widgets::button::ActivateOnPress	component
 bevy_ui_widgets::button::Button	component
@@ -1075,6 +1087,16 @@ lightyear_replication::hierarchy::ReplicateLikeChildren	component
 lightyear_replication::prespawn::PreSpawned	component
 lightyear_replication::receive::Persistent	component
 lightyear_replication::send::ReplicatedFrom	component
+raea_bevy_plugins::adapters::easings::EaseSpriteColor	component
+raea_bevy_plugins::adapters::easings::EaseTransform	component
+raea_bevy_plugins::adapters::enoki::Sparks	component
+raea_bevy_plugins::adapters::ldtk::CurrentLevel	component
+raea_bevy_plugins::adapters::light_2d::Lighting2d	component
+raea_bevy_plugins::adapters::rapier2d::ColliderShape	component
+raea_bevy_plugins::adapters::rapier3d::ColliderShape	component
+raea_bevy_plugins::adapters::spritesheet::SheetAnimation	component
+raea_bevy_plugins::adapters::text3d::Label3d	component
+raea_bevy_plugins::calls::sprite3d::SpriteQuad	component
 raea_bevy_plugins::enhanced_input::OnFoot	component
 raea_bevy_plugins::hanabi::Particles	component
 raea_bevy_plugins::lightyear::Announce	message
@@ -1084,3 +1106,18 @@ raea_bevy_plugins::lightyear::Session	state
 raea_bevy_plugins::lightyear::Teleport	event
 raea_bevy_plugins::tnua::TnuaInput	component
 raea_core_animate::spec::Animation	component
+raea_render_raytrace::RenderScale	component
+raea_render_raytrace::SolariSettings	component
+raea_runtime_plugins::character::CharacterGoal	component
+raea_runtime_plugins::character::CharacterPose	component
+raea_sys_engine_shaders::consts::ShaderConstants	component
+raea_sys_frame::layer::LayerKey	component
+raea_sys_lod::Detail	component
+raea_sys_rt::pathtracer::PathtracerSettings	component
+raea_sys_shader::phase::DepthCopy	component
+raea_sys_shader::phase::GBufferPass	component
+raea_sys_shader::phase::MeshPass	component
+raea_sys_shader::phase::MeshShaderPass	component
+raea_sys_shader::phase::PhaseItem	component
+raea_sys_shader::phase::ShaderInstances	component
+raea_sys_sprite::Draws2d	component

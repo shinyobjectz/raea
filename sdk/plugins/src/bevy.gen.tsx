@@ -2546,9 +2546,6 @@ export type MeshMaterial3dExtendedMaterialStandardMaterialGrid = string | Record
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>> */
 export type MeshMaterial3dExtendedMaterialStandardMaterialTint = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>: in a Canvas3D an asset path or the asset inline */;
 
-/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>> */
-export type MeshMaterial3dExtendedMaterialStandardMaterialToonExt = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>>: in a Canvas3D an asset path or the asset inline */;
-
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>> */
 export type MeshMaterial3dExtendedMaterialStandardMaterialPaint = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>>: in a Canvas3D an asset path or the asset inline */;
 
@@ -2557,6 +2554,9 @@ export type MeshMaterial3dExtendedMaterialStandardMaterialProcedural = string | 
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>> */
 export type MeshMaterial3dExtendedMaterialStandardMaterialShaderExt = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>: in a Canvas3D an asset path or the asset inline */;
+
+/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>> */
+export type MeshMaterial3dExtendedMaterialStandardMaterialToonExt = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>>: in a Canvas3D an asset path or the asset inline */;
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial> */
 export type MeshMaterial3dStandardMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_pbr::pbr_material::StandardMaterial>: in a Canvas3D an asset path or the asset inline */;
@@ -2575,9 +2575,6 @@ export type MeshMaterial3dShadowCatchMaterial = string | Record<string, unknown>
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial> */
 export type MeshMaterial3dShadowOnlyMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_material::shadow_only::ShadowOnlyMaterial>: in a Canvas3D an asset path or the asset inline */;
-
-/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial> */
-export type MeshMaterial3dOutlineMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_material::toon::OutlineMaterial>: in a Canvas3D an asset path or the asset inline */;
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_post::look::look::LookMaterial> */
 export type MeshMaterial3dLookMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_post::look::look::LookMaterial>: in a Canvas3D an asset path or the asset inline */;
@@ -2599,6 +2596,9 @@ export type MeshMaterial3dSplatMask = string | Record<string, unknown> /* bevy_a
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial> */
 export type MeshMaterial3dSplatMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_splat::SplatMaterial>: in a Canvas3D an asset path or the asset inline */;
+
+/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial> */
+export type MeshMaterial3dOutlineMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_toon::OutlineMaterial>: in a Canvas3D an asset path or the asset inline */;
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> */
 export type MeshMaterial3dVolumeMaterial = string | Record<string, unknown> /* bevy_asset::handle::Handle<raea_sys_volume::VolumeMaterial>: in a Canvas3D an asset path or the asset inline */;
@@ -3115,6 +3115,8 @@ export interface SolariLighting {
   secondary_di_samples: number;
   max_bounces: number;
   first_bounce_probability: number;
+  paths_per_pixel: number;
+  firefly_cap: number;
   world_cache_max_temporal_samples: number;
   world_cache_direct_light_sample_count: number;
   world_cache_max_gi_ray_distance: number;
@@ -3122,6 +3124,12 @@ export interface SolariLighting {
   world_cache_position_base_cell_size: number;
   world_cache_position_lod_scale: number;
   reset: boolean;
+  world_cache_keep: boolean;
+  world_cache_steady: boolean;
+  world_cache_update_iterations: number;
+  world_cache_cell_lifetime: number;
+  world_cache_save: string;
+  world_cache_load: string;
 }
 
 /** bevy_solari::scene::types::RaytracingMesh3d */
@@ -6002,11 +6010,6 @@ export function MeshMaterial3dExtendedMaterialStandardMaterialTint(props: { valu
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
-/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
-export function MeshMaterial3dExtendedMaterialStandardMaterialToonExt(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialToonExt; from?: number }) {
-  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
-}
-
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dExtendedMaterialStandardMaterialPaint(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialPaint; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
@@ -6020,6 +6023,11 @@ export function MeshMaterial3dExtendedMaterialStandardMaterialProcedural(props: 
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dExtendedMaterialStandardMaterialShaderExt(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialShaderExt; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
+}
+
+/** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
+export function MeshMaterial3dExtendedMaterialStandardMaterialToonExt(props: { value?: MeshMaterial3dExtendedMaterialStandardMaterialToonExt; from?: number }) {
+  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
@@ -6050,11 +6058,6 @@ export function MeshMaterial3dShadowCatchMaterial(props: { value?: MeshMaterial3
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dShadowOnlyMaterial(props: { value?: MeshMaterial3dShadowOnlyMaterial; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
-}
-
-/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
-export function MeshMaterial3dOutlineMaterial(props: { value?: MeshMaterial3dOutlineMaterial; from?: number }) {
-  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_post::look::look::LookMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
@@ -6090,6 +6093,11 @@ export function MeshMaterial3dSplatMask(props: { value?: MeshMaterial3dSplatMask
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function MeshMaterial3dSplatMaterial(props: { value?: MeshMaterial3dSplatMaterial; from?: number }) {
   return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
+}
+
+/** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
+export function MeshMaterial3dOutlineMaterial(props: { value?: MeshMaterial3dOutlineMaterial; from?: number }) {
+  return <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial>" value={props.value ?? {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"}} from={props.from} />;
 }
 
 /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
@@ -6364,7 +6372,7 @@ export function Pathtracer(props: { value?: Partial<Pathtracer>; from?: number }
 
 /** bevy_solari::realtime::SolariLighting (component) */
 export function SolariLighting(props: { value?: Partial<SolariLighting>; from?: number }) {
-  return <BevyComponent type="bevy_solari::realtime::SolariLighting" value={props.value ?? {"restir":false,"confidence_weight_cap":8.0,"primary_di_samples":8,"secondary_di_samples":4,"max_bounces":3,"first_bounce_probability":1.0,"world_cache_max_temporal_samples":32.0,"world_cache_direct_light_sample_count":32,"world_cache_max_gi_ray_distance":1000.0,"world_cache_cell_updates_soft_target":40000,"world_cache_position_base_cell_size":0.15000000596046448,"world_cache_position_lod_scale":15.0,"reset":true}} from={props.from} />;
+  return <BevyComponent type="bevy_solari::realtime::SolariLighting" value={props.value ?? {"restir":false,"confidence_weight_cap":8.0,"primary_di_samples":8,"secondary_di_samples":4,"max_bounces":3,"first_bounce_probability":1.0,"paths_per_pixel":1,"firefly_cap":0.0,"world_cache_max_temporal_samples":32.0,"world_cache_direct_light_sample_count":32,"world_cache_max_gi_ray_distance":1000.0,"world_cache_cell_updates_soft_target":40000,"world_cache_position_base_cell_size":0.15000000596046448,"world_cache_position_lod_scale":15.0,"reset":true,"world_cache_keep":false,"world_cache_steady":false,"world_cache_update_iterations":1,"world_cache_cell_lifetime":0,"world_cache_save":"","world_cache_load":""}} from={props.from} />;
 }
 
 /** bevy_solari::scene::types::RaytracingMesh3d (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
@@ -7698,14 +7706,14 @@ export const bevy = {
   MeshMaterial3dExtendedMaterialStandardMaterialGrid: component<MeshMaterial3dExtendedMaterialStandardMaterialGrid>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_grid::Grid>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialTint: component<MeshMaterial3dExtendedMaterialStandardMaterialTint>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::tint::Tint>>"),
-  /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>> (component) */
-  MeshMaterial3dExtendedMaterialStandardMaterialToonExt: component<MeshMaterial3dExtendedMaterialStandardMaterialToonExt>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_material::toon::ToonExt>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialPaint: component<MeshMaterial3dExtendedMaterialStandardMaterialPaint>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_post::look::paint::Paint>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialProcedural: component<MeshMaterial3dExtendedMaterialStandardMaterialProcedural>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_procmat::Procedural>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>> (component) */
   MeshMaterial3dExtendedMaterialStandardMaterialShaderExt: component<MeshMaterial3dExtendedMaterialStandardMaterialShaderExt>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>>"),
+  /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>> (component) */
+  MeshMaterial3dExtendedMaterialStandardMaterialToonExt: component<MeshMaterial3dExtendedMaterialStandardMaterialToonExt>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_toon::ToonExt>>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial> (component) */
   MeshMaterial3dStandardMaterial: component<MeshMaterial3dStandardMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<bevy_trenchbroom::special_textures::QuakeSkyMaterial> (component) */
@@ -7718,8 +7726,6 @@ export const bevy = {
   MeshMaterial3dShadowCatchMaterial: component<MeshMaterial3dShadowCatchMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_catch::ShadowCatchMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial> (component) */
   MeshMaterial3dShadowOnlyMaterial: component<MeshMaterial3dShadowOnlyMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::shadow_only::ShadowOnlyMaterial>"),
-  /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial> (component) */
-  MeshMaterial3dOutlineMaterial: component<MeshMaterial3dOutlineMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_material::toon::OutlineMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_post::look::look::LookMaterial> (component) */
   MeshMaterial3dLookMaterial: component<MeshMaterial3dLookMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_post::look::look::LookMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_screen::CrtMaterial> (component) */
@@ -7734,6 +7740,8 @@ export const bevy = {
   MeshMaterial3dSplatMask: component<MeshMaterial3dSplatMask>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMask>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial> (component) */
   MeshMaterial3dSplatMaterial: component<MeshMaterial3dSplatMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_splat::SplatMaterial>"),
+  /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial> (component) */
+  MeshMaterial3dOutlineMaterial: component<MeshMaterial3dOutlineMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_toon::OutlineMaterial>"),
   /** bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial> (component) */
   MeshMaterial3dVolumeMaterial: component<MeshMaterial3dVolumeMaterial>("bevy_pbr::mesh_material::MeshMaterial3d<raea_sys_volume::VolumeMaterial>"),
   /** bevy_pbr::meshlet::MeshletMesh3d (component) */

@@ -1,17 +1,12 @@
 // The shapes anatomy is made of, as triangle meshes in plain arrays (a <BufferMesh>'s positions, normals and indices):
 // a tube along a path with an oval section (a rib, a long bone, a vessel, a blade of bone), a blob (an ellipsoid shaped
 // by a function of direction: an organ), and a loft through closed rings (a lung that fills the rib cage).
+import { add, cross, dot, len, norm, scale3, sub } from "@raea/math/vec3";
 export type V3 = [number, number, number];
 export interface Geo { positions: number[]; normals: number[]; indices: number[] }
 
 export const v = {
-  add: (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
-  sub: (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  mul: (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s],
-  dot: (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  cross: (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  len: (a: V3) => Math.hypot(a[0], a[1], a[2]),
-  norm: (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  add, sub, mul: scale3, dot, cross, len, norm,
   lerp: (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
 };
 

@@ -1,5 +1,43 @@
-// A canvas's pixels as a PNG data URL (toDataURL, and drawImage with a canvas as its source): RGBA rows in stored
-// (uncompressed) deflate blocks. Big, but exact and quick to write; the host decodes it like any PNG.
+// Bytes as text and as pictures, without the browser's helpers (bare V8 has no btoa): base64 both ways, as bytes
+// cross the engine's native calls, and RGBA rows as a PNG in stored (uncompressed) deflate blocks: big, but exact and
+// quick to write, and the host decodes it like any PNG.
+
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const B64_INDEX = new Int16Array(128).fill(-1);
+for (let i = 0; i < B64.length; i++) B64_INDEX[B64.charCodeAt(i)] = i;
+
+/** Bytes as standard base64, padded. */
+export function toBase64(b: Uint8Array): string {
+  const out: string[] = [];
+  let line = "";
+  for (let i = 0; i < b.length; i += 3) {
+    const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
+    line += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < b.length ? B64[(n >> 6) & 63] : "=") + (i + 2 < b.length ? B64[n & 63] : "=");
+    if (line.length >= 8192) {
+      out.push(line);
+      line = "";
+    }
+  }
+  out.push(line);
+  return out.join("");
+}
+
+/** Base64 as bytes. */
+export function fromBase64(s: string): Uint8Array {
+  const clean = s.replace(/=+$/, "");
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let o = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = B64_INDEX[clean.charCodeAt(i)], b = B64_INDEX[clean.charCodeAt(i + 1)];
+    const c = i + 2 < clean.length ? B64_INDEX[clean.charCodeAt(i + 2)] : 0;
+    const d = i + 3 < clean.length ? B64_INDEX[clean.charCodeAt(i + 3)] : 0;
+    const n = (a << 18) | (b << 12) | (c << 6) | d;
+    out[o++] = n >> 16;
+    if (i + 2 < clean.length) out[o++] = (n >> 8) & 255;
+    if (i + 3 < clean.length) out[o++] = n & 255;
+  }
+  return out.subarray(0, o);
+}
 
 const CRC = (() => {
   const t = new Uint32Array(256);
@@ -17,25 +55,7 @@ function crc32(b: Uint8Array, from: number, to: number) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/** base64 without btoa (the host's engines may not have it). */
-export function base64(b: Uint8Array): string {
-  const out: string[] = [];
-  let line = "";
-  for (let i = 0; i < b.length; i += 3) {
-    const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
-    line += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < b.length ? B64[(n >> 6) & 63] : "=") + (i + 2 < b.length ? B64[n & 63] : "=");
-    if (line.length >= 8192) {
-      out.push(line);
-      line = "";
-    }
-  }
-  out.push(line);
-  return out.join("");
-}
-
-/** w×h RGBA (straight alpha, as ImageData holds it) as PNG bytes. */
+/** w×h RGBA (straight alpha, as ImageData holds it), rows from the top, as PNG bytes. */
 export function encodePng(w: number, h: number, rgba: Uint8ClampedArray | Uint8Array): Uint8Array {
   const row = w * 4 + 1;
   const raw = row * h;
@@ -89,4 +109,9 @@ export function encodePng(w: number, h: number, rgba: Uint8ClampedArray | Uint8A
   });
   chunk("IEND", 0, () => {});
   return out;
+}
+
+/** w×h RGBA rows as a PNG data URL. */
+export function pngUrl(w: number, h: number, rgba: Uint8ClampedArray | Uint8Array): string {
+  return `data:image/png;base64,${toBase64(encodePng(w, h, rgba))}`;
 }

@@ -1,6 +1,7 @@
 // mathutils parity: each operation on seeded random inputs, computed here (src/mathutils) and in Blender's own
 // mathutils, must agree. One exec evaluates every Python expression, so the run is one round trip.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mulberry32 } from "@raea/math/rng";
 import { Color, Euler, findBlender, Matrix, Quaternion, start, Vector, type Blender } from "../src";
 
 const has = findBlender() !== null;
@@ -11,16 +12,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await b?.close();
 });
-
-/** mulberry32: the same inputs every run */
-function rng(seed: number): () => number {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const py = (v: unknown): string => (Array.isArray(v) ? `(${v.map(py).join(", ")}${v.length === 1 ? "," : ""})` : typeof v === "string" ? `'${v}'` : String(v));
 const ORDERS = ["XYZ", "XZY", "YXZ", "YZX", "ZXY", "ZYX"] as const;
@@ -132,7 +123,7 @@ function differ(a: unknown, b: unknown, path = "", tol = 1e-5): string | null {
 describe.skipIf(!has)("mathutils parity with Blender", () => {
   test("every operation, on 25 seeded random inputs each, agrees with Blender's", async () => {
     const all: Case[] = [];
-    for (let seed = 1; seed <= 25; seed++) all.push(...cases(rng(seed)));
+    for (let seed = 1; seed <= 25; seed++) all.push(...cases(mulberry32(seed)));
     const code = "from mathutils import *\nresult = []\nfor e in exprs:\n    try:\n        result.append(['ok', eval(e)])\n    except Exception as x:\n        result.append(['err', type(x).__name__ + ': ' + str(x)])";
     const theirs = await b.py.exec<[string, unknown][]>(code, { exprs: all.map(([, p]) => p) });
     const fails: string[] = [];

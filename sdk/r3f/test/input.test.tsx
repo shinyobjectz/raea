@@ -5,10 +5,11 @@ import { createContext, useContext, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { inflateSync } from "node:zlib";
 import * as THREE from "three";
+import { pngUrl } from "@raea/ui/bytes";
 import { Clock, useCurrentFrame } from "@raea/app/clock";
 import { convert } from "../src/input/scene";
 import { end, stepTo } from "../src/input/session";
-import { pngOf, srcOf } from "../src/input/texture";
+import { srcOf } from "../src/input/texture";
 import { roughnessOfShininess } from "../src/input/material";
 import { FiberOf, useBridge } from "../src/input/bridge";
 import { EXPOSURE, relativeOf, toRaea, toThree } from "../src/units";
@@ -217,7 +218,7 @@ describe("textures", () => {
     expect([...bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
     const img = new THREE.Texture({ src: "media/wood.jpg", width: 4, height: 4 } as unknown as HTMLImageElement);
     expect(srcOf(img)).toBe("media/wood.jpg");
-    expect(pngOf(new Uint8Array(4), 1, 1).length).toBeGreaterThan(40);
+    expect(pngUrl(1, 1, new Uint8Array(4)).length).toBeGreaterThan(40);
   });
 
   test("a DataTexture's first row is its picture's top: three's v 0 unflipped, Bevy's v 0", () => {

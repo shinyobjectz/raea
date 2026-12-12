@@ -1,6 +1,6 @@
 // Motion clips for raea/character: a clip on a body's own skeleton (SOMA's: integrations/character/specs/character.feature
 // CH10), stored compactly and played back at any time (slerped between frames).
-import { fromBase64, toBase64 } from "@raea/video/codecs";
+import { fromBase64, toBase64 } from "@raea/ui/bytes";
 import { captured, qnorm, slerp, type Pose, type Quat, type Skeleton } from "raea/character";
 
 /** A clip on a skeleton: per frame the root's place and every joint's turn (Pose's terms). */

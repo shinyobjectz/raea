@@ -1,6 +1,7 @@
 // Values to and from the bridge (python/raea_blender/codec.py is the other half). JSON's own values cross as
 // themselves; the rest are tagged objects. A proxy crosses as the path it stands for ({$x}) or the reference it holds
 // ({$ref}); a reference coming back becomes a proxy (Session.ref).
+import { fromBase64, toBase64 } from "@raea/ui/bytes";
 import { Color, Euler, Matrix, Quaternion, Vector } from "./mathutils";
 
 /** A Python dict, for passing a dict where a plain object would be taken as keyword arguments. */
@@ -29,40 +30,17 @@ const kindOf = (a: ArrayBufferView): string | undefined => KINDS.find(([c]) => a
 const ctorOf = (k: string): (new (b: ArrayBuffer) => TypedArray) =>
   (KINDS.find(([, n]) => n === k)?.[0] as unknown as new (b: ArrayBuffer) => TypedArray) ?? Uint8Array;
 
-// ---- base64, fast where the runtime has it ----
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+// ---- base64, fast where the runtime has it (Node's Buffer under bun) ----
 type NodeBuffer = { from(a: Uint8Array | string, enc?: string): Uint8Array & { toString(enc: string): string } };
 const NodeBuf = (globalThis as { Buffer?: NodeBuffer }).Buffer;
 export function toB64(bytes: Uint8Array): string {
-  if (NodeBuf) return NodeBuf.from(bytes.buffer instanceof ArrayBuffer ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : bytes).toString("base64");
-  let out = "";
-  let i = 0;
-  for (; i + 2 < bytes.length; i += 3) {
-    const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-    out += B64[n >> 18] + B64[(n >> 12) & 63] + B64[(n >> 6) & 63] + B64[n & 63];
-  }
-  if (i < bytes.length) {
-    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8);
-    out += B64[n >> 18] + B64[(n >> 12) & 63] + (i + 1 < bytes.length ? B64[(n >> 6) & 63] : "=") + "=";
-  }
-  return out;
+  if (!NodeBuf) return toBase64(bytes);
+  return NodeBuf.from(bytes.buffer instanceof ArrayBuffer ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : bytes).toString("base64");
 }
-const B64_INDEX = new Map([...B64].map((c, i) => [c, i]));
 export function fromB64(s: string): Uint8Array {
-  if (NodeBuf) {
-    const b = NodeBuf.from(s, "base64");
-    return new Uint8Array(b.buffer, b.byteOffset, b.byteLength).slice();
-  }
-  const clean = s.replace(/=+$/, "");
-  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
-  let o = 0;
-  for (let i = 0; i < clean.length; i += 4) {
-    const n = (B64_INDEX.get(clean[i])! << 18) | ((B64_INDEX.get(clean[i + 1]) ?? 0) << 12) | ((B64_INDEX.get(clean[i + 2]) ?? 0) << 6) | (B64_INDEX.get(clean[i + 3]) ?? 0);
-    if (o < out.length) out[o++] = n >> 16;
-    if (o < out.length) out[o++] = (n >> 8) & 255;
-    if (o < out.length) out[o++] = n & 255;
-  }
-  return out;
+  if (!NodeBuf) return fromBase64(s);
+  const b = NodeBuf.from(s, "base64");
+  return new Uint8Array(b.buffer, b.byteOffset, b.byteLength).slice();
 }
 const bytesOf = (a: ArrayBufferView): Uint8Array => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
 

@@ -119,6 +119,7 @@
       "@raea/render/*": ["./render/src/*"],
       "@raea/ui/plugin": ["./ui/src/plugin.ts"],
       "@raea/ui/canvas": ["./ui/src/canvas.ts"],
+      "@raea/ui/bytes": ["./ui/src/bytes.ts"],
       "@raea/physics": ["./physics/src/index.ts"],
       "@raea/physics/*": ["./physics/src/*"],
       "@raea/playable": ["../integrations/playable/sdk/src/index.ts"],

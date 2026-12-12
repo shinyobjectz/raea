@@ -6,6 +6,8 @@
 //   const src = writeGlb({ primitives: [{ positions, indices, mode: "lines", material: { color: "#202020", unlit: true } }] });
 //   <Model src={src} />
 
+import { toBase64 } from "@raea/ui/bytes";
+import { srgbToLinear } from "@raea/math/colour";
 import { native, hasNative } from "@raea/app/native";
 
 export type Rgba = [number, number, number, number];
@@ -81,21 +83,8 @@ export function linearRgba(c: string | Rgba, alpha = 1): Rgba {
   const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
   if (!m) throw new TypeError(`glb: colours are #rrggbb, got ${JSON.stringify(c)}`);
   const n = parseInt(m[1], 16);
-  const lin = (v: number) => {
-    const s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
+  const lin = (v: number) => srgbToLinear(v / 255);
   return [lin((n >> 16) & 255), lin((n >> 8) & 255), lin(n & 255), alpha];
-}
-
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function base64(b: Uint8Array): string {
-  let out = "";
-  for (let i = 0; i < b.length; i += 3) {
-    const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
-    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < b.length ? B64[(n >> 6) & 63] : "=") + (i + 2 < b.length ? B64[n & 63] : "=");
-  }
-  return out;
 }
 
 /** FNV-1a over the bytes, two lanes: a 16-hex-digit name */
@@ -258,7 +247,7 @@ export function writeGlb(scene: GlbScene): string {
     tmpDir = (t || "/tmp/").replace(/\/?$/, "/");
   }
   const path = `${tmpDir}raea-glb-${hash(bytes)}.glb`;
-  if (!written.has(path) && hasNative()) native("media.write", { path, data: base64(bytes), truncate: true });
+  if (!written.has(path) && hasNative()) native("media.write", { path, data: toBase64(bytes), truncate: true });
   written.add(path);
   return path;
 }

@@ -1,7 +1,7 @@
 // What a straight path through a posed body passes through: each piece of its anatomy (anatomyOf) the ray goes in and
 // out of, in order along it, and where it enters and leaves the skin (the body's surface samples, skeleton.json's
 // `surface`, nearest the ray). For a bullet's path in a kill cam, its wounds, and what the shot hit.
-import { pose as posed, qinv, qrot, qyaw, skinJoints, surface, toBody, toScene, type Placement, type Pose, type Skeleton } from "../character/all";
+import { cross, dot, pose as posed, qinv, qrot, qyaw, skinJoints, sub, surface, toBody, toScene, type Placement, type Pose, type Skeleton } from "../character/all";
 import type { V3 } from "./mesh";
 import type { Kind, Piece } from "./piece";
 
@@ -16,10 +16,6 @@ export interface Hit {
   t0: number;
   t1: number;
 }
-
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 const bounds = new WeakMap<Piece, { c: V3; r: number }>();
 function boundOf(p: Piece) {

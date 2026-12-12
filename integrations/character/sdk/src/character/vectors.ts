@@ -1,23 +1,15 @@
 // Vectors and quaternions.
 import { type Vec3 } from "@raea/render/3d";
+import { add, cross, dot, len, scale3, sub } from "@raea/math/vec3";
 import { Quat } from "./all";
 
 // ---------------------------------------------------------------- vectors and quaternions
 
 export const I: Quat = [0, 0, 0, 1];
 
-export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export { add, sub, scale3, dot, cross, len };
 
-export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-
-export const scale3 = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
-
-export const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-
-export const len = (a: Vec3) => Math.hypot(a[0], a[1], a[2]);
-
+/** a's direction; a vector shorter than 1e-12 becomes zero */
 export const norm = (a: Vec3): Vec3 => {
   const l = len(a);
   return l > 1e-12 ? scale3(a, 1 / l) : [0, 0, 0];

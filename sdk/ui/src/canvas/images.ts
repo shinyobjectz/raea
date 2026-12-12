@@ -62,9 +62,6 @@ export function canvasClass<T extends new (...a: any[]) => CanvasHost & { setAtt
   };
 }
 
-/** The globals a page has for canvas: the context's and Path2D's classes. */
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
 /** A data: URL's first bytes (the header is all the size needs); no atob or TextEncoder on the host's engines. */
 function dataBytes(src: string, max = 4096): Uint8Array | null {
   const m = /^data:([^,]*?)(;base64)?,([\s\S]*)$/.exec(src);
@@ -75,20 +72,8 @@ function dataBytes(src: string, max = 4096): Uint8Array | null {
     for (let i = 0; i < out.length; i++) out[i] = t.charCodeAt(i) & 0xff;
     return out;
   }
-  const out: number[] = [];
-  let acc = 0;
-  let bits = 0;
-  for (let i = 0; i < m[3].length && out.length < max; i++) {
-    const v = B64.indexOf(m[3][i]);
-    if (v < 0) continue;
-    acc = ((acc << 6) | v) & 0xffffff;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      out.push((acc >> bits) & 0xff);
-    }
-  }
-  return Uint8Array.from(out);
+  const out = new Uint8ClampedArray(max);
+  return new Uint8Array(out.buffer, 0, unb64(m[3], out));
 }
 
 /** A picture's size from its header: PNG, GIF, JPEG, WebP, BMP, svg (null: unknown). */
@@ -197,8 +182,8 @@ export class ImageData_ {
   }
 }
 
-/** base64 into `out`, as many bytes as fit. */
-export function unb64(s: string, out: Uint8ClampedArray) {
+/** base64 into `out`, as many bytes as fit; how many that was. */
+export function unb64(s: string, out: Uint8ClampedArray): number {
   let acc = 0;
   let bits = 0;
   let o = 0;
@@ -213,8 +198,10 @@ export function unb64(s: string, out: Uint8ClampedArray) {
       out[o++] = (acc >> bits) & 0xff;
     }
   }
+  return o;
 }
 
+/** The globals a page has for canvas: the context's and Path2D's classes. */
 export function canvasGlobals(): Record<string, unknown> {
   return { CanvasRenderingContext2D: CanvasRenderingContext2D_, Path2D: Path2D_, CanvasGradient: Gradient, ImageData: ImageData_, Image: makeImage() };
 }

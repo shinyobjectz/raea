@@ -1,19 +1,11 @@
 // Resolving choice points with a seed (docs/story.feature ST4a). The story is walked in a fixed order (keys as written),
 // and each choice point draws from one seeded generator, so the same seed always gives the same story and a story with
 // no choices is returned as it is (copied).
+import { mulberry32 } from "@raea/math/rng";
 import { isChoice, type AnyStory } from "./model.ts";
 
 /** mulberry32: small, fast, and the same in every engine. */
-export function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = mulberry32;
 
 /** One option of a choice, by its weights (equal when none). */
 export function pick<T>(options: readonly T[], weights: readonly number[] | undefined, r: () => number): T {

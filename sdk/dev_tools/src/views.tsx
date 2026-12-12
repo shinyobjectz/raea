@@ -5,6 +5,7 @@
 // the shapes mean is left to what they show. docs/views.md has the guide.
 import type { CSSProperties, ReactNode } from "react";
 import { Img } from "@raea/video/media";
+import { cross, dot, norm, sub } from "@raea/math/vec3";
 
 export type Vec3 = [number, number, number];
 
@@ -28,14 +29,6 @@ export interface Projected {
   depth: number;
   scale: number;
 }
-
-const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a: Vec3): Vec3 => {
-  const l = Math.hypot(a[0], a[1], a[2]) || 1;
-  return [a[0] / l, a[1] / l, a[2] / l];
-};
 
 /** Where the orbit camera's eye is. */
 export function cameraEye(cam: OrbitCamera): Vec3 {

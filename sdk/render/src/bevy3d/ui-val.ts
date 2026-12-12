@@ -1,6 +1,7 @@
 // bevy_ui's values as the page's CSS: Val (px, percent, vw, vh, vmin, vmax, auto), UiRect, BorderRadius, and Node's
 // enums. A Bevy UI tree is drawn by the page (Blitz lays it out with taffy, as bevy_ui does), so each value is the CSS
 // that gives taffy the style bevy_ui's convert.rs gives it.
+import { linearToSrgb, srgbToLinear } from "@raea/math/colour";
 import { LinearRgba, Srgba } from "./colors";
 
 /** A bevy_ui Val as CSS: px(12) is "12px", percent(50) "50%", auto "auto". */
@@ -155,19 +156,16 @@ export function colorCss(who: string, k: string, c: unknown): string {
  *  at 0.2 over srgb 0.1 green is 126; sRGB blending made 72); over the 3D (unknown) it's sent as it is. */
 export type Backdrop = [number, number, number] | undefined;
 
-const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-const toSrgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
-
 /** A colour over `back` as Bevy blends it: its CSS, and the backdrop it leaves. */
 export function over(who: string, k: string, c: unknown, back: Backdrop): { css: string; back: Backdrop } {
   const s = c instanceof LinearRgba ? c.to_srgba() : c instanceof Srgba ? c : undefined;
   if (!s) return { css: colorCss(who, k, c), back: undefined };
   const a = Math.max(0, Math.min(1, s.alpha));
-  const lin: [number, number, number] = [s.red, s.green, s.blue].map((v) => toLinear(Math.max(0, Math.min(1, v)))) as [number, number, number];
+  const lin: [number, number, number] = [s.red, s.green, s.blue].map((v) => srgbToLinear(Math.max(0, Math.min(1, v)))) as [number, number, number];
   if (a >= 1) return { css: colorCss(who, k, s), back: lin };
   if (!back) return { css: colorCss(who, k, s), back: undefined };
   const mixed = lin.map((v, i) => a * v + (1 - a) * back[i]) as [number, number, number];
-  const [r, g, b] = mixed.map(toSrgb);
+  const [r, g, b] = mixed.map(linearToSrgb);
   return { css: colorCss(who, k, new Srgba(r, g, b, 1)), back: mixed };
 }
 

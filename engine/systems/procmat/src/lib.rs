@@ -9,6 +9,9 @@
 //! proc_gap_color, proc_dust_color, proc_dirt_color (hex), proc_scale (metres a feature, 0.25), proc_rough_a/b (0.6,
 //! 0.8), proc_bump (0.5), proc_seed, proc_tile_x/y (a brick or tile's size, 0.215 x 0.065 for brick, 0.3 x 0.3 for
 //! tiles), proc_gap (the joint's width, 0.01), proc_dust, proc_dirt, proc_edges (0..1, 0).
+//!
+//! Plugins install and grid::install add ProcMaterial and GridMaterial, with no systems, messages or public SystemSets
+//! of their own: the scene's systems write the materials from the rows.
 
 use bevy::pbr::{ExtendedMaterial, MaterialExtension};
 use bevy::prelude::*;
@@ -166,3 +169,6 @@ mod tests {
         assert!(wood.a.x > wood.a.z, "wood is warm");
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, (install, grid::install));

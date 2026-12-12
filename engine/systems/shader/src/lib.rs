@@ -13,6 +13,9 @@
 //!
 //! Only the main pass runs it: ExtendedMaterial falls back to the standard material's prepass, shadow and deferred
 //! shaders, and `specialize` swaps a fragment shader only where it is PLACEHOLDER, so those pipelines are untouched.
+//!
+//! Plugins install, phase::install and three::install: add the materials and phase components, drawn in Bevy's phases,
+//! and write Assets<Shader> and SharedBuffers. No messages, no public SystemSets.
 
 use std::collections::HashMap;
 
@@ -474,3 +477,17 @@ mod tests {
         assert_eq!(own.matches("@fragment").count(), 1);
     }
 }
+
+/// What Bevy's sprite and core pipelines hold in a real app: the atlas layouts and, in the render world, the phases'
+/// draw functions the materials add commands to.
+#[cfg(test)]
+fn phases(app: &mut App) {
+    app.init_asset::<bevy::image::TextureAtlasLayout>();
+    use bevy::core_pipeline::{core_2d::*, core_3d::*};
+    use bevy::render::render_phase::DrawFunctions;
+    let r = app.sub_app_mut(bevy::render::RenderApp);
+    r.init_resource::<DrawFunctions<Opaque3d>>().init_resource::<DrawFunctions<Transparent3d>>().init_resource::<DrawFunctions<bevy::ui_render::TransparentUi>>();
+    r.init_resource::<DrawFunctions<Opaque2d>>().init_resource::<DrawFunctions<AlphaMask2d>>().init_resource::<DrawFunctions<Transparent2d>>();
+}
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, (phases, install, phase::install, three::install));

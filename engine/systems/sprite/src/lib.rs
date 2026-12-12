@@ -8,6 +8,9 @@
 //! clockwise), scale_x, scale_y, z (draw order), col_r/g/b, opacity and visible, keyed; a sprite's w, h, sheet_cols,
 //! sheet_rows, flip_x, flip_y and keyed sheet_frame (its picture comes decoded from the engine, which finds it as a
 //! panel's: engine/runtime/render spawn.rs); a shape's shape (rect, circle, ellipse, triangle, polygon), w, h and sides.
+//!
+//! Plugin install: registers Draws2d. camera_2d and sync_2d are the engine's to run in its frame (Scene3dSystems); no
+//! messages, no public SystemSets.
 
 use std::collections::BTreeMap;
 
@@ -340,3 +343,6 @@ fn image_mode(json: &str) -> SpriteImageMode {
     }
     default()
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(false, |_| {}, install);

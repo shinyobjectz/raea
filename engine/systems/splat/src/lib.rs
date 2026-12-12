@@ -23,6 +23,9 @@
 //!   opacity, brightness, saturation, contrast, tint (hex) | tint_r tint_g tint_b, glow (hex), seed, crop (metres
 //!   from the centre past which nothing draws), bands (flat light bands; a paint or cartoon `<Look>` sets them),
 //!   paint (0..1: the splats themselves painted: flat bands, grown into strokes with hard edges)
+//!
+//! Plugin install: sync_splats (PostUpdate, after TransformSystems::Propagate) reads FrameRows and the cameras' and
+//! splats' transforms and writes Splats and the SplatMaterial, SplatMask and ShaderBuffer assets. No messages or sets.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -376,3 +379,6 @@ pub fn sync_splats(
         sp.last = Some(key);
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);

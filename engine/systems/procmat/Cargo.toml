@@ -16,3 +16,6 @@ raea-sys-frame = { path = "../frame" }
 serde_json = "1"
 # grid: a fogged glass mesh's standard material, swapped for a grid one on a model
 raea-sys-fog = { path = "../fog" }
+
+[dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }

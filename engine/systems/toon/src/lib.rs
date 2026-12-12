@@ -10,6 +10,9 @@
 //!          spec: {k, color, size}, outline: {width (px), color, depth}, color: "#hex" (models only), material}
 //!   keyed on a mesh, as the standard material's: col_r col_g col_b, emissive emissive_k, opacity; and the toon's own
 //!   sh_r sh_g sh_b (an animated shadow colour), rim_k, spec_k, outline_w
+//!
+//! Plugin install: embeds the two shaders and adds ToonMaterial and OutlineMaterial, with no systems, messages or
+//! public SystemSets of its own.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -490,3 +493,6 @@ mod tests {
         assert_eq!(spec_for(&s, None).unwrap().steps, 3);
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);

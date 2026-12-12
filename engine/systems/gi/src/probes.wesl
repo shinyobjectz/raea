@@ -15,9 +15,18 @@ import raea_sys_gi::frame::{surface, view, now, then, soft, p, Probe, Surface, T
 const PI: f32 = 3.14159265;
 /// rays a probe a frame; a workgroup holds four probes
 const RAYS: u32 = 16u;
+/// the most frames a probe's mean holds while its light holds still (R7: 24 boiled the trailer room's walls)
 const HISTORY: f32 = 96.0;
+/// the frames its quick mean holds, which says when the light has moved (R7)
+const QUICK: f32 = 8.0;
+/// how far the long mean may stand from the quick one, of the brighter, before it's cut back to QUICK frames
+const DRIFT: f32 = 0.25;
 /// the frames the world cache's light counts for in a probe that has lost its history (R7's cache-assisted start)
 const SEED: f32 = 8.0;
+
+fn luma(c: vec3<f32>) -> f32 {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
 
 // the indirect light the world cache has learned at a surface (irradiance, lux): its cell's light less the sun and the
 // lamps, which raster draws (as screen.wesl reads it); none where the cell is new or there is none
@@ -96,6 +105,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
     e *= PI / f32(RAYS);
     var held = 0.0;
     var old = vec3(0.0);
+    var quick = 0.0;
     if (p.run.w == 1u) {
         let c = p.then_clip * vec4(at.xyz, 1.0);
         if (c.w > 0.0) {
@@ -106,6 +116,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
                 if (was.at.w > 0.0 && length(was.at.xyz - at.xyz) < near(dist) && dot(was.n.xyz, n) > 0.8) {
                     held = was.at.w;
                     old = was.e.rgb;
+                    quick = was.e.w;
                 }
             }
         }
@@ -120,8 +131,17 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
             old = w.rgb;
         }
     }
+    // the light's level over the last QUICK frames beside the long mean's: a long mean holds the cache's first, darker
+    // frames (lightbench's stills, 0.190 -> 0.198) and a change of light for seconds, so where they part by more than
+    // DRIFT the long one is cut back to QUICK frames; held still, the long mean stands and the light doesn't boil
+    let y = luma(e);
+    let fresh_quick = select(y, mix(quick, y, 1.0 / min(held + 1.0, QUICK)), held > 0.0 && quick > 0.0);
+    let long_y = luma(old);
+    if (held > QUICK && abs(fresh_quick - long_y) > DRIFT * max(max(fresh_quick, long_y), 1e-4)) {
+        held = QUICK;
+    }
     let k = min(held + 1.0, HISTORY);
-    now[probe] = Probe(vec4(at.xyz, k), vec4(n, 0.0), vec4(mix(old, e, 1.0 / k), 0.0));
+    now[probe] = Probe(vec4(at.xyz, k), vec4(n, 0.0), vec4(mix(old, e, 1.0 / k), fresh_quick));
 }
 
 // Each probe with the probes up to two tiles around it that stand on its surface (their planes and normals alike), the

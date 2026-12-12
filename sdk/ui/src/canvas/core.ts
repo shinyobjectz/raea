@@ -14,13 +14,6 @@ export function apply(m: Mat, x: number, y: number): [number, number] {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
-function invert(m: Mat): Mat | null {
-  const det = m[0] * m[3] - m[1] * m[2];
-  if (!det) return null;
-  const a = m[3] / det, b = -m[1] / det, c = -m[2] / det, d = m[0] / det;
-  return [a, b, c, d, -(a * m[4] + c * m[5]), -(b * m[4] + d * m[5])];
-}
-
 // ---------------------------------------------------------------- colours
 
 const NAMED: Record<string, string> = {

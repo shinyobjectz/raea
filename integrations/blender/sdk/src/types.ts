@@ -68,9 +68,6 @@ export type Bytes = Uint8Array | PyBytes;
 /** A dict for Blender: a Map, or py.dict(...) (a plain object as a call's last argument is keyword arguments). */
 export type DictIn<V> = Map<string, V> | PyDict;
 
-/** A Python object raea has no type for: anything goes. */
-export type PyAny = any;
-
 /** An operator's result: the states its execution ended in. */
 export type OpResult = Set<"RUNNING_MODAL" | "CANCELLED" | "FINISHED" | "PASS_THROUGH" | "INTERFACE">;
 /** How an operator runs: bpy.ops.x.y("INVOKE_DEFAULT") shows its dialog, as a button would. */

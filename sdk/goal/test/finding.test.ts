@@ -21,7 +21,7 @@ test("a finding kept in the old flat shape reads as the one shape, and back", ()
   expect(v2.says).toBeUndefined()
   expect(readFinding(v2)).toEqual(f)
   // the older commands' words and what they're about, and a pass
-  expect(readFinding({ check: "format", level: "warning", file: "chair.fbx", says: "raea loads glTF", fix: { run: "raea blender run convert.py" } }, "raea gen check")).toMatchObject({ source: "format", severity: "warn", where: { about: [{ name: "chair.fbx" }] }, fix: "raea blender run convert.py", evidence: { by: "raea gen check" } })
+  expect(readFinding({ check: "format", level: "warning", file: "chair.fbx", says: "raea loads glTF", fix: { run: "raea blender run convert.py" } }, "raea gen check")).toMatchObject({ source: "format", severity: "warn", where: { file: "chair.fbx", about: [] }, fix: "raea blender run convert.py", evidence: { by: "raea gen check" } })
   expect(readFinding({ check: "expect.volume", level: "ok", says: "within" })).toBeNull()
   expect(readFinding({ frames: [1, 2] })).toBeNull()
 })

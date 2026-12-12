@@ -210,8 +210,8 @@ export function findingId(source: string, file: string | null, about: About[], w
 const severityOf = (w: unknown): Level => (w === "error" ? "error" : w === "warn" || w === "warning" ? "warn" : "note");
 
 /** A finding kept as JSON, read back, as raea-core-facts' `Finding::read` reads it: this shape, or the flat one raea
- * wrote before it (`{check, level, about, frames, says, measure, fix, by}`; what it's about may be `part`, `into`, `on`
- * or `file`), which a farm on an older raea still writes. `by` is what found it when the JSON doesn't say. Null for
+ * wrote before it (`{check, level, about, frames, says, measure, fix, by}`; what it's about may be `part`, `into` or `on`,
+ * and its `file` and `goal` are where's), which a farm on an older raea still writes. `by` is what found it when the JSON doesn't say. Null for
  * what isn't a finding, and for an older command's "ok". */
 export function readFinding(v: unknown, by = ""): Finding | null {
   const o = (v ?? {}) as Record<string, any>;
@@ -220,11 +220,14 @@ export function readFinding(v: unknown, by = ""): Finding | null {
     return f.id ? f : { ...f, id: findingId(f.source, f.where.file, f.where.about, f.what) };
   }
   if (typeof o.level !== "string" || typeof o.says !== "string" || o.level === "ok") return null;
-  const about: About[] = [...(Array.isArray(o.about) ? o.about : []), ...["part", "into", "on", "file"].filter((k) => typeof o[k] === "string").map((k) => ({ name: o[k] }))];
+  const about: About[] = [...(Array.isArray(o.about) ? o.about : []), ...["part", "into", "on"].filter((k) => typeof o[k] === "string").map((k) => ({ name: o[k] }))];
+  // a v1 report's deliverable and goal are v2's where.file and where.goal (as Finding::read and the cloud's reader take them)
+  const file = typeof o.file === "string" ? o.file : null;
+  const goal = typeof o.goal === "string" ? o.goal : null;
   const source = typeof o.check === "string" ? o.check : by;
   const fix = typeof o.fix === "string" ? o.fix : o.fix && typeof o.fix === "object" ? (typeof o.fix.run === "string" ? o.fix.run : JSON.stringify(o.fix)) : null;
   const frames = Array.isArray(o.frames) ? (o.frames as [number, number]) : null;
-  return finding(source, severityOf(o.level), o.says, typeof o.by === "string" ? o.by : by, { frames, about }, fix, o.measure ?? null);
+  return finding(source, severityOf(o.level), o.says, typeof o.by === "string" ? o.by : by, { file, goal, frames, about }, fix, o.measure ?? null);
 }
 
 /** An entity as a finding names it: its words, its part's or shot's name, its sound, its component; its layer key. */

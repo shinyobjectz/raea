@@ -195,7 +195,11 @@ impl Finding {
         }
         let mut f = Finding::new(v["check"].as_str().unwrap_or(by), Level::of_word(word), says, v["by"].as_str().unwrap_or(by));
         f.r#where.about = serde_json::from_value(v["about"].clone()).unwrap_or_default();
-        f.r#where.about.extend(["part", "into", "on", "file"].iter().filter_map(|k| v[*k].as_str()).map(|name| About { name: name.into(), key: None }));
+        f.r#where.about.extend(["part", "into", "on"].iter().filter_map(|k| v[*k].as_str()).map(|name| About { name: name.into(), key: None }));
+        // the deliverable and the goal a v1 report named are v2's where.file and where.goal, as raea cloud's and the
+        // desktop's readers take them, so an old report reads the same everywhere
+        f.r#where.file = v["file"].as_str().map(str::to_string);
+        f.r#where.goal = v["goal"].as_str().map(str::to_string);
         f.r#where.frames = serde_json::from_value(v["frames"].clone()).unwrap_or_default();
         f.evidence.measure = serde_json::from_value(v["measure"].clone()).unwrap_or_default();
         f.fix = match &v["fix"] {
@@ -211,6 +215,10 @@ impl Finding {
         let mut s = format!("{:<5} {}", self.severity.word(), self.source);
         if let Some([a, b]) = self.r#where.frames {
             s.push_str(&if b <= a + 1 { format!("  frame {a}") } else { format!("  frames {a}-{}", b - 1) });
+        }
+        if let Some(file) = &self.r#where.file {
+            s.push_str("  ");
+            s.push_str(file);
         }
         if !self.r#where.about.is_empty() {
             s.push_str("  ");
@@ -354,7 +362,8 @@ mod tests {
     fn the_older_commands_json_reads_as_findings_and_a_pass_as_none() {
         let v = serde_json::json!({"check": "format", "level": "error", "file": "chair.fbx", "says": "raea loads glTF", "fix": {"run": "raea blender run convert.py"}});
         let f = Finding::read(&v, "raea gen check").unwrap();
-        assert_eq!((f.severity, f.r#where.about[0].name.as_str(), f.fix.as_deref(), f.evidence.by.as_str()), (Level::Error, "chair.fbx", Some("raea blender run convert.py"), "raea gen check"));
+        assert_eq!((f.severity, f.r#where.file.as_deref(), f.fix.as_deref(), f.evidence.by.as_str()), (Level::Error, Some("chair.fbx"), Some("raea blender run convert.py"), "raea gen check"));
+        assert!(f.r#where.about.is_empty() && f.line().contains("chair.fbx"), "a v1 file is where's, and its line names it");
         assert_eq!(Finding::read(&serde_json::json!({"check": "expect.volume", "level": "warning", "says": "s", "fix": {"scale": 2}}), "x").unwrap().fix.as_deref(), Some("{\"scale\":2}"));
         assert_eq!(Finding::read(&serde_json::json!({"check": "expect.volume", "level": "ok", "says": "within"}), "x"), None);
         assert_eq!(Finding::read(&serde_json::json!({"frames": [1, 2]}), "x"), None, "not a finding");

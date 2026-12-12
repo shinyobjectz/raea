@@ -117,11 +117,15 @@ pub(crate) fn open(enc: &mut Encoders, args: &[String], eval: Eval, file: Option
 /// old features wait, pinned to the old encoders, and every waiting row whose media the index has read (wherever it
 /// last saw the file, read again now) takes this machine's features from the index's rows. Rows that still wait are
 /// said, never trained on. An encoder added since (EmbeddingGemma 2, FP1b) changes none of the ones it was trained on.
-/// Returns whether its evidence or encoders changed, so its words and heads are made again.
+/// Returns whether its evidence or encoders changed, or its heads are other encoders', so its words and heads are made
+/// again.
 fn on_these_encoders(enc: &mut Encoders, dir: &Folder, fp: &mut Fingerprint) -> Result<bool> {
     let here = enc.pins()?;
     let mut l = dir.ledger()?;
     let replaced = !fp.encoders.is_empty() && !same_encoders(&fp.encoders, &here);
+    // heads trained on other encoders (a move cut short after the fingerprint named its new ones, before it retrained)
+    // are made again with the words, never left to score these columns
+    let heads_elsewhere = dir.trained()?.is_some_and(|(_, p)| !same_encoders(&p, &here));
     if replaced {
         // the rows pinned before the fingerprint names its new encoders, so a move cut short never passes old
         // features off as new ones
@@ -134,7 +138,7 @@ fn on_these_encoders(enc: &mut Encoders, dir: &Folder, fp: &mut Fingerprint) -> 
         dir.rewrite(fp)?;
     }
     if l.rows.iter().all(|r| r.pin.is_none()) {
-        return Ok(replaced);
+        return Ok(replaced || heads_elsewhere);
     }
     let store = Store::open(&Store::default_dir())?;
     let (n, left) = l.refresh(|sha| match store.locate(sha)? {
@@ -145,7 +149,7 @@ fn on_these_encoders(enc: &mut Encoders, dir: &Folder, fp: &mut Fingerprint) -> 
     if n > 0 || left > 0 {
         eprintln!("raea fingerprint: {} on this machine's encoders: {n} rows moved from the index's rows of their media; {left} wait on their old ones and train nothing (a bootstrap's: run it again; a file the index can't find: a verb that reads it at its new place)", dir.ts().display());
     }
-    Ok(replaced || n > 0)
+    Ok(replaced || n > 0 || heads_elsewhere)
 }
 
 fn boot(enc: &mut Encoders, args: &[String], cwd: &Path, eval: Eval, say: &mut dyn FnMut(String)) -> Result<(String, i32)> {

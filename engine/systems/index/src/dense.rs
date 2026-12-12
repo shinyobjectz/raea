@@ -47,7 +47,7 @@ fn kind(c: &Columns) -> &'static str {
 
 /// A file's columns kept as its rows, in one write: its item in `files:` made or brought up to date, the rows of an
 /// older read dropped, each column appended as its own model, and the item marked read at STEP. Two readers of one file
-/// at once (the resident service and a verb) write one after the other, the second's rows replacing the first's.
+/// at once (`raea index serve`'s reader and a verb) write one after the other, the second's rows replacing the first's.
 /// Returns the item.
 pub fn save(store: &mut Store, file: &Path, c: &Columns) -> Result<i64> {
     let source = store.source("files", FILES, "Files read whole")?;

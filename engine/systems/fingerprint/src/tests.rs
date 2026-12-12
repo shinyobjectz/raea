@@ -275,6 +275,13 @@ fn a_row_on_old_encoders_waits() {
     assert_eq!(l.for_axis("blur"), vec![0, 1, 2, 3]);
 }
 
+/// FP8c: a waiting row's pin names each encoder and the start of its hash
+#[test]
+fn a_pin_names_each_encoder_and_its_hash() {
+    let p = std::collections::BTreeMap::from([("clap".to_string(), "0123456789abcdef".to_string()), ("siglip".to_string(), "fedcba".to_string())]);
+    assert_eq!(crate::evidence::pin_of(&p), "clap:01234567,siglip:fedcba");
+}
+
 /// FP8c on made-up index rows (no model files): a row waiting on old encoders moves to the index's rows of its media,
 /// a bootstrap's damaged row and a row whose media the index can't find keep waiting, and a head trains on what moved
 #[test]

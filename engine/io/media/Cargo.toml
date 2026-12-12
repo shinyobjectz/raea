@@ -27,7 +27,7 @@ alpha = ["apple", "dep:png", "dep:image"]
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }
 raea-io-home = { path = "../home" }
-# decode errors and slow seeks in the run's trace (Apple's backend), and a segmented render's timings (segments)
+# the Apple encoder's memory and timing marks, and a segmented render's timings (segments)
 raea-io-trace = { path = "../trace" }
 # raea's own FFmpeg on Windows, fetched the first time a video needs it (ffmpeg_tool)
 raea-io-assets = { path = "../assets" }
@@ -55,7 +55,7 @@ rav1d = { git = "https://github.com/memorysafety/rav1d", tag = "v1.1.0", feature
 libc = "0.2"
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
-# SurfaceFrame: a decoded frame left in its CVPixelBuffer
+# CoreVideo's pixel buffers (decode, encode, alpha)
 objc2-core-foundation = "0.3"
 objc2-core-video = "0.3"
 # the Apple backend reads sound back through soft's Symphonia and muxes through codec's remux (lib.rs), so on Apple

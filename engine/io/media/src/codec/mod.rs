@@ -14,16 +14,6 @@ pub mod yuv;
 
 pub use resample::{soft_resample, soft_resample_blocks};
 
-/// A decoded frame still in VideoToolbox's buffer: NV12 (video range), IOSurface-backed and Metal-compatible, retained
-/// (frame_surface_at). Nothing was copied; a GPU can sample its two planes as textures.
-#[cfg(target_vendor = "apple")]
-pub struct SurfaceFrame {
-    pub pts: f64,
-    pub width: u32,
-    pub height: u32,
-    pub buffer: objc2_core_foundation::CFRetained<objc2_core_video::CVPixelBuffer>,
-}
-
 use std::path::Path;
 
 pub type R<T> = Result<T, String>;
@@ -97,18 +87,6 @@ pub trait VideoDecoder {
     fn frame_at(&mut self, t: f64) -> R<Frame>;
     /// Which frame (its index in presentation order) shows at `t`, without decoding: the as-of lookup over the
     /// presentation times. A cache keyed by it can skip decoding frames it already holds. None if not known.
-    /// Apple: the frame showing at `t` still in VideoToolbox's buffer (NV12, IOSurface-backed, Metal-compatible),
-    /// retained, nothing copied. None where the backend has no such buffer.
-    #[cfg(target_vendor = "apple")]
-    fn frame_surface_at(&mut self, _t: f64) -> R<Option<SurfaceFrame>> {
-        Ok(None)
-    }
-    /// The frame at `t` as VideoToolbox's BGRA in an IOSurface-backed buffer (its colour conversion, the pictures the
-    /// RGBA path gives), left in its buffer for a GPU to wrap. None where the backend has no surfaces.
-    #[cfg(target_vendor = "apple")]
-    fn frame_surface_rgb_at(&mut self, _t: f64) -> R<Option<SurfaceFrame>> {
-        Ok(None)
-    }
     fn index_at(&mut self, _t: f64) -> Option<usize> {
         None
     }

@@ -30,8 +30,6 @@ backend stays an option for the Mac only, on a measured trigger.
   command buffer's status (`check.rs`) and its own `CAMetalLayer` (`present.rs`).
 - `engine/runtime/render/raytrace/src/metalfx.rs`: MetalFX's denoiser on Solari's light, in a command buffer of its own
   recorded through wgpu's Metal backend. This is the pattern for every seam above.
-- Zero-copy video on Apple: decoder IOSurfaces wrapped by `CVMetalTextureCache` as wgpu textures
-  (`engine/runtime/render/docs/g8.feature`).
 - `engine/systems/k`: K kernels compiled to WGSL, bit-exact against their CPU interpreter, so they already run on every
   platform.
 - The native target (`engine/runtime/rune`) draws through Rune's own Metal backend on macOS (Rune's default features).

@@ -8,7 +8,7 @@
 //! This is the index every platform shares: plain files. A copy is named by the source's fingerprint (its length and
 //! first and last MiB), written to a `.partial` file and renamed when whole; the folder is kept under a cap by last use:
 //! RAEA_MEZZ_CAP_GB (default 20) or the disk's free space less RAEA_MEZZ_RESERVE_GB (default 20), whichever is smaller,
-//! and a copy that wouldn't fit isn't made. RAEA_MEZZ=0 reads sources only.
+//! and a copy that wouldn't fit isn't made.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -29,10 +29,6 @@ pub fn dir() -> PathBuf {
         return PathBuf::from(d);
     }
     raea_io_home::caches().unwrap_or_else(|| std::env::temp_dir().join("raea")).join("mezz")
-}
-
-pub fn enabled() -> bool {
-    std::env::var("RAEA_MEZZ").as_deref() != Ok("0")
 }
 
 /// The source's fingerprint: FNV-1a over its length and its first and last MiB, remembered per (path, length,
@@ -70,9 +66,6 @@ pub fn copy_of(fp: &str) -> PathBuf {
 
 /// The path a decoder should open for `src`: its complete copy when there is one, else `src` itself.
 pub fn resolve(src: &Path) -> PathBuf {
-    if !enabled() {
-        return src.to_path_buf();
-    }
     match fingerprint(src).map(|fp| copy_of(&fp)) {
         Some(c) if c.is_file() => {
             // last use, for the cap's order
@@ -145,9 +138,6 @@ pub struct RangeCopy {
 /// The source's complete range copies, in order, named `FP@FIRST-LAST.EXT` beside the whole-file copies;
 /// `frame_secs` gives the source's minimum frame duration, asked only when there are copies.
 pub fn ranges(src: &Path, frame_secs: impl FnOnce() -> Option<f64>) -> Vec<RangeCopy> {
-    if !enabled() {
-        return Vec::new();
-    }
     let Some(fp) = fingerprint(src) else { return Vec::new() };
     let prefix = format!("{fp}@");
     let Ok(rd) = std::fs::read_dir(dir()) else { return Vec::new() };
@@ -321,20 +311,6 @@ impl<D: VideoDecoder> VideoDecoder for Ranged<D> {
         match self.copy_at(t)? {
             Some((s, d)) => d.frame_nv12_at(t - s).map(|f| Frame { pts: f.pts + s, ..f }),
             None => self.src.frame_nv12_at(t),
-        }
-    }
-    #[cfg(target_vendor = "apple")]
-    fn frame_surface_at(&mut self, t: f64) -> R<Option<crate::codec::SurfaceFrame>> {
-        match self.copy_at(t)? {
-            Some((s, d)) => d.frame_surface_at(t - s).map(|f| f.map(|f| crate::codec::SurfaceFrame { pts: f.pts + s, ..f })),
-            None => self.src.frame_surface_at(t),
-        }
-    }
-    #[cfg(target_vendor = "apple")]
-    fn frame_surface_rgb_at(&mut self, t: f64) -> R<Option<crate::codec::SurfaceFrame>> {
-        match self.copy_at(t)? {
-            Some((s, d)) => d.frame_surface_rgb_at(t - s).map(|f| f.map(|f| crate::codec::SurfaceFrame { pts: f.pts + s, ..f })),
-            None => self.src.frame_surface_rgb_at(t),
         }
     }
     // the source's own frame index (its presentation times, nothing decoded): a range's first and last count the

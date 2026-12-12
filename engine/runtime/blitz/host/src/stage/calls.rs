@@ -31,9 +31,6 @@ pub(super) fn calls(mut calls: ResMut<HostCalls>) {
     let send = |w: &mut World, c: Cmd| w.resource::<Stage>().send(c).map(|_| Value::Null);
     calls
         .on("stage.show", move |w, a, answer| {
-            if !raea_gpu_device::enabled() {
-                return answer.err("the stage needs the shared device (RAEA_SHARED_DEVICE=0 turned it off)");
-            }
             // a feed item names its game as the app's host does (host/make.ts resolve): ~/ is the home
             let src = a.get("src").and_then(Value::as_str).map(|s| match (s.strip_prefix("~/"), raea_io_home::user_home()) {
                 (Some(rest), Some(home)) => PathBuf::from(home).join(rest),

@@ -81,37 +81,29 @@ fn doctor_connects_a_projects_files() {
     std::fs::create_dir_all(d.join(".raea")).unwrap();
     std::fs::write(d.join(".raea/project"), "").unwrap();
     std::fs::write(d.join("loose.tsx"), "export const Loose = () => null;\n").unwrap();
-    std::fs::create_dir_all(d.join("controllers")).unwrap();
-    std::fs::write(d.join("controllers/pace.ts"), "import { controller } from \"raea/brief\";\nexport default controller({ title: \"Pace\", fields: {} });\n").unwrap();
-    std::fs::write(d.join("brief.ts"), "import { brief } from \"raea/brief\";\nexport default brief({\n  title: \"Old\",\n  stages: [{ name: \"\", tasks: [{ text: \"Write the plan\" }] }],\n});\n").unwrap();
     let found = doctor::registry_findings(&d);
     let says: Vec<&String> = found.iter().map(|f| &f.says).collect();
     assert_eq!(found.len(), 1, "{says:?}");
     assert!(says[0].contains("loose.tsx:1: isn't a composition") && !found[0].fixable(), "{says:?}");
-    // a controller from before 11-20 is told where its parts go, and kept
+    // the project file's two missing keys are set; the loose file is only listed
     let out = doctor::doctor(&["--fix".into(), d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap();
-    assert!(out.starts_with("APPLIED  2 of 5 fixed") && out.contains("controllers/pace.ts: a controller, which raea no longer reads") && out.contains("taste.ts"), "{out}");
-    // a brief's old tasks are said to belong in plan.ts (docs/plan.feature PL8a), and kept
-    assert!(out.contains("brief.ts: keeps tasks in `stages`") && out.contains("plan.ts"), "{out}");
-    assert!(d.join("controllers/pace.ts").is_file() && std::fs::read_to_string(d.join("brief.ts")).unwrap().contains("stages"), "nothing of the person's is deleted");
+    assert!(out.starts_with("APPLIED  2 of 3 fixed") && out.contains("loose.tsx"), "{out}");
     let _ = std::fs::remove_dir_all(&d);
 }
 
 #[test]
-fn doctor_finds_old_briefs_and_old_skills() {
+fn doctor_finds_old_skills() {
     let d = scratch("doctor");
-    std::fs::write(d.join("acme.brief"), "title: x").unwrap();
     std::fs::create_dir_all(d.join("skills/raea")).unwrap();
     std::fs::write(d.join("skills/raea/SKILL.md"), "---\nname: raea\nversion: 0.0.1\n---\n").unwrap();
     let skills = [("claude", d.join("skills"))];
     let found = doctor::findings(&d, &skills, "0.0.2");
-    assert_eq!(found.len(), 2, "{:?}", found.iter().map(|f| &f.says).collect::<Vec<_>>());
-    assert!(found[0].says.contains("acme.brief") && !found[0].fixable());
-    assert!(found[1].says.contains("is 0.0.1, this raea is 0.0.2") && found[1].fixable());
-    assert!(doctor::findings(&d, &skills, "0.0.1").len() == 1);
+    assert_eq!(found.len(), 1, "{:?}", found.iter().map(|f| &f.says).collect::<Vec<_>>());
+    assert!(found[0].says.contains("is 0.0.1, this raea is 0.0.2") && found[0].fixable());
+    assert!(doctor::findings(&d, &skills, "0.0.1").is_empty());
     let reinstalled = std::cell::Cell::new(false);
     let out = doctor::doctor(&["--fix".into(), d.display().to_string()], &skills, "0.0.2", &|a| { reinstalled.set(a == "claude"); Ok(String::new()) }).unwrap();
-    assert!(reinstalled.get() && out.starts_with("APPLIED  1 of 2 fixed"), "{out}");
+    assert!(reinstalled.get() && out.starts_with("APPLIED  1 of 1 fixed"), "{out}");
     let _ = std::fs::remove_dir_all(&d);
 }
 

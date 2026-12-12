@@ -1,10 +1,9 @@
-//! `raea doctor [--fix]` (docs/skills.feature SK10): drift between a project's files and what this raea reads. Old brief
-//! files raea no longer reads, a workspace or project file missing what this version writes (or not included from the
-//! repo's git config), and an agent's copy of the raea skill from another version. `raea context` runs the same checks
-//! and prints CONTEXT_STALE when any finds something, so they stay cheap: file reads and git config, no engine.
+//! `raea doctor [--fix]` (docs/skills.feature SK10): drift between a project's files and what this raea reads. A
+//! workspace or project file missing what this version writes (or not included from the repo's git config), and an
+//! agent's copy of the raea skill from another version. `raea context` runs the same checks and prints CONTEXT_STALE
+//! when any finds something, so they stay cheap: file reads and git config, no engine.
 //! It also lists what in the project isn't connected to raea's project system (docs/projects.feature PJ8, registry.rs):
-//! `--fix` registers a default export, as a commit. A controller left from before 11-20 is listed with where its parts
-//! go, and kept: raea reads none since, and only the person knows which still hold.
+//! `--fix` registers a default export, as a commit.
 use super::*;
 use crate::workspace::{get, git, include, new_id, set};
 
@@ -32,22 +31,6 @@ impl Finding {
     }
 }
 
-/// Old brief files under a folder (raea reads only brief.ts, script.ts and taste.ts since 11-05), a few levels down.
-fn old_briefs(dir: &Path, depth: usize, out: &mut Vec<Finding>) {
-    let Ok(rd) = std::fs::read_dir(dir) else { return };
-    for e in rd.flatten() {
-        let p = e.path();
-        let name = e.file_name().to_string_lossy().into_owned();
-        if p.is_dir() {
-            if depth > 0 && !name.starts_with('.') && name != "node_modules" && name != "media" && name != "out" {
-                old_briefs(&p, depth - 1, out);
-            }
-        } else if [".brief", ".board"].iter().any(|x| name.ends_with(x)) {
-            out.push(Finding { says: format!("{}: an old brief file, which raea no longer reads; rewrite it as brief.ts (export default brief({{...}}) from \"raea/brief\") and delete it", p.display()), fix: Fix::No });
-        }
-    }
-}
-
 /// A committed git-config file's keys this version writes, and its include from the repo's config.
 fn format(repo: &Path, file: &Path, keys: &[(&str, String)], out: &mut Vec<Finding>) {
     // first, so its fix runs before the others: with it there, every git command in the repo fails (#169)
@@ -70,32 +53,6 @@ fn format(repo: &Path, file: &Path, keys: &[(&str, String)], out: &mut Vec<Findi
     }
 }
 
-/// Controllers, which raea no longer reads (11-20): each .ts in the project's or the workspace's controllers/ (or the
-/// workspace's shared/controllers/), with where its parts go. Nothing is moved or deleted.
-fn old_controllers(base: &Path, ws: Option<&Path>, out: &mut Vec<Finding>) {
-    let mut dirs = vec![base.join("controllers")];
-    dirs.extend(ws.into_iter().flat_map(|w| [w.join("controllers"), w.join("shared/controllers")]));
-    dirs.dedup();
-    for d in dirs {
-        let mut files: Vec<PathBuf> = std::fs::read_dir(&d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ts")).collect();
-        files.sort();
-        for f in files {
-            let says = format!("{}: a controller, which raea no longer reads; move what still holds (a standing rule or preference to a line in taste.ts, with a check when raea can measure it; a decision for now to a feed post with an ask; a piece's settings into its composition), then delete it", f.display());
-            out.push(Finding { says, fix: Fix::No });
-        }
-    }
-}
-
-/// A brief.ts that still keeps tasks in `stages` (docs/plan.feature PL8a): they read, unread, and belong in plan.ts.
-fn briefs_with_tasks(base: &Path, out: &mut Vec<Finding>) {
-    let f = base.join("brief.ts");
-    let Ok(text) = std::fs::read_to_string(&f) else { return };
-    if text.lines().any(|l| l.trim_start().starts_with("stages:") || l.trim_start().starts_with("\"stages\":")) {
-        let says = format!("{}: keeps tasks in `stages`, which raea no longer reads; move each to the project's plan.ts (a task under its stage, its mark as its keyword: TODO, DONE or DROPPED), then delete `stages`", f.display());
-        out.push(Finding { says, fix: Fix::No });
-    }
-}
-
 /// The `version:` in a SKILL.md's front matter.
 fn skill_version(md: &Path) -> Option<String> {
     let text = std::fs::read_to_string(md).ok()?;
@@ -108,10 +65,6 @@ pub fn findings(from: &Path, skills: &[(&str, PathBuf)], version: &str) -> Vec<F
     let mut out = Vec::new();
     let ws = up(from, ".raea/workspace");
     let project = up(from, ".raea/project");
-    let base = project.clone().or_else(|| ws.clone()).unwrap_or_else(|| from.to_path_buf());
-    old_briefs(&base, if project.is_some() { 2 } else { 1 }, &mut out);
-    old_controllers(&base, ws.as_deref(), &mut out);
-    briefs_with_tasks(&base, &mut out);
     if let Some(ws) = &ws {
         let name = ws.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let keys = [("workspace.id", new_id("ws")), ("workspace.name", name), ("workspace.layout", "monorepo".to_string())];

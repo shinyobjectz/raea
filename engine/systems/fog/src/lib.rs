@@ -1,6 +1,9 @@
 //! Fog as one medium in a grid along the view (froxel.rs), glass seen through that fog (froxel_glass.rs), flames
 //! drawn as volumes lit into it (fire.rs), Bevy's volumetric fog marched at a fraction of the frame (half) and
 //! simulated smoke, clouds and contrails (volume). Each frame's fog is a function of that frame.
+//!
+//! Plugins (each module's install): froxel and half read FroxelFog, HalfFog and FogVolume; froxel_glass, fire and
+//! volume write their materials and images from FrameRows (fire, volume: in FrameSystems' Rows..Tag). No public sets.
 
 use std::collections::BTreeMap;
 
@@ -14,3 +17,6 @@ pub mod froxel_glass;
 pub mod fire;
 pub mod half;
 pub mod volume;
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, (froxel::install, froxel_glass::install, fire::install, half::install, volume::install));

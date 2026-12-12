@@ -26,6 +26,9 @@
 //! past the glass's edge), power (0..1: the tube warming up, a line opening to the picture; keyed as the row's
 //! `screen_power`). `crt: false` draws the picture flat and sharp (an LCD): unlit, at the page's own colours times the
 //! spec's `brightness` (1), and with `alpha: true` (Screen's background see-through) blended by the page's alpha.
+//!
+//! Plugin install: reads FrameRows, Clock and models' nodes and writes Screen, CrtMaterial, images, meshes and its
+//! resources, in one chain between FrameSystems::Rows and Tag. No messages, no public SystemSets.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -406,3 +409,6 @@ pub fn copy_screen(app: &App, name: &str, src: &wgpu::Texture) -> bool {
     queue.submit([enc.finish()]);
     true
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);

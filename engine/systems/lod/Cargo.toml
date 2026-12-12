@@ -11,3 +11,6 @@ raea-io-trace = { path = "../../io/trace" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }
 # swapping Bevy's shadows.wesl for the one whose last cascade fades out (shadow.rs)
 raea-sys-frame = { path = "../frame" }
+
+[dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }

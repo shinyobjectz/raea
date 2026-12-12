@@ -16,6 +16,9 @@
 //! intensity in cd/m²; keyed), env_rot (a turn about +Y, radians; keyed), sky_k (the sky's brightness, 0 no sky;
 //! keyed), env_portals (a JSON list of the openings the sky lights the scene through, each a corner and its two
 //! neighbours: raea_sys_rt::scene's SkyPortals, for traced lighting).
+//!
+//! Plugin install: retire_bakes (Update) reads EnvBaked, which note_baked (render world) writes, and takes a baked
+//! camera's GeneratedEnvironmentMapLight off. The sync_* systems are the engine's to run. No messages or public sets.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -447,3 +450,6 @@ pub fn sync_environment(frame: Res<FrameRows>, mut q: Query<(Entity, &EnvMaps, &
         }
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);

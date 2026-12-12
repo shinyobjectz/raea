@@ -14,3 +14,6 @@ bevy = { version = "=0.20.0", default-features = false, features = ["std", "defa
 # look: a see-through mesh drawn with its froxel fog copy keeps its standard material under the flat look
 raea-sys-fog = { path = "../fog" }
 serde_json = "1"
+
+[dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }

@@ -15,6 +15,9 @@
 //! and Bevy's frame textures are the target's size, so a pass drawn over the whole texture saw uv 0..1 over h + 1 rows
 //! (a pattern by uv drifting a row by the frame's foot, R3F25). The pass draws in the Viewport, and frame(), depth()
 //! and normal() map its uv back onto the texture.
+//!
+//! Plugin install: follow (PostUpdate) reads FrameRows and writes each camera's FramePasses, which the render world
+//! draws in Core3dSystems::PostProcess, before or after tonemapping. No messages, no public SystemSets.
 
 use std::collections::HashMap;
 
@@ -444,56 +447,4 @@ fn blit(ctx: &mut RenderContext, dest: &TextureView, rp: &RenderPipeline, group:
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_module_has_what_the_pass_asks_for() {
-        let m = module("fn shade(in: FullscreenVertexOutput) -> vec4<f32> { return frame(in.uv); }", &[("k".into(), "f32")], &["pal".into()], Some("frames"), false);
-        assert!(m.contains("@binding(11) var tex_frames: texture_2d_array<f32>;"));
-        assert!(m.contains("fn u_k() -> f32 { return raea_pass.s[0].x; }"));
-        assert!(m.contains("@binding(3) var tex_pal") && m.contains("@binding(4) var samp_pal"));
-        assert!(!m.contains("fn depth(") && m.contains("return shade(in);"));
-        let d = module("@fragment fn f(in: FullscreenVertexOutput) -> @location(0) vec4<f32> { return vec4(depth(in.uv)); }", &[], &[], None, true);
-        assert!(d.contains("fn depth(") && d.contains("fn normal(") && !d.contains("raea_frame_pass("));
-        // the frame, the depth and the normals are read at the Viewport's uv mapped onto their textures
-        assert!(m.contains("textureSampleLevel(raea_frame, raea_frame_sampler, raea_view_uv(clamp(uv, h, 1.0 - h)), 0.0)"));
-        assert!(d.contains("(raea_pass.view.zw + (clamp(uv, vec2<f32>(0.0), vec2<f32>(0.99999)) + raea_pass.near.w) * raea_pass.near.yz * raea_pass.view.xy) * vec2<f32>(size)"));
-    }
-
-    #[test]
-    fn the_depth_is_read_where_the_main_pass_drew_the_frame() {
-        assert_eq!(deep(None, Some(UVec2::new(640, 360)), 0.0), Vec3::new(1.0, 1.0, 0.0));
-        assert_eq!(deep(Some(UVec2::new(320, 180)), Some(UVec2::new(640, 360)), 0.0), Vec3::new(0.5, 0.5, 0.0));
-        // 5% overscan drawn at 1 / 1.1 of the size, filling the Viewport: the frame is its middle, uv 0 at 0.05 / 1.1
-        let d = deep(Some(UVec2::new(640, 360)), Some(UVec2::new(640, 360)), 0.05);
-        assert!((d.x - 1.0 / 1.1).abs() < 1e-6 && ((0.0 + d.z) * d.x - 0.05 / 1.1).abs() < 1e-6 && ((1.0 + d.z) * d.x - 1.05 / 1.1).abs() < 1e-6);
-    }
-
-    #[test]
-    fn a_pass_spans_the_cameras_viewport_not_the_tag_row_under_it() {
-        // the Engine's 640 x 361 target, its camera's 640 x 360 Viewport at the top: uv 1 is the frame's last row
-        let (port, view) = rect(UVec2::ZERO, UVec2::new(640, 360), UVec2::new(640, 361)).unwrap();
-        assert_eq!(port, [0.0, 0.0, 640.0, 360.0]);
-        assert_eq!(view, Vec4::new(1.0, 360.0 / 361.0, 0.0, 0.0));
-        // a Viewport placed in its target: its corner over the target's
-        let (_, v) = rect(UVec2::new(100, 50), UVec2::new(200, 100), UVec2::new(400, 200)).unwrap();
-        assert_eq!(v, Vec4::new(0.5, 0.5, 0.25, 0.25));
-        assert!(rect(UVec2::ZERO, UVec2::ZERO, UVec2::new(640, 361)).is_none());
-    }
-
-    #[test]
-    fn an_inline_pass_follows_its_uniforms_frame_by_frame() {
-        // a render's frames each hand the pass their own values (a camera, a time): they were the first frame's
-        let mut i = Inline::new(vec![("k".into(), "f32"), ("eye".into(), "vec3<f32>")]);
-        let mut slots = [Vec4::ZERO; SLOTS];
-        assert_eq!(i.follow(r#"{"k": 0.5, "eye": [1, 2, 3]}"#, &mut slots), Ok(true));
-        assert_eq!((slots[0].x, slots[1]), (0.5, Vec4::new(1.0, 2.0, 3.0, 0.0)));
-        // the same values again change nothing; one left out keeps its value
-        assert_eq!(i.follow(r#"{"k": 0.5, "eye": [1, 2, 3]}"#, &mut slots), Ok(false));
-        assert_eq!(i.follow(r#"{"k": 0.75}"#, &mut slots), Ok(true));
-        assert_eq!((slots[0].x, slots[1].z), (0.75, 3.0));
-        // its type is its first frame's
-        assert!(i.follow(r#"{"k": [1, 2]}"#, &mut slots).is_err());
-    }
-}
+mod tests;

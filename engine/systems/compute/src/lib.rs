@@ -7,6 +7,9 @@
 //!   5 + i  each image, `var NAME: texture_storage_2d<rgba8unorm, write>`: a render:NAME image, which any shader's
 //!          texture or a material's map reads by that name (it is made rgba8unorm, storage-capable)
 //! The source has its one `@compute` entry point; `workgroups` is how many groups a frame dispatches.
+//!
+//! Plugin install: reads FrameRows and parts' Name and Mesh3d and writes Computes (PostUpdate, before
+//! AssetEventSystems), which the render world dispatches before camera_driver. No messages, no public SystemSets.
 
 use std::collections::HashMap;
 
@@ -420,3 +423,6 @@ mod tests {
         assert!(m.contains("fn u_k() -> f32 { return raea_compute.s[0].x; }") && m.contains("fn time() -> f32"));
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);

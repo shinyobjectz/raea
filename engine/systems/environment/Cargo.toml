@@ -13,3 +13,6 @@ raea-sys-frame = { path = "../frame" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }
 raea-sys-rt = { path = "../rt" }
+
+[dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }

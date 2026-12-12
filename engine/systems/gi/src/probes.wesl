@@ -18,9 +18,9 @@ const RAYS: u32 = 16u;
 /// the most frames a probe's mean holds while its light holds still (R7: 24 boiled the trailer room's walls)
 const HISTORY: f32 = 96.0;
 /// the frames its quick mean holds, which says when the light has moved (R7)
-const QUICK: f32 = 8.0;
-/// how far the long mean may stand from the quick one, of the brighter, before it's cut back to QUICK frames
-const DRIFT: f32 = 0.25;
+const QUICK: f32 = 16.0;
+/// how far the long mean may stand from the quick one, of the brighter, before it's halved (down to QUICK frames)
+const DRIFT: f32 = 0.3;
 /// the frames the world cache's light counts for in a probe that has lost its history (R7's cache-assisted start)
 const SEED: f32 = 8.0;
 
@@ -133,12 +133,13 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
     }
     // the light's level over the last QUICK frames beside the long mean's: a long mean holds the cache's first, darker
     // frames (lightbench's stills, 0.190 -> 0.198) and a change of light for seconds, so where they part by more than
-    // DRIFT the long one is cut back to QUICK frames; held still, the long mean stands and the light doesn't boil
+    // DRIFT the long one is halved each frame they stay apart (down to QUICK); held still, the long mean stands and the
+    // light doesn't boil. A hard cut to 8 frames read 16 rays' noise as a change and boiled the sunroom (2.15%)
     let y = luma(e);
     let fresh_quick = select(y, mix(quick, y, 1.0 / min(held + 1.0, QUICK)), held > 0.0 && quick > 0.0);
     let long_y = luma(old);
     if (held > QUICK && abs(fresh_quick - long_y) > DRIFT * max(max(fresh_quick, long_y), 1e-4)) {
-        held = QUICK;
+        held = max(QUICK, held * 0.5);
     }
     let k = min(held + 1.0, HISTORY);
     now[probe] = Probe(vec4(at.xyz, k), vec4(n, 0.0), vec4(mix(old, e, 1.0 / k), fresh_quick));

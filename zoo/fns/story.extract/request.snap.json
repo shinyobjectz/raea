@@ -1,0 +1,303 @@
+{
+ "max_tokens": 30000,
+ "messages": [
+  {
+   "content": "You read a short film or game script and record, as raea/story JSON, ONLY what the script shows. Never add a cause, a setup, a fact or a feeling the script doesn't show on screen or in its lines: if a beat happens with no shown reason, leave \"because\" out; if nothing in a beat moves a value, give its event no turn. The format:\n- title, and idea {value, side, counter}: the value the story is about and what it argues, when the script argues one.\n- values: what's at stake, each {neg, pos}. facts: named facts, each a sentence.\n- agents: each {want, need, lie, mask, role, believes} as far as the script shows. mask is one of hero, mentor, ally, herald, threshold, shapeshifter, shadow, trickster, gift.\n- world: events in the order they happen in the story, which can differ from the order the script shows them, each {who, with, does, because (an earlier event the script shows causing it), needs, sets, unsets, learns, turns (value: -3..3, whole steps), ends ({agent: \"want\"|\"need\"}), dilemma, claim, proof, routine (true for how things are every day)}.\n- tellings: {\"main\": one beat per numbered beat of the script, in order, each {shows: [event keys], feel, reveals, hides, asks, setup, pays}}: exactly as many beats as the script has.\nFacts are keys: believes, needs, sets, unsets, learns, proof, reveals, hides and asks hold keys you declared in \"facts\", never sentences. A character \"needs\" a fact only when the script shows them acting on it. Keys are short camelCase words; use only the keys you declare. Answer with the JSON object only.",
+   "role": "system"
+  },
+  {
+   "content": "1. A gust tears a cheap umbrella inside out on a rainy square.\n   DANA: No, no, no!\n2. Dana opens an Umberly Gust; the wind pours through its vents and the frame holds.\n   NARRATOR: Umberly. Dry when it counts.",
+   "role": "user"
+  }
+ ],
+ "model": "google/gemini-3.7-flash",
+ "provider": {
+  "require_parameters": true
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "story_extract",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "agents": {
+      "additionalProperties": {
+       "additionalProperties": false,
+       "properties": {
+        "arc": {
+         "enum": [
+          "positive",
+          "negative",
+          "flat"
+         ],
+         "type": "string"
+        },
+        "believes": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "lie": {
+         "type": "string"
+        },
+        "mask": {
+         "enum": [
+          "hero",
+          "mentor",
+          "ally",
+          "herald",
+          "threshold",
+          "shapeshifter",
+          "shadow",
+          "trickster",
+          "gift"
+         ],
+         "type": "string"
+        },
+        "need": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "want": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "object"
+     },
+     "facts": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "idea": {
+      "additionalProperties": false,
+      "properties": {
+       "counter": {
+        "type": "string"
+       },
+       "side": {
+        "type": "string"
+       },
+       "value": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "side"
+      ],
+      "type": "object"
+     },
+     "tellings": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "asks": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "feel": {
+          "type": "string"
+         },
+         "hides": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "pays": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           }
+          ]
+         },
+         "reveals": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "setup": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           }
+          ]
+         },
+         "shows": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "shows"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "type": "object"
+     },
+     "title": {
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": {
+       "additionalProperties": false,
+       "properties": {
+        "neg": {
+         "type": "string"
+        },
+        "pos": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "neg",
+        "pos"
+       ],
+       "type": "object"
+      },
+      "type": "object"
+     },
+     "world": {
+      "additionalProperties": {
+       "additionalProperties": false,
+       "properties": {
+        "because": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         ]
+        },
+        "claim": {
+         "type": "string"
+        },
+        "dilemma": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "does": {
+         "type": "string"
+        },
+        "ends": {
+         "additionalProperties": {
+          "enum": [
+           "want",
+           "need",
+           "lie",
+           "want-refused"
+          ],
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "learns": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "needs": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "proof": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "routine": {
+         "type": "boolean"
+        },
+        "sets": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "turns": {
+         "additionalProperties": {
+          "maximum": 3,
+          "minimum": -3,
+          "type": "integer"
+         },
+         "type": "object"
+        },
+        "unsets": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "who": {
+         "type": "string"
+        },
+        "with": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "required": [
+        "who",
+        "does"
+       ],
+       "type": "object"
+      },
+      "type": "object"
+     }
+    },
+    "required": [
+     "values",
+     "agents",
+     "world",
+     "tellings"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "temperature": 1,
+ "usage": {
+  "include": true
+ }
+}

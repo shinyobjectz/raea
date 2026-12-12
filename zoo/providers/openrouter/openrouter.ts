@@ -1,22 +1,15 @@
-// OpenRouter's chat completions from TypeScript, for the story benches (sdk/story/bench, sdk/story/models). raea gen's
-// own OpenRouter client is the Rust one beside this (mod.rs).
+// OpenRouter's chat completions from TypeScript, for the story benches (sdk/story/bench, sdk/story/models) and the typed
+// prompt functions (../fns.ts). raea gen's own OpenRouter client is the Rust one beside this (mod.rs).
 //
 //   import { chat } from "../../../zoo/providers/openrouter/openrouter.ts";
 //   const j = await chat({ model, messages }, { title: "story-ab" });
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { env } from "../../ids.ts";
+import { needSetting } from "../setting.ts";
 
 const URL = "https://openrouter.ai/api/v1/chat/completions";
 
 /** The key: the environment, then ~/.raea/env. */
-export function key(): string {
-  const file = join(homedir(), ".raea/env");
-  const k = process.env[env.openrouter] ?? (existsSync(file) ? readFileSync(file, "utf8").match(new RegExp(`^${env.openrouter}=(.+)$`, "m"))?.[1]?.trim() : undefined);
-  if (!k) throw new Error(`no ${env.openrouter} in the environment or ~/.raea/env`);
-  return k;
-}
+export const key = (): string => needSetting(env.openrouter, "OpenRouter's key (openrouter.ai/keys)");
 
 /** One completion's JSON answer. A 429, a 5xx or a network failure is asked again (`tries` times, `backoffMs` more
  * each time); any other refusal throws with what OpenRouter said. */

@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "script"
+  ],
+  "properties": {
+    "script": {
+      "type": "string",
+      "description": "the script: numbered beats, what's seen, who says what (sdk/story scriptOf), or a transcript's lines"
+    }
+  },
+  "examples": [
+    {
+      "script": "1. A gust tears a cheap umbrella inside out on a rainy square.\n   DANA: No, no, no!\n2. Dana opens an Umberly Gust; the wind pours through its vents and the frame holds.\n   NARRATOR: Umberly. Dry when it counts."
+    }
+  ]
+}

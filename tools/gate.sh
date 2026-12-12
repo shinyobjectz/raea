@@ -21,6 +21,8 @@ only=("$@")
 step system bash tools/system.sh check
 # every model the code names has a zoo row (zoo/README.md)
 step zoo bash zoo/check.sh --code
+# the typed prompt functions' request snapshots and runtimes (zoo/fns), and check.sh catching each kind of model
+step "zoo tests" sh -c 'cd zoo && bun test'
 step layers bash tools/layers.sh
 step names bash tools/names.sh
 # nothing names what raea's one loop replaced (docs/goal.feature MK41)

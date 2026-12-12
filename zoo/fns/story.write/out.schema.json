@@ -1,0 +1,347 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "values",
+    "agents",
+    "world",
+    "tellings"
+  ],
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "premise": {
+      "type": "string"
+    },
+    "idea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "side"
+      ],
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "side": {
+          "type": "string"
+        },
+        "counter": {
+          "type": "string"
+        }
+      }
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "neg",
+          "pos"
+        ],
+        "properties": {
+          "neg": {
+            "type": "string"
+          },
+          "pos": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "want": {
+            "type": "string"
+          },
+          "need": {
+            "type": "string"
+          },
+          "lie": {
+            "type": "string"
+          },
+          "mask": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "mentor",
+              "ally",
+              "herald",
+              "threshold",
+              "shapeshifter",
+              "shadow",
+              "trickster",
+              "gift"
+            ]
+          },
+          "believes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "arc": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "flat"
+            ]
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "world": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "who",
+          "does"
+        ],
+        "properties": {
+          "who": {
+            "type": "string"
+          },
+          "with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "does": {
+            "type": "string"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unsets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "learns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "turns": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 3
+            }
+          },
+          "ends": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "want",
+                "need",
+                "lie",
+                "want-refused"
+              ]
+            }
+          },
+          "dilemma": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claim": {
+            "type": "string"
+          },
+          "proof": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "routine": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "tellings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "shows"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "shows": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reveals": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "hides": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "asks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "feel": {
+              "type": "string"
+            },
+            "setup": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "pays": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "stage": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "surprise": {
+              "type": "string",
+              "enum": [
+                "meant"
+              ]
+            },
+            "meant": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "says": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "who",
+                  "says"
+                ],
+                "properties": {
+                  "who": {
+                    "type": "string"
+                  },
+                  "says": {
+                    "type": "string"
+                  },
+                  "means": {
+                    "type": "string"
+                  },
+                  "how": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "onScreen": {
+              "type": "string"
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "scene": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "lenses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

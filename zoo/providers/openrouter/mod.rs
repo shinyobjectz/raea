@@ -20,7 +20,8 @@ impl OpenRouter {
         Ok(OpenRouter { headers: vec![key, "X-Title: raea".to_string()] })
     }
 
-    fn post(&self, body: &J) -> Result<J, String> {
+    /// One chat completion's JSON answer, the body as given (the typed prompt functions' requests, providers/fns.rs).
+    pub fn chat(&self, body: &J) -> Result<J, String> {
         let r = call("POST", "https://openrouter.ai/api/v1/chat/completions", &self.headers, Body::Json(body), None, 600)?;
         let v = r.json().map_err(|e| format!("OpenRouter: {e}"))?;
         if !r.ok() || v.get("error").is_some() {
@@ -45,7 +46,7 @@ impl OpenRouter {
         for (k, v) in extra {
             body[k.as_str()] = v.clone();
         }
-        let v = self.post(&body)?;
+        let v = self.chat(&body)?;
         let msg = &v["choices"][0]["message"];
         let text = msg["content"].as_str().unwrap_or("").to_string();
         let imgs: Vec<String> = msg["images"].as_array().into_iter().flatten().filter_map(|i| i["image_url"]["url"].as_str().map(str::to_string)).collect();

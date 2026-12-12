@@ -8,6 +8,10 @@ skills/raea/reference/*.md linguist-generated=true
 zoo/ids.rs linguist-generated=true
 zoo/ids.ts linguist-generated=true
 zoo/python/zoo_ids.py linguist-generated=true
+zoo/fns.rs linguist-generated=true
+zoo/fns.ts linguist-generated=true
+zoo/python/zoo_fns.py linguist-generated=true
+zoo/fns/*/request.snap.json linguist-generated=true
 # Code raea doesn't write by hand, left out of the census's hand-written lines (tools/system.py), and of GitHub's diffs
 # and language bars. Generated: each is rewritten by the tool its header names, never edited.
 integrations/blender/sdk/src/gen/** linguist-generated=true

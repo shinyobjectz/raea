@@ -1,0 +1,10 @@
+# The typed prompt functions (zoo/README.md, "Prompt functions"): one row per function, its files in zoo/fns/<id>/.
+# zoo/gen.py writes them into zoo/fns.ts, zoo/fns.rs and zoo/python/zoo_fns.py, each with its version (id@hash).
+# Columns, tab-separated: id  key  name  output  params  owner
+#   id      the function's name and its folder under zoo/fns
+#   key     the zoo.tsv key of the model it asks, through the zoo's OpenRouter client; name is its ids.tsv name there (- for the key's own id)
+#   output  schema (OpenRouter's structured output holds the answer to out.schema.json, from providers that support it) or json (a JSON object, read leniently and checked)
+#   params  the request's other fields, as JSON (temperature, max_tokens, reasoning)
+#   owner   the code that calls it
+story.extract	raea/story-bench	extractor	schema	{"temperature":1,"max_tokens":30000}	sdk/story: bench/ab.ts reads each arm's script back blind; models/fn-rows.ts scores it on the labelled rows
+story.write	raea/story-bench	writer	json	{"temperature":1,"max_tokens":40000}	sdk/story: bench/ab.ts's raea/story arm; models/corpus.ts writes the corpus (its own model)

@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "brief"
+  ],
+  "properties": {
+    "brief": {
+      "type": "string",
+      "description": "what to write: the piece, its audience and length, and the lenses it's held to"
+    }
+  },
+  "examples": [
+    {
+      "brief": "A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast.\nHold it to these lenses: pas, launch."
+    }
+  ]
+}

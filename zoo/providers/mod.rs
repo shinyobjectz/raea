@@ -4,6 +4,7 @@
 pub mod comfy_nodes;
 pub mod fal;
 pub mod fish;
+pub mod fns;
 pub mod http;
 pub mod made;
 pub mod openrouter;

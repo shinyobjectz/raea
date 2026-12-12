@@ -24,7 +24,7 @@ unseen and sys.exit("layers: moon misses these Cargo edges (a platform-specific 
 bad = sorted({f"  {p[a][0]} ({tags(p[a][1])}) -> {p[b][0]} ({tags(p[b][1])})"
               for a, b, _ in edges for t in p[a][1] & allowed.keys() if not p[b][1] & allowed[t]})
 bad and sys.exit("layers: these dependencies break .moon/workspace.yml tagRelationships (fix the edge, or tag the dependency):\n" + "\n".join(bad))
-yml = {v["id"]: open(v["source"] + "/moon.yml").read() for v in g["data"].values()}; roles = {"project", "base", "brick", "transport"}
-odd = sorted(f"  {i} ({tags(t)})" for i, t in p.values() if len(t & roles) != 1 and not (t & roles and "B045" in yml[i]) or not t & {"public", "private"})
-odd and sys.exit("layers: each project needs one role tag (project, base, brick or transport; two only while its moon.yml names B045 in docs/system/broken.tsv) and public or private:\n" + "\n".join(odd))
+roles = {"project", "base", "brick", "transport"}
+odd = sorted(f"  {i} ({tags(t)})" for i, t in p.values() if len(t & roles) != 1 or not t & {"public", "private"})
+odd and sys.exit("layers: each project needs one role tag (project, base, brick or transport) and public or private:\n" + "\n".join(odd))
 print(f"layers: ok ({len(allowed)} rules, {len(p)} projects, {len(edges)} edges, each within its layer and role rules)")'

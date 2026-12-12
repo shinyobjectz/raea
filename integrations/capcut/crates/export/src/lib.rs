@@ -2,8 +2,11 @@
 //! ready in its timeline. And `raea render ... -o OUT.mov --alpha` (CC1), the transparent movie its overlays are, for
 //! any editor. The composition is exported in layers first (raea-app-layers: the reference render and its manifest,
 //! the graphics, captions and what's under the footage, layers.json); layers.json is then written as CapCut's tracks
-//! (from_layers.rs) and raea-io-capcut writes the draft, with the reference render copied into its folder.
+//! (from_layers.rs) and draft/ writes the draft, with the reference render copied into its folder.
 
+/// the CapCut desktop draft written from a timeline of clips (capcut.feature CC2): tracks, segments and materials as
+/// CapCut's own, the project folder, the store's version markers and its project list
+pub mod draft;
 mod from_layers;
 mod media;
 pub mod plan;
@@ -13,7 +16,7 @@ mod tests;
 use std::path::{Path, PathBuf};
 
 use raea_app_layers::many;
-use raea_io_capcut::Kind;
+use draft::Kind;
 use raea_runtime_bundle::flag;
 
 pub type R<T> = Result<T, String>;
@@ -52,11 +55,11 @@ fn export(args: &[String]) -> R<String> {
     let (root, in_store) = match flag(args, "-o") {
         Some(o) => (PathBuf::from(o), false),
         None => {
-            let s = raea_io_capcut::store_root().ok_or("CapCut keeps its projects only on a Mac or Windows: -o DIR writes the draft folder anywhere")?;
+            let s = draft::store_root().ok_or("CapCut keeps its projects only on a Mac or Windows: -o DIR writes the draft folder anywhere")?;
             if !s.parent().is_some_and(Path::exists) {
                 return Err(format!("CapCut hasn't kept a project on this machine ({} isn't there): open CapCut once, or write the draft folder with -o DIR", s.display()));
             }
-            if !args.iter().any(|a| a == "--no-register") && raea_io_capcut::capcut_running() {
+            if !args.iter().any(|a| a == "--no-register") && draft::capcut_running() {
                 return Err("CapCut is open: it rewrites its project list when it quits, which would drop the new draft from it. Quit CapCut and export again, or pass --no-register (the draft lands in its folder, unlisted) or -o DIR".into());
             }
             (s, true)
@@ -82,8 +85,8 @@ fn export(args: &[String]) -> R<String> {
     let (tl, carried) = from_layers::timeline(&layers, &work);
     let mut notes = layers.notes.clone();
     notes.extend(carried);
-    let markers = raea_io_capcut::seed(&root);
-    let written = raea_io_capcut::write(&tl, &root, &name, &markers, media::cover(&reference).as_deref())?;
+    let markers = draft::seed(&root);
+    let written = draft::write(&tl, &root, &name, &markers, media::cover(&reference).as_deref())?;
     notes.extend(written.warnings.iter().cloned());
     // the reference render in the draft's folder, on no track, to set beside what CapCut plays (LA4b)
     let beside = written.dir.join("reference.mp4");
@@ -93,7 +96,7 @@ fn export(args: &[String]) -> R<String> {
     let listed = if !in_store || args.iter().any(|a| a == "--no-register") {
         "not entered in CapCut's project list".to_string()
     } else {
-        match raea_io_capcut::register(&root, &written.dir, &written.meta, written.info_bytes, &backups()) {
+        match draft::register(&root, &written.dir, &written.meta, written.info_bytes, &backups()) {
             Ok(b) => format!("entered in CapCut's project list (its list before: {})", b.display()),
             Err(e) => format!("not entered in CapCut's project list: {e}"),
         }

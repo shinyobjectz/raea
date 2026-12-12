@@ -13760,10 +13760,10 @@ dependencies = [
  "dunce",
  "image",
  "raea-app-layers",
- "raea-io-capcut",
  "raea-io-home",
  "raea-io-media",
  "raea-runtime-bundle",
+ "serde_json",
 ]
 
 [[package]]
@@ -14433,14 +14433,6 @@ dependencies = [
  "ruzstd",
  "serde_json",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "raea-io-capcut"
-version = "0.1.0"
-dependencies = [
- "raea-io-home",
- "serde_json",
 ]
 
 [[package]]

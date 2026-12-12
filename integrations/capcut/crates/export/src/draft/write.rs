@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use crate::*;
+use super::*;
 
 /// What a write made: the draft's folder and id, its length, draft_meta_info.json's object (registration reads it),
 /// draft_info.json's size, and what doesn't carry exactly.

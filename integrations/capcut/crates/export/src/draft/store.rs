@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
-use crate::{R, skeleton};
+use super::{R, skeleton};
 
 /// The store on this machine, whether or not CapCut has made it yet.
 pub fn store_root() -> Option<PathBuf> {

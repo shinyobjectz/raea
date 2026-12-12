@@ -16,8 +16,8 @@
 # Raised once more, 11-11, by the CapCut export (integrations/capcut/specs/capcut.feature): near 56 -> 59. Its real copies were folded
 # (engine/io/media/src/apple's cf_key reused, runtime-bundle's flag, frames_in shared with render.rs's exposure pass, a PNG read through
 # image, the movie writers' frame counts kept once, a byte-concat wrapper gone); the three left match by shape only:
-#   integrations/capcut/crates/draft store.rs:67 (tasklist's stdout, lower-cased; sdk/ui/parity main.rs:88 trims a command's stdout),
-#   integrations/capcut/crates/draft build.rs:24 parse (serde_json::from_str + expect; engine/runtime/native node.rs:172 js_string, to_string), and
+#   integrations/capcut/crates/export/src/draft store.rs:67 (tasklist's stdout, lower-cased; sdk/ui/parity main.rs:88 trims a command's stdout),
+#   integrations/capcut/crates/export/src/draft build.rs:24 parse (serde_json::from_str + expect; engine/runtime/native node.rs:172 js_string, to_string), and
 #   integrations/capcut/crates/export plan.rs:67 (a box moved more than 1 px; engine/systems/vision layout/layout/mod.rs:406, within 1.5 px)
 # Raised once more, 11-17, when every waiting branch landed together (body motion, wear, foliage, segmented export, the
 # realtime controls and the rest): 289/58 -> 294/59. Its copies were folded (io-media's backend() is backend_unsigned

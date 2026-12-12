@@ -1,7 +1,7 @@
 //! A CapCut desktop draft written from a timeline of clips (integrations/capcut/specs/capcut.feature CC2): the project folder CapCut opens
 //! with its tracks, clips and media in place. The format is CapCut's own, read from drafts CapCut made
 //! (CapCut 8.5.0, with what 9.x needs as well); what CapCut itself writes is kept as it wrote it (skeleton.rs). This
-//! crate takes clips in frames and media already probed; raea's export (integrations/capcut/crates/export) makes them from a composition.
+//! module takes clips in frames and media already probed; the crate's export (from_layers.rs) makes them from a composition.
 
 mod build;
 mod skeleton;
@@ -16,7 +16,7 @@ pub use build::{Built, build};
 pub use store::{Markers, capcut_running, register, seed, store_root};
 pub use write::{Written, write};
 
-pub type R<T> = Result<T, String>;
+pub use crate::R;
 
 /// A file a clip shows or plays, as probed: its picture's upright size (none for sound) and length in seconds.
 #[derive(Clone, Debug)]

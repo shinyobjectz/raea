@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use raea_app_layers::model::{FileKind, Layer, Layers};
-use raea_io_capcut::{Clip, Kind, Media, MediaKind, Place, Timeline, Track};
+use crate::draft::{Clip, Kind, Media, MediaKind, Place, Timeline, Track};
 
 use crate::plan;
 

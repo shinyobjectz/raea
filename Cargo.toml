@@ -45,7 +45,6 @@ members = [
     "engine/io/gen",
     "zoo",
     "engine/io/home",
-    "integrations/capcut/crates/draft",
     "engine/gpu/device",
     "engine/core/k",
     "engine/systems/k",

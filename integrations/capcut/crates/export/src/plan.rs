@@ -4,7 +4,7 @@
 
 use raea_app_layers::model::Clip;
 use raea_app_layers::plan::{self, Picture};
-use raea_io_capcut::Place;
+use crate::draft::Place;
 
 /// Where a picture of `mw` x `mh` drawn as `p` sits in CapCut's terms on a `w` x `h` canvas: the part of it kept as
 /// its crop, which CapCut fits inside the canvas (scale 1), then scaled to the size raea drew it, centred where raea

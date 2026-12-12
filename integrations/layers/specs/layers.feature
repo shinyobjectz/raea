@@ -20,7 +20,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
   What there is to build on (read 11-16):
     - integrations/capcut/crates/export: the manifest's frames grouped into runs of footage and sound (plan.rs), the overlay rendered with
       the footage hidden (RAEA_HIDE_MEDIA=1) and what's under it (RAEA_HIDE_MEDIA=under), written as a CapCut draft
-      (integrations/capcut/crates/draft). Its plan is written in CapCut's types, so no other editor can use it as it is.
+      (integrations/capcut/crates/export/src/draft). Its plan is written in CapCut's types, so no other editor can use it as it is.
     - engine/systems/layers: hide.rs hides layers by key (RAEA_HIDE_LAYERS) and the footage (RAEA_HIDE_MEDIA) as page CSS.
     - engine/io/media/src/alpha: transparent movies without ffmpeg (CC1): ProRes 4444, HEVC with alpha, QuickTime Animation, PNG.
     - sdk/timeline: the captions operation (TL7c) puts lines on a track named Captions, and read.ts writes each line

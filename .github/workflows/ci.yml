@@ -178,7 +178,7 @@ jobs:
           ws=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name' | sort)
           linked=$(for k in wgpu rolldown; do cargo tree --locked --workspace -i "$k" -e normal,build,dev --prefix none --format '{p}'; done | grep -F "($PWD/" | sed 's/ v[0-9].*//' | sort -u)
           light=$(comm -23 <(echo "$ws") <(echo "$linked") | grep -vx raea-sys-mlx | sed 's/^/-p /')
-          cargo test --locked --no-fail-fast $light -p raea-runtime-plugins -p raea-runtime-live -p raea-app-check -p raea-app-workspace -p raea-app-tools -p raea-app-targets -p raea-cli -p raea-app-direction
+          cargo test --locked --no-fail-fast $light -p raea-runtime-plugins -p raea-runtime-live -p raea-app-check -p raea-app-workspace -p raea-app-tools -p raea-app-targets -p raea-cli -p raea-app-direction -p raea-app-capcut
           cargo test --locked -p raea-bundle
       - name: Windows' and Linux's own (#169)
         # what a Windows or Linux user meets that needs a feature the step above doesn't turn on: raea's Node core under

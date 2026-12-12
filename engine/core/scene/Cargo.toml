@@ -7,7 +7,8 @@ publish = false
 description = "A composition's 3D as data: its elements, each part placed in the world and matched across frames, their props and files, and what is measured off them (model boxes, review cameras, z-fighting faces)"
 
 [dependencies]
-bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
+# Bevy 0.20's own math (bevy_math resolves glam 0.33.12 in Cargo.lock), so a Vec3 here is a Bevy Vec3 with no Bevy linked
+glam = "0.33.12"
 serde_json = "1"
 # a mesh part's triangles, from its shape expression
 raea-core-shape = { path = "../shape" }

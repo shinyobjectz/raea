@@ -16,7 +16,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use bevy::math::{Mat4, Vec3};
+use glam::{Mat4, Vec3};
 use serde_json::Value;
 
 use raea_core_scene::{Item, excused, gltf_tris, src_path, vec3};

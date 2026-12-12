@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use bevy::math::Vec3;
+use glam::Vec3;
 use raea_core_facts::{Finding, Level};
 use serde_json::Value;
 
@@ -191,7 +191,7 @@ fn fix(f: Finding, how: &str, value: f32, limit: f32, unit: &str) -> Finding {
 mod tests {
     use super::super::test_items::{cam, item};
     use super::super::*;
-    use bevy::math::{Mat4, Quat};
+    use glam::{Mat4, Quat};
     use serde_json::json;
 
     fn run(frames: Vec<Vec<Item>>) -> Vec<Finding> {

@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use bevy::math::Vec3;
+use glam::Vec3;
 use raea_core_facts::{Finding, Level};
 
 use super::{Item, Stage, called, num, runs, scale_of};
@@ -253,7 +253,7 @@ impl Framing {
 mod tests {
     use super::super::test_items::{cam, item};
     use super::super::*;
-    use bevy::math::Mat4;
+    use glam::Mat4;
     use serde_json::json;
 
     fn run(frames: Vec<Vec<Item>>) -> Vec<Finding> {

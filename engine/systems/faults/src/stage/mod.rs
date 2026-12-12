@@ -6,7 +6,7 @@
 //! (Staging): each frame is read into what the checks keep of it (its camera, its words' sizes, its named parts' places,
 //! how much of it is covered) and let go, so a long render's checks never hold its frames' parts (SG4a).
 
-use bevy::math::Vec3;
+use glam::Vec3;
 use raea_core_facts::{Finding, Level};
 use raea_core_scene::{Item, base_ident};
 use serde_json::Value;
@@ -234,7 +234,7 @@ pub(crate) fn origin(it: &Item) -> Vec3 {
 #[cfg(test)]
 pub(crate) mod test_items {
     use super::*;
-    use bevy::math::Mat4;
+    use glam::Mat4;
     use serde_json::json;
     use std::sync::Arc;
 

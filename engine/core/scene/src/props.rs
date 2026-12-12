@@ -1,6 +1,6 @@
 //! The props a 3D part carries: numbers, vectors, colours and its transform.
 
-use bevy::math::{EulerRot, Mat4, Quat, Vec3};
+use glam::{EulerRot, Mat4, Quat, Vec3};
 use serde_json::{Map, Value};
 
 pub fn num(p: &Map<String, Value>, k: &str) -> Option<f64> {

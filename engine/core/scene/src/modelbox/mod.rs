@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use bevy::math::Vec3;
+use glam::Vec3;
 use serde_json::{Value, json};
 
 use crate::{gltf_tris, local};

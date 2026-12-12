@@ -10,21 +10,7 @@ pub(crate) fn camera(its: &[Item]) -> Option<(Mat4, Vec3, f32, f32)> {
     let fov = c.props.get("fov").and_then(Value::as_f64).unwrap_or(50.0) as f32;
     let eye = Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32);
     let far = its.iter().find(|i| i.kind == "fog").and_then(|f| f.props.get("far").and_then(Value::as_f64)).unwrap_or(f64::MAX) as f32;
-    Some((look_at_rh(eye, Vec3::new(l[0] as f32, l[1] as f32, l[2] as f32), Vec3::Y), eye, 1.0 / (fov.to_radians() * 0.5).tan(), far))
-}
-
-/// The view matrix of an eye looking at `center`, right-handed: glam's `Mat4::look_at_rh`, deprecated in glam 0.33
-/// for `glam::camera::rh::view::look_at_mat4`, which bevy::math doesn't re-export. The same arithmetic, here.
-pub(crate) fn look_at_rh(eye: Vec3, center: Vec3, up: Vec3) -> Mat4 {
-    let f = (center - eye).normalize();
-    let s = f.cross(up).normalize();
-    let u = s.cross(f);
-    Mat4::from_cols(
-        bevy::math::Vec4::new(s.x, u.x, -f.x, 0.0),
-        bevy::math::Vec4::new(s.y, u.y, -f.y, 0.0),
-        bevy::math::Vec4::new(s.z, u.z, -f.z, 0.0),
-        bevy::math::Vec4::new(-eye.dot(s), -eye.dot(u), eye.dot(f), 1.0),
-    )
+    Some((glam::camera::rh::view::look_at_mat4(eye, Vec3::new(l[0] as f32, l[1] as f32, l[2] as f32), Vec3::Y), eye, 1.0 / (fov.to_radians() * 0.5).tan(), far))
 }
 
 /// Whether a ray from `p` to the eye passes through a solid (the first `skip` metres left out: the seam's own

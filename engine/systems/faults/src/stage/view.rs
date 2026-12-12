@@ -1,6 +1,6 @@
 //! The frame's camera as the checks read it: where it is, where it looks, and a point's place on screen.
 
-use bevy::math::{Mat4, Quat, Vec3, Vec4};
+use glam::{Mat4, Quat, Vec3, Vec4};
 use raea_core_scene::{Item, vec3};
 use serde_json::Value;
 

@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use bevy::math::Vec3;
+use glam::Vec3;
 use raea_core_facts::{Finding, Level};
 use raea_core_scene::base_ident;
 use serde_json::Value;
@@ -207,7 +207,7 @@ pub fn lods(all: &[Vec<Item>], frames: &[i64], w: u32, h: u32, fps: f64, by: &st
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::math::Mat4;
+    use glam::Mat4;
     use serde_json::json;
     use std::sync::Arc;
 

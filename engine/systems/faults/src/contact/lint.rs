@@ -11,7 +11,7 @@
 
 use std::collections::HashMap;
 
-use bevy::math::{Mat4, Vec3};
+use glam::{Mat4, Vec3};
 use serde_json::{json, Value};
 
 use raea_core_scene::{Item, Part, base_ident, face, feet, glows, label, parts_of, unparked, wall};

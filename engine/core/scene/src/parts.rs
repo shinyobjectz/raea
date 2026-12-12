@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use bevy::math::{Mat4, Vec3};
+use glam::{Mat4, Vec3};
 use serde_json::Value;
 
 use super::{Item, base_ident, src_path};
@@ -67,7 +67,7 @@ pub fn gltf_tris(path: &str) -> Result<(Vec<(String, Vec<[Vec3; 3]>)>, bool), St
             o
         };
         let (t, r, s) = (v("translation", [0.0; 4]), v("rotation", [0.0, 0.0, 0.0, 1.0]), v("scale", [1.0; 4]));
-        Mat4::from_scale_rotation_translation(Vec3::new(s[0], s[1], s[2]), bevy::math::Quat::from_xyzw(r[0], r[1], r[2], r[3]).normalize(), Vec3::new(t[0], t[1], t[2]))
+        Mat4::from_scale_rotation_translation(Vec3::new(s[0], s[1], s[2]), glam::Quat::from_xyzw(r[0], r[1], r[2], r[3]).normalize(), Vec3::new(t[0], t[1], t[2]))
     };
     let mut out = Vec::new();
     let scene = json["scene"].as_u64().unwrap_or(0) as usize;

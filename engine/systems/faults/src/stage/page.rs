@@ -49,7 +49,7 @@ fn short(t: &str) -> String {
 /// Each words' frames over a part past SHARE as the frames come, and on each the parts it covers with their shares.
 #[derive(Default)]
 pub(crate) struct Over {
-    boxes: HashMap<String, Option<(bevy::math::Vec3, bevy::math::Vec3)>>,
+    boxes: HashMap<String, Option<(glam::Vec3, glam::Vec3)>>,
     over: HashMap<String, HashMap<usize, Vec<(String, f32)>>>,
 }
 
@@ -110,7 +110,7 @@ impl Over {
 
 #[cfg(test)]
 mod tests {
-    use bevy::math::{Mat4, Vec3};
+    use glam::{Mat4, Vec3};
     use raea_core_scene::Item;
     use serde_json::json;
 

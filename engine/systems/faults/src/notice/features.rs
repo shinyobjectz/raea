@@ -2,7 +2,7 @@
 //! in the world, and what the parts are (structural, soft, small), with the words of their names kept apart for the
 //! model to learn which ones excuse or condemn (a "map" in the air is hung; a "mug" in the air is a fault).
 
-use bevy::math::Vec3;
+use glam::Vec3;
 use serde_json::Value;
 
 use crate::notice::sight::{Seen, Spot};

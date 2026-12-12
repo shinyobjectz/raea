@@ -14352,7 +14352,7 @@ version = "0.1.0"
 name = "raea-core-scene"
 version = "0.1.0"
 dependencies = [
- "bevy",
+ "glam 0.33.12",
  "raea-core-shape",
  "serde_json",
 ]
@@ -15332,8 +15332,8 @@ dependencies = [
 name = "raea-sys-faults"
 version = "0.1.0"
 dependencies = [
- "bevy",
  "dunce",
+ "glam 0.33.12",
  "raea-core-ease",
  "raea-core-facts",
  "raea-core-scene",

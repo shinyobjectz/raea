@@ -1,7 +1,7 @@
 //! What a part touches at its top or sides (a wall it's mounted on, the carcass behind a door): rays out from its box's
 //! faces against the parts near it.
 
-use bevy::math::Vec3;
+use glam::Vec3;
 use raea_core_scene::{Part, ray_tri, wall};
 
 use super::{CARCASS, MOUNT};

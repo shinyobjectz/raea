@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use bevy::math::{Vec2, Vec3};
+use glam::{Vec2, Vec3};
 
 /// Planes this close (metres) are one plane.
 const PLANE: f32 = 0.0002;

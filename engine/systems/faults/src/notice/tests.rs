@@ -1,5 +1,5 @@
 use super::*;
-use bevy::math::{Mat4, Vec3};
+use glam::{Mat4, Vec3};
 use serde_json::json;
 
 fn cam(eye: [f32; 3], at: [f32; 3], fov: f32) -> Cam {
@@ -185,7 +185,7 @@ fn verdicts_all_one_way_teach_words_not_the_line() {
 
 #[test]
 fn reach_is_the_distance_to_the_nearest_surface() {
-    use bevy::math::Vec3;
+    use glam::Vec3;
     // a floor 2 m square at y = 0
     let (a, b, c, d) = (Vec3::new(-1.0, 0.0, -1.0), Vec3::new(1.0, 0.0, -1.0), Vec3::new(1.0, 0.0, 1.0), Vec3::new(-1.0, 0.0, 1.0));
     let floor = crate::notice::Scene::new(vec![[a, b, c], [a, c, d]]);

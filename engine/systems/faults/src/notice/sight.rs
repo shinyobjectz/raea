@@ -1,7 +1,7 @@
 //! Where a shot's cameras see a point: in frame, in front, not behind any part, and how many pixels a metre there
 //! covers. Every frame's camera is asked, against the scene's real triangles (a BVH over every part's), not boxes.
 
-use bevy::math::{Mat4, Vec3, Vec4};
+use glam::{Mat4, Vec3, Vec4};
 use raea_core_scene::{Item, parts_of, vec3};
 use serde_json::Value;
 

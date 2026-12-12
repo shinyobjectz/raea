@@ -28,7 +28,7 @@ pub fn assets(its: &[Item]) -> (Vec<Value>, usize) {
         let (Some(eye), Ok(tris)) = (eye, file_tris(&src_path(src))) else { continue };
         let n = tris.len() / 3;
         // the nearest point of its box, placed, to the eye
-        let (mut lo, mut hi) = (bevy::math::Vec3::splat(f32::MAX), bevy::math::Vec3::splat(f32::MIN));
+        let (mut lo, mut hi) = (glam::Vec3::splat(f32::MAX), glam::Vec3::splat(f32::MIN));
         for q in tris.iter() {
             let w = it.world.transform_point3(*q);
             lo = lo.min(w);
@@ -52,7 +52,7 @@ pub fn assets(its: &[Item]) -> (Vec<Value>, usize) {
 mod tests {
     use std::sync::Arc;
 
-    use bevy::math::Mat4;
+    use glam::Mat4;
     use raea_core_scene::Item;
     use serde_json::json;
 

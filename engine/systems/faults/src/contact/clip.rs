@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use bevy::math::{Mat4, Vec3};
+use glam::{Mat4, Vec3};
 use serde_json::{Value, json};
 
 use raea_core_scene::{Item, excused, ids_of, label};

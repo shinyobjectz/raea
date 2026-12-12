@@ -71,7 +71,8 @@ raea-app-tools = { path = "../tools" }
 raea-app-engines = { path = "../engines" }
 # raea scene lint|explain|light|stage (docs/stage-guards.feature)
 raea-app-scene = { path = "../scene" }
-raea-app-voice = { path = "../voice" }
+# raea voice (raea-sys-speech's voice)
+raea-sys-speech = { path = "../../engine/systems/speech" }
 # raea make bake light (docs/bake.feature)
 raea-app-lightbake = { path = "../lightbake" }
 # raea make: a goal's asset steps, and solid info|view|export (a solid file measured, pictured and written as .glb)

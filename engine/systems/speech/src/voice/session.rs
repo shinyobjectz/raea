@@ -32,10 +32,10 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::audio::{microphone, microphone_file, Speaker};
-use crate::echo::{Echo, Heard, Sides};
-use crate::speak::{Say, Words, RATE};
-use crate::turns::{Turn, Turns, Vad, WIN};
+use crate::voice::audio::{microphone, microphone_file, Speaker};
+use crate::voice::echo::{Echo, Heard, Sides};
+use crate::voice::speak::{Say, Words, RATE};
+use crate::voice::turns::{Turn, Turns, Vad, WIN};
 
 pub struct Opts {
     pub from: Option<PathBuf>,
@@ -98,14 +98,14 @@ pub fn run(o: Opts) -> anyhow::Result<()> {
     let (say_tx, say_rx) = channel::<Say>();
     let (voice_ready, voice_is) = channel();
     let (line, w, t, name) = (speaker.line.clone(), words.clone(), talking.clone(), o.voice.clone());
-    let voice = std::thread::spawn(move || crate::speak::worker(say_rx, line, w, name, t, voice_ready, emit));
+    let voice = std::thread::spawn(move || crate::voice::speak::worker(say_rx, line, w, name, t, voice_ready, emit));
 
     // the ears: each turn's sound heard on its own thread, so the microphone is never kept waiting
     let (heard_tx, heard_rx) = channel::<Vec<f32>>();
     let (ears_ready, ears_are) = channel();
     let pending = hearing.clone();
     std::thread::spawn(move || {
-        let loaded = raea_zoo::ml::models::ensure(&crate::asr::SPEC, &mut crate::fetching(emit)).and_then(|d| crate::asr::Asr::load(&d));
+        let loaded = raea_zoo::ml::models::ensure(&crate::voice::asr::SPEC, &mut crate::voice::fetching(emit)).and_then(|d| crate::voice::asr::Asr::load(&d));
         let mut asr = match loaded {
             Ok(a) => {
                 let _ = ears_ready.send(Ok(()));
@@ -119,13 +119,13 @@ pub fn run(o: Opts) -> anyhow::Result<()> {
         for said in heard_rx {
             let t = Instant::now();
             match asr.hear(&said) {
-                Ok(text) => emit(json!({ "heard": { "text": text, "seconds": (said.len() as f64 / crate::turns::RATE as f64 * 100.0).round() / 100.0, "ms": t.elapsed().as_millis() as u64 } })),
+                Ok(text) => emit(json!({ "heard": { "text": text, "seconds": (said.len() as f64 / crate::voice::turns::RATE as f64 * 100.0).round() / 100.0, "ms": t.elapsed().as_millis() as u64 } })),
                 Err(e) => emit(json!({ "error": format!("{e:#}") })),
             }
             pending.fetch_sub(1, Ordering::Relaxed);
         }
     });
-    let mut vad = Vad::load(&crate::turns::model(&mut crate::fetching(emit))?)?;
+    let mut vad = Vad::load(&crate::voice::turns::model(&mut crate::voice::fetching(emit))?)?;
     let name = voice_is.recv().map_err(|_| anyhow::anyhow!("the voice stopped before it could speak"))??;
     ears_are.recv().map_err(|_| anyhow::anyhow!("the ears stopped before they could hear"))??;
 
@@ -179,7 +179,7 @@ pub fn run(o: Opts) -> anyhow::Result<()> {
             // a microphone raea isn't allowed to use gives nothing at all, with no error: say so, once
             if let Some(n) = dead {
                 dead = win.iter().all(|s| *s == 0.0).then_some(n + 1);
-                if n + 1 == 3 * crate::turns::RATE / WIN {
+                if n + 1 == 3 * crate::voice::turns::RATE / WIN {
                     emit(json!({ "error": "the microphone is giving no sound at all: allow raea to use it (System Settings > Privacy & Security > Microphone on a Mac), or pick another input" }));
                     dead = None;
                 }

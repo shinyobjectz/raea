@@ -55,7 +55,7 @@ fn hear(file: &str) -> anyhow::Result<String> {
 
 /// `raea voice say "WORDS" -o OUT.wav`: the words said into a file, with how long the first sound and the whole took.
 fn say(text: &str, out: &str, voice: Option<String>) -> anyhow::Result<String> {
-    use raea_sys_speech::pocket::{Out, Pocket};
+    use crate::pocket::{Out, Pocket};
     let t = Instant::now();
     let mut pocket = Pocket::load(&raea_zoo::ml::models::ensure(&Pocket::SPEC, &mut fetching(quiet))?)?;
     // Pocket's stock voice, as a session's: never the clip the library's own default takes from the person's voice folder

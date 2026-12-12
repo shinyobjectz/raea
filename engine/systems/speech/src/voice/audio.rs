@@ -102,7 +102,7 @@ pub fn microphone(tx: Sender<Vec<f32>>) -> anyhow::Result<cpal::Stream> {
     let dev = cpal::default_host().default_input_device().ok_or_else(|| anyhow!("this computer has no microphone to listen on"))?;
     let cfg = dev.default_input_config().map_err(|e| anyhow!("the microphone: {e}"))?;
     let ch = cfg.channels().max(1) as usize;
-    let mut rs = Resample::new(cfg.sample_rate().0, crate::turns::RATE as u32);
+    let mut rs = Resample::new(cfg.sample_rate().0, crate::voice::turns::RATE as u32);
     let mut take = move |mono: Vec<f32>| {
         let mut out = Vec::with_capacity(mono.len());
         rs.push(&mono, &mut out);
@@ -134,18 +134,18 @@ pub fn microphone(tx: Sender<Vec<f32>>) -> anyhow::Result<cpal::Stream> {
 pub fn microphone_file(path: &Path, fast: bool, tx: Sender<Vec<f32>>) -> anyhow::Result<()> {
     let (x, rate) = read_wav(path)?;
     let mut heard = Vec::with_capacity(x.len());
-    Resample::new(rate, crate::turns::RATE as u32).push(&x, &mut heard);
-    heard.extend(std::iter::repeat_n(0.0, crate::turns::RATE * 3 / 2));
+    Resample::new(rate, crate::voice::turns::RATE as u32).push(&x, &mut heard);
+    heard.extend(std::iter::repeat_n(0.0, crate::voice::turns::RATE * 3 / 2));
     std::thread::spawn(move || {
         // by the clock from its start, so a late wake-up is made up and it keeps a microphone's pace
         let (began, mut sent) = (Instant::now(), 0u64);
-        for piece in heard.chunks(crate::turns::WIN) {
+        for piece in heard.chunks(crate::voice::turns::WIN) {
             if tx.send(piece.to_vec()).is_err() {
                 return;
             }
             sent += piece.len() as u64;
             if !fast {
-                std::thread::sleep((began + Duration::from_micros(1_000_000 * sent / crate::turns::RATE as u64)).saturating_duration_since(Instant::now()));
+                std::thread::sleep((began + Duration::from_micros(1_000_000 * sent / crate::voice::turns::RATE as u64)).saturating_duration_since(Instant::now()));
             }
         }
     });

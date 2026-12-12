@@ -14030,19 +14030,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-voice"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "cpal 0.15.3",
- "ort",
- "raea-io-trace",
- "raea-sys-speech",
- "raea-zoo",
- "serde_json",
-]
-
-[[package]]
 name = "raea-app-workspace"
 version = "0.1.0"
 dependencies = [
@@ -14281,7 +14268,6 @@ dependencies = [
  "raea-app-scene",
  "raea-app-targets",
  "raea-app-tools",
- "raea-app-voice",
  "raea-app-workspace",
  "raea-bevy-plugins",
  "raea-core-alloc",
@@ -14308,6 +14294,7 @@ dependencies = [
  "raea-sys-fixes",
  "raea-sys-index",
  "raea-sys-mix",
+ "raea-sys-speech",
  "regex",
  "serde",
  "serde_json",
@@ -15794,8 +15781,10 @@ name = "raea-sys-speech"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "cpal 0.15.3",
  "ort",
  "raea-io-home",
+ "raea-io-trace",
  "raea-zoo",
  "serde_json",
  "tokenizers",

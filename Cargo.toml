@@ -136,7 +136,6 @@ members = [
     "integrations/forma/crates/forma",
     "apps/make",
     "apps/scene",
-    "apps/voice",
     "apps/media",
     "apps/targets",
     "apps/game",

@@ -14,8 +14,8 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use crate::audio::Resample;
-use crate::turns::WIN;
+use crate::voice::audio::Resample;
+use crate::voice::turns::WIN;
 
 /// The filter's length: 128 ms of the way from speaker to microphone.
 const TAPS: usize = 2048;
@@ -236,7 +236,7 @@ pub struct Sides {
 impl Sides {
     /// `rate`: the far side's. `room`: a simulated room's gain (checks), in place of a real one.
     pub fn new(rate: u32, room: Option<f32>) -> Sides {
-        Sides { rs: Resample::new(rate, crate::turns::RATE as u32), far: vec![0.0; SPAN + WIN], base: 0, offset: None, mic: 0, held: VecDeque::new(), room }
+        Sides { rs: Resample::new(rate, crate::voice::turns::RATE as u32), far: vec![0.0; SPAN + WIN], base: 0, offset: None, mic: 0, held: VecDeque::new(), room }
     }
 
     /// More of what went to the speakers.

@@ -1,3 +1,4 @@
+# B046: holds the model capability's provider clients, which the plan calls transports; tagged brick until they split out
 id: "raea-zoo"
 language: "rust"
 layer: "library"

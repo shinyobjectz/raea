@@ -14,6 +14,8 @@ pub mod pathtracer;
 pub mod scene;
 // raea GI's world cache: a hash grid of the light on the surfaces rays hit (LT3); its layout read by raea-sys-gi
 pub mod cache;
+/// The baked preset: the world cache saved as `<shot>.radiance` and held (RAEA_GI_BAKE, RAEA_GI_RADIANCE)
+pub mod bake;
 // the sun's far shadow map, past the last cascade (RAEA_SUN_FAR, LT21)
 pub mod far;
 // what a hit sees: each instance's averaged albedo and emission (LT4's first tier)

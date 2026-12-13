@@ -29,7 +29,7 @@ raea-gpu-device = { path = "../../gpu/device" }
 serde_json = "1"
 # an inline svg's <text>s, as usvg set them (the render manifest's runs, layout-reads LR10)
 usvg = { version = "=0.48.1", default-features = false, features = ["text"] }
-# HTML files parsed by Blitz (motion.rs open_html: an HTML page, WPT's tests), and their URLs
+# HTML files parsed by Blitz (motion.rs open_html: an HTML page), and their URLs
 blitz-html = "=0.3.0-beta.4"
 url = "2"
 # the formats an <img> may hold here, as bevy_ui's page loads them (Blitz decodes with this crate: a DDS or TGA was 0x0)
@@ -57,6 +57,10 @@ base64 = "0.22"
 # raea-bundle's library loaded beside the binary
 raea-io-home = { path = "../../io/home" }
 raea-runtime-bundle = { path = "../bundle" }
+
+# here for its features, not called directly: the image formats Blitz's own decoder takes (cargo unifies them)
+[package.metadata.cargo-shear]
+ignored = ["image"]
 
 [dev-dependencies]
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_core_pipeline", "bevy_log", "png", "bevy_window"] }

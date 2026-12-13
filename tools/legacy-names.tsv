@@ -43,6 +43,7 @@
 (tools/(l2|settle-nudge|frame-pure-3d|setup)\.sh|tools/bench/(l2-skip\.txt|p26-baseline|lightspeed|speed/run\.sh|cloud/run\.sh)|tools/(sdk-fields|bevy-defaults)([^[:alnum:]_-]|$)|docs/lightspeed\.feature|raea ci (time|energy|graphics|patches)([^[:alnum:]_-]|$))	nothing: L2, P26's baselines, lightspeed, the speed benches and the full-control tools ran in no gate (deleted 12-13); a check that matters is a moon task in .moon/tasks/check.yml
 --ask (flags|unsure)\b	nothing: score --ask is gone (readings and postmortem keep --ask N)
 /host/(fingerprint|judge)\b	nothing: the app's fingerprint page and the box's critic were deleted 12-13
+/v1/(references/(boards|overview)|fingerprints/(brand|app)|internal/fingerprints)\b	nothing: the cloud's reference boards (fingerprints) were deleted 12-13; a brand is its client (GET /v1/clients), references and rules are a client's or the workspace's (/v1/references, /v1/rules)
 /v1/faces	/v1/scene (its faces)
 /v1/fingerprints/(fit|jobs|score)\b	nothing: the fingerprint model on Modal was deleted 12-13
 BEVY_TSX_ENGINE	nothing: there is one engine (raea_native::jsengine::start())

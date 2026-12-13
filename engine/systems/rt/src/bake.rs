@@ -49,12 +49,8 @@ pub fn cell_rule() -> [f32; 3] {
 
 /// The header a radiance file carries: what the cells mean, and what they were lit by
 pub fn header(light: &[u32; 9], layout: &[(&str, u64)]) -> serde_json::Value {
-    serde_json::json!({
-        "version": 1,
-        "cell_rule": cell_rule(),
-        "light": light,
-        "buffers": layout.iter().map(|(l, n)| serde_json::json!([l, n])).collect::<Vec<_>>(),
-    })
+    let buffers: Vec<(&str, u64)> = layout.to_vec();
+    serde_json::json!({ "version": 1, "cell_rule": cell_rule(), "light": light, "buffers": buffers })
 }
 
 /// A baked cache written to `path`: MAGIC, the header line, then `data`, each buffer's bytes in the header's order

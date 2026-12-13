@@ -14,9 +14,10 @@ function stand(o: { part?: number; fail?: Record<string, number[]> } = {}) {
   let completed: unknown
   let busy = 0
   let most = 0
+  const held: (() => void)[] = []
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = []
-    if (req.method === "PUT") most = Math.max(most, ++busy)
+    if (req.method === "PUT" && (most = Math.max(most, ++busy)) > 1) held.splice(0).forEach((answer) => answer())
     req.on("data", (c: Buffer) => chunks.push(c)).on("end", () => {
       const body = Buffer.concat(chunks)
       const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
@@ -32,15 +33,19 @@ function stand(o: { part?: number; fail?: Record<string, number[]> } = {}) {
         return res.end("{}")
       }
       const key = req.url!.split("/").pop()!
-      busy--
-      const n = (tries[key] = (tries[key] ?? 0) + 1)
-      const status = o.fail?.[key]?.[n - 1]
-      if (status === 0) return req.socket.destroy()
-      if (status) return res.writeHead(status).end()
-      expect(Number(req.headers["content-length"])).toBe(body.length)
-      got.set(key, body)
-      res.setHeader("etag", `"${createHash("md5").update(body).digest("hex")}"`)
-      res.end()
+      const answer = () => {
+        busy--
+        const n = (tries[key] = (tries[key] ?? 0) + 1)
+        const status = o.fail?.[key]?.[n - 1]
+        if (status === 0) return req.socket.destroy()
+        if (status) return res.writeHead(status).end()
+        expect(Number(req.headers["content-length"])).toBe(body.length)
+        got.set(key, body)
+        res.setHeader("etag", `"${createHash("md5").update(body).digest("hex")}"`)
+        res.end()
+      }
+      // until two PUTs were in flight, a part waits for the next: a busy runner can't answer each before the next comes
+      if (most > 1 || key === "whole") answer(); else held.push(answer)
     })
   })
   return new Promise<{ api: string; got: typeof got; tries: typeof tries; completed: () => unknown; most: () => number; server: Server }>((ok) =>

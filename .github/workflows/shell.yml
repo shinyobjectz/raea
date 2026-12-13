@@ -1,0 +1,60 @@
+# The raea app's window shell (apps/app/src-tauri, Tauri) built for Windows and Linux: the Mac's is built where the app
+# is packaged, and these two can't be built there. Each job's program is an artifact the packaging scripts take
+# (RAEA_APP_SHELL_BIN). Runs when the shell changes, or by hand. Not one of the pull request's checks.
+name: shell
+on:
+  workflow_dispatch:
+  push:
+    paths: ["apps/app/src-tauri/**", ".github/workflows/shell.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x86_64, bin: raea-app.exe }
+          - { os: ubuntu-24.04, name: linux-x86_64, bin: raea-app }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/app/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Linux's webview and its libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/app/src-tauri/target
+          key: shell-${{ matrix.name }}-${{ hashFiles('apps/app/src-tauri/Cargo.lock') }}
+      - name: A stand-in icon
+        # No picture is kept in this repository: a packaged app is given raea's icon where it is packaged. This build
+        # only has to compile, so Tauri reads a plain grey square made here (a PNG, and an ICO for Windows' resources).
+        shell: python
+        run: |
+          import os, struct, zlib
+          n, grey = 32, bytes([128, 128, 128, 255])
+          chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+          png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 6, 0, 0, 0))
+                 + chunk(b"IDAT", zlib.compress((b"\0" + grey * n) * n)) + chunk(b"IEND", b""))
+          bmp = struct.pack("<IiiHHIIiiII", 40, n, 2 * n, 1, 32, 0, 0, 0, 0, 0, 0) + grey * n * n + bytes(n * 4)
+          ico = struct.pack("<HHHBBBBHHII", 0, 1, 1, n, n, 0, 0, 1, 32, len(bmp), 22) + bmp
+          os.makedirs("icons", exist_ok=True)
+          for name, data in (("icon.png", png), ("icon.ico", ico)):
+              if not os.path.exists("icons/" + name):
+                  open("icons/" + name, "wb").write(data)
+      - name: Build
+        run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raea-shell-${{ matrix.name }}
+          path: apps/app/src-tauri/target/release/${{ matrix.bin }}
+          if-no-files-found: error

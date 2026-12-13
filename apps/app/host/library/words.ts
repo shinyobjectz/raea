@@ -4,12 +4,10 @@ import os from "node:os"
 import path from "node:path"
 import { transcribe, type Sentence } from "../take.ts"
 
-// What's said in a file, for its words rows (docs/libraries.feature, step 7). On a Mac, parakeet-mlx (take.ts, the
-// editor's own transcripts, kept per file). On another desktop or with RAEA_LIBRARY_WORDS=whisper, Whisper base through
-// transformers.js on the 16 kHz sound the indexer already decoded: MIT weights, q8 on the CPU, sentences with times
-// from its chunk timestamps. RAEA_LIBRARY_WORDS=0 turns words off. RAEA_LIBRARY_WORDS=groq (the cloud indexer's image,
-// tools/library-index/Dockerfile): Whisper large-v3 on Groq (GROQ_API_KEY), the sound in 10-minute MP3 pieces. In the
-// cloud only Groq transcribes (12-06, Shane): one that fails fails the job, with Groq's own words.
+// What's said in a file, for its words rows (docs/libraries.feature, step 7): parakeet-mlx on a Mac (take.ts, kept per
+// file); Whisper base through transformers.js on another desktop or with RAEA_LIBRARY_WORDS=whisper (q8 on the CPU, on
+// the 16 kHz sound already decoded); with =groq, the cloud indexer image's, Whisper large-v3 on Groq, the cloud's only
+// transcriber (12-06, Shane: one that fails fails the job, with Groq's own words). RAEA_LIBRARY_WORDS=0: no words.
 
 export const WHISPER_ID = "onnx-community/whisper-base"
 type Chunk = { timestamp: [number, number | null]; text: string }
@@ -31,7 +29,6 @@ function whisper(): Promise<Asr> {
 
 export const wordsMode = (): "off" | "parakeet" | "whisper" | "groq" => {
   const w = process.env.RAEA_LIBRARY_WORDS
-  // a misspelt mode would fall through to whisper-base without a word said (B002)
   if (w && !["0", "groq", "whisper", "parakeet"].includes(w)) throw new Error(`RAEA_LIBRARY_WORDS=${w} isn't a words mode: 0, groq, whisper or parakeet`)
   if (w === "0") return "off"
   if (w === "groq") {

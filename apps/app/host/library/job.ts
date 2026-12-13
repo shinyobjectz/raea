@@ -2,8 +2,7 @@
 // (service.ts claimJobs, LB6b), or for raea's admins by the cloud indexer (sdk/cloud/deploy/modal/ingest.py library_job,
 // or apps/site/api test/fake-indexer.mts on this computer): the file a cloud or drive source holds, fetched with the job's own
 // token, indexed by the same indexFile the desktop runs, its thumbnails and fragment handed to raea-api with that token,
-// and the job reported done or failed with the seconds it took.
-//   node host/library/job.ts '{"api": "https://api.raea.io", "job": {"id", "token", "sha256", "kind", "name", "media"}}'
+// and the job reported done or failed with the seconds it took. Imported, never run: host.mjs bundles it too.
 
 import { createWriteStream, mkdtempSync, rmSync } from "node:fs"
 import os from "node:os"
@@ -44,13 +43,4 @@ export async function runJob(api: string, job: Job, log: (s: string) => void = (
   }
   await lib.call("POST", `/v1/libraries/jobs/${job.id}/done`, out).catch((e: Error) => log(`${job.id} report: ${e.message}`))
   return out
-}
-
-// only when this file is what was run (node host/library/job.ts, or tools/library-index's job.mjs bundle of it): bundled
-// into the desktop's host.mjs since LB6b, import.meta.main is the host's own and argv[2] its --port, and parsing that
-// as the job threw at start, so the packaged app ran with no host
-if (import.meta.main && /job\.(ts|mjs)$/.test(process.argv[1] ?? "")) {
-  const { api, job } = JSON.parse(process.argv[2] ?? "{}") as { api: string; job: Job }
-  const r = await runJob(api, job, (s) => console.log(s))
-  process.exit(r.ok ? 0 : 1)
 }

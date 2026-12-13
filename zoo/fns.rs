@@ -464,4 +464,108 @@ Fix every one and answer with the whole corrected JSON object only."#,
     }
 }
 
-pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN, &story_draft::FN, &story_revise::FN, &story_rank::FN];
+/// narrate.steps (raea cloud (raea-platform harness/narrate.ts, at its raea.pin): a working agent's steps named in a client's words, and its chapter)
+pub mod narrate_steps {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "narrate.steps",
+        version: "narrate.steps@40c5857f39b4",
+        key: "raea/cloud-small",
+        model: "google/gemini-3.5-flash-lite",
+        output: Output::Schema,
+        params: r#"{"max_tokens":2400,"temperature":0.2}"#,
+        system: r#"You narrate an AI creative agent's work for the client watching it: a marketer or producer, not a programmer.
+You get the project, the agent's latest words, the chapter it's in, and its newest steps (tool calls).
+
+Answer JSON only: {"steps":[{"id","title","scene"}], "chapter":{"same":true|false,"title","line"}}
+- steps: one per step given, same ids, same order.
+  - title: what it's doing, in at most 6 plain words, starting with a verb ending in -ing: "Pulling stills from interview 1", "Reading the brand guide", "Checking the brand's fonts", "Cutting a test edit".
+  - Never write commands, flags, code, file paths, file extensions, JSON, tool or program names (ffmpeg, python, grep, mkdir, raea, bash), or jargon (render settings, timestamps, specs). Say what it means for the work.
+  - Files: name what they are ("the brief", "the brand guide", "interview 2", "a frame from angle 1"), never their file names.
+  - Say what the step does to the work, not to a file: never the words file, script, config, configuration, specification, specs, composition, component, layout file, data, parameters, code, interface, transcript file, log.
+    Instead of "Updating the cut specification file" say "Tightening the cut"; "Modifying the subtitle script" -> "Timing the captions"; "Updating background music configuration" -> "Choosing the music"; "Refining user interface overlays" -> "Polishing the on-screen text"; "Running speech recognition on audio clips" -> "Listening to the interviews"; "Inspecting interview transcripts and timestamps" -> "Finding the best quotes"; "Reviewing task logs for errors" -> "Checking its work".
+  - scene, one of: read (reading a document), write (writing or editing notes, a script, a plan), look (looking at pictures or footage), render (making video, stills or sound), search (looking through files), web (looking something up online), run (other work with its tools), think (planning), send (delivering or sharing).
+- chapter: the stretch of work these steps belong to.
+  - same: true when they carry on the chapter given; false when the work has moved on (or there's no chapter yet).
+  - title: at most 5 plain words, no -ing needed, about the work itself and never the stage's name: "Studying the interview footage", "Building the brand kit", "Tightening the first cut".
+  - line: one plain sentence of at most 16 words: what it's doing in this chapter and why, for the client. Never "I" or "we": about the work, as "Tightening each cut and checking the framing, so the edit is ready for your review.""#,
+        user: r#"Project: {{project}}
+Stage: {{stage}}
+Brief: {{brief}}
+The agent's latest words: {{said}}
+Current chapter: {{chapter}}
+Steps, one JSON object each:
+{{steps}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"brief":{"description":"the brief's first 600 characters","type":"string"},"chapter":{"description":"the chapter it's in as 'title: line', or 'none yet'","type":"string"},"project":{"description":"the project's title","type":"string"},"said":{"description":"the agent's latest words, their last 600 characters, empty when none","type":"string"},"stage":{"description":"the stop it's working towards, empty when none","type":"string"},"steps":{"description":"its newest steps (tool calls), oldest first","items":{"additionalProperties":false,"properties":{"files":{"description":"the files it touched, up to 4","items":{"type":"string"},"type":"array"},"id":{"description":"the step's id, given back with its title","type":"string"},"kind":{"description":"the tool call's kind as the agent reported it (execute, read, edit, fetch, other)","type":"string"},"text":{"description":"its command or title, up to 260 characters","type":"string"},"tool":{"description":"the tool's name","type":"string"}},"required":["id","kind","tool","text","files"],"type":"object"},"type":"array"}},"required":["project","stage","brief","said","chapter","steps"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"chapter":{"additionalProperties":false,"properties":{"line":{"description":"one plain sentence of at most 16 words, never I or we","type":"string"},"same":{"description":"true when the steps carry on the chapter given","type":"boolean"},"title":{"description":"at most 5 plain words about the work","type":"string"}},"required":["same","title","line"],"type":"object"},"steps":{"description":"one per step given, same ids, same order","items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"scene":{"description":"the picture the page draws for it","enum":["read","write","look","render","search","web","run","think","send"],"type":"string"},"title":{"description":"what it's doing, at most 6 plain words, starting with an -ing verb","type":"string"}},"required":["id","title","scene"],"type":"object"},"type":"array"}},"required":["steps","chapter"],"type":"object"}"#,
+        example: r#"{"brief":"Three 15-second street interviews about switching to oat milk, 9:16, end on the carton.","chapter":"none yet","project":"Spring launch for Zembrook Oat","said":"I'll start by reading the brief and the brand guide, then look through the interviews.","stage":"Approve the plan","steps":[{"files":["brief_docs/brand-guide.txt"],"id":"s1","kind":"read","text":"brief_docs/brand-guide.txt","tool":"Read"},{"files":["footage/int_01.mp4"],"id":"s2","kind":"execute","text":"raea media sheet footage/int_01.mp4 --n 12 -o review/int_01.jpg","tool":"Bash"}]}"#,
+    };
+
+    /// narrate.steps's input (in.schema.json)
+    pub struct In<'a> {
+        pub project: &'a str,
+        pub stage: &'a str,
+        pub brief: &'a str,
+        pub said: &'a str,
+        pub chapter: &'a str,
+        pub steps: &'a serde_json::Value,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "project": self.project, "stage": self.stage, "brief": self.brief, "said": self.said, "chapter": self.chapter, "steps": self.steps })
+        }
+    }
+}
+
+/// footage.suggest (raea cloud (raea-platform harness/footage.ts, at its raea.pin): the library places a brief points to for its footage)
+pub mod footage_suggest {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "footage.suggest",
+        version: "footage.suggest@99e24a06b8f1",
+        key: "raea/cloud-small",
+        model: "google/gemini-3.5-flash-lite",
+        output: Output::Schema,
+        params: r#"{"max_tokens":400,"temperature":0.1}"#,
+        system: r#"You read a creative brief and pick where in the workspace's libraries its source footage and assets are.
+You're given the brief and a numbered list of places (a library, or a folder in one), each with its client, what it holds and its top tags.
+Pick only places the brief clearly points to: its client or brand, product, campaign, shoot, talent, or the footage it describes. At most 4, the most specific that fit (a folder over its whole library when the folder is what fits). None when nothing fits.
+Source is what the work is cut or made from: raw footage, b-roll, host lines, interviews, brand assets. A folder of work already made from it (named Delivered, Final, Finished, Exports, Approved, Cuts) is never a source unless the brief asks to re-cut or resize that work; when such folders sit inside a campaign's folder, pick the campaign's folder.
+Answer JSON only: {"places":[{"n":<the place's number>,"why":"<under 10 words, what in the brief points there>"}]}"#,
+        user: r#"Places:
+{{places}}
+
+Brief:
+{{brief}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"brief":{"description":"the brief, up to 12,000 characters","type":"string"},"places":{"description":"the workspace's places, a numbered line each: its name (library/folder), client, counts, where it syncs from and its top tags","type":"string"}},"required":["places","brief"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"places":{"description":"at most 4 places the brief points to, none when nothing fits","items":{"additionalProperties":false,"properties":{"n":{"description":"the place's number in the list","minimum":1,"type":"integer"},"why":{"description":"under 10 words: what in the brief points there","type":"string"}},"required":["n","why"],"type":"object"},"type":"array"}},"required":["places"],"type":"object"}"#,
+        example: r#"{"brief":"Cut three 15-second vox pops from the spring street shoot about switching to oat milk.","places":"1. Zembrook Oat (client Zembrook Oat): 412 files, 380 videos, synced from Google Drive; tags: interviews, street, oat milk\n2. Zembrook Oat/Spring 2027 street shoot (client Zembrook Oat): 96 files, 96 videos; tags: interviews, vox pop\n3. Zembrook Oat/Spring 2027 street shoot/Delivered (client Zembrook Oat): 12 files, 12 videos; tags: finished ads\n4. Tolvenmarsh Ales (client Tolvenmarsh Ales): 210 files, 150 videos; tags: product, bar, pour"}"#,
+    };
+
+    /// footage.suggest's input (in.schema.json)
+    pub struct In<'a> {
+        pub places: &'a str,
+        pub brief: &'a str,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "places": self.places, "brief": self.brief })
+        }
+    }
+}
+
+pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN, &story_draft::FN, &story_revise::FN, &story_rank::FN, &narrate_steps::FN, &footage_suggest::FN];

@@ -90,6 +90,7 @@ export const raea = {
   meshy_7_1: { key: "raea/meshy-7.1", fal: "meshy/v7.1/image-to-3d" },
   claude_sonnet_5_5: { key: "raea/claude-sonnet-5.5", openrouter: "anthropic/claude-sonnet-5.5" },
   app: { key: "raea/app", openrouter: "anthropic/claude-haiku-5.5" },
+  cloud_small: { key: "raea/cloud-small", openrouter: "google/gemini-3.5-flash-lite" },
   glm_5_3_flash: { key: "raea/glm-5.3-flash", openrouter: "z-ai/glm-5.3-flash" },
   minimax_m3: { key: "raea/minimax-m3" },
   minimax_m3_1_flash: { key: "raea/minimax-m3.1-flash" },

@@ -269,6 +269,10 @@ pub mod raea {
         pub const KEY: &str = "raea/app";
         pub const OPENROUTER: &str = "anthropic/claude-haiku-5.5";
     }
+    pub mod cloud_small {
+        pub const KEY: &str = "raea/cloud-small";
+        pub const OPENROUTER: &str = "google/gemini-3.5-flash-lite";
+    }
     pub mod glm_5_3_flash {
         pub const KEY: &str = "raea/glm-5.3-flash";
         pub const OPENROUTER: &str = "z-ai/glm-5.3-flash";

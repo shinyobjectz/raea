@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "places"
+  ],
+  "properties": {
+    "places": {
+      "type": "array",
+      "description": "at most 4 places the brief points to, none when nothing fits",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "n",
+          "why"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "the place's number in the list"
+          },
+          "why": {
+            "type": "string",
+            "description": "under 10 words: what in the brief points there"
+          }
+        }
+      }
+    }
+  }
+}

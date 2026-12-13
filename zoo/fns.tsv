@@ -15,3 +15,5 @@ game.revise	raea/claude-sonnet-5.5	-	json	{"max_tokens":32000}	apps/app: host/re
 story.draft	raea/story-bench	writer	schema	{"max_tokens":40000}	sdk/story: eval/revise.ts, the plain arm: a beat script straight from the brief
 story.revise	raea/story-bench	writer	schema	{"max_tokens":40000}	sdk/story: eval/revise.ts, a draft rewritten from what a reader found by beat (findingsByBeat), or from an editor's checklist (the control)
 story.rank	raea/story-bench	ranker	schema	{"max_tokens":12000,"reasoning":{"max_tokens":4000}}	sdk/story: eval/revise.ts, a blind ranking of one brief's scripts (run on ranker and ranker2: a ranking, not a check)
+narrate.steps	raea/cloud-small	-	schema	{"temperature":0.2,"max_tokens":2400}	raea cloud (raea-platform harness/narrate.ts, at its raea.pin): a working agent's steps named in a client's words, and its chapter
+footage.suggest	raea/cloud-small	-	schema	{"temperature":0.1,"max_tokens":400}	raea cloud (raea-platform harness/footage.ts, at its raea.pin): the library places a brief points to for its footage

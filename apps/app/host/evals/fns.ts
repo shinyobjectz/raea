@@ -1,4 +1,4 @@
-// The raea app's zoo functions over their eval sets (zoo/fns/<id>/evals.jsonl; zoo/README.md "Prompt functions"): each
+// The zoo's functions over their eval sets (the raea app's, and raea cloud's) (zoo/fns/<id>/evals.jsonl; zoo/README.md "Prompt functions"): each
 // row's input asked of the function (a {"$file": path} value read from the repo), its answer held to the row's expect.
 // Offline, on the environment's OpenRouter key (never the app's); each call's cost goes to antsy spend.
 //
@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { gameReviseFn, noteAnswerFn, noteClassifyFn, pieceReviseFn, tasteProposeFn } from "../../../../zoo/fns.ts"
+import { ALL, gameReviseFn, noteAnswerFn, noteClassifyFn, pieceReviseFn, tasteProposeFn } from "../../../../zoo/fns.ts"
 import { call, type Fn } from "../../../../zoo/providers/fns.ts"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..")
@@ -40,8 +40,8 @@ export function misses(want: unknown, got: unknown, at = "$"): string[] {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [id, ...rest] = process.argv.slice(2)
   const flag = (name: string) => rest[rest.indexOf(`--${name}`) + 1]
-  const fn = APP_FNS.find((f) => f.id === id)
-  if (!fn) throw new Error(`evals/fns: ${id} isn't one of ${APP_FNS.map((f) => f.id).join(", ")}`)
+  const fn = (ALL as readonly Fn<Record<string, unknown>, unknown>[]).find((f) => f.id === id)
+  if (!fn) throw new Error(`evals/fns: ${id} isn't one of ${ALL.map((f) => f.id).join(", ")}`)
   const todo = rows(fn.id).filter((r) => !rest.includes("--split") || r.split === flag("split")).slice(0, rest.includes("--limit") ? Number(flag("limit")) : undefined)
   let held = 0
   for (const r of todo) {

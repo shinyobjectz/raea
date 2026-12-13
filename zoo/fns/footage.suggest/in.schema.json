@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "places",
+    "brief"
+  ],
+  "properties": {
+    "places": {
+      "type": "string",
+      "description": "the workspace's places, a numbered line each: its name (library/folder), client, counts, where it syncs from and its top tags"
+    },
+    "brief": {
+      "type": "string",
+      "description": "the brief, up to 12,000 characters"
+    }
+  },
+  "examples": [
+    {
+      "places": "1. Zembrook Oat (client Zembrook Oat): 412 files, 380 videos, synced from Google Drive; tags: interviews, street, oat milk\n2. Zembrook Oat/Spring 2027 street shoot (client Zembrook Oat): 96 files, 96 videos; tags: interviews, vox pop\n3. Zembrook Oat/Spring 2027 street shoot/Delivered (client Zembrook Oat): 12 files, 12 videos; tags: finished ads\n4. Tolvenmarsh Ales (client Tolvenmarsh Ales): 210 files, 150 videos; tags: product, bar, pour",
+      "brief": "Cut three 15-second vox pops from the spring street shoot about switching to oat milk."
+    }
+  ]
+}

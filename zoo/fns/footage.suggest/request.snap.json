@@ -1,0 +1,60 @@
+{
+ "max_tokens": 400,
+ "messages": [
+  {
+   "content": "You read a creative brief and pick where in the workspace's libraries its source footage and assets are.\nYou're given the brief and a numbered list of places (a library, or a folder in one), each with its client, what it holds and its top tags.\nPick only places the brief clearly points to: its client or brand, product, campaign, shoot, talent, or the footage it describes. At most 4, the most specific that fit (a folder over its whole library when the folder is what fits). None when nothing fits.\nSource is what the work is cut or made from: raw footage, b-roll, host lines, interviews, brand assets. A folder of work already made from it (named Delivered, Final, Finished, Exports, Approved, Cuts) is never a source unless the brief asks to re-cut or resize that work; when such folders sit inside a campaign's folder, pick the campaign's folder.\nAnswer JSON only: {\"places\":[{\"n\":<the place's number>,\"why\":\"<under 10 words, what in the brief points there>\"}]}",
+   "role": "system"
+  },
+  {
+   "content": "Places:\n1. Zembrook Oat (client Zembrook Oat): 412 files, 380 videos, synced from Google Drive; tags: interviews, street, oat milk\n2. Zembrook Oat/Spring 2027 street shoot (client Zembrook Oat): 96 files, 96 videos; tags: interviews, vox pop\n3. Zembrook Oat/Spring 2027 street shoot/Delivered (client Zembrook Oat): 12 files, 12 videos; tags: finished ads\n4. Tolvenmarsh Ales (client Tolvenmarsh Ales): 210 files, 150 videos; tags: product, bar, pour\n\nBrief:\nCut three 15-second vox pops from the spring street shoot about switching to oat milk.",
+   "role": "user"
+  }
+ ],
+ "model": "google/gemini-3.5-flash-lite",
+ "provider": {
+  "require_parameters": true
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "footage_suggest",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "places": {
+      "description": "at most 4 places the brief points to, none when nothing fits",
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "n": {
+         "description": "the place's number in the list",
+         "minimum": 1,
+         "type": "integer"
+        },
+        "why": {
+         "description": "under 10 words: what in the brief points there",
+         "type": "string"
+        }
+       },
+       "required": [
+        "n",
+        "why"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "places"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "temperature": 0.1,
+ "usage": {
+  "include": true
+ }
+}

@@ -1,0 +1,103 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "stage",
+    "brief",
+    "said",
+    "chapter",
+    "steps"
+  ],
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "the project's title"
+    },
+    "stage": {
+      "type": "string",
+      "description": "the stop it's working towards, empty when none"
+    },
+    "brief": {
+      "type": "string",
+      "description": "the brief's first 600 characters"
+    },
+    "said": {
+      "type": "string",
+      "description": "the agent's latest words, their last 600 characters, empty when none"
+    },
+    "chapter": {
+      "type": "string",
+      "description": "the chapter it's in as 'title: line', or 'none yet'"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "tool",
+          "text",
+          "files"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "the step's id, given back with its title"
+          },
+          "kind": {
+            "type": "string",
+            "description": "the tool call's kind as the agent reported it (execute, read, edit, fetch, other)"
+          },
+          "tool": {
+            "type": "string",
+            "description": "the tool's name"
+          },
+          "text": {
+            "type": "string",
+            "description": "its command or title, up to 260 characters"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "the files it touched, up to 4"
+          }
+        }
+      },
+      "description": "its newest steps (tool calls), oldest first"
+    }
+  },
+  "examples": [
+    {
+      "project": "Spring launch for Zembrook Oat",
+      "stage": "Approve the plan",
+      "brief": "Three 15-second street interviews about switching to oat milk, 9:16, end on the carton.",
+      "said": "I'll start by reading the brief and the brand guide, then look through the interviews.",
+      "chapter": "none yet",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "read",
+          "tool": "Read",
+          "text": "brief_docs/brand-guide.txt",
+          "files": [
+            "brief_docs/brand-guide.txt"
+          ]
+        },
+        {
+          "id": "s2",
+          "kind": "execute",
+          "tool": "Bash",
+          "text": "raea media sheet footage/int_01.mp4 --n 12 -o review/int_01.jpg",
+          "files": [
+            "footage/int_01.mp4"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -86,6 +86,7 @@ IDS = {
     "raea/meshy-7.1": {"fal": "meshy/v7.1/image-to-3d"},
     "raea/claude-sonnet-5.5": {"openrouter": "anthropic/claude-sonnet-5.5"},
     "raea/app": {"openrouter": "anthropic/claude-haiku-5.5"},
+    "raea/cloud-small": {"openrouter": "google/gemini-3.5-flash-lite"},
     "raea/glm-5.3-flash": {"openrouter": "z-ai/glm-5.3-flash"},
     "raea/minimax-m3": {},
     "raea/minimax-m3.1-flash": {},

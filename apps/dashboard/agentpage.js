@@ -30,7 +30,7 @@ const TOOLS = [
   { id: "data", name: "Pulls data", what: "Paid data endpoints: app stores, reviews, other social networks, company and people data, scrapers", by: "Monid", ic: "gauge" },
   { id: "generate", name: "Generates media", what: "Pictures, video, voices and music from made's models (Kling, Veo, Flux, ElevenLabs…)", by: "made", ic: "sparkles" },
 ]
-/** what's installed on every agent's computer (the box: sdk/cloud/deploy/sprites/setup.sh): shown as tools it has, with
+/** what's installed on every agent's computer (the box: sdk/cloud/deploy/fly/Dockerfile): shown as tools it has, with
  *  the commands it runs, not switched (11-23, Shane: tools apart from scopes, and "too vanilla") */
 const COMPUTER = [
   { name: "Shell and files", what: "Runs commands and keeps its work in the project's own repo", logos: ["git-scm.com"], cmds: ["bash", "git"] },

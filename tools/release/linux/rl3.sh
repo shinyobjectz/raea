@@ -1,6 +1,6 @@
 #!/bin/bash
 # RL3 on Linux, in a fresh debian:trixie container (the cloud node's base): the tarball unpacked, run by a new user
-# with an empty HOME and no network, as linux-check.sh's clean() does on the probe box. PKGS = the runtime packages.
+# with an empty HOME and no network. PKGS = the runtime packages.
 set -uo pipefail
 V=${1:?version}; shift
 export DEBIAN_FRONTEND=noninteractive

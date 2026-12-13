@@ -196,7 +196,7 @@ printf '%s\n' 'import { useMemo } from "react"' 'import { goal } from "raea/goal
 (cd "$check/brief" && RAEA_NO_TREE=1 "$raea" check > check.log 2>&1) || true
 [ -s "$check/brief/check.log" ] || fail "raea check said nothing beside a brief.ts that imports react"
 ! grep -q "Cannot find package\|doesn't run" "$check/brief/check.log" || { tail -20 "$check/brief/check.log" >&2; fail "a brief.ts that imports react doesn't run: a package raea ships wasn't found"; }
-# RAEA_CHECK_HARD=1 (tools/release-machines.sh, on real machines: a PC's own GPU, the Linux box): what reports from
+# RAEA_CHECK_HARD=1 (tools/release-machines.sh, on a real machine: a PC's own GPU): what reports from
 # other systems needed and a runner's one pass doesn't show.
 if [ "${RAEA_CHECK_HARD:-}" = 1 ]; then
   # a project in a folder with a space and letters outside ASCII, as a person's own folders have ("C:\Users\José M\"):

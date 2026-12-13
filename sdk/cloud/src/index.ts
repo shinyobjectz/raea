@@ -94,15 +94,6 @@ async function follow(res: Response, onOutput: ((text: string, stream: "out" | "
   throw new Error(`${what} ended without an exit code`)
 }
 
-/** whether a box's address is a Sprite's (behind the Sprite's own auth) */
-const onSprite = (url: string): boolean => {
-  try {
-    return new URL(url).hostname.endsWith(".sprites.app")
-  } catch {
-    return false
-  }
-}
-
 /** `f` again, up to five tries in all, on a failure that asking again can change: a farm whose volume is busy (503),
  *  an answer cut off on the way. An answer that asking again won't change (no such job, a bad token: a 4xx other than
  *  408 and 429) is thrown at once. Only for requests that leave the same state however often they are made. */
@@ -127,24 +118,17 @@ export type JobStage = "taken" | "first" | "ended" | "media" | "packed" | "files
 export class RaeaCloud {
   readonly url: string
   private token: string
-  private spriteToken?: string
   private ws?: Promise<string>
 
-  /** `spriteToken`: the box is on a Sprite behind the Sprite's own auth (`auth sprite`), so that token goes in
-   *  Authorization and the box's in ?token=, which the box takes too. (session() can't send it: a WebSocket has no
-   *  headers to put it in, so ACP needs a Sprite with public auth.) */
-  constructor(o: { url: string; token: string; spriteToken?: string }) {
+  constructor(o: { url: string; token: string }) {
     this.url = o.url.replace(/\/+$/, "")
     this.token = o.token
-    // only a box on a Sprite is behind the Sprite's auth; a box elsewhere (a Fly Machine's own app) takes its token
-    this.spriteToken = onSprite(this.url) ? o.spriteToken : undefined
   }
 
   /** A request to the box, its response as it comes, for a caller that reads the body itself (a stream of a file
    *  into storage); it throws unless the box answers 2xx. */
   async fetch(path: string, init: RequestInit = {}): Promise<Response> {
-    const url = this.spriteToken ? `${this.url}${path}${path.includes("?") ? "&" : "?"}token=${encodeURIComponent(this.token)}` : this.url + path
-    const res = await fetch(url, { ...init, headers: { authorization: `Bearer ${this.spriteToken ?? this.token}`, ...init.headers } })
+    const res = await fetch(this.url + path, { ...init, headers: { authorization: `Bearer ${this.token}`, ...init.headers } })
     if (!res.ok) throw new Error(`${init.method ?? "GET"} ${path}: ${res.status} ${await res.text()}`)
     return res
   }

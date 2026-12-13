@@ -114,5 +114,6 @@ story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a s
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")
 text/org	text/typescript (a plan is plan.ts)
 tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the names gate is tools/names.sh, the tsc ratchet tools/tsc.sh
+tools/(linux-box|linux-check)\.sh|deploy/sprites/	nothing: the Linux probe Sprite and the Sprites org's scripts are gone (the boxes moved to Fly on 12-03); CI's engine (ubuntu-24.04) job checks Linux, sdk/cloud/deploy/fly/box.sh makes boxes
 tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto)	nothing: lightspeed's scoreboard went with its harnesses (12-13), and raea/render's solid.ts is the SDK's solids
 use_jsc\b	no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)

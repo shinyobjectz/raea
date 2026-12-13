@@ -1,6 +1,6 @@
 #!/bin/bash
 # Names of other businesses' Sprites orgs, and of machines retired from them, appear nowhere in raea but in the list
-# that denies them: private/cloud/sprites-denied.txt, which deploy/sprites/org.sh reads too (the 11-04 rule: nothing in
+# that denies them: private/cloud/sprites-denied.txt, which deploy/fly/box.sh reads too (the 11-04 rule: nothing in
 # raea runs on, is named for or points at another business). tools/check runs it. It reads the words from the list itself, so
 # it names none of them, and where the list isn't (a public clone, public CI) there is nothing to check. (The Modal
 # list, modal-denied.txt, isn't read yet: bench case names still carry its word.)

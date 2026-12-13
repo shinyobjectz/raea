@@ -1,4 +1,4 @@
-# The Linux build root (canary.2, canary.3): Ubuntu 24.04 x86_64 (glibc 2.39, as linux-check.sh's noble root), run under Rosetta
+# The Linux build root (canary.2, canary.3): Ubuntu 24.04 x86_64 (glibc 2.39), run under Rosetta
 # (bun is its x64 baseline build: the default one segfaults under Rosetta)
 FROM --platform=linux/amd64 ubuntu:24.04
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \

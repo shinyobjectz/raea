@@ -63,7 +63,7 @@ their issue numbers; a report with no line is not closed.
 The engine's archive is built and checked on all three systems at every release candidate (raea's `release.yml`,
 `tools/release-check.sh`: a page and a 3D frame, the plugin catalog, the app targets, a song). What that leaves out is
 real hardware: its Windows runner has no GPU. raea's `tools/release-machines.sh VERSION` runs the same check from a
-candidate's archives on the Windows PC and the Linux box, with the hard pass (`RAEA_CHECK_HARD=1`): a project in a
+candidate's archives on the Windows PC, with the hard pass (`RAEA_CHECK_HARD=1`): a project in a
 folder with a space and letters outside ASCII, a 3D frame on that machine's GPU, an MP4, the same render forty times
 with every exit read (a crash one run in 160, #65), and two renders at once (#29).
 

@@ -284,8 +284,10 @@ fn check_targets(passes: &[Pass]) -> Result<(), String> {
     order.sort_by_key(|p| p.at as u8);
     let mut written: Vec<&str> = Vec::new();
     for p in order {
-        if let Some(r) = p.reads.iter().find(|r| !written.contains(&r.as_str())) {
-            return Err(format!("FramePass {}: reads the pass target {r:?}, which no pass before it writes (out: {{name: {r:?}}})", p.name));
+        for r in &p.reads {
+            if !written.contains(&r.as_str()) {
+                return Err(format!("FramePass {}: reads the pass target {r:?}, which no pass before it writes (out: {{name: {r:?}}})", p.name));
+            }
         }
         if let Some(o) = &p.out {
             if written.contains(&o.name.as_str()) {
@@ -531,7 +533,10 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
             let n = pass.textures.len();
             let tex: Vec<(&TextureView, &Sampler)> = (0..TEXTURES)
                 .map(|i| match (i < n, read.get(i.wrapping_sub(n))) {
-                    (true, _) => pass.textures.get(i).and_then(|h| images.get(h.id())).map_or((&fallback.d2.texture_view, &fallback.d2.sampler), |g: &GpuImage| (&g.texture_view, &g.sampler)),
+                    (true, _) => match pass.textures.get(i).and_then(|h| images.get(h.id())) {
+                        Some(g) => (&g.texture_view, &g.sampler),
+                        None => (&fallback.d2.texture_view, &fallback.d2.sampler),
+                    },
                     (false, Some(t)) => (&t.default_view, &p.sampler),
                     (false, None) => (&fallback.d2.texture_view, &fallback.d2.sampler),
                 })

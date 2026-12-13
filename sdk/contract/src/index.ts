@@ -2,14 +2,16 @@
 // (apps/dashboard) asks only this; each base answers it with its transport: the web's is fetch to raea cloud's Worker
 // (apps/dashboard base.js), the desktop's the app's (apps/app v3/desktop.ts: a workspace on this computer goes to its
 // local Worker, a cloud one to raea cloud). A capability a base has no route for is hidden (zoo/routes.json).
-import ROUTES from "../../../zoo/routes.json"
+// The routes are generated from zoo/routes.json (gen.ts): bun sdk/contract/gen.ts after a change to the zoo's table
+import { ROUTES } from "./routes.gen.ts"
+export type { Call } from "./routes.gen.ts"
 
 /** where a capability is answered: raea cloud, or the desktop on one system (the zoo's targets) */
 export type Target = "cloud" | "mac" | "windows" | "linux"
 /** a capability the zoo routes (zoo/capabilities.tsv) */
 export type Capability = keyof typeof ROUTES
-export type Route = { keys: string[]; calls: string[]; targets: Target[] }
-export const routes = ROUTES as Record<Capability, Route>
+export type Route = { keys: readonly string[]; calls: readonly string[]; targets: readonly Target[] }
+export const routes: Record<Capability, Route> = ROUTES
 
 /** whether a target answers a capability (one of its zoo keys ships there) */
 export const answers = (capability: Capability, target: Target): boolean => routes[capability].targets.includes(target)

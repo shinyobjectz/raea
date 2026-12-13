@@ -371,7 +371,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
       And `raea light check --paths gi` measures the same light, and `realistic` beside it adds the raster preset's AO,
         bloom and SMAA on top
 
-    Scenario: LT24. A baked shot: <shot>.radiance
+    Scenario: LT29. A baked shot: <shot>.radiance
       Given RAEA_GI_BAKE=FILE:N on a traced render
       Then after N updates raea GI's world cache is written to FILE: a magic line, a JSON header (format version, the
         cell rule, the light it converged under, the buffers) and the buffers' bytes, its cells world-fixed (no size

@@ -97,3 +97,4 @@ raea UiTexture       the UI roots a Camera2d with RenderTarget::Image draws into
 raea Captions         raea's own: a cut's spoken words as captions, one line, in the brand's caption style and the safe area; the check reads them from the manifest
 raea Clip             raea's own: a take's clip whose edges take() moved off the words, played with its words given to what's inside
 raea ClipWordsContext raea's own: the words a <Clip> gives useWords and <Captions> under it
+raea SolariLighting  the traced preset's old name, kept so a project written for Bevy's Solari draws: <Camera3d traced> (renderer plan R9)

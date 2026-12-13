@@ -183,7 +183,8 @@ fn bevy_parts(n: &Node3, it: &mut Item) {
     // <SolariLighting> (raea_sys_rt::gi::Traced; Bevy's SolariLighting from a project bundled before R9) is the traced
     // preset: the camera asks for raea GI as `<Camera3d traced>` does, and Solari's old components (its settings, scale)
     // go, deleted with it (renderer plan R9)
-    let solari = |c: &Value| c.get("type").and_then(Value::as_str).is_some_and(|t| t.starts_with("bevy_solari::") || t == "raea_sys_rt::gi::Traced" || t.starts_with("raea_render_raytrace::"));
+    const GONE: [&str; 3] = ["bevy_solari::", "raea_sys_rt::gi::Traced", "raea_render_raytrace::"];
+    let solari = |c: &Value| c.get("type").and_then(Value::as_str).is_some_and(|t| GONE.iter().any(|g| t.starts_with(g)));
     if comps.iter().any(|c| c.get("type").and_then(Value::as_str).is_some_and(|t| t == "raea_sys_rt::gi::Traced" || t == "bevy_solari::realtime::SolariLighting")) {
         comps.retain(|c| !solari(c));
         std::sync::Arc::make_mut(&mut it.props).insert("traced".into(), Value::Bool(true));

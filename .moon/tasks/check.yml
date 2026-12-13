@@ -146,6 +146,30 @@ tasks:
     options:
       cache: false
       internal: true
+  dashboard-tests:
+    description: "raea cloud's dashboard's own tests (apps/dashboard/test), the paid-registry check among them"
+    command: "tools/check --gate dashboard-tests --tests -- sh -c 'cd apps/dashboard && bun test test/'"
+    inputs: &dashboard ["apps/dashboard/**/*", "sdk/**/*", "integrations/playable/sdk/**/*", "zoo/providers/**/*"]
+    outputs: ["target/check/dashboard-tests.json"]
+  dashboard-tsc:
+    description: "the dashboard's AI kit and deck designer type-check, with the tsc the kit's lock pins"
+    command: "tools/check --gate dashboard-tsc -- sh -c 'cd apps/dashboard && ai/node_modules/.bin/tsc --noEmit -p ai && ai/node_modules/.bin/tsc --noEmit -p deck'"
+    inputs: *dashboard
+    outputs: ["target/check/dashboard-tsc.json"]
+    deps: ["dashboard-packages"]
+  dashboard-build:
+    description: "the dashboard builds from this tree (bun apps/dashboard/build.ts): its React bundles, its 3D scene on sdk/, its pages and the effects catalogue, no file left empty"
+    command: "tools/check --gate dashboard-build -- sh -c 'bun apps/dashboard/build.ts && test -z \"$(find apps/dashboard/dist -type f -size 0)\"'"
+    inputs: *dashboard
+    outputs: ["target/check/dashboard-build.json"]
+    deps: ["dashboard-packages", "sdk-packages"]
+  dashboard-packages:
+    description: "the dashboard's AI kit's and deck designer's packages, which its type check and build read"
+    command: "sh -c 'cd apps/dashboard/ai && bun install --frozen-lockfile --silent && cd ../deck && bun install --frozen-lockfile --silent'"
+    inputs: ["apps/dashboard/ai/package.json", "apps/dashboard/ai/bun.lock", "apps/dashboard/deck/package.json", "apps/dashboard/deck/bun.lock"]
+    options:
+      cache: false
+      internal: true
   sdk-packages:
     description: "sdk/raea's packages, which sdk-coverage, taxonomy, tsc and the check's tests read"
     command: "sh -c 'cd sdk/raea && bun install --frozen-lockfile --silent'"

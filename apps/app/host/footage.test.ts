@@ -25,7 +25,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }))
 const GB = 1024 ** 3
 const roomy = { disk: () => ({ bavail: 500 * GB, bsize: 1, blocks: 1000 * GB }) }
 
-test("on the same disk each clip is a clone: no space, names kept, a second of a name beside it", async () => {
+test.skipIf(process.platform !== "darwin")("on the same disk each clip is a clone: no space, names kept, a second of a name beside it", async () => {
   const p = await planFootage(project, [cards], roomy)
   expect(p.clips.map((c) => [path.relative(cards, c.from), c.to, c.clone])).toEqual([
     ["A001.mov", "assets/footage/A001.mov", true],

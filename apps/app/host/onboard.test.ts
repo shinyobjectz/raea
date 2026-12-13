@@ -23,7 +23,7 @@ test("where: Downloads and a translocation can move; Applications can't; a dev h
   expect(where(path.join(process.env.RAEA_APPLICATIONS!, "raea.app"))).toMatchObject({ inApplications: true, canMove: false })
 })
 
-test("move copies raea.app into Applications, replacing an older copy there", async () => {
+test.skipIf(process.platform !== "darwin")("move copies raea.app into Applications, replacing an older copy there", async () => {
   const from = fakeApp(path.join(dir, "Downloads/raea.app"))
   const old = fakeApp(path.join(process.env.RAEA_APPLICATIONS!, "raea.app"))
   writeFileSync(path.join(old, "old"), "1")

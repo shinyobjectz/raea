@@ -20,7 +20,7 @@ function project() {
   const root = mkdtempSync(path.join(tmpdir(), "raea-files-"))
   made.push(root)
   const bare = path.join(root, "remote.git")
-  run(root, "init", "-q", "--bare", bare)
+  run(root, "init", "-q", "--bare", "-b", "main", bare)
   const top = path.join(root, "ws")
   mkdirSync(top)
   run(top, "init", "-q", "-b", "main")

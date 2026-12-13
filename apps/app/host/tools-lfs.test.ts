@@ -28,19 +28,19 @@ function cacheWithLfs(): string {
 test("raea's own git-lfs goes at the end of a PATH that has none, and nothing else moves", async () => {
   const core = cacheWithLfs()
   process.env.RAEA_TOOLS_CACHE = path.resolve(core, "../../..")
-  process.env.PATH = "/usr/bin:/bin"
+  process.env.PATH = "/var/empty"
   const { lfsOnPath } = await import("./tools.ts")
   await lfsOnPath()
-  expect(process.env.PATH).toBe(`/usr/bin:/bin:${core}`)
+  expect(process.env.PATH).toBe(`/var/empty:${core}`)
   await lfsOnPath()
-  expect(process.env.PATH).toBe(`/usr/bin:/bin:${core}`)
+  expect(process.env.PATH).toBe(`/var/empty:${core}`)
 })
 
 test("a PATH that already finds git-lfs is left as it is", async () => {
   const core = cacheWithLfs()
   process.env.RAEA_TOOLS_CACHE = path.join(os.tmpdir(), "raea-tools-none")
-  process.env.PATH = `${core}:/usr/bin:/bin`
+  process.env.PATH = `${core}:/var/empty`
   const { lfsOnPath } = await import("./tools.ts")
   await lfsOnPath()
-  expect(process.env.PATH).toBe(`${core}:/usr/bin:/bin`)
+  expect(process.env.PATH).toBe(`${core}:/var/empty`)
 })

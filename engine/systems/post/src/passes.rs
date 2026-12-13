@@ -15,7 +15,7 @@ pub const BUILTINS: [&str; 11] = ["ssao", "contact", "ssr", "bloom", "taa", "sma
 /// The built-ins `vals` (the camera's row) leaves out of its `builtins` (the `passes` prop joined by `+`) taken off the camera `e`.
 pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     let Some(V::S(list)) = vals.get("builtins") else { return };
-    let kept: Vec<&str> = list.split('+').filter(|n| !n.is_empty() && *n != "none").collect();
+    let kept: Vec<&str> = list.split('+').filter(|n| !matches!(*n, "" | "none")).collect();
     if let Some(bad) = kept.iter().find(|n| !BUILTINS.contains(n)) {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| eprintln!("raea: <Camera3d passes> has no built-in pass {bad:?} (the built-ins: {})", BUILTINS.join(", ")));

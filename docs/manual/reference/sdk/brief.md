@@ -1,11 +1,11 @@
 ---
 title: "raea/brief"
-summary: "what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from \"raea/brief\"; export default brief({ title: \"Spring drop\", believe: \"...\", mode: [\"pitch\"] }); The types are generated from the Rust schemas (engine/core/facts/src/brief, raea_core_facts::brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again."
+summary: "The specs an agent writes as data: brief, script, taste and an object's parts, checked against raea's schemas."
 order: 4
 sources: ["sdk/raea/src/brief.ts"]
 ---
 
-what an agent writes for raea as data. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. // brief.ts import { brief } from "raea/brief"; export default brief({ title: "Spring drop", believe: "...", mode: ["pitch"] }); The types are generated from the Rust schemas (engine/core/facts/src/brief, raea_core_facts::brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again.
+The specs an agent writes as data: brief, script, taste and an object's parts. A spec is a module whose default export is one of these values; it renders nothing and imports nothing that renders. The types are generated from the Rust schemas (engine/core/facts/src/brief) into brief.gen.ts, so what tsc checks is what raea reads: `raea context` evaluates the module and Rust validates its default export again.
 
 <!-- generated:begin by tools/manual-ref/sdk.ts from the SDK's exports and doc comments; edit outside this block -->
 
@@ -13,7 +13,7 @@ what an agent writes for raea as data. A spec is a module whose default export i
 import { brief, cut, fingerprint, goal } from "raea/brief"
 ```
 
-`raea/brief` exports 13 functions, 42 types. Source: [sdk/raea/src/brief.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/brief.ts).
+`raea/brief` exports 14 functions, 45 types. Source: [sdk/raea/src/brief.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/brief.ts).
 
 ## Functions
 
@@ -73,6 +73,15 @@ A plan's value, typed: `plan({ tasks: [...] })`, the brief's `plan` (inline, or 
 
 ```ts
 function plan(p: PlanFile): PlanFile
+```
+
+### `playable`
+
+a game exported as a playable ad: `playable({ aim, playable: { game: "playable.tsx" } })`, both orientations and
+every network unless it names them
+
+```ts
+function playable(m: Kindless): Contract
 ```
 
 ### `rules`
@@ -192,6 +201,12 @@ type Count = number | { min: number, max: number, }
 type Cta = { text: string, from: string, /** * the other lines a brief rotates (two host lines, a paid take's): any one lands it, each found in the brief */ also?: Array<string>, /** * how near the end it must land, in seconds (8 when left out) */ within?: number, }
 ```
 
+### `CutBeat`
+
+```ts
+type CutBeat = { /** * where it starts, in seconds from the cut's start (0 for the first) */ at: number, /** * what the viewer feels here, in the person's words ("the itch of a chore left undone") */ feel: string, /** * what the viewer understands by its end ("the app does the reminding") */ story?: string, /**…
+```
+
 ### `CutGoal`
 
 ```ts
@@ -249,7 +264,7 @@ type GoalDialValue = number | string
 ### `GoalKind`
 
 ```ts
-type GoalKind = "scene" | "kit" | "shot" | "cut" | "rules"
+type GoalKind = "scene" | "kit" | "shot" | "cut" | "rules" | "playable"
 ```
 
 ### `GoalObject`
@@ -314,7 +329,9 @@ type Line = { /** * a character, or "narrator" */ who: string, says: string, /**
 
 ### `Modality`
 
-What an axis's head reads: the frames (SigLIP 2), how they change, their look, the sound (CLAP) or its events (YAMNet).
+What an axis's head reads: the frames (SigLIP 2), how they change, their look, the sound (CLAP), its events (YAMNet)
+or the words of a script, brief or page (EmbeddingGemma 2); each is a column of the file's rows in raea's index.
+The names are kept in fingerprints and their evidence, and match Rust's (window.rs Modality, checked by its tests).
 
 ```ts
 type Modality = "picture" | "change" | "look" | "sound" | "events" | "text"
@@ -336,6 +353,18 @@ type Parts = { concept: Concept, /** * by name; the build's parts are typed from
 
 ```ts
 type Phrase = { /** * as it's said or shown; compared in lower case, by letters and digits ("24/7" and "24-7" are the same) */ text: string, from: string, /** * `say` only: false when one cut saying it is enough */ every?: boolean, }
+```
+
+### `PlayableGoal`
+
+```ts
+type PlayableGoal = { /** * the game's TSX, relative to the brief: it renders as the video ad and exports as the playable */ game: string, /** * the files' name ([a-z0-9_], `NAME-NETWORK.html`); the game's file name when left out */ name?: string, /** * the networks it ships to (applovin, unity, google, meta, moloco…
+```
+
+### `PlayableOrientation`
+
+```ts
+type PlayableOrientation = "both" | "portrait" | "landscape"
 ```
 
 ### `Quoted`

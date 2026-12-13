@@ -28,12 +28,19 @@ See [Cutting by words](../../guides/words.md).
 <!-- generated:begin by tools/manual-ref/sdk.ts from the SDK's exports and doc comments; edit outside this block -->
 
 ```ts
-import { findPhrase, loadFont, RichText, Span } from "raea/text"
+import { ClipWordsContext, findPhrase, loadFont, RichText } from "raea/text"
 ```
 
-`raea/text` exports 3 components, 1 hook, 3 functions, 6 types. Bevy's counterpart: `bevy_text`. Source: [sdk/raea/src/text.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/text.ts).
+`raea/text` exports 4 components, 2 hooks, 3 functions, 6 types. Bevy's counterpart: `bevy_text`. Source: [sdk/raea/src/text.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/text.ts).
 
 ## Components
+
+### `ClipWordsContext`
+
+A <Clip>'s words, in composition frames (its own words placed where it plays): what useWords gives inside it, so
+<Captions> and word() under a Clip follow its take's words wherever its edges move (take.tsx)
+
+Also takes the props of `ProviderProps` (`value`, `children`).
 
 ### `RichText`
 
@@ -63,10 +70,19 @@ Takes [`Text3DProps`](3d.md#text3dprops)'s props.
 
 ### `useWords`
 
-Every word heard on the timeline, in the frames of the nearest enclosing Sequence.
+Every word heard on the timeline, in the frames of the nearest enclosing Sequence: inside a <Clip>, its take's words
+as the clip plays them; elsewhere the Clock's.
 
 ```ts
 function useWords(): TimelineWord[]
+```
+
+### `useWordSource`
+
+Where a subtree's words come from: the <Clip> it's in, else the Clock's (a transcript given to the render), else none
+
+```ts
+function useWordSource(caller: string): { words: TimelineWord[]; source: "none" | "clip" | "clock"; }
 ```
 
 ## Functions

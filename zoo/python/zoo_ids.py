@@ -68,7 +68,7 @@ IDS = {
     "raea/sam2.1-small": {},
     "raea/whisper-hosted": {"groq": "whisper-large-v3"},
     "raea/sao": {},
-    "raea/idol": {},
+    "raea/tokensynth": {},
     "raea/nano-banana-2": {"made": "nano_banana_2", "fal": "fal-ai/nano-banana-2", "fal_edit": "fal-ai/nano-banana-2/edit"},
     "raea/gemini-3.1-flash-image": {"openrouter": "google/gemini-3.1-flash-image"},
     "raea/topaz-upscale-image": {"made": "topaz_upscale_image"},

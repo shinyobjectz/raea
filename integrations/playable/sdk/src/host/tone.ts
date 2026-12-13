@@ -5,7 +5,7 @@
 // (`raea add tone@15.1.22`) as three.js does. A generated sample (TokenSynth's notes, SAO) was made at export: its
 // src is the one raea/asset gives the same description, and the page carries it (sound.ts).
 import * as Tone from "tone";
-import { lyria, sao, tokensynthNote } from "@raea/app/assets";
+import { sao, tokensynthNote } from "@raea/app/assets";
 import type { MakeTone, ToneEv } from "./sound";
 
 type Spec = { id: number; kind: string; options: Record<string, any>; name?: string };
@@ -19,7 +19,6 @@ function srcOf(u: unknown): string | null {
   if (!g.prompt) return null;
   if (g.generate === "tokensynth") return tokensynthNote(g.prompt, g.midi ?? 60, { seconds: g.seconds, velocity: g.velocity, seed: g.seed, precision: g.precision }).src;
   if (g.generate === "sao") return sao(g.prompt, { seconds: g.seconds }).src;
-  if (g.generate === "lyria") return lyria(g.prompt, { seconds: g.seconds }).src;
   return null;
 }
 

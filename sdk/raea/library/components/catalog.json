@@ -5202,7 +5202,7 @@
     "A photo revealed through a growing window as it zooms out."
    ],
    "avoid_when": [
-    "A slow pan over a still: use `looks/ken-burns`."
+    "A slow pan over a still: move the picture with your own transform."
    ],
    "asked_as": [
     "image reveal",
@@ -10698,40 +10698,6 @@
    "vibe": "playful"
   },
   {
-   "name": "camera-shake",
-   "category": "looks",
-   "type": "camera",
-   "says": "Shakes whatever it holds like a handheld camera hit. Its words and colours are written in the file.",
-   "component": "CameraShake",
-   "default": true,
-   "files": [
-    "looks/camera-shake/index.tsx"
-   ],
-   "needs": [],
-   "fonts": [],
-   "from": "rve-templates",
-   "upstream": "camera-shake",
-   "what": "Shakes whatever it holds like a handheld camera hit. (Decaying shake for impact moments.) No props: its words and colours are written in the file.",
-   "use_when": [
-    "A decaying shake on impact moments, around anything it wraps."
-   ],
-   "avoid_when": [
-    "A designed impact frame: use `marks/impact-shake`."
-   ],
-   "asked_as": [
-    "camera shake",
-    "screen shake",
-    "impact",
-    "effect",
-    "preset",
-    "look",
-    "filter",
-    "grade"
-   ],
-   "props": [],
-   "aspect": "any: it fills the frame it's given"
-  },
-  {
    "name": "comic-panels",
    "category": "looks",
    "type": "print",
@@ -10984,46 +10950,6 @@
    "vibe": "premium"
   },
   {
-   "name": "ken-burns",
-   "category": "looks",
-   "type": "camera",
-   "says": "A slow pan and zoom across a still photo. Its words and colours are written in the file.",
-   "component": "KenBurns",
-   "default": true,
-   "files": [
-    "looks/ken-burns/index.tsx"
-   ],
-   "needs": [],
-   "fonts": [],
-   "from": "rve-templates",
-   "upstream": "ken-burns",
-   "what": "A slow pan and zoom across a still photo. (Pan and zoom for images.) No props: its words and colours are written in the file.",
-   "use_when": [
-    "A slow pan and zoom over a still photo: documentaries, memorials, recaps."
-   ],
-   "avoid_when": [
-    "Depth from a flat photo: use `depth/parallax-depth`."
-   ],
-   "asked_as": [
-    "ken burns",
-    "pan and zoom",
-    "photo motion",
-    "effect",
-    "preset",
-    "look",
-    "filter",
-    "grade"
-   ],
-   "props": [
-    {"name":"imageUrl","type":"string","default":"\"https://images.unsplash.com/photo-1682687220742-aba13b6e50ba\""},
-    {"name":"duration","type":"number","default":"20"},
-    {"name":"scale","type":"number","default":"1.5"},
-    {"name":"translateX","type":"number","default":"-50"},
-    {"name":"translateY","type":"number","default":"-30"}
-   ],
-   "aspect": "any: it fills the frame it's given"
-  },
-  {
    "name": "long-shadow",
    "category": "looks",
    "type": "light",
@@ -11081,40 +11007,6 @@
    "size": "1280x720",
    "aspect": "16:9",
    "vibe": "clean"
-  },
-  {
-   "name": "noise-grain",
-   "category": "looks",
-   "type": "film",
-   "says": "A film grain and noise overlay. Its words and colours are written in the file.",
-   "component": "NoiseGrain",
-   "default": true,
-   "files": [
-    "looks/noise-grain/index.tsx"
-   ],
-   "needs": [],
-   "fonts": [],
-   "from": "rve-templates",
-   "upstream": "noise-grain",
-   "what": "A film grain and noise overlay. (Subtle film grain overlay.) No props: its words and colours are written in the file.",
-   "use_when": [
-    "A light film grain over the whole frame for texture."
-   ],
-   "avoid_when": [
-    "A whole print look: use `looks/riso-print`."
-   ],
-   "asked_as": [
-    "film grain",
-    "noise overlay",
-    "texture",
-    "effect",
-    "preset",
-    "look",
-    "filter",
-    "grade"
-   ],
-   "props": [],
-   "aspect": "any: it fills the frame it's given"
   },
   {
    "name": "riso-print",
@@ -11175,40 +11067,6 @@
    "size": "1280x720",
    "aspect": "16:9",
    "vibe": "paper"
-  },
-  {
-   "name": "vignette-pulse",
-   "category": "looks",
-   "type": "film",
-   "says": "A dark vignette that breathes in and out. Its words and colours are written in the file.",
-   "component": "VignettePulse",
-   "default": true,
-   "files": [
-    "looks/vignette-pulse/index.tsx"
-   ],
-   "needs": [],
-   "fonts": [],
-   "from": "rve-templates",
-   "upstream": "vignette-pulse",
-   "what": "A dark vignette that breathes in and out. (Pulsing darkened edges overlay.) No props: its words and colours are written in the file.",
-   "use_when": [
-    "Dark edges breathing in and out: tension, heartbeat, focus."
-   ],
-   "avoid_when": [
-    "You want a static vignette: edit the file's pulse."
-   ],
-   "asked_as": [
-    "vignette",
-    "dark edges",
-    "pulse",
-    "effect",
-    "preset",
-    "look",
-    "filter",
-    "grade"
-   ],
-   "props": [],
-   "aspect": "any: it fills the frame it's given"
   },
   {
    "name": "x-ray-scan",
@@ -40736,94 +40594,6 @@
    "vibe": "tech"
   },
   {
-   "name": "prompt-mark",
-   "category": "ui",
-   "type": "ai",
-   "says": "Prompt to logo reveal.",
-   "component": "PromptMark",
-   "files": [
-    "ui/prompt-mark/index.tsx"
-   ],
-   "needs": [
-    "_lib/snapcn/components/snap-cn/caret.tsx",
-    "_lib/snapcn/components/snap-cn/input.tsx",
-    "_lib/snapcn/lib/fonts/Geist.ts",
-    "_lib/snapcn/lib/fonts/InstrumentSerif.ts",
-    "_lib/snapcn/lib/fonts/Inter.ts",
-    "_lib/snapcn/lib/fonts/Montserrat.ts",
-    "_lib/snapcn/lib/fonts/Outfit.ts",
-    "_lib/snapcn/lib/fonts/SpaceGrotesk.ts",
-    "_lib/snapcn/lib/raea-env.ts",
-    "_lib/snapcn/lib/snap-cn-ui/color.ts",
-    "_lib/snapcn/lib/snap-cn-ui/fonts.ts",
-    "_lib/snapcn/lib/snap-cn-ui/index.ts",
-    "_lib/snapcn/lib/snap-cn-ui/item.tsx",
-    "_lib/snapcn/lib/snap-cn-ui/motion.ts",
-    "_lib/snapcn/lib/snap-cn-ui/theme.ts",
-    "_lib/snapcn/lib/snap-cn-ui/timeline.ts",
-    "_lib/snapcn/lib/snap-cn-ui/types.ts",
-    "_lib/snapcn/lib/utils.ts"
-   ],
-   "fonts": [
-    "Geist",
-    "Instrument Serif",
-    "Inter",
-    "Montserrat",
-    "Outfit",
-    "Space Grotesk"
-   ],
-   "packages": [
-    "class-variance-authority",
-    "culori"
-   ],
-   "from": "snapcn",
-   "upstream": "prompt-mark",
-   "what": "A prompt types into a pill, the camera pans to send, the arrow becomes the sample mark and it settles into a logo lockup.",
-   "use_when": [
-    "A brand intro for an AI product: a short prompt types into a pill, the camera pans to send, and the send arrow becomes your logo lockup.",
-    "Ending an AI demo on the logo."
-   ],
-   "avoid_when": [
-    "The prompt is longer than about 11 characters: the pan was measured for a short one; use `ui/prompt-send`.",
-    "You don't need a logo at the end: use `ui/prompt-zoom`."
-   ],
-   "asked_as": [
-    "prompt to logo",
-    "AI logo reveal",
-    "send button becomes logo",
-    "prompt box logo intro",
-    "AI prompt",
-    "prompt box",
-    "chat input",
-    "composer",
-    "chat composer",
-    "message box",
-    "Claude composer",
-    "branded UI animation",
-    "AI chat",
-    "chat UI",
-    "AI assistant",
-    "chatbot",
-    "LLM",
-    "AI product demo",
-    "UI animation",
-    "app demo",
-    "product UI",
-    "screen recording look"
-   ],
-   "props": [
-    {"name":"text","type":"string","default":"\"Ship a demo\"","says":"What gets typed into the prompt. About 11 characters fits the pan."},
-    {"name":"name","type":"string","default":"\"snapcn\"","says":"The name in the closing lockup."},
-    {"name":"theme","type":"Partial<SnapCnTheme>"},
-    {"name":"mode","type":"\"light\" | \"dark\"","default":"\"dark\"","says":"The scene opens in this mode and flashes into the other."},
-    {"name":"fontFamily","type":"string","default":"\"Default\""}
-   ],
-   "length": 175,
-   "fps": 30,
-   "size": "1280x720",
-   "aspect": "16:9"
-  },
-  {
    "name": "prompt-restyle",
    "category": "ui",
    "type": "prompt",
@@ -40948,8 +40718,7 @@
     "The opening of any 'tell the AI what you want' demo; pair with `ui/answer-stream` for the reply."
    ],
    "avoid_when": [
-    "You want the zoom into the caret mid-sentence: use `ui/prompt-zoom`.",
-    "You want the send to end on a logo: use `ui/prompt-mark`."
+    "You want the zoom into the caret mid-sentence: use `ui/prompt-zoom`."
    ],
    "asked_as": [
     "AI prompt typing",

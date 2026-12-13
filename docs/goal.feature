@@ -192,8 +192,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK17. Shots from words and from a floor plan
       Then the shot-language guide (bevy/shots) maps a crew's words to moves (push in, truck, reveal, rack focus,
         walkthrough at 0.4-0.6 m/s and 1.5-1.7 m); a path drawn on `raea make blockout`'s floor plan (its metres, x right,
-        z away from the entrance) is `walkPath(points)`: an even walking pace at eye height, corners rounded; grade looks
-        (clean, cinematic, gritty, vintage) are `gradeLook()` presets in raea/post_process
+        z away from the entrance) is `walkPath(points)`: an even walking pace at eye height, corners rounded (the grade presets
+        gradeLook() offered went 12-13: no predefined looks)
 
   Rule: the plan, drawn (MK18)
 

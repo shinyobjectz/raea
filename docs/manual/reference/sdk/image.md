@@ -1,7 +1,7 @@
 ---
 title: "raea/image"
 summary: "Pictures on the page and in the world, and texture atlases packed from them."
-order: 45
+order: 46
 sources: ["sdk/raea/src/image.ts"]
 ---
 

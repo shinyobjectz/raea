@@ -1,5 +1,5 @@
 //! An own Material with a binding_array<texture_2d<f32>> (docs/control.feature FC2d, Bevy's
-//! shader_advanced/texture_binding_array): OwnMaterial's bind group but its uniform buffers (wgpu has no binding array beside one), with the array at ui_bind's ARRAY slot, its
+//! shader_advanced/texture_binding_array): OwnMaterial's bind group but its uniform buffers (wgpu has no binding array beside one), with the array at bind's ARRAY slot, its
 //! pictures (own_images.rs) in order and Bevy's fallback image in the slots past them, as Bevy's example binds its
 //! BindlessMaterial. Bevy's derive can't own a texture array, so this type builds its bind group directly. Its
 //! pipelines are OwnMaterial's: the same key, shaders and specialize.
@@ -23,7 +23,7 @@ use bevy::render::texture::{FallbackImage, GpuImage};
 use bevy::shader::ShaderRef;
 
 use crate::own::{OwnKey, OwnMaterial, PLACEHOLDER};
-use crate::wgsl::ui_bind::{ARRAY, ARRAY_LEN, OWN_BASE};
+use crate::wgsl::bind::{ARRAY, ARRAY_LEN, OWN_BASE};
 
 /// An OwnMaterial whose source binds a texture array, its pictures `own.array`.
 #[derive(Asset, TypePath, Clone, Debug)]

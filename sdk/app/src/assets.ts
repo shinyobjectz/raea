@@ -1,10 +1,10 @@
-// Generated assets as values (spec: "Generated assets as values"). lyria() and sao() only describe what to make;
+// Generated assets as values (spec: "Generated assets as values"). sao() and tokensynthNote() only describe what to make;
 // the renderer generates each one once, under the run's paid-generation cap, and caches it by id.
 
-export type AssetKind = "lyria" | "sao" | "tokensynth";
+export type AssetKind = "sao" | "tokensynth";
 
 export interface GeneratedAsset {
-  /** which generator makes it: lyria (music), sao (sound effects) or tokensynth (an instrument's note) */
+  /** which generator makes it: sao (sound effects) or tokensynth (an instrument's note) */
   kind: AssetKind;
   /** what to make, in words */
   prompt: string;
@@ -44,21 +44,9 @@ export function describedAssets(): Map<string, GeneratedAsset> {
 }
 const described = (a: GeneratedAsset) => (describedAssets().set(a.src, a), a);
 
-/** Music an older edit generated (30 seconds by default). Retired: a take already made plays, a new one is refused. */
-export function lyria(prompt: string, options: { seconds?: number } = {}): GeneratedAsset {
-  return described(describe("lyria", prompt, options.seconds ?? 30));
-}
-
 /** A sound effect to generate (2 seconds by default). */
 export function sao(prompt: string, options: { seconds?: number } = {}): GeneratedAsset {
   return described(describe("sao", prompt, options.seconds ?? 2));
-}
-
-/** Retired on 2026-11-05: Fish narration is no longer part of raea. Narrate with `<Speech text start>` from
- * raea/speech (Pocket TTS, on this computer), or make a line with a `raea gen` step on `fish:<model>` and your own
- * Fish Audio key. Kept as a name only, so an older edit says what to use instead of failing to bundle. */
-export function fish(text: string, _options: Record<string, unknown> = {}): never {
-  throw new Error(`fish("${String(text).slice(0, 24)}"): fish left raea on 2026-11-05. Narrate with <Speech text start> from "raea/speech", or a raea gen step on fish:<model> with your own Fish Audio key`);
 }
 
 /** One note of an instrument described in words, rendered by TokenSynth (local, CPU): a Sampler's root note. */
@@ -72,12 +60,12 @@ export function tokensynthNote(timbre: string, midi: number, options: { seconds?
   return described({ ...a, id: key, src: `asset:tokensynth/${key}`, options: o });
 }
 
-/** Whether a value is a generated asset (what sao, tokensynthNote and lyria return), not a file path. */
+/** Whether a value is a generated asset (what sao and tokensynthNote return), not a file path. */
 export function isGeneratedAsset(v: unknown): v is GeneratedAsset {
   return (
     typeof v === "object" &&
     v !== null &&
-    ["lyria", "sao", "tokensynth"].includes((v as GeneratedAsset).kind) &&
+    ["sao", "tokensynth"].includes((v as GeneratedAsset).kind) &&
     typeof (v as GeneratedAsset).src === "string"
   );
 }

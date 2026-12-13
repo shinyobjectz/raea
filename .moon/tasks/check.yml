@@ -112,6 +112,12 @@ tasks:
     inputs: ["sdk/**/*", "content/**/*", "examples/**/*", "integrations/**/*", "tools/tsc.sh", "tools/tsc.known"]
     outputs: ["target/check/tsc.json"]
     deps: ["sdk-packages"]
+  manual-ref:
+    description: "the manual's SDK reference pages are what tools/manual-ref/sdk.ts makes of the SDK, every import path grouped and every prop described (the CLI pages need a built raea: tools/manual-ref.sh)"
+    command: "tools/check --gate manual-ref -- sh -c 'cd tools/manual-ref && bun install --frozen-lockfile --silent && cd ../.. && bun tools/manual-ref/sdk.ts check'"
+    inputs: ["sdk/**/*", "docs/manual/reference/sdk/**/*", "tools/manual-ref/**/*"]
+    outputs: ["target/check/manual-ref.json"]
+    deps: ["sdk-packages"]
   skill-refs:
     description: "the skill's sdk.md and app.md are what tools/skills.sh makes of this tree, and each section's sources exist"
     command: "tools/check --gate skill-refs -- bash tools/skills.sh check-gen"

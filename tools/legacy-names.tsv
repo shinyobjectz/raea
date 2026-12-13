@@ -16,6 +16,7 @@
 (["'`]raea/(ui|feathers)["'`]|@raea/render/feathers|sdk/raea/src/(ui|feathers)\.ts|bevy3d/(ui(-[a-z-]+)?\.tsx?|feathers/))	nothing: Bevy UI and Feathers authoring is gone (cut 12-13: nothing imported it); a page is HTML and CSS drawn by the page runtime, and Bevy's own Text2d (with its TextSpan) is raea/sprite's
 ([Jj]itless|[Jj][Ii][Tt]-less)	V8 with its JIT (docs/decisions/one-js-engine.md says what would bring an interpreter-only iOS base back)
 ([Tt]he|raea's) quick[- ]check\b	raea check: nothing is checked after a save, and a render checks its own output
+(\blyria\(|\bGRADES\b|\bgradeLook\b|wgsl::ui_bind|ui_bind\.rs|ui/prompt-mark|character/tools/idol|clips/backends|garments/outfit\.py)	nothing: lyria() and fish() left raea/asset, the grade presets went with the no-predefined-looks rule, raea-sys-shader's ui_bind is wgsl::bind (rebind_in), and prompt-mark, the IDOL ONNX port, the clip search backends and outfit.py are deleted (12-13)
 (\bmake|`make`) contract	brief.ts's `goal` (cut(), rules()...: MK45)
 (`raea part|raea part (add|list))\b	raea make component (list, show, add)
 (apps/(ask|double)|engine/core/ask)\b	nothing: the ask stack is gone (docs/check.feature CK4)

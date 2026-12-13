@@ -29,7 +29,7 @@ const Glow = () => (
 import { AntiAliasing, Bloom, Compute, DepthOfField } from "raea/post_process"
 ```
 
-`raea/post_process` exports 12 components, 1 function, 1 value, 15 types. Bevy's counterpart: `bevy_post_process, bevy_anti_alias`. Source: [sdk/raea/src/post_process.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/post_process.ts).
+`raea/post_process` exports 12 components, 14 types. Bevy's counterpart: `bevy_post_process, bevy_anti_alias`. Source: [sdk/raea/src/post_process.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/post_process.ts).
 
 ## Components
 
@@ -134,20 +134,6 @@ Bevy: `bevy_render::view::Tonemapping`, `bevy_camera::camera::Exposure`.
 
 Takes [`ToneMappingProps`](3d.md#tonemappingprops)'s props.
 
-## Functions
-
-### `gradeLook`
-
-A grade look's props, with your changes over it: `<Grade {...gradeLook("cinematic", { vignette: 0.1 })} />`.
-
-```ts
-function gradeLook(look: GradeLook, over?: GradeProps): GradeProps
-```
-
-## Values
-
-### `GRADES`
-
 ## Types
 
 ### `AntiAliasingProps`
@@ -225,14 +211,11 @@ A shader over the whole frame. Its source defines
 | `uniforms` | `Record<string, number \| number[] \| string \| StorageValue>` | up to 16, as a surface shader's (a file's: each var<uniform>, a struct's { field: value }); each frame's own, so a camera's matrices, a time or a frame index handed in move through a render (each keeps its first frame's type) |
 | `textures` | `Record<string, string \| Record<string, unknown>>` | up to 4, as a surface shader's, each read with its own sampler; the first frame's for the whole render (pick a layer of a texture array with a uniform to change what's read frame by frame) |
 | `defs` | `ShaderDefs` | shader defs, as a surface shader's |
-| `at` | `"before-tonemap" \| "after-tonemap"` | "after-tonemap" (display colours; the default) or "before-tonemap" (the HDR frame, after bloom) |
+| `at` | `FramePassAt` | where the pass runs among raea's built-in passes: "before-main" (after the depth and normal prepasses, before the main pass: no frame yet, so the pass writes a target, `out`; the target "ambient_occlusion" is the main pass's ambient occlusion, which darkens only ambient and indirect light, in place of SSAO; the target "indirect_light" (rgba16float, the camera's size) is its indirect diffuse light: rgb the light arriving, alpha 0 for none there or 1 plus how open the surface is to the sky, in place of the traced preset's, which any later pass reads as `{ pass: "indirect_light" }`), "after-tonemap" (display colours; the default), "before-tonemap" (the HDR frame, after bloom), or "after-main" (the lit HDR frame straight after the main pass, before TAA, motion blur and bloom: a project's own lighting, fog or GI composite, which they then filter) |
 | `prepass` | `boolean \| { depth?: boolean; normal?: boolean }` | the camera's depth and normal prepasses, for depth(uv) and normal(uv) (turns its multisampling off) |
-
-### `GradeLook`
-
-```ts
-type GradeLook = "clean" | "cinematic" | "gritty" | "vintage"
-```
+| `scene` | `boolean` | it traces raea's scene and reads its radiance cache, as the traced preset does: its source imports raea_sys_rt::gi's first_hit, normal_of, irradiance_at, sky_radiance and cosine, and records (what a hit's surface is), and raea_sys_rt::cache's find and radiance; hardware rays where the GPU has them, else raea's own. The scene is traced while a camera is traced (`<Camera3d traced>`); without one the pass is left out, said once. |
+| `name` | `string` | its name in the run's pass timings, `raea/pass/NAME` beside raea's built-in passes (RAEA_STATS=bevy_passes, the light check's passes_ms); by default its slot and place there, "after_main_1" |
+| `out` | `FramePassOut` | an inline pass's own texture, written in place of the frame (which it leaves as it stands): drawn at the camera's size times `scale` (1 by default), or `height` pixels tall at its aspect, in `format` ("rgba16float" by default; "rg16float", "r16float", "rgba8unorm", "rg11b10ufloat"). A later pass reads it among its textures as `{ pass: NAME }` (tex_NAME, samp_NAME): an AO term at half size, a blur's two halves, a bloom chain |
 
 ### `GradeProps`
 

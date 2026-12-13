@@ -25,21 +25,27 @@ import { ClipWordsContext } from "./words";
 
 /** where a clip of a take may start (`in`) and end (`out`), [first, last] in the take's seconds (raea check -o) */
 export interface Places {
+  /** where a clip may start: [first, last] pairs, in the take's seconds */
   in: number[][];
+  /** where a clip may end: [first, last] pairs, in the take's seconds */
   out: number[][];
 }
 
 /** one take as prep gives it: its file (as <Video> takes it), its transcript, and its places when they were made */
 export interface TakeSource {
+  /** the take's file, as <Video> takes it */
   src: string;
   /** TAKE.words.json: [{text, start_ms, end_ms}] (or seconds, start and end), or {words: [...]} */
   words: readonly GapWord[] | { words: readonly GapWord[] };
+  /** where its clips may start and end, when they were made */
   points?: Places;
 }
 
 /** a clip of a take, ready to play: its edges in the composition's frames (as <Video> takes startFrom and endAt) */
 export interface Take {
+  /** the clip's name */
   name: string;
+  /** the take's file */
   src: string;
   /** the take's frame the clip starts on */
   startFrom: number;

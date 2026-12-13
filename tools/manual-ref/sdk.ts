@@ -11,7 +11,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 
 const ROOT = path.resolve(import.meta.dir, "../..")
-const ts = createRequire(path.join(ROOT, "sdk/shell/package.json"))("typescript") as typeof import("typescript")
+const ts = createRequire(path.join(import.meta.dir, "package.json"))("typescript") as typeof import("typescript")
 const SRC = path.join(ROOT, "sdk/raea/src")
 const REPO = "https://github.com/shinyobjectz/raea/blob/main"
 const SKIP = /(\.gen\.ts|^test\.tsx|^native-calls\.ts|^prelude\.ts|^pure\.ts|^frame-globals\.ts|^canvas2d\.ts|^random-colors\.ts|^page-layout\.ts|^dom-[a-z-]+\.ts)$/
@@ -24,7 +24,7 @@ const problems: string[] = []
 const GROUPS: [string, string, string[]][] = [
   ["Start here", "The composition, the app, and the specs and notes an agent writes.", ["raea", "app", "brief", "note"]],
   ["Time and motion", "Frames, animation, springs, states and input, and holding a frame until it's ready.", ["time", "animation", "math", "state", "input", "hold"]],
-  ["Video, sound and text", "Footage, pictures, sound, words and colour, and the timeline they are edited on.", ["video", "audio", "text", "image", "asset", "color", "editor"]],
+  ["Video, sound and text", "Footage, pictures, sound, words and colour, and the timeline they are edited on.", ["video", "audio", "text", "hug-text", "image", "asset", "color", "editor"]],
   ["3D", "Bevy's 3D: cameras, lights, materials, meshes and the frame after it's drawn.", ["3d", "camera", "light", "pbr", "mesh", "transform", "post_process", "picking", "gizmos"]],
   ["2D", "Sprites, flat shapes and text among them.", ["sprite"]],
   ["Tools", "Checks, lints and a headless App you can drive.", ["check", "fingerprint", "remote"]],

@@ -172,7 +172,7 @@ pub(crate) struct Ctx<'a> {
     brand: Option<String>,
 }
 
-/// A sound to generate (<Audio src={lyria("…", {seconds})} /> or sao): made once through raea-render's store (cached by its own
+/// A sound to generate (<Audio src={sao("…", {seconds})} /> or a TokenSynth note): made once through raea-render's store (cached by its own
 /// index, counted in $RAEA_GEN_LEDGER against the run's cap), then played as the file it made. False when it couldn't
 /// be made (said once): the element is left out. The spec always said the renderer generates these; until 2026-10-17
 /// nothing did, and every generated sound was silent.

@@ -18,7 +18,10 @@ export const EMOJI_FONTS = "'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI E
 const EMOJI = /(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*)+/gu;
 
 /** text with each run of emoji in the colour emoji faces (EMOJI_FONTS), the rest in the text's own font */
-export function EmojiText({ text }: { text: string }): ReactNode {
+export function EmojiText({ text }: {
+  /** the text, emoji and all */
+  text: string;
+}): ReactNode {
   const out: ReactNode[] = [];
   let at = 0;
   for (const m of text.matchAll(EMOJI)) {
@@ -39,13 +42,15 @@ export type HugTextProps = {
   color?: string;
   /** how round the corners are, in px (clamped where two lines' widths differ by less) */
   radius?: number;
-  /** room each side of a line's words, and above and below them, in px */
+  /** room each side of a line's words, in px */
   padX?: number;
+  /** room above and below a line's words, in px */
   padY?: number;
   /** where the lines sit against each other */
   align?: "center" | "left" | "right";
   /** classes for the text (its font, size, weight): the box is sized from them */
   className?: string;
+  /** the wrapper's own style, merged over its layout */
   style?: CSSProperties;
 };
 

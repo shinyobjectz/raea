@@ -2,7 +2,7 @@
 // "3D in the same tree", "Toon surfaces and ink outlines", "The camera's lens", "Motion blur", "Page layers under and
 // over the 3D", "Games: state from input, frame by frame").
 import { beforeEach, describe, expect, test } from "bun:test";
-import { Audio, Captions, Region, lyria, proofBoxes, sao, useGameEvents, useGameState, useInput, useRegion } from "../src";
+import { Audio, Captions, Region, proofBoxes, sao, useGameEvents, useGameState, useInput, useRegion } from "../src";
 import { Canvas3D, Cylinder, Fisheye, LensDistortion, Model, MotionBlur, Sphere } from "../src/3d";
 import { DirectionalLight, Mesh, MeshStandardMaterial, MeshToonMaterial, PointLight } from "@raea/render/three";
 // the retired three.js shapes, compared against (M5: no longer exported from raea)
@@ -80,19 +80,18 @@ describe("proofBoxes", () => {
 });
 
 describe("generated assets", () => {
-  test("lyria and sao are stable descriptors", () => {
-    const a = lyria("warm bed"), b = lyria("warm bed"), c = lyria("cold bed");
-    expect(a.kind).toBe("lyria"); expect(a.seconds).toBe(30);
+  test("sao is a stable descriptor", () => {
+    const a = sao("whoosh"), b = sao("whoosh"), c = sao("thud");
+    expect(a.kind).toBe("sao"); expect(a.seconds).toBe(2);
     expect(a.id).toBe(b.id); expect(a.id).not.toBe(c.id);
-    expect(a.src).toBe(`asset:lyria/${a.id}`);
-    expect(sao("whoosh").seconds).toBe(2);
-    expect(lyria("warm bed", { seconds: 12 }).id).not.toBe(a.id);
+    expect(a.src).toBe(`asset:sao/${a.id}`);
+    expect(sao("whoosh", { seconds: 1 }).id).not.toBe(a.id);
   });
   test("an Audio given one carries what to generate", () => {
-    const html = renderFrame(<Audio src={lyria("warm bed")} />, { ...base, frame: 0 });
-    expect(html).toContain('data-generate="lyria"');
-    expect(html).toContain('data-prompt="warm bed"');
-    expect(html).toContain('data-seconds="30"');
+    const html = renderFrame(<Audio src={sao("whoosh")} />, { ...base, frame: 0 });
+    expect(html).toContain('data-generate="sao"');
+    expect(html).toContain('data-prompt="whoosh"');
+    expect(html).toContain('data-seconds="2"');
   });
 });
 

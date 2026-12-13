@@ -72,7 +72,7 @@ export const raea = {
   sam2_1_small: { key: "raea/sam2.1-small" },
   whisper_hosted: { key: "raea/whisper-hosted", groq: "whisper-large-v3" },
   sao: { key: "raea/sao" },
-  idol: { key: "raea/idol" },
+  tokensynth: { key: "raea/tokensynth" },
   nano_banana_2: { key: "raea/nano-banana-2", made: "nano_banana_2", fal: "fal-ai/nano-banana-2", fal_edit: "fal-ai/nano-banana-2/edit" },
   gemini_3_1_flash_image: { key: "raea/gemini-3.1-flash-image", openrouter: "google/gemini-3.1-flash-image" },
   topaz_upscale_image: { key: "raea/topaz-upscale-image", made: "topaz_upscale_image" },

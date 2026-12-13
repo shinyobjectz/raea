@@ -1,0 +1,8 @@
+{
+  "name": "raea-manual-ref",
+  "private": true,
+  "description": "the TypeScript compiler API the manual's SDK reference is read with (sdk.ts): its own, so no SDK package's install changes what tools/tsc.sh sees",
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

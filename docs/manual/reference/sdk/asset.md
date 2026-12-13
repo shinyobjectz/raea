@@ -1,7 +1,7 @@
 ---
 title: "raea/asset"
 summary: "Files the project holds and assets made for it: staticFile, generated sound and music, and glTF bytes."
-order: 46
+order: 47
 sources: ["sdk/raea/src/asset.ts"]
 ---
 
@@ -21,21 +21,19 @@ function Door() {
 <!-- generated:begin by tools/manual-ref/sdk.ts from the SDK's exports and doc comments; edit outside this block -->
 
 ```ts
-import { fish, glbBytes, isGeneratedAsset, linearRgba } from "raea/asset"
+import { describedAssets, glbBytes, isGeneratedAsset, linearRgba } from "raea/asset"
 ```
 
-`raea/asset` exports 9 functions, 1 value, 8 types. Bevy's counterpart: `bevy_asset`. Source: [sdk/raea/src/asset.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/asset.ts).
+`raea/asset` exports 8 functions, 1 value, 8 types. Bevy's counterpart: `bevy_asset`. Source: [sdk/raea/src/asset.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/asset.ts).
 
 ## Functions
 
-### `fish`
+### `describedAssets`
 
-Retired on 2026-11-05: Fish narration is no longer part of raea. Narrate with `<Speech text start>` from
-raea/speech (Pocket TTS, on this computer), or make a line with a `raea gen` step on `fish:<model>` and your own
-FISH_API_KEY. Kept as a name only, so an older edit says what to use instead of failing to bundle.
+Every asset described so far, by src (`raea playable` makes each one at export and carries it in the page, PA6)
 
 ```ts
-function fish(text: string, _options?: Record<string, unknown>): never
+function describedAssets(): Map<string, GeneratedAsset>
 ```
 
 ### `glbBytes`
@@ -48,7 +46,7 @@ function glbBytes(scene: GlbScene): Uint8Array<ArrayBufferLike>
 
 ### `isGeneratedAsset`
 
-Whether a value is a generated asset (what sao, tokensynthNote and lyria return), not a file path.
+Whether a value is a generated asset (what sao and tokensynthNote return), not a file path.
 
 ```ts
 function isGeneratedAsset(v: unknown): v is GeneratedAsset
@@ -60,14 +58,6 @@ sRGB hex to linear rgba
 
 ```ts
 function linearRgba(c: string | Rgba, alpha?: number): Rgba
-```
-
-### `lyria`
-
-Music an older edit generated (30 seconds by default). Retired: a take already made plays, a new one is refused.
-
-```ts
-function lyria(prompt: string, options?: { seconds?: number; }): GeneratedAsset
 ```
 
 ### `sao`
@@ -114,14 +104,14 @@ Where the space's media folder is served from.
 ### `AssetKind`
 
 ```ts
-type AssetKind = "lyria" | "sao" | "tokensynth"
+type AssetKind = "sao" | "tokensynth"
 ```
 
 ### `GeneratedAsset`
 
 | Field | Type | What it is |
 | --- | --- | --- |
-| `kind` (required) | `AssetKind` | which generator makes it: lyria (music), sao (sound effects) or tokensynth (an instrument's note) |
+| `kind` (required) | `AssetKind` | which generator makes it: sao (sound effects) or tokensynth (an instrument's note) |
 | `prompt` (required) | `string` | what to make, in words |
 | `seconds` (required) | `number` | how long it is |
 | `id` (required) | `string` | a stable hash of kind, prompt and seconds |

@@ -3,7 +3,6 @@
 // and the walk has nothing above 1.9 Hz.
 import { describe, expect, test } from "bun:test";
 import { focusAt, handheld, lens, shotMove, STEP_HZ, walkPath, WALK, type CameraVec3 } from "../src/camera";
-import { GRADES, gradeLook } from "../src/post_process";
 
 const dist = (a: CameraVec3, b: CameraVec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const near = (a: CameraVec3, b: CameraVec3, tol = 1e-6) => expect(dist(a, b)).toBeLessThan(tol);
@@ -141,19 +140,5 @@ describe("walkPath", () => {
     expect(walkPath([[0, 0], [1, 0]], { look: [5, 1, 5] }).at(10).look).toEqual([5, 1, 5]);
     expect(() => walkPath([[0, 0]])).toThrow("at least two points");
     expect(() => walkPath([[0, 0], [1, 0]], { speed: 0 })).toThrow("above 0");
-  });
-});
-
-// MK17: grade looks are GradeProps to spread; your changes go over them, sections merged
-describe("grade looks", () => {
-  test("four looks, merged with changes", () => {
-    expect(Object.keys(GRADES)).toEqual(["clean", "cinematic", "gritty", "vintage"]);
-    expect(GRADES.vintage.shadows?.lift).toBeGreaterThan(0);
-    expect(GRADES.gritty.saturation).toBeLessThan(0.8);
-    const g = gradeLook("cinematic", { vignette: 0.1, midtones: { gamma: 1.05 } });
-    expect(g.vignette).toBe(0.1);
-    expect(g.midtones).toEqual({ contrast: 1.08, gamma: 1.05 });
-    expect(GRADES.cinematic.midtones).toEqual({ contrast: 1.08 });
-    expect(() => gradeLook("noir" as never)).toThrow("clean, cinematic, gritty, vintage");
   });
 });

@@ -357,21 +357,30 @@ function joined(fs: Finding[]): Finding[] {
   return out;
 }
 
-/** One run of a file or job check: what it's run on (a file's facts, the job), its rule's values and level, and the
- * rate a finding's seconds become frames at. */
 /** a check that threw: why, and whether it only waits for something this machine hasn't (a transcriber, a scene reader) */
 export interface Threw {
+  /** the check's id */
   check: string;
+  /** what it threw, as its message says it */
   says: string;
+  /** true when it only waits for something this machine hasn't */
   waits: boolean;
 }
 
+/** One run of a file or job check: what it's run on (a file's facts, the job), its rule's values and level, and the
+ * rate a finding's seconds become frames at. */
 export interface Once {
+  /** the check to run */
   check: Check;
+  /** what it's run on: a file's facts, or the job */
   on: unknown;
+  /** its rule's values */
   values?: Values;
+  /** its rule's level (null: the check's own) */
   level?: Level | null;
+  /** whose rule it is, named in its findings */
   by?: string;
+  /** the rate a finding's seconds become frames at */
   fps?: number;
 }
 

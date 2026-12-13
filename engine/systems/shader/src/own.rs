@@ -1,9 +1,9 @@
 //! Your own Material (docs/control.feature FC2a, Bevy's shader/shader_material): raea/pbr's `<Material>` is Bevy's
 //! `impl Material`, not an extension of StandardMaterial. Its fragment shader (and vertex shader, when it names one) is
 //! the author's file compiled as written but for the numbers of its `@group(MATERIAL_BIND_GROUP)` bindings, which go to
-//! this one Rust type's fixed slots in the order the source declares them (ui_bind.rs, as raea's UiMaterial does):
+//! this one Rust type's fixed slots in the order the source declares them (bind.rs, as raea's UiMaterial does):
 //! uniforms of any type up to 256 bytes at 0 to 7, packed in their declared types (layout.rs), textures at 8, 10, 12,
-//! 14 and their samplers at 9, 11, 13, 15, each past ui_bind's OWN_BASE (a sprite's own bindings are below it). A
+//! 14 and their samplers at 9, 11, 13, 15, each past bind's OWN_BASE (a sprite's own bindings are below it). A
 //! Rust Material's bind group is its type's, so raea's one type takes every author's layout this way. Its alpha mode,
 //! depth bias and faces are the material's, as Bevy's methods give them.
 //!
@@ -25,7 +25,7 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPipe
 use serde_json::Value;
 
 use crate::own_live::{storage, Packing};
-use crate::wgsl::{layout, ui_bind::{rebind_in, Rebound}};
+use crate::wgsl::{layout, bind::{rebind_in, Rebound}};
 use crate::{register_in, Inputs, OwnSurface, Shaded};
 pub use crate::own_images::{depth_image, picture};
 
@@ -73,7 +73,7 @@ pub struct OwnMaterial {
     #[texture(44)]
     #[sampler(45)]
     t3: Option<Handle<Image>>,
-    // one texture of each other dimension (ui_bind.rs DIMS), the 1d's and 2d_array's samplers the 5th and 6th
+    // one texture of each other dimension (bind.rs DIMS), the 1d's and 2d_array's samplers the 5th and 6th
     #[texture(46, dimension = "1d")]
     #[sampler(47)]
     d1: Option<Handle<Image>>,
@@ -86,12 +86,12 @@ pub struct OwnMaterial {
     cube_array: Option<Handle<Image>>,
     #[texture(52, dimension = "3d")]
     d3: Option<Handle<Image>>,
-    // its read-only storage buffers (ui_bind.rs STORAGE); one it doesn't bind holds 16 zero bytes
+    // its read-only storage buffers (bind.rs STORAGE); one it doesn't bind holds 16 zero bytes
     #[storage(53, read_only)]
     b0: Handle<ShaderBuffer>,
     #[storage(54, read_only)]
     b1: Handle<ShaderBuffer>,
-    // its depth texture and comparison sampler (ui_bind.rs DEPTH): a 1 x 1 depth image when it binds none, as Bevy has no
+    // its depth texture and comparison sampler (bind.rs DEPTH): a 1 x 1 depth image when it binds none, as Bevy has no
     // depth fallback image
     #[texture(55, sample_type = "depth")]
     #[sampler(56, sampler_type = "comparison")]

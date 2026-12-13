@@ -1,10 +1,11 @@
-//! A UiMaterial's own bindings (docs/control.feature FC2a, Bevy's ui/ui_material): its fragment shader is compiled as
-//! written but for the numbers of its `@group(1)` bindings, which go to raea's UiMaterial's fixed slots in the order
-//! the source declares them: uniforms at 0 to 7 (any type up to 256 bytes), textures at 8, 10, 12, 14 and samplers at
-//! 9, 11, 13, 15 (the n-th sampler is the n-th texture's). A Rust UiMaterial's bind group is its own type's
-//! (AsBindGroup's layout is the type's, not an instance's), so raea's one type takes every author's layout this way.
+//! A material's own bindings (docs/control.feature FC2a): its shader is compiled as written but for the numbers of its
+//! bindings in the material's group, which go to raea's fixed slots in the order the source declares them: uniforms at 0
+//! to 7 (any type up to 256 bytes), textures at 8, 10, 12, 14 and samplers at 9, 11, 13, 15 (the n-th sampler is the n-th
+//! texture's), each past OWN_BASE for a Material (own.rs) or placed by an extension (ext_bind.rs). A Rust material's bind
+//! group is its own type's (AsBindGroup's layout is the type's, not an instance's), so raea's one type takes every
+//! author's layout this way. (UiMaterial, the first to use it, was cut with Bevy UI authoring in #657.)
 
-/// Uniform buffers a UiMaterial may bind, and textures (each with its sampler).
+/// Uniform buffers a material may bind, and textures (each with its sampler).
 pub const UNIFORMS: usize = 8;
 pub const TEXTURES: usize = 4;
 /// A Material's textures of the other dimensions (`dims`), one of each, at their own slots: its first two samplers past
@@ -21,10 +22,10 @@ pub const DEPTH: [usize; 2] = [25, 26];
 pub const ARRAY: usize = 27;
 pub const ARRAY_LEN: usize = 16;
 /// Where a Material's slots (`dims`) start: past a sprite's own bindings (0 to 2, 10 when bindless), whose group a
-/// SpriteMaterial's share (shader/sprite_material). A UiMaterial's start at 0.
+/// SpriteMaterial's share (shader/sprite_material).
 pub const OWN_BASE: usize = 30;
 
-/// A UiMaterial source with its bindings renumbered: its uniforms (name, WGSL type) and its textures' names, each in
+/// A material's source with its bindings renumbered: its uniforms (name, WGSL type) and its textures' names, each in
 /// its slot's order, and how many samplers it binds.
 #[derive(Debug, PartialEq)]
 pub struct Rebound {
@@ -36,11 +37,6 @@ pub struct Rebound {
     /// its read-only storage buffers (`dims`): each name and WGSL type, in slot order
     pub storages: Vec<(String, String)>,
     pub samplers: usize,
-}
-
-/// `src`'s `@group(1)` declarations renumbered into raea's slots (see the module's doc), a UiMaterial's.
-pub fn rebind(src: &str) -> Result<Rebound, String> {
-    rebind_in(src, &["1"], "a UiMaterial", false)
 }
 
 /// `src`'s declarations in any of `groups` (as the source writes the group: `1`, `constants::MATERIAL_BIND_GROUP`)
@@ -173,11 +169,16 @@ fn group(stmt: &str) -> Option<&str> {
 mod tests {
     use super::*;
 
+    /// `src`'s `@group(1)` declarations renumbered as a material with no other dimensions
+    fn ui(src: &str) -> Result<Rebound, String> {
+        rebind_in(src, &["1"], "a material", false)
+    }
+
     const UI: &str = "import bevy_ui_render::ui_vertex_output::UiVertexOutput;\n\n@group(1) @binding(0) var<uniform> color: vec4<f32>;\n@group(1) @binding(1) var<uniform> slider: vec4<f32>;\n@group(1) @binding(2) var material_color_texture: texture_2d<f32>;\n@group(1) @binding(3) var material_color_sampler: sampler;\n@group(1) @binding(4) var<uniform> border_color: vec4<f32>;\n\n@fragment\nfn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> { return color; }\n";
 
     #[test]
     fn bevy_ui_materials_bindings_go_to_raeas_slots_and_the_rest_stays_as_written() {
-        let r = rebind(UI).unwrap();
+        let r = ui(UI).unwrap();
         assert_eq!(r.uniforms, vec![("color".into(), "vec4<f32>".into()), ("slider".into(), "vec4<f32>".into()), ("border_color".into(), "vec4<f32>".into())]);
         assert_eq!(r.textures, vec!["material_color_texture".to_string()]);
         assert_eq!(r.samplers, 1);
@@ -193,14 +194,14 @@ mod tests {
     #[test]
     fn other_groups_comments_and_unsupported_bindings() {
         let other = "@group(0) @binding(7) var<uniform> view: View;\n// @binding(3) in a comment\n@binding(5) @group(1) var t: texture_2d<f32>;\n";
-        let r = rebind(other).unwrap();
+        let r = ui(other).unwrap();
         assert!(r.src.contains("@group(0) @binding(7)"));
         assert!(r.src.contains("// @binding(3) in a comment"));
         assert!(r.src.contains("@binding(8) @group(1) var t"));
-        assert!(rebind("@group(1) @binding(0) var<storage, read> s: array<f32>;").unwrap_err().contains("FC2a"));
+        assert!(ui("@group(1) @binding(0) var<storage, read> s: array<f32>;").unwrap_err().contains("FC2a"));
         let nine = (0..9).map(|i| format!("@group(1) @binding({i}) var<uniform> u{i}: f32;\n")).collect::<String>();
-        assert!(rebind(&nine).unwrap_err().contains("at most 8 uniforms"));
-        assert!(rebind("@group(1) @binding(0) var s: sampler;\n@group(1) @binding(1) var s2: sampler;\n@group(1) @binding(2) var t: texture_2d<f32>;").unwrap_err().contains("one each"));
+        assert!(ui(&nine).unwrap_err().contains("at most 8 uniforms"));
+        assert!(ui("@group(1) @binding(0) var s: sampler;\n@group(1) @binding(1) var s2: sampler;\n@group(1) @binding(2) var t: texture_2d<f32>;").unwrap_err().contains("one each"));
     }
 
     #[test]

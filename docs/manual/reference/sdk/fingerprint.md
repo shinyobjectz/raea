@@ -63,7 +63,9 @@ Which pieces a fingerprint judges, when a project or workspace holds more than o
 
 ### `Modality`
 
-What an axis's head reads: the frames (SigLIP 2), how they change, their look, the sound (CLAP) or its events (YAMNet).
+What an axis's head reads: the frames (SigLIP 2), how they change, their look, the sound (CLAP), its events (YAMNet)
+or the words of a script, brief or page (EmbeddingGemma 2); each is a column of the file's rows in raea's index.
+The names are kept in fingerprints and their evidence, and match Rust's (window.rs Modality, checked by its tests).
 
 ```ts
 type Modality = "picture" | "change" | "look" | "sound" | "events" | "text"

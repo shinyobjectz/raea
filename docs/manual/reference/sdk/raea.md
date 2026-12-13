@@ -38,7 +38,7 @@ See [Your first video](../../start/first-video.md) for the whole loop, and
 import { AbsoluteFill, ACTION_KEY, actionsIn, Animate } from "raea"
 ```
 
-`raea` exports 21 components, 9 hooks, 58 functions, 7 values, 109 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
+`raea` exports 25 components, 9 hooks, 59 functions, 7 values, 116 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
 
 ## Components
 
@@ -72,6 +72,35 @@ Sound in step with the frame; no picture. A muted or ended Audio is silent.
 | `src` (required) | `string \| GeneratedAsset` | a file URL (staticFile), or a generated sound from sao() |
 
 Also takes the props of [`MediaProps`](video.md#mediaprops).
+
+### `Captions`
+
+Captions of everything said in the edit, in the brand's caption style, in a safe band.
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `region` | `RegionName` | the band they sit in (Region): "bottom" by default, "top" when something owns the bottom |
+| `said` | `readonly TimelineWord[]` | the cut's words, in frames on its clock, when the edit's own (useWords, from the words.json `raea cut` writes) aren't this cut's: an edit holding several cuts passes each its words (12-05: agents with six cuts in one edit wrote their own captions at a typed top, in the app's zones, for want of this) |
+| `words` | `number` | the most words a caption holds (3) |
+| `pause` | `number` | a pause longer than this many frames starts a new caption (8) |
+| `fix` | `Record<string, string>` | how a misheard word is written on screen, keyed by how the transcript has it, case ignored ({ "acme": "ACME" }) |
+| `size` | `number` | the size in px at 1080 wide, scaled with the frame's width (84; never under 60) |
+| `accent` | `boolean` | light the word being said in the brand's accent (true) |
+| `style` | `CSSProperties` | merged over the caption's own style |
+| `className` | `string` | Tailwind or CSS classes on the caption |
+| `children` | `(words: TimelineWord[], saying: number) => ReactNode` | draws one caption yourself: its words, and which one is being said (-1 between words) |
+
+### `Clip`
+
+A take's clip, playing from its frame 0: the video filling the frame (style overrides it), and its words given to
+what's inside, so a <Captions> there needs nothing passed. It draws nothing else.
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `of` (required) | `Take` | the clip, from take() |
+| `children` | `ReactNode` | what goes over it (its <Captions>, titles): their useWords and <Captions> read the clip's words |
+
+Also takes the props of [`MediaProps`](video.md#mediaprops); [`VideoProps`](video.md#videoprops) (`framing`, `punchIn`, `matte`).
 
 ### `Clock`
 
@@ -110,7 +139,7 @@ Declares a composition inside the root. It draws nothing itself; a renderer find
 | `controls` | `Controls<P>` | the composition's controls: which of its defaultProps a person may tune, and how. Each names a defaultProps key, whose value is the control's; the feed's Controls panel shows them on the timeline and a change reaches the live picture as that prop |
 | `edit` | `Edit` | a hand edit laid over the composition (docs/craft-system.md, L): written back by the app's timeline |
 
-Used in: [3d/fog_volumes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog_volumes.tsx), [3d/fog](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog.tsx), [3d/vertex_colors](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/vertex_colors.tsx), [3d/rotate_environment_map](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx), [3d/transparency_3d](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/transparency_3d.tsx), [3d/spherical_area_lights](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/spherical_area_lights.tsx), [3d/lightmaps](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/lightmaps.tsx), [3d/3d_shapes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/3d_shapes.tsx), and 88 more.
+Used in: [3d/fog_volumes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog_volumes.tsx), [3d/fog](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog.tsx), [3d/vertex_colors](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/vertex_colors.tsx), [3d/rotate_environment_map](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx), [3d/transparency_3d](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/transparency_3d.tsx), [3d/spherical_area_lights](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/spherical_area_lights.tsx), [3d/lightmaps](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/lightmaps.tsx), [3d/3d_shapes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/3d_shapes.tsx), and 87 more.
 
 ### `Effect`
 
@@ -124,6 +153,14 @@ The picture under it, through the effect, for as long as its <Sequence> runs.
 | `in` | `number` | frames it takes to come on at its part's start (0: on at once) |
 | `out` | `number` | frames it takes to go off by its part's end (0: off at once) |
 
+### `EmojiText`
+
+text with each run of emoji in the colour emoji faces (EMOJI_FONTS), the rest in the text's own font
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `text` (required) | `string` | the text, emoji and all |
+
 ### `Freeze`
 
 Shows its children as they are at `frame`, whatever the parent's frame.
@@ -132,6 +169,20 @@ Shows its children as they are at `frame`, whatever the parent's frame.
 | --- | --- | --- |
 | `frame` (required) | `number` | the frame its children see, whatever the parent's frame |
 | `children` | `ReactNode` | what's held |
+
+### `HugText`
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `lines` (required) | `string[]` | the lines, top to bottom |
+| `fill` | `string` | the box's colour |
+| `color` | `string` | the text's colour |
+| `radius` | `number` | how round the corners are, in px (clamped where two lines' widths differ by less) |
+| `padX` | `number` | room each side of a line's words, in px |
+| `padY` | `number` | room above and below a line's words, in px |
+| `align` | `"center" \| "left" \| "right"` | where the lines sit against each other |
+| `className` | `string` | classes for the text (its font, size, weight): the box is sized from them |
+| `style` | `CSSProperties` | the wrapper's own style, merged over its layout |
 
 ### `Img`
 
@@ -388,7 +439,8 @@ Used in: [manual: title](https://github.com/shinyobjectz/raea/blob/main/docs/man
 
 ### `useWords`
 
-Every word heard on the timeline, in the frames of the nearest enclosing Sequence.
+Every word heard on the timeline, in the frames of the nearest enclosing Sequence: inside a <Clip>, its take's words
+as the clip plays them; elsewhere the Clock's.
 
 ```ts
 function useWords(): TimelineWord[]
@@ -410,6 +462,14 @@ Fail the render: the error goes where a composition's throw goes (a data-raea-er
 
 ```ts
 function cancelRender(err: unknown): void
+```
+
+### `captionAt`
+
+The caption on screen at frame `f`: from its first word until the next starts, or `pause` frames after its last.
+
+```ts
+function captionAt(groups: TimelineWord[][], f: number, pause?: number): number
 ```
 
 ### `continueRender`
@@ -484,16 +544,6 @@ Finds the composition frame where `phrase` is said in a transcript.
 function findPhrase(words: readonly HeardWord[], phrase: string, options?: WordOptions): number
 ```
 
-### `fish`
-
-Retired on 2026-11-05: Fish narration is no longer part of raea. Narrate with `<Speech text start>` from
-raea/speech (Pocket TTS, on this computer), or make a line with a `raea gen` step on `fish:<model>` and your own
-FISH_API_KEY. Kept as a name only, so an older edit says what to use instead of failing to bundle.
-
-```ts
-function fish(text: string, _options?: Record<string, unknown>): never
-```
-
 ### `getCompositions`
 
 The compositions the registered root declares, in order.
@@ -517,6 +567,15 @@ A grid item's distance from an origin, in steps (raea-animate's StaggerPattern::
 
 ```ts
 function gridDelay(cols: number, rows: number, from: GridFrom, index: number): number
+```
+
+### `groupWords`
+
+The edit's words in captions: a new one after `max` words, after a word ending in punctuation, and after a pause of
+more than `pause` frames.
+
+```ts
+function groupWords(words: TimelineWord[], max?: number, pause?: number): TimelineWord[][]
 ```
 
 ### `inState`
@@ -552,7 +611,7 @@ function interpolateColors(input: number, inputRange: readonly number[], outputR
 
 ### `isGeneratedAsset`
 
-Whether a value is a generated asset (what sao, tokensynthNote and lyria return), not a file path.
+Whether a value is a generated asset (what sao and tokensynthNote return), not a file path.
 
 ```ts
 function isGeneratedAsset(v: unknown): v is GeneratedAsset
@@ -565,14 +624,6 @@ frame, "keyup:K" for each released (keep last frame's keys in the game state to 
 
 ```ts
 function keyEdges(prev: readonly string[] | undefined, now: readonly string[] | undefined): string[]
-```
-
-### `lyria`
-
-Music an older edit generated (30 seconds by default). Retired: a take already made plays, a new one is refused.
-
-```ts
-function lyria(prompt: string, options?: { seconds?: number; }): GeneratedAsset
 ```
 
 ### `machine`
@@ -679,7 +730,7 @@ Names the root component the renderer starts from, and records its compositions.
 function registerRoot(given: ReactElement<unknown, string | JSXElementConstructor<any>> | ComponentType): void
 ```
 
-Used in: [3d/fog_volumes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog_volumes.tsx), [3d/fog](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog.tsx), [3d/vertex_colors](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/vertex_colors.tsx), [3d/rotate_environment_map](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx), [3d/transparency_3d](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/transparency_3d.tsx), [3d/spherical_area_lights](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/spherical_area_lights.tsx), [3d/lightmaps](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/lightmaps.tsx), [3d/3d_shapes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/3d_shapes.tsx), and 88 more.
+Used in: [3d/fog_volumes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog_volumes.tsx), [3d/fog](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/fog.tsx), [3d/vertex_colors](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/vertex_colors.tsx), [3d/rotate_environment_map](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx), [3d/transparency_3d](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/transparency_3d.tsx), [3d/spherical_area_lights](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/spherical_area_lights.tsx), [3d/lightmaps](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/lightmaps.tsx), [3d/3d_shapes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/3d/3d_shapes.tsx), and 87 more.
 
 ### `replayDecider`
 
@@ -832,6 +883,15 @@ a strike-through line drawn: width 0 to 100% over `frames` (8).
 
 ```ts
 function strike(o?: { frames?: number; ease?: Curve; }): Move
+```
+
+### `takes`
+
+A function that makes clips of the takes in `table`: take(name, from, to). `points` are the places
+`raea check TAKE... -o points.json` wrote, keyed by take name, for the takes whose own `points` aren't given.
+
+```ts
+function takes(table: Record<string, TakeSource>, points?: Record<string, Places>): (name: string, from: Edge, to: Edge, options?: TakeOptions) => Take
 ```
 
 ### `tick`
@@ -1036,7 +1096,7 @@ type AnyMachine = Machine<any, any, string, string>
 ### `AssetKind`
 
 ```ts
-type AssetKind = "lyria" | "sao" | "tokensynth"
+type AssetKind = "sao" | "tokensynth"
 ```
 
 ### `AudioProps`
@@ -1050,6 +1110,10 @@ What `calculateMetadata` is given and may return.
 ```ts
 type CalculateMetadata = (given: { defaultProps: P; props: P; compositionId: string }) => { durationInFrames?: number; width?: number; height?: number; fps?: number; props?: P; } | void
 ```
+
+### `CaptionsProps`
+
+The props of [`Captions`](#captions), tabled there.
 
 ### `ChoiceControl`
 
@@ -1077,6 +1141,10 @@ A choice point as a decider sees it: which machine, where, and the candidates wh
 | `candidates` (required) | `{ edge: number; to: string; description?: string }[]` | the candidates whose guards hold, in their order (each an edge of machine.edges) |
 | `ctx` (required) | `C` | the context the machine drives |
 | `env` (required) | `E` | whatever the step was given as env |
+
+### `ClipProps`
+
+The props of [`Clip`](#clip), tabled there.
 
 ### `ClockProps`
 
@@ -1255,7 +1323,7 @@ The props of [`Freeze`](#freeze), tabled there.
 
 | Field | Type | What it is |
 | --- | --- | --- |
-| `kind` (required) | `AssetKind` | which generator makes it: lyria (music), sao (sound effects) or tokensynth (an instrument's note) |
+| `kind` (required) | `AssetKind` | which generator makes it: sao (sound effects) or tokensynth (an instrument's note) |
 | `prompt` (required) | `string` | what to make, in words |
 | `seconds` (required) | `number` | how long it is |
 | `id` (required) | `string` | a stable hash of kind, prompt and seconds |
@@ -1283,6 +1351,10 @@ A trigger: polled each step while its state is active (the context, and whatever
 ```ts
 type Guard = (ctx: C, env: E) => boolean
 ```
+
+### `HugTextProps`
+
+The props of [`HugText`](#hugtext), tabled there.
 
 ### `ImgProps`
 
@@ -1445,6 +1517,15 @@ What perception saw at this frame: the largest face, and the platform's safe are
 | --- | --- | --- |
 | `face` | `Rect` | the largest face's box, when there's one |
 | `safe` | `{ top?: number; bottom?: number }` | px the platform's UI covers at the top and bottom |
+
+### `Places`
+
+where a clip of a take may start (`in`) and end (`out`), [first, last] in the take's seconds (raea check -o)
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `in` (required) | `number[][]` | where a clip may start: [first, last] pairs, in the take's seconds |
+| `out` (required) | `number[][]` | where a clip may end: [first, last] pairs, in the take's seconds |
 
 ### `Plan`
 
@@ -1852,6 +1933,38 @@ On or off: a boolean.
 | `group` | `string` | the panel's group it sits in ("Grade", "Camera"); ungrouped controls come first |
 | `cost` | `ControlCost` | how a change reaches the picture: "live" unless said |
 | `about` | `string` | one line on what it changes, for the panel's tooltip and an agent reading the code |
+
+### `Take`
+
+a clip of a take, ready to play: its edges in the composition's frames (as <Video> takes startFrom and endAt)
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `name` (required) | `string` | the clip's name |
+| `src` (required) | `string` | the take's file |
+| `startFrom` (required) | `number` | the take's frame the clip starts on |
+| `endAt` (required) | `number` | the take's frame it stops before |
+| `frames` (required) | `number` | how long it plays: endAt - startFrom. A Sequence holding it is this long |
+| `words` (required) | `TimelineWord[]` | the words heard in it, in its own frames (0 is its first frame) |
+| `seconds` (required) | `[number, number]` | its edges in the take's seconds, as the check reads them |
+| `rough` (required) | `boolean` | true when the take had no places and its edges were set off its words alone (raea check then backs them) |
+
+### `TakeOptions`
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `fps` | `number` | the composition's frame rate (30) |
+| `reach` | `number` | how far an edge may move to reach a clean place (s): past it, the line is no longer the one meant (0.8) |
+
+### `TakeSource`
+
+one take as prep gives it: its file (as <Video> takes it), its transcript, and its places when they were made
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `src` (required) | `string` | the take's file, as <Video> takes it |
+| `words` (required) | `readonly GapWord[] \| { words: readonly GapWord[] }` | TAKE.words.json: [{text, start_ms, end_ms}] (or seconds, start and end), or {words: [...]} |
+| `points` | `Places` | where its clips may start and end, when they were made |
 
 ### `TextControl`
 

@@ -1,7 +1,7 @@
 ---
 title: "raea/editor"
 summary: "The timeline the feed edits a film, a scene or a sound on, as data: tracks, clips, keys and markers, every edit an operation with its inverse, a film's scenes read in (fromRender) and its cut read back out as segments (segmentsOf). No React and no DOM: an agent's script, the app's host and a test use the same model the app's timeline does."
-order: 48
+order: 49
 sources: ["sdk/raea/src/editor.ts"]
 ---
 

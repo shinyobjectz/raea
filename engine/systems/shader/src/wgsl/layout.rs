@@ -9,8 +9,8 @@ use bevy::shader::ShaderDefVal;
 /// The fields of the struct `src` binds at `@binding(100)` as a uniform, in order, each `(name, type)`: a field under
 /// `@if(DEF)` only when DEF is set true in `defs`. None when the source declares no such binding (raea's own layout).
 pub fn own_struct(src: &str, defs: &[ShaderDefVal]) -> Option<Result<Vec<(String, String)>, String>> {
-    // the first not under @if(BINDLESS), which compiles out (ui_bind.rs bindless_spans)
-    let dead = crate::wgsl::ui_bind::bindless_spans(src);
+    // the first not under @if(BINDLESS), which compiles out (bind.rs bindless_spans)
+    let dead = crate::wgsl::bind::bindless_spans(src);
     let at = src.match_indices("@binding(100)").map(|(i, _)| i).find(|i| !dead.iter().any(|s| s.contains(i)))?;
     let rest = &src[at..];
     let decl = &rest[..rest.find(';')?];
@@ -138,7 +138,7 @@ pub fn pack(fields: &[(String, String)], uniforms: &[(String, Vec4)]) -> Result<
 }
 
 /// A material's uniforms (`given`, {name: value}) in its own bindings' slots: `declared` is each binding's (name, WGSL
-/// type) in slot order (ui_bind.rs's), and each value is packed in its type's layout, a scalar or vector from a number,
+/// type) in slot order (bind.rs's), and each value is packed in its type's layout, a scalar or vector from a number,
 /// an array or a colour and a struct from {field: value}. A value for a uniform the source doesn't declare is refused,
 /// as is a declared one without a value.
 /// The first name given that isn't declared.

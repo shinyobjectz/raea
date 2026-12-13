@@ -1,7 +1,7 @@
 ---
 title: "raea/color"
 summary: "Bevy's colour types: Srgba, LinearRgba, Hsla, Oklab, Oklch and the rest, with their conversions."
-order: 47
+order: 48
 sources: ["sdk/raea/src/color.ts"]
 ---
 

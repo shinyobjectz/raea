@@ -195,8 +195,8 @@ pub mod raea {
     pub mod sao {
         pub const KEY: &str = "raea/sao";
     }
-    pub mod idol {
-        pub const KEY: &str = "raea/idol";
+    pub mod tokensynth {
+        pub const KEY: &str = "raea/tokensynth";
     }
     pub mod nano_banana_2 {
         pub const KEY: &str = "raea/nano-banana-2";

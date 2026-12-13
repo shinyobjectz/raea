@@ -43,7 +43,16 @@ function own(file: string): { head: string; tail: string } | null {
 function emit(file: string, text: string) {
   const now = existsSync(file) ? readFileSync(file, "utf8") : ""
   if (mode === "gen") writeFileSync(file, text)
-  else if (now !== text) problems.push(`${path.relative(ROOT, file)}: ${now ? "out of date" : "missing"} (bun tools/manual-ref/sdk.ts gen)`)
+  else if (now !== text) problems.push(`${path.relative(ROOT, file)}: ${now ? "out of date" : "missing"} (bun tools/manual-ref/sdk.ts gen)${now ? firstChanges(now, text) : ""}`)
+}
+/** the first lines a page and what gen would write differ in, so a check that fails only elsewhere (CI) says why */
+function firstChanges(now: string, want: string) {
+  const a = now.split("\n"), b = want.split("\n")
+  return [...Array(Math.max(a.length, b.length)).keys()].filter((i) => a[i] !== b[i]).slice(0, 3).map((i) => {
+    const x = a[i] ?? "", y = b[i] ?? "", p = [...x].findIndex((c, k) => c !== y[k]) // from a little before they part
+    const cut = (l: string) => (p > 60 ? "…" : "") + l.slice(Math.max(0, p - 60), Math.max(0, p - 60) + 140)
+    return `\n    line ${i + 1}: - ${cut(x)}\n    line ${i + 1}: + ${cut(y)}`
+  }).join("")
 }
 const summaryOf = (head: string) => { const m = /^summary:\s*(.*)$/m.exec(head); return m ? (JSON.parse(m[1]) as string) : "" }
 const join = (head: string, block: string, tail: string) => (head.trimEnd() + "\n\n" + block + "\n" + tail.replace(/^\n*/, "\n")).replace(/\n{3,}/g, "\n\n").trimEnd() + "\n"
@@ -174,7 +183,8 @@ function kindOf(name: string, sym: import("typescript").Symbol): Kind {
 const examples: { file: string; text: string }[] = []
 for (const dir of ["sdk/raea/bench/bevy-parity", "docs/manual/examples"]) {
   const walk = (d: string): void => {
-    for (const n of readdirSync(path.join(ROOT, d), { withFileTypes: true })) {
+    // by name, not in the filesystem's order (APFS and ext4 list a folder differently, and "Used in" shows the first 8)
+    for (const n of readdirSync(path.join(ROOT, d), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
       const p = path.join(d, n.name)
       if (n.isDirectory()) { if (n.name !== "assets" && n.name !== "helpers") walk(p) }
       else if (/\.tsx?$/.test(n.name)) examples.push({ file: p, text: readFileSync(path.join(ROOT, p), "utf8") })

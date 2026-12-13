@@ -52,6 +52,12 @@ tasks:
     inputs: ["sdk/**/*", "integrations/**/*", "zoo/**/*"]
     outputs: ["target/check/sdk-tests.json"]
     deps: ["sdk-test-packages"]
+  manual-ref:
+    description: "the manual's SDK reference (docs/manual/reference/sdk) is what tools/manual-ref/sdk.ts writes from the SDK, and every prop and field it tables is described"
+    command: "tools/check --gate manual-ref -- bun tools/manual-ref/sdk.ts check"
+    inputs: ["sdk/**/*", "docs/manual/**/*", "tools/manual-ref/**/*"]
+    outputs: ["target/check/manual-ref.json"]
+    deps: ["manual-ref-packages"]
   layers:
     description: "each project's layer and Polylith role (.moon/workspace.yml), and moon's graph against Cargo's"
     command: "tools/check --gate layers -- bash tools/layers.sh"
@@ -185,6 +191,14 @@ tasks:
     description: "the packages sdk-tests and tsc read: sdk/raea's, the runtime's React (sdk/react/js, which sdk/ui links), and the timeline's, r3f's and web's own"
     command: "sh -c 'for d in sdk/react/js sdk/timeline sdk/r3f sdk/web; do (cd $d && bun install --frozen-lockfile --silent) || exit 1; done'"
     inputs: ["sdk/react/js/package.json", "sdk/react/js/bun.lock", "sdk/timeline/package.json", "sdk/timeline/bun.lock", "sdk/r3f/package.json", "sdk/r3f/bun.lock", "sdk/web/package.json", "sdk/web/bun.lock"]
+    deps: ["sdk-packages"]
+    options:
+      cache: false
+      internal: true
+  manual-ref-packages:
+    description: "the TypeScript tools/manual-ref pins, and sdk/raea's packages the SDK's types read"
+    command: "sh -c 'cd tools/manual-ref && bun install --frozen-lockfile --silent'"
+    inputs: ["tools/manual-ref/package.json", "tools/manual-ref/bun.lock"]
     deps: ["sdk-packages"]
     options:
       cache: false

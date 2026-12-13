@@ -242,7 +242,7 @@ export interface Camera3dProps {
    *  light casting shadows (raea-sys-post realistic.rs). Measured against the path tracer it took the trailer room's
    *  error from 7.68 to 6.67 at no cost to the other scenes (`raea light check`, RAEA_LIGHT=raster-real). An effect
    *  the camera already has (its own <Bloom>, <AmbientOcclusion> or <AntiAliasing>) is kept in place of the preset's.
-   *  Raster, so no bounced light: for that, <SolariLighting> or <Pathtracer>. A list of parts puts on only those
+   *  Raster, so no bounced light: for that, `traced` or <Pathtracer>. A list of parts puts on only those
    *  ("ssao", "contact", "ssr", "bloom", "taa", "smaa"), so a pass of the preset can be dropped or one added:
    *  `realistic={["bloom", "smaa"]}` is the preset without its ambient occlusion */
   realistic?: boolean | RealisticPart[];

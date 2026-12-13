@@ -38,13 +38,6 @@ kind = "patch"
 reason = "on Taffy 0.15 (Blitz's), so one Taffy builds"
 exit = "a Bevy release on Taffy 0.15"
 
-[bevy_solari]
-path = "vendor/bevy_solari"
-upstream = "crates.io:0.20.0"
-kind = "patch"
-reason = "materials traced by their alpha (mask, blend, a premultiplied coat), uv_transform, a panorama sun sampled as a directional light, and thin surfaces: a back face shaded as its front, light passed through by diffuse transmission, visibility rays leaving from the sample's side (restir.wesl)"
-exit = "a Bevy release whose Solari traces alpha and importance-samples the environment map"
-
 [bevy_pbr]
 path = "vendor/bevy_pbr"
 upstream = "crates.io:0.20.0"

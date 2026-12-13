@@ -79,7 +79,6 @@ members = [
     "engine/runtime/render",
     "engine/runtime/render/raytrace",
     "engine/runtime/render/plugins",
-    "engine/runtime/render/denoise/bench",
     "engine/systems/seedling",
     "engine/runtime/web",
     "engine/runtime/react",
@@ -246,10 +245,6 @@ bevy_rich_text3d = { path = "vendor/bevy_rich_text3d" }
 bevy_text = { path = "vendor/bevy_text" }
 # bevy_ui 0.20.0 on Taffy 0.15, Blitz's, so one Taffy builds (changes marked "raea:", docs/bevy-upgrade.md)
 bevy_ui = { path = "vendor/bevy_ui" }
-# bevy_solari 0.20.0 with alpha-tested and alpha-blended materials traced by their alpha, StandardMaterial's
-# uv_transform, and a panorama's sun sampled as a light rather than found by reflection rays alone (changes marked
-# "raea:", docs/raytracing.feature RT6). Back to upstream once Solari has these.
-bevy_solari = { path = "vendor/bevy_solari" }
 # the sun's far shadow map (raea-sys-rt far.rs) bound in Bevy's mesh view group (docs/bevy-upgrade.md, docs/realism.feature LT21)
 bevy_pbr = { path = "vendor/bevy_pbr" }
 # bevy_ui_widgets 0.20.0 on parley 0.12, Blitz's (docs/blitz-bevy.feature B0a)

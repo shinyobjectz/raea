@@ -11,7 +11,6 @@ raea-core-ease = { path = "../../core/ease" }
 raea-sys-frame = { path = "../frame" }
 # whether the path tracer walks the fog volumes (<Pathtracer media>)
 raea-sys-rt = { path = "../rt" }
-bevy_solari = { path = "../../../vendor/bevy_solari" }
 raea-core-program = { path = "../../core/program" }
 raea-io-trace = { path = "../../io/trace" }
 # half's fog stays out of a frame drawn as its passes

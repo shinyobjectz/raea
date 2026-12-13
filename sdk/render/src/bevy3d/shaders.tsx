@@ -6,8 +6,8 @@ import { BevyComponent, Entity } from "../3d";
 export type ShaderConstantValue = number | boolean | readonly number[];
 
 export interface ShaderConstantsProps {
-  /** the shader as the engine embeds it, `<crate>/<path under its src>`: "bevy_solari/realtime/restir.wesl",
-   * "raea_render_raytrace/emit_taa.wgsl". To read its constants, put an empty file of that name in the project's
+  /** the shader as the engine embeds it, `<crate>/<path under its src>`: "raea_sys_rt/gi.wesl",
+   * "raea_sys_fog/froxel_grid.wesl". To read its constants, put an empty file of that name in the project's
    * engine-shaders/ folder and render once: raea fills it with the shader */
   shader: string;
   /** each `const NAME` to set, and its value; the const keeps its type (an array's or a vector's values as a list) */
@@ -15,7 +15,7 @@ export interface ShaderConstantsProps {
 }
 
 /** The engine's component for a list of [shader, const, value] (those whose value is given), or undefined when it sets
- * nothing: the typed props built on <ShaderConstants> (<SolariLighting constants>) put it inside their part. */
+ * nothing: a typed prop built on <ShaderConstants> puts it inside its part. */
 export function shaderConstants(list: ReadonlyArray<readonly [string, string, ShaderConstantValue | undefined]>) {
   const values = list
     .filter(([, , v]) => v !== undefined)
@@ -35,7 +35,7 @@ export function shaderConstants(list: ReadonlyArray<readonly [string, string, Sh
  * named is rewritten when the scene loads, before anything compiles, so a value is tried in a composition instead of a
  * build; the shader's own value is the default. Compiled in once: a value that changes later in the composition isn't
  * drawn, and raea says so. A name the shader doesn't declare is reported and left. One per shader. The common ones have
- * typed props (<SolariLighting constants>); this reaches the rest. */
+ * typed props; this reaches the rest. */
 export function ShaderConstants({ shader, values }: ShaderConstantsProps) {
   if (!/^[a-z0-9_]+\/\S+\.(wgsl|wesl)$/.test(shader)) throw new RangeError(`ShaderConstants: shader is <crate>/<path under its src>, a .wgsl or .wesl file, got ${shader}`);
   const c = shaderConstants(Object.entries(values).map(([n, v]) => [shader, n, v] as const));

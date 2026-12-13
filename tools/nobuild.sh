@@ -63,13 +63,12 @@ causes() {
   # every RAEA_* variable the code names (its first mention), raea's own and its patches to vendored crates: any quoted
   # literal, as many are read through a helper (a switch(name), a settings table) rather than env::var at the name
   # (git grep: tracked and new files, never what .gitignore leaves out: no target/ or node_modules)
-  git grep --untracked -nE '"RAEA_[A-Z0-9_]+"' -- '*.rs' ':!vendor' 'vendor/bevy_solari' 'vendor/blitz-dom' \
+  git grep --untracked -nE '"RAEA_[A-Z0-9_]+"' -- '*.rs' ':!vendor' 'vendor/blitz-dom' \
       'vendor/blitz-paint' 'vendor/parley_engine' 'vendor/bevy_pbr' 'vendor/bevy_ui' |
     awk -F: '{ w = $1 ":" $2; s = $0; while (match(s, /"RAEA_[A-Z0-9_]+"/)) { print "env\t" substr(s, RSTART + 1, RLENGTH - 2) "\t" w; s = substr(s, RSTART + RLENGTH) } }' |
     sort -t$'\t' -k2,2 -u
-  # constants in raea's and the vendored Solari's shaders (tools/bench/ is LightBench's own)
-  git grep --untracked -nE '^[[:space:]]*const [A-Z][A-Z0-9_]*[[:space:]]*(:|=)' -- 'engine/*.wgsl' 'engine/*.wesl' 'engine/systems/*.wgsl' 'engine/systems/*.wesl' \
-      'vendor/bevy_solari/*.wgsl' 'vendor/bevy_solari/*.wesl' |
+  # constants in raea's shaders (tools/bench/ is LightBench's own)
+  git grep --untracked -nE '^[[:space:]]*const [A-Z][A-Z0-9_]*[[:space:]]*(:|=)' -- 'engine/*.wgsl' 'engine/*.wesl' 'engine/systems/*.wgsl' 'engine/systems/*.wesl' |
     sed -E 's/^([^:]+):([0-9]+):[[:space:]]*const ([A-Z][A-Z0-9_]*).*/shader\t\3\t\1:\2/' | sort -t$'\t' -k2,2 -k3,3 -u
   # optional features of every binary raea ships or its sessions build (each a binary that differs from the shipped one)
   local t
@@ -138,8 +137,8 @@ consts() {
     awk -F'\t' '$3 != "-" { v[$2] = v[$2] (v[$2] ? ", " : "") $1 ": " $3 } END { for (s in v) printf "      <ShaderConstants shader=\"%s\" values={{ %s }} />\n", s, v[s] }' "$dir/rows.tsv" | sort
     printf '    </>\n  );\n}\nregisterRoot(() => <Composition id="consts" component={Scene} width={64} height={64} fps={30} durationInFrames={1} />);\n'
   } > "$dir/scene.tsx"
-  # every pass that embeds shaders switched on: Solari, raea's traced passes (AO, GI's probes, the far sun) and the sun pass
-  (cd "$dir" && RAEA_LIGHT=solari RAEA_TRACED_AO=1 RAEA_GI=1 RAEA_SUN_FAR=1 RAEA_PASS=sun "$bin" render scene.tsx --frame 0 -o "$dir/f.png" > /dev/null 2> "$dir/err.log")
+  # every pass that embeds shaders switched on: the path tracer, raea's traced passes (AO, GI's probes, the far sun) and the sun pass
+  (cd "$dir" && RAEA_LIGHT=pathtracer RAEA_TRACED_AO=1 RAEA_GI=1 RAEA_SUN_FAR=1 RAEA_PASS=sun "$bin" render scene.tsx --frame 0 -o "$dir/f.png" > /dev/null 2> "$dir/err.log")
   local set; set=$(grep -h "compiled in at load:" "$dir/err.log")
   while IFS=$'\t' read -r name rel v; do
     local got
@@ -162,17 +161,15 @@ diff_levels() {
 }
 
 # one render of a props.tsv scene: its composition on its light path with the variables given, into OUT; beside it
-# OUT.settings, the run's settings records (fog_settings, solari_settings) without what names the run. The light path:
-# raster (as the scene asks), solari (RAEA_LIGHT=solari on every camera), traced (the scene asks for Solari or the
-# path tracer itself)
+# OUT.settings, the run's settings records (fog_settings) without what names the run. The light path: raster (as the
+# scene asks), traced (the scene asks for the traced preset or the path tracer itself)
 props_render() {
   local scene=$1 comp=$2 light=$3 out=$4; shift 4
   local tdir=$out.trace l=()
   rm -rf -- "${out:?}" "${tdir:?}"
   mkdir -p "$tdir"
-  [ "$light" = solari ] && l=(RAEA_LIGHT=solari)
   (cd "$RAEA/tools/nobuild" && env RAEA_TRACE_DIR="$tdir" ${l[@]+"${l[@]}"} "$@" "$bin" render "$scene" --composition "$comp" -o "$out" > /dev/null 2> "$out.err")
-  find "$tdir" -name events.jsonl -exec cat {} + 2>/dev/null | jq -c 'select(.kind == "fog_settings" or .kind == "solari_settings") | del(.camera, .view, .env, .t, .ts, .seq, .span)' | sort -u > "$out.settings"
+  find "$tdir" -name events.jsonl -exec cat {} + 2>/dev/null | jq -c 'select(.kind == "fog_settings") | del(.camera, .view, .env, .t, .ts, .seq, .span)' | sort -u > "$out.settings"
 }
 
 props() {

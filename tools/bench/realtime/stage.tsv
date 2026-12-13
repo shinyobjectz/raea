@@ -12,4 +12,3 @@ tools/bench/realtime/cases/random.tsx	hue	210	30	75	2
 tools/bench/realtime/cases/random.tsx	hue	210	30	75	2	340724834
 tools/bench/realtime/cases/raster.tsx	color	"#d04a3a"	"#3ac06a"	75	4
 tools/bench/realtime/cases/caption.tsx	color	"#d04a3a"	"#3ac06a"	75	4
-tools/bench/realtime/cases/solari.tsx	glow	600	2400	75	65	-	seq

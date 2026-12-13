@@ -1,8 +1,8 @@
 //! raea's and Bevy's own shaders read from files when an Engine opens, in place of the ones compiled into this binary
 //! (docs/nobuild.feature NB5b), so trying a change to one needs no build:
 //! - a project's `engine-shaders/` folder (beside the edit, or up to three folders above it) mirrors the engine's
-//!   embedded paths, `<crate>/<path under its src>`: `engine-shaders/bevy_solari/realtime/resolve_dlss_rr_textures.wesl`
-//!   replaces Solari's. raea says which, once, since such a file is tied to this raea's version of the shader. An empty
+//!   embedded paths, `<crate>/<path under its src>`: `engine-shaders/raea_sys_fog/froxel_grid.wesl`
+//!   replaces fog's. raea says which, once, since such a file is tied to this raea's version of the shader. An empty
 //!   file there is filled with the shader this raea draws with, the copy to start from (an author has no sources);
 //! - RAEA_ENGINE_SHADERS=DIR, a raea checkout: every embedded shader whose source is in DIR's git tree is read from
 //!   that file, so a session editing an engine shader renders it at once (raea says how many differ from the binary's).

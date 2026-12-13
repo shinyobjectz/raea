@@ -68,7 +68,6 @@ impl Engine {
         #[cfg(feature = "raytracing")]
         if raea_render_raytrace::wanted(prog) {
             raea_render_raytrace::add(&mut app);
-            app.add_systems(PostUpdate, solari_cut.after(raea_sys_post::cut::DetectCuts));
         }
         app
         .init_resource::<Clock>()
@@ -208,11 +207,6 @@ impl Engine {
         raea_sys_engine_shaders::shadow(&mut app, dir, prog);
         app.finish();
         mem_mark("engine: plugins finished");
-        // RT4: MetalFX's denoiser goes in after Solari's lighting, which Solari's plugin adds as it finishes
-        #[cfg(feature = "raytracing")]
-        if raea_render_raytrace::wanted(prog) {
-            raea_render_raytrace::add_denoiser(&mut app);
-        }
         // lights clustered on the CPU, not by Bevy 0.19's GPU clustering: on a fresh engine's first frames the GPU's
         // cluster lists left a spot light out (its fog shaft drawn, its light on no surface), for as many updates as its
         // readback took, so a render (a fresh engine a frame) missed it where play, warm, had it: volumetric-grid's
@@ -290,18 +284,7 @@ impl Engine {
     }
 }
 
-/// A camera that jumped (raea-sys-post cut.rs, RT31): Solari's history starts again, and with it MetalFX's denoiser's,
-/// its scaler's and emit_taa's, which follow Solari's reset.
-#[cfg(feature = "raytracing")]
-fn solari_cut(mut cams: Query<(&raea_sys_post::cut::CameraCut, &mut bevy_solari::prelude::SolariLighting)>) {
-    for (cut, mut s) in &mut cams {
-        if cut.0 {
-            s.reset = true;
-        }
-    }
-}
-
-/// A pipeline whose shader didn't compile draws nothing, and the frame comes out without its pass (Solari's light, a
+/// A pipeline whose shader didn't compile draws nothing, and the frame comes out without its pass (the traced light, a
 /// material): an error of the render, said once a pipeline, so `raea render` ends on it instead of "0 errors" over a
 /// picture that isn't the scene's (11-25: a reserved word in a shader, and three held runs measured as if lit). A
 /// shader still loading is Bevy's to retry, not a failure.

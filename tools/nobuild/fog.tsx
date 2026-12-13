@@ -9,10 +9,11 @@ import { Transform } from "raea/transform";
 
 // docs/nobuild.feature NB1a: each <VolumetricFog> tuning prop against the RAEA_FOG_* variable it replaced
 // (tools/nobuild.sh props, its rows in tools/nobuild/props.tsv). A stone wall with a window, a spot light's shaft
-// through it, a sun from the side, a glowing lamp (Solari's fog light), one volume of dusty air. Each composition but
-// base sets one prop; base takes the variable.
+// through it, a sun from the side, a glowing lamp (the traced scene's fog light), one volume of dusty air. Each composition but
+// base sets one prop; base takes the variable (tracedbase for the traced light's props, on a traced camera).
 const VARIANTS: Record<string, VolumetricFogProps> = {
   base: {},
+  tracedbase: {},
   shadow: { shadow: "off" },
   exact: { heroExact: true },
   tricubic: { tricubic: true },
@@ -24,10 +25,10 @@ const VARIANTS: Record<string, VolumetricFogProps> = {
   solarioff: { solari: false },
 };
 
-function Room({ fog }: { fog: VolumetricFogProps }) {
+function Room({ fog, traced }: { fog: VolumetricFogProps; traced: boolean }) {
   return (
     <>
-      <Camera3d transform={Transform.fromXyz(4.4, 1.6, 4.2).lookingAt([-0.9, 2.4, -1.6])} />
+      <Camera3d traced={traced} transform={Transform.fromXyz(4.4, 1.6, 4.2).lookingAt([-0.9, 2.4, -1.6])} />
       <VolumetricFog {...fog} />
       <Mesh3d transform={Transform.fromXyz(0, -0.1, 0)}><Cuboid half_size={[5, 0.1, 5]} /><StandardMaterial base_color="#6a645c" perceptual_roughness={0.9} /></Mesh3d>
       <Mesh3d transform={Transform.fromXyz(-3.2, 3.5, -3)}><Cuboid half_size={[1.8, 3.5, 0.25]} /><StandardMaterial base_color="#5a5248" /></Mesh3d>
@@ -46,7 +47,7 @@ function Room({ fog }: { fog: VolumetricFogProps }) {
 registerRoot(() => (
   <>
     {Object.entries(VARIANTS).map(([id, fog]) => (
-      <Composition key={id} id={id} component={() => <Room fog={fog} />} width={480} height={270} fps={30} durationInFrames={24} />
+      <Composition key={id} id={id} component={() => <Room fog={fog} traced={id === "tracedbase" || id.startsWith("solari")} />} width={480} height={270} fps={30} durationInFrames={24} />
     ))}
   </>
 ));

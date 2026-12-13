@@ -54,7 +54,7 @@ export interface VolumetricFogProps {
   /** the hero passes read the grid's transmittance tricubic, as the apply pass reads its light (false by default:
    * trilinear) */
   tricubic?: boolean;
-  /** under <SolariLighting>, the fog's light from Solari's scene: false lights it as without Solari; or its
+  /** on a traced camera (`<Camera3d traced>`), the fog's light from the traced scene: false lights it as raster; or its
    * settings: light candidates a cell (8), frames its history averages (16), sky rays a cell (1), what lights it
    * (`lamps`, the emissive meshes, and `sky`, both on), the history's filter (on), and what the sky's guide is made
    * of (`guide` 3: 1 the cell's own last, 2 half a neighbour's, 3 both, 0 none) */

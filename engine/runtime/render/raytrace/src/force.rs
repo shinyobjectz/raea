@@ -1,20 +1,17 @@
 //! RAEA_LIGHT (docs/realism.feature LT1): one light path for every 3D camera, whatever the composition asks, so a
-//! scene can be measured on each path without editing it. `raster` takes SolariLighting and Pathtracer off the
-//! cameras; `solari` puts SolariLighting (Bevy's defaults) on each camera in place of a Pathtracer; `pathtracer`
-//! puts Pathtracer on each in place of SolariLighting, for the reference frame (with RAEA_LIGHT_SPP, engine/runtime/export
+//! scene can be measured on each path without editing it. `raster` takes Pathtracer off the cameras; `pathtracer`
+//! puts Pathtracer on each, for the reference frame (with RAEA_LIGHT_SPP, engine/runtime/export
 //! bevy_frame.rs draws each frame that many times, so it converges, and starts each frame's accumulation afresh,
 //! `restart_pathtracer`, so a thing that moves under a held camera isn't smeared across frames). Unset, nothing
 //! changes.
 
 use bevy::prelude::*;
 use raea_sys_rt::pathtracer::Pathtracer;
-use bevy_solari::prelude::SolariLighting;
 
 /// The light path RAEA_LIGHT asks for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Path {
     Raster,
-    Solari,
     Pathtracer,
 }
 
@@ -25,42 +22,38 @@ pub fn forced() -> Option<Path> {
         // raster-real (raster-real:PART+PART): raster with the realistic preset on (raea-sys-post realistic.rs)
         Some("raster") => Some(Path::Raster),
         Some(_) if raea_sys_post::realistic::forced() => Some(Path::Raster),
-        Some("solari") => Some(Path::Solari),
         Some("pathtracer") => Some(Path::Pathtracer),
         None => None,
         Some(other) => {
-            eprintln!("raea: RAEA_LIGHT={other} isn't a light path (raster, raster-real, solari or pathtracer); left as the composition has it");
+            eprintln!("raea: RAEA_LIGHT={other} isn't a light path (raster, raster-real or pathtracer); left as the composition has it");
             None
         }
     })
 }
 
-/// Whether the forced path needs Solari's plugins, whatever the program asks.
-pub fn needs_solari() -> bool {
-    matches!(forced(), Some(Path::Solari | Path::Pathtracer))
+/// Whether the forced path needs the path tracer's plugins, whatever the program asks.
+pub fn needs_tracer() -> bool {
+    forced() == Some(Path::Pathtracer)
 }
 
 pub fn add(app: &mut App) {
     if forced().is_some() {
-        // before Solari's own camera setup (solari.rs `cameras`, in PostUpdate), so a forced camera is set up the frame
+        // before the tracer's own camera setup (solari.rs `cameras`, in PostUpdate), so a forced camera is set up the frame
         // it's forced
         app.add_systems(PreUpdate, cameras);
     }
 }
 
 /// Every 3D camera on the forced path.
-fn cameras(mut cmd: Commands, q: Query<(Entity, Has<SolariLighting>, Has<Pathtracer>), With<Camera3d>>) {
+fn cameras(mut cmd: Commands, q: Query<(Entity, Has<Pathtracer>), With<Camera3d>>) {
     let Some(path) = forced() else { return };
-    for (e, solari, traced) in &q {
+    for (e, traced) in &q {
         match path {
-            Path::Raster if solari || traced => {
-                cmd.entity(e).remove::<(SolariLighting, Pathtracer)>();
+            Path::Raster if traced => {
+                cmd.entity(e).remove::<Pathtracer>();
             }
-            Path::Solari if !solari || traced => {
-                cmd.entity(e).remove::<Pathtracer>().insert_if_new(SolariLighting::default());
-            }
-            Path::Pathtracer if !traced || solari => {
-                cmd.entity(e).remove::<SolariLighting>().insert_if_new(Pathtracer::default());
+            Path::Pathtracer if !traced => {
+                cmd.entity(e).insert_if_new(Pathtracer::default());
             }
             _ => {}
         }

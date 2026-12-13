@@ -1,4 +1,0 @@
-id: "raea-denoise-bench"
-language: "rust"
-layer: "library"
-tags: [runtime, base, public]

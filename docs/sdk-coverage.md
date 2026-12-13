@@ -14,7 +14,7 @@ reaches it yet).
 | area | kind | tier 1 | tier 2 | tier 3 | not rendered | SVG attribute only | blocked upstream | excluded | unmapped | total |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | bevy | asset | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 |
-| bevy | component | 67 | 890 | 0 | 0 | 0 | 0 | 1 | 9 | 967 |
+| bevy | component | 67 | 889 | 0 | 0 | 0 | 0 | 1 | 9 | 966 |
 | bevy | event | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
 | bevy | message | 0 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 |
 | bevy | resource | 4 | 86 | 0 | 0 | 0 | 0 | 1 | 0 | 91 |
@@ -23,9 +23,9 @@ reaches it yet).
 | css | shorthand | 60 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 71 |
 | element | html | 113 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 131 |
 | plugin | declared | 0 | 0 | 56 | 0 | 0 | 21 | 0 | 0 | 77 |
-| **all** | | **501** | **1030** | **56** | **55** | **14** | **21** | **21** | **9** | **1707** |
+| **all** | | **501** | **1029** | **56** | **55** | **14** | **21** | **21** | **9** | **1706** |
 
-Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in tools/check) keeps it from dropping.
+Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in tools/check) keeps it from dropping.
 
 ## Bevy types (the plugin build's TypeRegistry)
 
@@ -833,7 +833,7 @@ Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_rich_text3d::text3d::Text3d` | component | 2 | text3d.Text3d (raea/plugins/text3d) |
 | `bevy_scene::scene_component::SceneComponentInfo` | component | 2 | bevy.SceneComponentInfo (raea/plugins/bevy) |
 | `bevy_smud::components::SmudShape` | component | 2 | smud.SmudShape (raea/plugins/smud) |
-| `bevy_solari::realtime::SolariLighting` | component | 2 | bevy.SolariLighting (raea/plugins/bevy) |
+| `bevy_solari::realtime::SolariLighting` | component | unmapped |  |
 | `bevy_sprite::picking_backend::SpritePickingCamera` | component | 2 | bevy.SpritePickingCamera (raea/plugins/bevy) |
 | `bevy_sprite::picking_backend::SpritePickingSettings` | resource | 2 | bevy.SpritePickingSettings (raea/plugins/bevy) |
 | `bevy_sprite::sprite::Anchor` | component | 2 | bevy.Anchor (raea/plugins/bevy) |
@@ -1136,7 +1136,6 @@ Reached (tiers 1-3): **1587**. The ratchet (`tools/sdk-coverage --check`, in too
 | `raea_bevy_plugins::tnua::TnuaInput` | component | 2 | tnua.TnuaInput (raea/plugins/tnua) |
 | `raea_core_animate::spec::Animation` | component | 1 | Animate (sdk/math/src/animate/components.tsx) |
 | `raea_render_raytrace::RenderScale` | component | unmapped |  |
-| `raea_render_raytrace::SolariSettings` | component | unmapped |  |
 | `raea_runtime_plugins::character::CharacterGoal` | component | unmapped |  |
 | `raea_runtime_plugins::character::CharacterPose` | component | unmapped |  |
 | `raea_sys_engine_shaders::consts::ShaderConstants` | component | unmapped |  |

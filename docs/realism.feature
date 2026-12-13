@@ -57,7 +57,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         in the vertex colour's alpha, so under Solari the snow drew teal and the windows red and cyan (posted
         i-acp-mwl90ova-102). procmat had the same gap (M10).
     M3. Characters aren't in traced light: Solari skips skinned and morphed meshes (RT5); engine/systems/rt takes them in
-        their bind pose (arms out). A trial (RAEA_SOLARI_DYNAMIC=1, another lane) poses CPU twins.
+        their bind pose (arms out). A trial (RAEA_RT_DYNAMIC=1) poses CPU twins for the path tracer.
     M4. Nobody owned light: docs/control.feature lists ray tracing's owner as "-". Each project tunes its own light by
         eye (FLOOR3's light-jump rules, the kitchen's rig with a panel for "the bounce the renderer doesn't trace",
         gambit's LIFT and ev).

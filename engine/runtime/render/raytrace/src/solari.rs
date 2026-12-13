@@ -1,24 +1,22 @@
-//! RT3 (docs/raytracing.feature): Bevy's Solari, ray-traced lighting, for a scene whose camera asks for it
-//! (<SolariLighting> or <Pathtracer> in raea/3d: SolariLighting or Pathtracer under <Camera3d>). Its plugins come in
-//! only then: SolariLightingPlugin makes every opaque material deferred, which would change every other scene.
-//! The shared GPU device asks for every feature its adapter has (raea-gpu-device), so ray queries are on where the GPU
-//! has them; where it doesn't, Solari's plugins say so and the scene draws with raster lighting.
-//!
-//! Solari traces a mesh only in one layout (positions, normals, UV 0, tangents, nothing else, u32 indices), so each
-//! mesh gets a copy in that layout for its RaytracingMesh3d, made once per mesh. Skinned and morphed meshes (a
-//! <Character>) are left raster-lit, as Solari 0.20 can't trace them (RT5).
+//! RT3 (docs/raytracing.feature): the traced scene for a scene whose camera asks for the path tracer (<Pathtracer> in
+//! raea/3d, or RAEA_LIGHT=pathtracer). raea-sys-rt's binder traces a mesh only in one layout (positions, normals, UV 0,
+//! tangents, nothing else, u32 indices), so each mesh gets a copy in that layout for its RaytracingMesh3d, made once
+//! per mesh. Skinned and morphed meshes (a <Character>) are left out unless RAEA_RT_DYNAMIC=1 gives a skinned one a
+//! traced twin (RT5). The shared GPU device asks for every feature its adapter has (raea-gpu-device), so ray queries
+//! are on where the GPU has them; elsewhere raea's soft rays trace.
 
 use super::*;
 use bevy::camera::CameraMainTextureUsages;
 use bevy::core_pipeline::prepass::{DeferredPrepass, DepthPrepass};
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use raea_sys_rt::pathtracer::{Pathtracer, PathtracingPlugin};
-use bevy_solari::prelude::{RaytracingMesh3d, SolariLighting, SolariPlugins};
+use raea_sys_rt::scene::{RaytracingMesh3d, RaytracingScenePlugin};
+use std::collections::HashMap;
 
 pub fn add(app: &mut App) {
-    app.add_plugins((SolariPlugins, PathtracingPlugin))
+    app.add_plugins((RaytracingScenePlugin, PathtracingPlugin))
         .init_resource::<Dynamic>()
-        .add_systems(PostUpdate, (cameras, meshes, deferred, shadow_maps, untraced).before(bevy::camera::CameraUpdateSystems))
+        .add_systems(PostUpdate, (cameras, meshes, shadow_maps, untraced).before(bevy::camera::CameraUpdateSystems))
         .add_systems(PostUpdate, dynamic.before(meshes));
     // a twin posed after its joints are placed and before this frame's asset events go out, so the traced scene gets
     // the pose with the frame that draws it
@@ -30,22 +28,21 @@ pub fn add(app: &mut App) {
     app.add_systems(PostUpdate, hidden.after(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate));
 }
 
-/// Whether the traced scene follows what moves (RT5, a trial: <SolariLighting dynamic>, or RAEA_SOLARI_DYNAMIC on every
-/// camera; off, everything is as before): a skinned mesh gets a traced twin, posed on the CPU each frame as the GPU
+/// Whether the traced scene follows what moves (RT5, a trial: RAEA_RT_DYNAMIC=1; off, everything is as before): a skinned mesh gets a traced twin, posed on the CPU each frame as the GPU
 /// skins the drawn one (it casts traced shadows, stops and bounces light). (A hidden part leaving the traced scene was
 /// part of this trial until SG9; it is on for every traced render now: `hidden`.) On while any traced camera asks for
 /// it; a mesh is decided the first frame it is traced, so ask from the first frame.
 #[derive(Resource, Default)]
 struct Dynamic(bool);
 
-fn dynamic(mut d: ResMut<Dynamic>, cams: Query<Option<&super::SolariSettings>, Or<(With<SolariLighting>, With<Pathtracer>)>>) {
-    let on = cams.iter().any(|s| super::settings::of(s).dynamic);
+fn dynamic(mut d: ResMut<Dynamic>, cams: Query<(), With<Pathtracer>>) {
+    let on = !cams.is_empty() && std::env::var("RAEA_RT_DYNAMIC").is_ok_and(|v| v == "1");
     if d.0 != on {
         d.0 = on;
     }
 }
 
-/// A skinned mesh's traced twin: the mesh's bind pose in Solari's layout and its skin, and the joints last posed from.
+/// A skinned mesh's traced twin: the mesh's bind pose in the traced layout and its skin, and the joints last posed from.
 #[derive(Component)]
 struct SkinTwin {
     twin: Handle<Mesh>,
@@ -57,7 +54,7 @@ struct SkinTwin {
     last: Vec<Mat4>,
 }
 
-/// The twin of a skinned `src`: its copy in Solari's layout, with the bind pose and skin kept to pose it from.
+/// The twin of a skinned `src`: its copy in the traced layout, with the bind pose and skin kept to pose it from.
 fn skin_twin(src: &Mesh, mapped: bool) -> Option<(Mesh, SkinTwin)> {
     let Some(Traceable::Copy(mesh)) = traceable(src, mapped) else { return None };
     let v3 = |a: &VertexAttributeValues| match a {
@@ -140,7 +137,7 @@ fn skin_twins(
 #[derive(Component)]
 struct Untraced(Handle<Mesh>);
 
-/// Solari traces every RaytracingMesh3d, shown or not: a hidden part (one a frame leaves out, a `visible={false}`)
+/// The tracer traces every RaytracingMesh3d, shown or not: a hidden part (one a frame leaves out, a `visible={false}`)
 /// kept shadowing and bouncing light where it last stood. Hidden, it gives its traced mesh up; shown, it has it back.
 /// A part a scene leaves is hidden, not despawned (its row stays), so until 0.1.10 (SG9) every part a film had left
 /// stayed in the traced scene unseen: a whole render's later places drew in the shade of all the earlier ones' parts
@@ -167,17 +164,12 @@ fn hidden(
 #[derive(Component)]
 struct Done;
 
-// Solari's camera needs: no MSAA and a main texture it can write to (SolariLighting's docs); Hdr, the prepasses and
-// deferred come with SolariLighting's required components. Pathtracer requires only Hdr, but SolariPlugins makes every
-// StandardMaterial deferred, so a Pathtracer camera without a deferred prepass panicked on its first frame (Bevy's
-// prepass queue unwraps the view's opaque deferred phase): it gets the depth and deferred prepasses too.
-fn cameras(mut cmd: Commands, q: Query<(Entity, Option<&CameraMainTextureUsages>, Has<Pathtracer>), (Or<(With<SolariLighting>, With<Pathtracer>)>, Without<Done>)>) {
-    for (e, u, path) in &q {
+// The path tracer's camera needs: no MSAA, a main texture it can write to, and the depth and deferred prepasses
+// (Bevy's prepass queue unwraps the view's opaque deferred phase).
+fn cameras(mut cmd: Commands, q: Query<(Entity, Option<&CameraMainTextureUsages>), (With<Pathtracer>, Without<Done>)>) {
+    for (e, u) in &q {
         let usages = u.map_or_else(|| CameraMainTextureUsages::default().0, |u| u.0) | bevy::render::render_resource::TextureUsages::STORAGE_BINDING;
-        cmd.entity(e).insert((Msaa::Off, CameraMainTextureUsages(usages), Done));
-        if path {
-            cmd.entity(e).insert_if_new((DepthPrepass, DeferredPrepass));
-        }
+        cmd.entity(e).insert((Msaa::Off, CameraMainTextureUsages(usages), Done)).insert_if_new((DepthPrepass, DeferredPrepass));
     }
 }
 
@@ -185,7 +177,7 @@ type Pending = (With<MeshMaterial3d<StandardMaterial>>, Without<RaytracingMesh3d
 
 fn meshes(
     mut cmd: Commands,
-    on: Query<(), Or<(With<SolariLighting>, With<Pathtracer>)>>,
+    on: Query<(), With<Pathtracer>>,
     q: Query<(Entity, &Mesh3d, &MeshMaterial3d<StandardMaterial>, Has<bevy::mesh::skinning::SkinnedMesh>, Has<bevy::mesh::morph::MeshMorphWeights>), Pending>,
     mats: Res<Assets<StandardMaterial>>,
     mut assets: ResMut<Assets<Mesh>>,
@@ -197,7 +189,7 @@ fn meshes(
         return;
     }
     for (e, m, mat, skinned, morphed) in &q {
-        // what it adds to or tints is all it does: traced, Solari took it as an opaque card (a wind's dust and air
+        // what it adds to or tints is all it does: traced, it was taken as an opaque card (a wind's dust and air
         // streaks, additive sprites, cut a sunlit wall's light by a quarter). Left untraced it still draws, forward
         match mats.get(&mat.0).map(|m| traced_alpha(m.alpha_mode)) {
             Some(false) => {
@@ -225,12 +217,12 @@ fn meshes(
         if skinned || morphed {
             if !*said {
                 *said = true;
-                eprintln!("raea: <SolariLighting>: a skinned or morphed mesh (a <Character>) draws raster-lit; Bevy 0.20's Solari can't trace it (docs/raytracing.feature RT5)");
+                eprintln!("raea: <Pathtracer>: a skinned or morphed mesh (a <Character>) isn't traced (RAEA_RT_DYNAMIC=1 traces a skinned one's twin; docs/raytracing.feature RT5)");
             }
             cmd.entity(e).insert(Done);
             continue;
         }
-        // each mesh's traceable form, made once: itself when it's in Solari's layout, else a copy; None when it can't
+        // each mesh's traceable form, made once: itself when it's in the traced layout, else a copy; None when it can't
         // be traced (not triangles, no normals, or its data only on the GPU)
         // (a copy by whether its material has a normal map: only that reads the tangents)
         let mapped = mats.get(&mat.0).is_some_and(|m| m.normal_map_texture.is_some());
@@ -254,22 +246,16 @@ fn meshes(
     }
 }
 
-/// The lights a traced camera doesn't see, said once each. The path tracer samples point and spot lights (PT4,
-/// raea-sys-rt pathtracer.wesl `sample_lamp`); SolariLighting samples a sun, the environment's sun and portals and
-/// emissive surfaces, never a point or spot light, and with nothing else lighting the scene it traces nothing (the
-/// frame is raster with its shadow maps off, RT10), which `raea light check` refuses by this line ("nothing is
-/// traced").
-fn untraced(cams: Query<(&Camera, Has<SolariLighting>), With<Camera3d>>, point: Query<(), Or<(With<PointLight>, With<SpotLight>)>>, mut said: Local<(bool, bool)>) {
-    if !cams.iter().any(|(c, solari)| c.is_active && solari) {
+/// A traced camera with nothing to trace, said once: no sun, sky, emissive surface, point or spot light (PT4 samples
+/// lamps too), so the frame is raster with its shadow maps off (RT10), and `raea light check` refuses such a reference
+/// by this line ("nothing is traced").
+fn untraced(cams: Query<(&Camera, Has<Pathtracer>), With<Camera3d>>, mut said: Local<bool>) {
+    if *said || !cams.iter().any(|(c, path)| c.is_active && path) {
         return;
     }
-    let n = point.iter().count();
-    if raea_sys_rt::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) && !said.0 {
-        said.0 = true;
-        eprintln!("raea: {UNTRACED}: the scene's only lights are point or spot lights ({n}), which SolariLighting doesn't sample (a sun, a sky or an emissive surface it does), so the frame is raster");
-    } else if n > 0 && !said.1 {
-        said.1 = true;
-        eprintln!("raea: SolariLighting doesn't sample point or spot lights: {n} light nothing traced here (the path tracer and raea GI do)");
+    if raea_sys_rt::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) {
+        *said = true;
+        eprintln!("raea: {UNTRACED}: the scene has no light the path tracer samples (a sun, a sky, an emissive surface, a point or spot light), so the frame is raster with its shadow maps off");
     }
 }
 
@@ -280,24 +266,24 @@ pub const UNTRACED: &str = "nothing is traced";
 #[derive(Component)]
 struct MapsOff;
 
-/// RT10: Solari and the path tracer trace their shadows and never read a light's shadow maps, yet Bevy still draws
+/// RT10: the path tracer traces its shadows and never reads a light's shadow maps, yet Bevy still draws
 /// them each frame (photo 2's sun's cascades: 1.5 ms of a 22 ms live frame). So while every active 3D camera traces its
 /// light and nothing is drawn raster-lit by them (a skinned or morphed mesh, a <Character>: RT5), the lights draw none;
 /// each one this turned off gets its maps back when that stops. A light marked `volumetric` keeps its maps: the fog's
 /// shafts are cut by them (photo 5's skylight through steam).
 fn shadow_maps(
     mut cmd: Commands,
-    cams: Query<(&Camera, Has<SolariLighting>, Has<Pathtracer>), With<Camera3d>>,
+    cams: Query<(&Camera, Has<Pathtracer>), With<Camera3d>>,
     raster: Query<(), Or<(With<bevy::mesh::skinning::SkinnedMesh>, With<bevy::mesh::morph::MeshMorphWeights>)>>,
     mut dir: Query<(Entity, &mut DirectionalLight, Has<MapsOff>, Has<bevy::light::VolumetricLight>)>,
     mut point: Query<(Entity, &mut PointLight, Has<MapsOff>, Has<bevy::light::VolumetricLight>)>,
     mut spot: Query<(Entity, &mut SpotLight, Has<MapsOff>, Has<bevy::light::VolumetricLight>)>,
 ) {
     let (mut any, mut all) = (false, true);
-    for (c, solari, path) in &cams {
+    for (c, path) in &cams {
         if c.is_active {
             any = true;
-            all &= solari || path;
+            all &= path;
         }
     }
     let off = any && all && raster.is_empty();
@@ -317,24 +303,6 @@ fn shadow_maps(
     each!(dir);
     each!(point);
     each!(spot);
-}
-
-/// Under Solari, a material that lets light through (`diffuse_transmission`: a leaf, a sheer curtain, a lampshade)
-/// is pinned to the deferred path. Left on Auto, Bevy draws it forward, as the G-buffer has no room for transmission,
-/// so it skipped Solari's lighting and drew raster-lit over the traced frame, its emissive shown raw: photo 2's lamp
-/// and curtain came out white (1.85x the photo's lamp), its leaves flat. Solari 0.20 traces no transmission, so as a
-/// G-buffer surface it is lit like any other (the lamp 1.12x, the curtain 1.26x, as the path tracer has them).
-fn deferred(on: Query<(), With<SolariLighting>>, mut mats: ResMut<Assets<StandardMaterial>>) {
-    if on.is_empty() {
-        return;
-    }
-    use bevy::material::OpaqueRendererMethod;
-    let forward: Vec<_> = mats.iter().filter(|(_, m)| m.opaque_render_method == OpaqueRendererMethod::Auto && m.diffuse_transmission > 0.0).map(|(id, _)| id).collect();
-    for id in forward {
-        if let Some(mut m) = mats.get_mut(id) {
-            m.opaque_render_method = OpaqueRendererMethod::Deferred;
-        }
-    }
 }
 
 /// Whether a surface of this alpha mode is in the traced scene: not one that only adds light to what is behind it or

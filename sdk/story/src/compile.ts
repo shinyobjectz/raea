@@ -35,10 +35,8 @@ export function scriptOf(beats: J[], from = 0): string {
   return beats.map((b, n) => [`${from + n + 1}. ${b.onScreen ?? ""}`.trimEnd(), ...(b.says ?? []).filter((l: J) => l?.says).map((l: J) => `   ${speaker(l.who)}: ${l.says}`)].join("\n")).join("\n");
 }
 
-/**
- * Findings said in the script's own numbering, for a writer who has the script and not the story data (the rewrite,
- * zoo/fns story.revise): "beat 3: ...", an agent's "Dana's arc: ...", else "the whole script: ...". Notes are left out.
- */
+/** Findings in the script's own numbering, for a writer with the script and not the data (zoo/fns story.revise): "beat 3",
+ * "Dana's arc" or "the whole script"; one line a check, errors then the rarest first; notes left out. */
 export function findingsByBeat(s: AnyStory, findings: Finding[], telling?: string): string[] {
   const beats = beatsOf(analyze(s, telling));
   const at = (about: string) => {
@@ -48,5 +46,8 @@ export function findingsByBeat(s: AnyStory, findings: Finding[], telling?: strin
   };
   // a beat's key in the words becomes its number too: the writer has the script, not the keys
   const said = (t: string) => beats.reduce((x, b, k) => x.replace(new RegExp(`\\b${b.key}\\b`, "g"), `beat ${k + 1}`), t);
-  return [...new Set(findings.filter((f) => f.level !== "note").map((f) => `- ${at(f.about)}: ${said(f.says)}`))];
+  const byCheck = Map.groupBy(findings.filter((f) => f.level !== "note"), (f) => f.check);
+  const lines = [...byCheck.values()].map((fs) => ({ fs, where: [...new Set(fs.map((f) => at(f.about)))] }));
+  return lines.sort((a, b) => +(b.fs[0].level === "error") - +(a.fs[0].level === "error") || a.where.length - b.where.length)
+    .map(({ fs, where }) => `- ${where.join(", ")}: ${said(fs[0].says)}${where.length > 1 ? ` (said of ${where[0]}; the same holds at each)` : ""}`);
 }

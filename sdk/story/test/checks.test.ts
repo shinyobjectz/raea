@@ -37,12 +37,12 @@ test("checkStory with lenses holds the exact checks and the lenses' findings tog
   expect(checkStory(flat, "30s", lenses).some((f) => f.check.startsWith("pas:"))).toBe(true);
 });
 
-test("findings are said in the script's numbering: a beat's key or an event it shows, an agent's arc, else the whole script", () => {
-  const f = (about: string, level: "error" | "warn" | "note" = "warn") => ({ check: "c", level, about, says: `about ${about}` });
+test("findings are said in the script's numbering, one line a check, errors and the rarest first", () => {
+  const f = (check: string, about: string, level: "error" | "warn" | "note" = "warn") => ({ check, level, about, says: `${check} about ${about}` });
   const agent = Object.keys(launch.agents)[0];
   const shown = launch.tellings["30s"][2].shows[0];
-  expect(findingsByBeat(launch, [f("b1"), f(shown), f(agent), f("nowhere"), f("b1"), f("b0", "note")], "30s")).toEqual(
-    ["- beat 2: about beat 2", "- beat 3: about " + shown, `- ${agent}'s arc: about ${agent}`, "- the whole script: about nowhere"]);
+  expect(findingsByBeat(launch, [f("and-then", "b1"), f("and-then", "b2"), f("and-then", shown), f("crisis", agent), f("cause", "nowhere", "error"), f("x", "b0", "note")], "30s")).toEqual(
+    ["- the whole script: cause about nowhere", `- ${agent}'s arc: crisis about ${agent}`, "- beat 2, beat 3: and-then about beat 2 (said of beat 2; the same holds at each)"]);
 });
 
 const tiny = (world: Record<string, any>, beats: any[], extra: Record<string, any> = {}) =>

@@ -170,8 +170,12 @@ Feature: Story: a story as ECS data, read through many frameworks, checked from 
         control rewrites from an editor's checklist (zoo/fns/story.revise/checklist.md) so a second pass alone can't win
       And the baseline (12 rows of the 8 briefs, $3.27, story.revise@6f8adf87beac): both rewrites beat the plain draft
         (checked 21 of 24 rankings, checklist 23 of 24), but the checklist beats the checked rewrite (checked first in 6
-        of 24), and the read-back findings don't fall after either rewrite. The checks don't yet earn their place in the
-        rewrite: what they find, or how it's said, is the next thing to tune against this eval
+        of 24), and the read-back findings don't fall after either rewrite
+      And after findingsByBeat says one line a check (the three checks that fire on most beats buried the rare ones: up
+        to 98 lines a script, now 3 to 8), 24 rows ($8.23): the checked rewrite ties the checklist (first in 18 of 40
+        rankings, no brief clearly either way), both still beat plain (35 of 40, 43 of 48), and the checklist with the
+        findings added beats neither (20 of 48, 16 of 40). The exact checks are as good as a generic editor's pass in the
+        rewrite, not better: a cloud editor step can use either, and the checklist needs no read-back
 
   Rule: ST7. The launch corpus
 

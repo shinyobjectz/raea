@@ -9,6 +9,8 @@ raea ships its craft as guides an agent reads before it works. `raea guide` alon
 prints one. `craft` is the floor, read before any edit. The modes (`pitch`, `explain`, `story`, `play`, `tool`)
 are read when a brief names one. The notes (`quieter`, `bolder`, `layout`, `polish` and the rest) say what a note
 from a person asks for, and are read before acting on it. `bevy` and `bevy/NAME` cover 3D.
+A name ending `.ts` or `.tsx` prints a worked file instead, to save into the project and change there: a check
+(`raea guide checks/rides.ts > checks/rides.ts`) or a file of the match-cuts kit (`raea guide match-cuts/chain.ts`).
 
 ```sh
 raea guide

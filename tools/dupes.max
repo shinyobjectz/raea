@@ -38,5 +38,6 @@
 # Down to 273/50 when the native app target went: the accessors and closures of its crates that matched others by
 # shape went with them.
 # Down to 269 after Blitz's PageCommands kept set_style alone and raea-sys-material dropped its multi-layer feature.
+# Down to 262, 12-12, measured when the baked preset landed (copies folded on main since the last line).
 exact=262
 near=50

@@ -265,7 +265,7 @@ def drift():
     for sha, names in commits.items():
         who = ", ".join(names)
         got = out("gh", "api", f"repos/shinyobjectz/raea-platform/compare/{sha}...main", "--jq",
-                  '"\(.ahead_by) \(.commits[0].commit.committer.date // "")"') if shutil.which("gh") else None
+                  r'"\(.ahead_by) \(.commits[0].commit.committer.date // "")"') if shutil.which("gh") else None
         if got is None:
             say("note", f"{who} run the platform's {sha[:10]}, not compared with its main: no `gh` that can read raea-platform")
         elif got.split()[0] == "0":

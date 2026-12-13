@@ -442,6 +442,78 @@ def _said(out, n=3):
     return " | ".join(lines[-n:]) or "it printed nothing but warnings"
 
 
+# what a run prints that says why it stopped: raea's own refusal (REFUSED and the reason, on stdout), an error or a panic
+# (raea's, Bevy's or wgpu's log lines, ffmpeg's, Python's), and the farm's own word for a lavapipe run it failed (farm.py)
+WHY = re.compile(r"^(REFUSED\b|FAILED\b|error\b|Error\b|raea: error\b|fatal\b|thread '[^']*' panicked|Traceback \(|lavapipe (couldn't|drew|can't)\b)|\bERROR\b")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def streams(stdout, stderr):
+    """A run's two streams as the one text its answer carries: stderr, then stdout. raea says a render's verdict on
+    stdout (REFUSED and why, or APPLIED and its checks) and its clocks, startup marks and the libraries' warnings on
+    stderr. With stdout first, the answer's end was all stderr: a traced render refused with "frame 0: no two readbacks
+    with its tag agreed in 240 updates" came back as ALSA's warnings and the camera's passes, exit 1, and no reason."""
+    err = stderr or ""
+    return err + ("\n" if err and not err.endswith("\n") else "") + (stdout or "")
+
+
+def _whys(out):
+    """the lines of a run's output that say why it stopped (WHY), each once, in order"""
+    seen = []
+    for l in ANSI.sub("", out or "").splitlines():
+        l = l.strip()
+        if WHY.search(l) and l not in seen:
+            seen.append(l)
+    return seen
+
+
+def tail(out, most):
+    """The end of a run's output, about `most` characters, for its answer. A line that says why the run stopped (WHY)
+    and that the end has no room for is kept, before it: the first three, since the first is the cause."""
+    out = out or ""
+    if len(out) <= most:
+        return out
+    end = out[-most:]
+    lost = [l for l in _whys(out[:-most]) if l not in ANSI.sub("", end)][:3]
+    if not lost:
+        return end
+    head = "\n".join(l[:300] for l in lost) + "\n[...]\n"
+    return head + end[len(head):] if len(head) < most else head
+
+
+def why(out, n=3):
+    """A failed run's own words for why: the lines that say so (WHY), the first `n`, else its last lines (_said)"""
+    found = _whys(out)
+    return " | ".join(found[:n]) if found else _said(out, n)
+
+
+def ended(code):
+    """how a run ended, from its code: its exit, or the signal that killed it (a crash)"""
+    if not isinstance(code, int) or code >= 0:
+        return f"exit {code}"
+    import signal
+
+    try:
+        name = signal.Signals(-code).name
+    except ValueError:
+        name = f"signal {-code}"
+    return f"killed by {name}"
+
+
+def failed(step, r):
+    """The log's line for a step of the job that failed: which step, how it ended, and its own words for why. A job
+    that stopped at its first run said only that run's last 2,000 characters, and the job's exit, with nothing naming
+    the step or the reason."""
+    return f"raea farm: {step} failed ({ended(r['code'])}): {why(r.get('out'))}"[:900]
+
+
+def last_word(code, errs):
+    """A failed job's last line: its exit and the first thing that went wrong, from what its log said as errors
+    (`errs`): the farm's own line for the step when there is one, else the output's own words."""
+    first = next((e.strip()[len("raea farm: "):] for e in errs if e.startswith("raea farm: ")), None)
+    return f"raea farm: the job failed, exit {code}: {first or why(''.join(e if e.endswith(chr(10)) else e + chr(10) for e in errs))}"[:900]
+
+
 def _landed(r, kind, log, what, bill=None, got=None, again=None):
     """One run's answer (`r`, or the exception it raised) as spread() and hedged() take it: said in the log, billed, and
     kept in `got`. Its code (1 for an exception), or None when, with `again`, its call goes back for a GPU instead: it
@@ -455,11 +527,11 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
     if bill:
         bill.add(r)
     if again is not None and (r["code"] or (THREE_D_ON_GPU and (r.get("manifest") or {}).get("has3d"))):
-        why = "it drew 3D" if not r["code"] else f"exit {r['code']}{' (SIGILL on ' + (r.get('cpu') or '?') + ')' if r['code'] == -4 else ''}: " + _said(r.get("out"))
+        said = "it drew 3D" if not r["code"] else f"exit {r['code']}{' (SIGILL on ' + (r.get('cpu') or '?') + ')' if r['code'] == -4 else ''}: " + why(r.get("out"))
         # a host whose lavapipe dies of SIGILL (Zen 3 on some hosts only, so farm.py NO_LAVAPIPE leaves it in) is the farm's
         # own: its run goes elsewhere, and the line is a note, not an error in the render's output for the agent to act on
         # (12-08, round 65's playable: "add its CPU to farm.py NO_LAVAPIPE" twice in its render tool's answer)
-        log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({why})"[:600])
+        log(f"raea farm: frames from {r.get('first')} didn't draw without a GPU ({said})"[:600])
         return None
     if got is not None:
         got.append(r)
@@ -467,6 +539,7 @@ def _landed(r, kind, log, what, bill=None, got=None, again=None):
     log(f"raea farm: {r.get('frames')} {what} on a {r.get('kind') or kind}{at} in {r['s']:.1f} s{_split(r)}")
     if r["code"]:
         log(r["out"], err=True)
+        log(failed(f"the run of {r.get('frames')} {what}{at} on a {r.get('kind') or kind}", r), err=True)
     return r["code"]
 
 
@@ -645,7 +718,9 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         p = bill.add(waited(render, log, id, rest, probe=True))
         if p["code"] or not p["length"]:
             log(p["out"], err=True)
-            if not p["code"]:
+            if p["code"]:
+                log(failed(f"frame 0 (drawn first, on a {p.get('kind') or opts.get('gpu') or 'GPU'}, for the piece's length and size)", p), err=True)
+            else:
                 log("raea farm: frame 0 rendered but didn't say the piece's length, so its frames can't be shared out", err=True)
             return p, p["code"] or 1
         log(f"raea farm: {p['length']} frames at {p['w']}x{p['h']}, {p['fps'] or 30} fps; frame 0 on a {p.get('kind') or opts.get('gpu') or 'T4'} in {p['s']:.1f} s")
@@ -702,7 +777,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     if flat and n0:
         r0 = bill.add(waited(cpu_render, log, id, rest, first, at0, video=video))
         if r0["code"] or (THREE_D_ON_GPU and (r0.get("manifest") or {}).get("has3d")):
-            log("raea farm: the first frames didn't draw without a GPU, so the job stays on GPUs")
+            log(f"raea farm: the first frames didn't draw without a GPU{' (' + ended(r0['code']) + ': ' + why(r0.get('out')) + ')' if r0['code'] else ''}, so the job stays on GPUs"[:700])
             flat, r0 = False, None
             if p.get("keys"):  # no frame 0 was drawn on a GPU yet: its time is what a cold GPU's start is planned by
                 p, code = probed()
@@ -717,6 +792,7 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
             r0 = bill.add(waited(render, log, id, rest, first, at0, video=video, **({"nv": True} if nv else {})))
     if r0 and r0["code"]:
         log(r0["out"], err=True)
+        log(failed(f"the first run (frames {first[0]}-{first[-1]} on a {r0.get('kind') or kind}, timed before the rest go out)", r0), err=True)
         return r0["code"]
     frame_s, start_s = timed(r0, n0) if r0 else ((FLAT_FRAME_S, PART_START) if quick else (0.0, 0.0))
     left = todo - n0
@@ -916,6 +992,7 @@ def blender(args, opts, work, log, render, run, reload=lambda: None, bill=None):
     r0 = bill.add(waited(render, log, id, blend, first, first, o))
     if r0["code"]:
         log(r0["out"], err=True)
+        log(failed(f"Blender's first frame ({first})", r0), err=True)
         return r0["code"]
     kind = r0.get("kind") or opts.get("gpu") or "L40S"
     frame_s = r0["render_s"][-1] if r0["render_s"] else r0["s"]
@@ -941,17 +1018,28 @@ def dispatch(args, opts, work, log, render, blender_render, cpu_env, run, reload
     """The job: a split raea render, a split Blender render, or `raea ARGS` whole on one GPU."""
     if opts.get("gpu"):
         render, blender_render = (f.with_options(gpu=opts["gpu"]) for f in (render, blender_render))
+    # what the job's log says as errors, for its last line when it fails (last_word)
+    errs, said = [], log
+
+    def log(text, err=False):
+        if err:
+            errs.append(text)
+        said(text, err)
+
     if args and args[0] == "blender":
         bill = Bill("blender")
         code = blender(args, opts, work, log, blender_render, run, reload, bill)
-        log(bill.line())
-        return code
-    bill = Bill()
-    if splittable(args):
+    elif splittable(args):
+        bill = Bill()
         code = raea_render(args, opts, work, log, render, cpu_env, run, reload, bill, cpu_render)
     else:
+        bill = Bill()
         r = bill.add(waited(render, log, opts["id"], args))
         log(r["out"], err=bool(r["code"]))
         code = r["code"]
+        if code:
+            log(failed(f"raea {' '.join(args)[:120]} (run whole)", r), err=True)
     log(bill.line())
+    if code:
+        log(last_word(code, errs), err=True)
     return code

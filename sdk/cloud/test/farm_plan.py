@@ -516,6 +516,76 @@ assert said == "thread 'main' panicked at x.rs:1", said
 assert fp._said("[WARN a]\n") == "it printed nothing but warnings"
 ok("a failed run says its last lines, the decoders' warnings left out")
 
+# a failed run's answer states why. A traced render's first run on a T4, as raea printed it: the refusal on stdout, and
+# on stderr its startup marks, its clocks and the libraries' warnings, over 2,000 characters of them
+REFUSAL = "REFUSED  frame 0: no two readbacks with its tag agreed in 240 updates; no frame was written"
+STDERR = ("".join(f"raea startup: {700 + 20 * i:7.1f} ms  mark {i}  (gpu 107.0 MB)\n" for i in range(12))
+          + "raea: frame 0 is all black on two draws and the GPU passes its canary: kept as the scene's black (later black frames are asked the canary alone)\n"
+          + "raea times: react 34 ms, page recorded and submitted 201 ms, page collected and stored 0 ms over 8 frames\n"
+          + "".join(f"ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_{n} returned error: No such file or directory\n" for n in ("card_inum", "concat", "refer", "private", "datadir", "card", "pcm", "ctl") * 2)
+          + "\x1b[2m2026-12-13T01:33:41.526651Z\x1b[0m \x1b[33m WARN\x1b[0m \x1b[2mbevy_audio::audio_output\x1b[0m\x1b[2m:\x1b[0m No audio device found.\n"
+          + "raea: camera 604v0 passes: depth prepass > motion prepass > deferred g-buffer > main > tonemap\n")
+assert len(STDERR) > 2000, len(STDERR)
+assert "REFUSED" not in (REFUSAL + "\n" + STDERR)[-2000:]  # stdout first, the answer's end was all stderr
+both = fp.streams(REFUSAL + "\n", STDERR)
+answer = fp.tail(both, 2000)
+assert answer.rstrip().endswith(REFUSAL) and len(answer) <= 2000, answer[-300:]
+assert fp.streams("out\n", "") == "out\n" and fp.streams("out", "err") == "err\nout" and fp.streams(None, None) == ""
+ok("a run's answer ends with stdout's end: raea's refusal and its reason, not stderr's warnings")
+
+# a reason the end has no room for is kept before it: a panic on stderr under a long stdout, a refusal under a long list
+long = "thread 'main' panicked at engine/x.rs:12:5:\nindex out of bounds\n" + "".join(f"note {i}: a finding's line of text, as raea check prints them\n" for i in range(200))
+kept = fp.tail(long, 1000)
+assert kept.startswith("thread 'main' panicked at engine/x.rs:12:5:\n[...]\n") and kept.endswith("note 199: a finding's line of text, as raea check prints them\n") and len(kept) <= 1000, kept[:200]
+assert fp.tail("short\n", 1000) == "short\n" and fp.tail(None, 10) == ""
+quiet = "".join(f"line {i}\n" for i in range(500))
+assert fp.tail(quiet, 300) == quiet[-300:]
+ok("a run's answer keeps the line that says why it stopped when its end has no room for it")
+
+assert fp.why(both) == REFUSAL, fp.why(both)
+assert fp.why("\x1b[2m2026-12-13T01:33:41Z\x1b[0m \x1b[31mERROR\x1b[0m wgpu_hal::vulkan: error shader gi.wesl\nmore\n").startswith("2026-12-13T01:33:41Z ERROR wgpu_hal::vulkan")
+assert fp.why("one\ntwo\n") == "one | two" and fp.why("") == "it printed nothing but warnings"
+assert fp.ended(1) == "exit 1" and fp.ended(-4) == "killed by SIGILL" and fp.ended(-9) == "killed by SIGKILL"
+line = fp.failed("the first run (frames 0-7 on a T4, timed before the rest go out)", {"code": 1, "out": answer})
+assert line == f"raea farm: the first run (frames 0-7 on a T4, timed before the rest go out) failed (exit 1): {REFUSAL}", line
+assert fp.failed("the run of 35 frames from 70 on a CPU", {"code": -11, "out": ""}) == "raea farm: the run of 35 frames from 70 on a CPU failed (killed by SIGSEGV): it printed nothing but warnings"
+assert fp.last_word(1, [answer, line + "\n"]) == "raea farm: the job failed, exit 1: " + line[len("raea farm: "):]
+assert fp.last_word(2, ["error: unexpected argument '--nope'\n"]) == "raea farm: the job failed, exit 2: error: unexpected argument '--nope'"
+ok("a failed step's line names the step, how it ended and raea's own words for why; the job's last line repeats the first")
+
+
+class Refused(FakeGpu):
+    """a piece whose frame 0 draws (the probe) and whose first run raea refuses, as a traced scene's --at run was"""
+
+    def __init__(self, root, at):
+        super().__init__(root, 12)
+        self.at = at
+
+    def remote(self, id, args, frames=None, first=0, probe=False, video=False, nv=False):
+        if self.at == ("probe" if probe else "whole" if frames is None else "run"):
+            return {"code": 1, "out": fp.tail(fp.streams(REFUSAL + "\n", STDERR), 2000), "s": 3.0, "frames": len(frames or []), "first": first, "kind": "T4", **({"length": None} if probe else {})}
+        return {**super().remote(id, args, frames, first, probe, video, nv), "kind": "T4"}
+
+
+for at, args, step in (("run", ["render", "a.tsx", "-o", "out/a.mp4"], "the first run (frames 0-7 on a T4, timed before the rest go out)"),
+                       ("probe", ["render", "a.tsx", "-o", "out/a.mp4"], "frame 0 (drawn first, on a T4, for the piece's length and size)"),
+                       ("whole", ["render", "a.tsx", "--at", "0,1,2", "-o", "out/a.mp4"], "raea render a.tsx --at 0,1,2 -o out/a.mp4 (run whole)")):
+    said = []
+    os.makedirs(os.path.join(root, "jobs", f"jr-{at}", "work"), exist_ok=True)
+    code = fp.dispatch(args, {"id": f"jr-{at}", "gpus": 1}, os.path.join(root, "jobs", f"jr-{at}", "work"), lambda t, err=False: said.append((t, err)), Refused(root, at), None, {}, run)
+    assert code == 1, said
+    want = f"raea farm: {step} failed (exit 1): {REFUSAL}"
+    assert (want, True) in said, said
+    assert said[-1] == (f"raea farm: the job failed, exit 1: {want[len('raea farm: '):]}", True), said[-1]
+    assert sum("billed about" in t for t, _ in said) == 1, said
+ok("a job that fails at frame 0, at its first run or run whole ends its log with the step that failed and raea's reason")
+
+said = []
+os.makedirs(os.path.join(root, "jobs", "jr-ok", "work"), exist_ok=True)
+assert fp.dispatch(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jr-ok", "gpus": 1}, os.path.join(root, "jobs", "jr-ok", "work"), lambda t, err=False: said.append((t, err)), FakeGpu(root, 12), None, {}, run) == 0, said
+assert not any(err or "failed" in t for t, err in said) and "billed about" in said[-1][0], said
+ok("a job that renders says no failure, and its last line is its bill")
+
 # a CPU run that died of SIGILL goes back, the log naming its CPU in a note (Zen 3 dies on some hosts only: the farm's
 # own, never an error in the render's answer for the agent); one refused on a host lavapipe can't draw on (farm.py
 # NO_LAVAPIPE) goes back too

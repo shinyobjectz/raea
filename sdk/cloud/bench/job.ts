@@ -6,7 +6,8 @@
 //
 // OUT.json: wall (s from the submit to the video here, on disk), sent and back (bytes), frames, w, h, frame_ms and
 // start_s (the farm's timed first run), runs ([{frames, kind, s}]), join_s, billed_usd, up_s (its containers' life
-// in all), cores and peak_gb (the busiest run's), first_s (when the first run of frames had landed), exit.
+// in all), cores and peak_gb (the busiest run's), first_s (when the first run of frames had landed), exit, and for a job
+// that failed, why (the step that failed and its own words, the farm's last line).
 import { spawn, spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
@@ -29,6 +30,7 @@ export function read(lines: [number, string][]) {
     else if (l.includes("nothing to draw: every frame is in a run kept")) o.all_kept = true
     else if ((m = l.match(/its frames' keys read in ([\d.]+) s/))) Object.assign(o, { keys_s: num(m[1]) })
     else if ((m = l.match(/first picture at (\S+)/))) Object.assign(o, { first_picture: m[1], first_picture_at: at })
+    else if ((m = l.match(/raea farm: the job failed, exit -?\d+: (.*)/))) o.why = m[1]
   }
   const runs = o.runs as { at: number }[]
   if (runs.length) o.first_s = runs[0].at

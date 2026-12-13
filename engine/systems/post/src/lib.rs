@@ -31,9 +31,14 @@ pub mod realistic;
 /// The traced preset asked for by the program (a camera row with `traced`, `<Camera3d traced>`): raea GI turned on for
 /// the run before raea's plugins install (raea_sys_rt::gi::ask), and put on the cameras that asked (camera.rs's group)
 pub fn ask_traced(prog: &raea_core_program::ir::Program) {
-    if prog.spawns.iter().any(|(kind, rows)| kind == "camera" && rows.iter().any(|r| r.contains_key("traced"))) {
+    if !forced_off() && prog.spawns.iter().any(|(kind, rows)| kind == "camera" && rows.iter().any(|r| r.contains_key("traced"))) {
         raea_sys_rt::gi::ask();
     }
+}
+/// A light path forced by RAEA_LIGHT (raster, raster-real, pathtracer: `raea light check`) with RAEA_GI off: a camera's
+/// own `traced` is ignored, so a scene asking for it (or for <SolariLighting>) is measured on the path asked for
+pub fn forced_off() -> bool {
+    std::env::var("RAEA_LIGHT").is_ok_and(|l| l.starts_with("raster") || l == "pathtracer") && !raea_sys_rt::gi::every()
 }
 pub mod look;
 

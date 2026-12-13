@@ -36,7 +36,7 @@ const GROUPS: [Group; 13] = [
     // each of its own put on only where the camera hasn't one
     Group { keys: |k| k == "realistic", on: crate::realistic::camera_on, off: crate::realistic::camera_off },
     // <Camera3d traced>: raea GI's light on this camera (raea-sys-gi, which raea_sys_rt::gi::ask turned on for the run)
-    Group { keys: |k| k == "traced", on: |w, e, v| { if v.contains_key("traced") { w.entity_mut(e).insert(raea_sys_rt::gi::Traced); } }, off: remove::<raea_sys_rt::gi::Traced> },
+    Group { keys: |k| k == "traced", on: |w, e, v| { if v.contains_key("traced") && !crate::forced_off() { w.entity_mut(e).insert(raea_sys_rt::gi::Traced); } }, off: remove::<raea_sys_rt::gi::Traced> },
 ];
 
 /// What each group last put on a camera (its columns as they were), the multisampling the camera was made with, which a

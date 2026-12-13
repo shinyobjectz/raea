@@ -6,17 +6,17 @@
 //         its tools (editing, judging, web search on Parallel, data on Monid, generation on made, and particular models
 //         and data endpoints browsed in the sidebar) and what's on its computer · its connections (the apps and
 //         accounts it may reach, switched and connected in the sidebar) · its rules (how it treats the libraries
-//         and fingerprints a workflow gives it, which are the workflow's to pick; research) · what it may spend. Shane 11-23: "tools", not "the market"; "don't call it a marketplace".
+//         a workflow gives it, which are the workflow's to pick; research) · what it may spend. Shane 11-23: "tools", not "the market"; "don't call it a marketplace".
 //   Side: what it's on now · the workflows it works in · details.
 // The API: GET/PATCH /v1/agents/:id (harness/agents.ts), /v1/skills, /v1/skills/import, /v1/market (the tools'
-// catalogue), /v1/composio/{accounts,toolkits,connect}, /v1/integrations, /v1/references/boards.
+// catalogue), /v1/composio/{accounts,toolkits,connect}, /v1/integrations.
 import { esc, api, ago, panel } from "/app.js"
 import { toast, dropdown, icon, ask, form, select, providerOf } from "/ui.js"
 import * as B from "/boards.js"
 import { portrait } from "/portraits.js"
 import { composioHere, STATUS } from "/base.js"
 
-let S = null // { el, id, a, agents, boards, projects, skills, prints, clients, libraries, integrations, accounts }
+let S = null // { el, id, a, agents, boards, projects, skills, clients, libraries, integrations, accounts }
 
 const PERIOD = { day: "a day", week: "a week", month: "a month", project: "a project", total: "in all" }
 /** its tool groups (agents.ts TOOLS), each as the service behind it */
@@ -40,18 +40,16 @@ const COMPUTER = [
 const logoOf = (d, size = 20) => `<img src="https://api.raea.cloud/logo/${d}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;border-radius:5px;display:block" loading="lazy">`
 const ACCESS = {
   library: { name: "Libraries", opts: [["edit", "Uses their files in the work"], ["look", "Looks only, for ideas"], ["off", "Off"]] },
-  fingerprints: { name: "Fingerprints", opts: [["match", "Matches them closely"], ["inspire", "Takes the idea, never copies"], ["off", "Off"]] },
   research: { name: "Research on the client", opts: [["use", "In every brief"], ["off", "Off"]] },
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`
 const img = (src, size = 18) => (src ? `<img src="${esc(src)}" alt="" style="width:${size}px;height:${size}px;border-radius:5px;object-fit:cover;display:block">` : "")
-const printIcon = (b, size = 16) => img(b.brand?.icon || b.brand?.logo, size) || icon(b.kind === "brand" ? "briefcase" : "fingerprint", size)
 const clientIcon = (c, size = 16) => img(c?.logo, size) || icon("briefcase", size)
 
 async function load(id) {
-  const [c, p, k, f, cl, lb, ig, ca, sm] = await Promise.all([
-    B.load(true), api("/v1/projects?limit=200"), api("/v1/skills").catch(() => ({ data: [] })), api("/v1/references/boards").catch(() => ({ data: [] })),
+  const [c, p, k, cl, lb, ig, ca, sm] = await Promise.all([
+    B.load(true), api("/v1/projects?limit=200"), api("/v1/skills").catch(() => ({ data: [] })),
     api("/v1/clients").catch(() => ({ data: [] })), api("/v1/libraries").catch(() => ({ data: [] })), api("/v1/integrations").catch(() => ({ data: [] })),
     api("/v1/composio/accounts").catch(() => ({ data: [] })),
     // the workspace's sign-ins and the models each offers (admins read it; anyone else gets the fixed list)
@@ -59,7 +57,7 @@ async function load(id) {
   ])
   const a = c.agents.find((x) => x.id === id)
   if (!a) return null
-  return { a, agents: c.agents, boards: c.boards, projects: (p.data ?? []).filter((x) => x.agent === id), skills: k.data ?? [], prints: f.data ?? [], clients: cl.data ?? [], libraries: lb.data ?? [], integrations: ig.data ?? [], accounts: ca.data ?? [], signins: sm ? (sm.data ?? []).filter((x) => x.ok !== false) : null }
+  return { a, agents: c.agents, boards: c.boards, projects: (p.data ?? []).filter((x) => x.agent === id), skills: k.data ?? [], clients: cl.data ?? [], libraries: lb.data ?? [], integrations: ig.data ?? [], accounts: ca.data ?? [], signins: sm ? (sm.data ?? []).filter((x) => x.ok !== false) : null }
 }
 
 async function patch(body, said = "Saved") {
@@ -175,14 +173,13 @@ function usesHtml() {
   const { a } = S
   const acc = a.access ?? {}
   const seg = (k) => `<div class="agp-seg" role="group" aria-label="${ACCESS[k].name}">${ACCESS[k].opts.map(([v, l]) => `<button data-acc="${k}" data-v="${v}" aria-pressed="${acc[k] === v}">${l}</button>`).join("")}</div>`
-  // which libraries and fingerprints are each workflow's to say (11-23, Shane: "the agent just has rules applied
+  // which libraries are each workflow's to say (11-23, Shane: "the agent just has rules applied
   // generally to what workflow it gets put in"); here only how it treats them
   const wfs = S.boards.filter((b) => b.agent === a.id)
   const where = wfs.length ? `Which ones: set on ${wfs.length === 1 ? "its workflow" : "each workflow"}, ${wfs.map((b) => `<a href="#/workflows/${encodeURIComponent(b.id)}">${esc(b.name)}</a>`).join(", ")}.` : "Which ones: set on each workflow it's put in."
   return `<section class="agp-card"><h2>Rules</h2>
     <p class="agp-note agp-rules-note">How it treats what a workflow gives it. ${where}</p>
     <div class="agp-row"><span class="agp-k">Libraries</span><div class="agp-v">${seg("library")}</div></div>
-    <div class="agp-row"><span class="agp-k">Fingerprints</span><div class="agp-v">${seg("fingerprints")}</div></div>
     <div class="agp-row"><span class="agp-k">Research</span><div class="agp-v">${seg("research")}</div></div>
     ${effectsRow(acc.effects ?? "medium")}</section>`
 }

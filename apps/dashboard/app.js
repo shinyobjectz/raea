@@ -14,7 +14,6 @@ import settings, { addClient, connectApp } from "/settings.js"
 import agents, { newAgent } from "/agents.js"
 import linkapp from "/linkapp.js"
 import swipe from "/swipegraph.js"
-import fingerprints, { newFingerprint } from "/fingerprints.js"
 import admin from "/admin.js"
 import plugins from "/plugins.js"
 import * as B from "/boards.js"
@@ -157,16 +156,16 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.id
 
 // forms: the old address of Triggers, kept so links to it still open
 // connections is Plugins (#/plugins, plugins.js); raea.app puts its own in its place (desktop.js)
-const PAGES = { inbox, projects, agents, workflows, triggers: forms, forms, libraries, publish, fingerprints, chats, admin, settings, link: linkapp, swipe, connections: plugins }
+const PAGES = { inbox, projects, agents, workflows, triggers: forms, forms, libraries, publish, chats, admin, settings, link: linkapp, swipe, connections: plugins }
 let current = null, currentName = ""
 
 /** where you are, in the rail */
 function mark() {
   // how a workflow starts (#/triggers/<id>) is part of Workflows
   // Agents and Chats are one place (11-24): a chat, and an agent's own page, are both Agents in the rail
-  // and fingerprints are a category of Libraries (11-24): one of their pages is Libraries in the rail
+  // a swipe graph is a Libraries page (12-02)
   // a project is open over the page you were on (route): it's the Inbox's when it came from there, else Projects'
-  const railName = currentName === "triggers" ? "workflows" : /[?&]from=inbox/.test(location.hash) ? "inbox" : /^#\/projects\/./.test(location.hash) ? "projects" : currentName === "agents" ? "workflows" : currentName === "fingerprints" || currentName === "swipe" ? "libraries" : currentName
+  const railName = currentName === "triggers" ? "workflows" : /[?&]from=inbox/.test(location.hash) ? "inbox" : /^#\/projects\/./.test(location.hash) ? "projects" : currentName === "agents" ? "workflows" : currentName === "swipe" ? "libraries" : currentName
   document.querySelectorAll("[data-view]").forEach((a) => (a.dataset.view === railName ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")))
   // Chat is a key under the +, not a rail item: it lights while a chat is open
   const chatKey = document.getElementById("r-chat")
@@ -235,9 +234,6 @@ function route() {
   // triggers are part of building a workflow now (11-23, Shane): their old page and links go to the workflow's page
   if (name === "triggers" || name === "forms") return redirect(`#/workflows${arg ? `/${arg}` : ""}`)
   // Agents is where you chat with them (11-24): the list is the chat's sidebar, an agent's own page stays #/agents/<id>
-  // fingerprints are a category of Libraries (11-24): the old cards page is Libraries now (11-26), one fingerprint keeps
-  // its own page
-  if (name === "fingerprints" && !arg) return redirect("#/libraries")
   // Plugins: raea cloud's own page (plugins.js), raea.app's in its window (desktop.js)
   if (name === "connections" && !PAGES.connections) return redirect("#/settings")
   // an address that names no page says so (11-28: it showed the Inbox under the wrong address, with no word)
@@ -286,7 +282,7 @@ function show(name, arg) {
   drawActions()
   drawFilter()
   // a fresh #view for each page: pages listen on the element they're given, and those listeners must leave with them
-  // (11-23: Admin's [data-new] listener outlived it, so "New fingerprint" also opened "Add a client")
+  // (11-23: Admin's [data-new] listener outlived it, so another page's New also opened "Add a client")
   const old = $("#view")
   const view = old.cloneNode(false)
   old.replaceWith(view)
@@ -376,7 +372,6 @@ export const makeItems = () => [
   { label: "New workflow…", icon: "workflow", onSelect: () => makeOn("workflows", B.newBoard) },
   "-",
   { label: "New agent…", icon: "bot", onSelect: async () => { if (!/^#\/workflows\/agents/.test(location.hash)) visit("#/workflows/agents"); await current?.ready?.(); return newAgent() } },
-  { label: "New fingerprint…", icon: "fingerprint", onSelect: () => makeOn("fingerprints", newFingerprint) },
   "-",
   { label: "New library…", icon: "layers", onSelect: () => makeOn("libraries", newLibrary) },
   { label: "Add a sync…", icon: "refresh", hidden: !composioHere(), onSelect: () => makeOn("libraries", () => addSync({ pick: true })) },
@@ -388,11 +383,11 @@ export const makeItems = () => [
 const isAdmin = () => state.staff || state.settings?.you?.role === "admin" || state.settings?.you?.role === "owner"
 // the rail's + is a sheet of everything that can be made (makeItems): picking one steps into its flow on the same sheet
 // a hint only where the word alone doesn't say it
-const NEW_HINTS = { "New chat…": "Ask the agent for anything", "Ideate…": "Talk or type: a brief, a deck, or something done", "New workflow…": "How a kind of work gets made", "New fingerprint…": "A brand's look, or a format", "Add a sync…": "A folder kept in step", "Add a client…": "Who the work is for" }
+const NEW_HINTS = { "New chat…": "Ask the agent for anything", "Ideate…": "Talk or type: a brief, a deck, or something done", "New workflow…": "How a kind of work gets made", "Add a sync…": "A folder kept in step", "Add a client…": "Who the work is for" }
 export function newSheet() {
   return flow(async () => {
     // what makes work leads, what sets the workspace up follows (11-28: ten unlike things in the menu's order)
-    const ORDER = ["New project…", "Ideate…", "New chat…", "New workflow…", "New agent…", "New library…", "New fingerprint…", "Add a sync…", "Add a client…", "Connect an app…"]
+    const ORDER = ["New project…", "Ideate…", "New chat…", "New workflow…", "New agent…", "New library…", "Add a sync…", "Add a client…", "Connect an app…"]
     const items = makeItems().filter((x) => x !== "-" && !x.hidden).sort((a, b) => ORDER.indexOf(a.label) - ORDER.indexOf(b.label))
     const n = await choose({ title: "New", grid: true, options: items.map((x, i) => ({ value: i, label: x.label.replace(/…$/, "").replace(/^New (\w)/, (_, c) => c.toUpperCase()), icon: icon(x.icon, 18), hint: NEW_HINTS[x.label], kbd: x.kbd })) })
     if (n != null) await items[n].onSelect()
@@ -505,8 +500,8 @@ async function drawMe(email) {
 
 /* ---------- right-click: the rail, the panel, the page, and a page's empty space ---------- */
 
-const RAIL = { inbox: "Inbox", projects: "Projects", chat: "Chat", workflows: "Workflows", libraries: "Libraries", publish: "Share", connections: "Plugins", fingerprints: "Fingerprints", admin: "Admin", settings: "Settings" }
-const RAIL_ICON = { connections: "plug", inbox: "inbox", projects: "board", agents: "bot", chat: "chat", workflows: "workflow", triggers: "webhook", libraries: "layers", publish: "share", fingerprints: "fingerprint", chats: "chat", admin: "key", settings: "gear" }
+const RAIL = { inbox: "Inbox", projects: "Projects", chat: "Chat", workflows: "Workflows", libraries: "Libraries", publish: "Share", connections: "Plugins", admin: "Admin", settings: "Settings" }
+const RAIL_ICON = { connections: "plug", inbox: "inbox", projects: "board", agents: "bot", chat: "chat", workflows: "workflow", triggers: "webhook", libraries: "layers", publish: "share", chats: "chat", admin: "key", settings: "gear" }
 // a picture's or a video's own rows first, on every right-click over one (media.js): Show in Finder, Share…, Export…
 menuFirst((t, e) => mediaItems(mediaAt(t, e), { x: e?.clientX ?? 0, y: e?.clientY ?? 0 }))
 contextMenu(document.body, (t, e) => {
@@ -523,7 +518,7 @@ contextMenu(document.body, (t, e) => {
     ...(current?.actions?.() ?? []).map((a) => ({ label: `${a.label}…`, onSelect: a.onClick })),
     { label: "Search", kbd: mac ? "⌘K" : "Ctrl K", hidden: !current?.search, onSelect: () => $("#q").focus() },
     "-",
-    { label: "Go to", items: Object.entries(RAIL).filter(([k]) => k !== "fingerprints" && (k !== "admin" || state.staff) && (k !== "connections" || PAGES.connections)).map(([k, v]) => ({ label: v, icon: RAIL_ICON[k], checked: k === (currentName === "chats" ? "chat" : currentName === "agents" ? "workflows" : currentName), onSelect: () => (location.hash = hrefOf(k)) })) },
+    { label: "Go to", items: Object.entries(RAIL).filter(([k]) => (k !== "admin" || state.staff) && (k !== "connections" || PAGES.connections)).map(([k, v]) => ({ label: v, icon: RAIL_ICON[k], checked: k === (currentName === "chats" ? "chat" : currentName === "agents" ? "workflows" : currentName), onSelect: () => (location.hash = hrefOf(k)) })) },
     { label: "Workspace", items: wsItems() },
     "-",
     { label: "Refresh", hidden: !current?.refresh, onSelect: () => Promise.resolve(current.refresh()).then(() => toast("Up to date")) },

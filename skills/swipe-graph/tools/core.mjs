@@ -536,7 +536,7 @@ export function linkOf(url) {
 }
 
 /** a post added by hand: { url, source: "wild" | "ours", maker?, format?, style?, hook?, summary?, note?, by? }.
- *  Attributed to its maker (ours: the graph's own account, or `own`, the fingerprint's name), labelled when labels are
+ *  Attributed to its maker (ours: the graph's own account, or `own`, the brand an old fingerprint file named), labelled when labels are
  *  given (every axis, or none: then it's read like any unread post), and never counted. */
 export function addItem(g, p, now = Date.now(), own = null) {
   if (!SOURCES.includes(p.source)) throw new Error(`say where it came from: ${SOURCES.join(" or ")}`)

@@ -26,30 +26,27 @@ let folders = [] // every library's folders
 let at = null // the folder browsed (null: the whole library)
 let only = "" // a type the grid is narrowed to ("" all)
 let matched = new Map() // a related library's id -> its items with what its relationships bring
-let clientsList = [], brandsList = [] // for saying and editing relationships
+let clientsList = [] // for saying and editing relationships
 let arrangements = [] // raea's proposals to sort messy folders (the API's arrange.ts, IG11)
-let swipeList = [] // and its Swipe graphs, below Fingerprints (11-30): other people's work mapped, kept per client (swipegraph.js)
+let swipeList = [] // and its Swipe graphs (11-30): other people's work mapped, kept per client (swipegraph.js)
 let fx = false // Libraries › Effects open (effects.js): raea's effects library, in every workspace
 let sg = null // a swipe graph open (its id; "" for the list of them): #/swipe/<id> is a Libraries page (12-02)
 const sgOf = (arg) => (typeof arg === "string" && arg.startsWith("swipe:") ? arg.slice(6) : null)
-let fingerprintsList = [] // the panel's Fingerprints, below Syncs (11-24, Shane: fingerprints are a category of Libraries)
 
 /* one kind of library (11-23, Shane: "a library has relationships, that's it. they are composable within one another"):
-   its own files and folders, plus everything its related clients, brands and libraries hold (theirs in turn) */
+   its own files and folders, plus everything its related clients and libraries hold (theirs in turn) */
 const TYPES = [["video", "Video"], ["image", "Images"], ["audio", "Sound"], ["doc", "Docs"], ["link", "Links"], ["deck", "Decks"]]
-const relCount = (r) => (r ? r.clients.length + r.brands.length + r.libraries.length : 0)
+const relCount = (r) => (r ? r.clients.length + r.libraries.length : 0)
 /* logos (11-23, Shane: "associations, if they have a logo or icon, are featured in the row item of the library") */
 const srcOf = (u) => (u && u.startsWith("/") ? BASE + u : u)
 const img = (u, size) => `<img class="lr-mark" src="${esc(srcOf(u))}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.remove()">`
-const brandLogo = (b) => b?.brand?.icon || b?.brand?.logo || ""
 const clientById = (id) => clientsList.find((x) => x.id === id)
-const brandById = (id) => brandsList.find((x) => x.id === id)
 /** a library's mark: its client's logo, else a folder */
 const libMark = (l, size = 15) => (clientById(l?.client)?.logo ? img(clientById(l.client).logo, size) : icon(l?.id === "lb-main" ? "layers" : "folder", size))
 /** the logos of what a library belongs to and is related to, only those that have one */
 function assocLogos(l) {
-  const r = l.related ?? { clients: [], brands: [], libraries: [] }
-  const urls = [clientById(l.client)?.logo, ...r.clients.map((id) => clientById(id)?.logo), ...r.brands.map((id) => brandLogo(brandById(id))), ...r.libraries.map((id) => clientById(libraries.find((x) => x.id === id)?.client)?.logo)]
+  const r = l.related ?? { clients: [], libraries: [] }
+  const urls = [clientById(l.client)?.logo, ...r.clients.map((id) => clientById(id)?.logo), ...r.libraries.map((id) => clientById(libraries.find((x) => x.id === id)?.client)?.logo)]
   return [...new Set(urls.filter(Boolean))].slice(0, 3)
 }
 /** raea's proposal to sort a messy folder of this library (IG11): a line saying so, reviewed on a sheet */
@@ -86,7 +83,6 @@ function whyChips(L) {
   const r = L.related
   return [
     ...r.clients.map((id) => chip("clients", id, clientById(id)?.logo ? img(clientById(id).logo, 14) : icon("briefcase", 13), clientById(id)?.name ?? id)),
-    ...r.brands.map((id) => chip("brands", id, brandLogo(brandById(id)) ? img(brandLogo(brandById(id)), 14) : icon("fingerprint", 13), brandById(id)?.name ?? id)),
     ...r.libraries.map((id) => { const x = libraries.find((y) => y.id === id); return chip("libraries", id, libMark(x, 14), x?.name ?? id, ` data-lib="${id}"`) }),
   ].join("")
 }
@@ -96,7 +92,6 @@ function relChips(r) {
   const chip = (mark, name, attr = "") => `<${attr ? "button type=\"button\"" : "span"} class="lr-chip"${attr}>${mark}${esc(name)}</${attr ? "button" : "span"}>`
   return [
     ...r.clients.map((id) => chip(clientById(id)?.logo ? img(clientById(id).logo, 14) : icon("briefcase", 13), clientById(id)?.name ?? id)),
-    ...r.brands.map((id) => chip(brandLogo(brandById(id)) ? img(brandLogo(brandById(id)), 14) : icon("fingerprint", 13), brandById(id)?.name ?? id)),
     ...r.libraries.map((id) => { const x = libraries.find((y) => y.id === id); return chip(libMark(x, 14), x?.name ?? id, ` data-lib="${id}"`) }),
   ].join("")
 }
@@ -247,16 +242,10 @@ function sideHtml(L) {
     ? `<div class="lx-h"><span>Syncs</span><button type="button" class="lx-new" data-add title="Add a sync to ${esc(L.name)}" aria-label="Add a sync">${icon("plus", 13)}</button></div>` +
       (L.sources?.length ? L.sources.map((x) => `<button type="button" class="lx-r lx-sync" data-side-src="${x.id}" title="${esc(`${x.path} · ${cardState(x)}`)}"><span class="lx-ic">${logo(x.app, 15)}</span><span class="lx-name">${esc(simpleName(x.path.split("/").filter(Boolean).at(-1) || APPS[x.app] || x.app, x.app))}</span>${isSyncing(x) ? `<span class="lx-busy">${SPIN}<span class="lx-busy-t">Syncing</span></span>` : `<i class="dot ${dotOf(x)}"></i>`}</button>`).join("") : `<button type="button" class="lx-r lx-hint" data-add><span class="lx-ic">${icon("plus", 14)}</span><span class="lx-name">Add a sync</span></button>`)
     : ""
-  // fingerprints (11-24): the good and bad work raea holds projects to, each a page of its own; nested ones under theirs
-  const depth = (b) => { let n = 0; for (let p = b.parent; p && n < 4; p = fingerprintsList.find((x) => x.id === p)?.parent) n++; return n }
-  // a swipe graph is a component of a fingerprint (12-04, docs/fingerprints.md): listed under the one it's on
+  // swipe graphs (12-02): each a Libraries page of its own
   const sgRow = (g, pad) => `<a class="lx-r" href="#/swipe/${encodeURIComponent(g.id)}"${sg === g.id ? ' aria-current="page"' : ""} style="padding-left:${pad}px" title="${esc(`Swipe graph: ${g.posts} ${g.kind === "ads" ? "ads" : "posts"} from ${g.accounts} accounts${g.stage ? ` · ${g.stage}` : ""}${g.watch ? ` · kept up ${g.watch.every === "day" ? "daily" : "weekly"}` : ""}`)}"><span class="lx-ic">${icon("layers", 13)}</span><span class="lx-name">${esc(g.title)}</span>${g.watch ? `<span class="lx-n" aria-label="kept up">${icon("refresh", 12)}</span>` : ""}</a>`
-  const fps = `<div class="lx-h"><span>Fingerprints</span><button type="button" class="lx-new" data-newfp title="New fingerprint" aria-label="New fingerprint">${icon("plus", 13)}</button></div>` +
-    fingerprintsList.map((b) => `<a class="lx-r" href="#/fingerprints/${encodeURIComponent(b.id)}" style="padding-left:${8 + depth(b) * 14}px"><span class="lx-ic">${brandLogo(b) ? img(brandLogo(b), 15) : icon("fingerprint", 14)}</span><span class="lx-name">${esc(b.name)}</span></a>` + swipeList.filter((g) => g.fingerprint === b.id).map((g) => sgRow(g, 22 + depth(b) * 14)).join("")).join("")
-  // graphs on no fingerprint (made before 12-04, or for a client with no brand fingerprint): one can be put on one
-  const loose = swipeList.filter((g) => !g.fingerprint || !fingerprintsList.some((b) => b.id === g.fingerprint))
-  const swipes = loose.length ? `<div class="lx-h"><a href="#/swipe" class="lx-hl"${sg === "" ? ' aria-current="page"' : ""} title="Swipe graphs on no fingerprint yet: open one to put it on one">Swipe graphs, on no fingerprint</a></div>` + loose.map((g) => sgRow(g, 8)).join("") : ""
-  return `<div class="lx-h"><span>Libraries</span><button type="button" class="lx-new" data-newlib title="New library" aria-label="New library">${icon("plus", 13)}</button></div>${rows}${effectsSide(fx)}${syncs}${fps}${swipes}`
+  const swipes = swipeList.length ? `<div class="lx-h"><a href="#/swipe" class="lx-hl"${sg === "" ? ' aria-current="page"' : ""}>Swipe graphs</a></div>` + swipeList.map((g) => sgRow(g, 8)).join("") : ""
+  return `<div class="lx-h"><span>Libraries</span><button type="button" class="lx-new" data-newlib title="New library" aria-label="New library">${icon("plus", 13)}</button></div>${rows}${effectsSide(fx)}${syncs}${swipes}`
 }
 /** the page inside the frame with its sidebar; the title gets the toggle */
 function frame(L, page, count) {
@@ -362,7 +351,6 @@ function wireBrowse(L) {
   root.querySelectorAll("[data-fx-lib]").forEach((b) => (b.onclick = () => { if (!fx) location.hash = "#/libraries/effects" }))
   root.querySelectorAll("[data-lib-more]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const l = libraries.find((x) => x.id === b.dataset.libMore); if (l) import("/ui.js").then(({ openMenu }) => { const r = b.getBoundingClientRect(); openMenu(libMenu(l), { x: r.right, y: r.bottom + 4 }, { align: "end" }) }) }))
   root.querySelectorAll("[data-newlib]").forEach((b) => (b.onclick = () => newLibrary()))
-  root.querySelectorAll("[data-newfp]").forEach((b) => (b.onclick = () => import("/fingerprints.js").then((m) => m.newFingerprint())))
   root.querySelectorAll("[data-side-src]").forEach((b) => (b.onclick = () => { const x = L?.sources.find((s) => s.id === b.dataset.sideSrc); if (x) showSync(x) }))
   root.querySelectorAll("[data-folder]").forEach((b) => (b.onclick = () => { at = b.dataset.folder || null; render() }))
   root.querySelectorAll("[data-type]").forEach((b) => (b.onclick = () => { only = b.dataset.type; render() }))
@@ -389,17 +377,15 @@ function wirePicker(L) {
 }
 
 async function load() {
-  const [l, i, p, c, f, cl, fp, sg] = await Promise.all([api("/v1/libraries"), api("/v1/library?limit=500"), api("/v1/projects?limit=100"), connections().catch(() => []), api("/v1/folders").catch(() => ({ data: [] })), api("/v1/clients").catch(() => ({ data: [] })), api("/v1/references/boards").catch(() => ({ data: [] })), api("/v1/swipe").catch(() => ({ data: [] }))])
+  const [l, i, p, c, f, cl, sg] = await Promise.all([api("/v1/libraries"), api("/v1/library?limit=500"), api("/v1/projects?limit=100"), connections().catch(() => []), api("/v1/folders").catch(() => ({ data: [] })), api("/v1/clients").catch(() => ({ data: [] })), api("/v1/swipe").catch(() => ({ data: [] }))])
   conns = c
   libraries = l.data || []
   const appOf = new Map(libraries.flatMap((x) => (x.sources ?? []).map((s) => [s.id, s.app])))
   folders = (f.data || []).map((x) => ({ ...x, name: simpleName(x.name, appOf.get(x.source)), stored_name: x.name }))
   clientsList = cl.data || []
-  brandsList = (fp.data || []).filter((b) => b.kind === "brand")
-  fingerprintsList = fp.data || []
   swipeList = sg.data || []
   arrangements = (await Promise.all(libraries.map((x) => api(`/v1/libraries/${x.id}/arrangements`).then((j) => j.data ?? []).catch(() => [])))).flat()
-  // a related library: its items with what its relationships bring, asked of the API (it knows which client a brand is)
+  // a related library: its items with what its relationships bring, asked of the API 
   matched = new Map(await Promise.all(libraries.filter((x) => relCount(x.related)).map(async (x) => [x.id, ((await api(`/v1/library?library=${x.id}&limit=500`).catch(() => ({ data: [] }))).data || []).sort((a, b) => b.created_at - a.created_at)])))
   if (lib) lib = libraries.find((x) => x.id === lib.id) ?? null
   items = (i.data || []).sort((a, b) => b.created_at - a.created_at)
@@ -438,7 +424,7 @@ async function makeLibrary() {
   if (!clientsList.length) clientsList = await api("/v1/clients").then((j) => j.data ?? []).catch(() => [])
   // made on the sheet: a refusal keeps the form open with why
   // a name and what it is (11-24, Shane: "purely relational or taggable ... i prompt what a library is rather than
-  // define it"): raea relates it to clients, brands and libraries from this and from its files, and says why
+  // define it"): raea relates it to clients and libraries from this and from its files, and says why
   return form({ title: "New library", ok: "Make it", fields: [
     { key: "name", label: "Name", type: "line", placeholder: "Spring campaign", required: true },
     { key: "about", label: "What it is", type: "text", required: false, placeholder: "Mewlington's pet-care spots, the street interviews we cut them from, and the ads we want to beat" },
@@ -455,7 +441,7 @@ async function makeLibrary() {
 function relate(L) {
   return flow(() => form({
     title: L.name, kicker: "What it is", ok: "Save",
-    body: "Say what's in it and who it's for. raea relates it to clients, brands and other libraries from this and from its files, and shows why; undo any with its ×.",
+    body: "Say what's in it and who it's for. raea relates it to clients and other libraries from this and from its files, and shows why; undo any with its ×.",
     fields: [{ key: "about", label: "What it is", type: "text", required: false, value: L.about ?? "" }],
     submit: async (v) => {
       const r = await api(`/v1/libraries/${L.id}`, { method: "PATCH", body: JSON.stringify({ about: v.about ?? "" }) })

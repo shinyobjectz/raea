@@ -215,7 +215,7 @@ async function startFrom(vb, r) {
         const t = await api(`/v1/agents/${ag.id}/triggers`, { method: "POST", body: JSON.stringify({ kind: "form", name: pl.newWorkflow, voice: true, ...(pl.client ? { client: pl.client } : {}) }) })
         wf = { id: t.id, name: t.name, fields: t.input ?? t.brief ?? [] }
       }
-      if (!r.workflow && pl?.newBoard) await api("/v1/boards", { method: "POST", body: JSON.stringify({ name: pl.newBoard, tags: { workflows: [wf.id], clients: [], brands: [], agents: [] }, workflow: wf.id }) }).catch((e) => toast(`Couldn't make the board: ${e.message}`))
+      if (!r.workflow && pl?.newBoard) await api("/v1/boards", { method: "POST", body: JSON.stringify({ name: pl.newBoard, tags: { workflows: [wf.id], clients: [], agents: [] }, workflow: wf.id }) }).catch((e) => toast(`Couldn't make the board: ${e.message}`))
       // on its own workflow, or placed on this one before Submit: the answers it took are this workflow's
       let values = { ...r.values }
       if (!r.workflow && r.placedOn !== wf.id) {

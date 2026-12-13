@@ -3,7 +3,7 @@
 // happening once and then rests on its last frame, a title of a few words, one line, and the page's "new" card.
 // Monochrome; colour only on real logos and on the one mark that matters (a check, a cross). A page that redraws while
 // one plays picks the motion up where it was (--t), so a refresh never restarts it; reduced motion shows the last frame.
-//   empty({ art, title, line, action: { label, attr } })   art: sync, fingerprint, flow, board, trigger, inbox, drop
+//   empty({ art, title, line, action: { label, attr } })   art: sync, flow, board, trigger, inbox, drop
 import { icon, logo } from "/ui.js"
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
@@ -37,24 +37,6 @@ function sync() {
     ${apps.map(([a, y], i) => `<span class="es-node app" style="left:30px;top:${y - 18}px;${d(i * 120)}">${logo(a, 20)}</span>`).join("")}
     ${apps.flatMap(([, y], i) => [0, 1].map((k) => `<span class="es-file" style="offset-path:path('${path(y)}');${d(700 + i * 160 + k * 420)}"></span>`)).join("")}
     <span class="es-node lib" style="left:246px;top:58px;${d(400)}">${icon("folder", 22)}<i class="es-count" style="${d(1900)}"></i></span>`
-}
-
-/** work marked good and bad, drawn together into one taste */
-function fingerprint() {
-  const cx = 160, cy = 80
-  const ridges = Array.from({ length: 7 }, (_, i) => {
-    const rx = 7 + i * 7.2, ry = 9 + i * 8.4, gap = 0.62 - i * 0.05
-    const a0 = Math.PI / 2 + gap, a1 = Math.PI / 2 + 2 * Math.PI - gap * 0.55
-    const pts = Array.from({ length: 49 }, (_, k) => {
-      const a = a0 + ((a1 - a0) * k) / 48
-      return `${(cx + rx * Math.cos(a) * (1 + 0.05 * Math.sin(3 * a + i))).toFixed(1)} ${(cy + ry * Math.sin(a)).toFixed(1)}`
-    })
-    return `<path class="es-ridge" pathLength="1" d="M${pts.join(" L")}" style="${d(500 + i * 110)}"/>`
-  }).join("")
-  const tile = (x, y, good, i, from) => `<g class="es-tile ${from}" style="${d(i * 110)}"><rect x="${x}" y="${y}" width="26" height="32" rx="6"/><circle cx="${x + 26}" cy="${y}" r="6.5" class="${good ? "ok" : "no"}"/><path class="mk" d="${good ? `M${x + 23} ${y} l2 2 l4 -4` : `M${x + 23.5} ${y - 2.5} l5 5 M${x + 28.5} ${y - 2.5} l-5 5`}"/></g>`
-  const link = (x1, y1, i) => `<path class="es-edge thin" pathLength="1" d="M${x1} ${y1} Q${(x1 + cx) / 2} ${y1} ${x1 < cx ? cx - 58 : cx + 58} ${cy}" style="${d(1250 + i * 80)}"/>`
-  return `<svg viewBox="0 0 320 160">${link(54, 52, 0)}${link(54, 108, 1)}${link(266, 52, 2)}${link(266, 108, 3)}${ridges}
-    ${tile(24, 36, true, 0, "l")}${tile(24, 92, true, 1, "l")}${tile(270, 36, false, 2, "r")}${tile(270, 92, false, 3, "r")}</svg>`
 }
 
 /** how one kind of work goes: a piece of work carried from what starts it, through the agent making it and you
@@ -101,7 +83,7 @@ function drop() {
     ${[-1, 0, 1].map((k, i) => `<span class="es-drop" style="left:${142 + k * 42}px;top:${56 + Math.abs(k) * 6}px;--r:${k * 6}deg;${d(200 + i * 160)}"></span>`).join("")}`
 }
 
-const ARTS = { sync, fingerprint, flow, board, trigger, inbox, drop }
+const ARTS = { sync, flow, board, trigger, inbox, drop }
 
 /* ---------- styles ---------- */
 
@@ -130,12 +112,6 @@ function style() {
 .es-file { position: absolute; left: 0; top: 0; width: 9px; height: 11px; border-radius: 2px; background: var(--card); box-shadow: 0 0 0 1.2px var(--ink-3); offset-rotate: 0deg; animation-name: es-travel; animation-duration: 1.1s !important; animation-timing-function: cubic-bezier(.5,0,.3,1) !important; }
 @keyframes es-travel { 0% { offset-distance: 0%; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 .es-count { position: absolute; right: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-2); box-shadow: 0 0 0 2px var(--card); animation-name: es-pop; }
-.es-ridge { fill: none; stroke: var(--ink-2); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 1; animation-name: es-draw; animation-duration: 1.1s !important; }
-.es-tile rect { fill: var(--card); stroke: var(--line-2); stroke-width: 1.2; } .es-tile circle.ok { fill: var(--ink-2); } .es-tile circle.no { fill: var(--ink-4); }
-.es-tile .mk { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.es-tile { transform-box: fill-box; animation-name: es-in-l; } .es-tile.r { animation-name: es-in-r; }
-@keyframes es-in-l { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
-@keyframes es-in-r { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 .es-say { position: absolute; width: 64px; text-align: center; font-size: 11px; color: var(--ink-3); animation-name: es-fade; }
 @keyframes es-fade { from { opacity: 0; } to { opacity: 1; } }
 .es-pulse { position: absolute; left: 0; top: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); offset-rotate: 0deg; animation-name: es-travel; animation-duration: 1.4s !important; animation-timing-function: linear !important; }

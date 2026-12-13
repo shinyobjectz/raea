@@ -8,15 +8,13 @@
 //                faint and says so; an empty one is a dashed outline
 //   by meaning   the same posts laid out by what they are (their readings embedded), near ones alike
 //   a cell       opens its posts beside the map, strongest first. A cover plays the post where it's posted (TikTok,
-//                Instagram and YouTube players; an ad's own video while its link lasts, else Meta's Ad Library).
-//                "Save as fingerprint" makes the cell a concept fingerprint from those posts
+//                Instagram and YouTube players; an ad's own video while its link lasts, else Meta's Ad Library)
 //   health       how far it is from usable (harness/swipe.ts health: seeding, usable, proven), what it still needs, and its
 //                upkeep: refreshed daily or weekly by its agent, growing by a few accounts a run where it's short
-//   12-04     a graph is a component of a fingerprint (docs/fingerprints.md): its page is the fingerprint's, the graph
-//             drawn inside it (o.embedded), and a person can move it to another. Posts added by hand are marked where
-//             they came from (found in the wild, or ours) and never counted; "Add a post" adds one; Brands lists who
-//             the graph pulls from and what each makes
-// drawSwipe(host, graph, { fingerprint, watch, run, add, remove, brands, move, fingerprints, embedded }) draws one with
+//   12-04     posts added by hand are marked where they came from (found in the wild, or ours) and never counted;
+//             "Add a post" adds one; Brands lists who the graph pulls from and what each makes. A graph is plain
+//             data of its own, kept per client (fingerprints were deleted)
+// drawSwipe(host, graph, { watch, run, add, remove, brands }) draws one with
 // nothing fetched (the tests and the checks use it); showGraph fetches and wires it.
 import { esc, ago } from "/base.js"
 // when what a graph rests on was pulled (its oldest account's pull: harness/swipe.ts pulledAt), and whether that's past
@@ -75,14 +73,12 @@ export function drawSwipe(host, g, o = {}) {
   const upOf = (x) => `${x.up} of ${x.n} ${g.kind === "ads" ? "outran their brand's middle ad" : "beat their account's middle post"}`
 
   const cover = (i, cls = "") => (i?.cover ? `<img class="sg-cv ${cls}" src="${esc(i.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="sg-cv sg-cv-none ${cls}"></span>`)
-  const on = (o.fingerprints ?? []).find((f) => f.id === g.fingerprint)
-  const moveHtml = () => !o.move ? "" : `<label class="sg-move">On <select data-move aria-label="The fingerprint it's a component of"><option value="">No fingerprint</option>${(o.fingerprints ?? []).map((f) => `<option value="${esc(f.id)}"${f.id === g.fingerprint ? " selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>`
   const head = () => `<header class="sg-head">
-      <div class="sg-t">${o.embedded ? "" : on ? `<a class="sg-back" href="#/fingerprints/${encodeURIComponent(on.id)}">${esc(on.name)}</a>` : `<a class="sg-back" href="#/libraries" aria-label="Libraries">Libraries</a>`}${o.embedded ? `<h2>${esc(g.title)}</h2>` : `<h1>${esc(g.title)}</h1>`}
+      <div class="sg-t"><a class="sg-back" href="#/libraries" aria-label="Libraries">Libraries</a><h1>${esc(g.title)}</h1>
         <p>${m ? `${plural(m.n, noun)} from ${plural(used.length, "account")}` : `${plural(g.items.length, noun)}, still being read`} · ${g.kind === "ads" ? "each ad by how long it ran against its own brand's other ads" : "each post against its own account's usual, a week old or more"} · pulled ${esc(ago(pulledOf(g)))}${stale(pulledOf(g)) ? " (refreshed when an agent next uses it)" : ""}${added.length ? ` · ${esc(addedSaid(added))}, not counted` : ""}</p></div>
       <div class="sg-seg" role="tablist"><button type="button" role="tab" data-view="map" aria-selected="${view === "map"}">What works</button><button type="button" role="tab" data-view="meaning" aria-selected="${view === "meaning"}">By meaning</button>${o.brands ? `<button type="button" role="tab" data-view="brands" aria-selected="${view === "brands"}">Brands</button>` : ""}</div>
     </header>
-    ${o.add || o.move ? `<div class="sg-tools">${moveHtml()}${o.add ? `<button type="button" class="sg-addb" data-adding aria-expanded="${adding}">Add a post</button>` : ""}${o.note ? `<span class="sg-up-s">${esc(o.note)}</span>` : ""}</div>` : ""}
+    ${o.add ? `<div class="sg-tools">${o.add ? `<button type="button" class="sg-addb" data-adding aria-expanded="${adding}">Add a post</button>` : ""}${o.note ? `<span class="sg-up-s">${esc(o.note)}</span>` : ""}</div>` : ""}
     ${adding ? addForm() : ""}
     <div class="sg-accts">${used.map((b) => `<span class="sg-acct" title="${esc([b.industry, b.about].filter(Boolean).join(" · "))}"><b>${esc(b.name)}</b>${b.followers != null ? ` ${fmt(b.followers)}` : ""}<i>${esc(PLATFORM[b.platform] ?? b.platform)}${b.industry ? ` · ${esc(b.industry)}` : ""}</i></span>`).join("")}${out.map((b) => `<span class="sg-acct sg-out" title="${esc(b.flag)}"><b>${esc(b.handle)}</b><i>left out: ${esc(b.flag)}</i></span>`).join("")}</div>`
 
@@ -188,12 +184,11 @@ export function drawSwipe(host, g, o = {}) {
     const tone = x && (x.state === "working" ? "sg-ok" : x.state === "weak" ? "sg-bad" : "")
     return `<section class="sg-side" aria-label="${esc(title)}"><header><div><h2>${esc(title)}</h2>${x ? `<p><b class="${tone}">${STATE[x.state]}</b>${x.n ? ` · ${plural(x.n, noun)} from ${plural(x.accounts, "account")}${x.state !== "thin" ? ` · ${esc(upOf(x))}` : ""}` : ""}</p>${p && p.kind === "open" ? `<p class="sg-why">${esc(p.why)}</p>` : x.state === "thin" ? `<p class="sg-why">Under 3 ${noun}s, or all from one account: examples, not evidence.</p>` : x.state === "steady" || x.state === "crowded" ? `<p class="sg-why">No evidence either way: about as many beat their account's middle ${noun} as missed it.</p>` : ""}` : ""}</div>
         <button type="button" class="sg-x" data-close aria-label="Close">×</button></header>
-      ${x && x.n && open.row && open.col && o.fingerprint ? `<button type="button" class="sg-fp" data-fp>Save as fingerprint</button>` : ""}
       <div class="sg-posts">${items.length ? items.map(card).join("") : p ? p.see.map((id) => item.get(id)).filter(Boolean).map(card).join("") : `<p class="sg-none">No ${noun}s here.</p>`}</div></section>`
   }
 
   const draw = () => {
-    host.innerHTML = `<div class="sg${open ? " sg-has-side" : ""}${o.embedded ? " sg-in" : ""}"><div class="sg-main">${head()}${healthHtml()}${view === "map" ? picks() + grid() : view === "brands" ? brandsView() : meaning()}</div>${side()}</div>`
+    host.innerHTML = `<div class="sg${open ? " sg-has-side" : ""}"><div class="sg-main">${head()}${healthHtml()}${view === "map" ? picks() + grid() : view === "brands" ? brandsView() : meaning()}</div>${side()}</div>`
   }
   // the upkeep's controls: set, changed and run here, the page redrawn with what the API says
   const upkeep = async (go) => {
@@ -223,7 +218,6 @@ export function drawSwipe(host, g, o = {}) {
     again(() => o.add({ url: f.url, source: f.source, maker: f.maker || undefined, hook: f.hook || undefined, note: f.note || undefined, summary: f.note || undefined, labels }), labels ? "Added: it's on the map, marked, and not counted" : "Added: it's read the next time the graph's agent works on it")
   }
   host.onchange = (e) => {
-    if (e.target.matches?.("[data-move]") && o.move) return again(() => o.move(e.target.value || null), e.target.value ? "Moved" : "It's on no fingerprint now")
     if (!e.target.matches?.("[data-grow]") || !o.watch) return
     upkeep(async () => { g.watch = await o.watch(g.watch?.every ?? "week", Number(e.target.value)); return "Saved" })
   }
@@ -252,13 +246,6 @@ export function drawSwipe(host, g, o = {}) {
         v.onerror = () => v.replaceWith(Object.assign(document.createElement("a"), { className: "sg-frame sg-gone", href: i.url, target: "_blank", rel: "noopener noreferrer", textContent: "This ad's video link has expired. Watch it in Meta's Ad Library" }))
         t.replaceWith(v)
       } else window.open(i.url, "_blank", "noopener")
-      return
-    }
-    if (t.dataset.fp !== undefined) {
-      t.disabled = true
-      t.textContent = "Saving…"
-      const r = await o.fingerprint(open.row, open.col).catch((err) => ({ error: err.message }))
-      t.outerHTML = r?.id ? `<a class="sg-fp sg-fp-done" href="#/fingerprints/${encodeURIComponent(r.id)}">Saved as “${esc(r.name)}”. Open it</a>` : `<p class="sg-none">${esc(r?.error ?? "That didn't save.")}</p>`
       return
     }
     if (t.dataset.view) {
@@ -290,26 +277,18 @@ function drawList(host, graphs, clients) {
     ${graphs.length ? `<div class="sg-rows">${graphs.map((g) => `<a class="sg-row" href="#/swipe/${encodeURIComponent(g.id)}"><b>${esc(g.title)}</b><span>${esc(who(g.client))}</span><span>${plural(g.posts, g.kind === "ads" ? "ad" : "post")} · ${plural(g.accounts, "account")}</span><span>${g.stage ? `<em class="sg-stage sg-st-${esc(g.stage)}">${esc(STAGE[g.stage]?.[0] ?? g.stage)}</em>` : ""}${g.picks ? ` ${g.picks} to try first` : ""}</span><i title="when its accounts were last pulled">${g.watch ? `kept up ${g.watch.every === "day" ? "daily" : "weekly"} · ` : ""}pulled ${esc(ago(g.pulled ?? g.updated))}</i></a>`).join("")}</div>` : `<p class="sg-none">None yet. Ask an agent: “Map what Mewlington's competitors post on TikTok.”</p>`}</div></div>`
 }
 
-/** one graph fetched and drawn, with its fingerprint and upkeep wired to the API (Libraries and the Chat page's dock) */
-export async function showGraph(host, id, api, extra = {}) {
+/** one graph fetched and drawn, with its upkeep wired to the API (Libraries and the Chat page's dock) */
+export async function showGraph(host, id, api) {
   const g = await api(`/v1/swipe/${encodeURIComponent(id)}`)
   const at = `/v1/swipe/${encodeURIComponent(g.id)}`
   const fresh = () => api(at)
-  // the fingerprints it can sit on (docs/fingerprints.md): a client's graph on that client's or a concept, never another client's
-  const fps = extra.fingerprints ?? (await api("/v1/references/boards").then((j) => j.data ?? []).catch(() => [])).filter((b) => !b.client || b.client === g.client).map((b) => ({ id: b.id, name: b.name }))
-  const view = drawSwipe(host, g, {
-    fingerprint: (format, style) => api(`${at}/fingerprint`, { method: "POST", body: JSON.stringify({ format, style }) }),
+  drawSwipe(host, g, {
     watch: async (every, grow) => (await api(`${at}/watch`, { method: "PUT", body: JSON.stringify({ every, grow }) })).watch,
     run: () => api(`${at}/watch/run`, { method: "POST" }),
     add: async (post) => (await api(`${at}/posts`, { method: "POST", body: JSON.stringify(post) }), fresh()),
     remove: async (item) => (await api(`${at}/posts/${encodeURIComponent(item)}`, { method: "DELETE" }), fresh()),
-    move: async (fingerprint) => (await api(at, { method: "PUT", body: JSON.stringify({ fingerprint }) }), extra.moved?.(fingerprint), fresh()),
     brands: async () => (await api(`/v1/swipe/brands${g.client ? `?client=${encodeURIComponent(g.client)}` : ""}`)).data.filter((b) => b.graphs.some((x) => x.id === g.id)),
-    fingerprints: fps,
-    embedded: !!extra.embedded,
   })
-  // a concept cut from a cell opens on that cell (fingerprints.js)
-  if (extra.open && g.map) view.open(extra.open.row, extra.open.col)
   return g
 }
 export { drawList }
@@ -415,11 +394,7 @@ function css() {
 .sg-k.sg-k-found { background: none; box-shadow: 0 0 0 1.5px var(--ink-2) inset; }
 .sg-orig { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; font: 500 11px/18px var(--sans); color: var(--ink-2); box-shadow: 0 0 0 1px var(--line) inset; vertical-align: 1px; }
 .sg-o-ours { background: var(--ink); color: var(--card); box-shadow: none; }
-.sg-in { height: auto; }
-.sg-in .sg-main { overflow: visible; padding: 0; }
-.sg-in .sg-t h2 { margin: 0 0 4px; font: 600 17px/1.25 var(--sans); }
 .sg-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; font-size: 13px; color: var(--ink-3); }
-.sg-move select { margin-left: 6px; height: 28px; border-radius: 7px; }
 .sg-addb, .sg-x2 { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: 13px; color: var(--ink); cursor: pointer; }
 .sg-x2 { height: 24px; padding: 0 9px; font-size: 12px; color: var(--ink-3); }
 .sg-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 760px; margin: 12px 0 4px; padding: 14px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
@@ -446,9 +421,6 @@ function css() {
 .sg-side .sg-why { margin-top: 6px; line-height: 1.45; }
 .sg-x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; font-size: 20px; line-height: 1; color: var(--ink-3); }
 .sg-x:hover { background: var(--col); color: var(--ink); }
-.sg-fp { display: block; margin: 0 18px 12px; height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--brand-fill, var(--ink)); color: var(--on-brand, #fff); font: 600 13px/34px var(--sans); text-align: center; }
-.sg-fp:disabled { opacity: .6; }
-.sg-fp-done { background: var(--ok-soft); color: var(--ok); }
 .sg-posts { flex: 1; overflow: auto; padding: 0 18px 24px; display: grid; gap: 14px; align-content: start; }
 .sg-post { display: grid; grid-template-columns: 132px 1fr; gap: 12px; }
 .sg-play { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--col); aspect-ratio: 9 / 16; }

@@ -20,7 +20,7 @@ import { APPS } from "/studio/apps.js"
 import { select } from "/select.js"
 import { lineOf, partyName, partyRow } from "/whopick.js"
 
-let S = null // { el, id, mode, b, a, t, flow, versions, projects, clients, libraries, prints, ver, close, changed, uses }
+let S = null // { el, id, mode, b, a, t, flow, versions, projects, clients, libraries, ver, close, changed, uses }
 
 const KIND = { form: "New project or its link", webhook: "A webhook", schedule: "A schedule", board: "A change in a tool" }
 const REPEAT = [["+1d", "Every day"], ["+1w", "Every week"], ["+1m", "Every month"], ["", "Once"]]
@@ -47,18 +47,17 @@ function startLine(t) {
 /* ---------- loading ---------- */
 
 async function load(id) {
-  const [c, t, versions, p, clients, libraries, prints] = await Promise.all([
+  const [c, t, versions, p, clients, libraries] = await Promise.all([
     B.load(true),
     api(`/v1/triggers/${encodeURIComponent(id)}`),
     api(`/v1/triggers/${encodeURIComponent(id)}/versions`).then((r) => r.data ?? []).catch(() => []),
     api("/v1/projects?limit=100").then((r) => r.data ?? []).catch(() => []),
     api("/v1/clients").then((r) => r.data ?? []).catch(() => []),
     api("/v1/libraries").then((r) => r.data ?? []).catch(() => []),
-    api("/v1/references/boards").then((r) => r.data ?? []).catch(() => []),
   ])
   const b = c.boards.find((x) => x.id === id) ?? { id, name: t.name, kind: t.kind, app: t.watch?.app ?? null, url: t.url, agent: t.agent }
   const a = c.agents.find((x) => x.id === t.agent)
-  return { b, a, agents: c.agents, t, flow: a ? flowOf(b, a, t) : { questions: t.input ?? [], steps: t.steps ?? [] }, versions, projects: p.filter((x) => x.from === id), clients, libraries, prints }
+  return { b, a, agents: c.agents, t, flow: a ? flowOf(b, a, t) : { questions: t.input ?? [], steps: t.steps ?? [] }, versions, projects: p.filter((x) => x.from === id), clients, libraries }
 }
 
 /* ---------- the read-only line ---------- */
@@ -111,11 +110,10 @@ function deliverWords(d, t) {
   if (d.via === "webhook") { try { return new URL(d.to).host } catch { return d.to } }
   return d.to
 }
-/* ---------- what it subscribes to (11-23, Shane: "what libraries it uses and what fingerprints it uses part of the
-   workflow ... the agent just has rules applied generally to what workflow it gets put in") ---------- */
+/* ---------- what it subscribes to (11-23, Shane: "what libraries it uses ... part of the workflow ... the agent just
+   has rules applied generally to what workflow it gets put in") ---------- */
 const img = (src, size) => (src ? `<img src="${esc(src)}" alt="" width="${size}" height="${size}" style="border-radius:4px;object-fit:cover">` : "")
 const libIcon = (l, size = 16) => img(S.clients.find((c) => c.id === l.client)?.logo, size) || icon("folder", size)
-const printIcon = (b, size = 16) => img(b.brand?.icon || b.brand?.logo, size) || icon(b.kind === "brand" ? "briefcase" : "fingerprint", size)
 function usesDd(ids, all, ic, none) {
   const got = (ids ?? []).map((id) => all.find((x) => x.id === id)).filter(Boolean)
   return got.length ? `<span class="wfp-uses">${got.map((x) => `<span>${ic(x, 14)}${esc(x.name)}</span>`).join("")}</span>` : `<span class="wfp-quiet">${none}</span>`
@@ -124,8 +122,7 @@ function mountUses() {
   // each list also makes what it lists (12-01, feedback: "Nothing here yet" with no way on). A new one is ticked.
   const made = (key, list, opt, sel) => (x) => { list.push(x); S.uses[key] = [...(S.uses[key] ?? []), x.id]; sel().setOptions(list.map(opt)); sel().value = S.uses[key]; S.changed?.(); return null }
   const libOpt = (l) => ({ value: l.id, label: l.name, icon: libIcon(l) })
-  const printOpt = (b) => ({ value: b.id, label: b.name, icon: printIcon(b), hint: b.kind === "brand" ? "Brand" : "Concept" })
-  let libs, prints
+  let libs
   // who signs its projects off (none: whoever starts each one) and who they keep in the loop
   const whoAt = S.el.querySelector("#wfs-who")
   if (whoAt) {
@@ -135,8 +132,6 @@ function mountUses() {
   const put = (at, o) => { const host = S.el.querySelector(at); if (!host) return null; const x = select(o); host.replaceWith(x.el ?? x); return x }
   libs = put("#wfs-libs", { multi: true, placeholder: S.libraries.length ? "Client's and shared" : "No libraries yet", empty: "No libraries yet", emptyHint: "Make one below.", options: S.libraries.map(libOpt), value: S.uses.libraries, onChange: (v) => { S.uses.libraries = v; S.changed?.() },
     create: () => [{ key: "library", label: "New library", placeholder: "Spring campaign", make: (name) => api("/v1/libraries", { method: "POST", body: JSON.stringify({ name, about: "" }) }).then(made("libraries", S.libraries, libOpt, () => libs)) }] })
-  prints = put("#wfs-prints", { multi: true, placeholder: S.prints.length ? "None" : "No fingerprints yet", empty: "No fingerprints yet", emptyHint: "Make one below, or look a brand up on Fingerprints.", options: S.prints.map(printOpt), value: S.uses.fingerprints, onChange: (v) => { S.uses.fingerprints = v; S.changed?.() },
-    create: () => [{ key: "print", label: "New fingerprint", hint: "A content type, by name", placeholder: "UGC testimonials", make: (name) => api("/v1/references/boards", { method: "POST", body: JSON.stringify({ name, kind: "concept" }) }).then(made("fingerprints", S.prints, printOpt, () => prints)) }] })
 }
 
 /** the Publish delivery's row: the accounts it posts to, picked from the ones connected, and whether a person presses */
@@ -226,7 +221,6 @@ function sideHtml() {
       ${t.voice ? `<dt>Ideate</dt><dd>New project starts as an ideation session</dd>` : ""}
       ${client ? `<dt>Client</dt><dd>${esc(client.name)}</dd>` : ""}
       <dt>Libraries</dt><dd>${usesDd(t.libraries, S.libraries, libIcon, "The client's and the shared ones")}</dd>
-      <dt>Fingerprints</dt><dd>${usesDd(t.fingerprints, S.prints, printIcon, "None")}</dd>
       <dt>Started</dt><dd>${t.fired ? `${plural(t.fired, "project")}${t.last_fired_at ? `, last ${esc(ago(t.last_fired_at))}` : ""}` : "Not used yet"}</dd>
       ${t.kind === "form" && t.url ? `<dt>Its link</dt><dd><button class="wfp-copy" data-copy="${esc(t.url)}">${icon("link", 13)}<span>${esc(t.url.replace(/^https:\/\//, ""))}</span></button></dd>` : ""}
       ${t.kind === "webhook" && t.url ? `<dt>Its address</dt><dd><button class="wfp-copy" data-copy="${esc(t.url)}">${icon("webhook", 13)}<span>${esc(t.url.replace(/^https:\/\//, ""))}</span></button></dd>` : ""}
@@ -359,7 +353,6 @@ function startCardHtml() {
       ${field("Who", `<span id="wfs-who"></span>`)}
       ${field("At once", sel("wfs-atonce", [0, 1, 2, 3, 5, 10, 20].map((n) => ({ value: String(n), label: n ? `Up to ${n} at a time` : "No limit" })), String(t.at_once ?? 0)))}
       ${field("Libraries", `<span id="wfs-libs"></span>`)}
-      ${field("Fingerprints", `<span id="wfs-prints"></span>`)}
       ${field("Ideate", sel("wfs-voice", [{ value: "", label: "Off" }, { value: "on", label: "On" }], t.voice ? "on" : ""))}
       ${S.clients.length ? field("Client", sel("wfs-client", [{ value: "", label: "None" }, ...S.clients.map((c) => ({ value: c.id, label: c.name }))], t.client ?? "")) : ""}
     </div>
@@ -399,7 +392,6 @@ function startExtra() {
   }
   if (S.deliver && JSON.stringify(S.deliver) !== JSON.stringify(t.deliver ?? [])) out.deliver = S.deliver
   if (S.uses && JSON.stringify(S.uses.libraries) !== JSON.stringify(t.libraries ?? [])) out.libraries = S.uses.libraries
-  if (S.uses && JSON.stringify(S.uses.fingerprints) !== JSON.stringify(t.fingerprints ?? [])) out.fingerprints = S.uses.fingerprints
   const note = v("#wfp-note")?.trim()
   if (note) out.version_note = note
   return out
@@ -415,7 +407,7 @@ function startProblems() {
 async function openEditor() {
   const main = S.el.querySelector("#wfp-main")
   S.deliver = structuredClone(S.t.deliver ?? [])
-  S.uses = { libraries: [...(S.t.libraries ?? [])], fingerprints: [...(S.t.fingerprints ?? [])] }
+  S.uses = { libraries: [...(S.t.libraries ?? [])] }
   const host = {
     show(o) {
       if (!S || S.mode !== "edit") return

@@ -836,7 +836,7 @@ function digestOf(it) {
     case "publish": return { family: "feed", text: file ? `Published ${file}` : "Published a file", object: file }
     case "skill": return { family: "tools", text: "Read a skill" }
     case "library": return { family: "feed", text: a.q ? `Searched the library for ${quoted(String(a.q), 24)}` : "Read the library" }
-    case "references": return { family: "feed", text: "Read the fingerprints" }
+    case "references": return { family: "feed", text: "Read the references" }
     case "plan": return { family: "think", text: "Read the plan" }
     case "remember": return { family: "think", text: "Kept a note" }
     case "cloud": return { family: "feed", ...cloudWords(String(a.method || "GET").toUpperCase(), String(a.path ?? ""), a.body) }
@@ -856,14 +856,14 @@ function digestOf(it) {
   return { family: "other", text: words ? words[0].toUpperCase() + words.slice(1).toLowerCase() : "A tool call" }
 }
 /** a call of the cloud tool, as what it did in the workspace: "Read the workflows", "Made a workflow: Weekly recap" */
-const CLOUD_THING = [[/^triggers/, "workflow"], [/^agents\/[^/]+\/triggers/, "workflow"], [/^agents\/[^/]+\/plan/, "agent's plan"], [/^agents/, "agent"], [/^projects/, "project"], [/^references\/boards|^fingerprints/, "fingerprint"], [/^references/, "reference"],
+const CLOUD_THING = [[/^triggers/, "workflow"], [/^agents\/[^/]+\/triggers/, "workflow"], [/^agents\/[^/]+\/plan/, "agent's plan"], [/^agents/, "agent"], [/^projects/, "project"], [/^references/, "reference"],
   [/^brands/, "brand"], [/^skills/, "skill"], [/^libraries/, "library"], [/^library|^folders/, "library item"], [/^clients/, "client"], [/^research/, "research"], [/^search/, "search"], [/^inbox/, "inbox"], [/^integrations|^composio/, "integration"],
   [/^tools/, "tool"], [/^settings\/people/, "people"], [/^settings/, "settings"], [/^swipe/, "swipe graph"]]
 function cloudWords(method, path, body) {
   const p = path.replace(/^\/v1\//, "").split("?")[0]
   const thing = CLOUD_THING.find(([re]) => re.test(p))?.[1]
   if (!thing) return { text: `Asked raea cloud: ${method} ${path}`.trim() }
-  const one = /\/[^/]+$/.test(p.replace(/^agents\/[^/]+\/(triggers|plan)/, "$1")) && !/\/(fire|decide|stop|again|duplicate|fingerprint|import)$/.test(p)
+  const one = /\/[^/]+$/.test(p.replace(/^agents\/[^/]+\/(triggers|plan)/, "$1")) && !/\/(fire|decide|stop|again|duplicate|import)$/.test(p)
   const named = body && typeof body === "object" && typeof (body.name ?? body.title) === "string" ? `: ${quoted(String(body.name ?? body.title), 40)}` : ""
   const many = { inbox: "the inbox", people: "the people", settings: "the settings", research: "the research", search: "the workspace" }[thing] ?? (thing === "library" ? "the libraries" : `the ${thing}s`)
   if (thing === "search") return { text: `Searched the workspace${/[?&]q=([^&]+)/.test(path) ? ` for ${quoted(decodeURIComponent(/[?&]q=([^&]+)/.exec(path)[1].replace(/\+/g, " ")), 28)}` : ""}` }
@@ -1462,7 +1462,7 @@ const TRY = [
   [["workflow", "Build a workflow"], "Make a workflow that starts from a form asking for a brief and a deadline, has an agent make the cut, and has me approve it before it's delivered."],
   [["clock", "Schedule something"], "Every weekday at 9, look at what moved in our projects yesterday and what's waiting on people, and post the summary to my inbox."],
   [["board", "Check on a project"], "Which projects are running right now, what is each agent doing, and is anything stuck or waiting on someone?"],
-  [["layers", "Explore our data"], "What's in our libraries and fingerprints? Count them by client and kind, and tell me what's thin or missing."],
+  [["layers", "Explore our data"], "What's in our libraries? Count them by client and kind, and tell me what's thin or missing."],
   [["sparkles", "Map a swipe graph"], "Make a swipe graph of the best-performing short videos from "],
   [["search", "Research"], "Find what's new this week about "],
 ]

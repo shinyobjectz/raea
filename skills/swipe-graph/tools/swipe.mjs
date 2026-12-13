@@ -17,12 +17,11 @@
 //   swipe remove GRAPH.json POST_ID                    take out a post added by hand
 //   swipe near GRAPH.json --post ID | --text "IDEA" [--n 8]  the read posts nearest a post or an idea, in words
 //   swipe artifact GRAPH.json [-o OUT] [--keep-covers]  OUT.jsx (React artifact) and OUT.html (a page to open)
-//   GRAPH.json may be a fingerprint (fingerprint new): --graph NAME picks its graph; pull makes one in it
+//   GRAPH.json may be an old fingerprint file: --graph NAME picks its graph, kept from then on as a graph file of its own
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs"
 import { dirname, join, resolve, basename } from "node:path"
 import { fileURLToPath } from "node:url"
 import * as core from "./core.mjs"
-import * as fp from "./fpcore.mjs"
 import { pull, login, transcript } from "./sources.mjs"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -34,35 +33,41 @@ const out = (x) => process.stdout.write(`${typeof x === "string" ? x : JSON.stri
 const say = (s) => process.stderr.write(`${s}\n`)
 const die = (s) => { say(`swipe: ${s}`); process.exit(1) }
 
-// GRAPH.json is a graph of its own, or a fingerprint holding graphs (--graph picks one; pull adds one when it's new)
+// GRAPH.json is a graph. An old fingerprint file (fingerprints were deleted) is still read for its graphs: --graph
+// picks one (the only one when it holds one), and the graph is kept from then on as a plain graph file beside it
+// (OLD-TITLE.json), read in its place next time; the old file is never written.
 const which = opt("--graph")
-let held = null // { f, at }: the fingerprint the graph is kept in, and where
+let from = null // { file, own }: the old fingerprint file a graph was read out of, and its brand's name
+let target = null // where the graph is written: the file named, or the plain graph file beside an old fingerprint file
+function pick(graphs, file) {
+  if (!which) {
+    if (graphs.length === 1) return graphs[0]
+    die(graphs.length ? `${file} is an old fingerprint file with ${graphs.length} swipe graphs: name one with --graph (${graphs.map((g) => `"${g.title}"`).join(", ")})` : `${file} is an old fingerprint file with no swipe graph: swipe pull NEW.json --name "..." makes one of its own`)
+  }
+  const s = core.slug(which)
+  return graphs.find((g) => g.id === which || g.title === which || core.slug(g.title) === s || g.id === `sg-${s}`) ?? die(`no swipe graph "${which}" in ${file}: ${graphs.map((g) => `"${g.title}"`).join(", ") || "it has none"}`)
+}
 function load(file) {
+  target = file
   const text = readFileSync(file, "utf8")
   let j
   try { j = JSON.parse(text) } catch { die(`${file} isn't JSON`) }
-  if (!fp.isFingerprint(j)) return core.parseGraph(text)
-  const f = fp.parseFingerprint(text)
-  const at = fp.graphAt(f, which)
-  held = { f, at }
-  if (at < 0) return null
-  return f.graphs[at]
+  if (!j || typeof j !== "object" || j.fingerprint === undefined) return core.parseGraph(text)
+  const g = pick(Array.isArray(j.graphs) ? j.graphs : [], file)
+  from = { file, own: j.kind === "brand" ? (j.card?.name ?? j.name ?? null) : null }
+  target = `${file.replace(/\.json$/, "")}-${core.slug(g.title)}.json`
+  if (existsSync(target)) return core.parseGraph(readFileSync(target, "utf8"))
+  return core.parseGraph(JSON.stringify(g))
 }
-const need = (file) => load(file) ?? die(held && which ? `no swipe graph "${which}" in this fingerprint: ${held.f.graphs.map((g) => `"${g.title}"`).join(", ") || "it has none yet (swipe pull makes one)"}` : `no swipe graph in ${file} yet: swipe pull makes one`)
 function save(file, g) {
   g.updated = Date.now()
-  let doc = g
-  if (held) {
-    if (held.at < 0) held.at = held.f.graphs.push(g) - 1
-    else held.f.graphs[held.at] = g
-    held.f.updated = g.updated
-    doc = held.f
-  }
-  const tmp = `${file}.tmp`
-  writeFileSync(tmp, JSON.stringify(doc))
-  renameSync(tmp, file)
+  const to = target ?? file
+  const tmp = `${to}.tmp`
+  writeFileSync(tmp, JSON.stringify(g))
+  renameSync(tmp, to)
+  if (from) say(`read out of the old fingerprint file ${from.file}; the graph is kept in ${to} from now on (the old file is unchanged)`)
 }
-const ownName = () => (held?.f.kind === "brand" ? (held.f.card?.name ?? held.f.name) : null)
+const ownName = () => from?.own ?? null
 
 async function main() {
   if (!cmd || cmd === "help" || cmd === "--help") { const ls = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1); return out(ls.slice(0, ls.findIndex((l) => !l.startsWith("//"))).map((l) => l.replace(/^\/\/ ?/, "")).join("\n")) }
@@ -85,7 +90,6 @@ async function main() {
       return { platform: m[1], handle: m[2], role: m[3] }
     })
     let g = existsSync(file) ? load(file) : null
-    if (!g && held && !title && which) die(`no swipe graph "${which}" in this fingerprint: give --name to make one`)
     if (!g) {
       if (!want.length) die("name the accounts to map: platform:handle ...")
       if (!title) die('a new graph needs --name "what it maps"')
@@ -114,10 +118,10 @@ async function main() {
     g.map = core.buildMap(g)
     save(file, g)
     const left = core.unread(g).length
-    return out({ graph: g.title, file: resolve(file), kind: g.kind, lens: g.lens, accounts: g.brands.filter((b) => !b.flag).length, left_out: g.brands.filter((b) => b.flag).length, posts: g.items.length, unread: left, calls, next: left ? "swipe words (optional), then swipe todo / swipe label until nothing is unread" : "swipe map" })
+    return out({ graph: g.title, file: resolve(target ?? file), kind: g.kind, lens: g.lens, accounts: g.brands.filter((b) => !b.flag).length, left_out: g.brands.filter((b) => b.flag).length, posts: g.items.length, unread: left, calls, next: left ? "swipe words (optional), then swipe todo / swipe label until nothing is unread" : "swipe map" })
   }
 
-  const g = need(file)
+  const g = load(file)
 
   if (cmd === "words") {
     const max = Number(opt("--max", "200"))
@@ -233,7 +237,7 @@ async function main() {
   }
 
   if (cmd === "artifact") {
-    const base = (opt("-o") ?? opt("--out") ?? (held ? `${file.replace(/\.json$/, "")}-${core.slug(g.title)}` : file.replace(/\.json$/, ""))).replace(/\.(jsx|html)$/, "")
+    const base = (opt("-o") ?? opt("--out") ?? (target ?? file).replace(/\.json$/, "")).replace(/\.(jsx|html)$/, "")
     const keep = flag("--keep-covers")
     g.map = core.buildMap(g)
     g.health = core.health(g)

@@ -1,14 +1,14 @@
 // raea's own kind of content for each piece of the kit in the gallery (gallery.tsx)
 const table = `Here is what the libraries hold, by client.
 
-| Client | Clips | Stills | Fingerprints |
+| Client | Clips | Stills | Swipe graphs |
 | --- | ---: | ---: | ---: |
 | Inkwhorl | 48 | 12 | 3 |
 | Ardenquay | 31 | 40 | 2 |
 | Embertoffee | 9 | 4 | 1 |
 | Wrenmarrow | 22 | 0 | 0 |
 
-Wrenmarrow has no fingerprint yet.`
+Wrenmarrow has no swipe graph yet.`
 import type { ThreadProps } from "./thread"
 import type { Party } from "@/kit/picker"
 import type { RunTreeProps } from "@/kit/runtree"
@@ -30,9 +30,9 @@ export const S = {
     queue: ["Then make a swipe graph from the top three"],
     turns: [
       { k: "0", asked: "What's in our libraries, by client?", meta: "you · 2 min ago", goal: null, live: false, working: null, end: null, said: table, segs: [
-        { k: "0.r0", kind: "run", title: "Read the libraries · Read the fingerprints", live: false, media: "", calls: [
+        { k: "0.r0", kind: "run", title: "Read the libraries · Read the swipe graphs", live: false, media: "", calls: [
           { k: "a", title: "Read the libraries", family: "feed", status: "completed", note: "", input: { method: "GET", path: "/v1/libraries" }, output: "4 libraries" },
-          { k: "b", title: "Read the fingerprints", family: "feed", status: "completed", note: "", input: { method: "GET", path: "/v1/fingerprints" }, output: "6 fingerprints" },
+          { k: "b", title: "Read the swipe graphs", family: "feed", status: "completed", note: "", input: { method: "GET", path: "/v1/swipe" }, output: "6 swipe graphs" },
         ] },
         { k: "0.2", kind: "text", text: table, live: false },
       ] },
@@ -65,17 +65,17 @@ export const S = {
     { id: "c", title: "TikTok's new safe zone", updatedAt: now - 26 * H, unread: true },
     { id: "d", title: "Post the digest to Slack", updatedAt: now - 30 * H, status: "error" },
     { id: "e", title: "Hooks for the spring drop", updatedAt: now - 4 * 24 * H },
-    { id: "f", title: "Fingerprint from last month's winners", updatedAt: now - 40 * 24 * H },
+    { id: "f", title: "Swipe graph of last month's winners", updatedAt: now - 40 * 24 * H },
   ] as Session[] },
   away: { title: "While you were away", maxRows: 4, events: [
     { id: "1", kind: "approval", title: "Body care launch", summary: "The plan is ready: three 9:16 cuts, one hook each.", source: { name: "Cutter" }, at: now - 0.4 * H },
     { id: "2", kind: "failed", title: "Post the digest to Slack", summary: "Slack turned the post away: the bot is not in #growth.", source: { name: "General agent" }, at: now - 1.5 * H },
-    { id: "3", kind: "completed", title: "Explore our data", summary: "Four libraries, six fingerprints. Wrenmarrow has none yet.", source: { name: "General agent" }, at: now - 3 * H },
+    { id: "3", kind: "completed", title: "Explore our data", summary: "Four libraries, six swipe graphs. Wrenmarrow has none yet.", source: { name: "General agent" }, at: now - 3 * H },
     { id: "4", kind: "completed", title: "Weekly recap", summary: "Both sizes are in the project's folder.", source: { name: "Cutter" }, at: now - 5 * H },
     { id: "5", kind: "completed", title: "TikTok's new safe zone", summary: "TopView's safe zone changed in October.", source: { name: "General agent" }, at: now - 9 * H },
   ] as ActivityEvent[] },
   dock: [{ id: "g1", title: "Skincare hooks" }, { id: "f", title: "Files", busy: true }, { id: "g2", title: "Mobile game ads, Q4" }],
-  document: { title: "notes/report.md", filename: "report.md", document: true, language: "markdown", content: "# What the libraries hold\n\nFour libraries, **six** fingerprints.\n\n- Inkwhorl: 48 clips\n- Ardenquay: 31 clips\n\n| Client | Clips |\n| --- | ---: |\n| Embertoffee | 9 |\n| Wrenmarrow | 22 |" },
+  document: { title: "notes/report.md", filename: "report.md", document: true, language: "markdown", content: "# What the libraries hold\n\nFour libraries, **six** swipe graphs.\n\n- Inkwhorl: 48 clips\n- Ardenquay: 31 clips\n\n| Client | Clips |\n| --- | ---: |\n| Embertoffee | 9 |\n| Wrenmarrow | 22 |" },
   code: { title: "cuts/hook-a.tsx", filename: "hook-a.tsx", document: false, language: "tsx", content: "export function HookA({ title }: { title: string }) {\n  // the first second is the hook\n  return <Caption at={0} for={1}>{title}</Caption>\n}\n" },
   context: { title: "What the agent is holding", model: "General agent", used: 912_000, size: 1_048_576, label: "This chat so far" },
   usage: { title: "Paid tools this month", used: 43.2, limit: 50, resetsAt: new Date(now + 9 * 24 * H).toISOString() },
@@ -121,7 +121,7 @@ export const S = {
     { id: "c", kind: "webhook", name: "New footage", detail: "Started by a webhook · Cutter", on: false },
   ] as Workflow[] },
   schedule: { name: "Daily digest", note: "Posts to #growth", repeats: "Every day", at: new Date(now + 20 * H).toISOString() },
-  table: { title: "Client", head: ["Client", "Clips", "Stills", "Fingerprints"], numeric: [false, true, true, true],
+  table: { title: "Client", head: ["Client", "Clips", "Stills", "Swipe graphs"], numeric: [false, true, true, true],
     rows: [["Inkwhorl", "48", "12", "3"], ["Ardenquay", "31", "40", "2"], ["Embertoffee", "9", "4", "1"], ["Wrenmarrow", "22", "0", "0"]],
     values: [[null, 48, 12, 3], [null, 31, 40, 2], [null, 9, 4, 1], [null, 22, 0, 0]] },
   pictures: [{ id: "a", url: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='540' height='960'%3E%3Crect width='540' height='960' fill='%23c8553d'/%3E%3Ccircle cx='270' cy='420' r='150' fill='%23f2d0a4'/%3E%3C/svg%3E", alt: "hook-a.png" }, { id: "b", url: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='540' height='960'%3E%3Crect width='540' height='960' fill='%2328536b'/%3E%3Ccircle cx='270' cy='420' r='150' fill='%23c2948a'/%3E%3C/svg%3E", alt: "hook-b.png" }],
@@ -133,6 +133,6 @@ export const S = {
   markdown: table,
   calls: [
     { id: "a", name: "feed", title: "Read the libraries", status: "done", input: { method: "GET", path: "/v1/libraries" }, output: "4 libraries" },
-    { id: "b", name: "feed", title: "Read the fingerprints", status: "done", input: { method: "GET", path: "/v1/fingerprints" }, output: "6 fingerprints" },
+    { id: "b", name: "feed", title: "Read the swipe graphs", status: "done", input: { method: "GET", path: "/v1/swipe" }, output: "6 swipe graphs" },
   ] as ToolCall[],
 }

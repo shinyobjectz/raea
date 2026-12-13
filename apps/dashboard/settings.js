@@ -650,7 +650,7 @@ function clientPage(id) {
   return `<div class="cl-head">${clientMark(c, 56)}<div class="cl-who"><b>${esc(c.name)}</b><span>${k.site ? `<a href="https://${esc(k.site)}" target="_blank" rel="noopener">${esc(k.site)}</a>` : "No site yet"}</span></div>
     ${me ? `<button type="button" class="change key" data-cl-fill title="Its logo, colours, what it does and its contact address, from its brand on the web (context.dev)">${icon("sparkles", 14)} Fill in from the web${data.plan && !PAID.includes(data.plan) ? planChip("Pro") : ""}</button>` : ""}</div>
   <section class="set-group"><h3 class="set-gh">Brand</h3>${set([
-    row({ ic: c.logo ? `<img class="cl-logo" src="${esc(logoSrc(c.logo))}" alt="">` : icon("image"), title: "Logo", sub: k.logo ? "Set for this client" : c.logo ? "From its fingerprint or its site" : "None yet", right: me ? `<button class="change" data-cl="logo">Change</button>` : "", q: "logo" }),
+    row({ ic: c.logo ? `<img class="cl-logo" src="${esc(logoSrc(c.logo))}" alt="">` : icon("image"), title: "Logo", sub: k.logo ? "Set for this client" : c.logo ? "From its site" : "None yet", right: me ? `<button class="change" data-cl="logo">Change</button>` : "", q: "logo" }),
     row({ ic: icon("globe"), title: "Site", sub: me ? `<span class="inl" data-edit="cl-site" title="Change">${k.site ? esc(k.site) : "<em>Add its site</em>"}</span>` : esc(k.site || "None"), q: "site web domain" }),
     row({ ic: icon("palette"), title: "Colours", sub: `<span class="cl-sws">${sw || (me ? "" : "<em>None yet</em>")}${me ? `<label class="cl-add" title="Add a colour"><input type="color" data-cl-newcolor value="#f0612e" aria-label="Add a colour">${icon("plus", 12)}</label>` : ""}</span>`, q: "colours colors palette" }),
     row({ ic: icon("edit"), title: "What it does", sub: me ? `<span class="inl about" data-edit="cl-about" title="Edit">${k.about ? esc(k.about) : "<em>A line or two about it</em>"}</span>` : esc(k.about || "Nothing yet"), q: "about description" }),
@@ -973,7 +973,7 @@ function wire() {
     on("[data-cl-color]", (e) => patchKit(cl, { colors: (cl.kit?.colors ?? []).filter((h) => h !== e.currentTarget.dataset.clColor) }, "Colour removed"))
     root.querySelector("[data-cl-newcolor]")?.addEventListener("change", (e) => { const h = e.target.value.toLowerCase(); if (!(cl.kit?.colors ?? []).includes(h)) patchKit(cl, { colors: [...(cl.kit?.colors ?? []), h] }, `Added ${h}`) })
     on("[data-cl=logo]", async () => {
-      const v = await ask({ title: `${cl.name}'s logo`, body: "An image's address (https://…). Leave it empty to use its fingerprint's or its site's icon; Fill in from the web finds it.", input: "line", value: cl.kit?.logo ?? "", placeholder: "https://…/logo.png", required: false, ok: "Save" })
+      const v = await ask({ title: `${cl.name}'s logo`, body: "An image's address (https://…). Leave it empty to use its site's icon; Fill in from the web finds it.", input: "line", value: cl.kit?.logo ?? "", placeholder: "https://…/logo.png", required: false, ok: "Save" })
       if (v != null) patchKit(cl, { logo: v })
     })
     on("[data-cl=deliver]", async () => {

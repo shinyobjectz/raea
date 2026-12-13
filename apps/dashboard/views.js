@@ -1,6 +1,7 @@
 // Boards as saved views (11-23, Shane: "boards are nothing other than projects sorted by a view, like a mixture of
 // tags: a client association, a brand association, a workflow association"). A board is a name and its tags
-// (GET /v1/boards, the API's boards.ts): workflows, clients, brands, agents. It shows the projects every one of its
+// (GET /v1/boards, the API's boards.ts): workflows, clients, agents (a brand is its client: fingerprints were deleted,
+// and the API reads an old brand tag as its client). It shows the projects every one of its
 // non-empty tag lists matches, so several boards can sit on one workflow. A board also has its workflow (Shane, 11-23:
 // "boards and workflows are different: workflows are how a board works"): what New project on it runs. That's not a
 // filter, and workflows aren't in the Projects picker.
@@ -11,9 +12,9 @@ import { floating, tookEscape } from "/sheet.js"
 import { headIcon, boardIcon } from "/boards.js"
 import { emojiPicker } from "/emojipick.js"
 
-let cache = null // { at, ws, views, clients, brands }
+let cache = null // { at, ws, views, clients }
 
-/** the saved boards, the clients and the brand fingerprints their tags name; fresh at most every few seconds */
+/** the saved boards and the clients their tags name; fresh at most every few seconds */
 let loading = null
 export function load(force = false) {
   if (!force && cache && cache.ws === state.ws && Date.now() - cache.at < 4000) return Promise.resolve(cache)
@@ -26,13 +27,12 @@ export function load(force = false) {
 export const known = () => (cache && cache.ws === state.ws ? cache : null)
 async function read() {
   const ws = state.ws
-  const [views, clients, brands] = await Promise.all([
+  const [views, clients] = await Promise.all([
     // an API without boards yet (a workspace's object still on older code) is just no boards
     api("/v1/boards").then((j) => j.data ?? []).catch(() => cache?.views ?? []),
     ST.load("clients", { maxAge: 30_000 }).then((j) => j.data ?? []).catch(() => cache?.clients ?? []),
-    api("/v1/references/boards").then((j) => (j.data ?? []).filter((b) => b.kind === "brand")).catch(() => cache?.brands ?? []),
   ])
-  const got = { at: Date.now(), ws, views, clients, brands }
+  const got = { at: Date.now(), ws, views, clients }
   if (ws === state.ws) cache = got
   return got
 }
@@ -41,22 +41,14 @@ export const forget = () => { cache = null }
 export const VIEW_ICON = `<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="3.5" width="14.4" height="13" rx="2"/><path d="M7.5 3.5v13"/><path d="M10.5 8h4M10.5 11h3"/></svg>`
 export const viewIcon = (size = 16) => VIEW_ICON.replace(/width="16" height="16"/, `width="${size}" height="${size}"`)
 
-const brandName = (b) => String(b.name ?? "").replace(/:\s*what works$/i, "")
-
 /* A board's icon (11-23, Shane: "boards can have an icon, by default whatever their primary association is, a brand or
-   a client"): its own (an emoji or an image link), else the first of: its brand's logo (the brand's client's), its
-   client's logo, its agent's portrait, its workflow's icon, the plain board glyph. */
+   a client"): its own (an emoji or an image link), else the first of: its client's logo, its agent's portrait, its workflow's icon, the plain board glyph. */
 const escA = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const img = (src, size, round) => `<img class="bv-img" src="${escA(src)}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;border-radius:${round ? "50%" : `${Math.max(3, Math.round(size / 4))}px`};object-fit:cover;flex:none;display:block" loading="lazy">`
 /** where an automatic icon comes from, in words, for the sheet */
 function autoOf(v, { boards = [], agents = [] } = {}) {
   const t = v?.tags ?? {}
-  const clients = cache?.clients ?? [], brands = cache?.brands ?? []
-  for (const id of t.brands ?? []) {
-    const br = brands.find((x) => x.id === id)
-    const logo = br?.icon || br?.logo || clients.find((c) => c.id === br?.client)?.logo
-    if (logo) return { src: logo, said: `${brandName(br)}'s logo` }
-  }
+  const clients = cache?.clients ?? []
   for (const id of t.clients ?? []) { const c = clients.find((x) => x.id === id); if (c?.logo) return { src: c.logo, said: `${c.name}'s logo` } }
   for (const id of t.agents ?? []) { const a = agents.find((x) => x.id === id); if (a) return { agent: a, said: `${a.name}'s portrait` } }
   const wf = boards.find((b) => b.id === (v?.workflow ?? t.workflows?.[0]))
@@ -75,22 +67,19 @@ export function boardIconHtml(v, ctx = {}, size = 16) {
 }
 
 /** which projects a board shows: for each tag list that isn't empty, one of it matches (as the API's boards.ts) */
-export function matcher(tags = {}, agents = []) {
-  const t = { workflows: [], clients: [], brands: [], agents: [], ...tags }
-  const brandClient = new Map((cache?.brands ?? []).map((b) => [b.id, b.client ?? null]))
-  const uses = (a, b) => (agents.find((x) => x.id === a)?.fingerprints ?? []).includes(b)
+export function matcher(tags = {}) {
+  const t = { workflows: [], clients: [], agents: [], ...tags }
   return (p) =>
     (!t.workflows.length || t.workflows.includes(p.from ?? "")) &&
     (!t.clients.length || t.clients.includes(p.client ?? "")) &&
-    (!t.agents.length || t.agents.includes(p.agent)) &&
-    (!t.brands.length || t.brands.some((b) => (p.client && brandClient.get(b) === p.client) || uses(p.agent, b)))
+    (!t.agents.length || t.agents.includes(p.agent))
 }
 
 /** a board's tags in words: "Spirequell · Cogwhimsy" */
 export function tagWords(v, { boards = [], agents = [] } = {}) {
   const t = v?.tags ?? {}
   const name = (list, all, f = (x) => x.name) => (list ?? []).map((id) => all.find((x) => x.id === id)).filter(Boolean).map(f)
-  return [...name(t.clients, cache?.clients ?? []), ...name(t.brands, cache?.brands ?? [], brandName), ...name(t.agents, agents)].join(" · ")
+  return [...name(t.clients, cache?.clients ?? []), ...name(t.agents, agents)].join(" · ")
 }
 
 /** New board, or Edit board (11-23, Shane: "it's very confusing how I would do this ... for icon wouldn't we need a
@@ -100,25 +89,24 @@ export function tagWords(v, { boards = [], agents = [] } = {}) {
 export async function editBoard(v, { boards = [], agents = [] } = {}) {
   const c = await load(true)
   const t = v?.tags ?? {}
-  // whose projects: clients, brands and agents in one list, each with its logo or portrait
+  // whose projects: clients and agents in one list, each with its logo or portrait
   const shows = [
     ...c.clients.map((x) => ({ value: `clients:${x.id}`, label: x.name, hint: "Client", icon: x.logo ? img(x.logo, 15) : undefined })),
-    ...c.brands.map((x) => { const logo = x.icon || x.logo || c.clients.find((k) => k.id === x.client)?.logo; return { value: `brands:${x.id}`, label: brandName(x), hint: "Brand", icon: logo ? img(logo, 15) : undefined } }),
     ...agents.map((a) => ({ value: `agents:${a.id}`, label: a.name, hint: "Agent", icon: headIcon(a.look, 15) })),
   ]
-  const picked = ["clients", "brands", "agents"].flatMap((k) => (t[k] ?? []).map((id) => `${k}:${id}`)).filter((x) => shows.some((o) => o.value === x))
+  const picked = ["clients", "agents"].flatMap((k) => (t[k] ?? []).map((id) => `${k}:${id}`)).filter((x) => shows.some((o) => o.value === x))
   const values = await form({
     title: v ? "Edit board" : "New board",
     fields: [
       { key: "head", type: "custom", make: () => headField(v, { boards, agents }) },
       ...(boards.length ? [{ key: "workflow", label: "Workflow", type: "select", options: [{ value: "", label: "None: New project asks which" }, ...boards.map((b) => ({ value: b.id, label: b.name, icon: boardIcon(b, 15) }))], value: v?.workflow ?? (t.workflows?.length === 1 ? t.workflows[0] : ""), hint: "What New project on this board runs" }] : []),
-      ...(shows.length ? [{ key: "shows", label: "Shows projects from", type: "multi", options: shows, value: picked, placeholder: "Every project", hint: "A client, brand or agent. Leave it empty and the board shows every project." }] : []),
+      ...(shows.length ? [{ key: "shows", label: "Shows projects from", type: "multi", options: shows, value: picked, placeholder: "Every project", hint: "A client or agent. Leave it empty and the board shows every project." }] : []),
     ],
     ok: v ? "Save" : "Make it",
   })
   if (!values) return null
   // a workflow is how a board works, not what it shows: an old workflow tag is cleared
-  const tags = { workflows: [], clients: [], brands: [], agents: [] }
+  const tags = { workflows: [], clients: [], agents: [] }
   for (const x of values.shows ?? []) { const [k, id] = x.split(":"); tags[k]?.push(id) }
   try {
     const saved = await api(v ? `/v1/boards/${v.id}` : "/v1/boards", { method: v ? "PATCH" : "POST", body: JSON.stringify({ name: values.head.name, tags, workflow: values.workflow || null, icon: values.head.icon || null }) })

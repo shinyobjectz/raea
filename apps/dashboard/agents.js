@@ -10,7 +10,7 @@ import * as AP from "/agentpage.js"
 
 let root = null
 let loading = null // mount's load(), which the rail's + waits for
-let agents = [], projects = [], boards = [], skills = [], prints = [] // prints: fingerprints (/v1/references/boards)
+let agents = [], projects = [], boards = [], skills = []
 let filter = ""
 
 // a new agent's first look, from the originals every API version takes (kept by the API; faces.js draws one bot for all)
@@ -45,12 +45,11 @@ function render() {
 }
 
 async function load() {
-  const [c, p, k, f] = await Promise.all([B.load(true), api("/v1/projects?limit=100"), api("/v1/skills").catch(() => ({ data: [] })), api("/v1/references/boards").catch(() => ({ data: [] }))])
+  const [c, p, k] = await Promise.all([B.load(true), api("/v1/projects?limit=100"), api("/v1/skills").catch(() => ({ data: [] }))])
   agents = c.agents.sort((a, b) => Number(b.primary) - Number(a.primary) || a.created_at - b.created_at)
   boards = c.boards
   projects = p.data || []
   skills = k.data || []
-  prints = f.data || []
   render()
 }
 
@@ -96,16 +95,6 @@ async function remove(a) {
   try { await api(`/v1/agents/${a.id}`, { method: "DELETE" }); toast("Deleted"); load() } catch (e) { toast(`Couldn't: ${e.message}`) }
 }
 
-/** which fingerprints an agent is held to: its projects get their references, rules and skills in every brief */
-async function setFingerprints(a) {
-  if (!prints.length) {
-    if (await ask({ title: "No fingerprints yet", body: "A fingerprint is a client's look or a format you love: work marked good and bad, its rules and skills. Make one, then hold agents to it.", ok: "Open Fingerprints" })) location.hash = "#/fingerprints"
-    return
-  }
-  const v = await form({ title: `Fingerprints ${a.name} is held to`, body: "Its projects get each one in every brief: its references, rules and skills.", fields: [{ key: "fingerprints", label: "Fingerprints", type: "multi", options: prints.map((b) => ({ value: b.id, label: b.name })), value: a.fingerprints ?? [] }], ok: "Save" })
-  if (v) patch(a, { fingerprints: v.fingerprints }, v.fingerprints.length ? `Held to ${v.fingerprints.length === 1 ? prints.find((b) => b.id === v.fingerprints[0])?.name : `${v.fingerprints.length} fingerprints`}` : "Held to no fingerprint")
-}
-
 function items(a) {
   return [
     { label: "Open", kbd: "↵", onSelect: () => openAgent(a) },
@@ -114,7 +103,6 @@ function items(a) {
     { label: "Duplicate", onSelect: () => duplicate(a) },
     "-",
     { label: "Open its workflow", icon: "panel", hidden: !worksOn(a).length, onSelect: () => { location.hash = `#/workflows/${encodeURIComponent(worksOn(a)[0].id)}` } },
-    { label: "Fingerprints…", icon: "sparkles", onSelect: () => setFingerprints(a) },
     "-",
     { label: "Delete…", danger: true, disabled: a.primary, onSelect: () => remove(a) },
   ]

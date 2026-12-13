@@ -1,4 +1,5 @@
 "make", *"(check|seen|look|judge|gates)"	["check", ...]: a spawned raea make check is refused with exit 2
+#/fingerprints\b	nothing: the dashboard's Fingerprints page was deleted 12-13; a swipe graph is a Libraries page (#/swipe/ID), a client's logo and colours are on its own settings
 #\+(TODO|LINK_STATES):	plan.ts: `keywords`, `trackers`
 (@?raea/make|sdk/make)\b	raea/goal (sdk/goal)
 (@raea/asset|sdk/asset)\b	@raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset to an author
@@ -22,6 +23,7 @@
 (\bmake|`make`) contract	brief.ts's `goal` (cut(), rules()...: MK45)
 (`raea part|raea part (add|list))\b	raea make component (list, show, add)
 (apps/(ask|double)|engine/core/ask)\b	nothing: the ask stack is gone (docs/check.feature CK4)
+(apps/dashboard/fingerprints|skills/(fingerprint|swipe-graph)/tools/(fingerprint|fpcore))\.(js|mjs)\b	nothing: the dashboard's Fingerprints page and the skill's fingerprint file were deleted 12-13; skills/swipe-graph/tools/swipe.mjs reads an old fingerprint file's graphs
 (apps|engine/systems)/fingerprint\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 (billing/ThankYou|feed/seen\.ts|FingerprintField|ui/(Mark|solar)\.tsx|ui/marks\.ts|solar-linear\.json|publish/(Checks|MediaPane|TikTok)\.tsx|hardware/Key\.tsx|ui/form/context\.ts|whiteboard/tools\.ts|preview/hash\.ts|sessionFor|heldStages|SlideSwitch|ReadoutInput|assetHash|markSeen|PointMenu)\b	nothing: what the raea app's v3 page never reached went (12-13): the thank-you page, the seen store, a project's marks and the Solar picker, Publish's panes, the kit's key, latch, slide switch, stepper and lamp, the page's own ACP session opener, the project fingerprint field and the brief's gate hold
 (fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b	raea index serve (engine/systems/index/src/serve.rs), the one resident process; raea fingerprint itself was deleted 12-13
@@ -66,6 +68,7 @@ SolariSettings\b	nothing: <SolariLighting> takes no props; it is <Camera3d trace
 \bsdk/guides\b	skills/raea (each guide has one copy there; raea guide prints it): a path the regroup, the skills' move or tools/check retired is named nowhere
 ask: "(flags|unsure)"	nothing: no check asks a model again (docs/check.feature CK4)
 ask\.feature\b	docs/check.feature (a model's opinion is no check)
+brand-fingerprint\b	swipe-file (the plugin's keyword)
 census\.max\b	docs/system/census.scopes for the folders counted on their own; the census is measured against the base commit, and a rise is a Census-Raise line in a commit message (docs/system/map.md, "The census")
 check( [^ `]+)* --(taste|things)\b	raea check (no model grades taste; 3D is checked from the scene)
 check( [^ `]+)? --quick\b	render, then raea check OUT.mp4 (nothing runs after a save)
@@ -122,6 +125,7 @@ score --ask\b	raea check (a flag put to a model again is no check: docs/check.fe
 sdk/raea/(docs/bevy-coverage\.md|bench/feature-layout|bench/bevy-plugins/generated)	docs/sdk-coverage.md (tools/sdk-coverage makes it) for what of Bevy the SDK reaches; raea init --layout feature for that layout; sdk/render/src/bevy-own.gen.tsx and sdk/plugins/src for generated wrappers
 sdk/story/models/	sdk/story/eval/extract.ts (the story.extract eval)
 sdk/task/src/org\.ts	sdk/task/src/doc.ts and literal.ts
+skills/fingerprint\b	skills/swipe-graph (the fingerprint skill's swipe graph, its only part kept, 12-13)
 story\.judge\b|storyJudge\b|openrouter_judge2?\b	story.rank (a blind ranking in the story eval: a model's opinion is no check)
 story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a script is drafted, not written in story data)
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")

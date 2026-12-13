@@ -69,12 +69,12 @@ const ALL: [string, () => ReactNode][] = [
   ["queue", () => <Queue queue={S.queue} onChange={said("queue")} onSendNow={said("send-now")} />],
   ["recovery", () => <Recovery {...S.recovery} onRestart={said("restart")} />],
   ["stopped-line", () => <div className="flex flex-col gap-3"><StoppedLine reason="stopped" onContinue={() => {}} /><StoppedLine reason="length" onContinue={() => {}} /><StoppedLine reason="error" error="Slack turned the post away: the bot is not in #growth." onContinue={() => {}} /></div>],
-  ["thinking", () => <div className="flex flex-col gap-3"><Thinking working label="Thinking" text={"Which libraries hold footage?\nThe fingerprints say three do."} /><Thinking working={false} label="Thought it through" text="Three libraries hold footage." /><Thinking working label="Reading the brief" /></div>],
+  ["thinking", () => <div className="flex flex-col gap-3"><Thinking working label="Thinking" text={"Which libraries hold footage?\nThe libraries say three do."} /><Thinking working={false} label="Thought it through" text="Three libraries hold footage." /><Thinking working label="Reading the brief" /></div>],
   ["notify-when-done", () => <NotifyWhenDone state="running" title="Explore our data" storageKey="raea.gallery.notify" />],
   ["reply-actions", () => <div className="group/turn"><ReplyActions text="Copied from the gallery" onRetry={() => {}} /></div>],
   ["byline-and-files", () => <div className="flex flex-col items-end gap-2"><FileChips files={S.files} /><Byline actor={{ name: "ana", kind: "person" }} meta="2 min ago" /></div>],
   ["markdown", () => <Markdown text={S.markdown} className="ai-md" />],
-  ["tool-call-card", () => <div className="flex flex-col gap-2"><ToolCallCard call={S.calls[0]} /><ToolCallGroup calls={S.calls} detail="Read the libraries · Read the fingerprints" /></div>],
+  ["tool-call-card", () => <div className="flex flex-col gap-2"><ToolCallCard call={S.calls[0]} /><ToolCallGroup calls={S.calls} detail="Read the libraries · Read the swipe graphs" /></div>],
 ]
 
 class Safe extends Component<{ children: ReactNode }, { err: string | null }> {

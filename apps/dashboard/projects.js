@@ -121,7 +121,7 @@ const workflowOn = () => { const v = viewOn(); return v ? (v.workflow ?? (v.tags
 function listOf(id) {
   if (!id) return projects
   const v = views.find((x) => x.id === id)
-  return v ? projects.filter(V.matcher(v.tags, agents)) : projects
+  return v ? projects.filter(V.matcher(v.tags)) : projects
 }
 function boardChip(p) { const b = boards.find((x) => x.id === p.from); return b ? `<span class="b-chip" title="${esc(b.name)}">${B.boardIcon(b, 13)}</span>` : "" }
 const mine = () => listOf(onBoard())

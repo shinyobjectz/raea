@@ -280,7 +280,7 @@ sources_exist() {
 CODE_ALLOW='skills/.claude-plugin/plugin.json	the Claude plugin format reads its manifest at the root of the plugin
 skills/icon.png	the icon the manifest names
 skills/hooks/	the plugin format runs hooks from the folder of the plugin; raea-hook.sh only hands the call to raea hook claude
-skills/fingerprint/tools/	B061 (docs/system/broken.tsv): node runs them from the folder of the skill until a raea verb does'
+skills/swipe-graph/tools/	B061 (docs/system/broken.tsv): node runs them from the folder of the skill until a raea verb does'
 no_code() {
   # a skill copied whole at a pinned commit (.gitattributes marks it linguist-vendored; its UPSTREAM.md) ships as its author wrote it
   local allow; allow=$(sed -n 's|^\(skills/[^ ]*\)/\*\* linguist-vendored=true$|\1/|p' .gitattributes; printf '%s\n' "$CODE_ALLOW" | cut -f1)

@@ -1,7 +1,7 @@
 // The workspace console (11-23, Shane: "a search button in the rail, a gooey light fill button attached to the bottom of
 // the + button, and it opens up a console search across the workspace"). One box over the page: what's typed is
-// matched at once against the pages, boards, workflows, agents, clients, brands and projects the dashboard already
-// knows, then by meaning across projects, library items and references (GET /v1/search, search.ts). Arrows move, Enter
+// matched at once against the pages, boards, workflows, agents, clients and projects the dashboard already knows,
+// then by meaning across projects and library items (GET /v1/search, search.ts). Arrows move, Enter
 // opens, Esc closes. Opened from the rail's search (under the +), or ⌘⇧K (⌘K stays the page's own search).
 import { api, has, runSearch, mac } from "/app.js"
 import { icon } from "/ui.js"
@@ -9,12 +9,11 @@ import * as B from "/boards.js"
 import * as V from "/views.js"
 
 const SEARCH_SVG = `<svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`
-const FP = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>`
 const PAGES = [
   ["Inbox", "#/inbox", "inbox"], ["Projects", "#/projects", "board"], ["Chat", "#/chat", "chat"], ["Workflows", "#/workflows", "workflow"], ["Agents", "#/workflows/agents", "bot"],
   ["Libraries", "#/libraries", "layers"], ["Share", "#/share", "share"], ["Settings", "#/settings", "gear"],
 ]
-const GROUP = { page: "Go to", action: "Do", board: "Boards", workflow: "Workflows", project: "Projects", agent: "Agents", client: "Clients", brand: "Brands", item: "Library", reference: "References" }
+const GROUP = { page: "Go to", action: "Do", board: "Boards", workflow: "Workflows", project: "Projects", agent: "Agents", client: "Clients", item: "Library" }
 const ORDER = Object.keys(GROUP)
 
 let box = null, input = null, list = null
@@ -43,7 +42,7 @@ function go(hash, words) {
 }
 
 async function gather() {
-  const [b, v, ps] = await Promise.all([B.load().catch(() => ({ boards: [], agents: [] })), V.load().catch(() => ({ views: [], clients: [], brands: [] })), api("/v1/projects?limit=100").then((j) => j.data ?? []).catch(() => [])])
+  const [b, v, ps] = await Promise.all([B.load().catch(() => ({ boards: [], agents: [] })), V.load().catch(() => ({ views: [], clients: [] })), api("/v1/projects?limit=100").then((j) => j.data ?? []).catch(() => [])])
   const on = (id) => () => { B.setCurrent(id); go("#/projects") }
   local = [
     ...PAGES.map(([t, h, ic]) => ({ kind: "page", id: h, title: t, icon: ic.startsWith("<") ? ic : icon(ic, 15), run: () => go(h) })),
@@ -54,12 +53,11 @@ async function gather() {
     ...ps.map((p) => ({ kind: "project", id: p.id, title: String(p.title).replace(/^Game:\s*/i, ""), sub: p.status?.replace(/_/g, " "), icon: icon("board", 15), run: () => go(`#/projects/${encodeURIComponent(p.id)}`) })),
     ...b.agents.map((a) => ({ kind: "agent", id: a.id, title: a.name, sub: a.job || "Agent", icon: B.headIcon(a.look, 14), run: () => { location.hash = `#/chats/@${encodeURIComponent(a.id)}` } })),
     ...v.clients.map((c) => ({ kind: "client", id: c.id, title: c.name, sub: "Client", icon: icon("building", 15), run: () => go("#/settings") })),
-    ...v.brands.map((f) => ({ kind: "brand", id: f.id, title: f.name.replace(/:\s*what works$/i, ""), sub: "Brand fingerprint", icon: FP, run: () => go(`#/fingerprints/${encodeURIComponent(f.id)}`) })),
   ]
   draw()
 }
 
-/** by meaning, across projects, the library and references */
+/** by meaning, across projects and the library */
 function ask(q) {
   clearTimeout(timer)
   const n = ++seq
@@ -69,14 +67,9 @@ function ask(q) {
     try {
       const j = await api(`/v1/search?scope=all&q=${encodeURIComponent(q)}`)
       if (n !== seq) return
-      const brands = V.load().then((x) => x.brands).catch(() => [])
-      const bs = await brands
-      remote = (j.data ?? []).filter((x) => x.match || x.score > 0.6).slice(0, 18).map((x) => {
+      remote = (j.data ?? []).filter((x) => (x.kind === "project" || x.kind === "item") && (x.match || x.score > 0.6)).slice(0, 18).map((x) => {
         if (x.kind === "project") return { kind: "project", id: x.id, title: x.title, sub: x.sub, icon: icon("board", 15), run: () => go(`#/projects/${encodeURIComponent(x.id)}`), meaning: true }
-        if (x.kind === "item") return { kind: "item", id: x.id, title: x.title, sub: x.sub, icon: icon("file", 15), run: () => go("#/libraries", x.title), meaning: true }
-        // a reference's fingerprint is named in its line ("Reference · Grüns: what works")
-        const fp = bs.find((f) => String(x.sub ?? "").includes(f.name))
-        return { kind: "reference", id: x.id, title: x.title, sub: x.sub, icon: FP, run: () => go(fp ? `#/fingerprints/${encodeURIComponent(fp.id)}` : "#/fingerprints"), meaning: true }
+        return { kind: "item", id: x.id, title: x.title, sub: x.sub, icon: icon("file", 15), run: () => go("#/libraries", x.title), meaning: true }
       })
       draw()
     } catch { if (n === seq) { remote = []; draw() } }
@@ -94,7 +87,7 @@ function draw() {
     hits = [...scored, ...remote.filter((r) => !seen.has(`${r.kind}:${r.id}`))]
   }
   // grouped, a few of each, in a fixed order
-  const groups = ORDER.map((k) => [k, hits.filter((r) => r.kind === k).slice(0, q ? (k === "project" || k === "item" || k === "reference" ? 6 : 4) : 8)]).filter(([, l]) => l.length)
+  const groups = ORDER.map((k) => [k, hits.filter((r) => r.kind === k).slice(0, q ? (k === "project" || k === "item" ? 6 : 4) : 8)]).filter(([, l]) => l.length)
   rows = groups.flatMap(([, l]) => l)
   sel = Math.min(sel, Math.max(0, rows.length - 1))
   let i = 0

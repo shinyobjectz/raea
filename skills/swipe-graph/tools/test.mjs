@@ -1,7 +1,6 @@
 // Offline checks for the swipe graph's arithmetic (node tools/test.mjs): no network, no sign-in.
 import assert from "node:assert/strict"
 import * as core from "./core.mjs"
-import * as fp from "./fpcore.mjs"
 import { execFileSync } from "node:child_process"
 import { mkdtempSync, writeFileSync, readFileSync, existsSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -67,7 +66,7 @@ assert.ok(s.left_out[0].startsWith("ghost"))
 // ---- posts added by hand: attributed, labelled, placed, never counted
 const before = JSON.stringify(core.buildMap(g))
 const ours = core.addItem(g, { url: "https://www.tiktok.com/@alpha/video/999", source: "ours", format: "list", style: "screen", hook: "our list", summary: "our list of three" }, now, "Alpha Co")
-assert.equal(ours.by, "Alpha Co", "ours without an own account goes to the fingerprint's name")
+assert.equal(ours.by, "Alpha Co", "ours without an own account goes to the name it was given")
 assert.equal(core.originOf(ours), "ours")
 const found = core.addItem(g, { url: "https://www.tiktok.com/@zulu/video/5", source: "wild", format: "skit", style: "screen", summary: "a skit" }, now)
 assert.equal(found.by, "zulu", "a found post's maker comes from its link")
@@ -114,39 +113,31 @@ const idx = core.brandIndex([g, m])
 assert.ok(idx.find((b) => b.name === "alpha").site === "alpha.com")
 assert.ok(idx.every((b) => Array.isArray(b.makes)))
 
-// ---- a fingerprint as one file, and both commands on it
-const f = fp.newFingerprint("Alpha Co", "brand", now)
-fp.addRule(f, "logo in the last 2 seconds")
-assert.throws(() => fp.addRule(f, "Logo in the last 2 seconds"), /already/)
-fp.addReference(f, { url: "https://www.tiktok.com/@alpha/video/1", verdict: "good", note: "the bar" })
-assert.throws(() => fp.addReference(f, { url: "x", verdict: "ok" }), /good/)
-fp.takeGraph(f, structuredClone(g))
-assert.equal(fp.graphAt(f, "test niche"), 0)
-assert.equal(fp.graphAt(f), 0)
-const md = fp.brief(f, now)
-assert.match(md, /## Rules/)
-assert.match(md, /Works: List/)
-
+// ---- the command on a graph file, and on an old fingerprint file (fingerprints were deleted): its graph is read out of it and
+// kept from then on in a plain graph file beside it; the old file is never written
 const HERE = dirname(fileURLToPath(import.meta.url))
-const dir = mkdtempSync(join(tmpdir(), "fingerprint-"))
-const run = (tool, ...a) => execFileSync(process.execPath, [join(HERE, tool), ...a], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] })
-const FP = join(dir, "alpha.json"), G = join(dir, "g.json")
+const dir = mkdtempSync(join(tmpdir(), "swipe-"))
+const run = (...a) => execFileSync(process.execPath, [join(HERE, "swipe.mjs"), ...a], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] })
+const G = join(dir, "g.json"), OLD = join(dir, "alpha.json")
 writeFileSync(G, JSON.stringify(m))
-run("fingerprint.mjs", "new", FP, "--name", "Alpha Co", "--site", "https://alpha.com/")
-run("fingerprint.mjs", "rule", FP, "no", "stock", "music")
-run("fingerprint.mjs", "take", FP, G)
-run("swipe.mjs", "map", FP)
-const added = JSON.parse(run("swipe.mjs", "add", FP, "https://example.com/our-storyboard", "--ours", "--format", "list", "--style", "talking-head", "--summary", "a vet gives three tips"))
+run("map", G)
+const old = JSON.stringify({ fingerprint: 1, id: "fp-alpha-co", name: "Alpha Co", kind: "brand", card: { name: "Alpha Co" }, references: [], rules: [{ id: "rule-1", text: "no stock music" }], graphs: [m], updated: now })
+writeFileSync(OLD, old)
+const added = JSON.parse(run("add", OLD, "https://example.com/our-storyboard", "--ours", "--format", "list", "--style", "talking-head", "--summary", "a vet gives three tips"))
 assert.equal(added.from, "ours")
-assert.equal(added.by, "Alpha Co")
+assert.equal(added.by, "Alpha Co", "ours goes to the old file's brand")
 assert.equal(added.near[0].format, "List")
-const nearOut = JSON.parse(run("swipe.mjs", "near", FP, "--text", "dog chef comedy", "--n", "2"))
+assert.equal(readFileSync(OLD, "utf8"), old, "the old fingerprint file is never written")
+const PLAIN = join(dir, "alpha-meaning.json")
+assert.ok(existsSync(PLAIN), "the graph is kept in a plain graph file beside the old one")
+const plain = JSON.parse(readFileSync(PLAIN, "utf8"))
+assert.equal(plain.fingerprint, undefined)
+assert.equal(plain.items.filter((i) => i.added).length, 1)
+// the next command on the old file reads the plain graph file, so what was added is there
+const nearOut = JSON.parse(run("near", OLD, "--text", "dog chef comedy", "--n", "2"))
 assert.equal(nearOut.posts[0].format, "Skit")
-const shown = JSON.parse(run("fingerprint.mjs", "show", FP))
-assert.equal(shown.graphs[0].posts, 12)
-assert.match(shown.graphs[0].added, /1 of ours/)
-assert.equal(JSON.parse(run("fingerprint.mjs", "brands", FP)).find((b) => b.name === "Alpha Co").ours, 1)
-const art = JSON.parse(run("swipe.mjs", "artifact", FP))
+assert.throws(() => run("map", OLD, "--graph", "nothing like it"), /no swipe graph "nothing like it"/)
+const art = JSON.parse(run("artifact", OLD))
 assert.ok(existsSync(art.html) && readFileSync(art.jsx, "utf8").includes('"at":['), "the artifact carries the map by meaning")
-assert.equal(JSON.parse(readFileSync(FP, "utf8")).graphs.length, 1, "swipe wrote the graph back into the fingerprint")
-console.log("fingerprint + swipe-graph: all checks pass")
+assert.equal(art.jsx, join(dir, "alpha-meaning.jsx"))
+console.log("swipe-graph: all checks pass")

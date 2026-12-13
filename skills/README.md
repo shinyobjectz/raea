@@ -14,14 +14,12 @@ a game, or renders single frames to check. This plugin teaches Claude to use rae
   launch film, a demo, a brand film) as raea code: take a good film of its kind apart, write yours on one page, build
   picture and sound on one clock, have it read blind, then show a person. Its tools are Python, in an environment of
   their own; `video-decompiler/UPSTREAM.md` says where it comes from, what it runs and how it's updated.
-- **The fingerprint skill** (`fingerprint/`). A brand's or a concept's taste kept as one file that any project can be
-  held to: its card and kit, references to match and avoid, rules, and its swipe graph. The swipe graph is a swipe
-  file with arithmetic under it: it pulls the recent posts of 5 to 12 TikTok, Instagram, YouTube Shorts or Meta ad
-  accounts through raea's content intelligence, measures each post against its own account, has the agent label each
-  one by format and style, and calls a format or style *working* only when its posts beat their accounts' middle post
-  more often than luck explains. Our own concepts and posts found in the wild go on its map by meaning, never in a
-  call. It ends in a brief and a React artifact. Headless: Node 18 and a raea Pro or Studio sign-in, nothing else.
-  (`swipe-graph/` is now a pointer to it.)
+- **The swipe-graph skill** (`swipe-graph/`). A swipe file with arithmetic under it: it pulls the recent posts of 5
+  to 12 TikTok, Instagram, YouTube Shorts or Meta ad accounts through raea's content intelligence, measures each post
+  against its own account, has the agent label each one by format and style, and calls a format or style *working*
+  only when its posts beat their accounts' middle post more often than luck explains. Our own concepts and posts found
+  in the wild go on its map by meaning, never in a call. It ends in a React artifact. Headless: Node 18 and a raea Pro
+  or Studio sign-in, nothing else.
 - **Three skills by others for the engines underneath**, each copied unchanged at a pinned commit with its licence;
   each folder's `UPSTREAM.md` says where it comes from and what it runs:
   - **bevy** (`bevy/`): Chris Gliddon's bevy-skills, MIT. 31 skills for Bevy 0.20, the engine raea is built on: ECS,

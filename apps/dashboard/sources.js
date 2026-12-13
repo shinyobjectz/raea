@@ -47,7 +47,7 @@ export const OWN = {
   libraries: { name: "Libraries", icon: "layers", hint: "Where files are kept" },
   items: { name: "Library items", icon: "image", hint: "Files and links in the libraries" },
   clients: { name: "Clients", icon: "briefcase", hint: "Who the work is for" },
-  brands: { name: "Brands", icon: "fingerprint", hint: "The workflow's client's brands, with their logos" },
+  brands: { name: "Brands", icon: "star", hint: "The workflow's client's brands, with their logos" },
   products: { name: "Products and games", icon: "star", hint: "What sits under a brand: a publisher's games, with their icons" },
   people: { name: "People", icon: "users", hint: "The team in this workspace" },
 }

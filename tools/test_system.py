@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""tools/system.sh's census against the base commit, and tools/legacy-names.sh's sorted lists, each on a tiny repo of
+its own (the system-tests gate). Prints "(pass) NAME" or "(fail) NAME" per case, as bun does; exit 1 on a failure."""
+import pathlib, shutil, subprocess, sys, tempfile
+
+TOOLS = pathlib.Path(__file__).resolve().parent
+failed, made = 0, []
+
+
+def sh(repo, *cmd):
+    # a CI event's pull request body (GITHUB_EVENT_PATH) is the real one's, not this repo's: only a case sets it
+    return subprocess.run(["env", "-u", "GITHUB_EVENT_PATH", *cmd], cwd=repo, capture_output=True, text=True)
+
+
+def git(repo, *a):
+    r = sh(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null",
+           "-c", "commit.gpgsign=false", *a)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def repo(files):
+    """a repo whose main (origin/main) holds FILES and the census, on a branch of its own"""
+    d = pathlib.Path(tempfile.mkdtemp(prefix="census-"))
+    made.append(d)
+    (d / "tools").mkdir()
+    for f in ("system.py", "legacy-names.sh"):
+        shutil.copy(TOOLS / f, d / "tools" / f)
+    write(d, {"docs/system/broken.tsv": "id\tfix\tstatus\twhat\tevidence\tprobe\n", "docs/system/census.scopes": "app\n",
+              **files})
+    git(d, "init", "-q", "-b", "main")
+    commit(d, "base")
+    git(d, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(d, "checkout", "-q", "-b", "change")
+    return d
+
+
+def write(d, files):
+    for f, text in files.items():
+        (d / f).parent.mkdir(parents=True, exist_ok=True)
+        (d / f).write_text(text)
+
+
+def commit(d, message):
+    git(d, "add", "-A")
+    git(d, "commit", "-q", "--allow-empty", "-m", message)
+
+
+def case(name, ok, detail=""):
+    global failed
+    print(f"({'pass' if ok else 'fail'}) {name}" + ("" if ok else f": {detail.strip()[-600:]}"))
+    failed |= not ok
+
+
+def check(d, files=None, message=None, *env):
+    """FILES written, committed with MESSAGE when one is given, then tools/system.sh check: (its exit, its output)"""
+    write(d, files or {})
+    if message:
+        commit(d, message)
+    r = sh(d, *env, "python3", "tools/system.py", "check")
+    return r.returncode, r.stdout + r.stderr
+
+
+# each case swaps a line for another, so only the kind it means changes (the hand-written lines stay level)
+BASE = {"a.ts": "const x = process.env.X\nconst y = process.env.Y\nlet p = 1\nlet q = 2\n",
+        "app/b.ts": "const z = process.env.Z\nlet r = 3\n"}
+W = {"a.ts": BASE["a.ts"].replace("let p = 1", "const w = process.env.W")}
+
+code, out = check(repo(BASE), {"a.ts": BASE["a.ts"].replace("const y = process.env.Y", "let y = 0")}, "one env read fewer")
+case("a drop passes", code == 0 and "1 kinds fell, 0 rose" in out, out)
+
+code, out = check(d := repo(BASE), W, "one env read more")
+case("a rise fails, naming the line to add", code == 1 and "Census-Raise: env-read +1: <why" in out, out)
+code, out = check(d, {"a.ts": W["a.ts"].replace("let q = 2", "const v = process.env.V")},
+                  "and another\n\nCensus-Raise: env-read +1: only one of the two is meant")
+case("a rise larger than its Census-Raise lines fails", code == 1 and "more than its Census-Raise lines allow (1)" in out, out)
+code, out = check(d, None, "the second\n\nCensus-Raise: env-read +1: W and V are both read where the box starts")
+case("a rise with Census-Raise lines that add up passes", code == 0 and "allowed by" in out, out)
+
+code, out = check(repo(BASE), W, "one env read more\n\nCensus-Raise: sleep +1: a different kind")
+case("a Census-Raise line for another kind doesn't allow it", code == 1 and "env-read rose by 1" in out, out)
+
+code, out = check(d := repo(BASE), {"app/b.ts": BASE["app/b.ts"].replace("let r = 3", "const w = process.env.W")},
+                  "a scoped rise\n\nCensus-Raise: env-read +1: not the scope's kind")
+case("a scope's rise needs KIND@FOLDER", code == 1 and "Census-Raise: env-read@app +1:" in out, out)
+code, out = check(d, None, "Census-Raise: env-read@app +1: the app reads its port")
+case("a scope's rise with its KIND@FOLDER line passes", code == 0, out)
+
+d = repo(BASE)
+(d / "event.json").write_text('{"pull_request": {"body": "Why:\\r\\n\\r\\nCensus-Raise: sleep +1: the retry waits\\r\\n"}}')
+code, out = check(d, {"a.ts": BASE["a.ts"].replace("let p = 1", "setTimeout(f, 1)")}, "a sleep", f"GITHUB_EVENT_PATH={d}/event.json")
+case("a Census-Raise line in the pull request's body passes", code == 0 and "allowed by" in out, out)
+
+git(d := repo(BASE), "checkout", "-q", "main")
+write(d, W)
+commit(d, "on main\n\nCensus-Raise: env-read +1: main's own commit")
+git(d, "update-ref", "refs/remotes/origin/main", "HEAD")  # main is where origin/main is: its base is HEAD^
+code, out = check(d)
+case("on main the base is the last commit's parent", code == 0 and "allowed by" in out, out)
+
+commit(d := repo(BASE), "nothing yet")
+code, out = check(d, W)
+case("what isn't committed yet is counted", code == 1 and "env-read rose by 1" in out, out)
+
+rows = {"tools/legacy-names.tsv": "gone-b\tsay b\ngone-a\tsay a\n",
+        "tools/legacy-names.skip.tsv": "tools/legacy-names.skip.tsv\tits lists\ntools/legacy-names.tsv\tits lists\nx.md\twhy\n",
+        "x.md": "gone-a\n", "y.md": "fine\n"}
+d = repo(rows)
+r = sh(d, "bash", "tools/legacy-names.sh")
+case("legacy names: an unsorted list fails", r.returncode == 1 and "isn't sorted" in r.stdout, r.stdout + r.stderr)
+write(d, {"tools/legacy-names.tsv": "gone-a\tsay a\ngone-b\tsay b\n"})
+r = sh(d, "bash", "tools/legacy-names.sh")
+case("legacy names: a sorted list passes, its skip list honoured", r.returncode == 0, r.stdout + r.stderr)
+write(d, {"y.md": "gone-b\n"})
+r = sh(d, "bash", "tools/legacy-names.sh")
+case("legacy names: a gone name fails with what to say", r.returncode == 1 and 'y.md:1: "gone-b" is gone; say say b' in r.stdout,
+     r.stdout + r.stderr)
+write(d, {"tools/legacy-names.tsv": "gone-a\tsay a\ngone-a\tsay a\n"})
+r = sh(d, "bash", "tools/legacy-names.sh")
+case("legacy names: a doubled row fails", r.returncode == 1, r.stdout + r.stderr)
+for d in made:
+    shutil.rmtree(d)
+sys.exit(failed)

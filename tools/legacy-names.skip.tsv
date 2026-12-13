@@ -1,0 +1,31 @@
+**/CHANGELOG*	the changelogs
+*cloud/test/plan.test.ts	the one move from Org to plan.ts (MK40): raea cloud's test
+*from-org.test.ts	the one move from Org to plan.ts (MK40)
+*from-org.ts	the one move from Org to plan.ts (MK40; a pathspec's * crosses folders)
+*harness/plan.ts	the one move from Org to plan.ts (MK40): raea cloud's
+*harness/plans.ts	the one move from Org to plan.ts (MK40): raea cloud's
+*host/plan.test.ts	the one move from Org to plan.ts (MK40): the raea app's test
+*host/plan.ts	the one move from Org to plan.ts (MK40): the raea app's
+*scripts/migrate.ts	the one move from Org to plan.ts (MK40)
+*test/fixtures/runs-audit/*	runs an agent recorded before the move from Org to plan.ts (test fixtures)
+.github/workflows/shell.yml	the raea app's window shell: the system web view's Linux packages, not a JS engine of raea's
+apps/app/src-tauri/Cargo.lock	the raea app's window shell: the system web view's own library (Tauri's lock file), not a JS engine of raea's
+apps/cli/src/goal.rs	the refusals themselves (gone(), regroup())
+apps/dashboard/test/workread.test.ts	the steps an older agent ran, as the dashboard's working view reads them back (its verdict was a raea goal seen call)
+apps/workspace/src/fixtures/brief-make-goal.ts	the same brief with its goal as an older raea wrote it (the old goal call and its field, which the fix renames too)
+apps/workspace/src/fixtures/brief-make.ts	the brief from before 11-29 that `raea doctor --fix` is tested on (its `make:` is what the fix renames)
+docs/check.feature	the one check's spec, which names what it removed
+docs/decisions/one-js-engine.md	says which JS engines were removed
+docs/denoise.feature	says what was replaced
+docs/goal.feature	says what raea's loop replaced
+docs/layout.feature	says what the regroup replaced
+docs/manual/whats-new/**	the changelogs
+docs/plan.feature	the plan spec's history of the move from Org to plan.ts
+docs/system/baseline.md	a dated record
+docs/system/broken.tsv	a dated record
+docs/system/glossary.tsv	names each retired name with the one to use
+target/**	build output
+tools/dupes.max	a dated record
+tools/legacy-names.sh	this gate and its lists, which name every gone name
+tools/legacy-names.skip.tsv	this gate and its lists, which name every gone name
+tools/legacy-names.tsv	this gate and its lists, which name every gone name

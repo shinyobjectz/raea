@@ -9,7 +9,7 @@ Memory notes, prompts and other docs point here instead of restating it. `tools/
 | `facts.tsv` | each fact about a source file, the one module that makes it, and who reads it |
 | `glossary.tsv` | one name per concept, and the names it retired |
 | `broken.tsv` | what is broken now and what was fixed: each row's probe exits 0 when the defect is gone |
-| `census.max` | how many special cases each kind (swallowed errors, sleeps, env reads...) the repo holds; only goes down. A row `KIND@FOLDER` counts that folder on its own (an imported app), so neither side pays for the other |
+| `census.scopes` | the folders the census counts on their own (an imported app), so neither side pays for the other; the census itself is below |
 
 ## When something goes wrong (the procedure)
 
@@ -21,6 +21,19 @@ Memory notes, prompts and other docs point here instead of restating it. `tools/
 4. Write a memory note only for what no probe can check, such as taste and direction.
 5. Before merging, ask of the diff: does this make one fact, name or rule in a second place? Does one change now land
    in one place? `tools/system.sh check` asks the parts a script can.
+
+## The census
+
+`tools/system.sh check` counts the special cases of each kind (swallowed errors, sleeps, env reads, disabled tests, type
+escapes, dated comments) and the hand-written lines, here and at the change's base commit (where the branch left
+origin/main; on main, the last commit's parent), with the same code on both sides. A kind that rose fails, as does
+`KIND@FOLDER` for a folder `census.scopes` names. No count is committed, so no two pull requests edit the same line.
+A rise the change means is said in a commit message, which a squash merge keeps (or in the pull request's body):
+
+    Census-Raise: KIND[@FOLDER] +N: why it can't be paid for
+
+The check prints each rise and the line that allows it, or the line to add. `tools/system.sh census` shows each count
+here, at the base and the change. A folder joins `census.scopes` only with code that enters by a move.
 
 ## The layers
 

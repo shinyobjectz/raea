@@ -16,10 +16,15 @@ taskOptions:
   outputStyle: buffer-only-failure
 tasks:
   system:
-    description: "docs/system/: each register row's probe (a fixed defect back fails) and the special-case census"
+    description: "docs/system/: each register row's probe (a fixed defect back fails) and the special-case census against the change's base commit"
     command: "tools/check --gate system -- bash tools/system.sh check"
     inputs: ["**/*"]
     outputs: ["target/check/system.json"]
+  system-tests:
+    description: "the census against a change's base commit (a drop, a rise, a Census-Raise line) and the legacy names' sorted lists, each on a tiny repo"
+    command: "tools/check --gate system-tests --tests -- python3 tools/test_system.py"
+    inputs: ["tools/system.py", "tools/test_system.py", "tools/legacy-names.sh", "tools/legacy-names.tsv", "tools/legacy-names.skip.tsv"]
+    outputs: ["target/check/system-tests.json"]
   zoo:
     description: "every model the code names has a zoo row, and no vendor's host or key is named outside zoo/"
     command: "tools/check --gate zoo -- bash zoo/check.sh --code"

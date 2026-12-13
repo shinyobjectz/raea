@@ -3,10 +3,9 @@
 
   tools/system.sh check            every probe in docs/system/broken.tsv: a fixed row whose probe fails is a regression
                                    (exit 1); an open row whose probe passes must be marked fixed (exit 1); also the
-                                   census against docs/system/census.max
-  tools/system.sh census           the special-case counts, by kind (agent-ergonomics' census), and the hand-written lines
-  tools/system.sh census --update  docs/system/census.max rewritten to today's counts (refused if any count rose,
-                                   the hand-written lines included)
+                                   census against the change's base commit (docs/system/map.md, "The census")
+  tools/system.sh census [--base REV]   the special-case counts by kind (agent-ergonomics' census) and the
+                                   hand-written lines, here and at the base, and what each rose or fell by
   tools/system.sh drift            what runs against main, as each service says its commit: the farm and the boxes
                                    (raea's main), the platform's API, dashboard and site (their raea.pin against
                                    raea's main, their own commit against the platform's main), the raea app installed
@@ -19,7 +18,7 @@ import calendar, json, os, pathlib, plistlib, re, shutil, subprocess, sys, time,
 ROOT = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                                    check=True).stdout.strip())
 SYS = ROOT / "docs" / "system"
-BROKEN, CENSUS_MAX = SYS / "broken.tsv", SYS / "census.max"
+BROKEN, SCOPES = SYS / "broken.tsv", SYS / "census.scopes"
 
 
 def rows():
@@ -40,7 +39,7 @@ def probe(cmd):
         return 124
 
 
-def check():
+def check(base=None):
     bad, counts = 0, {"open": 0, "fixed": 0, "unprobed": 0}
     for r in rows():
         status, cmd = r["status"], r["probe"]
@@ -57,7 +56,7 @@ def check():
             bad = 1
     print(f"system: {counts['open']} open and probed, {counts['fixed']} fixed and guarded, "
           f"{counts['unprobed']} open without a probe yet")
-    return bad | census_check()
+    return bad | census_check(base)
 
 
 # agent-ergonomics' special-case census: kind -> (file suffixes, pattern)
@@ -76,74 +75,107 @@ SKIP = re.compile(r"^tools/system\.py$|(^|/)(vendor|node_modules|target|dist|bui
 # (someone else's, imported) isn't, so it's left out of every count
 CODE = (".rs", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".sh", ".wgsl", ".wesl", ".swift", ".go")
 
-def hand_written():
-    files = [f for f in subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-             if not SKIP.search(f)]
-    attrs = subprocess.run(["git", "check-attr", "linguist-generated", "linguist-vendored", "--stdin"], cwd=ROOT,
-                           input="\n".join(files), capture_output=True, text=True).stdout
-    marked = {l.split(": ")[0] for l in attrs.splitlines() if l.endswith(": true")}
-    return [f for f in files if f not in marked]
+
+def git(*a, **kw):
+    return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, check=True, **kw).stdout
 
 
-def census_rows():
-    """census.max's rows, {key: ceiling}. A key is KIND, or KIND@FOLDER for a folder counted on its own (a scope)"""
-    if not CENSUS_MAX.exists():
-        return {}
-    return dict(l.split("\t") for l in CENSUS_MAX.read_text().splitlines() if l and not l.startswith("#"))
-
-
-def census():
-    # each file read once, every kind's patterns run over it (a pass per pattern read the tree fifteen times)
-    rules = [(kind, sufs, re.compile(pat)) for kind, rs in KINDS.items() for sufs, pat in rs]
-    out = dict.fromkeys(KINDS, 0)
-    out["hand-written-lines"] = 0
-    # the scopes are the folders census.max's rows name (an imported app: its counts never pay for the rest's, nor
-    # the rest's for its); a file counts in the longest scope its path is under, else in the unscoped rows
-    scopes = sorted({k.split("@", 1)[1] for k in census_rows() if "@" in k}, key=len, reverse=True)
-    out.update({f"{k}@{s}": 0 for s in scopes for k in list(out)})
-    for f in hand_written():
-        at = next((f"@{s}" for s in scopes if f.startswith(s + "/")), "")
-        mine = [(kind, rx) for kind, sufs, rx in rules if f.endswith(sufs)]
-        if not mine and not f.endswith(CODE):
-            continue
-        try:
-            raw = (ROOT / f).read_bytes()
-        except (IsADirectoryError, FileNotFoundError):
-            continue  # a submodule or a file deleted in the work tree
-        text = raw.decode(errors="ignore").replace("\r\n", "\n").replace("\r", "\n")  # as read_text() reads it
-        for kind, rx in mine:
-            out[kind + at] += len(rx.findall(text))
-        if f.endswith(CODE):
-            out["hand-written-lines" + at] += raw.count(b"\n")
+def hand_written(rev=None):
+    """{path: its bytes} of every hand-written code file: the work tree's (what isn't committed yet too), or commit
+    REV's, read from git with REV's .gitattributes, so both sides of a comparison are counted alike"""
+    if rev:
+        tree = [e.split(b"\t", 1) for e in git("ls-tree", "-r", "-z", rev).split(b"\0") if e]
+        blobs = {p.decode(): m.split()[2].decode() for m, p in tree if m.startswith((b"100644", b"100755"))}
+    else:
+        blobs = dict.fromkeys(p.decode() for p in git("ls-files", "-z").split(b"\0") if p)
+    files = [f for f in blobs if f.endswith(CODE) and not SKIP.search(f)]
+    attrs = git("check-attr", "-z", *(["--source", rev] if rev else []), "--stdin", "linguist-generated",
+                "linguist-vendored", input="\0".join(files).encode()).split(b"\0")
+    marked = {attrs[i].decode() for i in range(0, len(attrs) - 2, 3) if attrs[i + 2] == b"true"}
+    files = [f for f in files if f not in marked]
+    if not rev:
+        return {f: (ROOT / f).read_bytes() for f in files if (ROOT / f).is_file()}  # not a submodule or a deleted file
+    batch, out, at = git("cat-file", "--batch", input="".join(blobs[f] + "\n" for f in files).encode()), {}, 0
+    for f in files:
+        head = batch.index(b"\n", at)
+        size = int(batch[at:head].split()[2])
+        out[f], at = batch[head + 1:head + 1 + size], head + 2 + size
     return out
 
 
-def census_check():
-    allowed = census_rows()
-    bad = 0
-    for kind, n in census().items():
-        a = int(allowed.get(kind, 0 if "@" in kind else n))  # a scope holds every kind: one with no row allows none
-        if n > a:
-            print(f"system: {kind} rose to {n} (allowed {a}; tools/system.sh census says where)", file=sys.stderr)
+def census(rev=None):
+    """each kind's count, KIND or KIND@FOLDER for a folder docs/system/census.scopes counts on its own (an imported
+    app: its counts never pay for the rest's, nor the rest's for its); a file counts in the longest scope it is under"""
+    rules = [(kind, sufs, re.compile(pat)) for kind, rs in KINDS.items() for sufs, pat in rs]
+    out = dict.fromkeys([*KINDS, "hand-written-lines"], 0)
+    scopes = sorted((l for l in SCOPES.read_text().splitlines() if l and not l.startswith("#")), key=len, reverse=True)
+    out.update({f"{k}@{s}": 0 for s in scopes for k in list(out)})
+    for f, raw in hand_written(rev).items():
+        at = next((f"@{s}" for s in scopes if f.startswith(s + "/")), "")
+        text = raw.decode(errors="ignore").replace("\r\n", "\n").replace("\r", "\n")  # as read_text() reads it
+        for kind, sufs, rx in rules:
+            if f.endswith(sufs):
+                out[kind + at] += len(rx.findall(text))
+        out["hand-written-lines" + at] += raw.count(b"\n")
+    return out
+
+
+# a rise the change means: `Census-Raise: KIND[@FOLDER] +N: why` in a commit message since the base (a squash merge
+# keeps its commits' messages), or in the pull request's body when CI has one
+RAISE = re.compile(r"^[\s*-]*Census-Raise:\s*([a-z-]+(?:@\S+)?)\s+\+(\d+):\s*(\S.*)$", re.M)
+
+
+def census_base(rev=None):
+    """the commit a change is measured against: REV, else where this branch left origin/main (in CI, a pull request's
+    base: its merge commit's first parent), else, on main itself, its last commit's parent"""
+    base = out("git", "merge-base", rev or "origin/main", "HEAD")
+    return out("git", "rev-parse", "HEAD^") if base and not rev and base == out("git", "rev-parse", "HEAD") else base
+
+
+def raises(base):
+    said = git("log", "--format=%B", f"{base}..HEAD", text=True)
+    event = pathlib.Path(os.environ.get("GITHUB_EVENT_PATH") or "/nonexistent")
+    if event.is_file():
+        said += "\n" + ((json.loads(event.read_text()).get("pull_request") or {}).get("body") or "").replace("\r", "")
+    got = {}
+    for kind, n, why in RAISE.findall(said):
+        got.setdefault(kind, []).append((int(n), why.strip()))
+    return got
+
+
+def census_check(rev=None):
+    """a kind that rose since the base fails, unless a Census-Raise line allows that much"""
+    base = census_base(rev)
+    if not base:
+        print(f"system: no base to measure the census against ({rev or 'origin/main'} isn't here: git fetch origin)",
+              file=sys.stderr)
+        return 1
+    now, was, allowed, bad = census(), census(base), raises(base), 0
+    for kind, n in now.items():
+        rise = n - was.get(kind, 0)
+        if rise <= 0:
+            continue
+        said = allowed.get(kind, [])
+        if rise <= sum(k for k, _ in said):
+            print(f"system: {kind} rose by {rise} ({was.get(kind, 0)} -> {n}), allowed by " +
+                  "; ".join(f"Census-Raise: {kind} +{k}: {why}" for k, why in said))
+        else:
+            print(f"system: {kind} rose by {rise} ({was.get(kind, 0)} -> {n}) since {base[:10]}"
+                  f"{f', more than its Census-Raise lines allow ({sum(k for k, _ in said)})' if said else ''}; "
+                  "tools/system.sh census says where it stands. Take it back down, or end a commit message with:\n"
+                  f"    Census-Raise: {kind} +{rise}: <why it can't be paid for>", file=sys.stderr)
             bad = 1
+    print(f"system: census against {base[:10]}: {sum(now[k] < was.get(k, 0) for k in now)} kinds fell, "
+          f"{sum(now[k] > was.get(k, 0) for k in now)} rose")
     return bad
 
 
-def census_cmd(update):
-    now = census()
+def census_cmd(rev):
+    base = census_base(rev)
+    now, was = census(), census(base) if base else {}
+    print(f"{'here':>7} {base[:10] if base else 'no base':>10} {'change':>7}")
     for k, v in now.items():
-        print(f"{v:7} {k}")
-    if update:
-        old = census_rows()
-        rose = [f"{k}: {old[k]} -> {v}" for k, v in now.items() if k in old and v > int(old[k])]
-        if rose:
-            print("system: refused, these rose: " + ", ".join(rose), file=sys.stderr)
-            return 1
-        # each row takes today's count where it stands, so the reason lines people wrote stay beside their rows
-        lines = CENSUS_MAX.read_text().splitlines() if CENSUS_MAX.exists() else \
-            ["# special cases per kind (tools/system.sh census): only goes down"]
-        lines = [l if not l or l.startswith("#") else f"{l.split(chr(9))[0]}\t{now[l.split(chr(9))[0]]}" for l in lines]
-        CENSUS_MAX.write_text("\n".join(lines + [f"{k}\t{v}" for k, v in now.items() if k not in old]) + "\n")
+        print(f"{v:7} {was.get(k, '-'):>10} {v - was.get(k, 0):+7} {k}")
     return 0
 
 
@@ -266,7 +298,8 @@ def list_cmd(which):
 
 if __name__ == "__main__":
     a = sys.argv[1:] or ["check"]
-    sys.exit({"check": lambda: check(),
-              "census": lambda: census_cmd("--update" in a),
+    arg = lambda flag: a[a.index(flag) + 1] if flag in a else None
+    sys.exit({"check": lambda: check(arg("--base")),
+              "census": lambda: census_cmd(arg("--base")),
               "drift": lambda: drift(),
               "list": lambda: list_cmd(a[1] if len(a) > 1 else None)}[a[0]]())

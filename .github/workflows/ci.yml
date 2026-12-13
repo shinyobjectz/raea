@@ -59,10 +59,13 @@ jobs:
     runs-on: ${{ vars.CI_LINUX_RUNNER && fromJSON(vars.CI_LINUX_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
+      # the whole history: the census measures the change against its base commit (a pull request's: its merge commit's
+      # first parent; main's: the last commit's parent) and reads every commit message since it for a Census-Raise line
       - uses: actions/checkout@v4
         with:
           submodules: true
           lfs: false
+          fetch-depth: 0
       # (the tools in a folder of their own, cargo's record of them inside it, so cargo install skips one already at its
       # pinned version; the cache mounts folders, never single files)
       - name: cargo's downloads, tools and build folder, kept on the runner's cache volume
@@ -86,9 +89,6 @@ jobs:
           # apps/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
           cargo install --locked --root ~/.cache/raea-ci-tools cargo-shear@1.14.0 cargo-dupes@0.2.1
           echo ~/.cache/raea-ci-tools/bin >> "$GITHUB_PATH"
-      - name: the pull request's base, which tools/check compares with
-        if: github.event_name == 'pull_request'
-        run: git fetch -q --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
       - name: check
         # the one list of repo-wide checks, the same one agents run: docs/system/'s register and census, the zoo, names,
         # layers, sizes, dependencies, tasks, types, SDK coverage and the check's own tests

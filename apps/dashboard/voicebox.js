@@ -28,13 +28,14 @@
 // speech bubble shows this one's conversation. Both, and everything the agent raises, sit in the middle of the screen.
 // Rehearsal (#…?voicebox=rehearsal, or localStorage vb-rehearsal=1): a scripted agent with no voice, microphone or
 // keys, so the whole composer can be tried and tested offline.
+import { request } from "/base.js"
 import { briefDoc, mountOutline, aspectCss, cleanSlides, noteAt as clockOf } from "/briefdoc.js"
 import { thread } from "/chats.js"
 import { choices, ask } from "/swipe.js"
 import { voice as openVoice } from "/voicelive.js"
 import { aguiTurn, runInput, resumeFor } from "/vbagui.js"
 import { blockStack, answerText, BLOCKS_CSS } from "/vbblocks.js"
-import { api, state, BASE, LOCAL, authHeader, esc } from "/app.js"
+import { api, state, esc } from "/app.js"
 import { toast, icon } from "/ui.js"
 import { toolStack, askCard } from "/vbtools.js"
 import { voiceThread } from "/vbvoice.js"
@@ -68,7 +69,7 @@ const ASK_AGENT = "Ask the agent to do or find something"
 const STATE = { connecting: ASK, listening: "Listening, or type", thinking: "Thinking…", speaking: "Speaking…", muted: "Muted. Type instead", off: ASK, error: "Type here", typing: ASK }
 const YES = /^(yes|yeah|yep|like( it| that| this)?|love (it|that|this)|i like (it|that|this)( one)?|keep (it|that)|that one|nice|good one)[.!]*$/i
 const NO = /^(no|nope|nah|pass|next|skip|not (that|this)( one)?|don'?t like (it|that|this))[.!]*$/i
-const put = (path, body) => fetch(BASE + path, { method: "PUT", keepalive: true, body: JSON.stringify(body ?? {}), credentials: LOCAL ? "same-origin" : "include", headers: { "content-type": "application/json", ...headers() } })
+const put = (path, body) => request(path, { method: "PUT", keepalive: true, body: JSON.stringify(body ?? {}) })
 /** rehearsal's past sessions: kept in this browser, the way the account keeps real ones */
 // the rehearsal's workspace: something of each kind to choose from
 const REHEARSAL_FOR = {
@@ -113,14 +114,13 @@ function ago(t) {
 }
 export const rehearsing = () => /[?&]voicebox=rehearsal/.test(location.hash + location.search) || localStorage.getItem("vb-rehearsal") === "1"
 
-const headers = () => ({ ...(state.ws ? { "x-raea-workspace": state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) })
-const post = (path, body, signal) => fetch(BASE + path, { method: "POST", signal, body: JSON.stringify(body ?? {}), credentials: LOCAL ? "same-origin" : "include", headers: { "content-type": "application/json", ...headers() } })
+const post = (path, body, signal) => request(path, { method: "POST", signal, body: JSON.stringify(body ?? {}) })
 async function upload(name, text, library, folder = null) {
   const fd = new FormData()
   fd.append("file", new File([text], name, { type: "text/plain" }))
   if (library) fd.append("library", library)
   if (folder) fd.append("folder", folder)
-  const r = await fetch(`${BASE}/v1/library/upload`, { method: "POST", body: fd, credentials: LOCAL ? "same-origin" : "include", headers: headers() })
+  const r = await request("/v1/library/upload", { method: "POST", body: fd })
   const j = await r.json().catch(() => ({}))
   if (!r.ok || !j.src) throw new Error(j?.error?.message ?? `upload ${r.status}`)
   return { name: j.name ?? name, url: j.src }
@@ -131,7 +131,7 @@ async function uploadFile(file, library) {
   const fd = new FormData()
   fd.append("file", file, file.name)
   if (library) fd.append("library", library)
-  const r = await fetch(`${BASE}/v1/library/upload`, { method: "POST", body: fd, credentials: LOCAL ? "same-origin" : "include", headers: headers() })
+  const r = await request("/v1/library/upload", { method: "POST", body: fd })
   const j = await r.json().catch(() => ({}))
   if (!r.ok || !j.id) throw new Error(j?.error?.message ?? `upload ${r.status}`)
   return j
@@ -248,7 +248,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
       const shut = () => { designer?.close(); designer = null; host.remove() }
       designer = mountDesigner(host, {
         title: titleText(), slides: cleanSlides(doc.slides()), theme: doc.theme(), refs: () => doc.refs(), ...(at ? { at } : {}), brand,
-        picture: (u) => fetch(`${BASE}/v1/voicebox/picture?url=${encodeURIComponent(u)}`, { credentials: LOCAL ? "same-origin" : "include", headers: headers() }).then((r) => (r.ok ? r.blob() : null), () => null),
+        picture: (u) => request(`/v1/voicebox/picture?url=${encodeURIComponent(u)}`).then((r) => (r.ok ? r.blob() : null), () => null),
         onSlides: (list) => { doc.setSlides(list); keepDraft() },
         onTheme: (id) => { doc.setTheme(id); keepDraft() },
         onClose: shut,
@@ -1700,7 +1700,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
         try {
           if (deck) {
             const { downloadDeck } = await import("/vendor/deck/designer.js")
-            await downloadDeck({ title: titleText() || "Deck", slides: cleanSlides(doc.slides()), theme: doc.theme(), refs: () => doc.refs(), picture: (u) => fetch(`${BASE}/v1/voicebox/picture?url=${encodeURIComponent(u)}`, { credentials: LOCAL ? "same-origin" : "include", headers: headers() }).then((r) => (r.ok ? r.blob() : null), () => null) })
+            await downloadDeck({ title: titleText() || "Deck", slides: cleanSlides(doc.slides()), theme: doc.theme(), refs: () => doc.refs(), picture: (u) => request(`/v1/voicebox/picture?url=${encodeURIComponent(u)}`).then((r) => (r.ok ? r.blob() : null), () => null) })
           } else {
             const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([`# ${titleText() || "Brief"}\n\n${body}\n`], { type: "text/markdown" })), download: `${(titleText() || "brief").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "brief"}.md` })
             d.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)

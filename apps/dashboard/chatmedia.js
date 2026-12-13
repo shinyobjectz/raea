@@ -16,7 +16,8 @@
 //   wireMedia(v, root, opts)        pictures into the tiles, and each tile's click
 //   openFile(v, path, opts)         one file of the session's, as it opens over the page
 //   projectFiles(v)                 the chat's project as read now, its file names and links (null without one)
-import { esc, api, state, LOCAL, BASE, authHeader } from "/app.js"
+import { request } from "/base.js"
+import { esc, api, BASE } from "/app.js"
 import { icon, toast } from "/ui.js"
 import { thumbImg } from "/thumbs.js"
 
@@ -89,7 +90,6 @@ const fileIdOf = (u) => /\/(file-[0-9a-f]{24})/.exec(u)?.[1] ?? ""
 /* ---------- reads, each once a session and file ---------- */
 
 const keyOf = (v, path) => `${v.bot}~${v.id} ${path}`
-const opts = () => ({ credentials: LOCAL ? "same-origin" : "include", headers: { ...(state.ws ? { "x-raea-workspace": state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) } })
 const fileUrl = (v, path, q = {}) => `${BASE}/v1/chats/${encodeURIComponent(v.bot)}/${encodeURIComponent(v.id)}/file?${new URLSearchParams({ path, ...q })}`
 /** bytes as a data URL: raea's window draws no blob: URL */
 async function dataUrl(res) {
@@ -105,7 +105,7 @@ const thumbs = new Map() // key -> Promise<data URL | null>
 export function thumbOf(v, path) {
   const k = keyOf(v, path)
   if (!thumbs.has(k)) thumbs.set(k, (async () => {
-    const res = await fetch(fileUrl(v, path, { thumb: "1" }), opts()).catch(() => null)
+    const res = await request(fileUrl(v, path, { thumb: "1" })).catch(() => null)
     if (res?.status === 404 || res?.status === 400) return "gone"
     // (an API before ?thumb=1 sends the file itself: a video's is never drawn as a picture, nor read)
     if (!res?.ok || !/^image\//.test(res.headers.get("content-type") ?? "")) { res?.body?.cancel().catch(() => {}); return null }
@@ -118,7 +118,7 @@ const fulls = new Map() // key -> Promise<data URL | null>
 export function fileOf(v, path) {
   const k = keyOf(v, path)
   if (!fulls.has(k)) fulls.set(k, (async () => {
-    const res = await fetch(fileUrl(v, path), opts()).catch(() => null)
+    const res = await request(fileUrl(v, path)).catch(() => null)
     return res?.ok ? dataUrl(res) : null
   })())
   return fulls.get(k)
@@ -128,7 +128,7 @@ const links = new Map() // key -> Promise<{ url, type, name } | null>
 export function linkOf(v, path) {
   const k = keyOf(v, path)
   if (!links.has(k)) links.set(k, (async () => {
-    const res = await fetch(`${BASE}/v1/chats/${encodeURIComponent(v.bot)}/${encodeURIComponent(v.id)}/link?${new URLSearchParams({ path })}`, opts()).catch(() => null)
+    const res = await request(`/v1/chats/${encodeURIComponent(v.bot)}/${encodeURIComponent(v.id)}/link?${new URLSearchParams({ path })}`).catch(() => null)
     if (!res?.ok) { links.delete(k); return null }
     return res.json()
   })())

@@ -3,7 +3,7 @@
 // matched at once against the pages, boards, workflows, agents, clients, brands and projects the dashboard already
 // knows, then by meaning across projects, library items and references (GET /v1/search, search.ts). Arrows move, Enter
 // opens, Esc closes. Opened from the rail's search (under the +), or ⌘⇧K (⌘K stays the page's own search).
-import { api, runSearch, mac } from "/app.js"
+import { api, has, runSearch, mac } from "/app.js"
 import { icon } from "/ui.js"
 import * as B from "/boards.js"
 import * as V from "/views.js"
@@ -63,7 +63,8 @@ async function gather() {
 function ask(q) {
   clearTimeout(timer)
   const n = ++seq
-  if (norm(q).length < 2) { remote = []; return }
+  // search by meaning is a capability (zoo/routes.json): hidden where the workspace's base has no route for it
+  if (norm(q).length < 2 || !has("search")) { remote = []; return }
   timer = setTimeout(async () => {
     try {
       const j = await api(`/v1/search?scope=all&q=${encodeURIComponent(q)}`)

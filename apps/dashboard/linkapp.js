@@ -3,7 +3,8 @@
 // session of its own for the app (POST /auth/app/hand: the cookie, x-requested-with, this site's origin), and the page
 // posts it to the app's host on this machine (http://127.0.0.1:<port>/host/cloud-signin), which checks the state and
 // keeps it in the keychain. Nothing is put in a URL.
-import { api, esc, BASE } from "/app.js"
+import { request } from "/base.js"
+import { api, esc } from "/app.js"
 
 const page = {
   title: "Sign in raea.app",
@@ -22,7 +23,7 @@ const page = {
       <button type="button" class="lk-go" id="lk-go">Sign in raea.app</button><p class="lk-small">You can sign it out from raea.app's Settings.</p></div>`
     el.querySelector("#lk-go").onclick = async (e) => {
       e.target.disabled = true
-      const r = await fetch(`${BASE}/auth/app/hand`, { method: "POST", credentials: "include", headers: { "x-requested-with": "raea-studio" } }).then((x) => x.json()).catch(() => null)
+      const r = await request("/auth/app/hand", { method: "POST" }).then((x) => x.json()).catch(() => null)
       if (!r?.session) { el.querySelector(".lk").innerHTML = `<b>That didn't work</b><p>${esc(r?.error?.message ?? "Try again from raea.app.")}</p>`; return }
       const f = document.createElement("form")
       f.method = "POST"

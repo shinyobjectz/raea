@@ -29,7 +29,7 @@
 //     desk.asked(list)         the fixes asked for this stage
 //     desk.landing()           where a sent note lands (the cursor)
 //     desk.destroy()
-import { esc } from "/base.js"
+import { esc, fetchUrl } from "/base.js"
 import { glyph } from "/glyphs.js"
 import { headIcon } from "/faceicon.js"
 import { colourOf } from "/faces.js"
@@ -124,7 +124,7 @@ export function mountDesk(el, ctx) {
   ;(async () => {
     for (const src of unnamed.slice(0, 32)) {
       if (!alive) return
-      const h = await fetch(src, { method: "HEAD" }).catch(() => null)
+      const h = await fetchUrl(src, { method: "HEAD" }).catch(() => null)
       const n = /filename="?([^";]+)"?/i.exec(h?.headers.get("content-disposition") ?? "")?.[1]
       if (n && offer(src, n)) { if (M.view.mode === "empty") showLatest(); later() }
     }

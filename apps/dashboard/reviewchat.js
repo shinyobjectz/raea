@@ -7,7 +7,7 @@
 //   reviewChat({ key, project, step, files: [{ name, url, kind, text? }], onVersions(map name -> text), onTurn() })
 //     -> { el, mount(slot), versions: Map, running(), close() }
 // The Chats page's module is loaded only here, by a name the guest build doesn't follow: a client's link has no chat.
-import { BASE, LOCAL, authHeader, state } from "/base.js"
+import { request } from "/base.js"
 import { toast } from "/ui.js"
 
 const CHATS = "/chats.js"
@@ -19,7 +19,7 @@ const keep = (key, v) => { try { localStorage.setItem(`rv-chat:${key}`, JSON.str
 /** a text file of the chat's folder as it is now, or null (never the browser's copy: the route caches for minutes) */
 async function readBack(ref, name) {
   const path = `/v1/chats/${encodeURIComponent(ref.bot)}/${encodeURIComponent(ref.id)}/file?${new URLSearchParams({ path: `media/${folderName(name)}` })}`
-  const once = () => fetch(BASE + path, { cache: "no-store", credentials: LOCAL ? "same-origin" : "include", headers: { ...(state.ws ? { "x-raea-workspace": state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) } }).catch(() => null)
+  const once = () => request(path, { cache: "no-store" }).catch(() => null)
   // a dropped connection is asked again once (the chat's stream often drops with it); a file not there is null
   const res = (await once()) ?? (await new Promise((r) => setTimeout(r, 1500)).then(once))
   return res?.ok ? await res.text() : null

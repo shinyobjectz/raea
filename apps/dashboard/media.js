@@ -6,7 +6,7 @@
 //   mediaAt(target, event)    the picture or video under the pointer (under an overlay too), or null
 //   mediaItems(hit, at)       its rows: on raea.app, the Mac's file doors (the host's /host/media-file, through
 //                             raeaDesktop.media: v3/desktop.ts); in a browser, Download, Share… and Copy link
-import { DESKTOP } from "/base.js"
+import { DESKTOP, fetchUrl } from "/base.js"
 import { toast } from "/ui.js"
 
 /** the file a light copy stands for: a card plays the small copy (feedcard.js small), the doors give its file */
@@ -42,7 +42,7 @@ const fail = (e) => toast(`Couldn't: ${e?.message ?? e}`)
 /** the file fetched (files answer CORS) and handed to the browser as a download with its own name */
 async function download(hit) {
   try {
-    const r = await fetch(hit.url)
+    const r = await fetchUrl(hit.url)
     if (!r.ok) throw new Error(r.status)
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await r.blob()), download: hit.file })
     document.body.append(a)
@@ -55,7 +55,7 @@ async function download(hit) {
 /** the browser's share sheet with the file itself where it takes files (Safari, a phone), else its link */
 async function shareWeb(hit) {
   try {
-    const blob = await (await fetch(hit.url)).blob()
+    const blob = await (await fetchUrl(hit.url)).blob()
     const f = new File([blob], hit.file, { type: blob.type })
     if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f], title: hit.name })
     await navigator.share({ url: hit.url, title: hit.name })

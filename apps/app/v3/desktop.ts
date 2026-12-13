@@ -3,58 +3,18 @@
 // by its desktop.js. entry.ts loads the dashboard only once `ready` settles: the sessions come from this computer's
 // host (host/cloud.ts, kept in the keychain), and the window's JS can't wait at a module's top level.
 import BODY from "virtual:v3-body"
+import { answers, type Desktop, type Workspace as DeskWorkspace } from "../../../sdk/contract/src/index.ts"
+import { OS } from "../src/lib/machine"
 import { openLink } from "../src/lib/native"
 import { installBadge } from "./badge"
 import { installChrome } from "./chrome"
 import { installScheme, pickScheme, type Pick } from "./scheme"
 import { mountPlace, mountShown, onboarding, openItem, openShown, updates } from "./places"
 
-type Workspace = { id: string; name: string; where: "cloud" | "local" }
-type Desk = {
-  /** the app's settings were saved (src/settings/store.tsx): the agent picked there runs this Mac's projects */
-  settingsSaved?: (s: { chatOn?: string; scheme?: Pick }) => void
-  welcome?: () => void
-  updates?: () => void
-  api: string
-  auth: () => string
-  renew: (sealed: string) => void
-  mount: (name: string, el: Element) => (() => void) | undefined
-  workspaces: () => Workspace[]
-  signIn: () => Promise<string | null>
-  signOut: (ws: string) => Promise<string | null>
-  /** who is signed in to raea on this computer (host/auth.ts), for the avatar's menu on this computer's workspace */
-  account?: () => Promise<{ email: string; login: string } | null>
-  /** the raea account's plan on this computer (host/billing.ts): Enterprise's (kind "org") is offered cloud workspaces */
-  plan?: () => Promise<{ plan: string; kind: string } | null>
-  /** the signed-in plan's billing status as the host has it (/host/billing status: included, usage, the checks pool,
-   *  the spending limit), for Settings' hero rings; null signed out or unreadable */
-  billing?: () => Promise<Record<string, unknown> | null>
-  newLocal?: () => Promise<string>
-  edit?: (f: { src: string; name: string; kind: string }) => Promise<void>
-  /** a picture's or a video's doors (board-simple media.js): how is reveal, export, copy, share or where */
-  media?: (b: { how: string; url?: string; name?: string; x?: number; y?: number }) => Promise<{ manager?: string; file?: string; cancelled?: boolean; shown?: boolean }>
-  reviewLink?: (f: { link: string; title: string; project?: string }) => Promise<unknown>
-  /** a project's review link's comments, as raea-api keeps them (the newest live link made for it here); none without one */
-  linkComments?: (f: { project: string }) => Promise<{ comments: unknown[] }>
-  /** every review link and post of the raea account signed in here, for the Publish page; `why` says what couldn't be read */
-  published?: () => Promise<{ links: Record<string, unknown>[]; posts: Record<string, unknown>[]; why: { links?: string; posts?: string } }>
-  /** whether the open workspace is one on this computer */
-  onThisComputer?: () => boolean
-  /** one of this computer's own answers (HOST_ROUTES): what the Mac keeps that raea cloud doesn't, such as its
-   *  fingerprints */
-  host?: (route: string, body?: unknown) => Promise<unknown>
-  open?: (id: string) => void
-  /** the open workspace's API, read (raea.app's own pages) */
-  get?: (path: string) => Promise<unknown>
-  /** a workspace's file brought under the feed's media folder: its path there */
-  local?: (src: string, name: string) => Promise<string>
-  /** a project `raea show` made on this Mac: its item as its session posted it, or null */
-  shown?: (project: string) => Promise<ShownItem | null>
-  /** that item's own view, in the review's stage (its unmount), or over the window */
-  showIn?: (item: ShownItem, el: Element) => () => void
-  openShown?: (item: ShownItem) => void
-}
 type ShownItem = Parameters<typeof openShown>[0]
+/** the desktop's side of the one contract (sdk/contract), with this app's shown item */
+type Desk = Desktop<ShownItem>
+type Workspace = DeskWorkspace
 
 const API = "https://api.raea.cloud"
 // a headless check's build bakes a staff key in (v3/check.sh); a shipped build has none
@@ -84,11 +44,13 @@ const open = () => {
   return sessions[want] || isLocal(want) || (testKey && want) ? want : Object.keys(sessions)[0] || "mac"
 }
 
-// a local workspace's requests go to this Mac's host, which runs raea cloud's Worker for it (host/local-cloud/serve.ts:
-// it adds the key); a cloud workspace's go to raea cloud as they are. Which one, by the request's x-raea-workspace, else
-// the open workspace. The dashboard's API base stays raea cloud's: its modules read it once.
-const pageFetch = globalThis.fetch.bind(globalThis)
-globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+// The desktop's transport (sdk/contract; the dashboard's transport.js sends every request through it): a local
+// workspace's requests go to this Mac's host, which runs raea cloud's Worker for it (host/local-cloud/serve.ts: it adds
+// the key); a cloud workspace's go to raea cloud as they are. Which one, by the request's x-raea-workspace, else the
+// open workspace. The dashboard's API base stays raea cloud's: its modules read it once.
+// (the page's fetch read at each call, so a check's probe that wraps it sees these too)
+const pageFetch: typeof fetch = (input, init) => globalThis.fetch(input, init)
+const routed = ((input: RequestInfo | URL, init?: RequestInit) => {
   const u = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
   if (u.startsWith(`${API}/`)) {
     const hs = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
@@ -140,7 +102,8 @@ async function hostAsk(route: string, body?: unknown): Promise<unknown> {
 
 ;(globalThis as { raeaDesktop?: Desk }).raeaDesktop = {
   host: hostAsk,
-  settingsSaved: (s) => (tellAgent(s.chatOn), pickScheme(s.scheme)),
+  fetch: routed,
+  settingsSaved: (s) => (tellAgent(s.chatOn), pickScheme(s.scheme as Pick)),
   // onboarding, v2's (src/onboarding), once the dashboard is up (entry.ts); a check's window (a test key) is left as the
   // dashboard draws it unless it asks for onboarding (#/welcome)
   welcome: () => void ((!testKey || location.hash === "#/welcome") && onboarding()),
@@ -236,6 +199,8 @@ async function hostAsk(route: string, body?: unknown): Promise<unknown> {
     return { links: links.list, posts: posts.list, why: { links: "why" in links ? links.why : undefined, posts: "why" in posts ? posts.why : undefined } }
   },
   onThisComputer: () => isLocal(open()),
+  // a workspace on this computer is answered by its local Worker for what this system has, raea cloud's by the cloud
+  has: (capability) => answers(capability, isLocal(open()) ? OS : "cloud"),
   account: async () => {
     const r = await fetch("/host/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "status" }) })
     const s = (await r.json().catch(() => null)) as { state?: string; account?: { user?: { email: string; login: string } } } | null
@@ -254,7 +219,7 @@ async function hostAsk(route: string, body?: unknown): Promise<unknown> {
   // the open workspace's API, for raea.app's own pages (Publishing's finished projects)
   get: async (path) => {
     const key = testKey ? `Bearer ${testKey}` : sessions[open()] ? `Session ${sessions[open()]}` : ""
-    const r = await fetch(API + path, { headers: { "x-raea-workspace": open(), "x-requested-with": "raea-studio", ...(key && !isLocal(open()) ? { authorization: key } : {}) }, credentials: "omit" })
+    const r = await routed(API + path, { headers: { "x-raea-workspace": open(), "x-requested-with": "raea-studio", ...(key && !isLocal(open()) ? { authorization: key } : {}) }, credentials: "omit" })
     if (!r.ok) throw new Error(`the workspace answered ${r.status}`)
     return r.json()
   },

@@ -3,6 +3,7 @@
 // each a person's (fills in or decides) or an agent's (makes something and checks it before it moves on); then where
 // it's delivered. Drag a step by its grip (or Alt+Up and Down on it) to move it, the + between steps adds one there,
 // and a step's ⋯ moves, duplicates or deletes it. flow.js says where a workflow is kept and how it's saved.
+import { fetchUrl } from "/base.js"
 import { esc, api, panel } from "/app.js"
 import { toast, openMenu, dropdown, icon, logo, ask } from "/ui.js"
 import * as B from "/boards.js"
@@ -25,7 +26,7 @@ function editorAssets() {
     l.href = "/editor.css"
     document.head.append(l)
     const box = document.createElement("div")
-    box.innerHTML = await (await fetch("/sprite.svg")).text()
+    box.innerHTML = await (await fetchUrl("/sprite.svg")).text()
     document.body.prepend(box.firstElementChild)
     await new Promise((r) => (l.sheet ? r() : l.addEventListener("load", r, { once: true })))
   })())

@@ -25,9 +25,9 @@ import { install as installScheme, scheme, SCHEMES, setScheme } from "/scheme.js
 import chats, { newChat } from "/chats.js"
 import * as ST from "/store.js"
 
-import { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, useTransport, onSignedOut, composioHere } from "/base.js"
+import { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, request, has, useTransport, onSignedOut, composioHere } from "/base.js"
 import { DESKTOP, KEY } from "/base.js"
-export { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, useTransport, onSignedOut }
+export { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, has, useTransport, onSignedOut }
 // a 401 anywhere puts up the sign-in
 onSignedOut(() => signInScreen())
 
@@ -97,7 +97,7 @@ export async function signOut() {
   if (KEY) { localStorage.removeItem("raea.key"); return location.reload() }
   // raea.app: forget this workspace's session (its keychain); on to another one it's signed in to, or a new sign-in
   if (DESKTOP) return Promise.resolve(DESKTOP.signOut?.(state.ws)).then((id) => id && switchTo(id))
-  const r = await fetch(`${BASE}/auth/logout`, { method: "POST", credentials: "include", headers: { "x-requested-with": "raea-studio" } }).catch(() => null)
+  const r = await request("/auth/logout", { method: "POST" }).catch(() => null)
   const j = await r?.json().catch(() => null)
   if (j?.logout_url) location.href = j.logout_url
   else location.reload()
@@ -408,7 +408,7 @@ const reading = new Map() // workspace -> its read, while it's on the way (a sec
 export async function loadWsLogos(ids) {
   await Promise.all([...new Set(ids)].filter((id) => id && !wsLogos.has(id)).map((id) => {
     if (!reading.has(id)) reading.set(id, (async () => {
-      const res = await fetch(`${BASE}/v1/workspaces/${encodeURIComponent(id)}/logo`, { credentials: LOCAL ? "same-origin" : "include", headers: { "x-raea-workspace": id, ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) } }).catch(() => null)
+      const res = await request(`/v1/workspaces/${encodeURIComponent(id)}/logo`, { ws: id }).catch(() => null)
       wsLogos.set(id, res?.status === 200 ? URL.createObjectURL(await res.blob()) : null)
       reading.delete(id)
     })())
@@ -490,7 +490,7 @@ async function drawMe(email) {
   let url = me?.picture && me.picture !== "uploaded" ? me.picture : null
   if (me?.picture === "uploaded") {
     if (!mePhoto) {
-      const r = await fetch(`${BASE}/v1/me/picture`, { credentials: LOCAL ? "same-origin" : "include", headers: { ...(state.ws ? { "x-raea-workspace": state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) } }).catch(() => null)
+      const r = await request("/v1/me/picture").catch(() => null)
       mePhoto = r?.status === 200 ? URL.createObjectURL(await r.blob()) : ""
     }
     url = mePhoto || null
@@ -535,7 +535,7 @@ contextMenu(document.body, (t, e) => {
 async function start() {
   // who's signed in, unless a key signs the requests: the cookie's, or raea.app's session (its Authorization header)
   if (!LOCAL && !/^Bearer /.test(authHeader())) {
-    const s = await fetch(`${BASE}/auth/session`, { credentials: "include", headers: authHeader() ? { authorization: authHeader() } : {} }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    const s = await request("/auth/session").then((r) => (r.ok ? r.json() : null)).catch(() => null)
     // raea.app's session for this workspace no longer works (left it, expired): forgotten, and on to another or its sign-in
     if (!s?.email && DESKTOP?.signOut) return DESKTOP.signOut(state.ws).then((id) => { state.ws = id || ""; if (id) localStorage.setItem("board-ws", id); return start() })
     if (!s?.email) return signInScreen()

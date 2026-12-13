@@ -48,7 +48,7 @@ tasks:
     deps: ["sdk-packages"]
   sdk-tests:
     description: "the SDK packages' own tests (bun test, each file in a fresh global: sdk/ui's DOM mode stays on once a file turns it on), and the character, Blender and Godot integrations' (a test that needs Blender or Godot skips where there is none)"
-    command: "tools/check --gate sdk-tests --tests -- sh -c 's=0; for d in sdk/timeline sdk/ui sdk/video sdk/r3f sdk/web sdk/task integrations/character/sdk integrations/blender/sdk integrations/godot/sdk; do echo \"== $d\"; (cd $d && bun test --isolate test) || s=1; done; exit $s'"
+    command: "tools/check --gate sdk-tests --tests -- sh -c 's=0; for d in sdk/timeline sdk/ui sdk/video sdk/r3f sdk/web sdk/task sdk/contract integrations/character/sdk integrations/blender/sdk integrations/godot/sdk; do echo \"== $d\"; (cd $d && bun test --isolate test) || s=1; done; exit $s'"
     inputs: ["sdk/**/*", "integrations/**/*", "zoo/**/*"]
     outputs: ["target/check/sdk-tests.json"]
     deps: ["sdk-test-packages"]
@@ -147,7 +147,7 @@ tasks:
   app-tsc:
     description: "the raea app (apps/app) type-checks: its page, its host, and the SDK sources they import"
     command: "tools/check --gate app-tsc -- sh -c 'cd apps/app && node_modules/.bin/tsc -b --pretty false'"
-    inputs: &app ["apps/app/**/*", "zoo/ids.ts", "zoo/fns.ts", "zoo/fns/**/*", "zoo/providers/fns.ts", "zoo/providers/openrouter/openrouter.ts", "zoo/providers/setting.ts", "skills/raea/craft/verbs/**/*", "sdk/task/**/*", "sdk/video/**/*", "sdk/ui/**/*", "sdk/timeline/**/*", "sdk/audio/**/*", "sdk/app/**/*", "sdk/math/**/*", "sdk/cloud/**/*", "examples/parts/**/*"]
+    inputs: &app ["apps/app/**/*", "sdk/contract/**/*", "zoo/routes.json", "zoo/ids.ts", "zoo/fns.ts", "zoo/fns/**/*", "zoo/providers/fns.ts", "zoo/providers/openrouter/openrouter.ts", "zoo/providers/setting.ts", "skills/raea/craft/verbs/**/*", "sdk/task/**/*", "sdk/video/**/*", "sdk/ui/**/*", "sdk/timeline/**/*", "sdk/audio/**/*", "sdk/app/**/*", "sdk/math/**/*", "sdk/cloud/**/*", "examples/parts/**/*"]
     outputs: ["target/check/app-tsc.json"]
     deps: ["app-packages"]
   app-tests:
@@ -166,7 +166,7 @@ tasks:
   dashboard-tests:
     description: "raea cloud's dashboard's own tests (apps/dashboard/test), the paid-registry check among them"
     command: "tools/check --gate dashboard-tests --tests -- sh -c 'cd apps/dashboard && bun test test/'"
-    inputs: &dashboard ["apps/dashboard/**/*", "sdk/**/*", "integrations/playable/sdk/**/*", "zoo/providers/**/*"]
+    inputs: &dashboard ["apps/dashboard/**/*", "sdk/**/*", "zoo/routes.json", "integrations/playable/sdk/**/*", "zoo/providers/**/*"]
     outputs: ["target/check/dashboard-tests.json"]
   dashboard-tsc:
     description: "the dashboard's AI kit and deck designer type-check, with the tsc the kit's lock pins"

@@ -19,7 +19,7 @@
 //   notesChanged()   the comments came again (a guest's page polls the link): the thread is drawn again
 import { toast, dropdown, copy, logo, icon, openMenu } from "/ui.js"
 import { fullOf, mediaItems } from "/media.js"
-import { esc, md, api, mac, DESKTOP, STATUS } from "/base.js"
+import { esc, md, api, mac, DESKTOP, STATUS, fetchUrl } from "/base.js"
 import * as ST from "/store.js"
 import { headIcon, boardIcon, posterIcon } from "/faceicon.js"
 /** the face beside what the agent said: a tool outside raea (raea show) by its mark, an agent by its head */
@@ -349,7 +349,7 @@ async function saveAs(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 async function downloadOne(d) {
-  try { const r = await fetch(d.src); if (!r.ok) throw new Error(r.status); await saveAs(await r.blob(), d.name) } catch { window.open(d.src, "_blank", "noopener") }
+  try { const r = await fetchUrl(d.src); if (!r.ok) throw new Error(r.status); await saveAs(await r.blob(), d.name) } catch { window.open(d.src, "_blank", "noopener") }
 }
 /* a zip of them all, stored (video doesn't compress), made in the page */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0 } return t })()
@@ -396,7 +396,7 @@ async function downloadAll() {
       const files = []
       for (const [i, d] of ds.entries()) {
         label.textContent = `Getting ${i + 1} of ${ds.length}`
-        const r = await fetch(d.src)
+        const r = await fetchUrl(d.src)
         if (!r.ok) throw new Error(`${d.name}: ${r.status}`)
         files.push({ name: d.name, data: new Uint8Array(await r.arrayBuffer()) })
       }
@@ -2246,7 +2246,7 @@ export async function kindOf(u) {
   let k = byName(u.split("?")[0])
   if (k === "other" && /\/f\//.test(u)) {
     const known = IDNAME.get(fileId(u))
-    const h = known ? null : await fetch(u, { method: "HEAD" }).then((r) => (r.ok ? r.headers : null)).catch(() => null)
+    const h = known ? null : await fetchUrl(u, { method: "HEAD" }).then((r) => (r.ok ? r.headers : null)).catch(() => null)
     const name = known || (/filename="?([^";]+)"?/i.exec(h?.get("content-disposition") ?? "")?.[1] ?? "")
     // the name it was made with (a1_int1_v1_9x16.mp4): the link says only its id, and the library may have no item
     if (name) NAMES.set(u.split("?")[0], name)
@@ -2305,7 +2305,7 @@ async function loadFiles(s, fresh = false) {
     const stemOf = (n) => n.replace(/(-preview)?\.html?$/i, "")
     const mains = named.filter((d) => d.kind === "playable" && !NET.test(d.name))
     const shown = named.filter((d) => { const m = d.kind === "playable" && NET.exec(d.name); return !(m && mains.some((x) => stemOf(x.name) === m[1])) })
-    docs = await Promise.all(shown.filter((d) => d.kind === "text" || d.kind === "image" || d.kind === "audio" || d.kind === "playable").slice(0, 24).map(async (d) => (d.kind === "text" || (d.kind === "playable" && !s.ctx.guest) ? { ...d, text: await fetch(d.url).then((r) => (r.ok ? r.text() : "")).catch(() => "") } : d)))
+    docs = await Promise.all(shown.filter((d) => d.kind === "text" || d.kind === "image" || d.kind === "audio" || d.kind === "playable").slice(0, 24).map(async (d) => (d.kind === "text" || (d.kind === "playable" && !s.ctx.guest) ? { ...d, text: await fetchUrl(d.url).then((r) => (r.ok ? r.text() : "")).catch(() => "") } : d)))
   }
   // on the desktop, what a session showed has its own view (a game, a scene, questions, a board): drawn in the stage
   // where this review has none for it, and a click away for the rest

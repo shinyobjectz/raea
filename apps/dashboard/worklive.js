@@ -11,15 +11,14 @@
 // Pictures are fetched with the page's own sign-in and kept as object URLs (a name never changes what it shows).
 //
 //   mountLive(D, ctx) -> { stop() }      fills D.M (cuts' .live/.src, footage's .strip, M.rendering) and redraws
-import { BASE, LOCAL, state, authHeader } from "/base.js"
+import { request } from "/base.js"
 import { cutOf, footageOf } from "/workread.js"
 
-const headers = () => ({ ...(state.ws ? { "x-raea-workspace": state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) })
 const stemOf = (f) => String(f).replace(/\.[a-z0-9]+$/i, "")
 
 export function mountLive(D, ctx) {
   const { M } = D
-  const url = `${BASE}/v1/projects/${encodeURIComponent(ctx.p.id)}/live`
+  const url = `/v1/projects/${encodeURIComponent(ctx.p.id)}/live`
   const pics = new Map() // name -> { url: "" | objectURL, state: "loading" | "done" | "failed", tries }
   let alive = true, timer = 0, report = null, asking = false
 
@@ -31,7 +30,7 @@ export function mountLive(D, ctx) {
     p = p ?? { url: "", state: "loading", tries: 0 }
     p.state = "loading"; p.tries++
     pics.set(name, p)
-    fetch(`${url}?pic=${encodeURIComponent(name)}`, { credentials: LOCAL ? "same-origin" : "include", headers: headers() })
+    request(`${url}?pic=${encodeURIComponent(name)}`)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => { if (!alive) return; p.url = URL.createObjectURL(b); p.state = "done"; apply() })
       .catch(() => { p.state = "failed" })
@@ -85,7 +84,7 @@ export function mountLive(D, ctx) {
     if (!alive || asking || document.hidden) return next()
     asking = true
     try {
-      const r = await fetch(url, { credentials: LOCAL ? "same-origin" : "include", headers: headers() })
+      const r = await request(url)
       if (r.ok) { report = await r.json(); apply() }
     } catch {} finally { asking = false; next() }
   }

@@ -14,7 +14,7 @@ import { ask, form, choose, flow, toast, copy, dropdown, icon, logo, claudeLogo,
 import { esc, ago, api, state, switchTo, wsMark, wsLogo, loadWsLogos, forgetWsLogo, clientMark, BASE, mac } from "/app.js"
 import { headIcon } from "/boards.js"
 import { refused, planChip, PLANS_URL } from "/plan.js"
-import { composioHere, onThisComputer, thisMachine, DESKTOP, STATUS } from "/base.js"
+import { composioHere, onThisComputer, thisMachine, DESKTOP, STATUS, request } from "/base.js"
 
 /* roles (11-23): an owner is above admin; only an owner (or, while there's none, an admin) manages owners and admins */
 const ROLE_NAME = { owner: "Owner", admin: "Admin", member: "Member" }
@@ -270,7 +270,7 @@ let myPhoto = { for: null, url: null } // the uploaded photo as an object URL, r
 async function mePicture(me) {
   if (me?.picture !== "uploaded") { if (myPhoto.url?.startsWith("blob:")) URL.revokeObjectURL(myPhoto.url); myPhoto = { for: null, url: me?.picture ?? null }; return }
   if (myPhoto.for === "uploaded" && myPhoto.url) return
-  const r = await fetch(`${BASE}/v1/me/picture`, { credentials: "include", headers: { "x-requested-with": "raea-studio" } }).catch(() => null)
+  const r = await request("/v1/me/picture").catch(() => null)
   myPhoto = { for: "uploaded", url: r?.status === 200 ? URL.createObjectURL(await r.blob()) : null }
 }
 const mePic = () => {
@@ -822,7 +822,7 @@ function uploadPhoto() {
   i.onchange = () => i.files[0] && act(async () => {
     const f = i.files[0]
     if (f.size > 1024 * 1024) throw new Error("a photo is at most 1 MB")
-    const r = await fetch(`${BASE}/v1/me/picture`, { method: "PUT", body: f, credentials: "include", headers: { "content-type": f.type, "x-requested-with": "raea-studio" } })
+    const r = await request("/v1/me/picture", { method: "PUT", body: f, headers: { "content-type": f.type } })
     if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error?.message ?? `${r.status}`)
     myPhoto = { for: null, url: null }
   }, "Photo saved")
@@ -833,7 +833,7 @@ function uploadLogo() {
   i.onchange = () => i.files[0] && act(async () => {
     const f = i.files[0]
     if (f.size > 1024 * 1024) throw new Error("a logo is at most 1 MB")
-    const r = await fetch(`${BASE}/v1/workspaces/${state.ws}/logo`, { method: "PUT", body: f, credentials: "include", headers: { "content-type": f.type, "x-requested-with": "raea-studio" } })
+    const r = await request(`/v1/workspaces/${state.ws}/logo`, { method: "PUT", body: f, headers: { "content-type": f.type } })
     if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error?.message ?? `${r.status}`)
     forgetWsLogo(state.ws)
   }, "Logo saved")

@@ -17,7 +17,7 @@ import { pick, since } from "/select.js"
 import { api, state } from "/app.js"
 import { head } from "/heads.js"
 import { face } from "/faces.js"
-import { composioHere } from "/base.js"
+import { composioHere, fetchUrl } from "/base.js"
 
 const FRESH = 30 * 60_000
 /** what each app lists through GET /v1/composio/list, the first kind its default. within: the kind a list sits inside
@@ -192,7 +192,7 @@ async function fetchRaw(s, force) {
   if (s.kind === "composio") return fetchComposio(s, force)
   if (s.kind === "url") {
     let res
-    try { res = await fetch(s.url, { headers: { accept: "application/json" } }) } catch { return { items: [], error: "Couldn't reach that address", fix: { text: "It may not allow other sites to read it (CORS), or it's offline." } } }
+    try { res = await fetchUrl(s.url, { headers: { accept: "application/json" } }) } catch { return { items: [], error: "Couldn't reach that address", fix: { text: "It may not allow other sites to read it (CORS), or it's offline." } } }
     if (!res.ok) return { items: [], error: `That address answered ${res.status}` }
     return { items: itemsIn(await res.json()) }
   }

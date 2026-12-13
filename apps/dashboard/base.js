@@ -2,8 +2,6 @@
 // and the few helpers every module draws with (esc, md, ago). app.js re-exports all of it, so a page imports it from
 // either; the review (review.js) and what it needs import it from here, so a client's review link can run them
 // without the rail, the routing and the sign-in (guest.js, served by the API: review-shell.ts).
-//   useTransport(fn)   a guest's page answers api() itself (guest.js: the link's own routes); fn(path, init) -> JSON
-//   onSignedOut(fn)    what a 401 does: app.js puts up its sign-in screen
 export const $ = (s, el = document) => el.querySelector(s)
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 export const mac = /Mac|iP(hone|ad)/.test(navigator.platform)
@@ -46,78 +44,10 @@ export function md(s) {
 }
 
 export const state = { ws: localStorage.getItem("board-ws") || "", workspaces: [], settings: null, staff: false, me: null }
-
-// Where the API is. Locally the dev server (server.ts) proxies it with the staff key; on app.raea.cloud the page calls
-// api.raea.cloud itself with the sign-in cookie (Google through WorkOS, auth.ts), like the studio does.
-// raea.app runs these same pages in its window (docs/app-v3.md) and says where the workspace's API is
-// (globalThis.raeaDesktop: { api, key, … }, set before this module runs; desktop.js): there "local" is never the page's
-// own origin, which the window serves from files
-export const DESKTOP = globalThis.raeaDesktop ?? null
-export const LOCAL = !DESKTOP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
-export const BASE = DESKTOP ? DESKTOP.api : LOCAL ? "" : /(^|-)staging\./.test(location.hostname) ? "https://api-staging.raea.cloud" : "https://api.raea.cloud"
-window.RAEA_API = BASE
-// a workspace's API key, or raea's staff key, instead of signing in (kept in this browser, as the studio keeps one):
-// for scripts, tests and staff on a machine without Google. Signed-in people never need it.
-export const KEY = DESKTOP ? "" : LOCAL ? "" : localStorage.getItem("raea.key") || ""
-/** the request's authorization: a key (Bearer), or raea.app's signed-in session (Session <sealed>, docs/app-v3.md);
- *  none when the sign-in cookie does it. Read on every call: the desktop's session renews */
-export const authHeader = () => (DESKTOP ? DESKTOP.auth?.() || "" : KEY ? `Bearer ${KEY}` : "")
-
-// A file's link is signed afresh by every read (files.ts link(): exp is "now + a week"), so the same picture came back
-// under a new address each time a page asked again, and the browser loaded every thumbnail and video again: the pages
-// "kept loading and unloading" (11-30, Shane). The first link seen for a file is the one every later answer carries,
-// while it still has an hour to run, so a read that changed nothing draws nothing.
-const SIGNED = /(https?:\/\/[^\s"'\\<>()]+?\/f\/[\w-]+\/file-[0-9a-f]+)\?exp=(\d+)&sig=([\w-]+)/g
-const links = new Map() // a file's address without its signature -> { exp, sig, at }
-// Kept in this browser for a few hours too, so a page loaded again (a reload, raea.app opened again) asks for each
-// picture at the address the browser already has it under, and it comes from its cache instead of the network.
-// Six hours, no longer: a link that stopped working (its key changed) is let go by itself.
-const LINKS_KEY = "raea.links", KEEP_S = 6 * 3600
-try { const now = Date.now() / 1000; for (const [k, exp, sig, at] of JSON.parse(localStorage.getItem(LINKS_KEY) || "[]")) if (exp - now > 3600 && now - at < KEEP_S) links.set(k, { exp, sig, at }) } catch {}
-let savingLinks = 0
-const saveLinks = () => { clearTimeout(savingLinks); savingLinks = setTimeout(() => { try { localStorage.setItem(LINKS_KEY, JSON.stringify([...links].slice(-3000).map(([k, v]) => [k, v.exp, v.sig, v.at]))) } catch {} }, 1500) }
-/** an API answer's text with each file's link as it was first seen */
-export function steady(text) {
-  if (typeof text !== "string" || !text.includes("/f/")) return text
-  const now = Date.now() / 1000
-  let added = false
-  const out = text.replace(SIGNED, (m, path, exp, sig) => {
-    const k = links.get(path)
-    if (k && k.exp - now > 3600 && now - k.at < KEEP_S) return `${path}?exp=${k.exp}&sig=${k.sig}`
-    if (links.size > 20000) links.clear()
-    links.delete(path)
-    links.set(path, { exp: Number(exp), sig, at: now })
-    added = true
-    return m
-  })
-  if (added) saveLinks()
-  return out
-}
-
-let transport = null
-let signedOut = () => {}
-let wrote = () => {}
-/** what a change made through api() does (store.js: its kept reads go stale) */
-export const onWrite = (fn) => { wrote = fn }
-export const useTransport = (fn) => { transport = fn }
-export const onSignedOut = (fn) => { signedOut = fn }
-
-export async function api(path, init = {}) {
-  if (transport) return transport(path, init)
-  // search by meaning: the dev server answers /search; the API answers /v1/search
-  if (!LOCAL && path.startsWith("/search")) path = path.replace(/^\/search\?(scope=library&)?/, (_, lib) => `/v1/search?scope=${lib ? "library" : "projects"}&`)
-  const res = await fetch(BASE + path, { ...init, credentials: LOCAL ? "same-origin" : "include", headers: { ...(typeof init.body === "string" ? { "content-type": "application/json" } : {}), ...((init.ws ?? state.ws) ? { "x-raea-workspace": init.ws ?? state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) } })
-  // raea.app's session, renewed by the API every few minutes (auth.ts): kept by the desktop
-  const renewed = DESKTOP && res.headers.get("x-raea-session")
-  if (renewed) DESKTOP.renew?.(renewed)
-  const j = await res.text().then((t) => JSON.parse(steady(t))).catch(() => ({}))
-  if (res.status === 401 && !LOCAL) signedOut()
-  // something was changed: what's kept of the workspace's reads is read again when next asked for (store.js)
-  if (res.ok && init.method && init.method !== "GET") wrote()
-  // the API's code goes with its message, so a caller can tell an expired connection from a failure
-  if (!res.ok) throw Object.assign(new Error(j?.error?.message || `${res.status}`), { status: res.status, code: j?.error?.code ?? null })
-  return j
-}
+// The network is transport.js's (sdk/contract: one contract, a transport per base): re-exported, so a page asks base.js
+export { DESKTOP, LOCAL, BASE, KEY, authHeader, steady, api, request, fetchUrl, has, onWrite, useTransport, onSignedOut } from "/transport.js"
+import { workspaceIs } from "/transport.js"
+workspaceIs(() => state.ws)
 
 // a project's status in one word, and where the board draws it: status.js (no page in it, so the tests read it too)
 import { STATUS, STATUS_GROUP, statusWord, boardGroup } from "/status.js"

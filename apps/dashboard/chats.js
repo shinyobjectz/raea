@@ -9,9 +9,10 @@
 //                        turn runs (watched over the API's SSE, the agent's ACP updates as Responses events), and a
 //                        composer to ask again, or to stop the running turn and say something instead
 // The API is /v1/chats (harness/chats-route.ts). Members see their own chats; admins every session.
+import { request, fetchUrl } from "/base.js"
 import { skeleton } from "/thumbs.js"
 import { icon, toast, contextMenu } from "/ui.js"
-import { esc, ago, api, state, LOCAL, BASE, setTitleCount, authHeader } from "/app.js"
+import { esc, ago, api, state, setTitleCount } from "/app.js"
 import { portrait } from "/portraits.js"
 import { newAgent } from "/agents.js"
 import { filesInto, SESSION_FILES_CSS } from "/sessionfiles.js"
@@ -395,11 +396,9 @@ const saveQueues = () => { for (const k of Object.keys(queues)) if (!queues[k].l
 
 /* ---------- the API's streams ---------- */
 
-// read when used: app.js imports this module before its own constants exist
-const key = () => authHeader()
 /** an SSE answer of the API (a chat's turn, a watch), each event to `on(type, data)`; resolves when it ends */
 async function sse(path, init, on, signal) {
-  const res = await fetch(BASE + path, { ...init, signal, credentials: LOCAL ? "same-origin" : "include", headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...(state.ws ? { "x-raea-workspace": state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(key() ? { authorization: key() } : {}) } })
+  const res = await request(path, { ...init, signal, headers: init.body ? { "content-type": "application/json" } : {} })
   if (!res.ok || !/event-stream/.test(res.headers.get("content-type") || "")) {
     const j = await res.json().catch(() => ({}))
     throw Object.assign(new Error(j?.error?.message || `${res.status}`), { status: res.status, code: j?.error?.code ?? null })
@@ -993,7 +992,7 @@ export const openMedia = (v, path) => CM.openFile(v, path, { onText: openText })
  *  its source, code in its colours, copy and download) */
 async function openText(path, url) {
   await new Promise((ok) => (ai ? ok() : (aiReady.add(ok), loadAi())))
-  const content = await (await fetch(url)).text()
+  const content = await (await fetchUrl(url)).text()
   const box = document.createElement("div")
   box.className = "cs-lightbox cs-reader"
   box.innerHTML = `<div class="cs-doc"></div>`

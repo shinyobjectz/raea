@@ -21,7 +21,7 @@
 //   function. cuts: the newest stop's videos [{ src, name }] (review.js), the pictures the viewer shows of each cut
 //   ctx.guest + ctx.source(): a client's review link that shows the work (guest.js): read only (no note, no Stop), its
 //   steps already named by the server (GET /review/:token/work, guest-work.ts), asked for every few seconds
-import { api, esc, BASE, LOCAL, state, authHeader } from "/base.js"
+import { api, esc, request } from "/base.js"
 import { toast } from "/ui.js"
 import { glyph } from "/glyphs.js"
 import { short } from "/plain.js"
@@ -253,7 +253,7 @@ export function mountWorking(el, ctx) {
       W.ac = new AbortController()
       let got = 0
       try {
-        const res = await fetch(`${BASE}/v1/projects/${encodeURIComponent(ctx.p.id)}/watch`, { signal: W.ac.signal, credentials: LOCAL ? "same-origin" : "include", headers: { ...(state.ws ? { "x-raea-workspace": state.ws } : {}), ...(LOCAL ? {} : { "x-requested-with": "raea-studio" }), ...(authHeader() ? { authorization: authHeader() } : {}) } })
+        const res = await request(`/v1/projects/${encodeURIComponent(ctx.p.id)}/watch`, { signal: W.ac.signal })
         if (!res.ok || !res.body) throw new Error(String(res.status))
         const rd = res.body.getReader(), dec = new TextDecoder()
         let buf = ""

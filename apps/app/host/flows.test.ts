@@ -3,6 +3,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { expect, test } from "vitest"
 import { flowPath, graph, open, set } from "./flows"
+import { hasRaea } from "./has-raea.ts"
 
 // through the real raea gen (`raea gen comfy view|set`), as the host runs it
 const workflow = {
@@ -17,7 +18,7 @@ const workflow = {
 }
 const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex")
 
-test("a flow opened from this machine lands in the project with its input beside it, and edits go back into it", async () => {
+test.skipIf(!hasRaea)("a flow opened from this machine lands in the project with its input beside it, and edits go back into it", async () => {
   const src = mkdtempSync(path.join(tmpdir(), "raea-flow-src-"))
   writeFileSync(path.join(src, "texel.json"), JSON.stringify(workflow))
   writeFileSync(path.join(src, "still.png"), PNG)

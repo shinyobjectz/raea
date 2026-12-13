@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { bugReport, TOO_OLD } from "./bug.ts"
+import { hasRaea } from "./has-raea.ts"
 
 describe("bug_report", () => {
   it("runs raea bug with the line, the words, what ran and what it said, and the agent", async () => {
@@ -19,7 +20,7 @@ describe("bug_report", () => {
   })
 
   // the raea on PATH here may predate the verb: then the report says where else it can go
-  it("a raea without the verb says so, and where to report instead", async () => {
+  it.skipIf(!hasRaea)("a raea without the verb says so, and where to report instead", async () => {
     const r = await bugReport({ title: "t", text: "x", dry_run: true }, { agent: "a" }).then(
       (v) => v.said,
       (e: Error) => e.message,

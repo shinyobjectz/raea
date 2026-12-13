@@ -25,7 +25,7 @@ PREFIX = re.compile(r"^(?:(?:FAIL|PASS)\s+)?[a-z][a-z0-9 -]{0,24}:\s+")
 WARN, NOTE = re.compile(r"\bwarn(ing)?\b", re.I), re.compile(r"\bnote\b", re.I)
 # a ratchet that could be lowered
 RATCHET = re.compile(r"down to|lower tools/|--accept to drop|set tools/")
-FAILED_TEST = re.compile(r"^\s*(?:\(fail\)|✗)\s+(.*)$")
+FAILED_TEST = re.compile(r"^\s*(?:\(fail\)|✗|FAIL)\s+(.*)$")  # as bun prints one, and vitest ("FAIL  file > name")
 
 def finding(source, severity, what, file=None, line=None):
     """raea check's Finding, its id as findingId (sdk/raea/src/check.ts) makes one: FNV-1a over file and what"""

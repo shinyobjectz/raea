@@ -127,6 +127,25 @@ tasks:
     command: "tools/check --gate denied -- bash tools/denied.sh"
     inputs: ["**/*"]
     outputs: ["target/check/denied.json"]
+  app-tsc:
+    description: "the raea app (apps/app) type-checks: its page, its host, and the SDK sources they import"
+    command: "tools/check --gate app-tsc -- sh -c 'cd apps/app && node_modules/.bin/tsc -b --pretty false'"
+    inputs: &app ["apps/app/**/*", "sdk/task/**/*", "sdk/video/**/*", "sdk/ui/**/*", "sdk/timeline/**/*", "sdk/audio/**/*", "sdk/app/**/*", "sdk/math/**/*", "sdk/cloud/**/*", "examples/parts/**/*"]
+    outputs: ["target/check/app-tsc.json"]
+    deps: ["app-packages"]
+  app-tests:
+    description: "the raea app's own tests (vitest); one that starts raea or needs a built Worker skips where there is none"
+    command: "tools/check --gate app-tests --tests -- sh -c 'cd apps/app && node_modules/.bin/vitest run'"
+    inputs: *app
+    outputs: ["target/check/app-tests.json"]
+    deps: ["app-packages"]
+  app-packages:
+    description: "the raea app's packages, which its type check and tests read"
+    command: "sh -c 'cd apps/app && bun install --frozen-lockfile --silent'"
+    inputs: ["apps/app/package.json", "apps/app/bun.lock"]
+    options:
+      cache: false
+      internal: true
   sdk-packages:
     description: "sdk/raea's packages, which sdk-coverage, taxonomy, tsc and the check's tests read"
     command: "sh -c 'cd sdk/raea && bun install --frozen-lockfile --silent'"

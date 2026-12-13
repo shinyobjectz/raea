@@ -1,12 +1,13 @@
 // The rules as files (rules.ts): the person's taste, a workspace's house rules and a project's own, nearest first; a
 // change read, checked by the reader before it lands, written, and committed in its repo when it's a workspace's or a
 // project's. The reader is raea's own where this computer has it (raea spec), to hold the second export to what raea reads.
-import { execFileSync, spawnSync } from "node:child_process"
+import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import { stubReader as stub } from "./fixtures/taste-reader"
+import { hasRaea } from "./has-raea.ts"
 import { putRule, rulesModule } from "./rules-file"
 import { applying, change, type Place, raeaReader, type Reader, readRules, rulesOf, yoursFile } from "./rules"
 
@@ -83,9 +84,8 @@ describe("the rules files", () => {
 // The second export against raea itself: `raea spec` reads only the default export, so the schema (which refuses a
 // field it doesn't know) never sees `about`. Skipped where this computer has no raea.
 const raea = process.env.RAEA_BIN ?? "raea"
-const has = spawnSync(raea, ["--version"], { encoding: "utf8" }).status === 0
 
-describe.skipIf(!has)("raea reading a rules file", () => {
+describe.skipIf(!hasRaea)("raea reading a rules file", () => {
   it("reads the rules and ignores what the app keeps about them", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "rules-raea-"))
     const file = path.join(dir, "taste.ts")

@@ -20,7 +20,7 @@ const MIN_FRAMES: u64 = 60;
 /// at most this many samples, spread evenly
 const MOST: usize = 64;
 /// A pixel differs when a channel differs by more than this (of 255) through a 3x3 erosion, which drops lone pixels (a
-/// glyph's edge noise, the encoder's, its colour bleeding along an edge) and keeps a patch: tools/frame-pure-3d.sh's
+/// glyph's edge noise, the encoder's, its colour bleeding along an edge) and keeps a patch: the frame-purity repros'
 /// bar, where a cut letter was 318. The largest channel, not luma: an orange part over a grey floor differs by 68 in
 /// luma and 116 in blue, and a part that kept another frame's colour is often as bright as its own
 const LEVELS: f32 = 96.0;

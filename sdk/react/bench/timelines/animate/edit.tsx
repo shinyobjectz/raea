@@ -1,8 +1,8 @@
 // ANIMATE: a 20 s caption and badge sequence written only with declared animation (<Animate>, <Stagger>, moves,
 // tracks, a timeline), no interpolate and no useCurrentFrame: the engine samples every value from the frame clock
 // (raea-animate). The caption's words are a flex row: inline-block chips whose box changes replay taller in a baked
-// play-through than in a render, with or without <Animate> (a Blitz incremental-layout bug, open). The bake harness's fixture for it (sdk/react/bench/timelines/check.sh animate): render, baked play and
-// seeks must agree, and the incremental re-bake retunes the card's spring below.
+// play-through than in a render, with or without <Animate> (a Blitz incremental-layout bug, open). Render, baked play and
+// seeks must agree, and an incremental re-bake retunes the card's spring below.
 import { useMemo } from "react";
 import {
   AbsoluteFill, Animate, Composition, Sequence, Stagger, curve, fade, fill, parallel, pop, registerRoot, rise, sequence,

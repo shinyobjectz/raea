@@ -1,7 +1,4 @@
 # retired names left per file, and paths with one (tools/names.sh): only shrinks; phase 3 empties it
-1 tools/bench/p26-baseline/binary.json
-1 tools/bench/p26-baseline/capture.sh
-3 tools/bench/p26-baseline/recapture.sh
 1 engine/core/k/kernels/p010buf.k
 1 docs/vite-in-raea.md
 1 apps/bundle/src/lib.rs

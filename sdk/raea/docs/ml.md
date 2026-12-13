@@ -31,8 +31,8 @@ state, because a CPU run gives the same outputs for the same inputs every time. 
 4. **Heavy models: ask ahead.** `net.run` waits for the run. For a model that takes longer than a frame, start it
    with `const job = net.request(feeds)` and join it a few frames later with `job.result()`. Keep the job's id (a
    string) in the state; `new Job(id).result()` works from any frame.
-5. **Check it plays as it renders**: log a play's input and render the logged play (`sdk/react/bench/ml/check.sh` does this
-   for the chaser, pixel for pixel).
+5. **Check it plays as it renders**: log a play's input (`raea play --input-log`) and render the logged play; the two
+   should match pixel for pixel.
 
 The worked example is `sdk/react/bench/ml/chaser/`: a 487-byte two-layer policy net (`tools/make_policy.py` writes the
 ONNX protobuf directly, with no `onnx` package) steering a dot after the arrow-key target ("chaser", a game), and the

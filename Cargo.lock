@@ -13845,25 +13845,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-bridge-bench"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "dunce",
- "image",
- "raea-core-alloc",
- "raea-core-wire",
- "raea-io-home",
- "raea-page",
- "raea-render",
- "raea-runtime-page",
- "raea-runtime-react",
- "raea-sys-page",
- "serde_json",
- "winit",
-]
-
-[[package]]
 name = "raea-bundle"
 version = "0.2.0"
 dependencies = [
@@ -15066,7 +15047,6 @@ dependencies = [
  "raea-core-args",
  "raea-core-facts",
  "raea-core-scene",
- "regex",
  "serde",
  "serde_json",
 ]

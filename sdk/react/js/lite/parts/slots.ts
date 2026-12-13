@@ -112,7 +112,7 @@ export function takeRendered(): string {
   return s;
 }
 
-// Z3's bailout (docs/lightspeed.feature): a component given the same element object as last frame (props unchanged by
+// Z3's bailout: a component given the same element object as last frame (props unchanged by
 // construction; <Animate> and its moves give back the identical element while their content is the same), with no
 // state changed in or under it and every context its subtree read still the same value, isn't called again: its last
 // output is reused, and the host diff sees the same objects and sends nothing. Frame and input reach a component only

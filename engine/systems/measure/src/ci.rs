@@ -16,52 +16,19 @@
 //!       energy against NOVOICE's over that window (seconds), in dB.
 //! These replace the Python the gates ran before (bounce_vs_live.py, clicks.py, tone/check.sh's ducking): each does
 //! the same arithmetic in the same order, so their numbers are the same to the last bit.
-//!
-//! And the process measurements lightspeed's harnesses make (tools/bench/lightspeed/*.sh, docs/lightspeed.feature), where bash
-//! can't time to the millisecond or read a process's counters. Each prints raw numbers as JSON; the harness rounds and
-//! records them (tools/bench/lightspeed/lib.jq does Python's rounding, so the rows read as the Python harnesses' did):
-//!   ci time --to OUT.json -- CMD...
-//!       runs CMD (its output passed through) and writes {"start_unix_ms", "wall_s", "code"}: the wall clock just before
-//!       the spawn and the time to its exit. Exits with CMD's code.
-//!   ci energy --seconds S [--warm 5] -- CMD...
-//!       spawns CMD (output dropped) and prints its CPU energy as watts past the first `warm` seconds (proc_pid_rusage's
-//!       ri_energy_nj) and the Mac's mean input power over the same span (the battery's SystemPowerIn, sampled each second).
-//!   ci graphics [--after 5] -- CMD...
-//!       spawns CMD (output dropped), and `after` seconds in reads footprint(1): the "(graphics)" categories' dirty
-//!       memory (Metal's buffers and textures), each and in all, and the whole footprint, in MB. Then waits for CMD.
-//!   ci patches RAW.rgb WIDTH HEIGHT COLS HEX...
-//!       colour patches in a raw RGB24 frame: COLS a row, each patch's centre (25 points, 4 px apart) against HEX
-//! These replace lightspeed's Python (energy.py's libproc read, gpumem.py's footprint parse,
-//! export.py's patch sampling) with the same reads in the same order.
 
 use raea_core_args::flag_str;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
-use serde_json::{Value, json};
 use std::process::Command;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-
-mod process;
-use process::*;
 
 pub fn cli(args: &[String]) -> i32 {
-    if args.first().map(String::as_str) == Some("time") {
-        return time(&args[1..]).unwrap_or_else(|e| {
-            eprintln!("{e}");
-            1
-        });
-    }
     let r = match args.first().map(String::as_str) {
         Some("bounce-vs-live") => bounce_vs_live(&args[1..]),
         Some("clicks") => clicks(&args[1..]),
         Some("duck") => duck(&args[1..]),
-        Some("energy") => energy(&args[1..]),
-        Some("graphics") => graphics(&args[1..]),
-        Some("patches") => patches(&args[1..]),
         _ => Err("usage: raea ci bounce-vs-live BOUNCE.wav TAP.wav [--skip S] [--json OUT] | ci clicks FILE... | \
-                  ci duck DUCK.wav NODUCK.wav NOVOICE.wav FROM-TO... | ci time --to OUT -- CMD... | \
-                  ci energy --seconds S [--warm W] -- CMD... | ci graphics [--after S] -- CMD... | \
-                  ci patches RAW W H COLS HEX..."
+                  ci duck DUCK.wav NODUCK.wav NOVOICE.wav FROM-TO..."
             .into()),
     };
     match r {
@@ -336,5 +303,3 @@ fn duck(args: &[String]) -> Result<(), String> {
     }
     Ok(())
 }
-
-// ---- lightspeed's process measurements (tools/bench/lightspeed/*.sh) ----

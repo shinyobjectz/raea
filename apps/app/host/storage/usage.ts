@@ -1,4 +1,4 @@
-// Everything raea keeps on this computer, by place (raea docs/lightspeed.feature PF3: "the app saying what renders take";
+// Everything raea keeps on this computer, by place (PF3: "the app saying what renders take";
 // Shane 11-14: "make sure we are just optimizing space as best we can"). Settings › Storage drew only the media of
 // projects saved with an LFS remote, so Free and unsaved projects read 0, and the feed's renders, the scene films, the
 // engine's ProRes copies and Git LFS's second copy of every committed file were nowhere. Each place is measured here

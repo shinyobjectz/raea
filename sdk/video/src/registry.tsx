@@ -58,7 +58,7 @@ export interface Edit {
   /** the composition drawn at this fraction of its size (above 0, at most 1), what is where kept: it is laid out at
    *  its width and height (useVideoConfig still says them) and the whole drawn smaller, so a 3D view traces fewer
    *  pixels. A draft's, where a smaller picture changes nothing that ships: the app's composition drafts and a scene's
-   *  kept frames draw at 0.5 (docs/lightspeed.feature PF4) */
+   *  kept frames draw at 0.5 */
   scale?: number;
 }
 

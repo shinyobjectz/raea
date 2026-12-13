@@ -111,7 +111,7 @@ pub trait VideoDecoder {
 /// The average bitrate (kbps) a render takes when it isn't given one: 0.32 bits a pixel a frame for H.264 (1080p30 about
 /// 20 Mbit/s, 4K30 about 80), 0.6 of that for HEVC, never under the old flat 10 Mbit/s and never past 240 Mbit/s (H.264
 /// High level 5.2). A flat 10 Mbit/s left 4K text and vector edges visibly rough; VideoToolbox spends well under the
-/// target on flat graphics anyway (80 Mbit/s asked came out 13 on sdk/raea/bench/encode/flat4k.tsx), so easy
+/// target on flat graphics anyway (80 Mbit/s asked came out 13 on a flat 4K motion graphic), so easy
 /// pictures stay small.
 pub fn default_kbps(width: u32, height: u32, fps: f64, hevc: bool) -> u32 {
     let bpp = if hevc { 0.32 * 0.6 } else { 0.32 };

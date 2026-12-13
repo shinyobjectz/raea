@@ -102,7 +102,7 @@ export async function draft(at: string, e: HandEdit, window?: [number, number]):
     src = withSegments(src, old ? compose(old, [[a, b]]) : [[a, b]])
     window = [a, b]
   }
-  // drawn smaller than it ships, laid out as it ships (raea docs/lightspeed.feature PF4): a ray-traced 1080p shot's
+  // drawn smaller than it ships, laid out as it ships (PF4): a ray-traced 1080p shot's
   // draft 2.75 s at full size, 1.6 s at half
   src = withDraftScale(src)
   const dir = DRAFTS()

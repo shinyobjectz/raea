@@ -66,8 +66,7 @@ const BASE_CSS: &str = "@layer raea-ua { html { line-height: normal } *, ::befor
 /// raea in any Bevy App with one add_plugins (docs/sdk.feature S8b): raea's Engine plugins (RaeaPlugins, Scene3dPlugin),
 /// React running the composition bundle in this App's World (ReactPlugin), its <Canvas3D> tree made into the scene
 /// (ScenePlugin) drawn to `target`, and its page drawn on Blitz over it (raea-page's PagePlugin, WorldPagePlugin) unless
-/// `scene_only`. examples/plain_page is one, and tools/bench/bridge checks it against raea's own render. The rest of its fields
-/// are set as Bevy's plugins' are, by struct update:
+/// `scene_only`. The rest of its fields are set as Bevy's plugins' are, by struct update:
 ///
 ///   app.add_plugins((DefaultPlugins, RaeaPlugin { frame: Some(30), ..RaeaPlugin::new("EDIT.js", target, (1280, 720)) }));
 pub struct RaeaPlugin {

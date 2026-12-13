@@ -20,7 +20,7 @@ engine/bench/registry-results.json
 engine/tests/kit/.out/
 engine/bench/render-speed/out/
 
-# per-crate target links to the root target/ (tools/setup.sh)
+# per-crate target folders
 target
 
 # content/: media and generated caches stay out of git (Shane, 10-24); they go to R2 through LFS once the platform

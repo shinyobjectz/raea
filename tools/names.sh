@@ -14,7 +14,7 @@ RETIRED='@raea/motion|sdk/motion|raea[-_]motion\b|raea[-_]react\b|raea_react::|\
 # docs/manual/whats-new); vendored and generated text isn't ours
 SKIP=(':!docs/overhaul.md' ':!docs/overhaul/*' ':!docs/system/glossary.tsv' ':!docs/system/broken.tsv' ':!docs/handoff/*' ':!docs/manual/whats-new/*' ':!tools/names.sh' ':!tools/names.allow'
   ':!*.lock' ':!*pnpm-lock.yaml' ':!*package-lock.json' ':!*bun.lock' ':!vendor/*' ':!*/vendor/*' ':!**/node_modules/**'
-  ':!tools/bench/p26-baseline/manifest.jsonl' ':!*.png' ':!*.jpg' ':!*.mp4' ':!*.woff2' ':!*.glb' ':!*.wasm')
+  ':!*.png' ':!*.jpg' ':!*.mp4' ':!*.woff2' ':!*.glb' ':!*.wasm')
 
 counts() {
   git grep --untracked -c -I -P "$RETIRED" -- . "${SKIP[@]}" | awk -F: '{print $2, $1}'

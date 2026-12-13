@@ -10,7 +10,7 @@ and no Node: everything it needs to build and run the app is inside raea. Three 
   (docs/decisions/one-js-engine.md). Its evaluation is in git history.
 - **C. The page engine's 11 DOM gaps** (jetway-f2's list from rendering Jetflow), each with a fixture and a gate.
 
-Performance and allocation work stays lightspeed's (docs/lightspeed.feature: Z4, R7 and the rest); nothing here
+Performance and allocation work stays lightspeed's (Z4, R7 and the rest); nothing here
 changes [profile.game], sdk/react/js/lite or the bridge without asking it first.
 
 ## What we know (checked 2026-10-19)

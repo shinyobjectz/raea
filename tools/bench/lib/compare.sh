@@ -11,8 +11,8 @@
 # can't compare them (a file missing or unreadable, or the two sizes differ), so a caller's ${s:-none} or ${s:-0}
 # says which.
 #
-# What the number can and can't see. The same binary rendering a frame twice repeats at 0.99998 or more
-# (tools/bench/p26-baseline), and a deband dither keyed to screen position, 2/255 at most, keeps 0.999 (sdk/raea/bench/bevy/
+# What the number can and can't see. The same binary rendering a frame twice repeats at 0.99998 or more,
+# and a deband dither keyed to screen position, 2/255 at most, keeps 0.999 (sdk/raea/bench/bevy/
 # view). But whole-frame SSIM forgives a small subject and a small slip: a sequence's frame 28 against frame 29 alone
 # scored 0.986 (docs/stage-guards.feature SG0), a cut glyph 0.9996, a sprite on the wrong cell 0.989 (tools/
 # bevy-parity). A bar under 0.999 passes a one-frame slip; a check that must catch a small subject measures it apart

@@ -28,6 +28,7 @@
 (raea[-_]rune[-_](host|page|bevy)|engine/runtime/rune)\b	nothing: the native target is gone; an app runs on the web target, raea-page-host (Blitz on Bevy)
 (skills/(raea/3d/blender/[a-z_]+\.py|raea/craft/(checks|match-cuts)/|(fingerprint|swipe-graph)/install\.sh)|apps/cli/src/heard\.ts)	the code's owner: integrations/blender/sdk/python/library/, sdk/goal/examples/ (raea guide NAME.ts prints one), sdk/video/src/heard.ts; a skill comes with the plugin or raea skills install
 (suggestChannel|scrubOf|scrubFor|useScrub|FeedWaiting|TileBones|MoreReading|shortDay|/host/suggest)\b	nothing: the raea app's v2 feed cards (feed/cards.tsx, WatchMedia, their scrub sheets and loading shapes) and the channel-naming route went once the dashboard drew the feed; a render's filmstrip is /host/thumbs; sdk/task's shortDay had no caller
+(tools/(l2|settle-nudge|frame-pure-3d|setup)\.sh|tools/bench/(l2-skip\.txt|p26-baseline|lightspeed|speed/run\.sh|cloud/run\.sh)|tools/(sdk-fields|bevy-defaults)([^[:alnum:]_-]|$)|docs/lightspeed\.feature|raea ci (time|energy|graphics|patches)([^[:alnum:]_-]|$))	nothing: L2, P26's baselines, lightspeed, the speed benches and the full-control tools ran in no gate (deleted 12-13); a check that matters is a moon task in .moon/tasks/check.yml
 --ask (flags|unsure)\b	nothing: score --ask is gone (readings and postmortem keep --ask N)
 /v1/faces	/v1/scene (its faces)
 BEVY_TSX_ENGINE	nothing: there is one engine (raea_native::jsengine::start())
@@ -103,5 +104,5 @@ story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a s
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")
 text/org	text/typescript (a plan is plan.ts)
 tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the names gate is tools/names.sh, the tsc ratchet tools/tsc.sh
-tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto)	tools/bench/lightspeed/scoreboard.sh and record.jq; nothing for the solids prototype (raea/render's solid.ts is the SDK's solids)
+tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto)	nothing: lightspeed's scoreboard went with its harnesses (12-13), and raea/render's solid.ts is the SDK's solids
 use_jsc\b	no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)

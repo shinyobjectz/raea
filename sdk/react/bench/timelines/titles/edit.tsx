@@ -1,4 +1,4 @@
-// TITLES: a 20 s motion-graphics timeline with no footage, the bake harness's fixture (sdk/react/bench/timelines/check.sh):
+// TITLES: a 20 s motion-graphics timeline with no footage:
 // headlines that slide and spring in, a counter, gradient panels, a progress bar, cards in a grid, a blurred glow. It
 // bakes, plays from its bake with no JS, and renders: the three must agree.
 import { AbsoluteFill, Composition, Easing, Sequence, interpolate, registerRoot, spring, useCurrentFrame, useVideoConfig } from "raea";

@@ -2,8 +2,7 @@
 // a glyph doesn't fit. "cold" draws the film's glyph set in League Gothic and Space Mono into a fresh atlas, so the
 // atlas doubles while those glyphs are allocated; "warm" first fills it with six weights of Inter out of shot, so it
 // has doubled before them. Before SG3 the glyph whose allocation doubled the atlas was drawn into the old bounds and
-// stayed cut ("cold" cut a Space Mono H; "warm" cut nothing, which is why the film warmed its atlas). The two must match
-// (tools/frame-pure-3d.sh compares them).
+// stayed cut ("cold" cut a Space Mono H; "warm" cut nothing, which is why the film warmed its atlas). The two must match.
 import React from "react";
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Canvas3D, Entity, RichText } from "raea/3d";

@@ -1,5 +1,5 @@
 #!/bin/bash
-# ZeroHeap's guard (docs/lightspeed.feature, goal 6): every Rust thread's allocations a frame, on the three games played
+# ZeroHeap's guard: every Rust thread's allocations a frame, on the three games played
 # live, held against their budgets (tools/bench/games/zeroheap_budget.json). A game over its budget fails the gate: a change put
 # per-frame allocations back. The counts don't depend on load, so this runs under any load.
 #   sdk/react/bench/games/zeroheap.sh [--seconds S] [--update]

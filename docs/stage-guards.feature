@@ -65,7 +65,7 @@ Feature: Stage guards: a 3D render an agent can't break
     Scenario: SG0. The repros become tests, and they fail today
       Given the plan
         | crate              | file                                    | lines | job                                                                                  |
-        | (script)           | tools/frame-pure-3d.sh                  | 50    | each repro rendered as one sequence (PNGs, one process) and four frames alone (--frame N); frame N of both compared, SSIM 0.999 or more, lossless; fails naming the repro and frame |
+        | (script)           | frame-pure-3d (deleted 12-13)           | 50    | each repro rendered as one sequence (PNGs, one process) and four frames alone (--frame N); frame N of both compared, SSIM 0.999 or more, lossless; fails naming the repro and frame |
         | raea-render (test) | engine/runtime/render/tests/diag/*.tsx          | 110   | kept-props, kept-props2 (its brand-logo picture row left out), kept-props3 moved in from the project, with what each shows |
         | (L1)               | tools/agents/check                      | +4    | the "3d frame purity" step, when engine/core/scene, engine/runtime/scene(3d), engine/runtime/live, engine/runtime/render's engine, engine/runtime/scene3d/src/text3d.rs or sdk/render/src/3d changes |
       Then the test fails on main today on radius, half_size, Text3D letters, RichText words, colour and size, the row
@@ -146,7 +146,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | bevy_rich_text3d   | vendor/bevy_rich_text3d/src/tess.rs         | +5    | the atlas image's size read after the glyph is allocated, in both branches (stroked, filled) |
         | (workspace)        | Cargo.toml, vendor/vendor.toml              | +8    | the [patch] and the vendor entry: why, and the exit (an upstream release that reads the size after allocating) |
         | raea-render (test) | engine/runtime/render/tests/diag/glyph-atlas-probe.tsx | 35 | "cold" (the film's glyph set into a fresh atlas) and "warm" (six Inter weights first, out of shot) |
-        | (script)           | tools/frame-pure-3d.sh                      | +25   | a repro with cold and warm compositions: the two frames must match            |
+        | (script)           | frame-pure-3d (deleted 12-13)               | +25   | a repro with cold and warm compositions: the two frames must match            |
       Then glyph-atlas-probe.tsx draws every glyph whole with no warm-up text
       And projects/mobile-ads components/stage.tsx Warm() comes out once the project renders on a raea with SG3 (0.1.9)
       # Status 11-21: on a build without the fix the cold probe cuts a Space Mono H (179 pixels off against warm); with
@@ -409,7 +409,7 @@ Feature: Stage guards: a 3D render an agent can't break
       And this catches SG1–SG4 and any later fault of the same kind before a person sees it
       # Status 11-21 (branch stage-guards-8): built for a video with 3D in it, more than 60 frames. At the render's end
       # one more raea renders the sample with `--at` (each frame reached by a jump) and each still is held to the
-      # video's frame: a channel off by more than 96 levels through a 3x3 erosion (tools/frame-pure-3d.sh's bar, which
+      # video's frame: a channel off by more than 96 levels through a 3x3 erosion (frame-pure-3d's bar, which
       # drops the encoder's and a glyph edge's lone pixels), on more than 1e-4 of the frame. The largest channel, not
       # luma: the positive control (a box moved by a counter outside the frame) put an orange box where the alone frame
       # has grey floor, 68 levels apart in luma and 116 in blue. A frame that differs is rendered
@@ -442,7 +442,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # 0.996-0.997, solari-gone 0.997-0.998 (measured on 0.1.9 with the dynamic trial on, which ran the same system).
       # And a reset (a cut) now empties Solari's world cache whole, as a render's first frame finds it: it reset only
       # the cells it picked to update that frame, the rest keeping the last place's light at that place's exposure
-      # (an exposure cut 0.992 to its still 25 frames on, 0.996 with it). tools/frame-pure-3d.sh holds both repros,
+      # (an exposure cut 0.992 to its still 25 frames on, 0.996 with it). frame-pure-3d held both repros,
       # each composition a repro names at the bar it names (Solari's 0.99), and L1 runs it on Solari's and the traced
       # scene's code too. Landed 7e2df514de: in L1, kept-scenes 0.996-0.997 and solari-gone 0.997-0.998 to the frames
       # alone, none past the pixel bar.
@@ -690,9 +690,7 @@ Feature: Stage guards: a 3D render an agent can't break
       When frame 15 and frame 25 are rendered alone (`render --frame N`) and in a render of every frame
       Then each animation is at the same place in both: from the composition's start outside a Sequence, from the
         Sequence's start inside one
-      And L2 runs it on every release candidate with every other bench check (tools/l2.sh: each check.sh but those
-        tools/bench/l2-skip.txt gives a reason for), each held to what is right, since P26's baseline carries a fault its
-        raea had
+      # 12-13: L2, which ran this with every other bench check on each release candidate, is deleted (no gate ran it)
       # Status 11-22: 0.1.9 drew anim.tsx's A at x 100, not 300, at frame 15 alone: a frame alone mounts every element in
       # one pass, and the page resolved them all at the earliest <Sequence> start (B's, frame 10), so A began there. On
       # a page with no <Sequence>, every animation began on the frame itself. engine/runtime/blitz motion.rs now resolves at the

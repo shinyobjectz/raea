@@ -9,7 +9,7 @@ pub mod html;
 pub mod motion;
 /// What the page asked for and didn't get (#34), said once when a render ends
 pub use blitz_dom::not_applied;
-/// B3 H11's scenarios: the hooks together (tools/bench/bridge/run.sh)
+/// B3 H11's scenarios: the hooks together
 #[cfg(test)]
 mod scenarios;
 pub mod twins;

@@ -159,8 +159,6 @@ Every check below must hold at the same values as before the bump (render = play
 - sdk/react/bench/games/audio.sh and sdk/react/bench/tone/check.sh: tap = bounce, difference 0 (seedling's fixture included).
 - the legacy app's conformance suite, headless (apps/legacy/shell/conformance, its bevy substrate at the full tier): the baseline's
   pass count (69/0/0 on 10-22). (apps/legacy/shell/bench/games_play.py drove the Dioxus window's MCP and went with it, 222ed773.)
-- tools/bench/lightspeed/feel.sh: arena3d's frame work p99 and p99.9 paired before and after. A Bevy release can change
-  render cost, and arena3d's frame is mostly Bevy's render (docs/lightspeed.feature, F2).
 
 ## Pin-backs and forks kept, and what lets each go
 

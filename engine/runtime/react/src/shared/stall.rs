@@ -87,7 +87,6 @@ pub struct Stepping {
 
 /// RAEA_FAULT_DROP_EVENT=NAME: the first event named NAME never reaches the composition, as if it had missed it (the
 /// lost frame settle's nudge recovers); NAME* drops every one (the frame lost for good, which settle fails naming).
-/// tools/settle-nudge.sh runs both.
 pub struct DropFault {
     name: Option<String>,
     every: bool,

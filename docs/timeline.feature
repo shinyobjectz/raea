@@ -312,7 +312,7 @@ Feature: The timeline SDK (0.1.5): CapCut's timeline, on the composition, in the
                the store's one limit since TL10e); beside a composition's timeline the
                kept drafts say what they take and are cleared by a click. Drafts and a scene's kept frames are
                drawn smaller than they ship and laid out as they ship (raea's <Composition edit={{ scale }}>, the
-               long side at 960 px; docs/lightspeed.feature PF4): a ray-traced 1080p shot's draft 2.75 s at full
+               long side at 960 px): a ray-traced 1080p shot's draft 2.75 s at full
                size, 1.7 s scaled
     not built  TL13a's drag at the window's rate with 400 clips, though close (measured below: Chrome keeps it;
                raea's window drew 35 frames a second, bound by the page host's frame after a step: Stylo's restyle,

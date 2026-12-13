@@ -1,4 +1,4 @@
-//! Framing, measured on a render's pictures (sdk/raea/bench/legible/framing.sh): where the subject is in each sampled
+//! Framing, measured on a render's pictures: where the subject is in each sampled
 //! frame, and per shot whether the camera keeps it. The faults an editor would call: a subject cut by the picture's
 //! top or bottom edge (a bust's head out of frame, the chest filling it), a push-in that ends on the body below the
 //! face it began on, and a camera that drifts off its subject without a cut.

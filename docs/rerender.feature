@@ -295,7 +295,6 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
       And a full render's wall time is at most half of RR0's chunked baseline on each machine
       And each of the two biggest costs RR0 named is at least halved, or this scenario carries the measurement that
         shows why it can't be, for Shane
-      And docs/lightspeed.feature's scoreboard gains the rows: one-shot re-render, full film, draft, cold first frame
 
     @needs:RR7,RR13
     Scenario: RR14. Agents stop stitching

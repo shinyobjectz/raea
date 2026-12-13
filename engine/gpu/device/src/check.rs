@@ -59,7 +59,7 @@ pub fn black(px: &[u8]) -> bool {
     px.chunks_exact(4).all(|p| p[0] == 0 && p[1] == 0 && p[2] == 0)
 }
 
-/// RAEA_BLACK_FAULT, the black-frame redraw's check (sdk/raea/bench/black-frame): 1, each frame's first draw read
+/// RAEA_BLACK_FAULT, the black-frame redraw's fault: 1, each frame's first draw read
 /// back black, as a GPU fault that leaves no error does; 2, every draw black and the canary failing too; 3, every draw
 /// black and the canary passing, as a draw Vello drops whole does (#96).
 pub fn fault() -> u8 {
@@ -81,7 +81,7 @@ pub fn injected(mut px: Vec<u8>, redraw: bool) -> Vec<u8> {
     px
 }
 
-/// RAEA_PANIC_FAULT=N, the panicking-frame check (tools/bench/frame-panic): a panic as frame N draws, as the page engine's
+/// RAEA_PANIC_FAULT=N, the panicking-frame fault: a panic as frame N draws, as the page engine's
 /// was in #24 (#33).
 pub fn panic_fault(f: i64) {
     static AT: std::sync::OnceLock<Option<i64>> = std::sync::OnceLock::new();

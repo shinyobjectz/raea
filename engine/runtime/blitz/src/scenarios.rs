@@ -1,5 +1,5 @@
-//! B3 H11's scenarios (docs/blitz-bevy.feature): the hooks together, as an App uses them. tools/bench/bridge/run.sh runs
-//! these with each hook's own tests. (A click on a button on a tilted 3D screen is pick.rs's
+//! B3 H11's scenarios (docs/blitz-bevy.feature): the hooks together, as an App uses them, beside
+//! each hook's own tests. (A click on a button on a tilted 3D screen is pick.rs's
 //! a_page_on_a_tilted_mesh_is_clicked_through_its_uvs.)
 
 use bevy::camera::{NormalizedRenderTarget, RenderTarget};

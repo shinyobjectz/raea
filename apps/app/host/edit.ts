@@ -108,7 +108,7 @@ export function compositionSize(src: string): [number, number] | undefined {
   return w && h ? [w, h] : undefined
 }
 
-/** The scale a draft of `src` is drawn at (raea docs/lightspeed.feature PF4): its long side brought to DRAFT_LONG
+/** The scale a draft of `src` is drawn at (PF4): its long side brought to DRAFT_LONG
  *  px, never larger than it is and never under a quarter; half where its size isn't written as numbers.
  *  RAEA_DRAFT_SCALE (above 0, at most 1) sets it instead: 1 draws drafts at full size. */
 export function draftScale(src: string): number {

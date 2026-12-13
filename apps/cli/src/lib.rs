@@ -42,7 +42,7 @@ pub fn main() -> i32 {
         }
     };
     match args.first().map(String::as_str) {
-        // `ci …`: the gates' sound measurements and lightspeed's process measurements
+        // `ci …`: the bench checks' sound measurements
         Some("ci") => raea_sys_measure::ci::cli(&args[1..]),
         _ => {
             raea_runtime_react::CLI.get_or_init(|| cli);

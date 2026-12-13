@@ -20,7 +20,6 @@ sdk/raea/bench/bevy-ts/cases/live-gamepad.tsx	script:sdk/raea/bench/bevy-ts/case
 sdk/raea/bench/bevy-ts/cases/live-kinds.tsx	script:sdk/raea/bench/bevy-ts/cases/live-world.json	0.3 0.6
 sdk/raea/bench/bevy-ts/cases/live-window.tsx	script:sdk/raea/bench/bevy-ts/cases/live-world.json	0.2
 sdk/raea/bench/bevy-ts/cases/text3d-readback.tsx	script:sdk/raea/bench/bevy-ts/cases/live-world.json	0.3 0.6
-tools/bench/bridge/engine3d.tsx	-	0.3 0.9 1.25
 sdk/raea/bench/bevy/pick3d/edit.tsx	script:tools/bench/render-play/pick3d.json	0.1 0.2 0.3 0.4 0.6 0.9
 sdk/r3f/test/live/pointer.tsx	script:sdk/r3f/test/live/pointer.json	0.2 0.4 0.6 0.9
 sdk/raea/bench/bevy/appscreen/edit.tsx	script:tools/bench/render-play/appscreen.json	0.2 0.4 0.6 0.9

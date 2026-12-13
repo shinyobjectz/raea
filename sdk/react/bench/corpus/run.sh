@@ -10,7 +10,7 @@
 #   2. a timeline or a 3D scene: a baked play (--baked --offscreen, and --3d for 3D) snapshotted at four frames across it, the same
 #      frames rendered with RAEA_READBACK=rgba, each pair compared by SSIM (>= 0.999 passes)
 #   3. a game (useInput): a live play with random keys and its --input-log, then those frames rendered from the log,
-#      as sdk/react/bench/games/replay.sh does (>= 0.999 passes)
+#      (>= 0.999 passes)
 # A panic (in stderr, or panic.txt / crash.txt in the flight recorder's session folder, which is named by the pid) and
 # any frame the play painted on the CPU (the play report's cpu_paint) are reported. Times are wall times. The runs take
 # turns on the shared measurement lock (/tmp/raea-measure.lock): held in batches of at most ~10 minutes, then released

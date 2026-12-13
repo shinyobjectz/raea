@@ -1,5 +1,5 @@
-// SOLIDS: Manifold's TypeScript SDK in one 20 s 3D timeline, the guard that it keeps rendering
-// (sdk/react/bench/timelines/check.sh solids; CI's timelines gate). Nine solids, each built with one group of operations,
+// SOLIDS: Manifold's TypeScript SDK in one 20 s 3D timeline, a fixture that it keeps rendering.
+// Nine solids, each built with one group of operations,
 // turn on a 3 x 3 grid: it bakes, plays from its bake with no JS, and renders, and the three must agree (SSIM >= 0.999).
 //   1 constructors     roundedBox, sphere, cylinder, cone, torus, text3d
 //   2 booleans         union, minus, intersect, and the batches manifold.union / difference / intersection

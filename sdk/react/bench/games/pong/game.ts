@@ -1,5 +1,5 @@
-// Pong's game (pure): the court, the rules, a step and the fold of keys into it, for pong's bench variants
-// (edit.view.tsx, edit.stepfold.tsx) and seedling's. edit.tsx keeps its own copy: it's the play item the feed tweaks,
+// Pong's game (pure): the court, the rules, a step and the fold of keys into it, for seedling's
+// pong. edit.tsx keeps its own copy: it's the play item the feed tweaks,
 // and a tweak writes one file (raea-sys-tweak), so its Paddle and PADDLE_LEN are written out in it.
 import { INPUT } from "./input";
 

@@ -85,7 +85,7 @@ export async function frames(abs: string, window: [number, number]): Promise<{ m
     // the scene as it is, cut to the range, in a dotfile beside it (its imports resolve as the scene's do)
     const tmp = path.join(path.dirname(abs), `.raea-frames-${path.basename(abs, ".tsx")}-${name}.tsx`)
     const part = path.join(dir, `.${name}.part.mp4`)
-    // drawn smaller than the scene is, laid out as it is (raea docs/lightspeed.feature PF4): fewer pixels traced
+    // drawn smaller than the scene is, laid out as it is (PF4): fewer pixels traced
     writeFileSync(tmp, withDraftScale(withSegments(src, [[a, b]])))
     try {
       await drawInBackground(["render", tmp, "-o", part, "--quality", "draft"])

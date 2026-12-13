@@ -1,5 +1,4 @@
-// Pong's court drawn over one game state, shared by pong's view-alone bench (edit.view.tsx) and seedling's pong
-// (seedling/edit.tsx); each brings its own state, events and sounds. edit.tsx keeps its own copy (game.ts says why).
+// Pong's court drawn over one game state, for seedling's pong (seedling/edit.tsx); each brings its own state, events and sounds. edit.tsx keeps its own copy (game.ts says why).
 // The game is a pure fold: live arrow keys when someone plays, the scripted attract match (input.ts) when nobody
 // does. The court is drawn in its own units and scaled to fill whatever stage it is given.
 import { AbsoluteFill, Easing, Mix, interpolate, type FrameInput, type VideoConfig } from "raea";

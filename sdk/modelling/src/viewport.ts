@@ -1,6 +1,6 @@
 // The viewport's fixed pieces.
 import { crossSection, manifold, Solid } from "@raea/render/solid";
-import { writeGlb, linearRgba } from "@raea/asset/glb";
+import { writeGlb, linearRgba } from "./glb";
 import { V3, lerp, lerp3, smooth } from "./all";
 
 // ---------------------------------------------------------------- the viewport's fixed pieces

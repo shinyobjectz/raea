@@ -1,4 +1,0 @@
-id: "sdk-wear"
-language: "typescript"
-layer: "library"
-tags: [ts, brick, public]

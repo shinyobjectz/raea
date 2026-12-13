@@ -1,5 +1,5 @@
 // Instruments: synths, samplers and players.
-import { isGeneratedAsset, type GeneratedAsset } from "@raea/asset/assets";
+import { isGeneratedAsset, type GeneratedAsset } from "@raea/app/assets";
 import { Frequency, NOTE, Options, Param, Time, ToneAudioNode, ctx, mtof, seconds, toHz, toMidi } from "./all";
 
 // ---- instruments --------------------------------------------------------------------------------------------------

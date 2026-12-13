@@ -1,5 +1,5 @@
 // The rig: skinning, clips, posed bones.
-import { writeGlb, type GlbPrimitive, type GlbJoint } from "@raea/asset/glb";
+import { writeGlb, type GlbPrimitive, type GlbJoint } from "./glb";
 import { Bone, BuildLook, Built, M3, Pose, V3, WIRE, add3, hullPrim, meshOf, mm3, mv3, poseRot, quatOf, sub3, surfaceOf, weightColor, wireGlb } from "./all";
 
 // ---------------------------------------------------------------- the rig: skinning, clips, posed bones

@@ -10,7 +10,7 @@
 import { Environment, type Vec3 } from "./3d";
 import { AmbientLight, DirectionalLight, SpotLight } from "./three";
 import { hasNative, native } from "@raea/app/native";
-import { onWall, type Opening, type Room } from "@raea/room/room";
+import { onWall, type Opening, type Room } from "./room";
 
 /** The engine's one relative unit left (engine/core/scene props.rs ENV): an Environment of 1 is its panorama times 1000 cd/m².
  *  Lights are given in Bevy's own units (lux, lumens, nits: docs/control.feature FC1f). */

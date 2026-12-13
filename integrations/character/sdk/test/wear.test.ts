@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { surfaceShader } from "@raea/render/3d/materials";
-import { ABANDON_FROM, abandonOf, CRACK_REACH, CRACK_WEIGHT, DEBRIS_AT, DEBUG_CAUSES, LOSS, neglectOf, seasonOf, WEAR_CLASSES, wearDebris, wearShader, type WearCause, type WearSpot } from "../src/index";
-import { RECIPES } from "../src/recipes";
-import { CAUSES } from "../src/causes";
-import { WEAR_CONDITIONS, weatherAt } from "../src/weather";
+import { ABANDON_FROM, abandonOf, CRACK_REACH, CRACK_WEIGHT, DEBRIS_AT, DEBUG_CAUSES, LOSS, neglectOf, seasonOf, WEAR_CLASSES, wearDebris, wearShader, type WearCause, type WearSpot } from "../src/wear/index";
+import { RECIPES } from "../src/wear/recipes";
+import { CAUSES } from "../src/wear/causes";
+import { WEAR_CONDITIONS, weatherAt } from "../src/wear/weather";
 
 const baked = { maps: { causes0: "/s/causes0.png", causes1: "/s/causes1.png", causes2: "/s/causes2.png", causes3: "/s/causes3.png" }, density: 16 };
 const ROOT = new URL("../../../..", import.meta.url).pathname;

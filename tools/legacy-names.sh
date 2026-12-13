@@ -105,6 +105,12 @@ NAMES=(
   'RAEA_LIGHT=solari\b => RAEA_GI=1 (the traced preset) or RAEA_LIGHT=pathtracer (the reference)'
   'SolariSettings\b => nothing: <SolariLighting> takes no props; it is <Camera3d traced>'
   'raea bench denoise\b => raea light check (each light path against the path tracer)'
+  # five small SDK packages folded into their owners (the names an author imports, raea/<module>, are unchanged)
+  '(@raea/dev_tools|sdk/dev_tools)\b => @raea/video/views (sdk/video/src/views.tsx; raea/views to an author)'
+  '(@raea/asset|sdk/asset)\b => @raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset and raea/glb to an author'
+  '(@raea/room|sdk/room)\b => @raea/render/room (sdk/render/src/room.tsx and room/; raea/room to an author)'
+  '(@raea/ml|sdk/ml)\b => @raea/app/ml (sdk/app/src/ml.ts; raea/ml to an author)'
+  '(@raea/wear|integrations/character/wear)\b => @raea/character/wear (integrations/character/sdk/src/wear; raea/wear to an author)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # in a raea-feed checkout: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's

@@ -16,7 +16,9 @@
     "./world": "./src/world.ts",
     "./bevy": "./src/bevy.ts",
     "./playtest": "./src/playtest.ts",
-    "./window": "./src/window.ts"
+    "./window": "./src/window.ts",
+    "./assets": "./src/assets.ts",
+    "./ml": "./src/ml.ts"
   },
   "peerDependencies": {
     "react": "19.2.0"

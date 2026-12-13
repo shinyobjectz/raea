@@ -1,8 +1,7 @@
 // Video, Audio, Img and staticFile (spec: "Media plays in step with the frame"). These render as plain elements
 // that carry their props for the renderer, with the timing already worked out for the frame being rendered.
 import { createContext, useContext, type CSSProperties, type ImgHTMLAttributes } from "react";
-// assets stays in raea until it moves to @raea/asset (docs/sdk.feature S1d)
-import { isGeneratedAsset, type GeneratedAsset } from "@raea/asset/assets";
+import { isGeneratedAsset, type GeneratedAsset } from "@raea/app/assets";
 import { useClockState, useLocalTime } from "@raea/app/clock";
 import { jsx } from "react/jsx-runtime";
 import { SPEEDS, speedLength, speedPoints, speedSource, type SpeedPoint } from "./speed";

@@ -1,8 +1,7 @@
 // AbsoluteFill, Sequence, Series, Loop and Freeze (spec: "Sequence shifts time and limits it").
 import { Children, Fragment, isValidElement, useContext, useRef, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { LocalTimeContext, TimeBaseContext, timeBase, useClockState, useLocalTime, type LocalTime, type TimeBase } from "@raea/app/clock";
-// assets stays in raea until it moves to @raea/asset (docs/sdk.feature S1d)
-import { isGeneratedAsset } from "@raea/asset/assets";
+import { isGeneratedAsset } from "@raea/app/assets";
 import { Audio, MediaEndContext } from "./media";
 
 export interface AbsoluteFillProps {

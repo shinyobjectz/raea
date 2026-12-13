@@ -1,4 +1,0 @@
-id: "sdk-dev_tools"
-language: "typescript"
-layer: "library"
-tags: [ts, brick, public]

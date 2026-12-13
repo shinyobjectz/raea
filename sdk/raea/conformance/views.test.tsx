@@ -1,6 +1,6 @@
 // raea/views: the type-free pictures of an edit happening (docs/views.md).
 import { describe, expect, test } from "bun:test";
-import { CutStrip, EmbeddingGraph, FaceBox, HandSkeleton, HAND_BONES, Timeline, Waveform, WordTrack, cameraEye, projector, snapTo } from "@raea/dev_tools/views";
+import { CutStrip, EmbeddingGraph, FaceBox, HandSkeleton, HAND_BONES, Timeline, Waveform, WordTrack, cameraEye, projector, snapTo } from "@raea/video/views";
 import { renderFrame } from "../src/test";
 
 const at = (node: any) => renderFrame(node, { frame: 0, fps: 30, width: 1920, height: 1080, durationInFrames: 30 });

@@ -165,7 +165,7 @@ pub fn tokensynth(args: &[String]) -> R<String> {
     if timbre.trim().is_empty() {
         return Err(USAGE.into());
     }
-    // Tone.tokensynth()'s defaults (sdk/asset/src/assets.ts tokensynthNote), so the params and the cache key are the same
+    // Tone.tokensynth()'s defaults (sdk/app/src/assets.ts tokensynthNote), so the params and the cache key are the same
     let notes = parse_notes(&flag(args, "--notes").unwrap_or_else(|| "C2,C3,C4".into()))?;
     if notes.is_empty() {
         return Err(USAGE.into());

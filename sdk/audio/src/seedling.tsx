@@ -6,8 +6,7 @@
 //   {hit && <Seedling src={staticFile("hit.wav")} id={`hit-${hits}`} volume={0.8} />}
 //   <Seedling src={staticFile("bed.wav")} loop fx={[{ kind: "Freeverb", options: { roomSize: 0.8, wet: 0.3 } }]} />
 import type { ReactNode } from "react";
-// assets stays in raea until it moves to @raea/asset (docs/sdk.feature S1d)
-import { isGeneratedAsset, type GeneratedAsset } from "@raea/asset/assets";
+import { isGeneratedAsset, type GeneratedAsset } from "@raea/app/assets";
 
 export interface SeedlingFx {
   /** one of raea/tone's effect classes by name: Filter, Reverb, Freeverb, FeedbackDelay, Compressor, EQ3, ... */

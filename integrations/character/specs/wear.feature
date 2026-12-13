@@ -222,18 +222,18 @@ Feature: raea/wear, weathering that has a cause
       And a debug mode shows one cause in false colour
       And the plan
         | crate     | file                          | lines | job                                          |
-        | raea/wear | integrations/character/wear/src/index.ts         | 200   | wearBake, wearShader, the class table         |
-        | raea/wear | integrations/character/wear/src/causes.ts        | 120   | the WESL that reads the maps                  |
-        | raea/wear | integrations/character/wear/src/recipes.ts       | 420   | one WESL function per class                   |
-        | raea/wear | integrations/character/wear/src/debug.ts         | 60    | a cause in false colour                       |
-        | raea/wear | integrations/character/wear/test/wear.test.ts    | 120   | the table, the shader's text, the uniforms    |
+        | raea/wear | integrations/character/sdk/src/wear/index.ts         | 200   | wearBake, wearShader, the class table         |
+        | raea/wear | integrations/character/sdk/src/wear/causes.ts        | 120   | the WESL that reads the maps                  |
+        | raea/wear | integrations/character/sdk/src/wear/recipes.ts       | 420   | one WESL function per class                   |
+        | raea/wear | integrations/character/sdk/src/wear/debug.ts         | 60    | a cause in false colour                       |
+        | raea/wear | integrations/character/sdk/test/wear.test.ts    | 120   | the table, the shader's text, the uniforms    |
       And as built (11-19)
         | crate               | file                              | lines | job                                                                 |
-        | raea/wear           | integrations/character/wear/src/index.ts             | 199   | wearBake, wearShader, WEAR_CLASSES, seasonOf, the surface hook       |
-        | raea/wear           | integrations/character/wear/src/causes.ts            | 125   | the maps read (element and class by textureLoad), noise, the face's frame, the marks every class shares |
-        | raea/wear           | integrations/character/wear/src/recipes.ts           | 251   | a function per class (14), the shared stains, damp and splash, WR9's weather over them |
-        | raea/wear           | integrations/character/wear/src/debug.ts             | 73    | a cause in false colour from a `lit` hook (14 causes, class too)     |
-        | raea/wear           | integrations/character/wear/test/wear.test.ts        | 116   | the table against the bake's, the shader's text, the uniforms, debug |
+        | raea/wear           | integrations/character/sdk/src/wear/index.ts             | 199   | wearBake, wearShader, WEAR_CLASSES, seasonOf, the surface hook       |
+        | raea/wear           | integrations/character/sdk/src/wear/causes.ts            | 125   | the maps read (element and class by textureLoad), noise, the face's frame, the marks every class shares |
+        | raea/wear           | integrations/character/sdk/src/wear/recipes.ts           | 251   | a function per class (14), the shared stains, damp and splash, WR9's weather over them |
+        | raea/wear           | integrations/character/sdk/src/wear/debug.ts             | 73    | a cause in false colour from a `lit` hook (14 causes, class too)     |
+        | raea/wear           | integrations/character/sdk/test/wear.test.ts        | 116   | the table against the bake's, the shader's text, the uniforms, debug |
         | raea-runtime-wear   | src/rays.rs, maps.rs, scene.rs    | +30   | causes2's alpha is the class (16 x (place + 1)); gutters copy class and element; TEXCOORD_0 where a primitive had none; version 6 |
         | raea                | sdk/raea/src/native-calls.ts      | +2    | wear.bake typed (tools/native-types.sh --write)                     |
       And its shape: `wearShader({ baked, classes?, age: { years, soot, upkeep }, weather: { day, wet, snow, storm, ice,
@@ -245,7 +245,7 @@ Feature: raea/wear, weathering that has a cause
       And the class comes from the bake (causes2's alpha, read by textureLoad), so one shader serves every material and
         COLOR_0 alpha codes alike; Bevy's standard surface reads the first UV set wherever there's a second, so the bake
         gives a primitive with none the atlas's as both
-      And proof: `bun test` in integrations/character/wear (12 tests); `cargo test -p raea-runtime-wear` (11, one new: each texel's class
+      And proof: `bun test test/wear.test.ts` in integrations/character/sdk (12 tests); `cargo test -p raea-runtime-wear` (11, one new: each texel's class
         and the gutters' a real one); a street front of all 14 classes made in code, baked at 16 texels a metre and
         rendered on the Mac (11-19): the class view names every part right; after 80 sooty years the cornice is
         streaked, the sills drip, the plinth and the brick's foot carry splash and a damp tide, the south door is
@@ -264,10 +264,10 @@ Feature: raea/wear, weathering that has a cause
         | raea-runtime-wear   | integrations/character/crates/wear/src/weathering/damage/tests.rs | 190 | an opening's four corners and no others, cracks along the wall, what loosens a coat, debris under the foot (none indoors, none on a plinth), about half the corners cracking |
         | raea-runtime-wear   | src/lib.rs, rays.rs, touched.rs   | +33   | causes3 a's crack, the loss potential and the debris spots from damage |
         | raea-runtime-wear   | src/touch.rs, touch/spots.rs      | +18   | a spot's loss, the seed shared with damage                           |
-        | raea/wear           | integrations/character/wear/src/causes.ts            | 159   | neglect = (1 - e^(-years / 25)) x (1.15 - upkeep); abandon, the share of a house past what a lived-in one lets go (smoothstep from 0.85 of neglect at its base upkeep) |
-        | raea/wear           | integrations/character/wear/src/recipes.ts           | 303   | plaster off to the brick under its lip, paint to primer and wood, enamel flaked to iron, cracks opening by neglect (stepped through brick's joints), panes broken (38%) and boarded (16%) by abandon, slates gone by neglect and abandon |
-        | raea/wear           | integrations/character/wear/src/index.ts             | 257   | wearDebris: the bake's debris spots where loss x abandon reaches 0.3 |
-      And proof: `cargo test -p raea-runtime-wear` (damage's 5 tests and the bake's); `bun test` in integrations/character/wear (22
+        | raea/wear           | integrations/character/sdk/src/wear/causes.ts            | 159   | neglect = (1 - e^(-years / 25)) x (1.15 - upkeep); abandon, the share of a house past what a lived-in one lets go (smoothstep from 0.85 of neglect at its base upkeep) |
+        | raea/wear           | integrations/character/sdk/src/wear/recipes.ts           | 303   | plaster off to the brick under its lip, paint to primer and wood, enamel flaked to iron, cracks opening by neglect (stepped through brick's joints), panes broken (38%) and boarded (16%) by abandon, slates gone by neglect and abandon |
+        | raea/wear           | integrations/character/sdk/src/wear/index.ts             | 257   | wearDebris: the bake's debris spots where loss x abandon reaches 0.3 |
+      And proof: `cargo test -p raea-runtime-wear` (damage's 5 tests and the bake's); `bun test test/wear.test.ts` in integrations/character/sdk (22
         tests: neglect and upkeep, abandonment's threshold in the shader's text, debris none at upkeep 0.35, all at 90
         years and 0.05, some at 80 and 0.2); the corner house (WR7) rendered after 80 years and as a ruin: plaster off
         the rusticated foot and around the openings, cracks from the window corners, the ruin's panes broken and
@@ -321,9 +321,9 @@ Feature: raea/wear, weathering that has a cause
         and algae, summer's dust, autumn's leaves, frost where December's sun misses, snow lying and driven, rain
         wetting, streaming and puddling), named once, and weather that changes during a shot eases toward the sky's
         | crate     | file                     | lines | job                                                                       |
-        | raea/wear | integrations/character/wear/src/weather.ts  | 79    | WEAR_CONDITIONS (the eight as weather), weatherAt(base, spells, minutes): each value eased exactly toward the sky's per spell, so any frame draws alone; WEATHER_RATES (wetting in about 3 minutes, drying over an hour, snow settling over 20 and melting over 2 hours, driven snow in 10 and off in 30, frost over 30 and gone in 20; ASSUMED until measured) |
-        | raea/wear | integrations/character/wear/test/wear.test.ts | 216 | rain soaks and dries at its rates, frames stand alone with no jump at a spell, snow, storm and frost, spells out of order refused, each condition in its season |
-      And proof: `bun test` in integrations/character/wear; the corner house under all eight by day and at dusk, and a shower crossing it
+        | raea/wear | integrations/character/sdk/src/wear/weather.ts  | 79    | WEAR_CONDITIONS (the eight as weather), weatherAt(base, spells, minutes): each value eased exactly toward the sky's per spell, so any frame draws alone; WEATHER_RATES (wetting in about 3 minutes, drying over an hour, snow settling over 20 and melting over 2 hours, driven snow in 10 and off in 30, frost over 30 and gone in 20; ASSUMED until measured) |
+        | raea/wear | integrations/character/sdk/test/wear.test.ts | 216 | rain soaks and dries at its rates, frames stand alone with no jump at a spell, snow, storm and frost, spells out of order refused, each condition in its season |
+      And proof: `bun test test/wear.test.ts` in integrations/character/sdk; the corner house under all eight by day and at dusk, and a shower crossing it
         (WR7's rain-passes: dry, soaked and drying at frames 0, 40 and 119)
 
   Rule: 3. Shown, then cheap

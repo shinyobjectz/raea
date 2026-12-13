@@ -1,5 +1,5 @@
 // raea's own: buses, ducking, generated sources.
-import { tokensynthNote, type GeneratedAsset } from "@raea/asset/assets";
+import { tokensynthNote, type GeneratedAsset } from "@raea/app/assets";
 import { Channel, Frequency, toMidi } from "./all";
 
 // ---- raea: buses, ducking, generated sources -----------------------------------------------------------------------

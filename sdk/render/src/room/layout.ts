@@ -1,7 +1,7 @@
 // Footprints and the layout's clearances, checked.
 import { type Vec3 } from "raea/3d";
 import { hasNative, native } from "@raea/app/native";
-import { modelBounds } from "@raea/render/scene";
+import { modelBounds } from "../scene";
 import { LaidRun, Room, onWall, unitCentre } from "./all";
 
 // ---------------------------------------------------------------------------------------------------- the checks

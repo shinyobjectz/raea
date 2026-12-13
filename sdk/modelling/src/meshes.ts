@@ -1,6 +1,6 @@
 // Meshes of solids.
 import { Solid } from "@raea/render/solid";
-import { writeGlb, type GlbPrimitive } from "@raea/asset/glb";
+import { writeGlb, type GlbPrimitive } from "./glb";
 import { DEG, V3, add3, cross3, dot3, len3, mul3, norm3, sub3 } from "./all";
 
 // ---------------------------------------------------------------- meshes of solids

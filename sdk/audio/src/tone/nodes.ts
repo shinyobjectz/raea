@@ -1,5 +1,5 @@
 // Nodes: connect, chain, toDestination, and the destination.
-import { isGeneratedAsset } from "@raea/asset/assets";
+import { isGeneratedAsset } from "@raea/app/assets";
 import { Param, S, ctx } from "./all";
 
 // ---- nodes --------------------------------------------------------------------------------------------------------

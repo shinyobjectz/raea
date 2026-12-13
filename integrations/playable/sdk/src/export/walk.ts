@@ -7,7 +7,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Clock, getCompositions } from "raea";
-import { describedAssets } from "@raea/asset/assets";
+import { describedAssets } from "@raea/app/assets";
 import { PLAYABLE_KINDS } from "../host/kinds";
 
 export default function walk() {

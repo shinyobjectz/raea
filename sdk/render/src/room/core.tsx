@@ -1,7 +1,7 @@
 // A room, its walls, and runs of units along them.
 import type React from "react";
 import { Model, type Vec3, Entity } from "raea/3d";
-import { modelBounds } from "@raea/render/scene";
+import { modelBounds } from "../scene";
 import { Opening } from "./all";
 import { StandardMaterial } from "raea/pbr";
 import { Cuboid, Mesh3d } from "raea/mesh";

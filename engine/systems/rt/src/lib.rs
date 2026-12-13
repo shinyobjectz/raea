@@ -23,7 +23,7 @@ pub mod records;
 pub mod traced_ao;
 // raea's own ray scene: an LBVH built on the GPU, traced with no hardware ray queries (RAEA_RT=soft, R4)
 pub mod bvh;
-mod lamps;
+pub(crate) mod lamps;
 // a traced pass's GPU time, read back a frame later (raea GI's and the far sun's stats)
 mod timer;
 
@@ -115,7 +115,7 @@ pub(crate) fn reach(var: &str, least: f32, or: f32) -> Option<f32> {
     Some(v.parse::<f32>().ok().filter(|r| *r > least).unwrap_or(or))
 }
 
-/// trace.wesl, the soft trace's library, loaded once: by install, or at build by the scene's plugin, whose shaders
+/// trace.wesl, the soft trace's library, and lamps.wesl, loaded once: by install, or at build by the scene's plugin, whose shaders
 /// import it when the scene is traced in software (an install at finish would load it after the engine's shaders
 /// were read from a tree, RAEA_ENGINE_SHADERS, so its own edits there never drew)
 pub fn trace_library(app: &mut App) {
@@ -126,6 +126,8 @@ pub fn trace_library(app: &mut App) {
     }
     app.insert_resource(Loaded);
     bevy::shader::load_shader_library!(app, "trace.wesl");
+    // the point and spot lights' shared shape (raea GI's cache and the path tracer light with them, PT4)
+    bevy::shader::load_shader_library!(app, "lamps.wesl");
 }
 
 pub fn install(app: &mut App) {

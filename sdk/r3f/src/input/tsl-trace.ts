@@ -8,14 +8,21 @@
 //                  interpolated by its barycentrics (a world-space triangle's barycentrics are exactly the
 //                  rasterizer's perspective-correct ones) and handed to the material's own three_surface.
 // Three rewrites make fragment code legal in compute, where there are no pixel quads:
-//   textureSample(t, s, uv)  -> textureSampleLevel(t, s, uv, trace_lod): the level from the hit (a ray cone's
-//                               footprint), not the quad's derivatives
+//   textureSample(t, s, uv)  -> textureSampleLevel(t, s, uv, trace_lod + the texture's own size term): the level
+//                               from a ray cone (Akenine-Moller et al. 2019, "Texture Level of Detail Strategies for
+//                               Real-Time Ray Tracing"), not the quad's derivatives. The tracer gives the cone's
+//                               width at the hit over |cos| of its angle to the surface (TraceHit.cone, log2), the
+//                               surface adds the triangle's uv area over its world area, and each sample its texture's
 //   dpdx / dpdy / fwidth(e)  -> (e) * 0.0: no screen-space change (three uses them for geometric specular AA)
 //   the camera               the tracer binds three_view() and three_projection() as identity, so three's view-space
 //                            values are world-space and the vertex's clip position is its world position
 // A lit material's surface (tsl-lit.ts) is what the tracer shades: base colour and opacity, normal and roughness,
-// emission and metalness, world position. Only a lit material has one; an unlit one (its own fragmentNode) isn't traced
-// as a surface.
+// emission and metalness, world position. An unlit material (a MeshBasicNodeMaterial, or its own fragmentNode) is traced
+// as what it draws: its colour emitted, no base colour, the hit's own normal (a zero normal: the tracer's geometric one).
+// An InstancedMesh's copies need nothing of their own: the tracer counts each copy's vertices in trace_vertex_count()
+// and trace_vertex(i) hands three_vertex the copy's attributes, as the raster path's copies do (tsl.ts R3F22).
+
+import { SURFACE } from "./tsl-lit";
 
 /** one varying of the material's ThreeVaryings, in declaration order */
 export interface Varying {
@@ -32,6 +39,8 @@ export interface TraceModules {
   surface: string;
   varyings: Varying[];
   stride: number;
+  /** traced as what it draws (its colour emitted), not a lit surface */
+  unlit: boolean;
 }
 
 const WIDTH: Record<string, number> = { "f32": 1, "vec2<f32>": 2, "vec3<f32>": 3, "vec4<f32>": 4, "u32": 1, "i32": 1 };
@@ -62,6 +71,20 @@ function closing(s: string, open: number): number {
   throw new Error("trace: unbalanced parentheses in the material's WGSL");
 }
 
+/** the call's first argument (the texture): up to the first comma outside parentheses */
+function firstArg(s: string, open: number): string {
+  let d = 0;
+  for (let i = open + 1; i < s.length; i++) {
+    if (s[i] === "(") d++;
+    else if (s[i] === ")") d--;
+    else if (s[i] === "," && d === 0) return s.slice(open + 1, i).trim();
+  }
+  throw new Error("trace: a textureSample with one argument");
+}
+
+/** the level a sample of texture `t` takes: the surface's cone term and half the log2 of the texture's texel count */
+const levelOf = (t: string) => `trace_lod + 0.5 * log2(f32(textureDimensions(${t}).x * textureDimensions(${t}).y))`;
+
 /** fragment WGSL made legal in a compute shader (the header's three rewrites) */
 export function computeSafe(wgsl: string): string {
   let s = wgsl;
@@ -71,7 +94,7 @@ export function computeSafe(wgsl: string): string {
     if (at < 0) break;
     const open = s.indexOf("(", at);
     const close = closing(s, open);
-    s = s.slice(0, at) + "textureSampleLevel" + s.slice(open, close) + ", trace_lod" + s.slice(close);
+    s = s.slice(0, at) + "textureSampleLevel" + s.slice(open, close) + `, ${levelOf(firstArg(s, open))}` + s.slice(close);
   }
   for (const d of ["dpdx", "dpdy", "dpdxFine", "dpdyFine", "dpdxCoarse", "dpdyCoarse", "fwidth", "fwidthFine", "fwidthCoarse"]) {
     for (;;) {
@@ -105,10 +128,13 @@ function unpack(v: Varying, src: string): string {
  * vec4s, `stride` a vertex after the world position's one).
  */
 export function traceOf(vertex: string, fragment: string): TraceModules {
-  if (!/fn three_surface\s*\(/.test(fragment)) throw new Error("trace: only a lit material (three_surface) is traced as a surface");
+  const unlit = !/fn three_surface\s*\(/.test(fragment);
+  if (unlit && !/fn three_fragment\s*\(/.test(fragment)) throw new Error("trace: the material's WGSL has neither three_surface nor three_fragment");
   const varyings = varyingsOf(fragment);
   const stride = 1 + varyings.length;
   const writes = varyings.map((v) => `\ttrace_out[base + ${1 + v.slot}u] = ${pack(v, `o.${v.name}`)};`).join("\n");
+  // the instance, as the engine's vertex entry sets it for the raster path (a lit material's varyings carry it)
+  const instance = varyings.some((v) => v.name === "three_instance") ? "\to.three_instance = src.instance;\n" : "";
   const prepass = `${vertex}
 
 @compute @workgroup_size(64)
@@ -117,38 +143,52 @@ fn trace_prepass(@builtin(global_invocation_id) id: vec3<u32>) {
 \tif (i >= trace_vertex_count()) { return; }
 \tlet src = trace_vertex(i);
 \tvar o = three_vertex(src);
-\t// the instance, as the engine's vertex entry sets it for the raster path
-\to.three_instance = src.instance;
-\tlet base = i * ${stride}u;
+${instance}\tlet base = i * ${stride}u;
 \t// view and projection are identity in the trace compile, so the clip position is the world position
 \ttrace_out[base] = vec4<f32>(o.clip.xyz / o.clip.w, 1.0);
 ${writes}
 }
 `;
+  const at = (v: Varying, k: string) => unpack(v, `trace_varyings[${k} * ${stride}u + ${1 + v.slot}u]`);
   const lerp = varyings
-    .map((v) => {
-      const at = (k: string) => unpack(v, `trace_varyings[${k} * ${stride}u + ${1 + v.slot}u]`);
-      return v.flat ? `\tv.${v.name} = ${at("hit.tri.x")};` : `\tv.${v.name} = ${at("hit.tri.x")} * hit.bary.x + ${at("hit.tri.y")} * hit.bary.y + ${at("hit.tri.z")} * hit.bary.z;`;
-    })
+    .map((v) => (v.flat ? `\tv.${v.name} = ${at(v, "hit.tri.x")};` : `\tv.${v.name} = ${at(v, "hit.tri.x")} * hit.bary.x + ${at(v, "hit.tri.y")} * hit.bary.y + ${at(v, "hit.tri.z")} * hit.bary.z;`))
     .join("\n");
+  // the ray cone's surface term: half the log2 of the triangle's uv area over its world area, from the first vec2
+  // varying (three's uv) and the pre-pass's world positions; a material with no uv has no texture to level
+  const uv = varyings.find((v) => v.type === "vec2<f32>" && !v.flat);
+  const world = (k: string) => `trace_varyings[${k} * ${stride}u].xyz`;
+  const cone = uv
+    ? `\tlet p0 = ${world("hit.tri.x")}; let p1 = ${world("hit.tri.y")}; let p2 = ${world("hit.tri.z")};
+\tlet t0 = ${at(uv, "hit.tri.x")}; let t1 = ${at(uv, "hit.tri.y")}; let t2 = ${at(uv, "hit.tri.z")};
+\tlet uv_area = abs((t1.x - t0.x) * (t2.y - t0.y) - (t2.x - t0.x) * (t1.y - t0.y));
+\tlet world_area = length(cross(p1 - p0, p2 - p0));
+\ttrace_lod = hit.cone + 0.5 * log2(max(uv_area, 1e-12) / max(world_area, 1e-12));`
+    : "\ttrace_lod = hit.cone;";
+  const body = unlit
+    ? `\tlet c = three_fragment(v, hit.front != 0u);
+\tlet p = ${world("hit.tri.x")} * hit.bary.x + ${world("hit.tri.y")} * hit.bary.y + ${world("hit.tri.z")} * hit.bary.z;
+\t// what it draws, emitted; no base colour to light; a zero normal is the tracer's geometric one
+\treturn ThreeSurface(vec4<f32>(0.0, 0.0, 0.0, c.a), vec4<f32>(0.0, 0.0, 0.0, 1.0), vec4<f32>(c.rgb, 0.0), vec4<f32>(p, 1.0));`
+    : "\treturn three_surface(v, hit.front != 0u);";
   const surface = `struct TraceHit {
 \t// the triangle's three vertex indices, whether the ray met its front (1) or back (0; a u32, so hits can live in a
-\t// storage buffer), the hit's barycentrics (summing to 1), and the texture level its footprint asks for
+\t// storage buffer), the hit's barycentrics (summing to 1), and the ray cone's width at the hit over |cos| of its
+\t// angle to the surface, as log2 (the texture level's share that's the ray's, not the triangle's or the texture's)
 \ttri: vec3<u32>,
 \tfront: u32,
 \tbary: vec3<f32>,
-\tlod: f32,
+\tcone: f32,
 };
 var<private> trace_lod : f32;
-${computeSafe(fragment)}
+${unlit ? `${SURFACE}\n` : ""}${computeSafe(fragment)}
 
 fn trace_surface(hit: TraceHit) -> ThreeSurface {
-\ttrace_lod = hit.lod;
+${cone}
 \tvar v : ThreeVaryings;
 ${lerp}
 \tv.clip = vec4<f32>(0.0);
-\treturn three_surface(v, hit.front != 0u);
+${body}
 }
 `;
-  return { prepass, surface, varyings, stride };
+  return { prepass, surface, varyings, stride, unlit };
 }

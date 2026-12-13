@@ -45,7 +45,7 @@ export function litBuilder(b: LitBuilder, m: THREE.Material): void {
 }
 
 const FIELDS = ["base", "normal", "emissive", "world"];
-const SURFACE = `struct ThreeSurface {\n${FIELDS.map((f) => `\t${f} : vec4<f32>,`).join("\n")}\n};`;
+export const SURFACE = `struct ThreeSurface {\n${FIELDS.map((f) => `\t${f} : vec4<f32>,`).join("\n")}\n};`;
 
 /** the rewritten stages (tsl.ts's contract, its fragment returning three's first output) made the lit contract: the
  *  fragment returns the whole surface, and the varyings carry the instance */

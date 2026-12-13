@@ -1,7 +1,7 @@
 // The engine's three-shader contract (engine/systems/shader/src/three's doc comment), stood in for the tests that compile
 // TSL's WGSL with naga (tsl.test.ts, tsl-trace.test.ts) and for tools/bench/dual's fixtures: the vertex the engine
 // hands three_vertex, the uniforms packed into 64 vec4 slots with an accessor each, and the textures after them.
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -47,8 +47,10 @@ export function textures(names: string[]): string {
 /** the stand-in images arrive a microtask after load(), as a loader's do */
 export const loaded = () => new Promise((r) => setTimeout(r, 0));
 
-/** naga, where it's on this machine (`NAGA=/path/to/naga`, or `naga` on PATH) */
-export const naga = process.env.NAGA ?? Bun.which("naga");
+/** a WGSL validator, where it's on this machine: naga (`NAGA=/path/to/naga`, or `naga` on PATH), else wgsl-check (naga
+ *  as a library, `WGSL_CHECK` or its build beside raea: wgsl-pass.ts's), which takes a file the same way */
+const wgslCheck = process.env.WGSL_CHECK ?? join(process.env.HOME ?? "", "rr-tools/wgsl-check/target/release/wgsl-check");
+export const naga = process.env.NAGA ?? Bun.which("naga") ?? (existsSync(wgslCheck) ? wgslCheck : undefined);
 
 /** `src` compiled by naga, or thrown with naga's complaint; nothing where there's no naga */
 export function validate(name: string, src: string) {

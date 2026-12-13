@@ -5,6 +5,7 @@
 // by the sun through one shadow ray and the sky's diffuse light, unshadowed. Each probe keeps a running mean of its
 // ambient cube (the light arriving along +-x, +-y, +-z) and writes it into Bevy's irradiance volume, which every
 // standard material samples in place of its environment's diffuse light. `learn` and `blend` are the cache's update.
+import raea_sys_rt::lamps::{Lamp, LampRay, lamp_at};
 import raea_sys_rt::cache::{read, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, lamplit, open, upkeep, LIFE, OPEN_FRAMES};
 // raea's own ray scene at binding 1, where the TLAS is otherwise (bvh.rs)
 @if(SOFT_RT) import raea_sys_rt::trace::soft_trace;
@@ -46,13 +47,6 @@ struct Record {
     emission: vec4<f32>,
 }
 @group(0) @binding(8) var<storage, read> records: array<Record>;
-// the point and spot lights (gi.rs Lamp): where each is and its range; its intensity (candela) times its colour, and a
-// spot's inner cone's cosine; where a spot aims and its outer cone's cosine (-2 for a point light)
-struct Lamp {
-    at: vec4<f32>,
-    light: vec4<f32>,
-    aim: vec4<f32>,
-}
 @group(0) @binding(9) var<storage, read> lamps: array<Lamp>;
 
 const PI = 3.14159265;
@@ -193,30 +187,6 @@ struct Hit {
 // The light one lamp, picked at random, sends to a surface at o facing n if nothing is between (irradiance, lux),
 // over the chance of picking it: Bevy's falloff (the inverse square, windowed to the lamp's range) and a spot's cone,
 // as raster lights it; and the way to the lamp and how far, for its shadow ray. No light when there are no lamps.
-struct LampRay {
-    light: vec3<f32>,
-    dir: vec3<f32>,
-    reach: f32,
-}
-// one lamp's light at o facing n, unshadowed, the way to it and how far
-fn lamp_at(l: Lamp, o: vec3<f32>, n: vec3<f32>) -> LampRay {
-    let to = l.at.xyz - o;
-    let d2 = max(dot(to, to), 1e-4);
-    let dir = to * inverseSqrt(d2);
-    let ndl = dot(n, dir);
-    if (ndl <= 0.0) {
-        return LampRay(vec3(0.0), dir, 0.0);
-    }
-    let window = saturate(1.0 - pow(d2 / (l.at.w * l.at.w), 2.0));
-    var e = l.light.rgb * window * window / d2 * ndl;
-    if (l.aim.w > -1.5) {
-        let scale = 1.0 / max(l.light.w - l.aim.w, 1e-4);
-        let cone = saturate(dot(-dir, l.aim.xyz) * scale - l.aim.w * scale);
-        e *= cone * cone;
-    }
-    return LampRay(e, dir, sqrt(d2) - 0.02);
-}
-
 // The lamp a cell's shadow ray goes to, by resampled importance (ReSTIR's RIS): LAMP_CANDIDATES lamps drawn uniformly
 // and weighed by their unshadowed light (no rays), one kept by weighted reservoir sampling, its light scaled by the
 // candidates' mean weight over its own, so the estimate stays unbiased up to shadowing. R6 measured 8 against one

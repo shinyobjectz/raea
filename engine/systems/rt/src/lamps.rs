@@ -1,4 +1,5 @@
-//! The point and spot lights raea GI's cache samples (gi.wesl `lamp_ray`).
+//! The point and spot lights raea GI's cache samples (gi.wesl `lamp_ray`) and the path tracer lights with
+//! (pathtracer.wesl `sample_lamp`, PT4), in lamps.wesl's shape.
 
 use bevy::{prelude::*, render::render_resource::ShaderType};
 
@@ -14,6 +15,20 @@ pub struct Lamp {
 
 /// the most lamps the cache samples (the rest are left out, said once)
 const LAMPS: usize = 1024;
+
+/// A light Bevy extracted into the render world (its intensity already lumens over 4 pi), as a lamp; None when it gives
+/// no light
+pub(crate) fn of_extracted(l: &bevy::pbr::ExtractedPointLight) -> Option<Lamp> {
+    if l.intensity <= 0.0 {
+        return None;
+    }
+    let light = Vec3::from_slice(&l.color.to_f32_array()[..3]) * l.intensity;
+    let at = l.transform.translation().extend(l.range);
+    Some(match l.spot_light_angles {
+        Some((inner, outer)) => Lamp { at, light: light.extend(inner.cos()), aim: l.transform.forward().as_vec3().extend(outer.cos()) },
+        None => Lamp { at, light: light.extend(l.radius), aim: Vec4::new(0.0, 0.0, 0.0, -2.0) },
+    })
+}
 
 /// Every lit, visible point and spot light, up to LAMPS
 pub(crate) fn gather(points: &Query<(&PointLight, &GlobalTransform, &InheritedVisibility)>, spots: &Query<(&SpotLight, &GlobalTransform, &InheritedVisibility)>) -> Vec<Lamp> {

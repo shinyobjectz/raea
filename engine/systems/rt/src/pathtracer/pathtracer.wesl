@@ -7,12 +7,37 @@ import raea_sys_rt::pathtracer::media::{media_collision, media_transmittance};
 import raea_sys_fog::froxel_volume::{henyey_greenstein, sample_phase};
 import raea_sys_rt::scene::bindings::{resolve_ray_hit_full, RAY_T_MIN, RAY_T_MAX, MIRROR_ROUGHNESS_THRESHOLD, materials, material_ids, material_alpha, coat_albedo, face_hit, offset_ray_origin, ALPHA_PREMULTIPLIED};
 import raea_sys_rt::scene::rays::{trace_ray};
+import raea_sys_rt::lamps::{Lamp, lamp_at};
 
 @if(!SCENE_SOFT) enable wgpu_ray_query;
 
 @group(1) @binding(0) var accumulation_texture: texture_storage_2d<rgba32float, read_write>;
 @group(1) @binding(1) var view_output: texture_storage_2d<rgba16float, write>;
 @group(1) @binding(2) var<uniform> view: View;
+// raea (PT4): the point and spot lights (node.rs; one of no light when the scene has none)
+@group(1) @binding(4) var<storage, read> lamps: array<Lamp>;
+
+// raea (PT4): one point or spot light's light at p facing normal, picked uniformly (its pdf divided out), shadowed and
+// dimmed by the media; radiance arriving along wi, without the surface's cosine (evaluate_brdf has it). A lamp is a
+// point: no ray of the BSDF reaches it, so it takes no MIS weight.
+struct LampSample {
+    radiance: vec3<f32>,
+    wi: vec3<f32>,
+}
+fn sample_lamp(p: vec3<f32>, normal: vec3<f32>, rng: ptr<function, u32>) -> LampSample {
+    let count = arrayLength(&lamps);
+    let l = lamps[min(u32(rand_f(rng) * f32(count)), count - 1u)];
+    let r = lamp_at(l, p, normal);
+    let ndl = dot(normal, r.dir);
+    if (ndl <= 0.0 || all(r.light == vec3(0.0))) {
+        return LampSample(vec3(0.0), r.dir);
+    }
+    if trace_visibility(p, vec4(l.at.xyz, 1.0)) == 0.0 {
+        return LampSample(vec3(0.0), r.dir);
+    }
+    let reach = distance(l.at.xyz, p);
+    return LampSample(r.light / ndl * f32(count) * media_transmittance(p, r.dir, 0.0, reach, rng), r.dir);
+}
 
 // raea: a light sample's contribution at p (sample_random_light's), dimmed by the media on its way to p
 fn sample_light_through_media(p: vec3<f32>, normal: vec3<f32>, rng: ptr<function, u32>) -> LightContribution {
@@ -131,6 +156,12 @@ fn pathtrace(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
                 let direct_lighting_brdf = evaluate_brdf(wo, direct_lighting.wi, ray_hit.world_normal, ray_hit.material, F_ab);
                 radiance += mis_weight * throughput * direct_lighting.radiance * direct_lighting.inverse_pdf * direct_lighting_brdf;
+
+                // raea (PT4): a point or spot light, sampled on its own
+                let lamp = sample_lamp(ray_hit.world_position, ray_hit.world_normal, &rng);
+                if any(lamp.radiance != vec3(0.0)) {
+                    radiance += throughput * lamp.radiance * evaluate_brdf(wo, lamp.wi, ray_hit.world_normal, ray_hit.material, F_ab);
+                }
             }
 
             // Sample new ray direction from the material BRDF for next bounce and apply BRDF

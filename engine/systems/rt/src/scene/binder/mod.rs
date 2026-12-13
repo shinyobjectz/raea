@@ -143,7 +143,9 @@ pub fn prepare_raytracing_scene_resources(
     instances: Query<InstanceQueryData>,
     changed_instances: Query<Entity, ChangedInstanceFilter>,
     mut removed_instances: RemovedComponents<RaytracingMesh3d>,
-    directional_lights: Query<(Entity, &ExtractedDirectionalLight)>,
+    // the directional lights, and (raea, PT4) the point and spot lights, which keep a scene lit only by them bound
+    // (lights.rs `Dark`): one parameter, as the system is at Bevy's sixteen
+    (directional_lights, point_lights): (Query<(Entity, &ExtractedDirectionalLight)>, Query<(), bevy::ecs::query::With<bevy::pbr::ExtractedPointLight>>),
     // raea: for its EnvironmentSun, one more directional light
     environment_map_light: Res<crate::scene::extract::ExtractedEnvironmentMapLight>,
     needs_previous_frame_data: Option<Res<RaytracingSceneNeedsPreviousFrameData>>,
@@ -193,7 +195,7 @@ pub fn prepare_raytracing_scene_resources(
     );
 
     // Update the light set, now that emissive instances are resolved
-    bindings.lights.update(&directional_lights, &environment_map_light);
+    bindings.lights.update(&directional_lights, &environment_map_light, !point_lights.is_empty());
 
     // Upload the above writes
     write_sparse_buffers(bindings, &render_device, &render_queue);

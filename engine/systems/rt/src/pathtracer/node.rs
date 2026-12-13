@@ -1,4 +1,4 @@
-use super::{prepare::PathtracerAccumulationTexture, Pathtracer, PathtracerMedia};
+use super::{prepare::PathtracerAccumulationTexture, Pathtracer, PathtracerLamps, PathtracerMedia};
 use crate::scene::RaytracingSceneBindings;
 use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::asset::{load_embedded_asset, AssetServer};
@@ -24,6 +24,8 @@ pub struct PathtracerPipelines {
     pipeline: CachedComputePipelineId,
     // raea: the media when the scene has none: one volume of no extinction (froxel_volume.wesl's Volume, 128 bytes)
     no_media: Buffer,
+    // raea (PT4): the lamps when the scene has none: one lamp of no light (lamps.wesl's Lamp, 48 bytes)
+    no_lamps: Buffer,
 }
 
 /// Initializes the pathtracer pipelines at render startup.
@@ -42,6 +44,7 @@ pub fn init_pathtracer_pipelines(
                 texture_storage_2d(TextureFormat::Rgba32Float, StorageTextureAccess::ReadWrite),
                 texture_storage_2d(TextureFormat::Rgba16Float, StorageTextureAccess::WriteOnly),
                 uniform_buffer::<ViewUniform>(true),
+                storage_buffer_read_only_sized(false, None),
                 storage_buffer_read_only_sized(false, None),
             ),
         ),
@@ -64,10 +67,16 @@ pub fn init_pathtracer_pipelines(
         contents: &[0u8; 128],
         usage: BufferUsages::STORAGE,
     });
+    let no_lamps = render_device.create_buffer_with_data(&BufferInitDescriptor {
+        label: Some("pathtracer_no_lamps"),
+        contents: &[0u8; 48],
+        usage: BufferUsages::STORAGE,
+    });
     commands.insert_resource(PathtracerPipelines {
         bind_group_layout,
         pipeline,
         no_media,
+        no_lamps,
     });
 }
 
@@ -85,6 +94,7 @@ pub fn pathtracer(
     view_uniforms: Res<ViewUniforms>,
     render_device: Res<RenderDevice>,
     media: Res<PathtracerMedia>,
+    lamps: Res<PathtracerLamps>,
     mut ctx: RenderContext,
 ) {
     // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
@@ -115,6 +125,7 @@ pub fn pathtracer(
                 view_target.get_unsampled_color_attachment().view,
                 view_uniforms_binding,
                 BindingResource::Buffer(media.0.as_ref().unwrap_or(&pathtracer_pipelines.no_media).as_entire_buffer_binding()),
+                BindingResource::Buffer(lamps.0.as_ref().unwrap_or(&pathtracer_pipelines.no_lamps).as_entire_buffer_binding()),
             )),
         );
 

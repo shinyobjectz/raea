@@ -51,4 +51,5 @@ dated-comment	577
 # crates-9e: raea-sys-light-meter is raea-sys-measure's light module (114 -> 113 crates); hand-written lines unchanged.
 # Every count unchanged, measured on this branch (names-match-1): seven legacy-name rows for the paths the regroup, the skills' move and tools/check retired, paid for by the skills tools' submodule logic and the scoreboard's evals input, both dead.
 # Raised by gi-spans (+24): the traced preset's cache and screen passes timed one by one in the run's pass timings.
-hand-written-lines	428191
+# Raised by gi-side (+1): the traced preset turns any normal facing away from the eye (the trailer's near wall).
+hand-written-lines	428192

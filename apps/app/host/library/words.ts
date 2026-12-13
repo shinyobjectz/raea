@@ -31,6 +31,8 @@ function whisper(): Promise<Asr> {
 
 export const wordsMode = (): "off" | "parakeet" | "whisper" | "groq" => {
   const w = process.env.RAEA_LIBRARY_WORDS
+  // a misspelt mode would fall through to whisper-base without a word said (B002)
+  if (w && !["0", "groq", "whisper", "parakeet"].includes(w)) throw new Error(`RAEA_LIBRARY_WORDS=${w} isn't a words mode: 0, groq, whisper or parakeet`)
   if (w === "0") return "off"
   if (w === "groq") {
     if (!process.env.GROQ_API_KEY) throw new Error("RAEA_LIBRARY_WORDS=groq needs GROQ_API_KEY")

@@ -4,7 +4,12 @@
 #   MODAL_PROFILE=raea uvx --from modal modal deploy sdk/cloud/deploy/modal/ingest.py
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-app=$(cd "${RAEA_APP:-$here/../../apps/app}" && pwd)
+app=$(cd "$here/../../apps/app" && pwd)
+# the app is this checkout's own apps/app, so what goes to the cloud is a commit: clean and on origin/main, as
+# ingest.py's stamp checks too (B002: it once bundled a salvage branch, and cloud words could become whisper-base)
+git -C "$here" fetch -q origin main
+[ -z "$(git -C "$here" status --porcelain -- ../../apps/app .)" ] || { echo "cloud-build: apps/app or tools/library-index has changes: build a clean commit of main" >&2; exit 1; }
+git -C "$here" merge-base --is-ancestor HEAD origin/main || { echo "cloud-build: $(git -C "$here" rev-parse --short=10 HEAD) isn't on origin/main" >&2; exit 1; }
 mkdir -p "$here/build"
 banner=$(sed -n 's/^banner="\(.*\)"$/\1/p' "$here/deploy.sh")
 for entry in "host/library/job.ts:job.mjs" "../../tools/library-index/cloud-server.ts:cloud-server.mjs" "../../tools/library-index/cloud-cli.ts:cloud-cli.mjs"; do

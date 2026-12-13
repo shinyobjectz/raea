@@ -29,17 +29,16 @@ pub(crate) type R<T> = Result<T, String>;
 const TRACED: [&str; 1] = ["gi"];
 /// How many times a traced path's still is held for `steady`.
 const HELD: usize = 96;
-pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,traced-ao,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)";
+pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)";
 
-/// The light paths a check compares: RAEA_LIGHT's (raster-real the realistic raster preset, raea-sys-post realistic.rs), and traced-ao, raster with engine/systems/rt's traced occlusion in place
-/// of SSAO (on a camera with <AmbientOcclusion>; on any other it draws as raster).
-const PATHS: [&str; 4] = ["raster", "raster-real", "traced-ao", "gi"];
+/// The light paths a check compares: RAEA_LIGHT's (raster-real the realistic raster preset, raea-sys-post realistic.rs),
+/// and gi, the traced preset's light.
+const PATHS: [&str; 3] = ["raster", "raster-real", "gi"];
 
 /// The switches a path is drawn with (the reference is `pathtracer`). `gi` is raster with raealism's probes traced
 /// (engine/systems/rt gi.rs; RAEA_GI_RAYS and the rest pass through from the check's own environment).
 fn switches(path: &str) -> Vec<(&'static str, String)> {
     match path {
-        "traced-ao" => vec![("RAEA_LIGHT", "raster".into()), ("RAEA_TRACED_AO", "0.5".into())],
         "gi" => vec![("RAEA_LIGHT", "raster".into()), ("RAEA_GI", "1".into())],
         p => vec![("RAEA_LIGHT", p.to_string())],
     }

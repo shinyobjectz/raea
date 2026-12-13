@@ -20,17 +20,16 @@ pub mod bake;
 pub mod far;
 // what a hit sees: each instance's averaged albedo and emission (LT4's first tier)
 pub mod records;
-pub mod traced_ao;
 // raea's own ray scene: an LBVH built on the GPU, traced with no hardware ray queries (RAEA_RT=soft, R4)
 pub mod bvh;
 pub(crate) mod lamps;
 // a traced pass's GPU time, read back a frame later (raea GI's and the far sun's stats)
 mod timer;
 
-/// Every traced pass asked for: traced AO (RAEA_TRACED_AO), raea GI's probes (RAEA_GI), the sun's far shadow map
-/// (RAEA_SUN_FAR). Nothing when none is.
+/// Every traced pass asked for: raea GI's probes (RAEA_GI), the sun's far shadow map (RAEA_SUN_FAR). Nothing when
+/// none is.
 pub fn passes(app: &mut App) {
-    for install in [traced_ao::install as fn(&mut App), gi::install, far::install] {
+    for install in [gi::install as fn(&mut App), far::install] {
         install(app);
     }
 }
@@ -131,7 +130,7 @@ pub fn trace_library(app: &mut App) {
 }
 
 pub fn install(app: &mut App) {
-    // (once, whether a traced pass or traced AO asked first)
+    // (once, whichever traced pass asked first)
     if app.world().contains_resource::<Instances>() {
         return;
     }

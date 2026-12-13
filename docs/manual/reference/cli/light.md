@@ -6,8 +6,8 @@ sources: ["engine/runtime/light/src/lib.rs", "engine/runtime/light/src/metric.rs
 ---
 
 `raea light check` is the bar raea's lighting is held to (docs/realism.feature LT1). Each scene in a list is
-rendered on each light path (raster as the composition has it; `traced-ao`, raster with traced occlusion in place of
-SSAO on a camera with `<AmbientOcclusion>`; Solari; and `gi`, raster with raea GI's probes traced, its GPU
+rendered on each light path (raster as the composition has it; `raster-real`, the realistic raster preset; and `gi`,
+the traced preset's light, its GPU
 milliseconds a frame reported beside the frame's) and against its reference: the same frames path-traced, each
 drawn `--spp` times so it converges. For each path it reports:
 
@@ -60,7 +60,7 @@ raea light check tools/bench/light/scenes.json -o out/light/ --scene kitchen --p
 ## Usage
 
 ```sh
-raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,traced-ao,solari,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)   (each scene on each light path against its path-traced reference: distance in stops, the worst tile, a moving shot's flicker, a frame's cost; DIR/report.json)
+raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)   (each scene on each light path against its path-traced reference: distance in stops, the worst tile, a moving shot's flicker, a frame's cost; DIR/report.json)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.
@@ -74,7 +74,7 @@ Headless: it needs nothing running and opens no window. Takes up to 2 arguments 
 | `--frames` | `96` | `steady`: how many times the frame is drawn. The second half is measured, once the light has built. |
 | `--fresh` | – | Make the references again, even where they're kept from an earlier check. |
 | `--max` | `1.5` | `steady`: the blotch, in percent, a run may show before it fails. The worst tile may show three times it. |
-| `--paths` | `raster,raster-real,traced-ao,solari,gi` | The light paths to measure, comma-separated (all four by default). |
+| `--paths` | `raster,raster-real,gi` | The light paths to measure, comma-separated (all three by default). |
 | `--run` | `M` | `steady`: also draws the frame cold and at the end of the M frames played up to it, and fails when their levels are more than 0.25 of a stop apart (`energy`). A cache that gains or loses energy over minutes shows here and not in a hold. |
 | `--scene` | `NAME` | Check only the scene with this name. |
 | `--spp` | `N` | How many times each reference frame is path-traced: its samples a pixel (256 by default). |

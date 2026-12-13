@@ -137,8 +137,8 @@ consts() {
     awk -F'\t' '$3 != "-" { v[$2] = v[$2] (v[$2] ? ", " : "") $1 ": " $3 } END { for (s in v) printf "      <ShaderConstants shader=\"%s\" values={{ %s }} />\n", s, v[s] }' "$dir/rows.tsv" | sort
     printf '    </>\n  );\n}\nregisterRoot(() => <Composition id="consts" component={Scene} width={64} height={64} fps={30} durationInFrames={1} />);\n'
   } > "$dir/scene.tsx"
-  # every pass that embeds shaders switched on: the path tracer, raea's traced passes (AO, GI's probes, the far sun) and the sun pass
-  (cd "$dir" && RAEA_LIGHT=pathtracer RAEA_TRACED_AO=1 RAEA_GI=1 RAEA_SUN_FAR=1 RAEA_PASS=sun "$bin" render scene.tsx --frame 0 -o "$dir/f.png" > /dev/null 2> "$dir/err.log")
+  # every pass that embeds shaders switched on: the path tracer, raea's traced passes (GI's probes, the far sun) and the sun pass
+  (cd "$dir" && RAEA_LIGHT=pathtracer RAEA_GI=1 RAEA_SUN_FAR=1 RAEA_PASS=sun "$bin" render scene.tsx --frame 0 -o "$dir/f.png" > /dev/null 2> "$dir/err.log")
   local set; set=$(grep -h "compiled in at load:" "$dir/err.log")
   while IFS=$'\t' read -r name rel v; do
     local got

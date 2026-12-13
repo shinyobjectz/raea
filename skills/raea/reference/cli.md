@@ -590,7 +590,7 @@ Flags: `--intensity` (1), `--local-structure` (1), `--model` (1), `--profile` (1
 Access: HEADLESS. Arguments besides flags: 2.
 
 ```
-raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,traced-ao,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)   (each scene on each light path against its path-traced reference: distance in stops, the worst tile, a moving shot's flicker, a frame's cost; DIR/report.json)
+raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)   (each scene on each light path against its path-traced reference: distance in stops, the worst tile, a moving shot's flicker, a frame's cost; DIR/report.json)
 ```
 
 Flags: `--composition` (1), `--frame` (1), `--frames` (1), `--fresh`, `--max` (1), `--paths` (1), `--run` (1), `--scene` (1), `--spp` (1), `-o` (1).

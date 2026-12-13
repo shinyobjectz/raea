@@ -31,7 +31,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
 
   Background:
     Given engine/systems/rt (raea-sys-rt): BLAS per mesh from Bevy's own buffers, a TLAS of visible opaque instances,
-      glass left out so sky and sun reach through windows; its traced AO, raea GI's world probes and cache (LT2, LT3)
+      glass left out so sky and sun reach through windows; raea GI's world probes and cache (LT2, LT3)
     And tools/cycles-port/cycles_bsdf.wgsl: GGX/Beckmann D, G2, Fresnel, F82 conductors, VNDF sampling, passing against
       Cycles on an M5 Pro; diffuse and energy-conserving Oren-Nayar next
     And <Lightmap> (sdk/render/src/bevy3d/lightmap.tsx, engine/systems/material lightmap.rs): Bevy's lightmap on a <Model>'s

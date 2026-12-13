@@ -83,7 +83,7 @@ raea_plugin! {
     ProcMatPlugin: raea_sys_procmat::install, "Procedural surfaces: wood, stone, brick, tiles and the rest, with dust and dirt (engine/systems/procmat).";
     PaintPlugin: crate::paint::install, "The paint and cartoon looks' surfaces (paint.rs).";
     PassesPlugin: crate::passes::install, "Render passes per view (passes.rs).";
-    TracedAoPlugin: raea_sys_rt::passes, "Traced passes: ambient occlusion, raealism's world probes and the sun's far shadow map (raea-sys-rt).";
+    TracedAoPlugin: raea_sys_rt::passes, "Traced passes: raealism's world probes and the sun's far shadow map (raea-sys-rt).";
     GiScreenPlugin: raea_sys_gi::install, "raealism's light on screen: each pixel's indirect diffuse from the world cache, read by the main pass (raea-sys-gi, RAEA_GI=1).";
     VolumePlugin: crate::volume::install, "Simulated smoke, clouds and contrails, raymarched (volume.rs).";
     GrassPlugin: raea_runtime_scene3d::grass::install, "Fields of grass, made in tiles as detailed as the camera's distance asks (engine/runtime/scene3d/src/grass).";

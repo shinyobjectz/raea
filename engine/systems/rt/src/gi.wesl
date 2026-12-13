@@ -105,7 +105,9 @@ fn fib(i: u32, n: u32) -> vec3<f32> {
     return vec3(r * cos(a), r * sin(a), z);
 }
 
-// The queries live in functions of their own, a fresh one each call (traced_ao.wesl: Metal can't reassign one).
+// The queries live in functions of their own, a fresh one each call: declared in a loop's body, naga's Metal output
+// reassigns one each pass (`rq = intersection_query<..> {}`), and Metal's intersection_query has no assignment, so the
+// pipeline failed to build on the Mac (11-17).
 // the first surface along a ray: how far (-1 where the ray reaches the sky), its instance's record, and where raea
 // traces its own scene the triangle's normal facing back along the ray (`normal_of`)
 struct Hit {

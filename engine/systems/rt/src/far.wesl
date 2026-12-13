@@ -28,7 +28,7 @@ struct Far {
 /// shadow casters only (lib.rs CASTS)
 const CASTS: u32 = 1u;
 
-// how far a ray goes to the nearest shadow caster, or -1 (the query in its own function: traced_ao.wesl says why)
+// how far a ray goes to the nearest shadow caster, or -1 (the query in its own function: gi.wesl says why)
 fn first_hit(o: vec3<f32>, d: vec3<f32>, reach: f32) -> f32 {
     var rq: ray_query;
     rayQueryInitialize(&rq, tlas, RayDesc(0u, CASTS, 0.0, reach, o, d));

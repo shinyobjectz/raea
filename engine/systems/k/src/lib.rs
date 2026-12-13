@@ -109,12 +109,8 @@ impl Gpu {
     }
 
     /// Run over resident buffers: nothing uploaded, nothing read back (the outputs stay on the GPU). Waits for it
-    /// when `wait`, so the caller can time the GPU work.
-    pub fn dispatch(&self, c: &Compiled, inputs: &[&wgpu::Buffer], textures: &[&wgpu::TextureView], outputs: &[&wgpu::Buffer], n: usize, wait: bool) {
-        self.dispatch_ts(c, inputs, textures, outputs, n, wait, None)
-    }
-
-    /// As `dispatch`, with the pass's start and end written to queries `i` and `i + 1` of a timestamp query set.
+    /// when `wait`, so the caller can time the GPU work; with `ts`, the pass's start and end written to queries `i` and
+    /// `i + 1` of a timestamp query set.
     #[allow(clippy::too_many_arguments)]
     pub fn dispatch_ts(&self, c: &Compiled, inputs: &[&wgpu::Buffer], textures: &[&wgpu::TextureView], outputs: &[&wgpu::Buffer], n: usize, wait: bool, ts: Option<(&wgpu::QuerySet, u32)>) {
         use wgpu::util::DeviceExt;

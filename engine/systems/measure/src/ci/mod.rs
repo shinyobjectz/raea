@@ -1,5 +1,5 @@
-//! `raea ci ...`: the sound measurements the CI's gates make (tools/bench/games/audio.sh, tools/bench/tone/check.sh,
-//! tools/bench/speech/check.sh), where bash can't do the sample math:
+//! `raea ci ...`: the sound measurements the CI's gates make (sdk/react/bench/games/audio.sh, sdk/react/bench/tone/check.sh,
+//! sdk/react/bench/speech/check.sh), where bash can't do the sample math:
 //!   ci bounce-vs-live BOUNCE.wav TAP.wav [--skip SECONDS] [--json OUT]
 //!       render equals play, for sound: the mixer core's bounce (RAEA_AUDIO_BOUNCE=OUT.wav on a render) held against
 //!       live play's tap of the same frames (RAEA_AUDIO_TAP=TAP.wav, with TAP.json beside it: where the timeline sat
@@ -31,10 +31,8 @@
 //!       memory (Metal's buffers and textures), each and in all, and the whole footprint, in MB. Then waits for CMD.
 //!   ci patches RAW.rgb WIDTH HEIGHT COLS HEX...
 //!       colour patches in a raw RGB24 frame: COLS a row, each patch's centre (25 points, 4 px apart) against HEX
-//!   ci rgba-diff A.png B.png
-//!       pixels that differ between two images (ffmpeg-decoded RGBA) and the largest channel difference
 //! These replace lightspeed's Python (energy.py's libproc read, gpumem.py's footprint parse,
-//! export.py's patch sampling, ios.py's pixel loop) with the same reads in the same order.
+//! export.py's patch sampling) with the same reads in the same order.
 
 use raea_core_args::flag_str;
 use serde::{Deserialize, Serialize};
@@ -60,11 +58,10 @@ pub fn cli(args: &[String]) -> i32 {
         Some("energy") => energy(&args[1..]),
         Some("graphics") => graphics(&args[1..]),
         Some("patches") => patches(&args[1..]),
-        Some("rgba-diff") => rgba_diff(&args[1..]),
         _ => Err("usage: raea ci bounce-vs-live BOUNCE.wav TAP.wav [--skip S] [--json OUT] | ci clicks FILE... | \
                   ci duck DUCK.wav NODUCK.wav NOVOICE.wav FROM-TO... | ci time --to OUT -- CMD... | \
                   ci energy --seconds S [--warm W] -- CMD... | ci graphics [--after S] -- CMD... | \
-                  ci patches RAW W H COLS HEX... | ci rgba-diff A.png B.png"
+                  ci patches RAW W H COLS HEX..."
             .into()),
     };
     match r {

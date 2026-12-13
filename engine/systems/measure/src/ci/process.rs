@@ -185,30 +185,3 @@ pub(crate) fn patches(args: &[String]) -> Result<(), String> {
     println!("{}", json!({"worst": worst, "patches": out}));
     Ok(())
 }
-
-pub(crate) fn rgba(path: &str) -> Result<Vec<u8>, String> {
-    let o = Command::new("ffmpeg")
-        .args(["-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
-        .output()
-        .map_err(|e| format!("ffmpeg: {e}"))?;
-    Ok(o.stdout)
-}
-
-pub(crate) fn rgba_diff(args: &[String]) -> Result<(), String> {
-    let [a, b] = args else { return Err("usage: raea ci rgba-diff A.png B.png".into()) };
-    let (p, q) = (rgba(a)?, rgba(b)?);
-    if p.len() != q.len() {
-        println!("{}", json!({"size_differs": [p.len(), q.len()]}));
-        return Ok(());
-    }
-    let (mut n, mut worst) = (0u64, 0u8);
-    for (x, y) in p.chunks_exact(4).zip(q.chunks_exact(4)) {
-        let d = x.iter().zip(y).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
-        if d > 0 {
-            n += 1;
-            worst = worst.max(d);
-        }
-    }
-    println!("{}", json!({"pixels_differ": n, "of": p.len() / 4, "worst": worst}));
-    Ok(())
-}

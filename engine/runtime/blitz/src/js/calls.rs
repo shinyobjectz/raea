@@ -38,15 +38,11 @@ impl Answer {
 }
 
 type HostFn = Box<dyn Fn(&mut World, Value, Answer) + Send + Sync>;
-type Fallback = Box<dyn Fn(&mut World, &str, Value) -> Option<Result<Value, String>> + Send + Sync>;
 
 /// The app's functions a root can call, by name.
 #[derive(Resource)]
 pub struct HostCalls {
     fns: HashMap<String, HostFn>,
-    /// what answers a name no function was registered for (a table of plugin methods): Some(result), or None when it
-    /// doesn't know the name either
-    otherwise: Option<Fallback>,
     tx: Sender<Done>,
     rx: Mutex<Receiver<Done>>,
     /// host events a call's work sends its root later (a socket's messages: src/net.rs)
@@ -60,7 +56,7 @@ impl Default for HostCalls {
     fn default() -> Self {
         let (tx, rx) = channel();
         let (push, pushed) = channel();
-        let mut c = HostCalls { fns: HashMap::new(), otherwise: None, tx, rx: Mutex::new(rx), pushed: Mutex::new(pushed) };
+        let mut c = HostCalls { fns: HashMap::new(), tx, rx: Mutex::new(rx), pushed: Mutex::new(pushed) };
         crate::js::net::install(&mut c, push);
         crate::js::os::install(&mut c);
         crate::js::webaudio::install(&mut c);
@@ -72,13 +68,6 @@ impl HostCalls {
     /// `name`'s function: given the World (in the frame the root called), the args, and the answer to give.
     pub fn on(&mut self, name: &str, f: impl Fn(&mut World, Value, Answer) + Send + Sync + 'static) -> &mut Self {
         self.fns.insert(name.to_string(), Box::new(f));
-        self
-    }
-
-    /// What answers the names no function was registered for, at once: Some(result), or None for a name it doesn't
-    /// know either (the root's promise is refused).
-    pub fn otherwise(&mut self, f: impl Fn(&mut World, &str, Value) -> Option<Result<Value, String>> + Send + Sync + 'static) -> &mut Self {
-        self.otherwise = Some(Box::new(f));
         self
     }
 
@@ -107,11 +96,7 @@ pub fn call(world: &mut World, root: Entity, id: u64, name: &str, args: Value) {
                 Ok(v) => answer.ok(v),
                 Err(e) => answer.err(e),
             },
-            None => match calls.otherwise.as_ref().and_then(|f| f(world, name, args)) {
-                Some(Ok(v)) => answer.ok(v),
-                Some(Err(e)) => answer.err(e),
-                None => answer.err(format!("the host has no call {name:?} (an app adds one with crate::js::HostCalls::on)")),
-            },
+            None => answer.err(format!("the host has no call {name:?} (an app adds one with crate::js::HostCalls::on)")),
         }
     });
 }

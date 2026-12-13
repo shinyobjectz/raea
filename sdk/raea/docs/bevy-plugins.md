@@ -191,10 +191,8 @@ The bridge has two hosts:
     `PluginGroup` mirror bevy_app's, `BevyApp.open({ plugins: ["avian", hud] })` takes Rust names and TS plugins
     together, and `addPlugins`, `addSystems(Update, ...)`, `insertResource` and `addObserver` are Bevy's names
     (`raea/app` exports BevyApp as `App`).
-- **`bridge::remote_call(world, name, args)`**, for a host that holds its own World. The legacy shell's element layer added
-  `HostCalls::otherwise` for this, so a space's `call("avian3d/cast_ray", ...)` reaches the same methods without
-  the legacy shell depending on bevy_remote. This was agreed with the legacy shell's owner on 10-22. A plugin host
-  passes it to `otherwise` in its setup; none does yet.
+- **`bridge::remote_call(world, name, args)`**, for a host that holds its own World: the same methods without the host
+  depending on bevy_remote.
 
 Under raea-render's Engine (a render or a live play), a plugin's `calls` module adds BRP to the Engine's App too, so the same
 methods exist there. A live game doesn't call them yet (see "Not done yet").

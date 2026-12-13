@@ -84,4 +84,5 @@ dated-comment	576
 # Lowered by 8239 lines, 3 swallowed errors and a type escape (cut-bevy-ui): the Bevy UI and Feathers authoring surface is cut from the SDK (raea/ui, raea/feathers, sdk/render's bevy3d/ui*.ts(x) and feathers/, their 10 conformance tests and 66 parity scenes), with the UiMaterial path that drew a MaterialNode (raea-sys-shader ui.rs, raea-runtime-page ui_material.rs); Bevy's own Text2d stays, as raea/sprite's.
 # Raised by B083 (+226, 94 of them its test): a box's Gemini agent (the Antigravity CLI 1.5.29 since the registry moved it) is started on its run's own home and signed in there, its sign-in is its terminal login, and every agent is installed as sdk/cloud/server/agents.pin.json pins it.
 # hand-written-lines -44 (sweep-sdk-raea): sdk/raea's leftovers beside their newer copies are gone (the hand-written coverage matrix, A-S11-5; the copy of --layout feature's output; the generator's first runs in bench/bevy-plugins/generated), with one legacy-name row in.
-hand-written-lines	420484
+# Lowered by 125 lines (rust-sweep-1): what nothing reached in the engine's Rust once the legacy app was gone: Live's changed and clips (void's shell and dock asked them), HostCalls' otherwise fallback (nothing set one), raea-sys-k's dispatch (its callers call dispatch_ts) and `raea ci rgba-diff` (no harness ran it).
+hand-written-lines	420359

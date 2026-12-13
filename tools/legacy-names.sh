@@ -119,6 +119,8 @@ NAMES=(
   '\bdocs/(blender|capcut|character|creatures|drawn-characters|forma|godot|hands|layers|playables|wear)\.feature => the integration'"'"'s own specs folder (integrations/NAME/specs/; character, creatures, drawn-characters, hands and wear under integrations/character/specs/)'
   '\b((apps|sdk)/playable|engine/bevy-plugins|engine/io/provenance)([^[:alnum:]_-]|$) => integrations/playable (crates/playable, sdk); engine/runtime/bevy-plugins; nothing for provenance (no export is signed until Adobe approves raea'"'"'s signing)'
   'tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$)) => tools/check (every gate a moon task): the names gate is tools/names.sh, the tsc ratchet tools/tsc.sh'
+  # what nothing reached in the engine's Rust (12-13, rust-sweep): the legacy app's asks of a live page, an unset fallback, an unrun ci verb
+  '(Live::(changed|clips)|HostCalls::otherwise|raea ci rgba-diff)\b => nothing: no caller was left (raea-page-host'"'"'s live stage draws whenever it steps; an app registers each call with HostCalls::on; raea ci patches samples a frame'"'"'s colours)'
   # the Bevy UI and Feathers authoring surface is cut (12-13): no project, skill, example or app imported it
   '(["'"'"'`]raea/(ui|feathers)["'"'"'`]|@raea/render/feathers|sdk/raea/src/(ui|feathers)\.ts|bevy3d/(ui(-[a-z-]+)?\.tsx?|feathers/)) => nothing: Bevy UI and Feathers authoring is gone; a page is HTML and CSS drawn by the page runtime, and Bevy'"'"'s own Text2d (with its TextSpan) is raea/sprite'"'"'s'
   # sdk/raea's leftovers beside their newer copies (the old-code sweep): the hand-written coverage matrix, the copy of --layout feature's output, and the generator's first runs

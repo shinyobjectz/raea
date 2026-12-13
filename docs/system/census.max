@@ -49,4 +49,5 @@ dated-comment	577
 # crates-9c: raea-runtime-gpuframe is raea-runtime-view's gpuframe module (116 -> 115 crates); hand-written lines unchanged.
 # crates-9d: raea-neural is raea-app-tools' neural module (115 -> 114 crates); hand-written lines unchanged.
 # crates-9e: raea-sys-light-meter is raea-sys-measure's light module (114 -> 113 crates); hand-written lines unchanged.
+# Every count unchanged, measured on this branch (names-match-1): seven legacy-name rows for the paths the regroup, the skills' move and tools/check retired, paid for by the skills tools' submodule logic and the scoreboard's evals input, both dead.
 hand-written-lines	428167

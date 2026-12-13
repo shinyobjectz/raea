@@ -49,7 +49,7 @@ const listed = new Set([...help.matchAll(/raea ([a-z][\w-]*)/g), ...help.matchAl
 const shellVerbs = JSON.parse(/const SHELL: &\[&str\] = &(\[[^\]]*\]);/.exec(readFileSync(join(raea, "apps/cli/src/verbs.rs"), "utf8"))![1]) as string[];
 const handled = new Set([...cli.matchAll(/case "(\w+)":/g)].map((m) => m[1]).filter((c) => c !== "--help" && c !== "help"));
 
-/** the hand-written text under dir: a skill's reference/ is the help itself, written by tools/skills.sh gen, and raea-skills'
+/** the hand-written text under dir: a skill's reference/ is the help itself, written by tools/skills.sh gen, and skills/'s
  * _template is a skill's placeholder text */
 function files(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {

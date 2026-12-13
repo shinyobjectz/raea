@@ -91,8 +91,7 @@ Feature: Godot from TypeScript: raea/godot (integrations/godot/sdk) on GodotJS
     Scenario: GD10. raea guide bevy/godot: when Godot, setting it up, a script, paths, footage with --movie, mistakes
       Then it routes a Godot project there and raea's own scenes and games to bevy/scene and bevy/games
       And its recording example (turn.ts) is integrations/godot/sdk/test/guide.ts, type-checked with the tests and run headless
-      And raea guide bevy routes to it, and raea-skills' 3d/godot.md is its copy, routed from 3d.md, games.md and
-        SKILL.md (raea-skills 7497067, unpushed until the v0.1.1 go; raea-verbs gains godot with a v0.1.1 snapshot)
+      And raea guide bevy routes to it: the skill's 3d/godot.md, routed from 3d.md, games.md and SKILL.md
 
   Rule: GodotJS is ours to build
     @done

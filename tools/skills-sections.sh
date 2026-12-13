@@ -25,8 +25,6 @@ cochange() {
     for s in $src; do grep -qE "^${s//./\\.}(/|$)" <<< "$changed" && hit="$hit $s"; done
     [ -n "$hit" ] || continue
     # the section counts as touched when its file changed within its lines (or, with no history here, at all)
-    # (a skill in raea-skills counts as touched when the pointer moved: raea's history doesn't see inside it)
-    case $f in "$SK"/*) grep -qx skills <<< "$changed" && continue ;; esac
     if grep -qx "$f" <<< "$changed"; then
       [ -n "${SKILLS_CHANGED:-}" ] && continue
       git diff -U0 "$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)" -- "$f" | grep -E '^@@' | sed -E 's/^@@ [^+]*\+([0-9]+)(,([0-9]+))?.*/\1 \3/' |
@@ -39,9 +37,8 @@ cochange() {
 # every section with sources, by how many commits to them it has missed since its own lines last changed
 stale() {
   sections | while IFS=$'\t' read -r f a b head src; do
-    local t n bl
-    case $f in "$SK"/*) bl=(git -C skills blame -L "$a,$b" --porcelain -- "${f#skills/}") ;; *) bl=(git blame -L "$a,$b" --porcelain -- "$f") ;; esac
-    t=$("${bl[@]}" 2>/dev/null | awk '/^committer-time / { if ($2 > m) m = $2 } END { print m + 0 }')
+    local t n
+    t=$(git blame -L "$a,$b" --porcelain -- "$f" 2>/dev/null | awk '/^committer-time / { if ($2 > m) m = $2 } END { print m + 0 }')
     [ "$t" -gt 0 ] || t=$(date +%s)
     # shellcheck disable=SC2086
     n=$(git rev-list --count --since="$t" HEAD -- $src 2>/dev/null || echo 0)

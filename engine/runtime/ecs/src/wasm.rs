@@ -1,5 +1,5 @@
-//! The ecs.* calls as a wasm module (docs/playables.feature PA12): a playable carries Bevy's own world, so a game on
-//! raea/ecs keeps the tables, queries and parent/child it has natively. sdk/playable/ecs/build.sh builds it as a
+//! The ecs.* calls as a wasm module (integrations/playable/specs/playables.feature PA12): a playable carries Bevy's own world, so a game on
+//! raea/ecs keeps the tables, queries and parent/child it has natively. integrations/playable/sdk/ecs/build.sh builds it as a
 //! cdylib for wasm32-unknown-unknown; the page's host/ecs.ts calls `raea_call` the way raea's V8 calls `__raea_call`.
 //! Strings cross as UTF-8 in memory the page asks for with `raea_alloc`; the answer is `o` and the value's JSON, or
 //! `e` and the message, where `raea_call` returns (its address in the high 32 bits, its length in the low), until the

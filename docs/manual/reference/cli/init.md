@@ -20,9 +20,15 @@ For a project inside a workspace, with its brief and folders, use [`raea project
 ## Usage
 
 ```sh
-raea init   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md)
+raea init [--layout feature]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)
 ```
 
 Headless: it needs nothing running and opens no window. Takes no arguments besides its flags.
+
+## Flags
+
+| Flag | Takes | What it does |
+| --- | --- | --- |
+| `--layout` | `feature` | Lay a new project out by feature, as a Bevy project is: `space.json`, `package.json`, `src/main.tsx` and a file a feature. `feature` is the one layout. |
 
 <!-- generated:end -->

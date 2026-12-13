@@ -8,7 +8,7 @@
 #                                    or raea-feed checkout); CI runs it on this one
 #
 # Not held to it: this script, docs/goal.feature and docs/layout.feature (which say what was replaced), docs/decisions/one-js-engine.md (which
-# says which JS engines were removed), the changelogs (docs/manual/whats-new),
+# says which JS engines were removed), the changelogs (docs/manual/whats-new) and dated records (docs/system/baseline.md, census.max, dupes.max),
 # code that recognises an older raea by what it prints ("raea make status [DIR] ..."), and the code that moves a
 # plan.org to plan.ts once (SKIP below names each).
 set -euo pipefail
@@ -104,7 +104,7 @@ NAMES=(
   'RAEA_(METALFX|EMIT_TAA)_[A-Z_]+ => nothing: the MetalFX denoiser and scaler went with Solari (raea GI needs no denoiser)'
   'RAEA_LIGHT=solari\b => RAEA_GI=1 (the traced preset) or RAEA_LIGHT=pathtracer (the reference)'
   'SolariSettings\b => nothing: <SolariLighting> takes no props; it is <Camera3d traced>'
-  'raea bench denoise\b => raea light check (each light path against the path tracer)'
+  'raea bench\b => raea light check (each light path against the path tracer); the denoise bench went with Solari'
   # five small SDK packages folded into their owners (the names an author imports, raea/<module>, are unchanged)
   '(@raea/dev_tools|sdk/dev_tools)\b => @raea/video/views (sdk/video/src/views.tsx; raea/views to an author)'
   '(@raea/asset|sdk/asset)\b => @raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset to an author'
@@ -113,8 +113,14 @@ NAMES=(
   '(@raea/wear|integrations/character/wear)\b => @raea/character/wear (integrations/character/sdk/src/wear; raea/wear to an author)'
   # the old topic aliases and raea/dev_tools, which nothing imported: sdk/tsconfig.base.json lists them no longer
   '["'"'"'`]raea/(animate|bevy3d|dev_tools|easing|glb|interpolate|matchmove|media|mix|overlay|paint|panel|pick|region|registry|screen|solid|song|splat|spring|timeline|words)["'"'"'`] => the prelude ("raea"), a Bevy-named module (raea/math, raea/animation, raea/audio, raea/video, raea/3d, raea/asset, raea/lint) or the file itself (@raea/PACKAGE/FILE, as sdk/tsconfig.base.json maps it)'
+  '\bsdk/guides\b => skills/raea (each guide has one copy there; raea guide prints it): a path the regroup, the skills'"'"' move or tools/check retired is named nowhere'
+  'raea-skills\b => skills/ in shinyobjectz/raea (the plugin: /plugin install raea --marketplace shinyobjectz/raea)'
+  '(skills/(raea/3d/blender/[a-z_]+\.py|raea/craft/(checks|match-cuts)/|(fingerprint|swipe-graph)/install\.sh)|apps/cli/src/heard\.ts) => the code'"'"'s owner: integrations/blender/sdk/python/library/, sdk/goal/examples/ (raea guide NAME.ts prints one), sdk/video/src/heard.ts; a skill comes with the plugin or raea skills install'
+  '\bdocs/(blender|capcut|character|creatures|drawn-characters|forma|godot|hands|layers|playables|wear)\.feature => the integration'"'"'s own specs folder (integrations/NAME/specs/; character, creatures, drawn-characters, hands and wear under integrations/character/specs/)'
+  '\b((apps|sdk)/playable|engine/bevy-plugins|engine/io/provenance)([^[:alnum:]_-]|$) => integrations/playable (crates/playable, sdk); engine/runtime/bevy-plugins; nothing for provenance (no export is signed until Adobe approves raea'"'"'s signing)'
+  'tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$)) => tools/check (every gate a moon task): the names gate is tools/names.sh, the tsc ratchet tools/tsc.sh'
 )
-SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
+SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/system/baseline.md' ':!docs/system/census.max' ':!tools/dupes.max' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # in a raea-feed checkout: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's
   ':!src-tauri/Cargo.lock' ':!.github/workflows/shell.yml'
   # the one check's spec, which names what it removed, and the refusals themselves (gone(), regroup())
@@ -134,8 +140,8 @@ OLDER='make status \\?\[DIR'
 # lists what host/plan.ts names
 KEPT='plan\.org\.was'
 # a removed scenario's history, which says the command it was (notice.feature NT12: --ask went with raea ask, and
-# raea scene faults with the scene verbs)
-HISTORY='raea scene faults EDIT\.tsx --composition ID --ask N'
+# raea scene faults with the scene verbs), and a pull request or commit of the archived skills repository, cited as where a change was made
+HISTORY='raea scene faults EDIT\.tsx --composition ID --ask N|raea-skills (PR )?(#[0-9]+|[a-z-]+ [0-9a-f]{7}([^0-9a-z]|$))'
 # the alias a raea cloud box keeps for its own `raea words` (sdk/cloud/image/raea.sh, sdk/cloud/server/words.ts), where
 # its comments say why
 ALIAS='raea transcribe` (is the name agents reach for|and cut on guessed frames)'

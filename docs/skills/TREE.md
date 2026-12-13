@@ -19,16 +19,14 @@ everything below is a file in it.
 SKILL.md                 the core, and the table of routers
 footage.md graphics.md sound.md 3d.md games.md apps.md gen.md delivery.md collaborate.md
                          one router per domain, written here
-motion.md, motion/       copies of raea's craft guides (sdk/guides/craft/motion)
-3d/                      copies of the Bevy guides (sdk/guides/craft/bevy), plus rows.md and plugins.md, written here
-craft/                   copies of the craft guides (sdk/guides/craft): ROUTER.md, floor.md and its folders
+motion.md, motion/       the motion guides
+3d/                      the Bevy guides, with rows.md and plugins.md
+craft/                   the craft guides: ROUTER.md, floor.md and its folders
 reference/               generated from raea's code: cli, feed, files, sdk, app
 ```
 
-The copies are raea's `tools/skills.sh gen`'s, so a clone of this repo reads whole and says what `raea guide NAME`
-prints. Change a guide in raea (`sdk/guides/craft`), run gen, commit the copy here, then bump the pointer in raea;
-raea's `tools/skills.sh check` fails on a copy that drifted or one whose guide is gone. The routers, `3d/rows.md`,
-`3d/plugins.md` and SKILL.md are written here.
+Each guide has one copy, here: `raea guide NAME` prints it from `skills/raea`. Only `reference/` is generated
+(`tools/skills.sh gen`), and `tools/skills.sh check` fails when it drifts from the code.
 
 ## Coverage
 

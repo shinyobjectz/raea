@@ -178,7 +178,7 @@ story?: unknown,
 plan?: import("raea/task").PlanFile, 
 /**
  * what the work is held to (docs/goal.feature): one goal, or several in order (a workflow inline), each a `cut()`,
- * `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea goal check` decides when each is done
+ * `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea check` decides when each is done
  */
 goal?: Goals, };
 export type Section = { heading: string, text: string, };
@@ -373,7 +373,7 @@ previews?: Array<string>,
  */
 packs?: { [key in string]: boolean }, 
 /**
- * the project's own checks (raea/check `check()`, imported into brief.ts), run by `raea goal check`; as data, only
+ * the project's own checks (raea/check `check()`, imported into brief.ts), run by `raea check`; as data, only
  * their declarations (id, text, over, at) reach Rust
  */
 checks?: Array<unknown>, };

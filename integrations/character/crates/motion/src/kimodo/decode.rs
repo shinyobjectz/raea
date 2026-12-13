@@ -79,7 +79,7 @@ fn round(v: f64, places: i32) -> f64 {
     format!("{v:.*}", places as usize).parse().unwrap_or(v)
 }
 
-/// The clip file sdk/body/tools/fromkimodo.ts reads: {fps, names (the 77), root (the hips' place a frame), turns (each
+/// The clip file sdk/raea/tools/library.ts kimodo reads: {fps, names (the 77), root (the hips' place a frame), turns (each
 /// joint's world turn from SOMA's T-pose, x y z w), contacts, seed, steps, source, prompt}.
 pub fn clip_json(m: &Motion, sk: &Skeleton, seed: u64, steps: usize, prompt: &str, constrained: bool) -> serde_json::Value {
     clip_json_on(m, sk, seed, steps, prompt, constrained, "on this Mac (raea-sys-kimodo, MLX)")

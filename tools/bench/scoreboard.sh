@@ -13,9 +13,6 @@ trap 'rm -f "$EMPTY"' EXIT
 [ -f "$RESULTS" ] || RESULTS=$EMPTY
 [ -f "$CI" ] || CI=$EMPTY
 
-# Q6, the legacy app's eval runs, retired with apps/legacy (F2b): no rows
-evals=null
-
 # how many commits HEAD is past each CI gate's newest quiet commit (STALE past 10)
 behind=$(jq -Rsr '[split("\n")[] | fromjson? | select(type == "object" and .quiet != false)]
     | reduce .[] as $r ({}; .[$r.gate] = $r) | .[] | (.commit // "")[:9] | select(. != "")' "$CI" | sort -u |
@@ -24,5 +21,5 @@ behind=$(jq -Rsr '[split("\n")[] | fromjson? | select(type == "object" and .quie
   done | jq -Rsc '[split("\n")[] | select(. != "") | split(" ") | {(.[0]): (.[1] | tonumber)}] | add // {}')
 
 if [ $json = 1 ]; then out=(--indent 1); else out=(-r); fi
-jq -n "${out[@]}" -L "$ROOT/tools/bench/lightspeed" --rawfile results "$RESULTS" --rawfile ci "$CI" --argjson evals "$evals" \
+jq -n "${out[@]}" -L "$ROOT/tools/bench/lightspeed" --rawfile results "$RESULTS" --rawfile ci "$CI" \
   --argjson behind "$behind" --arg json $json -f "$ROOT/tools/bench/lightspeed/scoreboard.jq"

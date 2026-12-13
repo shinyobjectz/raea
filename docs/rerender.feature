@@ -206,7 +206,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
         and cameras change per frame
       And it says how to change one shot of a film: edit it and render again, with the redraw count to check
       And its ffmpeg share line (SKILL.md) is a raea command, and it says raea's own renders never need ffmpeg
-      And the change goes through raea-skills' own process (its SOP, `just ci`), and docs/manual's rendering concept
+      And the change goes through the skills' own process (docs/skills: its SOP), and docs/manual's rendering concept
         page says the same
 
   Rule: Every platform encodes on its own hardware

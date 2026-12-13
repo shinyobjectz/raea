@@ -1,4 +1,4 @@
-//! The skills library's rules, one test each (they were raea-skills' Gherkin scenarios): a skill loads, the plugin
+//! The skills library's rules, one test each (they were Gherkin scenarios once): a skill loads, the plugin
 //! lists every skill and nothing else, and taste is flagged for a person to decide.
 use raea_skillcheck::{check_repo, Level, Report};
 use std::fs;

@@ -19,7 +19,7 @@ For coding sessions in raea. A feature is four pieces and two checks.
   Static values (strings, flags) come from the track's first frame.
 - `RAEA_SCENE_ROWS=1 raea render EDIT.tsx --frame N -o x.png` prints the 3D rows.
 
-## 3. The engine (runtime/scene3d/src/lib.rs, hooked from engine/render/src/engine.rs `load_shared`)
+## 3. The engine (runtime/scene3d/src/lib.rs, hooked from engine/runtime/render/src/engine.rs `load_shared`)
 
 - Spawn: insert Bevy 0.20 components for the row (required components, no bundles). Names to know:
   `shadow_maps_enabled` on lights, `WorldAssetRoot` for glTF scenes, `bevy::post_process::bloom::Bloom` (requires
@@ -46,7 +46,7 @@ sdk/react/bench/timelines/check.sh                   # 2D render vs play
 (cd sdk/raea && bun test conformance)
 ```
 
-Then update `sdk/raea/docs/bevy-coverage.md` and the topic file in `sdk/guides/craft/bevy/` with a working example.
+Then update `sdk/raea/docs/bevy-coverage.md` and the topic file in `skills/raea/3d/` with a working example.
 
 ## Sources
 

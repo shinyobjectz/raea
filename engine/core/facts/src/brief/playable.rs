@@ -1,4 +1,4 @@
-//! A playable goal (docs/playables.feature PA19): a raea game exported as a playable ad by `raea playable`, held to its
+//! A playable goal (integrations/playable/specs/playables.feature PA19): a raea game exported as a playable ad by `raea playable`, held to its
 //! pages. The game is one TSX that renders as the video ad and exports for each network; the goal names it, the
 //! networks it ships to and its orientation (both, unless the brief says one), and its deliverables are what the export
 //! writes into out/playable/: each network's page or ZIP, the preview, and the export's manifest, which raea goal's
@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The networks `raea playable` writes for (apps/playable pages.rs NETWORKS, preview last)
+/// The networks `raea playable` writes for (integrations/playable/crates/playable pages.rs NETWORKS, preview last)
 pub const NETWORKS: &[&str] = &[
     "applovin",
     "unity",

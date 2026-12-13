@@ -102,7 +102,7 @@ itself into workers at shot boundaries, sized to the GPU and memory, and joins t
 **S4. Native verbs for the rest, and a skill that uses them.** `raea media concat` stream-copies when the inputs
 match. Add a side-by-side compare (before/after, A/B takes), since that's the commonest ffmpeg use. Sound goes under
 picture through `--audio` and `<Mix>`. The skill's ffmpeg share line becomes a raea command. The skill change follows
-raea-skills' own process (its SOP and checks).
+the skills' own process (docs/skills: its SOP and checks).
 - Done when: a replayed film session needs no ffmpeg command.
 
 **S5. Hardware encode on Windows and Linux.** On Windows, Media Foundation's H.264/HEVC encoders, which cover

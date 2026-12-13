@@ -256,7 +256,7 @@ blitz-paint = { path = "vendor/blitz-paint" }
 # once Blitz has these.
 blitz-dom = { path = "vendor/blitz-dom" }
 # parley_engine 0.12.0 with Blink's macOS ascent hack, in pixels at each size, for the faces raea-page marks (Times,
-# Helvetica, Courier; engine/systems/fonts/src/lib.rs; changes marked "raea:", docs/blitz-bevy.feature B4b). No upstream
+# Helvetica, Courier; engine/systems/page/src/fonts/mod.rs; changes marked "raea:", docs/blitz-bevy.feature B4b). No upstream
 # equivalent: it is Chrome's quirk, not a font's.
 parley_engine = { path = "vendor/parley_engine" }
 # parley 0.12.0 with a line that starts in its paragraph's own wrap mode, so an inline element's start padding (an

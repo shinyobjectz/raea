@@ -16,5 +16,3 @@ with its card and kit, references, rules and swipe graphs). The method, the tool
   file. Graphs made before keep working; `fingerprint take FP.json GRAPH.json` puts one in a fingerprint.
 - New in it: posts added by hand (`swipe add`, found in the wild or ours, on the map and never counted), the map by
   meaning (`swipe near`), and the brands index (`fingerprint brands`).
-- The old install line still works, and installs both skills and both commands as the raea-skills repository last held them:
-  `curl -fsSL https://raw.githubusercontent.com/shinyobjectz/raea-skills/main/skills/swipe-graph/install.sh | sh`

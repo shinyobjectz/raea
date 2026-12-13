@@ -288,7 +288,7 @@ Feature: Scene: a feed item that is raea 3D looked at from inside
     # (#133, 2cb213634); SKILLS_STRICT=1 tools/skills.sh check passes against the app at raea-feed main.
     @done
     Scenario: SF8e. Taught to agents
-      # feed_post's type list is in the generated skills reference. Teaching `scene` is a change to raea-skills
+      # feed_post's type list is in the generated skills reference. Teaching `scene` is a change to the skill
       # (skills/raea/collaborate.md's "When you need to..." table, and reference/feed.md regenerated), which is public
       # and merges by PR, with the merge of raea-feed's branch scene
       Then the raea skill says when to post a scene and what the person can do with it

@@ -75,7 +75,7 @@ person's request turns out to be for another project partway through, stop, say 
   `--pin quieter` (any move) adds a `/quieter` that loads one move. It also adds raea's hooks to that agent (after a
   turn ends, `raea check --at done` holds you once for an ERROR still standing; media opened in the Mac's viewer goes
   to `raea show` instead, once) and the Blender MCP server; `--no-hooks` and `--no-mcp` leave them out. In Claude Code
-  the skill and hooks also come as a plugin: `/plugin install raea --marketplace shinyobjectz/raea-skills`.
+  the skill and hooks also come as a plugin: `/plugin install raea --marketplace shinyobjectz/raea`.
 - This file's front matter names the raea it shipped with (`raea-tested-against:`). If `raea --version` prints another, read
   `raea skill` instead: it is this skill as your raea ships it.
 - From a checkout of the repository: `cargo build --release -p raea-cli`; the binary is `target/release/raea`.

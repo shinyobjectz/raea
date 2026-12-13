@@ -21,9 +21,7 @@ a game, or renders single frames to check. This plugin teaches Claude to use rae
   one by format and style, and calls a format or style *working* only when its posts beat their accounts' middle post
   more often than luck explains. Our own concepts and posts found in the wild go on its map by meaning, never in a
   call. It ends in a brief and a React artifact. Headless: Node 18 and a raea Pro or Studio sign-in, nothing else.
-  Install it alone with
-  `curl -fsSL https://raw.githubusercontent.com/shinyobjectz/raea-skills/main/skills/fingerprint/install.sh | sh`.
-  (`swipe-graph/` is now a pointer to it; its old install line installs both.)
+  (`swipe-graph/` is now a pointer to it.)
 - **Three skills by others for the engines underneath**, each copied unchanged at a pinned commit with its licence;
   each folder's `UPSTREAM.md` says where it comes from and what it runs:
   - **bevy** (`bevy/`): Chris Gliddon's bevy-skills, MIT. 31 skills for Bevy 0.20, the engine raea is built on: ECS,
@@ -36,20 +34,19 @@ a game, or renders single frames to check. This plugin teaches Claude to use rae
 - **Two hooks** (`hooks/`), for Claude Code and Cowork. Before Claude runs a shell command, a command that opens a
   still, a video or a sound in the Mac's viewer is stopped once and Claude is told to use `raea show`, which puts it in
   the raea app where you can answer it; the same command again goes through. This happens only while the raea app is
-  installed. After Claude saves a composition (a `.tsx` file that calls `registerRoot`), or any file under a brief with a
-  `make` job, `raea goal check --at edit` runs on it and Claude gets what it finds; at the end of each turn,
-  `raea goal check --at done` keeps Claude working until every rule passes.
+  installed. At the end of each turn, `raea check --at done` holds Claude once for an error still standing on the
+  brief's goals. Nothing is checked after a save: a render checks its own output.
 
 ## Install the plugin
 
 Install it from this repository in Claude Code (2.1.275 or later):
 
 ```
-/plugin install raea --marketplace shinyobjectz/raea-skills
+/plugin install raea --marketplace shinyobjectz/raea
 ```
 
-Claude's plugin directory carries an edition of this plugin without the hooks and the skill's TypeScript kits
-(`directory/` in the repository), since it takes neither from an organization Anthropic hasn't verified. Once it's
+Claude's plugin directory carries an edition of this plugin without the hooks, since it takes none from an
+organization Anthropic hasn't verified. Once it's
 listed, you can add that edition from **Customize > Plugins** on claude.ai, or with `/plugin directory` in Claude Code.
 
 ## Install raea
@@ -96,8 +93,8 @@ link made in the raea app uploads the cut you choose to share. raea's privacy po
 
 ## Source and license
 
-This folder is the `skills/` folder of
-[shinyobjectz/raea-skills](https://github.com/shinyobjectz/raea-skills), where the skill is written and checked.
+This folder is the `skills/` folder of [shinyobjectz/raea](https://github.com/shinyobjectz/raea), where the skill
+is written and checked.
 Apache-2.0; the copied guides keep their notices (`raea/3d/NOTICE`, `raea/craft/NOTICE`). `video-decompiler/` is MIT,
 copied from [JimGHTB12/video-decompiler](https://github.com/JimGHTB12/video-decompiler) with its `LICENSE` and
 `NOTICE`; the fonts, pictures and sounds in its `library/` keep their own licences, listed there. `bevy/` is MIT, copied
@@ -105,4 +102,4 @@ from [chrisgliddon/bevy-skills](https://github.com/chrisgliddon/bevy-skills); `b
 [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills); `threejs/` is Apache-2.0, copied from
 [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) with its
 `NOTICE`. Each keeps its `LICENSE`. Questions and bugs:
-[issues](https://github.com/shinyobjectz/raea-skills/issues).
+[issues](https://github.com/shinyobjectz/raea/issues).

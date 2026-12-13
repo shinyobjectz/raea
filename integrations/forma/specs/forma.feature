@@ -86,7 +86,7 @@ Feature: forma, a headless modeller for hard-surface parts, run as its own progr
       And a server the person already registered under the name is left as they set it; --no-mcp adds neither
 
     Scenario: FM7. The raea skill says when forma is the tool and when it isn't
-      Given the raea skill (raea-skills, skills/raea/3d.md)
+      Given the raea skill (skills/raea/3d.md)
       Then it names forma for hard-surface parts numbers define (mechanical parts, props with exact sizes, a blockout's
         furniture), and `raea forma` as the checked way to run it: the pinned forma, strict, one node per part
       And it names what forma is wrong for: anything organic (people, animals, cloth, plants), textures, lettering

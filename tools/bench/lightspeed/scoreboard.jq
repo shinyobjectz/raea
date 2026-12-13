@@ -1,14 +1,13 @@
 # lightspeed's scoreboard (docs/lightspeed.feature, L0): every row's newest value, its target, the gap and the trend.
 # tools/bench/scoreboard.sh runs it:
-#   jq -nr -L tools/bench/lightspeed --rawfile results R --rawfile ci C --argjson evals E --argjson behind B --arg json 0|1 \
+#   jq -nr -L tools/bench/lightspeed --rawfile results R --rawfile ci C --argjson behind B --arg json 0|1 \
 #     -f tools/bench/lightspeed/scoreboard.jq
-# R: ~/Library/Logs/raea/lightspeed/results.jsonl; C: ~/Library/Logs/raea/ci/history.jsonl; E: the legacy app's newest eval run (retired with apps/legacy: null)
+# R: ~/Library/Logs/raea/lightspeed/results.jsonl; C: ~/Library/Logs/raea/ci/history.jsonl
 # ({file, rows}, or null); B: {commit: commits HEAD is past it} for the CI rows' commits. Sources, newest first:
 #   results.jsonl   the lightspeed harnesses (tools/bench/lightspeed/*.sh): each row's newest value, marked "under load N" when
 #                   the machine was busy, with its newest quiet value beside it (tools/bench/ci.sh's nightly quiet pass)
 #   history.jsonl   tools/bench/ci.sh's gates (Q1, Q2, Q4, T3): quiet results only, marked STALE more than 10 commits behind
 #                   HEAD; quality.sh's newer quiet run of the same gate on this tree wins
-#   evals           the legacy app's newest eval run (Q6; retired with apps/legacy, so null)
 #   carried         the value in lightspeed.feature, for a row no harness could measure yet (the phone locked, say),
 #                   marked as carried
 # Rows are ranked by gap weighted by how much a person feels them (feel 4, throughput 3, resources 2, quality 1); a row
@@ -113,12 +112,7 @@ def gap($row):
        | .Q4 = {value: "\($a.status) (pong live \($n.pong.live_lufs | pystr) / render \($n.pong.render_lufs | pystr) LUFS, clicks \($n.tones.live_clicks | pystr))",
                 unit: "CI audio gate", n: (if $a.status == "PASS" then 1.0 else 0.5 end), date: $a.date, commit: $a.commit[:9],
                 quiet: $a.quiet, src: "ci"} else . end) as $from_ci
-| (if $evals == null then {} else
-     ([$evals.rows[] | select(type == "object" and has("pass") and (.infra | not))]) as $rs
-     | if ($rs | length) == 0 then {} else ([$rs[] | select(.pass)] | length) as $p | ([$rs[] | .cost_usd // 0] | add) as $cost
-       | {Q6: {value: "\($p)/\($rs | length) pass", unit: "\($evals.file), $\($cost | fixed(2))", n: ($p / ($rs | length)),
-               date: "", commit: "", quiet: true, src: "legacy evals"}} end end) as $from_evals
-| (reduce (($from_ci + $from_evals) | to_entries[]) as $e ($rows0;
+| (reduce ($from_ci | to_entries[]) as $e ($rows0;
     .[$e.key] as $mine
     | if $mine and $mine.quiet and (($mine.date // "") >= (($e.value.date // "")[:19])) then .  # quality.sh measured it on this tree since
       else ($behind[$e.value.commit // ""]) as $b

@@ -166,8 +166,8 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
         writing anything (11-10)
       And it says where raea/blender reads differently from Python, and that an enum Blender works out at the time
         takes any string (BL34)
-      And raea-skills' 3d/blender.md is its copy, routed from 3d.md and SKILL.md (raea-skills 7497067, unpushed
-        until the v0.1.1 go; ARGS go after the script with no -- of their own, as for a .py step)
+      And the skill's 3d/blender.md is the guide, routed from 3d.md and SKILL.md (ARGS go after the script with no --
+        of their own, as for a .py step)
     @done
     Scenario: BL34. An enum whose items Blender works out at the time takes what Blender would take then
       Given Curve.fill_mode on a 2D curve takes NONE, BACK, FRONT or BOTH, but its static items (all the dump sees) are

@@ -1,6 +1,6 @@
 //! raea_app_tools::agent_hooks::make: the Stop hook's moment of the loop (docs/goal.feature MK36): an agent working in a project with a
-//! brief.ts can't end its turn until `raea goal check --at done` passes: every goal the brief holds (or, with none, the
-//! floor) and every raea file reached from the brief (`registered`). Run by `raea goal check`, a child process, so this
+//! brief.ts can't end its turn until `raea check --at done` passes: every goal the brief holds (or, with none, the
+//! floor) and every raea file reached from the brief (`registered`). Run by `raea check`, a child process, so this
 //! crate carries none of the rules. A session blocked three times with the same open items goes through: it's going in
 //! circles, and the person is better told than the agent looped.
 

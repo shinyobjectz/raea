@@ -143,7 +143,7 @@ Flags: `--body` (1), `--colour` (1), `--hard`, `--head` (1), `--over` (1), `--pa
 Access: HEADLESS. Arguments besides flags: 1.
 
 ```
-raea make motion "LINE" [--keys KEYS.json] [--seconds 5 | --frames N] [--seed 1] [--seeds 1] [--steps 100] [-o CLIP.json]   (body motion made on this machine by Kimodo (NVIDIA): a SOMA clip from a line of words and, with --keys, Kimodo constraints (full-body keyframes, hand or foot targets, a root path, as sdk/body/tools/between.ts writes them), as the clip sdk/body/tools/fromkimodo.ts reads. On a Mac it runs on MLX (Apple silicon's GPU): the first use fetches the motion model (1.1 GB) into raea's models folder, and the first new line its text encoder (8.8 GB: Llama 3 8B in 8 bits with LLM2Vec's adapters). On Linux and Windows it runs upstream Kimodo on PyTorch, set up once by raea setup motion: on an NVIDIA GPU with CUDA (the text encoder, 16 GB in bf16, on the CPU unless the card has 18 GB or more), else on the CPU alone; reading a new line on the CPU takes about 18 GB of memory. A line's words are read once and kept. --seeds N makes N takes (seeds SEED to SEED+N-1) and keeps the one with the fewest faults: a foot sliding while planted, the shoulders shrugging, the hips sinking, a hand or forearm into the torso or head (a skeletal check; each take's score is printed and the kept one's written into the clip). Licences: Kimodo's weights NVIDIA's Open Model License, Meta Llama 3 the Meta Llama 3 Community License, LLM2Vec's adapters MIT, Kimodo's code Apache-2.0)
+raea make motion "LINE" [--keys KEYS.json] [--seconds 5 | --frames N] [--seed 1] [--seeds 1] [--steps 100] [-o CLIP.json]   (body motion made on this machine by Kimodo (NVIDIA): a SOMA clip from a line of words and, with --keys, Kimodo constraints (full-body keyframes, hand or foot targets, a root path, in Kimodo's own constraints format), as the clip sdk/raea/tools/library.ts kimodo reads. On a Mac it runs on MLX (Apple silicon's GPU): the first use fetches the motion model (1.1 GB) into raea's models folder, and the first new line its text encoder (8.8 GB: Llama 3 8B in 8 bits with LLM2Vec's adapters). On Linux and Windows it runs upstream Kimodo on PyTorch, set up once by raea setup motion: on an NVIDIA GPU with CUDA (the text encoder, 16 GB in bf16, on the CPU unless the card has 18 GB or more), else on the CPU alone; reading a new line on the CPU takes about 18 GB of memory. A line's words are read once and kept. --seeds N makes N takes (seeds SEED to SEED+N-1) and keeps the one with the fewest faults: a foot sliding while planted, the shoulders shrugging, the hips sinking, a hand or forearm into the torso or head (a skeletal check; each take's score is printed and the kept one's written into the clip). Licences: Kimodo's weights NVIDIA's Open Model License, Meta Llama 3 the Meta Llama 3 Community License, LLM2Vec's adapters MIT, Kimodo's code Apache-2.0)
 ```
 
 Flags: `--frames` (1), `--keys` (1), `--seconds` (1), `--seed` (1), `--seeds` (1), `--steps` (1), `-o` (1).
@@ -231,10 +231,10 @@ Flags: `--fix`.
 Access: HEADLESS. Arguments besides flags: 2.
 
 ```
-raea app run|check|bundle APP.tsx [--size WxH] [--script steps.json] [--png DIR] [-o App.app]   (a TSX app on @raea/ui, on Blitz on Bevy: its window, the headless check, a Mac app; the app's `export const app` sets its title and size)
+raea app run|check|bundle APP.tsx [--size WxH] [--script steps.json] [--png DIR] [--settle N] [-o App.app] [--identity NAME] [--notarize PROFILE]   (a TSX app on @raea/ui, on Blitz on Bevy: its window, the headless check, a Mac app; the app's `export const app` sets its title and size)
 ```
 
-Flags: `--png` (1), `--script` (1), `--size` (1), `-o` (1).
+Flags: `--identity` (1), `--notarize` (1), `--png` (1), `--script` (1), `--settle` (1), `--size` (1), `-o` (1).
 
 ## raea skill
 
@@ -320,8 +320,10 @@ Flags: `--at` (1), `--composition` (1), `--frame` (1), `-o` (1).
 Access: HEADLESS. Arguments besides flags: 0.
 
 ```
-raea init   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md)
+raea init [--layout feature]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)
 ```
+
+Flags: `--layout` (1).
 
 ## raea cut
 

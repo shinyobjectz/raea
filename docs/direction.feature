@@ -111,11 +111,11 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     11. What moves is reviewed moving; what sounds is measured; what was not seen or heard is said.
     12. A finding is fixed or carried with its reason. An agent never filters raea's findings out of a run.
     13. A measure an agent can satisfy cheaply is found first: every kind of check ships with cheats that must fail.
-    14. Each of these lands in the raea skill through raea-skills, and an eval shows an agent with only the skill
+    14. Each of these lands in the raea skill (skills/raea), and an eval shows an agent with only the skill
         follows it.
 
   Background:
-    Given the raea skill is raea-skills' (the skills/ submodule); a change to it is a raea-skills PR and a pin bump
+    Given the raea skill is skills/raea in this repository; a change to it is a change here
     And a project is a folder in raea's format (projects.feature), its rules in its own and its workspace's taste.ts
     And raea/ecs is the format: `spawn(components)`, `find({ with, without, where })`, relations as components,
       resources by name, a system `(world, frame) => void`, `world.at(frame)` the same whenever it's asked for
@@ -877,7 +877,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         is a component"; and each stage's commands (the flags in the generated references)
       And craft/ROUTER.md's order of work and its "a change keeps; a redesign replaces" are rewritten on
         asks and checks
-      And it lands as a raea-skills PR and a pin bump; the installed skill is that checkout
+      And it lands in skills/raea; the installed skill is that checkout
 
     @needs:DR22
     Scenario: DR23. An agent with only the skill does it right, and can't cheat it

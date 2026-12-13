@@ -1,5 +1,5 @@
-//! A Kimodo constraints file (full-body keyframes, hand and foot targets, a root path: what sdk/body/tools/between.ts
-//! writes) turned into the denoiser's conditions: the observed features (normalised) and which of them are given.
+//! A Kimodo constraints file (full-body keyframes, hand and foot targets, a root path, in Kimodo's own format)
+//! turned into the denoiser's conditions: the observed features (normalised) and which of them are given.
 //! kimodo/constraints.py with KimodoMotionRep.create_conditions; where two constraints give one number, the last wins.
 
 use std::collections::BTreeMap;

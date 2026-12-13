@@ -64,7 +64,7 @@ previews?: Array<string>,
  */
 packs?: { [key in string]: boolean }, 
 /**
- * the project's own checks (raea/check `check()`, imported into brief.ts), run by `raea goal check`; as data, only
+ * the project's own checks (raea/check `check()`, imported into brief.ts), run by `raea check`; as data, only
  * their declarations (id, text, over, at) reach Rust
  */
 checks?: Array<unknown>, };

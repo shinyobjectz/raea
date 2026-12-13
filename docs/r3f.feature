@@ -326,7 +326,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
 
     @done
     Scenario: R3F18. Agents are taught <R3F>
-      Given the raea skill (raea-skills skills/raea) and its source guides (skills/raea/3d)
+      Given the raea skill (skills/raea) and its source guides (skills/raea/3d)
       When an agent reads what 3D in raea can be written with
       Then 3d/r3f.md says when to use <R3F> (an R3F or three.js scene, drei, postprocessing, GLSL or TSL shaders), how to
         set up a project for it, what draws exactly, what differs, and what raea's own parts do better

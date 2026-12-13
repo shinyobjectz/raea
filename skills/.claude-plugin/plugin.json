@@ -7,7 +7,7 @@
     "url": "https://raea.io"
   },
   "homepage": "https://raea.io",
-  "repository": "https://github.com/shinyobjectz/raea-skills",
+  "repository": "https://github.com/shinyobjectz/raea",
   "license": "Apache-2.0",
   "keywords": [
     "video",
@@ -25,7 +25,7 @@
   ],
   "icon": "./icon.png",
   "documentationUrl": "https://raea.io/docs/",
-  "supportUrl": "https://github.com/shinyobjectz/raea-skills/issues",
+  "supportUrl": "https://github.com/shinyobjectz/raea/issues",
   "privacyPolicyUrl": "https://raea.io/privacy/",
   "termsOfServiceUrl": "https://raea.io/terms/",
   "skills": [

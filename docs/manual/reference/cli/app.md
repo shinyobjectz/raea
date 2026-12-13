@@ -24,7 +24,7 @@ label, text and box.
 ## Usage
 
 ```sh
-raea app run|check|bundle APP.tsx [--size WxH] [--script steps.json] [--png DIR] [-o App.app]   (a TSX app on @raea/ui, on Blitz on Bevy: its window, the headless check, a Mac app; the app's `export const app` sets its title and size)
+raea app run|check|bundle APP.tsx [--size WxH] [--script steps.json] [--png DIR] [--settle N] [-o App.app] [--identity NAME] [--notarize PROFILE]   (a TSX app on @raea/ui, on Blitz on Bevy: its window, the headless check, a Mac app; the app's `export const app` sets its title and size)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.
@@ -33,8 +33,11 @@ Headless: it needs nothing running and opens no window. Takes up to 2 arguments 
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
+| `--identity` | `NAME` | The signing identity `bundle` signs the Mac app with, in place of an ad hoc signature (`RAEA_SIGN_IDENTITY` sets it too). |
+| `--notarize` | `PROFILE` | The notarytool keychain profile `bundle` notarizes the signed app with. |
 | `--png` | `DIR` | Where `check` writes its PNGs and `tree.json`. |
 | `--script` | `steps.json` | The steps `check` runs, when they aren't in the app's own file. |
+| `--settle` | `N` | The frames `check` runs after the mount and after each step before it reads the page (12 unless said); it then waits until two frames lay out the same. |
 | `--size` | `WxH` | The window's size in pixels. |
 | `-o` | `App.app` | Where `bundle` writes the Mac app. |
 

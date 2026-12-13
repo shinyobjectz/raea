@@ -55,7 +55,7 @@ story?: unknown,
 plan?: import("raea/task").PlanFile, 
 /**
  * what the work is held to (docs/goal.feature): one goal, or several in order (a workflow inline), each a `cut()`,
- * `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea goal check` decides when each is done
+ * `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea check` decides when each is done
  */
 goal?: Goals, };
 

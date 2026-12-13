@@ -3,17 +3,17 @@ Feature: The raea manual: one set of docs for agents first and developers second
   every verb and import, and what changed in each release. Agents read it more than people do, so every page has to
   work as plain Markdown an agent fetches or a CLI prints, and as a page a developer reads on raea.io. It lives in
   this repository beside the code it describes, it is checked by the same CI, it ships inside each release so an
-  agent reads the version it runs, and the skill in raea-skills carries it.
+  agent reads the version it runs, and the raea skill (skills/raea) links it.
 
   Background:
     Given the manual's source is docs/manual/ in this repository: one Markdown file a page, with front matter
     And raea.io/docs/ renders it (apps/site), and every page has a Markdown twin at the same path ending .md
-    And the raea skill (skills/raea, the raea-skills submodule) is the short, task-ordered entry point an agent
+    And the raea skill (skills/raea) is the short, task-ordered entry point an agent
       loads first; the manual is the full text it links to
 
   Scenario: DM0. The decisions (Shane, 2026-11-08)
-    Then the source of truth is this repository's docs/manual/, not raea-skills: the code and its docs change in the
-      same commit, and raea-skills receives a copy from the gen step (DM5)
+    Then the source of truth is this repository's docs/manual/: the code and its docs change in the same commit,
+      and the skill links its pages (DM5)
     And it is served at raea.io/docs/, in the site, with the site's nav
     And "What's new" is built from each release's approved notes (docs/release.feature RL4), one file a version
     And the primary reader is an agent and the second is a developer; both get the same pages
@@ -60,12 +60,10 @@ Feature: The raea manual: one set of docs for agents first and developers second
     And every relative link and `#heading` resolves to a page and a heading that exist
     And each failure names its page, line and fix
 
-  Scenario: DM5. The skill carries the manual (raea-skills)
-    Then tools/skills.sh gen copies docs/manual/ into skills/raea/manual/ with its examples, as it copies the 3D
-      guides into 3d/, so a clone of raea-skills reads whole without raea
+  Scenario: DM5. The skill links the manual
+    Then the skill (skills/raea) and the manual (docs/manual) are in this repository, one copy of each page
     And the skill's SKILL.md links the manual's pages for depth instead of repeating them
-    And raea-skills' CI (skillcheck) checks the copy's links and front matter, and its `upstream_drift` feature fails
-      when the copy is older than the raea it's tested against
+    And tools/skillcheck (raea-skillcheck) checks that each skill loads
 
   Scenario: DM6. The binary serves the manual for its own version
     Then `raea docs` prints the map, `raea docs PAGE` prints one page (`raea docs guides/games`), and

@@ -65,7 +65,7 @@ raea_bin=$bin/raea; [ -f "$raea_bin.exe" ] && raea_bin=$raea_bin.exe
 # none. There, RAEA_SKILLS_PASSED=SHA stands for it: the gate passed at SHA where the feed app is (a maintainer's
 # checkout), and it counts for REF only when what the gate reads (the skills and guides, the glossary, the CLI's usage,
 # skills.sh) is the same at both. With neither, the release refuses (T1f, 11-07)
-# the skills and their guides live in skills/ (one copy each; raea-skills moved in on 12-10)
+# the skills and their guides live in skills/ (one copy each)
 gate_inputs=(skills docs/skills.glossary.md apps/cli/src tools/skills.sh tools/skills-app.sh)
 if [ "${RAEA_MAIN_BUILD:-}" = 1 ]; then
   # a main build (.github/workflows/main.yml): raea's own boxes and farm run it, nobody downloads it, it is never

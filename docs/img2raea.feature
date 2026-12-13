@@ -130,7 +130,7 @@ Feature: img2raea: a picture made into raea objects, props, environments and sce
 
     @needs
     Scenario: IR8. img2raea in raea's own skill
-      Given the raea skill (skills/, the public raea-skills)
+      Given the raea skill (skills/raea)
       Then it teaches the same method natively, credited to img2threejs (Apache-2.0: its NOTICE kept with what is
         adapted): the picture read into a spec of parts (ObjectSculptSpec's fields), then built in passes in raea's
         own vocabulary, each pass checked by `raea render --review` before the next

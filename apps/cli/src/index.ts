@@ -328,7 +328,7 @@ export function raeaHandler(host?: Host, engine?: Engine) {
           if (r.perception) await c.fs.writeFile(p("perception.json"), JSON.stringify(r.perception) + "\n");
           return out(r.said.endsWith("\n") ? r.said : r.said + "\n");
         }
-        // what a file says, word by word (raea goal check's words, say, never and CTA packs hear through it)
+        // what a file says, word by word (raea check's words, say, never and CTA packs hear through it)
         case "words": {
           const file = clean(args.slice(1), "-o").find((a) => a !== "-o");
           if (!file) return out("", 2, "raea words FILE [-o OUT.words.json]\n");

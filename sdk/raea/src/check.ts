@@ -30,7 +30,7 @@ export type Frames = "all" | "cuts" | "lines" | "once" | number[];
 export type Moment = "edit" | "render" | "publish" | "done";
 export const MOMENTS: Moment[] = ["edit", "render", "publish", "done"];
 
-/** What a check reads that costs, got once a file by `raea goal check` (MK30): "render", a composition's newest
+/** What a check reads that costs, got once a file by `raea check` (MK30): "render", a composition's newest
  * render; "words", a file's transcript; "scene", what's in its frames (people, faces, things, words in the shot);
  * "levels", its sound's short-term loudness; "sheet", its contact sheet. A need that can't be met makes the check wait,
  * and the runner says what for. */
@@ -68,7 +68,7 @@ export type CheckFn = (world: World, frame: number, values: Values, memo: Memo) 
  * held, that no frame had the part an ask is about). A finding here has no frames unless it gives them. */
 export type AfterFn = (values: Values, memo: Memo) => void;
 /** A file or job check's system (`over: "file" | "job"`): what it's run on and the runner's services, which it may
- * await (`raea goal check`, @raea/goal's run.ts, gives both). It calls `found` as a frames check does. */
+ * await (`raea check`, @raea/goal's run.ts, gives both). It calls `found` as a frames check does. */
 export type OnceFn<T = any> = (on: T, values: Values) => void | Promise<void>;
 export interface Check extends CheckMeta {
   /** its system, run on each frame it ranges over (a frames or story check) */

@@ -120,7 +120,7 @@ fn constraints_become_pytorchs_conditions() {
 }
 
 /// `raea make motion`'s chain through raea's models folder: RAEA_KIMODO_LINE (and RAEA_KIMODO_KEYS, a constraints file) to
-/// the clip file sdk/body/tools/fromkimodo.ts reads, at RAEA_KIMODO_CLIP. Skipped unless RAEA_KIMODO_CLIP is set.
+/// the clip file sdk/raea/tools/library.ts kimodo reads, at RAEA_KIMODO_CLIP. Skipped unless RAEA_KIMODO_CLIP is set.
 #[test]
 fn a_line_becomes_a_clip_file() {
     let Ok(out) = std::env::var("RAEA_KIMODO_CLIP") else { return eprintln!("skipped: RAEA_KIMODO_CLIP unset") };

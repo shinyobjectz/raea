@@ -661,7 +661,7 @@ Feature: Stage guards: a 3D render an agent can't break
   Rule: SG16. The 3D guide says it first
     @done
     Scenario: SG16. The guide's 3D rules, before any recipe
-      Then sdk/guides (3d.md and craft/floor.md) and the raea skill say, before any recipe:
+      Then the raea skill (skills/raea: 3d.md and craft/floor.md, which `raea guide` prints) says, before any recipe:
         | rule                                                                                                 |
         | type goes in the page over the scene; a Label points at a part; RichText only for type in the world  |
         | a scene is a <Sequence>; SDK parts read useCurrentFrame, never a frame passed down as a prop          |

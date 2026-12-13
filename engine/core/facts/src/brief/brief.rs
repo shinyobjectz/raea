@@ -67,7 +67,7 @@ pub struct Brief {
     #[ts(type = "import(\"raea/task\").PlanFile", optional)]
     pub plan: Option<serde_json::Value>,
     /// what the work is held to (docs/goal.feature): one goal, or several in order (a workflow inline), each a `cut()`,
-    /// `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea goal check` decides when each is done
+    /// `shot()`, `kit()`, `scene()` or `rules()` from "raea/brief"; `raea check` decides when each is done
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub goal: Option<crate::brief::goal::Goals>,

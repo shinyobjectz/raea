@@ -48,7 +48,7 @@ skills, adds raea's hooks (media sent to the raea app instead of the Mac's viewe
 as a turn ends) and the Blender MCP server; `--no-hooks` and `--no-mcp` leave them out.
 
 In Claude Code you can take the skill and the hooks as a plugin instead:
-`/plugin install raea --marketplace shinyobjectz/raea-skills`. Install raea with `RAEA_NO_SKILLS=1` then, so the
+`/plugin install raea --marketplace shinyobjectz/raea`. Install raea with `RAEA_NO_SKILLS=1` then, so the
 skill isn't copied twice.
 
 ## Update

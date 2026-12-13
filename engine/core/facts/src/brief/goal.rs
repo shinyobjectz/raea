@@ -4,7 +4,7 @@
 //! belong together), a shot (stills or camera moves of a built scene), a cut (ads from footage to a client's brief), a
 //! playable (a game exported as a playable ad, playable.rs), and rules (any other work: only its own rules). Any goal can carry `rules` and an `aim`. Every object carries its real
 //! size and whether it came from the reference or was invented; every dial its value, where the value came from, and
-//! what it meant here. `raea goal check` (sdk/goal) holds each goal to it.
+//! what it meant here. `raea check` (sdk/goal) holds each goal to it.
 
 use std::collections::BTreeMap;
 
@@ -26,7 +26,7 @@ pub enum Kind {
     /// any other work, held only to its rules: commands that must pass, files that must exist, words a critic judges
     Rules,
     /// a game exported as a playable ad by `raea playable`: each network's page, the preview, both orientations unless
-    /// the brief says one (playable.rs, docs/playables.feature PA19)
+    /// the brief says one (playable.rs, integrations/playable/specs/playables.feature PA19)
     Playable,
 }
 
@@ -89,7 +89,7 @@ pub struct Goal {
     #[serde(default)]
     #[ts(as = "Option<BTreeMap<String, bool>>", optional)]
     pub packs: BTreeMap<String, bool>,
-    /// the project's own checks (raea/check `check()`, imported into brief.ts), run by `raea goal check`; as data, only
+    /// the project's own checks (raea/check `check()`, imported into brief.ts), run by `raea check`; as data, only
     /// their declarations (id, text, over, at) reach Rust
     #[serde(default)]
     #[ts(type = "Array<unknown>", optional)]

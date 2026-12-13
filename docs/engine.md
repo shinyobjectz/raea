@@ -52,7 +52,7 @@ progress.
 
 ## Skills that stay true
 
-The public agent skill (`raea`, in raea-skills) and the craft guides are generated from the code where they can be and
+The public agent skill (`raea`, in `skills/raea`) and the craft guides are generated from the code where they can be and
 checked against it where they can't, so they don't drift from the engine.
 
 ## Releases

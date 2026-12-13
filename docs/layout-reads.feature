@@ -421,8 +421,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           what a ref, document and window answer, and what's missing (MutationObserver and IntersectionObserver never
           call back, an img's onError never fires, a wrapped Range is one rect, a pass with no page reads 0, no
           innerHTML or outerHTML).
-        - The skills: the motion router's rule 2 names the web APIs and the modules that install them (raea-skills
-          #50). It merges into raea-skills main when 0.1.2 is published (it is on fingerprint-docs, the skills
-          0.1.2 pins), because raea-skills main is what the Claude plugin serves to people on 0.1.1.
+        - The skills: the motion router's rule 2 names the web APIs and the modules that install them (raea-skills #50,
+          merged when 0.1.2 was published).
         - #54 is closed with the harness's 3 of 33 before and 23 of 33 after, and the cost per read; #13 is answered
           with what now matches Chrome and what's left.

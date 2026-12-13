@@ -233,7 +233,7 @@ help_stale() {
   [ -n "$newest" ] && [ "$built" -lt "$newest" ]
 }
 
-# Surface coverage (raea-skills docs/TREE.md): each verb in raea's help, each SDK entry (sdk/raea/src) and each feed tool,
+# Surface coverage (docs/skills/TREE.md): each verb in raea's help, each SDK entry (sdk/raea/src) and each feed tool,
 # with whether a guide or the skill teaches it outside the generated reference (texts(): skills/raea/craft and the skill's
 # own files, not reference/). A row is KIND<TAB>NAME<TAB>taught|untaught|skip. The reference lists everything; coverage
 # asks whether anything says when and how to use it. COVERAGE_SKIP names what an agent never runs, each with why.

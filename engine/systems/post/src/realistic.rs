@@ -106,9 +106,6 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
     if added[2] {
         c.insert(ScreenSpaceReflections::default());
     }
-    if added[3] {
-        c.insert(Bloom::NATURAL);
-    }
     if added[4] {
         c.insert(TemporalAntiAliasing::default());
     }
@@ -120,10 +117,17 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
     if added[2] {
         world.insert_resource(DefaultOpaqueRendererMethod::deferred());
     }
-    // ambient occlusion: raea's own passes in SSAO's place (renderer step 2, G-d; raea-sys-framepass builtin.rs)
-    if added[0] {
-        let ao = raea_sys_framepass::builtin::ambient_occlusion(world);
-        raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses(ao)).unwrap_or_else(|e| panic!("the realistic preset's ambient occlusion: {e}"));
+    // ambient occlusion and bloom: raea's own passes in place of Bevy's SSAO and bloom (renderer step 2, G-d;
+    // raea-sys-framepass builtin.rs), with what an earlier put of the preset added
+    if added[0] || added[3] {
+        let mut passes = Vec::new();
+        if added[0] || had[0] {
+            passes.extend(raea_sys_framepass::builtin::ambient_occlusion(world));
+        }
+        if added[3] || had[3] {
+            passes.extend(raea_sys_framepass::builtin::bloom(world));
+        }
+        raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses(passes)).unwrap_or_else(|e| panic!("the realistic preset's passes: {e}"));
     }
 }
 
@@ -183,16 +187,13 @@ pub fn camera_off(world: &mut World, e: Entity) {
     if added[2] {
         c.remove::<ScreenSpaceReflections>();
     }
-    if added[3] {
-        c.remove::<Bloom>();
-    }
     if added[4] {
         c.remove::<TemporalAntiAliasing>();
     }
     if added[5] {
         c.remove::<Smaa>();
     }
-    if added[0] {
+    if added[0] || added[3] {
         raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses::default()).unwrap_or_else(|e| panic!("the realistic preset taken off: {e}"));
     }
 }

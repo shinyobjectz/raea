@@ -162,3 +162,35 @@ fn the_presets_ambient_occlusion_is_raeas_passes_and_a_projects_own_replaces_it(
     assert!(world.get::<bevy::pbr::RaeaOwnAmbientOcclusion>(cam).is_none() && world.get::<bevy::pbr::ScreenSpaceAmbientOcclusion>(cam).is_none());
 }
 
+#[test]
+fn the_presets_bloom_is_bevys_natural_bloom_as_raeas_passes() {
+    // renderer step 2, G-d: eight levels down from half size, seven up, the last into the frame before the tone curve
+    let mut world = World::new();
+    world.init_resource::<Assets<bevy::shader::Shader>>();
+    let bloom = builtin::bloom(&mut world);
+    let n = builtin::BLOOM_LEVELS;
+    assert_eq!(bloom.len(), 2 * n);
+    assert!(bloom.iter().all(|p| p.at == At::BeforeTonemap && !p.prepass && builtin::part(&p.name) == Some("bloom")));
+    assert_eq!(bloom[0].out.as_ref().map(|o| (o.name.as_str(), o.scale)), Some(("bloom_0", 0.5)));
+    assert_eq!(bloom[n - 1].out.as_ref().map(|o| (o.name.as_str(), o.scale)), Some(("bloom_7", 0.5f32.powi(8))));
+    // the first upsample reads the level above the smallest (high) and the smallest (low); the last writes the frame
+    assert_eq!(bloom[n].reads, ["bloom_6", "bloom_7"]);
+    assert_eq!(bloom[2 * n - 1].reads, ["bloom_up_0"]);
+    assert!(bloom[2 * n - 1].out.is_none());
+    // Bevy's NATURAL blend constants: 0.15 plus the low-frequency boost, which grows toward the smallest level
+    assert!((builtin::bloom_blend(0.0, 7.0) - 0.15).abs() < 1e-6);
+    assert!(builtin::bloom_blend(7.0, 7.0) > builtin::bloom_blend(3.0, 7.0));
+    assert_eq!(builtin::part("ssao_denoise"), Some("ssao"));
+    assert_eq!(builtin::part("crease"), None);
+    let cam = world.spawn_empty().id();
+    let mut all = builtin::ambient_occlusion(&mut world);
+    all.extend(bloom);
+    put(&mut world, cam, PresetPasses(all.clone())).unwrap();
+    // each pass's module, for a WGSL check (shown with --nocapture)
+    let shaders = world.resource::<Assets<bevy::shader::Shader>>();
+    for p in &all {
+        let s = shaders.get(bevy::asset::AssetId::Uuid { uuid: bevy::asset::uuid::Uuid::from_u128(p.shader) }).unwrap();
+        println!("@@module {}\n{}\n@@end", p.name, s.source.as_str());
+    }
+}
+

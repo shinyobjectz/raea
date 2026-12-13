@@ -57,9 +57,11 @@ pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     if off("tonemap") {
         c.insert(bevy::core_pipeline::tonemapping::Tonemapping::None);
     }
-    // the realistic preset's ambient occlusion, raea's passes
-    if off("ssao") && world.get::<raea_sys_framepass::PresetPasses>(e).is_some_and(|p| !p.0.is_empty()) {
-        raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses::default()).unwrap_or_else(|e| panic!("<Camera3d passes> without ssao: {e}"));
+    // the realistic preset's ambient occlusion and bloom, raea's passes: each part's left out
+    let preset = world.get::<raea_sys_framepass::PresetPasses>(e).map(|p| p.0.clone()).unwrap_or_default();
+    let left: Vec<_> = preset.iter().filter(|p| raea_sys_framepass::builtin::part(&p.name).is_none_or(|k| !off(k))).cloned().collect();
+    if left.len() != preset.len() {
+        raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses(left)).unwrap_or_else(|e| panic!("<Camera3d passes>: {e}"));
     }
 }
 

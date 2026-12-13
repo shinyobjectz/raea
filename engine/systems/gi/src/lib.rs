@@ -221,7 +221,10 @@ fn textures(
         // 3.23 to 1.90 RMSE against its reference, and the red toolbox drawn white came back red (a judge: 3/10 to 4/10).
         // The price: a cell's openness settles over the first frames after the warm-up (the room's worst square 12.7%).
         let open = !raea_sys_rt::gi::switch("RAEA_GI_SPECULAR", "off");
-        let mut words = vec![d.x.to_bits(), d.y.to_bits(), d.z.to_bits(), (open as u32 as f32).to_bits(), l.x.to_bits(), l.y.to_bits(), l.z.to_bits(), 0, frame.0.wrapping_mul(0x9e37_79b9), tiles.x, tiles.y, then_clip.is_some() as u32];
+        // the scene's own glossy light (screen.wesl glossy): RAEA_GI_GLOSSY=off leaves it out, =show draws its raw ray
+        // in place of the diffuse light (to look at it)
+        let gloss: f32 = if raea_sys_rt::gi::switch("RAEA_GI_GLOSSY", "off") { 0.0 } else if raea_sys_rt::gi::switch("RAEA_GI_GLOSSY", "show") { 2.0 } else { 1.0 };
+        let mut words = vec![d.x.to_bits(), d.y.to_bits(), d.z.to_bits(), (open as u32 as f32).to_bits(), l.x.to_bits(), l.y.to_bits(), l.z.to_bits(), gloss.to_bits(), frame.0.wrapping_mul(0x9e37_79b9), tiles.x, tiles.y, then_clip.is_some() as u32];
         words.extend(then_clip.unwrap_or(clip).to_cols_array().map(f32::to_bits));
         let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
         let screen = cache.get(

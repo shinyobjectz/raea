@@ -21,7 +21,8 @@ struct Probe {
 struct Params {
     /// toward the sun (xyz); 1 when sky openness scales the specular (w: the default, RAEA_GI_SPECULAR=off clears it, read in lib.rs textures)
     sun_dir: vec4<f32>,
-    /// the sun's light (rgb, lux), as the cache's cells were lit by it
+    /// the sun's light (rgb, lux), as the cache's cells were lit by it; the glossy light (w: 0 off, 1 on, 2 its raw
+    /// ray drawn as the diffuse light: RAEA_GI_GLOSSY, read in lib.rs textures)
     sun: vec4<f32>,
     /// the frame's salt; probes across and down; 1 when `then` holds last frame's probes
     run: vec4<u32>,

@@ -94,7 +94,16 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let at = s.at.xyz;
     let n = s.n;
     var seed = hash(id.x * 1973u + id.y * 9277u + p.run.x);
-    keep_glossy(px, at, glossy(at, n, &seed));
+    if (p.sun.w > 0.5) {
+        let shine = glossy(at, n, &seed);
+        keep_glossy(px, at, shine);
+        if (p.sun.w > 1.5) {
+            textureStore(out_tex, px, vec4(shine, 2.0));
+            return;
+        }
+    } else {
+        textureStore(spec_tex, px, vec4(0.0));
+    }
     let c = find(at + n * 0.02, n, LIFE, &seed);
     // how open the surface is to the sky: the mean, over the cells about it, of the share of their bounce rays that
     // reached the sky (a cell is fixed in the world and keeps its means, where a screen probe loses its history at an

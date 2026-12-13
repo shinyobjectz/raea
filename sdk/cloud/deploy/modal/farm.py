@@ -119,14 +119,11 @@ JOBS = f"{ROOT}/jobs"
 # under the gate held a box's download past Modal's 150 s)
 TRASH = f"{ROOT}/trash"
 
-BASE = modal.Image.from_registry("debian:trixie-slim", add_python="3.12")
-if BUILD:
-    # the main build's archive and its .sha256, which the install below checks it against. Under /opt: a copy into /tmp
-    # makes /tmp a plain 755 folder, and apt (as its _apt user) can't write its temporary files there
-    BASE = BASE.add_local_file(BUILD, f"/opt/raea-build/{os.path.basename(BUILD)}", copy=True).add_local_file(
-        BUILD + ".sha256", f"/opt/raea-build/{os.path.basename(BUILD)}.sha256", copy=True)
-image = (
-    BASE
+# The layers that don't change with raea come first (the system's packages, then Blender), so a deploy of a new raea
+# reuses them: when Blender's layer came after raea's, every roll downloaded Blender again, and one refused download
+# (a 403 from download.blender.org) failed the roll
+BASE = (
+    modal.Image.from_registry("debian:trixie-slim", add_python="3.12")
     .apt_install(
         "ca-certificates", "curl", "xz-utils", "zstd", "procps", "ffmpeg",
         "libasound2t64", "libfontconfig1", "fonts-noto-color-emoji", "libvulkan1", "mesa-vulkan-drivers", "vulkan-tools",
@@ -134,12 +131,24 @@ image = (
         "libxi6", "libxxf86vm1", "libxfixes3", "libxrender1", "libxkbcommon0", "libsm6", "libice6",
     )
     .run_commands(
+        f"set -e; v={BLENDER}; curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o /opt/blender.tar.xz "
+        "https://download.blender.org/release/Blender${v%.*}/blender-$v-linux-x64.tar.xz "
+        "&& tar -xJf /opt/blender.tar.xz -C /opt && rm /opt/blender.tar.xz "
+        "&& ln -s /opt/blender-$v-linux-x64/blender /usr/local/bin/blender && blender -b --version | head -1",
+    )
+)
+if BUILD:
+    # the main build's archive and its .sha256, which the install below checks it against. Under /opt: a copy into /tmp
+    # makes /tmp a plain 755 folder, and apt (as its _apt user) can't write its temporary files there
+    BASE = BASE.add_local_file(BUILD, f"/opt/raea-build/{os.path.basename(BUILD)}", copy=True).add_local_file(
+        BUILD + ".sha256", f"/opt/raea-build/{os.path.basename(BUILD)}.sha256", copy=True)
+image = (
+    BASE
+    .run_commands(
         f"set -e; f=raea-{RAEA}-linux-x86_64.tar.gz; u=https://github.com/shinyobjectz/raea/releases/download/v{RAEA}; "
         "mkdir -p /opt/raea-build && cd /opt/raea-build && { [ -f $f ] || { curl -fsSL -o $f $u/$f && curl -fsSL -o $f.sha256 $u/$f.sha256; }; } "
         "&& sha256sum -c $f.sha256 && mkdir -p /opt/raea && tar -xzf $f -C /opt/raea --strip-components=1 "
         "&& cd / && rm -rf /opt/raea-build && ln -s /opt/raea/bin/raea /usr/local/bin/raea && raea --version",
-        f"set -e; v={BLENDER}; curl -fsSL https://download.blender.org/release/Blender${{v%.*}}/blender-$v-linux-x64.tar.xz "
-        "| tar -xJ -C /opt && ln -s /opt/blender-$v-linux-x64/blender /usr/local/bin/blender && blender -b --version | head -1",
     )
     # what this image holds, for the containers: /v1/health says it, and the module agrees with the deploy that built it
     .env({"RAEA_VERSION": RAEA, "RAEA_COMMIT": COMMIT})

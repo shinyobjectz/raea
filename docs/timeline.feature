@@ -320,9 +320,7 @@ Feature: The timeline SDK (0.1.5): CapCut's timeline, on the composition, in the
                taken each frame). raea-page-host now restyles finely by default (vendor/blitz-dom mutator.rs: what
                the snapshot's invalidation finds, the changed attribute named in the snapshot even when it was
                added, and each ancestor itself for `:has()`; RAEA_FINE_RESTYLE=0 for Blitz's own way), and a rect
-               with no transform above it is answered without matrix math. ui-parity with it: 269/271, the same
-               two cases failing as without (p15-media canvas-text, img-downscale); before the snapshot and :has()
-               fixes it was 266. The app's timeline suite in a headless window with it: 53 of 54 pass, TL10d
+               with no transform above it is answered without matrix math. The app's timeline suite in a headless window with it: 53 of 54 pass, TL10d
                skipping itself there. Measured 11-14 in a headless window, three rounds alternating: the drag 38-41
                fps without, 48-50 with, against the window's still rate of 52-55, so about 90% of it; a pick
                42-62 ms and a split 46-63 ms. A sync of the twins that keeps their boxes on each pointer move
@@ -846,7 +844,7 @@ Feature: The timeline SDK (0.1.5): CapCut's timeline, on the composition, in the
       # world 11%. Blitz's set_attribute adds restyle_subtree() to the element and its parent (an upstream TODO)
       # on top of the snapshot Stylo already diffs, so a clip's left restyled every clip on its track;
       # RAEA_FINE_RESTYLE=1 leaves it to the snapshot's invalidation (vendor/blitz-dom, off by default), waiting on
-      # a release build of raea-page-host, which the disk had no room for, to be measured and run against ui-parity.
+      # a release build of raea-page-host, which the disk had no room for, to be measured.
       # The picture following an edit, 11-14 (raea-feed b7e1514, blitz/scene-timeline.sh: the feed's sample room with
       # its crate in a sequence, the playhead in the crate's span, the crate's sequence carried off it and back, in a
       # headless 960x620 window). Before, the stage showed an edit only when the file written with it opened again,

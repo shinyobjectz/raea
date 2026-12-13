@@ -291,19 +291,6 @@ export function cancelAnimationFrame(id: number) {
   rafs.delete(id);
 }
 
-/** A harness's clock of frames (sdk/ui/parity app.rs, `globalThis.__FRAME_CLOCK = {step, cap}` before the bundle):
- *  performance.now() is `step` ms a frame from the first frame that runs animation callbacks, held at `cap` ms, as
- *  the harness's Chrome page counts it, so a game's clock reads the same on both. Off unless the harness sets it. */
-const frameClock = (g as { __FRAME_CLOCK?: { step: number; cap: number } }).__FRAME_CLOCK;
-
-let frameClockFrom = -1;
-
-if (frameClock && g.performance) {
-  const t0 = g.performance.now();
-  const now = () => t0 + (frameClockFrom < 0 ? 0 : Math.min((S.frameNo - frameClockFrom) * frameClock.step, frameClock.cap));
-  Object.defineProperty(g.performance, "now", { value: now, configurable: true, writable: true });
-}
-
 /** The ops written when the page was last laid out (a frame's snapshot, or forceLayout). */
 let laidAt = -1;
 
@@ -374,7 +361,6 @@ export function onLayout(json: string) {
       run(() => dispatchDirect(el, new Event_("scrollend", { bubbles: false })));
     }
   if (rafs.size) {
-    if (frameClock && frameClockFrom < 0) frameClockFrom = S.frameNo;
     const due = rafs;
     rafs = new Map();
     const now = g.performance.now();

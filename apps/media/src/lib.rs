@@ -29,7 +29,7 @@ use raea_io_media::{Audio, Backend, EncodeOpts, Frame, Info};
 use raea_render::image;
 use serde_json::{Value, json};
 
-// `raea media|ffmpeg|ffprobe|render|shots` as one in-process command line
+// `raea media|ffmpeg|ffprobe|render` as one in-process command line
 mod command;
 pub use command::command;
 /// a model at a lower level of detail (docs/preview.feature PV3c)

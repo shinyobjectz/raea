@@ -1,6 +1,6 @@
 //! What a scripted <iframe> costs (docs/blitz-bevy.feature B5c, iframes 5): budgeted at 20 MB footprint and 1 ms a
 //! frame idle each. The frame is apps/app's artifact page as its Blitz build makes it (blitz/out/artifact.html and
-//! artifact.js, from `BLITZ_ENTRY=frame vite build -c blitz/vite.config.ts`, which ui-parity app runs), on the
+//! artifact.js, from `BLITZ_ENTRY=frame vite build -c blitz/vite.config.ts`), on the
 //! artifact screen's item (i-ask). Two pages in one process, one with no iframes and one with FRAMES, stepped in turn
 //! so the machine's load falls on both alike: the time is the medians' difference, the footprint (footprint(1)) what
 //! mounting the frames' page added. No paint: a frame's encode is its document's, and nothing when it isn't dirty.

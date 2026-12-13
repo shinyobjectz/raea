@@ -66,8 +66,7 @@ fn main() {
         std::process::exit(2);
     });
     // a page's attribute set or cleared restyles what Stylo's invalidation finds, and each ancestor itself, not the
-    // element's parent's whole subtree (vendor/blitz-dom mutator.rs): ui-parity's 271 cases come out the same case by
-    // case, and a 400-clip timeline drag in raea feed's window went from 38-41 to 48-50 frames a second
+    // element's parent's whole subtree (vendor/blitz-dom mutator.rs): a 400-clip timeline drag in raea feed's window went from 38-41 to 48-50 frames a second
     // (docs/timeline.feature TL13a). RAEA_FINE_RESTYLE=0 restyles the parent's whole subtree, as before. Set here,
     // before any thread starts, as --root's RAEA_PAGE_ROOT is.
     if std::env::var_os("RAEA_FINE_RESTYLE").is_none() {

@@ -1,11 +1,10 @@
-// The stage page (page.tsx) bundled for raea-page-host as ui-parity bundles a case's Bevy side
-// (sdk/ui/parity/build.ts): @raea/ui from the tree, React DOM swapped for its adapter, parity's one React.
+// The stage page (page.tsx) bundled for raea-page-host: @raea/ui from the tree, React DOM swapped for its adapter
+// (sdk/ui/src/react-dom.ts), and one React, sdk/react/js's (the react-reconciler its pins match).
 //   bun tools/bench/realtime/stage/build.ts OUT.js
 import { join } from "node:path";
 
 const here = import.meta.dir;
-const parity = join(here, "../../../../sdk/ui/parity");
-const mods = join(parity, "node_modules");
+const mods = join(here, "../../../../sdk/react/js/node_modules");
 const ui = join(here, "../../../../sdk/ui/src");
 const out = process.argv[2];
 if (!out) {
@@ -22,7 +21,7 @@ const b = await Bun.build({
     {
       name: "rt-stage",
       setup(b) {
-        b.onResolve({ filter: /^react-dom(\/client)?$/ }, () => ({ path: join(parity, "probe/react-dom-bevy.ts") }));
+        b.onResolve({ filter: /^react-dom(\/client)?$/ }, () => ({ path: join(ui, "react-dom.ts") }));
         b.onResolve({ filter: /^@raea\/ui(\/.*)?$/ }, (a) => ({ path: join(ui, (a.path.slice("@raea/ui/".length) || "index") + ".ts") }));
         b.onResolve({ filter: /^(react|react-dom|react-reconciler|scheduler)(\/.*)?$/ }, (a) => ({ path: Bun.resolveSync(a.path, mods + "/") }));
       },

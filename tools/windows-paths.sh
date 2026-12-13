@@ -11,16 +11,14 @@
 #
 #   tools/windows-paths.sh    check: each offending line, and exit 1 when there's one
 #
-# Comment lines don't count. Not checked: vendored crates (not ours), and for the home folder two test tools for the
-# Mac and Unix only, each its own workspace (Unix PATH strings, ~/Library/Caches): sdk/ui/conformance and sdk/ui/parity.
+# Comment lines don't count. Not checked: vendored crates (not ours).
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
 NOT_OURS=(':!vendor/*' ':!*/vendor/*')
-MAC_TOOLS=(':!sdk/ui/conformance/*' ':!sdk/ui/parity/*')
 code() { grep -v -E '^[^:]+:[0-9]+:[[:space:]]*//'; }
 canon=$(git grep -n -E '\.canonicalize\(\)|(^|[^A-Za-z0-9_:])(std::)?fs::canonicalize\(|tokio::fs::canonicalize\(' -- '*.rs' "${NOT_OURS[@]}" | code)
-home=$(git grep -n -E 'env::var(_os)?\("HOME"\)' -- '*.rs' "${NOT_OURS[@]}" "${MAC_TOOLS[@]}" | code | grep -v USERPROFILE)
+home=$(git grep -n -E 'env::var(_os)?\("HOME"\)' -- '*.rs' "${NOT_OURS[@]}" | code | grep -v USERPROFILE)
 status=0
 if [ -n "$canon" ]; then
   echo "windows-paths: canonicalize() through std gives \\\\?\\C:\\... on Windows; use dunce::canonicalize(&path):"

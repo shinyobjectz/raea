@@ -16,12 +16,12 @@
 # Prints one line per composition, then the count. Exits 1 when one fails.
 cd "$(dirname "$0")/../../.." || exit 2
 RAEA=$PWD
-BENCH=$RAEA/bench/layout-reads
+BENCH=$RAEA/tools/bench/layout-reads
 BIN=${RAEA_BIN:-$RAEA/target/release/raea}
 C=$(cd "${LAYOUT_READS_CORPUS:-$BENCH/probes}" && pwd) || exit 2
 export RAEA_EXPORT_CACHE=0
 for t in bun jq magick python3; do command -v $t > /dev/null || { echo "layout-reads: needs $t" >&2; exit 2; }; done
-CH=$(bash "$RAEA/sdk/ui/parity/chrome.sh") || exit 2
+CH=$(bash "$BENCH/chrome.sh") || exit 2
 
 # the corpus's tsconfig (the nearest above it), and Chrome's: its paths, raea's SDK paths made absolute, and one React
 TS=$C

@@ -16,7 +16,7 @@ pub fn cli(args: &[String]) -> i32 {
     // the media verbs (`media probe|still|sheet|...`, `ffmpeg`, `ffprobe`: raea-media, no ffmpeg binary) and an HTML
     // composition's render are raea-app-media's (apps/media/src/command.rs)
     let html = args.first().map(String::as_str) == Some("render") && args.get(1).is_some_and(|e| e.ends_with(".html") || Path::new(e).join("index.html").is_file());
-    if html || matches!(args.first().map(String::as_str), Some("media" | "ffmpeg" | "ffprobe" | "shots")) {
+    if html || matches!(args.first().map(String::as_str), Some("media" | "ffmpeg" | "ffprobe")) {
         return raea_app_media::command(args);
     }
     // `app run|check|bundle APP.tsx`: an app on the web target (apps/targets, docs/targets.feature); `rune`, the removed

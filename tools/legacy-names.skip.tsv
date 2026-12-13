@@ -29,3 +29,9 @@ tools/dupes.max	a dated record
 tools/legacy-names.sh	this gate and its lists, which name every gone name
 tools/legacy-names.skip.tsv	this gate and its lists, which name every gone name
 tools/legacy-names.tsv	this gate and its lists, which name every gone name
+vendor/blitz-dom/src/document.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix
+vendor/blitz-dom/src/layout/construct.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix
+vendor/blitz-dom/src/mutator.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix
+vendor/blitz-paint/src/text.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix
+vendor/parley/src/style/mod.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix
+vendor/parley_engine/src/lib.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix

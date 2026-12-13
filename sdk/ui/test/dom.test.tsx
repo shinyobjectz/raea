@@ -1,7 +1,6 @@
 // The DOM-like surface (docs/ts-native.feature P18, src/dom.ts) through React's DOM mode on the stand-in host: refs
 // are elements, the tree and attributes are mirrored, geometry comes from a layout snapshot, events go through capture
-// and bubble with React's handlers in Chrome's order, and the observers report. The same behaviours are proved against
-// Chrome by the parity cases (sdk/ui/parity/cases/p18-dom); this is the fast check.
+// and bubble with React's handlers in Chrome's order, and the observers report.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { useEffect, useRef, useState } from "react";
 import { getComputedStyle, install, layout } from "../src/dom";

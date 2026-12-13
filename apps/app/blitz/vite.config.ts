@@ -1,17 +1,15 @@
 // The Blitz side's bundle config (v3/build.mjs builds the window's page on it; v2's blitz/entry.tsx is retired): as one IIFE for the Blitz page with every asset inlined
-// (Geist's woff2 as data: URLs in style.css), React DOM swapped for @raea/ui's adapter and one React (parity's, which
-// its reconciler is built against). `vite build -c blitz/vite.config.ts` writes blitz/out/{app.js,app.css}; with
+// (Geist's woff2 as data: URLs in style.css), React DOM swapped for @raea/ui's adapter and one React (sdk/react/js's,
+// which its reconciler is built against). `vite build -c blitz/vite.config.ts` writes blitz/out/{app.js,app.css}; with
 // BLITZ_ENTRY=frame it writes the artifact frame's blitz/out/artifact.js beside them (blitz/frame.tsx), and
 // blitz/static's artifact.html is copied in, the page an <iframe> loads there. The frame's own stylesheet is
-// artifact.css, which that page links. (As app.css it replaced the app's, without the whiteboard editor's Excalidraw
-// styles, and `ui-parity app` drew the editor from it.)
+// artifact.css, which that page links.
 import path from "node:path"
 import { defineConfig, mergeConfig } from "vite"
 import base from "../vite.config.ts"
 
 const repo = path.resolve(import.meta.dirname, "../../..")
-const parity = path.join(repo, "sdk/ui/parity")
-const mods = path.join(parity, "node_modules")
+const mods = path.join(repo, "sdk/react/js/node_modules")
 const frame = process.env.BLITZ_ENTRY === "frame"
 // VITE_RAEA_DEVICE=1: the iPad app's build (src/host.ts DEVICE), in blitz/out-ipad
 const ipad = process.env.VITE_RAEA_DEVICE === "1"
@@ -19,7 +17,7 @@ const ipad = process.env.VITE_RAEA_DEVICE === "1"
 const config = mergeConfig(base, defineConfig({
   resolve: {
     alias: [
-      { find: /^react-dom(\/client)?$/, replacement: path.join(parity, "probe/react-dom-bevy.ts") },
+      { find: /^react-dom(\/client)?$/, replacement: path.join(repo, "sdk/ui/src/react-dom.ts") },
       { find: /^@raea\/ui\/(.*)$/, replacement: path.join(repo, "sdk/ui/src/$1.ts") },
       { find: /^@raea\/ui$/, replacement: path.join(repo, "sdk/ui/src/index.ts") },
       { find: /^(react|react-reconciler|scheduler)(\/.*)?$/, replacement: path.join(mods, "$1$2") },

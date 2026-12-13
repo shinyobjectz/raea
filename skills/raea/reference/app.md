@@ -7,8 +7,7 @@ The raea app's window (raea-page-host, `raea-window` inside raea.app) can serve 
 what they see: real input events, the interface's elements with their `data-testid`s, the window as a PNG, and any Bevy
 Remote Protocol method. Access: HOST. The packaged app serves it only when started with RAEA_PAGE_MCP_PORT set
 (tools/raea-app/launch.sh; RAEA_APP_HEADLESS=1 runs it with no window, as its own checks do); a page host started by
-hand serves 7477 unless RAEA_PAGE_MCP_PORT says otherwise (0: none). The conformance suite (sdk/ui/conformance) drives
-the app through `input` and `ui`.
+hand serves 7477 unless RAEA_PAGE_MCP_PORT says otherwise (0: none).
 
 ## input
 

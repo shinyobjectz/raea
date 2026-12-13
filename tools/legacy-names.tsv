@@ -28,6 +28,7 @@
 (raea-sys-columns|raea_sys_columns|systems/columns)\b	raea-sys-index (engine/systems/index encode/), whose dense pass keeps a file's columns as rows
 (raea-sys-fingerprint-(use|things)|raea_sys_fingerprint_(use|things)|systems/fingerprint-(use|things))\b	raea-sys-fingerprint (engine/systems/fingerprint)
 (raea[-_]rune[-_](host|page|bevy)|engine/runtime/rune)\b	nothing: the native target is gone; an app runs on the web target, raea-page-host (Blitz on Bevy)
+(sdk/ui/(parity|conformance)|ui-parity|RAEA_UI_PARITY_CHROME_DIR|RAEA_SHOTS_SCRIPTS|tools/bench/wpt)\b	nothing: the UI parity suite and the UI conformance runner are gone (cut 12-13: Chrome parity of raea's own UI renderer is not a bar), the WPT reftests and their raea shots with them; layout reads are held to Chrome by tools/bench/layout-reads
 (skills/(raea/3d/blender/[a-z_]+\.py|raea/craft/(checks|match-cuts)/|(fingerprint|swipe-graph)/install\.sh)|apps/cli/src/heard\.ts)	the code's owner: integrations/blender/sdk/python/library/, sdk/goal/examples/ (raea guide NAME.ts prints one), sdk/video/src/heard.ts; a skill comes with the plugin or raea skills install
 (suggestChannel|scrubOf|scrubFor|useScrub|FeedWaiting|TileBones|MoreReading|shortDay|/host/suggest)\b	nothing: the raea app's v2 feed cards (feed/cards.tsx, WatchMedia, their scrub sheets and loading shapes) and the channel-naming route went once the dashboard drew the feed; a render's filmstrip is /host/thumbs; sdk/task's shortDay had no caller
 (tools/(l2|settle-nudge|frame-pure-3d|setup)\.sh|tools/bench/(l2-skip\.txt|p26-baseline|lightspeed|speed/run\.sh|cloud/run\.sh)|tools/(sdk-fields|bevy-defaults)([^[:alnum:]_-]|$)|docs/lightspeed\.feature|raea ci (time|energy|graphics|patches)([^[:alnum:]_-]|$))	nothing: L2, P26's baselines, lightspeed, the speed benches and the full-control tools ran in no gate (deleted 12-13); a check that matters is a moon task in .moon/tasks/check.yml
@@ -72,6 +73,7 @@ naming-check\.ts	raea/goal's naming pack
 plan\.org	brief.ts's `plan` (raea goal tasks; docs/plan.feature, MK40, MK44)
 plan\.ts beside (its|the) brief	brief.ts's `plan` (raea goal tasks; MK44)
 raea (clothes|motion|solid|wear|splat|physics|bake|sao|tokensynth|sounds|component)( |`|$)	raea make clothes, motion, solid... (MK45: the asset tools are under make)
+raea (media )?shots\b	nothing: raea shots drew WPT reftest pages for the UI parity suite, gone with it (12-13); raea render PAGE.html -o OUT.png draws a page
 raea ask\b	raea check (docs/check.feature: a model's opinion is no check)
 raea bench\b	raea light check (each light path against the path tracer); the denoise bench went with Solari
 raea controller\b	taste.ts for a standing rule, a feed post with an ask for a decision, the composition for a piece's settings

@@ -416,53 +416,6 @@ impl BlitzPage {
 
 }
 
-/// Pages' first frames (a scripted page's once reftest-wait is gone) as PNGs on the Blitz page (`raea shots --page
-/// blitz`, tools/bench/wpt's reftests): stdin lines `PAGE\tOUT.png`, each page parsed by Blitz at `size` (root-absolute URLs
-/// under `root`), drawn over white as a browser's canvas is; one `ok OUT` or `err OUT: why` line on stdout each, as
-/// raea-render's `shots` (src/html.rs).
-pub fn shots(size: (u32, u32), root: Option<&Path>, fonts: Option<&Path>) -> R<()> {
-    use std::io::{BufRead, Write};
-    let mut page = BlitzPage::new_on(size.0, size.1, fonts, None)?;
-    let stdout = std::io::stdout();
-    for line in std::io::stdin().lock().lines() {
-        let line = line.map_err(|e| e.to_string())?;
-        let Some((file, out)) = line.split_once('\t') else { continue };
-        let mut shot = || -> R<()> {
-            // a page with scripts (WPT's that change the page after load, under reftest-wait): run by @raea/ui's
-            // HTML runtime on a page of its own (crate::html), its shot taken once reftest-wait is gone, as the
-            // bevy_ui page's shots did (css-transforms 542 of Chrome's 755 against 527 static); RAEA_SHOTS_SCRIPTS=0
-            // draws every page static
-            let scripted = std::env::var_os("RAEA_SHOTS_SCRIPTS").is_none_or(|v| v != "0")
-                && std::fs::read_to_string(file).is_ok_and(|s| s.to_ascii_lowercase().contains("<script"));
-            let mut px = if scripted {
-                let mut p = crate::html::HtmlPage::open_with(Path::new(file), 30.0, fonts, Some(size), root)?;
-                p.settle_reftest(600);
-                p.frame()?
-            } else {
-                page.open_html(Path::new(file), root)?;
-                page.draw();
-                page.frame()?
-            };
-            // premultiplied over white
-            for c in px.chunks_exact_mut(4) {
-                let under = 255 - c[3];
-                for v in &mut c[..3] {
-                    *v = v.saturating_add(under);
-                }
-                c[3] = 255;
-            }
-            image::save_buffer(out, &px, size.0, size.1, image::ColorType::Rgba8).map_err(|e| format!("{out}: {e}"))
-        };
-        let said = match shot() {
-            Ok(()) => format!("ok {out}"),
-            Err(e) => format!("err {out}: {}", e.replace('\n', " ")),
-        };
-        let mut o = stdout.lock();
-        writeln!(o, "{said}").and_then(|_| o.flush()).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod readers {
     use super::pick;

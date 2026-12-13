@@ -34,7 +34,7 @@ pub struct Mount {
     pub code: String,
     /// JS run before it (an app's globals)
     pub preamble: Vec<String>,
-    /// the page's own CSS files, laid out as Chrome lays out its page (sdk/ui/parity/probe/page.html); None: bevy_ui's
+    /// the page's own CSS files, laid out as Chrome lays out a page that links them; None: bevy_ui's
     /// kinds as a bevy_ui Node is, under `styles`
     pub css: Option<Vec<String>>,
     /// the bundle's Tailwind build, when `css` is None

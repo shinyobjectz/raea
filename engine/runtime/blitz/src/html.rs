@@ -125,28 +125,4 @@ impl HtmlPage {
         self.page.frame()
     }
 
-    /// WPT's reftest-wait: updates (the page's timers and animation frames running) until the document's root element
-    /// no longer has the class, `max` updates at most, then two more, as a browser's harness takes the shot two frames
-    /// after; whether the class went (a page without it has nothing to wait for).
-    pub fn settle_reftest(&mut self, max: usize) -> bool {
-        let waiting = |p: &mut HtmlPage| {
-            let root = p.root;
-            let docs = p.page.app().world().non_send::<Docs>();
-            docs.0.get(&root).is_some_and(|d| d.root_element().attr(blitz_dom::local_name!("class")).is_some_and(|c| c.split_ascii_whitespace().any(|w| w == "reftest-wait")))
-        };
-        let mut gone = false;
-        for _ in 0..max {
-            if !waiting(self) {
-                gone = true;
-                break;
-            }
-            self.page.app().update();
-            std::thread::sleep(std::time::Duration::from_millis(1));
-        }
-        for _ in 0..2 {
-            self.page.app().update();
-        }
-        gone
-    }
-
 }

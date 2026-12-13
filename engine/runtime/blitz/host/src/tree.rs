@@ -1,4 +1,4 @@
-//! The MCP `ui` tool's answer (sdk/ui/conformance/conformance.feature, "What the window shows comes out as a tree"),
+//! The MCP `ui` tool's answer (what the window shows, as a tree),
 //! kept at the end of every frame: the tree a reader put in [`Tree`] this frame (src/page.rs reads the page's
 //! document), the state beside it, and the `frame_png` readbacks asked for.
 //!
@@ -26,7 +26,7 @@ pub fn sort(nodes: &mut [Value]) {
 }
 
 pub fn panels(nodes: &[Value], scale: f32) -> Vec<Value> {
-    // the regions a compositing substrate presents as textures (sdk/ui/conformance/conformance.feature: `panels`). A
+    // the regions a compositing substrate presents as textures (the `ui` tool's `panels`). A
     // page has none: every panel is laid out and drawn in the window's own pass, in the frame, so what's presented for
     // one is its box at the window's scale and it is never stale. Listed so a case about panels' freshness reads the
     // same here

@@ -1,6 +1,6 @@
 //! The page host's Bevy Remote Protocol, as a client: one JSON-RPC call over HTTP, its result or its error. A +watch
 //! method answers as an event stream; its first event is the answer, and the connection is dropped after it (bevy_remote
-//! then stops watching). The same client as sdk/ui/parity's bevy.rs.
+//! then stops watching).
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::time::Duration;

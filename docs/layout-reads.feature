@@ -51,7 +51,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
         imports of the package they're written for at raea's own API, a name the public tree doesn't hold
       Then each composition renders at its first, middle and last frames, in raea (`raea render --at`, with its
         manifest) and in headless Chrome (React DOM in raea's Clock, Chrome for Testing pinned by
-        sdk/ui/parity/chrome.sh, mounted once its fonts are in)
+        tools/bench/layout-reads/chrome.sh, mounted once its fonts are in)
       And compare.jq pairs the text runs by their words: raea's from the render manifest, Chrome's from boxes.ts,
         which makes runs the way the manifest does
       And a frame passes when every run pairs and each run's box and ink are within 1 px of Chrome's; a component
@@ -365,7 +365,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           initial style) a border's computed width is still `medium`, and inline_edges read the width alone, so each
           plain span got a zero-width spacer box at both ends and parley split its shaping there. "AVAWATAVAWAT" in a
           span a letter was 632 px against 578 written once; Chrome draws both at 578. An app page never showed it
-          (Tailwind's preflight sets border-width: 0). sdk/ui/parity's p13-text/kerning-spans holds it. word-flip
+          (Tailwind's preflight sets border-width: 0). word-flip
           (its typed letters a span each, 5.6 px wide) passes.
         - A visibility: hidden inline element's text isn't drawn (blitz-paint drew every glyph run; only boxes were
           hidden), though it keeps its place: #13's word-flip strut showed as a fake "features".

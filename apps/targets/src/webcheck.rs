@@ -1,4 +1,4 @@
-//! `raea app check` on the web target: the app on raea-page-host headless, driven over BRP as ui-parity drives it. After
+//! `raea app check` on the web target: the app on raea-page-host headless, driven over BRP. After
 //! the mount and after each step, `--settle` frames run and then until two frames lay out the same, and the frame is
 //! written as NN-name.png with its elements (by data-testid) in tree.json. A page that throws, or a host that exits,
 //! fails the check with its log's tail.

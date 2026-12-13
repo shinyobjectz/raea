@@ -59,7 +59,7 @@ facts	facts = per-file index facts; the frame world is world (`raea check --worl
 edit	edit = the composition	`edit.tsx`; the check moment `edit`; a timeline Op; a plan edit by task id; the person's edit comments
 timeline	qualified names (editor timeline, element schedule)	@raea/video/timeline (Sequence/Series); @raea/timeline (the editor's tracks model); remocn's element schedule; song timelines
 layers	passes for exports, layers for masks	editor export passes (layers.json); the player's per-frame masks (`.layers`)
-parity / conformance / golden	qualified suite names	ui-parity, bevy-parity, raea-web parity, P26; four conformance suites; frozen reference frames
+parity / conformance / golden	qualified suite names	bevy-parity, raea-web parity, P26; three conformance suites; frozen reference frames
 template	retire as a search word	a catalog search word; a thing Shane ruled out of raea cloud (12-08)
 glide, scene frame, timing, theme, ground, grain, needs	delete the dead ones (glide, timing); the rest stay local to the library	ported remocn component library vocabulary (a no-op glyph workaround, a 30 fps clock, an unused override prop, per-piece palettes, a WebGL gradient raea draws flat, a static noise overlay, copied `_lib` files)
 session	qualified	a Blender bridge connection; an R3F root; a chat; an Ideate session; an outside agent session

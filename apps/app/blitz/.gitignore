@@ -1,4 +1,4 @@
-# vite build -c blitz/vite.config.ts (ui-parity app)
+# vite build -c blitz/vite.config.ts
 out/
 out-ipad/
 out-dev/

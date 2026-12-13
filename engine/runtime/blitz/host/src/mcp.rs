@@ -1,5 +1,5 @@
-//! The MCP server: a bridge to the app's Bevy Remote Protocol (src/brp.rs). The two contract tools
-//! (sdk/ui/conformance/conformance.feature, "The input tool" and "The ui tool"), `frame_png`, `state` and the page's actions are
+//! The MCP server: a bridge to the app's Bevy Remote Protocol (src/brp.rs). The `input` and `ui` tools,
+//! `frame_png`, `state` and the page's actions are
 //! the host's methods (`page.`, or the prefix the app serves them under: `serve`); `brp` calls any method by name
 //! (Bevy's own world.query, world.get_components, registry.schema, schedule.graph, a plugin's, ...), and `brp_methods`
 //! lists them (rpc.discover). Streamable HTTP, JSON answers only, on 127.0.0.1:{port}/mcp.

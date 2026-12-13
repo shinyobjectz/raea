@@ -41,7 +41,7 @@ impl Plugin for KeysPlugin {
 /// A press on a twin asks Bevy for the focus (bevy_input_focus's PointerFocusPlugin triggers AcquireFocus, which
 /// bubbles to the window and clears the focus there when no TabIndex takes it). A page decides its own focus (Blitz's
 /// default action for the press, then focus_from_pages), so the request stops at the twin: without this, an app with
-/// PointerFocusPlugin blurred every element a click had just focused (ui-parity's use-state-counter on void, 10-25).
+/// PointerFocusPlugin blurred every element a click had just focused (a counter's button on void, 10-25).
 fn page_takes_focus(mut ev: On<bevy::input_focus::AcquireFocus>, twins: Query<(), With<PageElement>>) {
     if twins.contains(ev.focused_entity) {
         ev.propagate(false);

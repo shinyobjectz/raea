@@ -1,8 +1,8 @@
 #!/bin/bash
-# The oracle's browser, pinned: Chrome for Testing's chrome-headless-shell (no window, ever), fetched once into
-# ~/Library/Caches/raea/ui-parity/chrome/<version>/ and its path printed. Bumping the pin is a change here, and the
+# Layout reads' browser (check.sh), pinned: Chrome for Testing's chrome-headless-shell (no window, ever), fetched once
+# into ~/Library/Caches/raea/chrome/<version>/ and its path printed. Bumping the pin is a change here, and the
 # corpus's numbers move with it.
-#   sdk/ui/parity/chrome.sh        prints the binary's path (downloading it first if it isn't there)
+#   tools/bench/layout-reads/chrome.sh    prints the binary's path (downloading it first if it isn't there)
 set -euo pipefail
 VERSION=152.0.7977.30
 case "$(uname -s)-$(uname -m)" in
@@ -11,7 +11,7 @@ case "$(uname -s)-$(uname -m)" in
   Linux-x86_64) PLAT=linux64 ;;
   *) echo "chrome.sh: no Chrome for Testing build for $(uname -s)-$(uname -m)" >&2; exit 2 ;;
 esac
-ROOT=${RAEA_UI_PARITY_CHROME_DIR:-$HOME/Library/Caches/raea/ui-parity/chrome}/$VERSION
+ROOT=$HOME/Library/Caches/raea/chrome/$VERSION
 BIN=$ROOT/chrome-headless-shell-$PLAT/chrome-headless-shell
 if [ ! -x "$BIN" ]; then
   free=$(df -g "$HOME" | awk 'NR==2 {print $4}')

@@ -82,6 +82,11 @@ impl Plugin for SolariLightingPlugin {
             );
             return;
         }
+        // raea (PT2): with raea's own scene traced in the shaders there is no TLAS for SolariLighting's ray queries
+        if raea_sys_rt::bvh::soft(app.sub_app(RenderApp).world().resource::<RenderDevice>()) {
+            warn!("SolariLightingPlugin not loaded: the scene is traced in software (RAEA_RT=soft, or no ray queries)");
+            return;
+        }
 
         app.add_systems(PostUpdate, manage_prepass_double_buffers);
 

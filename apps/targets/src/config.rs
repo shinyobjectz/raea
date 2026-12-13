@@ -1,7 +1,7 @@
-//! An app's `export const app` (docs/targets.feature T0a), read from its source before anything is bundled or run:
-//! which target hosts it and its window. The value must be a literal (objects, arrays, strings, numbers, booleans),
-//! so the CLI knows the host without running the app. Anything else is refused with the file and line, never read as
-//! the default. With no `app` export, or no `target` in it, the target is web.
+//! An app's `export const app` (docs/targets.feature T0a), read from its source before anything is bundled or run: its
+//! window. The value must be a literal (objects, arrays, strings, numbers, booleans), so the CLI knows it without
+//! running the app. Anything else is refused with the file and line, never read as the default. Every app runs on the
+//! web target, Blitz on Bevy; `target` may say "web", and the native target it could once name is refused.
 
 use std::path::Path;
 
@@ -9,34 +9,21 @@ use serde_json::{Map, Value};
 
 use crate::literal::{self, Error};
 
-/// Where an app runs: Blitz on Bevy (web, the default) or Rune (native).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Target {
-    Web,
-    Native,
-}
+/// What a request for the native target is told: it was removed, and the web target is what to use.
+pub const NATIVE_GONE: &str = "the native target is gone: every app runs on the web target (Blitz on Bevy), so leave `target` out (or say \"web\") and use raea app run|check|bundle APP.tsx";
 
-impl Target {
-    pub fn parse(s: &str) -> Result<Target, String> {
-        match s {
-            "web" => Ok(Target::Web),
-            "native" => Ok(Target::Native),
-            other => Err(format!("target {other:?}: \"web\" or \"native\"")),
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Target::Web => "web",
-            Target::Native => "native",
-        }
+/// `target` (the app's `target` or `--target`): "web", the one target; "native" says it is gone.
+pub fn target(s: &str) -> Result<(), String> {
+    match s {
+        "web" => Ok(()),
+        "native" => Err(NATIVE_GONE.into()),
+        other => Err(format!("target {other:?}: the one target is \"web\" (Blitz on Bevy)")),
     }
 }
 
 /// What the app's file says, with the defaults filled in where it says nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppConfig {
-    pub target: Target,
     pub title: Option<String>,
     pub size: Option<(f32, f32)>,
     pub min_size: Option<(f32, f32)>,
@@ -46,14 +33,10 @@ pub struct AppConfig {
 
 const KEYS: [&str; 4] = ["target", "title", "size", "minSize"];
 
-/// `path`'s app config, `target` (from `--target`) over what the file says.
-pub fn read(path: &Path, target: Option<Target>) -> Result<AppConfig, String> {
+/// `path`'s app config.
+pub fn read(path: &Path) -> Result<AppConfig, String> {
     let src = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut c = parse(&src).map_err(|e| format!("{}:{}: {}", path.display(), e.line, e.why))?;
-    if let Some(t) = target {
-        c.target = t;
-    }
-    Ok(c)
+    parse(&src).map_err(|e| format!("{}:{}: {}", path.display(), e.line, e.why))
 }
 
 /// The config in `src`: the default when it exports no `app`.
@@ -61,7 +44,7 @@ pub fn parse(src: &str) -> Result<AppConfig, Error> {
     let code = literal::blank_comments(src);
     // where to look for the export: strings blanked too, so one written inside a string isn't it
     let bare = literal::blank_strings(&code);
-    let mut c = AppConfig { target: Target::Web, title: None, size: None, min_size: None, declared: false };
+    let mut c = AppConfig { title: None, size: None, min_size: None, declared: false };
     if let Some(at) = other_export(&bare) {
         return Err(Error::at(src, at, "`app` is exported, but not as `export const app = { ... }` (a literal the CLI can read)"));
     }
@@ -79,7 +62,7 @@ fn fields(src: &str, at: usize, o: &Map<String, Value>, c: &mut AppConfig) -> Re
     }
     if let Some(t) = o.get("target") {
         let s = t.as_str().ok_or_else(|| Error::at(src, at, "`app.target` is a string"))?;
-        c.target = Target::parse(s).map_err(|e| Error::at(src, at, &e))?;
+        target(s).map_err(|e| Error::at(src, at, &e))?;
     }
     if let Some(t) = o.get("title") {
         c.title = Some(t.as_str().ok_or_else(|| Error::at(src, at, "`app.title` is a string"))?.to_string());

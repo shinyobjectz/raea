@@ -1,6 +1,6 @@
-//! A check's script (R4b): the steps both targets play, each element by its data-testid. The same JSON raea-rune-host
-//! reads (engine/runtime/rune/src/script.rs): a press, text typed into a field, a wheel over an element, a key at the focus,
-//! frames with no input, and the answer to the app's next pick, save or dialog. Any other field on a step (a `name`) is
+//! A check's script (R4b): the steps `raea app check` plays, each element by its data-testid: a press, text typed into a
+//! field, a wheel over an element, a key at the focus, frames with no input, and the answer to the app's next pick, save
+//! or dialog. Any other field on a step (a `name`) is
 //! left alone.
 
 use serde_json::Value;
@@ -44,7 +44,7 @@ fn step(s: &Value) -> Option<Step> {
     s.get("frames").and_then(Value::as_u64).map(|n| Step::Frames(n as u32))
 }
 
-/// A step's file name: what it did, by its element (as raea-rune-host names it)
+/// A step's file name: what it did, by its element
 pub fn name(s: &Step) -> String {
     let n = match s {
         Step::Press(p) => format!("press-{p}"),

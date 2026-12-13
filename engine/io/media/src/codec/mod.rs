@@ -14,16 +14,6 @@ pub mod yuv;
 
 pub use resample::{soft_resample, soft_resample_blocks};
 
-/// A decoded frame still in VideoToolbox's buffer: NV12 (video range), IOSurface-backed and Metal-compatible, retained
-/// (frame_surface_at). Nothing was copied; a GPU can sample its two planes as textures.
-#[cfg(target_vendor = "apple")]
-pub struct SurfaceFrame {
-    pub pts: f64,
-    pub width: u32,
-    pub height: u32,
-    pub buffer: objc2_core_foundation::CFRetained<objc2_core_video::CVPixelBuffer>,
-}
-
 use std::path::Path;
 
 pub type R<T> = Result<T, String>;
@@ -93,22 +83,21 @@ impl Audio {
 
 pub trait VideoDecoder {
     fn info(&self) -> &Info;
-    /// The frame showing at `t` seconds: the latest frame with pts <= t (the first frame before it).
-    fn frame_at(&mut self, t: f64) -> R<Frame>;
+    /// The frame showing at `t` seconds: the latest frame with pts <= t (the first frame before it), as straight RGBA8,
+    /// or with `nv12` as NV12 (luma, then interleaved Cb Cr; display size; BT.709 limited range) in `Frame.rgba`, for
+    /// the GPU path: the platform's decoder hands its planes over, the portable ones interleave theirs, ffmpeg gives
+    /// its own (not RGBA converted back as BT.709: a BT.601 source came out ~19 luma levels off, B040).
+    fn frame(&mut self, t: f64, nv12: bool) -> R<Frame>;
+    /// The frame at `t` as RGBA (`frame`).
+    fn frame_at(&mut self, t: f64) -> R<Frame> {
+        self.frame(t, false)
+    }
+    /// The frame at `t` as NV12 (`frame`).
+    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
+        self.frame(t, true)
+    }
     /// Which frame (its index in presentation order) shows at `t`, without decoding: the as-of lookup over the
     /// presentation times. A cache keyed by it can skip decoding frames it already holds. None if not known.
-    /// Apple: the frame showing at `t` still in VideoToolbox's buffer (NV12, IOSurface-backed, Metal-compatible),
-    /// retained, nothing copied. None where the backend has no such buffer.
-    #[cfg(target_vendor = "apple")]
-    fn frame_surface_at(&mut self, _t: f64) -> R<Option<SurfaceFrame>> {
-        Ok(None)
-    }
-    /// The frame at `t` as VideoToolbox's BGRA in an IOSurface-backed buffer (its colour conversion, the pictures the
-    /// RGBA path gives), left in its buffer for a GPU to wrap. None where the backend has no surfaces.
-    #[cfg(target_vendor = "apple")]
-    fn frame_surface_rgb_at(&mut self, _t: f64) -> R<Option<SurfaceFrame>> {
-        Ok(None)
-    }
     fn index_at(&mut self, _t: f64) -> Option<usize> {
         None
     }
@@ -116,14 +105,6 @@ pub trait VideoDecoder {
     /// render decode groups of pictures in parallel (raea-render cpuview). None where the backend doesn't know them.
     fn keyframes(&self) -> Option<Vec<usize>> {
         None
-    }
-    /// The same frame as NV12 (luma, then interleaved Cb Cr; display size; BT.709 limited range) in `Frame.rgba`,
-    /// for the GPU path: the platform's decoder hands its planes over, the portable ones interleave theirs. The
-    /// default converts from RGBA on the CPU (the ffmpeg baseline).
-    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
-        let f = self.frame_at(t)?;
-        let rgba = yuv::rgba_to_nv12(&f.rgba, f.width as usize, f.height as usize);
-        Ok(Frame { rgba, ..f })
     }
 }
 

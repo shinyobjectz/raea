@@ -2,18 +2,17 @@
 title: "raea app"
 summary: "Run, check headless and package a desktop app written as one TSX file on @raea/ui."
 order: 8
-sources: ["apps/cli/src/cli.rs", "engine/runtime/rune/src/main.rs"]
+sources: ["apps/cli/src/cli.rs", "apps/targets/src"]
 ---
 
 `raea app` takes a desktop app written in React on `@raea/ui` and runs it in a window (`run`), runs it headless
-through scripted steps and writes a PNG after each one (`check`), or packages it as a Mac app (`bundle`). The web
-target draws it with Blitz on Bevy; the native target with Rune. The app's `export const app` picks the target, and
-`--target` overrides it.
+through scripted steps and writes a PNG after each one (`check`), or packages it as a Mac app (`bundle`). Blitz on
+Bevy draws it. The app's `export const app` sets its window's title and size.
 
 ```sh
 raea app run signin.tsx
 raea app check signin.tsx --png out/                 # 00-mount.png, a PNG after each step, tree.json
-raea app check signin.tsx --target native --script steps.json --png out/native/
+raea app check signin.tsx --script steps.json --png out/steps/
 raea app bundle signin.tsx -o "Sign In.app"
 ```
 
@@ -25,7 +24,7 @@ label, text and box.
 ## Usage
 
 ```sh
-raea app run|check|bundle APP.tsx [--target web|native] [--size WxH] [--script steps.json] [--png DIR] [-o App.app]   (a TSX app on @raea/ui: its window, the headless check, a Mac app; web is Blitz on Bevy, native is Rune; the app's `export const app` sets the target, web when it doesn't; raea rune ... is --target native)
+raea app run|check|bundle APP.tsx [--size WxH] [--script steps.json] [--png DIR] [-o App.app]   (a TSX app on @raea/ui, on Blitz on Bevy: its window, the headless check, a Mac app; the app's `export const app` sets its title and size)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.
@@ -37,11 +36,10 @@ Headless: it needs nothing running and opens no window. Takes up to 2 arguments 
 | `--png` | `DIR` | Where `check` writes its PNGs and `tree.json`. |
 | `--script` | `steps.json` | The steps `check` runs, when they aren't in the app's own file. |
 | `--size` | `WxH` | The window's size in pixels. |
-| `--target` | `web\|native` | Draw with Blitz on Bevy (`web`) or with Rune (`native`), over what the app's `export const app` says. |
 | `-o` | `App.app` | Where `bundle` writes the Mac app. |
 
 <!-- generated:end -->
 
 ## See also
 
-- [Apps](../../guides/apps.md) walks through writing, checking and bundling an app on both targets.
+- [Apps](../../guides/apps.md) walks through writing, checking and bundling an app.

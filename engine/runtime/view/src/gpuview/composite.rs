@@ -89,25 +89,10 @@ impl GpuView {
                     k
                 }
                 None => {
-                    #[cfg(target_vendor = "apple")]
-                    let zc_on = self.zc.is_some();
-                    #[cfg(not(target_vendor = "apple"))]
-                    let zc_on = false;
-                    let (pts, pooled) = if zc_on {
-                        #[cfg(target_vendor = "apple")]
-                        {
-                            let sf = dec.frame_surface_at(at)?.ok_or("RAEA_ZEROCOPY needs the apple backend's decoders")?;
-                            let planes = self.zc.as_ref().unwrap().0.wrap(&self.gpu.device, sf.buffer, sf.width, sf.height)?;
-                            (sf.pts, Pooled::Surf(planes))
-                        }
-                        #[cfg(not(target_vendor = "apple"))]
-                        unreachable!()
-                    } else {
-                        let fr = dec.frame_nv12_at(at)?;
-                        (fr.pts, Pooled::Buf(self.upload(&fr.rgba)))
-                    };
+                    let fr = dec.frame_nv12_at(at)?;
+                    let (pts, pooled) = (fr.pts, self.upload(&fr.rgba));
                     let key = (src.clone(), idx.map(|i| i as i64).unwrap_or((pts * 1e6).round() as i64 + (1 << 40)));
-                    self.pool_bytes += pooled.bytes();
+                    self.pool_bytes += pooled.size() as usize;
                     self.pool.insert(key.clone(), pooled);
                     self.pool_used.insert(key.clone(), tick);
                     ft.uploads += 1;
@@ -120,7 +105,7 @@ impl GpuView {
                                 break;
                             }
                             if let Some(b) = self.pool.remove(&k) {
-                                self.pool_bytes -= b.bytes();
+                                self.pool_bytes -= b.size() as usize;
                             }
                             self.pool_used.remove(&k);
                         }
@@ -174,40 +159,7 @@ impl GpuView {
         let o = &self.overlays[&dg];
         let n = (self.w * self.h) as usize;
         let ts = self.ts.as_ref().map(|q| (q, 2));
-        #[cfg(target_vendor = "apple")]
-        if let Some((_, comp_tex, dy, duv, _)) = &self.zc {
-            // zero-copy: each slot's planes are the decoder's own buffer, as textures (composite_tex.k)
-            let mut ys: Vec<&wgpu::TextureView> = Vec::new();
-            let mut uvs: Vec<&wgpu::TextureView> = Vec::new();
-            for s in 0..4 {
-                match slots.get(s).map(|x| &self.pool[&x.0]) {
-                    Some(Pooled::Surf(p)) => {
-                        ys.push(&p.y);
-                        uvs.push(&p.uv);
-                    }
-                    Some(Pooled::Buf(_)) => return Err("zero-copy: a pooled frame was copied".into()),
-                    None => {
-                        ys.push(dy);
-                        uvs.push(duv);
-                    }
-                }
-            }
-            let tex: Vec<&wgpu::TextureView> = std::iter::once(&self.bg_view).chain(ys).chain(uvs).collect();
-            self.gpu.dispatch_ts(comp_tex, &[o, &params, mbuf], &tex, &[&self.out], n, wait, ts);
-            // RAEA_ZC_FLUSH=0 keeps CoreVideo's texture cache as it is (diagnostics); by default it's flushed each frame
-            if std::env::var("RAEA_ZC_FLUSH").map(|v| v != "0").unwrap_or(true) {
-                self.zc.as_ref().unwrap().0.flush();
-            }
-            ft.composite_gpu = t.elapsed().as_secs_f64() * 1e3;
-            ft.total = t0.elapsed().as_secs_f64() * 1e3;
-            return Ok(ft);
-        }
-        let planes: Vec<&wgpu::Buffer> = (0..4)
-            .map(|s| match slots.get(s).map(|x| &self.pool[&x.0]) {
-                Some(Pooled::Buf(b)) => b,
-                _ => &self.dummy,
-            })
-            .collect();
+        let planes: Vec<&wgpu::Buffer> = (0..4).map(|s| slots.get(s).map_or(&self.dummy, |x| &self.pool[&x.0])).collect();
         self.gpu.dispatch_ts(&self.comp, &[planes[0], planes[1], planes[2], planes[3], o, &params, mbuf], &[&self.bg_view], &[&self.out], n, wait, ts);
         ft.composite_gpu = t.elapsed().as_secs_f64() * 1e3;
         ft.total = t0.elapsed().as_secs_f64() * 1e3;

@@ -131,6 +131,17 @@ pub fn placed(all: &[Vec<Item>], p: &mut Program, row: &mut BTreeMap<String, V>,
     if let Some(b) = first.get("bg").and_then(Value::as_str) {
         row.insert("bg".into(), V::S(b.into()));
     }
+    // <Camera3d realistic>: the realistic raster preset on it, or the parts it names ("ssao+bloom": raea-sys-post
+    // realistic.rs)
+    match first.get("realistic") {
+        Some(Value::Bool(true)) => {
+            row.insert("realistic".into(), V::N(1.0));
+        }
+        Some(Value::String(parts)) => {
+            row.insert("realistic".into(), V::S(parts.clone()));
+        }
+        _ => {}
+    }
     // its viewport (Bevy's Viewport: physical px from the target's top left)
     let vp = |k: &str, i: usize| first.get("viewport").and_then(|v| v.get(k)).and_then(|v| v.get(i)).and_then(Value::as_f64);
     for (col, k, i) in [("vp_x", "physical_position", 0), ("vp_y", "physical_position", 1), ("vp_w", "physical_size", 0), ("vp_h", "physical_size", 1)] {

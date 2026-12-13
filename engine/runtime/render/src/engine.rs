@@ -455,7 +455,10 @@ impl Engine {
         buf.slice(..).map_async(wgpu::MapMode::Read, move |r| {
             let _ = tx.send(r);
         });
-        device.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(std::time::Duration::from_secs(60)) }).map_err(|e| format!("the 3D's readback: {e}"))?;
+        // as long as the frame's GPU work takes (output.rs waits so too): a path-traced frame in software (PT2) can take
+        // minutes, and a 60 s cap refused the trailer room's 64-sample frames on the A10; a hang is the caller's stall to
+        // catch, a lost device an error here
+        device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| format!("the 3D's readback: {e}"))?;
         rx.recv().map_err(|e| e.to_string())?.map_err(|e| format!("the 3D's readback: {e}"))?;
         let data = buf.slice(..).get_mapped_range().map_err(|e| format!("the 3D's readback: {e:?}"))?;
         let mut out = Vec::with_capacity((w * h * 4) as usize);

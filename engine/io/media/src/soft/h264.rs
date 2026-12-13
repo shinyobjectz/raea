@@ -4,48 +4,29 @@ use super::*;
 
 #[cfg(feature = "h264")]
 pub(crate) struct Decoder {
-    pub(crate) track: Track,
-    pub(crate) info: Info,
-    pub(crate) pts: Vec<f64>,
+    pub(crate) pic: Picture,
     pub(crate) params: Vec<u8>,
     pub(crate) dec: Option<H264Decoder>,
     /// the index (decode order = display order) of the last frame decoded
     pub(crate) last: Option<usize>,
-    /// RGBA, or NV12 when `nv12`
-    pub(crate) out: Vec<u8>,
-    pub(crate) nv12: bool,
 }
 
 #[cfg(feature = "h264")]
 impl Decoder {
-    /// The decoded picture at display orientation.
-    pub(crate) fn display(&self) -> Vec<u8> {
-        let (w, h, r) = (self.track.width as usize, self.track.height as usize, self.track.rotation);
-        if self.nv12 { crate::codec::yuv::rotate_nv12(&self.out, w, h, r).0 } else { crate::codec::yuv::rotate(&self.out, w, h, r).0 }
-    }
-
-    /// Switch between RGBA and NV12 output (the next frame decodes afresh).
-    pub(crate) fn mode(&mut self, nv12: bool) {
-        if self.nv12 != nv12 {
-            self.nv12 = nv12;
-            self.last = None;
-        }
-    }
-
     pub(crate) fn decode_sample(&mut self, i: usize) -> R<bool> {
-        let (off, size, _, _) = self.track.samples[i];
-        let nal = annexb(&self.track.bytes[off..off + size]);
+        let (off, size, _, _) = self.pic.track.samples[i];
+        let nal = crate::codec::remux::avcc_to_annexb(&self.pic.track.bytes[off..off + size], None);
         let dec = self.dec.as_mut().unwrap();
         match dec.decode(&nal).map_err(|e| format!("openh264: {e}"))? {
             Some(yuv) => {
                 let (w, h) = yuv.dimensions();
                 let (ys, us, vs) = yuv.strides();
-                if self.nv12 {
-                    crate::codec::yuv::i420_to_nv12(yuv.y(), yuv.u(), yuv.v(), ys, us, vs, w, h, &mut self.out);
+                if self.pic.nv12 {
+                    crate::codec::yuv::i420_to_nv12(yuv.y(), yuv.u(), yuv.v(), ys, us, vs, w, h, &mut self.pic.out);
                 } else {
                     // our BT.709 conversion (openh264's write_rgba8 is BT.601, which shifts colour against every
                     // other decoder on HD sources)
-                    crate::codec::yuv::i420_to_rgba(yuv.y(), yuv.u(), yuv.v(), ys, us, vs, w, h, &mut self.out);
+                    crate::codec::yuv::i420_to_rgba(yuv.y(), yuv.u(), yuv.v(), ys, us, vs, w, h, &mut self.pic.out);
                 }
                 Ok(true)
             }
@@ -57,52 +38,31 @@ impl Decoder {
 #[cfg(feature = "h264")]
 impl VideoDecoder for Decoder {
     fn info(&self) -> &Info {
-        &self.info
+        &self.pic.info
     }
     fn index_at(&mut self, t: f64) -> Option<usize> {
-        (!self.pts.is_empty()).then(|| crate::codec::as_of(&self.pts, t))
+        self.pic.index_at(t)
     }
     fn keyframes(&self) -> Option<Vec<usize>> {
         // samples are in presentation order here (openh264 streams without B-frames)
-        Some(self.track.samples.iter().enumerate().filter(|(_, s)| s.2).map(|(i, _)| i).collect())
+        Some(self.pic.track.samples.iter().enumerate().filter(|(_, s)| s.2).map(|(i, _)| i).collect())
     }
-    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
-        self.mode(true);
-        self.frame_inner(t)
-    }
-    fn frame_at(&mut self, t: f64) -> R<Frame> {
-        self.mode(false);
-        self.frame_inner(t)
-    }
-}
-
-#[cfg(feature = "h264")]
-impl Decoder {
-    pub(crate) fn frame_inner(&mut self, t: f64) -> R<Frame> {
-        let want = as_of(&self.pts, t);
+    fn frame(&mut self, t: f64, nv12: bool) -> R<Frame> {
+        // switching between RGBA and NV12 decodes the next frame afresh
+        if self.pic.nv12 != nv12 {
+            self.pic.nv12 = nv12;
+            self.last = None;
+        }
+        let want = as_of(&self.pic.pts, t);
+        let samples = &self.pic.track.samples;
         // forward within the GOP: keep decoding; otherwise restart from the keyframe at or before `want`
         let from = match self.last {
-            Some(l) if l <= want && !self.track.samples[l + 1..=want].iter().any(|s| s.2) => l + 1,
-            Some(l) if l == want => {
-                return Ok(Frame {
-                    pts: self.pts[want],
-                    width: self.info.width,
-                    height: self.info.height,
-                    rgba: self.display(),
-                });
-            }
+            Some(l) if l <= want && !samples[l + 1..=want].iter().any(|s| s.2) => l + 1,
+            Some(l) if l == want => return Ok(self.pic.frame(want)),
             _ => {
-                let key = (0..=want)
-                    .rev()
-                    .find(|&i| self.track.samples[i].2)
-                    .unwrap_or(0);
-                self.dec = Some(H264Decoder::new().map_err(|e| format!("openh264: {e}"))?);
-                let params = self.params.clone();
-                self.dec
-                    .as_mut()
-                    .unwrap()
-                    .decode(&params)
-                    .map_err(|e| format!("openh264: {e}"))?;
+                let key = self.pic.key_at(want);
+                let dec = self.dec.insert(H264Decoder::new().map_err(|e| format!("openh264: {e}"))?);
+                dec.decode(&self.params).map_err(|e| format!("openh264: {e}"))?;
                 key
             }
         };
@@ -110,15 +70,9 @@ impl Decoder {
             self.decode_sample(i)?;
             self.last = Some(i);
         }
-        Ok(Frame {
-            pts: self.pts[want],
-            width: self.info.width,
-            height: self.info.height,
-            rgba: self.display(),
-        })
+        Ok(self.pic.frame(want))
     }
 }
-
 
 #[cfg(feature = "h264")]
 pub(crate) struct Encoder {

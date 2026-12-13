@@ -159,13 +159,6 @@ kind = "patch"
 reason = "linear-light blending in fine.wgsl (Config.blend_linear, set by vello_encoding's set_blend_linear): every colour, ramp and texel decoded from sRGB, blended, and encoded once, the blend stack kept sRGB-encoded, so raea-page blends a bevy_ui page as Bevy's UI does on an sRGB target; area coverage summed in fixed point (i32, 2^20 a pixel) so a scene draws the same whatever order its segments arrive in (raea #20); flatten.wgsl holds a bevy_ui page's curves to a 0.02 px chord tolerance, not 0.25 (flatten_tol), as Bevy draws a rounded node from its exact distance field"
 exit = "a Vello release that blends in linear light on request"
 
-[rune-taffy]
-path = "vendor/rune-taffy"
-upstream = "git:github.com/anomalyco/rune@7ead7d63fcf6f9dd9669385a8b90e2ae80015d7b:crates/rune-taffy"
-kind = "patch"
-reason = "taffy's flexbox_balance is on (Blitz turns it on and features unify in one build), so encode_wrap maps FlexWrap::Balance and BalanceReverse; upstream's match isn't exhaustive with that feature"
-exit = "a Rune release whose rune-taffy handles taffy's flexbox_balance"
-
 [bevy_hanabi]
 path = "vendor/bevy_hanabi"
 upstream = "git:github.com/djeedai/bevy_hanabi@77630ff1eed8b104f34e91d23e9440428dc5ab01:."

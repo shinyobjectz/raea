@@ -1,25 +1,45 @@
+@if(SCENE_SOFT) import raea_sys_rt::scene::bindings::{alpha_accepts, RAY_MASK_ALPHA as MASK_ALPHA};
 // raea's own ray scene traced (renderer R4; bvh.rs builds it), in two levels as the hardware's is. `top`: a header
 // (where the instances start, how many), the upper tree's internal nodes over the instances' world boxes, then each
 // instance (5 vec4s: its world-to-mesh transform by rows, then where its mesh starts in `meshes`, its triangles, its
-// record and its mask). `meshes`: each mesh's own tree in its own space, four-wide (bvh.wesl's pack, R8). Bound at group 0, bindings
-// 1 and 10: gi.wesl's, where the TLAS is when the hardware traces (SOFT_RT), and check.wesl's.
-@group(0) @binding(1) var<storage, read> top: array<vec4<f32>>;
-@group(0) @binding(10) var<storage, read> meshes: array<vec4<f32>>;
+// record and its mask). `meshes`: each mesh's own tree in its own space, four-wide (bvh.wesl's pack, R8). Bound at
+// group 0: for gi.wesl and check.wesl at bindings 1 and 10 (where gi's TLAS is when the hardware traces, SOFT_RT); for
+// the scene binder's shaders (SCENE_SOFT: the path tracer) at 5 and 6, its two TLASes' slots, each instance's record
+// being its slot there.
+@if(!SCENE_SOFT) @group(0) @binding(1) var<storage, read> top: array<vec4<f32>>;
+@if(!SCENE_SOFT) @group(0) @binding(10) var<storage, read> meshes: array<vec4<f32>>;
+@if(SCENE_SOFT) @group(0) @binding(5) var<storage, read> top: array<vec4<f32>>;
+@if(SCENE_SOFT) @group(0) @binding(6) var<storage, read> meshes: array<vec4<f32>>;
+// an instance a ray may pass through (the binder's MASK_ALPHA, imported above), whose triangles are hit only if
+// alpha_accepts says so
+@if(!SCENE_SOFT) const MASK_ALPHA = 0u;
+@if(!SCENE_SOFT) fn alpha_accepts(instance: u32, primitive: u32, uv: vec2<f32>, t: f32, o: vec3<f32>, d: vec3<f32>) -> bool {
+    return true;
+}
 
-// a hit: its distance (-1 for none), the instance's record, and the surface's normal facing back along the ray
+// a hit: its distance (-1 for none), the instance's record, the surface's normal facing back along the ray, the
+// triangle's index in its mesh and where on it (the barycentrics of its second and third corners)
 struct Traced {
     t: f32,
     rec: u32,
     n: vec3<f32>,
+    prim: u32,
+    uv: vec2<f32>,
 }
+const NO_ALPHA = 0xffffffffu;
 const LEAF = 0x80000000u;
 const DEPTH = 64u;
+// a mesh tree's stack: up to three children pushed a wide level, and a tree no deeper than ceil((30 + log2 n) / 2)
+// wide levels (bvh.wesl's delta breaks equal Morton codes by index, so each binary level adds a bit to the shared
+// prefix): 96 holds any mesh up to 2^32 triangles. 64 dropped subtrees of the room's large meshes for some rays (PT2:
+// the trailer room's ceiling corner lost ~40% of its light on two shot frames)
+const MESH_DEPTH = 96u;
 
 // The nearest triangle a ray meets between tmin and tmax whose instance's mask meets `mask`, or the first found when
 // `first`. A stack of the upper tree's nodes still to visit, the nearer child first; each instance reached takes the
 // ray into its mesh's space (unnormalised, so distances stay the world's) and through its mesh's tree.
 fn soft_trace(o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f32, mask: u32, first: bool) -> Traced {
-    var best = Traced(-1.0, 0u, vec3(0.0));
+    var best = Traced(-1.0, 0u, vec3(0.0), 0u, vec2(0.0));
     let head = top[0];
     let base = bitcast<u32>(head.x);
     let n = bitcast<u32>(head.y);
@@ -41,11 +61,13 @@ fn soft_trace(o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f32, mask: u32, first
                 let r2 = top[at + 2u];
                 let mo = vec3(dot(r0, vec4(o, 1.0)), dot(r1, vec4(o, 1.0)), dot(r2, vec4(o, 1.0)));
                 let md = vec3(dot(r0.xyz, d), dot(r1.xyz, d), dot(r2.xyz, d));
-                let h = mesh_trace(bitcast<u32>(about.x), bitcast<u32>(about.y), mo, md, tmin, far, first);
+                let rec = bitcast<u32>(about.z);
+                let alpha = select(NO_ALPHA, rec, (bitcast<u32>(about.w) & MASK_ALPHA) != 0u);
+                let h = mesh_trace(bitcast<u32>(about.x), bitcast<u32>(about.y), mo, md, tmin, far, first, alpha, o, d);
                 if (h.t >= 0.0) {
                     far = h.t;
                     let g = normalize(r0.xyz * h.n.x + r1.xyz * h.n.y + r2.xyz * h.n.z);
-                    best = Traced(h.t, bitcast<u32>(about.z), select(g, -g, dot(g, d) > 0.0));
+                    best = Traced(h.t, rec, select(g, -g, dot(g, d) > 0.0), h.prim, h.uv);
                     if (first) {
                         return best;
                     }
@@ -75,12 +97,14 @@ fn soft_trace(o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f32, mask: u32, first
 }
 
 // The nearest triangle of one mesh (its tree from `start` in `meshes`, n triangles) along a ray in its space, or the
-// first found when `first`: its distance and its normal, in the mesh's space.
-fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f32, first: bool) -> Traced {
-    var best = Traced(-1.0, 0u, vec3(0.0));
+// first found when `first`: its distance, its normal in the mesh's space, its index and where on it. An instance a ray
+// may pass through (`alpha` its record, else NO_ALPHA) asks alpha_accepts of each triangle met, with the ray in the
+// world (wo, wd), as the hardware's any-hit query does.
+fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f32, first: bool, alpha: u32, wo: vec3<f32>, wd: vec3<f32>) -> Traced {
+    var best = Traced(-1.0, 0u, vec3(0.0), 0u, vec2(0.0));
     let tris = start + 7u * (n - 1u);
     var far = tmax;
-    var stack: array<u32, DEPTH>;
+    var stack: array<u32, MESH_DEPTH>;
     var depth = 0u;
     var node = select(0u, LEAF, n == 1u);
     let inv = 1.0 / select(d, vec3(1e-30), abs(d) < vec3(1e-30));
@@ -99,9 +123,10 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
                 let q = cross(tv, e1);
                 let v = dot(d, q) * id;
                 let t = dot(e2, q) * id;
-                if (u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > tmin && t < far) {
+                let prim = bitcast<u32>(meshes[k].w);
+                if (u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > tmin && t < far && (alpha == NO_ALPHA || alpha_accepts(alpha, prim, vec2(u, v), t, wo, wd))) {
                     far = t;
-                    best = Traced(t, 0u, cross(e1, e2));
+                    best = Traced(t, 0u, cross(e1, e2), prim, vec2(u, v));
                     if (first) {
                         return best;
                     }
@@ -132,15 +157,15 @@ fn mesh_trace(start: u32, n: u32, o: vec3<f32>, d: vec3<f32>, tmin: f32, tmax: f
             order(&ta, &ka, &tc, &kc);
             order(&tb, &kb, &td, &kd);
             order(&tb, &kb, &tc, &kc);
-            if (td < 1e30 && depth < DEPTH) {
+            if (td < 1e30 && depth < MESH_DEPTH) {
                 stack[depth] = kd;
                 depth += 1u;
             }
-            if (tc < 1e30 && depth < DEPTH) {
+            if (tc < 1e30 && depth < MESH_DEPTH) {
                 stack[depth] = kc;
                 depth += 1u;
             }
-            if (tb < 1e30 && depth < DEPTH) {
+            if (tb < 1e30 && depth < MESH_DEPTH) {
                 stack[depth] = kb;
                 depth += 1u;
             }

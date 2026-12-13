@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, extname } from "node:path";
 import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
-import { wordsOf } from "./heard";
+import { wordsOf } from "../../../sdk/video/src/heard";
 import { evenLevels, unsqueezed, linesIn, markJumps, speechOf, toSound, type PaceOptions } from "./pace";
 import { timing } from "./cutplan";
 import { faceKept } from "./faces";

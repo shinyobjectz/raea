@@ -6,7 +6,14 @@ use super::*;
 use raea_core_args::flag_str;
 use std::process::Command;
 
-const USAGE: &str = "usage: raea workspace [--json] | raea workspace init [NAME] [--layout monorepo|submodules] | raea workspace adopt DIR [--name NAME] [--layout monorepo|submodules]\n       raea project [--json] | raea project new NAME [--storage inline|submodule] [--client NAME] | raea project tag [NAME] [--client NAME | --no-client] [--json] | raea project split NAME [--remote URL] | raea project join NAME | raea project scan [DIR] [--json]";
+/// `raea workspace`'s forms and `raea project`'s: the one place each is written. `raea help` prints them (apps/cli),
+/// so they are also what the CLI lets through (its usage check) and what skills/raea/reference/cli.md lists.
+pub const WORKSPACE_USAGE: &str = "raea workspace init [NAME] [--layout monorepo|submodules] | raea workspace adopt DIR [--name NAME] [--layout monorepo|submodules] | raea workspace [--json]";
+pub const PROJECT_USAGE: &str = "raea project new NAME [--storage inline|submodule] [--client NAME] | raea project tag [NAME] [--client NAME] [--no-client] [--json] | raea project split NAME [--remote URL] | raea project join NAME | raea project scan [DIR] [--json] | raea project [--json]";
+
+fn usage() -> String {
+    format!("usage: {WORKSPACE_USAGE}\n       {PROJECT_USAGE}")
+}
 
 /// git for raea's own commits. A new Mac has no user.email and a hostname git can't make one from, so every commit
 /// failed with "Author identity unknown" and the person's first project was never made. git reads $EMAIL only when
@@ -202,8 +209,8 @@ pub fn workspace(args: &[String]) -> R<String> {
     match w.first().copied() {
         None => show_workspace(args.iter().any(|a| a == "--json")),
         Some("init") => init(w.get(1).copied(), flag_str(args, "--layout")),
-        Some("adopt") => adopt(Path::new(w.get(1).ok_or(USAGE)?), flag_str(args, "--name"), flag_str(args, "--layout")),
-        Some(v) => Err(format!("raea workspace has no {v:?}\n{USAGE}")),
+        Some("adopt") => adopt(Path::new(w.get(1).ok_or_else(usage)?), flag_str(args, "--name"), flag_str(args, "--layout")),
+        Some(v) => Err(format!("raea workspace has no {v:?}\n{}", usage())),
     }
 }
 
@@ -230,7 +237,7 @@ fn init(name: Option<&str>, layout: Option<&str>) -> R<String> {
         }
         return Ok(format!("{}: git config reads .raea/workspace{}", ws.display(), match fixed { 0 => String::new(), 1 => " and a submodule project's .raea/project".into(), n => format!(" and {n} submodule projects' .raea/project") }));
     }
-    let name = name.ok_or(USAGE)?;
+    let name = name.ok_or_else(usage)?;
     let dir = root().join(slug(name));
     if dir.join(".raea/workspace").is_file() {
         return Err(format!("{} is a workspace already: `cd` there and `raea workspace init` re-adds its includes", dir.display()));
@@ -361,7 +368,7 @@ pub fn project(args: &[String]) -> R<String> {
     match w.first().copied() {
         None => show_project(args.iter().any(|a| a == "--json")),
         Some("new") => {
-            let name = *w.get(1).ok_or(USAGE)?;
+            let name = *w.get(1).ok_or_else(usage)?;
             let said = new_project(name, flag_str(args, "--storage"))?;
             match flag_str(args, "--client") {
                 Some(c) => Ok(format!("{said}\n{}", tag(Some(name), Some(c), false, false)?)),
@@ -369,15 +376,15 @@ pub fn project(args: &[String]) -> R<String> {
             }
         }
         Some("tag") => tag(w.get(1).copied(), flag_str(args, "--client"), args.iter().any(|a| a == "--no-client"), args.iter().any(|a| a == "--json")),
-        Some("split") => storage::split(w.get(1).ok_or(USAGE)?, flag_str(args, "--remote")),
-        Some("join") => storage::join(w.get(1).ok_or(USAGE)?),
+        Some("split") => storage::split(w.get(1).ok_or_else(usage)?, flag_str(args, "--remote")),
+        Some("join") => storage::join(w.get(1).ok_or_else(usage)?),
         // PJ8: the folder's compositions and components, and what isn't connected
         Some("scan") => {
             let dir = w.get(1).map(PathBuf::from).map_or_else(|| std::env::current_dir().map_err(|e| e.to_string()), Ok)?;
             let r = crate::registry::scan(&dir);
             Ok(if args.iter().any(|a| a == "--json") { r.json().to_string() } else { r.text() })
         }
-        Some(v) => Err(format!("raea project has no {v:?}\n{USAGE}")),
+        Some(v) => Err(format!("raea project has no {v:?}\n{}", usage())),
     }
 }
 

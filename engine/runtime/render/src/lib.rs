@@ -35,7 +35,3 @@ pub use raea_render_raytrace::restart_pathtracer;
 pub fn dir_of(path: &str) -> PathBuf {
     dunce::canonicalize(Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."))).unwrap_or_else(|_| PathBuf::from("."))
 }
-
-pub fn save_png(path: &Path, rgba: &[u8], w: u32, h: u32) -> Result<(), String> {
-    image::save_buffer(path, rgba, w, h, image::ColorType::Rgba8).map_err(|e| format!("{}: {e}", path.display()))
-}

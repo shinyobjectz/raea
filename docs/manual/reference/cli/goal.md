@@ -5,14 +5,14 @@ order: 42
 sources: ["sdk/goal/src/run.ts", "sdk/goal/src/contract.ts", "sdk/goal/src/tasks.ts", "sdk/goal/src/packs/index.ts", "engine/core/facts/src/brief/goal.rs", "apps/tools/src/agent_hooks/hook.rs", "apps/cli/src/verbs.rs"]
 ---
 
-`raea goal check` holds the work to every rule it has, from what's on disk and never from what the agent says. The
+`raea check` holds the work to every rule it has, from what's on disk and never from what the agent says. The
 rules are the brief's `goal`: one goal, or a list of them done in order (a workflow inline, or `workflow({ name,
 steps })`), each a `cut({...})`, `rules({...})`, `scene({...})`, `kit({...})` or `shot({...})` from `raea/brief`. A
 goal's `name` is how the report and other goals' `after` name it, and `after` holds it until those goals pass. Each kind turns its packs on, `packs` switches any by
 name, and `checks` adds the project's own (`check()`s from raea/check, imported into brief.ts). With no goal, a
 project is held to the floor: every made video's frames, its floor measure and its look.
 
-Each check runs at its moments. raea runs `raea goal check` itself at the last three; nothing runs it after a save:
+Each check runs at its moments. raea runs `raea check` itself at the last three; nothing runs it after a save:
 
 | Moment | When | Who runs it |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ The packs, and what each holds:
 | `deliverables` | rules, scene, kit, shot | every file the goal names exists |
 
 A finding says what to change (the out point to move to, the gainDb that evens a line, the place a caption is clear).
-`raea goal check` prints each, writes review/goal.json (and FILE.check.json beside each file named), and exits 1 on
+`raea check` prints each, writes review/goal.json (and FILE.check.json beside each file named), and exits 1 on
 an error. A check that needs what the machine hasn't (people and faces are read by raea cloud's farm) waits and says
 so; it holds nothing. The Stop hook keeps an agent working in a project whose brief has a `goal` until `--at done`
 passes; the same open items block a session three times at most.
@@ -68,8 +68,8 @@ export default brief({
 ```
 
 ```sh
-raea goal check                                  # done: everything, as the Stop hook runs it
-raea goal check out/cuts/acme_dog_hook1_v2_9x16.mp4 --at render
+raea check                                       # done: everything, as the Stop hook runs it
+raea check out/cuts/acme_dog_hook1_v2_9x16.mp4 --at render
 raea goal tasks --json                           # the brief's plan, every task
 raea goal next
 ```
@@ -84,23 +84,18 @@ goal's rules are never copied into the plan: the plan is the work, the goal is w
 ## Usage
 
 ```sh
-raea goal check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest render.json] [--json]   (every rule each goal of brief.ts is held to at that moment: its kind's packs, its rules and its own checks; with no goal, the floor; every project is also held to `registered`, every raea file reached from brief.ts; review/goal.json; exit 1 on an error. The hook runs it at every save (edit) and stop (done), a render at its end, raea cloud at publish)
 raea goal tasks [DIR] [--json] | raea goal tasks [DIR] --apply EDITS.json|- | raea goal tasks [DIR] --put PUT.json|-   (the brief's plan as the brief's run gives it: open tasks by id, or all as JSON; --apply writes edits by task id back where each task is written, refusing one made by code; a project with no plan gets plan.ts, imported by brief.ts; --put {plan, base} writes the whole plan back only while the brief's is still base)
 raea goal next [DIR]   (the two or three useful next steps for the project, from its brief, its goals, compositions, renders and checks)
 ```
 
-Headless: it needs nothing running and opens no window. Takes any number of arguments besides its flags.
+Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.
 
 ## Flags
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
 | `--apply` | `EDITS.json\|-` | plan edits (JSON, `-` for stdin), each written where its task is written |
-| `--at` | `edit\|render\|publish\|done` | The moment `check` runs the rules of (default `done`); for `place`, the seconds to read (`S[,S...]`). |
-| `--goal` | `NAME` | only this goal of the brief's (by its name) |
 | `--json` | – | `check`: print the report (review/goal.json's shape). |
-| `--manifest` | `render.json` | the render's manifest, for the sound pack's takes and effects |
-| `--only` | `ID,...` | `check`: only these checks. Otherwise only these objects (refs, gen, pick-sheet, prep) or shots (framing), by id or name. |
 | `--put` | `PUT.json\|-` | `{plan, base}`: the whole plan written back only while the brief's is still `base` |
 
 <!-- generated:end -->

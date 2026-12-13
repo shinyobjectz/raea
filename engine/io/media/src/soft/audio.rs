@@ -222,41 +222,9 @@ pub fn probe_seconds_symphonia(path: &Path) -> Option<f64> {
     Some(t.n_frames? as f64 / t.sample_rate? as f64)
 }
 
-/// An MP4's `moov` box (header included), read by walking the top-level boxes with seeks: the tags and edit lists
-/// live there, and reading the whole file for them (a ten-minute take is over a gigabyte) stalled a player for seconds.
-pub(crate) fn moov(path: &Path) -> Option<Vec<u8>> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut f = std::fs::File::open(path).ok()?;
-    let len = f.metadata().ok()?.len();
-    let mut at = 0u64;
-    while at + 8 <= len {
-        f.seek(SeekFrom::Start(at)).ok()?;
-        let mut h = [0u8; 16];
-        f.read_exact(&mut h[..8]).ok()?;
-        let mut size = u32::from_be_bytes(h[..4].try_into().unwrap()) as u64;
-        if size == 1 {
-            f.read_exact(&mut h[8..16]).ok()?;
-            size = u64::from_be_bytes(h[8..16].try_into().unwrap());
-        } else if size == 0 {
-            size = len - at;
-        }
-        if size < 8 {
-            return None;
-        }
-        if &h[4..8] == b"moov" {
-            let mut b = vec![0u8; size.min(64 << 20) as usize];
-            f.seek(SeekFrom::Start(at)).ok()?;
-            f.read_exact(&mut b).ok()?;
-            return Some(b);
-        }
-        at += size;
-    }
-    None
-}
-
 /// iTunes gapless info: " 00000000 PRIMING PADDING LENGTH ..." (hex), stored as text after the tag name.
 pub(crate) fn itunsmpb(path: &Path) -> Option<(usize, usize)> {
-    let b = moov(path)?;
+    let b = crate::codec::mp4box::moov_of(path)?;
     let at = b.windows(8).position(|w| w == b"iTunSMPB")?;
     let tail = &b[at + 8..(at + 8 + 200).min(b.len())];
     let start = tail.windows(9).position(|w| w == b" 00000000")?;
@@ -274,41 +242,16 @@ pub(crate) fn itunsmpb(path: &Path) -> Option<(usize, usize)> {
 
 /// The first sound track's edit-list start (`elst` media_time, in its own sample rate's units), from the MP4 boxes.
 pub(crate) fn mp4_audio_skip(path: &Path) -> Option<usize> {
-    let b = moov(path)?;
-    fn boxes(b: &[u8]) -> Vec<(&[u8], &[u8])> {
-        let mut out = Vec::new();
-        let mut i = 0;
-        while i + 8 <= b.len() {
-            let mut size = u32::from_be_bytes(b[i..i + 4].try_into().unwrap()) as usize;
-            let kind = &b[i + 4..i + 8];
-            let mut head = 8;
-            if size == 1 && i + 16 <= b.len() {
-                size = u64::from_be_bytes(b[i + 8..i + 16].try_into().unwrap()) as usize;
-                head = 16;
-            } else if size == 0 {
-                size = b.len() - i;
-            }
-            if size < head || i + size > b.len() {
-                break;
-            }
-            out.push((kind, &b[i + head..i + size]));
-            i += size;
-        }
-        out
-    }
-    let moov = boxes(&b).into_iter().find(|(k, _)| *k == b"moov")?.1;
-    for (k, trak) in boxes(moov) {
-        if k != b"trak" {
+    use crate::codec::mp4box::{boxes, child};
+    let moov = crate::codec::mp4box::moov_of(path)?;
+    for (k, trak) in boxes(&moov) {
+        if &k != b"trak" {
             continue;
         }
-        let kids = boxes(trak);
-        let mdia = kids.iter().find(|(k, _)| *k == b"mdia")?.1;
-        let hdlr = boxes(mdia).into_iter().find(|(k, _)| *k == b"hdlr")?.1;
-        if hdlr.get(8..12) != Some(b"soun") {
+        if child(child(trak, b"mdia")?, b"hdlr")?.get(8..12) != Some(b"soun") {
             continue;
         }
-        let edts = kids.iter().find(|(k, _)| *k == b"edts")?.1;
-        let elst = boxes(edts).into_iter().find(|(k, _)| *k == b"elst")?.1;
+        let elst = child(child(trak, b"edts")?, b"elst")?;
         let version = elst[0];
         let count = u32::from_be_bytes(elst[4..8].try_into().ok()?);
         if count == 0 {

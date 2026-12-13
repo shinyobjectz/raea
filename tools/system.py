@@ -197,6 +197,9 @@ def out(*cmd):
 # the platform's services (docs/system/map.md): each says its repo's commit and raea's commit it was built with
 PLATFORM = {"api": "https://api.raea.cloud/v1/health", "dashboard": "https://app.raea.cloud/version.json",
             "site": "https://raea.cloud/version.json"}
+# raea's Modal apps deployed by hand (sdk/cloud/deploy/modal/stamp.py): /healthz says the commit each was deployed from
+MODAL = {"ingest": "https://raea--raea-ingest-api.us-east.modal.run/healthz",
+         "proxy": "https://raea--raea-proxy-api.us-east.modal.run/healthz"}
 LATE = 24  # hours a merged commit may wait for its deploy; older than that and a service behind it has drifted
 
 
@@ -245,6 +248,10 @@ def drift():
     for tag, boxes in sorted(by.items()):
         raea(f"boxes {' '.join(boxes)}", tag.rsplit("-", 1)[-1])
 
+    for name, url in MODAL.items():
+        h = ask(url)
+        raea(name, h.get("commit")) if h else say("error", f"{name}: {url} did not answer with its commit")
+
     pins, commits = {}, {}
     for name, url in PLATFORM.items():
         h = ask(url)
@@ -280,6 +287,14 @@ def drift():
             say("warn", f"the raea app installed here is {have}; the latest release is {latest}")
         else:
             print(f"ok    raea app {have}")
+        # the raea commit its app was packaged from (raea-platform tools/raea-app/tree.sh writes raea.pin there); an app
+        # packaged before the app moved into raea names a commit of its old repository
+        rev = plist.parent / "Resources/feed/REVISION"
+        sha = rev.read_text().strip() if rev.exists() else ""
+        if sha and out("git", "cat-file", "-e", f"{sha}^{{commit}}") is not None:
+            raea(f"raea app {have}", sha)
+        else:
+            say("note", f"the raea app installed here ({have}) names no raea commit: packaged before its app moved into raea")
 
     for f in found:
         print(f"{f['severity'].upper():<5} {f['id']} -  {f['what']}")

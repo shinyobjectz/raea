@@ -12,7 +12,7 @@
 #
 #   POST /v1/frame {url, at?}   a video's frame as a JPEG 640 px on its long side; at is where, as a fraction of its
 #                               length (0.1 when left out: past a fade from black, before the end card). IG4
-#   GET  /healthz
+#   GET  /healthz                {ok, commit}: the commit it was deployed from (stamp.py)
 #
 # Every call but /healthz carries Authorization: Bearer RAEA_INGEST_TOKEN (Modal secret raea-ingest; the Worker's
 # secret of the same name). The secret's OPENROUTER_API_KEY, when set, has index jobs transcribe with Whisper large-v3
@@ -27,7 +27,14 @@ import modal
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "tools", "library-index"))
 
-app = modal.App("raea-ingest", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]"))
+# the commit this deploy is of (stamp.py), which /healthz says
+if modal.is_local():
+    from stamp import deploy_commit
+
+    COMMIT = deploy_commit("raea-ingest")
+else:
+    COMMIT = os.environ.get("RAEA_COMMIT", "")
+app = modal.App("raea-ingest", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]").env({"RAEA_COMMIT": COMMIT}))
 secret = modal.Secret.from_name("raea-ingest")
 # GROQ_API_KEY: what's said in a library file is Whisper large-v3 on Groq, the only transcriber in the cloud (12-06,
 # Shane); the farm's own Groq secret
@@ -64,7 +71,7 @@ def api():
     import urllib.request
 
     from fastapi import FastAPI, HTTPException, Request
-    from fastapi.responses import PlainTextResponse, Response
+    from fastapi.responses import Response
 
     web = FastAPI()
     token = os.environ["RAEA_INGEST_TOKEN"]
@@ -130,7 +137,7 @@ def api():
 
     @web.get("/healthz")
     def healthz():
-        return PlainTextResponse("ok")
+        return {"ok": True, "commit": COMMIT}
 
     @web.post("/v1/frame")
     async def make_frame(req: Request):

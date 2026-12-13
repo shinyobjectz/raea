@@ -7,7 +7,7 @@
 #   POST /v1/proxy-jobs {url, put, ticket}   a job: the file fetched from url, its proxy written through the Worker's
 #                                            put (/u/<prefix>/) with ticket (exp=&sig=) -> {id}
 #   GET  /v1/proxy-jobs/ID                   {state: running} | {state: done, sha256, proxy, bytes...} | {state: failed, error}
-#   GET  /healthz
+#   GET  /healthz                           {ok, commit}: the commit it was deployed from (stamp.py)
 #
 # Every call but /healthz carries Authorization: Bearer RAEA_INGEST_TOKEN (Modal secret raea-ingest, as raea-ingest's).
 
@@ -17,7 +17,14 @@ import tempfile
 
 import modal
 
-app = modal.App("raea-proxy", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]"))
+# the commit this deploy is of (stamp.py), which /healthz says
+if modal.is_local():
+    from stamp import deploy_commit
+
+    COMMIT = deploy_commit("raea-proxy")
+else:
+    COMMIT = os.environ.get("RAEA_COMMIT", "")
+app = modal.App("raea-proxy", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]").env({"RAEA_COMMIT": COMMIT}))
 secret = modal.Secret.from_name("raea-ingest")
 
 
@@ -26,7 +33,6 @@ secret = modal.Secret.from_name("raea-ingest")
 @modal.asgi_app()
 def api():
     from fastapi import FastAPI, HTTPException, Request
-    from fastapi.responses import PlainTextResponse
 
     web = FastAPI()
     token = os.environ["RAEA_INGEST_TOKEN"]
@@ -61,7 +67,7 @@ def api():
 
     @web.get("/healthz")
     def healthz():
-        return PlainTextResponse("ok")
+        return {"ok": True, "commit": COMMIT}
 
     return web
 

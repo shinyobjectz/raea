@@ -3,6 +3,7 @@
 // raea cloud's settings for a run, started in the session's own folder when its caller names it (x-raea-agent-cwd).
 import { existsSync, mkdirSync, symlinkSync } from "node:fs"
 import path from "node:path"
+import { AGY_ENV } from "./antigravity.ts"
 import { unpackCredential } from "./google-token.ts"
 import { resolve, WORK } from "./workspace.ts"
 
@@ -64,7 +65,7 @@ export function socketEnv(headers: Record<string, string | string[] | undefined>
   linkSkills(env, home)
   if (google) {
     unpackCredential(google, env.GEMINI_HOME)
-    env.AGY_ACP_FORCE_FILE_STORAGE = "1"
+    Object.assign(env, AGY_ENV)
   }
   return env
 }

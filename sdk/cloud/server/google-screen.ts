@@ -1,9 +1,9 @@
-// The Google sign-in's own browser (11-24, Shane: "I don't want people having to do it themselves"). Antigravity's
-// Google sign-in sends the browser back to 127.0.0.1 on the machine it runs on, so a browser on the person's computer
-// lands on a page that can't load. Here the sign-in runs in a Chrome on the box instead, on a virtual display of its
-// own, and the person sees and works it from the dashboard over VNC (RFB, carried on a WebSocket: main.ts
-// /v1/google-token/ID/screen). Google's last step then lands on Antigravity's listener on the box and the sign-in
-// finishes by itself, 2-step verification and all (checked 11-24 on Shane's account).
+// The Google sign-in's own browser (11-24, Shane: "I don't want people having to do it themselves"). The sign-in runs in
+// a Chrome on the box, on a virtual display of its own, and the person sees and works it from the dashboard over VNC
+// (RFB, carried on a WebSocket: main.ts /v1/google-token/ID/screen), 2-step verification and all (checked 11-24 on
+// Shane's account). Google's last step lands that Chrome on Antigravity's own page, and the server reads the address
+// off it (pages(): Chrome's DevTools on a pipe only the server holds, never a port another process on the box could
+// reach) and hands it to Antigravity's login (google-token.ts), so nothing is pasted.
 //
 // Each sign-in gets its own display, Chrome profile (in the sign-in's folder, so the Google session it holds is removed
 // with it) and VNC port; all three stop when the sign-in ends. With no Chrome installed there's no screen, and the
@@ -12,6 +12,7 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process"
 import { existsSync, readFileSync, rmSync } from "node:fs"
 import { connect } from "node:net"
 import path from "node:path"
+import type { Readable, Writable } from "node:stream"
 
 /** the screen's size: Google's sign-in fits it, and the dashboard's panel scales it */
 export const SCREEN = { width: 960, height: 760 }
@@ -22,7 +23,34 @@ export interface Screen {
   port: number
   /** whether it's still up */
   up(): boolean
+  /** the addresses of the pages Chrome has open */
+  pages(): string[]
   stop(): void
+}
+
+/** Chrome's DevTools on its --remote-debugging-pipe (fd 3 in, fd 4 out, one JSON message per NUL): the address of each
+ *  page it has open, as Chrome tells them (target discovery: each page as it opens, moves and closes) */
+export function devtoolsPages(to: Writable, from: Readable): () => string[] {
+  const pages = new Map<string, string>()
+  let buf = ""
+  to.on("error", () => pages.clear())
+  from.on("error", () => pages.clear())
+  from.setEncoding("utf8").on("data", (c: string) => {
+    buf += c
+    for (let i; (i = buf.indexOf("\0")) >= 0; buf = buf.slice(i + 1)) {
+      let m: any
+      try {
+        m = JSON.parse(buf.slice(0, i))
+      } catch {
+        continue
+      }
+      const t = m.params?.targetInfo
+      if (m.method === "Target.targetDestroyed") pages.delete(m.params?.targetId)
+      else if (t?.type === "page") pages.set(t.targetId, String(t.url))
+    }
+  })
+  to.write(JSON.stringify({ id: 1, method: "Target.setDiscoverTargets", params: { discover: true } }) + "\0")
+  return () => [...pages.values()]
 }
 
 const which = (bin: string) => spawnSync("sh", ["-c", `command -v ${bin}`], { encoding: "utf8" }).stdout.trim()
@@ -83,6 +111,7 @@ export async function openScreen(dir: string, url: string): Promise<Screen> {
   const n = freeDisplay()
   const port = 5900 + n
   const kids: ChildProcess[] = []
+  let pages: () => string[] = () => []
   const stop = () => {
     for (const k of kids.reverse()) if (k.exitCode === null && k.signalCode === null) k.kill("SIGTERM")
   }
@@ -94,25 +123,26 @@ export async function openScreen(dir: string, url: string): Promise<Screen> {
     // no sandbox: the box's container has no user namespaces for it (test-type keeps Chrome from warning about that in
     // a bar across Google's page; pages can't see either flag); the window is an app window (no tabs or address
     // bar), the whole screen, and keeps its passwords in its profile (no keyring to ask about)
-    kids.push(
-      spawn(
-        bin,
-        [
-          "--no-sandbox",
-          "--test-type",
-          "--disable-gpu",
-          "--disable-dev-shm-usage",
-          "--no-first-run",
-          "--no-default-browser-check",
-          "--password-store=basic",
-          `--user-data-dir=${path.join(dir, "chrome")}`,
-          "--window-position=0,0",
-          `--window-size=${SCREEN.width},${SCREEN.height}`,
-          `--app=${url}`,
-        ],
-        { env, stdio: "ignore" },
-      ),
+    const browser = spawn(
+      bin,
+      [
+        "--no-sandbox",
+        "--test-type",
+        "--disable-gpu",
+        "--disable-dev-shm-usage",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--password-store=basic",
+        `--user-data-dir=${path.join(dir, "chrome")}`,
+        "--window-position=0,0",
+        `--window-size=${SCREEN.width},${SCREEN.height}`,
+        "--remote-debugging-pipe",
+        `--app=${url}`,
+      ],
+      { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
     )
+    kids.push(browser)
+    pages = devtoolsPages(browser.stdio[3] as Writable, browser.stdio[4] as Readable)
     kids.push(spawn("x11vnc", ["-display", `:${n}`, "-localhost", "-nopw", "-forever", "-shared", "-quiet", "-rfbport", String(port)], { env, stdio: "ignore" }))
     let ok = false
     for (let t = 0; t < 10_000 && !ok; t += 200) {
@@ -126,5 +156,5 @@ export async function openScreen(dir: string, url: string): Promise<Screen> {
     stop()
     throw e
   }
-  return { port, up: () => kids.every((k) => k.exitCode === null && k.signalCode === null), stop }
+  return { port, up: () => kids.every((k) => k.exitCode === null && k.signalCode === null), pages: () => pages(), stop }
 }

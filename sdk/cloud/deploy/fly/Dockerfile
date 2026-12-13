@@ -52,7 +52,8 @@ RUN set -e; cd /tmp/raea-build; f=$(ls raea-*-linux-x86_64.tar.gz 2> /dev/null |
 WORKDIR /opt/raea-cloud
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-fund --no-audit --loglevel=error
-# the agents, by ACP registry id, with the server they're started by (agents.ts reads its neighbours)
+# the agents, by ACP registry id, each as server/agents.pin.json pins it (never the registry's latest: B083, a new
+# Antigravity there broke every Gemini run), with the server they're started by (agents.ts reads its neighbours)
 COPY server server
 ARG AGENTS="antigravity-acp claude-acp kimi-code"
 RUN node server/agents.ts install $AGENTS

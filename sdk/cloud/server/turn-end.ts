@@ -9,6 +9,7 @@
 // the transcript's last line, and the processes that are the agent's own.
 import { closeSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
+import { AGY_DATA } from "./antigravity.ts"
 
 /** the step a transcript line ends a turn at, and when it was made (ms); null for any other line */
 export function turnEndOf(line: string): { step: number; at: number } | null {
@@ -43,7 +44,7 @@ export function lastLine(file: string, most = 1 << 20): string {
 export function transcriptOf(geminiHome: string, session: string): string | null {
   // an id is a name, never a path
   if (!/^[A-Za-z0-9_-]+$/.test(session)) return null
-  return path.join(geminiHome, "antigravity-acp", "brain", session, ".system_generated", "logs", "transcript.jsonl")
+  return path.join(geminiHome, AGY_DATA, "brain", session, ".system_generated", "logs", "transcript.jsonl")
 }
 
 /** the session an ACP message names: a caller's session/prompt or session/load, or the agent's answer to session/new */

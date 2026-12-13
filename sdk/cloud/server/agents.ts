@@ -1,10 +1,14 @@
 // The ACP agents a raea cloud runs (docs/cloud.feature CL2, CL3): any agent the ACP registry lists
-// (github.com/agentclientprotocol/registry), installed from its registry entry when the image is built. An npx entry
-// is installed with npm at the registry's version; a binary entry is fetched from its linux archive and checked by
-// sha256; a uvx entry is refused (the image has no Python). Each install leaves AGENTS/ID/spawn.json (how to start it)
-// and AGENTS/ID/entry.json (the registry entry it came from).
+// (github.com/agentclientprotocol/registry), installed when the image is built from its entry as pinned in
+// agents.pin.json, never the registry's latest: an agent's new release reaches the boxes only when its entry is pinned
+// again on purpose and merged (B083: the registry's antigravity-acp turned into the Antigravity CLI 1.5.29, which keeps
+// its sign-in elsewhere, and every Gemini run on the next image failed at its sign-in). An npx entry is
+// installed with npm at the pinned version; a binary entry is fetched from its linux archive and checked by sha256; a
+// uvx entry is refused (the image has no Python). Each install leaves AGENTS/ID/spawn.json (how to start it) and
+// AGENTS/ID/entry.json (the entry it came from).
 //
-//   node agents.ts install ID...   install agents (the Dockerfile's AGENTS)
+//   node agents.ts install ID...   install agents (the Dockerfile's AGENTS) as agents.pin.json pins them
+//   node agents.ts pin ID...       pin the registry's current entry for each (the one way a version moves)
 //   node agents.ts skills          the raea skill names for the installed agents (entrypoint.sh)
 //   node agents.ts list            the installed agents, one per line
 
@@ -13,10 +17,12 @@ import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 export const REGISTRY_URL = process.env.RAEA_CLOUD_REGISTRY ?? "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json"
 const AGENTS_DIR = process.env.RAEA_CLOUD_AGENTS ?? "/opt/raea-cloud/agents"
+/** the one pin list: the registry entries an image installs */
+export const PIN_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "agents.pin.json")
 
 interface Binary {
   archive: string
@@ -81,10 +87,29 @@ async function fetchArchive(b: Binary, dir: string): Promise<void> {
   rmSync(file)
 }
 
-/** Installs one registry agent under AGENTS_DIR/ID and says how to start it. */
-export async function install(id: string, agents?: Entry[]): Promise<Spawn> {
-  const e = (agents ?? (await registry())).find((a) => a.id === id)
-  if (!e) throw new Error(`${id} isn't in the ACP registry (${REGISTRY_URL})`)
+/** the pinned entries (agents.pin.json) */
+export const pinned = (file = PIN_FILE): Entry[] => JSON.parse(readFileSync(file, "utf8")).agents
+
+/** pins the registry's current entry for each id, keeping every other pin as it was */
+export async function pin(ids: string[], file = PIN_FILE, agents?: Entry[]): Promise<Entry[]> {
+  const live = agents ?? (await registry())
+  const pins = new Map(pinned(file).map((e) => [e.id, e]))
+  for (const id of ids) {
+    const e = live.find((a) => a.id === id)
+    if (!e) throw new Error(`${id} isn't in the ACP registry (${REGISTRY_URL})`)
+    const { binary, ...rest } = e.distribution
+    const linux = Object.fromEntries(Object.entries(binary ?? {}).filter(([p]) => p.startsWith("linux-")))
+    pins.set(id, { id: e.id, name: e.name, version: e.version, distribution: { ...rest, ...(binary ? { binary: linux } : {}) } })
+  }
+  const all = [...pins.values()].sort((a, b) => a.id.localeCompare(b.id))
+  writeFileSync(file, JSON.stringify({ agents: all }, null, 2) + "\n")
+  return all
+}
+
+/** Installs one agent as it's pinned under AGENTS_DIR/ID and says how to start it. */
+export async function install(id: string, agents: Entry[] = pinned()): Promise<Spawn> {
+  const e = agents.find((a) => a.id === id)
+  if (!e) throw new Error(`${id} isn't pinned in ${path.basename(PIN_FILE)}: \`node server/agents.ts pin ${id}\` pins the registry's current entry`)
   const dir = path.join(AGENTS_DIR, id)
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
@@ -135,16 +160,19 @@ export function spawnFor(id?: string): Spawn {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, ...ids] = process.argv.slice(2)
+  const named = ids.flatMap((s) => s.split(/[\s,]+/)).filter(Boolean)
   if (cmd === "install") {
-    const agents = await registry()
-    for (const id of ids.flatMap((s) => s.split(/[\s,]+/)).filter(Boolean)) {
-      const s = await install(id, agents)
+    for (const id of named) {
+      const s = await install(id)
       console.log(`raea-cloud: ${id} ${s.version} -> ${s.command} ${s.args.join(" ")}`)
     }
+  } else if (cmd === "pin") {
+    const all = await pin(named)
+    for (const e of all.filter((e) => named.includes(e.id))) console.log(`raea-cloud: ${e.id} pinned at ${e.version}`)
   } else if (cmd === "skills") console.log([...new Set(installed().flatMap((a) => SKILLS[a.id] ?? []))].join("\n"))
   else if (cmd === "list") console.log(installed().map((a) => `${a.id} ${a.version}`).join("\n"))
   else {
-    console.error("usage: node agents.ts install ID... | skills | list")
+    console.error("usage: node agents.ts install ID... | pin ID... | skills | list")
     process.exit(2)
   }
 }

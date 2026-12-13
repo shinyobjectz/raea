@@ -46,8 +46,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-fund --no-audit --loglevel=error
 
 # the agents, by ACP registry id (cdn.agentclientprotocol.com/registry): claude-acp, codex-acp, kimi-code, gemini,
-# opencode, ... Their sign-ins and settings live in the home folder; their programs live here, in the image.
-COPY server/agents.ts server/
+# opencode, antigravity-acp, each as server/agents.pin.json pins it (`node server/agents.ts pin ID` pins another, or
+# moves one). Their sign-ins and settings live in the home folder; their programs live here, in the image.
+COPY server/agents.ts server/agents.pin.json server/
 ARG AGENTS=claude-acp
 RUN node server/agents.ts install $AGENTS
 

@@ -1,23 +1,22 @@
 // A Google AI subscription (Google One AI Pro or Ultra) for the box's Gemini agent, Google Antigravity (the ACP
-// registry's antigravity-acp). Since 2026-06-18 Gemini CLI refuses personal Google sign-ins, and Antigravity is where
-// Google sends them; it is also where Pro and Ultra get Gemini 4 Neon. Its "Log in with Google" (ACP method
-// oauth-personal) is an OAuth sign-in whose address sends the browser back to 127.0.0.1 on the machine it runs on.
-// Here that machine is the box, so the person signs in in their own browser, lands on a page that doesn't load (their
-// computer has nothing on that port), and pastes that page's address back; the box hands it to Antigravity's own
-// listener on 127.0.0.1, exactly as their browser would have.
+// registry's antigravity-acp; what its pinned version reads is antigravity.ts). Since 2026-06-18 Gemini CLI refuses
+// personal Google sign-ins, and Antigravity is where Google sends them; it is also where Pro and Ultra get Gemini 4
+// Neon. Its sign-in on a box is `agy acp --login`: it prints Google's link, whose last step sends the browser to
+// Antigravity's own page (antigravity.google/oauth-callback), and reads back the code that page shows or the page's
+// whole address. The person signs in in their own browser and pastes either back; the box hands it to the login.
 //
-// Off macOS Antigravity keeps its Google token as one JSON file under GEMINI_HOME. After a sign-in that file goes back
-// to the caller once, as one string (agy1:BASE64 of {path under GEMINI_HOME: text}), and is never kept here: each
-// sign-in runs in a folder of its own that's removed when it ends, and one left waiting is stopped after 15 minutes.
-// An agent socket that's given the string (x-raea-agent-env RAEA_GOOGLE_CREDENTIAL, main.ts) has it written into its
-// own GEMINI_HOME before Antigravity starts.
+// Off macOS Antigravity keeps its Google token as one file under its folder (antigravity.ts AGY_TOKEN). After a
+// sign-in that file goes back to the caller once, as one string (agy1:BASE64 of {path under the folder: text}), and is
+// never kept here: each sign-in runs in a folder of its own that's removed when it ends, and one left waiting is
+// stopped after 15 minutes. An agent socket that's given the string (x-raea-agent-env RAEA_GOOGLE_CREDENTIAL, main.ts)
+// has it written into its own GEMINI_HOME before Antigravity starts.
 // Where the box has a Chrome (google-screen.ts) the sign-in can run in a browser on the box instead, which the person
-// works from the dashboard: Google's last step then reaches Antigravity's listener on its own, and nothing is pasted.
+// works from the dashboard: the address Google's last step lands on is read off that browser, and nothing is pasted.
 //   POST /v1/google-token {screen?}          {id, url, screen}: a sign-in started, the link to open, and whether it
 //                                            runs in the box's own browser (WS /v1/google-token/ID/screen shows it)
-//   POST /v1/google-token/ID {address?}      {credential, email?}: with the address the browser landed on; with none,
-//                                            once the box's browser has finished it ({pending: true} while it hasn't,
-//                                            after waiting up to 25 s); or {error}
+//   POST /v1/google-token/ID {address?}      {credential, email?}: with the address the browser landed on (or the code
+//                                            it shows); with none, once the box's browser has landed there
+//                                            ({pending: true} while it hasn't, after waiting up to 25 s); or {error}
 //   POST /v1/google-token/check {credential} {ok, said, models, current}: one short turn on a credential or a Gemini
 //                                            API key (AIza…)
 import { type ChildProcess, spawn } from "node:child_process"
@@ -26,9 +25,9 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, wr
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { spawnFor } from "./agents.ts"
+import { AGY_ENV, AGY_TOKEN, agentArgs, agyLogin, GOOGLE_AGENT, withAgyToken } from "./antigravity.ts"
 import { canShow, openScreen, type Screen } from "./google-screen.ts"
 
-const GOOGLE_AGENT = process.env.RAEA_GOOGLE_AGENT ?? "antigravity-acp"
 const PREFIX = "agy1:"
 const API_KEY = /^AIza[0-9A-Za-z_-]{30,}$/
 /** what never reaches Antigravity from the container: its own Google sign-ins and keys */
@@ -44,12 +43,17 @@ interface Agy {
   onUpdate?: (u: any) => void
 }
 
-function startAgy(env: NodeJS.ProcessEnv, home: string, cwd: string, own: Record<string, string> = {}): Agy {
+/** Antigravity on its folder `home` (its --gemini-dir), with none of the container's Google sign-ins or keys */
+function spawnAgy(env: NodeJS.ProcessEnv, home: string, cwd: string, args: (a: { id: string; args: string[] }) => string[], own: Record<string, string> = {}): ChildProcess {
   const a = spawnFor(GOOGLE_AGENT)
   const clean: NodeJS.ProcessEnv = { ...env, ...a.env }
   for (const k of GOOGLE_ENV) delete clean[k]
-  Object.assign(clean, own, { GEMINI_HOME: home, AGY_ACP_FORCE_FILE_STORAGE: "1", BROWSER: "true", NO_BROWSER: "true" })
-  const child = spawn(a.command, a.args, { cwd, env: clean, stdio: ["pipe", "pipe", "pipe"] })
+  Object.assign(clean, own, AGY_ENV, { BROWSER: "true", NO_BROWSER: "true" })
+  return spawn(a.command, args(a), { cwd, env: clean, stdio: ["pipe", "pipe", "pipe"] })
+}
+
+function startAgy(env: NodeJS.ProcessEnv, home: string, cwd: string, own: Record<string, string> = {}): Agy {
+  const child = spawnAgy(env, home, cwd, (a) => agentArgs(a, home), own)
   const pending = new Map<number, { ok: (v: any) => void; no: (e: Error) => void }>()
   let next = 1
   let buf = ""
@@ -105,37 +109,48 @@ function startAgy(env: NodeJS.ProcessEnv, home: string, cwd: string, own: Record
 
 const initialize = (a: Agy) => a.request("initialize", { protocolVersion: 1, clientCapabilities: {}, clientInfo: { name: "raea-cloud", version: "1" } })
 /** its last words, without its Python warnings or log prefixes */
-const tail = (out: string) =>
+const tail = (out: string, lines = 3) =>
   out
     .split("\n")
     .filter((l) => l.trim() && !/SyntaxWarning|^\s*[IW]\d{4} /.test(l))
-    .slice(-3)
+    .slice(-lines)
     .join(" ")
     .slice(-300)
 
-/** the Google sign-in link Antigravity printed, and where it sends the browser back to */
-export function linkIn(out: string): { url: string; port: number; state: string } | undefined {
+/** the Google sign-in link Antigravity printed, and the page it sends the browser back to (Antigravity's own) */
+export function linkIn(out: string): { url: string; back: string; state: string } | undefined {
   const m = /https:\/\/accounts\.google\.com\/o\/oauth2\/[^\s"']+/.exec(out)
   if (!m) return undefined
   const u = new URL(m[0])
-  const back = new URL(u.searchParams.get("redirect_uri") ?? "")
-  if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(back.hostname)) return undefined
-  return { url: m[0], port: Number(back.port), state: u.searchParams.get("state") ?? "" }
+  let back: URL
+  try {
+    back = new URL(u.searchParams.get("redirect_uri") ?? "")
+  } catch {
+    return undefined
+  }
+  if (back.protocol !== "https:" || back.hostname !== "antigravity.google") return undefined
+  return { url: m[0], back: back.origin + back.pathname, state: u.searchParams.get("state") ?? "" }
 }
 
-/** the address the person's browser landed on, checked against the sign-in it belongs to: the query to hand on */
-export function landedQuery(address: string, s: { port: number; state: string }): string {
-  let u: URL
-  try {
-    u = new URL(address.trim())
-  } catch {
-    throw new Error("paste the whole address of the page Google sent you to (it starts http://127.0.0.1)")
+/** what the person pasted, checked against the sign-in it belongs to: the line to hand Antigravity's login (the whole
+ *  address its page landed on, or the code that page shows) */
+export function landedAnswer(pasted: string, s: { back: string; state: string }): string {
+  const a = pasted.trim()
+  if (/^https?:\/\//i.test(a)) {
+    let u: URL
+    try {
+      u = new URL(a)
+    } catch {
+      throw new Error("paste the whole address of the page Google sent you to, or the code it shows")
+    }
+    if (u.origin + u.pathname !== s.back) throw new Error("that address isn't the page this sign-in sent you to: sign in from the newest link")
+    if (u.searchParams.get("error")) throw new Error(`Google said ${u.searchParams.get("error")}`)
+    if (!u.searchParams.get("code")) throw new Error("that address has no code in it: copy it from the browser's address bar after you approve")
+    if (u.searchParams.get("state") !== s.state) throw new Error("that address is from another sign-in: sign in from the newest link")
+    return u.toString()
   }
-  if (!/^(127\.0\.0\.1|localhost|\[::1\])$/.test(u.hostname) || Number(u.port) !== s.port) throw new Error("that address isn't the page this sign-in sent you to: sign in from the newest link")
-  if (u.searchParams.get("error")) throw new Error(`Google said ${u.searchParams.get("error")}`)
-  if (!u.searchParams.get("code")) throw new Error("that address has no code in it: copy it from the browser's address bar after you approve")
-  if (u.searchParams.get("state") !== s.state) throw new Error("that address is from another sign-in: sign in from the newest link")
-  return `${u.pathname}${u.search}`
+  if (!a || /\s/.test(a) || a.length > 512) throw new Error("paste the code the page Google sent you to shows, or that page's whole address")
+  return a
 }
 
 // ---- the credential: the files under GEMINI_HOME that hold a refresh token, as one string ----
@@ -145,7 +160,7 @@ export function packCredential(home: string): string | undefined {
     for (const d of readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, d.name)
       if (d.isDirectory()) walk(p)
-      else if (d.isFile() && d.name.endsWith(".json") && statSync(p).size < 64_000) {
+      else if (d.isFile() && (d.name.endsWith(".json") || path.relative(home, p) === AGY_TOKEN) && statSync(p).size < 64_000) {
         const text = readFileSync(p, "utf8")
         if (/"refresh_token"\s*:/.test(text)) files[path.relative(home, p)] = text
       }
@@ -164,7 +179,8 @@ export function unpackCredential(credential: string, home: string): void {
   } catch {
     throw new Error("that Google sign-in can't be read")
   }
-  for (const [rel, text] of Object.entries(files)) {
+  // a sign-in kept before Antigravity 1.5.29 carries over into the file it reads now
+  for (const [rel, text] of Object.entries(withAgyToken(files))) {
     const p = path.resolve(home, rel)
     if (typeof text !== "string" || !p.startsWith(path.resolve(home) + path.sep)) throw new Error("that Google sign-in names a file outside its folder")
     mkdirSync(path.dirname(p), { recursive: true, mode: 0o700 })
@@ -173,17 +189,20 @@ export function unpackCredential(credential: string, home: string): void {
 }
 
 /** the account a credential is for, when its token file says */
-const emailIn = (credential: string): string | undefined => /"email"\s*:\s*"([^"]+@[^"]+)"/.exec(Buffer.from(credential.slice(PREFIX.length), "base64").toString("utf8"))?.[1]
+const emailIn = (credential: string): string | undefined => /"(?:id_token_)?email"\s*:\s*"([^"]+@[^"]+)"/.exec(Buffer.from(credential.slice(PREFIX.length), "base64").toString("utf8"))?.[1]
 
 // ---- signing in ----
 interface SignIn {
-  agy: Agy
+  /** Antigravity's login (antigravity.ts agyLogin), waiting for the code */
+  login: ChildProcess
+  /** everything it printed, both streams */
+  out: string
+  /** its exit code, once it has ended */
+  exit?: number | null
   dir: string
   home: string
-  port: number
+  back: string
   state: string
-  authed: boolean
-  failed?: string
   timer: NodeJS.Timeout
   /** the box's own browser for it, when it runs there */
   screen?: Screen
@@ -196,7 +215,7 @@ function end(id: string) {
   waiting.delete(id)
   clearTimeout(s.timer)
   s.screen?.stop()
-  if (s.agy.child.exitCode === null) s.agy.child.kill("SIGTERM")
+  if (s.exit === undefined) s.login.kill("SIGTERM")
   rmSync(s.dir, { recursive: true, force: true })
 }
 
@@ -208,30 +227,29 @@ export async function startGoogleSignIn(env: NodeJS.ProcessEnv, o: { screen?: bo
   const dir = mkdtempSync(path.join(tmpdir(), "google-sign-in-"))
   const home = path.join(dir, ".gemini")
   mkdirSync(home, { mode: 0o700 })
-  const agy = startAgy(env, home, dir)
   const id = randomBytes(12).toString("hex")
+  let login: ChildProcess
   try {
-    await initialize(agy)
+    login = spawnAgy(env, home, dir, () => agyLogin(home))
   } catch (e) {
-    agy.child.kill("SIGTERM")
     rmSync(dir, { recursive: true, force: true })
     throw new Error(`Antigravity didn't start: ${(e as Error).message}`)
   }
-  const s: SignIn = { agy, dir, home, port: 0, state: "", authed: false, timer: setTimeout(() => end(id), 15 * 60_000) }
+  const s: SignIn = { login, out: "", dir, home, back: "", state: "", timer: setTimeout(() => end(id), 15 * 60_000) }
   waiting.set(id, s)
-  // authenticate answers only once the browser has come back: it waits for the whole sign-in
-  agy.request("authenticate", { methodId: "oauth-personal" }, 15 * 60_000).then(
-    () => (s.authed = true),
-    (e: Error) => (s.failed = e.message),
-  )
-  await until(() => !!linkIn(agy.out) || !!s.failed || agy.ended, 30_000)
-  const link = linkIn(agy.out)
+  login.stdout!.setEncoding("utf8").on("data", (c: string) => (s.out += c))
+  login.stderr!.setEncoding("utf8").on("data", (c: string) => (s.out += c))
+  login.stdin!.on("error", () => {})
+  login.on("error", (e) => ((s.out += `\n${e.message}`), (s.exit ??= null)))
+  login.on("exit", (code) => (s.exit = code))
+  await until(() => !!linkIn(s.out) || s.exit !== undefined, 30_000)
+  const link = linkIn(s.out)
   if (!link) {
-    const why = s.failed ?? tail(agy.out)
+    const why = tail(s.out)
     end(id)
     throw new Error(`Antigravity didn't print a Google sign-in link${why ? `: ${why}` : ""}`)
   }
-  s.port = link.port
+  s.back = link.back
   s.state = link.state
   // the box's own browser, when asked for and there is one; else the person signs in in theirs and pastes
   if (o.screen && canShow()) {
@@ -253,19 +271,19 @@ export function screenPort(id: string): number | undefined {
 export async function finishGoogleSignIn(id: string, address?: string): Promise<{ credential: string; email?: string } | { pending: true }> {
   const s = waiting.get(id)
   if (!s) throw new Error("that sign-in has ended (they last 15 minutes): start again")
-  let r: { ok: boolean; status: number; statusText: string } = { ok: true, status: 200, statusText: "" }
-  if (address) {
-    const q = landedQuery(address, s)
-    // the browser's visit to Antigravity's listener, made from the box
-    r = await fetch(`http://127.0.0.1:${s.port}${q}`, { signal: AbortSignal.timeout(30_000) }).catch((e: Error) => ({ ok: false, status: 0, statusText: e.message }))
-    await until(() => s.authed || !!s.failed || s.agy.ended, 60_000)
-  } else {
-    // the box's own browser finishes it: wait a while, and say it's still going if it hasn't (the caller asks again)
-    await until(() => s.authed || !!s.failed || s.agy.ended, 25_000)
-    if (!s.authed && !s.failed && !s.agy.ended) return { pending: true }
+  // the box's own browser: the address it landed on, once Google's last step has sent it to Antigravity's page; the
+  // caller asks again while it hasn't
+  const landed = () => s.screen?.pages().find((u) => u.startsWith(s.back + "?"))
+  if (!address) await until(() => !!landed() || s.exit !== undefined, 25_000)
+  const answer = address ? landedAnswer(address, s) : landed()
+  if (!answer && s.exit === undefined) return { pending: true }
+  if (answer && s.exit === undefined) {
+    s.login.stdin!.write(answer + "\n")
+    await until(() => s.exit !== undefined, 60_000)
   }
-  const credential = s.authed ? packCredential(s.home) : undefined
-  const why = s.failed ?? (r.ok ? tail(s.agy.out) : `its sign-in page answered ${r.status || r.statusText}`)
+  const credential = s.exit === 0 ? packCredential(s.home) : undefined
+  // its last line says why (above it are the link and its prompt)
+  const why = tail(s.out, 1)
   console.log(`raea-cloud: google sign-in ${id.slice(0, 6)} ${credential ? "got a credential" : `no credential: ${why}`}`)
   end(id)
   if (!credential) throw new Error(`Google's sign-in didn't finish${why ? `: ${why}` : ""}`)
@@ -290,9 +308,9 @@ export async function checkGoogle(env: NodeJS.ProcessEnv, credential: string): P
   const timer = setTimeout(() => agy.child.kill("SIGTERM"), 120_000)
   try {
     await initialize(agy)
-    // with a good credential it signs in from the file; a link printed means Google wants a new sign-in
-    const auth = agy.request("authenticate", { methodId: key ? "gemini-api-key" : "oauth-personal" }, 45_000)
-    await Promise.race([auth, until(() => !!linkIn(agy.out), 45_000).then(() => linkIn(agy.out) && Promise.reject(new Error("Google wants this account signed in again")))])
+    // with a good credential it signs in from the file; with none it says there's no browser to sign in with, which
+    // means Google wants this account signed in again
+    await agy.request("authenticate", { methodId: key ? "gemini-api-key" : "oauth-personal" }, 45_000).catch((e: Error) => Promise.reject(/no browser|not logged in/i.test(e.message) ? new Error("Google wants this account signed in again") : e))
     const s = await agy.request<{ sessionId: string; models?: { availableModels?: { modelId: string; name?: string }[]; currentModelId?: string } }>("session/new", { cwd: dir, mcpServers: [] })
     const models = (s.models?.availableModels ?? []).map((m) => ({ id: m.modelId, name: m.name ?? m.modelId }))
     await agy.request("session/prompt", { sessionId: s.sessionId, prompt: [{ type: "text", text: "Reply with just the word: ready" }] }, 90_000)

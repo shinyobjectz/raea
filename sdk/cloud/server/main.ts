@@ -63,6 +63,7 @@ import { Outside, resolve, WORK } from "./workspace.ts"
 import { ask as askCritic, criticFor, register as registerCritic } from "./critic.ts"
 import { DOOR, farmDoor } from "./farm-door.ts"
 import { RUN_DEFAULTS, socketDir, socketEnv, withoutKeys } from "./agent-env.ts"
+import { agentArgs, GOOGLE_AGENT } from "./antigravity.ts"
 
 const TOKEN = process.env.RAEA_CLOUD_TOKEN ?? ""
 if (TOKEN.length < 16) {
@@ -327,12 +328,14 @@ server.on("upgrade", (req, socket, head) => {
   }
   const base = own ? { ...withoutKeys(childEnv()), ...agent.env, ...RUN_DEFAULTS, ...own } : { ...childEnv(), ...agent.env }
   // this session's critic (critic.ts): the same agent, sign-in and environment, which `raea fingerprint read` in its shell asks
-  const critic = registerCritic({ command: agent.command, args: agent.args, env: base, root: WORK }, PORT)
+  // its folder named on its command line where it reads no variable for it (Antigravity, antigravity.ts)
+  const args = agentArgs(agent, base.GEMINI_HOME)
+  const critic = registerCritic({ command: agent.command, args, env: base, root: WORK }, PORT)
   const env = { ...base, ...critic.env }
   wss.handleUpgrade(req, socket, head, (ws) => {
     // its own process group, so what it started (a render left running in the background) stops with it: a killed
     // agent's renders went on as orphans, 4 GB of them on raea-2 (11-25)
-    const child = spawn(agent.command, agent.args, { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"], detached: true })
+    const child = spawn(agent.command, args, { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"], detached: true })
     const stopAll = () => {
       if (!child.pid) return
       try {
@@ -393,7 +396,7 @@ server.on("upgrade", (req, socket, head) => {
       const tellEnd = (by: string) => ws.readyState === ws.OPEN && ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/turn_end", params: { by } }))
       const busy = () => !!child.pid && jobsOf(child.pid, path.dirname(agent.command), WORK).length > 0
       let stopWatch: (() => void) | undefined
-      if (agent.id === "antigravity-acp" && env.GEMINI_HOME) stopWatch = watchTurnEnd(env.GEMINI_HOME, () => acpSession, () => heardFromCaller, tellEnd, busy)
+      if (agent.id === GOOGLE_AGENT && env.GEMINI_HOME) stopWatch = watchTurnEnd(env.GEMINI_HOME, () => acpSession, () => heardFromCaller, tellEnd, busy)
       else if (agent.id === "claude-acp" && own && env.CLAUDE_CONFIG_DIR) {
         // Claude says it itself, through a Stop hook in the socket's own settings (never the box's own home's)
         try {

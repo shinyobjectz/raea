@@ -22,9 +22,11 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
         the release's .sha256 (and RAEA_SHA256 when given), and `raea --version` in the image says V
       And it runs as a user named raea, the workspace ~/work in raea's home folder
     Scenario: CL2. Agents come from the ACP registry by id
-      Given AGENTS="kimi-code claude-acp codex-acp gemini opencode" (any ids the registry lists)
-      Then each is installed from its registry entry when the image is built: an npx entry with npm at the registry's
-        version, a binary entry from its linux archive checked by sha256; a uvx entry is refused with a reason
+      Given AGENTS="claude-acp codex-acp kimi-code gemini opencode" (any ids the pin list holds)
+      Then each is installed when the image is built from its registry entry as sdk/cloud/server/agents.pin.json pins
+        it, never the registry's latest (an id not pinned is refused, and `node server/agents.ts pin ID` pins the
+        registry's current entry, the one way a version moves): an npx entry with npm at the pinned version, a binary
+        entry from its linux archive checked by sha256; a uvx entry is refused with a reason
       And /opt/raea-cloud/agents/ID/spawn.json says how to start it, and the registry's entry is kept beside it
       And RAEA_AGENT picks the default agent; RAEA_AGENT_CMD runs any other ACP agent by its command line
     Scenario: CL3. Each agent gets raea's skill, matched to the image's raea

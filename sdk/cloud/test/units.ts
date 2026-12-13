@@ -11,7 +11,8 @@ import { parseSummary, pick } from "../server/gpu.ts"
 import { CHECK_ARGS, checkRender, otherRaea, plan, projectRoot } from "../server/offload.ts"
 import { shellEnv } from "../server/shell-os.ts"
 import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, turnEndOf, watchEnd, watchTurnEnd } from "../server/turn-end.ts"
-import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
+import { landedAnswer, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
+import { AGY_TOKEN, agyLogin } from "../server/antigravity.ts"
 import { localSources } from "../server/media.ts"
 import { keepAlive } from "../server/alive.ts"
 import { read as readJob } from "../bench/job.ts"
@@ -88,26 +89,33 @@ assert.deepEqual(shellEnv({ PATH: "C:\\w" }, true, "bash"), { PATH: "C:\\w" })
 assert.deepEqual(shellEnv({ PATH: "/usr/bin" }, false, "/bin/bash"), { PATH: "/usr/bin" })
 console.log("units: ok")
 
-// google-token.ts: Antigravity's Google sign-in link, the address the browser lands on, the credential's files
+// google-token.ts: Antigravity's Google sign-in link, what the person pastes back, the credential's files
 {
-  const out = `I1124 credential_manager.py:561] Launching browser login flow...\nhttps://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=x.apps.googleusercontent.com&redirect_uri=http%3A%2F%2F127.0.0.1%3A54616%2F&state=abc123&access_type=offline\n`
+  const out = `Open this link in a browser to log in with Google:\n  https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=x.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fantigravity.google%2Foauth-callback&response_type=code&state=abc123\nThen paste the authorization code, or the full URL of the page you land on, and press Enter:\n`
   const l = linkIn(out)!
-  assert.equal(l.port, 54616)
+  assert.equal(l.back, "https://antigravity.google/oauth-callback")
   assert.equal(l.state, "abc123")
-  assert.equal(linkIn("https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=https%3A%2F%2Fevil.example%2F&state=x"), undefined, "a link back anywhere but this box is refused")
-  assert.equal(landedQuery("http://127.0.0.1:54616/?state=abc123&code=4/0Ab&scope=email", l), "/?state=abc123&code=4/0Ab&scope=email")
-  assert.throws(() => landedQuery("http://127.0.0.1:54616/?state=other&code=4/0Ab", l), /another sign-in/)
-  assert.throws(() => landedQuery("http://127.0.0.1:9999/?state=abc123&code=4/0Ab", l), /isn't the page/)
-  assert.throws(() => landedQuery("http://127.0.0.1:54616/?state=abc123", l), /no code/)
-  assert.throws(() => landedQuery("http://127.0.0.1:54616/?error=access_denied&state=abc123", l), /access_denied/)
-  assert.throws(() => landedQuery("4/0Ab-just-a-code", l), /whole address/)
+  assert.equal(linkIn("https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=https%3A%2F%2Fevil.example%2F&state=x"), undefined, "a link back anywhere but Antigravity's page is refused")
+  assert.equal(linkIn("https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=http%3A%2F%2Fantigravity.google%2Fx&state=x"), undefined, "and one back over plain http")
+  const landed = "https://antigravity.google/oauth-callback?state=abc123&code=4/0Ab&scope=email"
+  assert.equal(landedAnswer(landed, l), landed)
+  assert.equal(landedAnswer("  4/0Ab-just-a-code \n", l), "4/0Ab-just-a-code", "the code the page shows goes too")
+  assert.throws(() => landedAnswer("https://antigravity.google/oauth-callback?state=other&code=4/0Ab", l), /another sign-in/)
+  assert.throws(() => landedAnswer("https://evil.example/oauth-callback?state=abc123&code=4/0Ab", l), /isn't the page/)
+  assert.throws(() => landedAnswer("https://antigravity.google/oauth-callback?state=abc123", l), /no code/)
+  assert.throws(() => landedAnswer("https://antigravity.google/oauth-callback?error=access_denied&state=abc123", l), /access_denied/)
+  assert.throws(() => landedAnswer("two words", l), /paste the code/)
+  assert.throws(() => landedAnswer("", l), /paste the code/)
+  // the login names its folder, absolute
+  assert.deepEqual(agyLogin("rel/.gemini"), ["acp", "--login", `--gemini-dir=${path.resolve("rel/.gemini")}`])
   const home = mkdtempSync(path.join(os.tmpdir(), "units-gemini-"))
-  mkdirSync(path.join(home, "antigravity-acp"), { recursive: true })
-  writeFileSync(path.join(home, "antigravity-acp", "oauth.json"), '{"refresh_token":"1//x","email":"a@b.c"}')
-  writeFileSync(path.join(home, "antigravity-acp", "settings.json"), '{"theme":"dark"}')
+  mkdirSync(path.join(home, "antigravity-cli", "log"), { recursive: true })
+  writeFileSync(path.join(home, AGY_TOKEN), '{"token":{"refresh_token":"1//x"},"auth_method":"consumer","id_token_email":"a@b.c"}')
+  writeFileSync(path.join(home, "antigravity-cli", "settings.json"), '{"theme":"dark"}')
+  writeFileSync(path.join(home, "antigravity-cli", "log", "acp.log"), 'refresh "refresh_token": nothing')
   const c = packCredential(home)!
   assert.ok(c.startsWith("agy1:"))
-  assert.deepEqual(Object.keys(JSON.parse(Buffer.from(c.slice(5), "base64").toString())), ["antigravity-acp/oauth.json"], "only the token file goes")
+  assert.deepEqual(Object.keys(JSON.parse(Buffer.from(c.slice(5), "base64").toString())), [AGY_TOKEN], "only the token file goes")
   const other = mkdtempSync(path.join(os.tmpdir(), "units-gemini-"))
   unpackCredential(c, other)
   assert.equal(packCredential(other), c)
@@ -116,7 +124,6 @@ console.log("units: ok")
   rmSync(other, { recursive: true, force: true })
   console.log("ok google-token")
 }
-
 
 {
   // a turn's end in Antigravity's transcript: a finished model step that called no tool (turn-end.ts)
@@ -127,7 +134,7 @@ console.log("units: ok")
   assert.equal(turnEndOf(JSON.stringify({ ...done, type: "RUN_COMMAND" })), null)
   assert.equal(turnEndOf("not json"), null)
   const home = mkdtempSync(path.join(os.tmpdir(), "raea-turn-end-"))
-  const logs = path.join(home, "antigravity-acp", "brain", "s1", ".system_generated", "logs")
+  const logs = path.join(home, "antigravity-cli", "brain", "s1", ".system_generated", "logs")
   mkdirSync(logs, { recursive: true })
   const file = path.join(logs, "transcript.jsonl")
   const now = Date.now()
@@ -141,7 +148,7 @@ console.log("units: ok")
   assert.equal(sessionIn(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })), null)
   assert.equal(sessionIn("not json sessionId"), null)
   // another agent on the same sign-in ends its turn beside this one: its transcript is newer, and isn't this turn's
-  const other = path.join(home, "antigravity-acp", "brain", "s2", ".system_generated", "logs")
+  const other = path.join(home, "antigravity-cli", "brain", "s2", ".system_generated", "logs")
   mkdirSync(other, { recursive: true })
   {
     const heard: string[] = []

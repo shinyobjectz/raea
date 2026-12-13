@@ -93,6 +93,9 @@ export async function api(path, init = {}) {
   return j
 }
 
+// the capabilities raea cloud answers, as its build wrote them in the page (capabilities.ts); null in a page no build
+// wrote them in (a review link's, whose guest asks for none)
+const CLOUD = globalThis.document?.querySelector('meta[name="raea-capabilities"]')?.getAttribute("content")?.split(" ") ?? null
 /** whether the open workspace's base answers a capability (zoo/routes.json, sdk/contract's Desktop.has): the desktop
- *  says for this computer's workspace and the cloud's; the web page is raea cloud's, which answers the ones it routes */
-export const has = (capability) => DESKTOP?.has?.(capability) ?? true
+ *  says for this computer's workspace and the cloud's; the web page is raea cloud's, which answers those its page lists */
+export const has = (capability) => DESKTOP?.has?.(capability) ?? CLOUD?.includes(capability) ?? true

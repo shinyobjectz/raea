@@ -13,6 +13,8 @@ export const routes = ROUTES as Record<Capability, Route>
 
 /** whether a target answers a capability (one of its zoo keys ships there) */
 export const answers = (capability: Capability, target: Target): boolean => routes[capability].targets.includes(target)
+/** the capabilities a target answers (the web page's has() reads the cloud's from its page: apps/dashboard capabilities.ts) */
+export const capabilities = (target: Target): Capability[] => (Object.keys(routes) as Capability[]).filter((c) => answers(c, target))
 
 /** an API call's options: fetch's, and the workspace it's for (else the open one) */
 export type ApiInit = RequestInit & { ws?: string }

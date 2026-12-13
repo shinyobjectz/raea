@@ -8,6 +8,7 @@ import { $ } from "bun"
 // the dark twins of the page's own stylesheets, so a dark system's first paint is dark (scheme.js turns the modules')
 import { darken } from "./dark.js"
 import { effectsCatalog } from "./effectscatalog"
+import { withCapabilities } from "./capabilities"
 
 const here = import.meta.dir
 const own = `${here}/shared`
@@ -44,7 +45,7 @@ for (const f of ["details.css", "review.css", "editor.css"]) writeFileSync(`${ou
 {
   const page = readFileSync(`${here}/index.html`, "utf8")
   const a = page.indexOf("<style>") + "<style>".length, b = page.indexOf("</style>", a)
-  writeFileSync(`${out}/index.html`, page.slice(0, a - 1) + " data-dark>" + darken(page.slice(a, b)) + page.slice(b))
+  writeFileSync(`${out}/index.html`, withCapabilities(page.slice(0, a - 1) + " data-dark>" + darken(page.slice(a, b)) + page.slice(b)))
 }
 
 // no caching of the page itself, so a deploy shows at once; and the dashboard is never framed by another site

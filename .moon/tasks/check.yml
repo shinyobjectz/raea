@@ -175,8 +175,8 @@ tasks:
     outputs: ["target/check/dashboard-tsc.json"]
     deps: ["dashboard-packages"]
   dashboard-build:
-    description: "the dashboard builds from this tree (bun apps/dashboard/build.ts): its React bundles, its 3D scene on sdk/, its pages and the effects catalogue, no file left empty; and each module the web deploys is its source's bytes, which the desktop's bundle reads (apps/app v3/build.mjs), so the two differ only by raeaDesktop"
-    command: "tools/check --gate dashboard-build -- sh -c 'bun apps/dashboard/build.ts && test -z \"$(find apps/dashboard/dist -type f -size 0)\" && for f in apps/dashboard/*.js; do b=$(basename $f); [ $b = guest.js ] || cmp -s $f apps/dashboard/dist/$b || { echo \"dashboard: dist/$b is not its source, which the desktop bundles\"; exit 1; }; done'"
+    description: "the dashboard builds from this tree (bun apps/dashboard/build.ts): its React bundles, its 3D scene on sdk/, its pages and the effects catalogue, no file left empty; and each module the web deploys is its source's bytes, which the desktop's bundle reads (apps/app v3/build.mjs), so the two differ only by raeaDesktop; and its page lists the capabilities raea cloud answers, which the web's has() reads"
+    command: "tools/check --gate dashboard-build -- sh -c 'bun apps/dashboard/build.ts && test -z \"$(find apps/dashboard/dist -type f -size 0)\" && for f in apps/dashboard/*.js; do b=$(basename $f); [ $b = guest.js ] || cmp -s $f apps/dashboard/dist/$b || { echo \"dashboard: dist/$b is not its source, which the desktop bundles\"; exit 1; }; done && grep -q \"<meta name=.raea-capabilities. content=.[a-z]\" apps/dashboard/dist/index.html || { echo \"dashboard: dist/index.html lists no capability raea cloud answers (capabilities.ts)\"; exit 1; }'"
     inputs: *dashboard
     outputs: ["target/check/dashboard-build.json"]
     deps: ["dashboard-packages", "sdk-packages"]

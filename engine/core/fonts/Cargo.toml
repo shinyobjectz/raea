@@ -1,6 +1,6 @@
 [package]
 name = "raea-core-fonts"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 license = "OFL-1.1 AND FSL-1.1-ALv2"
 description = "raea's bundled faces, picked by family name the same on every machine"

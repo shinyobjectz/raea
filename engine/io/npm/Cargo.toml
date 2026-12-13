@@ -1,6 +1,6 @@
 [package]
 name = "raea-io-npm"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 description = "A project's npm dependencies installed without Node: resolved by Deno's resolver, fetched into one verified store"
 license = "FSL-1.1-ALv2"

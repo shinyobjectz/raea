@@ -1,5 +1,15 @@
 # Release recipes
 
+## The version
+
+raea's version is kept once: `version` under `[workspace.package]` in the root `Cargo.toml`, which every crate takes
+(`version.workspace = true`). A release's tag names it (`v0.2.0`, or `v0.2.0-rc1` for a candidate), and `release.yml`
+refuses a tag that doesn't. `tools/release.sh` writes the tag's version into the archive (`share/raea/VERSION`) and
+each shipped skill's front matter; `raea --version` prints that, or `VERSION-checkout` for a build from a checkout. To
+start the next version, change that one line and run `cargo metadata --offline` beside each `Cargo.lock` that names
+raea's crates (the root's and the sandbox tools'; `tools/check one-version` lists any still out of date). The SDK's
+private packages keep versions of their own, which nothing reads as raea's.
+
 ## Linux AppImage
 
 `release.yml` builds an x86_64 AppImage after the Linux tarball passes its checks,

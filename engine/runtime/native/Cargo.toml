@@ -1,6 +1,6 @@
 [package]
 name = "raea-native"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 description = "raea's JS engine and its one native-call layer: V8 behind the one trait every host uses (jsengine), the registry every host links (raea, the sandbox, the host app), the TypeScript types made from it, the web shims bundles expect, and the agent's TypeScript loaded as ES modules (modules)"

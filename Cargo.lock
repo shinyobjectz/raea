@@ -13537,7 +13537,7 @@ checksum = "019b4b213425016d7d84a153c4c73afb0946fbb4840e4eece7ba8848b9d6da22"
 
 [[package]]
 name = "raea-app-capcut"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "image",
@@ -13551,7 +13551,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-check"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "image",
@@ -13568,7 +13568,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-direction"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "image",
@@ -13590,7 +13590,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-engines"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "raea-app-forma",
@@ -13609,7 +13609,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-fingerprint"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "fastrand",
@@ -13625,14 +13625,14 @@ dependencies = [
 
 [[package]]
 name = "raea-app-forma"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "raea-io-home",
 ]
 
 [[package]]
 name = "raea-app-game"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "raea-core-args",
@@ -13646,7 +13646,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-layers"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "raea-core-args",
@@ -13673,7 +13673,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-make"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "image",
@@ -13688,7 +13688,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-media"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "meshopt",
  "raea-core-args",
@@ -13704,7 +13704,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-motion"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "dunce",
@@ -13739,7 +13739,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-playable"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "dunce",
@@ -13755,7 +13755,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-scene"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
@@ -13772,7 +13772,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-targets"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "dunce",
@@ -13783,7 +13783,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-tools"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "raea-app-forma",
@@ -13800,7 +13800,7 @@ dependencies = [
 
 [[package]]
 name = "raea-app-workspace"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "oxc",
@@ -13813,7 +13813,7 @@ dependencies = [
 
 [[package]]
 name = "raea-bench-swatch"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyrender",
  "blitz-dom",
@@ -13823,7 +13823,7 @@ dependencies = [
 
 [[package]]
 name = "raea-bevy-parity"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "accesskit",
  "argh",
@@ -13839,7 +13839,7 @@ dependencies = [
 
 [[package]]
 name = "raea-bevy-plugins"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "avian2d",
  "avian3d",
@@ -13915,7 +13915,7 @@ dependencies = [
 
 [[package]]
 name = "raea-bridge-bench"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
@@ -13934,7 +13934,7 @@ dependencies = [
 
 [[package]]
 name = "raea-bundle"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -13971,7 +13971,7 @@ dependencies = [
 
 [[package]]
 name = "raea-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
@@ -14026,11 +14026,11 @@ dependencies = [
 
 [[package]]
 name = "raea-core-alloc"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "raea-core-animate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-ease",
@@ -14040,15 +14040,15 @@ dependencies = [
 
 [[package]]
 name = "raea-core-args"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "raea-core-ease"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "raea-core-facts"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "raea-core-ease",
@@ -14059,22 +14059,22 @@ dependencies = [
 
 [[package]]
 name = "raea-core-fonts"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "wuff",
 ]
 
 [[package]]
 name = "raea-core-k"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "raea-core-program"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "raea-core-scene"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glam 0.33.12",
  "raea-core-shape",
@@ -14083,7 +14083,7 @@ dependencies = [
 
 [[package]]
 name = "raea-core-shape"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "manifold-rust",
@@ -14095,7 +14095,7 @@ dependencies = [
 
 [[package]]
 name = "raea-core-wire"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -14104,7 +14104,7 @@ dependencies = [
 
 [[package]]
 name = "raea-denoise-bench"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "raea-core-args",
@@ -14114,7 +14114,7 @@ dependencies = [
 
 [[package]]
 name = "raea-dual-bench"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -14123,7 +14123,7 @@ dependencies = [
 
 [[package]]
 name = "raea-gpu-device"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "objc2 0.6.5",
@@ -14138,7 +14138,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-assets"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "image",
@@ -14151,7 +14151,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-clef"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "ureq 2.12.1",
@@ -14159,7 +14159,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-gen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "image",
@@ -14174,7 +14174,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-home"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "serde_json",
@@ -14183,7 +14183,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-host"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -14206,7 +14206,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-media"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "block2 0.6.2",
  "image",
@@ -14236,7 +14236,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-net"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "raea-core-ease",
@@ -14248,7 +14248,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-npm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -14273,7 +14273,7 @@ dependencies = [
 
 [[package]]
 name = "raea-io-trace"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libc",
  "log",
@@ -14285,7 +14285,7 @@ dependencies = [
 
 [[package]]
 name = "raea-light"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "raea-core-args",
@@ -14307,7 +14307,7 @@ dependencies = [
 
 [[package]]
 name = "raea-native"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "deno_ast",
@@ -14329,7 +14329,7 @@ dependencies = [
 
 [[package]]
 name = "raea-neural"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "raea-core-args",
@@ -14337,7 +14337,7 @@ dependencies = [
 
 [[package]]
 name = "raea-notice-bench"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
@@ -14350,7 +14350,7 @@ dependencies = [
 
 [[package]]
 name = "raea-page"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "bevy",
@@ -14385,7 +14385,7 @@ dependencies = [
 
 [[package]]
 name = "raea-page-host"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "accesskit",
  "base64 0.22.1",
@@ -14423,7 +14423,7 @@ dependencies = [
 
 [[package]]
 name = "raea-perceive"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "raea-core-args",
@@ -14434,7 +14434,7 @@ dependencies = [
 
 [[package]]
 name = "raea-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bevy_solari",
@@ -14474,7 +14474,7 @@ dependencies = [
 
 [[package]]
 name = "raea-render-plugins"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-runtime-plugins",
@@ -14519,7 +14519,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-bundle"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "junction",
@@ -14540,7 +14540,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-calls"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "blitz-dom",
@@ -14572,7 +14572,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-ecs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "serde_json",
@@ -14580,7 +14580,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-export"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
@@ -14618,7 +14618,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-gpuframe"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bytemuck",
@@ -14635,7 +14635,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-live"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "bevy",
@@ -14668,7 +14668,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-page"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "bevy",
@@ -14697,7 +14697,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-plugins"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bevy_remote",
@@ -14714,7 +14714,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-react"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-bevy-plugins",
@@ -14747,7 +14747,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-scene"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-ease",
@@ -14761,7 +14761,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-scene3d"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bevy_rich_text3d",
@@ -14785,7 +14785,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-sound"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-io-assets",
@@ -14799,7 +14799,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-view"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bytemuck",
@@ -14821,7 +14821,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-wear"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "parry3d",
@@ -14837,7 +14837,7 @@ dependencies = [
 
 [[package]]
 name = "raea-runtime-world"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
@@ -14858,11 +14858,11 @@ dependencies = [
 
 [[package]]
 name = "raea-sdk-props"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "raea-seedling"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "audioadapter-buffers",
  "bevy",
@@ -14877,7 +14877,7 @@ dependencies = [
 
 [[package]]
 name = "raea-shape-web"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "raea-core-shape",
  "wasm-bindgen",
@@ -14885,7 +14885,7 @@ dependencies = [
 
 [[package]]
 name = "raea-skillcheck"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -14895,7 +14895,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-a11y"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -14904,7 +14904,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-atlas"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "parry3d",
  "raea-core-ease",
@@ -14915,7 +14915,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-bake"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "image",
  "raea-io-assets",
@@ -14928,7 +14928,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-body"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glam 0.33.12",
  "serde_json",
@@ -14936,7 +14936,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-compose"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bytemuck",
@@ -14952,7 +14952,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-compute"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-sys-frame",
@@ -14963,7 +14963,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-engine-shaders"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-ease",
@@ -14975,7 +14975,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-environment"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "image",
@@ -14988,7 +14988,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-faults"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "glam 0.33.12",
@@ -15004,7 +15004,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-filters"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyrender",
  "anyrender_vello",
@@ -15018,7 +15018,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-fingerprint"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "dunce",
@@ -15034,7 +15034,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-fixes"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "raea-io-home",
  "rusqlite",
@@ -15042,7 +15042,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-fog"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bevy_solari",
@@ -15059,7 +15059,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-frame"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-ease",
@@ -15073,7 +15073,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-framepass"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-sys-compose",
@@ -15095,7 +15095,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-index"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "block2 0.6.2",
@@ -15128,7 +15128,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-k"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -15140,7 +15140,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-layers"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyrender",
  "blitz-dom",
@@ -15153,7 +15153,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-light-meter"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glam 0.33.12",
  "image",
@@ -15178,7 +15178,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-lod"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-io-trace",
@@ -15187,7 +15187,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-material"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "bevy",
@@ -15206,7 +15206,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-measure"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "raea-core-args",
  "regex",
@@ -15216,7 +15216,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-mix"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "audioadapter-buffers",
  "cpal 0.15.3",
@@ -15230,7 +15230,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-mlx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "mlx-rs",
@@ -15238,7 +15238,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-page"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyrender",
  "base64 0.22.1",
@@ -15277,7 +15277,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-parity"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-sys-frame",
@@ -15286,7 +15286,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-post"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-program",
@@ -15299,7 +15299,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-procmat"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-program",
@@ -15323,7 +15323,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-screen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "image",
@@ -15336,7 +15336,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-shader"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "bytemuck",
@@ -15353,7 +15353,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-speech"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "cpal 0.15.3",
@@ -15368,7 +15368,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-splat"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-ease",
@@ -15379,7 +15379,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-sprite"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-program",
@@ -15391,7 +15391,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-toon"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-program",
@@ -15402,7 +15402,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-tweak"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "oxc",
  "serde_json",
@@ -15410,7 +15410,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-viewbox"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-sys-compose",
@@ -15419,7 +15419,7 @@ dependencies = [
 
 [[package]]
 name = "raea-sys-vision"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "deep_filter",
  "dunce",
@@ -15447,7 +15447,7 @@ dependencies = [
 
 [[package]]
 name = "raea-web"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy",
  "console_error_panic_hook",
@@ -15462,7 +15462,7 @@ dependencies = [
 
 [[package]]
 name = "raea-zoo"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "dunce",

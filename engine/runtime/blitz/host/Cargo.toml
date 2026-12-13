@@ -1,6 +1,6 @@
 [package]
 name = "raea-page-host"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false

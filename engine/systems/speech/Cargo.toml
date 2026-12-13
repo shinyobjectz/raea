@@ -1,6 +1,6 @@
 [package]
 name = "raea-sys-speech"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 publish = false
 description = "Speech on raea's ONNX facility: Pocket TTS streamed sentence by sentence, its word clock, and the speech service games and renders use; and raea voice, speech to speech on this computer (Silero's turns, Parakeet's words, Pocket TTS's voice) as lines of JSON, for an agent that talks, with its raea-voice binary"

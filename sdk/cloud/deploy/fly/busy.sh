@@ -1,5 +1,5 @@
 # Whether a box is working, asked before anything restarts its Machine (deploy/roll.sh, deploy/fly/box.sh): sourced.
-#   box_busy APP   why the box isn't idle now, or nothing. A stopped Machine is idle. A started one is asked over fly ssh
+#   box_busy APP   why the box isn't idle now ($box_silent when it can't be asked), or nothing. A stopped Machine is idle. A started one is asked over fly ssh
 #                  for its /v1/health (`running`: its agents at work; `jobs`), the processes in its work folder (a render,
 #                  the footage prep) and the connections open to its server (an agent's socket, an upload). A project's
 #                  hold and a recent request (server/idle.ts) are not work: a waiting project's awake alarm makes both.
@@ -13,6 +13,7 @@ cat /proc/net/tcp /proc/net/tcp6 2> /dev/null | awk -v p=":$(printf %04X "${PORT
 SH
 )
 # the probe's three lines on stdin; a health that didn't answer counts for nothing: a box with its server down moves
+box_silent="it did not answer" # neither idle nor working, as far as anyone can tell
 box_verdict() {
   python3 -c '
 import json, sys
@@ -20,11 +21,11 @@ lines = sys.stdin.read().strip().splitlines()
 try:
     h, procs, conns = json.loads(lines[0]), int(lines[1]), int(lines[2])
 except Exception:
-    print("it did not answer"); sys.exit()
+    print(sys.argv[1]); sys.exit()
 n = h.get("running") or 0
 why = [w for w, on in ((f"{n} agents running", n), ("jobs held", h.get("jobs")),
                        (f"{procs} processes in its work folder", procs), (f"{conns} connections open", conns)) if on]
-print("; ".join(why))'
+print("; ".join(why))' "$box_silent"
 }
 box_busy() {
   local on

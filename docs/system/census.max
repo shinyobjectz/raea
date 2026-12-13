@@ -30,9 +30,12 @@
 # Lowered by 39 (reduce-batch10): `raea play` and raea-game read a window's keys, pointer, wheel, buttons and touches through one
 # raea_runtime_live::Input and step the frames due through Live::catch_up (two key_name copies and two event matches out; swallowed-error -2).
 # hand-written-lines -12 (skills-code-out): the raea skill's code moved to its owners (the Blender library to integrations/blender/sdk/python/library, the worked checks and the match-cuts kit to sdk/goal/examples, printed by raea guide); two install scripts nothing fetched are gone; tools/skills.sh fails on code under skills/.
-env-read	667
-swallowed-error	938
-sleep	156
+# Lowered by 16 lines, 5 env-reads, 6 swallowed errors and 3 sleeps (reduce-batch11-http): raea's own requests go through one ureq client in
+# raea-io-net (http/call.rs: download, pinned, the one wait before another try) with no curl, shasum or certutil run;
+# one sha_file, on_path and tools_dir in raea-io-home replace their copies, and offline() reads its setting as any other.
+env-read	658
+swallowed-error	932
+sleep	153
 disabled-test	21
 type-escape	272
 dated-comment	578
@@ -40,4 +43,4 @@ dated-comment	578
 # hand-written-lines -200 (traced-ao-out): traced AO (rt traced_ao.rs, .wesl) and the light check's traced-ao path are gone.
 # Raised by bloom-pass: the realistic preset's bloom as raea's own frame passes (builtin.rs, bloom_down_first/bloom_down/bloom_up.wgsl), pass targets sized in pixels and in rg11b10ufloat, with their test and guide.
 # hand-written-lines -232 (grid-out): rt's world probe grid (RAEA_GI_SHOW=volume: gi.wesl main and resolve, the volume, its buffers and stats) is gone.
-hand-written-lines	428088
+hand-written-lines	428072

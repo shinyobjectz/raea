@@ -51,21 +51,15 @@ fn grid_res() -> UVec3 {
     if let [x, y, z] = v[..] { UVec3::new(x, y, z).max(UVec3::ONE) } else { UVec3::new(32, 16, 32) }
 }
 
-/// Whether raea GI's world cache runs: RAEA_GI=1 (on every 3D camera), or a composition with a `<Camera3d traced>`
-/// (`ask`, on the cameras that asked)
+/// Whether raea GI's world cache runs: RAEA_GI=1 (on every 3D camera, `every`), or a composition with a
+/// `<Camera3d traced>` (`ask`, before raea's plugins install: raea-sys-post's `ask_traced`)
 pub fn on() -> bool {
     every() || ASKED.load(std::sync::atomic::Ordering::Relaxed)
 }
-
-/// Whether RAEA_GI=1 puts raea GI on every 3D camera, whatever the composition asks
 pub fn every() -> bool {
     switch("RAEA_GI", "1")
 }
-
 static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Turns raea GI on for this run: a composition with a `<Camera3d traced>` (the traced preset; raea-sys-post's
-/// `ask_traced`, called before raea's plugins install, which read `on`)
 pub fn ask() {
     ASKED.store(true, std::sync::atomic::Ordering::Relaxed);
 }

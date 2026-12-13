@@ -62,7 +62,7 @@ export interface TslPass {
   /** its name in the run's pass timings (<FramePass name>) */
   name?: string;
   /** its own texture, written in place of the frame (<FramePass out>) */
-  out?: { name: string; scale?: number; height?: number; format?: "rgba16float" | "rg16float" | "r16float" | "rgba8unorm" };
+  out?: { name: string; scale?: number; height?: number; format?: "rgba16float" | "rg16float" | "r16float" | "rgba8unorm" | "rg11b10ufloat" };
   /** the earlier passes' targets it reads (passTexture), as <FramePass textures> */
   textures?: Record<string, { pass: string }>;
 }

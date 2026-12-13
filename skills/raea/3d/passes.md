@@ -103,12 +103,12 @@ const apply = Fn(() => vec4(frame(uv()).rgb.mul(passTexture("term", uv()).x), 1)
 <FramePass at="after-main" {...tslPass(apply, { name: "term_apply" })} />
 ```
 
-`out` is `{ name, scale, format }`: the camera's size times `scale` (1 by default, at most 4), or `{ name, height }`
-for a texture that many pixels tall at the camera's aspect (a bloom level, whose reach doesn't change with the frame's
-size), in `"rgba16float"`
-(the default), `"rg16float"`, `"r16float"` or `"rgba8unorm"`. In WGSL, a pass reads a target among its `textures` as
-`{ pass: "term" }` and samples `tex_term` / `samp_term`. A pass reads only what an earlier pass wrote, slot by slot
-and then in the order written; raea refuses a read of a target nothing writes first.
+`out` is `{ name, scale, format }`: the camera's size times `scale` (1 by default, at most 4), or `{ name, height }` for
+a texture that many pixels tall at the camera's aspect (a bloom level, whose reach doesn't change with the frame's
+size), in `"rgba16float"` (the default), `"rg16float"`, `"r16float"`, `"rgba8unorm"` or `"rg11b10ufloat"` (HDR colour in
+half the bytes, no alpha). In WGSL, a pass reads a target among its `textures` as `{ pass: "term" }` and samples
+`tex_term` / `samp_term`. A pass reads only what an earlier pass wrote, slot by slot and then in the order written; raea
+refuses a read of a target nothing writes first.
 
 ## Your own ambient occlusion
 

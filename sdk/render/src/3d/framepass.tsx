@@ -41,7 +41,7 @@ export interface FramePassProps {
    * light check's passes_ms); by default its slot and place there, "after_main_1" */
   name?: string;
   /** an inline pass's own texture, written in place of the frame (which it leaves as it stands): drawn at the camera's
-   * size times `scale` (1 by default), or `height` pixels tall at its aspect, in `format` ("rgba16float" by default; "rg16float", "r16float", "rgba8unorm").
+   * size times `scale` (1 by default), or `height` pixels tall at its aspect, in `format` ("rgba16float" by default; "rg16float", "r16float", "rgba8unorm", "rg11b10ufloat").
    * A later pass reads it among its textures as `{ pass: NAME }` (tex_NAME, samp_NAME): an AO term at half size, a
    * blur's two halves, a bloom chain */
   out?: FramePassOut;
@@ -53,7 +53,7 @@ export interface FramePassOut {
   scale?: number;
   /** pixels tall at the camera's aspect, in place of `scale`: a bloom level, whose reach doesn't change with the frame's size */
   height?: number;
-  format?: "rgba16float" | "rg16float" | "r16float" | "rgba8unorm";
+  format?: "rgba16float" | "rg16float" | "r16float" | "rgba8unorm" | "rg11b10ufloat";
 }
 function checkOut(out: unknown) {
   if (out === undefined) return;
@@ -61,7 +61,7 @@ function checkOut(out: unknown) {
   if (typeof o !== "object" || o === null || typeof o.name !== "string" || !/^[A-Za-z0-9_]+$/.test(o.name)) throw new TypeError(`FramePass: out is { name, scale, format }, its name letters, digits and _, got ${JSON.stringify(out)}`);
   if (o.scale !== undefined && !(typeof o.scale === "number" && o.scale > 0 && o.scale <= 4)) throw new TypeError(`FramePass: out's scale is a number over 0 and at most 4, got ${JSON.stringify(o.scale)}`);
   if (o.height !== undefined && (o.scale !== undefined || !(Number.isInteger(o.height) && o.height >= 1 && o.height <= 8192))) throw new TypeError(`FramePass: out's height is a whole number of pixels from 1 to 8192, in place of its scale, got ${JSON.stringify(out)}`);
-  if (o.format !== undefined && !["rgba16float", "rg16float", "r16float", "rgba8unorm"].includes(o.format)) throw new TypeError(`FramePass: out's format is "rgba16float", "rg16float", "r16float" or "rgba8unorm", got ${JSON.stringify(o.format)}`);
+  if (o.format !== undefined && !["rgba16float", "rg16float", "r16float", "rgba8unorm", "rg11b10ufloat"].includes(o.format)) throw new TypeError(`FramePass: out's format is "rgba16float", "rg16float", "r16float", "rgba8unorm" or "rg11b10ufloat", got ${JSON.stringify(o.format)}`);
 }
 
 /** A frame pass's slot (raea-sys-framepass At) */

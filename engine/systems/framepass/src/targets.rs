@@ -50,7 +50,9 @@ impl Out {
             "rg16float" => TextureFormat::Rg16Float,
             "r16float" => TextureFormat::R16Float,
             "rgba8unorm" => TextureFormat::Rgba8Unorm,
-            f => return Err(format!("a frame pass's out format is \"rgba16float\", \"rg16float\", \"r16float\" or \"rgba8unorm\", got {f:?}")),
+            // HDR colour in half the bytes, no alpha (Bevy's bloom levels)
+            "rg11b10ufloat" => TextureFormat::Rg11b10Ufloat,
+            f => return Err(format!("a frame pass's out format is \"rgba16float\", \"rg16float\", \"r16float\", \"rgba8unorm\" or \"rg11b10ufloat\", got {f:?}")),
         };
         Ok(Out { name: name.to_string(), scale, height, format })
     }

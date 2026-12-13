@@ -66,10 +66,10 @@ pub fn bloom(world: &mut World) -> Vec<Pass> {
     let max = (n - 1) as f32;
     let level = |k: usize| format!("bloom_{k}");
     let up = |k: usize| format!("bloom_up_{k}");
-    let mut specs = vec![json!({ "name": "bloom_down_0", "at": "before-tonemap", "wgsl": text(BLOOM_DOWN_FIRST), "out": { "name": level(0), "height": BLOOM_HEIGHT } })];
+    let mut specs = vec![json!({ "name": "bloom_down_0", "at": "before-tonemap", "wgsl": text(BLOOM_DOWN_FIRST), "out": { "name": level(0), "height": BLOOM_HEIGHT, "format": "rg11b10ufloat" } })];
     for k in 1..n {
         specs.push(json!({ "name": format!("bloom_down_{k}"), "at": "before-tonemap", "wgsl": text(BLOOM_DOWN),
-                           "textures": { "src": { "pass": level(k - 1) } }, "out": { "name": level(k), "height": BLOOM_HEIGHT >> k } }));
+                           "textures": { "src": { "pass": level(k - 1) } }, "out": { "name": level(k), "height": BLOOM_HEIGHT >> k, "format": "rg11b10ufloat" } }));
     }
     let high = |t: bool| if t { "fn bloom_high(uv: vec2<f32>) -> vec4<f32> { return textureSample(tex_high, samp_high, uv); }\n" } else { "fn bloom_high(uv: vec2<f32>) -> vec4<f32> { return frame(uv); }\n" };
     // level k - 1 from level k's: the smallest is its downsample alone
@@ -77,7 +77,7 @@ pub fn bloom(world: &mut World) -> Vec<Pass> {
         let low = if k == n - 1 { level(k) } else { up(k) };
         specs.push(json!({ "name": format!("bloom_up_{}", k - 1), "at": "before-tonemap", "wgsl": high(true).to_string() + &text(BLOOM_UP),
                            "uniforms": { "blend": bloom_blend(k as f32, max) }, "textures": { "low": { "pass": low }, "high": { "pass": level(k - 1) } },
-                           "out": { "name": up(k - 1), "height": BLOOM_HEIGHT >> (k - 1) } }));
+                           "out": { "name": up(k - 1), "height": BLOOM_HEIGHT >> (k - 1), "format": "rg11b10ufloat" } }));
     }
     specs.push(json!({ "name": "bloom", "at": "before-tonemap", "wgsl": high(false).to_string() + &text(BLOOM_UP),
                        "uniforms": { "blend": bloom_blend(0.0, max) }, "textures": { "low": { "pass": up(0) } } }));

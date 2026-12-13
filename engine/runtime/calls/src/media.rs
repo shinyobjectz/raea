@@ -1,4 +1,4 @@
-//! mediabunny's coders (`raea/media`): VideoToolbox video, AudioToolbox and Symphonia audio, engine frames.
+//! mediabunny's coders (`raea/codecs`): VideoToolbox video, AudioToolbox and Symphonia audio, engine frames.
 
 use raea_core_wire::calls::enc64;
 use serde_json::{Value, json};
@@ -121,7 +121,7 @@ fn scale_nv12(src: &Picture, w: u32, h: u32) -> Picture {
 
 pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
     match name {
-        // ---- media (mediabunny's coders, raea/media)
+        // ---- media (mediabunny's coders, raea/codecs)
         "media.live" => {
             #[cfg(target_vendor = "apple")]
             let (vd, ve) = (st.vdecs.len(), st.vencs.len() + st.aencs.len());

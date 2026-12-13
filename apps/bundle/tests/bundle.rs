@@ -248,19 +248,19 @@ fn a_package_importing_the_sdk_gets_the_work_folders_copy() {
     // raea's home: the SDK's sources and their names, the engine's node_modules under sdk/react/js
     w("home/sdk/tsconfig.base.json", r#"{ "compilerOptions": { "paths": { "raea": ["./raea/src/prelude.ts"], "raea/clock": ["./app/src/clock.tsx"], "raea/*": ["./raea/src/*"], "@raea/app": ["./app/src/index.ts"], "@raea/app/*": ["./app/src/*"] } } }"#);
     w("home/sdk/raea/src/prelude.ts", "export const prelude = 'SDK_ORIGINAL_PRELUDE';\n");
-    w("home/sdk/raea/src/easing.ts", "export const easing = 'SDK_ORIGINAL_EASING';\n");
+    w("home/sdk/raea/src/color.ts", "export const easing = 'SDK_ORIGINAL_EASING';\n");
     w("home/sdk/app/src/clock.tsx", "export const clock = 'SDK_ORIGINAL_CLOCK';\n");
     w("home/sdk/react/js/node_modules/react/package.json", r#"{ "name": "react", "main": "index.js" }"#);
     w("home/sdk/react/js/node_modules/react/index.js", "export const version = 'ENGINE_REACT';\n");
     // the work folder raea makes: the SDK copied (motion/ and app/), the edit's source copied with its imports pointed
     w("work/motion/prelude.ts", "export const prelude = 'WORK_PRELUDE';\n");
-    w("work/motion/easing.ts", "export const easing = 'WORK_EASING';\n");
+    w("work/motion/color.ts", "export const easing = 'WORK_EASING';\n");
     w("work/app/clock.tsx", "export const clock = 'WORK_CLOCK';\n");
     w("work/src/edit.tsx", "import { prelude } from '../motion/prelude';\nimport { bar } from 'vk-parts';\n(globalThis as any).out = [prelude, bar];\n");
     w("work/entry.ts", "import './src/edit.tsx';\n");
     // the edit's own package, importing the SDK by its names
     w("edit/node_modules/vk-parts/package.json", r#"{ "name": "vk-parts", "version": "0.0.1", "main": "index.tsx", "peerDependencies": { "raea": "*" } }"#);
-    w("edit/node_modules/vk-parts/index.tsx", "import { prelude } from 'raea';\nimport { clock } from 'raea/clock';\nimport { easing } from 'raea/easing';\nexport const bar = [prelude, clock, easing].join(' ');\n");
+    w("edit/node_modules/vk-parts/index.tsx", "import { prelude } from 'raea';\nimport { clock } from 'raea/clock';\nimport { easing } from 'raea/color';\nexport const bar = [prelude, clock, easing].join(' ');\n");
     #[cfg(unix)]
     std::os::unix::fs::symlink(d.join("home/sdk/react/js/node_modules"), d.join("work/node_modules")).unwrap();
     let edit = raea_bundle::edit::Edit { dir: d.join("edit"), js: d.join("home/sdk/react/js"), work: d.join("work") };

@@ -24,10 +24,11 @@
 # every type the SDK's ray-traced light components name.
 # Raised by 16 (pathtracer-video, B057): a path-traced camera's first frame taken once it holds its samples, not when two readbacks agree.
 # Raised by 52 (pass-timing): each FramePass timed as its own pass by name (<FramePass name>, tslPass's name), renderer step 2, with tests.
+# hand-written-lines -4 (sdk-prune-3): raea/dev_tools and 21 old topic aliases that nothing imported are gone (dev_tools.ts out; one legacy-name row in).
 env-read	667
 swallowed-error	940
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	427786
+hand-written-lines	427782

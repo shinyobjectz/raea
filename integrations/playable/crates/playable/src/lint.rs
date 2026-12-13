@@ -30,7 +30,7 @@ const SOURCE_RULES: &[(&str, &str)] = &[
     (r"\bstaticFile\s*\(", "staticFile() reads the edit's folder at render time; import the file instead (`import icon from \"./icon.png\"`), which the export carries in the page"),
     (r"https?://", "a URL in the source: a playable makes no network requests (every network refuses one)"),
     (r"\bfetch\s*\(|XMLHttpRequest|WebSocket", "fetch/XHR/WebSocket: a playable makes no network requests"),
-    (r#"from\s+["']raea/(native|ml|character|physics|media|matchmove|modelling)["']"#, "a module that needs the native engine (native calls, models, physics, footage)"),
+    (r#"from\s+["'](raea/(native|ml|character|physics|modelling)|@raea/(video/media|render/matchmove))["']"#, "a module that needs the native engine (native calls, models, physics, footage)"),
     (r"<(Video|OffthreadVideo)\b", "<Video> plays footage through the native media stack, which a playable doesn't carry: render the clip as frames or an image sequence"),
 ];
 

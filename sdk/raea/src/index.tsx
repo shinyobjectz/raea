@@ -31,7 +31,6 @@ export {
 export {
   Audio,
   Img,
-  MEDIA_ROOT,
   Video,
   staticFile,
   type AudioProps,
@@ -72,16 +71,16 @@ export {
 } from "@raea/video/registry";
 
 export { Effect, effectAt, type EffectProps } from "@raea/video/effect";
-export { EFFECTS, EFFECT_FNS, effectFilter, effectPartsError, partsFilter, type EffectKind, type EffectPart } from "@raea/video/effects";
+export { EFFECTS, effectFilter, effectPartsError, partsFilter, type EffectKind, type EffectPart } from "@raea/video/effects";
 export { Nudge, type NudgeProps } from "@raea/video/nudge";
-export { speedLength, speedPoints, speedSource, type SpeedPoint } from "@raea/video/speed";
+export { speedLength, speedPoints, type SpeedPoint } from "@raea/video/speed";
 export { Transition, type TransitionProps, type TransitionEdge, type TransitionKind } from "@raea/video/transition";
-export { Region, useRegion, proofBoxes, regionBand, type RegionName, type RegionBox, type RegionProps, type ProofInput, type ProofPart } from "@raea/video/region";
+export { Region, useRegion, proofBoxes, type RegionName, type RegionBox, type RegionProps, type ProofInput, type ProofPart } from "@raea/video/region";
 export { InputRegion } from "@raea/video/input-region";
-export { HugText, hugPath, EmojiText, EMOJI_FONTS, type HugTextProps } from "./hug-text";
+export { HugText, EmojiText, type HugTextProps } from "./hug-text";
 export { lyria, sao, fish, isGeneratedAsset, type AssetKind, type GeneratedAsset } from "@raea/app/assets";
 export { useInput, useGameState, useGameEvents, stepAll, keyEdges, type Playtest } from "@raea/app/games";
-export { actionsIn, applyActions, feedIn, ACTION_KEY, SPACE_KEY, FEED_KEY, type PanelAction, type PanelActions } from "@raea/video/panel";
+export { actionsIn, ACTION_KEY, type PanelAction, type PanelActions } from "@raea/video/panel";
 export {
   machine, firstDecider, replayDecider, stateOf, inState, transitionOf,
   type Machine, type MachineConfig, type StateConfig, type TransitionConfig, type Transitions, type Guard, type Action,
@@ -94,8 +93,8 @@ export { Mix, type MixProps } from "@raea/audio/mix";
 // a frame held until the composition continues it (docs/layout-reads.feature LR9)
 export { delayRender, continueRender, cancelRender, HOLD_TIMEOUT_MS } from "./hold";
 export {
-  Animate, Stagger, propsFingerprint, track, move, delay, reverse, curve, curveFn, timeline, sequence, sequenceGap, parallel, stagger, gridDelay, sampleAnimation,
-  rise, pop, slam, slide, wipe, fill, tick, strike, pushIn, fade, moves, toMove,
+  Animate, Stagger, propsFingerprint, track, move, reverse, curve, curveFn, timeline, sequence, parallel, stagger, gridDelay, sampleAnimation,
+  rise, pop, slam, slide, wipe, fill, tick, strike, pushIn, fade, moves,
   type AnimateProps, type AnimateOwnProps, type StaggerProps, type TrackSpec, type Move, type MoveLike, type MoveName, type Keys, type Curve, type CurveName,
   type Plan, type Step, type Group, type GridFrom, type Animation, type AnimTrack, type AnimKey,
 } from "@raea/math/animate";

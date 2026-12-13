@@ -5,7 +5,7 @@
 // composition's asset store, made again when the script, the .blend, the props or the size change.
 import { useContext, type CSSProperties } from "react";
 import { useCurrentFrame, useLocalTime, useVideoConfig } from "@raea/app/clock";
-import { MediaEndContext } from "raea/media";
+import { MediaEndContext } from "@raea/video/media";
 import { hasNative, native } from "@raea/app/native";
 import type { ShotEngine } from "./shoot";
 

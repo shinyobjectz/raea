@@ -38,7 +38,7 @@ See [Your first video](../../start/first-video.md) for the whole loop, and
 import { AbsoluteFill, ACTION_KEY, actionsIn, Animate } from "raea"
 ```
 
-`raea` exports 21 components, 9 hooks, 65 functions, 11 values, 109 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
+`raea` exports 21 components, 9 hooks, 58 functions, 7 values, 109 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
 
 ## Components
 
@@ -404,14 +404,6 @@ The actions handed in this frame, in order.
 function actionsIn(input: FrameInput): { name: string; args: any; }[]
 ```
 
-### `applyActions`
-
-`state` with this frame's handed-in actions run on it, in order (an unknown name is skipped).
-
-```ts
-function applyActions<S>(actions: PanelActions<S>, state: S, input: FrameInput): S
-```
-
 ### `cancelRender`
 
 Fail the render: the error goes where a composition's throw goes (a data-raea-error the render reports and stops on).
@@ -434,14 +426,6 @@ A curve name as a function (the engine's easing::Easing::parse, the same names).
 
 ```ts
 function curveFn(name: string, fps?: number): (t: number) => number
-```
-
-### `delay`
-
-The same move later by `frames`.
-
-```ts
-function delay(m: MoveLike, frames: number): Move
 ```
 
 ### `delayRender`
@@ -482,14 +466,6 @@ opacity 0 to 1 over `frames` (6).
 
 ```ts
 function fade(o?: { frames?: number; ease?: Curve; }): Move
-```
-
-### `feedIn`
-
-What the app tells the panels, by name ("transcript", "object"); undefined until it has.
-
-```ts
-function feedIn<T = any>(input: FrameInput, what: string): T | undefined
 ```
 
 ### `fill`
@@ -695,14 +671,6 @@ the same). `null` is `Math.random()`, which raea seeds per frame. `hash01` is th
 function random(seed: string | number | null): number
 ```
 
-### `regionBand`
-
-Works out the vertical band each name stands for, given perception and the composition size.
-
-```ts
-function regionBand(name: RegionName, width: number, height: number, perception: Perception, margin?: number): Band
-```
-
 ### `registerRoot`
 
 Names the root component the renderer starts from, and records its compositions. Call it once.
@@ -764,14 +732,6 @@ Each step when the one before it ends (`gap` frames apart: sequenceGap).
 function sequence(...steps: Step[]): Group
 ```
 
-### `sequenceGap`
-
-Each step when the one before it ends, `gap` frames later (a negative gap overlaps them).
-
-```ts
-function sequenceGap(gap: number, ...steps: Step[]): Group
-```
-
 ### `slam`
 
 a hit: scale `from` (1.3), `dip` (0.96) at `frames`/2, 1 at `frames` (8); in over 2 frames.
@@ -818,14 +778,6 @@ The points checked and in order, one at each end.
 
 ```ts
 function speedPoints(owner: string, curve: SpeedPoint[]): SpeedPoint[]
-```
-
-### `speedSource`
-
-The source frame, counted from the curve's start, showing `frame` frames in; `span` once the curve has run out.
-
-```ts
-function speedSource(ps: SpeedPoint[], span: number, frame: number): number
 ```
 
 ### `spring`
@@ -911,14 +863,6 @@ Steps placed in time (a sequence of them). Each part's start is decided here, on
 function timeline(...steps: Step[]): Plan
 ```
 
-### `toMove`
-
-A name, a move or several moves together, as one move.
-
-```ts
-function toMove(m: MoveLike): Move
-```
-
 ### `track`
 
 A track: `track({ 0: 30, 6: 0 })` is a 30 px rise over 6 frames, out-cubic by default.
@@ -970,22 +914,7 @@ turn one round. Pass one as `interpolate`'s `easing`.
 
 Used in: [manual: turntable](https://github.com/shinyobjectz/raea/blob/main/docs/manual/examples/turntable.tsx).
 
-### `EFFECT_FNS`
-
-The filter functions a part may name, each with the units it takes.
-
 ### `EFFECTS`
-
-### `FEED_KEY`
-
-The prefix of the keys the app hands every panel for what it knows: `feed:transcript` (the conversation's last lines,
-[{ who: "you" | "agent" | "tool" | "note", text, live }]), `feed:object` (the object on the stage: { name, kind }) and
-`feed:stage` (what the object publishes with data-feed-publish, as a panel's publishes reach the object) and
-`feed:player` (the stage's player: { frame, frames, rate, playing }; frames is 0 for a game, which runs on).
-Handed in only on the frame it changes (and when the panel opens), so keep it in state:
-`useGameState([], (s, input) => feedIn(input, "transcript") ?? s)`. A panel standing in for the terminal sends by
-publishing { send: { n, text } } (a higher n is a new message); a panel drives the player by publishing
-{ control: { n, do: "play" | "pause" | "seek", frame } } the same way.
 
 ### `firstDecider`
 
@@ -995,18 +924,9 @@ The default decider: the first candidate.
 
 How long a hold may stay open before the render fails naming it, unless delayRender is told otherwise.
 
-### `MEDIA_ROOT`
-
-Where the space's media folder is served from.
-
 ### `moves`
 
 The named moves by name, as `enter="rise"` finds them.
-
-### `SPACE_KEY`
-
-The prefix of the key the app holds on the stage for each panel that publishes (`data-feed-publish` on an element):
-`space:PANEL JSON`, held while the value stands, so the object on the stage reads what the panels picked.
 
 ## Types
 

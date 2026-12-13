@@ -14,7 +14,6 @@
     "./rng": "./src/rng.ts",
     "./vec3": "./src/vec3.ts",
     "./colour": "./src/colour.ts",
-    "./animate": "./src/animate.tsx",
-    "./animate.gen": "./src/animate.gen.ts"
+    "./animate": "./src/animate.tsx"
   }
 }

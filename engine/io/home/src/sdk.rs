@@ -98,6 +98,6 @@ mod tests {
         assert!(resolve(&sdk(), "raea/3d").is_some());
         assert!(resolve(&sdk(), "raea/post").is_none());
         assert!(nearest(&sdk(), "raea/post").contains(&"raea/post_process".to_string()));
-        assert!(modules(&sdk()).contains(&"raea/words".to_string()));
+        assert!(modules(&sdk()).contains(&"raea/tone".to_string()));
     }
 }

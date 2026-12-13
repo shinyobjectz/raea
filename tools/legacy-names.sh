@@ -107,10 +107,12 @@ NAMES=(
   'raea bench denoise\b => raea light check (each light path against the path tracer)'
   # five small SDK packages folded into their owners (the names an author imports, raea/<module>, are unchanged)
   '(@raea/dev_tools|sdk/dev_tools)\b => @raea/video/views (sdk/video/src/views.tsx; raea/views to an author)'
-  '(@raea/asset|sdk/asset)\b => @raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset and raea/glb to an author'
+  '(@raea/asset|sdk/asset)\b => @raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset to an author'
   '(@raea/room|sdk/room)\b => @raea/render/room (sdk/render/src/room.tsx and room/; raea/room to an author)'
   '(@raea/ml|sdk/ml)\b => @raea/app/ml (sdk/app/src/ml.ts; raea/ml to an author)'
   '(@raea/wear|integrations/character/wear)\b => @raea/character/wear (integrations/character/sdk/src/wear; raea/wear to an author)'
+  # the old topic aliases and raea/dev_tools, which nothing imported: sdk/tsconfig.base.json lists them no longer
+  '["'"'"'`]raea/(animate|bevy3d|dev_tools|easing|glb|interpolate|matchmove|media|mix|overlay|paint|panel|pick|region|registry|screen|solid|song|splat|spring|timeline|words)["'"'"'`] => the prelude ("raea"), a Bevy-named module (raea/math, raea/animation, raea/audio, raea/video, raea/3d, raea/asset, raea/lint) or the file itself (@raea/PACKAGE/FILE, as sdk/tsconfig.base.json maps it)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # in a raea-feed checkout: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's

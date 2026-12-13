@@ -20,22 +20,30 @@ use crate::{At, FramePasses, Pass};
 /// main pass darkens only ambient and indirect light by it, as it does by SSAO's.
 pub const AMBIENT_OCCLUSION: &str = "ambient_occlusion";
 
-/// A pass's own texture (renderer step 2, G-b): drawn at the camera's Viewport size times `scale`, in `format`, each
-/// frame anew.
+/// A pass's own texture (renderer step 2, G-b): drawn at the camera's Viewport size times `scale`, or `height` pixels
+/// tall at the Viewport's aspect (a bloom level, whose reach on screen then doesn't change with the frame's size), in
+/// `format`, each frame anew.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Out {
     pub name: String,
     pub scale: f32,
+    /// pixels tall, 0 when sized by `scale`
+    pub height: u32,
     pub format: TextureFormat,
 }
 
 impl Out {
     pub(crate) fn read(v: &Value) -> Result<Out, String> {
-        let o = v.as_object().ok_or_else(|| format!("a frame pass's out is {{name, scale, format}}, got {v}"))?;
+        let o = v.as_object().ok_or_else(|| format!("a frame pass's out is {{name, scale | height, format}}, got {v}"))?;
         let name = o.get("name").and_then(Value::as_str).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).ok_or_else(|| format!("a frame pass's out names its texture in letters, digits and _, got {v}"))?;
         let scale = match o.get("scale") {
             None => 1.0,
             Some(x) => x.as_f64().filter(|s| *s > 0.0 && *s <= 4.0).ok_or_else(|| format!("a frame pass's out scale is a number over 0 and at most 4, got {x}"))? as f32,
+        };
+        let height = match o.get("height") {
+            None => 0,
+            Some(_) if o.contains_key("scale") => return Err(format!("a frame pass's out is sized by its scale or its height, not both, got {v}")),
+            Some(x) => x.as_u64().filter(|h| (1..=8192).contains(h)).ok_or_else(|| format!("a frame pass's out height is a whole number of pixels from 1 to 8192, got {x}"))? as u32,
         };
         let format = match o.get("format").and_then(Value::as_str).unwrap_or("rgba16float") {
             "rgba16float" => TextureFormat::Rgba16Float,
@@ -44,7 +52,7 @@ impl Out {
             "rgba8unorm" => TextureFormat::Rgba8Unorm,
             f => return Err(format!("a frame pass's out format is \"rgba16float\", \"rg16float\", \"r16float\" or \"rgba8unorm\", got {f:?}")),
         };
-        Ok(Out { name: name.to_string(), scale, format })
+        Ok(Out { name: name.to_string(), scale, height, format })
     }
 }
 
@@ -68,7 +76,7 @@ pub(crate) fn check_targets(passes: &[Pass]) -> Result<(), String> {
             return Err(format!("FramePass {}: before the main pass the frame isn't drawn: a pass there writes a target (out: {{name}}), {AMBIENT_OCCLUSION:?} for the main pass's ambient occlusion", p.name));
         }
         if let Some(o) = &p.out {
-            if o.name == AMBIENT_OCCLUSION && (p.at != At::BeforeMain || o.scale != 1.0) {
+            if o.name == AMBIENT_OCCLUSION && (p.at != At::BeforeMain || o.scale != 1.0 || o.height != 0) {
                 return Err(format!("FramePass {}: the target {AMBIENT_OCCLUSION:?} is the main pass's ambient occlusion, written at \"before-main\" at scale 1", p.name));
             }
             if written.contains(&o.name.as_str()) {
@@ -92,7 +100,8 @@ pub(crate) fn prepare_targets(mut commands: Commands, views: Query<(Entity, &Fra
         let full = camera.and_then(|c| c.physical_viewport_size).unwrap_or(UVec2::new(t.width(), t.height()));
         let mut map = HashMap::new();
         for o in outs {
-            let size = (full.as_vec2() * o.scale).round().max(Vec2::ONE).as_uvec2();
+            let k = if o.height > 0 { o.height as f32 / full.y.max(1) as f32 } else { o.scale };
+            let size = (full.as_vec2() * k).round().max(Vec2::ONE).as_uvec2();
             let tex = cache.get(
                 &device,
                 TextureDescriptor {

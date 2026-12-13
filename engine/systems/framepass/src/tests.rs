@@ -80,7 +80,7 @@ fn a_target_is_read_only_after_a_pass_writes_it() {
         array: None,
         written: None,
         inline: None,
-        out: out.map(|n| Out { name: n.into(), scale: 0.5, format: TextureFormat::R16Float }),
+        out: out.map(|n| Out { name: n.into(), scale: 0.5, height: 0, format: TextureFormat::R16Float }),
         reads: reads.iter().map(|r| r.to_string()).collect(),
     };
     // written in a later slot than the reader's, but in the frame it runs first
@@ -89,7 +89,7 @@ fn a_target_is_read_only_after_a_pass_writes_it() {
     assert!(e.contains("no pass before it writes"), "{e}");
     let e = check_targets(&[p(At::AfterMain, "a", Some("ao"), &[]), p(At::AfterMain, "b", Some("ao"), &[])]).unwrap_err();
     assert!(e.contains("two passes write"), "{e}");
-    assert_eq!(Out::read(&serde_json::json!({"name": "ao", "scale": 0.5, "format": "r16float"})).unwrap(), Out { name: "ao".into(), scale: 0.5, format: TextureFormat::R16Float });
+    assert_eq!(Out::read(&serde_json::json!({"name": "ao", "scale": 0.5, "format": "r16float"})).unwrap(), Out { name: "ao".into(), scale: 0.5, height: 0, format: TextureFormat::R16Float });
     assert_eq!(Out::read(&serde_json::json!({"name": "blur"})).unwrap().format, TextureFormat::Rgba16Float);
     assert!(Out::read(&serde_json::json!({"name": "a b"})).is_err());
     assert!(Out::read(&serde_json::json!({"name": "ao", "scale": 0})).is_err());
@@ -109,7 +109,7 @@ fn the_main_passs_ambient_occlusion_is_a_before_main_pass_into_ssaos_texture() {
         array: None,
         written: None,
         inline: None,
-        out: out.map(|(n, scale)| Out { name: n.into(), scale, format: TextureFormat::R16Float }),
+        out: out.map(|(n, scale)| Out { name: n.into(), scale, height: 0, format: TextureFormat::R16Float }),
         reads: vec![],
     };
     assert!(check_targets(&[p(At::BeforeMain, Some((targets::AMBIENT_OCCLUSION, 1.0)))]).is_ok());
@@ -136,7 +136,7 @@ fn the_presets_ambient_occlusion_is_raeas_passes_and_a_projects_own_replaces_it(
     let ao = builtin::ambient_occlusion(&mut world);
     assert_eq!(ao.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["ssao", "ssao_denoise"]);
     assert!(ao.iter().all(|p| p.at == At::BeforeMain && p.prepass));
-    assert_eq!(ao[0].out, Some(Out { name: "ao_raw".into(), scale: 0.5, format: TextureFormat::R16Float }));
+    assert_eq!(ao[0].out, Some(Out { name: "ao_raw".into(), scale: 0.5, height: 0, format: TextureFormat::R16Float }));
     assert_eq!(ao[1].reads, ["ao_raw"]);
     let cam = world.spawn_empty().id();
     put(&mut world, cam, PresetPasses(ao.clone())).unwrap();
@@ -171,8 +171,10 @@ fn the_presets_bloom_is_bevys_natural_bloom_as_raeas_passes() {
     let n = builtin::BLOOM_LEVELS;
     assert_eq!(bloom.len(), 2 * n);
     assert!(bloom.iter().all(|p| p.at == At::BeforeTonemap && !p.prepass && builtin::part(&p.name) == Some("bloom")));
-    assert_eq!(bloom[0].out.as_ref().map(|o| (o.name.as_str(), o.scale)), Some(("bloom_0", 0.5)));
-    assert_eq!(bloom[n - 1].out.as_ref().map(|o| (o.name.as_str(), o.scale)), Some(("bloom_7", 0.5f32.powi(8))));
+    // Bevy's level sizes: 512 px tall, halved down to 4, whatever the frame's size
+    assert_eq!(bloom[0].out.as_ref().map(|o| (o.name.as_str(), o.height)), Some(("bloom_0", 512)));
+    assert_eq!(bloom[n - 1].out.as_ref().map(|o| (o.name.as_str(), o.height)), Some(("bloom_7", 4)));
+    assert!(Out::read(&serde_json::json!({"name": "b", "scale": 0.5, "height": 64})).is_err());
     // the first upsample reads the level above the smallest (high) and the smallest (low); the last writes the frame
     assert_eq!(bloom[n].reads, ["bloom_6", "bloom_7"]);
     assert_eq!(bloom[2 * n - 1].reads, ["bloom_up_0"]);

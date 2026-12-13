@@ -46,9 +46,10 @@ pub fn ambient_occlusion(world: &mut World) -> Vec<Pass> {
     passes(world, "raea's ambient occlusion", &specs)
 }
 
-/// Bloom's levels: the first at half the camera's size, each next half the last, so the smallest is 2^-7 of the first
-/// as Bevy's is (its 512 px first level, max_mip_dimension's eight)
+/// Bloom's levels, as Bevy's (max_mip_dimension 512): the first 512 px tall at the camera's aspect, each next half the
+/// last, so its reach on screen is the same at any frame size
 pub const BLOOM_LEVELS: usize = 8;
+const BLOOM_HEIGHT: u32 = 512;
 
 /// Bevy's Bloom::NATURAL blend constant for level `mip` of `max` (bevy_post_process bloom compute_blend_factor):
 /// intensity 0.15, low-frequency boost 0.7 at curvature 0.95, high pass at 1, energy-conserving
@@ -65,10 +66,10 @@ pub fn bloom(world: &mut World) -> Vec<Pass> {
     let max = (n - 1) as f32;
     let level = |k: usize| format!("bloom_{k}");
     let up = |k: usize| format!("bloom_up_{k}");
-    let mut specs = vec![json!({ "name": "bloom_down_0", "at": "before-tonemap", "wgsl": text(BLOOM_DOWN_FIRST), "out": { "name": level(0), "scale": 0.5 } })];
+    let mut specs = vec![json!({ "name": "bloom_down_0", "at": "before-tonemap", "wgsl": text(BLOOM_DOWN_FIRST), "out": { "name": level(0), "height": BLOOM_HEIGHT } })];
     for k in 1..n {
         specs.push(json!({ "name": format!("bloom_down_{k}"), "at": "before-tonemap", "wgsl": text(BLOOM_DOWN),
-                           "textures": { "src": { "pass": level(k - 1) } }, "out": { "name": level(k), "scale": 0.5f32.powi(k as i32 + 1) } }));
+                           "textures": { "src": { "pass": level(k - 1) } }, "out": { "name": level(k), "height": BLOOM_HEIGHT >> k } }));
     }
     let high = |t: bool| if t { "fn bloom_high(uv: vec2<f32>) -> vec4<f32> { return textureSample(tex_high, samp_high, uv); }\n" } else { "fn bloom_high(uv: vec2<f32>) -> vec4<f32> { return frame(uv); }\n" };
     // level k - 1 from level k's: the smallest is its downsample alone
@@ -76,7 +77,7 @@ pub fn bloom(world: &mut World) -> Vec<Pass> {
         let low = if k == n - 1 { level(k) } else { up(k) };
         specs.push(json!({ "name": format!("bloom_up_{}", k - 1), "at": "before-tonemap", "wgsl": high(true).to_string() + &text(BLOOM_UP),
                            "uniforms": { "blend": bloom_blend(k as f32, max) }, "textures": { "low": { "pass": low }, "high": { "pass": level(k - 1) } },
-                           "out": { "name": up(k - 1), "scale": 0.5f32.powi(k as i32) } }));
+                           "out": { "name": up(k - 1), "height": BLOOM_HEIGHT >> (k - 1) } }));
     }
     specs.push(json!({ "name": "bloom", "at": "before-tonemap", "wgsl": high(false).to_string() + &text(BLOOM_UP),
                        "uniforms": { "blend": bloom_blend(0.0, max) }, "textures": { "low": { "pass": up(0) } } }));

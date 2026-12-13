@@ -13,10 +13,11 @@
 # new behaviour, nothing to fold it into.
 # Raised by 3 (#602): a traced camera's first frame taken after its warm-up (render output.rs), a fix the farm needed.
 # Raised (light-forced-raster): RAEA_LIGHT read once more, so a forced raster path ignores a camera's traced (+1 env-read, +5 lines).
+# hand-written-lines +9: the farm image's Blender layer moved ahead of raea's, with retries and the reason in a comment.
 env-read	667
 swallowed-error	940
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	427568
+hand-written-lines	427577

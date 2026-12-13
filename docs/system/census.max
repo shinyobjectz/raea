@@ -8,10 +8,11 @@
 # Lowered once more when .gitattributes marked the three copied skills (video-decompiler, blender/pack, bevy/pack)
 # vendored: someone else's code, which leaves every count.
 # Measured again on the main the flip landed on: the renderer's presets and the smoke-test fixes merged in between.
+# Raised by 3 (#602): a traced camera's first frame taken after its warm-up (render output.rs), a fix the farm needed.
 env-read	668
 swallowed-error	941
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	580
-hand-written-lines	430083
+hand-written-lines	430086

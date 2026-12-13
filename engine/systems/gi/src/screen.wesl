@@ -6,25 +6,76 @@
 // over pi), and in alpha 1 plus how open the pixel's surface is to the sky (its cell's `open`, cache.wesl; 1 where its
 // cell is new), which scales the environment map's specular; 0 where the pixel is sky, outside the view, or its cell
 // is new, so the main pass draws Bevy's own light there.
-import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, lamplit, open, LIFE, NONE};
-import raea_sys_gi::frame::{surface, view, soft, out_tex, spec_tex, p, TILE};
+import raea_sys_rt::cache::{find, hash, rand, radiance, cells, sunlit, lamplit, open, LIFE, NONE};
+import raea_sys_rt::gi::{first_hit, normal_of, irradiance_at, records};
+import raea_sys_gi::frame::{surface, view, soft, out_tex, spec_tex, spec_then, p, TILE};
+
+@if(!SOFT_RT) enable wgpu_ray_query;
 
 const PI: f32 = 3.14159265;
+/// the share of a pixel's glossy light this frame's ray gives where its history holds (a running mean of about 10)
+const GLOSS_NEW: f32 = 0.1;
 
-fn luma(c: vec3<f32>) -> f32 {
-    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+// A direction from a surface's GGX lobe, as the eye at `v` sees it (its visible normals: Dupuy and Benyoub 2023's
+// spherical caps), for a roughness `alpha` (perceptual roughness squared); about the normal `n`.
+fn ggx_ray(n: vec3<f32>, v: vec3<f32>, alpha: f32, seed: ptr<function, u32>) -> vec3<f32> {
+    let t = normalize(cross(n, select(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), abs(n.x) > 0.9)));
+    let b = cross(n, t);
+    let vl = vec3(dot(v, t), dot(v, b), dot(v, n));
+    let vh = normalize(vec3(alpha * vl.x, alpha * vl.y, vl.z));
+    let phi = 2.0 * PI * rand(seed);
+    let z = (1.0 - rand(seed)) * (1.0 + vh.z) - vh.z;
+    let r = sqrt(clamp(1.0 - z * z, 0.0, 1.0));
+    let h = vec3(r * cos(phi), r * sin(phi), z) + vh;
+    let ml = normalize(vec3(alpha * h.x, alpha * h.y, max(h.z, 0.0)));
+    let m = t * ml.x + b * ml.y + n * ml.z;
+    return 2.0 * dot(v, m) * m - v;
 }
 
-// The glossy light from a direction: the probes' L1 sketch (frame.wesl Probe s0, s1) read there through a lobe as wide
-// as the cosine's, its first band at 2/3 (exact where the light is the same from every side), never below none. Rough
-// surfaces' reflections, blurred as a lobe of perceptual roughness about 0.6 or more blurs them; a shinier one's is
-// blurrier than it should be but holds its light (the sunroom's walls at 0.6 against the path tracer, renderer step 6).
-fn glossy(s0: vec3<f32>, s1: vec3<f32>, r: vec3<f32>) -> vec3<f32> {
-    let y = luma(s0);
-    if (y <= 1e-6) {
+// The scene's own glossy light at a pixel's surface, one ray from its lobe this frame: what the ray meets, lit as the
+// probes' rays light it (the world cache at the hit), and none where it meets the sky, whose glossy light stays the
+// environment map's (scaled by openness). The roughness is the record's of the instance the pixel shows, found by a
+// short ray into its surface; none where that ray finds nothing near.
+fn glossy(at: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
+    let into = normalize(at - view.world_position);
+    let own = first_hit(at - into * 0.05, into);
+    if (own.t < 0.0 || own.t > 0.1) {
         return vec3(0.0);
     }
-    return s0 * 0.25 * max(1.0 + 2.0 * dot(s1, r) / y, 0.0);
+    let rough = records[own.rec].albedo.w;
+    let d = ggx_ray(n, -into, max(rough * rough, 0.002), seed);
+    if (dot(d, n) <= 0.0) {
+        return vec3(0.0);
+    }
+    let o = at + n * 0.02;
+    let h = first_hit(o, d);
+    if (h.t < 0.0) {
+        return vec3(0.0);
+    }
+    let r = records[h.rec];
+    return r.albedo.rgb / PI * irradiance_at(o + d * h.t, normal_of(o, d, h), LIFE, seed) + r.emission.rgb;
+}
+
+// This frame's glossy light at a pixel into its running mean: its history where the pixel's surface stood last frame
+// (through last frame's view), kept where its depth then matches
+fn keep_glossy(px: vec2<i32>, at: vec3<f32>, now: vec3<f32>) {
+    let w = (view.clip_from_world * vec4(at, 1.0)).w;
+    var out = now;
+    if (p.run.w == 1u) {
+        let c = p.then_clip * vec4(at, 1.0);
+        if (c.w > 0.0) {
+            let uv = vec2(c.x / c.w * 0.5 + 0.5, 0.5 - c.y / c.w * 0.5);
+            let q = vec2<i32>(floor(view.viewport.xy + uv * view.viewport.zw));
+            let size = vec2<i32>(textureDimensions(spec_then));
+            if (all(q >= vec2(0)) && all(q < size)) {
+                let was = textureLoad(spec_then, q, 0);
+                if (was.a > 0.0 && abs(was.a - c.w) < 0.02 * c.w + 0.02) {
+                    out = mix(was.rgb, now, GLOSS_NEW);
+                }
+            }
+        }
+    }
+    textureStore(spec_tex, px, vec4(select(vec3(0.0), out, all(out == out)), w));
 }
 
 @compute @workgroup_size(8, 8, 1)
@@ -35,15 +86,15 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let px = vec2<i32>(id.xy);
     let s = surface(px);
-    // none unless the probes find some below
-    textureStore(spec_tex, px, vec4(0.0));
     if (s.at.w <= 0.0) {
         textureStore(out_tex, px, vec4(0.0));
+        textureStore(spec_tex, px, vec4(0.0));
         return;
     }
     let at = s.at.xyz;
     let n = s.n;
     var seed = hash(id.x * 1973u + id.y * 9277u + p.run.x);
+    keep_glossy(px, at, glossy(at, n, &seed));
     let c = find(at + n * 0.02, n, LIFE, &seed);
     // how open the surface is to the sky: the mean, over the cells about it, of the share of their bounce rays that
     // reached the sky (a cell is fixed in the world and keeps its means, where a screen probe loses its history at an
@@ -75,8 +126,6 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let i0 = vec2<i32>(floor(g));
     let f = g - floor(g);
     var sum = vec4(0.0);
-    var s0 = vec3(0.0);
-    var s1 = vec3(0.0);
     var weight = 0.0;
     var best = 0.0;
     for (var k = 0; k < 4; k++) {
@@ -91,17 +140,11 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         // a little of each probe whatever the distance, so one on another surface can be stood in for by its neighbour
         let w = (b + 0.02) * same;
         sum += q.e * w;
-        s0 += q.s0.rgb * w;
-        s1 += q.s1.xyz * w;
         weight += w;
         best = max(best, same);
     }
     if (best > 0.1) {
         textureStore(out_tex, px, vec4(sum.rgb / weight / PI, 1.0 + vis));
-        // the eye's ray off the surface, as the main pass reflects it (its R)
-        let eye = normalize(view.world_position - at);
-        let r = 2.0 * dot(n, eye) * n - eye;
-        textureStore(spec_tex, px, vec4(glossy(s0 / weight, s1 / weight, r), 1.0));
         return;
     }
     if (c == NONE) {

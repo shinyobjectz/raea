@@ -94,16 +94,17 @@ fn cameras(mut commands: Commands, q: Query<(Entity, Has<raea_sys_rt::gi::Traced
     }
 }
 
-/// pixels a probe, across and down (frame.wesl's TILE); bytes a probe (its Probe: five vec4s)
+/// pixels a probe, across and down (frame.wesl's TILE); bytes a probe (its Probe: three vec4s)
 const TILE: u32 = 16;
-const PROBE_BYTES: u64 = 80;
+const PROBE_BYTES: u64 = 48;
 
 /// a view's screen, its probes (this frame's, last frame's, and this frame's filtered) and this frame's parameters
 #[derive(Component)]
 struct GiFrame {
     screen: CachedTexture,
-    /// the glossy light each pixel's reflection meets (bevy_pbr RaeaGiSpecular)
-    specular: CachedTexture,
+    /// the glossy light each pixel's reflection meets (bevy_pbr RaeaGiSpecular), and last frame's
+    specular: TextureView,
+    specular_then: TextureView,
     params: Buffer,
     now: Buffer,
     then: Buffer,
@@ -119,6 +120,8 @@ struct Probes {
     tiles: UVec2,
     a: Buffer,
     b: Buffer,
+    /// the glossy light's running means (screen.wesl keep_glossy), swapped as the probes are
+    gloss: [TextureView; 2],
     soft: Buffer,
     flip: bool,
     then_clip: Option<Mat4>,
@@ -126,7 +129,29 @@ struct Probes {
 
 fn probes(device: &RenderDevice, tiles: UVec2) -> Probes {
     let buffer = |label| device.create_buffer(&BufferDescriptor { label: Some(label), size: (tiles.x * tiles.y) as u64 * PROBE_BYTES, usage: BufferUsages::STORAGE, mapped_at_creation: false });
-    Probes { tiles, a: buffer("raea_gi_probes_a"), b: buffer("raea_gi_probes_b"), soft: buffer("raea_gi_probes_soft"), flip: false, then_clip: None }
+    let gloss = |label| {
+        device
+            .create_texture(&TextureDescriptor {
+                label: Some(label),
+                size: Extent3d { width: tiles.x * TILE, height: tiles.y * TILE, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: TextureDimension::D2,
+                format: FORMAT,
+                usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&TextureViewDescriptor::default())
+    };
+    Probes {
+        tiles,
+        a: buffer("raea_gi_probes_a"),
+        b: buffer("raea_gi_probes_b"),
+        gloss: [gloss("raea_gi_gloss_a"), gloss("raea_gi_gloss_b")],
+        soft: buffer("raea_gi_probes_soft"),
+        flip: false,
+        then_clip: None,
+    }
 }
 
 /// frame.wesl's Params: toward the sun, the sun's light (lux), the run (the frame's salt, probes across and down, 1
@@ -199,25 +224,22 @@ fn textures(
         let mut words = vec![d.x.to_bits(), d.y.to_bits(), d.z.to_bits(), (open as u32 as f32).to_bits(), l.x.to_bits(), l.y.to_bits(), l.z.to_bits(), 0, frame.0.wrapping_mul(0x9e37_79b9), tiles.x, tiles.y, then_clip.is_some() as u32];
         words.extend(then_clip.unwrap_or(clip).to_cols_array().map(f32::to_bits));
         let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
-        // the screen and the glossy light, each a texel a pixel
-        let mut texture = |label: &'static str| {
-            cache.get(
-                &device,
-                TextureDescriptor {
-                    label: Some(label),
-                    size: Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
-                    mip_level_count: 1,
-                    sample_count: 1,
-                    dimension: TextureDimension::D2,
-                    format: FORMAT,
-                    usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING,
-                    view_formats: &[],
-                },
-            )
-        };
-        let (screen, specular) = (texture("raea_gi_screen"), texture("raea_gi_specular"));
+        let screen = cache.get(
+            &device,
+            TextureDescriptor {
+                label: Some("raea_gi_screen"),
+                size: Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: TextureDimension::D2,
+                format: FORMAT,
+                usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            },
+        );
+        let (specular, specular_then) = if kept.flip { (kept.gloss[0].clone(), kept.gloss[1].clone()) } else { (kept.gloss[1].clone(), kept.gloss[0].clone()) };
         let params = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("raea_gi_screen_params"), contents: &bytes, usage: BufferUsages::UNIFORM });
-        commands.entity(e).insert((RaeaGiScreen(screen.default_view.clone()), RaeaGiSpecular(specular.default_view.clone()), GiFrame { screen, specular, params, now, then, soft: kept.soft.clone(), probes: tiles.x * tiles.y }));
+        commands.entity(e).insert((RaeaGiScreen(screen.default_view.clone()), RaeaGiSpecular(specular.clone()), GiFrame { screen, specular, specular_then, params, now, then, soft: kept.soft.clone(), probes: tiles.x * tiles.y }));
     }
 }
 
@@ -244,6 +266,7 @@ fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCac
                 uniform_buffer_sized(false, core::num::NonZero::new(PARAMS_BYTES)),
                 storage_buffer_sized(false, None),
                 texture_storage_2d(FORMAT, StorageTextureAccess::WriteOnly),
+                texture_2d(TextureSampleType::Float { filterable: false }),
             ),
         ),
     );
@@ -304,7 +327,7 @@ fn draw(
         let group = ctx.render_device().create_bind_group(
             "raea_gi_screen",
             &cache.get_bind_group_layout(&p.layout),
-            &BindGroupEntries::sequential((view_binding, depth, normal, &f.screen.default_view, f.now.as_entire_binding(), f.then.as_entire_binding(), f.params.as_entire_binding(), f.soft.as_entire_binding(), &f.specular.default_view)),
+            &BindGroupEntries::sequential((view_binding, depth, normal, &f.screen.default_view, f.now.as_entire_binding(), f.then.as_entire_binding(), f.params.as_entire_binding(), f.soft.as_entire_binding(), &f.specular, &f.specular_then)),
         );
         let size = f.screen.texture.size();
         // timed when the last timed frame's times are read

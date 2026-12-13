@@ -28,8 +28,8 @@ struct Params {
 @group(0) @binding(2) var sky: texture_cube<f32>;
 @group(0) @binding(3) var sky_diffuse: texture_cube<f32>;
 @group(0) @binding(4) var sky_sampler: sampler;
-// each TLAS instance's record at its custom index (records.rs): its averaged albedo, and its emission (the radiance
-// raster draws it with)
+// each TLAS instance's record at its custom index (records.rs): its averaged albedo and its perceptual roughness (w),
+// and its emission (the radiance raster draws it with)
 struct Record {
     albedo: vec4<f32>,
     emission: vec4<f32>,

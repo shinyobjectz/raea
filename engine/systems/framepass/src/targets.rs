@@ -20,6 +20,20 @@ use crate::{At, FramePasses, Pass};
 /// main pass darkens only ambient and indirect light by it, as it does by SSAO's.
 pub const AMBIENT_OCCLUSION: &str = "ambient_occlusion";
 
+/// The target a before-main pass writes for the main pass's indirect diffuse light (renderer step 2, G2): a texel a
+/// pixel at the camera's size in rgba16float, the light arriving (rgb, which the main pass turns into the light sent back
+/// by the surface's diffuse colour and its ambient occlusion) and, in alpha, 0 where the pass has none there (the main
+/// pass then lights as it would without, from the environment map and the ambient light) or 1 plus how open the surface
+/// is to the sky (0 to 1, which scales the environment map's reflection). Bound to the main pass as raea GI's screen is
+/// (bevy_pbr RaeaGiScreen): the traced preset's screen probes write it, and a project's pass writing it replaces them.
+/// A pass after the main pass reads it whether or not a pass wrote it: the traced preset's, else zeros.
+pub const INDIRECT_LIGHT: &str = "indirect_light";
+
+/// A target the main pass reads (`AMBIENT_OCCLUSION`, `INDIRECT_LIGHT`): kept though no pass reads it
+pub(crate) fn main_reads(name: &str) -> bool {
+    name == AMBIENT_OCCLUSION || name == INDIRECT_LIGHT
+}
+
 /// A pass's own texture (renderer step 2, G-b): drawn at the camera's Viewport size times `scale`, or `height` pixels
 /// tall at the Viewport's aspect (a bloom level, whose reach on screen then doesn't change with the frame's size), in
 /// `format`, each frame anew.
@@ -58,6 +72,10 @@ impl Out {
     }
 }
 
+/// A view whose RaeaGiScreen is a pass's indirect light (`prepare_targets`)
+#[derive(Component)]
+pub(crate) struct OwnIndirectLight;
+
 /// Each view's pass targets this frame, by name (`prepare_targets`)
 #[derive(Component)]
 pub struct PassTargets(pub(crate) HashMap<String, CachedTexture>);
@@ -70,16 +88,23 @@ pub(crate) fn check_targets(passes: &[Pass]) -> Result<(), String> {
     let mut written: Vec<&str> = Vec::new();
     for p in order {
         for r in &p.reads {
+            // the main pass's indirect light is there once it has drawn: the traced preset's, else zeros
+            if r == INDIRECT_LIGHT && p.at != At::BeforeMain {
+                continue;
+            }
             if !written.contains(&r.as_str()) {
                 return Err(format!("FramePass {}: reads the pass target {r:?}, which no pass before it writes (out: {{name: {r:?}}})", p.name));
             }
         }
         if p.at == At::BeforeMain && p.out.is_none() {
-            return Err(format!("FramePass {}: before the main pass the frame isn't drawn: a pass there writes a target (out: {{name}}), {AMBIENT_OCCLUSION:?} for the main pass's ambient occlusion", p.name));
+            return Err(format!("FramePass {}: before the main pass the frame isn't drawn: a pass there writes a target (out: {{name}}), {AMBIENT_OCCLUSION:?} for the main pass's ambient occlusion or {INDIRECT_LIGHT:?} for its indirect light", p.name));
         }
         if let Some(o) = &p.out {
             if o.name == AMBIENT_OCCLUSION && (p.at != At::BeforeMain || o.scale != 1.0 || o.height != 0) {
                 return Err(format!("FramePass {}: the target {AMBIENT_OCCLUSION:?} is the main pass's ambient occlusion, written at \"before-main\" at scale 1", p.name));
+            }
+            if o.name == INDIRECT_LIGHT && (p.at != At::BeforeMain || o.scale != 1.0 || o.height != 0 || o.format != TextureFormat::Rgba16Float) {
+                return Err(format!("FramePass {}: the target {INDIRECT_LIGHT:?} is the main pass's indirect light, written at \"before-main\" at scale 1 in \"rgba16float\"", p.name));
             }
             if written.contains(&o.name.as_str()) {
                 return Err(format!("FramePass {}: two passes write the target {:?}", p.name, o.name));
@@ -91,7 +116,14 @@ pub(crate) fn check_targets(passes: &[Pass]) -> Result<(), String> {
 }
 
 /// Each view's pass targets for this frame, at its Viewport's size times their scale.
-pub(crate) fn prepare_targets(mut commands: Commands, views: Query<(Entity, &FramePasses, &ViewTarget, Option<&ExtractedCamera>)>, mut cache: ResMut<TextureCache>, device: Res<RenderDevice>) {
+/// The main pass reads a written indirect light as raea GI's screen (RaeaGiScreen), which the traced preset then leaves
+/// (raea-sys-gi runs after this); a view that no longer writes it has it taken off.
+pub fn prepare_targets(mut commands: Commands, views: Query<(Entity, &FramePasses, &ViewTarget, Option<&ExtractedCamera>)>, own: Query<(Entity, Option<&FramePasses>), With<OwnIndirectLight>>, mut cache: ResMut<TextureCache>, device: Res<RenderDevice>) {
+    for (e, passes) in &own {
+        if !passes.is_some_and(|p| p.writes(INDIRECT_LIGHT)) {
+            commands.entity(e).remove::<(OwnIndirectLight, bevy::pbr::RaeaGiScreen)>();
+        }
+    }
     for (e, passes, target, camera) in &views {
         // (the ambient occlusion is SSAO's texture, not one of these)
         let outs: Vec<&Out> = passes.0.iter().filter_map(|p| p.out.as_ref()).filter(|o| o.name != AMBIENT_OCCLUSION).collect();
@@ -117,6 +149,9 @@ pub(crate) fn prepare_targets(mut commands: Commands, views: Query<(Entity, &Fra
                     view_formats: &[],
                 },
             );
+            if o.name == INDIRECT_LIGHT {
+                commands.entity(e).insert((bevy::pbr::RaeaGiScreen(tex.default_view.clone()), OwnIndirectLight));
+            }
             map.insert(o.name.clone(), tex);
         }
         commands.entity(e).insert(PassTargets(map));
@@ -124,14 +159,14 @@ pub(crate) fn prepare_targets(mut commands: Commands, views: Query<(Entity, &Fra
 }
 
 /// A preset's passes less those a project's own replace: one writing a target the project writes too (the project's
-/// own ambient occlusion in place of raea's), then any whose target nothing reads any more
+/// own ambient occlusion in place of raea's), then any whose target nothing reads any more (but the main pass's own)
 pub(crate) fn yield_to(mut preset: Vec<Pass>, project: &[Pass]) -> Vec<Pass> {
     let theirs: Vec<&str> = project.iter().filter_map(|p| p.out.as_ref().map(|o| o.name.as_str())).collect();
     preset.retain(|p| p.out.as_ref().is_none_or(|o| !theirs.contains(&o.name.as_str())));
     loop {
         let read: Vec<String> = preset.iter().chain(project).flat_map(|p| p.reads.clone()).collect();
         let n = preset.len();
-        preset.retain(|p| p.out.as_ref().is_none_or(|o| o.name == AMBIENT_OCCLUSION || read.contains(&o.name)));
+        preset.retain(|p| p.out.as_ref().is_none_or(|o| main_reads(&o.name) || read.contains(&o.name)));
         if preset.len() == n {
             return preset;
         }

@@ -144,6 +144,13 @@ impl Inline {
 #[extract_app(bevy::render::RenderApp)]
 pub struct FramePasses(pub Vec<Pass>);
 
+impl FramePasses {
+    /// One of them writes the target `name` (the traced preset leaves a view whose passes write `targets::INDIRECT_LIGHT`)
+    pub fn writes(&self, name: &str) -> bool {
+        self.0.iter().any(|p| p.out.as_ref().is_some_and(|o| o.name == name))
+    }
+}
+
 /// The module a pass's source is compiled as, in WESL: its bindings and accessors, the source, and the entry point
 /// unless it has its own. Bindings: 0 the frame, 1 its sampler, 2 the uniforms (the camera's near plane, the
 /// Viewport's place in the texture, then the slots), 3 + 2i a texture and 4 + 2i its sampler, 11 the texture array and

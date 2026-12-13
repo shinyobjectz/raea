@@ -15,7 +15,9 @@
 //                    writes one in place of the frame, so a pass can be split in two (an AO term, then its apply)
 // At "before-main" the frame isn't drawn yet: the pass writes a target from depth and normals, and the target
 // "ambient_occlusion" is the main pass's own ambient occlusion (its .x the share of ambient light that reaches the
-// pixel, 1 open), applied to ambient and indirect light only, in place of SSAO.
+// pixel, 1 open), applied to ambient and indirect light only, in place of SSAO; the target "indirect_light" is its
+// indirect diffuse light (rgb the light arriving, alpha 0 for none or 1 plus the openness to the sky), in place of the
+// traced preset's, and any later pass reads it with passTexture("indirect_light", uv).
 // Either prepass node turns the camera's prepasses on. Anything that needs a mesh (its positions, a varying other
 // than uv, a second render of the scene) is refused with the reason, as a material's graph is.
 import * as THREE from "three";

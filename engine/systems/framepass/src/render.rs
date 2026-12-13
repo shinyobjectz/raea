@@ -90,7 +90,7 @@ pub(crate) fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option
     }
 }
 
-pub(crate) type Views<'w, 's> = ViewQuery<'w, 's, (&'static ViewTarget, &'static FramePasses, &'static ExtractedView, Option<&'static ViewPrepassTextures>, Option<&'static ExtractedCamera>, Option<&'static bevy::camera::MainPassResolutionOverride>, Option<&'static raea_sys_compose::passes::Overscan>, Option<&'static PassTargets>, Option<&'static bevy::pbr::ScreenSpaceAmbientOcclusionResources>)>;
+pub(crate) type Views<'w, 's> = ViewQuery<'w, 's, (&'static ViewTarget, &'static FramePasses, &'static ExtractedView, Option<&'static ViewPrepassTextures>, Option<&'static ExtractedCamera>, Option<&'static bevy::camera::MainPassResolutionOverride>, Option<&'static raea_sys_compose::passes::Overscan>, Option<&'static PassTargets>, Option<&'static bevy::pbr::ScreenSpaceAmbientOcclusionResources>, Option<&'static bevy::pbr::RaeaGiScreen>)>;
 
 /// The camera's Viewport in its target (x, y, w, h in px), and its size and corner over the target's (the uniforms'
 /// `view`); none without a Viewport, the pass then spanning the target.
@@ -124,14 +124,14 @@ pub(crate) const BEFORE_TONEMAP: u8 = At::BeforeTonemap as u8;
 pub(crate) const AFTER_TONEMAP: u8 = At::AfterTonemap as u8;
 
 /// The passes placed at the slot AT (BEFORE_MAIN, AFTER_MAIN, BEFORE_TONEMAP or AFTER_TONEMAP).
-pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, mut ctx: RenderContext) {
+pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, zero: Res<bevy::render::texture::FallbackImageZero>, mut ctx: RenderContext) {
     // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
     let rec = ctx.diagnostic_recorder();
     let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/framepass_{}", At::ALL[AT as usize].key())));
     (|| {
         let Some(p) = p else { return };
         let at = At::ALL[AT as usize];
-        let (target, passes, extracted, prepass, camera, part, over, targets, ssao) = view.into_inner();
+        let (target, passes, extracted, prepass, camera, part, over, targets, ssao, gi) = view.into_inner();
         // a perspective camera's near plane, from its infinite reverse-Z projection
         let near = extracted.clip_from_view.w_axis.z;
         let port = viewport(camera);
@@ -152,10 +152,15 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
             let format = p.format(pass, target.main_texture_format());
             let Some(rp) = p.ids.get(&(pass.shader, format, pass.prepass)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
             // the targets it reads, and the one it writes: a pass whose target isn't made yet waits a frame
-            // the main pass's ambient occlusion is SSAO's texture
+            // the main pass's ambient occlusion is SSAO's texture; its indirect light, as a pass wrote it, else the traced
+            // preset's (raea GI's screen), else zeros
             let target_of = |n: &str| match n {
-                targets::AMBIENT_OCCLUSION => ssao.map(|s| &s.screen_space_ambient_occlusion_texture),
-                _ => targets.and_then(|t| t.0.get(n)),
+                targets::AMBIENT_OCCLUSION => ssao.map(|s| &s.screen_space_ambient_occlusion_texture.default_view),
+                _ => match (targets.and_then(|t| t.0.get(n)), n) {
+                    (Some(t), _) => Some(&t.default_view),
+                    (None, targets::INDIRECT_LIGHT) => Some(gi.map_or(&zero.texture_view, |g| &g.0)),
+                    (None, _) => None,
+                },
             };
             let Some(read) = pass.reads.iter().map(|r| target_of(r)).collect::<Option<Vec<_>>>() else { continue };
             let out = match &pass.out {
@@ -190,7 +195,7 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
                         Some(g) => (&g.texture_view, &g.sampler),
                         None => (&fallback.d2.texture_view, &fallback.d2.sampler),
                     },
-                    (false, Some(t)) => (&t.default_view, &p.sampler),
+                    (false, Some(t)) => (*t, &p.sampler),
                     (false, None) => (&fallback.d2.texture_view, &fallback.d2.sampler),
                 })
                 .collect();
@@ -203,7 +208,7 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
             };
             // a pass with a target reads the frame as it stands and leaves it: no ping-pong flip
             let (source, dest, port) = match out {
-                Some(t) => (target.main_texture_view(), &t.default_view, None),
+                Some(t) => (target.main_texture_view(), t, None),
                 None => {
                     let post = target.post_process_write();
                     (post.source, post.destination, port.map(|p| p.0))

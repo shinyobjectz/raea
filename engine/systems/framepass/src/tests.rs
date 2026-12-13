@@ -129,6 +129,43 @@ fn the_main_passs_ambient_occlusion_is_a_before_main_pass_into_ssaos_texture() {
 }
 
 #[test]
+fn the_main_passs_indirect_light_is_a_before_main_pass_any_later_pass_reads() {
+    // renderer step 2, G2: a pass before the main pass writes "indirect_light", which the main pass reads as raea GI's
+    // screen (the traced preset's screen probes then skip the view); a later pass reads it, written or not
+    let p = |name: &str, at, out: Option<(&str, f32, TextureFormat)>, reads: &[&str]| Pass {
+        name: name.into(),
+        shader: 0,
+        at,
+        prepass: true,
+        slots: [Vec4::ZERO; SLOTS],
+        textures: vec![],
+        array: None,
+        written: None,
+        inline: None,
+        out: out.map(|(n, scale, format)| Out { name: n.into(), scale, height: 0, format }),
+        reads: reads.iter().map(|r| r.to_string()).collect(),
+    };
+    let light = |at, scale, format| p("light", at, Some((targets::INDIRECT_LIGHT, scale, format)), &[]);
+    assert!(check_targets(&[light(At::BeforeMain, 1.0, TextureFormat::Rgba16Float)]).is_ok());
+    // the camera's size, in rgba16float, before the main pass: as the main pass reads it
+    for bad in [light(At::AfterMain, 1.0, TextureFormat::Rgba16Float), light(At::BeforeMain, 0.5, TextureFormat::Rgba16Float), light(At::BeforeMain, 1.0, TextureFormat::R16Float)] {
+        assert!(check_targets(&[bad]).unwrap_err().contains("the main pass's indirect light"));
+    }
+    // after the main pass it's there unwritten (the traced preset's, else zeros); before it, only once a pass wrote it
+    let show = |at| p("show", at, None, &[targets::INDIRECT_LIGHT]);
+    assert!(check_targets(&[show(At::AfterMain)]).is_ok() && check_targets(&[show(At::BeforeTonemap)]).is_ok());
+    let early = p("early", At::BeforeMain, Some(("mine", 1.0, TextureFormat::Rgba16Float)), &[targets::INDIRECT_LIGHT]);
+    assert!(check_targets(std::slice::from_ref(&early)).is_err());
+    assert!(check_targets(&[light(At::BeforeMain, 1.0, TextureFormat::Rgba16Float), early]).is_ok());
+    // a preset's pass writing it stays though nothing reads it, unless the project writes its own
+    let preset = vec![p("preset_light", At::BeforeMain, Some((targets::INDIRECT_LIGHT, 1.0, TextureFormat::Rgba16Float)), &[])];
+    assert_eq!(targets::yield_to(preset.clone(), &[]).len(), 1);
+    assert!(targets::yield_to(preset, &[light(At::BeforeMain, 1.0, TextureFormat::Rgba16Float)]).is_empty());
+    let passes = FramePasses(vec![light(At::BeforeMain, 1.0, TextureFormat::Rgba16Float)]);
+    assert!(passes.writes(targets::INDIRECT_LIGHT) && !passes.writes(targets::AMBIENT_OCCLUSION));
+}
+
+#[test]
 fn the_presets_ambient_occlusion_is_raeas_passes_and_a_projects_own_replaces_it() {
     // renderer step 2, G-d: the realistic preset's "ssao" is two frame passes, drawn before the project's
     let mut world = World::new();

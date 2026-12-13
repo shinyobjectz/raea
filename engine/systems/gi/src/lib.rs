@@ -12,6 +12,9 @@
 //! that cell is new the main pass draws Bevy's own light. Not yet (LT8): the screen trace before the TLAS, a quarter
 //! of the probes refreshed a frame.
 //!
+//! A view whose own frame pass writes the main pass's indirect light (raea-sys-framepass, the target
+//! `indirect_light`) has none of these passes: the project's light replaces the screen probes' (renderer step 2, G2).
+//!
 //! On with RAEA_GI=1, on every 3D camera, or on a `<Camera3d traced>` (the traced preset: raea_sys_rt::gi::Traced), which gets its depth and normal prepasses, with MSAA off. The screen passes'
 //! GPU milliseconds go into RAEA_GI_STATS beside the cache's (raea-sys-rt gi.rs SCREEN_MS), a frame timed at a time.
 
@@ -44,6 +47,7 @@ use std::sync::{
     Arc,
 };
 
+use raea_sys_framepass::{targets::INDIRECT_LIGHT, FramePasses};
 use raea_sys_rt::gi::WorldCache;
 
 /// A camera whose pixels take raea GI's light (RAEA_GI=1). Brings the prepasses it reads.
@@ -67,7 +71,7 @@ pub fn install(app: &mut App) {
     render
         .init_resource::<Kept>()
         .add_systems(RenderStartup, (init, clock))
-        .add_systems(Render, textures.in_set(RenderSystems::PrepareResources))
+        .add_systems(Render, textures.in_set(RenderSystems::PrepareResources).after(raea_sys_framepass::targets::prepare_targets))
         .add_systems(Core3d, draw.after(Core3dSystems::Prepass).before(Core3dSystems::MainPass));
 }
 
@@ -137,7 +141,7 @@ fn textures(
     frame: Res<FrameCount>,
     world: Option<Res<WorldCache>>,
     clock: Option<Res<Clock>>,
-    views: Query<(Entity, &ExtractedCamera, &ExtractedView), With<GiScreen>>,
+    views: Query<(Entity, &ExtractedCamera, &ExtractedView, Option<&FramePasses>), With<GiScreen>>,
 ) {
     if let Some(c) = clock {
         c.read();
@@ -151,7 +155,12 @@ fn textures(
     }
     kept.0.retain(|e, _| views.contains(*e));
     let (d, l) = (world.sun_dir, world.sun_light);
-    for (e, camera, view) in &views {
+    for (e, camera, view, passes) in &views {
+        if passes.is_some_and(|p| p.writes(INDIRECT_LIGHT)) {
+            raea_sys_rt::debug_once("gi textures: a view's own pass writes its indirect light");
+            commands.entity(e).remove::<GiFrame>();
+            continue;
+        }
         let Some(size) = camera.physical_target_size else {
             raea_sys_rt::debug_once("gi textures: a view has no target size");
             continue;

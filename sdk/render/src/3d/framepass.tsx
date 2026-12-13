@@ -31,7 +31,10 @@ export interface FramePassProps {
   defs?: ShaderDefs;
   /** where the pass runs among raea's built-in passes: "before-main" (after the depth and normal prepasses, before the
    *  main pass: no frame yet, so the pass writes a target, `out`; the target "ambient_occlusion" is the main pass's
-   *  ambient occlusion, which darkens only ambient and indirect light, in place of SSAO), "after-tonemap" (display colours; the default),
+   *  ambient occlusion, which darkens only ambient and indirect light, in place of SSAO; the target "indirect_light"
+   *  (rgba16float, the camera's size) is its indirect diffuse light: rgb the light arriving, alpha 0 for none there or 1
+   *  plus how open the surface is to the sky, in place of the traced preset's, which any later pass reads as
+   *  `{ pass: "indirect_light" }`), "after-tonemap" (display colours; the default),
    *  "before-tonemap" (the HDR frame, after bloom), or "after-main" (the lit HDR frame straight after the main pass,
    *  before TAA, motion blur and bloom: a project's own lighting, fog or GI composite, which they then filter) */
   at?: FramePassAt;

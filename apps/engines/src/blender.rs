@@ -250,7 +250,7 @@ pub fn setup(args: &[String]) -> R<String> {
     Ok(format!("{head} {v} ({from})\n  {}\n  {own}\n  {add}\n  headless: raea blender run SCRIPT.py|.ts; live: start Blender and the agent's `blender` MCP server connects (raea skills install adds it)", bin.display()))
 }
 
-/// The library's scripts (skills/raea/3d/blender: convert, decimate, repair, split, bake, rig, cloth): a fix
+/// The library's scripts (integrations/blender/sdk/python/library: convert, decimate, repair, split, bake, rig, cloth): a fix
 /// names `blender/X.py`, and the first run copies the library's X.py into the project's blender/ folder, where it is
 /// kept with the project and edited for it (integrations/blender/specs/blender.feature, Background). The library's
 /// scripts share _step.py (arguments, the licence sidecar, loading and saving), which comes along when a script there
@@ -261,7 +261,7 @@ fn library(script: &str) -> R<()> {
     if dir.file_name().is_none_or(|d| d != "blender") {
         return Ok(());
     }
-    let lib = raea_io_home::home().join("skills/raea/3d/blender");
+    let lib = raea_io_home::home().join("integrations/blender/sdk/python/library");
     let copy = |name: &std::ffi::OsStr| -> R<()> {
         let (from, to) = (lib.join(name), dir.join(name));
         if to.exists() || !from.is_file() {

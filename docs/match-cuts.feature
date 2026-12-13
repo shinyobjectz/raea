@@ -7,9 +7,9 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
   A film made for Stay planned its cuts on the frame's thirds: each shot takes the eye in where the last one left it,
   on the same kind of thing (a hook), and its action carries the eye to the place the next cut leaves from. This
   feature makes that a planning guide, a plan-level module with its checks, a render-level check, and a board any
-  project can draw its chain on. All of it is craft: a guide, and a kit a project copies from the skill
-  (skills/raea/craft/match-cuts, copied to the skill's craft/match-cuts and from there to a project's
-  checks/match-cuts), with no change to the SDK or the CLI. A chain lives in NAME.chain.ts beside its storyboard
+  project can draw its chain on. All of it is craft: a guide, and a kit a project saves from raea
+  (sdk/goal/examples/match-cuts, printed a file at a time by `raea guide match-cuts/FILE` into a project's
+  checks/match-cuts), with no change to the SDK. A chain lives in NAME.chain.ts beside its storyboard
   (cuts.ts is a project's footage edit, `raea cut`'s). The scenarios are built in the order MC2, MC1, MC3, MC4, MC5
   and land together at the release go, so none waits on another one landing.
 
@@ -34,8 +34,8 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
       # off the song's beats.
       Given the plan
         | crate | file                                     | lines | job |
-        | -     | skills/raea/craft/match-cuts/chain.ts     | 300   | the thirds, glyphs, hooks, shots and chain(); the plan checks (hooks, length, lands, glyph, motion, carry, hard, beats, bridge, montage, loop), each a function of the chain; where a point in the world falls on the frame; no raea imports, so bun and raea check's bundle both run it |
-        | -     | skills/raea/craft/match-cuts/plan.ts      | 60    | `bun plan.ts NAME.chain.ts [--only ID,ID]`: the plan checks on a chain file, one line each, exit 1 on a failure |
+        | -     | sdk/goal/examples/match-cuts/chain.ts     | 300   | the thirds, glyphs, hooks, shots and chain(); the plan checks (hooks, length, lands, glyph, motion, carry, hard, beats, bridge, montage, loop), each a function of the chain; where a point in the world falls on the frame; no raea imports, so bun and raea check's bundle both run it |
+        | -     | sdk/goal/examples/match-cuts/plan.ts      | 60    | `bun plan.ts NAME.chain.ts [--only ID,ID]`: the plan checks on a chain file, one line each, exit 1 on a failure |
         | -     | tools/bench/direction/match-cuts/good.chain.ts | 80    | a short chain that uses every join: graphic, motion, eye on a beat, a FULL wipe, J and L sound bridges, a montage handing a circle on, a hard cut on a hit, and a loop back to the opening |
         | -     | tools/bench/direction/match-cuts/cheats.ts     | 120   | one cheat per plan check, each made from good.chain.ts by one change, which that check must fail |
       Then every plan check passes on good.chain.ts and fails its own cheat, and no other check fails a cheat by accident
@@ -55,7 +55,7 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
         | crate | file                                  | lines | job |
         | -     | skills/raea/motion/match-cuts.md | 200   | the chain, choosing hooks (shape, motion direction, colour, light, sound), the action that carries the eye, when a hard cut beats a match; graphic, motion, eye-trace on a beat, FULL wipe, J and L bridges, a montage's hand-off and a loop, each with how it is checked; the render check's limits |
       Then the story, pitch and explain modes and the router's plan step route to it
-      And tools/skills.sh copies craft/match-cuts into the skill, so the guide's files are where it says
+      And `raea guide match-cuts/FILE` prints each of the kit's files, so the guide's files are where it says
 
   Rule: The render is checked at every cut
 
@@ -69,7 +69,7 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
       # view, the eye's way inside a shot, and a 2D graphic that isn't text.
       Given the plan
         | crate | file                                      | lines | job |
-        | -     | skills/raea/craft/match-cuts/thirds.ts     | 260   | landsOnThirds(chain): a raea/check system on the chain's cut frames; each hooked part projected through the frame's camera (or a text's box) and held to its place within a tolerance, FULL to a share of the frame; each chain cut a cut in the composition; J and L bridges' cues; the plan checks after the frames |
+        | -     | sdk/goal/examples/match-cuts/thirds.ts     | 260   | landsOnThirds(chain): a raea/check system on the chain's cut frames; each hooked part projected through the frame's camera (or a text's box) and held to its place within a tolerance, FULL to a share of the frame; each chain cut a cut in the composition; J and L bridges' cues; the plan checks after the frames |
         | -     | tools/bench/direction/match-cuts/graybox.tsx    | 160   | a graybox of good.chain.ts's chain whose hooks sit where the chain says, and its cheats |
         | -     | tools/bench/direction/match-cuts/match-cuts.sh  | 120   | the plan cases, then raea check on the graybox (none found) and on each render cheat (some found), as asks.sh does |
       Then each cheat fails: a hook off its place; one there mid-shot but gone by the cut; a hooked part renamed or
@@ -87,7 +87,7 @@ Feature: Match cuts on the thirds: a piece's cuts planned as a chain of hooks, c
       # two calls) and fails when it throws.
       Given the plan
         | crate | file                                  | lines | job |
-        | -     | skills/raea/craft/match-cuts/board.tsx | 220   | Board({ chain, places }): the eye's path through the piece, each shot's frame with its in and out hooks, the place library with picks and notes sent back with app.result |
+        | -     | sdk/goal/examples/match-cuts/board.tsx | 220   | Board({ chain, places }): the eye's path through the piece, each shot's frame with its in and out hooks, the place library with picks and notes sent back with app.result |
       Then a project's board.tsx is three lines: import Board, its chain and its places, and draw them
 
   Rule: The guide is shown to help

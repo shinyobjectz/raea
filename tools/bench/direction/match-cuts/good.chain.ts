@@ -1,5 +1,5 @@
 // MC2's chain (docs/match-cuts.feature): twelve seconds that use every join once or more, on 120 bpm's beats, and loop. The
-// bench copies craft/match-cuts to checks/cuts beside it, as a project does; cuts.tsx is its graybox.
+// bench copies sdk/goal/examples/match-cuts to checks/cuts beside it, as a project does; cuts.tsx is its graybox.
 import { chain } from "./checks/match-cuts/chain";
 
 const h = (what: string, at: import("./checks/match-cuts/chain").At, glyph: import("./checks/match-cuts/chain").Glyph, part: string, more: object = {}) => ({ what, at, glyph, part, ...more });

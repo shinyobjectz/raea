@@ -11,8 +11,8 @@
 // and the plan checks below hold it, by name: `bun checks/match-cuts/plan.ts NAME.chain.ts --only lands,glyph`. The render
 // check (thirds.ts) holds the composition to the same chain, at every cut.
 //
-// It imports nothing, so bun runs it and so does raea check's bundle. A project copies this folder from the skill
-// (craft/match-cuts) into its checks/match-cuts/, as it copies a note's worked checks.
+// It imports nothing, so bun runs it and so does raea check's bundle. A project saves these files into its
+// checks/match-cuts/ (`raea guide match-cuts/chain.ts` prints one), as it saves a note's worked checks.
 
 /** The nine points: the thirds' four crossings, the middles of the thirds lines, and the centre. */
 export type Point = "TL" | "TC" | "TR" | "ML" | "CC" | "MR" | "BL" | "BC" | "BR";

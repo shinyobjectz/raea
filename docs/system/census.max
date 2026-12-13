@@ -29,6 +29,7 @@
 # Raised by 107 (ao-own): a project's own ambient occlusion before the main pass in SSAO's place (at "before-main", the target ambient_occlusion), renderer step 2 G-c, with tests.
 # Lowered by 39 (reduce-batch10): `raea play` and raea-game read a window's keys, pointer, wheel, buttons and touches through one
 # raea_runtime_live::Input and step the frames due through Live::catch_up (two key_name copies and two event matches out; swallowed-error -2).
+# hand-written-lines -12 (skills-code-out): the raea skill's code moved to its owners (the Blender library to integrations/blender/sdk/python/library, the worked checks and the match-cuts kit to sdk/goal/examples, printed by raea guide); two install scripts nothing fetched are gone; tools/skills.sh fails on code under skills/.
 env-read	667
 swallowed-error	938
 sleep	156
@@ -39,4 +40,4 @@ dated-comment	578
 # hand-written-lines -200 (traced-ao-out): traced AO (rt traced_ao.rs, .wesl) and the light check's traced-ao path are gone.
 # Raised by bloom-pass: the realistic preset's bloom as raea's own frame passes (builtin.rs, bloom_down_first/bloom_down/bloom_up.wgsl), pass targets sized in pixels and in rg11b10ufloat, with their test and guide.
 # hand-written-lines -232 (grid-out): rt's world probe grid (RAEA_GI_SHOW=volume: gi.wesl main and resolve, the volume, its buffers and stats) is gone.
-hand-written-lines	428100
+hand-written-lines	428088

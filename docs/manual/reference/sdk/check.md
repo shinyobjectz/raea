@@ -40,10 +40,10 @@ part's, shot's or layer's name or a model file's, as written or as its start, in
 `Desk.glb`), `component:Orb` for what the Orb component drew, `file:props/orb.glb` for that model. `turned(q, v)`
 turns a vector by a part's rotation, and `inside(a, b)` says how far two parts are in each other, in metres, from
 their own boxes turned as they are. A note's ask names its check the same way a rule does
-([`raea notes`](../cli/notes.md)); the skill carries worked checks in `craft/checks`.
+([`raea notes`](../cli/notes.md)); `raea guide checks/NAME.ts` prints a worked check.
 
 ```ts
-// checks/shot-length.ts (the skill's craft/checks has it in full): a shot held at least N seconds
+// checks/shot-length.ts (`raea guide checks/shot-length.ts` prints it in full): a shot held at least N seconds
 import { check, found, type Shot } from "raea/check";
 
 export default check(

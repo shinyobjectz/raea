@@ -36,7 +36,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
       Cycles on an M5 Pro; diffuse and energy-conserving Oren-Nayar next
     And <Lightmap> (sdk/render/src/bevy3d/lightmap.tsx, engine/systems/material lightmap.rs): Bevy's lightmap on a <Model>'s
       glTF meshes by name, sampled by the mesh's second UVs, scaled by its material's lightmap_exposure
-    And lightbake.py (skills/raea/3d/blender/): Cycles' DIFFUSE bake per mesh into a 16-bit PNG, smart-project
+    And lightbake.py (integrations/blender/sdk/python/library/): Cycles' DIFFUSE bake per mesh into a 16-bit PNG, smart-project
       lightmap UVs, sun subtracted, edges smoothed; the reference this file measures against
     And Godot 4's LightmapGI (MIT) as the design to learn from: xatlas UVs, texels rasterized in lightmap space, a GPU
       ray tracer, a denoiser, dilation; Unity's progressive lightmapper and Cycles' own bake as the other two

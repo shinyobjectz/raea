@@ -42,8 +42,8 @@ export default note({
 ```
 
 Each ask is then held by a check, or by a clip the person signs. A check is a system over the world, as a rule's is
-(`raea check`): one of raea's by name, or a `.ts` check by its path from the note's folder, with its `values`. The
-skill carries worked ones in `craft/checks` (a part that rides a seat, flat type with the subject in front of it, a
+(`raea check`): one of raea's by name, or a `.ts` check by its path from the note's folder, with its `values`. raea
+carries worked ones, each printed by `raea guide checks/NAME.ts` (a part that rides a seat, flat type with the subject in front of it, a
 part facing what it serves, nothing of one kind standing on another, a shot held N seconds, no part of a kind);
 copy one into the project's `checks/`. `of` names the composition the ask is about, its file from the project
 (`#ID` after it where the file registers several): its check runs only there. Where an ask can't be measured, its

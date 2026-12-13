@@ -513,8 +513,8 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # check, failing, to sign, passing or signed, the note its worst (to restate before any); `raea notes ls` says
       # each, and `raea notes post` sends the badge, each ask's state and each clip to sign (`raea show --working
       # --status --states`, `--sign N --clip --render`). raea/check gained a per-rule memo, `after` (run once past the
-      # last frame), `named`, `turned` and `inside`; five worked checks ship in skills/raea/craft/checks, copied into the
-      # skill as craft/checks: rides, flat-type, faces, stands-on, shot-length, no-part.
+      # last frame), `named`, `turned` and `inside`; six worked checks ship in sdk/goal/examples/checks
+      # (`raea guide checks/NAME.ts` prints one): rides, flat-type, faces, stands-on, shot-length, no-part.
       # Run on: tools/bench/direction/asks/asks.sh with this commit's raea, every case as expected (35). Each worked check
       # passes its piece and fails every cheat (ride turned 33.2 degrees and moved 29 mm, 10 cm into the chair's back,
       # the rider gone; the lyric 2 mm deep, with nothing in front of it, its words changed; a desk turned 180 degrees,
@@ -556,7 +556,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
         across its frames, and its `after`, run once past its last frame (a shot that runs to its end is measured, and
         a part the ask names that no frame has is found, not passed); `named(world, id, kinds)`, how a check names a
         part, a shot or a layer until DR11's taxonomy; and the worked checks, each a .ts file in
-        skills/raea/craft/checks (copied into the skill as craft/checks), with a piece that holds it and a cheat in
+        sdk/goal/examples/checks (`raea guide checks/NAME.ts` prints one), with a piece that holds it and a cheat in
         tools/bench/direction/asks, run by its asks.sh
       # Fixed in the code (DR6): the worked checks' table had two rows whose facts no world holds yet. "this is low
       # poly" is DR14's detail floor, measured at a component's `seenFrom` (DR11's meta); "the light isn't timed to the

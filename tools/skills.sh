@@ -6,8 +6,8 @@
 #   tools/skills.sh gen     write skills/raea/reference/{cli,feed,files,sdk,app,platforms}.md. The craft guides need no
 #                           copy: skills/raea is their one home, and `raea guide` reads them there (apps/cli/src/guide.rs)
 #   tools/skills.sh check   the drift gate (SK3, in L0): fails on a stale reference, a retired word, a flag a verb
-#                           doesn't take, a RAEA_* variable nothing reads, or a relative link that goes nowhere, each
-#                           with its file, line and fix. apps/cli/conformance/surface.test.ts checks the verbs and
+#                           doesn't take, a RAEA_* variable nothing reads, a relative link that goes nowhere, or a code
+#                           file under skills/ (no_code below), each with its file, line and fix. apps/cli/conformance/surface.test.ts checks the verbs and
 #                           guides named, and tools/context-examples.sh the examples; this doesn't repeat them.
 #                           It also warns (SK4) when a change touches a source a section names in its
 #                           `<!-- sources: PATH ... -->` line and leaves the section alone: the landing message answers
@@ -15,7 +15,8 @@
 #                           its own); else the changes since origin/main.
 #                           SKILLS_STRICT=1 (tools/release.sh) is a release's check: RAEA_BIN is the release's own
 #                           build of this tree, so its help is the truth and every difference fails.
-#   tools/skills.sh check-gen  sdk.md and app.md against this tree's source, with no raea built (tools/check)
+#   tools/skills.sh check-gen  sdk.md and app.md against this tree's source, each section's sources and no code under
+#                           skills/, with no raea built (tools/check)
 #   tools/skills.sh check-cli  cli.md against RAEA_BIN's help alone, with no feed app: tools/release.sh on a public
 #                           checkout, where RAEA_BIN is the release's own build
 #   tools/skills.sh coverage  each verb, SDK entry and feed tool, and how many a guide or the skill teaches (coverage() below);
@@ -276,6 +277,23 @@ sources_exist() {
   return $bad
 }
 
+# A skill keeps its guide; its code lives in the integration or tool it drives, where the size, layer and type gates
+# read it and a raea verb runs it. What else may sit under skills/, each path with why (a tab between):
+CODE_ALLOW='skills/.claude-plugin/plugin.json	the Claude plugin format reads its manifest at the root of the plugin
+skills/icon.png	the icon the manifest names
+skills/hooks/	the plugin format runs hooks from the folder of the plugin; raea-hook.sh only hands the call to raea hook claude
+skills/fingerprint/tools/	B061 (docs/system/broken.tsv): node runs them from the folder of the skill until a raea verb does'
+no_code() {
+  # a skill copied whole at a pinned commit (.gitattributes marks it linguist-vendored; its UPSTREAM.md) ships as its author wrote it
+  local allow; allow=$(sed -n 's|^\(skills/[^ ]*\)/\*\* linguist-vendored=true$|\1/|p' .gitattributes; printf '%s\n' "$CODE_ALLOW" | cut -f1)
+  git ls-files -co --exclude-standard -- "$SK" | ALLOW="$allow" awk '
+    BEGIN { n = split(ENVIRON["ALLOW"], a, "\n") }
+    { b = $0; sub(/.*\//, "", b); if (b ~ /\.md$/ || b == "LICENSE" || b == "NOTICE") next
+      for (i = 1; i <= n; i++) if (length(a[i]) && index($0, a[i]) == 1) next
+      print "FAIL skills: " $0 ":1: a skill holds guides, not code; fix: move it to the integration or tool it drives (integrations/NAME, sdk/NAME/examples, tools/NAME) and name the raea verb that runs it in the guide"; bad = 1 }
+    END { exit bad }'
+}
+
 check() {
   local fail=0 tmp; tmp=$(mktemp -d "${TMPDIR:-/tmp}/skills-check.XXXXXX")
   # 1. stale references: what gen writes now, against what's committed beside the skill
@@ -357,6 +375,7 @@ check() {
     exit $fail;' || fail=1
   rm -rf "$tmp"
   sources_exist || fail=1
+  no_code || fail=1
   cochange
   [ $fail -eq 0 ] && echo "skills: ok"
   return $fail
@@ -410,7 +429,8 @@ case "${1:-}" in
       rm -f "${d:?}"
     done
     sources_exist || f=1
-    [ $f = 0 ] && echo "skills: sdk.md and app.md match this tree, and every section's sources exist"
+    no_code || f=1
+    [ $f = 0 ] && echo "skills: sdk.md and app.md match this tree, every section's sources exist, and skills/ holds no code"
     exit $f
     ;;
   stale) stale ;;

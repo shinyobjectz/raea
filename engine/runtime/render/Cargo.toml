@@ -17,7 +17,6 @@ raea-sys-splat = { path = "../../systems/splat" }
 raea-sys-sprite = { path = "../../systems/sprite" }
 # soft shadows (experimental_pbr_pcss) are under the native feature with raea-runtime-scene3d/pcss: WebGPU refuses their sampling
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust"] }
-bevy_solari = { path = "../../../vendor/bevy_solari" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
 # an edit as rows keyed per frame, and 3D shapes as values (docs/media.feature M2)
 raea-core-facts = { path = "../../core/facts" }
@@ -56,7 +55,7 @@ bytemuck = "1"
 # the media plane: clips decode through a MediaBackend (soft everywhere, apple on Apple)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"], optional = true }
 
-# Bevy's Solari and MetalFX's denoiser on it (the raytracing feature)
+# the traced scene and the path tracer (the raytracing feature)
 raea-render-raytrace = { path = "raytrace", optional = true }
 
 [features]
@@ -69,8 +68,7 @@ web = ["bevy/webgpu"]
 # AV1 (dav1d decode, rav1e encode) as a media backend: on by default; an exported game's player goes without it
 # (lightspeed R7: about 1 MB of code no game uses)
 default = ["native", "h264", "av1", "scripts", "network"]
-# Bevy's Solari, ray-traced lighting and its reference path tracer (docs/raytracing.feature RT3), and MetalFX's
-# denoiser on it on the Mac (RT4)
+# the traced scene and raea's reference path tracer (docs/raytracing.feature RT3)
 raytracing = ["native", "dep:raea-render-raytrace"]
 # the soft backend's H.264 (openh264): mezzanines, raea-render export's GOPs, portable video decode; an exported game's
 # player goes without it and decodes video on the platform (lightspeed R7)

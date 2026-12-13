@@ -25,14 +25,14 @@ use std::time::Instant;
 pub(crate) type R<T> = Result<T, String>;
 
 /// The light paths that trace, whose light is built over frames and can move with nothing else moving.
-const TRACED: [&str; 2] = ["solari", "gi"];
+const TRACED: [&str; 1] = ["gi"];
 /// How many times a traced path's still is held for `steady`.
 const HELD: usize = 96;
-pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,traced-ao,solari,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)";
+pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,traced-ao,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)";
 
 /// The light paths a check compares: RAEA_LIGHT's (raster-real the realistic raster preset, raea-sys-post realistic.rs), and traced-ao, raster with engine/systems/rt's traced occlusion in place
 /// of SSAO (on a camera with <AmbientOcclusion>; on any other it draws as raster).
-const PATHS: [&str; 5] = ["raster", "raster-real", "traced-ao", "solari", "gi"];
+const PATHS: [&str; 4] = ["raster", "raster-real", "traced-ao", "gi"];
 
 /// The switches a path is drawn with (the reference is `pathtracer`). `gi` is raster with raealism's probes traced
 /// (engine/systems/rt gi.rs; RAEA_GI_RAYS and the rest pass through from the check's own environment).
@@ -44,7 +44,7 @@ fn switches(path: &str) -> Vec<(&'static str, String)> {
     }
 }
 
-/// A scene of SCENES.json (the module's doc); raea bench denoise (engine/runtime/render/denoise/bench) reads its cases the same way.
+/// A scene of SCENES.json (the module's doc).
 pub struct Scene {
     pub name: String,
     pub dir: PathBuf,
@@ -196,7 +196,7 @@ pub fn frames(dir: &Path, at: impl IntoIterator<Item = usize>) -> R<Vec<metric::
     frames_with(dir, at, metric::load)
 }
 
-/// The same, each read by `load` (raea bench denoise reads them as colour)
+/// The same, each read by `load`
 pub fn frames_with<T>(dir: &Path, at: impl IntoIterator<Item = usize>, load: fn(&Path) -> R<T>) -> R<Vec<T>> {
     at.into_iter().map(|k| load(&dir.join(format!("frame-{k:05}.png")))).collect()
 }

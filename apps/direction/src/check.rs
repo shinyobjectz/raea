@@ -228,7 +228,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
             None => hows.iter().filter(|(_, h)| matches!(h, How::Named(n) if n.render && n.name != "text-read")).for_each(|(r, _)| needs(&mut waits, r)),
         }
     }
-    // traced light held still (raea light steady): a composition lit by Solari carries what its newest hold of each frame
+    // traced light held still (raea light steady): a traced composition carries what its newest hold of each frame
     // found, kept in the project's record; with none yet, it waits for one
     if light && traced(tsx) {
         let held = light_held(tsx, id.as_deref());
@@ -267,7 +267,8 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
     Ok(Checked { file: tsx.to_path_buf(), id, found: finding::ranked(found), waits, render, shots, fps, held: held_on, three_d: whole.then_some(held_3d) })
 }
 
-/// Whether a composition is lit by traced light: its file, or a .tsx beside it or a folder down, names SolariLighting.
+/// Whether a composition is lit by traced light: its file, or a .tsx beside it or a folder down, asks for the traced
+/// preset (`<Camera3d traced`, or the older name SolariLighting).
 fn traced(tsx: &Path) -> bool {
     let mut files = vec![tsx.to_path_buf()];
     let tsxs = |d: &Path| -> Vec<PathBuf> { std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).collect() };
@@ -276,7 +277,7 @@ fn traced(tsx: &Path) -> bool {
     }
     for f in files {
         if let Ok(text) = std::fs::read_to_string(&f) {
-            if text.contains("SolariLighting") {
+            if text.contains("SolariLighting") || text.lines().any(|l| l.contains("<Camera3d") && l.contains(" traced")) {
                 return true;
             }
         }

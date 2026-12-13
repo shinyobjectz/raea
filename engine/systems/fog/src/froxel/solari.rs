@@ -1,4 +1,5 @@
-//! Solari's lights in the froxel grid (docs/raytracing.feature RT19, froxel_solari.wesl). Under Solari the grid's
+//! The traced scene's lights in the froxel grid (docs/raytracing.feature RT19, froxel_solari.wesl), on a traced camera
+//! (raea GI's traced preset: raea_sys_rt::gi::Traced; it was Bevy's Solari until renderer plan R9). Traced, the grid's
 //! light pass sees only Bevy's lights, so a lamp Solari lights a room with (an emissive mesh) and the sky through a
 //! skylight lit no air: photo 5's hall needed a point light beside each lamp for its glow. For a view with
 //! SolariLighting and Solari's scene bound, a compute pass after the light pass writes what Solari's emissive meshes
@@ -14,7 +15,6 @@
 use super::*;
 use bevy::render::render_resource::binding_types::texture_storage_2d;
 use bevy::render::view::{ViewUniform, ViewUniformOffset, ViewUniforms};
-use bevy_solari::realtime::SolariLighting;
 use raea_sys_rt::scene::RaytracingSceneBindings;
 
 /// What the pass reads besides the grid (froxel_solari.wesl's `SolariFog`).
@@ -140,10 +140,10 @@ pub fn prepare(
     assets: Res<AssetServer>,
     pipelines: Option<Res<SolariFogPipelines>>,
     scene: Option<Res<RaytracingSceneBindings>>,
-    mut views: Query<(Entity, &ViewGrid, &ExtractedView, &SolariLighting, Option<&mut SolariFog>, &super::FroxelFog)>,
+    mut views: Query<(Entity, &ViewGrid, &ExtractedView, Option<&mut SolariFog>, &super::FroxelFog), With<raea_sys_rt::gi::Traced>>,
 ) {
     // <VolumetricFog solari>, RAEA_FOG_SOLARI_* over it (tuning.rs); a view with it off integrates as without Solari
-    if views.iter().all(|v| !v.5.tune.solari.on) {
+    if views.iter().all(|v| !v.4.tune.solari.on) {
         return;
     }
     let Some(scene) = scene else { return };
@@ -151,7 +151,7 @@ pub fn prepare(
         commands.insert_resource(make_pipelines(&cache, &assets, &scene));
         return;
     }
-    for (e, grid, view, solari, fog, tuned) in &mut views {
+    for (e, grid, view, fog, tuned) in &mut views {
         let t = tuned.tune.solari;
         if !t.on {
             if fog.is_some() {
@@ -178,7 +178,7 @@ pub fn prepare(
                 buffer: default(),
             }),
         };
-        let reset = fog.frame == 0 || solari.reset;
+        let reset = fog.frame == 0;
         if fog.frame > 0 {
             fog.frame += 1;
         } else {

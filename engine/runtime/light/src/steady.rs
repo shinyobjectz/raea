@@ -2,7 +2,7 @@
 //! drawn again and again (`raea render --hold`), so the scene and the camera don't move, and whatever still changes on
 //! screen is the renderer's own. Two things change: grain, a pixel or two wide and new every frame, which a denoiser
 //! and the eye average away; and blotches, patches tens of pixels wide that drift over lit floors and reflections for
-//! a quarter of a second or more, which nothing averages away. Solari's world cache makes them when its cells are
+//! a quarter of a second or more, which nothing averages away. A world radiance cache makes them when its cells are
 //! lit by too few rays (MALL RAT, 11-24: "this noisy splotchy thing in the lights and reflections").
 //!
 //! The two are told apart by size. Each SMALL x SMALL and each LARGE x LARGE square's mean luminance is followed over
@@ -29,7 +29,7 @@ const TILE: usize = 4;
 const LIT: f64 = 0.004;
 /// The deviation steady.png draws as white, percent.
 const MAX_SHOWN: f64 = 6.0;
-/// What a run may show before it fails, percent, unless `--max` says: a held raster frame reads 0, Solari with a
+/// What a run may show before it fails, percent, unless `--max` says: a held raster frame reads 0, raea GI with a
 /// built cache under 1.
 const MAX: f64 = 1.5;
 /// How far a frame's level at the end of a run may be from the frame drawn cold, in stops (`--run`).
@@ -137,7 +137,7 @@ fn draw(dir: &Path, file: &str, composition: Option<&str>, how: &[&str], env: &[
     unshaded(out)
 }
 
-/// A held run whose shaders didn't compile drew without them (a Solari pipeline that failed leaves the frame to
+/// A held run whose shaders didn't compile drew without them (a traced pipeline that failed leaves the frame to
 /// whatever is left), and its light says nothing about the path it was held for: refused, with the shader's error.
 fn unshaded(out: &Path) -> R<()> {
     let log = std::fs::read_to_string(out.join("render.log")).unwrap_or_default();
@@ -198,13 +198,13 @@ pub fn why(r: &Value) -> String {
     let failed: Vec<&str> = r["failed"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     let mut says: Vec<String> = Vec::new();
     if failed.contains(&"boiling") || failed.contains(&"drift") { says.push(WHY.to_string()); }
-    if failed.contains(&"jitter") { says.push("Jitter: squares that repeat on a short cycle are edges stepping with the camera's sub-pixel jitter, which the temporal resolve should have held: a silhouette against the sky or a clipped-bright opening. Hold it with RAEA_SOLARI_AA=0 to confirm (it goes), then keep the bright side under the resolve's range (exposure, the sky's level) or report it".to_string()); }
+    if failed.contains(&"jitter") { says.push("Jitter: squares that repeat on a short cycle are edges stepping with the camera's sub-pixel jitter, which the temporal resolve should have held: a silhouette against the sky or a clipped-bright opening. Keep the bright side under the resolve's range (exposure, the sky's level) or report it".to_string()); }
     if failed.contains(&"flicker") { says.push("Flicker: fast and without a cycle is a firefly, a sparkle in a reflection or two faces at one depth: look at the worst square in steady-kinds.png (red), and run raea check's scene.contact for faces in one plane".to_string()); }
     says.join(" ")
 }
 
 /// What a light that boils is told (boiling: the trade's word for low-frequency patches that crawl on a held frame).
-pub const WHY: &str = "Boiling: patches this size are light built over frames that hasn't settled. On Solari, paths (SolariLighting paths={4}) first, then the world cache, ReSTIR's reuse or the denoiser. Hold the frame with each switched off in turn (cache.steady or a baked cache, RAEA_SOLARI_DENOISE=0, RAEA_SOLARI_PSR=0) to see which; DIR/render.log holds what each render said";
+pub const WHY: &str = "Boiling: patches this size are light built over frames that hasn't settled. On raea GI, give the cache longer to settle (a lead-in), or hold a baked cache (RAEA_GI_RADIANCE), which can't move; DIR/render.log holds what each render said";
 
 /// The check a held frame's findings carry in the project's record, which `raea check` reads for a traced composition.
 pub const CHECK: &str = "light-steady";

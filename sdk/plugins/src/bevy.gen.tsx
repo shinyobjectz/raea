@@ -3107,30 +3107,6 @@ export interface Pathtracer {
   reset: boolean;
 }
 
-/** bevy_solari::realtime::SolariLighting */
-export interface SolariLighting {
-  restir: boolean;
-  confidence_weight_cap: number;
-  primary_di_samples: number;
-  secondary_di_samples: number;
-  max_bounces: number;
-  first_bounce_probability: number;
-  paths_per_pixel: number;
-  firefly_cap: number;
-  world_cache_max_temporal_samples: number;
-  world_cache_direct_light_sample_count: number;
-  world_cache_max_gi_ray_distance: number;
-  world_cache_cell_updates_soft_target: number;
-  world_cache_position_base_cell_size: number;
-  world_cache_position_lod_scale: number;
-  reset: boolean;
-  world_cache_keep: boolean;
-  world_cache_steady: boolean;
-  world_cache_update_iterations: number;
-  world_cache_cell_lifetime: number;
-  world_cache_save: string;
-  world_cache_load: string;
-}
 
 /** raea_sys_rt::scene::types::RaytracingMesh3d */
 export type RaytracingMesh3d = string | Record<string, unknown> /* bevy_asset::handle::Handle<bevy_mesh::mesh::Mesh>: in a Canvas3D an asset path or the asset inline */;
@@ -6370,10 +6346,6 @@ export function Pathtracer(props: { value?: Partial<Pathtracer>; from?: number }
   return <BevyComponent type="raea_sys_rt::pathtracer::Pathtracer" value={props.value ?? {"reset":false}} from={props.from} />;
 }
 
-/** bevy_solari::realtime::SolariLighting (component) */
-export function SolariLighting(props: { value?: Partial<SolariLighting>; from?: number }) {
-  return <BevyComponent type="bevy_solari::realtime::SolariLighting" value={props.value ?? {"restir":false,"confidence_weight_cap":8.0,"primary_di_samples":8,"secondary_di_samples":4,"max_bounces":3,"first_bounce_probability":1.0,"paths_per_pixel":1,"firefly_cap":0.0,"world_cache_max_temporal_samples":32.0,"world_cache_direct_light_sample_count":32,"world_cache_max_gi_ray_distance":1000.0,"world_cache_cell_updates_soft_target":40000,"world_cache_position_base_cell_size":0.15000000596046448,"world_cache_position_lod_scale":15.0,"reset":true,"world_cache_keep":false,"world_cache_steady":false,"world_cache_update_iterations":1,"world_cache_cell_lifetime":0,"world_cache_save":"","world_cache_load":""}} from={props.from} />;
-}
 
 /** raea_sys_rt::scene::types::RaytracingMesh3d (component); default {"Uuid":"97128bb1-2588-480b-bdc6-87b4adbec477"} */
 export function RaytracingMesh3d(props: { value?: RaytracingMesh3d; from?: number }) {
@@ -7852,8 +7824,6 @@ export const bevy = {
   SceneComponentInfo: component<SceneComponentInfo>("bevy_scene::scene_component::SceneComponentInfo"),
   /** raea_sys_rt::pathtracer::Pathtracer (component) */
   Pathtracer: component<Pathtracer>("raea_sys_rt::pathtracer::Pathtracer"),
-  /** bevy_solari::realtime::SolariLighting (component) */
-  SolariLighting: component<SolariLighting>("bevy_solari::realtime::SolariLighting"),
   /** raea_sys_rt::scene::types::RaytracingMesh3d (component) */
   RaytracingMesh3d: component<RaytracingMesh3d>("raea_sys_rt::scene::types::RaytracingMesh3d"),
   /** bevy_sprite::picking_backend::SpritePickingCamera (component) */

@@ -7,6 +7,8 @@
 //! the typed prompt functions: a prompt, its input and output schemas and a model by zoo key, versioned by a hash.
 
 /// The typed prompt functions (zoo/fns.tsv, zoo/fns/<id>/), written by zoo/gen.py: each one's Fn and typed input
+/// (kept as gen.py writes it, a few lines a function, so it stays under the file limit)
+#[rustfmt::skip]
 pub mod fns;
 mod ids;
 /// ONNX models on ONNX Runtime, run on this machine (the ml feature): the model registry, jobs and the model cache

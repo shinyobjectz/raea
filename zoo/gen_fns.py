@@ -146,6 +146,8 @@ def lit(s):
 
 
 def rs(fns):
+    """Each function a few lines (its Fn's long texts one a line, its input and impl one line each), so fns.rs stays under
+    the 500-line file limit as functions are added (rask counts it; lib.rs keeps rustfmt off it)."""
     o = [f"// {HEAD}", "//! The typed prompt functions (zoo/README.md, \"Prompt functions\"): each one's module, with its Fn (version,",
          "//! model, texts) and a typed input; providers/fns.rs runs them: `fns::call(&client, &fns::story_extract::In { script })`.", "",
          "pub use crate::providers::fns::{Called, Fn, FnError, Input, Kind, Output, call};"]
@@ -153,18 +155,16 @@ def rs(fns):
         m = re.sub(r"\W", "_", f["id"])
         fields = [(k, *RUST_TYPES.get(s.get("type"), ("&'a serde_json::Value", True))) for k, s in f["inSchema"]["properties"].items()]
         life = "<'a>" if any(r for _, _, r in fields) else ""
-        o += ["", f"/// {f['id']} ({f['owner']})", f"pub mod {m} {{", "    use super::*;", "", "    pub const FN: Fn = Fn {"]
-        for k in ("id", "version", "key", "model"):
-            o.append(f"        {k}: {json.dumps(f[k])},")
-        o.append(f"        output: Output::{f['output'].capitalize()},")
+        head = ", ".join(f"{k}: {json.dumps(f[k])}" for k in ("id", "version", "key", "model"))
+        o += ["", f"/// {f['id']} ({f['owner']})", f"pub mod {m} {{", "    use super::*;",
+              f"    pub const FN: Fn = Fn {{ {head}, output: Output::{f['output'].capitalize()},"]
         for k, v in (("params", canon(f["params"])), ("system", f["system"]), ("user", f["user"]), ("reask", f["reask"]),
                      ("in_schema", canon(f["inSchema"])), ("out_schema", canon(f["outSchema"])), ("example", canon(f["example"]))):
             o.append(f"        {k}: {lit(v)},")
-        o += ["    };", "", f"    /// {f['id']}'s input (in.schema.json)", f"    pub struct In{life} {{"]
-        o += [f"        pub {k}: {t}," for k, t, _ in fields]
-        o += ["    }", "", f"    impl Input for In{'<' + chr(39) + '_>' if life else ''} {{", "        const FN: &'static Fn = &FN;", "",
-              "        fn json(&self) -> serde_json::Value {",
-              "            serde_json::json!({ " + ", ".join(f'"{k}": self.{k}' for k, _, _ in fields) + " })", "        }", "    }", "}"]
+        o += ["    };", f"    /// {f['id']}'s input (in.schema.json)",
+              f"    pub struct In{life} {{ " + " ".join(f"pub {k}: {t}," for k, t, _ in fields) + " }",
+              f"    impl Input for In{'<' + chr(39) + '_>' if life else ''} {{ const FN: &'static Fn = &FN; fn json(&self) -> serde_json::Value {{ "
+              + "serde_json::json!({ " + ", ".join(f'"{k}": self.{k}' for k, _, _ in fields) + " }) } }", "}"]
     o += ["", f"pub const ALL: &[&Fn] = &[{', '.join('&' + re.sub(chr(92) + 'W', '_', f['id']) + '::FN' for f in fns)}];"]
     return "\n".join(o) + "\n"
 

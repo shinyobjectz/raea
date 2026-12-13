@@ -12,3 +12,4 @@ export { CLASSES, type InputStatus } from "./input/kinds";
 export { loadShapes, shapesReady } from "./three/geometry";
 export { elementsOf, COMPONENTS, type Part, type Props } from "./parts";
 export { toThree, toRaea, relativeOf, EXPOSURE } from "./units";
+export { tslPass, frame, sceneDepth, sceneNormal, type TslPass } from "./input/tsl-pass";

@@ -709,3 +709,18 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         ray has none of (0.65 at the blob's silhouette); with that term taken out of the raster too, roughness is exact.
         Not yet: the level from a ray cone (one-level pictures here), a material's own fragmentNode (unlit) traced,
         instanced meshes' models, textureSampleBias/Compare
+
+    Scenario: R3F29. A frame pass written in TSL
+      Given a project's own pass over the frame (a lighting fill, a fog, a grade) written as a TSL node graph for a
+        pixel's colour, reading `uv()`, TSL's maths and uniforms, and raea's frame by three nodes: `frame(uv)`,
+        `sceneDepth(uv)` (metres from the camera) and `sceneNormal(uv)` (world space)
+      When it is drawn as `<FramePass at="after-main" {...tslPass(node)} />` (`raea/r3f`)
+      Then three's own builder writes it (tsl.ts, the material compiler, against the stand-in renderer) and the pass is
+        its WGSL as FramePass's `shade()`, its varyings the frame's uv, its uniforms FramePass uniforms read each frame
+        the composition draws, and the depth or normal prepass turned on when the graph reads them
+      And it runs in any of FramePass's slots: "after-main" (the lit HDR frame, before TAA and bloom), "before-tonemap"
+        or "after-tonemap"
+      And what needs a mesh (a position, a normal, an attribute, a varying other than uv), a matrix uniform or a texture
+        node is refused with the reason, before anything is drawn
+      Status (12-12): sdk/r3f src/input/tsl-pass.ts; test/tsl-pass.test.ts 4/4, the assembled module (FramePass's
+        prelude, accessors, entry) valid under naga. Owed: the proof scene drawn (the sunroom with a TSL sky fill).

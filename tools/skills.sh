@@ -155,7 +155,7 @@ gen_files() {
     echo
     echo "| path | moved by | named in |"
     echo "|---|---|---|"
-    { git grep -nE '\.raea(/|", ")[A-Za-z]' -- engine io runtime ':!*.test.*' ':!*/tests/*' ':!*.md'
+    { git grep -nE '\.raea(/|", ")[A-Za-z]' -- engine apps ':!apps/app' ':!*.test.*' ':!*/tests/*' ':!*.md'
       app_grep -nE '\.raea(/|", ")[A-Za-z]' -- host ':!*.test.*' | sed "s|^|apps/app/|"
     } 2>/dev/null | perl -ne '
         my ($f, $text) = /^([^:]+):\d+:(.*)$/ or next;
@@ -268,6 +268,15 @@ coverage() {
   rm -f "$corpus"
 }
 
+# a section's sources exist: a file that moved leaves the section naming nothing, and its co-change warning silent
+sources_exist() {
+  local f a b head src x bad=0
+  while IFS=$'\t' read -r f a b head src; do
+    for x in $src; do [ -e "$x" ] || { [ -n "${RAEA_LIVE:-}" ] && [ -e "$RAEA_LIVE/$x" ]; } || { echo "FAIL skills: $f:$a: \"$head\" names source $x, which doesn't exist; fix: name the file that replaced it"; bad=1; }; done
+  done < <(sections)
+  return $bad
+}
+
 check() {
   local fail=0 tmp; tmp=$(mktemp -d "${TMPDIR:-/tmp}/skills-check.XXXXXX")
   # 1. stale references: what gen writes now, against what's committed beside the skill
@@ -348,11 +357,7 @@ check() {
     }
     exit $fail;' || fail=1
   rm -rf "$tmp"
-  # 5. a section's sources exist
-  local f a b head src x
-  while IFS=$'\t' read -r f a b head src; do
-    for x in $src; do [ -e "$x" ] || { [ -n "${RAEA_LIVE:-}" ] && [ -e "$RAEA_LIVE/$x" ]; } || { echo "FAIL skills: $f:$a: \"$head\" names source $x, which doesn't exist; fix: name the file that replaced it"; fail=1; }; done
-  done < <(sections)
+  sources_exist || fail=1
   cochange
   [ $fail -eq 0 ] && echo "skills: ok"
   return $fail
@@ -405,7 +410,8 @@ case "${1:-}" in
       fi
       rm -f "${d:?}"
     done
-    [ $f = 0 ] && echo "skills: sdk.md and app.md match this tree"
+    sources_exist || f=1
+    [ $f = 0 ] && echo "skills: sdk.md and app.md match this tree, and every section's sources exist"
     exit $f
     ;;
   stale) stale ;;

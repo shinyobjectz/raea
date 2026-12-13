@@ -45,16 +45,3 @@ export async function playLive(at: string, seconds = 3): Promise<{ log: string; 
   if (!stats.stepped) throw new Error("raea play: the game never stepped a frame")
   return { log, stepped: stats.stepped }
 }
-
-/** Moments where the game's words change (a score going up), from a replay's manifest: one marker each. */
-export function events(manifest: string): { at: number; label: string }[] {
-  const m = JSON.parse(readFileSync(manifest, "utf8")) as { fps: number; frames: { frame: number; text?: { text: string }[] }[] }
-  const out: { at: number; label: string }[] = []
-  let last = ""
-  for (const f of m.frames) {
-    const words = (f.text ?? []).map((t) => t.text).join(" · ")
-    if (last && words && words !== last) out.push({ at: f.frame / m.fps, label: words })
-    if (words) last = words
-  }
-  return out
-}

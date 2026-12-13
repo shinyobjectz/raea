@@ -3,7 +3,6 @@ import { declaresTimeline, ItemTimeline } from "@/timeline/ItemTimeline"
 import { timelineOn } from "@/timeline/WatchTimeline"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { EDITS_SENT } from "./blocks/Review"
-import { markSeen } from "@/feed/seen"
 import Back from "~icons/solar/arrow-left-linear"
 import NotesIcon from "~icons/solar/chat-round-line-linear"
 import CanvasIcon from "~icons/solar/pallete-2-linear"
@@ -91,8 +90,7 @@ export function DetailView({ id, onBack, backTo = "the feed", embedded = false }
   const { byId } = useStore()
   const { open } = useNav()
   const item = byId.get(id)!
-  // an item opened is seen, however it was reached (seen.ts), and counted in usage statistics by its type alone
-  useEffect(() => markSeen([id]), [id])
+  // an item opened is counted in usage statistics by its type alone
   useEffect(() => usage({ name: "item_opened", type: item.type, template: item.component?.template }), [id])
   const { settings, set } = useSettings()
   // a review sent goes straight back to the feed where it was left (Shane 11-13: "when i send to my agent when

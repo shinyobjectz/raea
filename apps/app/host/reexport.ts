@@ -18,8 +18,6 @@ export const QUALITIES = ["draft", "high", "master"] as const
 export type Quality = (typeof QUALITIES)[number]
 export const SHAPES = ["9:16", "1:1", "4:5", "16:9"] as const
 export type Shape = (typeof SHAPES)[number]
-/** the short side's sizes a copy can be made at */
-export const SHORTS = [2160, 1080, 720, 480] as const
 
 export interface ReexportAsk {
   /** the film's path under the media root, as its item names it */

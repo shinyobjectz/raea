@@ -7,7 +7,6 @@
 // viewer's convenience, kept in their browser, never state anyone else reads.
 
 export type Track = "picture" | "sound"
-export const TRACKS: Track[] = ["picture", "sound"]
 
 export type Kind = "frames" | "motion" | "scenes" | "captions" | "checks" | "sound" | "spectrum" | "beats" | "words"
 /** a plugin's lane (plugins/manifest.ts, point "lane"): plugin:PACKAGE#ID */

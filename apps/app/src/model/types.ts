@@ -24,10 +24,10 @@ export interface Library {
 }
 
 /** How a workspace or channel is drawn beside its name: an emoji or one of raea's icons, on one of the eight hues
- *  agents use (ui/Mark.tsx). Neither set: its name's first letter. */
+ *  agents use. Neither set: its name's first letter. */
 export interface Mark {
   emoji?: string
-  /** a name from ui/marks.ts, or "solar:<name>" from the whole Solar line set (MarkField's All icons) */
+  /** a short icon name, or "solar:<name>" from the whole Solar line set */
   icon?: string
   /** a "solar:" icon's svg body, kept with the mark so drawing it needs no icon list */
   svg?: string

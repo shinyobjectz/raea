@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import ides from "./briefs/p-ides.brief?raw"
-import { addTask, check, confirmFact, heldStages, latest, parseBrief, setMark, starterBrief } from "./format"
+import { addTask, check, confirmFact, latest, parseBrief, setMark, starterBrief } from "./format"
 
 const ctx = {
   agents: ["Director", "Boards", "Grade", "Score", "Checker"].map((name) => ({ id: name.toLowerCase(), name })),
@@ -140,19 +140,6 @@ describe("the to-do list's edits (src/feed/TodoPanel.tsx)", () => {
     expect(moveTask(src, at("A"), at("A"))).toBe(src)
     // the rest of the brief is as it was
     expect(moveTask(src, at("A"), null)).toContain("## Agents\n- Grade")
-  })
-})
-
-describe("a brief's gates", () => {
-  const src = starterBrief("Night market", "A film about a market at midnight.")
-  it("holds every stage after an open #gate", () => {
-    let s = addTask(src, "Plan", "Storyboard approved @raea #gate")
-    s = addTask(s, "Make", "Render it @raea")
-    const b = parseBrief(s)
-    const done = (t: { mark: string }) => t.mark === "done"
-    expect([...heldStages(b, done)]).toEqual(["Make"])
-    const gate = b.tasks.find((t) => t.tags.includes("gate"))!
-    expect([...heldStages(parseBrief(setMark(s, gate.line, "done")), done)]).toEqual([])
   })
 })
 

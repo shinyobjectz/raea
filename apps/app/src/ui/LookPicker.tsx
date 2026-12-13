@@ -6,16 +6,11 @@
 import { Popover } from "radix-ui"
 import type { ReactNode } from "react"
 import Check from "~icons/solar/check-read-linear"
-import { primaryOf } from "@/chat/provider"
 import { cn } from "@/lib/cn"
-import { emojiLook, emojiOfLook, lookOf, NO_EMOJI, PRIMARY_LOOK, providerOfAgent, type Look } from "@/model/looks"
-import type { AgentState } from "@/model/rules"
-import type { Agent } from "@/model/types"
-import { useSettings } from "@/settings/store"
-import { useStore } from "@/store"
+import { emojiLook, emojiOfLook, NO_EMOJI, type Look } from "@/model/looks"
 import { AgentFace } from "./AgentFace"
 import { EmojiGrid } from "./form/EmojiGrid"
-import { AgentMark, Tip } from "./primitives"
+import { Tip } from "./primitives"
 
 export function LookPicker({ look, onChange, provider, name = "", size = 32, testid = "look" }: { look: Look; onChange: (l: Look) => void; provider?: string; name?: string; size?: number; testid?: string }) {
   const emoji = emojiOfLook(look)
@@ -40,32 +35,6 @@ export function LookPicker({ look, onChange, provider, name = "", size = 32, tes
         <EmojiGrid onPick={(e) => onChange(emojiLook(e))} columns={7} ground="bg-overlay" />
       </div>
     </div>
-  )
-}
-
-/** Changes an agent's face where it's kept (model/looks.ts): one of the person's agents in its own file, an AI in
- *  settings.looks (the primary's under PRIMARY_LOOK). Every face drawn for it reads it from there, so every one follows
- *  (Shane 11-14: "changing an avatar shoudl propogate to all uses of the evatar"). */
-export function useSetLook() {
-  const { updateAgent } = useStore()
-  const { settings, set } = useSettings()
-  return (a: Agent, look: Look) => {
-    if (!a.provider) return updateAgent(a.id, { look })
-    const primary = (primaryOf(settings.workspace, settings) as { member?: Agent }).member?.id === a.id
-    set("looks", { ...settings.looks, [primary ? PRIMARY_LOOK : a.id]: look })
-  }
-}
-
-/** An agent's own face, live, as the button that changes it: a chat's header, where the colour swatch was (Shane
- *  11-14, "shouldnt the avatars replace the color swatch in the chats?"). */
-export function AgentLookButton({ agent, state, size = 20, testid }: { agent: Agent; state?: AgentState; size?: number; testid?: string }) {
-  const { settings } = useSettings()
-  const setLook = useSetLook()
-  const primary = (primaryOf(settings.workspace, settings) as { member?: Agent }).member?.id === agent.id
-  return (
-    <LookButton look={lookOf(agent, settings.looks, primary)} provider={providerOfAgent(agent)} name={agent.name} onChange={(l) => setLook(agent, l)} label={`Change ${agent.name}'s face, everywhere it shows`} testid={testid} className="size-7 p-0">
-      <AgentMark agent={agent} size={size} state={state} />
-    </LookButton>
   )
 }
 

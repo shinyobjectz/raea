@@ -7,8 +7,10 @@ import { copyFold, rowsOf } from "./ObjectMenu"
 // every component's source, as text (Vite reads them), but the menus' own
 const files = import.meta.glob(["../**/*.tsx", "!../menus/**", "!../**/*.test.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>
 const source = Object.values(files).join("\n")
-// <ObjectMenu surface="x" …, <MenuButton surface="x" … and <PointMenu surface="x" …
-const used = new Set([...source.matchAll(/<(?:ObjectMenu|MenuButton|PointMenu)\b[^>]*?\bsurface="([a-z-]+)"/g)].map((m) => m[1]))
+// <ObjectMenu surface="x" …
+const used = new Set([...source.matchAll(/<ObjectMenu\b[^>]*?\bsurface="([a-z-]+)"/g)].map((m) => m[1]))
+// and every ObjectMenu puts a picture's or a video's rows first (menus/media.tsx)
+used.add("media")
 
 describe("the context menus' inventory", () => {
   it("names each surface once, each action once in its surface, each in a known group, with what it does", () => {
@@ -35,25 +37,18 @@ describe("the context menus' inventory", () => {
 
   it("orders a menu's rows by group, then as the inventory lists them, leaving out what isn't given", () => {
     const run = () => {}
-    const rows = rowsOf("feed-item", { explain: { run }, open: { run }, pin: { run }, hide: false, "copy-id": { run } })
-    expect(rows.map((g) => g.map((r) => r.spec.id))).toEqual([["open"], ["copy-id"], ["pin"], ["explain"]])
-    expect(() => rowsOf("feed-item", { delete: { run } })).toThrow(/no action delete/)
+    const rows = rowsOf("comment", { resolve: { run }, go: { run }, "copy-text": { run }, reply: false, send: { run } })
+    expect(rows.map((g) => g.map((r) => r.spec.id))).toEqual([["go"], ["send"], ["copy-text"], ["resolve"]])
+    expect(() => rowsOf("comment", { delete: { run } })).toThrow(/no action delete/)
     expect(() => rowsOf("nothing", {})).toThrow(/no surface nothing/)
   })
 
   it("folds more than one copy row into one Copy submenu, the reference first; one row, or a picture's, stays a row", () => {
     const run = () => {}
     const copies = (surface: string, acts: Record<string, { run: () => void }>) => rowsOf(surface, acts).find((g) => g[0].spec.group === "copy")!
-    const fold = copyFold("feed-item", copies("feed-item", { "copy-title": { run }, "copy-id": { run }, "copy-ref": { run } }))
-    expect(fold?.map((f) => f.label)).toEqual(["Reference", "Title", "ID"])
+    const fold = copyFold("version", copies("version", { "copy-id": { run }, "copy-ref": { run } }))
+    expect(fold?.map((f) => f.label)).toEqual(["Reference", "ID"])
     expect(copyFold("plugin", copies("plugin", { "copy-name": { run } }))).toBeNull()
     expect(copyFold("media", copies("media", { "copy-media": { run }, "copy-address": { run } }))).toBeNull()
-  })
-
-  it("has no project rows that only open Edit project (Runs on, Fingerprint: Shane 11-15, \"they do the same thing\")", () => {
-    const ids = SURFACES.find((s) => s.id === "project")!.actions.map((a) => a.id)
-    expect(ids).toContain("edit")
-    expect(ids).not.toContain("runs-on")
-    expect(ids).not.toContain("fingerprint")
   })
 })

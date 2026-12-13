@@ -37,6 +37,3 @@ export function fit(aspect: number, maxW: number, maxH: number): { w: number; h:
   }
   return { w, h }
 }
-
-/** Taller than wide (a 9:16 reel, a 4:5 post): framed by its height, not the column's width. */
-export const isTall = (aspect: number) => aspect < 1

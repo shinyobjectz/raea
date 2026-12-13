@@ -2,7 +2,7 @@
 // channel: a Connection, which is how the feed knows who posted and where the agent works (the channel's folder and
 // About). The same agent called in two channels has two sessions and one name.
 import { world } from "./data"
-import type { Agent, Connection, Project } from "./types"
+import type { Agent, Connection } from "./types"
 import { DEFAULT_WORKSPACE, workspaceOf } from "./workspace"
 
 export const agentWorkspace = (a: Agent) => a.workspace ?? DEFAULT_WORKSPACE.id
@@ -32,10 +32,6 @@ export function openSession(agent: string, project: string): Connection {
   world.connections.push(c)
   return c
 }
-
-/** The channels an agent has been called in, most recently opened last. */
-export const channelsOf = (agent: string): Project[] =>
-  world.connections.filter((c) => c.agent === agent).flatMap((c) => world.projects.find((p) => p.id === c.project) ?? [])
 
 /** A name as an @mention writes it: lower case, its spaces and dashes gone ("@claude-code" is Claude Code). */
 export const handleOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "")

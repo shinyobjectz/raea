@@ -105,8 +105,6 @@ export function asDock(t: Tool): DockTool {
   }
 }
 
-/** A hairline between groups of tools. */
-export const ToolSep = () => <span className="mx-1.5 h-4 w-px shrink-0 bg-line" aria-hidden />
 
 /** Where the item's toolbar floats: the bottom centre of the positioned box it is put in. The review stage has one
  *  (Frame.tsx Stage); a view whose work sits beside something else (a question's answers, a composer) puts one in the

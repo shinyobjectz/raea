@@ -2,7 +2,7 @@
 // launch (kimi, claude-acp…), so a composer can suggest them before its session has opened (New chat). Kept in
 // localStorage: a convenience, never needed; with none remembered, / suggests nothing until the agent lists its own.
 import { useSyncExternalStore } from "react"
-import { commandOf, type AgentCommand, type SessionUpdate } from "@/acp/protocol"
+import { commandOf, type AgentCommand } from "@/acp/protocol"
 
 const KEY = "raea.commands"
 const subs = new Set<() => void>()
@@ -16,33 +16,6 @@ function all(): Record<string, AgentCommand[]> {
     cache = {}
   }
   return cache
-}
-
-/** The commands a session's agent listed last, if it listed any. */
-export function commandsIn(updates: SessionUpdate[]): AgentCommand[] | undefined {
-  for (let i = updates.length - 1; i >= 0; i--) {
-    const u = updates[i]
-    if (u.sessionUpdate === "available_commands_update") return u.availableCommands
-  }
-  return undefined
-}
-
-/** Keeps an agent's commands, by its launch key, when they changed. */
-export function rememberCommands(key: string, list: AgentCommand[]) {
-  const was = all()[key]
-  if (was && JSON.stringify(was) === JSON.stringify(list)) return
-  cache = { ...all(), [key]: list }
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cache))
-  } catch {
-    // no storage here: kept for this page only
-  }
-  subs.forEach((f) => f())
-}
-
-/** The commands remembered for an agent's launch key, outside React (a session deciding how to send one). */
-export function rememberedCommands(key: string): AgentCommand[] {
-  return all()[key] ?? EMPTY
 }
 
 /** A slash command the agent runs, so it goes as the whole prompt and shows as run: one the agent lists, or any /name

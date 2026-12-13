@@ -530,9 +530,6 @@ export function ComposerDock({ children, above, onHeight, at = "bottom", frame }
   )
 }
 
-/** Bottom padding for a page under a ComposerDock until the dock has said how tall it is (useDockRoom). */
-export const COMPOSER_ROOM = "pb-56"
-
 /** The gap between a page's last entry and the top of the dock, over the dock's own 20 px fade, so the last message
  *  never sits against the box (Shane 11-09: "the chat ui bottom margin hugs the bottom composer too closely") nor
  *  floats far over what runs above it (11-15: "fix this gap ... so its cleanly above the current shells/monitors"; the

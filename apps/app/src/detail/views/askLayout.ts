@@ -56,9 +56,6 @@ export function piecesOf(q: Question, n: number): Piece[] {
   return out
 }
 
-/** How many pieces the ask has to look at. */
-export const piecesIn = (questions: Question[]) => questions.reduce((k, q, n) => k + piecesOf(q, n).length, 0)
-
 /** The ask's cards, placed: each question's words over its cards, PER_LINE cards a line, each at its picture's shape
  *  where `aspects` (by piece id) knows it. A question with nothing to look at has no row. */
 export function canvasOf(questions: Question[], aspects: Record<string, number> = {}): Placed[] {

@@ -81,33 +81,6 @@ export function useEmoji3dCode(emoji: string | undefined): string | undefined {
   useIndex()
   return emoji ? emoji3dCode(emoji) : undefined
 }
-/** One of the library's emoji, to pick: its atlas name, the character a mark keeps, its words. */
-export type LibraryEmoji = { code: string; char: string; name: string; group: string }
-/** the four bundled, before the index is read (offline, a first run) */
-const BUNDLED_ROWS: LibraryEmoji[] = [
-  { code: "1f600", char: "😀", name: "grinning face", group: "Smileys & Emotion" },
-  { code: "1f44d", char: "👍", name: "thumbs up", group: "People & Body" },
-  { code: "1f680", char: "🚀", name: "rocket", group: "Travel & Places" },
-  { code: "2764", char: "❤️", name: "red heart", group: "Smileys & Emotion" },
-]
-/** Unicode's order of the groups, which the picker keeps */
-const GROUPS = ["Smileys & Emotion", "People & Body", "Animals & Nature", "Food & Drink", "Travel & Places", "Activities", "Objects", "Symbols", "Flags"]
-/** Every emoji the library has (the bundled four until its index is read), in Unicode's group order. */
-export function useEmoji3dLibrary(): { all: LibraryEmoji[]; complete: boolean } {
-  const idx = useIndex()
-  if (!idx) return { all: BUNDLED_ROWS, complete: false }
-  const all: LibraryEmoji[] = []
-  for (const [code, r] of idx) if (r.char) all.push({ code, char: r.char, name: r.name ?? code, group: r.group ?? "Other" })
-  const at = (g: string) => (GROUPS.indexOf(g) + GROUPS.length + 1) % (GROUPS.length + 1)
-  all.sort((a, b) => at(a.group) - at(b.group) || a.code.localeCompare(b.code))
-  return { all, complete: true }
-}
-
-/** Whether the library has the emoji's eight tints (so a mark can wear its colour), drawn again when the index arrives. */
-export function useEmoji3dTints(emoji: string | undefined): boolean {
-  useIndex()
-  return !!emoji && !!index?.get(codeOf(emoji))?.tints
-}
 
 /** A tint: one of the app's eight hues (the pipeline's pre-rendered tints), or any colour as "#rrggbb" (made by the
  *  host from the atlas and its parts map: host/emoji-tint.ts; Shane 11-15: "a full picker"). */

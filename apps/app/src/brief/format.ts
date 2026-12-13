@@ -331,18 +331,6 @@ export function confirmFact(src: string, line: number, value?: string): string {
   return lines.join("\n")
 }
 
-/** Stages held by a gate: every stage after one with a #gate task that isn't done. `done` says whether a task is
- *  done, since a linked task's state comes from its item. */
-export function heldStages(b: Brief, done: (t: Task) => boolean): Set<string> {
-  const held = new Set<string>()
-  let gate = false
-  for (const stage of b.stages) {
-    if (gate) held.add(stage)
-    if (b.tasks.some((t) => t.stage === stage && t.mark !== "dropped" && t.tags.includes("gate") && !done(t))) gate = true
-  }
-  return held
-}
-
 /** The source with a task added at the end of a stage ("" for tasks outside any ###), making ## Tasks if needed. */
 export function addTask(src: string, stage: string, text: string): string {
   const lines = src.split("\n")

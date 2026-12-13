@@ -7,14 +7,9 @@
 // done (goalCheck): a reply with a line starting "GOAL MET:" closes it; anything else is more work, and the next stop
 // asks again. Stop pauses it (the person stopped it), as does a session that closes or MAX_CHECKS checks.
 // GoalKeeper.tsx runs this for every open chat, on screen or not; WorkStrip.tsx shows it over the composer.
-import type { AgentCommand } from "@/acp/protocol"
 import type { Goal } from "@/settings/store"
 
 export type { Goal }
-
-/** raea's own commands in a chat's composer, first under /, over an agent's of the same name (Claude Code has a
- *  /goal of its own; this one works on every agent, and shows over the composer). */
-export const RAEA_COMMANDS: AgentCommand[] = [{ name: "goal", description: "Set a goal: keep working until the condition is met", input: { hint: "<condition> | clear" } }]
 
 /** Past this many checks it pauses rather than spend without end; /goal resumes it. */
 export const MAX_CHECKS = 40

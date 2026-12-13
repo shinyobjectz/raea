@@ -16,7 +16,6 @@ const call = async <T,>(item: WhiteboardItem, op: string, extra: Record<string, 
 }
 
 export const flowGraph = (item: WhiteboardItem) => call<Graph>(item, "graph")
-export const openFlow = (item: WhiteboardItem, source: string) => call<{ file: string; nodes: number }>(item, "open", { source })
 export const setFlow = (item: WhiteboardItem, changes: Changes) => call<{ said: string }>(item, "set", { changes })
 
 /** The flow laid out as Excalidraw elements, its text measured in the board's font. */

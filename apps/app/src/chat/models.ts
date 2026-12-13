@@ -61,10 +61,6 @@ export function useModels(id: string | undefined): Models | undefined {
   return m
 }
 
-/** The model a chat on this provider runs on: the person's last pick while the provider still offers it, else none
- *  (its own default). */
-export const pickedModel = (m: Models | undefined, picked: string | undefined) => (m && picked && m.options.some((o) => o.value === picked) ? picked : undefined)
-
 /** The defaults the person gave an AI on this computer (host/app-prefs.ts providers): its options, environment, arguments. */
 export const prefsOf = (id: string) => host<{ prefs: ProviderPrefs }>("/host/onboard", { op: "ai-prefs", id }).then((r) => r.prefs ?? {})
 export const savePrefs = (id: string, prefs: ProviderPrefs) => host<{ prefs: ProviderPrefs }>("/host/onboard", { op: "ai-prefs", id, prefs }).then((r) => r.prefs ?? {})

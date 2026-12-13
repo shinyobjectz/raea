@@ -65,17 +65,6 @@ export const componentHash = (project: string, id: string) => `#/compositions/${
 
 const sourceOf = (i: Item) => ("source" in i && typeof i.source === "string" ? i.source : "")
 
-/** The feed's renders of a composition: work made from one of its files, or about it by name. Newest first. */
-export function rendersOf(c: Composition, items: Item[]): Item[] {
-  const files = c.versions.map((v) => v.path)
-  return items
-    .filter((i) => {
-      const src = sourceOf(i)
-      return (src && files.some((f) => src === f || src.endsWith(`/${f}`))) || (!c.folder && c.versions.length === 0 && i.about.some((a) => a.composition === c.name))
-    })
-    .sort((a, b) => b.when.localeCompare(a.when))
-}
-
 /** The renders of one version file. */
 export const rendersOfFile = (file: string, items: Item[]) =>
   items.filter((i) => {

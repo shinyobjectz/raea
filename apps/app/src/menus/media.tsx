@@ -71,10 +71,7 @@ const post = (b: object) =>
     return r.json() as Promise<{ manager?: string; file?: string; cancelled?: boolean; copied?: boolean }>
   })
 
-let manager: Promise<string> | undefined
 let known = "Finder"
-/** What this system calls its file manager (Finder, File Explorer, Files), asked once: the rows use the answer after */
-export const fileManager = () => (manager ??= post({ how: "where" }).then((r) => (known = r.manager ?? "Finder"), () => "Finder"))
 
 const ext = (src: string) => /\.[a-z0-9]+(?=$|[?#])/i.exec(new URL(src, location.href).pathname)?.[0] ?? ""
 

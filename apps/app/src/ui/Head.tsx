@@ -4,9 +4,8 @@
 // (avatars/objects). 16 px in the sidebar's rows, where a row's icon goes, flat in its material's colour with two dark
 // eyes; from 25 px the rendered object, its light and eyes showing its state: a chat's pane, Settings and onboarding.
 // `icon` is for types that draw a flat look and a lit one (a head: icon={false} asks for the lit one).
-import { useRef } from "react"
 import { sessionState as acpState } from "@/acp/session"
-import { resolve, useAvatars, type HeadState, type Look } from "@/avatars"
+import type { HeadState } from "@/avatars"
 import { world } from "@/model/data"
 import { emojiOfLook, lookOf, providerOfAgent } from "@/model/looks"
 import { AgentFace } from "./AgentFace"
@@ -17,51 +16,6 @@ import { useStore } from "@/store"
 import { primaryOf } from "@/chat/provider"
 
 export type { HeadState }
-
-export interface HeadProps {
-  look: Look
-  size: number
-  state?: HeadState
-  /** looks at the pointer (else it glances about on its own) */
-  follow?: boolean
-  /** someone is writing to it: its eyes on the box */
-  listen?: boolean
-  /** holds still but for blinks (a message's avatar) */
-  still?: boolean
-  /** an agent's own state: its first seconds working read as thinking, and it shows done for a moment after */
-  live?: boolean
-  /** drawn in the app's own flat look, solid in its tone with more drawn the larger it is (FaceProps.icon): at every
-   *  size, unless a place asks for the lit face (Shane 11-14: one look for an agent everywhere, solid not lines) */
-  icon?: boolean
-  label?: string
-  className?: string
-}
-
-export function Head({ look, size, state = "idle", follow = true, listen = false, still = false, live = false, icon = true, label, className }: HeadProps) {
-  useAvatars() // drawn again when collections arrive (a plugin's, the workspace's)
-  const r = resolve(look)
-  const box = useRef<HTMLSpanElement>(null)
-  const Face = r.type.Face
-  return (
-    <span
-      ref={box}
-      role={label ? "img" : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-      className={className}
-      // its box never clips it: a jump, a turned ear and what it's doing beside it (thinking's dots) draw past the box
-      style={{ display: "inline-block", flexShrink: 0, width: size, height: size, overflow: "visible", position: "relative" }}
-      data-collection={r.collection.id}
-      data-avatar={r.avatar.id}
-      data-tone={r.tone?.id}
-      data-state={state}
-      data-missing={r.missing || undefined}
-      data-icon={icon || undefined}
-    >
-      <Face key={`${r.collection.id}/${r.avatar.id}/${icon ? "icon" : "full"}`} def={r.avatar.def} tone={r.tone} size={size} state={state} follow={follow} listen={listen} still={still} live={live} icon={icon} box={() => box.current} />
-    </span>
-  )
-}
 
 /** What an agent is doing, as its head shows it: working, waiting on the person, needing its own login, or idle. */
 export function headStateOf(agent: string, items: Parameters<typeof agentState>[1]): HeadState {

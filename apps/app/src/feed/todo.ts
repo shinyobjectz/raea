@@ -10,7 +10,6 @@
 import type { Plan, Task } from "@raea/task"
 import { latest } from "@/brief/format"
 import type { Comment, Item } from "@/model/types"
-import { nameOf } from "@/plan/words"
 
 export type TodoState = "todo" | "making" | "review" | "done"
 
@@ -111,6 +110,3 @@ export function namesOn(row: Todo): string[] {
   if (row.kind === "task") return row.task.agents
   return [...new Set(row.notes.flatMap((c) => (c.task ? [c.task.sub ? `${c.task.by} · ${c.task.sub}` : c.task.by] : [])))]
 }
-
-/** The names to show for who a row names. */
-export const shownNames = (row: Todo) => (row.kind === "task" ? row.task.agents.map((r) => nameOf(row.project, r)) : namesOn(row))

@@ -1,4 +1,3 @@
-import { upgraded } from "@/billing/ThankYou"
 import { useEffect, useState } from "react"
 import CardIcon from "~icons/solar/card-linear"
 import CloudIcon from "~icons/solar/cloud-linear"
@@ -65,7 +64,7 @@ export function PlanDetail() {
       () =>
         void host<BillingAnswer>("/host/billing", { op: "status" }).then((v) => {
           setB(v)
-          if (v.state === "ok" && v.account.plan !== was) (setGo(undefined), was === "free" && upgraded(v.account.plan))
+          if (v.state === "ok" && v.account.plan !== was) setGo(undefined)
         }, () => undefined),
       3000,
     )

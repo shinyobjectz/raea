@@ -35,16 +35,6 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** The clipboard's text, or "" when it can't be read. */
-export async function pasteText(): Promise<string> {
-  if (engine()) return host("clipboard.read", {}, "")
-  try {
-    return await navigator.clipboard.readText()
-  } catch {
-    return ""
-  }
-}
-
 /** Opens an http(s) or mailto link in the person's browser; true when it opened. In raea's window that's the engine's
  *  app.open, the only way a link opens there: an <a target="_blank"> and window.open do nothing in it. In a browser
  *  it's a new tab, opened blank, cut off from this page, then sent to the link: window.open with "noopener" answers
@@ -71,14 +61,6 @@ export async function shareBlob(file: File): Promise<boolean> {
     // the person closed it: it did open
     (e: Error) => e.name === "AbortError",
   )
-}
-
-/** Asks macOS (or the browser) whether raea may show notifications; true when it may. Asked once by the system. */
-export async function askToNotify(): Promise<boolean> {
-  if (engine()) return host("notify.permission", {}, false)
-  if (typeof Notification === "undefined") return false
-  if (Notification.permission === "granted") return true
-  return (await Notification.requestPermission().catch(() => "denied")) === "granted"
 }
 
 /** A notification, if allowed. */
@@ -125,15 +107,4 @@ export async function pickFiles(multiple = true): Promise<Picked[] | null> {
     if (typeof base64 === "string") out.push({ name: f.name, base64 })
   }
   return out
-}
-
-/** Files dragged onto raea's window from the Finder: whether some are over it now, and the paths dropped since the
- *  last ask (the engine's app.drops). Null in a browser, where the page's own drop events carry the files, and in a
- *  window whose engine doesn't take drops. */
-export async function windowDrops(): Promise<{ over: boolean; dropped: string[] } | null> {
-  // (a webview's own drop events carry the files)
-  if (!engine() || inWebview()) return null
-  const d = await host<{ over?: boolean; dropped?: unknown } | null>("app.drops", {}, null)
-  if (!d || typeof d !== "object") return null
-  return { over: !!d.over, dropped: Array.isArray(d.dropped) ? d.dropped.filter((p): p is string => typeof p === "string") : [] }
 }

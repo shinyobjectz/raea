@@ -5,8 +5,6 @@
 import { pcm } from "./media.ts"
 
 export const RATE = 22050
-/** the highest frequency drawn: the top of the mel scale (src/detail/marks.ts SOUND_TOP is the same) */
-export const TOP = RATE / 2
 export const BANDS = 64
 const WINDOW = 1024
 const PER_SECOND = 40

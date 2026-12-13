@@ -19,13 +19,6 @@ export interface LfsFile {
 
 const POINTER = "version https://git-lfs.github.com/spec/v1"
 
-/** Whether a file on disk is an LFS pointer (a file let go), not its bytes. */
-export async function isPointer(file: string): Promise<boolean> {
-  const s = await stat(file).catch(() => null)
-  if (!s?.isFile() || s.size > 1024) return false
-  return (await readFile(file, "utf8").catch(() => "")).startsWith(POINTER)
-}
-
 /** The repo a folder is in, from its top. */
 export const topOf = async (dir: string) => (await git(dir, ["rev-parse", "--show-toplevel"])).trim()
 

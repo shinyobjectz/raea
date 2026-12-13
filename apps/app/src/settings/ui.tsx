@@ -342,11 +342,6 @@ export function Notice({ tone = "quiet", title, children, action, testid }: { to
   )
 }
 
-/** "Not available yet": the one way Settings marks what raea can't do yet, beside a control it leaves out. */
-export function Soon({ children = "Not available yet" }: { children?: ReactNode }) {
-  return <span className="rounded-md border border-line px-1.5 py-0.5 text-2xs whitespace-nowrap text-ink-4">{children}</span>
-}
-
 /** Copies `text`, then says Copied for a moment (or why it couldn't). */
 export function CopyButton({ text, label = "Copy", testid, variant = "quiet", after }: { text: string; label?: string; testid?: string; variant?: "quiet" | "primary"; after?: () => void | Promise<void> }) {
   const [done, setDone] = useState<"copied" | string | null>(null)

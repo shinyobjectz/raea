@@ -19,11 +19,6 @@ export interface Limits {
   aspects: string[]
   fields: Field[]
 }
-export interface Network {
-  id: string
-  title: string
-  limits: Limits
-}
 export interface Connection {
   id: string
   provider: string

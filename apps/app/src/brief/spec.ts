@@ -3,7 +3,7 @@
 // `raea context` and `raea spec`. This writes those modules, and maps the page's brief (format.ts) onto the Brief
 // schema until the feed keeps brief.ts itself (PJ3). A brief's tasks aren't written: they are the project's plan
 // (raea docs/plan.feature PL8a), where a brief's old ## Tasks move once (plan/migrate.ts).
-import { type Brief as Parsed, parseBrief } from "./format.ts"
+import type { Brief as Parsed } from "./format.ts"
 
 type Json = string | number | boolean | null | undefined | Json[] | { [k: string]: Json }
 
@@ -54,6 +54,3 @@ export function briefSpec(b: Parsed): { [k: string]: Json } {
   out.agents = b.agents.map((a) => ({ name: a.name, role: a.role }))
   return out
 }
-
-/** The page's brief text as brief.ts: what an agent reads with feed_brief and what `raea context` reads. */
-export const briefModule = (src: string): string => specModule("brief", briefSpec(parseBrief(src)))

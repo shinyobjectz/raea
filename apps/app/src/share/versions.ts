@@ -28,9 +28,3 @@ export function rememberVersion(link: Pick<Link, "id" | "version">, itemId: stri
     // no storage: a later version's comments land on the chain's newest item instead
   }
 }
-
-/** The link's version an item went on as, if it did. */
-export function versionOf(linkId: string, itemId: string, versions: Versions): number | undefined {
-  const hit = Object.entries(versions[linkId] ?? {}).find(([, id]) => id === itemId)
-  return hit ? Number(hit[0]) : undefined
-}

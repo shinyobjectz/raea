@@ -1,8 +1,8 @@
-// The one context menu (menus/catalog.ts says what has one, where and when): a right-click on a thing, and the "…"
-// button beside it, show the same actions from its surface's entry, in the catalog's order and groups. A caller says
+// The one context menu (menus/catalog.ts says what has one, where and when): a right-click on a thing shows the
+// actions from its surface's entry, in the catalog's order and groups. A caller says
 // which actions apply here and now by giving each its handler (`acts`); the rest aren't shown. A row can be disabled
 // with the reason, open a submenu, or be a custom row (a colour picker).
-import { ContextMenu, DropdownMenu } from "radix-ui"
+import { ContextMenu } from "radix-ui"
 import { type ReactElement, type ReactNode, useEffect, useState } from "react"
 import Archive from "~icons/solar/archive-linear"
 import Chevron from "~icons/solar/alt-arrow-right-linear"
@@ -13,7 +13,6 @@ import Cursor from "~icons/solar/cursor-linear"
 import Layers from "~icons/solar/layers-minimalistic-linear"
 import Palette from "~icons/solar/palette-linear"
 import Restart from "~icons/solar/restart-linear"
-import Dots from "~icons/solar/menu-dots-bold"
 import Eye from "~icons/solar/eye-closed-linear"
 import Finder from "~icons/solar/folder-open-linear"
 import Info from "~icons/solar/info-circle-linear"
@@ -130,7 +129,7 @@ export function copyFold(surface: string, group: { spec: ActionSpec; act: Act }[
     .map(({ spec, act }) => ({ spec, act: act as Act & { run: () => void }, label: named((act as { label?: string }).label ?? spec.label) }))
 }
 
-// ContextMenu and DropdownMenu have the same parts; the rows are drawn with either
+// the menu's parts the rows are drawn with
 type Parts = typeof ContextMenu
 
 function Rows({ M, surface, acts }: { M: Parts; surface: string; acts: Acts }) {
@@ -241,47 +240,6 @@ export function ObjectMenu({ surface, acts, children, asChild, className, onOpen
   )
 }
 
-/** A surface's menu opened at a point in the window, not on a thing that holds it: what a right-click on something no
- *  ObjectMenu holds shows (ui/MediaMenu.tsx). Null `at`: closed. */
-export function PointMenu({ surface, acts, at, onClose }: { surface: string; acts: Acts; at: { x: number; y: number } | null; onClose: () => void }) {
-  if (!at || !hasAny(acts)) return null
-  return (
-    <DropdownMenu.Root key={`${at.x},${at.y}`} open modal={false} onOpenChange={(o) => !o && onClose()}>
-      <DropdownMenu.Trigger asChild>
-        <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: at.x, top: at.y }} />
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={2} collisionPadding={8} className={menu} data-testid={`menu-${surface}`} onCloseAutoFocus={(e) => e.preventDefault()} onClick={(e) => e.stopPropagation()}>
-          <Rows M={DropdownMenu as unknown as Parts} surface={surface} acts={acts} />
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
-  )
-}
-
-/** The "…" button beside a thing: its surface's menu as a dropdown, the same rows a right-click shows. */
-export function MenuButton({ surface, acts, label, testid, className, align = "end" }: { surface: string; acts: Acts; label: string; testid?: string; className?: string; align?: "start" | "end" }) {
-  if (!hasAny(acts)) return null
-  return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger
-        aria-label={label}
-        data-testid={testid}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        className={cn("grid size-6 place-items-center rounded-md text-ink-4 transition-colors duration-150 hover:bg-hover hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink", className)}
-      >
-        <Dots className="size-4" />
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content align={align} sideOffset={4} className={menu} data-testid={`menu-${surface}`} onClick={(e) => e.stopPropagation()}>
-          <Rows M={DropdownMenu as unknown as Parts} surface={surface} acts={acts} />
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
-  )
-}
-
 // ── what many things share ──
 
 let told: ((text: string, ms?: number) => void) | null = null
@@ -311,17 +269,6 @@ export function copyRef(ask: RefAsk): Act {
         .then((r) => copyText(r?.text || bare()))
         .then((ok) => told?.(ok ? "Copied the reference" : "Couldn't copy here")),
   }
-}
-
-/** A project file's own actions: open it in its Mac app, show it in the Finder, copy its path. No path: none. */
-export function fileActs(project: string, path: string | undefined): Acts {
-  if (!path) return {}
-  const where = { workspace: workspaceNameOf(project), project, path }
-  const open = (how: "open" | "reveal") =>
-    void fetch("/host/open-file", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...where, how }) })
-      .then(async (r) => (r.ok ? undefined : told?.((await r.text()) || "It couldn't be opened")))
-      .catch(() => told?.("It couldn't be opened"))
-  return { "open-app": { run: () => open("open") }, reveal: { run: () => open("reveal") }, "copy-path": copy(path, "Copied the path") }
 }
 
 /** Where the menus say what they did (a copy): once, at the app's root. */

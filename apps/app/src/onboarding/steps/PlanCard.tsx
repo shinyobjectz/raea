@@ -10,7 +10,6 @@ import { Button } from "@/ui/primitives"
 import { COPY } from "../copy"
 import { BIG, Frame } from "../Frame"
 import { host } from "../host"
-import { upgraded } from "@/billing/ThankYou"
 import { INCLUDED, reasons } from "../offer"
 import type { Answers } from "../state"
 
@@ -40,7 +39,7 @@ export function PlanCard(props: { answers: Answers; footage: boolean; next: () =
   // Checkout finishes in the browser: ask again until the plan changes
   useEffect(() => {
     if (!paying) return
-    const t = setInterval(() => void status().then((v) => v.state === "ok" && v.account.plan !== "free" && (setS(v), setPaying(false), upgraded(v.account.plan))), 3000)
+    const t = setInterval(() => void status().then((v) => v.state === "ok" && v.account.plan !== "free" && (setS(v), setPaying(false))), 3000)
     return () => clearInterval(t)
   }, [paying])
 

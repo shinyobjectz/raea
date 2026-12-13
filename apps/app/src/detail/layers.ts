@@ -2,7 +2,7 @@
 // frontmost layer at each pixel, read through the host (host/layers.ts). Picking reads the mask under the pointer; an
 // outline is the layer's own shape on the mask (a mesh's silhouette, not a box); a comment pinned to a layer follows
 // the layer's middle as it moves.
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { hostUrl } from "@/host"
 
 export interface LayerInfo {
@@ -221,9 +221,4 @@ export function useMask(media: string | undefined, h: LayersHeader | null | unde
       .catch(() => frames.forEach((x) => asked.current.delete(x)))
   }, [on, h, media, f])
   return f >= 0 ? cache.current.get(f) : undefined
-}
-
-/** Memoized outline and place of a set of layers on a mask. */
-export function useShape(m: Mask | undefined, values: Set<number> | undefined) {
-  return useMemo(() => (m && values ? { d: outlinePath(m, values), at: placeOf(m, values) } : undefined), [m, values])
 }

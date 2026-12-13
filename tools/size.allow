@@ -5,8 +5,6 @@
 1028 apps/app/host/sequences.ts
 744 apps/app/host/server.ts
 526 apps/app/src/acp/protocol.ts
-1024 apps/app/src/acp/session.ts
-584 apps/app/src/compositions/ComponentEditor.tsx
 740 apps/app/src/compositions/CompositionEditor.tsx
 596 apps/app/src/detail/blocks/Frame.tsx
 749 apps/app/src/detail/timeline/Strip.tsx
@@ -15,9 +13,9 @@
 603 apps/app/src/plugins/Sheet.tsx
 755 apps/app/src/preview/PreviewStage.tsx
 816 apps/app/src/scene/Inspector.tsx
-889 apps/app/src/store.tsx
+684 apps/app/src/store.tsx
 2022 apps/app/src/timeline/Editor.tsx
-555 apps/app/src/ui/Composer.tsx
+552 apps/app/src/ui/Composer.tsx
 531 apps/app/v3/desktop.ts
 693 apps/dashboard/agentpage.js
 1358 apps/dashboard/ai/src/components/ai/tool-call-card.tsx

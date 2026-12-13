@@ -219,15 +219,6 @@ export async function searchEmoji(q: string, k = 48): Promise<string[]> {
   })
 }
 
-/** how many stills are unpacked (the e2e host's check that the pack went in) */
-export const stillCount = () => {
-  try {
-    return readdirSync(path.join(DIR(), "still")).filter((f) => f.endsWith(".webp")).length
-  } catch {
-    return 0
-  }
-}
-
 export async function emoji3dFile(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const rel = decodeURIComponent(new URL(req.url ?? "/", "http://host").pathname.replace(/^\/host\/emoji3d\/?/, ""))
   if (rel === "search") {

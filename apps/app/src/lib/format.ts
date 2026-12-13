@@ -28,8 +28,3 @@ export function timecode(t: number, tenths = false): string {
   const tail = tenths ? `.${Math.floor((s - whole) * 10)}` : ""
   return `${m}:${String(whole).padStart(2, "0")}${tail}`
 }
-
-export function bytes(n: number): string {
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`
-  return `${(n / 1024 / 1024).toFixed(1)} MB`
-}

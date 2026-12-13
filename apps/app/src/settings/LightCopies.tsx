@@ -54,5 +54,3 @@ export function Previews() {
     </Group>
   )
 }
-/** the earlier name */
-export const LightCopies = Previews

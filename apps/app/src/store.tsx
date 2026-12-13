@@ -11,12 +11,10 @@ import { myName, signedInName } from "@/lib/me"
 import { promptSession } from "@/acp/session"
 import { resultPrompt } from "@/artifacts/result"
 import { trackTurns } from "@/agent/activity"
-import { addAgentLine, parseBrief, starterBrief } from "@/brief/format"
-import { agentNamed, agentsIn, channelWorkspace, openSession, raeaAgent, sessionIn } from "@/model/agents"
-import { DEFAULT_WORKSPACE, HAS_DEFAULT, knownProject, rememberProjects, rememberWorkspaces, workspaceNameOf, workspaceOf } from "@/model/workspace"
-import { keepFingerprint } from "@/fingerprint/FingerprintField"
+import { addAgentLine } from "@/brief/format"
+import { agentsIn, channelWorkspace, openSession, raeaAgent, sessionIn } from "@/model/agents"
+import { DEFAULT_WORKSPACE, HAS_DEFAULT, rememberProjects, rememberWorkspaces, workspaceNameOf, workspaceOf } from "@/model/workspace"
 import { agentId, hydrateAgents, saveAgent } from "@/model/saved-agents"
-import { cantNest } from "@/model/tree"
 import { applyMarks, applyParents, applyTitles, fromDisk, goneFrom, leftDisk, outsideWorkspace, slug, type Listed } from "@/model/disk"
 import { useSettings } from "@/settings/store"
 import demo from "virtual:raea-demo"
@@ -27,7 +25,7 @@ import { signedTask } from "@/model/taskChange"
 import { noteId } from "@/model/ids"
 import { migrateBrief, stripTasks } from "@/plan/migrate"
 import { keepPlansInPage } from "@/plan/plans"
-import { ITEM_TYPES, type Agent, type Attachment, type Author, type Comment, type CommentKind, type CommentTask, type Connection, type Feed, type FeedMode, type Item, type Launch, type ListenItem, type Mark, type Note, type Pin, type Project, type Status, type WatchItem } from "@/model/types"
+import { ITEM_TYPES, type Agent, type Attachment, type Comment, type CommentKind, type CommentTask, type Connection, type Item, type Launch, type ListenItem, type Note, type Pin, type Project, type Status, type WatchItem } from "@/model/types"
 import { closeApproved } from "@/plan/approve"
 
 // each project's brief, as the .brief file it is in the project's repo
@@ -39,39 +37,20 @@ const BRIEFS: Record<string, string> = demo?.briefs ?? (FIXTURES ? Object.fromEn
   ]),
 ) : {})
 
-/** What's still being read from this computer: its first listing of workspaces and projects, and the projects whose kept
- *  items haven't come back yet. A feed shows its cards' shapes while its project is here, never its empty page. */
-export interface Reading {
-  first: boolean
-  projects: ReadonlySet<string>
-}
-
 interface Store {
   items: Item[]
   byId: Map<string, Item>
-  reading: Reading
-  addNote: (itemId: string, text: string, pin?: Pin, route?: boolean, comments?: string[]) => string
   /** a review comment: a new thread, or a reply when `on` names one */
   addComment: (itemId: string, text: string, pin?: Pin, on?: string, kind?: CommentKind, files?: Attachment[]) => string
   resolveComment: (itemId: string, commentId: string, resolved: boolean) => void
   /** a review comment sent on to the item's agent as a note */
   sendComment: (itemId: string, commentId: string) => void
-  /** marks a comment as an edit for the agent or a note kept in the review */
-  setCommentKind: (itemId: string, commentId: string, kind: CommentKind) => void
   /** a comment's words changed, while it hasn't gone to the agent */
   editComment: (itemId: string, commentId: string, text: string) => void
   /** sends the queued edits to the item's agent as one note */
   sendComments: (itemId: string, commentIds: string[]) => void
-  /** the project's review agent (the critique posts its findings as its comments) */
-  reviewer: (project: string) => Agent
-  setStatus: (itemId: string, status: Status) => void
   /** an artifact's result hook: the person's answer goes back to the agent that asked */
   sendResult: (itemId: string, result: string) => void
-  /** one project's items read again from its folder (an outside session's `raea show`) */
-  pullItems: (project: string) => Promise<Item[]>
-  /** the items as they are now, read when called: what an agent's tools answer from, whether or not its chat is on
-   *  screen (a chat's own render held the items of when it was last drawn, 11-16) */
-  itemsNow: () => Item[]
   /** the person's answers to a question an outside session asked (`raea show --question`): kept on it, and sent to its inbox */
   answerPoster: (itemId: string, answers: Record<string, string>) => Promise<void>
   /** the person corrects how an outside session read a sent edit (DR5): ask N (1-based), or the note as a whole when
@@ -80,7 +59,6 @@ interface Store {
   /** the person signs ask N's clip (docs/direction.feature DR6): one line to the poster's inbox with the render's hash
    *  and their name when signed in; shown signed at once, the session's next post confirms or resets it */
   signClip: (itemId: string, commentId: string, ask: number) => Promise<void>
-  /** authoring: a new agent is an ACP connection the feed will launch; a new feed is a saved query */
   /** a new agent in the workspace; no channel has called it yet */
   addAgent: (a: { name: string; role: string; launch: Launch; hue?: number; workspace: string; instructions?: string }) => Agent
   /** changes an agent in place (the agent editor): its name, role, colour, launch, instructions; a running session
@@ -88,24 +66,9 @@ interface Store {
   updateAgent: (id: string, patch: Partial<Omit<Agent, "id" | "workspace">>) => void
   /** a channel calls an agent: its session there (opened on the first call), and its line in the About's ## Agents */
   call: (agent: string, project: string) => Connection
-  addFeed: (f: { name: string; project: string; query: string; by: Author; mode?: FeedMode; tags?: string[] }) => Feed
-  /** a project (a channel) starts as its brief: a name, a line on what it is, and the .brief they make */
-  addProject: (p: { name: string; logline: string; workspace?: string; mark?: Mark; /** one of the person's fingerprints, kept with its folder once that's made */ fingerprint?: string }) => { project: Project; feed: Feed }
-  /** a channel renamed or re-marked; its About's title follows the name while it still said the old one */
-  updateProject: (id: string, change: { name?: string; mark?: Mark | null }) => void
-  /** a project put inside another (model/tree.ts), or back on top with null: kept in the workspace's file (host
-   *  projects.ts setParent), shown at once, put back if the host refuses (its reason is the error) */
-  nestProject: (id: string, parent: string | null) => Promise<void>
-  /** each project's .brief source; the brief page compiles it and writes its edits back here */
-  briefs: Record<string, string>
-  setBrief: (project: string, src: string) => void
-  /** bumps whenever agents or feeds change, for views that read the world directly */
-  worldRev: number
   /** an agent posts an item, or changes one it posted */
   addItem: (item: Item) => void
   updateItem: (id: string, f: (i: Item) => Item) => void
-  /** what an agent's connection is running, shown as its working state; undefined when it stops */
-  setWorking: (agent: string, on?: string) => void
   /** an agent's render critiqued (a test item ranked P0-P3), or polished from its latest critique */
   critique: (itemId: string) => void
   polish: (itemId: string) => void
@@ -297,19 +260,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // the kept items, read once when the page opens, merged over the built-in ones; and the workspaces and projects on
   // this computer, each new channel's kept items read once it's in. The demo world (RAEA_DEMO, raea.io's stage) is all a demo
   // shows.
-  // what's still being read: every project the page starts with, and the first listing of this computer (none in a demo)
-  const [reading, setReading] = useState<Reading>(() => ({ first: !demo, projects: new Set(world.projects.map((p) => p.id)) }))
   useEffect(() => {
     let live = true
-    const mark = (ids: string[], on: boolean) =>
-      setReading((r) => {
-        const projects = new Set(r.projects)
-        for (const id of ids) {
-          if (on) projects.add(id)
-          else projects.delete(id)
-        }
-        return { ...r, projects }
-      })
     // A project's items are read once they've merged into this run (`done`): a read a closed run started is dropped
     // (live), and discover() hands a project over once, to whichever run asked first. React mounts the store twice in
     // development, so the first run's discover found the projects and dropped their reads, and the second's found
@@ -319,14 +271,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       projects = projects.filter((p) => !done.current.has(p.id))
       if (!projects.length) return
       const ids = projects.map((p) => p.id)
-      mark(ids, true)
-      void readKept(projects)
-        .then((saved) => {
-          if (!live) return
-          for (const id of ids) done.current.add(id)
-          mergeKept(saved)
-        }, () => {})
-        .finally(() => live && mark(ids, false))
+      void readKept(projects).then((saved) => {
+        if (!live) return
+        for (const id of ids) done.current.add(id)
+        mergeKept(saved)
+      }, () => {})
     }
     // what the Inbox's composer sent, kept in each workspace's own folder (project ws-<workspace>, feed/Composer.tsx)
     // (a shipped app's nameless default slot has no folder: the open workspace's instead, model/workspace.ts HAS_DEFAULT)
@@ -336,10 +285,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .map((w) => ({ id: `ws-${w}`, workspace: w }) as Project)
     const unread = () => [...world.projects, ...homes()]
     read(unread())
-    if (!demo)
-      discover()
-        .then(() => live && read(unread()), () => {})
-        .finally(() => live && setReading((r) => (r.first ? { ...r, first: false } : r)))
+    if (!demo) discover().then(() => live && read(unread()), () => {})
     // and again every few seconds while the page is open, and when the window is come back to: a project an agent
     // made, or one moved inside another, is in the panel without a restart (it was read once, as the page opened)
     const again = () => void (!demo && discover().then(() => live && read(unread()), () => {}))
@@ -352,21 +298,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // and from the start when another workspace opens: its projects in, the last one's out
   }, [discover, mergeKept, readKept, settings.workspace])
-  /** One project's items read again from its folder, the project found first if the page hasn't got it: an item a
-   *  session outside raea just showed (`raea show`, host/show.ts) is in the feed once this resolves. */
-  // (or, for a project of a workspace not open, the one it was in: an agent at work there reads its own cards; they stay
-  // out of this workspace's views, which list its projects only). Answers with what it read.
-  const pullItems = useCallback(
-    async (project: string) => {
-      if (!world.projects.some((p) => p.id === project) && !knownProject(project)) await discover()
-      const p = knownProject(project)
-      if (!p) return []
-      const read = await readKept([p])
-      mergeKept(read)
-      return read
-    },
-    [discover, mergeKept, readKept],
-  )
 
   // what a note's routing reads after it's sent: the newest items and briefs, not the ones of that render
   const latestItems = useRef(items)
@@ -413,10 +344,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       update(itemId, (i) => ({ ...i, comments: (i.comments ?? []).map((t) => (t.id === commentId ? { ...t, sent: sentAs } : t)) }))
     },
     [addNote, update],
-  )
-  const setCommentKind = useCallback(
-    (itemId: string, commentId: string, kind: CommentKind) => update(itemId, (i) => ({ ...i, comments: (i.comments ?? []).map((t) => (t.id === commentId ? { ...t, kind } : t)) })),
-    [update],
   )
   const editComment = useCallback(
     (itemId: string, commentId: string, text: string) =>
@@ -531,8 +458,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return answerTaste(agentDeps(ask.project), ask, answer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  const setStatus = useCallback((itemId: string, status: Status) => update(itemId, (i) => ({ ...i, status })), [update])
 
   const sendResult = useCallback(
     (itemId: string, result: string) => {
@@ -658,20 +583,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!known) setWorldRev((r) => r + 1)
     return c
   }, [])
-  const addFeed = useCallback((f: { name: string; project: string; query: string; by: Author; mode?: FeedMode; tags?: string[] }) => {
-    const feed: Feed = {
-      id: `f-new-${Date.now().toString(36)}${++seq}`,
-      project: f.project,
-      name: f.name,
-      query: f.query || undefined,
-      by: f.by,
-      mode: f.mode,
-      tags: f.tags?.length ? f.tags : undefined,
-    }
-    world.feeds.push(feed)
-    setWorldRev((r) => r + 1)
-    return feed
-  }, [])
   const addItem = useCallback(
     (posted: Item) => {
       const item = homed(posted)
@@ -693,13 +604,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
   // an ACP session's turn is its agent working, for as long as it runs (src/agent/activity.ts)
   useEffect(() => trackTurns(() => world.connections, () => setWorldRev((r) => r + 1)), [])
-  const setWorking = useCallback((agent: string, on?: string) => {
-    // a session's id names that session; an agent's id, its first (one agent can have a session in many projects)
-    const c = world.connections.find((x) => x.id === agent) ?? world.connections.find((x) => x.agent === agent)
-    if (!c) return
-    c.working = on ? { since: new Date().toISOString(), on } : undefined
-    setWorldRev((r) => r + 1)
-  }, [])
 
   const [briefs, setBriefs] = useState<Record<string, string>>(BRIEFS)
   latestBriefs.current = briefs
@@ -765,121 +669,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }, 400)
     return () => window.clearTimeout(t)
   }, [briefs])
-  // the newest brief at once, so an agent's work started in the same tick (a critique after raea's write)
-  // edits it rather than the one before
-  // an @mention of one of the workspace's agents, in a task or the composer's card, calls it into the channel: its
-  // session opens there and it joins the About's ## Agents (docs/organize.md)
-  const setBrief = useCallback((project: string, written: string) => {
-    let src = written
-    let opened = false
-    const b = parseBrief(written)
-    const named = new Set([...b.tasks.flatMap((t) => t.agents), ...b.agents.map((a) => a.name.toLowerCase())])
-    for (const name of named) {
-      const agent = agentNamed(channelWorkspace(project), name)
-      if (!agent) continue
-      if (!sessionIn(agent.id, project)) {
-        openSession(agent.id, project)
-        opened = true
-      }
-      src = addAgentLine(src, agent.name, agent.role)
-    }
-    latestBriefs.current = { ...latestBriefs.current, [project]: src }
-    setBriefs((all) => ({ ...all, [project]: src }))
-    if (opened) setWorldRev((r) => r + 1)
-  }, [])
-  const updateProject = useCallback((id: string, change: { name?: string; mark?: Mark | null }) => {
-    const p = world.projects.find((x) => x.id === id)
-    if (!p) return
-    if (change.name && change.name !== p.name) {
-      const src = latestBriefs.current[id]
-      const title = `# ${p.name}`
-      if (src !== undefined && src.split("\n")[0] === title) {
-        const next = `# ${change.name}${src.slice(title.length)}`
-        latestBriefs.current = { ...latestBriefs.current, [id]: next }
-        setBriefs((b) => ({ ...b, [id]: next }))
-      }
-      p.name = change.name
-      renaming.current.set(id, change.name)
-      // a write that failed leaves the name to disk's (the listing after it says what's kept)
-      keepTitle(id, change.name).then((kept) => kept || renaming.current.delete(id))
-    }
-    if (change.mark !== undefined) {
-      p.mark = change.mark ?? undefined
-      keepMark(id, change.mark)
-    }
-    setWorldRev((r) => r + 1)
-  }, [])
-  const nestProject = useCallback(async (id: string, parent: string | null) => {
-    const p = world.projects.find((x) => x.id === id)
-    if (!p) throw new Error(`no project ${id}`)
-    const why = cantNest(id, parent, world.projects)
-    if (why) throw new Error(why)
-    const was = p.parent
-    if ((was ?? null) === parent) return
-    const put = (to: string | null | undefined) => {
-      if (to) p.parent = to
-      else delete p.parent
-      setWorldRev((r) => r + 1)
-    }
-    put(parent)
-    try {
-      const r = await fetch("/host/project-parent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workspace: workspaceNameOf(id), project: id, parent }) })
-      if (!r.ok) throw new Error((await r.text()) || `the host answered ${r.status}`)
-    } catch (e) {
-      put(was)
-      throw e
-    }
-  }, [])
-  const addProject = useCallback((p: { name: string; logline: string; workspace?: string; mark?: Mark; fingerprint?: string }) => {
-    // unique across runs, not only this page's: a project's folder (<workspace>/projects/ID) outlives the page, and a
-    // second "p-new-1" after a restart found the first one's folder there
-    const tag = `${Date.now().toString(36)}${++seq}`
-    const id = `p-new-${tag}`
-    const project: Project = { id, name: p.name, libraries: world.libraries.map((l) => l.id), workspace: p.workspace, mark: p.mark }
-    // its feed's id is the one the listing of this computer gives it after a reload (model/disk.ts fromDisk: f-<project>), so
-    // the address the person is at still names it then
-    const feed: Feed = { id: `f-${id}`, project: id, name: "All" }
-    world.projects.push(project)
-    world.feeds.push(feed)
-    const brief = starterBrief(p.name, p.logline)
-    setBriefs((b) => ({ ...b, [id]: brief }))
-    // its folder: a project in its workspace's repo under raea.root (host/projects.ts), that repo a private one on the
-    // person's GitHub with media in raea's storage (host/repo.ts); signed out, it stays local
-    void fetch("/host/repo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "create", workspace: workspaceNameOf(id), project: id, name: p.name }) })
-      .then(async (r) => r.ok || console.warn(`no repo for ${p.name}: ${await r.text()}`), () => undefined)
-      // its mark kept with it once its folder is made
-      .then(() => p.mark && keepMark(id, p.mark))
-      // and the fingerprint picked for it (fingerprint/FingerprintField.tsx)
-      .then(() => void (p.fingerprint && keepFingerprint(id, p.fingerprint).catch((e: Error) => console.warn(`couldn't keep ${p.fingerprint} with ${p.name}: ${e.message}`))))
-    reviewer(id)
-    setWorldRev((r) => r + 1)
-    return { project, feed }
-  }, [reviewer])
 
   const value = useMemo(
-    () => ({ items, itemsNow: () => latestItems.current, byId: new Map(items.map((i) => [i.id, i])), reading, addNote, addComment, resolveComment, sendComment, setCommentKind, editComment, sendComments, reviewer, setStatus, sendResult, pullItems, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addFeed, addProject, updateProject, nestProject, briefs, setBrief, worldRev, addItem, updateItem: update, setWorking, critique, polish: polishItem, handEdit: handEditItem, recordPlay: recordPlayItem, answerTaste: answerTasteItem }),
-    [items, reading, addNote, addComment, resolveComment, sendComment, setCommentKind, editComment, sendComments, reviewer, setStatus, sendResult, pullItems, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addFeed, addProject, updateProject, nestProject, briefs, setBrief, worldRev, addItem, update, setWorking, critique, polishItem, handEditItem, recordPlayItem, answerTasteItem],
+    () => ({ items, byId: new Map(items.map((i) => [i.id, i])), addComment, resolveComment, sendComment, editComment, sendComments, sendResult, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addItem, updateItem: update, critique, polish: polishItem, handEdit: handEditItem, recordPlay: recordPlayItem, answerTaste: answerTasteItem }),
+    [items, addComment, resolveComment, sendComment, editComment, sendComments, sendResult, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addItem, update, critique, polishItem, handEditItem, recordPlayItem, answerTasteItem],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
-}
-
-/** A project's mark into its workspace's file (host/projects.ts setMark), so a reload, or the workspace opened on
- *  another computer, draws it too; null clears it. */
-function keepMark(project: string, mark: Mark | null) {
-  void fetch("/host/project-mark", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workspace: workspaceNameOf(project), project, mark }) })
-    .then(async (r) => r.ok || console.warn(`${project}'s mark wasn't kept: ${await r.text()}`), () => undefined)
-}
-
-/** A project's new name into its brief.ts title (host/projects.ts setTitle), what the sidebar reads back on a reload */
-function keepTitle(project: string, name: string): Promise<boolean> {
-  return fetch("/host/project-title", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workspace: workspaceNameOf(project), project, name }) }).then(
-    async (r) => {
-      const kept = r.ok && ((await r.json()) as { kept?: boolean }).kept === true
-      if (!kept) console.warn(`${project}'s new name wasn't kept${r.ok ? ": it has no brief.ts" : `: ${await r.text()}`}`)
-      return kept
-    },
-    () => false,
-  )
 }
 
 export function useStore(): Store {

@@ -40,17 +40,6 @@ export function primaryOf(workspace: string, s: { chatOn?: string; chatModel?: R
   return { member, model: member?.provider ? s.chatModel?.[member.provider] : undefined }
 }
 
-/** What a chat in this project starts on: the project's own AI (settings.projectOn, Edit project) while it can still
- *  be found, else the primary. With neither, nothing: the chat asks for a pick. */
-export function projectPick(workspace: string, s: { chatOn?: string; chatModel?: Record<string, string>; projectOn?: Record<string, { on?: string; model?: string }> }, project?: string): { on?: string; model?: string } {
-  const own = project ? s.projectOn?.[project] : undefined
-  if (own?.on && chatMember(workspace, own.on)) return own
-  return { on: s.chatOn, model: primaryOf(workspace, s).model }
-}
-
-/** A bare provider a chat runs on, not a template and not raea itself. */
-export const isProvider = (a: Agent) => !!a.provider && a.provider !== "raea"
-
 /** Where a workspace chat works: the workspace, not a project. Also its folder's name (host/acp/hub.ts workdir). */
 export const chatProject = (workspace: string) => `ws-${workspace}`
 

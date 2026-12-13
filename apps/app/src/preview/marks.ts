@@ -3,11 +3,6 @@
 // opened in 0.7 s on the stage but 5.5 s after its row was clicked, and nothing said where the rest went.
 let at: Record<string, number> = {}
 
-/** A new page opening a preview: its steps are counted from now. */
-export function startMarks() {
-  at = { page: performance.now() }
-}
-
 /** A step reached (only its first time counts). */
 export function mark(step: string) {
   if (at.page !== undefined && at[step] === undefined) at[step] = performance.now()

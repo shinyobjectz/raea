@@ -14,7 +14,7 @@ export const objectDef = z.object({
 })
 
 /** raea's own: a shape rendered in a material (its tones are the materials), with eyes drawn over it. */
-export const OBJECT = defineAvatarType<ObjectDef>({
+defineAvatarType<ObjectDef>({
   id: "object",
   name: "Object",
   line: "One of raea's rendered shapes in a material: the material is its tone, and its eyes say what it's doing.",
@@ -26,7 +26,7 @@ export const OBJECT = defineAvatarType<ObjectDef>({
 })
 
 /** A head drawn from path data: shaded from its tone, turning by depth, every part moved by the rig. */
-export const HEAD = defineAvatarType<Shape>({
+defineAvatarType<Shape>({
   id: "head",
   name: "Head",
   line: "A head drawn from path data: raea shades it from its tone and moves its ears, eyes and nose by depth.",

@@ -19,6 +19,7 @@
 (\bmake|`make`) contract	brief.ts's `goal` (cut(), rules()...: MK45)
 (`raea part|raea part (add|list))\b	raea make component (list, show, add)
 (apps/(ask|double)|engine/core/ask)\b	nothing: the ask stack is gone (docs/check.feature CK4)
+(billing/ThankYou|feed/seen\.ts|FingerprintField|ui/(Mark|solar)\.tsx|ui/marks\.ts|solar-linear\.json|publish/(Checks|MediaPane|TikTok)\.tsx|hardware/Key\.tsx|ui/form/context\.ts|whiteboard/tools\.ts|preview/hash\.ts|sessionFor|heldStages|SlideSwitch|ReadoutInput|assetHash|markSeen|PointMenu)\b	nothing: what the raea app's v3 page never reached went (12-13): the thank-you page, the seen store, a project's marks and the Solar picker, Publish's panes, the kit's key, latch, slide switch, stepper and lamp, the page's own ACP session opener, the project fingerprint field and the brief's gate hold
 (fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b	raea index serve (engine/systems/index/src/serve.rs), the one resident process
 (frames|sound|words)-check\.json	FILE.check.json (raea check)
 (host/(director|directions)\.ts|src/director/|evals/run-brief\.ts|views/Board\.tsx|src/brief/board\.ts|useDirector|BoardItem|DirectionDeal|RAEA_PERCEIVE_BIN)	nothing: the raea app's feed Director is gone (cut 12-13: its shaping rounds, storyboards, directions and first version); the feed host's model (notes, taste, polish) is apps/app/host/model.ts, and a session's own agent makes the work

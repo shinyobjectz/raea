@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import mdx from "@mdx-js/rollup"
 import remarkGfm from "remark-gfm"
@@ -29,7 +29,7 @@ function host(): Plugin {
 }
 
 // Excalidraw's fonts served by the app (src/whiteboard/assets.ts points it at excalidraw-assets/): copied from the package
-// when they're missing, so 13 MB of woff2 stays out of git. Always into the app's own public/, as solarIcons does: the
+// when they're missing, so 13 MB of woff2 stays out of git. Always into the app's own public/: the
 // Blitz build's publicDir is blitz/static, but the host serves the app's public/ in raea's window and in a release, so
 // a release built from a clean tree (0.1.7's Windows and Linux apps, on a Sprite) shipped without them.
 function excalidrawFonts(): Plugin {
@@ -40,27 +40,6 @@ function excalidrawFonts(): Plugin {
       if (existsSync(to)) return
       const from = path.join(import.meta.dirname, "node_modules", "@excalidraw", "excalidraw", "dist", "prod", "fonts")
       cpSync(from, to, { recursive: true })
-    },
-  }
-}
-
-// The whole Solar line set for marks (ui/form/MarkField.tsx "All icons", ui/Mark.tsx draws a picked one from its svg):
-// public/icons/solar-linear.json, {icons: {name: body}} with "-linear" dropped, written from the package when missing,
-// so 1 MB stays out of git and out of the page bundle. Always into the app's own public/ (the Blitz build's publicDir is
-// blitz/static, but the host serves the app's public/ in raea's window and in a release: host/node.ts ROOTS).
-function solarIcons(): Plugin {
-  return {
-    name: "raea-solar-icons",
-    configResolved() {
-      const to = path.join(import.meta.dirname, "public", "icons", "solar-linear.json")
-      if (existsSync(to)) return
-      const from = path.join(import.meta.dirname, "node_modules", "@iconify-json", "solar", "icons.json")
-      const set = JSON.parse(readFileSync(from, "utf8")) as { icons: Record<string, { body: string }> }
-      const icons: Record<string, string> = {}
-      // two use a mask with an id, which would clash between marks on one page
-      for (const [name, { body }] of Object.entries(set.icons)) if (name.endsWith("-linear") && !/\bid=/.test(body)) icons[name.slice(0, -7)] = body
-      mkdirSync(path.dirname(to), { recursive: true })
-      writeFileSync(to, JSON.stringify({ icons }))
     },
   }
 }
@@ -146,7 +125,6 @@ export default defineConfig({
     react({ include: /\.(mdx|tsx|ts)$/ }),
     tailwindcss(),
     excalidrawFonts(),
-    solarIcons(),
     host(),
     demo(),
     fixtures(),

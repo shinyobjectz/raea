@@ -55,7 +55,6 @@ export const PRESETS: readonly { id: string; label: string; bin: string; key?: s
   { id: "gemini", label: "Google Gemini", bin: "agy" },
   { id: "opencode", label: "OpenRouter", bin: "opencode", key: "openrouter" },
 ].sort((a, b) => AGENT_ORDER.indexOf(a.id) - AGENT_ORDER.indexOf(b.id))
-export type PresetId = string
 
 /** the connect state machine, shared with the onboarding screen (wire.ts) */
 export type Connect = Wire.Connect

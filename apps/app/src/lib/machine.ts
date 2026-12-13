@@ -29,9 +29,6 @@ const forced =
   (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_RAEA_OS
 export const OS: OS = forced === "windows" || forced === "linux" || forced === "mac" ? forced : osOf(g.__raea_window, g.navigator)
 
-/** What the page calls the computer it's on: "Mac", "PC" or "computer". */
-export const MACHINE = OS === "mac" ? "Mac" : OS === "windows" ? "PC" : "computer"
-
 // a Mac's modifier glyphs as the other keyboards name them, in their order (Ctrl+Alt+Shift+key), and the key glyphs a
 // shortcut ends with
 const MOD: Record<string, string> = { "⌃": "Ctrl", "⌘": "Ctrl", "⌥": "Alt", "⇧": "Shift" }

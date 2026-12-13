@@ -9,7 +9,6 @@ import { cn } from "@/lib/cn"
 import { slug } from "@/model/disk"
 import { useSettings } from "@/settings/store"
 import { Emoji3d, useEmoji3dCode } from "@/ui/Emoji3d"
-import { Button } from "@/ui/primitives"
 
 /** Where a new workspace goes (raea.root, from the home folder), and making one: its folder, then the open workspace. */
 export function useWorkspaceSetUp() {
@@ -129,35 +128,6 @@ export function WorkspaceName(props: {
           Working with an agent? It can make one too: <span className="font-mono text-ink-3">raea workspace init {name.trim() ? JSON.stringify(name.trim()) : "NAME"}</span>
         </p>
       )}
-    </div>
-  )
-}
-
-/** The main area while there's no workspace: what one is, and naming it. */
-export function SetUp() {
-  const { root, make } = useWorkspaceSetUp()
-  const [name, setName] = useState("My studio")
-  const [error, setError] = useState<string>()
-  const [busy, setBusy] = useState(false)
-  const go = () => {
-    if (!slug(name) || busy) return
-    setBusy(true)
-    setError(undefined)
-    make(name.trim()).catch((e: Error) => setError(e.message)).finally(() => setBusy(false))
-  }
-  return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-ground px-6" data-testid="set-up-workspace">
-      <form className="flex w-full max-w-md flex-col gap-5" onSubmit={(e) => (e.preventDefault(), go())}>
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-xl font-semibold text-ink">Set up your workspace</h1>
-          <p className="text-sm text-pretty text-ink-2">It's the folder where raea keeps your projects, agents and footage. Name it for your studio, a client or a show.</p>
-        </div>
-        <WorkspaceName name={name} onName={setName} root={root} error={error} label="Workspace name" ideas={["My studio", "Client work", "Side projects"]}>
-          <Button type="submit" variant="primary" className="h-10 self-start px-4" disabled={!slug(name) || busy} data-testid="set-up-make">
-            {busy ? "Making it…" : "Make workspace"}
-          </Button>
-        </WorkspaceName>
-      </form>
     </div>
   )
 }

@@ -48,16 +48,6 @@ export function SidePanel({ id, width, min, max, edge, label, className, style, 
   )
 }
 
-/** A side panel's contents where there is no room beside the work for a panel of its own (the shell's panel, shell2):
- *  it takes the whole body, and has no width or handle. The same props as SidePanel, so one or the other is drawn. */
-export function FillPanel({ id: _id, width: _w, min: _min, max: _max, edge: _edge, label: _label, className, children, ...rest }: { id: string; width: number; min: number; max: number; edge: "left" | "right"; label: string } & ComponentProps<"aside">) {
-  return (
-    <aside {...rest} className={cn("relative", className)}>
-      {children}
-    </aside>
-  )
-}
-
 /** The drag handle on a side panel's inner edge (`side`: which edge of the panel it is on). The panel needs `relative`.
  *  Drag to resize, double-click for the panel's own width, arrow keys when focused. Every side panel has one (Shane
  *  11-10: "all side panels of any kind allow for resize handles"); `className` hides it where the panel isn't at the

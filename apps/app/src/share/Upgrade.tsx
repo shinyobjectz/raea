@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { upgraded } from "@/billing/ThankYou"
 import { openLink } from "@/lib/native"
 import { host } from "@/onboarding/host"
 import { Button } from "@/ui/primitives"
@@ -22,7 +21,6 @@ export function Upgrade({ plan, feature, title, children, onUpgraded, testid }: 
       () =>
         void status().then((s) => {
           if (s.state !== "ok" || !("included" in s) || !s.included[feature]) return
-          upgraded(s.account.plan)
           onUpgraded()
         }),
       3000,

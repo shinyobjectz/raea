@@ -27,19 +27,6 @@ function dataUrl(url: string): Promise<{ url: string; old: boolean }> {
   return p
 }
 
-/** Settles once `src` can be drawn at once: in the raea app its data URL is fetched (and kept, so the HostImg that
- *  shows it next uses it), in a browser the picture is decoded. Never fails. */
-export function preload(src: string): Promise<unknown> {
-  if (engine()) return dataUrl(src).catch(() => undefined)
-  try {
-    const img = new Image()
-    img.src = src
-    return typeof img.decode === "function" ? img.decode().catch(() => undefined) : Promise.resolve()
-  } catch {
-    return Promise.resolve()
-  }
-}
-
 /** `src`: a path on the host from the root (/host/proxy/…). `onState` says when it has loaded or can't be had; `onOld`,
  *  that what loaded is a still of an earlier state of its file (in the raea app, where the page reads the answer). */
 export function HostImg({ src, onState, onOld, onLoad, ...rest }: Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "onError"> & { src: string; onState?: (s: "ok" | "none") => void; onOld?: () => void }) {

@@ -111,6 +111,3 @@ export async function write(dir: string, file: string, scene: Scene): Promise<{ 
 }
 
 const safeId = (id: string) => id.replace(/[^\w-]/g, "_")
-
-/** A file's mime type from its name (for files a scene names by path). */
-export const mimeOf = (p: string) => MIME[path.extname(p).slice(1).toLowerCase()] ?? "application/octet-stream"

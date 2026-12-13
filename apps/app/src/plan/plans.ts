@@ -104,19 +104,6 @@ export function planOf(project: string): Plan {
   }
   return p
 }
-/** A plan read from text already in hand (a usePlans snapshot). */
-export const planFrom = (text: string | undefined): Plan => {
-  if (text === undefined) return readPlan(undefined)
-  let p = parsed.get(text)
-  if (!p) {
-    p = readPlan(fileOf(text))
-    parsed.set(text, p)
-  }
-  return p
-}
-
-/** Plans read from a usePlans snapshot, by project. */
-export const plansFrom = (texts: Readonly<Record<string, string>>): Record<string, Plan> => Object.fromEntries(Object.entries(texts).map(([p, t]) => [p, planFrom(t)]))
 
 /** Each named project's plan text, read from its folder the first time; re-renders when any plan changes. */
 export function usePlans(projects: readonly string[] = []): Readonly<Record<string, string>> {
@@ -127,9 +114,6 @@ export function usePlans(projects: readonly string[] = []): Readonly<Record<stri
   }, [key])
   return all
 }
-
-/** The plans as they are now, outside React (an agent's tool, raea's own work). */
-export const plansNow = (): Readonly<Record<string, string>> => snapshot
 
 /** Each add without an id is given one here, so the page and the host name the new task alike. */
 function named(text: string, edits: readonly PlanEdit[]): PlanEdit[] {
@@ -182,50 +166,4 @@ export function editPlan(project: string, edits: readonly PlanEdit[]): Promise<{
     }
     return { text: r.text, refs: r.refs ?? here.refs, base: r.base ?? before }
   })
-}
-
-/** Undo: `text` written back only while the plan is still `base` (here, and on disk). False when it has changed since. */
-export function putPlan(project: string, text: string, base: string): Promise<boolean> {
-  const k = entry(project)
-  if (k.text !== base) return Promise.resolve(false)
-  k.text = text
-  changed()
-  if (local) return Promise.resolve(true)
-  k.pending++
-  return inTurn(k, async () => {
-    const r = await host<{ text: string | null; stamp?: string | null; put?: boolean; kept?: boolean }>({ op: "put", workspace: workspaceNameOf(project), project, text, base })
-      .catch((e: Error) => {
-        // not written: the file as it is, read again after this
-        k.stamp = null
-        void readPlanOf(project)
-        throw e
-      })
-      .finally(() => k.pending--)
-    // the e2e host keeps nothing: the page's plan is the plan
-    if (r.kept === false) return true
-    k.stamp = r.stamp ?? null
-    // changed on disk since: the file as it is
-    if (!r.put && typeof r.text === "string") {
-      k.text = r.text
-      changed()
-    }
-    return !!r.put
-  })
-}
-
-/** Reads every named project's plan again every few seconds while mounted (an agent outside raea edits it), and
- *  when the window comes back into focus. */
-export function usePlanWatch(projects: readonly string[], every = 3000) {
-  const key = projects.join("\0")
-  useEffect(() => {
-    if (!key || local) return
-    const ps = key.split("\0")
-    const look = () => ps.forEach((p) => void readPlanOf(p))
-    const t = window.setInterval(look, every)
-    window.addEventListener("focus", look)
-    return () => {
-      window.clearInterval(t)
-      window.removeEventListener("focus", look)
-    }
-  }, [key, every])
 }

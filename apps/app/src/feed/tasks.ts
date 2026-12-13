@@ -3,7 +3,6 @@
 // task as its first message. Sessions live in the page and open with a page that shows them; the task runner
 // (TaskRunner.tsx) opens these in the background, so the task is taken the moment it's written, whatever the person
 // looks at next, and its page, opened later, is the same session.
-import { useSyncExternalStore } from "react"
 import type { Agent } from "@/model/types"
 import type { Thread } from "@/settings/store"
 import { sentTo } from "@/chat/fromItem"
@@ -24,7 +23,6 @@ const started = new Map<string, Started>()
 const subs = new Set<() => void>()
 let rev = 0
 const changed = () => ((rev += 1), subs.forEach((f) => f()))
-const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f))
 
 /** Starts the task's session on the member and has the runner open it now; answers with the session's id. */
 export function startTask(ws: string, member: Agent, project: string, text: string, setThread: (id: string, f: (t: Thread | undefined) => Thread) => void, prompt = text, message?: string, model?: string): string {
@@ -57,16 +55,6 @@ export function continueTask(conn: string, project: string, text: string, by: st
 /** What an ask across the workspace is filed under in place of a project (Shane 11-10: "it just goes to an agent
  *  without a project and is overarching. but make sure it has a default global tag for project"). */
 export const GLOBAL = "global"
-
-/** The first message of an ask from the Inbox: the person's words, and that no one project is its place. */
-export const globalPrompt = (words: string, voice?: boolean) =>
-  `${words}\n\n(Asked from the Inbox${voice ? ", said as a voice note and transcribed, so allow for a misheard word" : ""}, across the whole workspace: it is filed under "global", not under one project. Start on it now. Work in the project it belongs to when it has one, and post what you make to that project's feed with feed_post; say in a line what you did.)`
-
-/** The tasks started in this page load, oldest first: what the runner keeps open. */
-export function useStarted(): Started[] {
-  useSyncExternalStore(subscribe, () => rev)
-  return [...started.values()]
-}
 
 /** The first message a feed task sends: the person's words, and where what it makes goes. */
 export const taskPrompt = (words: string, projectName: string) =>

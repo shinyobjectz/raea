@@ -77,11 +77,11 @@ Feature: Hardware: controls that feel like instruments, heard on raea's own mixe
 
   Rule: HW2. The kit, dark, drawn by raea's window
     Scenario: HW2a. The controls
-      Then the kit has a key (a button), a latch (a key that stays down), a switch and a slide switch, a knob with
-        detents, a fader, a segmented selector, a stepper with its readout, a readout (an LCD-like screen), and a lamp
+      Then the kit has a switch, a fader, a segmented selector and a readout (an LCD-like screen); a knob is drawn as a
+        fader (12-13: the key, latch, slide switch, stepper and lamp went with the kit's sheet, their last caller)
       And each is drawn on the app's dark palette (its ground, its raised greys, its ink and its accent), as anodised
         panels, keycaps and screens; there is no light skin
-      And each works by pointer and by keyboard (arrows step a knob, a fader, a selector; Space and Enter press a key),
+      And each works by pointer and by keyboard (arrows step a fader and a selector),
         with a focus ring shown only for the keyboard
       And each plays its HW1 voice as it moves, and nothing when sound is off (HW4)
 

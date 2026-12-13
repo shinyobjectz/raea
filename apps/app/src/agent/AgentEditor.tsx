@@ -342,7 +342,7 @@ function Body({ workspace, agent, close, onSaved, callIn, initial, harness }: { 
   )
 }
 
-/** A label, the control, then its error or hint: the form kit's frame (ui/form/Field.tsx), without a form hook. */
+/** A label, the control, then its error or hint. */
 function Field({ label, id, hint, optional, error, children }: { label: string; id: string; hint?: ReactNode; optional?: boolean; error?: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">

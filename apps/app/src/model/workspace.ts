@@ -2,8 +2,7 @@
 // stay inside it. Channels are projects; one with no workspace is the default workspace's.
 import demo from "virtual:raea-demo"
 import { FIXTURES, world } from "./data"
-import { HOME } from "./rules"
-import type { Feed, Project, Workspace } from "./types"
+import type { Project, Workspace } from "./types"
 
 /** Whether the default workspace is a workspace: only in the fixtures (Internal) and a demo world. A shipped app has no
  *  default anything (Shane 11-14: "no internal no studio, its up to the user to set their workspace if not they are
@@ -48,9 +47,3 @@ export function workspaceNameOf(project: string): string {
 export function channelsIn(workspace: string, archived: Record<string, string>): Project[] {
   return world.projects.filter((p) => workspaceOf(p) === workspace && !archived[p.id])
 }
-
-/** The Inbox: every channel's work in the workspace, newest first, with what's waiting on you. */
-export const HOME_FEED: Feed = { id: "f-home", project: HOME, name: "Inbox" }
-
-/** A Home "project", for the views that name the channel they show. */
-export const HOME_PROJECT: Project = { id: HOME, name: "Home", libraries: [] }

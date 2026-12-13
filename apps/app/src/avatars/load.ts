@@ -3,7 +3,7 @@
 // workspace changes, when a plugin is added or removed, and when Settings → Agents asks again. On the web, with no
 // host, raea's own are all there are.
 import { readCollection } from "./format"
-import { setCollections, type Collection, type Problem, type Source } from "./sdk"
+import type { Collection, Problem, Source } from "./sdk"
 
 export interface AvatarFile {
   source: Exclude<Source, { kind: "raea" }>
@@ -26,19 +26,3 @@ export function collect(files: AvatarFile[]): { collections: Collection[]; probl
   }
   return { collections, problems }
 }
-
-let asked = 0
-/** Reads them again; a later ask wins over one still answering. */
-export async function loadAvatars(workspace: string): Promise<void> {
-  const mine = ++asked
-  const files = await fetch("/host/avatars", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "ls", workspace }) })
-    .then((r) => (r.ok ? (r.json() as Promise<{ files: AvatarFile[] }>) : { files: [] }))
-    .catch(() => ({ files: [] as AvatarFile[] }))
-  if (mine !== asked) return
-  const { collections, problems } = collect(files.files)
-  setCollections(collections, problems)
-}
-
-/** Where this computer's own collection files go, made if it isn't there yet. */
-export const avatarsFolder = () =>
-  fetch("/host/avatars", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "folder" }) }).then((r) => (r.ok ? (r.json() as Promise<{ dir: string }>) : Promise.reject(new Error("no host"))))

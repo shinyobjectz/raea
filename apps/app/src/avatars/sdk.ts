@@ -13,7 +13,7 @@
 // An agent's look names a collection, one of its avatars and a tone. A look whose collection has gone (a plugin
 // removed) draws raea's orb until it's back, and keeps what it named. A look from before the objects (raea's
 // animals, raea/animals) draws the object it maps to (objects/table.ts FROM_ANIMAL, FROM_TONE).
-import { useSyncExternalStore, type ComponentType } from "react"
+import type { ComponentType } from "react"
 import type { z } from "zod"
 import type { HeadState } from "./head/motion"
 import { FROM_ANIMAL, FROM_TONE, isMaterial, isShape } from "./objects/table"
@@ -144,14 +144,6 @@ export function setCollections(list: Collection[], found: Problem[]) {
 /** Every collection: raea's first, then the rest as read. */
 export const collections = (): Collection[] => [...builtIn.values(), ...added]
 export const collectionOf = (id: string | undefined): Collection | undefined => collections().find((c) => c.id === (id ?? RAEA_OBJECTS))
-export const avatarProblems = (): Problem[] => problems
-
-const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f))
-/** The collections and their problems, again whenever they change (a file read, a plugin added). */
-export function useAvatars() {
-  useSyncExternalStore(subscribe, () => snapshot)
-  return { collections: collections(), problems }
-}
 
 export interface Resolved {
   collection: Collection

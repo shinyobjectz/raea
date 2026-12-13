@@ -13,8 +13,6 @@ export function projectsOf(s: OutsideSession, items: readonly Item[]): string[] 
 
 export const outsideId = (s: Pick<OutsideSession, "id">, project: string) => `s-out-${s.id.replace(/[^\w]/g, "").slice(0, 8)}-${project}`
 
-export const isOutside = (i: Item): i is SessionItem & { outside: NonNullable<SessionItem["outside"]> } => i.type === "session" && !!i.outside
-
 const facts = (s: OutsideSession) => ({ id: s.id, harness: s.harness, name: s.name, cwd: s.cwd, inbox: s.inbox, state: s.state, ...(s.topic ? { topic: s.topic } : {}), ...(s.subagents?.length ? { subagents: s.subagents, subagentsDone: s.subagentsDone ?? 0 } : {}) })
 const shown = (s: OutsideSession) => ({ ...(s.said ? { said: s.said } : {}), ...(s.doing ? { did: s.doing } : {}), ...(s.todos?.length ? { todos: s.todos } : {}) })
 

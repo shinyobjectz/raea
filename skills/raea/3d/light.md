@@ -28,10 +28,30 @@ preset does a project can copy, drop or replace with a pass of its own (3d/passe
   stylised shade is a `tslPass` in TSL or a `<FramePass>` in WGSL, placed after the main pass, before tone mapping or
   after it, reading the frame, depth and normals. Every pass, yours and raea's, is listed per camera at the start of a
   render (`raea: camera ... passes: depth prepass > normal prepass > gi > main > [frame pass 1] > bloom > tonemap`)
-  and timed by name with RAEA_BEVY_PASSES=1. See 3d/passes.md.
+  and timed by name with RAEA_BEVY_PASSES=1 (GPU time on NVIDIA; the Mac times only each pass's CPU encoding,
+  because Metal can't take timestamps inside a pass). See 3d/passes.md.
 - The converged still to judge against is `<Pathtracer samples={N} />` on the camera: N paths a pixel, averaged. It
   lights with the sun, the sky, emissive surfaces and fog volumes, on hardware rays or raea's software rays. Use it for
   a reference frame and for a film whose shots hold still long enough; it isn't for a game.
+
+## Each preset, written out
+
+A preset is a list of passes, so you can write it out, take parts away and put your own in. `passes` on the camera names
+the built-ins it keeps (3d/passes.md); one left out is off whatever the preset put on. To change how a built-in
+draws, copy its shader into the project's `engine-shaders/` (an empty file there is filled with raea's own).
+
+| preset | its passes, in order | written out | shader to start from |
+|---|---|---|---|
+| realistic raster | depth and normal prepass > ssao > main > bloom > tonemap > smaa | `<Camera3d realistic passes={["ssao", "bloom", "smaa", "tonemap"]}>` | `bevy_pbr/ssao/ssao.wgsl` |
+| traced | depth and normal prepass > gi (the cache's update, then the probes on screen) > main > tonemap | `<Camera3d traced passes={["gi", "tonemap"]}>` | `raea_sys_gi/screen.wesl`, `raea_sys_rt/cache.wesl` |
+| baked | as traced, the cache loaded from a file and held | as traced, with `RAEA_GI_RADIANCE=shot.radiance` | as traced |
+| your own | any of the above, a built-in left out, your pass in its place | `<Camera3d realistic passes={["bloom", "smaa", "tonemap"]}>` with your `<FramePass at="after-main">` | 3d/passes.md |
+
+Measured on the renderer's proof scene (a room of boxes, Mac M5, raster path against raea's path tracer): the realistic
+preset with raea's SSAO scored 4.31 mean, 7.25 worst; with SSAO left out and a project's own TSL occlusion pass in its
+place, 4.30 and 7.23, 0.36 s faster a still. On an A10, raea's SSAO took 1.5 ms of GPU time a frame (2.6 times the main
+pass) and the project's pass 0.03 ms (0.4 times it). Leaving a part out is how to find what it costs: run `raea light
+check` with and without it, and `RAEA_BEVY_PASSES=1` for each pass's time.
 
 ## Light that reads as real, on any path
 

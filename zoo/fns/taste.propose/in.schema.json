@@ -4,7 +4,6 @@
   "required": [
     "forms",
     "sections",
-    "axes",
     "corrections"
   ],
   "properties": {
@@ -24,25 +23,6 @@
         }
       },
       "description": "each taste file's section headings, empty before the file is made"
-    },
-    "axes": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "name",
-          "words"
-        ],
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "words": {
-            "type": "string"
-          }
-        }
-      }
     },
     "corrections": {
       "type": "array",
@@ -112,12 +92,6 @@
         "sound": [],
         "ui": []
       },
-      "axes": [
-        {
-          "name": "dark",
-          "words": "murky"
-        }
-      ],
       "corrections": [
         {
           "id": "c-1",

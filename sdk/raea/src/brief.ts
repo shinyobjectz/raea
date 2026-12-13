@@ -10,8 +10,6 @@
 import type { Brief, Parts, Script, Taste } from "./brief.gen";
 
 export type * from "./brief.gen";
-export { fingerprint } from "./fingerprint";
-export type { Applies, Axis, Fingerprint, Modality } from "./fingerprint";
 
 /** A project's brief (brief.ts): what to make, for whom, the one thing to believe and its deliverables; its `goal`
  *  (one, or a workflow of several) and its `plan` (tasks, inline or a module it imports). The one registered root:

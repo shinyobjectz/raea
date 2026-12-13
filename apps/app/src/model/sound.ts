@@ -1,4 +1,4 @@
-// Pitch on the sound's spectrogram (docs/fingerprint.feature FP11c): a box drawn on it keeps its band in 0-1 of the mel
+// Pitch on the sound's spectrogram (docs/review.feature R7b): a box drawn on it keeps its band in 0-1 of the mel
 // scale up to SOUND_TOP (host/spectrum.ts TOP), 0 the lowest; these read it back in Hz.
 
 /** Hz at the top of the spectrogram a box is drawn on */

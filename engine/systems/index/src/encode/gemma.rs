@@ -1,4 +1,4 @@
-//! EmbeddingGemma 2's text path (docs/fingerprint.feature FP1b): a script's, brief's or page's words into 768-d
+//! EmbeddingGemma 2's text path: a script's, brief's or page's words into 768-d
 //! vectors, on ONNX Runtime's CPU kernels with the q8 weights the library already keeps in ~/.raea/models (850 MB,
 //! fetched once by the app's library or here). Its output matches transformers.js's, as the app's library runs it, to
 //! the fifth decimal (11-12). Documents get the model's own prefix, `title: none | text: ...`; an axis's words get the

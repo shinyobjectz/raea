@@ -19,9 +19,8 @@ a starting point for a beat, not a beat. Read [router](router.md) to pick the le
 
 ## 2. Hold it to a real shape
 
-The `launch` lens holds a story to what 156 real launch pairs measured ([launch](launch.md)), and a fingerprint of
-real films that did well (raea fingerprint) says what their shape was: how fast the problem arrives, when the product
-is first seen, how long the proof holds. A story's telling can be scored against it before
+The `launch` lens holds a story to what 156 real launch pairs measured ([launch](launch.md)): how fast the problem
+arrives, when the product is first seen, how long the proof holds. A story's telling can be scored against it before
 anything is drawn. Shape is evidence, not a rule: hold it loosely, and never copy a film's beats.
 
 ## What none of these can tell you

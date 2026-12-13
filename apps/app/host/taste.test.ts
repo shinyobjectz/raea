@@ -43,7 +43,7 @@ describe("the taste loop's writing", () => {
     const out = await settle({ line: "Captions sit in the upper part of the frame.", file: "motion", section: "Always", check: "text-above 62%", ask: "?", of: ["c-1", "c-2"] }, true, undefined, async () => motion)
     expect(out.check).toBe("text-above 62%")
     const src = readFileSync(path.join(dir, "motion.ts"), "utf8")
-    // the spec as raea reads it, then what the file keeps about the rule: the notes it came from (Fingerprint › Rules)
+    // the spec as raea reads it, then what the file keeps about the rule: the notes it came from
     expect(src.slice(0, src.indexOf("});\n") + 4)).toBe(
       'import { taste } from "raea/brief";\n\nexport default taste({\n  title: "Motion",\n  sections: [\n    {\n      heading: "Always",\n      rules: [\n        {\n          text: "Cameras move through cuts.",\n        },\n        {\n          text: "Captions sit in the upper part of the frame.",\n          check: {\n            form: "text-above",\n            value: 62,\n          },\n        },\n      ],\n    },\n  ],\n});\n',
     )

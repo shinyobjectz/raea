@@ -1,16 +1,14 @@
 // The rules tools as an agent calls them (src/acp/protocol.ts rules_read, rule_add), answered by the host
-// whether or not a page is open (acp/hub.ts), from the same files Fingerprint › Rules shows (rules.ts). An agent reads
+// whether or not a page is open (acp/hub.ts), from the rules files (rules.ts). An agent reads
 // every rule its work follows and adds the person's standing preferences to the project (never to the person's own taste:
 // they move a rule up when it should hold everywhere). Nothing holds its work to them inside its loop: raea's one check runs
 // after each render (raea docs/check.feature), and the person reviews the rest.
 import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
 import path from "node:path"
-import { fingerprint, type Judge } from "./fingerprint.ts"
 import { existingProjectDir } from "./projects.ts"
 import { applying, change, type Place, raeaReader, type Reader, type RuleRow, rulesOf, today } from "./rules.ts"
 import { putRule } from "./rules-file.ts"
-import { axesOf } from "./rules-train.ts"
 import { checkOf, FORMS, validCheck } from "./taste.ts"
 import { root, slug } from "./workspace.ts"
 import { osWords } from "../src/lib/machine.ts"
@@ -37,9 +35,6 @@ export interface Ctx {
 export interface Deps {
   reader: Reader
   exec: Exec
-  /** the fingerprint that judges the project, and its axes */
-  judge: (ctx: Ctx) => Promise<Judge | null>
-  axes: (fp: string) => string[]
   /** the session's workspace folder and project folder, as they are on this computer */
   folders: (ctx: Ctx) => Promise<{ ws: string | null; dir: string | null }>
 }
@@ -55,8 +50,6 @@ async function folders(ctx: Ctx): Promise<{ ws: string | null; dir: string | nul
 const DEPS: Deps = {
   reader: raeaReader,
   exec,
-  judge: (c) => fingerprint({ op: "which", workspace: c.workspace, project: c.project }) as Promise<Judge | null>,
-  axes: axesOf,
   folders,
 }
 
@@ -69,26 +62,23 @@ const said = (r: RuleRow) => ({
   ...(r.when ? { when: r.when } : {}),
   ...(r.check ? { check: checkWords(r.check) } : {}),
   ...(r.run ? { run: r.run } : {}),
-  ...(r.axis ? { axis: r.axis } : {}),
   ...(r.by ? { by: r.by, ...(r.kept ? {} : { waiting: true }) } : {}),
 })
 
 async function read(ctx: Ctx, d: Deps) {
   const { ws, dir } = await d.folders(ctx)
   const files = await Promise.all((await applying(ws, dir, ctx.workspace, ctx.project)).map((p) => rulesOf(p, d.reader)))
-  const judge = await d.judge(ctx).catch(() => null)
-  return { files, judge, ws, dir }
+  return { files, ws, dir }
 }
 
 export async function rulesTool(name: string, input: Record<string, unknown>, ctx: Ctx, d: Deps = DEPS): Promise<unknown> {
   if (name === "rules_read") {
-    const { files, judge } = await read(ctx, d)
+    const { files } = await read(ctx, d)
     const levels = files.filter((f) => !f.missing || f.level !== "yours").map((f) => ({ level: f.level, place: f.place, file: f.file, title: f.title, ...(f.error ? { error: f.error } : {}), rules: f.sections.flatMap((s) => s.rules.map(said)) }))
     return {
       rules: levels,
       count: levels.reduce((n, l) => n + l.rules.length, 0),
-      ...(judge ? { fingerprint: { judges: judge.name, why: judge.why, axes: d.axes(judge.name) } } : {}),
-      how: "Follow every rule, nearest first: the project's, then the workspace's, then the person's own; where two disagree the nearer wins. A rule's when says when it applies. When the person states a standing preference (\"make this a rule\", \"always\", \"never again\"), add it with rule_add: it holds at once, and they keep, edit or drop it in Fingerprint › Rules.",
+      how: "Follow every rule, nearest first: the project's, then the workspace's, then the person's own; where two disagree the nearer wins. A rule's when says when it applies. When the person states a standing preference (\"make this a rule\", \"always\", \"never again\"), add it with rule_add: it holds at once, and they keep, edit or drop it in its rules file.",
     }
   }
   if (name === "rule_add") return add(input, ctx, d)
@@ -111,12 +101,6 @@ async function add(input: Record<string, unknown>, ctx: Ctx, d: Deps) {
   if (!home) throw new Error(level === "project" ? osWords("rule_add: this session has no project folder on this Mac; use level workspace") : osWords("rule_add: this session's workspace isn't on this Mac"))
   const run = typeof input.run === "string" && input.run.trim() ? input.run.trim() : undefined
   if (run && (path.isAbsolute(run) || run.split(/[\\/]/).includes("..") || !existsSync(path.join(home, run)))) throw new Error(`rule_add: run is a script inside the ${level}'s folder, by its path there (${run} isn't one)`)
-  const axis = typeof input.axis === "string" && input.axis.trim() ? input.axis.trim() : undefined
-  if (axis) {
-    const judge = await d.judge(ctx).catch(() => null)
-    const axes = judge ? d.axes(judge.name) : []
-    if (judge && !axes.includes(axis)) throw new Error(`rule_add: the fingerprint ${judge.name} has no axis ${axis}; it has ${axes.join(", ")}`)
-  }
   const section = typeof input.section === "string" && input.section.trim() ? input.section.trim() : "Always"
   const when = typeof input.when === "string" && input.when.trim() ? input.when.trim() : undefined
   const [place] = (await applying(ws, dir, ctx.workspace, ctx.project)).filter((p) => p.level === level)
@@ -125,10 +109,10 @@ async function add(input: Record<string, unknown>, ctx: Ctx, d: Deps) {
     place,
     (spec, about) => {
       if (spec.sections.some((s) => s.rules.some((r) => r.text === text))) throw new Error(`rule_add: “${text}” is already one of the ${level}'s rules`)
-      return { spec: putRule(spec, section, { text, check: checkOf(check) }), about: { ...about, [text]: { by: ctx.agent, why, added: today(), ...(when ? { when } : {}), ...(run ? { run } : {}), ...(axis ? { axis } : {}) } } }
+      return { spec: putRule(spec, section, { text, check: checkOf(check) }), about: { ...about, [text]: { by: ctx.agent, why, added: today(), ...(when ? { when } : {}), ...(run ? { run } : {}) } } }
     },
     `rule by ${ctx.agent}: ${text}`,
     d.reader,
   )
-  return { added: { level, place: place.place, file: place.file, section, text, ...(when ? { when } : {}), ...(check ? { check } : {}), ...(run ? { run } : {}), ...(axis ? { axis } : {}) }, note: "It holds from now. The person sees it under Waiting for you in Fingerprint › Rules, where they keep it, change it or drop it." }
+  return { added: { level, place: place.place, file: place.file, section, text, ...(when ? { when } : {}), ...(check ? { check } : {}), ...(run ? { run } : {}) }, note: "It holds from now. It waits for the person in the rules file, where they keep it, change it or drop it." }
 }

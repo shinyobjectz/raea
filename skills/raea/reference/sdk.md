@@ -31,7 +31,7 @@ with a capital, hooks with `use`. A component's props are in its file.
 
 ## `raea/brief` (sdk/raea/src/brief.ts)
 
-`brief`, `cut`, `fingerprint`, `goal`, `kit`, `parts`, `plan`, `playable`, `rules`, `scene`, `script`, `shot`, `taste`, `workflow`
+`brief`, `cut`, `goal`, `kit`, `parts`, `plan`, `playable`, `rules`, `scene`, `script`, `shot`, `taste`, `workflow`
 
 ## `raea/camera` (sdk/raea/src/camera.ts)
 
@@ -48,10 +48,6 @@ with a capital, hooks with `use`. A component's props are in its file.
 ## `raea/editor` (sdk/raea/src/editor.ts)
 
 `ADJUSTS`, `ADJUST_KINDS`, `ADJUST_PROPS`, `ADJUST_PROP_LIST`, `BLENDS`, `BLEND_KINDS`, `CODE_KINDS`, `COMBOS`, `COMBO_KINDS`, `CURVES`, `CUTOUT_PROPS`, `EASES`, `EFFECTS`, `FASTEST`, `KEYABLE`, `KEYED`, `KEY_NAMES`, `KEY_PROPS`, `MASK_KINDS`, `MASK_PROPS`, `ORDER`, `PRESET_PROPS`, `SLOWEST`, `TEXTS`, `TEXT_PROPS`, `TRACKS`, `TRANSITIONS`, `adjustError`, `adjustLook`, `adjustOf`, `adjustProps`, `ahead`, `animStyle`, `apply`, `applyAll`, `bezier`, `captionLines`, `changed`, `clipEdits`, `clips`, `cut`, `cutoutError`, `cutoutLook`, `cutoutOf`, `cutoutProps`, `eased`, `effectFilter`, `effectParts`, `empty`, `end`, `evict`, `find`, `fits`, `frameOf`, `fromRender`, `fromSequences`, `fromTracks`, `gridFrames`, `heard`, `joined`, `keyOf`, `length`, `maskPlain`, `next`, `palette`, `partsFilter`, `playLength`, `played`, `points`, `presetError`, `profile`, `propsAt`, `readAdds`, `readTimeline`, `ready`, `segmentsOf`, `seqEdits`, `showing`, `slot`, `snap`, `snapMove`, `sorted`, `sourceAt`, `speedOf`, `targets`, `textStyleError`, `textStyleOf`, `timecode`, `under`, `valueAt`, `without`
-
-## `raea/fingerprint` (sdk/raea/src/fingerprint.ts)
-
-`fingerprint`
 
 ## `raea/gizmos` (sdk/raea/src/gizmos.ts)
 

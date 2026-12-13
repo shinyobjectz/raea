@@ -8,7 +8,6 @@
     "file",
     "section",
     "check",
-    "axis",
     "ask"
   ],
   "properties": {
@@ -40,10 +39,6 @@
     "check": {
       "type": "string",
       "description": "a form and its number, or empty"
-    },
-    "axis": {
-      "type": "string",
-      "description": "an axis's name, or empty"
     },
     "ask": {
       "type": "string"

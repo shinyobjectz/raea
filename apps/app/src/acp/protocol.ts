@@ -475,17 +475,17 @@ export const FEED_TOOLS = {
     },
   },
   // the person's rules (host/rules-tools.ts): their taste, the workspace's house rules and
-  // the project's own, as one tree that Fingerprint › Rules shows them; answered by the app's helper, page or no page
+  // the project's own, as one tree; answered by the app's helper, page or no page
   rules_read: {
     access: "HOST",
     description:
-      "Read every rule this project's work follows, nearest first: the project's own (its taste.ts), the workspace's house rules, then the person's taste (taste.ts for everything, then motion, games, sound and ui). Each rule has its words, its section, and when known: when it applies, what checks it (a check raea measures, a script in the project, a fingerprint axis), and who wrote it (an agent's rule the person hasn't kept yet says waiting). With the fingerprint that judges the project and its axes. Read it before you start, and again before you post: the person changes rules in Fingerprint › Rules while you work.",
+      "Read every rule this project's work follows, nearest first: the project's own (its taste.ts), the workspace's house rules, then the person's taste (taste.ts for everything, then motion, games, sound and ui). Each rule has its words, its section, and when known: when it applies, what checks it (a check raea measures, a script in the project), and who wrote it (an agent's rule the person hasn't kept yet says waiting). Read it before you start, and again before you post: the person changes rules while you work.",
     inputSchema: { type: "object", properties: {} },
   },
   rule_add: {
     access: "HOST",
     description:
-      "Add a standing rule to the project's rules (or the workspace's house rules, level workspace), when the person states a preference that should hold for all of this work from now (\"make this a rule\", \"always…\", \"never again…\", \"note that for later\"), not a fix for one item. One plain sentence that holds for future work, with when it applies. It holds at once, written to the project's taste.ts and committed; the person sees it under Waiting for you in Fingerprint › Rules, where they keep, change or drop it, or move it into their own taste. Never for the person's own taste: they move a rule up themselves. check only when raea can measure the rule; axis when one of the fingerprint's axes (rules_read lists them) names what it guards against; run for a script in the project that exits 0 while the rule holds.",
+      "Add a standing rule to the project's rules (or the workspace's house rules, level workspace), when the person states a preference that should hold for all of this work from now (\"make this a rule\", \"always…\", \"never again…\", \"note that for later\"), not a fix for one item. One plain sentence that holds for future work, with when it applies. It holds at once, written to the project's taste.ts and committed; it waits for the person in that file, where they keep, change or drop it, or move it into their own taste. Never for the person's own taste: they move a rule up themselves. check only when raea can measure the rule; run for a script in the project that exits 0 while the rule holds.",
     inputSchema: {
       type: "object",
       properties: {
@@ -495,7 +495,6 @@ export const FEED_TOOLS = {
         section: str("its section: a topic (Sound, Captions, Camera) or Always or Never; Always when left out"),
         check: str("a check raea measures, as FORM VALUE: text-hold S, text-above P%, text-below P%, text-margin N, loudness L, still-max S"),
         run: str("a script in the project's (or workspace's) folder, by its path there, that takes the file and exits 0 while the rule holds"),
-        axis: str("the fingerprint axis that holds it (clip, dark…), from rules_read"),
         level: { type: "string", enum: ["project", "workspace"], description: "project (the default) or workspace" },
       },
       required: ["text", "why"],

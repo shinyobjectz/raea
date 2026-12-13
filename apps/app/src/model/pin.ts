@@ -42,7 +42,7 @@ export function pinLabel(pin: Pin, item: Pick<Item, "type">): string {
   return item.type === "look" ? `Shot ${pin.t + 1} · ${where}` : `${timecode(pin.t, true)} · ${where}`
 }
 
-/** A note's marks as the agent reads them (raea docs/fingerprint.feature FP11b): an arrow is a direction (the thing it
+/** A note's marks as the agent reads them (raea docs/review.feature R7a): an arrow is a direction (the thing it
  *  starts on, moved toward where it ends), a strike asks for what it crosses to go, and a mark, box or lasso says
  *  which thing the words are about. One line each; none without marks. */
 export function marksLines(pin: Pin | undefined): string[] {

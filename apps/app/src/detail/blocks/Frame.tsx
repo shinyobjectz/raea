@@ -149,7 +149,7 @@ export function Frame({
   // the picture toolbar's Pen, Arrow and Box (Shane 11-24, raea cloud's review): drawn first, the note's pin after
   const barKind = tool === "pen" || tool === "arrow" || tool === "box" ? tool : null
   const [color] = useMarkColor()
-  // a dropped pin's marks (docs/fingerprint.feature FP11a), each with the render's layers under it
+  // a dropped pin's marks (docs/review.feature R7a), each with the render's layers under it
   const marking = useMarking(
     draft,
     setDraft,

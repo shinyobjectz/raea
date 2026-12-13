@@ -22,8 +22,6 @@
 //                                       browser): {credential, email?}, handed back once, or {pending: true}
 //   WS   /v1/google-token/ID/screen     the box's own browser for that sign-in, over VNC (google-screen.ts)
 //   POST /v1/google-token/check {credential} one short Antigravity turn on it (or a Gemini API key): {ok, said, models}
-//   POST /host/judge {cwd, prompt}   a fresh session of the asking agent session's own agent, as the critic `raea fingerprint
-//                                       read` asks: {text}. Its token is the session's RAEA_JUDGE_TOKEN (critic.ts)
 //   WS   /v1/acp?agent=ID               one agent process per socket: a text frame is one ACP message to its stdin,
 //                                       each line it prints is one frame back. A caller signing the agent in as one of
 //                                       its own clients (raea cloud, per workspace) sends x-raea-agent-env: JSON of the
@@ -64,7 +62,6 @@ import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn } from "
 import { connect as tcp } from "node:net"
 import { login, loginState } from "./login.ts"
 import { Outside, resolve, WORK } from "./workspace.ts"
-import { ask as askCritic, criticFor, register as registerCritic } from "./critic.ts"
 import { DOOR, farmDoor } from "./farm-door.ts"
 import { RUN_DEFAULTS, socketDir, socketEnv, withoutKeys } from "./agent-env.ts"
 import { agentArgs, GOOGLE_AGENT } from "./antigravity.ts"
@@ -195,18 +192,6 @@ const server = createServer(async (req, res) => {
   // box stopped as idle the moment it ended (12-03)
   if (url.pathname !== "/healthz" && url.pathname !== "/v1/health") (idle?.touch(), res.on("close", () => idle?.touch()))
   if (url.pathname === "/healthz") return res.writeHead(200, { "content-type": "text/plain" }).end("ok")
-  // the critic an agent's shell asks (critic.ts): its own session's token, not the box's
-  if (url.pathname === "/host/judge" && req.method === "POST") {
-    const c = criticFor(/^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""))?.[1])
-    if (!c) return json(res, { error: "no agent session with that token here" }, 401)
-    try {
-      const b = JSON.parse(String(await body(req)))
-      if (typeof b.prompt !== "string" || !b.prompt) return json(res, { error: "prompt is the question" }, 400)
-      return json(res, { text: await askCritic(c, typeof b.cwd === "string" ? b.cwd : ".", b.prompt) })
-    } catch (e) {
-      return json(res, { error: (e as Error).message }, 502)
-    }
-  }
   // the farm for this box's own runs (farm-door.ts): the door's pass, not the box's token
   if (url.pathname.startsWith(`${DOOR}/`)) return door.handle(req, res, url)
   if (!authorized(req, url)) return json(res, { error: "unauthorized" }, 401)
@@ -337,12 +322,9 @@ server.on("upgrade", (req, socket, head) => {
   } catch (e) {
     return socket.end(`HTTP/1.1 400 Bad Request\r\ncontent-type: text/plain\r\n\r\n${(e as Error).message}`)
   }
-  const base = own ? { ...withoutKeys(childEnv()), ...agent.env, ...RUN_DEFAULTS, ...own } : { ...childEnv(), ...agent.env }
-  // this session's critic (critic.ts): the same agent, sign-in and environment, which `raea fingerprint read` in its shell asks
+  const env = own ? { ...withoutKeys(childEnv()), ...agent.env, ...RUN_DEFAULTS, ...own } : { ...childEnv(), ...agent.env }
   // its folder named on its command line where it reads no variable for it (Antigravity, antigravity.ts)
-  const args = agentArgs(agent, base.GEMINI_HOME)
-  const critic = registerCritic({ command: agent.command, args, env: base, root: WORK }, PORT)
-  const env = { ...base, ...critic.env }
+  const args = agentArgs(agent, env.GEMINI_HOME)
   wss.handleUpgrade(req, socket, head, (ws) => {
     // its own process group, so what it started (a render left running in the background) stops with it: a killed
     // agent's renders went on as orphans, 4 GB of them on raea-2 (11-25)
@@ -372,7 +354,7 @@ server.on("upgrade", (req, socket, head) => {
       ws.terminate()
       stopAll()
     }, Math.min(60_000, IDLE_AGENT_MS / 2))
-    ws.on("close", () => (agentSockets.delete(ws), clearInterval(beat), clearInterval(idle), critic.forget()))
+    ws.on("close", () => (agentSockets.delete(ws), clearInterval(beat), clearInterval(idle)))
     child.on("exit", () => (running.delete(child), clearInterval(idle)))
     // its stderr to the box's log as before, and along the socket as _raea/stderr notifications, so raea cloud keeps
     // it with the run's trace (runtrace.ts) instead of only on this box's disk (11-25: raea-1's logs died with it)

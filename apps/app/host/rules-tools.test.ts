@@ -1,7 +1,6 @@
 // The rules tools as an agent calls them (rules-tools.ts): rule_add writes the person's standing preference into the
-// project's rules for them to keep, rules_read lists every rule nearest first with the fingerprint's axes, and
-// rule_check holds a render to each rule by what can check it. raea itself is faked here (its check report and a
-// score's lines, as raea writes them); the files and the commits are real.
+// project's rules for them to keep, rules_read lists every rule nearest first. raea itself is faked here (its check
+// report, as raea writes it); the files and the commits are real.
 import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -19,28 +18,18 @@ let dir: string
 const ctx: Ctx = { cwd: "", agent: "Claude", workspace: "Demo", project: "p-reel" }
 const calls: string[][] = []
 
-const SCORE = `out/cut.mp4 (0:12), fingerprint me: 3 moments to look at, 1 gating
-  0:04-0:06  dark: "a very dark, underexposed picture" (strong, gating; the flash-frame check found none)
-  0:08-0:10  dark: "a very dark, underexposed picture" (words, advice)
-  0:09-0:11  hiss: "a hiss" (weak, gating)
-judged by me: the account's default
-checks: no findings`
-
-function deps(o: { report?: object; script?: { code: number; out: string }; score?: string } = {}): Deps {
+function deps(o: { report?: object; script?: { code: number; out: string } } = {}): Deps {
   const exec: Exec = async (cmd, args) => {
     calls.push([cmd, ...args])
     if (args[0] === "floor") {
       writeFileSync(args[args.indexOf("-o") + 1], JSON.stringify(o.report ?? { fps: 30, passed: [], findings: [] }))
       return { code: 0, out: "" }
     }
-    if (args[0] === "fingerprint") return { code: 0, out: o.score ?? SCORE }
     return o.script ?? { code: 0, out: "ok" }
   }
   return {
     reader: stubReader,
     exec,
-    judge: async () => ({ name: "me", why: "the account's default", level: "account", mine: true }),
-    axes: () => ["dark", "clip", "hiss"],
     folders: async () => ({ ws, dir }),
   }
 }
@@ -70,22 +59,20 @@ beforeEach(() => {
 
 describe("rule_add", () => {
   it("adds the person's preference to the project's rules, waiting for them to keep it, and commits it", async () => {
-    const out = (await rulesTool("rule_add", { text: "Words never cover the action.", why: "Asked twice to move a caption off the goose", when: "a line is on screen", section: "Captions", axis: "dark" }, ctx, deps())) as { added: { level: string; place: string } }
+    const out = (await rulesTool("rule_add", { text: "Words never cover the action.", why: "Asked twice to move a caption off the goose", when: "a line is on screen", section: "Captions" }, ctx, deps())) as { added: { level: string; place: string } }
     expect(out.added).toMatchObject({ level: "project", place: "Reel" })
     const src = readFileSync(path.join(dir, "taste.ts"), "utf8")
     expect(src).toContain('text: "Words never cover the action."')
     expect(git(ws, "log", "-1", "--format=%s")).toBe("rule by Claude: Words never cover the action.")
-    const read = (await rulesTool("rules_read", {}, ctx, deps())) as { rules: { level: string; rules: object[] }[]; count: number; fingerprint: { judges: string; axes: string[] } }
-    expect(read.rules[0]).toMatchObject({ level: "project", rules: [{ section: "Captions", text: "Words never cover the action.", when: "a line is on screen", axis: "dark", by: "Claude", waiting: true }] })
+    const read = (await rulesTool("rules_read", {}, ctx, deps())) as { rules: { level: string; rules: object[] }[]; count: number }
+    expect(read.rules[0]).toMatchObject({ level: "project", rules: [{ section: "Captions", text: "Words never cover the action.", when: "a line is on screen", by: "Claude", waiting: true }] })
     expect(read.count).toBe(1)
-    expect(read.fingerprint).toEqual({ judges: "me", why: "the account's default", axes: ["dark", "clip", "hiss"] })
   })
 
-  it("refuses the person's own taste, a check raea can't measure, an axis the fingerprint hasn't, no reason, and a rule it already has", async () => {
+  it("refuses the person's own taste, a check raea can't measure, no reason, and a rule it already has", async () => {
     const d = deps()
     await expect(rulesTool("rule_add", { text: "X.", why: "y", level: "yours" }, ctx, d)).rejects.toThrow("level is project or workspace")
     await expect(rulesTool("rule_add", { text: "X.", why: "y", check: "glow-max 2" }, ctx, d)).rejects.toThrow("can't measure")
-    await expect(rulesTool("rule_add", { text: "X.", why: "y", axis: "glow" }, ctx, d)).rejects.toThrow("has no axis glow; it has dark, clip, hiss")
     await expect(rulesTool("rule_add", { text: "X." }, ctx, d)).rejects.toThrow("why is one line")
     await rulesTool("rule_add", { text: "Captions hold 1.5 s.", why: "y", check: "text-hold 1.5" }, ctx, d)
     await expect(rulesTool("rule_add", { text: "Captions hold 1.5 s.", why: "y" }, ctx, d)).rejects.toThrow("already one of the project's rules")

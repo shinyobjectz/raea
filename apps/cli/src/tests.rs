@@ -92,8 +92,6 @@ fn a_verb_refuses_what_it_doesnt_take() {
         &["cut", "take.mp4", "one line", "another", "--append"],
         &["component", "add", "reel", "--shared", "--force"],
         &["mezz", "--check", "a.mov", "b.mov"],
-        &["fingerprint", "bootstrap", "--fp", "client-ads", "a.mp4", "b.mp4", "c.mp4"],
-        &["fingerprint", "new", "client-ads", "--about", "Short ads for one brand", "--extends", "me"],
         &["traces", "show", "last"],
         &["media", "ffmpeg", "-i", "x", "--anything"],
         &["physics", "bake", "r.json", "--whatever"],
@@ -117,14 +115,10 @@ fn a_verb_refuses_what_it_doesnt_take() {
     let cloud = a(&["goal", "check", "out/a_9x16.mp4", "--at", "render"]);
     assert_eq!(regroup(cloud.clone()), Ok(cloud.clone()));
     assert_eq!(gone(&cloud), None);
-    // fingerprint's second judge and its 3D read off the frames are refused with where they went (CK4); readings' and
-    // postmortem's own --ask N, and score without it, still run
-    for g in [&["fingerprint", "score", "c.mp4", "--ask", "flags"][..], &["fingerprint", "things", "c.mp4", "--json"]] {
+    // the taste heads' verb is deleted: every form of it is refused with where its work went
+    for g in [&["fingerprint", "score", "c.mp4"][..], &["fingerprint", "serve"], &["fingerprint"]] {
         let why = run(&a(g)).unwrap_err();
-        assert!(why.starts_with(&format!("raea fingerprint {}", g[1])) && why.contains("`raea check` is the one check"), "{why}");
-    }
-    for ok in [&["fingerprint", "readings", "p", "--ask", "5"][..], &["fingerprint", "postmortem", "--ask", "3"], &["fingerprint", "score", "c.mp4", "--was", "o.mp4"]] {
-        assert_eq!(gone(&a(ok)), None, "{ok:?}");
+        assert!(why.starts_with(&format!("raea {} is gone", g[0])) && why.contains("--only notes"), "{why}");
     }
     // the record read back is the check's own report (CK7): the old verb is refused with where it went, and check takes
     // its flags
@@ -133,11 +127,6 @@ fn a_verb_refuses_what_it_doesnt_take() {
     let why = run(&a(&["findings", "--open"])).unwrap_err();
     assert!(why.starts_with(&format!("raea {} is gone", "findings")) && why.contains("`raea check FILE --json`"), "{why}");
     assert_eq!(stray(&help, &a(&["check", "out/a.mp4", "--open", "--since", "20261210-1200", "--about", "Hook", "--json"])), None);
-    // fingerprint's own service and reembed are refused with where their work went (FP3a, FP8c)
-    for (g, to) in [(&["fingerprint", "serve"][..], "raea index serve"), (&["fingerprint", "stop", "--fp", "me"], "raea index serve"), (&["fingerprint", "reembed", "media/"], "index's rows")] {
-        let why = run(&a(g)).unwrap_err();
-        assert!(why.starts_with(&format!("raea fingerprint {} is gone: ", g[1])) && why.contains(to), "{why}");
-    }
     // a frame's facts are check's --world (C5): the old verb is refused with where it went, and check takes its flags
     let why = run(&a(&["world", "e.tsx", "--frame", "3"])).unwrap_err();
     assert!(why.contains("world is gone") && why.contains("raea check EDIT.tsx --world"), "{why}");

@@ -13,8 +13,8 @@ Feature: Callouts: an agent's labels on what it made, beside it, pointing in whe
 
   What there was (read 11-18): an agent that put several frames in one still (a contact sheet from `raea media sheet`,
   a side by side, a before and after, a grid of props) said which was which in the item's title or in its message:
-  "left: v1, middle: v2, right: v3". The person's own notes have pins and marks on the picture (docs/fingerprint.feature
-  FP11a) and in a scene's space (docs/scene-feed.feature SF3), but those are comments, asking for something. Nothing let
+  "left: v1, middle: v2, right: v3". The person's own notes have pins and marks on the picture (docs/review.feature
+  R7a) and in a scene's space (docs/scene-feed.feature SF3), but those are comments, asking for something. Nothing let
   the agent say what a part of its own picture is.
 
   The callout:

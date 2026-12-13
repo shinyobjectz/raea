@@ -14,9 +14,6 @@ pub const GOAL_TS: &[&str] = &["check", "tasks"];
 /// said so with where their part went, so an old skill or AGENTS.md that names one is set right at once.
 pub fn gone(args: &[String]) -> Option<String> {
     let v = |i: usize| args.get(i).map(String::as_str);
-    if let Some(why) = moved(v(0), v(1)) {
-        return Some(why);
-    }
     let what = match (v(0), v(1)) {
         (Some("ask"), _) => "raea ask",
         (Some("judge"), _) => "raea judge",
@@ -25,12 +22,9 @@ pub fn gone(args: &[String]) -> Option<String> {
         (Some("goal"), Some("gates")) => "raea goal gates",
         (Some("check"), _) if args.iter().any(|a| a == "--quick") => "raea check --quick",
         (Some("check"), _) if args.iter().any(|a| a == "--taste") => "raea check --taste",
-        // 3D parts read back off the frames (check --things, fingerprint things): what raea drew is checked from the
+        // 3D parts read back off the frames (check --things): what raea drew is checked from the
         // render's own manifest, by the stage and the render's end checks, never by recognising it in the picture
         (Some("check"), _) if args.iter().any(|a| a == "--things") => "raea check --things",
-        (Some("fingerprint"), Some("things")) => "raea fingerprint things",
-        // each flag put to a model again: its opinion, not a check (readings and postmortem keep their own --ask N)
-        (Some("fingerprint"), Some("score")) if args.iter().any(|a| a == "--ask") => "raea fingerprint score --ask",
         // the notes' asks are raea check's notes source: one check, its fail-first kept in the notes' state
         (Some("notes"), Some("check")) => return Some("raea notes check is gone: `raea check [EDIT.tsx] --only notes` runs each note's asks on the work as it stands (an ask whose check passes on its first run is refused, an error) and cuts each clip to sign; --only notes.ID runs one ask".into()),
         // a 3D composition's frames stepped and held to the contact, stage, detail and light rules: raea check's scene source
@@ -42,22 +36,12 @@ pub fn gone(args: &[String]) -> Option<String> {
         // the project's record read back is the check's own report, set against the entry before (docs/check.feature CK7)
         // the floor's old name, kept while raea cloud's farm still called it (docs/check.feature)
         (Some("floor"), _) => return Some("raea floor is gone (docs/check.feature): `raea check FILE` measures the floor on any export, and `raea check-source floor VIDEO.mp4 -o OUT.json` runs it alone".into()),
+        // a person's taste as heads over encoders, deleted 12-13: one check, and the person's notes are its notes source
+        (Some("fingerprint"), _) => return Some("raea fingerprint is gone: `raea check` is the one check, and a person's notes are checked by its notes source (`raea check [EDIT.tsx] --only notes`)".into()),
         (Some("findings"), _) => return Some("raea findings is gone (docs/check.feature CK7): `raea check FILE --json` says each finding new or carried since which entry of the project's record, and what the check before it found that is fixed (--open for what stands, --since ENTRY, --about NAME)".into()),
         _ => return None,
     };
     Some(format!("{what} is gone (docs/check.feature): `raea check` is the one check, and a render checks its own output at its end. How the work should look and sound is the raea skill's and its guides', read while you make it; nothing grades it after."))
-}
-
-/// Verbs whose work moved to another part, refused with where it went: fingerprint is heads over the index's rows
-/// (docs/fingerprint.feature FP3a, FP8c), so it keeps no service of its own and moves its own evidence
-fn moved(verb: Option<&str>, sub: Option<&str>) -> Option<String> {
-    let (verb, sub) = (verb?, sub?);
-    let instead = match (verb, sub) {
-        ("fingerprint", "serve" | "stop") => "every `raea fingerprint` verb runs in its own process over the index's rows, and the one process that keeps the encoders loaded is the index's (`raea index serve`, its read op, which the raea app keeps)",
-        ("fingerprint", "reembed") => "every `raea fingerprint` verb moves a fingerprint's evidence to this machine's encoders itself, from the index's rows of its media",
-        _ => return None,
-    };
-    Some(format!("raea {verb} {sub} is gone: {instead}"))
 }
 
 /// The goal verbs' usage, under the help's (usage.rs reads each verb's flags from it).

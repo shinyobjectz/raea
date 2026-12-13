@@ -202,7 +202,7 @@ export type Pin =
       t: number
       /** a span from `t`: a comment on a whole scene (detail/strip/MomentComposer.tsx) */
       to?: number
-      /** a box drawn on the sound's spectrogram (docs/fingerprint.feature FP11c): marks `on: "sound"` */
+      /** a box drawn on the sound's spectrogram (docs/review.feature R7b): marks `on: "sound"` */
       marks?: NoteMark[]
     }
   | {
@@ -217,7 +217,7 @@ export type Pin =
       /** a pin in a 3D scene (a scene item, docs/scene-feed.feature SF3): the point in the scene's space it is on,
        *  which x and y only remember as where it was on the picture when dropped */
       space?: SpacePin
-      /** what the note means "this thing" by (docs/fingerprint.feature FP11a): marks drawn on the frame. The pin itself
+      /** what the note means "this thing" by (docs/review.feature R7a): marks drawn on the frame. The pin itself
        *  is never read as a mark (FP0f) */
       marks?: NoteMark[]
     }
@@ -660,8 +660,6 @@ export interface TasteProposal {
   section: string
   /** a check `raea check` measures, when the rule is mechanical: `text-above 62%` */
   check?: string
-  /** the fingerprint axis that could hold it (dark, clip…), when one fits: the rule is linked to it once kept */
-  axis?: string
   ask: string
   /** the corrections (ids in the host's ledger) it comes from */
   of: string[]

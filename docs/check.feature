@@ -13,7 +13,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     A check, hard or soft: hard is an error (a fault in the deliverable), soft a warning (a note for the person, never a
       reason to render again).
     Context the agent retrieves while it makes the work: craft and taste (how captions read, pacing, a hook, a brand's
-      fingerprint, the person's past notes) live in the skill, the guides and memory. Nothing grades the work against them.
+      look, the person's past notes) live in the skill, the guides and memory. Nothing grades the work against them.
     A rule that fits none of these isn't a rule: no ritual (the agent saying it looked: `seen`) and no model's opinion
       of the work (taste, a critic, a judge, an ask).
 
@@ -23,8 +23,8 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     Then it runs every rule the project's goal holds at that moment, and nothing else checks the work
     And the check under `raea goal`, its old name, still runs as `raea check`, for boxes and tools on an older raea
     And `raea ask`, `raea goal judge`, `raea judge` and `raea goal seen` are gone: raea says so, and names `raea check`
-    And so are `raea fingerprint score --ask` (each flag put to a model again) and `raea fingerprint things` (3D read back
-      off the frames, which the scene sources measure from the scene itself)
+    And so is `raea fingerprint`, every verb of it (deleted 12-13: heads over encoders that scored the work against a
+      person's taste; their notes are the notes source's)
 
   Scenario: CK1 run once, after the render
     Given a render that wrote OUT.mp4 (on this machine, or on raea cloud's farm and checked by the box that sent it)

@@ -1,4 +1,4 @@
-// A note's marks on the picture (raea docs/fingerprint.feature FP11a), and the tools that draw them in a pin's
+// A note's marks on the picture (raea docs/review.feature R7a), and the tools that draw them in a pin's
 // composer. Marks are hairlines that keep their width as the picture scales; a box and a lasso are tinted inside, an
 // arrow has its head, a strike is dashed, a pen's line is free. A mark drawn from the picture's toolbar keeps the colour
 // it was drawn in (raea cloud's three, board-simple markup.js); the rest are in the accent. Laid exactly over the

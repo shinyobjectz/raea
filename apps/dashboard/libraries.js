@@ -10,8 +10,7 @@ import { glyph } from "/glyphs.js"
 import { small, still } from "/feedcard.js"
 import { addSyncDialog, placeLabel } from "/syncadd.js"
 import { connections, statusIn } from "/sources.js"
-import * as Mac from "/macfp.js"
-import { thisMachine, composioHere, DESKTOP } from "/base.js"
+import { composioHere, DESKTOP } from "/base.js"
 import { effectsSide, effectsPage, wireEffects, effectsSearch } from "/effects.js"
 
 let root = null
@@ -257,10 +256,7 @@ function sideHtml(L) {
   // graphs on no fingerprint (made before 12-04, or for a client with no brand fingerprint): one can be put on one
   const loose = swipeList.filter((g) => !g.fingerprint || !fingerprintsList.some((b) => b.id === g.fingerprint))
   const swipes = loose.length ? `<div class="lx-h"><a href="#/swipe" class="lx-hl"${sg === "" ? ' aria-current="page"' : ""} title="Swipe graphs on no fingerprint yet: open one to put it on one">Swipe graphs, on no fingerprint</a></div>` + loose.map((g) => sgRow(g, 8)).join("") : ""
-  // and the ones this computer learned (raea.app: macfp.js), each its own page
-  const mine = Mac.macList() ?? []
-  const macFps = mine.map((f) => `<a class="lx-r" href="#/fingerprints/mac~${encodeURIComponent(f.name)}" title="Learned on this computer from your renders and notes"><span class="lx-ic">${icon("fingerprint", 14)}</span><span class="lx-name">${esc(f.name)}</span><span class="lx-mac">${f.default ? "Default · " : ""}${thisMachine[0].toUpperCase() + thisMachine.slice(1)}</span></a>`).join("")
-  return `<div class="lx-h"><span>Libraries</span><button type="button" class="lx-new" data-newlib title="New library" aria-label="New library">${icon("plus", 13)}</button></div>${rows}${effectsSide(fx)}${syncs}${fps}${macFps}${swipes}`
+  return `<div class="lx-h"><span>Libraries</span><button type="button" class="lx-new" data-newlib title="New library" aria-label="New library">${icon("plus", 13)}</button></div>${rows}${effectsSide(fx)}${syncs}${fps}${swipes}`
 }
 /** the page inside the frame with its sidebar; the title gets the toggle */
 function frame(L, page, count) {
@@ -402,9 +398,6 @@ async function load() {
   brandsList = (fp.data || []).filter((b) => b.kind === "brand")
   fingerprintsList = fp.data || []
   swipeList = sg.data || []
-  Mac.allow(fp.fingerprint_models)
-  // this computer's own fingerprints, drawn in the sidebar once they're read (they come from the host, not the API)
-  if (Mac.onMac() && !Mac.macList()) Mac.load(() => root && render())
   arrangements = (await Promise.all(libraries.map((x) => api(`/v1/libraries/${x.id}/arrangements`).then((j) => j.data ?? []).catch(() => [])))).flat()
   // a related library: its items with what its relationships bring, asked of the API (it knows which client a brand is)
   matched = new Map(await Promise.all(libraries.filter((x) => relCount(x.related)).map(async (x) => [x.id, ((await api(`/v1/library?library=${x.id}&limit=500`).catch(() => ({ data: [] }))).data || []).sort((a, b) => b.created_at - a.created_at)])))

@@ -30,7 +30,6 @@ test.skipIf(!existsSync(built))("a v2 workspace moved: its projects flattened on
   // a lone folder naming its client (Shane 11-24: raea cloud's tags): filed under it, with its board
   put(path.join(root, "studio/projects/promo/brief.ts"), 'export default brief({\n  title: "Promo",\n})\n')
   put(path.join(home, "sessions/c-out-1234abcd-launch.jsonl"), '{"say":"hi"}\n')
-  put(path.join(home, "fingerprints/me/fingerprint.json"), "{}")
   const worker = await import(built)
   const c = await localCloud({ dir: path.join(t, "cloud"), worker, origin: "http://127.0.0.1:9" })
   try {
@@ -52,7 +51,6 @@ test.skipIf(!existsSync(built))("a v2 workspace moved: its projects flattened on
     expect(teaser.events.map((e: any) => e.text).join("\n")).toContain("Was inside The launch film in the raea app")
     const delivered = (await call(`/v1/library?project=${launch.id}`)).data as any[]
     expect(delivered.map((i) => i.name)).toContain("Cut v1 cut-v1.mp4")
-    expect((await call("/v1/references/boards")).data.map((b: any) => b.name)).toEqual(["me"])
     // again: nothing made twice
     expect(await migrateV2({ cloud: c, root, raeaHome: home })).toMatchObject({ workspaces: 1, projects: 0, files: 0 })
     expect((await call("/v1/projects")).data).toHaveLength(3)

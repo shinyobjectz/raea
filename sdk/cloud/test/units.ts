@@ -16,7 +16,6 @@ import { AGY_TOKEN, agyLogin } from "../server/antigravity.ts"
 import { localSources } from "../server/media.ts"
 import { keepAlive } from "../server/alive.ts"
 import { read as readJob } from "../bench/job.ts"
-import { answerPermission, ask as askCritic, criticFor, register as registerCritic } from "../server/critic.ts"
 import { socketDir } from "../server/agent-env.ts"
 
 const L4 = `Devices:
@@ -230,29 +229,6 @@ console.log("units: ok")
   assert.equal(localSources(named, [{ path: "media/raw/a1_hl1.mov", oid }], "/work/project"), 1)
   assert.equal(named.sounds.clips[0].src, "/work/project/media/raw/a1_hl1.mov")
   console.log("ok localSources")
-}
-
-{
-  // the critic (critic.ts): a session's token names its agent; a fresh session of it answers; reads only
-  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "critic-")))
-  mkdirSync(path.join(root, "proj"))
-  const agent = { command: process.execPath, args: [path.join(import.meta.dirname, "echo-agent.mjs")], env: { ...process.env }, root }
-  const r = registerCritic(agent, 8080)
-  assert.equal(r.env.RAEA_JUDGE_URL, "http://127.0.0.1:8080/host/judge")
-  assert.equal(criticFor(r.env.RAEA_JUDGE_TOKEN), agent)
-  assert.equal(criticFor("nope"), null)
-  const said = await askCritic(agent, "proj", "is the plan complete?")
-  assert.match(said, /echo: is the plan complete\?/)
-  assert.match(said, new RegExp(`cwd: ${path.join(root, "proj").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))
-  // the echo agent's permission names no kind of tool: refused, as anything but a read is
-  assert.match(said, /permission: no/)
-  await assert.rejects(askCritic(agent, "../elsewhere", "x"), /isn't in the workspace/)
-  assert.equal(answerPermission({ toolCall: { kind: "read" }, options: [{ optionId: "a", kind: "allow_once" }, { optionId: "r", kind: "reject_once" }] }), "a")
-  assert.equal(answerPermission({ toolCall: { kind: "edit" }, options: [{ optionId: "a", kind: "allow_once" }, { optionId: "r", kind: "reject_once" }] }), "r")
-  r.forget()
-  assert.equal(criticFor(r.env.RAEA_JUDGE_TOKEN), null)
-  rmSync(root, { recursive: true, force: true })
-  console.log("ok critic")
 }
 
 {

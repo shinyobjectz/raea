@@ -75,10 +75,10 @@ const GROUPS: (Omit<ToolGroup, "tools"> & { tools: { name: string; label: string
   },
   {
     id: "rules",
-    label: "Rules and fingerprint",
+    label: "Rules",
     does: "Read the rules its work follows, and add your standing preferences to the project for you to keep",
     tools: [
-      { name: "rules_read", label: "Read the rules and the fingerprint's axes" },
+      { name: "rules_read", label: "Read the rules" },
       { name: "rule_add", label: "Add a rule to the project, for you to keep" },
     ],
   },

@@ -116,9 +116,8 @@ task needs.
 | an app's interface | [apps.md](apps.md) |
 | generated images, video, sound or meshes | [gen.md](gen.md) |
 | the export, the share copy, platform specs, posting a deliverable | [delivery.md](delivery.md) |
-| working with the person in the raea app: the feed, rules, the editor, boards | [collaborate.md](collaborate.md) |
+| working with the person in the raea app: the feed, rules, their notes and marks (a box on a sound), the editor, boards | [collaborate.md](collaborate.md) |
 | planning the work and keeping its tasks: the brief's plan, the person's to-do list | [plan.md](plan.md) |
-| checking a cut against the person's taste and rules, reading their notes on a sound, or teaching their fingerprint | [fingerprint.md](fingerprint.md) |
 | a story as data: who wants what, what happens and why, each cut's beats, a draft read back, checked and scored before anything is drawn (raea/story) | [craft/story/router.md](craft/story/router.md) |
 
 Across all of them, `craft/`: [craft/ROUTER.md](craft/ROUTER.md) is how to decide what to make (the order of work and
@@ -189,7 +188,7 @@ its client's board.
   `raea guide router` once for the order of work.
 
 ## 4. Make an item — HEADLESS
-<!-- sources: sdk/raea/src/index.tsx sdk/raea/src/3d.tsx apps/direction/src/check.rs apps/fingerprint/src engine/systems/fingerprint/src -->
+<!-- sources: sdk/raea/src/index.tsx sdk/raea/src/3d.tsx apps/direction/src/check.rs -->
 
 One `.tsx` file whose root registers compositions (`raea init` in a footage project writes the files to start from):
 
@@ -244,22 +243,6 @@ found that is now fixed. `--open` keeps only what stands, `--about NAME` one par
 ENTRY` sets it against an earlier entry, and `--json` is for a script. Read it before you fix and after each render;
 say what it lists rather than "looks good". A render with an error exits 1; when the person accepts one, `raea render
 ... --despite CHECK "why"` lets it through.
-
-The person's fingerprint is what raea has learned of their eye on this machine, from their notes, marks and
-approvals: context to read before you make the piece, not a grade after it. `raea fingerprint report` says what each
-axis has learned, in the person's own words; `raea fingerprint which out/piece.mp4` names the fingerprint for this
-piece (the project's, the workspace's, then the person's own) and why. `raea fingerprint score` is a report for the
-person when they ask for one, never a gate on your work.
-[fingerprint.md](fingerprint.md) has the rest: the person's rules, reading a note's box on the sound, teaching the
-fingerprint, and keeping one with a project.
-`raea fingerprint report` says what each axis has learned and what it can't judge yet. A fingerprint's axes are
-~/.raea/fingerprints/NAME/fingerprint.ts, typed by `raea/fingerprint`: add, remove or reword an axis there, never its
-evidence. A script or brief scores on text axes only, and raea's own axes read pictures and sound, so a script scores
-only once the person has added an axis that reads text.
-
-When the person says a project is finished,
-`raea fingerprint postmortem PROJECT` asks them at most ten yes/no questions in the app about what the fingerprint is
-least sure of. Once they've answered, `--tally` makes the answers evidence.
 
 When a frame looks wrong (black, washed out, a shadow cut off, a glow missing, a part gone) or a command prints an
 error, look it up before guessing: `raea fix "what you see"`, or the error text in quotes (`--domain bevy`, `blender`,

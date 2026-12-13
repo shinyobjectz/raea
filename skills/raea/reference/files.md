@@ -53,7 +53,7 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/Library/Caches` |  | apps/app/host/acp/fence.ts |
 | `~/.raea/account.json` | `RAEA_ACCOUNT` | apps/app/host/auth.ts |
 | `~/.raea/actions.jsonl` |  | engine/io/host/src/shell/fs/mod.rs |
-| `~/.raea/app-host.json` |  | apps/app/host/ask.ts, apps/app/host/host-file.ts, apps/app/host/server.ts, apps/cli/src/app.ts, engine/systems/fixes/raea.tsv |
+| `~/.raea/app-host.json` |  | apps/app/host/host-file.ts, apps/app/host/server.ts, apps/cli/src/app.ts, engine/systems/fixes/raea.tsv |
 | `~/.raea/app-prefs.json` | `RAEA_APP_PREFS` | apps/app/host/app-prefs.ts |
 | `~/.raea/avatars` | `RAEA_AVATARS` | apps/app/host/avatars.ts |
 | `~/.raea/bin` |  | apps/tools/src/song.rs, engine/io/assets/src/lib.rs, engine/runtime/bundle/src/inproc/mod.rs, engine/runtime/page/src/facetrack.rs |
@@ -61,17 +61,12 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/cache` | `RAEA_CLOUD_MEDIA` | apps/app/host/cloud-media.ts, apps/app/host/emoji3d.ts, apps/app/host/storage/usage.ts, apps/app/host/take.ts |
 | `~/.raea/cache/cloud-media` |  | apps/app/host/cloud-media.ts, apps/app/host/storage/usage.ts |
 | `~/.raea/cloud.json` | `RAEA_CLOUD_FILE` | apps/app/host/cloud.ts |
-| `~/.raea/env` | `RAEA_ENV_FILE` | apps/app/host/model.ts, apps/app/host/plugins.ts, engine/io/gen/src/modal.rs, engine/io/home/src/lib.rs, engine/runtime/blitz/host/Cargo.toml, engine/runtime/blitz/host/src/main.rs |
-| `~/.raea/feed` |  | apps/app/host/feed-items.ts, apps/app/host/fingerprint.ts, apps/app/host/local-cloud/migrate.ts, apps/app/host/rules-asks.ts, apps/app/host/rules-train.ts, apps/app/host/storage/owners.ts, apps/fingerprint/src/approve.rs, apps/fingerprint/src/notes.rs |
-| `~/.raea/feed/i-taste-` |  | apps/app/host/rules-asks.ts |
-| `~/.raea/feed/media` |  | apps/app/host/paths.ts, apps/fingerprint/src/notes.rs |
-| `~/.raea/feed/p.json` |  | apps/fingerprint/src/notes.rs |
-| `~/.raea/fingerprints` | `RAEA_FINGERPRINTS` | apps/app/host/fingerprint.ts, apps/app/host/local-cloud/migrate.ts, apps/app/host/rules-train.ts, apps/app/host/taste.ts, apps/fingerprint/src/pick.rs, engine/systems/fingerprint/src/folder.rs, engine/systems/fingerprint/src/share.rs, engine/systems/fingerprint/src/use_tests.rs, engine/systems/fingerprint/src/which.rs |
-| `~/.raea/fingerprints/NAME` |  | apps/fingerprint/src/lib.rs, engine/systems/fingerprint/src/folder.rs |
-| `~/.raea/fingerprints/default` |  | apps/app/host/fingerprint.ts, engine/systems/fingerprint/src/use_tests.rs |
+| `~/.raea/env` | `RAEA_ENV_FILE` | apps/app/host/plugins.ts, engine/io/gen/src/modal.rs, engine/io/home/src/lib.rs, engine/runtime/blitz/host/Cargo.toml, engine/runtime/blitz/host/src/main.rs |
+| `~/.raea/feed` |  | apps/app/host/feed-items.ts, apps/app/host/local-cloud/migrate.ts, apps/app/host/storage/owners.ts |
+| `~/.raea/feed/media` |  | apps/app/host/paths.ts |
 | `~/.raea/hooks/again` |  | apps/tools/src/agent_hooks/hook.rs |
 | `~/.raea/hooks/goal` |  | apps/tools/src/agent_hooks/make.rs |
-| `~/.raea/inbox` | `RAEA_INBOX_DIR` | apps/app/host/inbox.ts, apps/app/host/local-cloud/shown.ts, apps/cli/src/show.ts, apps/direction/src/notes/take.rs, apps/fingerprint/src/notes.rs, apps/fingerprint/src/postmortem.rs, apps/tools/src/agent_hooks/inbox.rs |
+| `~/.raea/inbox` | `RAEA_INBOX_DIR` | apps/app/host/inbox.ts, apps/app/host/local-cloud/shown.ts, apps/cli/src/show.ts, apps/direction/src/notes/take.rs, apps/tools/src/agent_hooks/inbox.rs |
 | `~/.raea/inbox/INBOX.jsonl` |  | apps/cli/src/cli.rs |
 | `~/.raea/install.json` |  | apps/app/host/telemetry.ts |
 | `~/.raea/library` | `RAEA_LIBRARY_HOME` | apps/app/host/library/fast.ts, apps/app/host/library/local.ts |
@@ -100,17 +95,17 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/plugins.json` | `RAEA_PLUGINS_FILE` | apps/app/host/plugins.ts |
 | `~/.raea/publish/drive.json` | `RAEA_DRIVE_PICKS` | apps/app/host/publish-source.ts |
 | `~/.raea/publish/ready.json` | `RAEA_PUBLISH_READY` | apps/app/host/publish-ready.ts |
-| `~/.raea/record` |  | apps/check/src/cause/tests.rs, apps/workspace/src/tests.rs, engine/core/facts/src/record.rs |
+| `~/.raea/record` |  | apps/check/src/cause/tests.rs, apps/check/src/source.rs, apps/workspace/src/tests.rs, engine/core/facts/src/record.rs |
 | `~/.raea/renders` |  | apps/app/host/renderProgress.ts, engine/runtime/export/src/encode/progress.rs |
-| `~/.raea/sessions` | `RAEA_SESSIONS_DIR` | apps/app/host/fingerprint-uses.ts, apps/app/host/sessions.ts |
+| `~/.raea/sessions` | `RAEA_SESSIONS_DIR` | apps/app/host/sessions.ts |
 | `~/.raea/storage-log.jsonl` | `RAEA_STORAGE_LOG` | apps/app/host/storage/trash.ts |
 | `~/.raea/storage-used.json` | `RAEA_STORAGE_USED` | apps/app/host/storage/back.ts |
 | `~/.raea/storage.json` | `RAEA_STORAGE_FILE` | apps/app/host/storage/plan.ts, apps/app/host/storage/service.ts |
 | `~/.raea/taste` | `RAEA_TASTE` | apps/app/host/rules.ts, apps/app/host/taste.ts, apps/cli/src/spec.rs, apps/direction/src/check.rs |
-| `~/.raea/taste/corrections.jsonl` |  | apps/app/host/rules-asks.ts, apps/app/host/rules-file.ts, apps/app/host/taste.ts |
+| `~/.raea/taste/corrections.jsonl` |  | apps/app/host/rules-file.ts, apps/app/host/taste.ts |
 | `~/.raea/taste/taste.ts` |  | apps/cli/src/guide.rs |
-| `~/.raea/tools` |  | apps/engines/src/blender.rs |
-| `~/.raea/tools/NAME` |  | apps/engines/src/blender.rs |
+| `~/.raea/tools` |  | engine/io/home/src/lib.rs |
+| `~/.raea/tools/NAME` |  | engine/io/home/src/lib.rs |
 | `~/.raea/tools/blender` |  | apps/engines/src/blender.rs |
 | `~/.raea/tools/godot` |  | apps/engines/src/godot.rs |
 | `~/.raea/trash` | `RAEA_TRASH_DIR` | apps/app/host/storage/trash.ts, apps/app/host/storage/usage.ts |

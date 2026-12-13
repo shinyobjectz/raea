@@ -61,7 +61,7 @@ brief.ts        what to make, for whom, the one thing to believe; `story:` impor
   │  compile
   ├─► NAME.script.ts   scenes of beats: on screen, lines, camera, cut, payoff  (exists: engine/core/facts/src/brief Script; the feed
   │                     shows it as a screenplay and as an A/V table)
-render ─► film/game ─► measured (vd measure_film, fingerprint) ─► back onto the story's beats
+render ─► film/game ─► measured (vd measure_film) ─► back onto the story's beats
 ```
 
 `script.ts` stays the shot level: what's seen and heard. `story.ts` is the level above it: why each scene exists
@@ -225,7 +225,7 @@ reads as a Kishōtenketsu with no second turn". The lenses' words go in the skil
 | lens | what it adds | checks it brings |
 |---|---|---|
 | **Campbell / Vogler** (monomyth: 17 stages; Vogler's 12) | departure, initiation, return; archetypes as masks | stage order; the return carries something back (the "elixir") |
-| **Pixar** (story spine; Emma Coats' 22 rules; *Creativity, Inc.*'s Braintrust) | "Once upon a time... every day... until one day... because of that... until finally" | a causal spine with no gaps; the Braintrust is a *review* lens: candid notes on the problem, never the fix (our readers and the fingerprint's notes) |
+| **Pixar** (story spine; Emma Coats' 22 rules; *Creativity, Inc.*'s Braintrust) | "Once upon a time... every day... until one day... because of that... until finally" | a causal spine with no gaps; the Braintrust is a *review* lens: candid notes on the problem, never the fix (our readers and the person's notes) |
 | **McKee** (*Story*: scene turning, gaps, controlling idea; inciting incident, progressive complications, crisis, climax, resolution) | values, the gap between what's expected and what happens | every scene turns; complications escalate; the crisis is a real dilemma (two goods or two evils) |
 | **Storynomics** (McKee and Gerace) | purpose-told stories for brands: the customer is the protagonist, the core value shifts, the brand's role is mentor or gift | the brand never steals the protagonist's climax; the value shift is measurable |
 | **Bernays** (*Propaganda*, 1928, public domain in the US since 2024) | persuasion through groups: trusted third parties, the leaders a group follows, events that make news, symbols | a **persuasion lens** for ads, held to raea's rule that claims are true (Film copy rule): it can arrange proof and authority; it can't invent them |
@@ -234,7 +234,7 @@ reads as a Kishōtenketsu with no second turn". The lenses' words go in the skil
 | **Kishōtenketsu** | four parts with no conflict: introduction, development, twist, reconciliation | the twist recontextualises; no antagonist needed (good for brand and calm pieces) |
 | **Propp** (31 functions) | folk-tale functions as a generative vocabulary | ordering constraints between functions |
 | **Problem, agitate, solve; AIDA** | the ad formats launch videos use | problem stated before the product; the product shown doing the job |
-| **Launch** (learned) | the launch fingerprint's findings (docs: launch corpus below) | priors over hook, reveal time, length, voice, measured from real outcomes |
+| **Launch** (learned) | the launch corpus's findings (below) | priors over hook, reveal time, length, voice, measured from real outcomes |
 
 New lenses are plain modules, so a person or an agent can add one ("my agency's format") with the same four parts.
 
@@ -251,7 +251,8 @@ New lenses are plain modules, so a person or an agent can add one ("my agency's 
    - each lens's order and proportions hold;
    - the rhythm: no long run of beats turning the same way;
    - the arc completes (want met or refused, need met or failed).
-3. **Learned judges** (the fingerprint's text modality, EmbeddingGemma heads, milliseconds once trained):
+3. **Learned rankers** (EmbeddingGemma heads, milliseconds once trained; not built, and the taste heads they would
+   have reused were deleted 12-13):
    - axes such as clear stakes, surprise that's earned, a crisis that's a real choice, and an ending that pays the
      premise;
    - each axis starts from its words (zero-shot) and trains from pairs: LitBench's result is that Bradley-Terry heads
@@ -272,7 +273,7 @@ New lenses are plain modules, so a person or an agent can add one ("my agency's 
 | structure as data | Dramatica's storyform (1990s, closed); narrative planners (Sabre, AIIDE 2021) | typed TypeScript an agent writes; tsc and exact checks |
 | LLM story writing | plan, then write: Dramatron (2022), Re3/DOC (2022-23), Agents' Room (2024) | same split, but the plan is a checked program |
 | consistency | FlawedFictions (2025): plot holes beat nearly every model on longer stories; ConStory-Bench (2026): consistency bugs in long generation | the knowledge model catches the commonest kind by construction, before any words exist |
-| judging quality | LitBench (2025, EACL 2026): reward models trained on pairs reach 78% agreement and beat zero-shot judges | fingerprint text heads trained on our own pairs (launch outcomes, Shane's notes) |
+| judging quality | LitBench (2025, EACL 2026): reward models trained on pairs reach 78% agreement and beat zero-shot judges | text heads trained on our own pairs (launch outcomes, Shane's notes), not built |
 | measuring arcs | Boyd et al. (2020) narrative arc; Reagan et al. (2016) emotional arcs | computed on the finished piece and laid against the planned beats |
 
 What's new is the combination: one typed story model, read through many frameworks at once, used as the editor of a
@@ -322,8 +323,6 @@ Within an account, the audience is the same, so distribution is held as far as t
 - **What carries into the stack:**
   - The launch lens's priors are the shape of the films that won, as norms, not as causes: 40 to 60 s, a voice, the
     problem in the viewer's words, a named proof (a number, a benchmark, a raise), how to start.
-  - `raea fingerprint` gets a launch profile (the measured medians) and the pair evidence, with these limits written
-    beside it.
   - Taste for the decision model comes from Shane's notes, not from engagement, which mostly measures the news.
 
 ## Measured: the same prompts with and without it (11-22)

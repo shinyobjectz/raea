@@ -1,12 +1,12 @@
-//! The pieces that aren't video or sound (docs/fingerprint.feature FP1b): a script, brief or page is read as passages
+//! The pieces that aren't video or sound: a script, brief or page is read as passages
 //! (one EmbeddingGemma 2 row each, a passage a step on the timeline), and a still is one frame through SigLIP 2.
 
 use anyhow::{Result, anyhow};
 use std::path::Path;
 
-/// Text a fingerprint reads as passages
+/// Text read as passages
 const TEXT: [&str; 6] = ["md", "txt", "fountain", "html", "htm", "brief"];
-/// Pictures a fingerprint reads as one frame
+/// Pictures read as one frame
 const STILL: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 /// A passage longer than this many characters is split at its sentences
 const LONG: usize = 1200;

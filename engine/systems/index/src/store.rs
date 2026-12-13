@@ -19,7 +19,7 @@ pub fn dim(model: &str) -> Result<usize> {
     model.rsplit_once('@').and_then(|(_, d)| d.parse().ok()).filter(|d| *d > 0).ok_or_else(|| anyhow::anyhow!("a model key ends in @WIDTH, not {model:?}"))
 }
 
-/// Numbers as little-endian half floats, as the rows' files and a fingerprint's files keep them
+/// Numbers as little-endian half floats, as the rows' files keep them
 pub fn f16s(v: &[f32]) -> Vec<u8> {
     v.iter().flat_map(|x| half::f16::from_f32(*x).to_le_bytes()).collect()
 }
@@ -131,6 +131,7 @@ impl Store {
         tx.commit()?;
         let mut gone: Vec<PathBuf> = old.iter().map(|m| self.vectors(m)).collect();
         if self.dir == Store::default_dir() {
+            // the per-file encoder cache the taste heads kept before the dense pass, deleted with them
             gone.extend(raea_io_home::user_home().map(|h| h.join(".cache/raea-fingerprint")));
         }
         for p in gone {
@@ -250,7 +251,7 @@ impl Store {
     }
 
     /// Where the content with this sha256 is now: the path of an item that has it, still a file of the size it had
-    /// when it was read (a fingerprint's waiting rows are read again from it, docs/fingerprint.feature FP8c)
+    /// when it was read (rows read by older encoders are read again from it)
     pub fn locate(&self, sha: &str) -> Result<Option<PathBuf>> {
         let mut q = self.db.prepare_cached("SELECT locator, size FROM items WHERE sha256 = ?1")?;
         let found: Vec<(String, i64)> = q.query_map([sha], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;

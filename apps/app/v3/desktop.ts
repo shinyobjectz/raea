@@ -88,7 +88,7 @@ function tellAgent(id: string | undefined) {
 }
 
 /** the host's routes the dashboard may ask (POST /host/<route>, JSON both ways); any other is refused here */
-const HOST_ROUTES = new Set(["fingerprint", "outside"])
+const HOST_ROUTES = new Set(["outside"])
 async function hostAsk(route: string, body?: unknown): Promise<unknown> {
   if (!HOST_ROUTES.has(route)) throw new Error(`the dashboard can't ask the host for ${route}`)
   const r = await fetch(`/host/${route}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) })

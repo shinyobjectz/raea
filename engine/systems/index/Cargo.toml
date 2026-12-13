@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Index (docs/index.feature): the one place raea's encoders run (SigLIP 2, CLAP, YAMNet, EmbeddingGemma 2 on ONNX Runtime) and the one store of what they read: the fast pass over every picture and a few frames of every video, searched by words; and the dense pass, a file read whole on demand, its rows found by the file's sha256 for every fingerprint"
+description = "Index (docs/index.feature): the one place raea's encoders run (SigLIP 2, CLAP, YAMNet, EmbeddingGemma 2 on ONNX Runtime) and the one store of what they read: the fast pass over every picture and a few frames of every video, searched by words; and the dense pass, a file read whole on demand, its rows found by the file's sha256"
 
 [dependencies]
 anyhow = "1"

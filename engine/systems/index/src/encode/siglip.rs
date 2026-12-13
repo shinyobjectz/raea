@@ -63,7 +63,7 @@ impl Vision {
     }
 
     /// The image tower's output `out` for each frame, each row L2-normalised: "pooler_output" one row a frame, or
-    /// "last_hidden_state" its 14 x 14 patch tokens row by row from the top left ([frames][196][768], FP12's patch heads)
+    /// "last_hidden_state" its 14 x 14 patch tokens row by row from the top left ([frames][196][768])
     pub(crate) fn tower(&mut self, frames: &[Rgb], out: &str) -> Result<Vec<f32>> {
         let mut v = Vec::new();
         for b in frames.chunks(BATCH) {

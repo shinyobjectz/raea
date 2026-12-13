@@ -1,4 +1,4 @@
-//! FP1a's parity bar: the encoders against the spike's references (~/films/fingerprint-spike, or $FP_SPIKE), at cosine
+//! The encoders' parity bar: each against the spike's references (~/films/fingerprint-spike, or $FP_SPIKE), at cosine
 //! 0.999 or better. The references are on Shane's machine, not in git (client footage), so these tests are ignored by
 //! default: `cargo test -p raea-sys-index -- --ignored`.
 
@@ -104,7 +104,7 @@ fn clap_bank_is_slaney() {
     assert_eq!((p[383_999], p[384_000]), (1.0, 0.0), "four repeats of 2 s, then zeros (repeatpad)");
 }
 
-/// FP1b on the real models: a script's passages get EmbeddingGemma 2 rows (each nearest the query its words answer, and
+/// On the real models: a script's passages get EmbeddingGemma 2 rows (each nearest the query its words answer, and
 /// the same vectors transformers.js gives for the first), a still gets one SigLIP 2 frame
 #[test]
 #[ignore]

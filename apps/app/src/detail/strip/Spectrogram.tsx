@@ -1,4 +1,4 @@
-// The sound's spectrogram (raea docs/fingerprint.feature FP11c): its pitches over time on a mel scale, low at the
+// The sound's spectrogram (raea docs/review.feature R7b): its pitches over time on a mel scale, low at the
 // bottom, drawn from host/spectrum.ts's bytes. It's the timeline's Spectrogram lane under a video's picture, and the
 // sound itself's view in Listen. Drawing on, a drag is a box around the part of the sound meant (a hiss up high, a hum
 // down low): the note keeps its span and its pitch band (detail/marks.ts soundMark), and a click is a moment. Drawing

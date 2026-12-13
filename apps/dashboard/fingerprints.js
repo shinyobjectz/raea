@@ -12,8 +12,6 @@ import { api, esc, ago, panel, drawActions } from "/app.js"
 import * as B from "/boards.js"
 import { details, pill } from "/details.js"
 import { empty } from "/empty.js"
-import * as Mac from "/macfp.js"
-import { thisMachine } from "/base.js"
 
 // the first fine-tune's bar, as the API states it (references.ts training); used until the API reports its own
 const NEED = 200, NEED_EACH = 40
@@ -29,9 +27,6 @@ let dragged = null // the fingerprint being dragged on the cards
 // fingerprints are a category of Libraries (11-24): their way back is Libraries (11-26, Shane: the crumbs went to the
 // old cards page)
 const fpHref = (b) => (b ? `#/fingerprints/${encodeURIComponent(b.id)}` : "#/libraries")
-// one of this Mac's own (macfp.js): #/fingerprints/mac~<name>
-const macName = (id) => (id && id.startsWith("mac~") ? id.slice(4) : null)
-let macCur = null
 const byId = (id) => boards.find((b) => b.id === id) ?? null
 const kids = (id) => boards.filter((b) => (b.parent ?? null) === id)
 /** one level (11-23, Shane: "only limit to one layer of parent/child hierarchy"): one that stands alone holds others,
@@ -66,26 +61,16 @@ async function load() {
   const bl = await api("/v1/references/boards").catch(() => ({ data: [] }))
   boards = bl.data ?? []
   models = !!bl.fingerprint_models
-  Mac.allow(models)
   ;[skills, clients, graphs] = await Promise.all([get("/v1/skills"), get("/v1/clients"), get("/v1/swipe")])
   agents = (await B.load()).agents
   // an old link (an agent's chip set this before 11-23) still opens its fingerprint
   const ws = localStorage.getItem("board-ws") || "", old = localStorage.getItem(`fp-on:${ws}`)
   if (old && !want) { want = old; localStorage.removeItem(`fp-on:${ws}`) }
   await go(want)
-  // the fingerprints this Mac learned, under the cards (raea.app only: macfp.js; experimental, with models on)
-  if (models) Mac.load(() => !cur && render())
 }
 /** show one fingerprint (by id), or the cards (null) */
 async function go(id) {
   want = id
-  macCur = macName(id)
-  if (macCur) {
-    cur = null
-    await Mac.show(macCur)
-    drawActions()
-    return render()
-  }
   cur = id ? byId(id) : null
   if (id && !cur && boards.length) toast("That fingerprint isn't here any more")
   drawActions()
@@ -186,7 +171,7 @@ function overview() {
   const make = `<button class="fp-card fp-make" data-new><span class="fp-art none"><i class="nc-plus">${icon("plus", 18)}</i></span><span class="fp-cbody"><span class="fp-ct"><b>New fingerprint</b></span><span class="fp-cs">A brand, looked up by name, or a content type</span></span></button>`
   const out = `<div class="fp-out" data-out>${icon("arrow", 14)}<span>Drop here to stand alone</span></div>`
   const items = top.map((b) => (under(b.id).length ? group(b, (hit(b) ? under(b.id) : under(b.id).filter(hit)).sort(newest)) : card(b))).join("")
-  return `${out}<div class="fp-feed">${q ? "" : make}${items}</div>${q && !top.length ? `<p class="fp-none">No fingerprint matches “${esc(q)}”.</p>` : ""}${q ? "" : Mac.macSection()}`
+  return `${out}<div class="fp-feed">${q ? "" : make}${items}</div>${q && !top.length ? `<p class="fp-none">No fingerprint matches “${esc(q)}”.</p>` : ""}`
 }
 
 /** a card dropped: inside the one it landed on (or the outline it's in), or out to stand alone; one level only */
@@ -411,13 +396,8 @@ function wireSwipe() {
 
 function render() {
   if (!root) return
-  document.getElementById("title").textContent = cur ? cur.name : macCur ?? "Fingerprints"
-  if (macCur) {
-    root.innerHTML = `<div class="page fp"><div class="fp-crumbs"><a href="#/libraries">Libraries</a><span>›</span><b>${esc(macCur)}</b><span class="mfp-where">On ${thisMachine}</span></div>${Mac.onePage()}</div>`
-    Mac.wire(root, render)
-    return
-  }
-  if (!boards.length && !cur && !Mac.macSection()) {
+  document.getElementById("title").textContent = cur ? cur.name : "Fingerprints"
+  if (!boards.length && !cur) {
     root.innerHTML = `<div class="page fp">${empty({ art: "fingerprint", title: "Teach raea your taste", line: "Mark work good and bad for a brand or a content type. Agents are held to it.", action: { label: "New fingerprint" } })}</div>`
     root.querySelector("[data-new]").onclick = () => newFingerprint()
     return
@@ -425,7 +405,6 @@ function render() {
   root.innerHTML = `<div class="page fp">${cur ? one(cur) : overview()}</div>`
   if (cur) wireSwipe()
   root.querySelectorAll("[data-new]").forEach((b) => (b.onclick = () => newFingerprint()))
-  if (!cur) Mac.wire(root, render)
   root.querySelectorAll("[data-inside]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const p = byId(b.dataset.inside); newFingerprint({ parent: p.id, kind: p.kind, client: p.client }) }))
   if (!cur) return
   root.querySelectorAll("[data-kit]").forEach((b) => (b.onclick = editKit))
@@ -680,7 +659,6 @@ function showRules() {
 
 /* ---------- styles ---------- */
 
-if (!document.getElementById("mfp-css")) document.head.insertAdjacentHTML("beforeend", `<style id="mfp-css">${Mac.MAC_FP_CSS}</style>`)
 if (!document.getElementById("fp-css")) document.head.insertAdjacentHTML("beforeend", `<style id="fp-css">
 .fp-feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .fp-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: var(--ink); text-align: left; font: inherit; padding: 0; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
@@ -847,7 +825,7 @@ export default {
     loading = load().then(drawActions)
   },
   // the router, staying on this page: #/fingerprints/<id> or back to the cards
-  open(arg) { const id = arg || null; if (id !== (macCur ? `mac~${macCur}` : cur?.id ?? null)) loading = (loading ?? Promise.resolve()).then(() => go(id)) },
+  open(arg) { const id = arg || null; if (id !== (cur?.id ?? null)) loading = (loading ?? Promise.resolve()).then(() => go(id)) },
   ready: () => loading,
   unmount() { root = null; document.removeEventListener("paste", onPaste) },
   search(text, meta) { q = text.toLowerCase(); render(); if (text) meta(cur ? `${refs.filter((r) => `${r.name} ${r.note}`.toLowerCase().includes(q)).length} found` : `${boards.filter((b) => b.name.toLowerCase().includes(q)).length} found`) },

@@ -28,8 +28,8 @@ pub fn vector_b64(v: &[f32]) -> String {
     b64(f16s(v).as_slice())
 }
 
-/// One content's rows of one model, by its sha256, within [a, b) seconds when a span is given: what a fingerprint, or
-/// raea's cloud, reads of a file the dense pass has read. Empty when the index hasn't read it.
+/// One content's rows of one model, by its sha256, within [a, b) seconds when a span is given: what raea's cloud
+/// reads of a file the dense pass has read. Empty when the index hasn't read it.
 pub fn rows_of(store: &Store, sha: &str, model: &str, span: Option<(f64, f64)>) -> Result<Value> {
     let d = dim(model)?;
     let Vectors { t, v } = store.rows(sha, model, span)?;

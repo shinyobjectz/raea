@@ -14,7 +14,7 @@ pub fn sha256(file: &Path) -> Result<String> {
     raea_io_home::sha_file(file, 256).map_err(|e| anyhow!(e))
 }
 
-/// The file's picture, opened by the first backend that can (also how a mark is grown into its thing, FP11b)
+/// The file's picture, opened by the first backend that can
 pub fn video(file: &Path) -> Result<Box<dyn raea_io_media::VideoDecoder>> {
     let mut why = Vec::new();
     for b in raea_io_media::preferred() {

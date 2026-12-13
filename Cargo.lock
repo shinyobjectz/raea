@@ -13537,21 +13537,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-fingerprint"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "fastrand",
- "raea-app-check",
- "raea-core-args",
- "raea-io-home",
- "raea-sys-fingerprint",
- "raea-sys-index",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "raea-app-forma"
 version = "0.2.0"
 dependencies = [
@@ -13890,7 +13875,6 @@ dependencies = [
  "raea-app-check",
  "raea-app-direction",
  "raea-app-engines",
- "raea-app-fingerprint",
  "raea-app-layers",
  "raea-app-lightbake",
  "raea-app-make",
@@ -14848,23 +14832,6 @@ dependencies = [
  "raea-io-home",
  "raea-io-trace",
  "raea-sys-body",
- "serde_json",
-]
-
-[[package]]
-name = "raea-sys-fingerprint"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "dunce",
- "fastrand",
- "image",
- "raea-io-home",
- "raea-io-media",
- "raea-io-net",
- "raea-sys-index",
- "raea-sys-layers",
- "serde",
  "serde_json",
 ]
 

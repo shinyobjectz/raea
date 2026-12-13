@@ -1,4 +1,4 @@
-// A note's marks (raea docs/fingerprint.feature FP11a): what the person means by "this thing", drawn on the frame
+// A note's marks (raea docs/review.feature R7a): what the person means by "this thing", drawn on the frame
 // beside the note's pin. A mark is made from one stroke of the pointer; the pin is never one (FP0f).
 import type { NoteMark } from "@/model/types"
 export { bandLabel, hzAt, hzLabel, SOUND_TOP } from "@/model/sound"

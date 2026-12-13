@@ -1,7 +1,7 @@
 // The story spine (Kenn Adams' improv form, which Pixar's story artists use and Emma Coats' rules of storytelling pass
 // on): Once upon a time... Every day... Until one day... Because of that... Because of that... Until finally... And ever
 // since. Its test is a causal chain with no gaps. Pixar's Braintrust (Catmull, Creativity, Inc.) is a review practice,
-// not a structure: candid notes on the problem, never the fix; raea's readers and fingerprint notes play that part.
+// not a structure: candid notes on the problem, never the fix; raea's readers and the person's notes play that part.
 import { finding, lens, type Proposal } from "../lens.ts";
 import type { Finding } from "../checks.ts";
 

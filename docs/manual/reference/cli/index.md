@@ -64,7 +64,6 @@ What the work is held to (brief.ts's `goal`, checked by `raea goal`), and what's
 | --- | --- |
 | [`raea goal`](goal.md) | The loop: the brief's goals, every rule each is held to, run at four moments (while editing, a render's end, a hand-over, a stop) by `raea check`; the brief's plan by `raea goal tasks`; the next steps. |
 | [`raea check`](check.md) | The one check: a project against every rule it holds, or an export against the floor: text, contrast, safe areas, freezes, flashing, cues and loudness. |
-| [`raea fingerprint`](fingerprint.md) | A person's sense of good work, learned on this Mac: axes with small heads over on-device encoders that score a render moment by moment and say what they can't judge yet. |
 | [`raea light`](light.md) | Measure a scene's light on each light path against its path-traced reference: distance in stops, the worst tile, flicker and cost. |
 | [`raea doctor`](doctor.md) | Find what doesn't match this version of raea: a brief's retired make: field, an older workspace format, an agent's stale skill. |
 | [`raea hook`](hook.md) | Every agent's tool hooks: media opened in the Mac's viewer goes to raea show, and the one check runs as a turn ends; nothing is checked after a save. |

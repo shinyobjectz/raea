@@ -74,8 +74,6 @@ import { IndexCloud } from "./library/index-cloud.ts"
 import { workspaceIndexer } from "./library/workspace-index.ts"
 import { plugins } from "./plugins.ts"
 import { grokBot } from "./grokbot.ts"
-import { fingerprint, type Ask } from "./fingerprint.ts"
-import { rulesHost, type RulesAsk } from "./rules-host.ts"
 import * as telemetry from "./telemetry.ts"
 import { bugs as bugReports, noteCall, noteError } from "./bugs.ts"
 import { failed, jsonBody, keepUp, statusOf } from "./requests.ts"
@@ -664,10 +662,6 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
       if (!b.project) return void ((res.statusCode = 400), res.end("project is needed"))
       reply(res, workdir(b.project, b.workspace).then((dir) => ({ renders: rendersIn(dir) })))
     },
-    // the person's fingerprint: its report, this computer's readiness, notes left; makes one or starts a bootstrap (fingerprint.ts)
-    "/host/fingerprint": async (req, res) => reply(res, body(req).then((b) => fingerprint(b as Ask))),
-    // Fingerprint › Rules: every rules file, what waits on the person, and their changes (rules-host.ts)
-    "/host/rules": async (req, res) => reply(res, body(req).then((b) => rulesHost(b as unknown as RulesAsk))),
     "/host/taste": async (req, res) => {
       const b = (await body(req)) as { op: string } & Record<string, never>
       reply(res, b.op === "settle" ? Promise.resolve().then(() => settle(b.proposal, b.accept, b.line)) : correction(b.correction))

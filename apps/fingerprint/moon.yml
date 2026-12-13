@@ -1,4 +1,0 @@
-id: "raea-app-fingerprint"
-language: "rust"
-layer: "library"
-tags: [apps, base, public]

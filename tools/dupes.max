@@ -40,5 +40,6 @@
 # Down to 269 after Blitz's PageCommands kept set_style alone and raea-sys-material dropped its multi-layer feature.
 # Down to 262, 12-12, measured when the baked preset landed (copies folded on main since the last line).
 # Down to 261, 12-13: the Bevy UI and Feathers authoring surface is cut from the SDK.
-exact=261
-near=50
+# Down to 253/49, 12-13: fingerprint deleted (its crates, the app's host code and the box's critic).
+exact=253
+near=49

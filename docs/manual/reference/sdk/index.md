@@ -33,7 +33,7 @@ The composition, the app, and the specs and notes an agent writes.
 | --- | --- | --- |
 | [`raea`](raea.md) | The main entry: compositions, sequences, time, interpolation, springs, footage, sound and words. | 25 components, 9 hooks, 59 functions, 7 values, 116 types |
 | [`raea/app`](app.md) | The App, its plugins and schedules, and the registry a video's compositions are kept in. | 1 component, 1 hook, 5 functions, 3 classes, 17 values, 18 types |
-| [`raea/brief`](brief.md) | The specs an agent writes as data: brief, script, taste and an object's parts, checked against raea's schemas. | 14 functions, 45 types |
+| [`raea/brief`](brief.md) | The specs an agent writes as data: brief, script, taste and an object's parts, checked against raea's schemas. | 13 functions, 41 types |
 | [`raea/note`](note.md) | A person's note as a file in the project: their words kept as written, and the asks the agent restates it as. | 1 function, 4 types |
 
 ## Time and motion
@@ -95,7 +95,6 @@ Checks, lints and a headless App you can drive.
 | Import | What it's for | Exports |
 | --- | --- | --- |
 | [`raea/check`](check.md) | A check written as a system over a composition's world: what `raea check` runs for a taste line's rule. | 12 functions, 1 class, 1 value, 45 types |
-| [`raea/fingerprint`](fingerprint.md) | A fingerprint (fingerprint.ts, docs/fingerprint.md): a person's or a team's sense of good work as axes, each with a small head over on-device encoders that `raea fingerprint` trains from their labels. `raea fingerprint new NAME` writes one with raea's base taxonomy; add an axis, reword one, or remove one, and raea retrains. Rust reads the default export (engine/systems/fingerprint/src/taxonomy.rs), so these types follow its fields. | 1 function, 4 types |
 | [`raea/remote`](remote.md) | A headless Bevy App you open, step and query from TypeScript, through Bevy's remote protocol. | 1 class, 1 type |
 
 <!-- generated:end -->

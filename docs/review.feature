@@ -348,3 +348,32 @@ Feature: Reviewing a video in raea's player: comments written on the picture, ev
         are searched, given a status and shared for review like any cloud library's (R6e, R6f, R6g)
       And that library is listed once, under Projects, never again under Libraries
       And a project not saved to raea isn't listed; its folder can still be added to any library
+
+  Rule: R7. Marks: a note on the player carries marks that mean "this thing" (moved here 12-13 from the deleted
+    fingerprint spec, where they were FP11a and FP11c)
+
+    @done
+    Scenario: R7a. Marks beside the pin
+      Given the review player (R1), where a pin places a note
+      Then a note can carry marks: mark (a click on the thing), box, lasso, arrow (from a thing to a place), strike (a
+        stroke through a thing) and span (a drag along the timeline); on sound, a box on the spectrogram is R7b
+      And each mark is stored with the note, in the frame's 0-1 coordinates, with its frame or span and the layer keys
+        under it from the layer pass (R2b) when the video has one
+      And the agent reads an arrow as a direction (the layer and its displacement), a strike as "remove this layer",
+        and the marked thing as lines in the note's prompt and on a poster's line (src/model/pin.ts marksLines)
+      And so far: a pin dropped on the picture opens its composer with mark, box, lasso, arrow and strike tools; the
+        next drag draws one, kept in pin.marks in 0-1 with its frame (`t`) and the layer keys under it on a render
+        with a layer pass, and an opened note draws them again (e2e/marks.spec.ts). A span is the time pin's `to`
+        (MomentComposer)
+
+    @needs:R7a @done
+    Scenario: R7b. Marks on the sound
+      Given the review player shows a sound's spectrogram under its picture (or in its place, for sound alone)
+      Then a box drawn on it is a note's mark there, kept in 0-1 of the span shown (time) and of the frequencies (mel)
+      And so far: the host draws a mel spectrogram (host/spectrum.ts: 22.05 kHz, 64 bands to 11.025 kHz, a column
+        every 25 ms, the loudest 80 dB), the timeline's sound track offers it as Spectrogram (opened tall), and Listen
+        shows it under the waveform. A box dragged on it (with the Comment tool on the timeline, any drag in Listen)
+        opens the moment card naming its span and band in Hz; the note's pin is a time pin over the box's span with
+        one mark {kind: "box", on: "sound", points: [[time, mel], [time, mel]]} in 0-1 of the piece and of the mel
+        scale, drawn again on the spectrogram in its author's hue, and the agent reads it as "Marked on the sound
+        (box, T0 to T1, LO to HI)" (e2e/sound-marks.spec.ts, src/detail/marks.test.ts, host/spectrum.test.ts)

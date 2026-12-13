@@ -40,8 +40,6 @@ export interface Proposal {
   section: string
   /** a mechanical check, when the rule is one: a form `raea check` measures and its value */
   check?: string
-  /** the axis of the person's fingerprint that could hold it, when one does (Fingerprint › Rules trains it there) */
-  axis?: string
   /** raea's question to the person */
   ask: string
   /** the corrections it comes from */
@@ -87,16 +85,16 @@ export function validCheck(check: unknown): string | undefined {
   return m && m[1].toLowerCase() in FORMS ? `${m[1].toLowerCase()} ${m[2]}${m[3] ? (m[3] === "%" ? "%" : ` ${m[3]}`) : ""}` : undefined
 }
 
-/** What taste.propose reads: the forms a check can take, each taste file's sections, the fingerprint's axes and the open
- *  corrections, oldest first. */
-export function proposeInput(open: Correction[], sections: Record<string, string[]>, axes: { name: string; words: string }[]): TasteProposeIn {
+/** What taste.propose reads: the forms a check can take, each taste file's sections and the open corrections, oldest
+ *  first. */
+export function proposeInput(open: Correction[], sections: Record<string, string[]>): TasteProposeIn {
   const corrections = open.map(({ id, when, project, kind, item, by, said, verb, part }) => ({ id, when: when.slice(0, 10), project, kind, item, by, said, ...(verb ? { verb } : {}), ...(part ? { part } : {}) }))
-  return { forms: FORMS, sections, axes, corrections }
+  return { forms: FORMS, sections, corrections }
 }
 
 /** taste.propose's answer as a proposal for the newest correction, or none: it must repeat at least one open correction,
- *  and its file, section, check and axis are held to what raea keeps. */
-export function proposalOf(out: TasteProposeOut, open: Correction[], newest: Correction, axes: { name: string }[]): Proposal | undefined {
+ *  and its file, section and check are held to what raea keeps. */
+export function proposalOf(out: TasteProposeOut, open: Correction[], newest: Correction): Proposal | undefined {
   if (!out.repeats || !out.line.trim() || !out.ask.trim()) return undefined
   const ids = new Set(open.map((x) => x.id))
   const of = out.of.filter((id) => ids.has(id))
@@ -107,7 +105,6 @@ export function proposalOf(out: TasteProposeOut, open: Correction[], newest: Cor
     file: fileFor(out.file, newest.kind),
     section: /^[\w ,&'-]{2,40}$/.test(out.section.trim()) ? out.section.trim() : "Always",
     check: validCheck(out.check),
-    ...(axes.some((a) => a.name === out.axis) ? { axis: out.axis } : {}),
     ask: out.ask.trim(),
     of,
   }
@@ -120,21 +117,8 @@ export async function record(c: Omit<Correction, "id" | "when">): Promise<{ corr
   appendFileSync(LEDGER(), JSON.stringify(correction) + "\n")
   const open = ledger().filter((x) => !x.settled)
   if (open.length < 2) return { correction }
-  const axes = axesNow()
-  const { out } = await ask(tasteProposeFn, proposeInput(open, await sections(), axes), { what: "The taste loop" })
-  return { correction, proposal: proposalOf(out, open, correction, axes) }
-}
-
-/** The default fingerprint's axes and their first words (~/.raea/fingerprints/<default>/fingerprint.json), for a
- *  proposal to name the one that could hold its rule; none before a fingerprint is made. */
-export function axesNow(home = process.env.RAEA_FINGERPRINTS ?? path.join(homedir(), ".raea/fingerprints")): { name: string; words: string }[] {
-  try {
-    const name = readFileSync(path.join(home, "default"), "utf8").trim()
-    const fp = JSON.parse(readFileSync(path.join(home, name, "fingerprint.json"), "utf8")) as { axes?: { name: string; words?: string[] }[] }
-    return (fp.axes ?? []).map((a) => ({ name: a.name, words: a.words?.[0] ?? "" }))
-  } catch {
-    return []
-  }
+  const { out } = await ask(tasteProposeFn, proposeInput(open, await sections()), { what: "The taste loop" })
+  return { correction, proposal: proposalOf(out, open, correction) }
 }
 
 /** A taste file as raea reads it (core/brief taste.rs). */
@@ -179,8 +163,7 @@ export function settleIds(ids: string[], how: "accepted" | "declined" | undefine
 }
 
 /** The person's answer: accepted (in raea's words or their own) writes the rule and its check, with the
- *  corrections it came from (what the file keeps `about` it, rules-file.ts, so Fingerprint › Rules can teach the
- *  fingerprint those moments); declined settles the corrections so they don't propose again. Returns the file
+ *  corrections it came from (what the file keeps `about` it, rules-file.ts); declined settles the corrections so they don't propose again. Returns the file
  *  written, when one was. */
 export async function settle(p: Proposal, accept: boolean, line = p.line, read = readTaste): Promise<{ file?: string; check?: string }> {
   settleIds(p.of, accept ? "accepted" : "declined")
@@ -189,7 +172,7 @@ export async function settle(p: Proposal, accept: boolean, line = p.line, read =
   const check = validCheck(p.check)
   const now = (await read(file)) ?? { title: `Taste: ${p.file}`, sections: [] }
   const src = existsSync(file) ? readFileSync(file, "utf8") : ""
-  const about = { ...aboutOf(src), [line]: { from: p.of, added: new Date().toISOString().slice(0, 10), kept: true, ...(p.axis ? { axis: p.axis } : {}) } }
+  const about = { ...aboutOf(src), [line]: { from: p.of, added: new Date().toISOString().slice(0, 10), kept: true } }
   writeFileSync(file, rulesModule(addRule(now, p.section, { text: line, check: checkOf(check) }), about, headerOf(src)))
   console.log(`[taste] ${path.basename(file)}: ${line}${check ? ` (check: ${check})` : ""}`)
   return { file, check }

@@ -61,7 +61,7 @@ test("two projects' launch.tsx render to two files, and each project's Compositi
   expect(readFileSync(path.join(MEDIA, "renders/pj_0000bbbb/launch.mp4"), "utf8")).toContain(path.join(b, "launch.tsx"))
   expect(readFileSync(path.join(MEDIA, "renders/pj_0000aaaa/launch.mp4"), "utf8")).toContain(path.join(a, "launch.tsx"))
   expect(compositionsIn(a).compositions[0]).toMatchObject({ size: [1920, 1080], fps: 30 })
-  // every project's folder is a place renders are (the fingerprint's count of renders)
+  // every project's folder is a place renders are
   expect(renderFolders().sort()).toEqual([path.join(MEDIA, "renders"), path.join(MEDIA, "renders/pj_0000aaaa"), path.join(MEDIA, "renders/pj_0000bbbb")])
 })
 

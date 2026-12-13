@@ -1,14 +1,14 @@
-//! The encoders (docs/index.feature IX15, docs/fingerprint.feature FP1a): a file read once by frozen models that run
+//! The encoders (docs/index.feature IX15): a file read once by frozen models that run
 //! on the person's own machine, every one an ONNX model on ONNX Runtime's CPU kernels (the zoo's ml), never Core ML's
 //! GPU, which computes SigLIP wrong on this Mac. The fast pass reads SigLIP 2 alone; the dense pass (dense.rs) reads
-//! all of them, and every fingerprint reads the rows it keeps:
+//! all of them:
 //!
 //! - picture: SigLIP 2 base p16-224 per frame at 4 fps, its pooled vector (L2-normalised); the 14 x 14 patch tokens
-//!   are made on demand for FP12's heatmaps, never kept
+//!   are made on demand, never kept
 //! - look: luminance histogram, contrast, saturation, local contrast and sharpness per frame (look.rs)
 //! - sound: CLAP htsat-unfused per 2 s window, 1 s hop (L2-normalised); YAMNet per 0.48 s
 //! - level: the sound's RMS in dBFS per 0.1 s, for checks, the sheet and the timeline
-//! - text: EmbeddingGemma 2 per passage of a script, brief or page (FP1b), a passage a step; a still is one frame
+//! - text: EmbeddingGemma 2 per passage of a script, brief or page, a passage a step; a still is one frame
 //!
 //! The text towers (SigLIP's, CLAP's, EmbeddingGemma's) turn a search's or an axis's words into vectors (IX3, FP2e).
 
@@ -49,7 +49,7 @@ pub struct Columns {
     pub clap: Vec<f32>,
     pub yam: Vec<f32>,
     pub level: Vec<f32>,
-    /// one EmbeddingGemma 2 row per passage of a text piece (FP1b); empty for pictures and sound
+    /// one EmbeddingGemma 2 row per passage of a text piece; empty for pictures and sound
     pub text: Vec<f32>,
 }
 
@@ -96,10 +96,10 @@ pub fn same_encoders(had: &BTreeMap<String, String>, here: &BTreeMap<String, Str
 }
 
 impl Encoders {
-    /// Each encoder's id and its file's sha256: a fingerprint's heads and the dense pass's rows are pinned to these
+    /// Each encoder's id and its file's sha256: the dense pass's rows are pinned to these
     pub fn pins(&mut self) -> Result<BTreeMap<String, String>> {
         let mut p: BTreeMap<String, String> = located(&mut self.files)?.pins().into_iter().collect();
-        // EmbeddingGemma 2 is pinned once it's on this machine: a fingerprint made before it keeps working (FP1b)
+        // EmbeddingGemma 2 is pinned once it's on this machine: rows read before it keep working
         if let Some((m, _)) = models::gemma_here() {
             p.insert("embeddinggemma-2/model_quantized.onnx_data".into(), models::pin(&m.with_extension("onnx_data")));
         }
@@ -107,7 +107,7 @@ impl Encoders {
     }
 
     /// A file read whole by every encoder (the dense pass's work; dense.rs keeps the rows and reads them back): a script,
-    /// brief or page as passages, a still as one frame (FP1b), a video or a sound at FPS and the sound's windows
+    /// brief or page as passages, a still as one frame, a video or a sound at FPS and the sound's windows
     pub fn read(&mut self, file: &Path) -> Result<Columns> {
         if let Some(passages) = pieces::passages(file)? {
             let title = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -142,7 +142,7 @@ impl Encoders {
         Ok((sig, frames.iter().flat_map(|f| look::look(f)).collect()))
     }
 
-    /// Each frame's 196 patch tokens, L2-normalised (siglip.rs tower): FP12's patch heads read them. An export that
+    /// Each frame's 196 patch vectors from siglip.rs's tower, each L2-normalised. An export that
     /// gives another count (a class token first, another grid) is refused, since a patch's place would be wrong
     pub fn patches(&mut self, frames: &[media::Rgb]) -> Result<Vec<f32>> {
         let v = self.vision()?.tower(frames, "last_hidden_state")?;
@@ -174,7 +174,7 @@ impl Encoders {
         Ok(self.gemma.as_mut().unwrap())
     }
 
-    /// Words as EmbeddingGemma 2 query vectors (text axes, FP1b), one row each
+    /// Words as EmbeddingGemma 2 query vectors, one row each
     pub fn words_text(&mut self, texts: &[String]) -> Result<Vec<f32>> {
         let q: Vec<String> = texts.iter().map(|t| gemma::as_query(t)).collect();
         self.gemma()?.embed(&q)

@@ -54,17 +54,15 @@ describe("each caller and its function agree", () => {
     expect(request(noteAnswerFn, input)).toBeTruthy()
   })
 
-  it("taste.propose: the forms, files and axes it can answer are the ones the loop keeps", () => {
+  it("taste.propose: the forms and files it can answer are the ones the loop keeps", () => {
     const c = (id: string, said: string): Correction => ({ id, when: "2026-10-24T10:00:00Z", project: "p", item: "i", kind: "watch", by: "note", said, settled: undefined })
     const open = [c("c-1", "move the caption up"), c("c-2", "the caption is too low")]
-    const axes = [{ name: "dark", words: "murky" }]
-    expect(request(tasteProposeFn, proposeInput(open, { motion: ["Always"] }, axes))).toBeTruthy()
-    expect(proposeInput(open, {}, axes).forms).toBe(FORMS)
-    const out: TasteProposeOut = { repeats: true, of: ["c-1", "gone"], line: " Captions sit high. ", file: "ui", section: "Always", check: "text-above 62%", axis: "dark", ask: "Twice now. Keep it?" }
+    expect(request(tasteProposeFn, proposeInput(open, { motion: ["Always"] }))).toBeTruthy()
+    expect(proposeInput(open, {}).forms).toBe(FORMS)
+    const out: TasteProposeOut = { repeats: true, of: ["c-1", "gone"], line: " Captions sit high. ", file: "ui", section: "Always", check: "text-above 62%", ask: "Twice now. Keep it?" }
     expect(schemaErrors(out, tasteProposeFn.outSchema)).toEqual([])
-    expect(proposalOf(out, open, open[1], axes)).toEqual({ line: "Captions sit high.", file: "motion", section: "Always", check: "text-above 62%", axis: "dark", ask: "Twice now. Keep it?", of: ["c-1", "c-2"] })
-    expect(proposalOf({ ...out, repeats: false }, open, open[1], axes)).toBeUndefined()
-    expect(proposalOf({ ...out, check: "", axis: "" }, open, open[1], axes)).not.toHaveProperty("axis")
+    expect(proposalOf(out, open, open[1])).toEqual({ line: "Captions sit high.", file: "motion", section: "Always", check: "text-above 62%", ask: "Twice now. Keep it?", of: ["c-1", "c-2"] })
+    expect(proposalOf({ ...out, repeats: false }, open, open[1])).toBeUndefined()
   })
 
   it("piece.revise: an issue goes in with only the fields the critique set", () => {

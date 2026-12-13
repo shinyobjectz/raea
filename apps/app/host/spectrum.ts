@@ -1,4 +1,4 @@
-// A sound's spectrogram for the review player (raea docs/fingerprint.feature FP11c): its pitches over time on a mel
+// A sound's spectrogram for the review player (raea docs/review.feature R7b): its pitches over time on a mel
 // scale, low at the bottom, so a reviewer can box the part of a sound they mean (a hiss up high, a hum down low) and
 // the note keeps that band. Made from the file's sound at 22.05 kHz, a column every 25 ms (fewer on a long file), each
 // band's loudness in dB mapped onto 0-255 over the loudest 80 dB.

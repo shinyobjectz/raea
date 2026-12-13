@@ -88,7 +88,7 @@ describe.skipIf(!hasRaea)("raea reading a rules file", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "rules-raea-"))
     const file = path.join(dir, "taste.ts")
     const spec = { title: "Rules", sections: [{ heading: "Always", rules: [{ text: "Captions hold 1.5 s.", check: { form: "text-hold", value: 1.5 } }, { text: "Words never cover the action." }] }] }
-    writeFileSync(file, rulesModule(spec, { "Words never cover the action.": { when: "a line is on screen", by: "Claude", axis: "caption cover", from: ["c-1"] } }, "// header\n"))
+    writeFileSync(file, rulesModule(spec, { "Words never cover the action.": { when: "a line is on screen", by: "Claude", from: ["c-1"] } }, "// header\n"))
     const read = await raeaReader(file)
     expect(read.sections.map((s) => s.rules.map((r) => r.text))).toEqual([["Captions hold 1.5 s.", "Words never cover the action."]])
     expect(read.sections[0].rules[0].check).toEqual({ form: "text-hold", value: 1.5 })

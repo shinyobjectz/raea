@@ -1,9 +1,8 @@
 //! The dense pass (docs/index.feature IX15): a file read whole on demand by every encoder (encode/: SigLIP 2 at 4 fps,
 //! the look, CLAP, YAMNet, the level, EmbeddingGemma 2's passages), its rows kept in the index beside the fast pass's,
-//! one model a column, and the file's item given its sha256 so the rows are found by content. A fingerprint reads a
-//! file's rows through here (columns, Encoders::columns), and the app through `raea index serve`'s read and rows ops;
-//! a file read before is never read again, wherever it has moved, unless the encoders that read it were replaced
-//! (renew): rows are pinned to the encoders that made them, as a fingerprint's heads are.
+//! one model a column, and the file's item given its sha256 so the rows are found by content. They're read through
+//! `raea index serve`'s read and rows ops; a file read before is never read again, wherever it has moved, unless the
+//! encoders that read it were replaced (renew): rows are pinned to the encoders that made them.
 //!
 //! A file read whole is an item of the `files:` source, keyed by its path. When a listed folder's item is that file
 //! (same path, size and time), it gets the sha256 too, so its fast rows are found by content as well.

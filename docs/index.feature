@@ -74,7 +74,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
   Rule: The dense pass
 
     Scenario: IX15. A file read whole, once, for every reader
-      Given a file a fingerprint reads (one it scores, bootstraps, teaches or profiles)
+      Given a file a reader asks for whole
       When the dense pass reads it (dense.rs columns, in the verb's process; or `raea index serve`'s read op,
         `{"op":"read","path":FILE}`, on encoders the app's server keeps loaded)
       Then every encoder reads it whole: SigLIP 2 base p16-224 at 4 fps with each frame's look, CLAP per 2 s window
@@ -84,12 +84,11 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
         path, size and time gets the sha256 too
       And every reader asks for rows by content: Store::rows(sha256, model, span) in Rust, and `raea index serve`'s
         rows op with a sha (`{"op":"rows","sha":SHA,"model":KEY,"from":A,"to":B}`); there is no second cache
-      And SigLIP 2's patch tokens are made on demand for FP12's patch heads and never kept
       And its rows are pinned to the encoders that read them: when one is replaced (or the store is older than the
         record), every file's dense rows go, said once, and each file is read again when next asked for; an encoder
         added changes none (dense.rs renew; rows_of_other_encoders_are_read_again)
-      Status: fingerprint reads every file through it, and its rows replace fingerprint's old per-file cache, which
-        the default index removes the first time it opens
+      Status: its one reader, the taste heads, was deleted 12-13, so nothing asks for a file whole now (register
+        B092); the old per-file cache those heads kept is removed the first time the default index opens
       And when the fast pass's model changes, an item counts as done only with rows under the new model's key: opening
         the index puts every other back in line, drops the old model's rows and their file, and the pass that embeds
         new items (serve's start-up, an add) embeds it again; until then each search answers how many items wait

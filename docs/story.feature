@@ -183,7 +183,7 @@ Feature: Story: a story as ECS data, read through many frameworks, checked from 
     Scenario: ST7a. What the better launch of a pair does
       Given 158 same-account pairs of launch films, measured and transcribed
       Then the paired comparison and a blind read of 30 pairs say whether craft shows at all, with numbers
-      And what holds up becomes a launch profile in raea fingerprint and the launch lens's priors
+      And what holds up becomes the launch lens's priors
 
   Rule: ST8. The skill tree
 

@@ -215,7 +215,7 @@ export function Listen({ item, template }: { item: ListenItem; template: string 
   )
 }
 
-/** The sound's spectrogram under its waveform (docs/fingerprint.feature FP11c): a drag draws a box around the part of
+/** The sound's spectrogram under its waveform (docs/review.feature R7b): a drag draws a box around the part of
  *  the sound meant and opens a comment on it, which keeps the box's span and pitch band; a click seeks. Notes' boxes
  *  stay drawn on it in their author's hue. */
 function SoundMarks({ media, item, onSeek }: { media: string; item: ListenItem; onSeek: (t: number) => void }) {

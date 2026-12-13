@@ -3,16 +3,15 @@
 //! perception's copy) is fetched once from Hugging Face into raea's model cache (raea-zoo's ml/models.rs), so the fast
 //! pass and search need nothing installed by hand. YAMNet has no public ONNX source: on a machine without perception's
 //! copy it is fetched once from the public repo's models-1 release (Google's model, Apache-2.0, as ONNX) and checked
-//! against its sha256, so every machine has the same encoders and a fingerprint kept with a project judges on a
-//! teammate's fresh install (before 0.1.3 only machines with perception's copy had YAMNet, and a fingerprint trained on
-//! one refused the others).
+//! against its sha256, so every machine has the same encoders and rows pinned on one machine match a teammate's fresh
+//! install (before 0.1.3 only machines with perception's copy had YAMNet).
 
 use anyhow::{Context, Result};
 use raea_zoo::ml::models::{Spec, ensure, ensure_url};
 use raea_zoo::raea::{clap, embeddinggemma_2, siglip2_224};
 use std::path::{Path, PathBuf};
 
-/// CLAP at full precision: its ONNX Runtime outputs match transformers.js's at cosine 1.00000 (FP1a), where the q8
+/// CLAP at full precision: its ONNX Runtime outputs match transformers.js's at cosine 1.00000, where the q8
 /// export's differ by runtime build (worst 0.998), so only this one is read
 const CLAP: Spec = Spec {
     name: "clap-htsat-unfused-fp32",
@@ -32,7 +31,7 @@ const SIGLIP: Spec = Spec {
     ],
 };
 
-/// EmbeddingGemma 2's text model (FP1b): the q8 export the app's library also runs
+/// EmbeddingGemma 2's text model: the q8 export the app's library also runs
 const GEMMA: Spec = Spec {
     name: "embeddinggemma-2",
     files: &[
@@ -137,7 +136,7 @@ pub fn pin(file: &Path) -> String {
 
 /// YAMNet's ONNX export, where every machine gets it (models-1, uploaded 11-13 from perception's copy)
 const YAMNET_URL: &str = "https://github.com/shinyobjectz/raea/releases/download/models-1/yamnet.onnx";
-/// its sha256: perception's copy, so fingerprints trained where it was keep their pins
+/// its sha256: perception's copy, so rows read where it was keep their pins
 const YAMNET_SHA256: &str = "8e4e21d5b46cfbab9082ff15aaa43065a920d31d5572834a769f77dd5e3a14ed";
 
 /// YAMNet's model: perception's copy when it's here, else the one fetched once into raea's model cache, checked

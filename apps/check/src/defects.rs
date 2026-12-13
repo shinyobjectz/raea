@@ -1,7 +1,6 @@
 use super::*;
 
-/// The defects Fingerprint's axes map to that a measure finds exactly (docs/fingerprint.feature FP4c), so the check
-/// wins over a head: clipping, a dropout, and a flash frame. Each on the same decoded sound or a small grey picture;
+/// The defects a measure finds exactly: clipping, a dropout, and a flash frame. Each on the same decoded sound or a small grey picture;
 /// each with red-team cases in tests.rs (a loud clean tone, a faded pause, a cut).
 ///
 /// Clipping: a run of 3 samples or more at full scale (|x| 0.999 or more), or a flat top: 4 or more samples the same

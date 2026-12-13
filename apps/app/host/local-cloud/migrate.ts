@@ -11,8 +11,6 @@
 //   a chat (a session in the feed)        -> a line of its project's history, and its transcript filed with its files
 //   an agent (<workspace>/agents/*.json)  -> an agent
 //   a library (this Mac's, library/local.db) -> a library of the same name
-//   a fingerprint (~/.raea/fingerprints/*) -> a fingerprint (reference board) in each workspace; its learned axes stay
-//                                           where the Mac learned them (named in the state file)
 // Nothing in v2's folders is changed or moved. A file is filed as an APFS clone (bucket.adopt), so the 35 GB of renders
 // cost no second copy. It runs again safely: what moved is kept in <local cloud>/migrated.json and never made twice.
 
@@ -36,7 +34,6 @@ export interface Moved {
   projects: Record<string, string>
   agents: Record<string, string>
   libraries: Record<string, string>
-  fingerprints: Record<string, { board: string; folder: string }>
   clients: Record<string, string>
   boards: Record<string, string>
   done_at?: string
@@ -105,7 +102,7 @@ export async function migrateV2(o: {
   root: string
   /** v2's media folder (feed items' media paths are under it) */
   media?: string
-  /** v2's chat transcripts and fingerprints, and this Mac's library database */
+  /** v2's chat transcripts and this Mac's library database */
   raeaHome?: string
   log?: (line: string) => void
 }): Promise<MigrateReport> {
@@ -113,7 +110,7 @@ export async function migrateV2(o: {
   const media = o.media ?? path.join(raeaHome, "feed", "media")
   const log = o.log ?? (() => {})
   const stateFile = path.join(o.cloud.dir, "migrated.json")
-  const moved: Moved = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : { version: 1, workspaces: {}, projects: {}, agents: {}, libraries: {}, fingerprints: {}, clients: {}, boards: {} }
+  const moved: Moved = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : { version: 1, workspaces: {}, projects: {}, agents: {}, libraries: {}, clients: {}, boards: {} }
   const save = () => writeFile(stateFile, JSON.stringify(moved, null, 1))
   const report: MigrateReport = { workspaces: 0, projects: 0, files: 0, skipped: [] }
 
@@ -126,9 +123,7 @@ export async function migrateV2(o: {
     return id
   }
 
-  // the person's fingerprints and this Mac's libraries, made in every workspace below
-  const fpRoot = path.join(raeaHome, "fingerprints")
-  const fingerprints = existsSync(fpRoot) ? readdirSync(fpRoot).filter((n) => existsSync(path.join(fpRoot, n, "fingerprint.json"))) : []
+  // this Mac's libraries, made in every workspace below
   let libraries: { id: string; name: string }[] = []
   try {
     const db = new DatabaseSync(path.join(raeaHome, "library", "local.db"), { readOnly: true })
@@ -158,11 +153,6 @@ export async function migrateV2(o: {
     report.workspaces++
     const k = (s: string) => `${v2id}/${s}`
 
-    for (const fp of fingerprints)
-      if (!moved.fingerprints[k(`fp:${fp}`)]) {
-        const b = await call<{ id: string }>(ws, "POST", "/v1/references/boards", { name: fp, kind: "concept" }).catch((e: Error) => (report.skipped.push(`fingerprint ${fp} in ${name}: ${e.message}`), null))
-        if (b) moved.fingerprints[k(`fp:${fp}`)] = { board: b.id, folder: path.join(fpRoot, fp) }
-      }
     for (const l of libraries)
       if (!moved.libraries[k(`lib:${l.id}`)]) moved.libraries[k(`lib:${l.id}`)] = (await call<{ id: string }>(ws, "POST", "/v1/libraries", { name: l.name, source: { kind: "raea" } })).id
 

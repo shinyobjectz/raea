@@ -1,0 +1,90 @@
+/* raea.app's pages in raea cloud's dashboard (v3/places.tsx): the feed's palette (src/index.css, dark) given the
+   dashboard's light one by day, so Publishing, Connections and Settings read as part of the same app. The build confines this
+   with index.css (v3/scope.ts): :root here is each page's box, and each portal's. Values are the dashboard's own
+   (apps/site/cloud/board-simple index.html --page, --card, --ink...). */
+@media (prefers-color-scheme: light) {
+:root {
+  color-scheme: light;
+  --stage: #f9f7f3;
+  --side: #f3f1ec;
+  --ground: #f9f7f3;
+  --raised: #ffffff;
+  --overlay: #ffffff;
+  --hover: rgb(20 20 22 / 5%);
+  --selected: rgb(20 20 22 / 8%);
+  --ink: #141416;
+  --ink-2: #44434a;
+  --ink-3: #75747b;
+  --ink-4: #6f6e75;
+  --line: #e6e5e1;
+  --line-strong: #d6d4ce;
+  --accent: #141416;
+  --accent-ink: #ffffff;
+  --attention: #b8431a;
+  --attention-soft: #fdeae2;
+  --accent-soft: rgb(20 20 22 / 8%);
+  --key-top: #141416;
+  --key-ink: #ffffff;
+  --pass: #16784a;
+  --fail: #b42318;
+  --fail-soft: #fde8e6;
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Variable", ui-monospace, monospace;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+:root {
+  --well: rgb(20 20 22 / 5%);
+  --groove: rgb(20 20 22 / 18%);
+  --thumb: #ffffff;
+  --cap: #ffffff;
+  --chosen: #ffffff;
+  --lamp-off: rgb(20 20 22 / 20%);
+}
+}
+
+/* in the dark, src/index.css's own palette on the dashboard's dark ground (dark.ts) */
+@media (prefers-color-scheme: dark) {
+:root {
+  color-scheme: dark;
+  --stage: #141416;
+  --side: #101012;
+  --ground: #141416;
+  --raised: #1f1f22;
+  --overlay: #1f1f22;
+  --line: #323236;
+  --ink: #f2f1ee;
+  --accent: #f2f1ee;
+  --accent-ink: #141416;
+  --attention: #f58a63;
+  --attention-soft: rgb(240 97 46 / 16%);
+  --accent-soft: rgb(255 255 255 / 12%);
+  color: var(--ink);
+}
+}
+:root {
+  font-family: "Geist", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* a page's own box fills its place, on the page's ground. Not :root: that is each portal's box too, and a popover's
+   wrapper as tall as the window (Radix measures it to place the popover) put Settings' agent picker above the window,
+   with a pale box over the page under it (11-23) */
+[data-testid^="dk-place-"] {
+  background: var(--page, #f9f7f3);
+  height: 100%;
+}
+
+/* Publishing's own title: the dashboard's header already says it (its search and New post stay in the row) */
+[data-testid="dk-place-publishing"] h1 {
+  display: none;
+}
+
+/* a review's file in the editors (places.tsx openItem): over the whole window, on the app's own ground */
+.dk-onboarding { position: fixed; inset: 0; z-index: 70; background: var(--ground, #111); overflow: auto; }
+.dk-editor { position: fixed; inset: 0; z-index: 60; background: var(--stage, #f9f7f3); overflow: hidden; }
+
+/* the welcome's soft light (index.css .onb-light) is the feed's violet wash; here it is the raised surface coming up off
+   the ground, in either scheme, so the welcome carries no tint the dashboard doesn't */
+.onb-light {
+  background: radial-gradient(ellipse 48% 42% at 50% 50%, var(--raised), color-mix(in oklab, var(--raised) 40%, transparent) 55%, transparent 76%);
+}

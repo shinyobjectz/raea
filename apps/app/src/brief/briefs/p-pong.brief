@@ -1,0 +1,29 @@
+# Pong
+> A tiny live game that plays inside a feed card: two paddles, one ball, a trail.
+
+for: the raea demo
+due: 2026-11-01
+audience: anyone opening raea for the first time, mid-scroll
+believe: a raea card can be a real game, not a video of one
+mode: play
+feel: snappy, 60 fps, readable at card size
+
+## Goal
+Open the card and you're playing within a second. Holds 60 fps on the stage; a round is under a minute.
+
+## Deliver
+- Playable build · in a card and full screen → i-build
+- Playtest notes · each round → i-playtest
+
+## Tasks
+### Build
+- [ ] Paddles, ball and score @builder → i-build #build
+- [ ] Ball trail and spin @builder #feel #build
+- [ ] Frame budget under 8 ms @builder → i-frames-1 #gate #build
+### Play
+- [ ] Playtest, round 3 @playtester → i-playtest
+- [ ] Rules everyone agrees on @playtester → i-rules-1
+
+## Agents
+- @builder — game builds
+- @playtester — playtests

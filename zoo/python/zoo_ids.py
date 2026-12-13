@@ -46,6 +46,7 @@ IDS = {
     "raea/clap": {"hf": "Xenova/clap-htsat-unfused"},
     "raea/embeddinggemma-2": {"hf": "onnx-community/embeddinggemma-2-ONNX"},
     "raea/parakeet": {"hf": "istupakov/parakeet-tdt-0.6b-v3-onnx"},
+    "raea/parakeet-mlx": {},
     "raea/pocket-tts": {"hf": "KevinAHM/pocket-tts-onnx", "hf_voices": "kyutai/pocket-tts-without-voice-cloning", "hf_tokenizer": "mlx-community/pocket-tts"},
     "raea/smart-turn": {},
     "raea/rtdetr-v2": {},

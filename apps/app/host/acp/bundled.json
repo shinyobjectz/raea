@@ -1,0 +1,7 @@
+{
+  "comment": "The adapters an app build carries (bundle-agents.mjs), each at the version the ACP registry lists on the day of the build. omit: npm's --omit for it (Claude's adapter runs the person's own claude, so its 430 MB optional CLI stays out). 11-29 sizes on a Mac: claude-acp 74 MB, codex-acp 400 MB (382 MB of it OpenAI's codex itself).",
+  "agents": {
+    "claude-acp": { "omit": "optional" },
+    "codex-acp": {}
+  }
+}

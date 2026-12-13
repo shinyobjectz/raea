@@ -1,0 +1,8 @@
+{
+  "id": "3d",
+  "for": ["3d"],
+  "words": "make an 8-second 3D scene with a character and one camera move, in {brand}'s colours",
+  "minutes": {"claude-acp": 15, "kimi": 30},
+  "needs": [],
+  "approved": []
+}

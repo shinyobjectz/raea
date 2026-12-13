@@ -32,3 +32,5 @@ sdk/raea/library/** linguist-vendored=true
 skills/video-decompiler/** linguist-vendored=true
 skills/blender/pack/** linguist-vendored=true
 skills/bevy/pack/** linguist-vendored=true
+# The raea app's installed components (shadcn/ui and AI Elements, copied in by their CLIs): someone else's code
+apps/app/src/components/** linguist-vendored=true

@@ -1,0 +1,51 @@
+# The Ides of March
+> A ninety-second trailer for a Roman drama: painted, firelit, and ending on the Forum the night before the knives.
+
+for: Shane
+due: 2026-11-07
+audience: people who love a big historical film and have never read the play, on a phone or a cinema screen
+believe: this is a thriller, not homework: the knives are coming and you want to be in the room
+mode: story
+voice: one low, unhurried narrator (assumed)
+sound: the Senate theme, low strings, one narrator
+
+## Goal
+Make someone who has never heard of the play want to see it. Three acts in ninety seconds: the city, the plot, the
+night before. Every frame should hold as a still.
+
+## Look
+Painted 3D. Fire is the only warm thing in any frame; stone, sky and skin stay cool. Cameras keep moving through
+cuts, close or medium on a subject, never wide and empty. Type is set like a Roman inscription, small and sparing.
+
+## Deliver
+- Trailer · 90 s · 16:9 · with sound · trailer.board → i-hero
+- Key still · the Forum · 4K → i-forum-1
+- Senate theme · 0:40 → i-theme-1
+
+## References
+- ./refs/forum-sketch.jpg — fire is the only warm thing in frame
+- ./refs/act-one-boards.pdf — the order of the first act
+- ./refs/last-ten-seconds.mp4 — the pacing of the ending
+
+## Tasks
+### Act one
+- [x] Cast the narrator @score #act-one
+- [x] Lock the act structure @raea #act-one
+- [ ] Act one plan @raea → i-plan #act-one
+- [ ] Rome, act one storyboard @boards → i-board #act-one
+- [ ] The Forum, key still @grade → i-forum-1 #act-one
+- [ ] Pick the opening shot @raea → i-ask #act-one
+- [ ] Senate steps, wide @boards → i-steps #act-one
+### The cut
+- [ ] Hero's Journey, trailer cut @grade → i-hero #trailer
+- [ ] Narration, scene 3 @score → i-voice #trailer
+- [ ] raea check passes on act one @checker → i-check-1 #gate #trailer
+### Sound
+- [ ] Senate theme, final mix @score → i-theme-1 due 11-01 #trailer
+- [ ] Foley for the fire @score due 11-03 #trailer
+
+## Agents
+- @boards — storyboards and stills
+- @grade — colour
+- @score — music and voice
+- @checker — raea check

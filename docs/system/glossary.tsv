@@ -52,7 +52,7 @@ workspace	workspace = raea's; "Modal account"	a raea cloud customer's workspace;
 trace	trace = the cloud run record or the engine session folder	an engine session (`raea traces`); a cloud run's R2 record; an antsy span; a Workers traceId; ray tracing; tracing a reference
 budget / spend	budget = money; step limit = time; spend = the one ledger	a bot's dollars (budget.ts); a step's milliseconds (step-budget.ts); eight ledgers
 watch / eval	qualified names per use	board trigger, ACP stream, link reading, antsy watch; run-eval's audit, the feed's skill evals
-feed	raea app in public, raea-feed for the repo	the desktop app (raea-feed, "raea" in public); a project's stream of items; the engine's "fed render"
+feed	raea app (its code is apps/app; raea-feed was its repository until it moved in)	the desktop app (raea-feed, "raea" in public); a project's stream of items; the engine's "fed render"
 director	goes with the feed's v2 shaping (rows mark it delete)	the feed's Kimi shaping agent; the chat's workspace-root session
 perception	folded into `TAKE.scene.json`	`perception.json` (face boxes and safe bands per clip); model outputs about footage in general
 scene	scene facts for the reading; scene for 3D	the farm's `/v1/scene` reading; the scene goal kind; 3D scenes; a tutorial chapter's view

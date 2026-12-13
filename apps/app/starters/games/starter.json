@@ -1,0 +1,8 @@
+{
+  "id": "games",
+  "for": ["games"],
+  "words": "make a small game in {brand}'s colours that you can play right here, and a 15-second clip of it",
+  "minutes": {"claude-acp": 10, "kimi": 15},
+  "needs": [],
+  "approved": []
+}

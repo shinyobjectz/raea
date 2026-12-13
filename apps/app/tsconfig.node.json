@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "module": "esnext",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    // the host runs under Node's type stripping (node host/node.ts), which can't erase parameter properties or enums
+    "erasableSyntaxOnly": true,
+    // the stage's page (host/stage/page.ts) speaks raea's page wire, from the raea checkout this app sits in
+    // (host/stage/build.mjs gives esbuild the same file)
+    "paths": {
+      "@raea/ui/wire": ["../../sdk/ui/src/wire.ts"]
+    }
+  },
+  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "host"],
+  // the red-team bases are raea compositions, typed by raea, not host code
+  "exclude": ["host/redteam/catch"]
+}

@@ -1,0 +1,17 @@
+# raea reel
+> A looping reel of what raea renders, for the site and the stage.
+
+for: raea.io
+look: cool grade, black ground
+
+## Deliver
+- Reel loop · 30 s · seamless → i-reel-1
+- Poster frame · the cat on the stage → i-cat
+
+## Tasks
+- [ ] Reel loop, final grade @cutter → i-reel-1
+- [ ] Poster frame @cutter → i-cat
+- [ ] Captions for the site @cutter
+
+## Agents
+- @cutter — edit and grade

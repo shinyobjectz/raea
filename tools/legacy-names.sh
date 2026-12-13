@@ -121,8 +121,8 @@ NAMES=(
   'tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$)) => tools/check (every gate a moon task): the names gate is tools/names.sh, the tsc ratchet tools/tsc.sh'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/system/baseline.md' ':!docs/system/census.max' ':!tools/dupes.max' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
-  # in a raea-feed checkout: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's
-  ':!src-tauri/Cargo.lock' ':!.github/workflows/shell.yml'
+  # the raea app's window shell: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's
+  ':!apps/app/src-tauri/Cargo.lock' ':!.github/workflows/shell.yml'
   # the one check's spec, which names what it removed, and the refusals themselves (gone(), regroup())
   ':!docs/check.feature' ':!apps/cli/src/goal.rs'
   # the one move from Org to plan.ts (MK40): sdk/task's, the raea app's, raea cloud's and their tests, and the plan

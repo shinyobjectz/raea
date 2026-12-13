@@ -1,0 +1,10 @@
+This is {brand}'s first project in raea. Make an 8-second 3D scene: one character in a simple set in {brand}'s colours,
+and one camera move.
+
+- Read `raea guide` and `raea guide bevy` before you start, and follow them.
+- Brand: {colors}. {site}
+- A MakeHuman character framed close or medium (never a wide empty view), doing one small action. The camera keeps
+  moving through the whole shot.
+- `raea check EDIT.tsx --only scene.contact,scene.stage` on the scene's file and fix floating or clipping parts, then
+  render 1920×1080 with `raea render` and `raea check` the export.
+- Post it with feed_post as a watch item titled "{brand} scene". Say what you made in one line.

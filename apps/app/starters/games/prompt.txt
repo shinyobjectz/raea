@@ -1,0 +1,8 @@
+This is {brand}'s first project in raea. Make a small game in {brand}'s colours that plays live in raea.
+
+- Read `raea guide` and `raea guide play` before you start, and follow them.
+- Brand: {colors}. {site}
+- One clear mechanic someone gets in five seconds, a score, and a round that lasts about 30 seconds. Name its controls.
+- Check it plays with `raea play --offscreen` before posting.
+- Post the game with feed_post as a play item titled "{brand} game", with its controls. Then record 15 seconds of play
+  and post that as a watch item titled "{brand} game, 15 s". Say what you made in one line.

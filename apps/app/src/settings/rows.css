@@ -1,0 +1,51 @@
+/* Settings' one row (11-26, Shane: "consistent and super simple to understand or manage"): the same markup and the
+   same measurements as raea cloud's Settings (apps/site/cloud/board-simple settings.js #settings-css), so a row the
+   app draws and a row the dashboard draws are one row. On the desktop the dashboard's rules come later and win; these
+   are for where the app's views are drawn on their own (the v2 page, the web app). Colours: --set-ok, --set-warn and
+   --set-bad come from the dashboard's .settings when it's there (its --ok, --warn, --bad), else the app's own. */
+.set { border-radius: 12px; background: var(--card, var(--raised)); box-shadow: 0 0 0 1px var(--line); }
+.set-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 16px; color: var(--ink); text-align: left; }
+.set > * + * { border-top: 1px solid var(--line); }
+a.set-row, button.set-row { width: 100%; cursor: pointer; text-decoration: none; background: none; border: 0; font: inherit; }
+a.set-row:hover, button.set-row:hover { background: var(--hover); }
+.set > :first-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.set > :last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+.set-row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+.set-ic { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--hover); color: var(--ink-3); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.set-ic svg { width: 16px; height: 16px; }
+.set-row .k { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.set-row .k > b { font-size: 13.5px; font-weight: 550; color: var(--ink); line-height: 1.35; }
+.set-row .k > span { font-size: 12px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set-row .k > span.wrap { white-space: normal; }
+.set-row .v { flex: none; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.set-row .ctl { flex: none; display: flex; align-items: center; gap: 8px; }
+.set-row .go { flex: none; width: 16px; height: 16px; color: var(--ink-4); }
+.set-row .meter, .set-lead .meter { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 4px; max-width: 320px; }
+.set-row .meter > i, .set-lead .meter > i { display: block; height: 100%; border-radius: 2px; background: var(--ink-3); }
+.meter.near > i { background: var(--set-warn, var(--attention)); }
+.meter.full > i { background: var(--set-bad, var(--fail)); }
+.set-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--ink-4); }
+.set-dot.on { background: var(--set-ok, var(--pass)); }
+.set-dot.new { background: var(--set-accent, var(--attention)); }
+.tone-warn { color: var(--set-warn, var(--attention)) !important; }
+.tone-fail { color: var(--set-bad, var(--fail)) !important; }
+.set-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; border: 1px solid var(--line-strong, var(--line)); color: var(--ink-2); white-space: nowrap; background: none; }
+.set-chip.have { border-color: transparent; background: var(--set-chip-bg, var(--hover)); color: var(--set-chip-ink, var(--ink)); }
+button.set-chip { cursor: pointer; }
+.set-row .k > b .set-chip { margin-left: 8px; vertical-align: 1px; }
+.set-head { margin: 0 0 8px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.set-group + .set-group { margin-top: 28px; }
+.set-note { margin: 8px 4px 0; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+.set-lead { margin: 0 0 14px; font-size: 13px; color: var(--ink-2); }
+.set-field { height: 28px; min-width: 0; border-radius: 6px; border: 1px solid var(--line-strong, var(--line)); background: var(--card, var(--raised)); color: var(--ink); padding: 0 8px; font: inherit; font-size: 13px; outline: none; }
+.set-field:focus { border-color: var(--ink-3); }
+.set-fields { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; align-items: center; font-size: 12.5px; color: var(--ink-3); }
+.set-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.set-actions .left { margin-right: auto; }
+.set-mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; }
+.set-row .switch { flex: none; position: relative; width: 34px; height: 20px; border-radius: 10px; border: 0; padding: 0; background: var(--line-strong, var(--line)); cursor: pointer; transition: background .2s; }
+.set-row .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
+.set-row .switch[aria-checked="true"] { background: var(--ink); }
+.set-row .switch[aria-checked="true"]::after { transform: translateX(14px); background: var(--card, var(--raised)); }
+.set-row .switch:disabled { opacity: .4; cursor: default; }
+.set-row input[type="range"] { width: 160px; accent-color: var(--ink); }

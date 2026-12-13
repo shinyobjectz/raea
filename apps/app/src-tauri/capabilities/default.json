@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "raea.app's one window, whose page is served by this computer's own host (127.0.0.1, a port picked at start)",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "http://127.0.0.1:*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "allow-native",
+    "notification:default",
+    "dialog:default"
+  ]
+}

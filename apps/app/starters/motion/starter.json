@@ -1,0 +1,8 @@
+{
+  "id": "motion",
+  "for": ["motion", "other"],
+  "words": "make a 10-second logo sting and a lower third for {brand}, in its colours",
+  "minutes": {"claude-acp": 10, "kimi": 15},
+  "needs": [],
+  "approved": []
+}

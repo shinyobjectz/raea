@@ -1,0 +1,25 @@
+{
+  "name": "@raea-samples/measure",
+  "version": "0.1.0",
+  "description": "A tool for the preview's toolbar: click two points on the picture for the distance between them, then send it into your note.",
+  "private": true,
+  "raea": {
+    "title": "Measure",
+    "raea": ">=0.1.0",
+    "app": {
+      "contributes": [
+        {
+          "point": "tool",
+          "id": "measure",
+          "title": "Measure",
+          "entry": "./app/Measure.tsx",
+          "runs": "stage",
+          "icon": "ruler",
+          "key": "m",
+          "hint": "Click two points: the distance between them, in metres on a 3D part, in pixels on a frame"
+        }
+      ],
+      "permissions": ["composer:write"]
+    }
+  }
+}

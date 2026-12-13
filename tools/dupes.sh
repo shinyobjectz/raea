@@ -2,7 +2,7 @@
 # Copied code, as a ratchet: exits 1 when cargo-dupes finds more exact or near-duplicate groups in raea's own Rust
 # than tools/dupes.max allows. When it finds fewer, it says so: lower the numbers in the same commit, so they only
 # go down. Vendored crates, the conformance runner (sdk/ui/conformance: a test tool in its own workspace, its
-# one-line closures matching other crates') and tests are left out: #[cfg(test)] modules and files named tests.rs (a
+# one-line closures matching other crates'), the raea app's window shell (apps/app/src-tauri: its own workspace too) and tests are left out: #[cfg(test)] modules and files named tests.rs (a
 # module's tests split into a file of their own, which cargo-dupes reads as code). So is engine/runtime/bevy-plugins/src/
 # declared.rs, which tools/bevy-plugins.sh generates: one registration closure per catalog plugin, alike by design.
 #   tools/dupes.sh            the check (tools/check)
@@ -12,7 +12,7 @@ set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
 # tools/rask is its own repository (a submodule, empty in a fresh export), so it never counts; skills/ holds no Rust
-X=(--exclude vendor --exclude target --exclude sdk/ui/conformance --exclude-tests --exclude tests.rs --exclude engine/runtime/bevy-plugins/src/declared.rs \
+X=(--exclude vendor --exclude target --exclude sdk/ui/conformance --exclude apps/app/src-tauri --exclude-tests --exclude tests.rs --exclude engine/runtime/bevy-plugins/src/declared.rs \
    --exclude tools/rask)
 command -v cargo-dupes >/dev/null || { echo "dupes: cargo-dupes isn't installed (cargo install cargo-dupes --locked)"; exit 1; }
 [ "${1:-}" = report ] && exec cargo dupes report "${X[@]}"

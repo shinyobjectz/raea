@@ -1,0 +1,31 @@
+{
+  "$schema": "../avatars.schema.json",
+  "format": 1,
+  "id": "examples/robots",
+  "name": "Robots",
+  "type": "head",
+  "author": "raea docs",
+  "line": "Two heads drawn from path data: raea shades them and moves them.",
+  "tones": "raea",
+  "avatars": [
+    {
+      "id": "bolt",
+      "name": "Bolt",
+      "head": "M24 32 Q24 26 30 26 L70 26 Q76 26 76 32 L80 80 Q80 88 72 88 L28 88 Q20 88 20 80 Z",
+      "ears": [{ "d": "M48 28 L47 12 L53 12 L52 28 Z", "tip": "M44 12 A6 6 0 1 0 56 12 A6 6 0 1 0 44 12 Z", "at": [50, 28] }],
+      "patch": "M28 62 L72 62 L74 88 L26 88 Z",
+      "eyes": { "at": [[38, 52], [62, 52]], "w": 12, "h": 8 },
+      "mouth": "M40 74 L45 72 L50 74 L55 72 L60 74",
+      "cheeks": [[29, 64], [71, 64]]
+    },
+    {
+      "id": "puff",
+      "name": "Puff",
+      "head": "M50 22 C74 22 86 40 86 62 L86 88 L76 82 L66 88 L56 82 L50 88 L44 82 L34 88 L24 82 L14 88 L14 62 C14 40 26 22 50 22 Z",
+      "eyes": { "at": [[38, 52], [62, 52]], "w": 6, "h": 6, "sclera": 7 },
+      "mouth": "M44 68 Q50 73 56 68",
+      "cheeks": [[28, 62], [72, 62]],
+      "spec": [36, 36, 12, 7]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+// A stand-in for Kimi Code 2.x, offline, for the region tests (login.test.ts, onboard-ai.test.ts, e2e/kimi-login.spec.ts):
+// named `kimi` so raea treats it as Kimi. Its home is KIMI_CODE_HOME (else ~/.kimi-code), as Kimi's is.
+//   kimi acp                 the ACP agent: a session opens once the home has credentials/kimi-code.json; its one
+//                            login is a terminal one, `kimi login`, offered to any client (Kimi doesn't gate it).
+//                            Each start is a line in HOME/acp.jsonl
+//   kimi login --help        its usage, with --region (KIMI_FIXTURE_OLD=1: the old Kimi CLI's, without)
+//   kimi login [--region R]  a device login as Kimi prints it, at kimi.ai (global) or kimi.com (mainland-cn): R, else
+//                            the system config.toml is pinned to, else the region marker, else kimi.com (Kimi's own
+//                            default). Each start is a line in HOME/logins.jsonl ({args, region, pid}). It waits for
+//                            HOME/entered, then pins config.toml to that system, writes credentials and exits 0.
+// It never opens a browser and never reaches the network.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { createInterface } from "node:readline"
+
+const home = process.env.KIMI_CODE_HOME || path.join(os.homedir(), ".kimi-code")
+const args = process.argv.slice(2)
+const HOSTS = { global: "kimi.ai", "mainland-cn": "kimi.com" }
+const CODES = { global: "INTL-2468", "mainland-cn": "CNCN-1357" }
+
+const read = (f) => {
+  try {
+    return readFileSync(path.join(home, f), "utf8")
+  } catch {
+    return ""
+  }
+}
+const pinned = () => {
+  const host = /oauth_host\s*=\s*"https:\/\/auth\.(kimi\.ai|kimi\.com)"/.exec(read("config.toml"))?.[1]
+  return host === "kimi.ai" ? "global" : host === "kimi.com" ? "mainland-cn" : undefined
+}
+
+if (args[0] === "login" && args.includes("--help")) {
+  console.log("Usage: kimi login [OPTIONS]\n\n  Log in to your Kimi account.\n\nOptions:")
+  if (process.env.KIMI_FIXTURE_OLD !== "1") console.log("  --region [global|mainland-cn]  Login region")
+  console.log("  --json  Emit OAuth events as JSON lines.\n  --help  Show this message and exit.")
+} else if (args[0] === "login") {
+  const at = args.indexOf("--region")
+  if (at >= 0 && process.env.KIMI_FIXTURE_OLD === "1") {
+    console.error("Error: No such option: --region")
+    process.exit(2)
+  }
+  const marker = read("region").trim()
+  const region = at >= 0 ? args[at + 1] : (pinned() ?? (marker in HOSTS ? marker : "mainland-cn"))
+  if (!(region in HOSTS)) {
+    console.error(`Error: Invalid value for '--region': '${region}'`)
+    process.exit(2)
+  }
+  mkdirSync(home, { recursive: true })
+  appendFileSync(path.join(home, "logins.jsonl"), JSON.stringify({ args, region, pid: process.pid }) + "\n")
+  const code = CODES[region]
+  console.log(`\nOpening browser for Kimi device login: https://www.${HOSTS[region]}/code/authorize_device?user_code=${code}`)
+  console.log(`If the browser did not open, paste the URL above and enter code: ${code}`)
+  console.log("Code expires in 1800s.")
+  console.log("Waiting for authorization to complete…")
+  const entered = path.join(home, "entered")
+  const t = setInterval(() => {
+    if (!existsSync(entered)) return
+    clearInterval(t)
+    rmSync(entered, { force: true })
+    const host = HOSTS[region]
+    writeFileSync(
+      path.join(home, "config.toml"),
+      `[providers."managed:kimi-code"]\ntype = "kimi"\napi_key = ""\nbase_url = "https://api.${host}/coding/v1"\n\n[providers."managed:kimi-code".oauth]\nstorage = "file"\nkey = "oauth/kimi-code"\noauth_host = "https://auth.${host}"\n`,
+    )
+    mkdirSync(path.join(home, "credentials"), { recursive: true })
+    writeFileSync(path.join(home, "credentials/kimi-code.json"), JSON.stringify({ access_token: "fixture", refresh_token: "fixture", expires_at: Date.now() / 1000 + 900 }))
+    console.log("Logged in to managed:kimi-code.")
+    process.exit(0)
+  }, 50)
+  // never outlives a test that forgot it
+  setTimeout(() => process.exit(1), 10 * 60_000).unref()
+} else if (args[0] === "acp") {
+  // each start a line in HOME/acp.jsonl, so a test can tell how often the agent was started
+  mkdirSync(home, { recursive: true })
+  appendFileSync(path.join(home, "acp.jsonl"), JSON.stringify({ pid: process.pid }) + "\n")
+  const send = (m) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...m }) + "\n")
+  const signedIn = () => existsSync(path.join(home, "credentials/kimi-code.json"))
+  const self = process.argv[1]
+  createInterface({ input: process.stdin }).on("line", (l) => {
+    const m = JSON.parse(l)
+    if (m.method === "initialize")
+      send({
+        id: m.id,
+        result: {
+          protocolVersion: 1,
+          agentCapabilities: { loadSession: false, auth: { logout: {} } },
+          agentInfo: { name: "Kimi Code CLI", version: "2.3.3-fixture" },
+          authMethods: [{ id: "login", type: "terminal", name: "Login with Kimi account", args: ["--login"], env: {}, _meta: { "terminal-auth": { type: "terminal", label: "Login with Kimi account", command: self, args: ["login"], env: {} } } }],
+        },
+      })
+    else if (m.method === "session/new") send(signedIn() ? { id: m.id, result: { sessionId: "k-1" } } : { id: m.id, error: { code: -32000, message: "Authentication required" } })
+    else if (m.method === "session/prompt") {
+      if (!signedIn()) return send({ id: m.id, error: { code: -32000, message: "Authentication required" } })
+      send({ method: "session/update", params: { sessionId: "k-1", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "ready" } } } })
+      send({ id: m.id, result: { stopReason: "end_turn" } })
+    } else if (m.id !== undefined) send({ id: m.id, result: {} })
+  })
+} else {
+  console.error(`kimi (fixture): no ${args.join(" ")}`)
+  process.exit(2)
+}

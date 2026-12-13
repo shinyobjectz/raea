@@ -1,0 +1,632 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/* The feed is dark only: dark: utilities (AI Elements, shiki) follow the html class, not the OS */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The feed's world, as on raea.io: black, white ink at four strengths, hairlines. Every hue below answers a question:
+   what state is this in (status, test), who said it (agent), or what can I press (accent). Nothing else is coloured. */
+:root {
+  color-scheme: dark;
+
+  /* ground, darkest to raised */
+  --stage: oklch(0 0 0);
+  --side: oklch(0.115 0.002 270);
+  --ground: oklch(0.135 0.002 270);
+  --raised: oklch(0.17 0.003 270);
+  --overlay: oklch(0.2 0.003 270);
+  --hover: oklch(1 0 0 / 4.5%);
+  --selected: oklch(1 0 0 / 8%);
+
+  /* ink */
+  --ink: oklch(0.96 0 0);
+  --ink-2: oklch(0.78 0 0);
+  --ink-3: oklch(0.66 0 0);
+  /* the faintest ink still clears 4.5:1 on the ground: it carries metadata people read */
+  --ink-4: oklch(0.58 0 0);
+
+  /* hairlines */
+  --line: oklch(1 0 0 / 8%);
+  --line-strong: oklch(1 0 0 / 13%);
+
+  /* interaction: the site's spectral first stop, rgb(140 150 255) */
+  --accent: oklch(0.72 0.14 275);
+  --accent-ink: oklch(0.16 0.03 275);
+  --accent-soft: oklch(0.72 0.14 275 / 16%);
+
+  /* the primary button: ink, not colour */
+  --key-top: oklch(0.98 0 0);
+  --key-ink: oklch(0.17 0 0);
+
+  /* status, the fixed list */
+  --st-planned: var(--ink-3);
+  --st-making: oklch(0.8 0.14 75);
+  --st-posted: oklch(0.72 0.14 245);
+  --st-seen: oklch(0.72 0.13 300);
+  --st-done: oklch(0.76 0.15 155);
+
+  /* a starred project's mark on its folder (Shane 11-10: "a star golden on the folder bottom right corner") */
+  --star: oklch(0.84 0.16 85);
+
+  /* what's new to the person, everywhere it's counted: the sidebar's badges, red as the Dock's badge on the app's icon is (Shane
+     11-12: the Inbox and the feeds marked what's new differently) */
+  --unseen: oklch(0.63 0.22 27);
+
+  /* results */
+  --pass: oklch(0.76 0.15 155);
+  --fail: oklch(0.68 0.19 25);
+  --fail-soft: oklch(0.68 0.19 25 / 14%);
+
+  /* authorship: eight agent hues: one lightness and chroma, only the hue differs (never a darker or lighter shade). Marks, dots and note pins only */
+  --a0: oklch(0.78 0.13 25);
+  --a1: oklch(0.78 0.13 70);
+  --a2: oklch(0.78 0.13 115);
+  --a3: oklch(0.78 0.13 160);
+  --a4: oklch(0.78 0.13 205);
+  --a5: oklch(0.78 0.13 250);
+  --a6: oklch(0.78 0.13 300);
+  --a7: oklch(0.78 0.13 345);
+  --person: var(--ink);
+
+  /* the timeline's clip kinds (what kind of clip is this?): blocks on the strip only. One lightness and chroma, dark
+     ink on top; a selected clip gets a white ring, never a lighter fill */
+  --lane-part: oklch(0.72 0.13 20);
+  --lane-picture: oklch(0.66 0.11 245);
+  --lane-caption: oklch(0.66 0.12 295);
+  --lane-words: oklch(0.7 0.1 165);
+  --lane-sound: oklch(0.74 0.12 70);
+  --lane-ink: oklch(0.18 0.02 260);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-stage: var(--stage);
+  --color-side: var(--side);
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-overlay: var(--overlay);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-pass: var(--pass);
+  --color-fail: var(--fail);
+  --color-fail-soft: var(--fail-soft);
+  --color-lane-part: var(--lane-part);
+  --color-lane-picture: var(--lane-picture);
+  --color-lane-caption: var(--lane-caption);
+  --color-lane-words: var(--lane-words);
+  --color-lane-sound: var(--lane-sound);
+  --color-lane-ink: var(--lane-ink);
+
+  /* a fixed rem scale, 1.125 apart: product UI, not fluid type */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* shadcn's names, for the AI Elements components (the agent view), mapped onto the feed's tokens. "accent" is the one
+     clash: shadcn means a hover wash by it, the feed means "you can press this", so .ai-elements re-points it below. */
+  --color-background: var(--ground);
+  --color-foreground: var(--ink);
+  --color-card: var(--raised);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--overlay);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
+  --color-secondary: var(--raised);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--raised);
+  --color-muted-foreground: var(--ink-3);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--fail);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--accent);
+}
+
+.ai-elements {
+  --color-accent: var(--selected);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    background: var(--side);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: color-mix(in oklab, var(--ink) 12%, transparent) transparent;
+    scrollbar-width: thin;
+    caret-color: var(--accent);
+  }
+  body {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-feature-settings: "ss01", "cv11";
+    overflow: hidden;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-md);
+  }
+  button {
+    cursor: default;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 0.22em;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* a working agent's arc turns: the one ambient motion, a change of shape, never of colour */
+@keyframes agent-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.agent-spin {
+  transform-origin: 7px 7px;
+  animation: agent-spin 1.4s linear infinite;
+}
+
+/* a timeline clip an agent's edit just touched (timeline/Editor.tsx, raea docs/timeline.feature TL9c): a ring that
+   fades out once, so the person sees where the edit happened */
+@keyframes agent-edit {
+  from {
+    box-shadow:
+      inset 0 0 0 2px var(--accent),
+      0 0 0 3px var(--accent-soft);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 2px transparent,
+      0 0 0 3px transparent;
+  }
+}
+.agent-edit {
+  animation: agent-edit 1.8s ease-out 1;
+}
+
+/* onboarding's AI setup (steps/AI.tsx Setup): the step under way turns, and a download of unknown size sweeps */
+@keyframes onb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.onb-spin {
+  transform-origin: 10px 10px;
+  animation: onb-spin 0.9s linear infinite;
+}
+@keyframes onb-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.onb-sweep {
+  animation: onb-sweep 1.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .onb-spin,
+  .onb-sweep {
+    animation-duration: 3s;
+  }
+}
+
+/* the welcome's lockup landing (onboarding/Leap.tsx): the cat finishes the installer's leap, once. x runs straight, y
+   rises with an ease-out and falls with an ease-in, so together they draw the arc; it squashes as it lands and the
+   wordmark settles in. Each element's own style is where it rests (the onion skins at rest are gone). */
+@keyframes onb-leap-x {
+  from {
+    transform: translateX(-150px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes onb-leap-y {
+  0% {
+    transform: translateY(16px);
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  50% {
+    transform: translateY(-40px);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes onb-land {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  35% {
+    transform: scale(1.14, 0.82);
+  }
+}
+@keyframes onb-ghost {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes onb-word {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.onb-leap-x {
+  animation: onb-leap-x 820ms linear both;
+}
+.onb-leap-y {
+  animation: onb-leap-y 820ms both;
+}
+.onb-land {
+  transform-origin: 16% 100%;
+  animation: onb-land 280ms ease-out 820ms both;
+}
+.onb-ghost {
+  opacity: 0;
+  animation-name: onb-leap-x, onb-ghost;
+  animation-duration: 820ms, 820ms;
+  animation-timing-function: linear, linear;
+  animation-fill-mode: both, both;
+}
+.onb-word {
+  animation: onb-word 380ms cubic-bezier(0.22, 1, 0.36, 1) 760ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .onb-leap * {
+    animation: none !important;
+  }
+}
+
+/* the welcome's stage (onboarding/Troupe.tsx, Welcome.tsx): a grille that fades out toward the window's edges, a soft
+   light that comes up as the cat lands (the frame loop moves it toward the pointer), each animal popping in on its
+   turn, and the words rising in after them. Each element's own style is where it rests, so a page with no CSS
+   animation shows the welcome whole. */
+.onb-grille {
+  background:
+    radial-gradient(ellipse 72% 66% at 50% 50%, transparent 30%, var(--ground) 82%),
+    radial-gradient(circle, color-mix(in oklab, var(--ink) 11%, transparent) 1px, transparent 1.6px) center / 22px 22px;
+}
+.onb-light {
+  background: radial-gradient(ellipse 48% 42% at 50% 50%, oklch(0.46 0.1 285 / 40%), oklch(0.32 0.06 275 / 14%) 55%, transparent 76%);
+}
+@keyframes onb-up {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.onb-stage-light {
+  animation: onb-up 1400ms ease-out 500ms both;
+}
+@keyframes onb-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.onb-arrive {
+  animation: onb-arrive 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes onb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.onb-rise {
+  animation: onb-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* the way in, once everything has landed: a slow ring around it, asking to be pressed */
+@keyframes onb-call {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 18%, transparent);
+  }
+}
+.onb-call {
+  border-radius: 10px;
+  animation: onb-call 2.8s ease-in-out 2.4s infinite;
+}
+/* naming a studio (shell/SetUp.tsx WorkspaceName): raea's animals peek over the folder's edge, each bobbing in turn */
+@keyframes set-up-peek {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-5px);
+  }
+  90% {
+    transform: translateY(1px);
+  }
+}
+.set-up-peek {
+  display: inline-block;
+  animation: set-up-peek 3.2s ease-in-out infinite both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-up-peek,
+  .onb-stage-light,
+  .onb-arrive,
+  .onb-rise,
+  .onb-call {
+    animation: none !important;
+  }
+}
+
+/* Search's wall of pictures going in (library/IndexWall.tsx): a picture fades over the one it replaces, settling from
+   a touch larger; the wall fades in with its first and out when the place is in */
+@keyframes ix-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ix-in {
+  animation: ix-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ix-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ix-wall-in {
+  animation: ix-fade 400ms ease-out both;
+}
+@keyframes ix-gone {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.ix-out {
+  animation: ix-gone 600ms ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ix-in,
+  .ix-wall-in,
+  .ix-out {
+    animation: none !important;
+  }
+}
+
+/* the review stage's checker for transparent stills and the canvas's dot grid */
+.dot-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+input[type="range"].scrub {
+  appearance: none;
+  background: transparent;
+  height: 16px;
+}
+input[type="range"].scrub::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--line-strong);
+}
+input[type="range"].scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+
+/* The primary button: a flat fill in ink (11-23, Shane: "we can get rid of the hardware components across the board for
+   the more standard ones"; it was a keycap). */
+@utility keycap {
+  color: var(--key-ink);
+  background-color: var(--key-top);
+  transition-property: background-color, opacity;
+  transition-duration: 120ms;
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--key-top) 88%, var(--key-ink));
+  }
+  &:active:not(:disabled) {
+    opacity: 0.85;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    color: var(--ink-3);
+    background-color: var(--selected);
+  }
+}
+
+/* The kit (src/hardware): raea's controls, standard and flat. A well is a tray or a track; a cap a bordered button; a
+   groove a switch's track and its thumb a plain round; sunk is the chosen segment; a lamp a status dot; a screen a
+   field. The names are the kit's from when it was drawn as hardware. */
+:root {
+  --well: oklch(1 0 0 / 7%);
+  --groove: oklch(1 0 0 / 20%);
+  --thumb: oklch(1 0 0);
+  --cap: oklch(1 0 0 / 5%);
+  --chosen: oklch(1 0 0 / 14%);
+  --lamp-off: oklch(1 0 0 / 22%);
+}
+
+@utility kit-well {
+  background-color: var(--well);
+}
+
+@utility kit-cap {
+  color: var(--ink-2);
+  background-color: var(--cap);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition-property: color, background-color;
+  transition-duration: 120ms;
+  &:hover:not(:disabled) {
+    color: var(--ink);
+    background-color: var(--hover);
+  }
+  &:active:not(:disabled),
+  &[data-down] {
+    background-color: var(--selected);
+  }
+  &:disabled {
+    color: var(--ink-4);
+    background-color: transparent;
+  }
+}
+
+@utility kit-groove {
+  background-color: var(--groove);
+}
+
+@utility kit-thumb {
+  background-color: var(--thumb);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 25%);
+  transition-property: transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility kit-sunk {
+  color: var(--ink);
+  background-color: var(--chosen);
+}
+
+@utility kit-lamp {
+  border-radius: 9999px;
+  background-color: var(--lamp-off);
+  transition-property: background-color;
+  transition-duration: 150ms;
+  &[data-on] {
+    background-color: var(--lamp, var(--accent));
+  }
+}
+
+@utility kit-screen {
+  color: var(--ink);
+  background-color: var(--well);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus on the kit shows for the keyboard only: <Hardware> marks the page while keys move focus */
+[data-kit]:focus {
+  outline: none;
+}
+html[data-keys] [data-kit]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* React Flow's credit on the ask's canvas (src/detail/views/AskCanvas.tsx): kept, in the page's quiet type */
+.react-flow__attribution {
+  background: transparent;
+  font-size: 10px;
+}
+.react-flow__attribution a {
+  color: var(--ink-4);
+}
+
+/* Every menu, popover and context menu over everything on the page: the composer's dock (z-10), the timeline's
+   playhead and pins (Shane 11-12: the feed's settings opened under the composer; "make sure portals/context windows
+   appear above the playhead"). Radix gives its wrapper the z-index it reads from the content's getComputedStyle,
+   which raea's window answers from sdk/ui's own cascade without Tailwind's z-50, so the wrapper got none. Set here:
+   over the page's own layers (at most 50), under the tooltips (ui/tip.tsx, z 70). */
+[data-radix-popper-content-wrapper] {
+  z-index: 60 !important;
+}
+
+/* A retouched clip's copy shows in its place (src/timeline/RetouchOver.tsx, raea docs/timeline.feature TL7n): once the
+   copy has the frame under the playhead the film's own picture goes, heard but not seen. Over the look's inline
+   opacity, so important. */
+video[data-retouched] {
+  opacity: 0 !important;
+}

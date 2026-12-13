@@ -1,0 +1,2747 @@
+{
+  "projects": [
+    {
+      "id": "p-ides",
+      "name": "The Ides of March",
+      "libraries": [
+        "l-stills",
+        "l-music",
+        "l-voice"
+      ]
+    },
+    {
+      "id": "p-pong",
+      "name": "Pong",
+      "libraries": [
+        "l-pong",
+        "l-music"
+      ]
+    },
+    {
+      "id": "p-reel",
+      "name": "raea reel",
+      "libraries": [
+        "l-reel",
+        "l-stills",
+        "l-archive"
+      ]
+    },
+    {
+      "id": "p-tutorial",
+      "name": "raea tutorial",
+      "libraries": [
+        "l-renders"
+      ]
+    }
+  ],
+  "feeds": [
+    {
+      "id": "f-ides-all",
+      "project": "p-ides",
+      "name": "All"
+    },
+    {
+      "id": "f-ides-act-one",
+      "project": "p-ides",
+      "name": "Act one",
+      "mode": "board",
+      "tags": [
+        "act-one"
+      ]
+    },
+    {
+      "id": "f-ides-dailies",
+      "project": "p-ides",
+      "name": "Dailies",
+      "types": [
+        "watch",
+        "look",
+        "listen"
+      ]
+    },
+    {
+      "id": "f-ides-checks",
+      "project": "p-ides",
+      "name": "Checks",
+      "types": [
+        "test"
+      ]
+    },
+    {
+      "id": "f-pong-all",
+      "project": "p-pong",
+      "name": "All"
+    },
+    {
+      "id": "f-pong-playtests",
+      "project": "p-pong",
+      "name": "Playtests",
+      "types": [
+        "play",
+        "watch",
+        "test"
+      ]
+    },
+    {
+      "id": "f-pong-build",
+      "project": "p-pong",
+      "name": "Build",
+      "mode": "board",
+      "tags": [
+        "build"
+      ]
+    },
+    {
+      "id": "f-reel-all",
+      "project": "p-reel",
+      "name": "All"
+    },
+    {
+      "id": "f-tutorial-all",
+      "project": "p-tutorial",
+      "name": "All"
+    }
+  ],
+  "agents": [
+    {
+      "id": "a-boards",
+      "name": "Boards",
+      "hue": 3,
+      "role": "storyboards and stills"
+    },
+    {
+      "id": "a-grade",
+      "name": "Grade",
+      "hue": 1,
+      "role": "colour"
+    },
+    {
+      "id": "a-score",
+      "name": "Score",
+      "hue": 6,
+      "role": "music and voice"
+    },
+    {
+      "id": "a-check",
+      "name": "Checker",
+      "hue": 0,
+      "role": "raea check"
+    },
+    {
+      "id": "a-plan",
+      "name": "Planner",
+      "hue": 5,
+      "role": "plans and asks"
+    },
+    {
+      "id": "a-build",
+      "name": "Builder",
+      "hue": 2,
+      "role": "game builds"
+    },
+    {
+      "id": "a-play",
+      "name": "Playtester",
+      "hue": 4,
+      "role": "playtests"
+    },
+    {
+      "id": "a-reel",
+      "name": "Cutter",
+      "hue": 7,
+      "role": "edit, grade, sound and the export"
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-boards",
+      "agent": "a-boards",
+      "project": "p-ides"
+    },
+    {
+      "id": "c-grade",
+      "agent": "a-grade",
+      "working": {
+        "since": "2026-10-24T11:52:00Z",
+        "on": "Regrading the Forum still"
+      },
+      "project": "p-ides"
+    },
+    {
+      "id": "c-score",
+      "agent": "a-score",
+      "working": {
+        "since": "2026-10-24T11:40:00Z",
+        "on": "Scoring the Senate theme, mix 3"
+      },
+      "project": "p-ides"
+    },
+    {
+      "id": "c-check",
+      "agent": "a-check",
+      "project": "p-ides"
+    },
+    {
+      "id": "c-plan",
+      "agent": "a-plan",
+      "project": "p-ides"
+    },
+    {
+      "id": "c-build",
+      "agent": "a-build",
+      "project": "p-pong"
+    },
+    {
+      "id": "c-play",
+      "agent": "a-play",
+      "working": {
+        "since": "2026-10-24T11:58:00Z",
+        "on": "Playtest round 4"
+      },
+      "project": "p-pong"
+    },
+    {
+      "id": "c-reel",
+      "agent": "a-reel",
+      "project": "p-reel"
+    },
+    {
+      "id": "c-tutorial",
+      "agent": "a-reel",
+      "project": "p-tutorial"
+    }
+  ],
+  "libraries": [
+    {
+      "id": "l-stills",
+      "name": "Stills",
+      "storage": "local",
+      "files": [
+        {
+          "path": "ides-of-march.jpg",
+          "kind": "image",
+          "bytes": 53148
+        },
+        {
+          "path": "ides-of-march-v2.jpg",
+          "kind": "image",
+          "bytes": 55960
+        },
+        {
+          "path": "rome-strip-00.jpg",
+          "kind": "image",
+          "bytes": 18472
+        },
+        {
+          "path": "rome-take.jpg",
+          "kind": "image",
+          "bytes": 19525
+        },
+        {
+          "path": "heros-journey.jpg",
+          "kind": "image",
+          "bytes": 114204
+        },
+        {
+          "path": "cat-music.jpg",
+          "kind": "image",
+          "bytes": 59164
+        },
+        {
+          "path": "rome-strip-01.jpg",
+          "kind": "image",
+          "bytes": 10826
+        },
+        {
+          "path": "rome-strip-02.jpg",
+          "kind": "image",
+          "bytes": 7018
+        },
+        {
+          "path": "rome-strip-03.jpg",
+          "kind": "image",
+          "bytes": 17456
+        },
+        {
+          "path": "rome-strip-04.jpg",
+          "kind": "image",
+          "bytes": 13420
+        },
+        {
+          "path": "rome-strip-05.jpg",
+          "kind": "image",
+          "bytes": 9533
+        },
+        {
+          "path": "rome-strip-06.jpg",
+          "kind": "image",
+          "bytes": 13834
+        },
+        {
+          "path": "rome-strip-07.jpg",
+          "kind": "image",
+          "bytes": 5871
+        },
+        {
+          "path": "rome-strip-08.jpg",
+          "kind": "image",
+          "bytes": 6887
+        },
+        {
+          "path": "rome-strip-09.jpg",
+          "kind": "image",
+          "bytes": 12552
+        },
+        {
+          "path": "rome-strip-10.jpg",
+          "kind": "image",
+          "bytes": 9231
+        },
+        {
+          "path": "rome-strip-11.jpg",
+          "kind": "image",
+          "bytes": 11284
+        }
+      ]
+    },
+    {
+      "id": "l-music",
+      "name": "Music",
+      "storage": "backed-up",
+      "files": [
+        {
+          "path": "music-bed.m4a",
+          "kind": "audio",
+          "bytes": 366089
+        },
+        {
+          "path": "music-bed-v2.m4a",
+          "kind": "audio",
+          "bytes": 494203
+        }
+      ]
+    },
+    {
+      "id": "l-voice",
+      "name": "Voice takes",
+      "storage": "drive",
+      "files": [
+        {
+          "path": "take-voice.m4a",
+          "kind": "audio",
+          "bytes": 327507
+        }
+      ]
+    },
+    {
+      "id": "l-pong",
+      "name": "Pong captures",
+      "storage": "local",
+      "files": [
+        {
+          "path": "pong.mp4",
+          "kind": "video",
+          "bytes": 566912
+        },
+        {
+          "path": "pong.jpg",
+          "kind": "image",
+          "bytes": 29583
+        }
+      ]
+    },
+    {
+      "id": "l-reel",
+      "name": "Reel renders",
+      "storage": "drive",
+      "files": [
+        {
+          "path": "reel.mp4",
+          "kind": "video",
+          "bytes": 3588316
+        },
+        {
+          "path": "reel-v2.mp4",
+          "kind": "video",
+          "bytes": 5040088
+        }
+      ]
+    },
+    {
+      "id": "l-archive",
+      "name": "Archive 2025",
+      "storage": "cloud-archive",
+      "files": [
+        {
+          "path": "reel.jpg",
+          "kind": "image",
+          "bytes": 142255
+        }
+      ]
+    },
+    {
+      "id": "l-renders",
+      "name": "Renders",
+      "storage": "local",
+      "files": [
+        {
+          "path": "renders/film4.mp4",
+          "kind": "video",
+          "bytes": 0
+        },
+        {
+          "path": "renders/parts.mp4",
+          "kind": "video",
+          "bytes": 0
+        },
+        {
+          "path": "renders/listen.mp4",
+          "kind": "video",
+          "bytes": 0
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "i-reel-1",
+      "type": "watch",
+      "title": "Reel loop",
+      "project": "p-reel",
+      "status": "done",
+      "about": [
+        {
+          "composition": "reel",
+          "sequence": "Mannequins",
+          "range": [
+            0,
+            10
+          ]
+        }
+      ],
+      "when": "2026-10-24T08:10:00Z",
+      "duration": 10,
+      "notes": [
+        {
+          "id": "n-r1",
+          "text": "Grade feels warm against the site. Try it cooler and flatter.",
+          "author": {
+            "kind": "person",
+            "name": "Shane"
+          },
+          "when": "2026-10-24T08:31:00Z",
+          "pin": {
+            "kind": "time",
+            "t": 3.2
+          },
+          "answeredBy": "i-reel-2"
+        }
+      ],
+      "media": [
+        {
+          "library": "l-reel",
+          "path": "reel.mp4",
+          "kind": "video",
+          "storage": "drive",
+          "poster": "reel.jpg",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "review",
+        "controls": [
+          {
+            "id": "exposure",
+            "label": "Exposure",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -2,
+              "max": 2,
+              "step": 0.1,
+              "default": 0,
+              "unit": " ev"
+            }
+          },
+          {
+            "id": "contrast",
+            "label": "Contrast",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "saturation",
+            "label": "Saturation",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -100,
+              "max": 100,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "warmth",
+            "label": "Warmth",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "vignette",
+            "label": "Vignette",
+            "kind": "slider",
+            "group": "Lens",
+            "range": {
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "default": 0,
+              "unit": "%"
+            }
+          },
+          {
+            "id": "safe-areas",
+            "label": "Safe areas",
+            "kind": "toggle",
+            "group": "View",
+            "default": false
+          }
+        ]
+      },
+      "connection": "c-reel",
+      "parts": [
+        {
+          "id": "world",
+          "name": "World",
+          "kind": "group",
+          "source": "bevy",
+          "box": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "mannequin",
+          "name": "Mannequin",
+          "kind": "group",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.29,
+            0.22,
+            0.3,
+            0.76
+          ]
+        },
+        {
+          "id": "pose-front",
+          "name": "Mannequin, front pose",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "mannequin",
+          "box": [
+            0.32,
+            0.6,
+            0.27,
+            0.38
+          ]
+        },
+        {
+          "id": "pose-reach",
+          "name": "Mannequin, reach",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "mannequin",
+          "box": [
+            0.29,
+            0.22,
+            0.26,
+            0.4
+          ]
+        },
+        {
+          "id": "debris",
+          "name": "Debris field",
+          "kind": "entity",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0,
+            0.08,
+            0.3,
+            0.62
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i-reel-2",
+      "type": "watch",
+      "title": "Reel loop, cooler grade",
+      "project": "p-reel",
+      "status": "posted",
+      "replaces": "i-reel-1",
+      "about": [
+        {
+          "composition": "reel",
+          "sequence": "Mannequins",
+          "range": [
+            0,
+            10
+          ]
+        }
+      ],
+      "when": "2026-10-24T11:20:00Z",
+      "duration": 10,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-reel",
+          "path": "reel-v2.mp4",
+          "kind": "video",
+          "storage": "drive",
+          "poster": "reel.jpg",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "compare",
+        "slots": {
+          "below": "grade-scopes",
+          "aside": "version-notes"
+        },
+        "controls": [
+          {
+            "id": "exposure",
+            "label": "Exposure",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -2,
+              "max": 2,
+              "step": 0.1,
+              "default": 0,
+              "unit": " ev"
+            }
+          },
+          {
+            "id": "contrast",
+            "label": "Contrast",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "saturation",
+            "label": "Saturation",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -100,
+              "max": 100,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "warmth",
+            "label": "Warmth",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "vignette",
+            "label": "Vignette",
+            "kind": "slider",
+            "group": "Lens",
+            "range": {
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "default": 0,
+              "unit": "%"
+            }
+          },
+          {
+            "id": "safe-areas",
+            "label": "Safe areas",
+            "kind": "toggle",
+            "group": "View",
+            "default": false
+          }
+        ]
+      },
+      "connection": "c-reel",
+      "parts": [
+        {
+          "id": "world",
+          "name": "World",
+          "kind": "group",
+          "source": "bevy",
+          "box": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "mannequin",
+          "name": "Mannequin",
+          "kind": "group",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.29,
+            0.22,
+            0.3,
+            0.76
+          ]
+        },
+        {
+          "id": "pose-front",
+          "name": "Mannequin, front pose",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "mannequin",
+          "box": [
+            0.32,
+            0.6,
+            0.27,
+            0.38
+          ]
+        },
+        {
+          "id": "pose-reach",
+          "name": "Mannequin, reach",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "mannequin",
+          "box": [
+            0.29,
+            0.22,
+            0.26,
+            0.4
+          ]
+        },
+        {
+          "id": "debris",
+          "name": "Debris field",
+          "kind": "entity",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0,
+            0.08,
+            0.3,
+            0.62
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i-cat",
+      "type": "look",
+      "title": "Cat on the stage, poster frame",
+      "project": "p-reel",
+      "status": "seen",
+      "about": [
+        {
+          "composition": "cat-music",
+          "sequence": "Stage"
+        }
+      ],
+      "when": "2026-10-24T09:05:00Z",
+      "notes": [
+        {
+          "id": "n-cat",
+          "text": "Ring reads a little hot. Pull the red down.",
+          "author": {
+            "kind": "person",
+            "name": "Shane"
+          },
+          "when": "2026-10-24T09:12:00Z",
+          "pin": {
+            "kind": "place",
+            "x": 0.2,
+            "y": 0.9,
+            "part": "Stage ring"
+          }
+        }
+      ],
+      "media": [
+        {
+          "library": "l-stills",
+          "path": "cat-music.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "canvas"
+      },
+      "connection": "c-reel",
+      "parts": [
+        {
+          "id": "world",
+          "name": "World",
+          "kind": "group",
+          "source": "bevy",
+          "box": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "cat",
+          "name": "Cat",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.36,
+            0.27,
+            0.24,
+            0.55
+          ]
+        },
+        {
+          "id": "ring",
+          "name": "Stage ring",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.03,
+            0.8,
+            0.94,
+            0.18
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i-board",
+      "type": "look",
+      "title": "Rome, act one storyboard",
+      "project": "p-ides",
+      "status": "seen",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "Act one"
+        }
+      ],
+      "when": "2026-10-24T08:45:00Z",
+      "notes": [
+        {
+          "id": "n-b1",
+          "text": "Shot 4 and 5 feel like the same beat. Cut one.",
+          "author": {
+            "kind": "person",
+            "name": "Shane"
+          },
+          "when": "2026-10-24T09:02:00Z",
+          "pin": {
+            "kind": "place",
+            "x": 0.5,
+            "y": 0.5,
+            "t": 4
+          }
+        },
+        {
+          "id": "n-b2",
+          "text": "Keeping 5: it carries the turn to the senate. Dropping 4 in the next pass.",
+          "author": {
+            "kind": "agent",
+            "agent": "a-boards"
+          },
+          "when": "2026-10-24T09:06:00Z"
+        }
+      ],
+      "media": [
+        {
+          "library": "l-stills",
+          "path": "rome-strip-00.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-01.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-02.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-03.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-04.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-05.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-06.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-07.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-08.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-09.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-10.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-11.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "storyboard"
+      },
+      "connection": "c-boards"
+    },
+    {
+      "id": "i-forum-1",
+      "type": "look",
+      "title": "The Forum, key still",
+      "project": "p-ides",
+      "status": "done",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "The Forum",
+          "range": [
+            41,
+            41
+          ]
+        }
+      ],
+      "when": "2026-10-24T08:20:00Z",
+      "notes": [
+        {
+          "id": "n-f1",
+          "text": "Fire is the only warm thing in frame. Cool the columns so it pops.",
+          "author": {
+            "kind": "person",
+            "name": "Shane"
+          },
+          "when": "2026-10-24T08:40:00Z",
+          "pin": {
+            "kind": "place",
+            "x": 0.5,
+            "y": 0.3,
+            "part": "Columns"
+          },
+          "answeredBy": "i-forum-2"
+        }
+      ],
+      "media": [
+        {
+          "library": "l-stills",
+          "path": "ides-of-march.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "canvas",
+        "controls": [
+          {
+            "id": "exposure",
+            "label": "Exposure",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -2,
+              "max": 2,
+              "step": 0.1,
+              "default": 0,
+              "unit": " ev"
+            }
+          },
+          {
+            "id": "contrast",
+            "label": "Contrast",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "saturation",
+            "label": "Saturation",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -100,
+              "max": 100,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "warmth",
+            "label": "Warmth",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "vignette",
+            "label": "Vignette",
+            "kind": "slider",
+            "group": "Lens",
+            "range": {
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "default": 0,
+              "unit": "%"
+            }
+          },
+          {
+            "id": "safe-areas",
+            "label": "Safe areas",
+            "kind": "toggle",
+            "group": "View",
+            "default": false
+          }
+        ]
+      },
+      "connection": "c-grade",
+      "parts": [
+        {
+          "id": "world",
+          "name": "World",
+          "kind": "group",
+          "source": "bevy",
+          "box": [
+            0,
+            0.122,
+            1,
+            0.756
+          ]
+        },
+        {
+          "id": "altar",
+          "name": "Altar",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0,
+            0.354,
+            0.277,
+            0.524
+          ]
+        },
+        {
+          "id": "columns",
+          "name": "Columns",
+          "kind": "group",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.258,
+            0.122,
+            0.5,
+            0.542
+          ]
+        },
+        {
+          "id": "column-1",
+          "name": "Column 1",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.258,
+            0.122,
+            0.082,
+            0.542
+          ]
+        },
+        {
+          "id": "column-2",
+          "name": "Column 2",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.398,
+            0.122,
+            0.055,
+            0.496
+          ]
+        },
+        {
+          "id": "column-3",
+          "name": "Column 3",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.598,
+            0.122,
+            0.06,
+            0.51
+          ]
+        },
+        {
+          "id": "column-4",
+          "name": "Column 4",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.68,
+            0.122,
+            0.078,
+            0.503
+          ]
+        },
+        {
+          "id": "pyre",
+          "name": "Pyre",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.383,
+            0.514,
+            0.248,
+            0.306
+          ]
+        },
+        {
+          "id": "fire",
+          "name": "Fire",
+          "kind": "entity",
+          "source": "bevy",
+          "parent": "pyre",
+          "box": [
+            0.461,
+            0.278,
+            0.105,
+            0.444
+          ]
+        },
+        {
+          "id": "page",
+          "name": "Page",
+          "kind": "group",
+          "source": "blitz",
+          "box": [
+            0,
+            0.122,
+            1,
+            0.756
+          ]
+        },
+        {
+          "id": "title-card",
+          "name": "Title card",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "page",
+          "box": [
+            0.773,
+            0.169,
+            0.173,
+            0.122
+          ]
+        },
+        {
+          "id": "title",
+          "name": "h1 The Forum",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "title-card",
+          "box": [
+            0.793,
+            0.178,
+            0.146,
+            0.039
+          ]
+        },
+        {
+          "id": "dateline",
+          "name": "p 20 March, 44 BC",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "title-card",
+          "box": [
+            0.816,
+            0.239,
+            0.123,
+            0.042
+          ]
+        },
+        {
+          "id": "caption",
+          "name": "Caption",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "page",
+          "box": [
+            0.467,
+            0.797,
+            0.066,
+            0.042
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i-forum-2",
+      "type": "look",
+      "title": "The Forum, key still, cooler columns",
+      "project": "p-ides",
+      "status": "posted",
+      "replaces": "i-forum-1",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "The Forum",
+          "range": [
+            41,
+            41
+          ]
+        }
+      ],
+      "when": "2026-10-24T11:35:00Z",
+      "notes": [],
+      "media": [
+        {
+          "library": "l-stills",
+          "path": "ides-of-march-v2.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "compare",
+        "controls": [
+          {
+            "id": "exposure",
+            "label": "Exposure",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -2,
+              "max": 2,
+              "step": 0.1,
+              "default": 0,
+              "unit": " ev"
+            }
+          },
+          {
+            "id": "contrast",
+            "label": "Contrast",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "saturation",
+            "label": "Saturation",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -100,
+              "max": 100,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "warmth",
+            "label": "Warmth",
+            "kind": "knob",
+            "group": "Grade",
+            "range": {
+              "min": -50,
+              "max": 50,
+              "step": 1,
+              "default": 0
+            }
+          },
+          {
+            "id": "vignette",
+            "label": "Vignette",
+            "kind": "slider",
+            "group": "Lens",
+            "range": {
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "default": 0,
+              "unit": "%"
+            }
+          },
+          {
+            "id": "safe-areas",
+            "label": "Safe areas",
+            "kind": "toggle",
+            "group": "View",
+            "default": false
+          }
+        ]
+      },
+      "connection": "c-grade",
+      "parts": [
+        {
+          "id": "world",
+          "name": "World",
+          "kind": "group",
+          "source": "bevy",
+          "box": [
+            0,
+            0.122,
+            1,
+            0.756
+          ]
+        },
+        {
+          "id": "altar",
+          "name": "Altar",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0,
+            0.354,
+            0.277,
+            0.524
+          ]
+        },
+        {
+          "id": "columns",
+          "name": "Columns",
+          "kind": "group",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.258,
+            0.122,
+            0.5,
+            0.542
+          ]
+        },
+        {
+          "id": "column-1",
+          "name": "Column 1",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.258,
+            0.122,
+            0.082,
+            0.542
+          ]
+        },
+        {
+          "id": "column-2",
+          "name": "Column 2",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.398,
+            0.122,
+            0.055,
+            0.496
+          ]
+        },
+        {
+          "id": "column-3",
+          "name": "Column 3",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.598,
+            0.122,
+            0.06,
+            0.51
+          ]
+        },
+        {
+          "id": "column-4",
+          "name": "Column 4",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "columns",
+          "box": [
+            0.68,
+            0.122,
+            0.078,
+            0.503
+          ]
+        },
+        {
+          "id": "pyre",
+          "name": "Pyre",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.383,
+            0.514,
+            0.248,
+            0.306
+          ]
+        },
+        {
+          "id": "fire",
+          "name": "Fire",
+          "kind": "entity",
+          "source": "bevy",
+          "parent": "pyre",
+          "box": [
+            0.461,
+            0.278,
+            0.105,
+            0.444
+          ]
+        },
+        {
+          "id": "page",
+          "name": "Page",
+          "kind": "group",
+          "source": "blitz",
+          "box": [
+            0,
+            0.122,
+            1,
+            0.756
+          ]
+        },
+        {
+          "id": "title-card",
+          "name": "Title card",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "page",
+          "box": [
+            0.773,
+            0.169,
+            0.173,
+            0.122
+          ]
+        },
+        {
+          "id": "title",
+          "name": "h1 The Forum",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "title-card",
+          "box": [
+            0.793,
+            0.178,
+            0.146,
+            0.039
+          ]
+        },
+        {
+          "id": "dateline",
+          "name": "p 20 March, 44 BC",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "title-card",
+          "box": [
+            0.816,
+            0.239,
+            0.123,
+            0.042
+          ]
+        },
+        {
+          "id": "caption",
+          "name": "Caption",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "page",
+          "box": [
+            0.467,
+            0.797,
+            0.066,
+            0.042
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i-theme-1",
+      "type": "listen",
+      "title": "Senate theme, mix 1",
+      "project": "p-ides",
+      "status": "done",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "The Senate",
+          "range": [
+            0,
+            40
+          ]
+        }
+      ],
+      "when": "2026-10-24T08:55:00Z",
+      "duration": 40,
+      "notes": [
+        {
+          "id": "n-t1",
+          "text": "Top end is too bright under dialogue. Darker, more low end.",
+          "author": {
+            "kind": "person",
+            "name": "Shane"
+          },
+          "when": "2026-10-24T09:20:00Z",
+          "pin": {
+            "kind": "time",
+            "t": 12.5
+          },
+          "answeredBy": "i-theme-2"
+        }
+      ],
+      "media": [
+        {
+          "library": "l-music",
+          "path": "music-bed.m4a",
+          "kind": "audio",
+          "storage": "backed-up",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "review"
+      },
+      "connection": "c-score"
+    },
+    {
+      "id": "i-theme-2",
+      "type": "listen",
+      "title": "Senate theme, mix 2",
+      "project": "p-ides",
+      "status": "posted",
+      "replaces": "i-theme-1",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "The Senate",
+          "range": [
+            0,
+            40
+          ]
+        }
+      ],
+      "when": "2026-10-24T11:10:00Z",
+      "duration": 40,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-music",
+          "path": "music-bed-v2.m4a",
+          "kind": "audio",
+          "storage": "backed-up",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "compare"
+      },
+      "connection": "c-score"
+    },
+    {
+      "id": "i-voice",
+      "type": "listen",
+      "title": "Narration, scene 3, take 2",
+      "project": "p-ides",
+      "status": "seen",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "The Forum",
+          "range": [
+            38,
+            64
+          ]
+        }
+      ],
+      "when": "2026-10-24T10:15:00Z",
+      "duration": 25.7,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-voice",
+          "path": "take-voice.m4a",
+          "kind": "audio",
+          "storage": "drive",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "review"
+      },
+      "connection": "c-score"
+    },
+    {
+      "id": "i-plan",
+      "type": "read",
+      "title": "Act one plan",
+      "project": "p-ides",
+      "status": "seen",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "Act one"
+        }
+      ],
+      "when": "2026-10-24T08:05:00Z",
+      "doc": "act-one",
+      "summary": "Six scenes from the Forum to the Senate steps, what each needs, and who is making it.",
+      "notes": [],
+      "media": [],
+      "component": {
+        "template": "document"
+      },
+      "connection": "c-plan"
+    },
+    {
+      "id": "i-ask",
+      "type": "artifact",
+      "title": "Pick the opening shot",
+      "project": "p-ides",
+      "status": "posted",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "Act one",
+          "range": [
+            0,
+            6
+          ]
+        }
+      ],
+      "when": "2026-10-24T11:45:00Z",
+      "source": "src/artifacts/samples/pick-one.tsx",
+      "ask": "Three openings for act one. Pick one and I'll build the cut around it.",
+      "notes": [],
+      "media": [
+        {
+          "library": "l-stills",
+          "path": "rome-strip-00.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-strip-03.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        },
+        {
+          "library": "l-stills",
+          "path": "rome-take.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "artifact"
+      },
+      "connection": "c-plan"
+    },
+    {
+      "id": "i-hero",
+      "type": "watch",
+      "title": "Hero's Journey, trailer cut",
+      "project": "p-ides",
+      "status": "making",
+      "about": [
+        {
+          "composition": "heros-journey",
+          "sequence": "Trailer"
+        }
+      ],
+      "when": "2026-10-24T11:55:00Z",
+      "duration": 30,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-stills",
+          "path": "heros-journey.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "review"
+      },
+      "connection": "c-grade"
+    },
+    {
+      "id": "i-steps",
+      "type": "look",
+      "title": "Senate steps, wide",
+      "project": "p-ides",
+      "status": "planned",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "The Senate"
+        }
+      ],
+      "when": "2026-10-24T11:58:00Z",
+      "notes": [],
+      "media": [],
+      "component": {
+        "template": "canvas"
+      },
+      "connection": "c-boards"
+    },
+    {
+      "id": "i-check-1",
+      "type": "test",
+      "title": "raea check, act one",
+      "project": "p-ides",
+      "status": "seen",
+      "suite": "raea check: act one",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "Act one"
+        }
+      ],
+      "when": "2026-10-24T09:30:00Z",
+      "notes": [],
+      "media": [],
+      "component": {
+        "template": "results"
+      },
+      "connection": "c-check",
+      "checks": [
+        {
+          "id": "fonts",
+          "name": "Fonts load before frame 0",
+          "pass": true
+        },
+        {
+          "id": "audio-sync",
+          "name": "Narration within 40 ms of captions",
+          "pass": true
+        },
+        {
+          "id": "safe-area",
+          "name": "Captions inside the title-safe area",
+          "pass": false,
+          "debug": {
+            "frame": 1012,
+            "part": "Caption",
+            "log": "caption box 1824x96 at y=1012 exceeds title-safe bottom 1004"
+          }
+        },
+        {
+          "id": "contrast",
+          "name": "Caption contrast at least 4.5:1",
+          "pass": true
+        },
+        {
+          "id": "black",
+          "name": "No black frames between cuts",
+          "pass": true
+        },
+        {
+          "id": "loudness",
+          "name": "Integrated loudness -16 LUFS ±1",
+          "pass": false,
+          "debug": {
+            "log": "measured -13.4 LUFS over 0:00-0:40 (Senate theme, mix 1)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "i-check-2",
+      "type": "test",
+      "title": "raea check, act one",
+      "project": "p-ides",
+      "status": "seen",
+      "suite": "raea check: act one",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "Act one"
+        }
+      ],
+      "when": "2026-10-24T10:30:00Z",
+      "notes": [],
+      "media": [],
+      "component": {
+        "template": "results"
+      },
+      "connection": "c-check",
+      "checks": [
+        {
+          "id": "fonts",
+          "name": "Fonts load before frame 0",
+          "pass": true
+        },
+        {
+          "id": "audio-sync",
+          "name": "Narration within 40 ms of captions",
+          "pass": true
+        },
+        {
+          "id": "safe-area",
+          "name": "Captions inside the title-safe area",
+          "pass": false,
+          "debug": {
+            "frame": 1012,
+            "part": "Caption",
+            "log": "caption box 1824x96 at y=1012 exceeds title-safe bottom 1004"
+          }
+        },
+        {
+          "id": "contrast",
+          "name": "Caption contrast at least 4.5:1",
+          "pass": true
+        },
+        {
+          "id": "black",
+          "name": "No black frames between cuts",
+          "pass": true
+        },
+        {
+          "id": "loudness",
+          "name": "Integrated loudness -16 LUFS ±1",
+          "pass": false,
+          "debug": {
+            "log": "measured -13.4 LUFS over 0:00-0:40 (Senate theme, mix 1)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "i-check-3",
+      "type": "test",
+      "title": "raea check, act one",
+      "project": "p-ides",
+      "status": "posted",
+      "suite": "raea check: act one",
+      "about": [
+        {
+          "composition": "ides",
+          "sequence": "Act one"
+        }
+      ],
+      "when": "2026-10-24T11:12:00Z",
+      "notes": [],
+      "media": [],
+      "component": {
+        "template": "results"
+      },
+      "connection": "c-check",
+      "checks": [
+        {
+          "id": "fonts",
+          "name": "Fonts load before frame 0",
+          "pass": true
+        },
+        {
+          "id": "audio-sync",
+          "name": "Narration within 40 ms of captions",
+          "pass": true
+        },
+        {
+          "id": "safe-area",
+          "name": "Captions inside the title-safe area",
+          "pass": false,
+          "debug": {
+            "frame": 1012,
+            "part": "Caption",
+            "log": "caption box 1824x96 at y=1012 exceeds title-safe bottom 1004"
+          }
+        },
+        {
+          "id": "contrast",
+          "name": "Caption contrast at least 4.5:1",
+          "pass": true
+        },
+        {
+          "id": "black",
+          "name": "No black frames between cuts",
+          "pass": true
+        },
+        {
+          "id": "loudness",
+          "name": "Integrated loudness -16 LUFS ±1",
+          "pass": true
+        }
+      ],
+      "data": {
+        "kind": "counts",
+        "unit": "LUFS",
+        "bars": [
+          {
+            "label": "Mix 1",
+            "value": -13.4
+          },
+          {
+            "label": "Mix 2",
+            "value": -16.2
+          },
+          {
+            "label": "Target",
+            "value": -16
+          }
+        ]
+      }
+    },
+    {
+      "id": "i-build",
+      "type": "play",
+      "title": "Pong, build 14",
+      "project": "p-pong",
+      "status": "posted",
+      "about": [
+        {
+          "composition": "pong",
+          "sequence": "Match"
+        }
+      ],
+      "when": "2026-10-24T11:30:00Z",
+      "game": "pong",
+      "controls": [
+        {
+          "keys": "W / S",
+          "does": "Move your paddle"
+        },
+        {
+          "keys": "Space",
+          "does": "Serve"
+        },
+        {
+          "keys": "R",
+          "does": "Restart"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n-p1",
+          "text": "Ball speeds up too fast after the third rally.",
+          "author": {
+            "kind": "person",
+            "name": "Shane"
+          },
+          "when": "2026-10-24T11:41:00Z",
+          "pin": {
+            "kind": "time",
+            "t": 21
+          }
+        }
+      ],
+      "media": [
+        {
+          "library": "l-pong",
+          "path": "pong.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "play",
+        "controls": [
+          {
+            "id": "ball-speed",
+            "label": "Ball speed",
+            "kind": "slider",
+            "group": "Ball",
+            "range": {
+              "min": 0.5,
+              "max": 2,
+              "step": 0.05,
+              "default": 1,
+              "unit": "×"
+            }
+          },
+          {
+            "id": "paddle-size",
+            "label": "Paddle size",
+            "kind": "slider",
+            "group": "Paddles",
+            "range": {
+              "min": 60,
+              "max": 280,
+              "step": 10,
+              "default": 160,
+              "unit": " px"
+            }
+          },
+          {
+            "id": "spin",
+            "label": "Edge spin",
+            "kind": "knob",
+            "group": "Ball",
+            "range": {
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "default": 40,
+              "unit": "%"
+            }
+          },
+          {
+            "id": "trail",
+            "label": "Ball trail",
+            "kind": "toggle",
+            "group": "Look",
+            "default": false
+          }
+        ]
+      },
+      "connection": "c-build",
+      "source": "~/Studio/internal/projects/raea-play/pong/pong.tsx"
+    },
+    {
+      "id": "i-playtest",
+      "type": "watch",
+      "title": "Playtest, round 3",
+      "project": "p-pong",
+      "status": "seen",
+      "about": [
+        {
+          "composition": "pong",
+          "sequence": "Match",
+          "range": [
+            0,
+            7.35
+          ]
+        }
+      ],
+      "when": "2026-10-24T10:50:00Z",
+      "duration": 7.35,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-pong",
+          "path": "pong.mp4",
+          "kind": "video",
+          "storage": "local",
+          "poster": "pong.jpg",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "point"
+      },
+      "connection": "c-play",
+      "parts": [
+        {
+          "id": "world",
+          "name": "World",
+          "kind": "group",
+          "source": "bevy",
+          "box": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "paddle-l",
+          "name": "Left paddle",
+          "kind": "entity",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.075,
+            0.36,
+            0.04,
+            0.28
+          ]
+        },
+        {
+          "id": "ball",
+          "name": "Ball",
+          "kind": "entity",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.335,
+            0.31,
+            0.045,
+            0.08
+          ]
+        },
+        {
+          "id": "paddle-r",
+          "name": "Right paddle",
+          "kind": "entity",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.88,
+            0.36,
+            0.04,
+            0.28
+          ]
+        },
+        {
+          "id": "net",
+          "name": "Net",
+          "kind": "mesh",
+          "source": "bevy",
+          "parent": "world",
+          "box": [
+            0.485,
+            0,
+            0.03,
+            1
+          ]
+        },
+        {
+          "id": "page",
+          "name": "Page",
+          "kind": "group",
+          "source": "blitz",
+          "box": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "score-l",
+          "name": "Score, left",
+          "kind": "element",
+          "source": "blitz",
+          "parent": "page",
+          "box": [
+            0.075,
+            0.24,
+            0.05,
+            0.11
+          ]
+        }
+      ]
+    },
+    {
+      "id": "i-rules-1",
+      "type": "test",
+      "title": "Playtest rules",
+      "project": "p-pong",
+      "status": "seen",
+      "suite": "playtest rules",
+      "about": [
+        {
+          "composition": "pong",
+          "sequence": "Match"
+        }
+      ],
+      "when": "2026-10-24T10:52:00Z",
+      "notes": [],
+      "media": [
+        {
+          "library": "l-pong",
+          "path": "pong.jpg",
+          "kind": "image",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "results"
+      },
+      "connection": "c-play",
+      "checks": [
+        {
+          "id": "serve",
+          "name": "Serve starts within 1 s of Space",
+          "pass": true
+        },
+        {
+          "id": "score",
+          "name": "Score increments on a miss",
+          "pass": true
+        },
+        {
+          "id": "ball-visible",
+          "name": "Ball stays in the court",
+          "pass": true
+        },
+        {
+          "id": "paddle-reach",
+          "name": "Paddles reach both walls",
+          "pass": false,
+          "debug": {
+            "frame": 212,
+            "part": "Right paddle",
+            "log": "right paddle stops 18 px short of the bottom wall"
+          }
+        }
+      ],
+      "data": {
+        "kind": "boxes",
+        "frame": "pong.jpg",
+        "boxes": [
+          {
+            "label": "Left paddle",
+            "x": 0.075,
+            "y": 0.36,
+            "w": 0.04,
+            "h": 0.28,
+            "ok": true
+          },
+          {
+            "label": "Ball",
+            "x": 0.335,
+            "y": 0.31,
+            "w": 0.045,
+            "h": 0.08,
+            "ok": true
+          },
+          {
+            "label": "Right paddle",
+            "x": 0.88,
+            "y": 0.36,
+            "w": 0.04,
+            "h": 0.28,
+            "ok": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "i-frames-1",
+      "type": "test",
+      "title": "Frame budget",
+      "project": "p-pong",
+      "status": "seen",
+      "suite": "frame budget",
+      "about": [
+        {
+          "composition": "pong",
+          "sequence": "Match"
+        }
+      ],
+      "when": "2026-10-24T11:31:00Z",
+      "notes": [],
+      "media": [],
+      "component": {
+        "template": "results"
+      },
+      "connection": "c-build",
+      "checks": [
+        {
+          "id": "p95",
+          "name": "p95 frame time under 16.6 ms",
+          "pass": true
+        },
+        {
+          "id": "max",
+          "name": "No frame over 33 ms",
+          "pass": false,
+          "debug": {
+            "frame": 31,
+            "log": "frame 31: 41.2 ms (shader compile: ball trail)"
+          }
+        }
+      ],
+      "data": {
+        "kind": "series",
+        "unit": "ms",
+        "budget": 16.6,
+        "series": [
+          {
+            "name": "build 13",
+            "points": [
+              9.1,
+              9.4,
+              9,
+              10.2,
+              9.8,
+              11.4,
+              9.6,
+              9.3,
+              9.9,
+              10.1,
+              9.7,
+              9.5,
+              10.4,
+              9.8,
+              9.2,
+              9.6,
+              9.9,
+              10.3,
+              9.4,
+              9.7,
+              9.5,
+              9.8,
+              10,
+              9.6,
+              9.4,
+              9.9,
+              9.7,
+              9.5,
+              9.8,
+              9.6,
+              9.9,
+              10.2,
+              9.6,
+              9.4,
+              9.8,
+              9.5,
+              9.7,
+              9.9,
+              9.6,
+              9.5
+            ]
+          },
+          {
+            "name": "build 14",
+            "points": [
+              8.2,
+              8.4,
+              8.1,
+              8.9,
+              8.6,
+              9.8,
+              8.5,
+              8.3,
+              8.7,
+              8.8,
+              8.4,
+              8.2,
+              9.1,
+              8.6,
+              8.1,
+              8.4,
+              8.7,
+              9,
+              8.3,
+              8.5,
+              8.4,
+              8.6,
+              8.8,
+              8.5,
+              8.2,
+              8.7,
+              8.5,
+              8.3,
+              8.6,
+              8.4,
+              41.2,
+              8.9,
+              8.4,
+              8.2,
+              8.6,
+              8.3,
+              8.5,
+              8.7,
+              8.4,
+              8.3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "i-frames-2",
+      "type": "test",
+      "title": "Frame budget",
+      "project": "p-pong",
+      "status": "posted",
+      "suite": "frame budget",
+      "about": [
+        {
+          "composition": "pong",
+          "sequence": "Match"
+        }
+      ],
+      "when": "2026-10-24T11:50:00Z",
+      "notes": [],
+      "media": [],
+      "component": {
+        "template": "results"
+      },
+      "connection": "c-build",
+      "checks": [
+        {
+          "id": "p95",
+          "name": "p95 frame time under 16.6 ms",
+          "pass": true
+        },
+        {
+          "id": "max",
+          "name": "No frame over 33 ms",
+          "pass": false,
+          "debug": {
+            "frame": 31,
+            "log": "frame 31: 39.8 ms (shader compile: ball trail)"
+          }
+        }
+      ],
+      "data": {
+        "kind": "series",
+        "unit": "ms",
+        "budget": 16.6,
+        "series": [
+          {
+            "name": "build 13",
+            "points": [
+              9.1,
+              9.4,
+              9,
+              10.2,
+              9.8,
+              11.4,
+              9.6,
+              9.3,
+              9.9,
+              10.1,
+              9.7,
+              9.5,
+              10.4,
+              9.8,
+              9.2,
+              9.6,
+              9.9,
+              10.3,
+              9.4,
+              9.7,
+              9.5,
+              9.8,
+              10,
+              9.6,
+              9.4,
+              9.9,
+              9.7,
+              9.5,
+              9.8,
+              9.6,
+              9.9,
+              10.2,
+              9.6,
+              9.4,
+              9.8,
+              9.5,
+              9.7,
+              9.9,
+              9.6,
+              9.5
+            ]
+          },
+          {
+            "name": "build 14",
+            "points": [
+              8.3,
+              8.5,
+              8,
+              8.8,
+              8.7,
+              9.6,
+              8.4,
+              8.2,
+              8.8,
+              8.7,
+              8.5,
+              8.3,
+              9,
+              8.5,
+              8.2,
+              8.5,
+              8.6,
+              9.1,
+              8.2,
+              8.4,
+              8.5,
+              8.7,
+              8.9,
+              8.4,
+              8.3,
+              8.6,
+              8.4,
+              8.2,
+              8.5,
+              8.3,
+              39.8,
+              8.8,
+              8.3,
+              8.1,
+              8.5,
+              8.4,
+              8.6,
+              8.8,
+              8.5,
+              8.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "project": "p-ides",
+      "about": [],
+      "media": [],
+      "component": {
+        "template": "default"
+      },
+      "connection": "c-plan",
+      "id": "i-trailer-board",
+      "type": "board",
+      "title": "Trailer storyboard",
+      "status": "done",
+      "when": "2026-10-20T10:00:00Z",
+      "file": "trailer.board",
+      "deliverable": "Trailer",
+      "text": "# Trailer storyboard\n> For people who love a big historical film and have never read the play: this is a thriller, not homework.\n\n| Scene | On screen | Narration | Payoff |\n|---|---|---|---|\n| The city | Rome at dusk, close on a torch carried through a crowd; the camera drifts with it | \"Rome loves him.\" | a world, and a man at its centre |\n| The plot | Hands passing a folded note by firelight; the camera keeps moving through the cut to faces | \"Rome fears him.\" | something is being planned |\n| The night before | The Forum, cool columns, one fire; push toward Brutus, still moving at the cut | \"Tomorrow is the Ides of March.\" | the knives are coming |\n| Title | The inscription, carved and lit by the fire | — | the name, and wanting to be in the room |\n",
+      "notes": [
+        {
+          "id": "n-tb-1",
+          "text": "Approved. Keep the torch in scene one.",
+          "author": {
+            "kind": "person",
+            "name": "Shane"
+          },
+          "when": "2026-10-20T11:00:00Z"
+        }
+      ]
+    },
+    {
+      "project": "p-ides",
+      "about": [],
+      "media": [],
+      "component": {
+        "template": "default"
+      },
+      "connection": "c-plan",
+      "id": "i-shape-1",
+      "type": "ask",
+      "title": "Shaping the brief, round 1",
+      "status": "done",
+      "when": "2026-10-18T09:00:00Z",
+      "round": 1,
+      "questions": [
+        {
+          "key": "audience",
+          "fact": "audience",
+          "ask": "Who is it for, and where will they see it?",
+          "options": [
+            "people who love a big historical film and have never read the play",
+            "students of the play",
+            "theatre audiences"
+          ],
+          "guess": "people who love a big historical film and have never read the play"
+        },
+        {
+          "key": "believe",
+          "fact": "believe",
+          "ask": "What should they think when it ends?",
+          "options": [
+            "this is a thriller, not homework",
+            "it's a classic worth knowing",
+            "the costumes are stunning"
+          ],
+          "guess": "this is a thriller, not homework"
+        }
+      ],
+      "answers": {
+        "audience": "people who love a big historical film and have never read the play, on a phone or a cinema screen",
+        "believe": "this is a thriller, not homework: the knives are coming and you want to be in the room"
+      },
+      "notes": []
+    },
+    {
+      "id": "i-parts",
+      "type": "watch",
+      "title": "raea in 15 seconds",
+      "project": "p-tutorial",
+      "status": "posted",
+      "about": [
+        {
+          "composition": "parts"
+        }
+      ],
+      "when": "2026-10-24T21:10:00Z",
+      "duration": 15,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-renders",
+          "path": "renders/parts.mp4",
+          "kind": "video",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "review"
+      },
+      "connection": "c-tutorial",
+      "source": "~/Studio/internal/projects/raea-feed/parts/parts.tsx"
+    },
+    {
+      "id": "i-listen",
+      "type": "listen",
+      "title": "raea makes the sound too",
+      "project": "p-tutorial",
+      "status": "posted",
+      "about": [
+        {
+          "composition": "listen"
+        }
+      ],
+      "when": "2026-10-25T23:00:00Z",
+      "duration": 8,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-renders",
+          "path": "renders/listen.mp4",
+          "kind": "video",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "review"
+      },
+      "connection": "c-tutorial",
+      "source": "~/Studio/internal/projects/raea-feed/listen/listen.tsx"
+    },
+    {
+      "id": "i-tutorial",
+      "type": "watch",
+      "title": "raea tutorial",
+      "project": "p-tutorial",
+      "status": "posted",
+      "about": [
+        {
+          "composition": "film4"
+        }
+      ],
+      "when": "2026-10-24T20:40:00Z",
+      "duration": 109.5,
+      "notes": [],
+      "media": [
+        {
+          "library": "l-renders",
+          "path": "renders/film4.mp4",
+          "kind": "video",
+          "storage": "local",
+          "raeaMade": true
+        }
+      ],
+      "component": {
+        "template": "review"
+      },
+      "connection": "c-tutorial",
+      "source": "~/Studio/internal/projects/raea-feed/film4.tsx"
+    }
+  ]
+}

@@ -1,4 +1,13 @@
 # special cases per kind (tools/system.sh census): only goes down
+# The raea app (apps/app), counted on its own: its hand-written lines entered the census when the app moved in from its
+# own repository (a snapshot of its main at 2067735, less every image and film). A move, not new code: these only go down.
+hand-written-lines@apps/app	122003
+env-read@apps/app	633
+swallowed-error@apps/app	43
+sleep@apps/app	141
+disabled-test@apps/app	0
+type-escape@apps/app	26
+dated-comment@apps/app	403
 # 12-10: raised once, by exactly what raea-skills brought when it moved into skills/ (a move, not new code)
 # Re-measured once when the census learned which code is generated (.gitattributes): env-read and swallowed-error rose
 # by what 16 hand-written files had been hiding (build.rs, build.sh, build.ts, build.py and target.rs matched the old

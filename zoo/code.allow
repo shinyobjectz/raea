@@ -9,3 +9,18 @@ integrations/character/tools/idol/steps/s1_sources.py	runs on Modal from integra
 integrations/character/crates/motion/src/kimodo/mod.rs	its Specs build only on macOS against MLX, which this change couldn't compile on the shared disk
 integrations/character/crates/motion/torch/run.py	kept in the raea binary (include_str!) and run on its own, so it can't import the zoo
 skills/video-decompiler/tools/lean.py	the video-decompiler skill installs and runs on its own (a Claude plugin copies skills/ without zoo/), so it names its transcriber's cache folder itself: zoo.tsv's raea/faster-whisper-small
+apps/app/host/plugins.ts	the raea app keeps a person's own keys: it writes each under the variable its tool reads, so it has to name them
+apps/app/host/plugins.test.ts	the test of plugins.ts: it reads the same variables back
+apps/app/host/keys.ts	the raea app hands each agent it starts the keys a person saved, by the variable that agent reads
+apps/app/host/onboard-ai.ts	onboarding tries a pasted key against its vendor before saving it; the installed app doesn't carry zoo/ yet
+apps/app/host/onboard-images.test.ts	the test of onboard-ai.ts: it holds the addresses asked
+apps/app/host/openrouter.ts	the sign-in that fetches a person's own key from the vendor's page; the installed app doesn't carry zoo/ yet
+apps/app/host/openrouter.test.ts	the test of openrouter.ts: it holds the addresses asked
+apps/app/host/director.ts	the app's own model call, made by the installed host, which doesn't carry zoo/ yet
+apps/app/host/director.test.ts	the test of director.ts: it holds the addresses asked
+apps/app/host/acp/kimi.ts	a comment naming the two addresses an agent's sessions call, which the host tells apart
+apps/app/host/library/embed.ts	the library index's embedding model, loaded by the installed host, which doesn't carry zoo/ yet
+apps/app/host/library/words.ts	the library index's transcribers, loaded and called by the installed host, which doesn't carry zoo/ yet
+apps/app/host/voice-setup.ts	the dictation model the installed host fetches, which doesn't carry zoo/ yet
+apps/app/src/onboarding/steps/Images.tsx	a link to the vendor's page where a person makes their key
+apps/app/src/plugins/catalog.ts	the catalog people read: each plugin's name and what it is

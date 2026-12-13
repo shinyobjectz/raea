@@ -50,6 +50,7 @@ export const raea = {
   clap: { key: "raea/clap", hf: "Xenova/clap-htsat-unfused" },
   embeddinggemma_2: { key: "raea/embeddinggemma-2", hf: "onnx-community/embeddinggemma-2-ONNX" },
   parakeet: { key: "raea/parakeet", hf: "istupakov/parakeet-tdt-0.6b-v3-onnx" },
+  parakeet_mlx: { key: "raea/parakeet-mlx" },
   pocket_tts: { key: "raea/pocket-tts", hf: "KevinAHM/pocket-tts-onnx", hf_voices: "kyutai/pocket-tts-without-voice-cloning", hf_tokenizer: "mlx-community/pocket-tts" },
   smart_turn: { key: "raea/smart-turn" },
   rtdetr_v2: { key: "raea/rtdetr-v2" },

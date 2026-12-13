@@ -118,6 +118,9 @@ pub mod raea {
         pub const KEY: &str = "raea/parakeet";
         pub const HF: &str = "istupakov/parakeet-tdt-0.6b-v3-onnx";
     }
+    pub mod parakeet_mlx {
+        pub const KEY: &str = "raea/parakeet-mlx";
+    }
     pub mod pocket_tts {
         pub const KEY: &str = "raea/pocket-tts";
         pub const HF: &str = "KevinAHM/pocket-tts-onnx";

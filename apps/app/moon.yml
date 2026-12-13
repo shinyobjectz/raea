@@ -1,0 +1,4 @@
+id: "app"
+language: "typescript"
+layer: "application"
+tags: [ts, project, public]

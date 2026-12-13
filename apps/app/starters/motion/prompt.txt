@@ -1,0 +1,8 @@
+This is {brand}'s first project in raea. Make a 10-second logo sting and a lower third for {brand}.
+
+- Read `raea guide` and `raea guide motion` before you start, and follow them.
+- Brand: {colors}. {site}
+- The sting: {brand}'s name (or logo, if `raea brand` found one) arriving with confident motion and sound, 1920×1080, 10 seconds.
+- The lower third: a name and a title in the same style, shown over a plain background so it can be checked.
+- Render with `raea render`, then `raea check` the export and fix what it finds.
+- Post the sting to the feed with feed_post as a watch item titled "{brand} logo sting". Then say what you made in one line.

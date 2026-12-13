@@ -1,0 +1,490 @@
+{
+  "$id": "https://raea.io/schemas/avatars-1.json",
+  "title": "raea avatar collection, format 1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,40}\\/[a-z0-9][a-z0-9-]{0,40}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "line": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "tones": {
+      "default": "raea",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "raea"
+        },
+        {
+          "type": "string",
+          "const": "none"
+        },
+        {
+          "minItems": 1,
+          "maxItems": 24,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              },
+              "l": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "c": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.4
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "l",
+              "c",
+              "h"
+            ]
+          }
+        }
+      ]
+    },
+    "avatars": {
+      "minItems": 1,
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "shape": {
+                "type": "string",
+                "enum": [
+                  "orb",
+                  "block",
+                  "pill",
+                  "donut",
+                  "drop"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              }
+            },
+            "required": [
+              "shape",
+              "id",
+              "name"
+            ],
+            "description": "an avatar of type \"object\": One of raea's rendered shapes in a material: the material is its tone, and its eyes say what it's doing."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "head": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+              },
+              "ears": {
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "d": {
+                      "type": "string",
+                      "maxLength": 4000,
+                      "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+                    },
+                    "inner": {
+                      "type": "string",
+                      "maxLength": 4000,
+                      "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+                    },
+                    "tip": {
+                      "type": "string",
+                      "maxLength": 4000,
+                      "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -50,
+                          "maximum": 150
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -50,
+                          "maximum": 150
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "required": [
+                    "d",
+                    "at"
+                  ]
+                }
+              },
+              "flaps": {
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "d": {
+                      "type": "string",
+                      "maxLength": 4000,
+                      "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+                    },
+                    "inner": {
+                      "type": "string",
+                      "maxLength": 4000,
+                      "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+                    },
+                    "tip": {
+                      "type": "string",
+                      "maxLength": 4000,
+                      "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -50,
+                          "maximum": 150
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -50,
+                          "maximum": 150
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "required": [
+                    "d",
+                    "at"
+                  ]
+                }
+              },
+              "patch": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+              },
+              "eyes": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -50,
+                          "maximum": 150
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -50,
+                          "maximum": 150
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "w": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 30
+                  },
+                  "h": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 30
+                  },
+                  "sclera": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 20
+                  }
+                },
+                "required": [
+                  "at",
+                  "w",
+                  "h"
+                ]
+              },
+              "nose": {
+                "type": "object",
+                "properties": {
+                  "d": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+                  },
+                  "fill": {
+                    "type": "string",
+                    "enum": [
+                      "deep",
+                      "pink",
+                      "beak"
+                    ]
+                  }
+                },
+                "required": [
+                  "d",
+                  "fill"
+                ]
+              },
+              "mouth": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+              },
+              "whiskers": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+              },
+              "tongue": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\\s+-]+$"
+              },
+              "cheeks": {
+                "default": [],
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "spec": {
+                "default": [
+                  34,
+                  41,
+                  11,
+                  6
+                ],
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                ],
+                "items": false,
+                "minItems": 4,
+                "maxItems": 4
+              },
+              "pinkEars": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              }
+            },
+            "required": [
+              "head",
+              "eyes",
+              "id",
+              "name"
+            ],
+            "description": "an avatar of type \"head\": A head drawn from path data: raea shades it from its tone and moves its ears, eyes and nose by depth."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "svg": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64000
+              },
+              "eyes": {
+                "minItems": 1,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "ears": {
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "flaps": {
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -50,
+                      "maximum": 150
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,40}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24
+              }
+            },
+            "required": [
+              "svg",
+              "id",
+              "name"
+            ],
+            "description": "an avatar of type \"svg\": An SVG of your own in a 100 x 100 box: name its parts (data-part) and they move as raea's heads do."
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "name",
+    "type",
+    "avatars"
+  ]
+}

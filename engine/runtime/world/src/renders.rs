@@ -60,7 +60,7 @@ pub(crate) fn find(how: &Render, tsx: &Path, size: (u32, u32, f64)) -> Option<Fo
         // when it was made: the output's time (its manifest is written again whenever a measure is kept in it)
         Render::From(p) => vec![(p.clone(), None, secs(p))],
         Render::Newest => {
-            let project = record::up(tsx.parent()?, ".raea/project")?;
+            let project = record::home(tsx.parent()?)?;
             let of = record::rel(&project, tsx);
             // the record reads oldest first: this composition's renders, newest first
             let mut outs = Vec::new();

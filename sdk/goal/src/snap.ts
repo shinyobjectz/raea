@@ -48,7 +48,7 @@ export function snapped(tin: number, tout: number, bad: { start: boolean; end: b
 export async function keptGaps(abs: string, find: (abs: string) => Promise<{ in: number[][]; out: number[][] }>, dir = path.join(os.tmpdir(), "raea-take-points")) {
   const words = `${abs.slice(0, abs.length - path.extname(abs).length)}.words.json`
   const mark = (f: string) => (existsSync(f) ? `${statSync(f).size}:${statSync(f).mtimeMs}` : "-")
-  const file = path.join(dir, `${createHash("sha1").update(`${abs}|${mark(abs)}|${mark(words)}`).digest("hex")}.json`)
+  const file = path.join(dir, `${createHash("sha1").update(`settled|${abs}|${mark(abs)}|${mark(words)}`).digest("hex")}.json`)
   try {
     const g = JSON.parse(readFileSync(file, "utf8"))
     if (Array.isArray(g?.in) && Array.isArray(g?.out)) return g as { in: number[][]; out: number[][] }

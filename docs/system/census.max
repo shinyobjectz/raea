@@ -54,4 +54,5 @@ dated-comment	577
 # Raised by gi-side (+1): the traced preset turns any normal facing away from the eye (the trailer's near wall).
 # Raised by B066 (+17): a frame pass, compute or surface shader inside <Camera3d> is the frame's, and its test.
 # Raised by G2b (+91): <FramePass scene> traces raea's scene and reads its radiance cache (framepass SceneGroups, gi publishes rt's groups), a pass's imports first, and its test.
-hand-written-lines	428300
+# Raised by B069 and B070 (+118, after folding five copies of the level percentile into one): raea check keeps its record beside a brief, raea cut's clips are held to raea check's own test, a take's run-on words are settled on its pauses, and their tests.
+hand-written-lines	428418

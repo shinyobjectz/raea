@@ -76,7 +76,7 @@ fn record(args: &[String]) -> R<Ran> {
     // before anything is kept, never read as "all new"
     let since = raea_core_args::flag_str(args, "--since");
     if let Some(s) = since {
-        let project = record::up(&root, ".raea/project");
+        let project = record::home(&root);
         let ofs: Vec<String> = project.iter().flat_map(|p| of.iter().map(move |(f, _)| record::rel(p, f))).collect();
         if !project.is_some_and(|p| record::read(&p).iter().any(|e| e.kind == "check" && ofs.contains(&e.of) && e.id.starts_with(s))) {
             return Err(format!("--since {s}: no earlier raea check of what this one checks has an entry in the project's record that starts with it"));
@@ -85,8 +85,10 @@ fn record(args: &[String]) -> R<Ran> {
     let stamp = raea_io_trace::utc(std::time::SystemTime::now()).1;
     let kept: Vec<record::Entry> = of.iter().filter_map(|(f, xs)| record::keep("raea check", f, None, xs, vec![], &stamp)).collect();
     let ids: Vec<&str> = kept.iter().map(|e| e.id.as_str()).collect();
+    // where it was kept, said: a folder with no record has no new, carried or fixed, and the check says that too
+    let home = kept.first().and_then(|_| record::home(&root));
     let lines = if ids.is_empty() { Vec::new() } else { vec![format!("raea check: kept in the project's record as {}", ids.join(", "))] };
-    let history = kept.first().and_then(|_| record::up(&root, ".raea/project")).map(|p| record::read(&p)).unwrap_or_default();
+    let history = home.as_deref().map(record::read).unwrap_or_default();
     let mut entries = Vec::new();
     for e in &kept {
         let mine: Vec<&record::Entry> = history.iter().filter(|h| (&h.of, &h.kind) == (&e.of, &e.kind)).collect();
@@ -104,7 +106,7 @@ fn record(args: &[String]) -> R<Ran> {
         }
         entries.push(json!({"id": e.id, "of": e.of, "against": c.against.map(|a| &a.id), "status": status, "fixed": c.changes.fixed}));
     }
-    Ok(Ran { lines, report: json!({"entries": entries}), bad: false })
+    Ok(Ran { lines, report: json!({"entries": entries, "record": home.map(|p| p.join(".raea/record"))}), bad: false })
 }
 
 #[cfg(test)]
@@ -148,13 +150,13 @@ mod tests {
     }
 
     /// `raea check --json` across two runs: each finding new or carried since the entry that first had it, and what the
-    /// run before had that this one hasn't, fixed
+    /// run before had that this one hasn't, fixed. In a folder with a brief and no .raea/project, as raea cloud lays a
+    /// project out: its record is kept beside the brief, and the report says where
     #[test]
     fn a_second_check_says_what_is_new_carried_and_fixed() {
         let root = std::env::temp_dir().join(format!("raea-source-status-{}", std::process::id()));
-        std::fs::create_dir_all(root.join(".raea")).unwrap();
         std::fs::create_dir_all(root.join("out")).unwrap();
-        for f in [".raea/project", "out/a.mp4"] {
+        for f in ["brief.ts", "out/a.mp4"] {
             std::fs::write(root.join(f), "").unwrap();
         }
         let at = |rule: &str, about: &str| {
@@ -170,6 +172,7 @@ mod tests {
             (code, serde_json::from_str::<Value>(&std::fs::read_to_string(&out).unwrap_or_default()).unwrap_or_default())
         };
         let (_, first) = run(&[&clip, &dark], &[]);
+        assert_eq!(first["record"].as_str().map(PathBuf::from), record::home(&root).map(|p| p.join(".raea/record")), "{first}");
         let one = &first["entries"][0];
         assert_eq!((one["status"][&clip.id]["status"].as_str(), one["status"][&dark.id]["status"].as_str(), one["against"].as_str()), (Some("new"), Some("new"), None), "{first}");
         let (_, second) = run(&[&clip, &loud], &[]);
@@ -185,6 +188,10 @@ mod tests {
         assert_eq!(run(&[&clip], &["--since", "nope"]).0, 2);
         assert_eq!(run(&[&clip], &["--since", &render.id]).0, 2);
         assert_eq!(record::read(&root).len(), kept);
+        // with no brief and no project above it, nothing is kept, and the report says no record
+        std::fs::remove_file(root.join("brief.ts")).unwrap();
+        let (_, none) = run(&[&clip], &[]);
+        assert_eq!((none["entries"].as_array().map(Vec::len), none["record"].is_null(), record::read(&root).len()), (Some(0), true, kept));
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

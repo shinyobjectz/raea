@@ -12,6 +12,7 @@
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { airGaps } from "../../../video/src/airgaps.ts"
+import { pct } from "../../../video/src/heard.ts"
 
 /** the first word this late (s): an error with a quiet opening, a warning */
 const LEAD_ERROR = 1.0
@@ -24,12 +25,6 @@ const HOOK_ERROR = 0.5
 const HOOK_WARN = 0.3
 /** a gap this long after the hook (s): a warning */
 const BODY_WARN = 0.8
-
-const pct = (xs: number[], q: number) => {
-  if (!xs.length) return -100
-  const s = [...xs].sort((a, b) => a - b)
-  return s[Math.min(s.length - 1, Math.floor(q * s.length))]
-}
 
 export type HookFinding = { level: "error" | "warn"; at: number; says: string }
 

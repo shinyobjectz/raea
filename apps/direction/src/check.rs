@@ -287,7 +287,7 @@ fn traced(tsx: &Path) -> bool {
 
 /// The findings of the newest hold of each frame of a composition (`raea light steady`), from its project's record.
 fn light_held(tsx: &Path, id: Option<&str>) -> Vec<Finding> {
-    let Some(project) = dunce::canonicalize(tsx).ok().and_then(|t| record::up(t.parent()?, ".raea/project")) else { return Vec::new() };
+    let Some(project) = dunce::canonicalize(tsx).ok().and_then(|t| record::home(t.parent()?)) else { return Vec::new() };
     let of = record::rel(&project, tsx);
     let mut newest: std::collections::BTreeMap<i64, Vec<Finding>> = std::collections::BTreeMap::new();
     for e in record::read(&project) {
@@ -362,7 +362,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     // the folder it is in, made whole (`lyric.tsx`'s is the empty path): a rule's check is a path from it
     let here = target.parent().filter(|p| !p.as_os_str().is_empty()).map_or_else(|| PathBuf::from("."), Path::to_path_buf);
     let here = dunce::canonicalize(&here).map_err(|e| format!("{}: {e}", here.display()))?;
-    let project = record::up(&here, ".raea/project").unwrap_or(here);
+    let project = record::home(&here).unwrap_or(here);
     let (mut rules, unread) = held(&project, host);
     plain(&mut rules);
     only(&mut rules, flag(args, "--only").as_deref(), "no rule here has that id")?;

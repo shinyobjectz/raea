@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname } from "node:path";
+import type { Heard } from "../../../sdk/video/src/heard";
+import { checked } from "../../../sdk/goal/src/points";
 import { levelsOf, linesIn, pace, wavSamples, type Levels, type PaceOptions, type Piece, type Trim, type Word } from "./pace";
 
 /** what timing needs of the engine: a take's path, raea's commands (text and JSON), and whether a file is sound alone */
@@ -121,4 +123,17 @@ export function timing({ at, engineRun, engineJson, isAudio }: TakeIO) {
   }
 
   return { cutPlan, takeLevels };
+}
+
+/** The pieces held to `raea check TAKE IN-OUT`'s own test on the words it reads (points.ts checked): each one's in and
+ *  out as paced, or moved to where no word is cut (its line is then the words inside), and what `raea cut` says of it */
+export function heldTo(pieces: Piece[], src: string, words: Heard[], l: Levels): { from: number; to: number; line: string; note?: string }[] {
+  return checked(pieces, src, words, l).map(([from, to, state], k) => {
+    const p = pieces[k];
+    const was = `"${p.line.slice(0, 40)}"`;
+    const mid = (w: Heard) => (w.start + w.end) / 2;
+    if (state === "moved") return { from, to, line: words.filter((w) => mid(w) >= from && mid(w) <= to).map((w) => w.text.trim()).join(" "), note: `${was} is cut at ${from.toFixed(2)}-${to.toFixed(2)} s, not ${p.from.toFixed(2)}-${p.to.toFixed(2)}: the nearest places no word is cut (its words run into the ones beside it); read what it says now` };
+    const note = state === "cut" ? `${was} cuts a word, and raea check has no clean span for it within 2 s: take another line` : p.tight ? `${was} has no pause at one end (its words run on): that end is cut between two words; look at it` : undefined;
+    return { from, to, line: p.line, note };
+  });
 }

@@ -12,6 +12,8 @@
 // in from either end until it's quiet there, `quiet` dB under the speech, because a transcript's word ends are often
 // early (a trailing "s", a breath into the next word) and that's how a cut clips a word.
 
+import { pct } from "./heard";
+
 /** a word as raea words writes it (start_ms, end_ms) or as seconds (start, end) */
 export type GapWord = { text: string; start?: number; end?: number; start_ms?: number; end_ms?: number }
 export type Span = { from: number; to: number }
@@ -53,12 +55,6 @@ export function airGaps(words: readonly GapWord[], hook = 3): Gap[] {
     if (to > from) out.push({ from, to, seconds: to - from, hook: from < hook, after: w[i - 1].text, before: w[i].text })
   }
   return out
-}
-
-const pct = (xs: number[], q: number) => {
-  if (!xs.length) return -100
-  const s = [...xs].sort((a, b) => a - b)
-  return s[Math.min(s.length - 1, Math.floor(q * s.length))]
 }
 
 /** the spans of the source to keep, and the cuts that make them; `saved` is the seconds taken out */

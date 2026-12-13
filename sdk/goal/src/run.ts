@@ -395,9 +395,12 @@ export async function main(argv: string[]): Promise<number> {
       return 2
     }
     const entries = kept.report.entries as Kept[]
+    // where the record is, said in the report and in words: null where none is kept, so nothing here is new or carried
+    const record = (kept.report.record as string | null) ?? null
     const shown = marked(r, entries, { open: a.includes("--open"), about: flag(a, "--about") })
-    writeFileSync(path.join(r.root, "review", "goal.json"), `${JSON.stringify(marked(r, entries), null, 1)}\n`)
-    console.log(a.includes("--json") ? JSON.stringify(shown, null, 1) : `${text(shown)}${entries.length ? `\nkept in the project's record as ${entries.map((e) => e.id).join(", ")}` : ""}`)
+    writeFileSync(path.join(r.root, "review", "goal.json"), `${JSON.stringify({ ...marked(r, entries), record }, null, 1)}\n`)
+    const where = record ? `kept in ${record} as ${entries.map((e) => e.id).join(", ")}` : `no record kept: ${r.root} has no brief.ts and is in no raea project (.raea/project), so nothing is set against the check before`
+    console.log(a.includes("--json") ? JSON.stringify({ ...shown, record }, null, 1) : `${text(shown)}\n${where}`)
     return r.passed ? 0 : 1
   }
   if (verb === "tasks") return tasksMain(a)

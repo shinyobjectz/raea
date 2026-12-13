@@ -16,6 +16,8 @@
 //
 // Pure: native.ts reads the words and levels and writes cuts.ts.
 
+import { pct, quietUnder } from "../../../sdk/video/src/heard";
+
 /** a word in its take's seconds */
 export type Word = { text: string; from: number; to: number };
 
@@ -64,7 +66,6 @@ const DEFAULTS = { fps: 30, lead: 0.06, tail: 0.1, sentence: 0.18, pause: 0.45, 
  *  quietest (10th), and quiet is 18 dB under the speech, or within 6 dB of the floor, never closer than 8 to the speech */
 const SPEECH_Q = 0.9;
 const FLOOR_Q = 0.1;
-export const quietUnder = (floor: number, ref: number) => Math.min(ref - 8, Math.max(ref - 18, floor + 6));
 /** the fewest quiet frames that make a gap: a cut point needs 20 ms of quiet either side (the check's 40 ms peak) */
 const LEAST = 5;
 /** a word's edge is moved onto its sound past this much quiet (s): a shorter quiet is a stop inside the word */
@@ -77,11 +78,6 @@ const PAUSE_MIN = 0.15;
 const MEASURE = 1;
 const MOST_GAIN = 9;
 
-export const pct = (xs: number[], q: number) => {
-  if (!xs.length) return -100;
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.min(s.length - 1, Math.floor(q * s.length))];
-};
 const idx = (l: Levels, t: number) => Math.round((t - l.start) * 100);
 const dbAt = (l: Levels, i: number) => l.db[i] ?? -100;
 const span = (l: Levels, a: number, b: number) => l.db.slice(Math.max(0, idx(l, a)), Math.max(0, idx(l, b)));

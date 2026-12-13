@@ -65,7 +65,8 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     Given `raea check` on any target
     Then sdk/goal's run.ts runs it, and each of raea's Rust parts runs as a source through `raea check-source ID`, which
       never runs the check it is part of
-    And what the check found is kept in the project's record through `raea check-source record`, beside the renders'
+    And what the check found is kept in the project's record through `raea check-source record`, beside the renders':
+      the folder with .raea/project, else the one with brief.ts, and the check says where (or that none is kept)
     And one fault that two sources measure is one finding: a rendered cut's clipped title is the render's
       (`render.clipped`), not a floor one and a render one
     And raea cloud's farm measures a cut's floor with `raea check-source floor`, and `raea floor` is refused with where it went

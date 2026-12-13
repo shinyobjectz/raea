@@ -149,7 +149,7 @@ export function fileFacts(rel: string, root: string, moment: Moment, contract: C
     takeWords: (src) => {
       const f = onMachine(src, roots)
       if (!f) return Promise.reject(new media.Unmet(`${src} isn't on this machine`))
-      if (!takeWords.has(f)) takeWords.set(f, media.words(f, true))
+      if (!takeWords.has(f)) takeWords.set(f, media.takeWords(f))
       return takeWords.get(f)!
     },
     levels: (a, b, src) => media.levels(src ? (onMachine(src, roots) ?? src) : abs, a, b),

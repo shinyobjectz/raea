@@ -12,6 +12,7 @@ import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import type { Word } from "../media.ts"
 import { quote } from "../text.ts"
+import { pct } from "../../../video/src/heard.ts"
 
 export type Finding = { level: "error" | "warn"; kind: "buried" | "quiet"; at: number; says: string }
 
@@ -34,11 +35,6 @@ const BED_FRAMES = 100
 /** the level a span is read at: its loud end (this percentile of its 10 ms frames), so pauses inside words don't count */
 const Q = 0.8
 
-const pct = (xs: number[], q: number) => {
-  if (!xs.length) return -100
-  const s = [...xs].sort((a, b) => a - b)
-  return s[Math.min(s.length - 1, Math.floor(q * s.length))]
-}
 const frames = (db: number[], a: number, b: number) => db.slice(Math.max(0, Math.floor(a * 100)), Math.min(db.length, Math.ceil(b * 100)))
 
 /** the lines: words with under LINE_GAP between them */

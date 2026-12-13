@@ -1,10 +1,11 @@
 // `raea check TAKE IN-OUT ...` and `raea check TAKE ... -o NAME.points.json` (run.ts hands them here): where a clip of a
-// take may start and end, judged by the render check's own rule for a cut's edit points (packs/sound.ts editPoints),
+// take may start and end, judged by the render check's own rule for a cut's edit points (sound.ts editPoints),
 // before anything is rendered.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import * as media from "./media.ts"
-import { editPoints } from "./packs/sound.ts"
+import { slice } from "./packs/clean.ts"
+import { editPoints } from "./sound.ts"
 import { keptGaps, snapped } from "./snap.ts"
 
 /** a command's flag's value, and its words that are neither a flag nor a flag's value (`valued`: the flags with one) */
@@ -32,24 +33,47 @@ export async function pointsMain(a: string[]): Promise<number> {
   const abs = path.resolve(take)
   let words: media.Word[]
   try {
-    words = await media.words(abs, true)
+    words = await media.takeWords(abs)
   } catch (e) {
     console.error(`raea check ${path.basename(take)}: ${(e as Error).message}`)
     return 2
   }
-  const FPS = 1000
   let bad = 0
-  let gaps: Awaited<ReturnType<typeof takeGaps>> | undefined
+  let gaps: Gaps | undefined
   for (const [tin, tout] of spans) {
-    const found = editPoints({ src: abs, from: 0, to: Math.round((tout - tin) * FPS), at: tin }, FPS, words, media.levels(abs, tin - 0.5, tout + 0.5))
-    const errors = found.filter((x) => x.level === "error")
-    bad += errors.length
-    console.log(`${errors.length ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
+    const { found, cuts } = judged(abs, tin, tout, words, media.levels(abs, tin - 0.5, tout + 0.5))
+    bad += found.filter((x) => x.level === "error").length
+    console.log(`${cuts ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
     for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
-    const u = errors.length ? snapped(tin, tout, { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) }, (gaps ??= await keptGaps(abs, takeGaps))) : null
+    const u = cuts ? snapped(tin, tout, cuts, (gaps ??= await keptGaps(abs, takeGaps))) : null
     if (u) console.log(`  USE   ${path.basename(take)} ${u[0].toFixed(2)}-${u[1].toFixed(2)} s: both edges where no word is cut; put it in place of ${tin.toFixed(2)}-${tout.toFixed(2)}`)
   }
   return bad ? 1 : 0
+}
+
+type Gaps = { in: number[][]; out: number[][] }
+const FPS = 1000
+
+/** a clip of a take from `tin` to `tout` (its seconds) as `raea check TAKE IN-OUT` judges it: what the render check's
+ *  rule finds, and which of its edges cut a word (null: none) */
+export function judged(src: string, tin: number, tout: number, words: media.Word[], l: media.Levels) {
+  const found = editPoints({ src, from: 0, to: Math.round((tout - tin) * FPS), at: tin }, FPS, words, l)
+  const errors = found.filter((x) => x.level === "error")
+  return { found, cuts: errors.length ? { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) } : null }
+}
+
+/** Clips of a take ([from, to], its seconds) each held to `judged`: "clean" as given; "moved" to the span `raea check
+ *  TAKE IN-OUT` would say to use; "cut" when that has none, or its span fails too. `raea cut` writes what this gives,
+ *  so `raea check` passes its clips (12-13: it called 4 of 5 cut words on each of two street takes on a box). */
+export function checked(clips: { from: number; to: number }[], src: string, words: media.Word[], l: media.Levels): [number, number, "clean" | "moved" | "cut"][] {
+  let gaps: Gaps | undefined
+  const cuts = (a: number, b: number) => (l.db.length ? judged(src, a, b, words, slice(l, a - 0.5, b + 0.5)).cuts : null)
+  return clips.map((p) => {
+    const bad = cuts(p.from, p.to)
+    const use = bad && snapped(p.from, p.to, bad, (gaps ??= gapsOf(src, words, l)))
+    if (!use) return [p.from, p.to, bad ? "cut" : "clean"]
+    return [use[0], use[1], cuts(use[0], use[1]) ? "cut" : "moved"]
+  })
 }
 
 /** `raea check TAKE [TAKE...] -o NAME.points.json`: where in each take a clip may start and where it may end, as
@@ -86,17 +110,12 @@ const VIDEO = /\.(mp4|mov|m4v|webm|mkv|wav|mp3|m4a)$/i
 
 /** one take's places to start and end a clip (gapsMain): each point no word holds, judged as the render check
  *  judges a clip's in (the 3 s after it) and its out (the 3 s before it), with the level read around it as it reads it */
-export async function takeGaps(abs: string, step = 0.02): Promise<{ in: number[][]; out: number[][] }> {
-  const words = [...(await media.words(abs, true))].sort((p, q) => p.start - q.start)
-  const L = media.levels(abs)
+export const takeGaps = async (abs: string): Promise<Gaps> => gapsOf(abs, await media.takeWords(abs), media.levels(abs))
+/** takeGaps on the take's words and its level, read already */
+export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step = 0.02): Gaps {
+  const words = [...given].sort((p, q) => p.start - q.start)
   const dur = L.start + L.db.length / 100
   const W = 3
-  const FPS = 1000
-  const slice = (x: number, y: number): media.Levels => {
-    const i = Math.max(0, Math.round((x - L.start) * 100))
-    const j = Math.min(L.db.length, Math.round((y - L.start) * 100))
-    return { start: L.start + i / 100, db: L.db.slice(i, j) }
-  }
   const near = (x: number, y: number) => words.filter((w) => w.end >= x && w.start <= y)
   const ins: number[][] = []
   const outs: number[][] = []
@@ -112,12 +131,12 @@ export async function takeGaps(abs: string, step = 0.02): Promise<{ in: number[]
     if (words.some((w) => w.start + 0.02 < t && w.end - 0.02 > t && w.end - w.start <= 2.5)) continue
     const wi = Math.min(W, dur - t)
     if (wi >= 0.5) {
-      const f = editPoints({ src: abs, from: 0, to: Math.round(wi * FPS), at: t }, FPS, near(t - 1, t + wi + 1), slice(t - 0.5, t + wi + 0.5))
+      const f = editPoints({ src: abs, from: 0, to: Math.round(wi * FPS), at: t }, FPS, near(t - 1, t + wi + 1), slice(L, t - 0.5, t + wi + 0.5))
       if (!f.some((x) => x.level === "error" && x.at === 0)) ins.push([t, was])
     }
     const wo = Math.min(W, t)
     if (wo >= 0.5) {
-      const f = editPoints({ src: abs, from: 0, to: Math.round(wo * FPS), at: t - wo }, FPS, near(t - wo - 1, t + 1), slice(t - wo - 0.5, t + 0.5))
+      const f = editPoints({ src: abs, from: 0, to: Math.round(wo * FPS), at: t - wo }, FPS, near(t - wo - 1, t + 1), slice(L, t - wo - 0.5, t + 0.5))
       if (!f.some((x) => x.level === "error" && x.at !== 0)) outs.push([t, was])
     }
   }

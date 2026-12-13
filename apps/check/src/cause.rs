@@ -25,7 +25,7 @@ fn rendered(e: &record::Entry, out: &str) -> bool {
 /// The composition a video was rendered from, and its project: the newest `raea render` writing it in the project's
 /// record (DR3). None outside a project, or for a video no render there wrote (a take, a download).
 pub fn composition_of(video: &Path) -> Option<(PathBuf, PathBuf)> {
-    let project = record::up(video, ".raea/project")?;
+    let project = record::home(video)?;
     let want = record::rel(&project, video);
     let made = record::read(&project).into_iter().rev().find(|e| e.kind == "video" && rendered(e, &want))?;
     let of = project.join(&made.of);
@@ -35,7 +35,7 @@ pub fn composition_of(video: &Path) -> Option<(PathBuf, PathBuf)> {
 /// Whether a file is one of a project's sources (a take or a download under assets/ or media/ that no render wrote):
 /// it isn't a delivery, so a delivery's rules (its loudness target) don't hold it
 pub fn is_source(video: &Path) -> bool {
-    let Some(project) = record::up(video, ".raea/project") else { return false };
+    let Some(project) = record::home(video) else { return false };
     let me = record::rel(&project, video);
     (me.starts_with("assets/") || me.starts_with("media/")) && !record::read(&project).iter().any(|e| rendered(e, &me))
 }
@@ -130,7 +130,7 @@ pub fn against(out: &[Option<f64>], before: &[Option<f64>], line: f64, noise: f6
 
 /// The newest check, in the project's record, of an earlier export of the composition `video` was rendered from
 pub fn earlier(video: &Path) -> Option<record::Entry> {
-    let project = record::up(video, ".raea/project")?;
+    let project = record::home(video)?;
     let me = record::rel(&project, video);
     let entries = record::read(&project);
     let made = entries.iter().rposition(|e| rendered(e, &me))?;

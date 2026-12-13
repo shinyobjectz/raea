@@ -2,6 +2,9 @@
 // and on the 30 fps grid (snap.ts; 12-08)
 import { expect, test } from "bun:test"
 import { FRAME, nearest, REACH, snapped } from "../src/snap.ts"
+import type { Word } from "../src/media.ts"
+import { checked, judged } from "../src/points.ts"
+import { settled } from "../../video/src/heard.ts"
 
 const gaps = { in: [[1.0, 1.3], [5.5, 5.7]], out: [[3.8, 4.1], [9.0, 9.0]] }
 const onGrid = (x: number) => Math.abs(x / FRAME - Math.round(x / FRAME)) < 0.03
@@ -55,4 +58,20 @@ test("a take's clean places are found once and read back while the take and its 
   } finally {
     rmSync(d, { recursive: true, force: true })
   }
+})
+
+test("a word the transcript runs on over the next ends in the pause before it, and a clip is held to the check's own test", () => {
+  // made-up words as a transcriber times them: "lots." is said by 1.90 s, then a pause to 2.10; "Well" starts on the
+  // tail of "what?", two voices with no pause
+  const take = [["we", 1.0, 1.3], ["paid", 1.3, 1.6], ["lots.", 1.6, 2.4], ["Then", 2.1, 2.4], ["what?", 2.4, 3.2], ["Well", 2.7, 3.1], ["fine.", 3.1, 3.5]].map(([text, start, end]) => ({ text, start, end }) as Word)
+  const l = { start: 0, db: Array.from({ length: 500 }, (_, i) => ((i >= 100 && i < 190) || (i >= 210 && i < 350) ? -20 : -60)) }
+  // as timed, an out point in the pause after "lots." is inside "lots."
+  expect(judged("take.mp4", 0.95, 2.0, take, l).cuts).toEqual({ start: false, end: true })
+  const ws = settled(take, () => l)
+  expect(ws[2].end).toBe(1.915)
+  expect(ws.filter((_, i) => i !== 2)).toEqual(take.filter((_, i) => i !== 2))
+  // settled, that clip is clean, and one ending inside "what?" moves to where no word is cut
+  const [clean, moved] = checked([{ from: 0.95, to: 2.0 }, { from: 2.05, to: 2.9 }], "take.mp4", ws, l)
+  expect([clean, moved[2]]).toEqual([[0.95, 2.0, "clean"], "moved"])
+  expect(judged("take.mp4", moved[0], moved[1], ws, l).cuts).toBeNull()
 })

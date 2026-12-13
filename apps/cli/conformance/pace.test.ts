@@ -2,6 +2,9 @@
 // only clips with a second of speech and gives a short clip its own take's gain
 import { expect, test } from "bun:test";
 import { evenLevels, linesIn, pace, unsqueezed, type Levels } from "../src/pace";
+import { heldTo } from "../src/cutplan";
+import { checked } from "../../../sdk/goal/src/points";
+import { settled } from "../../../sdk/video/src/heard";
 
 /** levels at 10 ms: speech (-20 dB) inside each word, quiet (-70 dB) elsewhere, over `seconds` */
 function levels(ws: { from: number; to: number }[], seconds: number): Levels {
@@ -77,4 +80,14 @@ test("a phrase a transcriber heard twice and squeezed into one instant is droppe
   expect(ws[spans[0][0]].from).toBe(10.08);
   // two short words together are speech, kept
   expect(unsqueezed([w("a", 0, 20), w("cat", 20, 40), w("sat", 300, 500)]).length).toBe(3);
+});
+
+test("a line whose last word the transcript runs on over the next is cut where raea check passes it", () => {
+  // "lots." is said by 1.90 s and timed to 2.40, over "Then" from 2.10: timed so, `raea cut` ended the clip inside it
+  const raw = ([["we", 1.0, 1.3], ["paid", 1.3, 1.6], ["lots.", 1.6, 2.4], ["Then", 2.1, 2.4], ["what?", 2.4, 2.8]] as const).map(([text, start, end]) => ({ text, start, end }));
+  const l = levels([{ from: 1.0, to: 1.9 }, { from: 2.1, to: 2.8 }], 4);
+  const cut = (ws: typeof raw) => pace(ws.map((w) => ({ text: w.text, from: w.start, to: w.end })), l, [[0, 2]], { hook: 0 }).pieces;
+  expect(checked(cut(raw), "take.mp4", raw, l)[0][2]).not.toBe("clean");
+  const held = settled(raw, () => l);
+  expect(heldTo(cut(held), "take.mp4", held, l).map((c) => [c.line, c.note])).toEqual([["we paid lots.", undefined]]);
 });

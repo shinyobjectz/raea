@@ -6,7 +6,7 @@
 import path from "node:path"
 import type { Clip } from "../facts.ts"
 import type { Levels, Word } from "../media.ts"
-import type { Finding } from "./sound.ts"
+import type { Finding } from "../sound.ts"
 import { FRAME } from "../snap.ts"
 
 /** how far an edge is moved, at most (s): past it the line said is no longer the one meant */

@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { settled } from "../../video/src/heard.ts"
 import type { Scene } from "./packs/place.ts"
 
 export type Word = { text: string; start: number; end: number }
@@ -184,6 +185,9 @@ export async function words(file: string, anyAge = false): Promise<Word[]> {
   if (r.status !== 0 || !existsSync(out)) throw new Unmet(`no transcript of ${path.basename(file)}: \`raea words\` couldn't hear it here (${firstLine(r.stderr || r.stdout) || `exit ${r.status}`})`)
   return readWords(out)
 }
+
+/** a take's words as a cut is held to them (heard.ts settled), as `raea cut` reads them */
+export const takeWords = async (file: string): Promise<Word[]> => settled(await words(file, true), () => levels(file))
 
 /** frames read a second for the scene, and the width they're read at (places are in shares of the picture) */
 export const RATE = 2

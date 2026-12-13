@@ -2,7 +2,7 @@
 //! apiece under the project's .raea/record/, with the commit the project was at. raea check keeps its entries through
 //! `raea check-source record` (apps/check source.rs), which sets each new entry against the one before it (compare():
 //! what was fixed, what is new, what is carried and since when) for `raea check --json`; `raea goal next` reads what
-//! stands. A file outside a raea project (no .raea/project at or above it) has no record.
+//! stands. A file with neither a raea project (.raea/project) nor a brief (brief.ts) at or above it has no record.
 
 use std::path::{Path, PathBuf};
 
@@ -53,6 +53,14 @@ pub fn up(from: &Path, marker: &str) -> Option<PathBuf> {
     from.ancestors().find(|d| d.join(marker).is_file()).map(Path::to_path_buf)
 }
 
+/// The folder whose record is kept for what is at `from`: the nearest raea project at or above it (.raea/project), else
+/// the nearest folder with a brief (brief.ts), which is where `raea check` writes its report. raea cloud lays a
+/// project's folder out with a brief and no .raea/project, so no cloud project had a record, `raea check` never said
+/// new, carried or fixed there, and it said nothing of it.
+pub fn home(from: &Path) -> Option<PathBuf> {
+    up(from, ".raea/project").or_else(|| up(from, "brief.ts"))
+}
+
 /// A path made absolute through its nearest folder that exists (an output may not be written yet).
 fn real(p: &Path) -> PathBuf {
     if let Ok(c) = dunce::canonicalize(p) {
@@ -99,14 +107,14 @@ pub fn kind(by: &str, out: Option<&Path>) -> String {
 }
 
 /// What `by` found of `file` (writing `out`) kept in its project's record, named by `stamp` (UTC, 20261110-161530)
-/// and the file's name: the entry, or None outside a project, and for a run inside another (RAEA_RECORD=off: a review's
+/// and the file's name: the entry, or None where no record is kept (home()), and for a run inside another (RAEA_RECORD=off: a review's
 /// tiles, a check's own render), which leaves the entry to that one.
 pub fn keep(by: &str, file: &Path, out: Option<&Path>, findings: &[Finding], despite: Vec<Despite>, stamp: &str) -> Option<Entry> {
     if std::env::var("RAEA_RECORD").is_ok_and(|v| v == "off") {
         return None;
     }
     // made absolute first: a bare name's parent is "", which names no folder
-    let project = up(real(file).parent()?, ".raea/project")?;
+    let project = home(real(file).parent()?)?;
     let dir = project.join(".raea/record");
     std::fs::create_dir_all(&dir).ok()?;
     let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);

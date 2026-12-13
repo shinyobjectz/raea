@@ -10,9 +10,9 @@ import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, extname } from "node:path";
 import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
-import { wordsOf } from "../../../sdk/video/src/heard";
+import { settled, wordsOf } from "../../../sdk/video/src/heard";
 import { evenLevels, unsqueezed, linesIn, markJumps, speechOf, toSound, type PaceOptions } from "./pace";
-import { timing } from "./cutplan";
+import { heldTo, timing } from "./cutplan";
 import { faceKept } from "./faces";
 import { harness, library, show, task } from "./app";
 import { fromCwd } from "./show";
@@ -84,6 +84,12 @@ function wordsFile(take: string): string {
   return existsSync(own) || !existsSync(folder) ? own : folder;
 }
 
+/** A take's words as `raea check` holds a clip to them (settled on the take's pauses, heard.ts), in its own seconds */
+function heldWords(take: string) {
+  const all = JSON.parse(readFileSync(wordsFile(take), "utf8")) as { text: string; start_ms: number; end_ms: number }[];
+  return settled(all.map((w) => ({ text: w.text, start: w.start_ms / 1000, end: w.end_ms / 1000 })), () => takeLevels(take));
+}
+
 /** A take's words in its own seconds; with `hear`, a take with no transcript is transcribed first (parakeet-mlx, local),
  *  into TAKE.words.json, kept */
 function words(take: string, hear = false): Word[] {
@@ -92,11 +98,7 @@ function words(take: string, hear = false): Word[] {
     if (!hear) return [];
     hearTake(take, file);
   }
-  return unsqueezed(
-    (JSON.parse(readFileSync(file, "utf8")) as { text: string; start_ms: number; end_ms: number }[])
-      .filter((w) => w.text?.trim())
-      .map((w) => ({ text: w.text.trim(), from: w.start_ms / 1000, to: w.end_ms / 1000 })),
-  );
+  return unsqueezed(heldWords(take).filter((w) => w.text?.trim()).map((w) => ({ text: w.text.trim(), from: w.start, to: w.end })));
 }
 
 /** A tool a clean Mac lacks, found or installed once by raea's tools/ensure.sh (docs/app.feature AP6), which sits in
@@ -172,9 +174,9 @@ function cut(a: CutAsk) {
     // what the lines would have run to cut as said, from each one's first word to its last
     const ws = heardWords(file);
     before = linesIn(ws, a.lines).spans.reduce((n, [i, j]) => n + ws[j].to - ws[i].from + 0.4, 0);
-    for (const p of r.pieces) {
-      clips.push({ take: stem, file, from: ms(p.from), to: ms(p.to), line: p.line, kind });
-      if (p.tight) notes.push(`"${p.line.slice(0, 40)}" has no pause at one end (its words run on): that end is cut between two words; look at it`);
+    for (const c of heldTo(r.pieces, file, heldWords(file), takeLevels(file))) {
+      if (c.note) notes.push(c.note);
+      clips.push({ take: stem, file, from: ms(c.from), to: ms(c.to), line: c.line, kind });
     }
   }
   const { dur } = probeOf(file);

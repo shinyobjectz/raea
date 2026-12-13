@@ -81,7 +81,7 @@ pub fn steps(dir: &Path, brief: &Brief, stale: usize) -> Vec<String> {
     }
     // the newest composition's renders and checks, from the project's record (DR3)
     let comps = reg.composition_files();
-    let project = record::up(dir, ".raea/project").unwrap_or_else(|| dir.to_path_buf());
+    let project = record::home(dir).unwrap_or_else(|| dir.to_path_buf());
     let kept = record::read(&project);
     let secs = |p: &Path| modified(p).duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     match comps.first() {

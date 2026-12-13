@@ -283,8 +283,7 @@ const server = createServer(async (req, res) => {
         device: device(childEnv()),
         offload: gpu ? { url: gpu, commands: (process.env.RAEA_CLOUD_GPU_COMMANDS ?? "render").split(/\s+/).filter(Boolean) } : null,
         jobs: jobs.held(),
-        running: running.size, // agents running now
-        busy: idle ? idle.busy() : null, // why it isn't idle now, or null: deploy/roll.sh moves only an idle box (idle.ts)
+        running: running.size, // agents running now: with jobs, what deploy/fly/busy.sh asks before a restart
       })
     }
     if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url, { resolve, work: WORK, json })

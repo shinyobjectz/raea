@@ -8,8 +8,7 @@
 #   deploy/fly/box.sh image             the box image built and pushed from one commit of main: sdk/cloud's server from
 #                                       this tree (RAEA_CLOUD_REF: from raea's repo at that commit) and raea itself from
 #                                       that commit's main build (.github/workflows/main.yml's artifact, or RAEA_BUILD=
-#                                       its tar.gz). RAEA_VERSION=V instead takes release V's raea, as images did before
-#                                       12-10. Prints the image, kept in ~/.config/raea-cloud/fly-image
+#                                       its tar.gz). Prints the image, kept in ~/.config/raea-cloud/fly-image
 #   deploy/fly/box.sh up NAME           the box made or brought onto the last image built: its app, addresses, volume,
 #                                       settings (the farm's rewritten from farm.env each time) and Machine, then its
 #                                       health
@@ -17,14 +16,16 @@
 #   deploy/fly/box.sh status NAME       its address, Machine and health
 #   deploy/fly/box.sh token NAME        its RAEA_CLOUD_TOKEN
 #   deploy/fly/box.sh list              raea cloud's boxes in order, each one's health and build
-#   deploy/fly/box.sh latest [VERSION]  the image built for a release and every Fly box in raea cloud's list put on it
 #   deploy/fly/box.sh key NAME          a raea agent key (raea_ak_...) from stdin, or the clipboard, onto the box
 #   deploy/fly/box.sh sh NAME [CMD]     a shell on the box (as root), or CMD there
 #
+# up and key restart a box's Machine, cutting off what works on it: a busy box (busy.sh) is refused with exit 3, unless
+# RAEA_BOX_BUSY_OK=1 says a person has looked. Every box onto a new raea is deploy/roll.sh's, with the farm.
 # The org is raea's, written once in ~/.config/raea-cloud/fly.env (RAEA_FLY_ORG=raea), never another business's. Each
 # box's settings are kept on this Mac too, in ~/.config/raea-cloud/boxes/NAME.env (mode 600), and go to the box as Fly
 # secrets; the farm's come from ~/.config/raea-cloud/farm.env.
 set -euo pipefail
+. "$(dirname "$0")/busy.sh"
 REPO=shinyobjectz/raea
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 CONF=$HOME/.config/raea-cloud
@@ -41,7 +42,6 @@ SIZE=${RAEA_BOX_SIZE:-performance-8x}
 VOLUME_GB=${RAEA_BOX_DISK_GB:-100}
 IMAGE_APP=raea-box-image
 FARM=${RAEA_FARM_ENV:-$CONF/farm.env}
-newest() { gh release view -R "$REPO" --json tagName -q .tagName 2> /dev/null | sed 's/^v//'; }
 NAME=${2:-}
 app() { echo "raea-box-${1#raea-}"; }
 url() { echo "https://$(app "$1").fly.dev"; }
@@ -58,6 +58,11 @@ has_app() { fly apps list --org "$ORG" --json 2> /dev/null | python3 -c 'import 
 machine() { fly machines list -a "$(app "$1")" --json 2> /dev/null | python3 -c 'import json,sys
 m=[x for x in json.load(sys.stdin) if x.get("state")!="destroyed"]
 print(m[0]["id"] if m else "")'; }
+idle() {
+  [ -z "${RAEA_BOX_BUSY_OK:-}" ] || return 0
+  why=$(box_busy "$(app "$1")") || true
+  [ -z "$why" ] || { echo "fly box: $1 is busy ($why): left as it is (RAEA_BOX_BUSY_OK=1 restarts it anyway)" >&2; exit 3; }
+}
 healthy() {
   local u t
   u=$(url "$1") t=$(sed -n 's/^RAEA_CLOUD_TOKEN=//p' "$(envfile "$1")")
@@ -81,20 +86,16 @@ image)
     commit=$(git -C "$HERE" rev-parse HEAD)
     dirty=$([ -n "$(git -C "$HERE" status --porcelain -- .)" ] && echo true || echo false)
   fi
-  # raea for the image: the commit's main build, unless a release is named
+  # raea for the image: the commit's main build
   rm -f "${src:?}"/build/raea-*
-  if [ -n "${RAEA_VERSION:-}" ]; then
-    version=$RAEA_VERSION
+  if [ -n "${RAEA_BUILD:-}" ]; then
+    cp "$RAEA_BUILD" "$RAEA_BUILD.sha256" "$src/build/"
   else
-    if [ -n "${RAEA_BUILD:-}" ]; then
-      cp "$RAEA_BUILD" "$RAEA_BUILD.sha256" "$src/build/"
-    else
-      run=$(gh run list -R "$REPO" -w main.yml --commit "$commit" --status success --json databaseId -q '.[0].databaseId')
-      [ -n "$run" ] || { echo "fly box: no main build of $commit (.github/workflows/main.yml builds each commit on main; RAEA_VERSION=V takes a release)"; exit 2; }
-      gh run download -R "$REPO" "$run" -n raea-linux -D "$src/build" >&2
-    fi
-    f=$(cd "$src/build" && ls raea-*-linux-x86_64.tar.gz) && version=${f#raea-} && version=${version%-linux-x86_64.tar.gz}
+    run=$(gh run list -R "$REPO" -w main.yml --commit "$commit" --status success --json databaseId -q '.[0].databaseId')
+    [ -n "$run" ] || { echo "fly box: no main build of $commit (.github/workflows/main.yml builds each commit on main)"; exit 2; }
+    gh run download -R "$REPO" "$run" -n raea-linux -D "$src/build" >&2
   fi
+  f=$(cd "$src/build" && ls raea-*-linux-x86_64.tar.gz) && version=${f#raea-} && version=${version%-linux-x86_64.tar.gz}
   has_app "$IMAGE_APP" || fly apps create "$IMAGE_APP" --org "$ORG" > /dev/null
   # (|| true: on a clean tree the test fails, and set -e ended the script there with nothing said)
   label=v$version-${commit:0:10}$([ "$dirty" = true ] && echo "-dirty-$(date +%s)" || true)
@@ -108,6 +109,8 @@ up)
   image=${RAEA_BOX_IMAGE:-$(cat "$CONF/fly-image" 2> /dev/null || true)}
   [ -n "$image" ] || { echo "fly box: no image built yet (deploy/fly/box.sh image)"; exit 2; }
   a=$(app "$NAME") f=$(envfile "$NAME")
+  # a box that exists may restart below (a new image, new farm settings): asked before anything of it changes
+  [ -z "$(machine "$NAME" || true)" ] || idle "$NAME"
   mkdir -p "$CONF/boxes" && chmod 700 "$CONF/boxes"
   grep -q '^RAEA_CLOUD_GPU_TOKEN=' "$FARM" 2> /dev/null || { echo "fly box: $FARM names no farm (RAEA_CLOUD_GPU_URL, RAEA_CLOUD_GPU_TOKEN)"; exit 2; }
   if [ ! -s "$f" ]; then
@@ -174,23 +177,6 @@ for b in json.load(sys.stdin)["data"]:
     bd = b.get("build") or {}
     print(("* " if b["runs_work"] else "  ") + b["name"].ljust(10), b["note"].ljust(22), "build", bd.get("build", "?"), "commit", str(bd.get("commit", "?"))[:10], "dirty" if bd.get("dirty") else "", "raea", bd.get("raea", "?"))'
   ;;
-latest)
-  version=${2:-$(newest)}
-  [ -n "$version" ] || { echo "fly box: couldn't read raea's newest release (gh signed in?)"; exit 2; }
-  linux=raea-$version-linux-x86_64.tar.gz
-  gh release view "v$version" -R "$REPO" --json assets -q '.assets[].name' 2> /dev/null | grep -qx "$linux" || { echo "fly box: v$version has no $linux yet: no box changed"; exit 1; }
-  ref=$(gh api "repos/$REPO/commits/v$version" -q .sha) || { echo "fly box: couldn't read v$version's commit"; exit 1; }
-  RAEA_VERSION=$version RAEA_CLOUD_REF=$ref "$0" image > /dev/null
-  names=$("$0" list | sed 's/^[* ] *//' | awk '{print $1}' | grep '^raea-' || true)
-  failed=""
-  for b in $names; do
-    [ -s "$(envfile "$b")" ] || { echo "fly box: $b isn't a Fly box here (no $(envfile "$b")): passed over"; continue; }
-    echo "fly box: $b onto raea $version (${ref:0:10})"
-    "$0" up "$b" > /dev/null || failed+=" $b"
-  done
-  [ -z "$failed" ] || { echo "fly box: not on $version:$failed"; exit 1; }
-  echo "fly box: every Fly box is on raea $version"
-  ;;
 key)
   need_name
   if [ -t 0 ]; then k=$(pbpaste); else k=$(cat); fi
@@ -200,6 +186,7 @@ key)
   # the key the box already has changes nothing (no restart); the settings file is written once Fly has the key, so a
   # failed import is tried again on the next run
   [ "$(sed -n 's/^RAEA_AGENT_KEY=//p' "$f" | tail -1)" = "$k" ] && { echo "fly box: $NAME already has that agent key"; exit 0; }
+  idle "$NAME"
   printf 'RAEA_AGENT_KEY=%s\n' "$k" | fly secrets import -a "$(app "$NAME")" > /dev/null || { echo "fly box: $NAME's agent key didn't reach Fly"; exit 1; }
   (umask 077; { grep -v '^RAEA_AGENT_KEY=' "$f" || true; echo "RAEA_AGENT_KEY=$k"; } > "$f.new" && mv "$f.new" "$f")
   echo "fly box: agent key on $NAME, its Machine restarted"
@@ -209,7 +196,7 @@ sh)
   if [ -n "${3:-}" ]; then fly ssh console -a "$(app "$NAME")" -q -C "$3"; else fly ssh console -a "$(app "$NAME")"; fi
   ;;
 *)
-  sed -n '2,24p' "$0"
+  sed -n '2,26p' "$0"
   exit 2
   ;;
 esac

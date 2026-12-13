@@ -116,7 +116,8 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
       And the server exits when the box has been idle RAEA_CLOUD_IDLE_STOP_MIN minutes (no request, connection,
         process working in ~/work, or hold file touched lately: server/idle.ts), the Machine stays stopped, and Fly's
         proxy starts it again at the next request
-      And deploy/fly/box.sh makes a box (up), lists raea cloud's boxes (list) and puts every box on a release (latest)
+      And deploy/fly/box.sh makes a box (up) and lists raea cloud's boxes (list); deploy/roll.sh alone puts the boxes on
+        a new raea, with the farm, and neither restarts a box that is working (deploy/fly/busy.sh)
       And a file PUT to a box streams to disk and lands whole, never held in memory
 
   Rule: it is proven end to end

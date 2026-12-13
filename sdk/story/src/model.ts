@@ -147,8 +147,6 @@ export function story<
   return { ...s, kind: "story" };
 }
 
-export const isStory = (x: unknown): x is AnyStory => typeof x === "object" && x !== null && (x as { kind?: unknown }).kind === "story";
-
 /** The causes of an event as a list. */
 export const causesOf = (e: { because?: string | string[] }): string[] => (e.because === undefined ? [] : Array.isArray(e.because) ? e.because : [e.because]);
 /** A setup or payoff field as a list. */

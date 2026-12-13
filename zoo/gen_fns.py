@@ -164,7 +164,7 @@ def rs(fns):
         for k in ("id", "version", "key", "model"):
             o.append(f"        {k}: {json.dumps(f[k])},")
         o.append(f"        output: Output::{f['output'].capitalize()},")
-        # the texts on one line each, escaped: a raw string a line a prompt line put the file past the size limit (12-13)
+        # the texts on one line each, escaped: a raw string a line a prompt line put the file past the size limit
         for k, v in (("params", raw(canon(f["params"]))), ("system", lit(f["system"])), ("user", lit(f["user"])), ("reask", lit(f["reask"])),
                      ("in_schema", raw(canon(f["inSchema"]))), ("out_schema", raw(canon(f["outSchema"]))), ("example", raw(canon(f["example"])))):
             o.append(f"        {k}: {v},")

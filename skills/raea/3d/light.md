@@ -16,7 +16,8 @@ preset does a project can copy, drop or replace with a pass of its own (3d/passe
   ssr, bloom, taa, smaa). An effect the camera already has (its own `<Bloom>`) is kept.
 - **Traced**: `<Camera3d traced>`. raea's own real-time global illumination: a world-space radiance cache that rays
   keep updating, read by probes on screen. It lights with the sun, the sky, emissive surfaces and point and spot
-  lights, and bounces between them. It traces on hardware rays where the GPU has them (Apple silicon, RTX) and on
+  lights, and bounces between them, diffuse and glossy (a glossy surface reflects the room in its own roughness;
+  `RAEA_GI_GLOSSY=off` leaves that out, `=show` draws it alone). It traces on hardware rays where the GPU has them (Apple silicon, RTX) and on
   raea's software rays elsewhere, slower but the same light. Put `realistic` beside it for the raster preset's AO,
   bloom and SMAA on top: `<Camera3d traced realistic>`. A camera without the prop stays raster.
 - **Baked**: converge the traced light once and save it, then play from the file. Render the shot traced with

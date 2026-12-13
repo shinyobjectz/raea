@@ -88,7 +88,7 @@ pub fn install(app: &mut App) {
         .add_plugins((ExtractResourcePlugin::<Light>::default(), bevy::render::extract_component::ExtractComponentPlugin::<Traced>::default()))
         .add_systems(PostUpdate, follow.after(bevy::transform::TransformSystems::Propagate));
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
-    render.init_resource::<State>().add_systems(RenderStartup, init).add_systems(Render, update.in_set(RenderSystems::PrepareBindGroups));
+    render.init_resource::<State>().add_systems(RenderStartup, init).add_systems(Render, update.in_set(RenderSystems::PrepareBindGroups).in_set(CacheUpdate));
 }
 
 /// What the cache is lit from this frame, and where the camera is (its cells are smallest there)
@@ -167,8 +167,9 @@ pub fn layout(soft: bool) -> BindGroupLayoutDescriptor {
     let rays = if soft { storage_buffer_read_only_sized(false, None) } else { acceleration_structure() };
     BindGroupLayoutDescriptor::new(
         "raea_gi_layout",
+        // a frame pass traces with it too (raea-sys-framepass SceneGroups)
         &BindGroupLayoutEntries::with_indices(
-            ShaderStages::COMPUTE,
+            ShaderStages::COMPUTE | ShaderStages::FRAGMENT,
             (
                 (0, uniform_buffer::<Params>(false)),
                 (1, rays),
@@ -222,6 +223,10 @@ fn key(g: &Light) -> [u32; 9] {
     let f = |v: f32| v.to_bits();
     [f(g.sun.x), f(g.sun.y), f(g.sun.z), f(g.sun_light.x), f(g.sun_light.y), f(g.sun_light.z), h, f(i), 32 ^ (16 << 10) ^ (32 << 20)]
 }
+
+/// The cache's frame (its update and `WorldCache`), for passes outside raea-sys-rt to run after
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CacheUpdate;
 
 /// This frame's world cache for passes outside raea-sys-rt (raea-sys-gi's screen pass, after this frame's update): its
 /// group 1 (cache::layout), gi.wesl's group 0 to trace with (`layout`), and the sun its cells were lit by, toward it

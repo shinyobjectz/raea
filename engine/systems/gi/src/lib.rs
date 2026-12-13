@@ -72,6 +72,7 @@ pub fn install(app: &mut App) {
         .init_resource::<Kept>()
         .add_systems(RenderStartup, (init, clock))
         .add_systems(Render, textures.in_set(RenderSystems::PrepareResources).after(raea_sys_framepass::targets::prepare_targets))
+        .add_systems(Render, scene.in_set(RenderSystems::PrepareBindGroups).after(raea_sys_rt::gi::CacheUpdate))
         .add_systems(Core3d, draw.after(Core3dSystems::Prepass).before(Core3dSystems::MainPass));
 }
 
@@ -133,6 +134,19 @@ const PARAMS_BYTES: u64 = 112;
 /// Each view's screen, at its target's size, its probes and the lighting's binding to the screen. None until the world
 /// cache has run (its first frame), so the main pass draws Bevy's own light until then.
 #[allow(clippy::too_many_arguments)]
+/// This frame's traced scene and radiance cache for a project's frame passes that trace it (`<FramePass scene>`): the
+/// groups raea's own passes trace with, gi.wesl's rays at 0 and the cache at 1.
+fn scene(world: Option<Res<WorldCache>>, device: Res<RenderDevice>, mut commands: Commands) {
+    match world {
+        Some(w) => commands.insert_resource(raea_sys_framepass::SceneGroups {
+            layouts: [raea_sys_rt::gi::layout(raea_sys_rt::bvh::soft(&device)), raea_sys_rt::cache::layout()],
+            groups: [w.rays.clone(), w.group.clone()],
+            defs: raea_sys_rt::bvh::defs(&device),
+        }),
+        None => commands.remove_resource::<raea_sys_framepass::SceneGroups>(),
+    }
+}
+
 fn textures(
     mut commands: Commands,
     mut cache: ResMut<TextureCache>,

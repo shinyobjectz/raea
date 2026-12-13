@@ -79,7 +79,8 @@ pub(crate) fn layout_of() -> Vec<(&'static str, u64)> {
 /// the cache's bindings: group 1 of every pass that reads or keeps it (raea-sys-gi's screen pass among them)
 pub fn layout() -> BindGroupLayoutDescriptor {
     let s = || storage_buffer_sized(false, None);
-    BindGroupLayoutDescriptor::new("raea_gi_cache_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE, (s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), uniform_buffer::<Upkeep>(false))))
+    // a frame pass reads it too (raea-sys-framepass SceneGroups)
+    BindGroupLayoutDescriptor::new("raea_gi_cache_layout", &BindGroupLayoutEntries::sequential(ShaderStages::COMPUTE | ShaderStages::FRAGMENT, (s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), s(), uniform_buffer::<Upkeep>(false))))
 }
 
 /// the cache's passes, in the order they run

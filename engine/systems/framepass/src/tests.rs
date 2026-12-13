@@ -2,12 +2,12 @@ use super::*;
 
 #[test]
 fn the_module_has_what_the_pass_asks_for() {
-    let m = module("fn shade(in: FullscreenVertexOutput) -> vec4<f32> { return frame(in.uv); }", &[("k".into(), "f32")], &["pal".into()], Some("frames"), false);
+    let m = module("fn shade(in: FullscreenVertexOutput) -> vec4<f32> { return frame(in.uv); }", &[("k".into(), "f32")], &["pal".into()], Some("frames"), false, false);
     assert!(m.contains("@binding(11) var tex_frames: texture_2d_array<f32>;"));
     assert!(m.contains("fn u_k() -> f32 { return raea_pass.s[0].x; }"));
     assert!(m.contains("@binding(3) var tex_pal") && m.contains("@binding(4) var samp_pal"));
     assert!(!m.contains("fn depth(") && m.contains("return shade(in);"));
-    let d = module("@fragment fn f(in: FullscreenVertexOutput) -> @location(0) vec4<f32> { return vec4(depth(in.uv)); }", &[], &[], None, true);
+    let d = module("@fragment fn f(in: FullscreenVertexOutput) -> @location(0) vec4<f32> { return vec4(depth(in.uv)); }", &[], &[], None, true, false);
     assert!(d.contains("fn depth(") && d.contains("fn normal(") && !d.contains("raea_frame_pass("));
     // what was drawn, in the camera's space and the world's, from the depth and the camera's lens and transform
     assert!(d.contains("fn view_position(uv: vec2<f32>) -> vec3<f32>") && d.contains("raea_pass.world_from_view * vec4<f32>(view_position(uv), 1.0)"));
@@ -61,7 +61,7 @@ fn each_pass_is_timed_by_its_own_name() {
     // name is its slot's and its place among that slot's passes
     let mut world = World::new();
     let cam = world.spawn_empty().id();
-    let p = |at, name: &str| Pass { name: name.into(), shader: 0, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: None, inline: None, out: None, reads: vec![] };
+    let p = |at, name: &str| Pass { name: name.into(), shader: 0, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: None, inline: None, out: None, reads: vec![], scene: false };
     put(&mut world, cam, ProjectPasses(vec![p(At::AfterMain, ""), p(At::AfterMain, "crease"), p(At::AfterTonemap, ""), p(At::AfterMain, "")])).unwrap();
     let names: Vec<String> = world.get::<FramePasses>(cam).unwrap().0.iter().map(|x| x.name.clone()).collect();
     assert_eq!(names, ["after_main_1", "crease", "after_tonemap_1", "after_main_3"]);
@@ -82,6 +82,7 @@ fn a_target_is_read_only_after_a_pass_writes_it() {
         inline: None,
         out: out.map(|n| Out { name: n.into(), scale: 0.5, height: 0, format: TextureFormat::R16Float }),
         reads: reads.iter().map(|r| r.to_string()).collect(),
+        scene: false,
     };
     // written in a later slot than the reader's, but in the frame it runs first
     assert!(check_targets(&[p(At::AfterTonemap, "apply", None, &["ao"]), p(At::AfterMain, "ao", Some("ao"), &[])]).is_ok());
@@ -111,6 +112,7 @@ fn the_main_passs_ambient_occlusion_is_a_before_main_pass_into_ssaos_texture() {
         inline: None,
         out: out.map(|(n, scale)| Out { name: n.into(), scale, height: 0, format: TextureFormat::R16Float }),
         reads: vec![],
+        scene: false,
     };
     assert!(check_targets(&[p(At::BeforeMain, Some((targets::AMBIENT_OCCLUSION, 1.0)))]).is_ok());
     // before the main pass there's no frame to write
@@ -144,6 +146,7 @@ fn the_main_passs_indirect_light_is_a_before_main_pass_any_later_pass_reads() {
         inline: None,
         out: out.map(|(n, scale, format)| Out { name: n.into(), scale, height: 0, format }),
         reads: reads.iter().map(|r| r.to_string()).collect(),
+        scene: false,
     };
     let light = |at, scale, format| p("light", at, Some((targets::INDIRECT_LIGHT, scale, format)), &[]);
     assert!(check_targets(&[light(At::BeforeMain, 1.0, TextureFormat::Rgba16Float)]).is_ok());
@@ -233,3 +236,17 @@ fn the_presets_bloom_is_bevys_natural_bloom_as_raeas_passes() {
     }
 }
 
+
+#[test]
+fn a_scene_pass_imports_first_and_takes_group_2() {
+    let src = "import raea_sys_rt::cache::{hash, LIFE};\nfn shade(in: FullscreenVertexOutput) -> vec4<f32> { return vec4(f32(hash(1u)), u_frame(), 0.0, 1.0); }\n";
+    let m = module(src, &[("frame".into(), "f32")], &[], None, true, true);
+    if let Ok(path) = std::env::var("RAEA_FRAMEPASS_MODULE_OUT") {
+        std::fs::write(path, &m).unwrap();
+    }
+    assert!(m.starts_with("import raea_sys_rt::cache::{hash, LIFE};\n"), "{m}");
+    assert_eq!(m.matches("import raea_sys_rt").count(), 1);
+    assert!(!m.contains("@group(0)") && m.contains("@group(2) @binding(13) var raea_depth"), "{m}");
+    let plain = module(src, &[], &[], None, false, false);
+    assert!(plain.contains("@group(0) @binding(0) var raea_frame") && !plain.contains("@group(2)"));
+}

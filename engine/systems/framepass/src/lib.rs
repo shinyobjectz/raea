@@ -53,6 +53,7 @@ mod render;
 pub mod targets;
 pub mod written;
 
+pub use render::SceneGroups;
 pub use targets::{Out, PassTargets};
 use render::{draw, init_pipelines, queue, AFTER_MAIN, AFTER_TONEMAP, BEFORE_MAIN, BEFORE_TONEMAP};
 #[cfg(test)]
@@ -100,6 +101,9 @@ pub struct Pass {
     pub out: Option<Out>,
     /// the targets of earlier passes it reads, in the texture slots after its own images
     pub reads: Vec<String>,
+    /// it traces raea's scene and reads its radiance cache (`<FramePass scene>`): drawn with the scene's groups 0 and 1
+    /// (`SceneGroups`), its own bindings in group 2
+    pub scene: bool,
 }
 
 /// An inline pass's row and its uniforms' names and types in slot order: `follow` puts each frame's values in its
@@ -155,8 +159,17 @@ impl FramePasses {
 /// unless it has its own. Bindings: 0 the frame, 1 its sampler, 2 the uniforms (the camera's near plane, the
 /// Viewport's place in the texture, then the slots), 3 + 2i a texture and 4 + 2i its sampler, 11 the texture array and
 /// 12 its sampler, 13 the depth and 14 the normals with a prepass.
-pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[String], array: Option<&str>, prepass: bool) -> String {
-    let mut m = String::from(
+/// With `scene`, the pass's own bindings are group 2's: groups 0 and 1 are raea's scene and its radiance cache
+/// (raea_sys_rt::gi and raea_sys_rt::cache, whose functions its source imports).
+pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[String], array: Option<&str>, prepass: bool, scene: bool) -> String {
+    // the source's own imports go first, as WESL has them before any declaration (a pass importing raea_sys_rt::gi's
+    // functions to trace the scene)
+    let import = |l: &str| l.trim_start().starts_with("import ") || l.trim_start().starts_with("@if(") && l.contains(") import ");
+    let own: String = source.lines().filter(|l| import(l)).map(|l| format!("{l}\n")).collect();
+    let source: String = source.lines().filter(|l| !import(l)).map(|l| format!("{l}\n")).collect();
+    let source = source.as_str();
+    let mut m = own;
+    m += &String::from(
         "import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;\n\n\
          @group(0) @binding(0) var raea_frame: texture_2d<f32>;\n\
          @group(0) @binding(1) var raea_frame_sampler: sampler;\n\
@@ -194,6 +207,9 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
               fn view_position(uv: vec2<f32>) -> vec3<f32> { let d = depth(uv); return vec3<f32>((uv.x * 2.0 - 1.0) * raea_pass.lens.x * d, (1.0 - uv.y * 2.0) * raea_pass.lens.y * d, -d); }\n\
               fn world_position(uv: vec2<f32>) -> vec3<f32> { return (raea_pass.world_from_view * vec4<f32>(view_position(uv), 1.0)).xyz; }\n";
     }
+    if scene {
+        m = m.replace("@group(0)", "@group(2)");
+    }
     m += &accessors(uniforms, "raea_pass");
     m += "\n";
     m += source;
@@ -221,7 +237,7 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
             return Err("a frame pass from a file writes the frame: out is an inline pass's (wesl or wgsl)".into());
         }
         let (shader, w) = written::build(world, o, &mut image)?;
-        return Ok(Pass { name, shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None, out: None, reads: vec![] });
+        return Ok(Pass { name, shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None, out: None, reads: vec![], scene: false });
     }
     let out = o.get("out").filter(|v| !v.is_null()).map(Out::read).transpose()?;
     // its textures that are earlier passes' targets ({pass: NAME}) apart from its images
@@ -249,12 +265,17 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
         Some(Value::Object(p)) => p.values().any(|x| x.as_bool() == Some(true)),
         Some(p) => return Err(format!("a frame pass's prepass is {{depth, normal}} or true, got {p}")),
     };
+    let scene = match o.get("scene") {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
+        Some(Value::Bool(true)) => true,
+        Some(x) => return Err(format!("a frame pass's scene is true or false, got {x}")),
+    };
     let (names, mut tnames) = ins.names();
     tnames.extend(reads.iter().map(|r| r.0.clone()));
-    let shader = register(world, module(&ins.src, &names, &tnames, ins.array.as_ref().map(|a| a.0.as_str()), prepass), &ins.defs, "raea frame pass", "raea_sys_framepass");
+    let shader = register(world, module(&ins.src, &names, &tnames, ins.array.as_ref().map(|a| a.0.as_str()), prepass, scene), &ins.defs, "raea frame pass", "raea_sys_framepass");
     let inline = Some(Inline::new(names));
     let reads = reads.into_iter().map(|r| r.1).collect();
-    Ok(Pass { name, shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline, out, reads })
+    Ok(Pass { name, shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline, out, reads, scene })
 }
 
 /// A camera's own passes, its <FramePass> rows' (`put`)

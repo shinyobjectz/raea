@@ -8,7 +8,7 @@ pub(crate) struct Pipelines {
     plain: BindGroupLayoutDescriptor,
     deep: BindGroupLayoutDescriptor,
     sampler: Sampler,
-    ids: HashMap<(u128, TextureFormat, bool), CachedRenderPipelineId>,
+    ids: HashMap<(u128, TextureFormat, bool, bool), CachedRenderPipelineId>,
     /// a pass as written's pipeline and layout by its shader and format, and its samplers by its shader and their names
     written: HashMap<(u128, TextureFormat), (BindGroupLayoutDescriptor, CachedRenderPipelineId)>,
     samplers: HashMap<(u128, String), Sampler>,
@@ -25,6 +25,17 @@ impl Pipelines {
             None => frame,
         }
     }
+}
+
+/// raea's traced scene for passes that trace it (`Pass::scene`), set each frame by the system that traces it (raea-sys-gi,
+/// from raea-sys-rt's world cache): the layouts and groups bound at 0 and 1 (gi.wesl's rays and the radiance cache) and
+/// the shader defs its modules are compiled with (SOFT_RT where there are no hardware rays). None where nothing traces
+/// the scene this frame: such a pass is then left out, said once.
+#[derive(Resource, Clone)]
+pub struct SceneGroups {
+    pub layouts: [BindGroupLayoutDescriptor; 2],
+    pub groups: [BindGroup; 2],
+    pub defs: Vec<bevy::shader::ShaderDefVal>,
 }
 
 /// near, view, lens, world_from_view's four columns, then the slots (RaeaPass in module())
@@ -50,7 +61,7 @@ pub(crate) fn init_pipelines(mut commands: Commands, device: Res<RenderDevice>, 
     commands.insert_resource(Pipelines { plain, deep, sampler, ids: HashMap::new(), written: HashMap::new(), samplers: HashMap::new(), ao: bevy::pbr::raea_ssao_format(&adapter) });
 }
 
-pub(crate) fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option<ResMut<Pipelines>>, fullscreen: Res<FullscreenShader>, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
+pub(crate) fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option<ResMut<Pipelines>>, scene: Option<Res<SceneGroups>>, fullscreen: Res<FullscreenShader>, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
     let Some(mut p) = pipelines else { return };
     for (target, passes) in &views {
         let format = target.main_texture_format();
@@ -69,18 +80,25 @@ pub(crate) fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option
                 continue;
             }
             let format = p.format(pass, format);
-            let key = (pass.shader, format, pass.prepass);
+            let key = (pass.shader, format, pass.prepass, pass.scene);
             if p.ids.contains_key(&key) {
                 continue;
             }
-            let layout = if pass.prepass { p.deep.clone() } else { p.plain.clone() };
+            let own = if pass.prepass { p.deep.clone() } else { p.plain.clone() };
+            // a pass that traces the scene: its groups first, its own in group 2 (module()), its modules' defs
+            let (layout, shader_defs) = match (pass.scene, &scene) {
+                (false, _) => (vec![own], vec![]),
+                (true, Some(s)) => (vec![s.layouts[0].clone(), s.layouts[1].clone(), own], s.defs.clone()),
+                (true, None) => continue,
+            };
             let id = cache.queue_render_pipeline(RenderPipelineDescriptor {
                 label: Some("raea_frame_pass".into()),
-                layout: vec![layout],
+                layout,
                 vertex: fullscreen.to_vertex_state(),
                 fragment: Some(FragmentState {
                     shader: Handle::Uuid(bevy::asset::uuid::Uuid::from_u128(pass.shader), core::marker::PhantomData),
                     targets: vec![Some(ColorTargetState { format, blend: None, write_mask: ColorWrites::ALL })],
+                    shader_defs,
                     ..default()
                 }),
                 ..default()
@@ -124,7 +142,7 @@ pub(crate) const BEFORE_TONEMAP: u8 = At::BeforeTonemap as u8;
 pub(crate) const AFTER_TONEMAP: u8 = At::AfterTonemap as u8;
 
 /// The passes placed at the slot AT (BEFORE_MAIN, AFTER_MAIN, BEFORE_TONEMAP or AFTER_TONEMAP).
-pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, zero: Res<bevy::render::texture::FallbackImageZero>, mut ctx: RenderContext) {
+pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, scene: Option<Res<SceneGroups>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, zero: Res<bevy::render::texture::FallbackImageZero>, mut ctx: RenderContext) {
     // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
     let rec = ctx.diagnostic_recorder();
     let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/framepass_{}", At::ALL[AT as usize].key())));
@@ -145,12 +163,21 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
                 let sampler = |n: &str| p.samplers.get(&(pass.shader, n.to_string())).cloned();
                 // over the whole texture, as it reads its frame binding by its own uv: it has no frame() to map
                 if let Some(group) = written::group(ctx.render_device(), &cache.get_bind_group_layout(layout), w, post.source, &images, sampler) {
-                    blit(&mut ctx, &pass.name, post.destination, rp, &group, None);
+                    blit(&mut ctx, &pass.name, post.destination, rp, &[], &group, None);
                 }
                 continue;
             }
             let format = p.format(pass, target.main_texture_format());
-            let Some(rp) = p.ids.get(&(pass.shader, format, pass.prepass)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
+            let groups: &[BindGroup] = match (pass.scene, &scene) {
+                (false, _) => &[],
+                (true, Some(s)) => &s.groups,
+                (true, None) => {
+                    static SAID: std::sync::Once = std::sync::Once::new();
+                    SAID.call_once(|| warn!("FramePass {}: traces the scene, which nothing traces this frame (a <Camera3d traced> does): left out", pass.name));
+                    continue;
+                }
+            };
+            let Some(rp) = p.ids.get(&(pass.shader, format, pass.prepass, pass.scene)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
             // the targets it reads, and the one it writes: a pass whose target isn't made yet waits a frame
             // the main pass's ambient occlusion is SSAO's texture; its indirect light, as a pass wrote it, else the traced
             // preset's (raea GI's screen), else zeros
@@ -257,7 +284,7 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
                     )),
                 )
             };
-            blit(&mut ctx, &pass.name, dest, rp, &group, port);
+            blit(&mut ctx, &pass.name, dest, rp, groups, &group, port);
         }
     })();
     if let Some(s) = span {
@@ -268,7 +295,7 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
 /// The pass's full-screen triangle drawn into `dest`, in `port` (x, y, w, h) when the camera has a Viewport, timed as
 /// its own pass, raea/pass/NAME. What's outside it (the tag row) no pass after reads: Bevy's upscaling scissors to the
 /// Viewport.
-pub(crate) fn blit(ctx: &mut RenderContext, name: &str, dest: &TextureView, rp: &RenderPipeline, group: &BindGroup, port: Option<[f32; 4]>) {
+pub(crate) fn blit(ctx: &mut RenderContext, name: &str, dest: &TextureView, rp: &RenderPipeline, scene: &[BindGroup], group: &BindGroup, port: Option<[f32; 4]>) {
     let rec = ctx.diagnostic_recorder();
     let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/pass/{name}")));
     let mut rpass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
@@ -283,7 +310,10 @@ pub(crate) fn blit(ctx: &mut RenderContext, name: &str, dest: &TextureView, rp: 
         rpass.set_viewport(x, y, w, h, 0.0, 1.0);
     }
     rpass.set_pipeline(rp);
-    rpass.set_bind_group(0, group, &[]);
+    for (i, g) in scene.iter().enumerate() {
+        rpass.set_bind_group(i as u32, g, &[]);
+    }
+    rpass.set_bind_group(scene.len() as u32, group, &[]);
     rpass.draw(0..3, 0..1);
     drop(rpass);
     if let Some(s) = span {

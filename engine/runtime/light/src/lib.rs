@@ -91,7 +91,7 @@ pub fn scenes(path: &Path) -> R<Vec<Scene>> {
             let live = if s["live"] == json!(true) { Ok(()) } else { Err(s["live_why"].as_str().unwrap_or("not asked").to_string()) };
             let size = frames("size").filter(|f| f.len() == 2).map_or((1920, 1080), |f| (f[0], f[1]));
             let spp = s["spp"].as_u64().map(|n| n.max(1) as u32);
-            let max = s["max"].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_f64()?))).collect();
+            let max = s["max"].as_object().into_iter().flatten().filter_map(|(path, most)| most.as_f64().map(|m| (path.to_string(), m))).collect();
             // a dir that isn't absolute or ~ is the scenes file's own folder's (the built rooms beside it)
             let dir = home(&text("dir")?);
             let dir = if dir.is_relative() { path.parent().unwrap_or(Path::new(".")).join(dir) } else { dir };

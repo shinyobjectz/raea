@@ -21,7 +21,6 @@ engine/runtime/bevy-plugins/src/declared.rs linguist-generated=true
 sdk/plugins/src/index.ts linguist-generated=true
 **/*.gen.ts linguist-generated=true
 **/*.gen.tsx linguist-generated=true
-sdk/raea/bench/bevy-plugins/generated/** linguist-generated=true
 sdk/raea/src/native-calls.ts linguist-generated=true
 sdk/ui/parity/cases/p15-media/checker.ts linguist-generated=true
 sdk/ui/parity/cases/p15-media/fixtures.ts linguist-generated=true

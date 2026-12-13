@@ -1,5 +1,5 @@
 //! Toon (cel) surfaces and ink outlines: raea/3d's MeshToonMaterial, on a Mesh or over a glTF Model's own
-//! materials (sdk/raea/docs/bevy-coverage.md). The surface is Bevy's StandardMaterial extended with a fragment shader that
+//! materials (docs/sdk-coverage.md). The surface is Bevy's StandardMaterial extended with a fragment shader that
 //! lights it in hard bands (toon.wesl); the outline is an inverted hull, a second draw of the mesh with smoothed normals,
 //! front faces culled and pushed out a fixed number of pixels in clip space (toon_outline.wesl).
 //!

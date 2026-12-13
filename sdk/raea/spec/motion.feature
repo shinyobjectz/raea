@@ -231,7 +231,7 @@ Feature: raea, the behaviour of its API
         "DirectionalLight"; data-props = their props as JSON); a Mesh's data-shape is its Manifold expression: its own `shape` if given, else from its geometry child:
         box(w, h, d), sphere(r), rotate(cone(radiusBottom, radiusTop, height), -90, 0, 0) for a Cylinder (standing
         along y, as three.js has it), torus(radius, tube), box(w, h, 0) for a Plane
-    Scenario: 3D: the rest of a scene (sdk/raea/docs/bevy-coverage.md)
+    Scenario: 3D: the rest of a scene (docs/sdk-coverage.md)
       Then `raea/3d` also has Group {position, rotation, scale} (its children's transforms composed into
         theirs), PointLight {position, intensity, color, distance, castShadow}, SpotLight {position, target, angle,
         penumbra, intensity, color, distance, castShadow}, DirectionalLight {target, castShadow}, PerspectiveCamera

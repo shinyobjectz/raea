@@ -57,8 +57,6 @@ sdk/raea/bench/bevy-parity/transforms/scale.tsx
 sdk/raea/bench/bevy-parity/transforms/transform.tsx
 sdk/raea/bench/bevy-parity/transforms/translation.tsx
 sdk/raea/bench/bevy-plugins/avian.tsx
-sdk/raea/bench/bevy-plugins/generated/bevy_tweening.tsx
-sdk/raea/bench/bevy-plugins/generated/bevy-own.tsx
 sdk/raea/bench/bevy-plugins/hanabi.tsx
 sdk/raea/bench/bevy-ts/cases/alpha-mask.tsx
 sdk/raea/bench/bevy-ts/cases/atmosphere.tsx

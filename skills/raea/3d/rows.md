@@ -46,10 +46,10 @@ sdk/react/bench/timelines/check.sh                   # 2D render vs play
 (cd sdk/raea && bun test conformance)
 ```
 
-Then update `sdk/raea/docs/bevy-coverage.md` and the topic file in `skills/raea/3d/` with a working example.
+Then run `tools/sdk-coverage` (it rewrites docs/sdk-coverage.md) and update the topic file in `skills/raea/3d/` with a working example.
 
 ## Sources
 
 Bevy's own v0.20.0 examples (MIT OR Apache-2.0; also in the cargo cache under `bevy-0.20.0/examples`) and the
 [0.19 to 0.20 migration guide](https://bevy.org/learn/migration-guides/0-19-to-0-20/) are the API references. The
-survey of other agent packs, with licenses, is at the end of `sdk/raea/docs/bevy-coverage.md`.
+survey of other agent packs, with licenses, is at the end of `NOTICE` beside this file.

@@ -1,4 +1,4 @@
-//! The 3D kinds raea's 3D SDK writes (sdk/raea/docs/bevy-coverage.md), drawn with Bevy: lights of three types,
+//! The 3D kinds raea's 3D SDK writes (docs/sdk-coverage.md), drawn with Bevy: lights of three types,
 //! materials past colour, roughness and metalness, glTF models with their animation clips, the camera's
 //! post-processing, and the systems that move all of it frame by frame from the rows. Every value a frame draws is a
 //! column of the frame's rows (keys, rules), so a frame is a function of the rows, as everywhere in the engine.

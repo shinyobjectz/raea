@@ -178,7 +178,7 @@ What every plugin App answers:
   `connect`, `disconnect`, `spawn`, `input`, `status`.
 
 The bridge has two hosts:
-- **`raea/bevy`** (sdk/raea/src/bevy.ts), for a TypeScript program run by `raea-bevy-sdk motion run`.
+- **`raea/bevy`** (sdk/app/src/bevy.ts), for a TypeScript program run by `raea-bevy-sdk motion run`.
   - `BevyApp.open({ plugins, fps, serve? })` is raea-native's `bevy.app.open`. It makes a headless App
     (MinimalPlugins, TransformPlugin, what the plugins' `headless` asks for, BRP), adds exactly the plugins named
     (`raea_render::engine::plugins::install_named`), and runs Startup.
@@ -670,7 +670,7 @@ solver data and `LastPhysicsTick`. A curated allow-list per plugin should go int
 
 ## Generated against our hand-written components
 
-`sdk/raea/bench/bevy-plugins/generated/bevy-own.tsx` is the generator run over the Bevy types behind our hand-written
+`sdk/render/src/bevy-own.gen.tsx` (raea/bevy-own) is the generator run over the Bevy types behind our hand-written
 components: Transform, the four lights, DistanceFog, Bloom, Tonemapping, Projection and Visibility. Compared with
 `sdk/raea/src/3d.tsx`:
 
@@ -787,7 +787,7 @@ Files:
 - `engine/runtime/render/src/engine.rs`: the build and load hooks, `catch_up`, and the rebuild on rewind.
 - `apps/cli/src/bin/raea-bevy-sdk.rs`: the generator (types, wrappers, settings, handles), and the plugin build's
   raea.
-- `sdk/raea/src/bevy.ts`: `raea/bevy`, which holds `BevyApp`, the handles and `with`.
+- `sdk/app/src/bevy.ts`: `raea/bevy`, which holds `BevyApp`, the handles and `with`.
 - `sdk/raea/src/3d.tsx`: `BevyComponent`, `BevyResource` and `Mesh driven`.
 - `sdk/raea/bench/bevy-plugins/`: the declaration (package.json), generated SDKs (`bevy/`), the scene fixtures
   (`avian.tsx`, `hanabi.tsx`) with `check.sh`, and the program proofs with `run.sh`. A composition sits beside `bevy/`, not

@@ -5,9 +5,10 @@ import raea_sys_rt::scene::brdf::{evaluate_brdf, evaluate_and_sample_brdf, brdf_
 import raea_sys_rt::scene::sampling::{sky_portal_mis_weight, generate_random_light_sample, calculate_resolved_light_contribution, trace_visibility, LightContribution, random_emissive_light_pdf, power_heuristic, sample_environment_map_light_and_sun};
 import raea_sys_rt::pathtracer::media::{media_collision, media_transmittance};
 import raea_sys_fog::froxel_volume::{henyey_greenstein, sample_phase};
-import raea_sys_rt::scene::bindings::{trace_ray, resolve_ray_hit_full, RAY_T_MIN, RAY_T_MAX, MIRROR_ROUGHNESS_THRESHOLD, materials, material_ids, material_alpha, coat_albedo, face_hit, offset_ray_origin, ALPHA_PREMULTIPLIED};
+import raea_sys_rt::scene::bindings::{resolve_ray_hit_full, RAY_T_MIN, RAY_T_MAX, MIRROR_ROUGHNESS_THRESHOLD, materials, material_ids, material_alpha, coat_albedo, face_hit, offset_ray_origin, ALPHA_PREMULTIPLIED};
+import raea_sys_rt::scene::rays::{trace_ray};
 
-enable wgpu_ray_query;
+@if(!SCENE_SOFT) enable wgpu_ray_query;
 
 @group(1) @binding(0) var accumulation_texture: texture_storage_2d<rgba32float, read_write>;
 @group(1) @binding(1) var view_output: texture_storage_2d<rgba16float, write>;

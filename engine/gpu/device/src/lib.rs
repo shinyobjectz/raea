@@ -2,8 +2,7 @@
 //! the kernels of the direct render (raea-render's gpuview) and the stage's present (present.rs) all run on it, so a
 //! texture one of them draws is one the others can read. Made once, on first use, as Bevy's renderer asks for its own
 //! device (its Functionality priority: every feature the adapter has, less mappable primary buffers on a
-//! discrete GPU). RAEA_SHARED_DEVICE=0: callers make their
-//! own devices instead (`enabled`).
+//! discrete GPU).
 
 use std::sync::OnceLock;
 
@@ -19,11 +18,6 @@ pub use telemetry::*;
 
 /// What the shared device is: the instance and adapter it came from, the device and its queue.
 pub type Handles = (wgpu::Instance, wgpu::Adapter, wgpu::Device, wgpu::Queue);
-
-/// Whether callers share the device (on unless RAEA_SHARED_DEVICE=0).
-pub fn enabled() -> bool {
-    std::env::var("RAEA_SHARED_DEVICE").as_deref() != Ok("0")
-}
 
 /// The shared device, made on first call; every later call gets the same one (or the same error).
 pub fn device() -> Result<Handles, String> {

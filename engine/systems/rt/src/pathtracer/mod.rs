@@ -41,10 +41,11 @@ impl Plugin for PathtracingPlugin {
 
         let render_device = render_app.world().resource::<RenderDevice>();
         let features = render_device.features();
-        if !features.contains(crate::scene::required_wgpu_features()) {
+        let needed = crate::scene::needed_wgpu_features(render_device);
+        if !features.contains(needed) {
             warn!(
                 "PathtracingPlugin not loaded. GPU lacks support for required features: {:?}.",
-                crate::scene::required_wgpu_features().difference(features)
+                needed.difference(features)
             );
             return;
         }

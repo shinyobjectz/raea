@@ -12,8 +12,8 @@
 # --release builds raea as the macOS release does, `raea-cli --bin raea --no-default-features` with the plugin catalog's
 # features (tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins), with the dist profile (--dry: LTO off, debug 0)
 # in the probe box's ubuntu:24.04 root, /srv/noble (debootstrapped with the build's -dev packages and rustup; target
-# /srv/noble-target), so the tarball needs glibc 2.39, not the probe box's own 2.43; the app targets' two hosts too,
-# raea-rune-host and raea-page-host's window build, in a cargo call each (docs/targets.feature T1f). Then tools/release.sh VERSION,
+# /srv/noble-target), so the tarball needs glibc 2.39, not the probe box's own 2.43; the app target's host too,
+# raea-page-host's window build, in a cargo call of its own (docs/targets.feature T1f). Then tools/release.sh VERSION,
 # and RL3's three steps on the unpacked tarball (raea init, a render of the template as a frame and as MP4, raea play
 # of the bench's pong offscreen) in a private network and mount namespace: no network but loopback, ~/raea, the
 # worktree and ~/.raea under empty tmpfs, env -i with an empty HOME and raea's API at a closed port. The tarball stays
@@ -133,14 +133,11 @@ if [ "$2" = release ]; then
     git config --global --add safe.directory /rel; git config --global --add safe.directory $HOME/raea
     cd /rel && cargo build --profile dist --locked -j $jobs -p raea-cli --bin raea --no-default-features --features '$feat' 2>&1 | tee /target/dist-build.log | grep --line-buffered -E '^ *Compiling|^error|Finished'"
   grep -q '^ *Finished' "$T/dist-build.log" || { grep -E '^error' -A8 "$T/dist-build.log" | head -40; tail -3 "$T/dist-build.log"; echo "linux done 1"; exit 1; }
-  # the app targets' hosts (docs/targets.feature T1f), each in a cargo call of its own: with raea-cli's crates in one
-  # call taffy's features unify and rune-taffy doesn't build
-  for h in raea-rune-host 'raea-page-host --features window'; do
-    guarded sudo chroot "$N" bash -c "export PATH=$tc:/root/.cargo/bin:/.sprite/bin:\$PATH CARGO_TARGET_DIR=/target $slim
-      cd /rel && cargo build --profile dist --locked -j $jobs -p $h 2>&1 | tee /target/host-build.log | grep --line-buffered -E '^error|Finished'"
-    grep -q '^ *Finished' "$T/host-build.log" || { grep -E '^error' -A8 "$T/host-build.log" | head -40; tail -3 "$T/host-build.log"; echo "linux done 1"; exit 1; }
-  done
-  for b in raea raea-rune-host raea-page-host; do
+  # the app target's host (docs/targets.feature T1f), in a cargo call of its own (its window feature apart from raea-cli's)
+  guarded sudo chroot "$N" bash -c "export PATH=$tc:/root/.cargo/bin:/.sprite/bin:\$PATH CARGO_TARGET_DIR=/target $slim
+    cd /rel && cargo build --profile dist --locked -j $jobs -p raea-page-host --features window 2>&1 | tee /target/host-build.log | grep --line-buffered -E '^error|Finished'"
+  grep -q '^ *Finished' "$T/host-build.log" || { grep -E '^error' -A8 "$T/host-build.log" | head -40; tail -3 "$T/host-build.log"; echo "linux done 1"; exit 1; }
+  for b in raea raea-page-host; do
     glibc=$(objdump -T "$T/dist/$b" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
     echo "linux build: $b $glibc${4:+ (dry-run profile)}"
     [ "$(printf '%s\n' "$glibc" GLIBC_2.39 | sort -V | tail -1)" = GLIBC_2.39 ] || { echo "linux: $b needs $glibc, past 2.39"; echo "linux done 1"; exit 1; }
@@ -149,9 +146,9 @@ if [ "$2" = release ]; then
   # on the probe box for symbolicating a release's backtraces, never shipped
   ship=$T/ship; sym=$HOME/raea-dist-symbols/$V
   rm -rf "${ship:?}"; mkdir -p "$ship" "$sym"
-  bins=("$T/dist/raea" "$T/dist/libraea_bundle.so" "$T/dist/raea-rune-host" "$T/dist/raea-page-host")
+  bins=("$T/dist/raea" "$T/dist/libraea_bundle.so" "$T/dist/raea-page-host")
   sudo cp "${bins[@]}" "$sym/" && sudo cp "${bins[@]}" "$ship/" && sudo chown "$(id -un)" "$ship"/* "$sym"/* \
-    && strip "$ship/raea" "$ship/raea-rune-host" "$ship/raea-page-host" && strip --strip-unneeded "$ship/libraea_bundle.so" \
+    && strip "$ship/raea" "$ship/raea-page-host" && strip --strip-unneeded "$ship/libraea_bundle.so" \
     || { echo "linux: strip failed"; echo "linux done 1"; exit 1; }
   echo "linux strip: raea $(du -h "$sym/raea" | cut -f1) to $(du -h "$ship/raea" | cut -f1); unstripped in $sym"
   cd "$W" && zsh tools/release.sh "$V" "$ship" HEAD || { echo "linux done 1"; exit 1; }

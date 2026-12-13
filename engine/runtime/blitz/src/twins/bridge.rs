@@ -75,7 +75,7 @@ impl Twins {
     }
 }
 
-/// Finding twins by id, class or selector (H1): `PageQuery` reads the documents, so it's for systems on the main
+/// Finding twins by id or selector (H1): `PageQuery` reads the documents, so it's for systems on the main
 /// thread (the documents are a non-send resource).
 #[derive(SystemParam)]
 pub struct PageQuery<'w> {
@@ -100,11 +100,6 @@ impl PageQuery<'_> {
     pub fn by_id(&self, page: Entity, id: &str) -> Option<Entity> {
         self.one(page, &format!("#{}", css_ident(id)))
     }
-
-    /// The twins of the elements with the class `class`.
-    pub fn by_class(&self, page: Entity, class: &str) -> Vec<Entity> {
-        self.all(page, &format!(".{}", css_ident(class)))
-    }
 }
 
 /// `s` escaped as a CSS identifier (CSS.escape's rules, enough for ids and classes).
@@ -121,21 +116,9 @@ fn css_ident(s: &str) -> String {
     out
 }
 
-/// One queued change to an element (H2).
-#[derive(Clone, Debug)]
-pub enum PageOp {
-    SetStyle(String, String),
-    RemoveStyle(String),
-    SetAttribute(String, String),
-    RemoveAttribute(String),
-    AddClass(String),
-    RemoveClass(String),
-    SetText(String),
-}
-
-/// The changes queued this frame, by twin.
+/// The style properties queued this frame (H2): each twin's property and value.
 #[derive(Resource, Default)]
-pub struct PageQueue(Vec<(Entity, PageOp)>);
+pub struct PageQueue(Vec<(Entity, String, String)>);
 
 /// Bevy to page (H2): a system queues changes to elements by their twins, as with Commands; they're applied in
 /// [`PageSystems::Commands`], before restyle in the same frame.
@@ -145,27 +128,9 @@ pub struct PageCommands<'w> {
 }
 
 impl PageCommands<'_> {
+    /// The element's style property `property` set to `value`.
     pub fn set_style(&mut self, twin: Entity, property: &str, value: &str) {
-        self.queue.0.push((twin, PageOp::SetStyle(property.into(), value.into())));
-    }
-    pub fn remove_style(&mut self, twin: Entity, property: &str) {
-        self.queue.0.push((twin, PageOp::RemoveStyle(property.into())));
-    }
-    pub fn set_attribute(&mut self, twin: Entity, name: &str, value: &str) {
-        self.queue.0.push((twin, PageOp::SetAttribute(name.into(), value.into())));
-    }
-    pub fn remove_attribute(&mut self, twin: Entity, name: &str) {
-        self.queue.0.push((twin, PageOp::RemoveAttribute(name.into())));
-    }
-    pub fn add_class(&mut self, twin: Entity, class: &str) {
-        self.queue.0.push((twin, PageOp::AddClass(class.into())));
-    }
-    pub fn remove_class(&mut self, twin: Entity, class: &str) {
-        self.queue.0.push((twin, PageOp::RemoveClass(class.into())));
-    }
-    /// The element's children replaced by one text node.
-    pub fn set_text(&mut self, twin: Entity, text: &str) {
-        self.queue.0.push((twin, PageOp::SetText(text.into())));
+        self.queue.0.push((twin, property.into(), value.into()));
     }
 }
 

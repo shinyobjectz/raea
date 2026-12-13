@@ -1,5 +1,5 @@
 #!/bin/bash
-# The plugin catalog's and the native host's third-party crates' licences (docs/release.feature RL2). The catalog (engine/runtime/bevy-plugins, every
+# The plugin catalog's third-party crates' licences (docs/release.feature RL2). The catalog (engine/runtime/bevy-plugins, every
 # declared plugin on) pulls in crates a plain raea build doesn't; each of those ships in the public tree with its own
 # licence files, copied from its source into LICENSES/<crate>-<version>/, and is listed in NOTICE between the markers
 # below, with its version and licence expression. A crate that ships no licence file gets LICENSE.txt naming the
@@ -30,8 +30,7 @@ reach='(.resolve.nodes | map({key: .id, value: [.deps[]?.pkg]}) | from_entries) 
   | {seen: [$r], todo: [$r]}
   | until(.todo == []; ([.todo[] as $id | $n[$id][] | select(. != $s)] | unique) as $next | ($next - .seen) as $new | {seen: (.seen + $new), todo: $new})
   | .seen[]'
-# and the native target's host (engine/runtime/rune: Rune and its crates), which ships beside raea (docs/targets.feature T1f)
-{ jq -r --arg root raea-bevy-plugins --arg skip - "$reach" "$tmp/all.json"; jq -r --arg root raea-rune-host --arg skip - "$reach" "$tmp/base.json"; } | sort -u > "$tmp/catalog"
+jq -r --arg root raea-bevy-plugins --arg skip - "$reach" "$tmp/all.json" | sort -u > "$tmp/catalog"
 # raea's own build as Windows and Linux make it: the macOS raea carries the catalog too (docs/nobuild.feature NB4a),
 # and its crates keep their licence files here for it
 jq -r --arg root raea-cli --arg skip raea-bevy-plugins "$reach" "$tmp/base.json" | sort > "$tmp/raea"
@@ -86,8 +85,8 @@ mkdir -p "$out/LICENSES/texts"
 for keep in Apache-2.0.txt; do [ -f "LICENSES/$keep" ] && cp "LICENSES/$keep" "$out/LICENSES/"; done
 {
   echo "$BEGIN"
-  echo "The plugin catalog (engine/runtime/bevy-plugins, built with tools/bevy-plugins.sh) and the native target's host (engine/runtime/rune,"
-  echo "raea-rune-host) bring in these crates beyond raea's own build. Each is under its own licence, its files in"
+  echo "The plugin catalog (engine/runtime/bevy-plugins, built with tools/bevy-plugins.sh) brings in these crates beyond"
+  echo "raea's own build. Each is under its own licence, its files in"
   echo "LICENSES/<crate>-<version>/."
   while read -r c; do
     name=$(jq -r .name <<<"$c") version=$(jq -r .version <<<"$c") dir=$(jq -r .dir <<<"$c")
@@ -98,7 +97,7 @@ for keep in Apache-2.0.txt; do [ -f "LICENSES/$keep" ] && cp "LICENSES/$keep" "$
     while IFS= read -r f; do
       cp "$f" "$d/" && found=1
     done < <(find "$dir" -maxdepth 1 -type f \( -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname 'NOTICE*' -o -iname 'UNLICENSE*' -o -iname 'COPYRIGHT*' \) | sort)
-    # a crate from a git checkout (Rune's): its repository's licence too, at the checkout's root above the crate's folder
+    # a crate from a git checkout: its repository's licence too, at the checkout's root above the crate's folder
     case $dir in */checkouts/*/*/*)
       while IFS= read -r f; do
         cp "$f" "$d/repository-$(basename "$f")" && found=1

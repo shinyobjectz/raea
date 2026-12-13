@@ -9,7 +9,7 @@ use raea_core_program::{eval, ir, timeline};
 use eval::Tup;
 use ir::{Program, V};
 use raea_render::engine;
-pub use raea_render::{dir_of, inserted_of, save_png};
+pub use raea_render::{dir_of, inserted_of};
 
 pub mod html;
 mod sound;

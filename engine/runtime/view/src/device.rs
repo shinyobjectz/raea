@@ -1,11 +1,11 @@
 //! The process's paint device as Bevy's renderer, and the GPU frame pool's budget.
 
 /// Bevy's renderer on the process's shared device (raea_gpu_device), so the pages and the 3D share one GPU device
-/// (One renderer: one device, one frame graph); its own device where RAEA_SHARED_DEVICE=0.
+/// (One renderer: one device, one frame graph); its own device when the shared one can't be made.
 pub fn render_creation() -> bevy::render::settings::RenderCreation {
     use bevy::render::renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice, RenderInstance, RenderQueue};
-    match raea_gpu_device::enabled().then(raea_gpu_device::device) {
-        Some(Ok((instance, adapter, device, queue))) => {
+    match raea_gpu_device::device() {
+        Ok((instance, adapter, device, queue)) => {
             let info = adapter.get_info();
             bevy::render::settings::RenderCreation::manual(
                 RenderDevice::from(device),
@@ -17,17 +17,11 @@ pub fn render_creation() -> bevy::render::settings::RenderCreation {
             )
         }
         // Bevy's own device asks for the backends raea's would (WGPU_BACKEND, else DX12 for an Intel or AMD GPU on Windows)
-        Some(Err(e)) => {
+        Err(e) => {
             eprintln!("raea: the shared GPU device isn't there ({e}); Bevy makes its own");
-            own()
+            bevy::render::settings::RenderCreation::Automatic(Box::new(bevy::render::settings::WgpuSettings { backends: Some(raea_gpu_device::backends()), ..Default::default() }))
         }
-        None => own(),
     }
-}
-
-/// Bevy's renderer making its own device, on the backends raea_gpu_device::backends says
-fn own() -> bevy::render::settings::RenderCreation {
-    bevy::render::settings::RenderCreation::Automatic(Box::new(bevy::render::settings::WgpuSettings { backends: Some(raea_gpu_device::backends()), ..Default::default() }))
 }
 
 /// Set by a render that walks its frames in order (raea-render's render): the pool's budget drops to 32 MiB.

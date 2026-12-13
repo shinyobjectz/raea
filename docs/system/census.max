@@ -3,14 +3,15 @@
 # Re-measured once when the census learned which code is generated (.gitattributes): env-read and swallowed-error rose
 # by what 16 hand-written files had been hiding (build.rs, build.sh, build.ts, build.py and target.rs matched the old
 # skip pattern by name); the generated bindings it now leaves out took the other kinds down.
-# hand-written-lines: every code file in git that .gitattributes doesn't mark generated or vendored. It keeps its lowest
-# count yet, and a rise only warns for now: it fails once the plan's gates flip to failing.
+# hand-written-lines: every code file in git that .gitattributes doesn't mark generated or vendored. Like every kind,
+# a rise fails (12-12, the gates flipped to failing for 0.2.0, each count set to what was measured that day).
 # Lowered once more when .gitattributes marked the three copied skills (video-decompiler, blender/pack, bevy/pack)
 # vendored: someone else's code, which leaves every count.
-env-read	673
-swallowed-error	963
-sleep	158
+# Measured again on the main the flip landed on: the renderer's presets and the smoke-test fixes merged in between.
+env-read	668
+swallowed-error	941
+sleep	156
 disabled-test	21
-type-escape	274
-dated-comment	581
-hand-written-lines	439739
+type-escape	272
+dated-comment	580
+hand-written-lines	430083

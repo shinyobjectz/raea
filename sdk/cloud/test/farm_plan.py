@@ -121,6 +121,20 @@ assert code == 0, lines
 assert all("--manifest" not in a and "--quality" in a for a in m.args), m.args
 assert json.load(open(os.path.join(root, "jobs", "jm", "work", "out", "a.render.json")))["length"] == 60
 ok("a render's own --manifest isn't passed to the GPUs (the probe would lose the length), and is written at the end")
+# --frames N on a piece whose <Composition> says its own length (a box's smoke test: `--frames 12`, then "90 frames"
+# and no word why): the piece's length is drawn, as raea draws it here, and the job's log says the flag wasn't applied
+assert fp.frames_unapplied(["render", "a.tsx", "--frames", "12"], 60) == (
+    "raea farm: NOT APPLIED  --frames 12: the composition says its length is 60 frames, so all 60 are drawn "
+    "(--frames only sets the length of a file with no <Composition> or config)")
+assert fp.frames_unapplied(["render", "a.tsx", "--frames", "60"], 60) is None, "a file it sized: applied"
+assert fp.frames_unapplied(["render", "a.tsx"], 60) is None and fp.frames_unapplied(["render", "a.tsx", "--frames"], 60) is None
+lines.clear()
+m = FakeGpu(root)
+os.makedirs(os.path.join(root, "jobs", "jf", "work"))
+code = fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4", "--frames", "12"], {"id": "jf", "gpu": "L4", "gpus": 10}, os.path.join(root, "jobs", "jf", "work"), log, m, {}, run)
+assert code == 0, lines
+assert sum(len(x[1]) for x in m.calls if x[0] == "run") >= 59 and any("NOT APPLIED  --frames 12: the composition says its length is 60 frames" in l for l in lines), lines
+ok("--frames N on a piece whose composition says its own length: every frame drawn, and the log says the flag wasn't applied")
 # 11-29 (client D): the manifest written was frame 0's alone, so a cut's edit (every clip, where it starts in its source) was
 # lost and nothing could check its edit points. It's the runs' own manifests joined: every frame, each clip whole
 man = json.load(open(os.path.join(root, "jobs", "jm", "work", "out", "a.render.json")))

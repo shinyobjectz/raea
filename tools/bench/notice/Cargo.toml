@@ -1,6 +1,6 @@
 [package]
 name = "raea-notice-bench"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
@@ -17,5 +17,7 @@ raea-app-scene = { path = "../../../apps/scene" }
 raea-core-args = { path = "../../../engine/core/args" }
 raea-sys-faults = { path = "../../../engine/systems/faults" }
 raea-core-scene = { path = "../../../engine/core/scene" }
+# canonical paths Git and Windows can read (tools/windows-paths.sh)
+dunce = "1"
 bevy = { version = "=0.20.0", default-features = false, features = ["std"] }
 serde_json = "1"

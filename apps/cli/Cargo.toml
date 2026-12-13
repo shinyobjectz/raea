@@ -1,6 +1,6 @@
 [package]
 name = "raea-cli"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 description = "raea, the engine's command line: render, play, guide, song, add ... (src/lib.rs), and raea-bevy-sdk, the plugin build. The agent shell's half of the same command is this folder's @raea/cli (src/index.ts)"
 license = "FSL-1.1-ALv2"

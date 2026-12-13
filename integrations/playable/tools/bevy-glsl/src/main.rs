@@ -214,7 +214,7 @@ fn main() -> Result<(), String> {
         return Err("usage: bevy-glsl RAEA_ROOT OUT_DIR".into());
     };
     let root = PathBuf::from(root);
-    let reg = std::env::var("CARGO_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".cargo"));
+    let reg = std::env::var("CARGO_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_default()).join(".cargo"));
     let registry = std::fs::read_dir(reg.join("registry/src"))
         .map_err(|e| format!("cargo's registry: {e}"))?
         .flatten()

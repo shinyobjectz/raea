@@ -201,3 +201,23 @@ fn a_playable_goal_delivers_each_networks_page_the_preview_and_the_manifest() {
             .any(|l| l.starts_with("no `playable`"))
     );
 }
+
+// a goal from an older raea (the old goal call, once under `make`), its field renamed `goal:`, is refused by name: which field
+// is old and what it is called now, never "did not match any variant of untagged enum Goals"
+#[test]
+fn an_old_goal_is_told_its_new_names() {
+    let e = read::<Brief>("brief.ts", r#"{"title": "Old", "goal": {"goal": "ship the site", "rules": [{"id": "builds", "run": "npm test"}]}}"#).unwrap_err();
+    assert!(e.starts_with("brief.ts: goal: `goal({ goal, rules })` is now `rules({ aim, rules })`") && e.contains("the field `goal`") && e.contains("is `aim`") && e.contains("raea doctor --fix"), "{e}");
+    let e = read::<Brief>("brief.ts", r#"{"title": "Old", "goal": {"kind": "goal", "goal": {"goal": "ship the site"}}}"#).unwrap_err();
+    assert!(e.contains("goal: kind `goal` is now `rules`") && e.contains("`aim`"), "{e}");
+    let e = read::<Brief>("brief.ts", r#"{"title": "Old", "goal": [{"kind": "rules", "aim": "a"}, {"kind": "rules", "goal": "ship the site"}]}"#).unwrap_err();
+    assert!(e.contains("goal[1]: the field `goal`") && e.contains("is now `aim`"), "{e}");
+    // any other fault in a goal names its field too (apps/workspace's fixture: an object's `make`)
+    let e = read::<Brief>("brief.ts", r#"{"title": "Old", "goal": {"kind": "kit", "objects": [{"id": "phone", "label": "Rotary phone", "make": "a rotary desk phone"}]}}"#).unwrap_err();
+    assert!(e.contains("goal: unknown field `make`, expected one of `id`, `label`") && !e.contains("untagged"), "{e}");
+    // what doctor --fix leaves reads: one goal, and several
+    let b = read::<Brief>("brief.ts", r#"{"title": "New", "goal": {"kind": "rules", "aim": "ship the site", "rules": [{"id": "builds", "run": "npm test"}]}}"#).unwrap();
+    assert_eq!(b.goal.unwrap().all()[0].aim.as_deref(), Some("ship the site"));
+    let b = read::<Brief>("brief.ts", r#"{"title": "New", "goal": [{"kind": "kit", "dials": {"wear": 0.4}}, {"kind": "shot"}]}"#).unwrap();
+    assert_eq!(b.goal.unwrap().all().len(), 2);
+}

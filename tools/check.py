@@ -8,7 +8,7 @@ findings in its cache. Each finding prints as raea check prints one (sdk/goal ru
   tools/check --all          every gate
   tools/check NAME...        those gates, touched or not
   --json                     the findings as JSON, in raea check's Finding shape (sdk/raea/src/facts.gen.ts)
-  tools/check --gate NAME [--warn] [--tests] -- CMD...
+  tools/check --gate NAME [--tests] -- CMD...
                              one gate as moon runs it: CMD's output made findings, kept in target/check/NAME.json
 """
 import json, re, subprocess, sys, time
@@ -40,12 +40,12 @@ def finding(source, severity, what, file=None, line=None):
 
 bare = lambda l: PREFIX.sub("", PREFIX.sub("", l.strip(), 1), 1)  # a line without its gate's name and a level word in front
 
-def parse(name, text, code, warn_only=False, tests=False):
+def parse(name, text, code, tests=False):
     """a gate's findings from its output: on a failure each line it printed (an indented line under its heading), on a
-    pass only what it calls a warning or a note; a gate that only warns gives warnings either way"""
+    pass only what it calls a warning or a note"""
     lines = [l.rstrip() for l in text.splitlines() if l.strip()]
     out = []
-    add = lambda sev, what, source=name, *at: out.append(finding(source, "warn" if warn_only and sev == "error" else sev, what, *at))
+    add = lambda sev, what, source=name, *at: out.append(finding(source, sev, what, *at))
     marked = [m for m in map(LOCATED.match, lines) if m]
     for f, n, level, rule, what in (m.groups() for m in marked):
         if not rule.endswith("task"):  # an open task is the board's, not a finding
@@ -71,21 +71,21 @@ def parse(name, text, code, warn_only=False, tests=False):
         else:
             heading = None
             add("warn" if WARN.search(l) else "error", bare(l))
-    if not any(f["severity"] == ("warn" if warn_only else "error") for f in out):
+    if not any(f["severity"] == "error" for f in out):
         add("error", f"failed (exit {code}): {bare(lines[-1]) if lines else 'no output'}; target/check/{name}.log has it all")
     return out
 
 def gate(argv):
-    """one gate, as its moon task runs it: its exit is the script's, or 0 for a gate that only warns"""
+    """one gate, as its moon task runs it: its exit is the script's"""
     opts, cmd = argv[:argv.index("--")], argv[argv.index("--") + 1:]
     t = time.time()
     p = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     sys.stdout.write(p.stdout)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{opts[0]}.log").write_text(p.stdout)
-    found = {"seconds": round(time.time() - t, 1), "findings": parse(opts[0], p.stdout, p.returncode, "--warn" in opts, "--tests" in opts)}
+    found = {"seconds": round(time.time() - t, 1), "findings": parse(opts[0], p.stdout, p.returncode, "--tests" in opts)}
     (OUT / f"{opts[0]}.json").write_text(json.dumps(found, indent=1))
-    return 0 if "--warn" in opts else p.returncode
+    return p.returncode
 
 def run(*cmd, **kw):
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)

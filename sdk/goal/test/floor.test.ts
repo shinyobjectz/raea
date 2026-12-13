@@ -93,6 +93,32 @@ test("black picture where the edit shows clips and text is dropped drawing, an e
   }
 })
 
+test("a dark design is not black picture: a dark card with a little text is drawn, a frame with nothing lit is dropped", () => {
+  const d = mkdtempSync(path.join(tmpdir(), "raea-floor-dark-"))
+  try {
+    // 1.5 s of `raea init`'s starter as a picture (its ground #14120f, and its text as a block of #f2ede4 over 1.2% of
+    // the frame: under the 2% that read as black once), then 1.5 s with nothing drawn; the edit shows text throughout
+    const v = path.join(d, "dark.mp4")
+    const card = "color=c=0x14120f:s=320x320:r=30:d=1.5,drawbox=x=40:y=150:w=62:h=20:color=0xf2ede4:t=fill"
+    const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", card, "-f", "lavfi", "-i", "color=c=black:s=320x320:r=30:d=1.5",
+      "-filter_complex", "[0][1]concat=n=2:v=1:a=0", "-c:v", "libx264", "-pix_fmt", "yuv420p", v])
+    expect(r.status).toBe(0)
+    const found = blacks(v)
+    expect(found.length).toBe(1)
+    expect(found[0][0]).toBeCloseTo(1.5, 1)
+    const frames = Array.from({ length: 90 }, (_, frame) => ({ frame, videos: [], text: [{ opacity: 1 }] }))
+    const out = dropped(found, { fps: 30, frames })
+    expect(out.map((x) => x.severity)).toEqual(["error"])
+    expect(out[0].what).toMatch(/black from 1\.50 s to 2\.9\d s, where the edit shows its clips and text/)
+    // the ground alone, with nothing on it, is still black picture where the edit says text shows
+    const bare = path.join(d, "bare.mp4")
+    expect(spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x14120f:s=320x320:r=30:d=1.5", "-c:v", "libx264", "-pix_fmt", "yuv420p", bare]).status).toBe(0)
+    expect(blacks(bare).length).toBe(1)
+  } finally {
+    rmSync(d, { recursive: true, force: true })
+  }
+})
+
 // A floor that refused (a farm run's 24 frames: "flashing can't be screened") once fell back to `raea check`, the goal
 // check, whose floor pack measured again, nesting the check in itself until the container's time ran out. The floor is
 // one source now, spawned once: its refusal is a note, and a source that wrote nothing without refusing is a fault

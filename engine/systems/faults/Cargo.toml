@@ -1,6 +1,6 @@
 [package]
 name = "raea-sys-faults"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 publish = false
 license = "FSL-1.1-ALv2"

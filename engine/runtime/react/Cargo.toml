@@ -1,6 +1,6 @@
 [package]
 name = "raea-runtime-react"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 description = "React inside Bevy: React's commits become Bevy entities, drawn by bevy_ui (raea-page's js)"
 license = "FSL-1.1-ALv2"

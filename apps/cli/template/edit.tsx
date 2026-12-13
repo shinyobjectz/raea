@@ -6,12 +6,14 @@ import { cutaways, cuts, edit, frames, punchIn, total } from "./cuts";
 import { css } from "./styles.gen";
 
 // Before any cuts: a card saying what comes next, three seconds long. Its colours are its own on purpose, not a brand's
-// (`raea brand SITE` writes brand/brand.css); delete it once the edit has clips.
+// (`raea brand SITE` writes brand/brand.css); delete it once the edit has clips. Its right padding keeps the text out
+// from under the app's buttons (`raea check`'s safe-area: 140 px of a 1080 px frame's right edge, 13%), and its line
+// is 54 px in a 1080 px frame, over the 52 px the check asks of text that is read.
 function Start() {
   return (
-    <AbsoluteFill style={{ background: "#14120f", color: "#f2ede4", justifyContent: "center", padding: "0 8%", fontFamily: "Helvetica, Arial, sans-serif" }}>
+    <AbsoluteFill style={{ background: "#14120f", color: "#f2ede4", justifyContent: "center", padding: "0 14% 0 8%", fontFamily: "Helvetica, Arial, sans-serif" }}>
       <div style={{ fontSize: edit.width * 0.11, fontWeight: 700, letterSpacing: "-0.02em" }}>raea</div>
-      <div style={{ fontSize: edit.width * 0.04, marginTop: edit.width * 0.03, lineHeight: 1.4, opacity: 0.8 }}>
+      <div style={{ fontSize: edit.width * 0.05, marginTop: edit.width * 0.03, lineHeight: 1.4, opacity: 0.8 }}>
         No clips yet. Run raea cut on a take to put its footage in cuts.ts, and this edit plays it.
       </div>
     </AbsoluteFill>

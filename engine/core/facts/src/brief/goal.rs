@@ -364,11 +364,46 @@ pub fn doctor(m: &Goal) -> Vec<String> {
 
 
 /// A brief's `goal`: one goal, or several in order (a workflow inline). `after` orders them past the list's order.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(untagged)]
 pub enum Goals {
     One(Box<Goal>),
     Many(Vec<Goal>),
+}
+
+/// Read by hand: derived, an untagged enum answers any fault inside a goal with "data did not match any variant of
+/// untagged enum Goals", which names nothing (a brief from before the goal rename, its `make:` renamed, was still refused
+/// so). Each goal is read as a Goal, so its own error comes through (the field, and the fields there are), under which
+/// goal it was; and a name from an older raea is told what it is called now.
+impl<'de> Deserialize<'de> for Goals {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let one = |v: serde_json::Value, at: String| -> Result<Goal, D::Error> {
+            match retired(&v) {
+                Some(old) => Err(D::Error::custom(format!("{at}: {old}"))),
+                None => serde_json::from_value(v).map_err(|e| D::Error::custom(format!("{at}: {e}"))),
+            }
+        };
+        match serde_json::Value::deserialize(d)? {
+            serde_json::Value::Array(v) => v.into_iter().enumerate().map(|(i, g)| one(g, format!("goal[{i}]"))).collect::<Result<_, _>>().map(Goals::Many),
+            v => one(v, "goal".into()).map(|g| Goals::One(Box::new(g))),
+        }
+    }
+}
+
+/// What a goal still says under a name from an older raea, when a brief's goal was `goal({ goal, rules })` under `make` (kind
+/// `goal`, its words under `goal`): the old name and what it is called now. `raea doctor --fix` renames the first shape.
+pub fn retired(v: &serde_json::Value) -> Option<String> {
+    let o = v.as_object()?;
+    if o.get("kind").and_then(|k| k.as_str()) == Some("goal") {
+        return Some("kind `goal` is now `rules` (`rules({ aim, rules })` from \"raea/brief\"), and the goal's words, once `goal`, are its `aim`".into());
+    }
+    o.get("goal")?;
+    Some(if o.contains_key("kind") {
+        "the field `goal` (the goal in the person's words) is now `aim`".into()
+    } else {
+        "`goal({ goal, rules })` is now `rules({ aim, rules })`: the field `goal` (the goal in the person's words) is `aim`, and the function that gives it its kind is `rules`; `raea doctor --fix` renames both in brief.ts".into()
+    })
 }
 
 impl Goals {

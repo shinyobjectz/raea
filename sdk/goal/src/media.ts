@@ -231,8 +231,14 @@ export const BLACK_MIN = 0.5
 /** what one decode of a whole video gave, by file, for this process: the scene reader's stills (RATE a second, SCALE,
  *  in a folder of their own until scene() has read them) and the stretches its picture is black */
 const decoded = new Map<string, { at: number; dir: string | null; blacks: [number, number][] }>()
+/** a frame is black when nothing in it is lit: under a thousandth of its pixels are over 10% light (ffmpeg's blackdetect,
+ *  pic_th the share that must be dark). A frame whose drawing was dropped lights none; a dark design lights its text, and
+ *  one small line of it is several thousandths. The share was 98% dark once, which is how much of a dark card with
+ *  a title and two lines is dark: `raea init`'s own starter (#14120f, about 1.5% of it text) failed its first render as
+ *  "black from 0.00 s to 2.97 s ... the renderer dropped their drawing" */
+export const BLACK = `blackdetect=d=${BLACK_MIN}:pix_th=0.10:pic_th=0.999`
 /** one decode of a whole video for both of what a check reads from its every frame: the stretches its picture is black
- *  (ffmpeg's blackdetect at the video's own rate, 98% of its pixels under 10% light: floor.ts) and, with `stills`, the
+ *  (ffmpeg's blackdetect at the video's own rate, BLACK: floor.ts) and, with `stills`, the
  *  scene reader's stills (scene()). 12-08, round 64: each decoded a delivered 1080x1920 cut whole, 24 and 25 CPU-s,
  *  where one decode giving both took 25, and a round's six cuts are checked at once on one box */
 export function decode(file: string, stills: boolean): { dir: string | null; blacks: [number, number][] } {
@@ -240,7 +246,7 @@ export function decode(file: string, stills: boolean): { dir: string | null; bla
   const had = decoded.get(file)
   if (had && had.at === at && (had.dir || !stills)) return had
   const dir = stills ? mkdtempSync(path.join(os.tmpdir(), "raea-scene-")) : null
-  const black = `blackdetect=d=${BLACK_MIN}:pix_th=0.10`
+  const black = BLACK
   const out = dir ? ["-filter_complex", `[0:v]split[a][b];[a]${black},nullsink;[b]fps=${RATE},${SCALE}[s]`, "-map", "[s]", "-q:v", "4", path.join(dir, "f%05d.jpg")] : ["-vf", black, "-an", "-f", "null", "-"]
   const args = ["-nostdin", "-hide_banner", "-nostats", "-y", "-i", file, ...out]
   // the system's ffmpeg first, as floor.ts read blackdetect's lines from it; raea's own when there's none

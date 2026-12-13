@@ -46,7 +46,7 @@ fn main() {
 /// The shot `args` name: EDIT.tsx and its --composition.
 fn shot(args: &[String]) -> R<Shot> {
     let edit = args.get(1).filter(|a| a.ends_with(".tsx")).ok_or(USAGE)?;
-    let tsx = std::fs::canonicalize(edit).map_err(|e| format!("{edit}: {e}"))?;
+    let tsx = dunce::canonicalize(edit).map_err(|e| format!("{edit}: {e}"))?;
     Shot::read(&tsx, &flag(args, "--composition").unwrap_or_default(), None)?.ok_or_else(|| format!("{edit} has no 3D"))
 }
 

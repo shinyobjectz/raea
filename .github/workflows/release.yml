@@ -78,6 +78,17 @@ jobs:
           ref: ${{ env.TAG }}
           submodules: true
           lfs: false
+      # raea's version is kept once, in Cargo.toml's [workspace.package]; the tag names it (v0.2.0, v0.2.0-rc1). A tag
+      # from before it was kept there has none to compare
+      - name: The tag names raea's version
+        shell: bash
+        run: |
+          v=$(awk '/^\[workspace\.package\]/{p=1; next} /^\[/{p=0} p && /^version *=/{gsub(/[" ]/, ""); sub(/^version=/, ""); print; exit}' Cargo.toml)
+          t=${TAG#v}
+          if [ -n "$v" ] && [ "${t%%-*}" != "$v" ]; then
+            echo "::error::$TAG isn't raea $v (Cargo.toml's [workspace.package] version): set the version there, or tag v$v"
+            exit 1
+          fi
       - name: Promoted from a candidate, or built (tools/release/promoted-from.sh)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -257,6 +268,17 @@ jobs:
           ref: ${{ env.TAG }}
           submodules: true
           lfs: false
+      # raea's version is kept once, in Cargo.toml's [workspace.package]; the tag names it (v0.2.0, v0.2.0-rc1). A tag
+      # from before it was kept there has none to compare
+      - name: The tag names raea's version
+        shell: bash
+        run: |
+          v=$(awk '/^\[workspace\.package\]/{p=1; next} /^\[/{p=0} p && /^version *=/{gsub(/[" ]/, ""); sub(/^version=/, ""); print; exit}' Cargo.toml)
+          t=${TAG#v}
+          if [ -n "$v" ] && [ "${t%%-*}" != "$v" ]; then
+            echo "::error::$TAG isn't raea $v (Cargo.toml's [workspace.package] version): set the version there, or tag v$v"
+            exit 1
+          fi
       - name: Promoted from a candidate, or built (tools/release/promoted-from.sh)
         env:
           GH_TOKEN: ${{ github.token }}

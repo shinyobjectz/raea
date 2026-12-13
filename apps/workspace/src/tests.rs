@@ -119,6 +119,36 @@ fn doctor_fix_renames_a_briefs_make_to_goal() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+// the same brief's goal as it was written then: the old goal call under the old field name. One --fix renames the field, the function
+// (and its import) and the goal's words, so what's left is a brief this raea reads
+#[test]
+fn doctor_fix_renames_an_old_goal_to_rules_and_aim() {
+    let old = include_str!("fixtures/brief-make-goal.ts");
+    let d = scratch("doctor-aim");
+    std::fs::write(d.join("brief.ts"), old).unwrap();
+    let found = doctor::findings(&d, &[], "0.0.1");
+    let says: Vec<&String> = found.iter().map(|f| &f.says).collect();
+    assert!(found.len() == 2 && found.iter().all(|f| f.fixable()), "{says:?}");
+    assert!(says[0].contains("brief.ts:7: names its goal `make:`"), "{says:?}");
+    assert!(says[1].contains("brief.ts:7: writes its goal as `goal({ goal, rules })`") && says[1].contains("the field `goal` is `aim`, the function `rules`"), "{says:?}");
+    let out = doctor::doctor(&["--fix".into(), d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap();
+    assert!(out.starts_with("APPLIED  2 of 2 fixed"), "{out}");
+    let new = old.replacen("import { brief, goal }", "import { brief, rules }", 1).replacen("  make:", "  goal:", 1).replacen(" goal({", " rules({", 1).replacen("    goal: \"the booking", "    aim: \"the booking", 1);
+    assert_eq!(std::fs::read_to_string(d.join("brief.ts")).unwrap(), new, "three names, and no other byte: the comments and the rule's words stay");
+    assert!(doctor::findings(&d, &[], "0.0.1").is_empty(), "a migrated brief has nothing left to fix");
+    // a goal laid out another way (here on one line) is said, with its new names, and left to the person
+    let flat = "import { brief, goal } from \"raea/brief\";\nexport default brief({\n  title: \"x\",\n  goal: goal({ goal: \"ship\", rules: [] }),\n});\n";
+    std::fs::write(d.join("brief.ts"), flat).unwrap();
+    let found = doctor::findings(&d, &[], "0.0.1");
+    assert!(found.len() == 1 && !found[0].fixable() && found[0].says.contains("brief.ts:4") && found[0].says.contains("rename both yourself"), "{:?}", found.iter().map(|f| &f.says).collect::<Vec<_>>());
+    doctor::doctor(&["--fix".into(), d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap();
+    assert_eq!(std::fs::read_to_string(d.join("brief.ts")).unwrap(), flat);
+    // a brief whose goal is already `rules(...)`, or a kit, has nothing to rename
+    std::fs::write(d.join("brief.ts"), new.replacen("rules({", "kit({", 1)).unwrap();
+    assert!(doctor::findings(&d, &[], "0.0.1").is_empty());
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn doctor_finds_old_skills() {
     let d = scratch("doctor");

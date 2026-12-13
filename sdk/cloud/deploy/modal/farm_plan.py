@@ -39,6 +39,22 @@ def drop_flag(args, flag):
     return args[:i] + args[i + 2 :], args[i + 1] if i + 1 < len(args) else None
 
 
+def frames_unapplied(args, length):
+    """What to say when a render's --frames N isn't the length its piece turned out to have, else None. --frames (as
+    --w, --h and --fps) sizes a file that has no <Composition> or config; a <Composition> keeps its own length, and raea
+    says so in a NOT APPLIED line that no run's log brought back here (a box's smoke test: `--frames 12` echoed,
+    then "90 frames" with no word why)."""
+    said = drop_flag(args, "--frames")[1]
+    try:
+        n = int(float(said))
+    except (TypeError, ValueError):
+        return None
+    if n == length:
+        return None
+    return (f"raea farm: NOT APPLIED  --frames {n}: the composition says its length is {length} frames, so all {length} are drawn "
+            "(--frames only sets the length of a file with no <Composition> or config)")
+
+
 def splittable(args):
     """A `raea render` of a composition to a video or a folder, every frame: the farm can split it."""
     if not args or args[0] != "render" or any(a in args for a in ("--frame", "--at", "--review", "--bundle", "--audio")):
@@ -645,6 +661,8 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
         if code:
             return code
     length, fps, kind = p["length"], p["fps"] or 30, p.get("kind") or opts.get("gpu") or "T4"
+    if frames_unapplied(rest, length):
+        log(frames_unapplied(rest, length))
     # the runs an earlier render of the piece left (kept by their frames' keys), and the frames no kept run holds
     store, hits, gaps = None, [], [(0, length - 1)]
     if keyed and not keyed["has3d"] and keyed["length"] == length and opts.get("kept", True):

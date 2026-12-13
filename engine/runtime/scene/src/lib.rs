@@ -35,6 +35,9 @@ mod fast;
 const BY_PARENT: [(&str, &str); 19] = [("AmbientLight", "ambient"), ("Bloom", "bloom"), ("Atmosphere", "atmosphere"), ("Fog", "fog"), ("ToneMapping", "tonemapping"), ("DepthOfField", "dof"), ("Grade", "grade"), ("VolumetricFog", "volfog"), ("Environment", "environment"), ("Skybox", "skybox"),
     ("AmbientOcclusion", "ssao"), ("AntiAliasing", "aa"), ("Shadows", "shadows"), ("Look", "framelook"), ("Outline", "outline"), ("Fisheye", "fisheye"), ("LensDistortion", "distortion"), ("MotionBlur", "mblur"), ("BevyResource", "resource")];
 
+/// The nodes that are the whole frame's, not a place's: taken wherever they're written, a camera's children too.
+const FRAME_NODES: [&str; 3] = ["FramePass", "Compute", "SurfaceShader"];
+
 fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
     let item = |kind: &'static str, world: Mat4, material: Option<Node3>| Item { kind, props: n.props.clone(), shape: n.shape.clone(), at: n.at.clone(), material, world };
     match &*n.kind {
@@ -147,7 +150,12 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
             };
             let mut it = item(kind, parent, None);
             bevy_parts(n, &mut it);
-            out.push(it)
+            out.push(it);
+            // the frame's own nodes written inside the camera are the frame's as beside it (a <FramePass> there was
+            // dropped without a word, B066; the passes guide wrote one there)
+            for k in n.kids.iter().filter(|k| FRAME_NODES.contains(&&*k.kind)) {
+                walk(k, parent, out);
+            }
         }
         k if BY_PARENT.iter().any(|(n, _)| *n == k) => out.push(item(BY_PARENT.iter().find(|(n, _)| *n == k).map_or("", |&(_, i)| i), parent, None)),
         // text in the 3D world (<RichText>): a block and its glyphs (raea-render's text3d.rs)
@@ -334,5 +342,14 @@ mod solari_tests {
         assert_eq!(it.props.get("traced"), Some(&Value::Bool(true)));
         let types: Vec<&str> = it.props["components"].as_array().unwrap().iter().filter_map(|c| c["type"].as_str()).collect();
         assert_eq!(types, ["bevy_core_pipeline::Skybox"]);
+    }
+
+    #[test]
+    fn a_frame_pass_inside_the_camera_is_the_frames() {
+        let pass = node("FramePass", serde_json::json!({ "shader": {} }), vec![]);
+        let camera = node("PerspectiveCamera", serde_json::json!({}), vec![pass]);
+        let mut out = Vec::new();
+        walk(&camera, Mat4::IDENTITY, &mut out);
+        assert_eq!(out.iter().map(|i| i.kind).collect::<Vec<_>>(), ["camera", "frame_pass"]);
     }
 }

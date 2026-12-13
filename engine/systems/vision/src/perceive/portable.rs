@@ -15,6 +15,7 @@ use crate::vision::{People, Read, Seen, Vision};
 use rten_tensor::prelude::*;
 use rten_tensor::NdTensor;
 use std::path::PathBuf;
+use raea_core_ease::num::round_to;
 
 const MODNET: (&str, &str, &str) = ("modnet", "model.onnx", "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx");
 const U2NETP: (&str, &str, &str) = ("u2net", "u2netp.onnx", "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx");
@@ -154,10 +155,6 @@ fn mask_box(mask: &[u8], mw: usize, mh: usize) -> Option<Rect> {
     (x0 != usize::MAX).then(|| Rect::new(x0 as f64 / mw as f64, y0 as f64 / mh as f64, (x1 - x0 + 1) as f64 / mw as f64, (y1 - y0 + 1) as f64 / mh as f64))
 }
 
-fn r2(x: f64) -> f64 {
-    (x * 100.0).round() / 100.0
-}
-
 impl Vision for PortableVision {
     fn see(&self, rgba: &[u8], w: usize, h: usize) -> Result<Seen, String> {
         let mut seen = Seen { faces: self.face_rects(rgba, w, h)?.into_iter().map(|f| f.0).collect(), ..Default::default() };
@@ -185,10 +182,10 @@ impl Vision for PortableVision {
         }
         let s = self.saliency(rgba, w, h)?;
         let bytes: Vec<u8> = s.iter().map(|v| (v * 255.0) as u8).collect();
-        out.subject = mask_box(&bytes, 320, 320).map(|r| [r2(r.x), r2(r.y), r2(r.w), r2(r.h)]);
+        out.subject = mask_box(&bytes, 320, 320).map(|r| [round_to(r.x, 2), round_to(r.y, 2), round_to(r.w, 2), round_to(r.h, 2)]);
         if ocr {
             for (t, _, b) in self.ocr.lines(&Self::rgb(rgba), w as u32, h as u32)? {
-                out.words.push((t, [r2(b[0]), r2(b[1]), r2(b[2]), r2(b[3])]));
+                out.words.push((t, [round_to(b[0], 2), round_to(b[1], 2), round_to(b[2], 2), round_to(b[3], 2)]));
             }
         }
         Ok(out)

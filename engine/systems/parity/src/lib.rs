@@ -23,6 +23,9 @@
 //!                     so a line at frame 30 and a run's last line measure alike (a mean since the line before
 //!                     held the load on the first line and a screenshot's readback on the next)
 //! Wall time is the machine's, so compare it between runs of one machine only.
+//!
+//! Plugins install (all behind RAEA_PARITY) and Reserve: read the World, write Probe and the files, emit AppExit and
+//! PointerInput; Reserve emits WindowCreated and WindowResized once. No public SystemSets.
 
 use std::collections::{BTreeSet, HashSet};
 use std::io::Write;
@@ -336,7 +339,8 @@ impl Plugin for Reserve {
         for _ in 0..WINIT_ENTITIES {
             app.world_mut().spawn_empty();
         }
-        app.add_systems(First, created);
+        // after Bevy's message swap (exclusive): unordered, the messages went out before or after it by the run
+        app.add_systems(First, created.after(bevy::ecs::message::MessageUpdateSystems));
     }
 }
 
@@ -350,3 +354,6 @@ fn created(mut done: Local<bool>, windows: Query<(Entity, &Window), With<bevy::w
     made.write(bevy::window::WindowCreated { window: e });
     resized.write(bevy::window::WindowResized { window: e, width: w.width(), height: w.height() });
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(false, |app| { app.add_message::<bevy::window::WindowCreated>().add_message::<bevy::window::WindowResized>().add_message::<bevy::picking::pointer::PointerInput>(); }, (install, Reserve));

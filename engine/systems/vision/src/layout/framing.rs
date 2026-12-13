@@ -11,6 +11,7 @@
 use super::layout::Rect;
 use super::legible::luminance;
 use serde_json::{json, Value};
+use raea_core_ease::num::round_to;
 
 /// One sampled frame's subject.
 #[derive(Clone, Debug, Default)]
@@ -41,18 +42,14 @@ impl Look {
     }
 
     pub fn json(&self) -> Value {
-        let r = |r: &Option<Rect>| r.as_ref().map(|r| json!([r3(r.x), r3(r.y), r3(r.w), r3(r.h)]));
+        let r = |r: &Option<Rect>| r.as_ref().map(|r| json!([round_to(r.x, 3), round_to(r.y, 3), round_to(r.w, 3), round_to(r.h, 3)]));
         json!({
-            "t": r3(self.t), "focus": r(&self.focus), "subject": r(&self.subject),
-            "centre": self.centre.map(|c| json!([r3(c.0), r3(c.1)])), "single": r3(self.single), "fill": r3(self.fill),
-            "faces": self.faces.iter().map(|f| json!([r3(f.x), r3(f.y), r3(f.w), r3(f.h)])).collect::<Vec<_>>(),
-            "has_subject": self.has_subject(), "dark": r3(self.sig.iter().sum::<f64>() / self.sig.len().max(1) as f64),
+            "t": round_to(self.t, 3), "focus": r(&self.focus), "subject": r(&self.subject),
+            "centre": self.centre.map(|c| json!([round_to(c.0, 3), round_to(c.1, 3)])), "single": round_to(self.single, 3), "fill": round_to(self.fill, 3),
+            "faces": self.faces.iter().map(|f| json!([round_to(f.x, 3), round_to(f.y, 3), round_to(f.w, 3), round_to(f.h, 3)])).collect::<Vec<_>>(),
+            "has_subject": self.has_subject(), "dark": round_to(self.sig.iter().sum::<f64>() / self.sig.len().max(1) as f64, 3),
         })
     }
-}
-
-fn r3(x: f64) -> f64 {
-    (x * 1000.0).round() / 1000.0
 }
 
 /// The grid the lit silhouette is found on (cells of the picture).
@@ -312,7 +309,7 @@ pub fn faults(looks: &[Look], cuts: &[f64], every: f64) -> Vec<Value> {
             } else {
                 format!("{}–{}: the subject's top runs out of the picture (its silhouette meets the top edge, the eye on its upper half, {:.0}% down): aim ~0.15 picture-heights higher, or pull back ~20%", clock(f), clock(t), cy * 100.0)
             };
-            out.push(json!({"from": r3(f), "to": r3(t), "kind": "top-cut", "said": said}));
+            out.push(json!({"from": round_to(f, 3), "to": round_to(t, 3), "kind": "top-cut", "said": said}));
         }
         // a push that ends lower on its subject than it began: the subject grows, the eye's centre sinks
         let with: Vec<&Look> = shot.iter().filter(|l| l.has_subject()).collect();
@@ -326,7 +323,7 @@ pub fn faults(looks: &[Look], cuts: &[f64], every: f64) -> Vec<Value> {
             let (h1, y1) = avg(&with[with.len() - n..]);
             if h1 >= h0 * 1.25 && y1 - y0 >= 0.15 {
                 let (f, t) = (with[0].t, with[with.len() - 1].t + every);
-                out.push(json!({"from": r3(f), "to": r3(t), "kind": "push-low", "said": format!("{}–{}: the push ends lower on its subject than it began (the eye's centre from {:.0}% to {:.0}% down as it grows {:.1}x): keep the aim on what it opened on, or end the push wider", clock(f), clock(t), y0 * 100.0, y1 * 100.0, h1 / h0)}));
+                out.push(json!({"from": round_to(f, 3), "to": round_to(t, 3), "kind": "push-low", "said": format!("{}–{}: the push ends lower on its subject than it began (the eye's centre from {:.0}% to {:.0}% down as it grows {:.1}x): keep the aim on what it opened on, or end the push wider", clock(f), clock(t), y0 * 100.0, y1 * 100.0, h1 / h0)}));
             }
         }
         // a subject held, then lost without a cut: the eye's centre goes to the frame's edge, or nothing holds it and
@@ -343,7 +340,7 @@ pub fn faults(looks: &[Look], cuts: &[f64], every: f64) -> Vec<Value> {
                     continue;
                 }
                 let (f, t) = span(i, j);
-                out.push(json!({"from": r3(f), "to": r3(t), "kind": "lost", "said": format!("{}–{}: the camera leaves its subject without a cut (the eye goes to the frame's edge, or nothing holds it where the subject was): keep the subject in frame, or cut", clock(f), clock(t))}));
+                out.push(json!({"from": round_to(f, 3), "to": round_to(t, 3), "kind": "lost", "said": format!("{}–{}: the camera leaves its subject without a cut (the eye goes to the frame's edge, or nothing holds it where the subject was): keep the subject in frame, or cut", clock(f), clock(t))}));
             }
         }
         // the camera moves with nothing to look at: no subject, the eye spread over a picture lit edge to edge or
@@ -365,16 +362,16 @@ pub fn faults(looks: &[Look], cuts: &[f64], every: f64) -> Vec<Value> {
             let (f, t) = span(i, j);
             if let Some(last) = out.last_mut().filter(|o: &&mut Value| o["kind"] == "aimless" && (o["to"].as_f64().unwrap_or(0.0) - f).abs() <= every + 1e-6) {
                 let from = last["from"].as_f64().unwrap_or(f);
-                last["to"] = json!(r3(t));
+                last["to"] = json!(round_to(t, 3));
                 last["said"] = json!(format!("{}–{}: the camera moves with nothing to look at (no subject: the eye spread over a picture lit edge to edge, or nothing lit to hold it): give the move something to find, or end it before it fills the frame with a surface", clock(from), clock(t)));
                 continue;
             }
-            out.push(json!({"from": r3(f), "to": r3(t), "kind": "aimless", "said": format!("{}–{}: the camera moves with nothing to look at (no subject: the eye spread over a picture lit edge to edge, or nothing lit to hold it): give the move something to find, or end it before it fills the frame with a surface", clock(f), clock(t))}));
+            out.push(json!({"from": round_to(f, 3), "to": round_to(t, 3), "kind": "aimless", "said": format!("{}–{}: the camera moves with nothing to look at (no subject: the eye spread over a picture lit edge to edge, or nothing lit to hold it): give the move something to find, or end it before it fills the frame with a surface", clock(f), clock(t))}));
         }
         let none = runs(&|i| !shot[i].has_subject(), 6.0);
         for (i, j) in none {
             let (f, t) = span(i, j);
-            out.push(json!({"from": r3(f), "to": r3(t), "kind": "no-subject", "said": format!("{}–{}: (note) no subject for {:.0} s: nothing compact holds the eye", clock(f), clock(t), t - f)}));
+            out.push(json!({"from": round_to(f, 3), "to": round_to(t, 3), "kind": "no-subject", "said": format!("{}–{}: (note) no subject for {:.0} s: nothing compact holds the eye", clock(f), clock(t), t - f)}));
         }
     }
     out

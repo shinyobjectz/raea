@@ -36,7 +36,7 @@ pub fn transform(at: &Value) -> String {
 }
 
 fn num(x: f64) -> String {
-    let r = (x * 1e6).round() / 1e6;
+    let r = raea_core_ease::num::round_to(x, 6);
     if r == 0.0 { "0".into() } else { format!("{r}") }
 }
 

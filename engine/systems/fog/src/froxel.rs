@@ -99,7 +99,8 @@ pub fn install(app: &mut App) {
         .init_resource::<GridFires>()
         .add_systems(RenderStartup, init_pipelines.after(bevy::pbr::MeshPipelineSystems))
         .add_systems(ExtractSchedule, (extract_volumes, super::fire::extract_grid_fires))
-        .add_systems(Render, ((prepare_pipelines, prepare_volumes, prepare_fires, prepare_views).in_set(RenderSystems::Prepare), (prepare_textures, solari::prepare).in_set(RenderSystems::PrepareResources)))
+        // the volumes' and fires' buffers written before the views and textures read them, not after by the run
+        .add_systems(Render, ((prepare_pipelines, (prepare_volumes, prepare_fires).before(prepare_views).before(RenderSystems::PrepareResources), prepare_views).in_set(RenderSystems::Prepare), (prepare_textures, solari::prepare).in_set(RenderSystems::PrepareResources)))
         .add_systems(Core3d, draw.after(bevy::core_pipeline::core_3d::main_opaque_pass_3d).before(bevy::core_pipeline::core_3d::main_transparent_pass_3d));
 }
 

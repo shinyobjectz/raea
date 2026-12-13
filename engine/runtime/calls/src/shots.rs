@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use raea_core_ease::num::Fnv;
 use serde_json::{Value, json};
 
 type R<T> = Result<T, String>;
@@ -32,22 +33,20 @@ pub fn register() {
 }
 
 /// FNV-1a over everything a shot is made from, twice with different seeds: a 128-bit key for the asset store.
-struct Key([u64; 2]);
+struct Key([Fnv; 2]);
 
 impl Key {
     fn new() -> Self {
-        Key([0xcbf2_9ce4_8422_2325, 0x6c62_272e_07bb_0142])
+        Key([Fnv::default(), Fnv(0x6c62_272e_07bb_0142)])
     }
     fn write(&mut self, b: &[u8]) {
         for h in self.0.iter_mut() {
-            for &x in b.iter().chain(&[0xff]) {
-                *h ^= u64::from(x);
-                *h = h.wrapping_mul(0x0000_0100_0000_01b3);
-            }
+            h.write(b);
+            h.write(&[0xff]);
         }
     }
     fn hex(&self) -> String {
-        format!("{:016x}{:016x}", self.0[0], self.0[1])
+        format!("{:016x}{:016x}", self.0[0].finish(), self.0[1].finish())
     }
 }
 

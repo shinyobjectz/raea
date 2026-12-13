@@ -1,6 +1,6 @@
 //! `raea-bevy-sdk [--prefix P]... [--type PATH]... [-o OUT.ts] [--schema OUT.json] [--title TEXT]`: TypeScript for a
-//! Bevy plugin, generated from raea's own Bevy App (sdk/raea/docs/bevy-plugins.md). The plugins this build has (react's
-//! `avian`, `hanabi`, `tweening` features, through raea-bevy-plugins) are registered, an Engine is made, and its
+//! Bevy plugin, generated from raea's own Bevy App (sdk/raea/docs/bevy-plugins.md). The plugins this build has (raea-bevy-plugins'
+//! features, such as `avian`, `hanabi` and `tweening`) are registered, an Engine is made, and its
 //! TypeRegistry is walked (raea_runtime_plugins::schema): every reflected component and resource under a prefix (by
 //! default the compiled plugins' crates), or each named type, with its fields, enum variants and default. The output
 //! is one typed TSX wrapper per component (a <BevyComponent> naming its type path, whose row raea-render applies through

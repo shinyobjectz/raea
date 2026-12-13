@@ -55,9 +55,7 @@ pub(crate) const FLAGS: [(&str, bool); 29] = [
 ];
 
 /// A flag's value
-pub(crate) fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(String::as_str)
-}
+pub(crate) use raea_core_args::flag_str as flag;
 
 pub(crate) fn has(args: &[String], name: &str) -> bool {
     args.iter().any(|a| a == name)

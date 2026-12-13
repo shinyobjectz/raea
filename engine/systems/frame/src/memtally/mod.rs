@@ -23,7 +23,9 @@ pub fn install(app: &mut App) {
     let n = APPS.fetch_add(1, Ordering::Relaxed);
     app.add_systems(Last, main_tally(n));
     if let Some(sub) = app.get_sub_app_mut(bevy::render::RenderApp) {
-        sub.add_systems(bevy::render::Render, render_tally(n).after(bevy::render::RenderSystems::Render));
+        use bevy::render::RenderSystems;
+        // before Cleanup: after it, nothing orders it against the extract's despawn of temporary entities (PostCleanup)
+        sub.add_systems(bevy::render::Render, render_tally(n).after(RenderSystems::Render).before(RenderSystems::Cleanup));
     }
 }
 

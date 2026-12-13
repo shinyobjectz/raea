@@ -5,10 +5,12 @@
 # skip pattern by name); the generated bindings it now leaves out took the other kinds down.
 # hand-written-lines: every code file in git that .gitattributes doesn't mark generated or vendored. It keeps its lowest
 # count yet, and a rise only warns for now: it fails once the plan's gates flip to failing.
-env-read	711
-swallowed-error	1044
-sleep	166
-disabled-test	24
-type-escape	313
-dated-comment	591
-hand-written-lines	471832
+# Lowered once more when .gitattributes marked the three copied skills (video-decompiler, blender/pack, bevy/pack)
+# vendored: someone else's code, which leaves every count.
+env-read	673
+swallowed-error	963
+sleep	158
+disabled-test	21
+type-escape	274
+dated-comment	581
+hand-written-lines	439739

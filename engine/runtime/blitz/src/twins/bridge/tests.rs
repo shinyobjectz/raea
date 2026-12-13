@@ -205,7 +205,7 @@ fn html_drag_events_reach_the_twins_up_their_path() {
         h.0.push(("Drop", e.entity))
     });
     let node = |app: &App, e: Entity| app.world().get::<PageElement>(e).unwrap().node;
-    let data = dom::DragData { x: 10.0, y: 40.0, drop_effect: "move".into(), effect_allowed: "move".into(), types: vec!["text/plain".into()] };
+    let data = dom::DragData { x: 10.0, y: 40.0, types: vec!["text/plain".into()] };
     let fired = vec![
         Fired::drag(vec![node(&app, card), node(&app, list)], "dragstart", data.clone(), false, false),
         Fired::drag(vec![node(&app, bin)], "drop", data, true, false),

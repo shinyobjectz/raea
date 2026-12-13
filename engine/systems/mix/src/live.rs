@@ -279,7 +279,7 @@ impl Live {
         }
         // the edit's Tone graph, built the first frame it shows (and again if it changes)
         let g = tone.graph.as_ref().unwrap_or(&crate::DEFAULT_GRAPH);
-        if crate::tone::tonegraph::hash(g) != self.built.hash
+        if raea_core_ease::num::fnv1a(g.as_bytes()) != self.built.hash
         {
             self.built.tear_down(&mut self.cx, self.voices);
             match crate::tone::tonegraph::build(&mut self.cx, self.voices, self.master, g, origin, &mut |f| crate::open_whole(f)) {

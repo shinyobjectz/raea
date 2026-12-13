@@ -33,6 +33,4 @@ pub(crate) fn install(app: &mut App) {
         .register_required_components::<TilePos, SyncToRenderWorld>();
 }
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "tilemap", install, group: None, on_demand: false });
-}
+registered!("tilemap");

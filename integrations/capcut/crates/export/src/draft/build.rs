@@ -3,6 +3,7 @@
 //! Segments and materials start from CapCut's own (skeleton.rs).
 
 use serde_json::{Value, json};
+use raea_core_ease::num::round_to;
 
 use super::*;
 
@@ -35,10 +36,6 @@ fn ratio(w: u32, h: u32) -> String {
     if ["9:16", "16:9", "1:1", "4:3", "3:4", "4:5", "2:1", "21:9"].contains(&r.as_str()) { r } else { "original".into() }
 }
 
-fn r6(v: f64) -> f64 {
-    (v * 1e6).round() / 1e6
-}
-
 /// A picture's centre as CapCut has it: across and up from the canvas's centre, in half-canvas units.
 fn offset(p: &Place, w: f64, h: f64) -> [f64; 2] {
     [(p.x - w / 2.0) / (w / 2.0), (h / 2.0 - p.y) / (h / 2.0)]
@@ -47,7 +44,7 @@ fn offset(p: &Place, w: f64, h: f64) -> [f64; 2] {
 /// A picture's clip: its centre (offset), scale and opacity.
 fn clip_json(p: &Place, w: f64, h: f64) -> Value {
     let [x, y] = offset(p, w, h);
-    json!({"alpha": r6(p.opacity), "flip": {"horizontal": false, "vertical": false}, "rotation": 0.0, "scale": {"x": r6(p.scale), "y": r6(p.scale)}, "transform": {"x": r6(x), "y": r6(y)}})
+    json!({"alpha": round_to(p.opacity, 6), "flip": {"horizontal": false, "vertical": false}, "rotation": 0.0, "scale": {"x": round_to(p.scale, 6), "y": round_to(p.scale, 6)}, "transform": {"x": round_to(x, 6), "y": round_to(y, 6)}})
 }
 
 /// A picture's keyframes as CapCut keeps them on its segment (common_keyframes): a group a property (its centre across
@@ -64,7 +61,7 @@ fn keyframes_json(keys: &[(i64, Place)], w: f64, h: f64, fps: f64) -> Value {
     let group = |(k, kind): (usize, &&str)| {
         let list: Vec<Value> = keys
             .iter()
-            .map(|(f, p)| json!({"curveType": "Line", "graphID": "", "id": uid(), "left_control": {"x": 0.0, "y": 0.0}, "right_control": {"x": 0.0, "y": 0.0}, "string_value": "", "time_offset": us(*f, fps), "values": [r6(values(p)[k])]}))
+            .map(|(f, p)| json!({"curveType": "Line", "graphID": "", "id": uid(), "left_control": {"x": 0.0, "y": 0.0}, "right_control": {"x": 0.0, "y": 0.0}, "string_value": "", "time_offset": us(*f, fps), "values": [round_to(values(p)[k], 6)]}))
             .collect();
         json!({"id": uid(), "keyframe_list": list, "material_id": "", "property_type": kind})
     };
@@ -174,8 +171,8 @@ pub fn build(tl: &Timeline, markers: &Markers) -> R<Built> {
             seg["target_timerange"] = json!({"start": start, "duration": target});
             seg["source_timerange"] = json!({"start": src_in, "duration": src_dur});
             seg["speed"] = json!(c.speed);
-            seg["volume"] = json!(r6(c.volume));
-            seg["last_nonzero_volume"] = json!(if c.volume > 0.0 { r6(c.volume) } else { 1.0 });
+            seg["volume"] = json!(round_to(c.volume, 6));
+            seg["last_nonzero_volume"] = json!(if c.volume > 0.0 { round_to(c.volume, 6) } else { 1.0 });
             seg["extra_material_refs"] = Value::Array(refs);
             seg["render_index"] = json!(ti);
             segments.push(seg);

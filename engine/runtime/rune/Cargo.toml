@@ -7,6 +7,7 @@ publish = false
 description = "The native target's host (docs/targets.feature): raea's op wire drawn by Rune, in a native window, headless for the check, or as a Mac app"
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 rune.workspace = true
 raea-core-wire = { path = "../../core/wire" }
 # the app's JS against its page (js/: a bundled TSX app run on the engine, its op batches, asks and host calls)

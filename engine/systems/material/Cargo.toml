@@ -33,4 +33,5 @@ raea-io-home = { path = "../../io/home" }
 resvg = { version = "=0.48.1", default-features = false, features = ["text"], optional = true }
 
 [dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }
 base64 = "0.22"

@@ -100,7 +100,7 @@ fn main() {
             })
             .set(LogPlugin { level: Level::WARN, ..default() })
             // the shared device (raea_gpu_device), so a game on the stage (stage/), drawn there by the live engine, is a
-            // texture this renderer copies with no trip across devices (RAEA_SHARED_DEVICE=0: Bevy's own, no stage)
+            // texture this renderer copies with no trip across devices
             .set(bevy::render::RenderPlugin { render_creation: raea_runtime_view::render_creation(), ..default() })
             // each update draws its own frame: the frame `ui` reports is the one rendered
             .disable::<PipelinedRenderingPlugin>(),

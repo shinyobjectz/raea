@@ -2,7 +2,7 @@
 title: "raea export-game"
 summary: "Package a game as a program of its own: a Mac app or a command-line program."
 order: 4
-sources: ["apps/game/src/export.rs"]
+sources: ["engine/runtime/live/src/game/export.rs"]
 ---
 
 `raea export-game` packs a game's bundle, its media and fonts, and raea's game player into one program that runs

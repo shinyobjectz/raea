@@ -79,7 +79,7 @@ pub fn godot_back(args: &[String]) -> R<String> {
 
 /// A Blender window on `file`, left running as the person's.
 fn window(file: &Path, python: Option<String>) -> R<()> {
-    let (bin, _) = raea_app_tools::blender::find().ok_or("no Blender: raea setup blender finds or downloads one")?;
+    let (bin, _) = crate::blender::find().ok_or("no Blender: raea setup blender finds or downloads one")?;
     let mut cmd = Command::new(&bin);
     match python {
         Some(code) => cmd.arg("--python-expr").arg(code),

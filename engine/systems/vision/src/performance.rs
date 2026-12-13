@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
+use raea_core_ease::num::round_to;
 
 /// MediaPipe's 52 expression scores, in the model's order.
 pub const BLENDSHAPES: [&str; 52] = [
@@ -124,10 +125,6 @@ pub struct Performance {
     pub seconds: Vec<Second>,
 }
 
-fn r2(x: f64) -> f64 {
-    (x * 100.0).round() / 100.0
-}
-
 pub fn median(x: &[f64]) -> f64 {
     let mut s = x.to_vec();
     s.sort_by(f64::total_cmp);
@@ -164,7 +161,7 @@ pub fn summarize(looks: &[Look], frame_times: &[f64], fps: f64, duration: f64, l
     for s in 0..seconds_count {
         let in_second: Vec<&Look> = looks.iter().filter(|l| l.t as i64 == s).collect();
         let frames_in_second = frame_times.iter().filter(|t| **t as i64 == s).count();
-        let mut second = Second { t: s, face: if frames_in_second == 0 { 0.0 } else { r2(in_second.len() as f64 / frames_in_second as f64) }, ..Default::default() };
+        let mut second = Second { t: s, face: if frames_in_second == 0 { 0.0 } else { round_to(in_second.len() as f64 / frames_in_second as f64, 2) }, ..Default::default() };
         if !in_second.is_empty() {
             let mut yaws: Vec<f64> = in_second.iter().map(|l| l.yaw).collect();
             let mut pitches: Vec<f64> = in_second.iter().map(|l| l.pitch).collect();
@@ -182,18 +179,18 @@ pub fn summarize(looks: &[Look], frame_times: &[f64], fps: f64, duration: f64, l
                 .into(),
             );
             let in_lens = in_second.iter().filter(|l| (l.yaw - GAZE_YAW_OFFSET).abs() <= LENS_YAW_CONE && (l.pitch - GAZE_PITCH_OFFSET).abs() <= LENS_PITCH_CONE).count();
-            second.lens_share = Some(r2(in_lens as f64 / in_second.len() as f64));
+            second.lens_share = Some(round_to(in_lens as f64 / in_second.len() as f64, 2));
             let at_camera = in_second
                 .iter()
                 .filter(|l| (l.yaw - READING_YAW_OFFSET).abs() <= READING_YAW_CONE && (l.pitch - READING_PITCH_OFFSET).abs() <= READING_PITCH_CONE)
                 .count();
             second.blink = Some(in_second.iter().any(|l| l.blink));
             if typical > 0.0 && per_second_motion[s as usize] > 0.0 {
-                second.energy = Some(r2(per_second_motion[s as usize] / typical));
+                second.energy = Some(round_to(per_second_motion[s as usize] / typical, 2));
             }
             if !loudness.is_empty() {
                 let talking = in_second.iter().filter(|l| voice_at(l.t) && *mouth_moving.get(&l.t.to_bits()).unwrap_or(&false)).count();
-                second.speaking = Some(r2(talking as f64 / in_second.len() as f64));
+                second.speaking = Some(round_to(talking as f64 / in_second.len() as f64, 2));
             }
             // reading: mostly off the lens, the eyes sweeping across, turning back at least three times
             let eyes: Vec<f64> = in_second.iter().map(|l| l.eyes).collect();
@@ -209,7 +206,7 @@ pub fn summarize(looks: &[Look], frame_times: &[f64], fps: f64, duration: f64, l
         model: "mediapipe-face-landmarker-v2".into(),
         fps,
         lip_sync_ms: lag.map(|l| (l - LIP_SYNC_BIAS_MS).round()),
-        lip_sync_confidence: confidence.map(r2),
+        lip_sync_confidence: confidence.map(|x| round_to(x, 2)),
         seconds,
     }
 }

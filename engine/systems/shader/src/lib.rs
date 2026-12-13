@@ -13,6 +13,9 @@
 //!
 //! Only the main pass runs it: ExtendedMaterial falls back to the standard material's prepass, shadow and deferred
 //! shaders, and `specialize` swaps a fragment shader only where it is PLACEHOLDER, so those pipelines are untouched.
+//!
+//! Plugins install, phase::install and three::install: add the materials and phase components, drawn in Bevy's phases,
+//! and write Assets<Shader> and SharedBuffers. No messages, no public SystemSets.
 
 use std::collections::HashMap;
 
@@ -320,6 +323,11 @@ impl Inputs {
 /// `module` and its `defs` added to Assets<Shader> under the uuid of their hash salted with `kind`, as
 /// embedded://`krate`/m{id}.wesl; returns the uuid.
 pub fn register(world: &mut World, module: String, defs: &[ShaderDefVal], kind: &str, krate: &str) -> u128 {
+    register_in(&mut world.resource_mut::<Assets<Shader>>(), module, defs, kind, krate)
+}
+
+/// register for a system that holds Assets<Shader>, not the World.
+pub(crate) fn register_in(shaders: &mut Assets<Shader>, module: String, defs: &[ShaderDefVal], kind: &str, krate: &str) -> u128 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     module.hash(&mut h);
     defs.hash(&mut h);
@@ -328,7 +336,6 @@ pub fn register(world: &mut World, module: String, defs: &[ShaderDefVal], kind: 
     let id = ((hi as u128) << 64) | h.finish() as u128;
     failed::ours(id);
     let aid = AssetId::<Shader>::Uuid { uuid: bevy::asset::uuid::Uuid::from_u128(id) };
-    let mut shaders = world.resource_mut::<Assets<Shader>>();
     if shaders.get(aid).is_none() {
         let mut shader = Shader::from_wesl(module, format!("embedded://{krate}/m{id:032x}.wesl"));
         shader.shader_defs = defs.to_vec();
@@ -470,3 +477,17 @@ mod tests {
         assert_eq!(own.matches("@fragment").count(), 1);
     }
 }
+
+/// What Bevy's sprite and core pipelines hold in a real app: the atlas layouts and, in the render world, the phases'
+/// draw functions the materials add commands to.
+#[cfg(test)]
+fn phases(app: &mut App) {
+    app.init_asset::<bevy::image::TextureAtlasLayout>();
+    use bevy::core_pipeline::{core_2d::*, core_3d::*};
+    use bevy::render::render_phase::DrawFunctions;
+    let r = app.sub_app_mut(bevy::render::RenderApp);
+    r.init_resource::<DrawFunctions<Opaque3d>>().init_resource::<DrawFunctions<Transparent3d>>().init_resource::<DrawFunctions<bevy::ui_render::TransparentUi>>();
+    r.init_resource::<DrawFunctions<Opaque2d>>().init_resource::<DrawFunctions<AlphaMask2d>>().init_resource::<DrawFunctions<Transparent2d>>();
+}
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, (phases, install, phase::install, three::install));

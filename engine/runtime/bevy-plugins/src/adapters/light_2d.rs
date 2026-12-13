@@ -46,7 +46,4 @@ fn light_overlay(overlay: Query<Entity, (With<Camera2dOver>, Without<Light2d>)>,
     }
 }
 
-/// The adapter's registration (the declaration's `"adapter": "light_2d"`).
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "light_2d", install, group: None, on_demand: false });
-}
+registered!("light_2d");

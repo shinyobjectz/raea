@@ -38,7 +38,7 @@ pub fn cli(args: &[String], more: &[Source]) -> i32 {
         eprintln!("REFUSED  raea check-source: {id:?} is no source; the sources:\n       {}", usage.join("\n       "));
         return 2;
     };
-    let ran = (source.run)(&args[1..]).and_then(|r| match crate::flag(args, "-o") {
+    let ran = (source.run)(&args[1..]).and_then(|r| match raea_core_args::flag_str(args, "-o") {
         Some(o) => std::fs::write(o, serde_json::to_string_pretty(&r.report).unwrap_or_default()).map(|_| r).map_err(|e| format!("{o}: {e}")),
         None => Ok(r),
     });
@@ -61,7 +61,7 @@ pub fn cli(args: &[String], more: &[Source]) -> i32 {
 /// what was fixed; the brief gets one with the rest (a job check's, what no file it checked holds). Each entry kept is set
 /// against the thing's one before it (record::compare): its report gives each finding's status, by id, and what was fixed.
 fn record(args: &[String]) -> R<Ran> {
-    let at = crate::words(args, &["-o", "--since"]).first().copied().ok_or(RECORD_USAGE)?;
+    let at = raea_core_args::words(args, &["-o", "--since"]).first().copied().ok_or(RECORD_USAGE)?;
     let r: Value = serde_json::from_str(&std::fs::read_to_string(at).map_err(|e| format!("{at}: {e}"))?).map_err(|e| format!("{at}: {e}"))?;
     let root = PathBuf::from(r["root"].as_str().ok_or_else(|| format!("{at}: no root, so not a raea check report"))?);
     let all: Vec<Finding> = r["findings"].as_array().into_iter().flatten().filter_map(|v| Finding::read(v, "raea check")).collect();
@@ -74,7 +74,7 @@ fn record(args: &[String]) -> R<Ran> {
     }
     // an entry --since names that no earlier check of these things has (none, or another thing's, a render's) is refused
     // before anything is kept, never read as "all new"
-    let since = crate::flag(args, "--since");
+    let since = raea_core_args::flag_str(args, "--since");
     if let Some(s) = since {
         let project = record::up(&root, ".raea/project");
         let ofs: Vec<String> = project.iter().flat_map(|p| of.iter().map(move |(f, _)| record::rel(p, f))).collect();

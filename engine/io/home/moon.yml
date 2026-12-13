@@ -1,4 +1,4 @@
 id: "raea-io-home"
 language: "rust"
 layer: "library"
-tags: [io]
+tags: [io, brick, public]

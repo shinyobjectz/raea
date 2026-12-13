@@ -2,14 +2,14 @@
 # Retired names (docs/overhaul.md, "One name per thing"; the words are in docs/system/glossary.tsv). Counts, per tracked file, the
 # lines that use a retired name, and each path that has one in it. It fails when a file has more such lines than
 # tools/names.allow gives it, or a file or path it doesn't list has any. The allowance only shrinks: rename, then take
-# the new counts. Motion as the subject (animation, mocap, motion matching) is fine; only the names below are retired.
+# the new counts. Motion as a subject (animation, mocap) is fine; only the names below are retired (void: raea feed's).
 #   tools/names.sh            check
 #   tools/names.sh --update   tools/names.allow rewritten to today's counts (refused if any count rose)
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
 ALLOW=tools/names.allow
-RETIRED='@raea/motion|sdk/motion|raea[-_]motion\b|raea[-_]react\b|raea_react::|\bkgpu\b|raea[-_]kgpu|motiondb|bevy[-_]tsx|raea[-_]brief'
+RETIRED='@raea/motion|sdk/motion|raea[-_]motion\b|raea[-_]react\b|raea_react::|\bkgpu\b|raea[-_]kgpu|motiondb|bevy[-_]tsx|raea[-_]brief|raea-void|void[-_](bevy|app|conform|shell)|RAEA_VOID_'
 # records and the overhaul's own docs name them on purpose (a release's notes are kept as they were published:
 # docs/manual/whats-new); vendored and generated text isn't ours
 SKIP=(':!docs/overhaul.md' ':!docs/overhaul/*' ':!docs/system/glossary.tsv' ':!docs/system/broken.tsv' ':!docs/handoff/*' ':!docs/manual/whats-new/*' ':!tools/names.sh' ':!tools/names.allow'

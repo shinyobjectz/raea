@@ -208,8 +208,6 @@ function featureAt(v: readonly number[] | undefined, i: number, phase: number): 
   return a + (b - a) * phase;
 }
 
-const SPANS = new Set<SongEventKind>(["build", "stop", "dip", "break"]);
-
 /** Where the song is at `t` seconds: a pure function of the map. */
 export function songAt(map: SongMap, t: number): SongMoment {
   check(map);

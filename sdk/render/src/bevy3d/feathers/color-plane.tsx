@@ -1,8 +1,9 @@
 // bevy_feathers' colour plane (color_plane.rs, color_plane.wesl; docs/control.feature FC0a): two channels of a colour
 // across and up a box, the third fixed. Bevy draws the plane with a UiMaterial running color_plane.wesl per pixel;
-// raea has no UiMaterial yet (FC2), so here the same formulas fill a bitmap (a PNG data URL, stored deflate) that the
-// inner node stretches over itself. The thumb is placed as update_plane_thumb_position places it after layout.
+// raea has no UiMaterial yet (FC2), so here the same formulas fill a bitmap (a PNG data URL) that the inner node
+// stretches over itself. The thumb is placed as update_plane_thumb_position places it after layout.
 import { useContext, useMemo, type ReactNode } from "react";
+import { pngUrl } from "@raea/ui/bytes";
 import { InUi, Node, UiScaleCx, boxOf, nodeCss, type NodeProps } from "../ui";
 import { Srgba } from "../colors";
 import { Hsla } from "../colorspaces";
@@ -40,76 +41,17 @@ function okhsl(h: number, s: number, l: number): Srgba {
 const W = 384;
 const H = 96;
 
-const CRC = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/** w×h RGB rows as a PNG data URL: stored deflate blocks, exact and quick to write */
-function pngUrl(w: number, h: number, rgb: Uint8Array): string {
-  const row = w * 3 + 1;
-  const raw = new Uint8Array(row * h);
-  for (let y = 0; y < h; y++) raw.set(rgb.subarray(y * w * 3, (y + 1) * w * 3), y * row + 1);
-  const blocks = Math.max(1, Math.ceil(raw.length / 65535));
-  const z = new Uint8Array(2 + raw.length + blocks * 5 + 4);
-  z[0] = 0x78; z[1] = 0x01;
-  let q = 2;
-  for (let i = 0; i < blocks; i++) {
-    const n = Math.min(65535, raw.length - i * 65535);
-    z.set([i === blocks - 1 ? 1 : 0, n & 0xff, n >> 8, ~n & 0xff, (~n >> 8) & 0xff], q);
-    z.set(raw.subarray(i * 65535, i * 65535 + n), q + 5);
-    q += 5 + n;
-  }
-  let a = 1, b = 0;
-  for (const x of raw) { a = (a + x) % 65521; b = (b + a) % 65521; }
-  new DataView(z.buffer).setUint32(q, ((b << 16) | a) >>> 0);
-  const parts: Uint8Array[] = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])];
-  const chunk = (type: string, body: Uint8Array) => {
-    const c = new Uint8Array(12 + body.length);
-    const dv = new DataView(c.buffer);
-    dv.setUint32(0, body.length);
-    for (let i = 0; i < 4; i++) c[4 + i] = type.charCodeAt(i);
-    c.set(body, 8);
-    let crc = 0xffffffff;
-    for (let i = 4; i < 8 + body.length; i++) crc = CRC[(crc ^ c[i]) & 0xff] ^ (crc >>> 8);
-    dv.setUint32(8 + body.length, (crc ^ 0xffffffff) >>> 0);
-    parts.push(c);
-  };
-  const head = new Uint8Array(13);
-  new DataView(head.buffer).setUint32(0, w);
-  new DataView(head.buffer).setUint32(4, h);
-  head.set([8, 2, 0, 0, 0], 8);
-  chunk("IHDR", head);
-  chunk("IDAT", z);
-  chunk("IEND", new Uint8Array());
-  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let o = 0;
-  for (const p of parts) { all.set(p, o); o += p.length; }
-  let s = "";
-  for (let i = 0; i < all.length; i += 3) {
-    const n = (all[i] << 16) | ((all[i + 1] ?? 0) << 8) | (all[i + 2] ?? 0);
-    s += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < all.length ? B64[(n >> 6) & 63] : "=") + (i + 2 < all.length ? B64[n & 63] : "=");
-  }
-  return `data:image/png;base64,${s}`;
-}
-
 /** the plane's pixels, each sampled at its centre */
 function planeUrl(plane: ColorPlane, z: number): string {
-  const rgb = new Uint8Array(W * H * 3);
+  const rgba = new Uint8Array(W * H * 4);
   const byte = (c: number) => Math.round(Math.max(0, Math.min(1, c)) * 255);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const c = planeColor(plane, (x + 0.5) / W, (y + 0.5) / H, z);
-      rgb.set([byte(c.red), byte(c.green), byte(c.blue)], (y * W + x) * 3);
+      rgba.set([byte(c.red), byte(c.green), byte(c.blue), 255], (y * W + x) * 4);
     }
   }
-  return pngUrl(W, H, rgb);
+  return pngUrl(W, H, rgba);
 }
 
 /** the inner node: the plane's bitmap stretched over it, as the MaterialNode fills it */

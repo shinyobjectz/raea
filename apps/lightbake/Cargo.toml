@@ -7,6 +7,7 @@ publish = false
 description = "raea make bake light: bounce light baked into lightmaps on raea's own ray tracer, and the bar it is held to against Cycles (docs/bake.feature)"
 
 [dependencies]
+raea-core-ease = { path = "../../engine/core/ease" }
 # the frames' distance in stops, as raea light check measures it (LT1)
 raea-light = { path = "../../engine/runtime/light" }
 # the command line's flags

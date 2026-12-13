@@ -42,7 +42,7 @@ pub fn motion(path: &Path, from: Option<f64>, to: Option<f64>, fps: f64) -> R<(V
         prev = Some(y);
     }
     let mean = if out.is_empty() { 0.0 } else { out.iter().map(|(_, v)| v).sum::<f64>() / out.len() as f64 };
-    Ok((json!({"file": path, "ydif_mean": round3(mean), "samples": out.len(), "fps": fps}), out))
+    Ok((json!({"file": path, "ydif_mean": round_to(mean, 3), "samples": out.len(), "fps": fps}), out))
 }
 
 /// Shot changes: ffmpeg's scene score (select's get_scene_score: the mean absolute luma difference from the frame before,
@@ -70,7 +70,7 @@ pub fn cuts(path: &Path, threshold: f64, from: Option<f64>, to: Option<f64>) -> 
         }
         prev = Some((y, u, v));
     }
-    let v = json!({"file": path, "threshold": threshold, "cuts": hits.iter().map(|(_, t, s)| json!({"at": round3(*t), "score": round3(*s)})).collect::<Vec<_>>()});
+    let v = json!({"file": path, "threshold": threshold, "cuts": hits.iter().map(|(_, t, s)| json!({"at": round_to(*t, 3), "score": round_to(*s, 3)})).collect::<Vec<_>>()});
     Ok((v, hits))
 }
 

@@ -40,7 +40,7 @@ raea forma SCRIPT.forma -o OUT.glb|.stl|.obj|.3mf|.step [--unit m|cm|mm|um|in|ft
 raea forma spec [--topic deform|curves|uv|remesh|scene] [--gbnf]   (forma's language reference, about 500 tokens: its primitives, operations and selectors)
 ```
 
-Headless: it needs nothing running and opens no window. Takes any number of arguments besides its flags.
+Headless: it needs nothing running and opens no window. Takes up to 1 argument besides its flags.
 
 ## Flags
 

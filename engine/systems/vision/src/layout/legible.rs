@@ -17,6 +17,7 @@
 //! sampled picture), which is outside the picture.
 
 use super::layout::Rect;
+use raea_core_ease::num::round_to;
 use serde_json::{Value, json};
 
 /// The WCAG AA minimum for `size` px text of `weight` in a composition whose short side is `short` px.
@@ -256,9 +257,8 @@ impl Line {
     }
 
     pub fn json(&self) -> Value {
-        let r = |v: f64| (v * 1000.0).round() / 1000.0;
-        json!({"text": self.text, "glyphs": [r(self.glyphs.x), r(self.glyphs.y), r(self.glyphs.w), r(self.glyphs.h)],
-            "contrast": r(self.worst), "median": r(self.median), "need": self.need, "focus": r(self.focus), "face": r(self.face), "pull": r(self.pull), "subject": self.subject, "overflow": self.overflow, "off_centre": r(self.off_centre), "bar": self.bar, "faults": self.faults()})
+        json!({"text": self.text, "glyphs": [round_to(self.glyphs.x, 3), round_to(self.glyphs.y, 3), round_to(self.glyphs.w, 3), round_to(self.glyphs.h, 3)],
+            "contrast": round_to(self.worst, 3), "median": round_to(self.median, 3), "need": self.need, "focus": round_to(self.focus, 3), "face": round_to(self.face, 3), "pull": round_to(self.pull, 3), "subject": self.subject, "overflow": self.overflow, "off_centre": round_to(self.off_centre, 3), "bar": self.bar, "faults": self.faults()})
     }
 }
 

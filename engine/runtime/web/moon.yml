@@ -1,4 +1,4 @@
 id: "raea-web"
 language: "rust"
-layer: "library"
-tags: [runtime]
+layer: "application"
+tags: [runtime, project, public]

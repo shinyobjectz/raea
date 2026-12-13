@@ -100,12 +100,7 @@ impl BlitzPage {
     /// device, written again each frame it changes. Its placeholder keeps one slot in Vello's image atlas: a new blob a
     /// frame (place_picture) leaves the last frame's in the atlas until it's two draws old, and a page of many 1080p
     /// videos (P26 reel/v/platform/cli's strip, 19 of them) then fills its 8192 x 8192 and draws some of them blank.
-    pub fn place_frame(&mut self, id: u64, w: u32, h: u32, rgba: &[u8]) {
-        self.place_frame_in(id, w, h, rgba, None);
-    }
-
-    /// `place_frame`, the element showing only `crop` ([x, y, w, h] in the frame's pixels: a framed video's
-    /// `fit_rect`); None: all of it.
+    /// The element shows only `crop` ([x, y, w, h] in the frame's pixels: a framed video's `fit_rect`); None: all of it.
     pub fn place_frame_in(&mut self, id: u64, w: u32, h: u32, rgba: &[u8], crop: Option<[u32; 4]>) {
         let Some(render) = self.app.get_sub_app(bevy::render::RenderApp) else { return };
         let device = render.world().resource::<bevy::render::renderer::RenderDevice>();

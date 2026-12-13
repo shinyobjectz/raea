@@ -82,7 +82,7 @@ pub fn encode(srcs: &[(PathBuf, Option<f64>, Option<f64>)], height: Option<u32>,
     let out_ch = src_channels.clamp(1, 2);
     let sound = Audio { rate: raea_io_media::audio::RATE, channels: (0..out_ch).map(|c| lanes.iter().flat_map(|l| l.channels[c].iter().copied()).collect()).collect() };
     let stats = enc.finish(if any_sound { Some(&sound) } else { None })?;
-    Ok(json!({"wrote": out, "frames": frames, "seconds": round3(frames as f64 / fps), "width": w, "height": h, "fps": round3(fps), "kbps": kbps, "bytes": stats.bytes, "sound": any_sound}))
+    Ok(json!({"wrote": out, "frames": frames, "seconds": round_to(frames as f64 / fps, 3), "width": w, "height": h, "fps": round_to(fps, 3), "kbps": kbps, "bytes": stats.bytes, "sound": any_sound}))
 }
 
 /// `media share`: a copy any phone, chat and upload form takes (H.264 and AAC in an MP4, its index first), held to

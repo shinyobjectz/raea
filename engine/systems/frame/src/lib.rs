@@ -1,6 +1,10 @@
 //! A frame's rows as the passes read them: FrameRows (each row's values at the frame, a live scene's rows, a frame's
 //! own look), the loaded edit, the clock, the frame's error, and the helpers every pass reads a row with (num, colour,
 //! sources found and resolved, the cover fit); bevy_api.rs is what the passes share of Bevy's render API.
+//!
+//! Plugin `install`: writes the resources Edit (empty until an edit loads), Clock, Error and FrameRows, which the other
+//! bricks read; memtally::install (RAEA_MEM_MARKS) reads Assets<Mesh> and Assets<Image> and only prints. Public sets:
+//! FrameSystems (the frame's order in Update) and Scene3dSystems, configured by the engine that runs the frame.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -38,6 +42,21 @@ pub mod rendermap;
 pub mod tables;
 /// the frames where another camera becomes the piece's (a cut between cameras, RR2)
 pub mod shots;
+#[cfg(any(test, feature = "test-app"))]
+pub mod test_app;
+
+/// The frame's state the other bricks read, empty until something loads an edit (Engine::new inserts its own over it).
+pub fn install(app: &mut App) {
+    app.init_resource::<Clock>().init_resource::<Error>().init_resource::<FrameRows>();
+    if !app.world().contains_resource::<Edit>() {
+        let prog = Program::default();
+        let timeline = raea_core_program::timeline::Timeline::new(&prog, &[]).expect("an empty timeline");
+        app.insert_resource(Edit { prog, timeline: std::sync::Arc::new(timeline), media: Vec::new() });
+    }
+}
+
+#[cfg(test)]
+crate::plugin_test!(true, |_| {}, (install, memtally::install));
 
 /// A model row's entity (a glTF under it), whatever its loading stage.
 #[derive(Component, Default)]

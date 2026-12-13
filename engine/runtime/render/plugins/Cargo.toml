@@ -7,15 +7,12 @@ publish = false
 description = "raea's Engine as Bevy plugins (docs/sdk.feature S6a): RaeaPlugins, each module's install as a Plugin in Engine::new's order, so any Bevy App can draw raea's looks"
 
 [dependencies]
-raea-core-program = { path = "../../../core/program" }
 raea-runtime-plugins = { path = "../../plugins" }
 raea-runtime-scene3d = { path = "../../scene3d" }
 raea-sys-compose = { path = "../../../systems/compose" }
 raea-sys-environment = { path = "../../../systems/environment" }
 raea-sys-fog = { path = "../../../systems/fog" }
-raea-sys-fog-half = { path = "../../../systems/fog-half" }
 raea-sys-frame = { path = "../../../systems/frame" }
-raea-sys-grid = { path = "../../../systems/grid" }
 raea-sys-material = { path = "../../../systems/material" }
 raea-sys-post = { path = "../../../systems/post" }
 raea-sys-screen = { path = "../../../systems/screen" }
@@ -23,7 +20,6 @@ raea-sys-shader = { path = "../../../systems/shader" }
 raea-sys-splat = { path = "../../../systems/splat" }
 raea-sys-sprite = { path = "../../../systems/sprite" }
 raea-sys-toon = { path = "../../../systems/toon" }
-raea-sys-volume = { path = "../../../systems/volume" }
 raea-sys-procmat = { path = "../../../systems/procmat" }
 raea-sys-rt = { path = "../../../systems/rt" }
 raea-sys-gi = { path = "../../../systems/gi" }

@@ -2,7 +2,7 @@
 title: "raea blender"
 summary: "Run a Blender Python script headless, with raea's library of mesh scripts: convert, decimate, repair, split, bake, rig, cloth."
 order: 115
-sources: ["apps/tools/src/blender.rs", "apps/engines/src/blender_ts.rs"]
+sources: ["apps/engines/src/blender.rs", "apps/engines/src/blender_ts.rs"]
 ---
 
 `raea blender run` runs `blender --background --python SCRIPT.py -- ARGS` with the Blender [`raea setup

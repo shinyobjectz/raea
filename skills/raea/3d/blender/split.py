@@ -5,49 +5,10 @@
 # also writes OUT.NAME.glb per part with its origin at the part's bottom centre, to place and move in TSX
 # (<Model src=".../vise.jaw.glb" position={...}>): raea moves whole files, not a file's nodes.
 # The cut follows the triangles, so a box that misses a part's edge leaves a ragged edge: read the part sizes it prints.
-import bpy, bmesh, sys, os, json
+import bpy, bmesh, sys, os
 from mathutils import Vector
-
-NAME = "split.py"
-
-
-def fail(why):
-    print(f"FAILED  {NAME}: {why}", file=sys.stderr)
-    sys.exit(1)
-
-
-def argv():
-    return sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-
-
-def opt(a, k, d=None):
-    return a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else d
-
-
-def sidecar(src):
-    for c in (src + ".json", os.path.splitext(src)[0] + ".json"):
-        if os.path.isfile(c):
-            return json.load(open(c))
-    fail(f"no licence sidecar for {src}: write {src}.json as {{\"source\": URL, \"license\": \"CC0\", \"credit\": \"\"}}")
-
-
-def load(src):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    if not src.lower().endswith((".glb", ".gltf")):
-        fail(f"{src}: give a .glb (convert.py makes one)")
-    bpy.ops.import_scene.gltf(filepath=src)
-
-
-def meshes():
-    return [o for o in bpy.context.scene.objects if o.type == "MESH"]
-
-
-def save(out, side, step, only=None):
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in (only or meshes()):
-        o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, use_selection=True)
-    json.dump({**side, "steps": list(side.get("steps", [])) + [step]}, open(out + ".json", "w"), indent=2)
+sys.path.insert(0, os.path.dirname(__file__))
+from _step import NAME, fail, argv, opt, sidecar, load, meshes, save
 
 
 def blender_box(raea):
@@ -117,7 +78,7 @@ def main():
     for o in [body] + parts:
         lo, hi = size_of(o)
         report[o.name] = {"triangles": sum(len(p.vertices) - 2 for p in o.data.polygons), "size": [round(hi.x - lo.x, 4), round(hi.z - lo.z, 4), round(hi.y - lo.y, 4)]}
-    save(out, side, {"script": NAME, "from": os.path.basename(src), "parts": report})
+    save(out, side, {"script": NAME, "from": os.path.basename(src), "parts": report}, only=meshes())
     print(f"APPLIED  {NAME}: {out}: " + ", ".join(f"{k} {v['triangles']} triangles {v['size']} m (w h d)" for k, v in report.items()))
     if "--each" in a:
         for o in [body] + parts:

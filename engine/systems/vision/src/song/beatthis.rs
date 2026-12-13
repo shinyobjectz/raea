@@ -7,10 +7,11 @@
 //! default; its DBN option needs madmom, whose models are non-commercial): a peak is a logit over 0 that is the
 //! maximum within 3 frames either side, adjacent peaks are averaged, and each downbeat moves to its nearest beat.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
+use raea_core_ease::num::round_to;
 
 pub const FPS: f64 = 50.0;
 const SR: u32 = 22_050;
@@ -19,10 +20,6 @@ const HOP: usize = 441;
 const MELS: usize = 128;
 const CHUNK: usize = 1500;
 const BORDER: usize = 6;
-
-pub fn model_path() -> PathBuf {
-    raea_io_home::models().join("beat-this/beat_this_small0.onnx")
-}
 
 pub fn fft(re: &mut [f64], im: &mut [f64]) {
     let n = re.len();
@@ -155,8 +152,7 @@ pub struct BeatThis(Session);
 
 impl BeatThis {
     pub fn load() -> Result<BeatThis, String> {
-        let s = (|| -> ort::Result<Session> { super::onnx::session("beatthis", model_path()) })().map_err(|e| format!("beat this: {e}"))?;
-        Ok(BeatThis(s))
+        Ok(BeatThis(super::onnx::load("beatthis", "beat-this/beat_this_small0.onnx", "beat this")?))
     }
 
     /// Per-frame beat and downbeat logits for a spectrogram, chunked as the package does.
@@ -245,18 +241,17 @@ pub fn file(path: &Path, backend: &str) -> Result<serde_json::Value, String> {
     let spect = spectrogram(&x);
     let (b, d) = BeatThis::load()?.logits(&spect)?;
     let (beats, downbeats) = beats(&b, &d);
-    let r3 = |v: f64| (v * 1000.0).round() / 1000.0;
     // the median gap between beats (on a weak pulse the model places few beats, so a tempo from it would mislead)
     let gap = if beats.len() > 2 {
         let mut gaps: Vec<f64> = beats.windows(2).map(|w| w[1] - w[0]).collect();
         gaps.sort_by(f64::total_cmp);
-        Some(r3(gaps[gaps.len() / 2]))
+        Some(round_to(gaps[gaps.len() / 2], 3))
     } else {
         None
     };
     Ok(serde_json::json!({"model": "beat_this small0", "fps": FPS, "frames": spect.len(), "median_gap_s": gap,
-        "beats": beats.into_iter().map(r3).collect::<Vec<_>>(), "downbeats": downbeats.into_iter().map(r3).collect::<Vec<_>>(),
-        "seconds": r3(t.elapsed().as_secs_f64())}))
+        "beats": beats.into_iter().map(|x| round_to(x, 3)).collect::<Vec<_>>(), "downbeats": downbeats.into_iter().map(|x| round_to(x, 3)).collect::<Vec<_>>(),
+        "seconds": round_to(t.elapsed().as_secs_f64(), 3)}))
 }
 
 #[cfg(test)]

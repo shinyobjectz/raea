@@ -1,6 +1,6 @@
 // CanvasRenderingContext2D.
 import * as wire from "../wire";
-import { base64, encodePng } from "./png";
+import { pngUrl, toBase64 } from "../bytes";
 import { COMPOSITES, CanvasHost, Gradient, ID, ImageData_, Paint, Path, Path2D_, S, State, fresh, measure, mul, paintOf, parseColor, parseFilter, parseFont, parseSpacing, roundRectPath, arcToPath, unb64 } from "./all";
 
 export class CanvasRenderingContext2D_ {
@@ -88,7 +88,7 @@ export class CanvasRenderingContext2D_ {
     if (!w || !h) return "data:,";
     const k = this.snap;
     if (k && k.gen === this.gen && k.n === this.list.length && k.w === w && k.h === h) return k.url;
-    const url = `data:image/png;base64,${base64(encodePng(w, h, this.getImageData(0, 0, w, h).data))}`;
+    const url = pngUrl(w, h, this.getImageData(0, 0, w, h).data);
     this.snap = { gen: this.gen, n: this.list.length, w, h, url };
     return url;
   }
@@ -460,7 +460,7 @@ export class CanvasRenderingContext2D_ {
     if ([dx, dy, x, y, w, h].some((n) => !Number.isFinite(n))) return;
     if (w < 0) [x, w] = [x + w, -w];
     if (h < 0) [y, h] = [y + h, -h];
-    this.push(["put", { w: img.width, h: img.height, data: base64(new Uint8Array(img.data.buffer, img.data.byteOffset, img.data.byteLength)) }, dx, dy, x, y, w, h]);
+    this.push(["put", { w: img.width, h: img.height, data: toBase64(new Uint8Array(img.data.buffer, img.data.byteOffset, img.data.byteLength)) }, dx, dy, x, y, w, h]);
   }
   createImageData(a: number | ImageData_, h?: number) {
     if (a instanceof ImageData_) return new ImageData_(a.width, a.height);

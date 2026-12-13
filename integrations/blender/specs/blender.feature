@@ -11,7 +11,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
   Background:
     Given a Blender step is a saved script in the project's blender/ folder, run by `raea blender run`, re-run when
       its source changes; the library ships in skills/raea/3d/blender/ and `raea blender run blender/X.py`
-      copies a library script there the first time
+      copies a library script there the first time, with the _step.py the library's scripts share
     And every script takes its arguments after `--`, writes one .glb with the source's licence sidecar beside it
       (MODEL.glb.json), and exits non-zero with the reason when it can't do its job
     And a step is triggered by a measured finding, never by taste: each finding below carries its fix as text
@@ -218,7 +218,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
         made (6 objects), the last 4.000 m out, volume 1.000, in Blender 5.2.4 LTS"
       And on that Windows, with uv on PATH, setup exited 1: the MCP add-on's installer (uvx mcp-for-blender
         install-addon) prints an arrow that Python can't encode for the cp1252 console, and threw. Setup now runs it
-        with PYTHONIOENCODING=utf-8 and PYTHONUTF8=1 (apps/tools blender.rs); so run there, it installed the add-on
+        with PYTHONIOENCODING=utf-8 and PYTHONUTF8=1 (apps/engines blender.rs); so run there, it installed the add-on
         and exited 0
 
   Rule: Blender in a raea project: a shot drawn by Blender, a scene sent to Blender and its changes read back

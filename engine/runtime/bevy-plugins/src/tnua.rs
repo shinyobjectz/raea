@@ -38,9 +38,7 @@ pub struct TnuaInput {
     pub dash: bool,
 }
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "tnua", install, group: None, on_demand: false });
-}
+registered!("tnua");
 
 fn install(app: &mut App) {
     app.add_plugins((TnuaControllerPlugin::<Moves>::new(FixedUpdate), TnuaAvian3dPlugin::new(FixedUpdate)))

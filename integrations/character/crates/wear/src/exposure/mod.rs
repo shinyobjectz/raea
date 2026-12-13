@@ -168,19 +168,11 @@ fn smooth(x: f32) -> f32 {
     x * x * (3.0 - 2.0 * x)
 }
 
-fn hash(mut x: u32) -> u32 {
-    x ^= x >> 16;
-    x = x.wrapping_mul(0x7feb_352d);
-    x ^= x >> 15;
-    x = x.wrapping_mul(0x846c_a68b);
-    x ^ (x >> 16)
-}
-
 /// The j-th of point i's samples: an R2 sequence rotated by a hash of i.
 fn sample(i: u32, j: u32) -> (f32, f32) {
     const A1: f32 = 0.754_877_7;
     const A2: f32 = 0.569_840_3;
-    let h = hash(i.wrapping_add(0x9e37_79b9));
+    let h = raea_core_ease::num::hash_u32(i.wrapping_add(0x9e37_79b9));
     let (o1, o2) = ((h & 0xffff) as f32 / 65536.0, (h >> 16) as f32 / 65536.0);
     ((o1 + A1 * j as f32).fract(), (o2 + A2 * j as f32).fract())
 }

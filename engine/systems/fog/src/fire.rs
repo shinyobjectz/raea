@@ -86,15 +86,8 @@ impl Material for FireMaterial {
 #[derive(Component)]
 pub struct Fire(Handle<FireMaterial>);
 
-/// The box a fire's row puts it in (its foot at x y z, so its centre is half its height up) as the shader takes it:
-/// centre and size. The entity's own transform, visibility and placement are sync_meshes's, as any mesh's.
-fn placed(v: &BTreeMap<String, V>) -> (Vec3, Vec3) {
-    let size = Vec3::new(num(v, "scale_x", 1.0), num(v, "scale_y", 1.0), num(v, "scale_z", 1.0)).abs().max(Vec3::splat(1e-4));
-    (Vec3::new(num(v, "x", 0.0), num(v, "y", 0.0) + size.y / 2.0, num(v, "z", 0.0)), size)
-}
-
 fn params(v: &BTreeMap<String, V>) -> FireParams {
-    let (center, size) = placed(v);
+    let (center, size) = placed(v, 1e-4);
     let c = if v.contains_key("col_r") {
         Color::srgb(num(v, "col_r", 1.0), num(v, "col_g", 0.48), num(v, "col_b", 0.12))
     } else {

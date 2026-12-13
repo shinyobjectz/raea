@@ -1,4 +1,4 @@
 id: "raea-sys-filters"
 language: "rust"
 layer: "library"
-tags: [systems, facility]
+tags: [systems, facility, brick, public]

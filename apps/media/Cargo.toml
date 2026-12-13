@@ -7,6 +7,7 @@ publish = false
 description = "`raea media|ffmpeg|ffprobe`: the agent's media work on raea-media (probe, stills, sheets, audio, loudness, motion, cuts, freezes, proxies, trims, concats), ffmpeg's command lines read as those verbs, and an HTML page's render and shots"
 
 [dependencies]
+raea-core-ease = { path = "../../engine/core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../engine/core/args" }
 raea-sys-frame = { path = "../../engine/systems/frame" }

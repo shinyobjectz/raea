@@ -1,13 +1,8 @@
-//! The Engine's screens (raea-sys-screen): their textures for the host, the screen under a point, a page's picture.
+//! The Engine's screens (raea-sys-screen): the screen under a point, a page's picture.
 
 use super::*;
 
 impl Engine {
-    /// Every screen's texture on the paint device by name, with its size (raea-sys-screen's screen_targets).
-    pub fn screen_targets(&self) -> Vec<(String, wgpu::Texture, u32, u32)> {
-        screen::screen_targets(&self.app)
-    }
-
     /// The screen under a point of the frame and where the point lands on its picture (screen_at).
     pub fn screen_at(&mut self, nx: f64, ny: f64) -> Option<(String, f64, f64)> {
         screen::screen_at(&mut self.app, nx, ny)

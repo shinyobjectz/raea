@@ -465,22 +465,23 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # ask 2: no, the whole line at once, on the beat" with corrected [2], ls said to restate it, post held it back,
       # and a second take wrote nothing. Restated, post showed the new ask 2 and the page dropped the "You:" line. I
       # looked at the page at each step (frames from its window).
-      # Proved by tests in raea-core-facts (16: five for notes, and the generated TS types match) and raea-app-notes
-      # (6: take once and by round, corrections once, ls's states and flags, post once and none owing, files in order,
-      # a note as an entity).
+      # Proved by tests in raea-core-facts (16: five for notes, and the generated TS types match) and
+      # raea-app-direction's notes module (6: take once and by round, corrections once, ls's states and flags, post
+      # once and none owing, files in order, a note as an entity).
       # Not seen, or left: an agent restating a note on its own (here I wrote the asks); a note pinned to a part (the
       # comment had no pin) or a moment; a note on an item as a whole, which post can only report; and the craft
       # verbs are named per ask but nothing checks one is in the set. `about` is the agent's word: the pin's part is
       # carried as the app sent it, and finding it in the world is DR6's check.
       Given the plan
-        | crate              | file                           | lines | job                                                                    |
-        | raea-core-facts    | engine/core/facts/src/note.rs         | 230   | Note: words, from, round, pin, asks; Ask: text, medium, about, not, check, proof |
-        | raea-app-notes     | apps/notes/src/lib.rs          | 220   | `raea notes take, ls, post`; the project's notes read; a note as an entity in the world |
-        | raea-app-notes     | apps/notes/src/take.rs         | 280   | what the app sent and what was said, as note files; the person's corrections written in |
-        | raea-app-notes     | apps/notes/src/post.rs         | 120   | each restated note's asks posted back on its comment in the app, once  |
-      # Fixed in the code (DR5): the notes are a crate of their own, raea-app-notes (apps/notes), not apps/direction
-      # notes.rs. apps/direction is 1,504 of its 2,000 lines with its tests, and DR6 and DR7 add to it; `raea notes
-      # check, retire, keep` come with DR6, DR7 and DR8, in this crate, which apps/direction reads the notes through.
+        | crate              | file                             | lines | job                                                                    |
+        | raea-core-facts    | engine/core/facts/src/note.rs    | 230   | Note: words, from, round, pin, asks; Ask: text, medium, about, not, check, proof |
+        | raea-app-direction | apps/direction/src/notes/mod.rs  | 220   | `raea notes take, ls, post`; the project's notes read; a note as an entity in the world |
+        | raea-app-direction | apps/direction/src/notes/take.rs | 280   | what the app sent and what was said, as note files; the person's corrections written in |
+        | raea-app-direction | apps/direction/src/notes/post.rs | 120   | each restated note's asks posted back on its comment in the app, once  |
+      # Fixed in the code (DR5): the notes were a crate of their own, raea-app-notes (apps/notes), not apps/direction
+      # notes.rs, while apps/direction was 1,504 of its 2,000 lines with its tests and DR6, DR7 and DR8 were still to
+      # add to the notes. Once CI ran apps/direction's tests, the crate folded back into it as its notes module
+      # (apps/direction/src/notes), beside raea check's notes source.
       And sdk/raea/src/note.ts (about 90 lines): `note({...})` for notes/<round>/<id>.ts
       And notes sent from the app (review.feature R3a: their words, their pin with its frame, place and part), or
         said in a session
@@ -499,7 +500,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
     Scenario: DR6. Each ask gets a check that fails now, or a clip to sign
       # Status 11-10: built. An ask names its check (one of raea's by name, or a .ts check by its path from the note's
       # folder), its values, the composition it is about (`of`) and, where it can't be measured, its proof, a clip to
-      # sign. raea check's notes source (`raea check --only notes`, once a verb of notes'; apps/direction notes.rs, lent
+      # sign. raea check's notes source (`raea check --only notes`, once a verb of notes'; apps/direction notes/source.rs, lent
       # the CLI's TS host) runs each ask's check as a rule through the world source's run, only on the composition the
       # ask names (Rule.of), and keeps what each ask has been through in
       # .raea/notes-checks.json: a check whose first run passes is refused (an error, exit 1); one that fails is kept with its
@@ -529,27 +530,27 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # the person retires it, not when the agent marks it done"), signed in the page (the inbox line's render matched
       # the clip's), taken and posted as passing; the hold shortened again read to check, and its new render's clip
       # came back unsigned. I looked at the page at each step and at the clip's frames: the reveal alone, no lead-in.
-      # Proved by tests in raea-core-facts (16), raea-app-notes (10: post with states and clips, an ask's check failing
-      # first, refused, counted apart and run alone with --only, a changed check; signs named and unnamed, a newer
-      # render and a changed composition; no clip from a stale render; how an ask names its composition),
-      # raea-app-direction (16), raea-runtime-world (15: an element that covers is named by its component) and
+      # Proved by tests in raea-core-facts (16), raea-app-direction's notes module (10: post with states and clips, an
+      # ask's check failing first, refused, counted apart and run alone with --only, a changed check; signs named and
+      # unnamed, a newer render and a changed composition; no clip from a stale render; how an ask names its
+      # composition), raea-app-direction (16), raea-runtime-world (15: an element that covers is named by its component) and
       # apps/cli/conformance/show.test.ts (5: what --status, --states and --sign send, and what's refused first).
       # Not seen, or left: an agent restating a note and choosing its check on its own (I wrote the asks); a sign with
       # a name (the copy had no account signed in); the pieces are flat colour and boxes, so no clip had motion to
       # judge; the five checks name things by name, model file or component until DR11 and DR16 give them kinds and
       # relations; and a person retiring a note is DR7's.
       Given the plan
-        | crate              | file                           | lines | job                                                                    |
-        | raea-app-notes     | apps/notes/src/check.rs        | 260   | each ask's check as a rule, settled against what it has been through (a first run that passes is refused), and its clip cut |
-        | raea-app-notes     | apps/notes/src/state.rs        | 220   | what each ask has been through, in .raea/notes-checks.json: its check as it first failed, its last run, its clip and the person's sign; to check, failing, passing, to sign, signed |
-        | raea-app-notes     | apps/notes/src/post.rs         | 220   | each note's state on its comment in the app, and each clip to sign     |
-        | raea-app-notes     | apps/notes/src/take.rs         | 300   | the person's signs from the app: their name and the render's hash      |
-        | raea-app-direction | apps/direction/src/notes.rs    | 90    | raea check's notes source: the notes' asks run through the world source's run, each finding's `by` its ask |
-        | raea-core-facts    | engine/core/facts/src/note.rs         | 260   | an ask's composition (Ask.of): where its check runs and its clip is cut from |
-        | raea-core-facts    | engine/core/facts/src/rule.rs         | 200   | a rule held to one composition (Rule.of), as an ask's is               |
-        | raea-runtime-world | engine/runtime/world/src/covers.rs    | 180   | a plain element that covers another is named by the component it was drawn in |
-        | raea-runtime-world | engine/runtime/world/src/renders.rs   | 300   | the composition's folder kept with its render, for that element's Source |
-        | raea-cli           | apps/cli/src/cli.rs          | 380   | `raea notes` lent apps/direction's run                                 |
+        | crate              | file                                | lines | job                                                                    |
+        | raea-app-direction | apps/direction/src/notes/check.rs   | 260   | each ask's check as a rule, settled against what it has been through (a first run that passes is refused), and its clip cut |
+        | raea-app-direction | apps/direction/src/notes/state.rs   | 220   | what each ask has been through, in .raea/notes-checks.json: its check as it first failed, its last run, its clip and the person's sign; to check, failing, passing, to sign, signed |
+        | raea-app-direction | apps/direction/src/notes/post.rs    | 220   | each note's state on its comment in the app, and each clip to sign     |
+        | raea-app-direction | apps/direction/src/notes/take.rs    | 300   | the person's signs from the app: their name and the render's hash      |
+        | raea-app-direction | apps/direction/src/notes/source.rs  | 90    | raea check's notes source: the notes' asks run through the world source's run, each finding's `by` its ask |
+        | raea-core-facts    | engine/core/facts/src/note.rs       | 260   | an ask's composition (Ask.of): where its check runs and its clip is cut from |
+        | raea-core-facts    | engine/core/facts/src/rule.rs       | 200   | a rule held to one composition (Rule.of), as an ask's is               |
+        | raea-runtime-world | engine/runtime/world/src/covers.rs  | 180   | a plain element that covers another is named by the component it was drawn in |
+        | raea-runtime-world | engine/runtime/world/src/renders.rs | 300   | the composition's folder kept with its render, for that element's Source |
+        | raea-cli           | apps/cli/src/cli.rs                 | 380   | `raea notes` lent apps/direction's run                                 |
       And apps/cli/src/show.ts: `--status S --states S1,S2` with `--working` (the note's state for the badge, and each
         ask's) and `--sign N --clip FILE --render HASH` (a clip for the person to sign under ask N); sdk/raea/src/check.ts: a check's memo, kept
         across its frames, and its `after`, run once past its last frame (a shot that runs to its end is measured, and

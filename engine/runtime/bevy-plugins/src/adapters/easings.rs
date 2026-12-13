@@ -96,9 +96,7 @@ pub(crate) fn install(app: &mut App) {
     app.add_systems(Update, (ease_transforms, ease_sprite_colors).before(bevy_easings::EasingsLabel));
 }
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "easings", install, group: None, on_demand: false });
-}
+registered!("easings");
 
 fn ease_transforms(changed: Query<(Entity, &EaseTransform, &Transform), Changed<EaseTransform>>, mut commands: Commands) {
     for (e, ease, now) in &changed {

@@ -46,7 +46,4 @@ fn build_sheets(added: Query<(Entity, &SheetAnimation), Added<SheetAnimation>>, 
     }
 }
 
-/// The adapter's registration (the declaration's `"adapter": "spritesheet"`).
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "spritesheet", install, group: None, on_demand: false });
-}
+registered!("spritesheet");

@@ -3,6 +3,8 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import { Solid } from "../solid";
 import { MeshToonMaterial, Vec3, checkPass, checkVec, node3d, shapeFromChildren } from "./all";
+import { srgbToLinear } from "@raea/math/colour";
+import { mulberry32 } from "@raea/math/rng";
 
 /** One copy's placement in an <Instances>, in the Instances' own space (its position, rotation and scale move every
  * copy together). Rotation in radians, XYZ order, as everywhere. */
@@ -62,10 +64,7 @@ function linearOf(owner: string, i: number, c: string | Vec3): Vec3 {
   }
   const m = typeof c === "string" ? /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c) : null;
   if (!m) throw new TypeError(`${owner}: at[${i}].color is "#rrggbb" or linear [r, g, b], got ${JSON.stringify(c)}`);
-  return [m[1], m[2], m[3]].map((h) => {
-    const v = parseInt(h, 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-  }) as Vec3;
+  return [m[1], m[2], m[3]].map((h) => srgbToLinear(parseInt(h, 16) / 255)) as Vec3;
 }
 export function packInstances(owner: string, at: Instance[]): number[] {
   const hit = PACKED.get(at);
@@ -163,18 +162,6 @@ export interface ScatterOptions {
   density?: (x: number, z: number) => number;
 }
 
-/** A seeded stream in [0, 1) (mulberry32), as the room SDK's `seeded`. */
-function mulberry(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** Points scattered over an area for an <Instances>: seeded (the same layout every frame and every run), at least
  * `spacing` apart, clear of `avoid` and `clearOf`, on the ground `y` gives, kept by `density`. A spatial hash keeps
  * thousands quick. Call it once at module level, not per frame. */
@@ -185,7 +172,7 @@ export function scatter(o: ScatterOptions): Instance[] {
   if (!(count >= 0) || !Number.isFinite(count)) throw new RangeError(`scatter: count must be a number of points, got ${count}`);
   if (!(spacing >= 0)) throw new RangeError(`scatter: spacing must be 0 or more metres, got ${spacing}`);
   const [x0, z0] = area.min, [x1, z1] = area.max;
-  const rnd = mulberry(seed);
+  const rnd = mulberry32(seed);
   const cell = spacing > 0 ? spacing : 1;
   const grid = new Map<string, [number, number][]>();
   const add = (x: number, z: number) => {

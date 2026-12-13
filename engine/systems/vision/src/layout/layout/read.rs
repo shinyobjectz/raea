@@ -32,7 +32,7 @@ pub fn layout(i: &Inputs) -> Layout {
         }
         if split.kind == "none" && framed.is_none() {
             if let Some(d) = diagonal(g) {
-                split = Split { kind: "diagonal".into(), angle: Some(r3(-d.0)) };
+                split = Split { kind: "diagonal".into(), angle: Some(round_to(-d.0, 3)) };
             }
         }
     }

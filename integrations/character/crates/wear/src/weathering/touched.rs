@@ -7,6 +7,7 @@ use parry3d::glamx::Vec3;
 use parry3d::shape::TriMesh;
 use crate::weathering::damage;
 use crate::weathering::touch::{Mat, Point, Spot, Surface, mark};
+use raea_core_ease::num::round_to;
 use serde_json::{Value, json};
 
 use crate::weathering::Env;
@@ -41,17 +42,13 @@ pub(crate) fn touch(sc: &Scene, at: &Atlas, env: &Env, mesh: &TriMesh, c0: &[[u8
         c1[at.px(tx.x, tx.y)][3] = (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     }
     let crack = cracks.iter().map(|d| ((1.0 - d / damage::REACH).clamp(0.0, 1.0) * 255.0).round() as u8).collect();
-    let v3 = |v: Vec3| json!([round(v.x), round(v.y), round(v.z)]);
+    let v3 = |v: Vec3| json!([round_to(f64::from(v.x), 3), round_to(f64::from(v.y), 3), round_to(f64::from(v.z), 3)]);
     let spot = |s: &Spot| json!({ "what": s.what, "by": s.by, "at": v3(s.at), "n": v3(s.n), "size": s.size });
     let mut out: Vec<Value> = spots.iter().map(spot).collect();
     out.extend(damage::debris(&s, &pts, &cracks).iter().map(|(s, l)| {
         let mut v = spot(s);
-        v["loss"] = json!(round(*l));
+        v["loss"] = json!(round_to(f64::from(*l), 3));
         v
     }));
     (json!(out), crack)
-}
-
-fn round(v: f32) -> f64 {
-    (f64::from(v) * 1000.0).round() / 1000.0
 }

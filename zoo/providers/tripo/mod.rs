@@ -149,12 +149,9 @@ pub fn defaults(model: &str, inputs: &Map<String, J>, media: &[String], seed: u6
 /// A step's own seed when it names none: from its prompt and its pictures' names, so the same step asks for the
 /// same model every run (FNV-1a, kept under 2^31 for Tripo's int field).
 fn seed_of(inputs: &Map<String, J>, media: &[String]) -> u64 {
-    let mut h: u64 = 0xcbf29ce484222325;
     let prompt = inputs.get("prompt").and_then(|p| p.as_str()).unwrap_or("");
-    for b in prompt.bytes().chain(media.iter().flat_map(|m| Path::new(m).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default().into_bytes())) {
-        h = (h ^ b as u64).wrapping_mul(0x100000001b3);
-    }
-    h % 0x7fff_ffff
+    let names = media.iter().flat_map(|m| Path::new(m).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default().into_bytes());
+    raea_core_ease::num::fnv1a(&prompt.bytes().chain(names).collect::<Vec<u8>>()) % 0x7fff_ffff
 }
 
 fn last_json(stdout: &[u8]) -> Option<J> {

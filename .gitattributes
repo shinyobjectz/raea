@@ -27,3 +27,8 @@ sdk/ui/parity/cases/p15-media/checker.ts linguist-generated=true
 sdk/ui/parity/cases/p15-media/fixtures.ts linguist-generated=true
 # The component library: an import of someone else's components, not code raea maintains by hand
 sdk/raea/library/** linguist-vendored=true
+# Copied skills, each someone else's code with its UPSTREAM.md naming the source; they ship as they are, so they're
+# vendored here and the census leaves them out
+skills/video-decompiler/** linguist-vendored=true
+skills/blender/pack/** linguist-vendored=true
+skills/bevy/pack/** linguist-vendored=true

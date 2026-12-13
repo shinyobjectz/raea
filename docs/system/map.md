@@ -40,6 +40,20 @@ A source file is read for its facts once, at the index. Every later layer reads 
 What only a render has, and so stays a render measure: loudness and true peak of the mix, freezes, flashing,
 blotching, black frames, the keys pass.
 
+## Where code lives: each project's role
+
+Every crate and package has a `moon.yml` whose tags say its engine layer (core up to tools) and its Polylith role:
+a `project` is a deployable, a `base` is a thin entry point (CLI verbs, a host shell), a `brick` is one concept behind
+one interface (`contract` and `vendor` narrow one), and only a base reaches a `transport`. New logic goes in a brick;
+a base only wires bricks together. `.moon/workspace.yml` holds the rules, and `tools/layers.sh` refuses an edge that breaks one.
+The root project (`repo`, the development project) holds the repo's gates as tasks (`.moon/tasks/check.yml`), which
+`tools/check` runs: an exception to a gate is a row in `broken.tsv`, not a line in an allow file.
+
+A Rust brick under `engine/systems` is Bevy plugins. Its lib.rs doc says what they read, write and emit and names its
+public `SystemSet`s; other bricks order against those sets, never against its system functions. Its test is one line,
+`raea_sys_frame::plugin_test!(render, needs, plugins)` (`engine/systems/frame/src/test_app.rs`), which fails when two
+systems, one of them raea's, touch the same data in no fixed order.
+
 ## Services and what builds them
 
 The target: every service is built by CI from a merged main commit, and answers `/v1/health` with that `commit`.

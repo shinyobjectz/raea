@@ -1,6 +1,7 @@
 //! The frames as one raea-render program, and the sound lint over it.
 
 use super::*;
+use raea_core_ease::num::round_to;
 
 /// The frames as raea-render's IR: pages as image rows, sound as audio rows, 3D as camera, light and mesh rows (docs:
 /// TypeScript-only editing, phase 5: raea-render's IR is the contract; rrl the language, which this once went through, is
@@ -82,8 +83,6 @@ pub(crate) fn program_of(frames: &[(i64, Frame)], w: u32, h: u32, fps: f64, has3
     }
     let mut n = 0;
     let db = |v: f64| if v > 0.0 { 20.0 * v.log10() } else { -90.0 };
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
-    let r6 = |x: f64| (x * 1e6).round() / 1e6;
     for (_, list) in by {
         let mut k = 0;
         while k < list.len() {
@@ -94,12 +93,12 @@ pub(crate) fn program_of(frames: &[(i64, Frame)], w: u32, h: u32, fps: f64, has3
             let (f0, s0) = (list[k].0, &list[k].1);
             let id = format!("sound{n}");
             let vols: Vec<f64> = list[k..=j].iter().map(|(_, s)| s.volume).collect();
-            let mut cols = vec![("src", V::S(s0.src.clone())), ("from", V::N(f0 as f64)), ("to", V::N((list[j].0 + 1) as f64)), ("src_in", V::N(r6(s0.at)))];
+            let mut cols = vec![("src", V::S(s0.src.clone())), ("from", V::N(f0 as f64)), ("to", V::N((list[j].0 + 1) as f64)), ("src_in", V::N(round_to(s0.at, 6)))];
             if vols.iter().all(|v| (*v - vols[0]).abs() < 1e-9) {
-                cols.push(("gain", V::N(r3(db(vols[0])))));
+                cols.push(("gain", V::N(round_to(db(vols[0]), 3))));
             } else {
-                cols.push(("gain", V::N(r3(db(vols[0])))));
-                p.keys.insert((id.clone(), "gain".into()), list[k..=j].iter().map(|(f, s)| (*f as i64, r3(db(s.volume)), "linear".to_string())).collect());
+                cols.push(("gain", V::N(round_to(db(vols[0]), 3))));
+                p.keys.insert((id.clone(), "gain".into()), list[k..=j].iter().map(|(f, s)| (*f as i64, round_to(db(s.volume), 3), "linear".to_string())).collect());
                 // the linear volume each frame, exact: the mixer core plays an SQL edit as its TSX plays (rounded dB isn't)
                 p.keys.insert((id.clone(), "snd_vol".into()), list[k..=j].iter().map(|(f, s)| (*f as i64, s.volume, "step".to_string())).collect());
             }
@@ -113,10 +112,10 @@ pub(crate) fn program_of(frames: &[(i64, Frame)], w: u32, h: u32, fps: f64, has3
                 cols.push(("snd_bus", V::S(b.clone())));
             }
             if let Some(v) = s0.fade_in.filter(|v| *v > 0.0 && k == 0) {
-                cols.push(("fade_in", V::N(r6(v))));
+                cols.push(("fade_in", V::N(round_to(v, 6))));
             }
             if let Some(v) = list[j].1.fade_out.filter(|v| *v > 0.0 && j + 1 == list.len()) {
-                cols.push(("fade_out", V::N(r6(v))));
+                cols.push(("fade_out", V::N(round_to(v, 6))));
             }
             p.spawns.push(("audio".into(), vec![row(&id, cols)]));
             n += 1;

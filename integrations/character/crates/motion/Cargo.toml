@@ -7,6 +7,7 @@ publish = false
 description = "`raea make motion` and `raea setup motion`: body motion made by Kimodo (nv-tlabs/kimodo: SOMA body motion from a line of text and constraints) on this machine, on raea's MLX facility on a Mac, on PyTorch elsewhere"
 
 [dependencies]
+raea-core-ease = { path = "../../../../engine/core/ease" }
 # a take's joints as vectors (score.rs)
 glam = "0.33"
 # raea's models folder, where the models and the PyTorch environment go

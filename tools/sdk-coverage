@@ -4,7 +4,7 @@
 #   tools/sdk-coverage              write docs/sdk-coverage.md from the registry snapshot and the sources
 #   tools/sdk-coverage --registry   first retake the snapshot (docs/sdk-coverage/bevy.tsv) from the plugin build's
 #                                   raea-bevy-sdk (RAEA_BEVY_SDK, default target/release/raea-bevy-sdk)
-#   tools/sdk-coverage --check      the ratchet (tools/agents/check): the reached count is at least
+#   tools/sdk-coverage --check      the ratchet (tools/check): the reached count is at least
 #                                   tools/sdk-coverage.min, and docs/sdk-coverage.md is what this writes
 #   tools/sdk-coverage --rows       print the rows (area, item, kind, tier, reach or reason) as TSV
 #
@@ -35,8 +35,8 @@ BENCH=sdk/raea/bench/bevy-plugins
 # the catalog's generated modules, raea/plugins/<name> (the bench's raea.generated)
 PLUGINS=sdk/plugins/src
 STYLO=vendor/stylo/properties
-# node_modules aren't in git: a clean export (tools/agents/check on a lane) reads the shared tree's
-NM=sdk/raea/node_modules; [ -d $NM ] || NM=${RAEA_NODE_MODULES:-$HOME/raea/sdk/raea/node_modules}
+# node_modules aren't in git: tools/check installs them first (its sdk-packages task)
+NM=sdk/raea/node_modules
 CSSTYPE=$NM/csstype/index.d.ts
 REACT=$NM/@types/react/index.d.ts
 [ -f "$CSSTYPE" ] && [ -f "$REACT" ] || { echo "sdk-coverage: no csstype or @types/react under $NM (bun install in sdk/raea)" >&2; exit 2; }
@@ -239,7 +239,7 @@ EOF
     <(sort -t$'\t' -k1,1 -k3,3 "$TMP/rows")
   awk -F'\t' '{ c[$4]++ } END { printf "| **all** | | **%d** | **%d** | **%d** | **%d** | **%d** | **%d** | **%d** | **%d** | **%d** |\n", c["1"], c["2"], c["3"], c["n"], c["s"], c["b"], c["-"], c["0"], NR }' "$TMP/rows"
   echo
-  echo "Reached (tiers 1-3): **$reached**. The ratchet (\`tools/sdk-coverage --check\`, in tools/agents/check) keeps it from dropping."
+  echo "Reached (tiers 1-3): **$reached**. The ratchet (\`tools/sdk-coverage --check\`, in tools/check) keeps it from dropping."
   for area in bevy plugin css element; do
     case $area in
       bevy) title="Bevy types (the plugin build's TypeRegistry)" ;;

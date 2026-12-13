@@ -164,8 +164,6 @@ pub(crate) fn drain(world: &mut World, r: &mut Root) -> bool {
                 let data = crate::twins::bridge::dom::DragData {
                     x: v["x"].as_f64().unwrap_or(0.0) as f32,
                     y: v["y"].as_f64().unwrap_or(0.0) as f32,
-                    drop_effect: v["dropEffect"].as_str().unwrap_or("none").to_string(),
-                    effect_allowed: v["effectAllowed"].as_str().unwrap_or("uninitialized").to_string(),
                     types: serde_json::from_value(v["types"].clone()).unwrap_or_default(),
                 };
                 let fired = crate::twins::bridge::Fired::drag(path, v["type"].as_str().unwrap_or(""), data, v["prevented"] == Value::Bool(true), v["stopped"] == Value::Bool(true));

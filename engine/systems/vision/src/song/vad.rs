@@ -4,25 +4,21 @@
 //! get_speech_timestamps with the defaults (speech at 0.5, out under 0.35, 250 ms shortest speech, 100 ms of silence
 //! to end one, 30 ms of padding, shared halfway when two spans are closer than 60 ms).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
+use raea_core_ease::num::round_to;
 
 const SR: usize = 16_000;
 const WIN: usize = 512;
 const CTX: usize = 64;
 
-pub fn model_path() -> PathBuf {
-    raea_io_home::models().join("silero-vad/silero_vad.onnx")
-}
-
 pub struct Vad(Session);
 
 impl Vad {
     pub fn load() -> Result<Vad, String> {
-        let s = (|| -> ort::Result<Session> { super::onnx::session("silero-vad", model_path()) })().map_err(|e| format!("silero vad: {e}"))?;
-        Ok(Vad(s))
+        Ok(Vad(super::onnx::load("silero-vad", "silero-vad/silero_vad.onnx", "silero vad")?))
     }
 
     /// The speech probability of each 512-sample window (32 ms) of 16 kHz mono.
@@ -113,9 +109,8 @@ pub fn file(path: &Path, backend: &str) -> Result<serde_json::Value, String> {
     };
     let probs = Vad::load()?.probs(&x)?;
     let s = spans(&probs, x.len());
-    let r3 = |v: f64| (v * 1000.0).round() / 1000.0;
-    Ok(serde_json::json!({"model": "silero-vad v5", "spans": s.iter().map(|(a, b)| [r3(*a as f64 / SR as f64), r3(*b as f64 / SR as f64)]).collect::<Vec<_>>(),
-        "speech_s": r3(s.iter().map(|(a, b)| (b - a) as f64).sum::<f64>() / SR as f64), "seconds": r3(t.elapsed().as_secs_f64())}))
+    Ok(serde_json::json!({"model": "silero-vad v5", "spans": s.iter().map(|(a, b)| [round_to(*a as f64 / SR as f64, 3), round_to(*b as f64 / SR as f64, 3)]).collect::<Vec<_>>(),
+        "speech_s": round_to(s.iter().map(|(a, b)| (b - a) as f64).sum::<f64>() / SR as f64, 3), "seconds": round_to(t.elapsed().as_secs_f64(), 3)}))
 }
 
 #[cfg(test)]

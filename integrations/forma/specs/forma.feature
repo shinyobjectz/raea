@@ -18,7 +18,7 @@ Feature: forma, a headless modeller for hard-surface parts, run as its own progr
 
   The licence: forma is GPL-3.0-or-later, raea is FSL-1.1, and the two can't be combined into one program. So raea
   never links forma's crates or bundles its WebAssembly into the SDK, the CLI or the apps. raea downloads forma's own
-  release and runs it as a separate program, as it already does Blender (apps/tools/src/blender.rs), and works only
+  release and runs it as a separate program, as it already does Blender (apps/engines/src/blender.rs), and works only
   on the files forma writes. The GPL covers forma, not what it makes, and running it on raea cloud isn't distributing
   it (GPLv3, not the AGPL).
 

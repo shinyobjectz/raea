@@ -46,7 +46,4 @@ fn build_labels(added: Query<(Entity, &Label3d), Added<Label3d>>, mut materials:
     }
 }
 
-/// The adapter's registration (the declaration's `"adapter": "text3d"`).
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "text3d", install, group: None, on_demand: false });
-}
+registered!("text3d");

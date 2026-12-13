@@ -38,7 +38,7 @@ pub struct BlitzPage {
     videos: Videos,
     /// elements whose picture is a texture (place_texture): the placeholder each holds
     views: HashMap<u64, vello::peniko::ImageData>,
-    /// each video element's frame texture (place_frame), written again as its frame changes
+    /// each video element's frame texture (place_frame_in), written again as its frame changes
     frames: HashMap<u64, bevy::render::render_resource::Texture>,
     /// each <Screen>'s nested composition: a document of its own, drawn into its own Image
     subs: HashMap<String, Sub>,

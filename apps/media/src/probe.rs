@@ -3,10 +3,6 @@
 use super::*;
 use raea_io_media::mp4box::{be32, be64, boxes, child, moov_of};
 
-pub(crate) fn round3(x: f64) -> f64 {
-    (x * 1000.0).round() / 1000.0
-}
-
 // ---- probe
 
 /// What a file is: video (with its audio), audio, or an image.
@@ -227,12 +223,12 @@ pub fn video_track(path: &Path) -> Option<Track> {
 
 pub fn probe(path: &Path) -> R<Value> {
     let p = probe_of(path)?;
-    let mut v = json!({"file": path, "kind": p.kind, "duration": round3(p.duration), "bytes": p.bytes});
+    let mut v = json!({"file": path, "kind": p.kind, "duration": round_to(p.duration, 3), "bytes": p.bytes});
     if let Some(i) = &p.video {
-        v["video"] = json!({"codec": i.codec, "width": i.width, "height": i.height, "fps": round3(standard_fps(i.fps)), "frame_rate": rate_fraction(p.track.as_ref().map(|t| t.grid_fps).unwrap_or(i.fps)), "frames": i.frames, "duration": round3(i.duration)});
+        v["video"] = json!({"codec": i.codec, "width": i.width, "height": i.height, "fps": round_to(standard_fps(i.fps), 3), "frame_rate": rate_fraction(p.track.as_ref().map(|t| t.grid_fps).unwrap_or(i.fps)), "frames": i.frames, "duration": round_to(i.duration, 3)});
     }
     if let Some((rate, ch, d)) = p.audio {
-        v["audio"] = json!({"rate": rate, "channels": ch, "duration": round3(d)});
+        v["audio"] = json!({"rate": rate, "channels": ch, "duration": round_to(d, 3)});
     }
     if let Some((w, h)) = p.image {
         v["image"] = json!({"width": w, "height": h});

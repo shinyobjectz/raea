@@ -4,6 +4,7 @@
 //! type is written from this one (sdk/raea/src/facts.gen.ts, by components.rs `declarations`).
 
 use serde::{Deserialize, Serialize};
+use raea_core_ease::num::fnv1a;
 use ts_rs::TS;
 
 /// How bad: an error stops a render's exit (unless `--despite`), a warn is shown, a note is said. Ordered worst first.
@@ -113,11 +114,6 @@ pub fn id_of(source: &str, file: Option<&str>, about: &[About], what: &str) -> S
     let named: Vec<&str> = about.iter().map(|a| a.key.as_deref().unwrap_or(&a.name)).collect();
     let text = format!("{}\0{}", file.unwrap_or(""), if named.is_empty() { what.to_string() } else { named.join("\0") });
     format!("{source}#{:06x}", fnv1a(text.as_bytes()) & 0x00ff_ffff)
-}
-
-/// FNV-1a, 64 bits: a short, stable hash of bytes, the same on every machine and in every build (std's isn't).
-pub fn fnv1a(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
 }
 
 /// The shape a finding is written in, read back (its id made when it has none)

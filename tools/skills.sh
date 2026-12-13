@@ -15,7 +15,7 @@
 #                           its own); else the changes since origin/main.
 #                           SKILLS_STRICT=1 (tools/release.sh) is a release's check: RAEA_BIN is the release's own
 #                           build of this tree, so its help is the truth and every difference fails.
-#   tools/skills.sh check-gen  sdk.md and app.md against this tree's source, with no raea built (tools/gate.sh)
+#   tools/skills.sh check-gen  sdk.md and app.md against this tree's source, with no raea built (tools/check)
 #   tools/skills.sh check-cli  cli.md against RAEA_BIN's help alone, with no feed app: tools/release.sh on a public
 #                           checkout, where RAEA_BIN is the release's own build
 #   tools/skills.sh coverage  each verb, SDK entry and feed tool, and how many a guide or the skill teaches (coverage() below);
@@ -228,7 +228,7 @@ help_stale() {
   built=$(stat -f %m "$R" 2>/dev/null || stat -c %Y "$R")
   # the history is the binary's own checkout's (an L0 export has none)
   local co; co=$(cd "$(dirname "$(realpath "$R")")/../.." 2>/dev/null && pwd); [ -f "$co/apps/cli/src/cli.rs" ] || co=$ROOT
-  newest=$(git -C "$co" log -1 --no-merges --format=%at -- apps/cli/src apps/check/src apps/game/src apps/tools/src apps/engines/src engine/runtime/react/src/scene.rs engine/runtime/react/src/scene 2>/dev/null)
+  newest=$(git -C "$co" log -1 --no-merges --format=%at -- apps/cli/src apps/check/src engine/runtime/live/src/game apps/tools/src apps/engines/src engine/runtime/react/src/scene.rs engine/runtime/react/src/scene 2>/dev/null)
   [ -n "$newest" ] && [ "$built" -lt "$newest" ]
 }
 

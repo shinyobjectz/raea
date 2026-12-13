@@ -41,6 +41,7 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 | `--android` | `URL` | The Google Play page the store tap opens on Android. |
 | `--cta` | `TEXT` | The button's words on the host's own end card, `Play now` by default. A game's `<EndCard cta>` sets its own. |
 | `--ios` | `URL` | The App Store page the store tap opens on iPhone and iPad. |
+| `--name` | `NAME` | The files' name, a file name with no folders (the game's file name when not given). |
 | `--networks` | `LIST` | The networks to write, split by commas: `applovin`, `unity`, `google`, `meta`, `moloco`, `mintegral`, `tiktok`, `liftoff`, `preview`. All of them by default. |
 | `--orientation` | `portrait\|landscape\|both` | What Google's `ad.orientation` tag and TikTok's `config.json` are told; `both` by default. The game plays whichever of its compositions is nearest the screen's shape either way. |
 | `--title` | `TEXT` | The title on the host's own end card, shown at the last frame when the game never shows an `<EndCard>`. |

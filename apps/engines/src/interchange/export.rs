@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use raea_core_ease::num::round_to;
 use raea_core_scene::{Item, hex, light_power, n, num, tracks_of, vec3};
 use serde_json::{Value, json};
 
@@ -25,10 +26,6 @@ fn frames_of(args: &[String]) -> R<Vec<i64>> {
         return Ok((a..=b).collect());
     }
     Ok(vec![fl("--frame").map(|f| f.parse().map_err(|_| "--frame takes a frame number")).transpose()?.unwrap_or(0)])
-}
-
-fn r6(x: f32) -> f64 {
-    (x as f64 * 1e6).round() / 1e6
 }
 
 /// A rotation turning -Z (the way a camera and a light face, in glTF, Blender and Godot alike) to `dir`, +Y towards
@@ -59,14 +56,14 @@ pub fn look_quat(dir: [f64; 3], up: [f64; 3]) -> [f64; 4] {
         let s = (1.0 + m22 - m00 - m11).sqrt() * 2.0;
         [(z[0] + x[2]) / s, (z[1] + y[2]) / s, 0.25 * s, (x[1] - y[0]) / s]
     };
-    q.map(|v| (v * 1e6).round() / 1e6)
+    q.map(|v| round_to(v, 6))
 }
 
 /// A mesh or model's placement: position, rotation (x y z w), scale.
 fn placed(it: &Item) -> Value {
     let (s, q, t) = it.world.to_scale_rotation_translation();
     let q = if q.is_finite() { [q.x, q.y, q.z, q.w] } else { [0.0, 0.0, 0.0, 1.0] };
-    json!([r6(t.x), r6(t.y), r6(t.z), r6(q[0]), r6(q[1]), r6(q[2]), r6(q[3]), r6(s.x), r6(s.y), r6(s.z)])
+    json!([t.x, t.y, t.z, q[0], q[1], q[2], q[3], s.x, s.y, s.z].map(|v| round_to(f64::from(v), 6)))
 }
 
 /// A light's placement: where it is, turned to face its target (a sun's from its position to its target too).
@@ -76,8 +73,7 @@ fn light_placed(it: &Item) -> Value {
     let t = vec3(&it.props, "target", [0.0; 3]);
     let w = [w.x as f64, w.y as f64, w.z as f64];
     let q = look_quat([t[0] - w[0], t[1] - w[1], t[2] - w[2]], [0.0, 1.0, 0.0]);
-    let r = |x: f64| (x * 1e6).round() / 1e6;
-    json!([r(w[0]), r(w[1]), r(w[2]), q[0], q[1], q[2], q[3], 1, 1, 1])
+    json!([round_to(w[0], 6), round_to(w[1], 6), round_to(w[2], 6), q[0], q[1], q[2], q[3], 1, 1, 1])
 }
 
 /// What a mesh is made of, as the parts another tool has: a primitive with its sizes, else its Manifold mesh as a .glb.

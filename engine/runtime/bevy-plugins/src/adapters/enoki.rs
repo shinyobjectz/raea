@@ -62,7 +62,4 @@ fn build_sparks(added: Query<(Entity, &Sparks), Added<Sparks>>, mut effects: Res
     }
 }
 
-/// The adapter's registration (the declaration's `"adapter": "enoki"`).
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "enoki", install, group: None, on_demand: false });
-}
+registered!("enoki");

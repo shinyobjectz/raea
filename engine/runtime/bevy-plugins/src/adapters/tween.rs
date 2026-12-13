@@ -15,6 +15,4 @@ pub(crate) fn install(app: &mut App) {
     app.register_required_components::<TimeSpan, TimeContext<()>>();
 }
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "tween", install, group: None, on_demand: false });
-}
+registered!("tween");

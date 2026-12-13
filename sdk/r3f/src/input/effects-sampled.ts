@@ -5,7 +5,8 @@
 // so once.
 import * as THREE from "three";
 import type { Ctx, Extra, PPEffect, Spec } from "./effects";
-import { flipsY, pngOf, srcOf } from "./texture";
+import { pngUrl } from "@raea/ui/bytes";
+import { flipsY, srcOf } from "./texture";
 
 type U = { value: unknown };
 const u = (e: PPEffect, k: string) => (e.uniforms?.get(k) as U | undefined)?.value;
@@ -49,7 +50,7 @@ function stripOf(t: THREE.Data3DTexture): string | undefined {
         for (let i = 0; i < 3; i++) rgba[to + i] = float ? Math.round(Math.min(1, Math.max(0, data[from + i])) * 255) : data[from + i];
         rgba[to + 3] = 255;
       }
-  const s = pngOf(rgba, n * n, n);
+  const s = pngUrl(n * n, n, rgba);
   strips.set(t, s);
   return s;
 }

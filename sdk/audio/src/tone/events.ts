@@ -1,17 +1,6 @@
 // The Transport's schedulers: Loop, Part, Sequence and Pattern.
+import { mulberry32 } from "@raea/math/rng";
 import { Time, ctx, seconds, start, transport } from "./all";
-
-/** A seeded random (mulberry32): Pattern's random walks and probability are the same every run. */
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 class Event<V = any> {
   probability = 1;
@@ -20,7 +9,8 @@ class Event<V = any> {
   playbackRate = 1;
   iterations = Infinity;
   protected ids: number[] = [];
-  protected rand = rng(0x5eed + ctx.nextId);
+  /** seeded (mulberry32): Pattern's random walks and probability are the same every run */
+  protected rand = mulberry32(0x5eed + ctx.nextId);
   protected fire(cb: (time: number, v: V) => void, time: number, v: V) {
     if (this.mute) return;
     if (this.probability < 1 && this.rand() >= this.probability) return;

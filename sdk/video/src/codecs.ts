@@ -27,43 +27,11 @@ import {
   registerVideoSampleTransformer,
   StreamTarget,
 } from "mediabunny";
+import { fromBase64, toBase64 } from "@raea/ui/bytes";
 import { hasNative, native } from "@raea/app/native";
 
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const B64_INDEX = new Int16Array(128).fill(-1);
-for (let i = 0; i < B64.length; i++) B64_INDEX[B64.charCodeAt(i)] = i;
-
-/** Bytes as base64 (bare V8 has no btoa). */
-export function toBase64(b: Uint8Array): string {
-  let s = "";
-  let i = 0;
-  for (; i + 2 < b.length; i += 3) {
-    const n = (b[i] << 16) | (b[i + 1] << 8) | b[i + 2];
-    s += B64[n >> 18] + B64[(n >> 12) & 63] + B64[(n >> 6) & 63] + B64[n & 63];
-  }
-  if (i < b.length) {
-    const n = (b[i] << 16) | ((i + 1 < b.length ? b[i + 1] : 0) << 8);
-    s += B64[n >> 18] + B64[(n >> 12) & 63] + (i + 1 < b.length ? B64[(n >> 6) & 63] : "=") + "=";
-  }
-  return s;
-}
-
-/** Base64 as bytes. */
-export function fromBase64(s: string): Uint8Array {
-  const clean = s.replace(/=+$/, "");
-  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
-  let o = 0;
-  for (let i = 0; i < clean.length; i += 4) {
-    const a = B64_INDEX[clean.charCodeAt(i)], b = B64_INDEX[clean.charCodeAt(i + 1)];
-    const c = i + 2 < clean.length ? B64_INDEX[clean.charCodeAt(i + 2)] : 0;
-    const d = i + 3 < clean.length ? B64_INDEX[clean.charCodeAt(i + 3)] : 0;
-    const n = (a << 18) | (b << 12) | (c << 6) | d;
-    out[o++] = n >> 16;
-    if (i + 2 < clean.length) out[o++] = (n >> 8) & 255;
-    if (i + 3 < clean.length) out[o++] = n & 255;
-  }
-  return out.subarray(0, o);
-}
+// base64 both ways (@raea/ui/bytes), exported from raea/codecs too
+export { fromBase64, toBase64 };
 
 function bytesOf(src: AllowSharedBufferSource | undefined): Uint8Array {
   if (!src) return new Uint8Array(0);

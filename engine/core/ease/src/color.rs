@@ -23,6 +23,11 @@ const NAMED: &[(&str, [u8; 3])] = &[
 fn to_linear(c: f64) -> f64 {
     if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
 }
+/// An sRGB-encoded channel (0..1) as linear light, in f32 as a picture's or a mesh's colours are kept (the same curve
+/// as `to_linear`, computed in f32 so its values stay what f32 callers had)
+pub fn srgb_to_linear(c: f32) -> f32 {
+    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+}
 fn to_gamma(c: f64) -> f64 {
     if c <= 0.003_130_8 { 12.92 * c } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 }
 }

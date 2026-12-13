@@ -349,23 +349,7 @@ impl OnePole {
     }
 }
 
-/// An LFO (sine), Tone's frequency in Hz, phase in turns.
-#[derive(Clone, Copy, Default)]
-pub struct Lfo {
-    pub phase: f64,
-}
-
-impl Lfo {
-    pub fn next(&mut self, freq: f64, rate: f64) -> f64 {
-        let v = (self.phase * TAU).sin();
-        self.phase = (self.phase + freq / rate).rem_euclid(1.0);
-        v
-    }
-}
-
-pub fn db(x: f64) -> f64 {
-    10f64.powf(x / 20.0)
-}
+pub use raea_io_media::audio::db;
 
 pub fn hz_midi(f: f64) -> f64 {
     69.0 + 12.0 * (f.max(1e-6) / 440.0).log2()

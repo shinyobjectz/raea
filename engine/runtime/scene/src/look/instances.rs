@@ -6,6 +6,7 @@
 //! the shot are keyed (inst_all, inst_k).
 
 use super::*;
+use raea_core_ease::num::round_to;
 use bevy::math::{EulerRot, Quat};
 use std::fmt::Write;
 
@@ -32,7 +33,7 @@ fn packed(stride: usize, at: &[f64]) -> Option<String> {
         if !out.is_empty() {
             out.push(' ');
         }
-        let _ = write!(out, "{}", r6(v));
+        let _ = write!(out, "{}", round_to(v, 6));
     };
     for c in at.chunks(stride) {
         let q = Quat::from_euler(EulerRot::XYZ, c[3] as f32, c[4] as f32, c[5] as f32);

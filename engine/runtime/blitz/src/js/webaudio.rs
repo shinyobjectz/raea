@@ -84,18 +84,3 @@ fn resample(x: &[f32], from: f64, to: f64) -> Vec<f32> {
         })
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    /// apps/app's listen bed (40 s of AAC), decoded as the page asks: how long the call takes (cargo test -- --ignored)
-    #[test]
-    #[ignore]
-    fn decode_time() {
-        use base64::Engine as _;
-        let p = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/app/public/media/music-bed-v2.m4a");
-        let bytes = super::B64.encode(std::fs::read(p).unwrap());
-        let t = std::time::Instant::now();
-        let v = super::decode(&serde_json::json!({ "bytes": bytes, "rate": 44100.0 })).unwrap();
-        eprintln!("decoded {} frames in {:?}, {} base64 bytes back", v["length"], t.elapsed(), v["channels"][0].as_str().unwrap().len());
-    }
-}

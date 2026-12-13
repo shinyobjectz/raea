@@ -47,8 +47,7 @@ export const OWN = {
   libraries: { name: "Libraries", icon: "layers", hint: "Where files are kept" },
   items: { name: "Library items", icon: "image", hint: "Files and links in the libraries" },
   clients: { name: "Clients", icon: "briefcase", hint: "Who the work is for" },
-  brands: { name: "Brands", icon: "star", hint: "The workflow's client's brands, with their logos" },
-  products: { name: "Products and games", icon: "star", hint: "What sits under a brand: a publisher's games, with their icons" },
+  brands: { name: "Brands", icon: "star", hint: "The workflow's client, or every client, with their logos" },
   people: { name: "People", icon: "users", hint: "The team in this workspace" },
 }
 const firstKind = (app) => Object.keys(LISTS[app] ?? {})[0]
@@ -205,13 +204,10 @@ async function fetchRaw(s, force) {
       return { items: ((await api("/v1/library?limit=500")).data ?? []).map((x) => ({ id: x.id, name: x.name && x.name !== "view" ? x.name : (x.url ?? x.id), hint: [libs[x.library], x.kind].filter(Boolean).join(" · "), group: libs[x.library] })) }
     }
     case "clients": return { items: ((await api("/v1/clients")).data ?? []).map((c) => ({ id: c.id, name: c.name, logo: c.logo || undefined })) }
-    case "brands":
-    case "products": {
-      const all = ((await api("/v1/references/boards")).data ?? []).filter((b) => b.kind === "brand")
-      const clients = Object.fromEntries((((await api("/v1/clients")).data) ?? []).map((c) => [c.id, c.name]))
-      const under = (b) => b.parent && all.some((x) => x.id === b.parent)
-      return { items: all.filter((b) => (s.list === "products" ? under(b) : !under(b))).map((b) => ({ id: b.id, name: b.name, logo: b.brand?.icon || b.brand?.logo || undefined, hint: clients[b.client] ?? undefined, group: clients[b.client] ?? undefined })) }
-    }
+    // a brand is its client (fingerprints were deleted); products, the games inside a studio's fingerprint, are
+    // no list any more: a question asking for one keeps the options it was written with
+    case "brands": return { items: ((await api("/v1/clients")).data ?? []).map((c) => ({ id: c.id, name: c.name, logo: c.logo || undefined })) }
+    case "products": return { items: [] }
     case "people": return { items: ((await api("/v1/settings/people")).data ?? []).map((p) => ({ id: p.email, name: p.name || p.email, hint: p.name ? p.email : p.role })) }
   }
   return { items: [], error: "Unknown list" }

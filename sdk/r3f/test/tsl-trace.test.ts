@@ -4,7 +4,8 @@
 // naga where it's on this machine (trace-materials.ts; dual-fixtures.ts writes the same for tools/bench/dual, which
 // draws each material both ways and compares them pixel for pixel).
 import { describe, expect, test } from "bun:test";
-import { MeshBasicNodeMaterial } from "three/webgpu";
+import * as THREE from "three";
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 import * as TSLTyped from "three/tsl";
 // untyped: @types/three's chained TSL types make tsc take minutes and gigabytes
 const { color, mix, uv } = TSLTyped as unknown as Record<string, any>;
@@ -18,7 +19,8 @@ standInImages();
 describe("a lit TSL material compiled for the tracer (R3F28)", () => {
   test("textureSample takes the hit's level, nested ones too, and screen derivatives are zero", () => {
     const s = computeSafe("let a = textureSample(t, s, f(textureSample(u, v, w).xy)); let b = dpdx(n) + fwidth(m * (2.0));");
-    expect(s).toBe("let a = textureSampleLevel(t, s, f(textureSampleLevel(u, v, w, trace_lod).xy), trace_lod); let b = ((n) * 0.0) + ((m * (2.0)) * 0.0);");
+    const lv = (t: string) => `trace_lod + 0.5 * log2(f32(textureDimensions(${t}).x * textureDimensions(${t}).y))`;
+    expect(s).toBe(`let a = textureSampleLevel(t, s, f(textureSampleLevel(u, v, w, ${lv("u")}).xy), ${lv("t")}); let b = ((n) * 0.0) + ((m * (2.0)) * 0.0);`);
     expect(() => computeSafe("textureSampleBias(t, s, uv, 1.0)")).toThrow(/no compute form/);
   });
 
@@ -30,12 +32,36 @@ describe("a lit TSL material compiled for the tracer (R3F28)", () => {
     ]);
   });
 
-  test("an unlit material (its own fragmentNode) isn't a surface the tracer shades", () => {
+  test("an unlit material is traced as what it draws: its colour emitted, valid with the tracer's prelude", () => {
     const m = new MeshBasicNodeMaterial();
     m.colorNode = mix(color("#ff0000"), color("#0000ff"), uv().x);
     const w = drawn(m).wgsl;
     expect(w).toBeDefined();
-    expect(() => traceOf(w!.vertex, w!.fragment)).toThrow(/only a lit material/);
+    const t = traceOf(w!.vertex, w!.fragment);
+    expect(t.unlit).toBe(true);
+    expect(t.surface).toContain("let c = three_fragment(v, hit.front != 0u);");
+    const mods = modules(w!);
+    validate("unlit.prepass", mods.prepass);
+    validate("unlit.surface", mods.surface);
+  });
+
+  test("the texture level from a ray cone: the hit's cone plus the triangle's uv area over its world area", () => {
+    const m = new MeshBasicNodeMaterial();
+    m.colorNode = mix(color("#ff0000"), color("#0000ff"), uv().x);
+    const t = traceOf(drawn(m).wgsl!.vertex, drawn(m).wgsl!.fragment);
+    expect(t.surface).toContain("trace_lod = hit.cone + 0.5 * log2(max(uv_area, 1e-12) / max(world_area, 1e-12));");
+  });
+
+  test("an InstancedMesh's copies: the same two modules, valid with the tracer's prelude", () => {
+    const m = new MeshStandardNodeMaterial();
+    m.colorNode = mix(color("#ff7744"), color("#3355ff"), uv().x);
+    const copies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), m, 4);
+    for (let i = 0; i < 4; i++) copies.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i * 2.5, 0, 0));
+    const d = drawn(m, copies);
+    expect(d.wgsl).toBeDefined();
+    const mods = modules(d.wgsl!);
+    validate("copies.prepass", mods.prepass);
+    validate("copies.surface", mods.surface);
   });
 
   for (const [name, make] of Object.entries(MATERIALS)) {

@@ -17,8 +17,8 @@ export interface Wgsl {
   uniforms: Uniform[];
 }
 
-export function drawn(m: THREE.Material) {
-  const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), m);
+export function drawn(m: THREE.Material, object?: THREE.Mesh) {
+  const mesh = object ?? new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), m);
   const s = new THREE.Scene();
   s.add(mesh, new THREE.DirectionalLight("#ffffff", 2));
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);

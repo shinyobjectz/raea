@@ -707,8 +707,13 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         world position 1.9e-3, emission exact; the tiled picture's base within 4.0e-3 (rms 2.9e-4, at a hard texel
         edge). Roughness differs by three's geometric specular AA, which adds the screen derivatives of the normal a
         ray has none of (0.65 at the blob's silhouette); with that term taken out of the raster too, roughness is exact.
-        Not yet: the level from a ray cone (one-level pictures here), a material's own fragmentNode (unlit) traced,
-        instanced meshes' models, textureSampleBias/Compare
+        12-12, R2's open items (renderer plan step 5): the texture level comes from a ray cone (TraceHit.cone, the
+        cone's width over |cos| as log2, plus half the log2 of the triangle's uv area over its world area, plus each
+        sampled texture's own size term: Akenine-Moller et al. 2019); an unlit material (MeshBasicNodeMaterial, or its
+        own fragmentNode) traces as what it draws, its colour emitted with no base colour; an InstancedMesh's copies
+        compile to the same two modules (the tracer counts each copy's vertices). test/tsl-trace.test.ts 7/7, each
+        module valid (wgsl-contract's validator now falls back to wgsl-check, so the check no longer skips where naga
+        isn't on PATH). Not yet: textureSampleBias/Compare
 
     Scenario: R3F29. A frame pass written in TSL
       Given a project's own pass over the frame (a lighting fill, a fog, a grade) written as a TSL node graph for a

@@ -39,7 +39,7 @@
 - What a forward plane reflects: Bevy's lighting gives it the Environment (the panorama or the atmosphere) and the
   sun's highlight, but not the scene: no other objects and no screen-space reflections. Outdoors that's most of what
   the sea shows. Indoors the panorama is some other place, so trace the room in the shader instead: its box, its
-  lights and its windows, at the values you metered (`bevy/solari`). Set `reflectance={0}` so Bevy adds no panorama,
+  lights and its windows, at the values you metered (`bevy/light`). Set `reflectance={0}` so Bevy adds no panorama,
   and add the room `* fresnel` to the emissive.
 - What shows through, `* (1 - fresnel)`:
   - Refract the view ray into the water (`refract(v, n, 1 / 1.33)`) and trace it to the floor or a wall. Lane lines
@@ -59,7 +59,7 @@
   - Foam goes where the Gerstner fold sum gets steep: white, roughness 0.85, broken into streaks along the swell.
   - Shore foam needs the water's depth, which the depth prepass can't give (the opaque water is in it), so give the
     shader the shore's shape as a distance.
-- Write the emissive with alpha 1.0, so it's in the scene's light units (`bevy/solari`).
+- Write the emissive with alpha 1.0, so it's in the scene's light units (`bevy/light`).
 - Under Solari the water isn't traced. Close the basin under it with a traced box, or light from below (a sun parked
   under the ground) comes up through it. Water that must mirror the scene's own objects (a boat, a person on the
   edge) can be a plain `StandardMaterial` instead (roughness 0.02-0.05, `reflectance={0.35}`, a normal map moved

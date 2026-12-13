@@ -34,7 +34,7 @@ pieces; then write the file. Each file's example is a complete composition you c
 | a real scene or object from footage as gaussian splats, and animating them (assemble, disperse, morph...) | `bevy/splats` |
 | liquids and goo: coffee dumped from a mug, a tap's stream, honey, things melting | `bevy/liquids` |
 | water: seas, lakes and pools; waves, reflection, refraction, absorption, caustics, foam | `bevy/water` |
-| ray-traced light (Solari): what it lights and traces, glowing lamps, rooms that don't leak, cuts, metering | `bevy/solari` |
+| light: raster, baked or traced presets, the path-traced reference, rooms that don't leak, glows, metering, boiling | `bevy/light` |
 | bloom, fog, tone mapping, exposure, fisheye and lens distortion, motion blur | `bevy/post` |
 | three.js work: an R3F scene (`<R3F>`, useFrame, drei), a plain three.js page (`<Three program>`), TSL, three's shaders | `bevy/r3f` |
 | how much the scene can hold, what isn't there yet | `bevy/limits` |

@@ -190,7 +190,7 @@ A shader effect is a component that wraps an `ExtendedMaterial` with a `ShaderEx
 constant in the same file (`const SEA = /* wgsl */ \`...\``, as `bevy/water` does), and its uniforms as props:
 
 - Declare in the header what it needs: the base material it extends, whether it's been checked under Solari
-  (`bevy/solari` lists what Solari traces), and what it costs (a full-screen effect versus one object).
+  (`bevy/light` says what each light path lights), and what it costs (a full-screen effect versus one object).
 - Name things outside WGSL's reserved words. `shared`, `filter`, `common`, `smooth`, `target`, `module`, `meta` and
   `set` are reserved, and a pass named with one is dropped while the render still says 0 errors (`raea fix "WGSL pass
   silently does nothing"`).

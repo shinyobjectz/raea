@@ -161,7 +161,8 @@ its client's board.
 - Standing decisions are taste lines: the person's taste, the workspace's `taste.ts` and the project's `taste.ts` hold
   what holds for every piece (the delivery spec, the loudness, "always 9:16", "words never cover the action"). A line
   says it in words and, when something can hold it, names its check: one of raea's forms or checks by name with its
-  values, or a `.ts` check written with `raea/check` (craft/ROUTER.md, step 7). Work to them. Add or change one only
+  values, or a `.ts` check written with `raea/check` (craft/ROUTER.md, step 7;
+  `raea guide checks/NAME.ts` prints a worked one). Work to them. Add or change one only
   when the person says so: `rule_add` in the app, or a line in the project's (or workspace's) `taste.ts`.
   `raea check EDIT.tsx` runs every line that applies over its frames, then raea's floor on its newest render, and
   says what waits for a render.

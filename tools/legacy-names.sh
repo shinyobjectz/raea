@@ -132,6 +132,7 @@ NAMES=(
   'story\.write\b|storyWrite\b => story.extract reads a draft back (docs/story.md: a script is drafted, not written in story data)'
   'sdk/story/models/ => sdk/story/eval/extract.ts (the story.extract eval)'
   'craft/story/sample\.md => craft/story/write.md'
+  '(suggestChannel|scrubOf|scrubFor|useScrub|FeedWaiting|TileBones|MoreReading|shortDay|/host/suggest)\b => nothing: the raea app'"'"'s v2 feed cards (feed/cards.tsx, WatchMedia, their scrub sheets and loading shapes) and the channel-naming route went once the dashboard drew the feed; a render'"'"'s filmstrip is /host/thumbs; sdk/task'"'"'s shortDay had no caller'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/system/baseline.md' ':!docs/system/census.max' ':!tools/dupes.max' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the raea app's window shell: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's

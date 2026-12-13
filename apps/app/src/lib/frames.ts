@@ -1,8 +1,7 @@
-// A render's poster and its scrub sheet, asked of the host once per file while the page is open (host/frames.ts makes
-// each once and keeps it beside the render): the feed's cards, a render's page and an ask's preview share them.
+// A render's poster, asked of the host once per file while the page is open (host/frames.ts makes it once and keeps
+// it beside the render): a render's page and an ask's preview share it.
 import { useEffect, useState } from "react"
 import { mediaUrl } from "@/model/data"
-import type { Thumbs } from "@/detail/timeline/Strip"
 
 const post = <T,>(url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
@@ -10,7 +9,6 @@ const post = <T,>(url: string, body: unknown) =>
     .catch(() => undefined)
 
 const posters = new Map<string, Promise<string | null>>()
-const sheets = new Map<string, Promise<Thumbs | null>>()
 
 /** Asked once; a miss (the host down, the file not written yet) is forgotten, so the next card to show it asks again. */
 function cached<T>(m: Map<string, Promise<T | null>>, key: string, ask: () => Promise<T | null>): Promise<T | null> {
@@ -36,9 +34,6 @@ export async function setPoster(media: string, seconds: number): Promise<string 
   return url
 }
 
-/** A render's scrub sheet (host/frames.ts scrubOf); null when none can be made. */
-export const scrubFor = (media: string) => cached(sheets, media, () => post<Thumbs>("/host/thumbs", { media, scrub: true }).then((t) => (t?.url ? { ...t, url: mediaUrl(t.url.replace(/^\/media\//, "")) } : null)))
-
 /** `ask`'s answer for `key`: undefined while asked, null when there is none. */
 function useAsked<T>(key: string | undefined, ask: (key: string) => Promise<T | null>): T | null | undefined {
   const [got, setGot] = useState<{ key: string; v: T | null }>()
@@ -59,5 +54,3 @@ export const usePosterOf = (media: string | undefined) => useAsked(media, poster
 /** A render's poster URL, once there is one. */
 export const usePoster = (media: string | undefined) => usePosterOf(media) ?? undefined
 
-/** A render's scrub sheet, asked for only once `on` (the pointer first came over its card). */
-export const useScrub = (media: string | undefined, on: boolean) => useAsked(on ? media : undefined, scrubFor)

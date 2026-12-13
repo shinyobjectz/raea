@@ -520,7 +520,7 @@ interface Base {
   workspace?: string
 }
 
-// Type fields below are provisional: the doc hasn't settled them (J10, OPEN.md). Each is the least its view needs.
+// Type fields below are provisional: each is the least its view needs.
 export interface WatchItem extends Base {
   type: "watch"
   duration: number

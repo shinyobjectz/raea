@@ -1,5 +1,5 @@
 // The feed host's model: one call, answered as text or JSON, for what the host asks a model itself: a note's move
-// (notes.ts), the taste loop (taste.ts), a channel's name (suggest.ts) and a version revised from its critique (make.ts,
+// (notes.ts), the taste loop (taste.ts) and a version revised from its critique (make.ts,
 // revise-play.ts, write.ts). The model is Kimi (the kimi CLI's login, or KIMI_API_KEY; RAEA_KIMI_MODEL);
 // RAEA_FEED_PROVIDER=openrouter sends it to a model on OpenRouter instead (RAEA_FEED_MODEL). The key stays here, never
 // in the page.

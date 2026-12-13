@@ -66,10 +66,6 @@ async function sheetOnce(file: string, ext: string, count: (duration: number) =>
 /** The filmstrip under a render on its page: a frame a second, up to 120, 128 px wide (NAME.thumbs.jpg). */
 export const thumbs = (file: string) => sheetOnce(file, ".thumbs.jpg", (d) => Math.max(1, Math.min(120, Math.ceil(d))), () => 128)
 
-/** What a card in the feed shows as the pointer moves across it (src/feed/WatchMedia.tsx): four frames a second, up to
- *  96, evenly through the render, 320 px wide (200 for a tall one, which the card shows 440 high), on NAME.scrub.jpg. */
-export const scrubOf = (file: string) => sheetOnce(file, ".scrub.jpg", (d) => Math.max(2, Math.min(96, Math.ceil(d * 4))), (w, h) => (w >= h ? 320 : 200))
-
 /** Where a poster is looked for: eight frames across the render, away from its first and last moments. */
 export const LOOKS = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.92]
 

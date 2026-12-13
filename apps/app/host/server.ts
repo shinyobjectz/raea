@@ -10,7 +10,7 @@ import { critiquePlay } from "./playcheck.ts"
 import { discardSitting, editAndRender, peaks, scenes, tunables, writeSitting } from "./edit.ts"
 import { spectrogram } from "./spectrum.ts"
 import { beatFor, wordsFor } from "./analyse.ts"
-import { posterAt, posterOf, scrubOf, thumbs } from "./frames.ts"
+import { posterAt, posterOf, thumbs } from "./frames.ts"
 import { forgetNoteFrames, noteFrame, type NoteFrameAsk } from "./note-frames.ts"
 import { toCapcut, type CapcutDraft } from "./capcut.ts"
 import { openIn, type Opened } from "./engines.ts"
@@ -50,7 +50,6 @@ import { ask as askArtifact, closeArtifacts } from "./artifact.ts"
 import { ask as askPackages } from "./packages.ts"
 import { compositionsIn, projectRoot } from "./compositions.ts"
 import { appendSession, readSession } from "./sessions.ts"
-import { scanProject } from "./registry.ts"
 import { layers } from "./layers.ts"
 import { componentProps, preview, setDefault, setUse, type Literal } from "./props.ts"
 import { existingProjectDir, listWorkspaces, nameProject, projectDir, repoOf, setMark, setParent, setTitle, show } from "./projects.ts"
@@ -63,7 +62,6 @@ import { sharing } from "./share.ts"
 import { publishing } from "./publish.ts"
 import { serveMedia } from "./publish-source.ts"
 import { desk, LOG } from "./desk.ts"
-import { suggestChannel } from "./suggest.ts"
 import { updater } from "./update.ts"
 import { onboarding } from "./onboard.ts"
 import { commit as commitRepo, create as createRepo } from "./repo.ts"
@@ -438,9 +436,9 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
     "/host/index/events": async (req, res) => indexEvents(req, res),
     "/host/index/thumb": async (req, res) => indexThumb(req, res),
     "/host/thumbs": async (req, res) => {
-      // the timeline's filmstrip, or with scrub a card's frames for the pointer moving across it (frames.ts)
-      const b = (await body(req)) as { media: string; scrub?: boolean }
-      reply(res, (b.scrub ? scrubOf : thumbs)(media(b.media)))
+      // the timeline's filmstrip (frames.ts)
+      const b = (await body(req)) as { media: string }
+      reply(res, thumbs(media(b.media)))
     },
     // a render's composition to another app: CapCut, as a draft on its timeline (capcut.ts); Blender or Godot, its 3D
     // opened there (engines.ts)
@@ -642,17 +640,6 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
           return dir ? compositionsIn(dir) : { dir: null, compositions: [], components: [], lint: [] }
         }),
       ),
-    // a project's files as raea reads them (raea docs/projects.feature PJ8, registry.ts): its compositions, components
-    // and what isn't connected; null when this raea can't scan
-    "/host/registry": async (req, res) =>
-      reply(
-        res,
-        body(req).then(async (b) => {
-          const { workspace, project } = b as { workspace?: string; project?: string }
-          const dir = project ? await existingProjectDir(workspace, project) : null
-          return { scan: dir ? scanProject(dir) : null }
-        }),
-      ),
     // the workspace's repo as .raea/workspace has it: its folder, layout and projects (projects.ts)
     // a studio made here starts with Get Started in it (get-started.ts); {op: "rename", workspace, name} gives one a new
     // name, its folder moved to match, and {op: "delete", workspace} puts its folder in the Trash (workspace-edit.ts)
@@ -687,11 +674,6 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
     },
     // a playable ad's page, under a policy of its own (playable.ts)
     "/host/playable": (req, res) => servePlayable(req, res, MEDIA),
-    "/host/suggest": async (req, res) => {
-      const b = (await body(req)) as { kind?: string; about?: string }
-      if (b.kind !== "channel" || !b.about?.trim()) return void ((res.statusCode = 400), res.end("kind channel and about are needed"))
-      reply(res, suggestChannel(b.about))
-    },
     "/host/note": async (req, res) => {
       const b = (await body(req)) as Record<string, never>
       reply(res, b.op === "answer" ? answer(b as unknown as Parameters<typeof answer>[0]) : classify(b.words, b.part, b.item))

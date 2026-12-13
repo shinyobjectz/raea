@@ -59,9 +59,6 @@ export interface Settings {
   collapsed: Record<string, boolean>
   /** channels and feeds starred to the top of the sidebar, by id, in the order starred */
   starred: string[]
-  /** the projects' order in the rail as they were dragged, per workspace id: each project's place among the ones beside
-   *  it (shell2/railDrag.tsx); a project not here comes after, in the order it was made */
-  railOrder?: Record<string, string[]>
   /** what each library is for, in the person's words, per workspace id and library key (library/places.ts: "ix:<root>"
    *  an indexed place, "lib:<id>" a raea library); every agent is told them (Shane 11-15: "tell my agents how they work
    *  or where things go"). Kept on this computer until raea-api keeps a cloud library's (docs/libraries.md) */
@@ -130,7 +127,7 @@ export interface Thread {
   chat?: boolean
   /** the model it runs on (New chat's pick: Launch.model); the agent's own default when unset */
   model?: string
-  /** the person named it (chat/ChatName.tsx): no naming from its messages replaces the title */
+  /** the person named it: no naming from its messages replaces the title (v2's chat header set it; threads saved then keep it) */
   renamed?: boolean
   /** its own colour, one of the eight hues; its agent's when unset */
   hue?: number

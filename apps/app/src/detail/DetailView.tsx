@@ -15,11 +15,11 @@ import { cn } from "@/lib/cn"
 import { SidePanel } from "@/ui/resize"
 import { world } from "@/model/data"
 import { authorOf, canPick, versionChain } from "@/model/rules"
-import type { Item } from "@/model/types"
+import type { About, Item } from "@/model/types"
+import { timecode } from "@/lib/format"
 import { useNav } from "@/nav"
 import { useStore } from "@/store"
 import { useSettings } from "@/settings/store"
-import { aboutLabel, stageId } from "@/feed/cards"
 import { IconButton, Segmented, StatusGlyph, STATUS_LABEL, Tip } from "@/ui/primitives"
 import { Detail } from "./context"
 import { useDetailState } from "./state"
@@ -48,6 +48,15 @@ import { ExportButton } from "./blocks/MediaActions"
 import { DownloadAll } from "./blocks/DownloadAll"
 import { toolName, usage } from "@/lib/usage"
 
+/** where an item is about in its composition: the sequence (else the composition) and the range, as a timecode */
+function aboutLabel(a: About): string {
+  const parts = [a.sequence ?? a.composition]
+  if (a.range) parts.push(a.range[0] === a.range[1] ? timecode(a.range[0]) : `${timecode(a.range[0])}–${timecode(a.range[1])}`)
+  return parts.join(" · ")
+}
+
+/** The stage's shared-element id (motion's layoutId) */
+const stageId = (id: string) => `stage-${id}`
 
 const LABELS: Record<string, string> = {
   review: "Player",

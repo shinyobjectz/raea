@@ -8,15 +8,18 @@
 # Lowered by 1929 lines, 10 env-reads, 2 sleeps and 11 dated comments (app-sweep-dead): files nothing ran or imported (the
 # window's e2e build, one-off agent and red-team scripts, the stand-ins of deleted e2e specs, six files marked @deprecated 11-29).
 # Lowered by 1,678 lines, 3 env-reads and 1 dated comment (delete-feed-director): the feed Director is gone (its shaping rounds, storyboards, directions and first version, the board item, the run-brief eval); the host's model call stays as host/model.ts for notes, taste and polish.
+# Lowered by 704 lines, 4 env-reads and 2 dated comments (sweep-critic): v2's feed cards (feed/cards.tsx with WatchMedia, its
+# media sizes, live ages and whiteboard preview, the scrub sheets on both sides, three unused loading shapes) and two host
+# routes nothing asked (/host/registry, /host/suggest with suggest.ts).
 # The dashboard (apps/dashboard), counted on its own the same way: its hand-written lines entered when it moved in from
 # the platform's apps/site/cloud/board-simple (a snapshot of its main at b99ccf95, with no history). A move, not new code: these only go down.
-hand-written-lines@apps/app	116912
-env-read@apps/app	618
+hand-written-lines@apps/app	116208
+env-read@apps/app	614
 swallowed-error@apps/app	43
 sleep@apps/app	139
 disabled-test@apps/app	0
 type-escape@apps/app	26
-dated-comment@apps/app	380
+dated-comment@apps/app	378
 hand-written-lines@apps/dashboard	40775
 env-read@apps/dashboard	30
 swallowed-error@apps/dashboard	96
@@ -91,4 +94,5 @@ dated-comment	576
 # Lowered by 125 lines (rust-sweep-1): what nothing reached in the engine's Rust once the legacy app was gone: Live's changed and clips (void's shell and dock asked them), HostCalls' otherwise fallback (nothing set one), raea-sys-k's dispatch (its callers call dispatch_ts) and `raea ci rgba-diff` (no harness ran it).
 # Lowered by 583 lines and 2 type escapes (sweep-tools-bench): the 10-27 solids prototype nothing ran (tools/bench/solids) is gone, and the lightspeed scoreboard reads no CI history the deleted tools/bench/ci.sh wrote (A-KEY-25).
 # Lowered by 2119 lines and 5 type escapes (story-systems): raea/story keeps its systems (model, ECS, derive systems, exact checks, lenses, compileScript, storyCheck) and loses what was built for drafting in story data, which the 11-22 A/B found reads worst (choice points and sampling, mutation, story lines, windows and state, typed questions, storylets with Ink and Yarn, the paused model training, the A/B harness with its inline prompts, zoo/fns/story.write); story.extract's eval is one file, sdk/story/eval/extract.ts.
-hand-written-lines	417291
+# Lowered by 5 lines (sweep-critic): sdk/task's shortDay had no caller, with one legacy-name row in.
+hand-written-lines	417286

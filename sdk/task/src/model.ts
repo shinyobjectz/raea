@@ -153,9 +153,3 @@ export function find(plan: Plan, ref: string): Task | undefined {
 
 /** The open tasks (not done or dropped), in the plan's order. */
 export const openTasks = (plan: Plan) => plan.tasks.filter((t) => !isClosed(t.state))
-
-/** A deadline or schedule as the app shows it: MM-DD this year, YYYY-MM-DD otherwise. */
-export function shortDay(t: Timestamp | undefined, now = new Date()): string | undefined {
-  if (!t) return undefined
-  return t.date.startsWith(`${now.getFullYear()}-`) ? t.date.slice(5) : t.date
-}

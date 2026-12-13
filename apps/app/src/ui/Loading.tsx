@@ -22,7 +22,7 @@ export function Bone({ className, style }: { className?: string; style?: CSSProp
   return <span aria-hidden className={cn("block rounded-sm bg-raised motion-safe:animate-pulse", className)} style={style} />
 }
 
-/** A feed card's shape (feed/cards.tsx ItemCard): the type icon and title, the status and age, the picture, the agent. */
+/** A feed card's shape: the type icon and title, the status and age, the picture, the agent. */
 function CardBone({ tall }: { tall: boolean }) {
   return (
     <div className="rounded-xl border border-line bg-ground">
@@ -54,53 +54,6 @@ export function FeedBones({ n = 3, testid = "feed-loading" }: { n?: number; test
       {Array.from({ length: n }, (_, i) => (
         <CardBone key={i} tall={i % 3 !== 1} />
       ))}
-    </div>
-  )
-}
-
-/** A grid of files being read (a library): each tile's picture and name, in the grid the files will fill. */
-export function TileBones({ n = 12, testid = "tiles-loading" }: { n?: number; testid?: string }) {
-  const shown = useAfter()
-  return (
-    <div
-      className={cn("grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-2 transition-opacity duration-150", shown ? "opacity-100" : "opacity-0")}
-      aria-busy="true"
-      aria-label="Loading files"
-      data-testid={testid}
-    >
-      {Array.from({ length: n }, (_, i) => (
-        <div key={i} className="p-1.5">
-          <div className="relative w-full" style={{ paddingBottom: "56.25%" }}>
-            <Bone className="absolute inset-0 rounded-md" />
-          </div>
-          <Bone className="mt-2.5 h-2.5" style={{ width: `${55 + ((i * 17) % 35)}%` }} />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** More of a feed still being read under what's shown (the Inbox while some projects are still coming in). */
-export function MoreReading({ label }: { label: string }) {
-  const shown = useAfter(400)
-  if (!shown) return null
-  return (
-    <p className="flex items-center justify-center gap-2 py-3 text-2xs text-ink-4" aria-live="polite" data-testid="feed-reading">
-      <span aria-hidden className="size-1.5 rounded-full bg-ink-4 motion-safe:animate-pulse" />
-      {label}
-    </p>
-  )
-}
-
-/** A feed still being found (a project's, reloaded before the listing of this computer is in): its header's strip and its
- *  cards' shapes where the feed will draw. */
-export function FeedWaiting() {
-  return (
-    <div className="flex h-dvh flex-col" data-testid="feed-waiting">
-      <div data-drag-region className="h-12 shrink-0 border-b border-line" />
-      <div className="mx-auto w-full max-w-[720px] px-6 pt-10">
-        <FeedBones n={2} testid="feed-waiting-cards" />
-      </div>
     </div>
   )
 }

@@ -6,7 +6,7 @@
 export { checksOf, fileSequences, linksIn, linkText, linkTo, plan, setCheck, type Check, type Link, type PlanFile, type Planning, type Props, type TaskEntry } from "./doc.ts"
 export { entrySpan, planModule, planSpan, registerPlan, writeBack, type Source } from "./source.ts"
 export { dateOf, dayName, dayOf, formatStamp, nowStamp, parseStamp, type Timestamp } from "./time.ts"
-export { find, isClosed, keywordsOf, openTasks, planOf, readPlan, shortDay, type Plan, type State, type Task } from "./model.ts"
+export { find, isClosed, keywordsOf, openTasks, planOf, readPlan, type Plan, type State, type Task } from "./model.ts"
 export { applyEdits, newId, newPlan, tagOf, toggled, type Applied, type ApplyOptions, type PlanEdit, type TaskFields } from "./edit.ts"
 export { checkPlan, createRegistry, defineKeywords, definePlanKind, defineProperty, defineView, plans, sequence, STATES, view, type Diagnostic, type KeywordSequence, type PlanKind, type PlanRegistry, type PlanView, type PropertyDef } from "./extend.ts"
 export { agenda, board, outline, type Agenda, type AgendaDay, type Lane, type OutlineNode } from "./views.ts"

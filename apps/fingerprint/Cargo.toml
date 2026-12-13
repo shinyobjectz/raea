@@ -13,8 +13,6 @@ raea-io-home = { path = "../../engine/io/home" }
 # the taxonomy, evidence and heads; scoring, the sheet, which one judges a piece, diff, profiles, and where in the frame a
 # flag is (FP12a)
 raea-sys-fingerprint = { path = "../../engine/systems/fingerprint" }
-# the critic a note is read by: a fresh session of the project's own agent (critic.rs)
-raea-io-clef = { path = "../../engine/io/clef" }
 # the index's rows a verb reads, and its encoders for what it hasn't read
 raea-sys-index = { path = "../../engine/systems/index" }
 # raea check's floor on the file: its findings go in the summary, and a check wins over a head (FP4c)

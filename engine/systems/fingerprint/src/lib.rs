@@ -24,6 +24,7 @@
 //! - patch.rs, located.rs: patch heads bootstrapped from local defects, and where in the frame and in a render's
 //!   layers a scored moment is (FP12a)
 
+pub mod critic;
 pub mod damage;
 pub mod diff;
 pub mod evidence;

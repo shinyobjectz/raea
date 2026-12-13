@@ -10,6 +10,8 @@ description = "Fingerprint (docs/fingerprint.feature FP2-FP14): a taxonomy of ax
 # the encoders and the rows they keep: every head reads the index's rows of a file
 raea-sys-index = { path = "../index" }
 raea-io-home = { path = "../../io/home" }
+# the critic's question, posted (critic.rs)
+raea-io-net = { path = "../../io/net" }
 # the H.264 encoder this machine's ffmpeg has, for a clip a person plays (raea_io_media::ffmpeg::h264)
 raea-io-media = { path = "../../io/media", default-features = false }
 # a render's layer pass read back: the layers under a flag (located.rs)

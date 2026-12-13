@@ -13544,7 +13544,6 @@ dependencies = [
  "fastrand",
  "raea-app-check",
  "raea-core-args",
- "raea-io-clef",
  "raea-io-home",
  "raea-sys-fingerprint",
  "raea-sys-index",
@@ -14068,14 +14067,6 @@ dependencies = [
  "ruzstd",
  "serde_json",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "raea-io-clef"
-version = "0.2.0"
-dependencies = [
- "raea-io-net",
- "serde_json",
 ]
 
 [[package]]
@@ -14926,6 +14917,7 @@ dependencies = [
  "image",
  "raea-io-home",
  "raea-io-media",
+ "raea-io-net",
  "raea-sys-index",
  "raea-sys-layers",
  "serde",

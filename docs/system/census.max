@@ -45,4 +45,5 @@ dated-comment	577
 # hand-written-lines -232 (grid-out): rt's world probe grid (RAEA_GI_SHOW=volume: gi.wesl main and resolve, the volume, its buffers and stats) is gone.
 # Raised by gi-pass (+98): the main pass's indirect light as a pass target (indirect_light) a project's pass writes in place of the traced preset's probes and any later pass reads, with its test and guide.
 # crates-9a: raea-sys-filters is raea-sys-page's filters module (118 -> 117 crates); hand-written lines unchanged, dated-comment set to the 577 measured.
-hand-written-lines	428170
+# hand-written-lines -3 (crates-9b): raea-io-clef is raea-sys-fingerprint's critic module (117 -> 116 crates), its lib.rs gone.
+hand-written-lines	428167

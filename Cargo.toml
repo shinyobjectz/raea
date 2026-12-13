@@ -31,7 +31,6 @@ members = [
     "engine/io/trace",
     "engine/io/media",
     "engine/io/assets",
-    "engine/io/clef",
     "engine/io/gen",
     "zoo",
     "engine/io/home",

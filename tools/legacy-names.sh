@@ -73,7 +73,7 @@ NAMES=(
   'fingerprint-things/src/(things|geometry)\.rs => engine/systems/fingerprint/src/located.rs (where a flag is); 3D is the scene sources'"'"''
   '(raea-(app-ask|app-double|core-ask)|raea_(app_ask|app_double|core_ask))\b => nothing: the ask stack is gone (docs/check.feature CK4)'
   '(apps/(ask|double)|engine/core/ask)\b => nothing: the ask stack is gone (docs/check.feature CK4)'
-  'io/clef/src/(client|media|route|cache)\b => engine/io/clef/src/critic.rs, the one part kept (the critic `fingerprint read` asks)'
+  'io/clef/src/(client|media|route|cache)\b => engine/systems/fingerprint/src/critic.rs, the one part kept (the critic `fingerprint read` asks)'
   'ask\.feature\b => docs/check.feature (a model'"'"'s opinion is no check)'
   'RAEA_(ASK_DIR|ASK_ROUTE|CLEF_REPLAY)\b => nothing: the ask stack is gone'
   # one place for embeddings (docs/index.feature IX15): the encoders are the index's, and fingerprint is one crate

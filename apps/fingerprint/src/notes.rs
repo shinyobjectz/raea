@@ -1,5 +1,5 @@
 //! Notes become evidence (docs/fingerprint.feature FP5a, FP5b). `raea fingerprint read PROJECT` has a fresh session of
-//! the project's own agent (its host's critic, raea_io_clef::critic; never one raea or the agent picks) read each pinned note on the project's videos into a kind (defect, direction, praise or
+//! the project's own agent (its host's critic, raea_sys_fingerprint::critic; never one raea or the agent picks) read each pinned note on the project's videos into a kind (defect, direction, praise or
 //! both) and an axis from the fingerprint's own axes, kept in the fingerprint's readings.jsonl. Nothing trains on them
 //! yet: `raea fingerprint readings --ask N` puts N readings to the person as questions in the app (`raea show
 //! --question`, answers to the "fingerprint" inbox), `readings --tally` counts how often the person agreed, and only
@@ -99,9 +99,9 @@ pub fn fold(notes: &mut [Reading], fp: &Fingerprint, ans: &[Value], by: &str) {
     }
 }
 
-/// One fresh session of the project's own agent, through its host (raea_io_clef::critic): its words
+/// One fresh session of the project's own agent, through its host (raea_sys_fingerprint::critic): its words
 fn ask(cwd: &Path, p: &str) -> Result<String, String> {
-    raea_io_clef::critic::ask(cwd, p)
+    raea_sys_fingerprint::critic::ask(cwd, p)
 }
 
 pub fn readings_of(dir: &Folder) -> Vec<Reading> {

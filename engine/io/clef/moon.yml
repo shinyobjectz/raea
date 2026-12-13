@@ -1,4 +1,0 @@
-id: "raea-io-clef"
-language: "rust"
-layer: "library"
-tags: [io, brick, public]

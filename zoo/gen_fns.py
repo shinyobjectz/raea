@@ -136,18 +136,11 @@ def ts(fns):
     return "\n".join(o) + "\n"
 
 
-def raw(s):
-    n = 1
-    while '"' + "#" * n in s:
-        n += 1
-    return f'r{"#" * n}"{s}"{"#" * n}'
-
-
 RUST_TYPES = {"string": ("&'a str", True), "integer": ("i64", False), "number": ("f64", False), "boolean": ("bool", False)}
 
 
 def lit(s):
-    """A Rust string literal of s on one line."""
+    """A Rust string literal of s on one line (a raw string a line a prompt line put fns.rs past the size limit)."""
     esc = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
     return '"' + "".join(esc.get(c) or (f"\\u{{{ord(c):x}}}" if ord(c) < 0x20 else c) for c in s) + '"'
 
@@ -164,10 +157,9 @@ def rs(fns):
         for k in ("id", "version", "key", "model"):
             o.append(f"        {k}: {json.dumps(f[k])},")
         o.append(f"        output: Output::{f['output'].capitalize()},")
-        # the texts on one line each, escaped: a raw string a line a prompt line put the file past the size limit
-        for k, v in (("params", raw(canon(f["params"]))), ("system", lit(f["system"])), ("user", lit(f["user"])), ("reask", lit(f["reask"])),
-                     ("in_schema", raw(canon(f["inSchema"]))), ("out_schema", raw(canon(f["outSchema"]))), ("example", raw(canon(f["example"])))):
-            o.append(f"        {k}: {v},")
+        for k, v in (("params", canon(f["params"])), ("system", f["system"]), ("user", f["user"]), ("reask", f["reask"]),
+                     ("in_schema", canon(f["inSchema"])), ("out_schema", canon(f["outSchema"])), ("example", canon(f["example"]))):
+            o.append(f"        {k}: {lit(v)},")
         o += ["    };", "", f"    /// {f['id']}'s input (in.schema.json)", f"    pub struct In{life} {{"]
         o += [f"        pub {k}: {t}," for k, t, _ in fields]
         o += ["    }", "", f"    impl Input for In{'<' + chr(39) + '_>' if life else ''} {{", "        const FN: &'static Fn = &FN;", "",

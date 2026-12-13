@@ -39,19 +39,6 @@ fn help_lists_every_verb() {
 }
 
 #[test]
-fn the_help_teaches_no_verb_that_is_gone() {
-    // the converse of gone(): every verb the help teaches (`raea X Y`, before its description) is one raea runs
-    let help = run(&["help".to_string()]).unwrap();
-    for line in help.lines() {
-        let forms = line.split("   (").next().unwrap_or("");
-        for form in forms.split("raea ").skip(1) {
-            let verb: Vec<String> = form.split_whitespace().take(2).map(|t| t.trim_matches(|c| matches!(c, '[' | ']' | '|')).to_string()).collect();
-            assert_eq!(gone(&verb), None, "raea help teaches a verb that is gone: {line}");
-        }
-    }
-}
-
-#[test]
 fn help_json_is_every_listed_verb() {
     // `raea help --json` (tools/skills.sh gen's source): the verbs the help lists, not its prose, each with its flags
     let help = run(&["help".to_string()]).unwrap();
@@ -116,59 +103,13 @@ fn a_verb_refuses_what_it_doesnt_take() {
     // raea cloud's check of a farm render (sdk/cloud/server/offload.ts CHECK_ARGS) runs as typed, never refused
     let cloud = a(&["goal", "check", "out/a_9x16.mp4", "--at", "render"]);
     assert_eq!(regroup(cloud.clone()), Ok(cloud.clone()));
-    assert_eq!(gone(&cloud), None);
-    // fingerprint's second judge and its 3D read off the frames are refused with where they went (CK4); readings' and
-    // postmortem's own --ask N, and score without it, still run
-    for g in [&["fingerprint", "score", "c.mp4", "--ask", "flags"][..], &["fingerprint", "things", "c.mp4", "--json"]] {
-        let why = run(&a(g)).unwrap_err();
-        assert!(why.starts_with(&format!("raea fingerprint {}", g[1])) && why.contains("`raea check` is the one check"), "{why}");
-    }
-    for ok in [&["fingerprint", "readings", "p", "--ask", "5"][..], &["fingerprint", "postmortem", "--ask", "3"], &["fingerprint", "score", "c.mp4", "--was", "o.mp4"]] {
-        assert_eq!(gone(&a(ok)), None, "{ok:?}");
-    }
-    // the record read back is the check's own report (CK7): the old verb is refused with where it went, and check takes
-    // its flags
-    let why = run(&a(&["floor", "cut.mp4", "-o", "f.json"])).unwrap_err();
-    assert!(why.starts_with(&format!("raea {} is gone", "floor")) && why.contains("raea check-source floor"), "{why}");
-    let why = run(&a(&["findings", "--open"])).unwrap_err();
-    assert!(why.starts_with(&format!("raea {} is gone", "findings")) && why.contains("`raea check FILE --json`"), "{why}");
     assert_eq!(stray(&help, &a(&["check", "out/a.mp4", "--open", "--since", "20261210-1200", "--about", "Hook", "--json"])), None);
-    // fingerprint's own service and reembed are refused with where their work went (FP3a, FP8c)
-    for (g, to) in [(&["fingerprint", "serve"][..], "raea index serve"), (&["fingerprint", "stop", "--fp", "me"], "raea index serve"), (&["fingerprint", "reembed", "media/"], "index's rows")] {
-        let why = run(&a(g)).unwrap_err();
-        assert!(why.starts_with(&format!("raea fingerprint {} is gone: ", g[1])) && why.contains(to), "{why}");
-    }
-    // a frame's facts are check's --world (C5): the old verb is refused with where it went, and check takes its flags
-    let why = run(&a(&["world", "e.tsx", "--frame", "3"])).unwrap_err();
-    assert!(why.contains("world is gone") && why.contains("raea check EDIT.tsx --world"), "{why}");
     assert_eq!(stray(&help, &a(&["check", "e.tsx", "--world", "--composition", "Main", "--frames", "3-5", "--find", "{}", "--no-layout", "--no-render", "--json"])), None);
-    // the notes' asks are check's notes source (C6): the old verb is refused with where it went; notes' own verbs stay
-    let why = run(&a(&["notes", "check", "--no-render"])).unwrap_err();
-    assert!(why.contains("notes check is gone") && why.contains("--only notes"), "{why}");
-    for ok in [&["notes", "take", "--said", "x"][..], &["notes", "ls", "--json"], &["notes", "post"]] {
-        assert_eq!(gone(&a(ok)), None, "{ok:?}");
-    }
     assert_eq!(stray(&help, &a(&["check", "--only", "notes", "--composition", "a,b", "--no-render"])), None);
-    // the scene verbs are check's scene source (C7): each old verb refused with where it went, and check takes its flags
-    for v in ["lint", "explain", "faults", "light", "stage", "lod"] {
-        let why = run(&a(&["scene", v, "e.tsx"])).unwrap_err();
-        assert!(why.contains("scene lint|explain") && why.contains("scene source") && why.contains("--real KEY") && why.contains("tools/bench/notice"), "{why}");
-    }
-    // a verdict on a scene.faults or scene.motion finding is check's, as scene faults --real/--fine was (NT4)
     assert_eq!(stray(&help, &a(&["check", "e.tsx", "--only", "scene.faults", "--real", "floats:a|b", "--fine", "air:c|", "--by", "claude"])), None);
-    assert_eq!(gone(&a(&["scene", "export", "e.tsx", "-o", "out"])), None, "scene export is the engines' and stays");
     assert_eq!(stray(&help, &a(&["check", "e.tsx", "--only", "scene.clearance", "--clearance", "0.6", "--frames", "0-90", "--composition", "a,b"])), None);
     assert_eq!(stray(&help, &a(&["check", "e.tsx", "--world", "--part", "Hero"])), None);
-    // a model's measure is check's mesh source (C9): gen check is refused with where it went; gen's other verbs stay
-    let why = run(&a(&["gen", "check", "chair.glb", "-o", "fit.glb"])).unwrap_err();
-    assert!(why.contains("gen check is gone") && why.contains("raea check MODEL.glb") && why.contains("--fit"), "{why}");
-    assert_eq!(gone(&a(&["gen", "mesh", "a chair", "--h", "0.8"])), None);
     assert_eq!(stray(&help, &a(&["check", "chair.glb", "--h", "0.8", "--dims", "0.5,0.5,0.8", "--turn", "90", "--seen", "3", "--parts", "seat,back", "--rig", "--solid", "--fit", "chair-fit.glb", "--json"])), None);
-    // the old call is refused in one message naming the one check
-    for v in ["check", "seen", "look", "judge", "gates"] {
-        let why = regroup(a(&["make", v, "x.mp4"])).unwrap_err();
-        assert!(why.contains("`raea check` is the one check") && !why.contains("raea goal"), "{why}");
-    }
     assert!(stray(&help, &a(&["track", "c.mp4", "--setup"])).is_some());
     assert!(stray(&help, &a(&["splat", "train", "v.mp4", "-o", "o.ply", "--steps", "100"])).is_none());
 }
@@ -194,7 +135,6 @@ fn every_flag_a_verb_reads_is_in_the_help() {
         "--o", // track and splat take "--o" for -o, a slip they forgive
         "--nope", "--loud", // test fixtures
         "--help", "--version", "--markdown", // raea's own, before any verb (help --markdown writes the CLI reference)
-        "--taste", "--quick", "--things", // refused by name before any verb reads them (goal gone(): a model's opinion is no check)
         "--filter", "--bundle-only", "--define", "--alias", "--node-stub", // `raea test`, raea's own conformance runner, unlisted
     ];
     let lit = regex::Regex::new(r#""(--[a-z0-9][a-z0-9-]*)[="]"#).unwrap();

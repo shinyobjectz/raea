@@ -1,17 +1,11 @@
 use super::*;
 
 #[test]
-fn a_new_fish_take_is_refused() {
-    let s = Store { dir: std::env::temp_dir().join(format!("render-fish-{}", std::process::id())) };
-    let e = s.make("fish", "Three drops.", 1, &json!({})).unwrap_err();
-    assert!(e.contains("no longer part of raea") && e.contains("<Speech>"), "{e}");
-    let _ = std::fs::remove_dir_all(&s.dir);
-}
-
-#[test]
-fn a_new_lyria_take_is_refused() {
-    let s = Store { dir: std::env::temp_dir().join(format!("render-lyria-{}", std::process::id())) };
-    assert!(s.make("lyria", "warm lo-fi bed", 1, &json!({})).unwrap_err().contains("lyria is retired"));
+fn a_new_take_of_a_retired_model_is_refused() {
+    let s = Store { dir: std::env::temp_dir().join(format!("render-retired-{}", std::process::id())) };
+    for m in ["lyria", "fish"] {
+        assert!(s.make(m, "Three drops.", 1, &json!({})).unwrap_err().contains(&format!("{m} is retired")));
+    }
     let _ = std::fs::remove_dir_all(&s.dir);
 }
 

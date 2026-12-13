@@ -102,8 +102,7 @@ impl Store {
             "sao" => sao(prompt, seed, params, &part).map(|wav| (wav, "wav".to_string())),
             "tokensynth" => tokensynth(prompt, seed, params, &part).map(|wav| (wav, "wav".to_string())),
             "matchmove" => Err("matchmove is made from a clip: Store::matchmove(clip, params)".to_string()),
-            "lyria" => Err("lyria is retired (raea's generation policy, 2026-10-20): make music with tokensynth; a lyria take made before still plays from assets/made.jsonl".to_string()),
-            "fish" => Err("fish is no longer part of raea (2026-11-05): narrate with <Speech> from raea/speech (Pocket TTS, on this computer), or make a line with a `raea gen` step on fish:<model> and your own Fish Audio key; a fish take made before still plays from assets/made.jsonl".to_string()),
+            "lyria" | "fish" => Err(format!("{model} is retired: a take made before still plays from assets/made.jsonl, and a new one isn't made")),
             _ => Err(format!("unknown model `{model}`")),
         };
         let _ = std::fs::remove_file(&part);

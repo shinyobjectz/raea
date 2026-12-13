@@ -6,13 +6,12 @@
 //!            PNGs to `--png DIR`, with tree.json (each frame's elements by data-testid)
 //!   bundle   a Mac app, `-o App.app` (the file's name when left out)
 //!
-//! The native target is gone: asking for it (by the app's `target`, by `--target` or by the `rune` verb) is refused, and
-//! the refusal names the web target.
+//! The native target is gone: asking for it (by the app's `target` or by `--target`) is refused, and the refusal names
+//! the web target.
 
 use std::path::{Path, PathBuf};
 
 use crate::AppConfig;
-use crate::config::NATIVE_GONE;
 
 pub const USAGE: &str = "usage: raea app run APP.tsx [--size WxH]\n       raea app check APP.tsx [--script steps.json] [--png DIR] [--size WxH] [--settle N]\n       raea app bundle APP.tsx [-o App.app] [--size WxH] [--identity NAME] [--notarize PROFILE]";
 
@@ -40,12 +39,11 @@ pub enum Verb {
     Bundle,
 }
 
-/// `raea app ...` (or the removed native target's verb, refused): the exit's message (empty on success) or the error.
+/// `raea app ...`: the exit's message (empty on success) or the error.
 pub fn command(args: &[String]) -> Result<String, String> {
     let (first, rest) = args.split_first().ok_or(USAGE)?;
     match first.as_str() {
         "app" => crate::web::run(&parse(rest)?),
-        "rune" => Err(NATIVE_GONE.into()),
         _ => Err(USAGE.into()),
     }
 }

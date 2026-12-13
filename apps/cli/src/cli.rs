@@ -19,9 +19,8 @@ pub fn cli(args: &[String]) -> i32 {
     if html || matches!(args.first().map(String::as_str), Some("media" | "ffmpeg" | "ffprobe" | "shots")) {
         return raea_app_media::command(args);
     }
-    // `app run|check|bundle APP.tsx`: an app on the web target (apps/targets, docs/targets.feature); `rune`, the removed
-    // native target's verb, is refused there naming the web target
-    if matches!(args.first().map(String::as_str), Some("app" | "rune")) {
+    // `app run|check|bundle APP.tsx`: an app on the web target (apps/targets, docs/targets.feature)
+    if args.first().map(String::as_str) == Some("app") {
         return match raea_app_targets::command(args) {
             Ok(m) => {
                 if !m.is_empty() {
@@ -170,9 +169,6 @@ pub fn run(args: &[String]) -> R<String> {
     if args.len() == 1 && matches!(args[0].as_str(), "--version" | "-V") {
         return Ok(skill::version());
     }
-    // a model's opinion (`ask`, `judge`, `goal seen|judge|gates`, check's taste and quick flags) is no check: refused with
-    // where its part went (docs/check.feature), before the flags are read, so the reason is gone() and not a stray flag
-    if let Some(why) = gone(args) { return Err(why); }
     // an argument the verb doesn't take is refused with its usage, never dropped (zsh's "--frame 20", one word, rendered
     // every frame): the verb's flags and how many arguments it takes are read from its lines in the help, the one list
     if !IN_HELP.get() {

@@ -69,9 +69,9 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
       the folder with .raea/project, else the one with brief.ts, and the check says where (or that none is kept)
     And one fault that two sources measure is one finding: a rendered cut's clipped title is the render's
       (`render.clipped`), not a floor one and a render one
-    And raea cloud's farm measures a cut's floor with `raea check-source floor`, and `raea floor` is refused with where it went
+    And raea cloud's farm measures a cut's floor with `raea check-source floor`; `raea floor` is gone
     And `raea check EDIT.tsx|NAME.story.ts` runs the world source (`world.ID`: taste lines, the notes' asks, a project's
       .ts checks) and then the newest render's file sources; `--only ID` takes a rule's id bare or as `world.ID`
     And the record source sets each entry against the one before of its kind (record::compare), so `raea check --json`
       marks each finding new or carried since which entry and lists what was fixed (`--since ENTRY`, `--open`,
-      `--about NAME`); `raea findings`, which read the record back apart from the check, is refused with where it went
+      `--about NAME`); `raea findings`, which read the record back apart from the check, is gone

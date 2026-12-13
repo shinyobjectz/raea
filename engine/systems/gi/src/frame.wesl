@@ -53,8 +53,9 @@ fn surface(px: vec2<i32>) -> Surface {
     let n = normalize(textureLoad(normal_tex, px, 0).xyz * 2.0 - 1.0);
     // the side the eye sees: the prepass turns a normal to the viewer only for a double-sided material, so a one-sided
     // wall seen from behind (the trailer's, from inside) gave its outside's normal, and the pixel read the cells on the
-    // snow's side of the wall, lit by the day (2-3 stops over the reference on the room's walls). A normal map's normal
-    // can lean a little away at a grazing angle; only one well behind is turned.
+    // snow's side of the wall, lit by the day (2-3 stops over the reference on the room's walls). Any normal facing away
+    // is turned: one turned only well behind (-0.2) let the trailer's near wall through, seen from behind at a grazing
+    // angle (its lining's normals face the skin), 1.6x the back wall's light against the reference's 0.4x.
     let eye = normalize(view.world_position - at);
-    return Surface(vec4(at, 1.0), select(n, -n, dot(n, eye) < -0.2));
+    return Surface(vec4(at, 1.0), select(n, -n, dot(n, eye) < 0.0));
 }

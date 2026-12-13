@@ -143,7 +143,7 @@ Feature: Scenes that know where things meet
       And a shot's exposure becomes the metered one plus a planned offset (a darker beat, a bright one), so a cut
         between two shots of one subject under one rig is the same brightness by construction
 
-    Scenario: Built: the meter (engine/systems/light-meter), on the island shots (wreck.tsx a-h, 2026-10-21)
+    Scenario: Built: the meter (engine/systems/measure/src/light.rs), on the island shots (wreck.tsx a-h, 2026-10-21)
       When `raea check kitchen/wreck.tsx --only scene.light --composition a,b,d,e,f,g,h` runs (62 s, CPU)
       Then each shot is metered at its first and last frames, on its subject and on the whole picture (a matrix meter:
         7 by 5 rays across the frame, the light where each lands averaged in stops), and each cut on the picture

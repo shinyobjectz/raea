@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "What a render's output measures, read with ffmpeg: each frame's light and movement, a text's contrast against its pixels, the mix's loudness and when a sound starts in it; and raea ci, the sound and process measurements the gates and lightspeed's harnesses make (a bounce against live play, clicks, ducking, a command's wall time, energy and graphics memory)"
+description = "What a render's output measures, read with ffmpeg: each frame's light and movement, a text's contrast against its pixels, the mix's loudness and when a sound starts in it; and raea ci, the sound and process measurements the gates and lightspeed's harnesses make (a bounce against live play, clicks, ducking, a command's wall time, energy and graphics memory); and the light on a 3D shot's subject in lux, metered from the scene's own lights and geometry, and its cuts checked"
 
 [dependencies]
 # the command line's flags
@@ -13,3 +13,9 @@ raea-core-args = { path = "../../core/args" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 regex = "1"
+# the light meter (light.rs): the scene's rows, what it finds as raea's one Finding (docs/direction.feature DR3), and
+# Bevy 0.20's own math (the glam bevy_math resolves), so a Vec3 here is the engine's Vec3 with no Bevy linked
+raea-core-scene = { path = "../../core/scene" }
+raea-core-facts = { path = "../../core/facts" }
+glam = "0.33.12"
+image = { version = "0.25", default-features = false, features = ["png", "hdr"] }

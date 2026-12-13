@@ -1,5 +1,5 @@
 //! The scene.* native calls: a model's box and seat facing (raea_sys_faults::contact) and a sky's daylight
-//! (raea-sys-light-meter), read from the composition's folder.
+//! (raea-sys-measure's light), read from the composition's folder.
 
 use serde_json::Value;
 
@@ -12,10 +12,10 @@ fn media(call: &str, v: &Value, what: &str) -> Result<std::path::PathBuf, String
 
 const GLB: &str = "a .glb (staticFile(\"x.glb\"))";
 
-/// `scene.sky`: a sky panorama read for daylight (raea_sys_light_meter::sky_of).
+/// `scene.sky`: a sky panorama read for daylight (raea_sys_measure::light::sky_of).
 fn sky_call(v: &Value) -> Result<Value, String> {
     let path = media("scene.sky", v, "an .hdr panorama (staticFile(\"x.hdr\"))")?;
-    raea_sys_light_meter::sky_of(&path.to_string_lossy(), v.get("rotation").and_then(Value::as_f64).unwrap_or(0.0) as f32)
+    raea_sys_measure::light::sky_of(&path.to_string_lossy(), v.get("rotation").and_then(Value::as_f64).unwrap_or(0.0) as f32)
 }
 
 pub(crate) fn register() {

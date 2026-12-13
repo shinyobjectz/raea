@@ -295,7 +295,7 @@ Feature: Direction that holds: one world of facts, findings and rules, so a pers
       # cache, says the error again. The crate renamed reads "renamed (the same, about crate before: not fixed)". The
       # camera turned away keeps the clip as a note that it stands in the scene unseen, carried, not fixed (and `raea
       # scene lint` still errors). Proved by tests in raea-core-facts (8), raea-app-direction (5), raea_sys_faults::contact
-      # (13), raea-app-workspace (7), raea-app-check (27), raea-registry (6), raea-app-judge (4), raea-sys-light-meter
+      # (13), raea-app-workspace (7), raea-app-check (27), raea-registry (6), raea-app-judge (4), raea-sys-measure's light
       # (4), raea-io-gen (25) and raea-core-scene's review (2).
       # Found and fixed on the way: a bare file name kept nothing (its parent is ""); a clip's span left out its last
       # frame; gen check's fitted fixes were JSON; a review kept 13 entries (one a tile) and was set against videos; a

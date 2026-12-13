@@ -13695,7 +13695,7 @@ dependencies = [
  "raea-runtime-export",
  "raea-sys-body",
  "raea-sys-faults",
- "raea-sys-light-meter",
+ "raea-sys-measure",
  "serde_json",
 ]
 
@@ -14504,7 +14504,7 @@ dependencies = [
  "raea-sys-frame",
  "raea-sys-k",
  "raea-sys-layers",
- "raea-sys-light-meter",
+ "raea-sys-measure",
  "raea-sys-mix",
  "raea-sys-page",
  "serde_json",
@@ -14618,7 +14618,7 @@ dependencies = [
  "raea-runtime-view",
  "raea-sys-bake",
  "raea-sys-faults",
- "raea-sys-light-meter",
+ "raea-sys-measure",
  "raea-sys-page",
  "serde_json",
  "xxhash-rust",
@@ -15018,17 +15018,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-light-meter"
-version = "0.2.0"
-dependencies = [
- "glam 0.33.12",
- "image",
- "raea-core-facts",
- "raea-core-scene",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-lightbake"
 version = "0.1.0"
 dependencies = [
@@ -15074,7 +15063,11 @@ dependencies = [
 name = "raea-sys-measure"
 version = "0.2.0"
 dependencies = [
+ "glam 0.33.12",
+ "image",
  "raea-core-args",
+ "raea-core-facts",
+ "raea-core-scene",
  "regex",
  "serde",
  "serde_json",

@@ -1,7 +1,7 @@
 //! raea check's `scene` source (source.rs, `raea check-source scene EDIT.tsx`): a composition's frames stepped without
 //! drawing and held to raea_sys_faults::contact (what each part rests on, and parts that clip), raea_sys_faults::stage
 //! (3D type that can't be read, parts that snap, a camera that lurches, empty frames: docs/stage-guards.feature), each
-//! part's planned detail beside how large the frames show it (docs/goal.feature MK23), raea-sys-light-meter (the light
+//! part's planned detail beside how large the frames show it (docs/goal.feature MK23), raea-sys-measure's light (the light
 //! on a subject and across cuts), camera clearance (MK16), the lint judged as a viewer sees it (docs/notice.feature)
 //! and the characters' motion, with verdicts given on those two rules' findings by key (given.rs). Training the viewer
 //! model and the motion critic, and planting faults to measure them, is the notice bench's (tools/bench/notice).

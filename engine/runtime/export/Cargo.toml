@@ -37,7 +37,7 @@ raea-runtime-scene = { path = "../scene" }
 raea-sys-faults = { path = "../../systems/faults" }
 # a render's findings, in one shape (docs/direction.feature DR3)
 raea-core-facts = { path = "../../core/facts" }
-raea-sys-light-meter = { path = "../../systems/light-meter" }
+raea-sys-measure = { path = "../../systems/measure" }
 # --clay: every standard surface grey (its clay switch)
 raea-runtime-scene3d = { path = "../scene3d" }
 raea-sys-mix = { path = "../../systems/mix" }

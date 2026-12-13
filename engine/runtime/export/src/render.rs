@@ -152,7 +152,7 @@ fn with_exposure(said: String, out: &Path, manifest: Option<&Path>) -> String {
     if pngs.is_empty() {
         return said;
     }
-    match raea_sys_light_meter::exposure::of_pngs(&pngs) {
+    match raea_sys_measure::light::exposure::of_pngs(&pngs) {
         Ok((e, mut v)) => {
             // a frame of the page's own fill (no 3D, no footage: a brand card's ground) is lit by design, so the 3D lighting
             // advice is measured, not said; a frame with footage keeps it (a clip that drew black). 11-19: a logo card's warn
@@ -176,7 +176,7 @@ fn with_exposure(said: String, out: &Path, manifest: Option<&Path>) -> String {
                     found.retain(|f| !names.iter().any(|n| f["says"].as_str().is_some_and(|s| s.starts_with(&format!("{n}:")))));
                 }
             }
-            let fs = raea_sys_light_meter::exposure::said(&v); // counted with the render's other findings (DR3)
+            let fs = raea_sys_measure::light::exposure::said(&v); // counted with the render's other findings (DR3)
             if let (Some(m), Some(mut doc)) = (manifest, doc)
                 && let Some(o) = doc.as_object_mut()
             {

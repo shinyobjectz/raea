@@ -45,7 +45,6 @@ members = [
     "engine/systems/fingerprint",
     "engine/systems/a11y",
     "engine/systems/bake",
-    "engine/systems/light-meter",
     "engine/systems/measure",
     "engine/systems/tweak",
     "engine/systems/procmat",

@@ -4,7 +4,7 @@
 use raea_core_facts::{Finding, Level, finding};
 use serde_json::Value;
 
-use crate::{DRIFT_MIRED, JUMP_STOPS};
+use super::{DRIFT_MIRED, JUMP_STOPS};
 
 /// Each cut's jump and drift (`cuts`), a warn about the shots on either side, with the stops or mired it turns on.
 pub fn cut_findings(cuts: &[Value]) -> Vec<Finding> {
@@ -32,7 +32,7 @@ pub fn report(shots: &[(String, Vec<(i64, Value)>)], cuts: &[Value]) -> String {
     let mut t = Vec::new();
     for (c, m) in shots {
         for (f, v) in m {
-            t.push(crate::say(if c.is_empty() { "the composition" } else { c }, *f, v));
+            t.push(super::say(if c.is_empty() { "the composition" } else { c }, *f, v));
         }
     }
     for c in cuts {

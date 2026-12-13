@@ -45,7 +45,7 @@ pub fn sheets(tsx: &Path, args: &[String], dir_out: &Path, cams: &[View], Shot {
             }
         }
         let colour = dir_out.join(format!("{view}-colour.png"));
-        let (_, ev) = raea_sys_light_meter::exposure::of_pngs(std::slice::from_ref(&colour))?;
+        let (_, ev) = raea_sys_measure::light::exposure::of_pngs(std::slice::from_ref(&colour))?;
         // what a tile's exposure found, counted with the render's findings (DR3)
         let tile: Vec<raea_core_facts::Finding> = ev["found"].as_array().into_iter().flatten().filter_map(|f| {
             raea_core_facts::Finding::read(&json!({"check": "exposure", "level": f["level"], "says": format!("{view} tile: {}", f["says"].as_str().unwrap_or("").trim_start_matches("the frame: "))}), "raea render")

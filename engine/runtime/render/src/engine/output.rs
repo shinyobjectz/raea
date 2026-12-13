@@ -131,7 +131,7 @@ impl Engine {
                     // is taken this way rather than pipelined (2026-10-22)
                     // A traced camera's light converges over updates (raea GI's cache learns every frame), so no two of
                     // its readbacks agree: after NEAR_AFTER updates its frame is taken as it stands, as a whole render
-                    // takes it (the farm's `--at ... -o run.mp4` refused every traced video: 12-12)
+                    // takes it (the farm's `--at ... -o run.mp4` refused every traced video)
                     let settled = prev.as_deref().is_some_and(|p| p == &d[..] || (i >= NEAR_AFTER && (nearly_same(p, &d) || raea_sys_rt::gi::on())));
                     if settled {
                         if !self.warm {

@@ -50,27 +50,8 @@ pub fn ensure_url(name: &str, local: &str, url: &str, progress: &mut dyn FnMut(&
 }
 
 fn fetch(url: &str, dest: &Path, progress: &mut dyn FnMut(u64)) -> anyhow::Result<()> {
-    use std::io::{Read, Write};
-    let mut req = ureq::get(url);
-    if let Ok(token) = std::env::var("HF_TOKEN") {
-        req = req.set("Authorization", &format!("Bearer {token}"));
-    }
-    let resp = req.call().map_err(|e| anyhow::anyhow!("{url}: {e}"))?;
-    let part = dest.with_extension("part");
-    let mut out = std::fs::File::create(&part)?;
-    let mut body = resp.into_reader();
-    let mut buf = vec![0u8; 1 << 16];
-    let mut total = 0u64;
-    loop {
-        let n = body.read(&mut buf)?;
-        if n == 0 {
-            break;
-        }
-        out.write_all(&buf[..n])?;
-        total += n as u64;
-        progress(total);
-    }
-    out.flush()?;
-    std::fs::rename(&part, dest)?;
-    Ok(())
+    // a Hugging Face token goes to Hugging Face alone
+    let token = std::env::var("HF_TOKEN").ok().filter(|_| url.starts_with("https://huggingface.co/"));
+    let auth: Vec<String> = token.iter().map(|t| format!("Authorization: Bearer {t}")).collect();
+    raea_io_net::http::fetch(url, &auth, Some(dest), 2, progress).map(drop).map_err(|e| anyhow::anyhow!(e))
 }

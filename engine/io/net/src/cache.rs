@@ -3,8 +3,6 @@
 //! its key. RAEA_OFFLINE refuses what isn't cached.
 
 use std::path::PathBuf;
-#[cfg(not(target_arch = "wasm32"))]
-use std::time::Duration;
 
 const CHROME_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const PLAIN_UA: &str = "Mozilla/5.0 (X11; Linux x86_64; rv:60.0) Gecko/20100101 Firefox/81.0";
@@ -48,14 +46,11 @@ pub fn fetch(url: &str) -> Result<PathBuf, String> {
     return Err(format!("{url}: no HTTP in a browser build (the page fetches it)"));
     #[cfg(not(target_arch = "wasm32"))]
     {
-    let agent = ureq::AgentBuilder::new().redirects(10).timeout(Duration::from_secs(300)).build();
-    let r = agent.get(url).set("User-Agent", if google { CHROME_UA } else { PLAIN_UA }).call().map_err(|e| match e {
-        // ureq's message names the URL again: the status alone
-        ureq::Error::Status(code, r) => format!("{url}: HTTP {code} {}", r.status_text()),
-        e => format!("{url}: {e}"),
-    })?;
-    let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut r.into_reader(), &mut bytes).map_err(|e| format!("{url}: {e}"))?;
+    let r = crate::http::call("GET", url, &[format!("User-Agent: {}", if google { CHROME_UA } else { PLAIN_UA })], crate::http::Body::None, None, 300)?;
+    if !r.ok() {
+        return Err(format!("{url}: HTTP {}", r.code));
+    }
+    let bytes = r.body;
     if bytes.is_empty() {
         return Err(format!("{url}: an empty answer (not cached)"));
     }

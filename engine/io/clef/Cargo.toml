@@ -8,4 +8,5 @@ description = "The critic a person's notes are read by: a fresh session of the p
 
 [dependencies]
 serde_json = "1"
-ureq = { version = "2", features = ["json"] }
+# the question, posted
+raea-io-net = { path = "../net" }

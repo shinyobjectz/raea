@@ -18,12 +18,8 @@ fn model() -> Result<PathBuf, String> {
     let p = dir.join(MODEL.0);
     if !p.exists() {
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let tmp = p.with_extension("part");
         raea_io_home::offline("a text or face model download")?;
-        if raea_io_net::http::get(MODEL.1, Some(&tmp), 0).is_err() {
-            return Err(format!("couldn't fetch {}", MODEL.1));
-        }
-        std::fs::rename(&tmp, &p).map_err(|e| e.to_string())?;
+        raea_io_net::http::get(MODEL.1, Some(&p), 0).map_err(|e| format!("couldn't fetch {e}"))?;
     }
     Ok(p)
 }

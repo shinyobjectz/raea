@@ -31,11 +31,7 @@ pub fn fetch((dir, name, url): (&str, &str, &str)) -> Result<PathBuf, String> {
     if !p.exists() {
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         raea_io_home::offline(&format!("the {name} model from {url}"))?;
-        let tmp = p.with_extension("part");
-        if raea_io_net::http::get(url, Some(&tmp), 0).is_err() {
-            return Err(format!("couldn't fetch {url}"));
-        }
-        std::fs::rename(&tmp, &p).map_err(|e| e.to_string())?;
+        raea_io_net::http::get(url, Some(&p), 0).map_err(|e| format!("couldn't fetch {e}"))?;
     }
     Ok(p)
 }

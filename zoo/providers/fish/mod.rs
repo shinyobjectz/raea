@@ -54,9 +54,7 @@ pub fn run(name: &str, op: &str, inputs: &Map<String, J>, stem: &Path) -> Result
     let h = [format!("Authorization: Bearer {key}"), format!("model: {}", model(name))];
     let r = call("POST", &format!("{}/v1/tts", api.trim_end_matches('/')), &h, Body::Json(&body), Some(&out), 600)?;
     if !r.ok() {
-        let said = std::fs::read_to_string(&out).unwrap_or_default().chars().take(300).collect::<String>();
-        let _ = std::fs::remove_file(&out);
-        return Err(format!("fish:{} answered {}: {said}", model(name), r.code));
+        return Err(format!("fish:{} answered {}: {}", model(name), r.code, r.text(300)));
     }
     if !r.mime.starts_with("audio/") {
         let _ = std::fs::remove_file(&out);

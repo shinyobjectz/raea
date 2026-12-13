@@ -20,3 +20,5 @@ tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"], option
 # HTTP(S) on the machine; a browser build (wasm32) fetches in the page, so it goes without (ring has no wasm32 randomness)
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = "2"
+# where a redirect points, and whose host a key header is for (http/call.rs)
+url = "2"

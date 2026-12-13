@@ -11,7 +11,7 @@ path = "lib.rs"
 
 [features]
 # ml/: ONNX models on ONNX Runtime, loaded once per process and run on tensors from Rust or a composition's TypeScript
-ml = ["dep:ort", "dep:half", "dep:anyhow", "dep:ureq", "dep:dunce"]
+ml = ["dep:ort", "dep:half", "dep:anyhow", "dep:dunce"]
 # Core ML as ml's execution provider (display-only results: not bit-exact across runs or machines)
 coreml = ["ml", "ort/coreml"]
 
@@ -22,7 +22,7 @@ required-features = ["ml"]
 [dependencies]
 raea-core-ease = { path = "../engine/core/ease" }
 raea-io-home = { path = "../engine/io/home" }
-# the hosted vendors' requests (providers/http.rs)
+# the hosted vendors' requests (providers/http.rs), and models fetched once into the model cache (ml/models.rs)
 raea-io-net = { path = "../engine/io/net" }
 serde_json = "1"
 dunce = { version = "1", optional = true }
@@ -30,8 +30,6 @@ dunce = { version = "1", optional = true }
 ort = { version = "=2.0.0-rc.13", features = ["half"], optional = true }
 half = { version = "2", optional = true }
 anyhow = { version = "1", optional = true }
-# models fetched once from Hugging Face into the model cache (ml/models.rs)
-ureq = { version = "2", optional = true }
 
 # Windows x64: ONNX Runtime is loaded from onnxruntime.dll beside the executable when a model first runs, never linked
 # in (#110; tools/release/onnxruntime.sh ships Microsoft's build). The static runtime ort downloads is built for AVX2, and

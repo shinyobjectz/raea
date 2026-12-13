@@ -202,22 +202,13 @@ fn settle(part: &Path, dir: &Path, bin: &Path, fetched: Result<(), String>, what
     Err(format!("couldn't put {what} in {}", dir.display()))
 }
 
-/// A release archive `name` from `url` downloaded into `part` with curl (resumed across its tries: a dropped connection
-/// costs only what wasn't fetched), checked against `sum` and unpacked there by tar: `members` alone when given, its top
-/// folder stripped when `strip`. Windows' own curl.exe and tar.exe do it there (bsdtar reads a zip).
+/// A release archive `name` from `url` downloaded into `part` (resumed across its tries: a dropped connection costs
+/// only what wasn't fetched), checked against `sum` and unpacked there by tar: `members` alone when given, its top
+/// folder stripped when `strip`. Windows' own tar.exe does it there (bsdtar reads a zip).
 fn fetch_archive(part: &Path, url: &str, name: &str, sum: &str, strip: bool, members: &[&str]) -> Result<(), String> {
-    use std::io::IsTerminal;
     std::fs::create_dir_all(part).map_err(|e| format!("{}: {e}", part.display()))?;
     let archive = part.join(name);
-    let quiet = if std::io::stderr().is_terminal() { "--progress-bar" } else { "-sS" };
-    let got = std::process::Command::new(exe("curl"))
-        .args(["-fL", quiet, "-C", "-", "--retry", "5", "--retry-all-errors", "--connect-timeout", "30", "-o"])
-        .arg(&archive)
-        .arg(url)
-        .status();
-    if !got.is_ok_and(|s| s.success()) {
-        return Err(format!("couldn't download {url} with curl"));
-    }
+    raea_io_net::http::get(url, Some(&archive), 5).map_err(|e| format!("couldn't download {e}"))?;
     let bytes = std::fs::read(&archive).map_err(|e| format!("{}: {e}", archive.display()))?;
     if format!("{:x}", Sha256::digest(&bytes)) != sum {
         return Err(format!("{name} doesn't match its SHA-256"));

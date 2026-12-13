@@ -9,6 +9,8 @@ description = "Made assets: a composition's make(model, prompt, seed, params) ke
 [dependencies]
 dunce = "1"
 raea-io-home = { path = "../home" }
+# uv, FFmpeg and Git fetched where there is none (setup.rs)
+raea-io-net = { path = "../net" }
 # a mesh sequence's sRGB vertex colours as linear light
 raea-core-ease = { path = "../../core/ease" }
 serde_json = "1"

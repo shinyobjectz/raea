@@ -105,8 +105,7 @@ impl Made {
                 let _ = self.cancel(id);
                 return Err(format!("made.app job {id} sat at {seen} for {}s, canceled (refunded)", stall.as_secs()));
             }
-            std::thread::sleep(Duration::from_secs(nap));
-            nap = (nap + 1).min(8);
+            crate::http::nap(&mut nap, 8);
         }
     }
 
@@ -168,7 +167,6 @@ pub fn download(url: &str, out_stem: &Path) -> Result<PathBuf, String> {
     let out = out_stem.with_extension(&ext);
     let r = call("GET", url, &[], Body::None, Some(&out), 900)?;
     if !r.ok() {
-        let _ = std::fs::remove_file(&out);
         return Err(format!("download of {} answered {}", redact(url), r.code));
     }
     Ok(out)

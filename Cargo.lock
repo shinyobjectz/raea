@@ -14065,6 +14065,7 @@ dependencies = [
  "image",
  "raea-core-ease",
  "raea-io-home",
+ "raea-io-net",
  "ruzstd",
  "serde_json",
  "sha2 0.10.9",
@@ -14074,8 +14075,8 @@ dependencies = [
 name = "raea-io-clef"
 version = "0.2.0"
 dependencies = [
+ "raea-io-net",
  "serde_json",
- "ureq 2.12.1",
 ]
 
 [[package]]
@@ -14165,6 +14166,7 @@ dependencies = [
  "serde_json",
  "tungstenite",
  "ureq 2.12.1",
+ "url",
 ]
 
 [[package]]
@@ -15386,7 +15388,6 @@ dependencies = [
  "raea-io-home",
  "raea-io-net",
  "serde_json",
- "ureq 2.12.1",
 ]
 
 [[package]]
@@ -19996,8 +19997,6 @@ dependencies = [
  "once_cell",
  "rustls",
  "rustls-pki-types",
- "serde",
- "serde_json",
  "url",
  "webpki-roots 0.26.11",
 ]

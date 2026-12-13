@@ -86,8 +86,7 @@ impl Fal {
                 let _ = self.json("PUT", &format!("{}/cancel", status.trim_end_matches("/status")), None);
                 return Err(format!("fal {endpoint} sat at {seen} for {}s, canceled", stall.as_secs()));
             }
-            std::thread::sleep(Duration::from_secs(nap));
-            nap = (nap + 1).min(6);
+            crate::http::nap(&mut nap, 6);
         }
         self.json("GET", &response, None)
     }

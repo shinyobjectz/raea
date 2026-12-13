@@ -109,8 +109,7 @@ impl Comfy {
             if t.elapsed() > limit {
                 return Err(format!("ComfyUI prompt {id} gave nothing back in {}s", limit.as_secs()));
             }
-            std::thread::sleep(Duration::from_secs(nap));
-            nap = (nap + 1).min(5);
+            raea_zoo::http::nap(&mut nap, 5);
         }
     }
 

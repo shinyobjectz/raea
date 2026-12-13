@@ -319,17 +319,7 @@ mod tests {
 /// composition's own fetch() or WebSocket, a generation step or a signing request is refused instead, saying what wanted
 /// out; what's already on disk (raea's caches, installed models) still works. "0" or empty is off.
 pub fn offline(what: &str) -> Result<(), String> {
-    let on = |v: &str| !v.trim().is_empty() && v.trim() != "0";
-    let set = match std::env::var("RAEA_OFFLINE") {
-        Ok(v) => on(&v),
-        Err(_) => {
-            let file = std::env::var_os("RAEA_ENV_FILE").map(std::path::PathBuf::from).or_else(|| user_home().map(|h| h.join(".raea/env")));
-            file.and_then(|f| std::fs::read_to_string(f).ok()).is_some_and(|s| {
-                s.lines().filter(|l| !l.trim_start().starts_with('#')).filter_map(|l| l.split_once('=')).any(|(k, v)| k.trim() == "RAEA_OFFLINE" && on(v.trim().trim_matches('"')))
-            })
-        }
-    };
-    if set { Err(format!("{what}: not sent, because RAEA_OFFLINE is set (raea makes no network requests)")) } else { Ok(()) }
+    if setting("RAEA_OFFLINE").is_some_and(|v| v != "0") { Err(format!("{what}: not sent, because RAEA_OFFLINE is set (raea makes no network requests)")) } else { Ok(()) }
 }
 
 #[cfg(test)]

@@ -1,8 +1,8 @@
 //! The hosted vendors' requests: raea-io-net's `call` (ureq, errors without a key) as raea gen, refused offline.
 
-pub use raea_io_net::http::{Body, Reply, clip, redact};
+pub use raea_io_net::http::{Body, Reply, clip, nap, redact};
 
-/// One request. `out` takes the body when given (downloads); otherwise it comes back in the reply.
+/// One request. `out` takes a 2xx answer's body (downloads); any other comes back in the reply.
 pub fn call(method: &str, url: &str, headers: &[String], body: Body, out: Option<&std::path::Path>, secs: u32) -> Result<Reply, String> {
     raea_io_home::offline(&format!("raea gen's request to {}", redact(url)))?;
     let headers: Vec<String> = std::iter::once("User-Agent: raea-gen".to_string()).chain(headers.iter().cloned()).collect();

@@ -57,8 +57,7 @@ impl Replicate {
                 let _ = self.json("POST", &format!("{get}/cancel"), None);
                 return Err(format!("Replicate {model} sat at {} for {}s, canceled", p["status"], stall.as_secs()));
             }
-            std::thread::sleep(Duration::from_secs(nap));
-            nap = (nap + 1).min(6);
+            crate::http::nap(&mut nap, 6);
             p = self.json("GET", &get, None)?;
         }
     }

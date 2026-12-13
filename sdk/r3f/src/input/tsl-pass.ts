@@ -12,6 +12,9 @@
 //   sceneNormal(uv)  the world-space normal there: the normal prepass
 //   passTexture(name, uv)  an earlier pass's own texture (its `out`), read at uv: tslPass(node, { out: { name } })
 //                    writes one in place of the frame, so a pass can be split in two (an AO term, then its apply)
+// At "before-main" the frame isn't drawn yet: the pass writes a target from depth and normals, and the target
+// "ambient_occlusion" is the main pass's own ambient occlusion (its .x the share of ambient light that reaches the
+// pixel, 1 open), applied to ambient and indirect light only, in place of SSAO.
 // Either prepass node turns the camera's prepasses on. Anything that needs a mesh (its positions, a varying other
 // than uv, a second render of the scene) is refused with the reason, as a material's graph is.
 import * as THREE from "three";
@@ -21,7 +24,7 @@ import { nodeStages } from "./tsl";
 import { Unsupported } from "./tsl-wgsl";
 
 type Node = ReturnType<typeof vec4>;
-type FramePassAt = "after-main" | "before-tonemap" | "after-tonemap";
+type FramePassAt = "before-main" | "after-main" | "before-tonemap" | "after-tonemap";
 
 // raea's frame reads as TSL nodes: each a WGSL function the builder writes into the pass, calling FramePass's own
 const frameFn = wgslFn("fn raea_tsl_frame(at: vec2<f32>) -> vec4<f32> { return frame(at); }");

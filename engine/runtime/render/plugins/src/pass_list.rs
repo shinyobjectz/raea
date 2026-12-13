@@ -24,7 +24,7 @@ const BUILT_INS: [(Has, &str, u8); 25] = [
     (|c| c.contains::<NormalPrepass>(), "normal prepass", 0),
     (|c| c.contains::<MotionVectorPrepass>(), "motion prepass", 0),
     (|c| c.contains::<DeferredPrepass>(), "deferred g-buffer", 0),
-    (|c| c.contains::<ScreenSpaceAmbientOcclusion>(), "ssao", 1),
+    (ssao_runs, "ssao", 1),
     (|c| c.contains::<raea_sys_gi::GiScreen>(), "gi", 1),
     (|_| true, "main", 2),
     (|c| c.contains::<raea_sys_rt::pathtracer::Pathtracer>(), "pathtracer", 2),
@@ -47,10 +47,16 @@ const BUILT_INS: [(Has, &str, u8); 25] = [
     (|c| c.contains::<Fxaa>() || c.contains::<ContrastAdaptiveSharpening>(), "fxaa/sharpen", 8),
 ];
 
+/// SSAO's own pass runs: the camera has SSAO and no project pass draws its ambient occlusion in SSAO's place
+fn ssao_runs(c: &EntityRef) -> bool {
+    c.contains::<ScreenSpaceAmbientOcclusion>() && !c.contains::<bevy::pbr::RaeaOwnAmbientOcclusion>()
+}
+
 /// The slot a project's frame pass runs in: after-main among the passes after the main pass, before-tonemap just before
 /// the tone curve, after-tonemap just after it
 fn slot(at: At) -> u8 {
     match at {
+        At::BeforeMain => 1,
         At::AfterMain => 3,
         At::BeforeTonemap => 6,
         At::AfterTonemap => 7,

@@ -19,7 +19,7 @@ use bevy_reflect::{std_traits::ReflectDefault, Reflect};
 use bevy_render::{
     camera::{ExtractedCamera, TemporalJitter},
     diagnostic::RecordDiagnostics,
-    extract_component::ExtractComponent,
+    extract_component::{ExtractComponent, ExtractComponentPlugin},
     globals::{GlobalsBuffer, GlobalsUniform},
     render_resource::{
         binding_types::{
@@ -51,6 +51,8 @@ impl Plugin for ScreenSpaceAmbientOcclusionPlugin {
         embedded_asset!(app, "spatial_denoise.wesl");
 
         app.add_plugins(SyncComponentPlugin::<ScreenSpaceAmbientOcclusion>::default());
+        // raea: RaeaOwnAmbientOcclusion reaches the render world
+        app.add_plugins(ExtractComponentPlugin::<RaeaOwnAmbientOcclusion>::default());
     }
 
     fn finish(&self, app: &mut App) {
@@ -181,18 +183,40 @@ impl ScreenSpaceAmbientOcclusionQualityLevel {
     }
 }
 
+/// raea: the view's ambient occlusion is a project's own pass (raea-sys-framepass, `at: "before-main"` writing the
+/// target `ambient_occlusion`), drawn into this texture in place of SSAO's compute, which skips the view. The camera
+/// keeps its ScreenSpaceAmbientOcclusion, so the main pass reads the texture as it reads SSAO's: ambient and indirect
+/// light only.
+#[derive(Component, Clone, Copy, Default, ExtractComponent)]
+#[extract_app(RenderApp)]
+pub struct RaeaOwnAmbientOcclusion;
+
+/// raea: the format of the ambient occlusion texture the main pass reads (SSAO's, or raea's own pass's)
+pub fn raea_ssao_format(adapter: &RenderAdapter) -> TextureFormat {
+    if adapter.get_texture_format_features(TextureFormat::R16Float).allowed_usages.contains(TextureUsages::STORAGE_BINDING) {
+        TextureFormat::R16Float
+    } else {
+        TextureFormat::R32Float
+    }
+}
+
 fn ssao(
     view: ViewQuery<(
         &ExtractedCamera,
         &SsaoPipelineId,
         &SsaoBindGroups,
         &ViewUniformOffset,
+        Has<RaeaOwnAmbientOcclusion>,
     )>,
     pipelines: Res<SsaoPipelines>,
     pipeline_cache: Res<PipelineCache>,
     mut ctx: RenderContext,
 ) {
-    let (camera, pipeline_id, bind_groups, view_uniform_offset) = view.into_inner();
+    let (camera, pipeline_id, bind_groups, view_uniform_offset, own) = view.into_inner();
+    // raea: a project's own pass draws this view's ambient occlusion
+    if own {
+        return;
+    }
 
     let (
         Some(camera_size),
@@ -300,15 +324,8 @@ impl FromWorld for SsaoPipelines {
 
         // Detect the depth format support
         let render_adapter = world.resource::<RenderAdapter>();
-        let depth_format = if render_adapter
-            .get_texture_format_features(TextureFormat::R16Float)
-            .allowed_usages
-            .contains(TextureUsages::STORAGE_BINDING)
-        {
-            TextureFormat::R16Float
-        } else {
-            TextureFormat::R32Float
-        };
+        // raea: one rule for the format, which raea's own ambient occlusion pass is drawn in too
+        let depth_format = raea_ssao_format(render_adapter);
 
         let hilbert_index_lut = render_device
             .create_texture_with_data(
@@ -580,7 +597,8 @@ fn prepare_ssao_textures(
                 sample_count: 1,
                 dimension: TextureDimension::D2,
                 format: pipelines.depth_format,
-                usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING,
+                // raea: RENDER_ATTACHMENT, for raea's own ambient occlusion pass (RaeaOwnAmbientOcclusion)
+                usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
             },
         );

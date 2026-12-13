@@ -29,7 +29,9 @@ export interface FramePassProps {
   textures?: Record<string, string | Record<string, unknown>>;
   /** shader defs, as a surface shader's */
   defs?: ShaderDefs;
-  /** where the pass runs among raea's built-in passes: "after-tonemap" (display colours; the default),
+  /** where the pass runs among raea's built-in passes: "before-main" (after the depth and normal prepasses, before the
+   *  main pass: no frame yet, so the pass writes a target, `out`; the target "ambient_occlusion" is the main pass's
+   *  ambient occlusion, which darkens only ambient and indirect light, in place of SSAO), "after-tonemap" (display colours; the default),
    *  "before-tonemap" (the HDR frame, after bloom), or "after-main" (the lit HDR frame straight after the main pass,
    *  before TAA, motion blur and bloom: a project's own lighting, fog or GI composite, which they then filter) */
   at?: FramePassAt;
@@ -60,8 +62,8 @@ function checkOut(out: unknown) {
 }
 
 /** A frame pass's slot (raea-sys-framepass At) */
-export type FramePassAt = "after-main" | "before-tonemap" | "after-tonemap";
-const SLOTS: FramePassAt[] = ["after-main", "before-tonemap", "after-tonemap"];
+export type FramePassAt = "before-main" | "after-main" | "before-tonemap" | "after-tonemap";
+const SLOTS: FramePassAt[] = ["before-main", "after-main", "before-tonemap", "after-tonemap"];
 function checkName(name: unknown) {
   if (name !== undefined && (typeof name !== "string" || !/^[A-Za-z0-9_-]+$/.test(name))) throw new TypeError(`FramePass: name is letters, digits, _ and -, got ${JSON.stringify(name)}`);
 }

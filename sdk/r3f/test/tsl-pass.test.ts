@@ -25,6 +25,15 @@ describe("tslPass", () => {
     expect(() => passTexture("a-b", uv())).toThrow(/letters, digits/);
   });
 
+  test("the main pass's ambient occlusion as a before-main pass (renderer step 2, G-c)", () => {
+    const ao = tslPass(Fn(() => vec4(float(1).sub(sceneNormal(uv()).y.abs().mul(0.5)), 0, 0, 1))(), { at: "before-main", name: "ao", out: { name: "ambient_occlusion" } });
+    expect(ao.at).toBe("before-main");
+    expect(ao.prepass).toEqual({ normal: true });
+    valid(ao);
+    expect(() => FramePass(ao)).not.toThrow();
+    expect(() => FramePass({ ...ao, at: "before-light" as never })).toThrow(/before-main/);
+  });
+
   test("a pass named for the run's pass timings keeps its name, and a bad one is refused", () => {
     const p = tslPass(Fn(() => frame(uv()))(), { at: "after-main", name: "crease" });
     expect(p.name).toBe("crease");

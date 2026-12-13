@@ -93,3 +93,35 @@ fn a_target_is_read_only_after_a_pass_writes_it() {
     assert!(Out::read(&serde_json::json!({"name": "ao", "format": "r32float"})).is_err());
 }
 
+#[test]
+fn the_main_passs_ambient_occlusion_is_a_before_main_pass_into_ssaos_texture() {
+    // renderer step 2, G-c: a pass before the main pass writes "ambient_occlusion", which the main pass reads as SSAO's
+    let p = |at, out: Option<(&str, f32)>| Pass {
+        name: "ao".into(),
+        shader: 0,
+        at,
+        prepass: true,
+        slots: [Vec4::ZERO; SLOTS],
+        textures: vec![],
+        array: None,
+        written: None,
+        inline: None,
+        out: out.map(|(n, scale)| Out { name: n.into(), scale, format: TextureFormat::R16Float }),
+        reads: vec![],
+    };
+    assert!(check_targets(&[p(At::BeforeMain, Some((targets::AMBIENT_OCCLUSION, 1.0)))]).is_ok());
+    // before the main pass there's no frame to write
+    assert!(check_targets(&[p(At::BeforeMain, None)]).unwrap_err().contains("frame isn't drawn"));
+    // the ambient occlusion is the camera's size, and before the main pass, or the main pass can't read it
+    assert!(check_targets(&[p(At::AfterMain, Some((targets::AMBIENT_OCCLUSION, 1.0)))]).is_err());
+    assert!(check_targets(&[p(At::BeforeMain, Some((targets::AMBIENT_OCCLUSION, 0.5)))]).is_err());
+    // put: SSAO's texture and shader path on, its compute skipped; taken off again when no pass writes it
+    let mut world = World::new();
+    let cam = world.spawn_empty().id();
+    put(&mut world, cam, vec![p(At::BeforeMain, Some((targets::AMBIENT_OCCLUSION, 1.0)))]).unwrap();
+    assert!(world.get::<bevy::pbr::ScreenSpaceAmbientOcclusion>(cam).is_some() && world.get::<bevy::pbr::RaeaOwnAmbientOcclusion>(cam).is_some());
+    put(&mut world, cam, vec![p(At::AfterMain, Some(("blur", 0.5)))]).unwrap();
+    assert!(world.get::<bevy::pbr::RaeaOwnAmbientOcclusion>(cam).is_none());
+    assert_eq!(At::ALL.map(At::key), ["before_main", "after_main", "before_tonemap", "after_tonemap"]);
+}
+

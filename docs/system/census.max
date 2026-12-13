@@ -26,10 +26,11 @@
 # Raised by 52 (pass-timing): each FramePass timed as its own pass by name (<FramePass name>, tslPass's name), renderer step 2, with tests.
 # hand-written-lines -4 (sdk-prune-3): raea/dev_tools and 21 old topic aliases that nothing imported are gone (dev_tools.ts out; one legacy-name row in).
 # Raised by 266 (pass-targets): a frame pass writes its own texture and a later one reads it (out, {pass}, TSL passTexture), renderer step 2 G-b, with tests.
+# Raised by 107 (ao-own): a project's own ambient occlusion before the main pass in SSAO's place (at "before-main", the target ambient_occlusion), renderer step 2 G-c, with tests.
 env-read	667
 swallowed-error	940
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	428048
+hand-written-lines	428155

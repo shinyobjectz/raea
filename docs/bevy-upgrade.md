@@ -55,6 +55,9 @@ bevy_pbr is vendored (vendor/bevy_pbr, the root [patch]) for one change Bevy has
 (raea-sys-rt far.rs; docs/realism.feature LT21) bound at 39 and 40 of every mesh view group, a texture and its uniform
 (`RaeaFarSun` and `RAEA_FAR_SUN_BYTES` in render/mesh_view_bindings.rs, the struct and bindings in
 render/mesh_view_bindings.wesl, a stand-in and a uniform of zeros where there's none). Every change is marked `raea:`.
+A second change, in ssao/mod.rs (renderer step 2, G-c): `RaeaOwnAmbientOcclusion`, a marker that makes SSAO's compute skip a
+view whose ambient occlusion a raea pass draws (raea-sys-framepass, the target `ambient_occlusion`); RENDER_ATTACHMENT
+on SSAO's texture, so that pass can draw into it; and `raea_ssao_format`, the texture's format as one public rule.
 Re-take the new release's crate, apply those hunks again, and check that the indices are still free; shadows.wesl is
 left as Bevy's, because raea-sys-lod swaps it at load (its hash checked) to read the map past the last cascade.
 

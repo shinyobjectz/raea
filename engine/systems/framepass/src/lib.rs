@@ -53,7 +53,7 @@ pub mod targets;
 pub mod written;
 
 pub use targets::{Out, PassTargets};
-use render::{draw, init_pipelines, queue, AFTER_MAIN, AFTER_TONEMAP, BEFORE_TONEMAP};
+use render::{draw, init_pipelines, queue, AFTER_MAIN, AFTER_TONEMAP, BEFORE_MAIN, BEFORE_TONEMAP};
 #[cfg(test)]
 use render::{deep, rect};
 use targets::{check_targets, prepare_targets};
@@ -61,9 +61,22 @@ use targets::{check_targets, prepare_targets};
 /// Where in the frame a pass runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum At {
+    /// after the prepasses, before the main pass: the frame isn't drawn yet, so a pass here writes a target (`out`),
+    /// reading depth and normals; `ambient_occlusion` is the main pass's own (targets.rs)
+    BeforeMain,
     AfterMain,
     BeforeTonemap,
     AfterTonemap,
+}
+
+impl At {
+    /// in the order they run
+    pub const ALL: [At; 4] = [At::BeforeMain, At::AfterMain, At::BeforeTonemap, At::AfterTonemap];
+
+    /// its name in pass names and timings
+    pub fn key(self) -> &'static str {
+        ["before_main", "after_main", "before_tonemap", "after_tonemap"][self as usize]
+    }
 }
 
 /// One pass, built.
@@ -188,7 +201,8 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
         None | Some("after-tonemap") => At::AfterTonemap,
         Some("before-tonemap") => At::BeforeTonemap,
         Some("after-main") => At::AfterMain,
-        Some(a) => return Err(format!("a frame pass's `at` is \"after-main\", \"before-tonemap\" or \"after-tonemap\", got {a:?}")),
+        Some("before-main") => At::BeforeMain,
+        Some(a) => return Err(format!("a frame pass's `at` is \"before-main\", \"after-main\", \"before-tonemap\" or \"after-tonemap\", got {a:?}")),
     };
     if o.contains_key("file") {
         if o.contains_key("out") {
@@ -241,13 +255,22 @@ pub fn put(world: &mut World, cam: Entity, mut passes: Vec<Pass>) -> Result<(), 
         let k = seen.entry(p.at).or_default();
         *k += 1;
         if p.name.is_empty() {
-            p.name = format!("{}_{k}", ["after_main", "before_tonemap", "after_tonemap"][p.at as usize]);
+            p.name = format!("{}_{k}", p.at.key());
         }
     }
     let mut e = world.entity_mut(cam);
     if passes.iter().any(|p| p.prepass) {
         // PrepassRead: msaa_for_3d turned a video's MSAA back on under the pass, refused at its third frame (as #159)
         e.insert((bevy::core_pipeline::prepass::DepthPrepass, bevy::core_pipeline::prepass::NormalPrepass, Msaa::Off, raea_sys_compose::passes::PrepassRead));
+    }
+    // a pass drawing the main pass's ambient occlusion: SSAO's texture and shader path, its compute skipped
+    if passes.iter().any(|p| p.out.as_ref().is_some_and(|o| o.name == targets::AMBIENT_OCCLUSION)) {
+        if !e.contains::<bevy::pbr::ScreenSpaceAmbientOcclusion>() {
+            e.insert(bevy::pbr::ScreenSpaceAmbientOcclusion::default());
+        }
+        e.insert((bevy::pbr::RaeaOwnAmbientOcclusion, Msaa::Off));
+    } else {
+        e.remove::<bevy::pbr::RaeaOwnAmbientOcclusion>();
     }
     e.insert(FramePasses(passes));
     Ok(())
@@ -263,6 +286,7 @@ pub fn install(app: &mut App) {
     render_app.add_systems(Render, prepare_targets.in_set(RenderSystems::PrepareResources));
     render_app.add_systems(Core3d, (draw::<BEFORE_TONEMAP>.before(tonemapping), draw::<AFTER_TONEMAP>.after(tonemapping)).in_set(Core3dSystems::PostProcess));
     render_app.add_systems(Core3d, draw::<AFTER_MAIN>.after(Core3dSystems::MainPass).before(Core3dSystems::EarlyPostProcess));
+    render_app.add_systems(Core3d, draw::<BEFORE_MAIN>.after(Core3dSystems::Prepass).before(Core3dSystems::MainPass));
 }
 
 /// Each pass's uniforms from its row's keyed `uniforms` this frame, as written or inline (a bad one is logged); the

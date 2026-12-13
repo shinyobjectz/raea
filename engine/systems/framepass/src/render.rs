@@ -12,11 +12,24 @@ pub(crate) struct Pipelines {
     /// a pass as written's pipeline and layout by its shader and format, and its samplers by its shader and their names
     written: HashMap<(u128, TextureFormat), (BindGroupLayoutDescriptor, CachedRenderPipelineId)>,
     samplers: HashMap<(u128, String), Sampler>,
+    /// the main pass's ambient occlusion texture's format (bevy_pbr's raea_ssao_format)
+    ao: TextureFormat,
+}
+
+impl Pipelines {
+    /// the format a pass draws in: the frame's, its own target's, or the ambient occlusion texture's
+    fn format(&self, pass: &Pass, frame: TextureFormat) -> TextureFormat {
+        match &pass.out {
+            Some(o) if o.name == targets::AMBIENT_OCCLUSION => self.ao,
+            Some(o) => o.format,
+            None => frame,
+        }
+    }
 }
 
 pub(crate) const UNIFORM_BYTES: u64 = (16 * (2 + SLOTS)) as u64;
 
-pub(crate) fn init_pipelines(mut commands: Commands, device: Res<RenderDevice>) {
+pub(crate) fn init_pipelines(mut commands: Commands, device: Res<RenderDevice>, adapter: Res<bevy::render::renderer::RenderAdapter>) {
     let tex = || texture_2d(TextureSampleType::Float { filterable: true });
     let samp = || sampler(SamplerBindingType::Filtering);
     let arr = || texture_2d_array(TextureSampleType::Float { filterable: true });
@@ -33,7 +46,7 @@ pub(crate) fn init_pipelines(mut commands: Commands, device: Res<RenderDevice>) 
         ),
     );
     let sampler = device.create_sampler(&SamplerDescriptor { mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..default() });
-    commands.insert_resource(Pipelines { plain, deep, sampler, ids: HashMap::new(), written: HashMap::new(), samplers: HashMap::new() });
+    commands.insert_resource(Pipelines { plain, deep, sampler, ids: HashMap::new(), written: HashMap::new(), samplers: HashMap::new(), ao: bevy::pbr::raea_ssao_format(&adapter) });
 }
 
 pub(crate) fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option<ResMut<Pipelines>>, fullscreen: Res<FullscreenShader>, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
@@ -54,7 +67,7 @@ pub(crate) fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option
                 }
                 continue;
             }
-            let format = pass.out.as_ref().map_or(format, |o| o.format);
+            let format = p.format(pass, format);
             let key = (pass.shader, format, pass.prepass);
             if p.ids.contains_key(&key) {
                 continue;
@@ -76,7 +89,7 @@ pub(crate) fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option
     }
 }
 
-pub(crate) type Views<'w, 's> = ViewQuery<'w, 's, (&'static ViewTarget, &'static FramePasses, &'static ExtractedView, Option<&'static ViewPrepassTextures>, Option<&'static ExtractedCamera>, Option<&'static bevy::camera::MainPassResolutionOverride>, Option<&'static raea_sys_compose::passes::Overscan>, Option<&'static PassTargets>)>;
+pub(crate) type Views<'w, 's> = ViewQuery<'w, 's, (&'static ViewTarget, &'static FramePasses, &'static ExtractedView, Option<&'static ViewPrepassTextures>, Option<&'static ExtractedCamera>, Option<&'static bevy::camera::MainPassResolutionOverride>, Option<&'static raea_sys_compose::passes::Overscan>, Option<&'static PassTargets>, Option<&'static bevy::pbr::ScreenSpaceAmbientOcclusionResources>)>;
 
 /// The camera's Viewport in its target (x, y, w, h in px), and its size and corner over the target's (the uniforms'
 /// `view`); none without a Viewport, the pass then spanning the target.
@@ -104,19 +117,20 @@ pub(crate) fn deep(part: Option<UVec2>, port: Option<UVec2>, k: f32) -> Vec3 {
 }
 
 /// `draw`'s slots, as `At`'s
-pub(crate) const AFTER_MAIN: u8 = 0;
-pub(crate) const BEFORE_TONEMAP: u8 = 1;
-pub(crate) const AFTER_TONEMAP: u8 = 2;
+pub(crate) const BEFORE_MAIN: u8 = At::BeforeMain as u8;
+pub(crate) const AFTER_MAIN: u8 = At::AfterMain as u8;
+pub(crate) const BEFORE_TONEMAP: u8 = At::BeforeTonemap as u8;
+pub(crate) const AFTER_TONEMAP: u8 = At::AfterTonemap as u8;
 
-/// The passes placed at the slot AT (AFTER_MAIN, BEFORE_TONEMAP or AFTER_TONEMAP).
+/// The passes placed at the slot AT (BEFORE_MAIN, AFTER_MAIN, BEFORE_TONEMAP or AFTER_TONEMAP).
 pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, mut ctx: RenderContext) {
     // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
     let rec = ctx.diagnostic_recorder();
-    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), ["raea/framepass_after_main", "raea/framepass_before_tonemap", "raea/framepass_after_tonemap"][AT as usize]));
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/framepass_{}", At::ALL[AT as usize].key())));
     (|| {
         let Some(p) = p else { return };
-        let at = [At::AfterMain, At::BeforeTonemap, At::AfterTonemap][AT as usize];
-        let (target, passes, extracted, prepass, camera, part, over, targets) = view.into_inner();
+        let at = At::ALL[AT as usize];
+        let (target, passes, extracted, prepass, camera, part, over, targets, ssao) = view.into_inner();
         // a perspective camera's near plane, from its infinite reverse-Z projection
         let near = extracted.clip_from_view.w_axis.z;
         let port = viewport(camera);
@@ -134,10 +148,14 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
                 }
                 continue;
             }
-            let format = pass.out.as_ref().map_or(target.main_texture_format(), |o| o.format);
+            let format = p.format(pass, target.main_texture_format());
             let Some(rp) = p.ids.get(&(pass.shader, format, pass.prepass)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
             // the targets it reads, and the one it writes: a pass whose target isn't made yet waits a frame
-            let target_of = |n: &str| targets.and_then(|t| t.0.get(n));
+            // the main pass's ambient occlusion is SSAO's texture
+            let target_of = |n: &str| match n {
+                targets::AMBIENT_OCCLUSION => ssao.map(|s| &s.screen_space_ambient_occlusion_texture),
+                _ => targets.and_then(|t| t.0.get(n)),
+            };
             let Some(read) = pass.reads.iter().map(|r| target_of(r)).collect::<Option<Vec<_>>>() else { continue };
             let out = match &pass.out {
                 Some(o) => match target_of(&o.name) {

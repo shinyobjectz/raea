@@ -13,7 +13,12 @@ use bevy::render::{
 };
 use serde_json::Value;
 
-use crate::{FramePasses, Pass};
+use crate::{At, FramePasses, Pass};
+
+/// The target a before-main pass writes for the main pass's ambient occlusion (renderer step 2, G-c): drawn into SSAO's
+/// texture at the camera's size, in its format, in place of SSAO's compute (bevy_pbr RaeaOwnAmbientOcclusion), so the
+/// main pass darkens only ambient and indirect light by it, as it does by SSAO's.
+pub const AMBIENT_OCCLUSION: &str = "ambient_occlusion";
 
 /// A pass's own texture (renderer step 2, G-b): drawn at the camera's Viewport size times `scale`, in `format`, each
 /// frame anew.
@@ -59,7 +64,13 @@ pub(crate) fn check_targets(passes: &[Pass]) -> Result<(), String> {
                 return Err(format!("FramePass {}: reads the pass target {r:?}, which no pass before it writes (out: {{name: {r:?}}})", p.name));
             }
         }
+        if p.at == At::BeforeMain && p.out.is_none() {
+            return Err(format!("FramePass {}: before the main pass the frame isn't drawn: a pass there writes a target (out: {{name}}), {AMBIENT_OCCLUSION:?} for the main pass's ambient occlusion", p.name));
+        }
         if let Some(o) = &p.out {
+            if o.name == AMBIENT_OCCLUSION && (p.at != At::BeforeMain || o.scale != 1.0) {
+                return Err(format!("FramePass {}: the target {AMBIENT_OCCLUSION:?} is the main pass's ambient occlusion, written at \"before-main\" at scale 1", p.name));
+            }
             if written.contains(&o.name.as_str()) {
                 return Err(format!("FramePass {}: two passes write the target {:?}", p.name, o.name));
             }
@@ -72,7 +83,8 @@ pub(crate) fn check_targets(passes: &[Pass]) -> Result<(), String> {
 /// Each view's pass targets for this frame, at its Viewport's size times their scale.
 pub(crate) fn prepare_targets(mut commands: Commands, views: Query<(Entity, &FramePasses, &ViewTarget, Option<&ExtractedCamera>)>, mut cache: ResMut<TextureCache>, device: Res<RenderDevice>) {
     for (e, passes, target, camera) in &views {
-        let outs: Vec<&Out> = passes.0.iter().filter_map(|p| p.out.as_ref()).collect();
+        // (the ambient occlusion is SSAO's texture, not one of these)
+        let outs: Vec<&Out> = passes.0.iter().filter_map(|p| p.out.as_ref()).filter(|o| o.name != AMBIENT_OCCLUSION).collect();
         if outs.is_empty() {
             continue;
         }

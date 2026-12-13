@@ -76,11 +76,49 @@ written, as one such pass before raea's tone mapping.
 
 | `at` | the frame it reads and writes | for |
 |---|---|---|
+| `"before-main"` | no frame yet: depth and normals only, and the pass writes a target (`out`) | the main pass's own ambient occlusion, below |
 | `"after-main"` | the lit HDR frame straight after the main pass, before TAA, motion blur and bloom | your own lighting, GI composite, fog: what the filters after it should smooth and bloom |
 | `"before-tonemap"` | the HDR frame after bloom | exposure-dependent effects, glows you don't want bloomed |
 | `"after-tonemap"` (default) | display colours | grades, film effects, overlays |
 
 Several passes in one slot run in the order written.
+
+## A pass in two halves: targets
+
+A pass can write its own texture in place of the frame, and a later pass reads it. That is how a blur's two halves,
+a bloom chain, or an effect drawn at half size and applied at full size are built.
+
+```tsx
+import { frame, passTexture, sceneDepth, tslPass } from "raea/r3f";
+
+// the term at half size, into its own texture (the frame is left as it was)
+const term = Fn(() => vec4(sceneDepth(uv()).min(10).div(10), 0, 0, 1))();
+// applied at full size, reading the term back
+const apply = Fn(() => vec4(frame(uv()).rgb.mul(passTexture("term", uv()).x), 1))();
+
+<FramePass at="after-main" {...tslPass(term, { name: "term", out: { name: "term", scale: 0.5, format: "r16float" } })} />
+<FramePass at="after-main" {...tslPass(apply, { name: "term_apply" })} />
+```
+
+`out` is `{ name, scale, format }`: the camera's size times `scale` (1 by default, at most 4), in `"rgba16float"`
+(the default), `"rg16float"`, `"r16float"` or `"rgba8unorm"`. In WGSL, a pass reads a target among its `textures` as
+`{ pass: "term" }` and samples `tex_term` / `samp_term`. A pass reads only what an earlier pass wrote, slot by slot
+and then in the order written; raea refuses a read of a target nothing writes first.
+
+## Your own ambient occlusion
+
+A pass at `"before-main"` that writes the target `"ambient_occlusion"` is the main pass's ambient occlusion. Its `.x`
+is the share of ambient light that reaches the pixel (1 open, 0 shut), and the main pass darkens only ambient and
+indirect light by it, as it does with SSAO, whose place it takes: SSAO's own pass doesn't run, and the pass list shows
+yours before `main`. It reads depth and normals, never the frame, and is drawn at the camera's size.
+
+```tsx
+const openness = Fn(() => vec4(float(1).sub(creaseTerm.x.mul(0.75)), 0, 0, 1))();
+<FramePass at="before-main" {...tslPass(openness, { name: "crease_ao", out: { name: "ambient_occlusion" } })} />
+```
+
+On the A10 a crease term written this way costs 0.036 ms a frame, where SSAO costs 1.5 ms. A crease term isn't SSAO:
+it darkens edges and creases only. Measure your own against the path-traced reference with `raea light check`.
 
 ## A pass in WGSL
 

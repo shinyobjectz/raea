@@ -22,7 +22,8 @@ pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     }
     let off = |n: &str| !kept.contains(&n);
     let mut c = world.entity_mut(e);
-    if off("ssao") {
+    // (SSAO's texture stays under a project's own ambient occlusion pass, which draws into it)
+    if off("ssao") && !c.contains::<bevy::pbr::RaeaOwnAmbientOcclusion>() {
         c.remove::<bevy::pbr::ScreenSpaceAmbientOcclusion>();
     }
     if off("contact") {

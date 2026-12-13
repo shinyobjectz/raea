@@ -38,7 +38,7 @@ the app's icons and pictures in.
 | [`host/`](host) | The host: agents over ACP, projects, assets, renders, billing, sign-in, and a node that serves the app on its own |
 | [`blitz/`](blitz) | The build for raea's window, hot reload in it, and the harness that drives and tests it there |
 | [`starters/`](starters) | The starter projects a new person can begin from |
-| [`docs/`](docs) | The app's state machines, storage and shell |
+| [`docs/`](docs) | The app's state machines, storage, libraries, avatars and Tauri shell |
 
 `PRODUCT.md` and `DESIGN.md` are the app's product and design context; `BRIEF.md` is the brief format.
 

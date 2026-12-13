@@ -1,4 +1,4 @@
-// A card's picture asked for at the size the card draws it (the window's memory, docs/shell.md): raea's window
+// A card's picture asked for at the size the card draws it (the window's memory): raea's window
 // decodes a picture whose URL asks raea-w / raea-h fitted to that, its shape kept and never larger (blitz-dom net.rs
 // fit); the servers and a browser ignore the query. The feed's column is 720 points at most and a tall picture's
 // stage 440 high (cards.tsx framing), at the screen's pixels, 2 at most. A 2560x1440 still held 14.7 MB decoded on a

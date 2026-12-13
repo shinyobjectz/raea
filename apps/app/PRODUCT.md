@@ -35,7 +35,6 @@ The feed is typed by how a person interacts with an output (watch, look, listen,
 
 - Cards in the feed are static: nothing plays in the feed. Items open into a detail view inside the feed.
 - Detail views are built from blocks with opinions (player, timeline, toolbar, comments) arranged by templates the agent picks.
-- Undecided (see OPEN.md): bucket storage mapping, custom card registration, template format, test framework shape, data-viz library, picking for 2D.
 
 ## Brand Commitments
 

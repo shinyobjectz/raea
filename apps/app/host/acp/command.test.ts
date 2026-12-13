@@ -11,7 +11,7 @@ import { installed, unpacker } from "./registry.ts"
 
 // Starting agents on Windows (0.1.7: on a Windows 10 PC no agent connected, OpenCode, ChatGPT and Claude alike). These
 // run on any computer: a Windows PC is stood in by its paths, its PATH and PATHEXT, and the files that exist on it. The
-// same cases ran on a Windows 11 PC as real processes (host/acp/win-check.ts).
+// same cases ran on a Windows 11 PC as real processes (11-17).
 
 const PC = { PATH: "C:\\Windows\\system32;C:\\Program Files\\nodejs;C:\\Users\\Pat\\AppData\\Roaming\\npm", PATHEXT: ".COM;.EXE;.BAT;.CMD;.VBS;.JS", ComSpec: "C:\\Windows\\system32\\cmd.exe", SystemRoot: "C:\\Windows" }
 const on = (...files: string[]) => (f: string) => files.some((g) => g.toLowerCase() === f.toLowerCase())

@@ -24,7 +24,7 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
   # tests under the app's vitest; the app's vitest 237 files, 1458 tests (base 229 files, 1403 tests, the same skips),
   # src/plan/agent.test.ts driving a turn's plan tools end to end on a faked host; tsc -b clean; e2e todo.spec.ts and
   # outside.spec.ts (7) and messages, primary, heads, consolidate (26) in Chrome; todo.spec.ts (4) and outside.spec.ts
-  # (3) in raea's window (BLITZ_E2E bundle, node blitz/pw-run.mjs). The board (feed/Board.tsx, board/Lanes.tsx,
+  # (3) in raea's window (the e2e window bundle, gone with e2e/ on 11-23). The board (feed/Board.tsx, board/Lanes.tsx,
   # board/CardSheet.tsx), which no route mounted, was removed with PL8: the to-do list is the plan's one view. Not done: `raea project new` writes no plan.ts yet
   # (Rust, apps/cli), so reference/files.md, generated from it, doesn't list one; the page makes it on the first
   # write. The brief page (BriefView, unmounted) still draws a brief's own ## Tasks. Compositions can't import

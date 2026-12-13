@@ -5,5 +5,3 @@
 import "@raea/ui/dom-globals"
 import "./frame-root"
 import "../src/artifacts/frame"
-// the e2e build's probe (blitz/frame-e2e.ts); nothing otherwise
-import "frame-probe"

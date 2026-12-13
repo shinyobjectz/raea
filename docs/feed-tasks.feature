@@ -13,8 +13,8 @@ Feature: Feed tasks: the graph view's layering, the to-do list, and sessions sta
 
   Background:
     Given the app's code is apps/app (raea-feed); its branch for parts 2 and 3 is feed-tasks, part 1 is on its main
-    And a window check is a headless raea window of the session's own: `node blitz/pw-run.mjs SPEC` on the BLITZ_E2E
-      bundle, RAEA_PAGE_HOST_BIN a copy of the page host, a fresh raea.root each run
+    And a window check was a headless raea window of the session's own (the app's e2e specs and their window bundle,
+      gone with e2e/ on 11-23), RAEA_PAGE_HOST_BIN a copy of the page host, a fresh raea.root each run
 
   Rule: FT1. The graph view stays in its own box
     # Status 11-13: built, in 0.1.3. Engine 37846080a (vendor/blitz-dom/src/node/node.rs, sdk/ui/src/dom/input.ts, a unit test

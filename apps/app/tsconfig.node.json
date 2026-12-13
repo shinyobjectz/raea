@@ -20,7 +20,7 @@
       "@raea/ui/wire": ["../../sdk/ui/src/wire.ts"]
     }
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "host"],
+  "include": ["vite.config.ts", "host"],
   // the red-team bases are raea compositions, typed by raea, not host code
   "exclude": ["host/redteam/catch"]
 }

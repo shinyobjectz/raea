@@ -1,5 +1,4 @@
 # vite build -c blitz/vite.config.ts (ui-parity app)
 out/
-out-e2e/
 out-ipad/
 out-dev/

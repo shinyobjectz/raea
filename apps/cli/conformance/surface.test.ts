@@ -108,8 +108,7 @@ describe("raea's surface", () => {
     const host = join(raea, "apps/app/host");
     const sources = [
       ...files(join(raea, "skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []),
-      // the feed's prompts (apps/app is a submodule: an export without it checks the rest)
-      ...(existsSync(host) ? readdirSync(host) : []).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts")).map((f) => join(host, f)),
+      ...readdirSync(host).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts")).map((f) => join(host, f)),
       "AGENTS.md (cli NOTES)",
       "raea help",
     ];

@@ -36,12 +36,10 @@ function excalidrawFonts(): Plugin {
   return {
     name: "raea-excalidraw-fonts",
     configResolved() {
-      for (const dir of WEB ? ["web/public"] : ["public"]) {
-        const to = path.join(import.meta.dirname, dir, "excalidraw-assets", "fonts")
-        if (existsSync(to)) continue
-        const from = path.join(import.meta.dirname, "node_modules", "@excalidraw", "excalidraw", "dist", "prod", "fonts")
-        cpSync(from, to, { recursive: true })
-      }
+      const to = path.join(import.meta.dirname, "public", "excalidraw-assets", "fonts")
+      if (existsSync(to)) return
+      const from = path.join(import.meta.dirname, "node_modules", "@excalidraw", "excalidraw", "dist", "prod", "fonts")
+      cpSync(from, to, { recursive: true })
     },
   }
 }
@@ -54,17 +52,15 @@ function solarIcons(): Plugin {
   return {
     name: "raea-solar-icons",
     configResolved() {
-      for (const dir of WEB ? ["web/public"] : ["public"]) {
-        const to = path.join(import.meta.dirname, dir, "icons", "solar-linear.json")
-        if (existsSync(to)) continue
-        const from = path.join(import.meta.dirname, "node_modules", "@iconify-json", "solar", "icons.json")
-        const set = JSON.parse(readFileSync(from, "utf8")) as { icons: Record<string, { body: string }> }
-        const icons: Record<string, string> = {}
-        // two use a mask with an id, which would clash between marks on one page
-        for (const [name, { body }] of Object.entries(set.icons)) if (name.endsWith("-linear") && !/\bid=/.test(body)) icons[name.slice(0, -7)] = body
-        mkdirSync(path.dirname(to), { recursive: true })
-        writeFileSync(to, JSON.stringify({ icons }))
-      }
+      const to = path.join(import.meta.dirname, "public", "icons", "solar-linear.json")
+      if (existsSync(to)) return
+      const from = path.join(import.meta.dirname, "node_modules", "@iconify-json", "solar", "icons.json")
+      const set = JSON.parse(readFileSync(from, "utf8")) as { icons: Record<string, { body: string }> }
+      const icons: Record<string, string> = {}
+      // two use a mask with an id, which would clash between marks on one page
+      for (const [name, { body }] of Object.entries(set.icons)) if (name.endsWith("-linear") && !/\bid=/.test(body)) icons[name.slice(0, -7)] = body
+      mkdirSync(path.dirname(to), { recursive: true })
+      writeFileSync(to, JSON.stringify({ icons }))
     },
   }
 }
@@ -126,24 +122,18 @@ function demo(): Plugin {
   }
 }
 
-// The web build (VITE_RAEA_WEB=1, docs/app.feature AP3): no host of its own and none of public/media (the renders live on
-// the nodes and in storage), so its public files are web/public's and it builds to dist-web/, which web/wrangler.jsonc
-// serves at app.raea.io.
-const WEB = process.env.VITE_RAEA_WEB === "1"
 // The fixtures (src/model/fixtures.json: Ides, Pong, Reel and the tutorial, their agents, libraries and cards, in a
 // workspace called Internal) are the dev server's, the tests' and the e2e builds' world, never a shipped app's (Shane
 // 11-14: "there should be no longer a default anything. no internal no studio, its up to the user to set their
-// workspace"). A build has them only when it asks: BLITZ_E2E=1 (the window's e2e build) or RAEA_FIXTURES=1 (E2E_NODE's
-// `bun run build`). The window's, the web's and the release's builds have none.
+// workspace"). A build has them only when it asks (RAEA_FIXTURES=1); the window's and the release's builds have none.
 function fixtures(): Plugin {
   return {
     name: "raea-fixtures",
-    // __RAEA_SAMPLE_SESSIONS__: the sample's recorded chats are kept for the suite to open, as the dev server keeps
-    // them (data.ts sampleAuthors); the window's e2e build turned them into authors, so its chat tests had none to open
+    // __RAEA_SAMPLE_SESSIONS__: the sample's recorded chats are kept for the dev server to open (data.ts sampleAuthors)
     config: (_, { command }) => ({
       define: {
-        __RAEA_FIXTURES__: JSON.stringify(command === "serve" || process.env.RAEA_FIXTURES === "1" || !!process.env.BLITZ_E2E),
-        __RAEA_SAMPLE_SESSIONS__: JSON.stringify(command === "serve" || !!process.env.BLITZ_E2E),
+        __RAEA_FIXTURES__: JSON.stringify(command === "serve" || process.env.RAEA_FIXTURES === "1"),
+        __RAEA_SAMPLE_SESSIONS__: JSON.stringify(command === "serve"),
       },
     }),
   }
@@ -196,8 +186,8 @@ export default defineConfig({
   // the artifact frame is sandboxed (origin "null"), so its module scripts need CORS
   server: { cors: true },
   preview: { cors: true },
-  publicDir: WEB ? "web/public" : "public",
-  build: { outDir: WEB ? "dist-web" : "dist", rollupOptions: { input: { main: "index.html", artifact: "artifact.html" } } },
+  publicDir: "public",
+  build: { outDir: "dist", rollupOptions: { input: { main: "index.html", artifact: "artifact.html" } } },
   // the page's and the host's words as a Mac's, on whichever computer the tests run (src/lib/machine.ts)
   // 20 s a test: the ones that run git or start a process pass 5 s on a busy machine or a shared runner
   test: { testTimeout: 20_000, env: { VITE_RAEA_OS: "mac" }, include: ["src/**/*.test.ts", "host/**/*.test.ts", "v3/**/*.test.ts"] },

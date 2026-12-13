@@ -9,15 +9,12 @@ public/media/renders
 
 # the red-team bases regenerate their sounds (host/redteam)
 host/redteam/*/assets
-dist-web
 
 # Excalidraw's fonts, copied from the package at build (vite.config.ts excalidrawFonts)
 public/excalidraw-assets
-web/public/excalidraw-assets
 blitz/static/excalidraw-assets
 # the Solar line icons for marks, written from the package at build (vite.config.ts solarIcons)
 public/icons
-web/public/icons
 
 # pictures the host makes beside a render (host/frames.ts): posters, filmstrips, scrub sheets, scene cuts
 public/media/*.poster.jpg
@@ -31,8 +28,6 @@ public/media/proxies
 # links to files a review opened in the editors (host/server.ts editable)
 public/media/v3
 
-# made by e2e/memory.spec.ts
-e2e/root/media/memgen/
 
 # the Tauri shell (src-tauri) and its page (v3/build.mjs V3_TARGET=tauri)
 src-tauri/target

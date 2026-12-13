@@ -81,7 +81,7 @@ export function Onboarding({ children, v3 = false }: { children: ReactNode; v3?:
     else if (s === "signin") s = "welcome"
     if (s === "machine") s = "ai"
     if (!BUILT.has(s) && s !== "done") s = nextOf(s)
-    // a computer signed in says so, by its system, which moves a web page waiting for it on (WebFirst.tsx); every
+    // a computer signed in says so, by its system, which moved app.raea.io's page waiting for it on; every
     // computer said "mac" until 0.1.7, so a Windows PC's account read as a Mac's
     if (l.signedIn && !WEB && answers.current.platform !== OS) void save({ answers: { platform: OS } })
     setStep(s)

@@ -5,15 +5,17 @@
 # Lowered by 2 env-reads (app-edges): the tests' raea is one rule in host/has-raea.ts (RAEA_BIN, else this checkout's build), the plan test's copy gone.
 # Lowered by 1482 lines and 11 dated comments (app-sweep-settings): v2's Settings page and what only it drew (Feeds, Projects, the rail's channels,
 # find and drag), which the dashboard stopped mounting when it drew the one Settings from the app's parts (11-26).
+# Lowered by 1929 lines, 10 env-reads, 2 sleeps and 11 dated comments (app-sweep-dead): files nothing ran or imported (the
+# window's e2e build, one-off agent and red-team scripts, the stand-ins of deleted e2e specs, six files marked @deprecated 11-29).
 # The dashboard (apps/dashboard), counted on its own the same way: its hand-written lines entered when it moved in from
 # the platform's apps/site/cloud/board-simple (a snapshot of its main at b99ccf95, with no history). A move, not new code: these only go down.
-hand-written-lines@apps/app	120519
-env-read@apps/app	631
+hand-written-lines@apps/app	118590
+env-read@apps/app	621
 swallowed-error@apps/app	43
-sleep@apps/app	141
+sleep@apps/app	139
 disabled-test@apps/app	0
 type-escape@apps/app	26
-dated-comment@apps/app	392
+dated-comment@apps/app	381
 hand-written-lines@apps/dashboard	40775
 env-read@apps/dashboard	30
 swallowed-error@apps/dashboard	96

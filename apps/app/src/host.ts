@@ -1,13 +1,13 @@
 // Where the page's host is (docs/nodes.feature). On the desktop it's the server the page came from, so /host/* and
-// /media/* are plain paths. The web build (VITE_RAEA_WEB=1, served from app.raea.io) has no host of its own: it reaches
+// /media/* are plain paths. The iPad's page (WEB) has no host of its own: it reaches
 // the node the person picked through raea's relay, API/v1/nodes/ID/host/* and /media/*, signed in by the session
 // cookie raea-api set (VITE_RAEA_API, https://api.raea.io by default). Everything the page asks of its host goes
 // through hostUrl(), or through fetch, which install() points at the node for those two paths.
 
-// The iPad app (VITE_RAEA_DEVICE=1, raea's own window on iOS: apps/ipad) is the web build with no cookies: it signs in as a
+// The iPad app (VITE_RAEA_DEVICE=1, raea's own window on iOS: apps/ipad) has no cookies: it signs in as a
 // device (POST /auth/github/token, as the desktop host does) and sends that token as a bearer on every call to raea-api.
 export const DEVICE = import.meta.env.VITE_RAEA_DEVICE === "1"
-export const WEB = DEVICE || import.meta.env.VITE_RAEA_WEB === "1"
+export const WEB = DEVICE
 export const API = ((import.meta.env.VITE_RAEA_API as string | undefined) ?? "https://api.raea.io").replace(/\/$/, "")
 
 const KEY = "raea.node"

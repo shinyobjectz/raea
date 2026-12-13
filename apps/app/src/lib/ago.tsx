@@ -1,4 +1,4 @@
-// "4m", "2h", "3d" kept current on its own (docs/shell.md FP3): one clock for every label on the page, and a label
+// "4m", "2h", "3d" kept current on its own: one clock for every label on the page, and a label
 // re-renders only when its words change. Before 0.1.8 a card's time moved only when the whole feed re-rendered; the
 // feed's cards are memoized now, so the time keeps itself.
 import { useSyncExternalStore } from "react"

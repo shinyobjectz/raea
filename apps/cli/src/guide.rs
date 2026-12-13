@@ -1,8 +1,5 @@
 use super::*;
 
-/// Said above the motion and bevy guides: they're the feed agent's, whose shell has commands of its own
-pub const GUIDE_NOTE: &str = "> These guides are written for the feed's agent. `raea render`, `raea guide NAME` and the other engine commands\n> are the same everywhere; `raea brand`, `cut`, `script`, `frame` and `still` are the agent shell's own\n> (apps/cli), not yet in the native `raea`.\n\n";
-
 /// `raea guide [NAME]`: one craft guide's text, or the list of them, from
 /// the raea skill (raea_io_home::home()'s skills/raea: the checkout, or an install's share/raea, which tools/release.sh
 /// ships), the guides' one copy. NAME is `craft` (the floor), `router`, or a guide's path without .md, found in craft/,
@@ -45,9 +42,7 @@ pub fn guide(name: Option<&str>) -> R<String> {
         })
         .flatten()
         .ok_or_else(|| format!("no guide named {n:?}: router, craft, {}, {}, motion, {}, bevy, {}", modes.join(", "), verbs.join(", "), names.join(", "), bevy.join(", ")))?;
-    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    let shell = path.starts_with(skill.join("motion")) || path.starts_with(skill.join("3d")) || matches!(file, "motion" | "bevy");
-    Ok(if shell { format!("{GUIDE_NOTE}{text}") } else { text })
+    std::fs::read_to_string(&path).map_err(|e| e.to_string())
 }
 
 /// The taste files a mode reads beside taste.ts, which is always read

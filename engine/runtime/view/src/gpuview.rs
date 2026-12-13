@@ -32,97 +32,6 @@ pub struct FrameTimes {
     pub overlay_cached: bool,
 }
 
-/// A frame in the pool: its NV12 planes copied into a buffer, or (zero-copy) the decoder's own buffer as two textures.
-enum Pooled {
-    Buf(wgpu::Buffer),
-    #[cfg(target_vendor = "apple")]
-    Surf(zc::Planes),
-}
-
-impl Pooled {
-    fn bytes(&self) -> usize {
-        match self {
-            Pooled::Buf(b) => b.size() as usize,
-            #[cfg(target_vendor = "apple")]
-            Pooled::Surf(p) => p.bytes,
-        }
-    }
-}
-
-/// Zero-copy on Apple: a decoded CVPixelBuffer (NV12, IOSurface-backed) becomes two wgpu textures, its luma plane as
-/// R8 and its chroma plane as RG8, through CoreVideo's Metal texture cache. Nothing is copied: the GPU reads the
-/// decoder's memory.
-#[cfg(target_vendor = "apple")]
-mod zc {
-    use std::ptr::NonNull;
-
-    use objc2_core_foundation::CFRetained;
-    use objc2_core_video::{CVMetalTexture, CVMetalTextureCache, CVMetalTextureGetTexture, CVPixelBuffer};
-    use objc2_metal::{MTLPixelFormat, MTLTextureType};
-
-    pub struct Planes {
-        pub y: wgpu::TextureView,
-        pub uv: wgpu::TextureView,
-        pub bytes: usize,
-        _textures: (wgpu::Texture, wgpu::Texture),
-        _cv: (CFRetained<CVMetalTexture>, CFRetained<CVMetalTexture>),
-        _buffer: CFRetained<CVPixelBuffer>,
-    }
-
-    pub struct Cache(CFRetained<CVMetalTextureCache>);
-
-    impl Cache {
-        /// Let the cache drop textures nobody holds (CVMetalTextureCacheFlush): what the pool evicted goes now.
-        pub fn flush(&self) {
-            self.0.flush(0);
-        }
-
-        pub fn new(device: &wgpu::Device) -> Result<Cache, String> {
-            let hal = unsafe { device.as_hal::<wgpu::hal::api::Metal>() }.ok_or("zero-copy: the device isn't Metal")?;
-            let mtl = hal.raw_device().clone();
-            let mut c: *mut CVMetalTextureCache = std::ptr::null_mut();
-            let r = unsafe { CVMetalTextureCache::create(None, None, &mtl, None, NonNull::new(&mut c).unwrap()) };
-            if r != 0 || c.is_null() {
-                return Err(format!("CVMetalTextureCacheCreate: {r}"));
-            }
-            Ok(Cache(unsafe { CFRetained::from_raw(NonNull::new(c).unwrap()) }))
-        }
-
-        #[allow(clippy::too_many_arguments)]
-        fn plane(&self, device: &wgpu::Device, pb: &CVPixelBuffer, plane: usize, w: u32, h: u32, mtl: MTLPixelFormat, format: wgpu::TextureFormat) -> Result<(wgpu::Texture, wgpu::TextureView, CFRetained<CVMetalTexture>), String> {
-            let mut t: *mut CVMetalTexture = std::ptr::null_mut();
-            let r = unsafe { CVMetalTextureCache::create_texture_from_image(None, &self.0, pb, None, mtl, w as usize, h as usize, plane, NonNull::new(&mut t).unwrap()) };
-            if r != 0 || t.is_null() {
-                return Err(format!("CVMetalTextureCacheCreateTextureFromImage (plane {plane}): {r}"));
-            }
-            let cv = unsafe { CFRetained::from_raw(NonNull::new(t).unwrap()) };
-            let raw = CVMetalTextureGetTexture(&cv).ok_or("CVMetalTextureGetTexture: none")?;
-            let extent = wgpu::hal::CopyExtent { width: w, height: h, depth: 1 };
-            let hal_tex = unsafe { wgpu::hal::metal::Device::texture_from_raw(raw, format, MTLTextureType::Type2D, 1, 1, extent, None) };
-            let desc = wgpu::TextureDescriptor {
-                label: Some("zero-copy plane"),
-                size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-            };
-            let tex = unsafe { device.create_texture_from_hal::<wgpu::hal::api::Metal>(hal_tex, &desc, wgpu::TextureUses::UNINITIALIZED) };
-            // (wgpu 30 asks for the tracked state; UNINITIALIZED is what wgpu 29 always assumed)
-            let view = tex.create_view(&Default::default());
-            Ok((tex, view, cv))
-        }
-
-        pub fn wrap(&self, device: &wgpu::Device, buffer: CFRetained<CVPixelBuffer>, w: u32, h: u32) -> Result<Planes, String> {
-            let (ty, yv, ycv) = self.plane(device, &buffer, 0, w, h, MTLPixelFormat::R8Unorm, wgpu::TextureFormat::R8Unorm)?;
-            let (tu, uv, ucv) = self.plane(device, &buffer, 1, w / 2, h / 2, MTLPixelFormat::RG8Unorm, wgpu::TextureFormat::Rg8Unorm)?;
-            Ok(Planes { y: yv, uv, bytes: (w * h * 3 / 2) as usize, _textures: (ty, tu), _cv: (ycv, ucv), _buffer: buffer })
-        }
-    }
-}
-
 pub struct GpuView {
     prog: Program,
     rows: Vec<Tup>,
@@ -130,7 +39,8 @@ pub struct GpuView {
     pub gpu: raea_sys_k::Gpu,
     backend: Box<dyn raea_io_media::Backend>,
     decoders: HashMap<(String, usize), Box<dyn raea_io_media::VideoDecoder>>,
-    pool: HashMap<PoolKey, Pooled>,
+    /// each frame's NV12 planes, copied into a buffer
+    pool: HashMap<PoolKey, wgpu::Buffer>,
     pub pool_bytes: usize,
     states: HashMap<i64, Vec<Tup>>,
     /// every frame of the program, evaluated once (built on first use)
@@ -163,9 +73,6 @@ pub struct GpuView {
     ts_uploads: u32,
     /// CPU ms spent handing uploads to the queue (the staging copy), summed
     pub upload_cpu_ms: f64,
-    /// RAEA_ZEROCOPY (Apple): decoded frames stay in VideoToolbox's buffers, wrapped as textures; composite_tex.k
-    #[cfg(target_vendor = "apple")]
-    zc: Option<(zc::Cache, raea_sys_k::Compiled, wgpu::TextureView, wgpu::TextureView, (wgpu::Texture, wgpu::Texture))>,
     pub w: u32,
     pub h: u32,
     /// when each pooled frame was last used, for the budget
@@ -176,8 +83,6 @@ pub struct GpuView {
 const COMPOSITE_K: &str = include_str!("../../../core/k/kernels/composite.k");
 const NV12BUF_K: &str = include_str!("../../../core/k/kernels/nv12buf.k");
 const P010BUF_K: &str = include_str!("../../../core/k/kernels/p010buf.k");
-#[cfg(target_vendor = "apple")]
-const COMPOSITE_TEX_K: &str = include_str!("../../../core/k/kernels/composite_tex.k");
 
 /// The overlay key of a fed page (no 2D state's digest is all ones in practice; a page's key is rotated).
 const FED: u64 = u64::MAX;
@@ -186,11 +91,8 @@ const FED: u64 = u64::MAX;
 pub static FRAME_WAITS: std::sync::Mutex<Option<Vec<(i64, f64)>>> = std::sync::Mutex::new(None);
 
 /// The process's shared device (raea_gpu_device) as a kernel device, so the direct render composites pages on the
-/// device that painted them (One renderer: one device); None where RAEA_SHARED_DEVICE=0.
+/// device that painted them (One renderer: one device); None when it can't be made.
 pub fn paint_device() -> Option<raea_sys_k::Gpu> {
-    if !raea_gpu_device::enabled() {
-        return None;
-    }
     let (_, adapter, device, queue) = raea_gpu_device::device().ok()?;
     let info = adapter.get_info();
     Some(raea_sys_k::Gpu { device, queue, adapter: format!("{} ({:?})", info.name, info.backend) })
@@ -230,7 +132,7 @@ impl GpuView {
         let out = gpu.buffer((w * h * 4) as usize, None);
         let dummy = gpu.buffer(24, Some(&[0u8; 24]));
         let backend = raea_io_media::backend(&raea_sys_frame::media_backend())?;
-        let mut v = GpuView {
+        Ok(GpuView {
             prog: prog.clone(),
             rows: rows.to_vec(),
             dir: dir.to_path_buf(),
@@ -258,39 +160,11 @@ impl GpuView {
             ts: None,
             ts_uploads: 0,
             upload_cpu_ms: 0.0,
-            #[cfg(target_vendor = "apple")]
-            zc: None,
             w,
             h,
             pool_used: HashMap::new(),
             tick: 0,
-        };
-        // RAEA_ZEROCOPY=1 (Apple): frames stay in VideoToolbox's buffers, read as textures by composite_tex.k
-        #[cfg(target_vendor = "apple")]
-        if std::env::var_os("RAEA_ZEROCOPY").is_some() {
-            let cache = zc::Cache::new(&v.gpu.device)?;
-            let k = raea_core_k::parse(COMPOSITE_TEX_K)?;
-            let sc: HashMap<&str, i32> = [("w", v.w as i32), ("h", v.h as i32), ("T_w", v.w as i32)].into();
-            let ck = v.gpu.compile_tex(&k, &["O", "C", "M"], &["T", "Y0", "Y1", "Y2", "Y3", "U0", "U1", "U2", "U3"], &sc, &["px"])?;
-            let one = |format: wgpu::TextureFormat| {
-                let t = v.gpu.device.create_texture(&wgpu::TextureDescriptor {
-                    label: None,
-                    size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
-                    mip_level_count: 1,
-                    sample_count: 1,
-                    dimension: wgpu::TextureDimension::D2,
-                    format,
-                    usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                    view_formats: &[],
-                });
-                let view = t.create_view(&Default::default());
-                (t, view)
-            };
-            let (ty, dy) = one(wgpu::TextureFormat::R8Unorm);
-            let (tuv, duv) = one(wgpu::TextureFormat::Rg8Unorm);
-            v.zc = Some((cache, ck, dy, duv, (ty, tuv)));
-        }
-        Ok(v)
+        })
     }
 
     /// The shared timeline of the current program (built once per program).

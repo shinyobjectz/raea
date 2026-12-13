@@ -352,15 +352,11 @@ pub fn material(world: &mut World, t: &Tup, inserted: &[Tup], dir: &Path) -> Res
             None => cached_map(world, s.clone(), MapKind::Data, repeat, sam("normalMap"), || map_picture(t, inserted, dir, "normalMap", &s))?,
         });
     }
-    // the clearcoat layer's own normals, data not colour (rotate_environment_map loads it with is_srgb false); Bevy
-    // binds them only with its multi-layer textures (this crate's `multi-layer` feature)
+    // the clearcoat layer's own normals: Bevy binds them only with its multi-layer material textures, which raea leaves
+    // off (three more samplers on every StandardMaterial, and an extension with a sampler of its own, <Material> or
+    // froxel glass, then passes Metal's 16 in a fragment stage: docs/control.feature FC0a)
     if let Some(s) = src("clearcoat_normal_map") {
-        #[cfg(feature = "multi-layer")]
-        {
-            m.clearcoat_normal_texture = Some(cached_map(world, s.clone(), MapKind::Data, repeat, sam("clearcoatNormalMap"), || map_picture(t, inserted, dir, "clearcoatNormalMap", &s))?);
-        }
-        #[cfg(not(feature = "multi-layer"))]
-        return Err(format!("{}: clearcoat_normal_texture {s}: this raea is built without Bevy's clearcoat textures (raea-sys-material's multi-layer feature, off by default: docs/control.feature FC0a)", t.id));
+        return Err(format!("{}: clearcoat_normal_texture {s}: raea doesn't draw a clearcoat normal map (Bevy's clearcoat textures would pass Metal's 16 samplers for <Material> and froxel glass); leave it out (normal_map still shades the base layer)", t.id));
     }
     if let Some(s) = src("mr_map") {
         m.metallic_roughness_texture = Some(match screen(world, &s)? {

@@ -1,6 +1,5 @@
-//! An app's script (docs/targets.feature T0b, T1c): its TSX with React, @raea/ui and @raea/rune from raea's home (the
-//! checkout's, or a release's share/raea), mounted in DOM mode, bundled in process. Both targets run the same script:
-//! the page host on a Blitz page, the native host (raea-rune-host) on Rune.
+//! An app's script (docs/targets.feature T0b, T1c): its TSX with React and @raea/ui from raea's home (the checkout's, or
+//! a release's share/raea), mounted in DOM mode, bundled in process, for the page host's Blitz page.
 
 use std::path::Path;
 
@@ -13,12 +12,11 @@ fn entry(app: &Path, props: &str) -> String {
     )
 }
 
-/// The work folder's tsconfig: JSX by React's automatic runtime, @raea/ui and @raea/rune from the SDK's source
+/// The work folder's tsconfig: JSX by React's automatic runtime, @raea/ui from the SDK's source
 fn tsconfig(home: &Path) -> String {
     let ui = home.join("sdk/ui/src");
-    let rune = home.join("sdk/rune/src/index.ts");
     serde_json::json!({"compilerOptions": {"jsx": "react-jsx", "jsxImportSource": "react", "module": "esnext", "target": "es2022", "moduleResolution": "bundler",
-        "paths": {"@raea/ui/*": [format!("{}/*", ui.display())], "@raea/rune": [rune.display().to_string()]}}})
+        "paths": {"@raea/ui/*": [format!("{}/*", ui.display())]}}})
     .to_string()
 }
 

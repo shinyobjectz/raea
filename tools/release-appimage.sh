@@ -25,7 +25,7 @@ trap 'rm -rf "$work"' EXIT
 appdir=$work/raea.AppDir
 mkdir -p "$appdir/usr"
 tar -xzf "$archive" -C "$work"
-for binary in raea raea-perceive raea-rune-host raea-page-host libraea_bundle.so; do
+for binary in raea raea-perceive raea-page-host libraea_bundle.so; do
   [[ -f $work/raea/bin/$binary ]] || die "archive is missing bin/$binary"
   readelf -h "$work/raea/bin/$binary" | grep -q 'Machine:.*Advanced Micro Devices X86-64' \
     || die "$binary is not an x86_64 ELF file"

@@ -96,6 +96,72 @@ pub fn load(path: &str, want: &serde_json::Value) -> Result<Vec<Vec<u8>>, String
         .collect()
 }
 
+use bevy::render::render_resource::{BufferDescriptor, BufferUsages, CommandEncoderDescriptor, MapMode};
+use bevy::render::renderer::{RenderDevice, RenderQueue};
+
+/// Whether the baked preset's one-time steps have run this render: the hold and the bake
+#[derive(Default)]
+pub(crate) struct Done {
+    held: bool,
+    baked: bool,
+}
+
+impl Done {
+    /// A <shot>.radiance written into the buffers once, before this frame's passes read them (queue writes land before
+    /// the frame's commands), held from then on (cache.rs Upkeep)
+    pub(crate) fn hold(&mut self, queue: &RenderQueue, cells: &crate::cache::Buffers, light: &[u32; 9]) {
+        let Mode::Hold(path) = mode() else { return };
+        if std::mem::replace(&mut self.held, true) {
+            return;
+        }
+        let data = load(path, &header(light, &crate::cache::layout_of())).unwrap_or_else(|e| panic!("raea: REFUSED the baked radiance: {e}"));
+        for (b, d) in cells.all.iter().zip(&data) {
+            queue.write_buffer(b, 0, d);
+        }
+        eprintln!("raea gi: held the baked radiance {path} ({} MB)", data.iter().map(Vec::len).sum::<usize>() >> 20);
+    }
+
+    /// The bake saved once its update comes (RAEA_GI_BAKE=FILE:N)
+    pub(crate) fn bake(&mut self, device: &RenderDevice, queue: &RenderQueue, cells: &crate::cache::Buffers, frame: u32, light: &[u32; 9]) {
+        let Mode::Bake(path, at) = mode() else { return };
+        if self.baked || frame < *at {
+            return;
+        }
+        self.baked = true;
+        save_cells(device, queue, cells, path, light);
+    }
+}
+
+/// The cache's buffers read back and saved as a baked radiance file at `path` (RAEA_GI_BAKE, bake.rs), lit by `light`
+fn save_cells(device: &RenderDevice, queue: &RenderQueue, cells: &crate::cache::Buffers, path: &str, light: &[u32; 9]) {
+    let layout = crate::cache::layout_of();
+    let total: u64 = layout.iter().map(|(_, n)| n).sum();
+    let read = device.create_buffer(&BufferDescriptor { label: Some("raea gi bake"), size: total, usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST, mapped_at_creation: false });
+    let mut enc = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("raea gi bake") });
+    let mut at = 0;
+    for (b, (_, n)) in cells.all.iter().zip(&layout) {
+        enc.copy_buffer_to_buffer(b, 0, &read, at, *n);
+        at += n;
+    }
+    queue.submit([enc.finish()]);
+    read.slice(..).map_async(MapMode::Read, |_| ());
+    if let Err(e) = device.wgpu_device().poll(wgpu::PollType::wait_indefinitely()) {
+        panic!("raea: the bake's readback failed waiting for the GPU: {e}");
+    }
+    let view = read.slice(..).get_mapped_range().unwrap_or_else(|e| panic!("raea: the bake's readback failed: {e}"));
+    let mut data = Vec::with_capacity(layout.len());
+    let mut at = 0usize;
+    for (_, n) in &layout {
+        data.push(view[at..at + *n as usize].to_vec());
+        at += *n as usize;
+    }
+    drop(view);
+    match save(path, &header(light, &layout), &data) {
+        Ok(()) => eprintln!("raea gi: baked the radiance into {path} ({} MB)", total >> 20),
+        Err(e) => panic!("raea: the bake couldn't write {path}: {e}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

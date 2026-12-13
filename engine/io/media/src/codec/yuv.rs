@@ -178,10 +178,3 @@ pub fn rotate_nv12(nv12: &[u8], w: usize, h: usize, deg: i32) -> (Vec<u8>, usize
     })
 }
 
-/// Straight RGBA to NV12 (BT.709 limited range), through the I420 planes.
-pub fn rgba_to_nv12(rgba: &[u8], w: usize, h: usize) -> Vec<u8> {
-    let (y, u, v) = rgba_to_i420(rgba, w, h);
-    let mut out = Vec::new();
-    i420_to_nv12(&y, &u, &v, w, w / 2, w / 2, w, h, &mut out);
-    out
-}

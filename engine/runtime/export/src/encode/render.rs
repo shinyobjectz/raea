@@ -271,7 +271,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
             .render_nv12(&list, |f, px| {
                 meter.frame();
                 match pngs {
-                    true => save_png(&if still { out.to_path_buf() } else { out.join(format!("frame-{f:05}.png")) }, &straight(px), w, h)?,
+                    true => raea_io_media::write_png(&if still { out.to_path_buf() } else { out.join(format!("frame-{f:05}.png")) }, &straight(px), w, h, false)?,
                     false => direct_sink(tx.as_ref(), &mut lines, f, px)?,
                 }
                 n += 1;
@@ -406,7 +406,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
         let rgba_of = |px: Vec<u8>| if nv12 { raea_io_media::yuv::nv12_to_rgba(&px, w as usize, h as usize) } else { straight(px) };
         let mut n = 0;
         e.frames(&list, |f, px| {
-            save_png(&out.join(format!("frame-{f:05}.png")), &rgba_of(px), w, h)?;
+            raea_io_media::write_png(&out.join(format!("frame-{f:05}.png")), &rgba_of(px), w, h, false)?;
             n += 1;
             Ok(())
         })

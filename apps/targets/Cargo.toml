@@ -3,7 +3,7 @@ name = "raea-app-targets"
 version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
-description = "An app's target, web (Blitz on Bevy) or native (Rune), read from its file, and raea app run|check|bundle on either (docs/targets.feature)"
+description = "An app on the web target (Blitz on Bevy), its window read from its file, and raea app run|check|bundle (docs/targets.feature)"
 
 [dependencies]
 dunce = "1"

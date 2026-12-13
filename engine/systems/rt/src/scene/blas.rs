@@ -35,6 +35,10 @@ pub struct BlasManager {
     /// retirements since the last build, and every batch ahead of it has one more build to wait
     /// out.
     pending_deletions: VecDeque<Vec<Blas>>,
+    /// raea (PT2): when the scene is traced in the shaders, the meshes a BLAS would be built for here (traceable
+    /// as the hardware's are, `is_mesh_raytracing_compatible`), so the soft scene leaves out the same ones: a mesh
+    /// that opts out (`enable_raytracing: false`) or that Solari's layout can't read
+    soft: bevy::platform::collections::HashSet<AssetId<Mesh>>,
 }
 
 impl BlasManager {
@@ -44,6 +48,11 @@ impl BlasManager {
 
     pub fn device_address(&self, mesh: &AssetId<Mesh>) -> Option<u64> {
         self.blas.get(mesh)?.handle()
+    }
+
+    /// Whether the soft scene traces this mesh: the hardware's BLAS rule (track_soft_meshes)
+    pub fn soft_traceable(&self, mesh: &AssetId<Mesh>) -> bool {
+        self.soft.contains(mesh)
     }
 
     pub fn changed_meshes(&self) -> &[AssetId<Mesh>] {
@@ -252,6 +261,22 @@ fn allocate_blas(
     );
 
     (blas, blas_size)
+}
+
+/// raea (PT2): prepare_raytracing_blas's bookkeeping when the scene is traced in the shaders: which meshes it would
+/// build a BLAS for, each new one marked changed so the instances using it resolve again, as a built BLAS is
+pub fn track_soft_meshes(mut blas_manager: ResMut<BlasManager>, extracted_meshes: Res<ExtractedAssets<RenderMesh>>) {
+    let manager = &mut *blas_manager;
+    manager.changed.clear();
+    for asset_id in extracted_meshes.removed.iter().chain(extracted_meshes.modified.iter()) {
+        manager.soft.remove(asset_id);
+    }
+    for (asset_id, mesh) in extracted_meshes.extracted.iter() {
+        if is_mesh_raytracing_compatible(mesh) {
+            manager.soft.insert(*asset_id);
+            manager.changed.push(*asset_id);
+        }
+    }
 }
 
 fn is_mesh_raytracing_compatible(mesh: &Mesh) -> bool {

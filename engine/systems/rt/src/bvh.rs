@@ -45,6 +45,8 @@ pub fn defs(device: &RenderDevice) -> Vec<bevy::shader::ShaderDefVal> {
 pub struct Bvh {
     pub top: Buffer,
     pub meshes: Buffer,
+    /// where each mesh's tree is in `meshes`, for another upper tree over the same meshes (the scene binder's, PT2)
+    pub(crate) placed: HashMap<AssetId<Mesh>, Placed>,
 }
 
 /// bvh.wesl's passes, in the order a mesh's build runs them
@@ -97,7 +99,7 @@ pub(crate) fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<
 
 /// Where a mesh's tree starts in `Bvh::meshes` (vec4s), its triangles, and its box in its own space
 #[derive(Clone, Copy, PartialEq)]
-struct Placed {
+pub(crate) struct Placed {
     start: u32,
     tris: u32,
     lo: Vec3,
@@ -262,6 +264,31 @@ fn build_meshes(sources: &[(AssetId<Mesh>, Source)], bounds: &HashMap<AssetId<Me
     out
 }
 
+/// An upper tree over instances of placed meshes (each its mesh's tree, its world-from-mesh transform, its record and
+/// its mask) as trace.wesl's `top` reads it: a header (where the instances start, how many), the tree over their world
+/// boxes, then each instance (its world-to-mesh transform by rows, its mesh's start and triangles, record and mask),
+/// written into `old` if it fits, else a new buffer.
+pub(crate) fn write_top(items: &[(Placed, Mat4, u32, u32)], old: Option<Buffer>, label: &'static str, device: &RenderDevice, queue: &RenderQueue) -> Buffer {
+    let boxes: Vec<_> = items.iter().map(|(p, m, ..)| world_box(m, p.lo, p.hi)).collect();
+    let nodes = upper(&boxes);
+    let base = 1 + 4 * nodes.len() as u32;
+    let mut words: Vec<f32> = vec![f32::from_bits(base), f32::from_bits(items.len() as u32), 0.0, 0.0];
+    words.extend(nodes.iter().flatten());
+    for (p, m, rec, mask) in items {
+        let inv = m.inverse().transpose().to_cols_array();
+        words.extend(&inv[..12]);
+        words.extend([f32::from_bits(p.start), f32::from_bits(p.tris), f32::from_bits(*rec), f32::from_bits(*mask)]);
+        words.extend([0.0; 4]);
+    }
+    let bytes: Vec<u8> = words.iter().flat_map(|f| f.to_le_bytes()).collect();
+    let top = match old {
+        Some(t) if t.size() >= bytes.len() as u64 => t,
+        _ => device.create_buffer(&BufferDescriptor { label: Some(label), size: (bytes.len() as u64 * 3 / 2).max(64), usage: BufferUsages::STORAGE | BufferUsages::COPY_DST, mapped_at_creation: false }),
+    };
+    queue.write_buffer(&top, 0, &bytes);
+    top
+}
+
 /// The upper tree over boxes (lo, hi): its internal nodes, each its two children with their boxes as trace.wesl's
 /// `visit` reads them (16 floats: left lo and the left child, left hi and the right child, right lo, right hi), a
 /// child that is a box being LEAF and its place. Split at the median of the longest side of its boxes' centres. Node 0
@@ -323,63 +350,67 @@ pub(crate) fn build(
     let held = &mut *held;
     if !extracted.removed.is_empty() || !extracted.modified.is_empty() {
         held.changes += 1;
+        if std::env::var_os("RAEA_RT_TRACE").is_some() {
+            eprintln!("raea rt trace: (bvh) meshes changed: {} removed, {} modified, {} added", extracted.removed.len(), extracted.modified.len(), extracted.added.len());
+        }
     }
     let Some(passes) = p.ids.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else {
         crate::debug_once("bvh build waits on its pipelines");
         return;
     };
-    // the instances it can trace: a mesh it can read and a box for it
-    let mut sources: Vec<(AssetId<Mesh>, Source)> = Vec::new();
+    // the meshes this frame's instances want, each with its box (the instance's Aabb, or the box its mesh's tree was
+    // built with); an instance with neither waits
+    let mut wanted: Vec<AssetId<Mesh>> = Vec::new();
     let mut bounds = HashMap::default();
     let mut traced = Vec::new();
     for ((id, m, mask, rec), b) in instances.0.iter().zip(&instances.1) {
-        let Some(b) = b else { continue };
-        if !sources.iter().any(|(s, _)| s == id) {
-            let Some(s) = source(*id, &meshes, &alloc) else { continue };
-            sources.push((*id, s));
-            bounds.insert(*id, *b);
+        let Some(b) = b.or_else(|| held.placed.get(id).map(|p| (p.lo, p.hi))) else { continue };
+        if bounds.insert(*id, b).is_none() {
+            wanted.push(*id);
         }
         traced.push((*id, *m, *mask, *rec));
     }
+    // the mesh trees again when a mesh changed or a wanted one has none. A mesh missing from a frame's instances keeps
+    // its tree (a rebuild only drops it when something else needs one), and a rebuild waits while a mesh with a tree
+    // can't be read (its data moving): built without it, every instance of it would leave the scene for those frames
+    // (renderer PT2: the room's shot lost 6030 of 9189 slots on one)
+    let mut rebuilt = false;
+    if held.meshes_at != Some(held.changes) || wanted.iter().any(|id| !held.placed.contains_key(id)) {
+        let mut sources: Vec<(AssetId<Mesh>, Source)> = Vec::new();
+        let mut waits = false;
+        for id in &wanted {
+            match source(*id, &meshes, &alloc) {
+                Some(s) => sources.push((*id, s)),
+                None => waits |= held.placed.contains_key(id) && !extracted.removed.contains(id),
+            }
+        }
+        if waits {
+            crate::debug_once("bvh meshes wait: a mesh with a tree can't be read this frame");
+        } else {
+            sources.sort_by_key(|(id, _)| *id);
+            let built = build_meshes(&sources, &bounds, &passes, &cache.get_bind_group_layout(&p.layout), held, &device, &queue);
+            held.meshes = Some(built);
+            held.meshes_at = Some(held.changes);
+            rebuilt = true;
+            if std::env::var_os("RAEA_RT_TRACE").is_some() {
+                eprintln!("raea rt trace: mesh trees built: {} meshes", sources.len());
+            }
+            crate::debug_once(&format!("bvh meshes built: {} meshes, {} triangles", sources.len(), sources.iter().map(|(_, s)| s.tris).sum::<u32>()));
+        }
+    }
+    traced.retain(|(id, ..)| held.placed.contains_key(id));
     if soft(&device) {
         records::keep(&mut commands, &mut held.records, &mut held.record_buf, traced.iter().map(|t| t.3).collect(), &device, &queue);
     }
-    let mut same_meshes = held.meshes_at == Some(held.changes) && held.placed.len() == sources.len();
-    for (id, _) in &sources {
-        same_meshes &= held.placed.contains_key(id);
-    }
     let key: Vec<_> = traced.iter().map(crate::held_key).collect();
-    if same_meshes && key == held.key && held.top.is_some() {
+    let Some(meshes_buf) = held.meshes.clone() else { return };
+    if !rebuilt && key == held.key && held.top.is_some() {
         return;
     }
-    if !same_meshes {
-        sources.sort_by_key(|(id, _)| *id);
-        let built = build_meshes(&sources, &bounds, &passes, &cache.get_bind_group_layout(&p.layout), held, &device, &queue);
-        held.meshes = Some(built);
-        held.meshes_at = Some(held.changes);
-        crate::debug_once(&format!("bvh meshes built: {} meshes, {} triangles", sources.len(), sources.iter().map(|(_, s)| s.tris).sum::<u32>()));
-    }
-    // the upper tree: each instance's world box, then the tree, then each instance (world to mesh, its mesh, record
-    // and mask)
-    let boxes: Vec<_> = traced.iter().map(|(id, m, ..)| { let p = held.placed[id]; world_box(m, p.lo, p.hi) }).collect();
-    let nodes = upper(&boxes);
-    let base = 1 + 4 * nodes.len() as u32;
-    let mut words: Vec<f32> = vec![f32::from_bits(base), f32::from_bits(traced.len() as u32), 0.0, 0.0];
-    words.extend(nodes.iter().flatten());
-    for (k, (id, m, mask, _)) in traced.iter().enumerate() {
-        let p = held.placed[id];
-        let inv = m.inverse().transpose().to_cols_array();
-        words.extend(&inv[..12]);
-        words.extend([f32::from_bits(p.start), f32::from_bits(p.tris), f32::from_bits(k as u32), f32::from_bits(*mask as u32)]);
-        words.extend([0.0; 4]);
-    }
-    let bytes: Vec<u8> = words.iter().flat_map(|f| f.to_le_bytes()).collect();
-    let top = match held.top.take() {
-        Some(t) if t.size() >= bytes.len() as u64 => t,
-        _ => device.create_buffer(&BufferDescriptor { label: Some("raea rt top"), size: (bytes.len() as u64 * 3 / 2).max(64), usage: BufferUsages::STORAGE | BufferUsages::COPY_DST, mapped_at_creation: false }),
-    };
-    queue.write_buffer(&top, 0, &bytes);
-    commands.insert_resource(Bvh { top: top.clone(), meshes: held.meshes.clone().unwrap() });
+    // the upper tree, its record each instance's place
+    let items: Vec<_> = traced.iter().enumerate().map(|(k, (id, m, mask, _))| (held.placed[id], *m, k as u32, *mask as u32)).collect();
+    let top = write_top(&items, held.top.take(), "raea rt top", &device, &queue);
+    commands.insert_resource(Bvh { top: top.clone(), meshes: meshes_buf, placed: held.placed.clone() });
     held.top = Some(top);
     held.key = key;
     crate::spent(1, t0);

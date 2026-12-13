@@ -25,7 +25,7 @@ pub static UNLIT: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBoo
 use bevy::log::info_span;
 
 pub struct BindGroupCacheState {
-    cached: [Option<BindGroup>; 2],
+    pub(super) cached: [Option<BindGroup>; 2],
     pub invalid: bool,
     last_buffer_ids: [Option<BufferId>; 10],
     last_light_count: u32,
@@ -217,11 +217,18 @@ impl RaytracingSceneBindings {
             .unwrap()
             .as_entire_buffer_binding();
 
-        let current = self.tlas.structures[current_index].as_ref().unwrap();
-        let previous = self.tlas.structures[current_index ^ 1]
-            .as_ref()
-            .filter(|_| self.tlas.built[current_index ^ 1])
-            .unwrap_or(current);
+        // slots 5 and 6: this frame's TLAS and the last's, or raea's own scene (soft.rs)
+        let (scene, previous_scene) = match &self.soft_scene {
+            Some((top, meshes)) => (top.as_entire_binding(), meshes.as_entire_binding()),
+            None => {
+                let current = self.tlas.structures[current_index].as_ref().unwrap();
+                let previous = self.tlas.structures[current_index ^ 1]
+                    .as_ref()
+                    .filter(|_| self.tlas.built[current_index ^ 1])
+                    .unwrap_or(current);
+                (current.as_binding(), previous.as_binding())
+            }
+        };
 
         render_device.create_bind_group(
             "raytracing_scene_bind_group",
@@ -232,8 +239,8 @@ impl RaytracingSceneBindings {
                 textures.as_slice(),
                 samplers.as_slice(),
                 materials,
-                current.as_binding(),
-                previous.as_binding(),
+                scene,
+                previous_scene,
                 transforms,
                 previous_frame_transforms,
                 geometry_ids,
@@ -292,7 +299,7 @@ pub fn prepare_raytracing_scene_bind_group(
     render_queue: Res<RenderQueue>,
     pipeline_cache: Res<PipelineCache>,
     sparse_buffer_update_pipelines: Res<SparseBufferUpdatePipelines>,
-    instance_setup_pipeline: Res<TlasInstanceSetupPipeline>,
+    instance_setup_pipeline: Option<Res<TlasInstanceSetupPipeline>>,
     mut sparse_buffer_update_jobs: ResMut<SparseBufferUpdateJobs>,
     mut sparse_buffer_update_bind_groups: ResMut<SparseBufferUpdateBindGroups>,
     mut bindings: ResMut<RaytracingSceneBindings>,
@@ -308,12 +315,14 @@ pub fn prepare_raytracing_scene_bind_group(
         &sparse_buffer_update_pipelines,
     );
 
-    bindings.tlas.update_instance_setup_bind_group(
-        &bindings.instances,
-        &render_device,
-        &pipeline_cache,
-        &instance_setup_pipeline,
-    );
+    if let Some(instance_setup_pipeline) = &instance_setup_pipeline {
+        bindings.tlas.update_instance_setup_bind_group(
+            &bindings.instances,
+            &render_device,
+            &pipeline_cache,
+            instance_setup_pipeline,
+        );
+    }
     bindings.bind_group = None;
 
     // raea: a scene with surfaces and no light Solari samples (only point or spot lights) draws nothing traced, so
@@ -322,7 +331,12 @@ pub fn prepare_raytracing_scene_bind_group(
     if bindings.instances.live_count == 0 || bindings.lights.index.is_empty() {
         return;
     }
-    if bindings.tlas.structures[bindings.tlas.current_index].is_none() {
+    let traceable = if bindings.soft {
+        bindings.soft_scene.is_some()
+    } else {
+        bindings.tlas.structures[bindings.tlas.current_index].is_some()
+    };
+    if !traceable {
         return;
     }
 

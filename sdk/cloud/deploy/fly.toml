@@ -6,17 +6,17 @@
 #   fly secrets set RAEA_CLOUD_TOKEN=$(openssl rand -hex 32) -c deploy/fly.toml
 #   fly deploy -c deploy/fly.toml --dockerfile image/Dockerfile --build-arg RAEA_VERSION=X.Y.Z .   # the raea release
 #
-# Agents that take a key get it as a secret too (fly secrets set ANTHROPIC_API_KEY=...). Kimi Code signs in once
-# through POST /v1/login, and the volume keeps the sign-in.
+# Agents that take a key get it as a secret too (fly secrets set ANTHROPIC_API_KEY=... for Claude Code). An agent that
+# signs in by a device code (Kimi Code) signs in once through POST /v1/login, and the volume keeps the sign-in.
 app = "raea-cloud"
 primary_region = "iad"
 
 [build]
   [build.args]
-    AGENTS = "kimi-code"
+    AGENTS = "claude-acp"
 
 [env]
-  RAEA_AGENT = "kimi-code"
+  RAEA_AGENT = "claude-acp"
 
 [[mounts]]
   source = "raea_home"

@@ -4,7 +4,7 @@
 # (sdk/cloud/server) on one port. Build from sdk/cloud:
 #
 #   docker build --platform linux/amd64 -f image/Dockerfile --build-arg RAEA_VERSION=X.Y.Z \
-#     --build-arg AGENTS="kimi-code claude-acp" -t raea-cloud .
+#     --build-arg AGENTS="claude-acp kimi-code" -t raea-cloud .
 #   docker run -p 8080:8080 -e RAEA_CLOUD_TOKEN=$(openssl rand -hex 32) -v raea-home:/home/raea raea-cloud
 #
 # raea ships for Linux on x86_64 only, so the image is linux/amd64 (an arm64 machine runs it emulated, slowly).
@@ -45,10 +45,10 @@ WORKDIR /opt/raea-cloud
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-fund --no-audit --loglevel=error
 
-# the agents, by ACP registry id (cdn.agentclientprotocol.com/registry): kimi-code, claude-acp, codex-acp, gemini,
+# the agents, by ACP registry id (cdn.agentclientprotocol.com/registry): claude-acp, codex-acp, kimi-code, gemini,
 # opencode, ... Their sign-ins and settings live in the home folder; their programs live here, in the image.
 COPY server/agents.ts server/
-ARG AGENTS=kimi-code
+ARG AGENTS=claude-acp
 RUN node server/agents.ts install $AGENTS
 
 COPY server server

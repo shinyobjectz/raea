@@ -16,7 +16,7 @@ services:
       dockerfile: image/Dockerfile
       args:
         RAEA_VERSION: ${RAEA_VERSION:?set RAEA_VERSION (the raea release to install)}
-        AGENTS: ${AGENTS:-kimi-code}
+        AGENTS: ${AGENTS:-claude-acp}
     platform: linux/amd64
     ports:
       - "${RAEA_CLOUD_BIND:-127.0.0.1}:${RAEA_CLOUD_PORT:-8080}:8080"

@@ -16,7 +16,7 @@
       "image": "../../image/Dockerfile",
       "image_build_context": "../..",
       // the raea release the image installs: the build stops until it names one
-      "image_vars": { "RAEA_VERSION": "", "AGENTS": "kimi-code" },
+      "image_vars": { "RAEA_VERSION": "", "AGENTS": "claude-acp" },
       // 4 vCPU, 12 GiB, 20 GB of disk: raea renders on the CPU here
       "instance_type": "standard-4",
       "max_instances": 1
@@ -24,6 +24,6 @@
   ],
   "durable_objects": { "bindings": [{ "name": "RAEA", "class_name": "RaeaCloud" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RaeaCloud"] }],
-  "vars": { "RAEA_AGENT": "kimi-code" },
+  "vars": { "RAEA_AGENT": "claude-acp" },
   "observability": { "enabled": true }
 }

@@ -31,7 +31,7 @@ export function setLine(options: AgentOption[] | undefined, values: Values | und
 
 /**
  * Every option the AI has but its model. `under` is what a row falls back to when left on Default: the AI's own value
- * when unset, or the defaults the person gave the AI (named `underName`, "Kimi") for an agent.
+ * when unset, or the defaults the person gave the AI (named `underName`, "Claude") for an agent.
  */
 export function OptionFields({ options, values, onChange, under, underName, testid }: { options: AgentOption[]; values: Values; onChange: (v: Values) => void; under?: Values; underName?: string; testid: string }) {
   const shown = options.filter((o) => o.category !== "model")

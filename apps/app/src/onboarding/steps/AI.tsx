@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn"
 import { Brand } from "../brands"
 import { Images } from "./Images"
 import { host } from "../host"
+import { AGENT_ORDER } from "@/plugins/catalog"
 import type * as Wire from "../../../host/wire.ts"
 
 // Your AI (raea docs/onboarding.feature OB2): what's already on this computer first (found and signed in: one click), else
@@ -202,7 +203,7 @@ export function AI({ next, back, skip, picked }: { next: (agent: string, all: st
     return <Frame step="ai" title={c.noneTitle} body={c.noneBody} back={() => setView("pick")} action={{ label: c.lookAround, run: skip, testid: "onb-ai-look" }} />
 
   const here = (found ?? []).filter((f) => f.found && !isOn(f.id))
-  const rest = (Object.keys(c.options) as Id[]).filter((id) => !here.some((f) => f.id === id))
+  const rest = (Object.keys(c.options) as Id[]).filter((id) => !here.some((f) => f.id === id)).sort((a, b) => AGENT_ORDER.indexOf(a) - AGENT_ORDER.indexOf(b))
   return (
     <Frame
       step="ai"

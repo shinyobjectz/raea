@@ -20,7 +20,7 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
       its author.
 
   The model this file sets:
-    1. A chat runs on a provider: an ACP agent from the registry (Kimi, Claude, Codex, Gemini, ...) or a command of
+    1. A chat runs on a provider: an ACP agent from the registry (Claude, Codex, Kimi, Gemini, ...) or a command of
        the person's own. That is all a chat needs.
     2. An agent is an optional template on top of a provider: a name and role, instructions, skills, tools. The app
        and raea ship none; a person makes them.
@@ -36,14 +36,14 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
     And the starter projects (RaeaStarters) and the e2e fixtures are sample content, not the person's agents
 
   Rule: A1. A new chat needs only a provider
-    # Status 11-09: built (raea-feed 601d4ae). New chat's "Runs on" menu: PROVIDERS from the ACP plugins, Kimi first,
-    # each marked as ai-find answers when the menu opens, then the workspace's templates; the pick is settings.chatOn.
+    # Status 11-09: built (raea-feed 601d4ae). New chat's "Runs on" menu: PROVIDERS from the ACP plugins in the catalog's
+    # one order (12-13: Claude Code first, plugins/catalog.ts AGENT_ORDER; it was Kimi first), each marked as ai-find answers when the menu opens, then the workspace's templates; the pick is settings.chatOn.
     # A provider is an Agent with `provider` (model/agents.ts providerAgent, id p-<registry>-<workspace>), never in
     # agentsIn; every New chat session gets raea's context and tools (src/chat/useChat.ts). e2e "New chat runs on a
     # provider with no agent".
     Scenario: A1a. Starting a chat with just a provider
       When I open New chat
-      Then I choose what runs it: a provider (Kimi first, then the registry's agents signed in on this Mac) or one of
+      Then I choose what runs it: a provider (Claude Code first, then the rest in the catalog's one order, as signed in on this Mac) or one of
         the workspace's agent templates, if there are any
       When I pick a provider and write
       Then a session starts on that provider in the project picked under the box, with raea's context and no
@@ -60,7 +60,7 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
       # Status 11-12: built (raea-feed primary-agents: src/chat/RunsOn.tsx; e2e "New chat runs on a provider",
       # "an agent is a provider on a model").
       When I open what a chat runs on, under New chat's box
-      Then the AIs signed in on this Mac come first, Kimi first, each a group of its models; one that isn't signed in
+      Then the AIs signed in on this Mac come first, in the catalog's one order (Claude Code first), each a group of its models; one that isn't signed in
         or isn't on this Mac isn't offered (Settings → Plugins connects it)
       And the person's agents come under them, each with its square mark and what it runs on
       And typing searches both, and Enter picks the first match
@@ -169,7 +169,7 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
     # (host/agents.ts, POST /host/agents) with launch.model.
 
     Scenario: A6a. The primary runs the workspace
-      Given Settings → Agents, whose first row is the primary, Kimi on its own default model until changed
+      Given Settings → Agents, whose first row is the primary, nothing until the person picks one (no AI is a default: Shane 11-14)
       When I pick an AI's model or one of my agents there
       Then the workspace's own chats (New chat with no project, the Inbox's composer, the Controllers page's bar) run on
         it at the workspace's root, and so does every chat, feed message and task where nothing else is picked or named
@@ -177,7 +177,7 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
 
     Scenario: A6b. An agent is a provider on a model, with its own name, instructions and tools
       When I make an agent in Settings → Agents (New agent)
-      Then I pick what it runs on (Kimi, Claude, ChatGPT, Gemini, OpenCode, or a command of my own) and, for a provider,
+      Then I pick what it runs on (Claude, ChatGPT, Kimi, Gemini, OpenCode, or a command of my own) and, for a provider,
         one of its models, beside its name, colour, instructions, tools and approvals
       And it's kept in the workspace's folder as agents/<id>.json, so it's there after a restart and travels with the
         workspace's repo

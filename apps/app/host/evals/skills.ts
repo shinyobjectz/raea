@@ -1,9 +1,9 @@
-// The skill evals (raea docs/skills.feature SK7): each task in skill-tasks.ts gives a fresh agent (Kimi over ACP, on
-// the subscription, so no spend) only the raea skills `raea skills install` puts in place, and a fixture workspace whose
-// feed memoryFeed holds. A run's results go to ROOT/DATE/: each task's session.jsonl and result.json, results.json
+// The skill evals (raea docs/skills.feature SK7): each task in skill-tasks.ts gives a fresh agent (--agent, no default;
+// only kimi so far, on its subscription, so no spend) only the raea skills `raea skills install` puts in place, and a
+// fixture workspace whose feed memoryFeed holds. A run's results go to ROOT/DATE/: each task's session.jsonl and result.json, results.json
 // for the run, and report.md, which names the skill commits between the last run a task passed and this one when it
 // fails now. Run by hand when the skill changes; there is no nightly run (Shane, 11-05).
-//   node host/evals/skills.ts [ROOT] [--only id,id] [--agent kimi] [--minutes 20]
+//   node host/evals/skills.ts [ROOT] --agent kimi [--only id,id] [--minutes 20]
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
@@ -12,14 +12,11 @@ import { Bridge, type BridgeEvent } from "../acp/bridge.ts"
 import { allowOnce, memoryFeed } from "../acp/memory.ts"
 import { registry, spawnFor } from "../acp/registry.ts"
 import { TASKS, type Posted, type Task } from "./skill-tasks.ts"
+import { args, opt } from "./args.ts"
 
-const args = process.argv.slice(2)
-const opt = (k: string) => {
-  const i = args.indexOf(k)
-  return i >= 0 ? args.splice(i, 2)[1] : undefined
-}
 const only = opt("--only")?.split(",")
-const agentId = opt("--agent") ?? "kimi"
+const agentId = opt("--agent")
+if (agentId !== "kimi") console.error("usage: node host/evals/skills.ts [ROOT] --agent kimi [--only id,id] [--minutes 20]   (no default; only kimi so far: its login is the one kept outside the run's own HOME)"), process.exit(2)
 const minutes = Number(opt("--minutes") ?? 20)
 const ROOT = path.resolve(args[0] ?? path.join(homedir(), ".raea/evals/skills"))
 const RAEA = process.env.RAEA_BIN ?? "raea"

@@ -40,7 +40,7 @@
   `gen.jsonl` index. A step that is already there isn't run again, and a changed prompt reruns only what comes after
   it, so edit and rerun freely.
 - Pick a model only when the piece needs one. Without one, each op goes to its default: made.app for pictures, video
-  and audio, OpenRouter (Kimi) for words, Tripo for meshes (its own `tripo` CLI on your key when this Mac has both, else the same Tripo model on fal), this Mac's sao for effects, and made.app for speech. To name a
+  and audio, OpenRouter (Claude Sonnet) for words, Tripo for meshes (its own `tripo` CLI on your key when this Mac has both, else the same Tripo model on fal), this Mac's sao for effects, and made.app for speech. To name a
   model, use `{ model: "made:kling_3_pro" }`, `"fal:<endpoint>"`, `"replicate:owner/name"`, `"openrouter:<model>"`,
   `"modal:<name>"`, `"fish:<model>"` (Fish Audio, with your FISH_API_KEY), `"tripo:H3.1"` or `"tripo:P2"` (Tripo 3D through its CLI), `"comfy"` or `"local:sao"`. `raea gen models` lists made's ids. A made model's own setting goes in
   as `x_<name>`.

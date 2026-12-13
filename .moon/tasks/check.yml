@@ -130,7 +130,7 @@ tasks:
   app-tsc:
     description: "the raea app (apps/app) type-checks: its page, its host, and the SDK sources they import"
     command: "tools/check --gate app-tsc -- sh -c 'cd apps/app && node_modules/.bin/tsc -b --pretty false'"
-    inputs: &app ["apps/app/**/*", "sdk/task/**/*", "sdk/video/**/*", "sdk/ui/**/*", "sdk/timeline/**/*", "sdk/audio/**/*", "sdk/app/**/*", "sdk/math/**/*", "sdk/cloud/**/*", "examples/parts/**/*"]
+    inputs: &app ["apps/app/**/*", "zoo/ids.ts", "sdk/task/**/*", "sdk/video/**/*", "sdk/ui/**/*", "sdk/timeline/**/*", "sdk/audio/**/*", "sdk/app/**/*", "sdk/math/**/*", "sdk/cloud/**/*", "examples/parts/**/*"]
     outputs: ["target/check/app-tsc.json"]
     deps: ["app-packages"]
   app-tests:

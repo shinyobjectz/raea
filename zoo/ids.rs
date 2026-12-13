@@ -263,7 +263,10 @@ pub mod raea {
     }
     pub mod kimi_k3_1_pro {
         pub const KEY: &str = "raea/kimi-k3.1-pro";
-        pub const OPENROUTER: &str = "moonshotai/kimi-k3.1-pro";
+    }
+    pub mod claude_sonnet_5_5 {
+        pub const KEY: &str = "raea/claude-sonnet-5.5";
+        pub const OPENROUTER: &str = "anthropic/claude-sonnet-5.5";
     }
     pub mod glm_5_3_flash {
         pub const KEY: &str = "raea/glm-5.3-flash";

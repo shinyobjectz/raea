@@ -15,6 +15,7 @@ import { isKeyMethod, KEY_ENV, keyEnv, keyProvider, keys, type Keys } from "./ke
 import { openRouterSignIn } from "./openrouter.ts"
 import { plugins as keyedPlugins } from "./plugins.ts"
 import { agentKind, setupResult, track } from "./telemetry.ts"
+import { AGENT_ORDER } from "../src/plugins/catalog.ts"
 
 // Your AI (raea docs/onboarding.feature OB2): the AI someone already pays for, found on this computer or set up from nothing,
 // and checked by one fixed question before raea calls it connected. POST /host/onboard {op: ai-...} (onboard.ts):
@@ -45,7 +46,7 @@ import { agentKind, setupResult, track } from "./telemetry.ts"
 // is how a test gives an agent that's broken on purpose.
 
 // OpenRouter isn't an agent: its key runs OpenCode (the ACP registry's "opencode"), which reads OPENROUTER_API_KEY and
-// offers every OpenRouter model; it counts as found only once its key is here, not because OpenCode is installed.
+// offers every OpenRouter model; it counts as found only once its key is here. Listed in the catalog's one order.
 export const PRESETS: readonly { id: string; label: string; bin: string; key?: string }[] = [
   { id: "claude-acp", label: "Claude", bin: "claude" },
   { id: "codex-acp", label: "ChatGPT", bin: "codex" },
@@ -53,7 +54,7 @@ export const PRESETS: readonly { id: string; label: string; bin: string; key?: s
   // Google's AI runs Antigravity (registry.ts SUCCESSORS): it's here when Antigravity's CLI is, whose sign-in it shares
   { id: "gemini", label: "Google Gemini", bin: "agy" },
   { id: "opencode", label: "OpenRouter", bin: "opencode", key: "openrouter" },
-]
+].sort((a, b) => AGENT_ORDER.indexOf(a.id) - AGENT_ORDER.indexOf(b.id))
 export type PresetId = string
 
 /** the connect state machine, shared with the onboarding screen (wire.ts) */

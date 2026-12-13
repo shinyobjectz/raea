@@ -13,7 +13,7 @@ image=${IMAGE:-}
 if [ -z "$image" ]; then
   [ -n "$v" ] || { echo "smoke: name the raea release to build (test/smoke.sh X.Y.Z), or IMAGE=an image already built"; exit 2; }
   image=raea-cloud:smoke
-  docker build --platform linux/amd64 -f "$here/image/Dockerfile" --build-arg RAEA_VERSION="$v" --build-arg AGENTS="${AGENTS:-kimi-code}" -t "$image" "$here" || exit 1
+  docker build --platform linux/amd64 -f "$here/image/Dockerfile" --build-arg RAEA_VERSION="$v" --build-arg AGENTS="${AGENTS:-claude-acp}" -t "$image" "$here" || exit 1
 fi
 name=raea-cloud-smoke-$$
 box=$name-box

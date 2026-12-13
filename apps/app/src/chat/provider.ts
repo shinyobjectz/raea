@@ -1,19 +1,16 @@
-// What a chat runs on (raea docs/agents.feature A1): a provider, bare (an ACP agent from the registry: Kimi, Claude,
-// ChatGPT, Gemini, OpenCode), or one of the workspace's agent templates on top of one. A chat outside every project is
-// the workspace's own session (`ws-<workspace>`), never mixed with sessions in projects.
-//
-// There is no default: a chat runs on what the person picked, here or as the primary (Settings → Agents, or Your AI in
-// onboarding). Until they have picked, nothing starts; the place they asked from shows the pick (chat/PickPrimary.tsx).
-// A default was Kimi, the catalog's first, and put people who had picked Claude on it (Shane 11-14).
+// What a chat runs on (raea docs/agents.feature A1): a provider, bare (an ACP agent from the registry), or one of the
+// workspace's agent templates on top of one. A chat outside every project is the workspace's own session
+// (`ws-<workspace>`), never mixed with sessions in projects. There is no default: a chat runs on what the person picked,
+// here or as the primary (Settings → Agents, or Your AI in onboarding); until then nothing starts, and the place they
+// asked from shows the pick (chat/PickPrimary.tsx). A default was Kimi and put people who had picked Claude on it (Shane
+// 11-14); nor is any AI first but Claude Code: menus list them in the catalog's one order (plugins/catalog.ts AGENT_ORDER).
 import { world } from "@/model/data"
 import { agentsIn, providerAgent } from "@/model/agents"
 import type { Agent, Launch } from "@/model/types"
 import { PLUGINS } from "@/plugins/catalog"
 
-/** The providers a chat can run on bare, Kimi first in the menus (memory feed-agent-model): the ACP plugins' presets. */
-export const PROVIDERS: { id: string; name: string }[] = PLUGINS.flatMap((p) => (p.how.kind === "acp" ? [{ id: p.how.preset, name: p.name }] : [])).sort(
-  (a, b) => Number(b.id === "kimi") - Number(a.id === "kimi"),
-)
+/** The providers a chat can run on bare: the ACP plugins' presets, in the catalog's order (AGENT_ORDER, Claude Code first). */
+export const PROVIDERS: { id: string; name: string }[] = PLUGINS.flatMap((p) => (p.how.kind === "acp" ? [{ id: p.how.preset, name: p.name }] : []))
 
 /** A provider by id, with its name; one the catalog doesn't know keeps its id as its name. */
 export const providerNamed = (id: string) => PROVIDERS.find((p) => p.id === id) ?? { id, name: id }

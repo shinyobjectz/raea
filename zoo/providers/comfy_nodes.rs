@@ -73,7 +73,7 @@ pub const TABLE: &[(&str, &str, &str)] = &[
     // the chat nodes write prompts: OpenRouter has each vendor's models
     ("ClaudeNode", "text", "anthropic/claude-sonnet-4.5"),
     ("OpenAIChatNode", "text", "openai/gpt-5"),
-    ("OpenRouterLLMNode", "text", "moonshotai/kimi-k3.1-pro"),
+    ("OpenRouterLLMNode", "text", "anthropic/claude-sonnet-5.5"),
     ("GeminiNode", "text", "google/gemini-2.5-flash"),
     // 3D: no made model makes meshes, so these go to fal directly (an endpoint id has a slash)
     ("TripoTextToModel", "mesh", "tripo3d/h3.1/text-to-3d"),

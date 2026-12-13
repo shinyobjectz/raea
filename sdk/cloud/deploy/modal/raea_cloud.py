@@ -36,7 +36,7 @@ image = modal.Image.from_dockerfile(
     context_dir=CLOUD,
     build_args={
         "RAEA_VERSION": RAEA_VERSION,
-        "AGENTS": os.environ.get("RAEA_CLOUD_AGENTS", "kimi-code"),
+        "AGENTS": os.environ.get("RAEA_CLOUD_AGENTS", "claude-acp"),
     },
     # Modal runs the function in Python, which the image doesn't have
     add_python="3.12",

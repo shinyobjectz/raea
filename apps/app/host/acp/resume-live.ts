@@ -1,14 +1,14 @@
-// The real check that a conversation opened again is the agent's own session (Shane 11-09): a live agent from the
-// registry (Kimi by default) is told a word, the bridge closes, opens again with the kept session, and is asked for
-// the word. Uses the agent's own login and a turn or two of its model.
-//   node host/acp/resume-live.ts [AGENT] [CWD]
+// The real check that a conversation opened again is the agent's own session (Shane 11-09): the live agent named (no
+// default) is told a word, the bridge closes, opens again with the kept session, and is asked for the word. Uses the
+// agent's own login and a turn or two of its model.
+//   node host/acp/resume-live.ts AGENT [CWD]
 import { mkdtempSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { Bridge, type BridgeEvent } from "./bridge.ts"
 import { registry, spawnFor } from "./registry.ts"
 
-const id = process.argv[2] ?? "kimi"
+const id = process.argv[2] || (console.error("usage: node host/acp/resume-live.ts AGENT [CWD]   (AGENT: an ACP registry id: claude-acp, codex-acp, kimi, gemini...)"), process.exit(2))
 const cwd = process.argv[3] ?? mkdtempSync(path.join(os.tmpdir(), "raea-resume-live-"))
 const a = (await registry()).find((x) => x.id === id)
 if (!a) throw new Error(`no agent ${id} in the registry`)

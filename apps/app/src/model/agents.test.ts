@@ -9,9 +9,9 @@ import type { World } from "./types"
 import { chatMember, memberOf, primaryOf, provider, PROVIDERS } from "@/chat/provider"
 
 describe("providers (A1)", () => {
-  test("Kimi is first in the menus, but nothing is a default: with no pick a chat runs on nothing (Shane 11-14)", () => {
-    expect(PROVIDERS[0]).toEqual({ id: "kimi", name: "Kimi" })
-    expect(PROVIDERS.map((p) => p.id)).toEqual(expect.arrayContaining(["claude-acp", "codex-acp", "gemini"]))
+  test("Claude Code is first in the menus, the rest in the catalog's one order, and nothing is a default: with no pick a chat runs on nothing (Shane)", () => {
+    expect(PROVIDERS[0]).toEqual({ id: "claude-acp", name: "Claude" })
+    expect(PROVIDERS.map((p) => p.id)).toEqual(["claude-acp", "codex-acp", "kimi", "gemini", "opencode"])
     expect(chatMember("w-a1")).toBeUndefined()
     const kimi = chatMember("w-a1", "kimi")!
     expect(kimi).toMatchObject({ name: "Kimi", provider: "kimi", launch: { registry: "kimi" } })

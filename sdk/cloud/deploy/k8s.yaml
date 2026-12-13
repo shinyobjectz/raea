@@ -45,7 +45,7 @@ spec:
           envFrom:
             - secretRef: { name: raea-cloud }
           env:
-            - { name: RAEA_AGENT, value: kimi-code }
+            - { name: RAEA_AGENT, value: claude-acp }
             # with deploy/k8s.gpu.yaml applied, renders go to the GPU worker:
             # - { name: RAEA_CLOUD_GPU_URL, value: "http://raea-cloud-gpu:8080" }
             # - name: RAEA_CLOUD_GPU_TOKEN

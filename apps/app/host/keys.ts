@@ -1,4 +1,5 @@
 import { store } from "./secret-store.ts"
+import { raea } from "../../../zoo/ids.ts"
 
 // AI keys someone pastes in Your AI (raea docs/onboarding.feature OB2): kept on this computer only (the Mac's login
 // Keychain, or DPAPI-sealed files on Windows: secret-store.ts), never
@@ -70,5 +71,5 @@ export async function keyEnv(k: Keys = keys()): Promise<Record<string, string>> 
   return out
 }
 
-/** OpenCode's model when OpenRouter is the way in: Kimi, raea's own choice of model (raea docs/onboarding.feature OB2) */
-export const OPENROUTER_MODEL = "openrouter/moonshotai/kimi-k2-0905"
+/** OpenCode's first model when OpenRouter is the way in (raea docs/onboarding.feature OB2): the zoo's Claude Sonnet */
+export const OPENROUTER_MODEL = `openrouter/${raea.claude_sonnet_5_5.openrouter}`

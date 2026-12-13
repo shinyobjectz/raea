@@ -41,7 +41,7 @@ export interface Plugin {
 export const PLUGINS: Plugin[] = [
   { id: "claude-acp", name: "Claude", category: "agents", line: "Claude Code over ACP, signed in with your Claude plan or an Anthropic key.", how: { kind: "acp", preset: "claude-acp", harness: "claude-acp" }, also: "anthropic claude code" },
   { id: "codex-acp", name: "ChatGPT", category: "agents", line: "OpenAI's Codex over ACP, signed in with your ChatGPT plan.", how: { kind: "acp", preset: "codex-acp", harness: "codex-acp" }, also: "openai codex gpt" },
-  { id: "kimi", name: "Kimi", category: "agents", line: "Moonshot's Kimi CLI over ACP. raea's own agents run on it.", how: { kind: "acp", preset: "kimi", harness: "kimi" }, also: "moonshot kimi acp" },
+  { id: "kimi", name: "Kimi", category: "agents", line: "Moonshot's Kimi Code over ACP, signed in with your Kimi membership.", how: { kind: "acp", preset: "kimi", harness: "kimi" }, also: "moonshot kimi acp" },
   { id: "gemini", name: "Gemini", category: "agents", line: "Google's Antigravity over ACP, signed in with your Google account or a Gemini API key.", how: { kind: "acp", preset: "gemini", harness: "gemini" }, also: "google gemini cli antigravity" },
   { id: "opencode", name: "OpenCode", category: "agents", line: "Every OpenRouter model through OpenCode, on one OpenRouter key.", how: { kind: "acp", preset: "opencode" }, also: "openrouter opencode" },
   { id: "grokbot", name: "Grok Bot", category: "agents", line: "xAI's Grok Bot app. It works on a computer of its own, so raea gives it the raea skill and it runs raea here.", how: { kind: "app", app: "grokbot" }, also: "grok xai grokbot desktop app" },
@@ -72,6 +72,8 @@ export const PLUGINS: Plugin[] = [
   { id: "modal", name: "Modal", category: "compute", line: "Your own GPU code and ComfyUI servers, deployed on Modal.", how: { kind: "key", plugin: "modal", keysAt: "https://modal.com/settings/tokens" }, also: "gpu serverless" },
   { id: "comfy", name: "ComfyUI", category: "compute", line: osWords("A ComfyUI server of your own: this Mac, a rented GPU or Modal."), how: { kind: "key", plugin: "comfy", keysAt: "https://docs.comfy.org" }, also: "workflow gpu" },
 ]
+/** The ACP agents in the one order every menu lists them: Claude Code first, then the rest as above (Shane). */
+export const AGENT_ORDER: readonly string[] = PLUGINS.flatMap((p) => (p.how.kind === "acp" ? [p.how.preset] : []))
 
 /** The plugins a search and a category show, in catalog order. */
 export function filter(list: Plugin[], q: string, category: Category | "all"): Plugin[] {

@@ -38,7 +38,7 @@ raea/elevenlabs-music-v2.5	made	-	elevenlabs_music_v2_5
 raea/elevenlabs-sfx-v2	made	-	elevenlabs_sound_effects_v2
 raea/mirelo-sfx-1.5	made	-	mirelo_sfx_1_5
 raea/elevenlabs-turbo-v2.5	made	-	elevenlabs_turbo_v2_5
-raea/kimi-k3.1-pro	openrouter	-	moonshotai/kimi-k3.1-pro
+raea/claude-sonnet-5.5	openrouter	-	anthropic/claude-sonnet-5.5
 raea/glm-5.3-flash	openrouter	-	z-ai/glm-5.3-flash
 raea/fish-tts	fish	-	s2.1-pro
 raea/fish-tts	fish	drama	drama-3

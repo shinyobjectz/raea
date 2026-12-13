@@ -9,7 +9,7 @@
 // DIR/skills. Run it from DIR/app, apps/app at the pair's commit, so the critique is the same on both sides. --judge DIR
 // runs the critique on that export instead (default: the pin), so an after set's agent can run on its own pin and be
 // judged by the before set's raea, check and rubric.
-//   node host/evals/run-acp.ts BRIEF.md OUT [--agent kimi] [--pin DIR] [--judge DIR] [--deliverable "Reel · 9:16 · 20-25 s"] [--project NAME]
+//   node host/evals/run-acp.ts BRIEF.md OUT --agent ID (an ACP registry id, no default) [--pin DIR] [--judge DIR] [--deliverable "Reel · 9:16 · 20-25 s"] [--project NAME]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { Bridge, type BridgeEvent } from "../acp/bridge.ts"
@@ -17,20 +17,16 @@ import { allowOnce, memoryFeed } from "../acp/memory.ts"
 import { registry, spawnFor } from "../acp/registry.ts"
 import { critique } from "../critique.ts"
 import { resolve, RENDERS } from "../make.ts"
+import { args, opt } from "./args.ts"
 
-const args = process.argv.slice(2)
-const opt = (k: string) => {
-  const i = args.indexOf(k)
-  return i >= 0 ? args.splice(i, 2)[1] : undefined
-}
-const agentId = opt("--agent") ?? "kimi"
+const agentId = opt("--agent")
 const pin = opt("--pin")
 const judge = opt("--judge") ?? pin
 const named = opt("--deliverable")
 const projectArg = opt("--project")
 const [briefAt, outAt] = args
-if (!briefAt || !outAt) {
-  console.error('usage: node host/evals/run-acp.ts BRIEF.md OUT [--agent kimi] [--deliverable "Reel · 9:16 · 20-25 s"] [--project NAME]')
+if (!briefAt || !outAt || !agentId) {
+  console.error('usage: node host/evals/run-acp.ts BRIEF.md OUT --agent ID [--pin DIR] [--judge DIR] [--deliverable "Reel · 9:16 · 20-25 s"] [--project NAME]   (ID: an ACP registry id, e.g. claude-acp, codex-acp, kimi, gemini)')
   process.exit(2)
 }
 const brief = readFileSync(resolve(briefAt), "utf8")

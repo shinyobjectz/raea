@@ -23,24 +23,24 @@ B. a box and a worker     agent + raea (CPU, always on, cheap) ── raea rende
 ```bash
 cd sdk/cloud
 docker build --platform linux/amd64 -f image/Dockerfile \
-  --build-arg RAEA_VERSION=X.Y.Z --build-arg AGENTS="kimi-code" -t raea-cloud .
+  --build-arg RAEA_VERSION=X.Y.Z --build-arg AGENTS="claude-acp" -t raea-cloud .
 export RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)
 docker run -d -p 127.0.0.1:8080:8080 -e RAEA_CLOUD_TOKEN -v raea-home:/home/raea raea-cloud
 curl -H "authorization: Bearer $RAEA_CLOUD_TOKEN" localhost:8080/v1/health
 ```
 
 `AGENTS` takes any ids the [ACP registry](https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json)
-lists, several at once: `kimi-code`, `claude-acp`, `codex-acp`, `gemini`, `opencode`, `goose`, ... Each is installed
+lists, several at once: `claude-acp`, `codex-acp`, `kimi-code`, `gemini`, `opencode`, `goose`, ... Each is installed
 from its registry entry (npm at the registry's version, or its Linux archive checked by sha256), and raea's skill is
 installed for it on every start. A socket names its agent (`?agent=`); `RAEA_AGENT` names one for sockets that don't. With neither, there is no agent: the box never picks one itself.
 `RAEA_AGENT_CMD` runs an agent the registry doesn't list, by its command line.
 
 Signing the agent in:
 
-- **Kimi Code** signs in by a device code: `POST /v1/login?agent=kimi-code` (or `cloud.login()`) returns a link and
-  a code to approve once. The sign-in is kept in the home folder.
 - **Claude, Codex, Gemini** take their key from the container's environment: `ANTHROPIC_API_KEY` (or
   `CLAUDE_CODE_OAUTH_TOKEN`), `OPENAI_API_KEY`, `GEMINI_API_KEY`.
+- **Kimi Code** signs in by a device code: `POST /v1/login?agent=kimi-code` (or `cloud.login()`) returns a link and
+  a code to approve once. The sign-in is kept in the home folder.
 
 ## Use it
 

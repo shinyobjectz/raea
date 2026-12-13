@@ -1,7 +1,6 @@
 //! The net.* host calls (fetch, WebSockets, localStorage under sdk/ui/src/platform.ts; docs/ts-native.feature P17),
-//! which every root has unless the app registers its own under the same names. raea_io_host::calls answers them, as it
-//! does for the native target (docs/targets.feature T2a lists the call surface); this hands it each call with the
-//! calling root's Entity. The clipboard's net.clipboard.* calls are src/os.rs's (raea-io-host's os): a headless host's
+//! which every root has unless the app registers its own under the same names. raea_io_host::calls answers them
+//! (docs/targets.feature T2a lists the call surface); this hands it each call with the calling root's Entity. The clipboard's net.clipboard.* calls are src/os.rs's (raea-io-host's os): a headless host's
 //! clipboard is its process's own, so a test never touches the system's.
 
 use std::sync::Arc;

@@ -32,11 +32,10 @@ backend stays an option for the Mac only, on a measured trigger.
   recorded through wgpu's Metal backend. This is the pattern for every seam above.
 - `engine/systems/k`: K kernels compiled to WGSL, bit-exact against their CPU interpreter, so they already run on every
   platform.
-- The native target (`engine/runtime/rune`) draws through Rune's own Metal backend on macOS (Rune's default features).
 
 ## The two precedents
 
-| | Rune (anomalyco, MIT; in raea's Cargo.lock) | Vork (voyager-so, source-available research preview) |
+| | Rune (anomalyco, MIT) | Vork (voyager-so, source-available research preview) |
 |---|---|---|
 | What it is | Native UI framework | Headless 3D and VFX engine for agents |
 | What it owns | A Metal backend under `wgpu::custom` on macOS; wgpu on Windows, Linux, web and (by default) iOS | Its renderer and its shaders, not the GPU layer. It runs on a vendored wgpu 29 with about 20 patches (`vendor/PATCHES.md`). Its kernels are Slang compiled to SPIR-V (Vulkan, Windows included) and MSL (Metal), loaded through wgpu's passthrough shaders; agents' Slang programs go to WGSL. `ash` and `objc2-metal` handle native interop (OIDN shares Vulkan memory) |

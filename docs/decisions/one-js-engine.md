@@ -5,7 +5,7 @@ Decided by Shane on 2026-12-10. Built on branch `engine-v8` (E1) and `engine-one
 ## The decision
 
 raea runs JavaScript on V8 and nothing else, through the `v8` crate (Deno's rusty_v8), on every platform. The one
-seam stays: `raea_native::jsengine`'s `JsEngine` trait, which every host (appscreen, js, native, react, rune) uses.
+seam stays: `raea_native::jsengine`'s `JsEngine` trait, which every host (appscreen, js, native, react) uses.
 Its backend is `src/v8host.rs`.
 
 ## Why

@@ -56,14 +56,50 @@ pub struct Track {
     pub rotation: i32,
 }
 
+/// What the H.264 and AV1 decoders share: the demuxed track, its facts, its display times (sorted), and the picture
+/// last decoded (RGBA, or NV12 when `nv12`) at the track's coded size.
+pub(crate) struct Picture {
+    pub(crate) track: Track,
+    pub(crate) info: Info,
+    pub(crate) pts: Vec<f64>,
+    pub(crate) out: Vec<u8>,
+    pub(crate) nv12: bool,
+}
+
+impl Picture {
+    pub(crate) fn new(track: Track) -> Picture {
+        let mut pts: Vec<f64> = track.samples.iter().map(|s| s.3).collect();
+        pts.sort_by(f64::total_cmp);
+        let fps = if pts.len() > 1 { (pts.len() - 1) as f64 / (pts[pts.len() - 1] - pts[0]).max(1e-9) } else { 30.0 };
+        // the display size: a quarter turn swaps the sides
+        let (width, height) = if track.rotation % 180 == 90 { (track.height, track.width) } else { (track.width, track.height) };
+        let info = Info { codec: track.codec.clone(), width, height, fps, duration: track.duration, frames: pts.len() };
+        Picture { track, info, pts, out: Vec::new(), nv12: false }
+    }
+
+    /// Which frame shows at `t` (VideoDecoder::index_at).
+    pub(crate) fn index_at(&self, t: f64) -> Option<usize> {
+        (!self.pts.is_empty()).then(|| as_of(&self.pts, t))
+    }
+
+    /// The last keyframe sample at or before `want`.
+    pub(crate) fn key_at(&self, want: usize) -> usize {
+        let s = &self.track.samples;
+        s[..(want + 1).min(s.len())].iter().rposition(|s| s.2).unwrap_or(0)
+    }
+
+    /// Frame `want`: the picture last decoded, at display orientation.
+    pub(crate) fn frame(&self, want: usize) -> Frame {
+        let (w, h, r) = (self.track.width as usize, self.track.height as usize, self.track.rotation);
+        let rgba = if self.nv12 { crate::codec::yuv::rotate_nv12(&self.out, w, h, r).0 } else { crate::codec::yuv::rotate(&self.out, w, h, r).0 };
+        Frame { pts: self.pts[want], width: self.info.width, height: self.info.height, rgba }
+    }
+}
+
 /// A file's first video track's display rotation (clockwise degrees; 0 when it has none or isn't an MP4/MOV).
 pub fn rotation_of(path: &Path) -> i32 {
-    // the moov box alone, as a file of that one box (the whole file was read for it: gigabytes, for a matrix)
-    let Some(moov) = crate::codec::mp4box::moov_of(path) else { return 0 };
-    let mut b = ((moov.len() + 8) as u32).to_be_bytes().to_vec();
-    b.extend_from_slice(b"moov");
-    b.extend_from_slice(&moov);
-    mp4_rotation(&b)
+    // the moov box alone (the whole file was read for it: gigabytes, for a matrix)
+    crate::codec::mp4box::moov_of(path).map_or(0, |moov| moov_rotation(&moov))
 }
 
 /// The first video track's sample entry (avc1, hvc1, av01, ...), from the moov box alone.
@@ -77,43 +113,19 @@ fn video_fourcc(path: &Path) -> Option<[u8; 4]> {
     })
 }
 
-/// The first video track's display rotation, from its tkhd matrix (QuickTime's 16.16 a, b, c, d).
-fn mp4_rotation(b: &[u8]) -> i32 {
-    fn boxes(b: &[u8]) -> Vec<(&[u8], &[u8])> {
-        let mut out = Vec::new();
-        let mut i = 0;
-        while i + 8 <= b.len() {
-            let mut size = u32::from_be_bytes(b[i..i + 4].try_into().unwrap()) as usize;
-            let mut head = 8;
-            if size == 1 && i + 16 <= b.len() {
-                size = u64::from_be_bytes(b[i + 8..i + 16].try_into().unwrap()) as usize;
-                head = 16;
-            } else if size == 0 {
-                size = b.len() - i;
-            }
-            if size < head || i + size > b.len() {
-                break;
-            }
-            out.push((&b[i + 4..i + 8], &b[i + head..i + size]));
-            i += size;
-        }
-        out
-    }
-    let Some((_, moov)) = boxes(b).into_iter().find(|(k, _)| *k == b"moov") else { return 0 };
+/// The first video track's display rotation, from its tkhd matrix (QuickTime's 16.16 a, b, c, d), in a moov box's
+/// payload.
+fn moov_rotation(moov: &[u8]) -> i32 {
+    use crate::codec::mp4box::{boxes, child};
     for (k, trak) in boxes(moov) {
-        if k != b"trak" {
+        if &k != b"trak" {
             continue;
         }
-        let kids = boxes(trak);
-        let is_video = kids
-            .iter()
-            .find(|(k, _)| *k == b"mdia")
-            .and_then(|(_, m)| boxes(m).into_iter().find(|(k, _)| *k == b"hdlr"))
-            .is_some_and(|(_, h)| h.get(8..12) == Some(b"vide"));
+        let is_video = child(trak, b"mdia").and_then(|m| child(m, b"hdlr")).is_some_and(|h| h.get(8..12) == Some(b"vide"));
         if !is_video {
             continue;
         }
-        let Some((_, tkhd)) = kids.iter().find(|(k, _)| *k == b"tkhd") else { return 0 };
+        let Some(tkhd) = child(trak, b"tkhd") else { return 0 };
         let m = if tkhd[0] == 1 { 4 + 8 + 8 + 4 + 4 + 8 + 8 + 2 + 2 + 2 + 2 } else { 4 + 4 + 4 + 4 + 4 + 4 + 8 + 2 + 2 + 2 + 2 };
         let fx = |o: usize| tkhd.get(m + o..m + o + 4).map(|x| i32::from_be_bytes(x.try_into().unwrap()) as f64 / 65536.0).unwrap_or(0.0);
         let (a, bb) = (fx(0), fx(4));
@@ -155,7 +167,7 @@ pub fn demux(path: &Path, want: &str) -> R<Track> {
             )
         })
         .collect();
-    let rotation = mp4_rotation(&bytes);
+    let rotation = crate::codec::mp4box::child(&bytes, b"moov").map_or(0, moov_rotation);
     Ok(Track {
         rotation,
         codec,
@@ -167,44 +179,6 @@ pub fn demux(path: &Path, want: &str) -> R<Track> {
         bytes,
     })
 }
-
-/// AVCC (length-prefixed NALs) to Annex B; the avcC record's SPS and PPS as Annex B NALs.
-fn annexb(sample: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(sample.len() + 16);
-    let mut i = 0;
-    while i + 4 <= sample.len() {
-        let n =
-            u32::from_be_bytes([sample[i], sample[i + 1], sample[i + 2], sample[i + 3]]) as usize;
-        i += 4;
-        out.extend_from_slice(&[0, 0, 0, 1]);
-        out.extend_from_slice(&sample[i..(i + n).min(sample.len())]);
-        i += n;
-    }
-    out
-}
-
-fn avcc_params(avcc: &[u8]) -> Vec<u8> {
-    let mut out = Vec::new();
-    let mut i = 5;
-    let nsps = (avcc[i] & 0x1f) as usize;
-    i += 1;
-    for _ in 0..nsps {
-        let n = u16::from_be_bytes([avcc[i], avcc[i + 1]]) as usize;
-        out.extend_from_slice(&[0, 0, 0, 1]);
-        out.extend_from_slice(&avcc[i + 2..i + 2 + n]);
-        i += 2 + n;
-    }
-    let npps = avcc[i] as usize;
-    i += 1;
-    for _ in 0..npps {
-        let n = u16::from_be_bytes([avcc[i], avcc[i + 1]]) as usize;
-        out.extend_from_slice(&[0, 0, 0, 1]);
-        out.extend_from_slice(&avcc[i + 2..i + 2 + n]);
-        i += 2 + n;
-    }
-    out
-}
-
 
 impl Backend for Soft {
     fn name(&self) -> &'static str {
@@ -241,39 +215,14 @@ impl Backend for Soft {
 #[cfg(feature = "h264")]
 fn open_h264(path: &Path) -> R<Decoder> {
     let track = demux(path, "avc1")?;
-    let params = avcc_params(&track.config);
-    let pts: Vec<f64> = track.samples.iter().map(|s| s.3).collect();
-    if pts.windows(2).any(|w| w[1] < w[0]) {
+    let params = crate::codec::remux::avcc_params(&track.config);
+    if track.samples.windows(2).any(|w| w[1].3 < w[0].3) {
         return Err(format!(
             "{}: has B-frames (display order differs from decode order); use an edit mezzanine",
             path.display()
         ));
     }
-    let fps = if pts.len() > 1 {
-        (pts.len() - 1) as f64 / (pts[pts.len() - 1] - pts[0]).max(1e-9)
-    } else {
-        30.0
-    };
-    // the display size: a quarter turn swaps the sides
-    let (dw, dh) = if track.rotation % 180 == 90 { (track.height, track.width) } else { (track.width, track.height) };
-    let info = Info {
-        codec: track.codec.clone(),
-        width: dw,
-        height: dh,
-        fps,
-        duration: track.duration,
-        frames: pts.len(),
-    };
-    Ok(Decoder {
-        info,
-        pts,
-        params,
-        dec: None,
-        last: None,
-        out: Vec::new(),
-        nv12: false,
-        track,
-    })
+    Ok(Decoder { pic: Picture::new(track), params, dec: None, last: None })
 }
 
 /// The bitrate openh264 is given: the options', or with --quality (o.quality, 0..1) that bitrate scaled by it, 2x a

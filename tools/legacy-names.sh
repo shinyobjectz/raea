@@ -94,6 +94,11 @@ NAMES=(
   'RAEA_FINGERPRINT_HERE\b => nothing: every raea fingerprint verb runs in its own process'
   'fingerprint reembed\b => any raea fingerprint verb, which moves a fingerprint'"'"'s evidence to this machine'"'"'s encoders from the index'"'"'s rows'
   '(fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b => raea index serve (engine/systems/index/src/serve.rs), the one resident process'
+  # the native app target is gone (12-12): Blitz on Bevy is the one page stack, and apps run on the web target
+  '(raea[-_]rune[-_](host|page|bevy)|engine/runtime/rune)\b => nothing: the native target is gone; an app runs on the web target, raea-page-host (Blitz on Bevy)'
+  '(@raea/rune|sdk/rune)\b => nothing: the native target'"'"'s props are gone; style with CSS on the web target (Blitz on Bevy)'
+  '(RAEA_RUNE_LAYERS|RuneLayer|RuneSlotsPlugin)\b => nothing: Blitz draws the whole page'
+  'raea rune\b => raea app run|check|bundle APP.tsx (the web target, Blitz on Bevy)'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # in a raea-feed checkout: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's

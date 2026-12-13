@@ -306,5 +306,8 @@ pub mod raea {
     pub mod story_bench {
         pub const KEY: &str = "raea/story-bench";
         pub const OPENROUTER_EXTRACTOR: &str = "google/gemini-3.7-flash";
+        pub const OPENROUTER_RANKER: &str = "openai/gpt-5.4";
+        pub const OPENROUTER_RANKER2: &str = "google/gemini-3.1-pro-preview";
+        pub const OPENROUTER_WRITER: &str = "anthropic/claude-sonnet-5.5";
     }
 }

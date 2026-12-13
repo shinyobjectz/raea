@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "beats"
+  ],
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "beats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "onScreen",
+          "says",
+          "seconds"
+        ],
+        "properties": {
+          "onScreen": {
+            "type": "string",
+            "description": "one or two concrete sentences of what the viewer sees"
+          },
+          "says": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "who",
+                "says"
+              ],
+              "properties": {
+                "who": {
+                  "type": "string",
+                  "description": "a character's name, or narrator"
+                },
+                "says": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "seconds": {
+            "type": "number",
+            "description": "how long the beat runs"
+          }
+        }
+      }
+    }
+  }
+}

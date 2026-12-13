@@ -95,5 +95,5 @@ IDS = {
     "raea/clef": {"cloudflare_omni": "clef-omni", "cloudflare_flash": "clef-flash"},
     "raea/bge-small-en": {},
     "raea/faster-whisper-small": {"hf": "Systran/faster-whisper-small"},
-    "raea/story-bench": {"openrouter_extractor": "google/gemini-3.7-flash"},
+    "raea/story-bench": {"openrouter_extractor": "google/gemini-3.7-flash", "openrouter_ranker": "openai/gpt-5.4", "openrouter_ranker2": "google/gemini-3.1-pro-preview", "openrouter_writer": "anthropic/claude-sonnet-5.5"},
 }

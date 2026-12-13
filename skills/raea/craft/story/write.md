@@ -3,7 +3,7 @@
 **Draft the script first, then the story.** Measured on eight prompts written five ways (docs/story.md, "Measured"):
 a script drafted straight into story data passes its checks and reads worst of all (fewer, more abstract beats, a
 narrator saying what the screen should show); a plain draft read back into story data, checked, and fixed by beat
-reads best, tied with a hard editing pass and well over the plain draft (26 of 32 judge votes). So:
+reads best, tied with a hard editing pass and well over the plain draft (26 of 32 blind-ranking votes). So:
 
 1. Write the script as a screenwriter would: what's on screen and what's said, beat by beat.
 2. Read it back into a story (below), recording only what the script shows: an event with no shown reason gets no

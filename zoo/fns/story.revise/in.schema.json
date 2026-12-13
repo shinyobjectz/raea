@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "brief",
+    "draft",
+    "findings"
+  ],
+  "properties": {
+    "brief": {
+      "type": "string",
+      "description": "the brief the draft answers"
+    },
+    "draft": {
+      "type": "string",
+      "description": "the draft as numbered beats, what's seen and who says what (sdk/story scriptOf)"
+    },
+    "findings": {
+      "type": "string",
+      "description": "what a reader found, one per line, each by the beat it's about (sdk/story findingsByBeat), or an editor's checklist"
+    }
+  },
+  "examples": [
+    {
+      "brief": "A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen.",
+      "draft": "Lumen, no white cast\n1. A woman frowns at a grey streak of sunscreen on her cheek in a bathroom mirror.\n   NARRATOR: Tired of sunscreen that shows?\n2. She smooths on Lumen; it disappears into her skin.\n   NARRATOR: Lumen. Protection you can't see.",
+      "findings": "- beat 2: nothing on screen shows the sunscreen has no white cast; the claim has no proof the viewer sees"
+    }
+  ]
+}

@@ -24,9 +24,11 @@ functions and evals": zoo-native functions by default, BAML or a DSPy-style opti
 so). The systems stay TypeScript, and `sdk/story` holds no prompt text. Today one function exists, `story.extract` (a
 script or a transcript read back into story data), with its eval in `sdk/story/eval/extract.ts` against the labelled
 rows in `~/.vd/story/rows/extract` (baseline story.extract@31b09d340029 on Gemini 3.7 Flash: events F1 about 0.33 on
-val, 0.29 held out). The rewrite by findings is the next (docs/story.feature ST6b).
+val, 0.29 held out). The rewrite by findings is `story.revise` (ST6b), with `story.draft` and `story.rank` for its eval
+(`sdk/story/eval/revise.ts`); its baseline is honest bad news: a rewrite from an editor's checklist beats the rewrite from
+the exact findings (the checked rewrite came first in 6 of 24 blind rankings), though both beat the plain draft.
 
-**The workflow it serves.** In the cloud, an agent drafts its script; `story.extract` reads it back; `judge()` (the
+**The workflow it serves.** In the cloud, an agent drafts its script; `story.extract` reads it back; `checkStory()` (the
 exact checks and the workspace's lenses) gives findings by beat, as `raea check` findings before anything renders; the
 agent rewrites once; after render, `storyCheck` holds each beat to its shot and its lines. A client's format is a lens
 chosen by the workspace, so changing a format needs no engine change.
@@ -428,7 +430,7 @@ checks (docs/story.feature ST11), taking each theory's representation, not its m
 | ST0-ST3 | the model, the systems, exact checks, 12 lenses | done |
 | ST5 | `storyCheck` in `raea check`; `compileScript`, `<Beat>` | done |
 | ST6a | `story.extract` as a zoo function with its eval | done |
-| ST6b | the rewrite by findings as a zoo function, with the A/B as its eval | next |
+| ST6b | the rewrite by findings as a zoo function, with the A/B as its eval | done: loses to the checklist control; tune what the findings say |
 | ST11a-d | shot roles and cutdowns, salience, idioms, perception on frames | after ST6b, one PR each |
 | the workflow step | the editor step in the cloud workflow, a workspace's lenses as its data | after ST6b |
 

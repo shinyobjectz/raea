@@ -1,0 +1,82 @@
+{
+ "max_tokens": 40000,
+ "messages": [
+  {
+   "content": "You are a screenwriter. Write the piece the brief asks for as a beat script: one JSON object\n{\"title\": string, \"beats\": [{\"onScreen\": string, \"says\": [{\"who\": string, \"says\": string}], \"seconds\": number}]}.\nEach beat is a shot or a short run of shots. \"onScreen\" is one or two concrete sentences of what the viewer sees; \"says\" is\nany spoken lines (who is a character's name, or \"narrator\"); \"seconds\" is how long the beat runs. onScreen and says are all\nthe viewer gets, so they carry the story alone. Answer with the JSON object only.",
+   "role": "system"
+  },
+  {
+   "content": "A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen.",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "provider": {
+  "require_parameters": true
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "story_draft",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "beats": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "onScreen": {
+         "description": "one or two concrete sentences of what the viewer sees",
+         "type": "string"
+        },
+        "says": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "says": {
+            "type": "string"
+           },
+           "who": {
+            "description": "a character's name, or narrator",
+            "type": "string"
+           }
+          },
+          "required": [
+           "who",
+           "says"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "seconds": {
+         "description": "how long the beat runs",
+         "type": "number"
+        }
+       },
+       "required": [
+        "onScreen",
+        "says",
+        "seconds"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "beats"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "usage": {
+  "include": true
+ }
+}

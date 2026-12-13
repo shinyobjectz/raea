@@ -118,9 +118,11 @@ export function readThrough(s: AnyStory, lenses: Lens[], telling?: string): Lens
   });
 }
 
-/** Every finding for a story told one way: the exact checks and each lens's, less what its beats mean. */
-export function judge(s: AnyStory, telling?: string, lenses: Lens[] = []): Finding[] {
+/** Every finding for a story told one way, errors first: the exact checks, and with lenses each lens's too, less what
+ * its beats mean (the one check: raea check reads it through raea/checks.ts). */
+export function checkStory(s: AnyStory, telling?: string, lenses: Lens[] = []): Finding[] {
   const w = analyze(s, telling);
-  const st = structure(w);
-  return [...checkWorld(w), ...unmeant(w, lenses.flatMap((l) => l.read(w, st).findings))];
+  const read = lenses.length ? unmeant(w, lenses.flatMap((l) => l.read(w, structure(w)).findings)) : [];
+  const rank = { error: 0, warn: 1, note: 2 };
+  return [...checkWorld(w), ...read].sort((a, b) => rank[a.level] - rank[b.level]);
 }

@@ -1,7 +1,8 @@
 // Compilers (docs/story.feature ST5b): a telling into raea/brief's Script (the screenplay and A/V table a composition
-// times its scenes from), and beats as the plain script a person writes (what story.extract reads back).
+// times its scenes from), beats as the plain script a person writes (what story.extract reads back), and findings in
+// that script's numbering (what story.revise is handed).
 import type { Script } from "raea/brief";
-import { analyze } from "./checks.ts";
+import { analyze, type Finding } from "./checks.ts";
 import { beatsOf, infoOf, type RBeat } from "./load.ts";
 import { listOf, type AnyStory } from "./model.ts";
 import type { Audience } from "./systems/know.ts";
@@ -32,4 +33,20 @@ const speaker = (k: string) => (k === "narrator" ? "NARRATOR" : k.replace(/([a-z
 /** Beats as a script a person would write: numbered (from `from`), what's seen, who says what; no keys. */
 export function scriptOf(beats: J[], from = 0): string {
   return beats.map((b, n) => [`${from + n + 1}. ${b.onScreen ?? ""}`.trimEnd(), ...(b.says ?? []).filter((l: J) => l?.says).map((l: J) => `   ${speaker(l.who)}: ${l.says}`)].join("\n")).join("\n");
+}
+
+/**
+ * Findings said in the script's own numbering, for a writer who has the script and not the story data (the rewrite,
+ * zoo/fns story.revise): "beat 3: ...", an agent's "Dana's arc: ...", else "the whole script: ...". Notes are left out.
+ */
+export function findingsByBeat(s: AnyStory, findings: Finding[], telling?: string): string[] {
+  const beats = beatsOf(analyze(s, telling));
+  const at = (about: string) => {
+    let k = beats.findIndex((b) => b.key === about);
+    if (k < 0) k = beats.findIndex((b) => b.beat.shows.includes(about));
+    return k >= 0 ? `beat ${k + 1}` : s.agents[about] ? `${about}'s arc` : "the whole script";
+  };
+  // a beat's key in the words becomes its number too: the writer has the script, not the keys
+  const said = (t: string) => beats.reduce((x, b, k) => x.replace(new RegExp(`\\b${b.key}\\b`, "g"), `beat ${k + 1}`), t);
+  return [...new Set(findings.filter((f) => f.level !== "note").map((f) => `- ${at(f.about)}: ${said(f.says)}`))];
 }

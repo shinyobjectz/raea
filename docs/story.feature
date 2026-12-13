@@ -89,7 +89,7 @@ Feature: Story: a story as ECS data, read through many frameworks, checked from 
       And the plan:
         | crate | file             | lines | job                          |
         | sdk   | sdk/story/src/checks.ts    | 260   | the exact checks and findings |
-        | sdk   | sdk/story/test/checks.test.ts | 200 | the launch story passes; derived curves; the script; judge |
+        | sdk   | sdk/story/test/checks.test.ts | 200 | the launch story passes; derived curves; the script; checkStory with lenses |
 
   Rule: ST3. Lenses
 
@@ -160,11 +160,18 @@ Feature: Story: a story as ECS data, read through many frameworks, checked from 
         | sdk   | sdk/story/eval/extract.ts     | 140   | rows, ask (capped), score                            |
         | sdk   | sdk/story/test/fns.test.ts    | 30    | the function's schema is the story's; the scorer's ends |
 
+    @done
     Scenario: ST6b. The rewrite by findings is a zoo prompt function
-      Given a draft script, its story as story.extract reads it, and the findings judge() gives by beat
+      Given a draft script, its story as story.extract reads it, and the findings checkStory() gives with the brief's lenses, by beat
       When the rewrite function runs once
       Then the script comes back fixed beat by beat, and its eval is the 11-22 A/B's: the same prompts, plain against
-        draft, read back, checked and rewritten, judged blind
+        draft, read back, checked and rewritten, ranked blind
+      And the plumbing: zoo/fns story.draft, story.revise, story.rank; findingsByBeat; sdk/story/eval/revise.ts, whose
+        control rewrites from an editor's checklist (zoo/fns/story.revise/checklist.md) so a second pass alone can't win
+      And the baseline (12 rows of the 8 briefs, $3.27, story.revise@6f8adf87beac): both rewrites beat the plain draft
+        (checked 21 of 24 rankings, checklist 23 of 24), but the checklist beats the checked rewrite (checked first in 6
+        of 24), and the read-back findings don't fall after either rewrite. The checks don't yet earn their place in the
+        rewrite: what they find, or how it's said, is the next thing to tune against this eval
 
   Rule: ST7. The launch corpus
 

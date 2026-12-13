@@ -68,6 +68,7 @@ fingerprint reembed\b	any raea fingerprint verb, which moves a fingerprint's evi
 fingerprint things\b	the render's own end checks and raea scene stage (3D is checked from the scene, not the frames)
 fingerprint-things/src/(things|geometry)\.rs	engine/systems/fingerprint/src/located.rs (where a flag is); 3D is the scene sources'
 io/clef/src/(client|media|route|cache)\b	engine/systems/fingerprint/src/critic.rs, the one part kept (the critic `fingerprint read` asks)
+judge\((story|s|launch|flat|w), 	checkStory(story, telling, lenses) (raea/story: the one check, one name)
 make-checks	goal-checks (raea cloud: the brief's goals checked at every stop)
 make: (cut|scene|kit|shot|goal)\(	goal: cut(...), rules(...) (brief.ts's `goal`)
 make\.feature	docs/goal.feature
@@ -106,6 +107,7 @@ score --ask\b	raea fingerprint score (a flag put to a model again is no check: d
 sdk/raea/(docs/bevy-coverage\.md|bench/feature-layout|bench/bevy-plugins/generated)	docs/sdk-coverage.md (tools/sdk-coverage makes it) for what of Bevy the SDK reaches; raea init --layout feature for that layout; sdk/render/src/bevy-own.gen.tsx and sdk/plugins/src for generated wrappers
 sdk/story/models/	sdk/story/eval/extract.ts (the story.extract eval)
 sdk/task/src/org\.ts	sdk/task/src/doc.ts and literal.ts
+story\.judge\b|storyJudge\b|openrouter_judge2?\b	story.rank (a blind ranking in the story eval: a model's opinion is no check)
 story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a script is drafted, not written in story data)
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")
 text/org	text/typescript (a plan is plan.ts)

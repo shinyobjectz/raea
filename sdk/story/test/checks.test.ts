@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { analyze, checkStory, compileScript, judge, LENSES, scriptOf, type Curve, type Audience, beatsOf } from "../src/index.ts";
+import { analyze, checkStory, compileScript, findingsByBeat, LENSES, scriptOf, type Curve, type Audience, beatsOf } from "../src/index.ts";
 import { launch } from "./fixture.ts";
 
 test("the launch story passes every exact check", () => {
@@ -30,11 +30,19 @@ test("a telling compiles to a Script, a scene a beat, named by the beat", () => 
   expect(scriptOf([{ onScreen: "A tent glows.", says: [{ who: "narrator", says: "Okay." }] }])).toBe("1. A tent glows.\n   NARRATOR: Okay.");
 });
 
-test("judge holds the exact checks and the lenses' findings together", () => {
+test("checkStory with lenses holds the exact checks and the lenses' findings together, errors first", () => {
   const lenses = launch.lenses!.map((n) => LENSES[n]);
-  expect(judge(launch, "30s", lenses).filter((f) => f.level === "error")).toEqual([]);
+  expect(checkStory(launch, "30s", lenses).filter((f) => f.level === "error")).toEqual([]);
   const flat = { ...launch, tellings: { "30s": [{ shows: ["week"] }] } };
-  expect(judge(flat, "30s", lenses).some((f) => f.check.startsWith("pas:"))).toBe(true);
+  expect(checkStory(flat, "30s", lenses).some((f) => f.check.startsWith("pas:"))).toBe(true);
+});
+
+test("findings are said in the script's numbering: a beat's key or an event it shows, an agent's arc, else the whole script", () => {
+  const f = (about: string, level: "error" | "warn" | "note" = "warn") => ({ check: "c", level, about, says: `about ${about}` });
+  const agent = Object.keys(launch.agents)[0];
+  const shown = launch.tellings["30s"][2].shows[0];
+  expect(findingsByBeat(launch, [f("b1"), f(shown), f(agent), f("nowhere"), f("b1"), f("b0", "note")], "30s")).toEqual(
+    ["- beat 2: about beat 2", "- beat 3: about " + shown, `- ${agent}'s arc: about ${agent}`, "- the whole script: about nowhere"]);
 });
 
 const tiny = (world: Record<string, any>, beats: any[], extra: Record<string, any> = {}) =>

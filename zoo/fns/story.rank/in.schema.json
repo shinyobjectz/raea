@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "brief",
+    "scripts"
+  ],
+  "properties": {
+    "brief": {
+      "type": "string"
+    },
+    "scripts": {
+      "type": "string",
+      "description": "each script under its letter: SCRIPT A, then its beats (the order is shuffled per row)"
+    }
+  },
+  "examples": [
+    {
+      "brief": "A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen.",
+      "scripts": "SCRIPT A\nLumen, no white cast\n1. A woman frowns at a grey streak of sunscreen on her cheek in a bathroom mirror.\n   NARRATOR: Tired of sunscreen that shows?\n2. She smooths on Lumen; it disappears into her skin.\n   NARRATOR: Lumen. Protection you can't see.\n\nSCRIPT B\nNo white cast\n1. A woman holds her phone up: a selfie with a ghostly grey sheen on her face.\n   NARRATOR: Sunscreen shouldn't show.\n2. Side by side on her arms, an ordinary sunscreen leaves a white film; Lumen vanishes.\n   NARRATOR: Lumen. No white cast."
+    }
+  ]
+}

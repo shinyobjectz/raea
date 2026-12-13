@@ -103,8 +103,3 @@ export function checkWorld(w: World): Finding[] {
   return unmeant(w, out);
 }
 
-/** Check a story told one way: its findings, errors first. */
-export function checkStory(s: AnyStory, telling?: string): Finding[] {
-  const rank = { error: 0, warn: 1, note: 2 };
-  return checkWorld(analyze(s, telling)).sort((a, b) => rank[a.level] - rank[b.level]);
-}

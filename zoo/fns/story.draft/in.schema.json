@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "brief"
+  ],
+  "properties": {
+    "brief": {
+      "type": "string",
+      "description": "what the piece is for: its kind, length, audience and product"
+    }
+  },
+  "examples": [
+    {
+      "brief": "A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen."
+    }
+  ]
+}

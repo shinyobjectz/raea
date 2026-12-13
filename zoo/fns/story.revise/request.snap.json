@@ -1,0 +1,82 @@
+{
+ "max_tokens": 40000,
+ "messages": [
+  {
+   "content": "You are a screenwriter. Write the piece the brief asks for as a beat script: one JSON object\n{\"title\": string, \"beats\": [{\"onScreen\": string, \"says\": [{\"who\": string, \"says\": string}], \"seconds\": number}]}.\nEach beat is a shot or a short run of shots. \"onScreen\" is one or two concrete sentences of what the viewer sees; \"says\" is\nany spoken lines (who is a character's name, or \"narrator\"); \"seconds\" is how long the beat runs. onScreen and says are all\nthe viewer gets, so they carry the story alone. Answer with the JSON object only.",
+   "role": "system"
+  },
+  {
+   "content": "A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen.\n\nYour draft:\nLumen, no white cast\n1. A woman frowns at a grey streak of sunscreen on her cheek in a bathroom mirror.\n   NARRATOR: Tired of sunscreen that shows?\n2. She smooths on Lumen; it disappears into her skin.\n   NARRATOR: Lumen. Protection you can't see.\n\nA reader went through your draft, from the screen and the lines alone, and found:\n- beat 2: nothing on screen shows the sunscreen has no white cast; the claim has no proof the viewer sees\n\nEach is what a viewer can't see on screen: a beat with no shown reason, a turn nothing set up, a setup never paid, an arc never settled. Fix each one so the screen shows it (or leave it where it's a choice you mean), then rewrite the whole script. Answer with one JSON object {\"title\": string, \"beats\": [...the same shape as before]}.",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "provider": {
+  "require_parameters": true
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "story_revise",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "beats": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "onScreen": {
+         "description": "one or two concrete sentences of what the viewer sees",
+         "type": "string"
+        },
+        "says": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "says": {
+            "type": "string"
+           },
+           "who": {
+            "description": "a character's name, or narrator",
+            "type": "string"
+           }
+          },
+          "required": [
+           "who",
+           "says"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "seconds": {
+         "description": "how long the beat runs",
+         "type": "number"
+        }
+       },
+       "required": [
+        "onScreen",
+        "says",
+        "seconds"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "beats"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "usage": {
+  "include": true
+ }
+}

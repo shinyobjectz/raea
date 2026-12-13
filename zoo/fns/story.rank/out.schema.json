@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scores",
+    "rank",
+    "why"
+  ],
+  "properties": {
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "script",
+          "cause",
+          "setups",
+          "clarity",
+          "brief",
+          "feeling",
+          "overall"
+        ],
+        "properties": {
+          "script": {
+            "type": "string",
+            "description": "the script's letter"
+          },
+          "cause": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "setups": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "clarity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "brief": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "feeling": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "overall": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10
+          }
+        }
+      }
+    },
+    "rank": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "the letters, best first"
+    },
+    "why": {
+      "type": "string"
+    }
+  }
+}

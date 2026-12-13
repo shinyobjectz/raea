@@ -13,7 +13,7 @@
 // launch.story.ts` runs it with no frames, before anything is drawn, and then only the story's own findings speak.
 import { check, found, type Line, type Shot } from "raea/check";
 import { LENSES } from "../lenses/index.ts";
-import { judge, type Lens } from "../lens.ts";
+import { checkStory, type Lens } from "../lens.ts";
 import type { AnyStory } from "../model.ts";
 
 export type StoryCheckOptions = { telling?: string; lenses?: (string | Lens)[]; onScreen?: boolean; id?: string };
@@ -40,7 +40,7 @@ export function storyCheck(s: AnyStory, o: StoryCheckOptions = {}) {
       }
     },
     (_values, memo) => {
-      for (const f of judge(s, tellingName, lenses)) found({ about: [f.about], says: f.says, level: f.level, ...(f.fix ? { fix: f.fix } : {}) });
+      for (const f of checkStory(s, tellingName, lenses)) found({ about: [f.about], says: f.says, level: f.level, ...(f.fix ? { fix: f.fix } : {}) });
       // with no frames (raea check NAME.story.ts), the story alone: nothing was drawn to look for
       if (o.onScreen === false || memo.shots === undefined) return;
       const beats = s.tellings[tellingName] ?? [];

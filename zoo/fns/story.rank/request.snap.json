@@ -1,0 +1,103 @@
+{
+ "max_tokens": 12000,
+ "messages": [
+  {
+   "content": "Several writers answered the same brief. Read each script as the viewer gets it, then rank them.\n\nScore each from 1 to 10 on: cause (each beat follows from the last, no \"and then\"), setups (what's planted pays off;\nnothing comes from nowhere), clarity (a viewer follows what happens from the screen and lines alone), brief (it does\nwhat the brief asks, at its length), feeling (it moves the viewer), overall. Then rank all of them, best first.\nAnswer with one JSON object: {\"scores\": [one {\"script\": its letter, \"cause\", \"setups\", \"clarity\", \"brief\", \"feeling\", \"overall\"} per script], \"rank\": [the letters, best first], \"why\": one or two sentences}.",
+   "role": "system"
+  },
+  {
+   "content": "The brief: A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen.\n\nSCRIPT A\nLumen, no white cast\n1. A woman frowns at a grey streak of sunscreen on her cheek in a bathroom mirror.\n   NARRATOR: Tired of sunscreen that shows?\n2. She smooths on Lumen; it disappears into her skin.\n   NARRATOR: Lumen. Protection you can't see.\n\nSCRIPT B\nNo white cast\n1. A woman holds her phone up: a selfie with a ghostly grey sheen on her face.\n   NARRATOR: Sunscreen shouldn't show.\n2. Side by side on her arms, an ordinary sunscreen leaves a white film; Lumen vanishes.\n   NARRATOR: Lumen. No white cast.",
+   "role": "user"
+  }
+ ],
+ "model": "openai/gpt-5.4",
+ "provider": {
+  "require_parameters": true
+ },
+ "reasoning": {
+  "max_tokens": 4000
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "story_rank",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "rank": {
+      "description": "the letters, best first",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "scores": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "brief": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "number"
+        },
+        "cause": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "number"
+        },
+        "clarity": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "number"
+        },
+        "feeling": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "number"
+        },
+        "overall": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "number"
+        },
+        "script": {
+         "description": "the script's letter",
+         "type": "string"
+        },
+        "setups": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "number"
+        }
+       },
+       "required": [
+        "script",
+        "cause",
+        "setups",
+        "clarity",
+        "brief",
+        "feeling",
+        "overall"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "why": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "scores",
+     "rank",
+     "why"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "usage": {
+  "include": true
+ }
+}

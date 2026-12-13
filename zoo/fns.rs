@@ -333,4 +333,135 @@ Fix every one and answer with the whole corrected JSON object only."#,
     }
 }
 
-pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN];
+/// story.draft (sdk/story: eval/revise.ts, the plain arm: a beat script straight from the brief)
+pub mod story_draft {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "story.draft",
+        version: "story.draft@950b4c272bde",
+        key: "raea/story-bench",
+        model: "anthropic/claude-sonnet-5.5",
+        output: Output::Schema,
+        params: r#"{"max_tokens":40000}"#,
+        system: r#"You are a screenwriter. Write the piece the brief asks for as a beat script: one JSON object
+{"title": string, "beats": [{"onScreen": string, "says": [{"who": string, "says": string}], "seconds": number}]}.
+Each beat is a shot or a short run of shots. "onScreen" is one or two concrete sentences of what the viewer sees; "says" is
+any spoken lines (who is a character's name, or "narrator"); "seconds" is how long the beat runs. onScreen and says are all
+the viewer gets, so they carry the story alone. Answer with the JSON object only."#,
+        user: r#"{{brief}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"brief":{"description":"what the piece is for: its kind, length, audience and product","type":"string"}},"required":["brief"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"beats":{"items":{"additionalProperties":false,"properties":{"onScreen":{"description":"one or two concrete sentences of what the viewer sees","type":"string"},"says":{"items":{"additionalProperties":false,"properties":{"says":{"type":"string"},"who":{"description":"a character's name, or narrator","type":"string"}},"required":["who","says"],"type":"object"},"type":"array"},"seconds":{"description":"how long the beat runs","type":"number"}},"required":["onScreen","says","seconds"],"type":"object"},"type":"array"},"title":{"type":"string"}},"required":["title","beats"],"type":"object"}"#,
+        example: r#"{"brief":"A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen."}"#,
+    };
+
+    /// story.draft's input (in.schema.json)
+    pub struct In<'a> {
+        pub brief: &'a str,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "brief": self.brief })
+        }
+    }
+}
+
+/// story.revise (sdk/story: eval/revise.ts, a draft rewritten from what a reader found by beat (findingsByBeat), or from an editor's checklist (the control))
+pub mod story_revise {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "story.revise",
+        version: "story.revise@6f8adf87beac",
+        key: "raea/story-bench",
+        model: "anthropic/claude-sonnet-5.5",
+        output: Output::Schema,
+        params: r#"{"max_tokens":40000}"#,
+        system: r#"You are a screenwriter. Write the piece the brief asks for as a beat script: one JSON object
+{"title": string, "beats": [{"onScreen": string, "says": [{"who": string, "says": string}], "seconds": number}]}.
+Each beat is a shot or a short run of shots. "onScreen" is one or two concrete sentences of what the viewer sees; "says" is
+any spoken lines (who is a character's name, or "narrator"); "seconds" is how long the beat runs. onScreen and says are all
+the viewer gets, so they carry the story alone. Answer with the JSON object only."#,
+        user: r#"{{brief}}
+
+Your draft:
+{{draft}}
+
+A reader went through your draft, from the screen and the lines alone, and found:
+{{findings}}
+
+Each is what a viewer can't see on screen: a beat with no shown reason, a turn nothing set up, a setup never paid, an arc never settled. Fix each one so the screen shows it (or leave it where it's a choice you mean), then rewrite the whole script. Answer with one JSON object {"title": string, "beats": [...the same shape as before]}."#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"brief":{"description":"the brief the draft answers","type":"string"},"draft":{"description":"the draft as numbered beats, what's seen and who says what (sdk/story scriptOf)","type":"string"},"findings":{"description":"what a reader found, one per line, each by the beat it's about (sdk/story findingsByBeat), or an editor's checklist","type":"string"}},"required":["brief","draft","findings"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"beats":{"items":{"additionalProperties":false,"properties":{"onScreen":{"description":"one or two concrete sentences of what the viewer sees","type":"string"},"says":{"items":{"additionalProperties":false,"properties":{"says":{"type":"string"},"who":{"description":"a character's name, or narrator","type":"string"}},"required":["who","says"],"type":"object"},"type":"array"},"seconds":{"description":"how long the beat runs","type":"number"}},"required":["onScreen","says","seconds"],"type":"object"},"type":"array"},"title":{"type":"string"}},"required":["title","beats"],"type":"object"}"#,
+        example: r#"{"brief":"A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen.","draft":"Lumen, no white cast\n1. A woman frowns at a grey streak of sunscreen on her cheek in a bathroom mirror.\n   NARRATOR: Tired of sunscreen that shows?\n2. She smooths on Lumen; it disappears into her skin.\n   NARRATOR: Lumen. Protection you can't see.","findings":"- beat 2: nothing on screen shows the sunscreen has no white cast; the claim has no proof the viewer sees"}"#,
+    };
+
+    /// story.revise's input (in.schema.json)
+    pub struct In<'a> {
+        pub brief: &'a str,
+        pub draft: &'a str,
+        pub findings: &'a str,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "brief": self.brief, "draft": self.draft, "findings": self.findings })
+        }
+    }
+}
+
+/// story.rank (sdk/story: eval/revise.ts, a blind ranking of one brief's scripts (run on ranker and ranker2: a ranking, not a check))
+pub mod story_rank {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "story.rank",
+        version: "story.rank@0c6fb958c19c",
+        key: "raea/story-bench",
+        model: "openai/gpt-5.4",
+        output: Output::Schema,
+        params: r#"{"max_tokens":12000,"reasoning":{"max_tokens":4000}}"#,
+        system: r#"Several writers answered the same brief. Read each script as the viewer gets it, then rank them.
+
+Score each from 1 to 10 on: cause (each beat follows from the last, no "and then"), setups (what's planted pays off;
+nothing comes from nowhere), clarity (a viewer follows what happens from the screen and lines alone), brief (it does
+what the brief asks, at its length), feeling (it moves the viewer), overall. Then rank all of them, best first.
+Answer with one JSON object: {"scores": [one {"script": its letter, "cause", "setups", "clarity", "brief", "feeling", "overall"} per script], "rank": [the letters, best first], "why": one or two sentences}."#,
+        user: r#"The brief: {{brief}}
+
+{{scripts}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"brief":{"type":"string"},"scripts":{"description":"each script under its letter: SCRIPT A, then its beats (the order is shuffled per row)","type":"string"}},"required":["brief","scripts"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"rank":{"description":"the letters, best first","items":{"type":"string"},"type":"array"},"scores":{"items":{"additionalProperties":false,"properties":{"brief":{"maximum":10,"minimum":1,"type":"number"},"cause":{"maximum":10,"minimum":1,"type":"number"},"clarity":{"maximum":10,"minimum":1,"type":"number"},"feeling":{"maximum":10,"minimum":1,"type":"number"},"overall":{"maximum":10,"minimum":1,"type":"number"},"script":{"description":"the script's letter","type":"string"},"setups":{"maximum":10,"minimum":1,"type":"number"}},"required":["script","cause","setups","clarity","brief","feeling","overall"],"type":"object"},"type":"array"},"why":{"type":"string"}},"required":["scores","rank","why"],"type":"object"}"#,
+        example: r#"{"brief":"A 15-second ad for Lumen Skincare's mineral sunscreen that leaves no white cast, for people with dark skin who've given up on sunscreen.","scripts":"SCRIPT A\nLumen, no white cast\n1. A woman frowns at a grey streak of sunscreen on her cheek in a bathroom mirror.\n   NARRATOR: Tired of sunscreen that shows?\n2. She smooths on Lumen; it disappears into her skin.\n   NARRATOR: Lumen. Protection you can't see.\n\nSCRIPT B\nNo white cast\n1. A woman holds her phone up: a selfie with a ghostly grey sheen on her face.\n   NARRATOR: Sunscreen shouldn't show.\n2. Side by side on her arms, an ordinary sunscreen leaves a white film; Lumen vanishes.\n   NARRATOR: Lumen. No white cast."}"#,
+    };
+
+    /// story.rank's input (in.schema.json)
+    pub struct In<'a> {
+        pub brief: &'a str,
+        pub scripts: &'a str,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "brief": self.brief, "scripts": self.scripts })
+        }
+    }
+}
+
+pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN, &story_draft::FN, &story_revise::FN, &story_rank::FN];

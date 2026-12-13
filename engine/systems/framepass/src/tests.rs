@@ -241,9 +241,6 @@ fn the_presets_bloom_is_bevys_natural_bloom_as_raeas_passes() {
 fn a_scene_pass_imports_first_and_takes_group_2() {
     let src = "import raea_sys_rt::cache::{hash, LIFE};\nfn shade(in: FullscreenVertexOutput) -> vec4<f32> { return vec4(f32(hash(1u)), u_frame(), 0.0, 1.0); }\n";
     let m = module(src, &[("frame".into(), "f32")], &[], None, true, true);
-    if let Ok(path) = std::env::var("RAEA_FRAMEPASS_MODULE_OUT") {
-        std::fs::write(path, &m).unwrap();
-    }
     assert!(m.starts_with("import raea_sys_rt::cache::{hash, LIFE};\n"), "{m}");
     assert_eq!(m.matches("import raea_sys_rt").count(), 1);
     assert!(!m.contains("@group(0)") && m.contains("@group(2) @binding(13) var raea_depth"), "{m}");

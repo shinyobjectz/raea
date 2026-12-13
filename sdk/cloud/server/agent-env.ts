@@ -1,9 +1,21 @@
 // What an agent's socket runs with (WS /v1/acp, main.ts): its own sign-in when its headers carry one (x-raea-agent-env,
 // x-raea-agent-home), in a home of its own under ~/.agent-homes so one client's sign-in never runs another's work, and
-// raea cloud's settings for a run.
+// raea cloud's settings for a run, started in the session's own folder when its caller names it (x-raea-agent-cwd).
 import { existsSync, mkdirSync, symlinkSync } from "node:fs"
 import path from "node:path"
 import { unpackCredential } from "./google-token.ts"
+import { resolve, WORK } from "./workspace.ts"
+
+/** the folder a socket's agent starts in: its session's own (x-raea-agent-cwd, a path in the workspace, made when it
+ *  isn't there), else the work folder. Every agent started in the work folder, every project's folder one `ls` away
+ *  (B068); Outside when the header names a path out of the workspace */
+export function socketDir(headers: Record<string, string | string[] | undefined>, root = WORK): string {
+  const named = headers["x-raea-agent-cwd"]
+  if (typeof named !== "string" || !named) return root
+  const dir = resolve(named, root)
+  mkdirSync(dir, { recursive: true })
+  return dir
+}
 
 /** the model keys a caller may hand one agent process, and the config folder each agent keeps its state in */
 const AGENT_KEYS = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY", "GEMINI_API_KEY"] as const

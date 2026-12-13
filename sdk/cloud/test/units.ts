@@ -16,6 +16,7 @@ import { localSources } from "../server/media.ts"
 import { keepAlive } from "../server/alive.ts"
 import { read as readJob } from "../bench/job.ts"
 import { answerPermission, ask as askCritic, criticFor, register as registerCritic } from "../server/critic.ts"
+import { socketDir } from "../server/agent-env.ts"
 
 const L4 = `Devices:
 ========
@@ -387,6 +388,19 @@ exit 0
   }
   assert.ok(!existsSync(new URL("../image/sdk-overlay", import.meta.url)), "image/sdk-overlay is back")
   console.log("ok the box image and the farm run one build, with nothing laid over it")
+}
+
+// a run on a box is not root: its user is no sudoer (B068), and its agent starts in the folder its session names
+{
+  assert.doesNotMatch(readFileSync(new URL("../deploy/fly/Dockerfile", import.meta.url), "utf8"), /NOPASSWD|sudoers/, "the box's user is a sudoer again")
+  const work = realpathSync(mkdtempSync(path.join(os.tmpdir(), "raea-dir-")))
+  assert.equal(socketDir({}, work), work)
+  assert.equal(socketDir({ "x-raea-agent-cwd": "threads/resp_1" }, work), path.join(work, "threads", "resp_1"))
+  assert.ok(existsSync(path.join(work, "threads", "resp_1")))
+  assert.equal(socketDir({ "x-raea-agent-cwd": path.join(work, "threads", "resp_1") }, work), path.join(work, "threads", "resp_1"))
+  for (const out of ["../x", "/etc", "threads/../../x"]) assert.throws(() => socketDir({ "x-raea-agent-cwd": out }, work), /outside the workspace/)
+  rmSync(work, { recursive: true, force: true })
+  console.log("ok a box's user is no sudoer, and an agent starts in its session's own folder, never out of the workspace")
 }
 
 // the farm's renders fetch every font family a cut names from Google Fonts, so a brand kit's family is drawn, not DejaVu

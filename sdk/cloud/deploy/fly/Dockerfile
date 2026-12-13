@@ -11,7 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # what setup.sh installed: raea's runtime libraries and Mesa's lavapipe (the box draws previews on its CPU; its renders
 # go to the farm), ffmpeg and the PDF tools (12-02: every agent installed them itself at each project's start), Python
-# (the footage prep's transcript file), the sign-in browser's display, and sudo for an agent that needs a package
+# (the footage prep's transcript file), the sign-in browser's display, and sudo for start.sh, which runs as root
 # zip: a playable for every network ships as a ZIP too (12-07, round 59: "zip: command not found"; #431 put it in
 # image/Dockerfile, the self-hosted image, by mistake). file, jq and xxd: what a file is, a JSON file read, its first bytes
 # (12-08, round 95: client E's "file media/brand/*logo*" ended its call with exit 127)
@@ -31,8 +31,10 @@ RUN curl -fsSL "https://nodejs.org/dist/v$NODE/node-v$NODE-linux-x64.tar.xz" | t
 
 # the box's user, uid 1000 as the image's entrypoint expects; /home/sprite is the same folder, so the paths a project
 # moved from a Sprite wrote down (its agents' transcripts, its settings) still open
+# raea is no sudoer (it was, with no password, "for an agent that needs a package": every run was root when it chose,
+# B068; of 10,358 shell commands in two boxes' Claude transcripts none named sudo, apt or pip). What a run needs is
+# installed above
 RUN (userdel -r ubuntu 2> /dev/null || true) && useradd -m -u 1000 -s /bin/bash raea \
-    && echo 'raea ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/raea && chmod 440 /etc/sudoers.d/raea \
     && ln -s /home/raea /home/sprite
 
 # raea, checked against its .sha256: the main build of this image's commit when build/ holds one (made by

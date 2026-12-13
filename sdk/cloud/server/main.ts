@@ -29,6 +29,8 @@
 //                                       ~/.agent-homes/NAME, so one client's sign-in never runs another's work. A
 //                                       Google sign-in (RAEA_GOOGLE_CREDENTIAL) is the one thing written: its token
 //                                       file, into that socket's own GEMINI_HOME, where Antigravity reads it.
+//                                       x-raea-agent-cwd names the folder the agent starts in (its session's own,
+//                                       in the workspace); without it, the work folder.
 //   POST /v1/jobs?args=JSON             a render job: a folder in (tar.zst), `raea ARGS` on it, followed with
 //   GET  /v1/jobs/ID?from=N             short requests, the files it made read from /out (as often as asked), and
 //   GET  /v1/jobs/ID/out                the job dropped once they have arrived (jobs.ts); how a CPU box hands renders
@@ -60,7 +62,7 @@ import { login, loginState } from "./login.ts"
 import { Outside, resolve, WORK } from "./workspace.ts"
 import { ask as askCritic, criticFor, register as registerCritic } from "./critic.ts"
 import { DOOR, farmDoor } from "./farm-door.ts"
-import { RUN_DEFAULTS, socketEnv, withoutKeys } from "./agent-env.ts"
+import { RUN_DEFAULTS, socketDir, socketEnv, withoutKeys } from "./agent-env.ts"
 
 const TOKEN = process.env.RAEA_CLOUD_TOKEN ?? ""
 if (TOKEN.length < 16) {
@@ -316,8 +318,10 @@ server.on("upgrade", (req, socket, head) => {
   }
   const agent = a
   let own: Record<string, string> | null
+  let dir: string
   try {
     own = socketEnv(req.headers)
+    dir = socketDir(req.headers)
   } catch (e) {
     return socket.end(`HTTP/1.1 400 Bad Request\r\ncontent-type: text/plain\r\n\r\n${(e as Error).message}`)
   }
@@ -328,7 +332,7 @@ server.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => {
     // its own process group, so what it started (a render left running in the background) stops with it: a killed
     // agent's renders went on as orphans, 4 GB of them on raea-2 (11-25)
-    const child = spawn(agent.command, agent.args, { cwd: WORK, env, stdio: ["pipe", "pipe", "pipe"], detached: true })
+    const child = spawn(agent.command, agent.args, { cwd: dir, env, stdio: ["pipe", "pipe", "pipe"], detached: true })
     const stopAll = () => {
       if (!child.pid) return
       try {

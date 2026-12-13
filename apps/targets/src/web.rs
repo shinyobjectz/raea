@@ -3,11 +3,11 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::verbs::{Ask, Verb, find};
+use crate::verbs::find;
 
 const HOST: &str = "raea-page-host";
 
-/// The page host beside raea, on PATH, or built in the checkout (its window build: `--features window`)
+/// The page host beside raea, on PATH, or built in the checkout
 pub fn bin() -> Result<PathBuf, String> {
     let home = raea_io_home::home();
     find(HOST, &[home.join("target/release").join(HOST), home.join("target/debug").join(HOST)])
@@ -31,22 +31,4 @@ pub fn build(app: &Path, dir: &Path) -> Result<Built, String> {
     std::fs::write(&built.js, js).map_err(|e| format!("{}: {e}", built.js.display()))?;
     std::fs::write(&built.css, format!("{imported}\n{tw}")).map_err(|e| format!("{}: {e}", built.css.display()))?;
     Ok(built)
-}
-
-pub fn run(a: &Ask) -> Result<String, String> {
-    match a.verb {
-        Verb::Run => {
-            let dir = std::env::temp_dir().join(format!("raea-app-run-{}", std::process::id()));
-            let b = build(&a.app, &dir)?;
-            let st = std::process::Command::new(bin()?)
-                .arg(&b.js)
-                .args(["--css".as_ref(), b.css.as_os_str(), "--window".as_ref(), "--title".as_ref(), a.title.as_ref(), "--size".as_ref(), format!("{}x{}", a.size.0, a.size.1).as_ref()])
-                .status()
-                .map_err(|e| format!("{HOST}: {e}"))?;
-            let _ = std::fs::remove_dir_all(&dir);
-            st.success().then(String::new).ok_or(format!("{HOST} exited with {st}"))
-        }
-        Verb::Check => crate::webcheck::check(a),
-        Verb::Bundle => crate::macapp::web(a),
-    }
 }

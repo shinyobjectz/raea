@@ -26,8 +26,7 @@ The release notes say more: [github.com/shinyobjectz/raea/releases](https://gith
 
 ## How it runs
 
-The app is a React page. In the product it runs in raea's own window: the page drawn by Blitz inside Bevy
-(`raea-page-host`), not in a browser. Beside it runs its host, the Node side, which launches agents and relays their
+The app is a React page. In the product it runs in a small Tauri shell's window (`src-tauri`, docs/app-tauri.md). Beside it runs its host, the Node side, which launches agents and relays their
 sessions (ACP), reads and writes projects, renders through the `raea` command and serves media. It lives in raea's
 repository at `apps/app`, and raea's release ships it with the engine. No picture or film is kept here: a build lays
 the app's icons and pictures in.

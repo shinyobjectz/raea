@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use crate::literal::{self, Error};
 
 /// What a request for the native target is told: it was removed, and the web target is what to use.
-pub const NATIVE_GONE: &str = "the native target is gone: every app runs on the web target (Blitz on Bevy), so leave `target` out (or say \"web\") and use raea app run|check|bundle APP.tsx";
+pub const NATIVE_GONE: &str = "the native target is gone: every app runs on the web target (Blitz on Bevy), so leave `target` out (or say \"web\") and use raea app check APP.tsx";
 
 /// `target` (the app's `target` or `--target`): "web", the one target; "native" says it is gone.
 pub fn target(s: &str) -> Result<(), String> {

@@ -89,7 +89,7 @@ Generated from the code by `tools/skills.sh gen`, so they're current. Read the o
 - [reference/files.md](reference/files.md): a workspace's and a project's files, what lives in `~/.raea`, and each
   spec's fields (brief.ts, NAME.script.ts, taste.ts, NAME.parts.ts).
 - [reference/sdk.md](reference/sdk.md): what each `raea` import gives a composition.
-- [reference/app.md](reference/app.md): driving the raea app's window over MCP, as a person would (HOST).
+- [reference/app.md](reference/app.md): driving a headless page host over MCP, as a person would (HOST).
 - [reference/platforms.md](reference/platforms.md): each network the app publishes to: shapes, lengths, file and
   caption limits, and where its interface covers the frame.
 
@@ -386,17 +386,14 @@ come from community skills and docs and weren't checked in raea, so confirm the 
 <!-- sources: apps/targets/src sdk/ui/src/app.ts -->
 
 An app is a React file with a default export: DOM elements, inline `style` or Tailwind `className`, on @raea/ui. It
-runs on the web target, Blitz on Bevy: a desktop window that draws every pixel itself (neither the OS's widgets nor a
+runs on the web target, Blitz on Bevy: a page that draws every pixel itself (neither the OS's widgets nor a
 browser) with a browser engine, so all of CSS (grid included), CSS transitions, web npm UI packages and the 3D world.
 A composition or a game stays a composition; an app is an application's interface.
 
 - Say its window in the app's own file, as a literal (anything else is refused at its line):
   `export const app = { title: "Notes", size: [480, 640], minSize: [360, 480] };`. With no `app` export the window is
-  800 by 600 and takes the file's name.
-- The verbs: `raea app run app.tsx` opens it in a window; `raea app check app.tsx` runs it headless;
-  `raea app bundle app.tsx -o Notes.app` makes a Mac app. `raea app bundle` signs ad hoc unless you give
-  `--identity "Developer ID Application: ..."` (or RAEA_SIGN_IDENTITY) and `--notarize PROFILE` (a notarytool
-  keychain profile): it always signs with your own identity, never raea's.
+  800 by 600.
+- The verb: `raea app check app.tsx` runs it headless.
 - Check before you show it. Give the app its input as `export const steps = [{ press: "add" }, { type: "Ada", into: "name" }, { key: "Tab" }, { wheel: "list", dy: 120 }, { frames: 30 }];`
   (elements by `data-testid`), or as `--script steps.json`. `raea app check app.tsx --png out/` writes a PNG after
   the mount and after each step (00-mount.png, 01-press-add.png, ...) and tree.json (each element's role, label,

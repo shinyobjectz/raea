@@ -9,10 +9,9 @@
 #   tools/release.sh VERSION BIN_DIR [REF]     BIN_DIR holds a release build's raea and its bundler, or a candidate's,
 #                                              unpacked from its archive (a promoted release, tools/release/promoted-from.sh)
 #                                              (libraea_bundle.dylib, .so, or raea.exe and raea_bundle.dll),
-#                                              raea-perceive (`raea song` runs it; off Apple since #43), and the app
-#                                              target's host (docs/targets.feature T1f): raea-page-host's window
-#                                              build, in a cargo call of its own, as it ships:
-#                                              `cargo build --profile dist -p raea-page-host --features window`
+#                                              raea-perceive (`raea song` runs it; off Apple since #43), and the page
+#                                              host (raea app check, the raea app's live stage), in a cargo call of
+#                                              its own, as it ships: `cargo build --profile dist -p raea-page-host`
 #
 # The public engine is free and needs no raea account: its raea is built without raea's API (apps/cli's service
 # feature) and with the plugin catalog (raea/plugins' 56 Bevy plugins and raea/input's gamepad and picking):
@@ -105,9 +104,9 @@ case $platform in
     printf '%s\n' "raea $version for Linux x86_64 (glibc 2.39 or newer, Vulkan: a GPU driver or Mesa's llvmpipe).
 raea links ALSA and fontconfig (Ubuntu 24.04 and Debian: apt install libasound2t64 libfontconfig1; libasound2 before 24.04).
 Install a CJK font for Japanese, Chinese and Korean text (Debian and Ubuntu: apt install fonts-noto-cjk).
-An app's window (raea app run, raea-page-host) needs a display (X11 or
-Wayland; Xvfb on a server, as raea app check does there too), libxkbcommon-x11, the X client libraries and the Vulkan
-loader (Debian and Ubuntu: apt install libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libx11-xcb1 libvulkan1)." > "$stage/README" ;;
+A window of raea's own (raea play) needs a display (X11 or Wayland; Xvfb on a server), libxkbcommon-x11, the X
+client libraries and the Vulkan loader (Debian and Ubuntu: apt install libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2
+libx11-xcb1 libvulkan1)." > "$stage/README" ;;
   windows-*)
     cp "$bin/raea.exe" "$bin/raea_bundle.dll" "$bin/raea-perceive.exe" "$bin/raea-page-host.exe" "$stage/bin/"
     # ONNX Runtime as Microsoft builds it (MIT), which raea.exe and raea-perceive.exe load when a model first runs (#110),

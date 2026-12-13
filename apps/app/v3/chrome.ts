@@ -1,4 +1,4 @@
-// raea.app v3's title area on the Mac (raea-page-host --chrome inset: engine/page/window/src/chrome.rs). The window's
+// raea.app v3's title area on the Mac (the Tauri shell's inset chrome: src-tauri/src/main.rs). The window's
 // title bar is transparent with the page under it, and globalThis.__raea_window says where the traffic lights sit
 // and how tall the title area is. The dashboard's rail started under the lights (its workspace button sat beneath
 // them, 11-23): on the inset chrome the rail starts below the title area, and the rail's empty space and each page's

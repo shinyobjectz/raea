@@ -1,6 +1,7 @@
-//! raea-page-host: a bundle on a Blitz page in a headless Bevy app, for the benches.
+//! raea-page-host: a bundle on a Blitz page in a headless Bevy app (raea app check, the raea app's live stage, the
+//! benches).
 //!
-//!   raea-page-host BUNDLE [--css FILE[:FILE...]] [--root DIR[:DIR...]] [--size WxH] [--window [--title T] [--chrome native|inset]]
+//!   raea-page-host BUNDLE [--css FILE[:FILE...]] [--root DIR[:DIR...]] [--size WxH]
 //!
 //! BUNDLE is built JS (an app's Blitz build). --css: the page's own CSS, laid out as Chrome lays out a page; without
 //! it, bevy_ui's kinds. --root: where the page's own-origin fetches are read from (RAEA_PAGE_ROOT). --size: the
@@ -9,9 +10,6 @@
 //! picking route, the default. RAEA_FINE_RESTYLE=0: an attribute change restyles its element's parent's whole subtree
 //! (Blitz's own way; the host's default is the fine restyle, docs/timeline.feature TL13a). The page's
 //! `<img data-raea-stage>` plays a composition live (stage/).
-//! --chrome inset: the page under a transparent title bar, its title area moving the window (window/).
-//! --window (built with the `window` feature): on screen, a window of its own that closes the app (raea's desktop app;
-//! RAEA_PAGE_HOST sends the page's /host/* to the feed's host: raea-page-net).
 
 use std::time::Duration;
 
@@ -20,22 +18,17 @@ use bevy::log::{Level, LogPlugin};
 use bevy::prelude::*;
 use bevy::render::pipelined_rendering::PipelinedRenderingPlugin;
 use bevy::window::ExitCondition;
-use raea_page_host::chrome::{self, Chrome};
 use raea_page_host::{HostPlugin, brp, camera, mcp, page, stage, tree};
 
 struct Args {
     bundle: String,
     css: Option<Vec<String>>,
     size: UVec2,
-    window: bool,
-    title: String,
-    chrome: Chrome,
 }
 
 fn args() -> Result<Args, String> {
     let mut it = std::env::args().skip(1);
-    let (mut bundle, mut css, mut size, mut window, mut title) = (None, None, UVec2::new(1440, 900), false, "raea".to_string());
-    let mut chrome = Chrome::default();
+    let (mut bundle, mut css, mut size) = (None, None, UVec2::new(1440, 900));
     while let Some(a) = it.next() {
         let mut val = || it.next().ok_or(format!("{a} needs a value"));
         match a.as_str() {
@@ -48,16 +41,12 @@ fn args() -> Result<Args, String> {
                 let (w, h) = v.split_once('x').ok_or(format!("--size {v}: WxH"))?;
                 size = UVec2::new(w.trim().parse().map_err(|_| format!("--size {v}"))?, h.trim().parse().map_err(|_| format!("--size {v}"))?);
             }
-            "--window" if cfg!(feature = "window") => window = true,
-            "--window" => return Err("--window: this build has no window (build with --features window)".into()),
-            "--title" => title = val()?,
-            "--chrome" => chrome = Chrome::parse(&val()?)?,
             s if s.starts_with("--") => return Err(format!("no option {s}")),
             s => bundle = Some(s.to_string()),
         }
     }
     let bundle = bundle.ok_or("usage: raea-page-host BUNDLE [--css FILE[:FILE]] [--root DIR[:DIR]] (lists as PATH is: ; on Windows) [--size WxH]")?;
-    Ok(Args { bundle, css, size, window, title, chrome })
+    Ok(Args { bundle, css, size })
 }
 
 fn main() {
@@ -72,18 +61,12 @@ fn main() {
     if std::env::var_os("RAEA_FINE_RESTYLE").is_none() {
         unsafe { std::env::set_var("RAEA_FINE_RESTYLE", "1") }
     }
-    // headless (the benches, raea app check): the system's clipboard, files, dialogs and browser stay untouched (T2d)
-    if !a.window {
-        raea_io_host::os::set_headless();
-    }
+    // the system's clipboard, files, dialogs and browser stay untouched (T2d)
+    raea_io_host::os::set_headless();
     let code = std::fs::read_to_string(&a.bundle).unwrap_or_else(|e| {
         eprintln!("raea-page-host: {}: {e}", a.bundle);
         std::process::exit(1);
     });
-    // with the window feature, bevy_winit is in every Bevy app this process makes: the stage's live engine (raea-render's
-    // Engine, on its own thread) would make a second event loop and panic, so it leaves WinitPlugin out
-    #[cfg(feature = "window")]
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "raea-page-host window", install: |_| {}, group: Some(|b| b.disable::<bevy::winit::WinitPlugin>()), on_demand: false });
     let picking = !std::env::var("RAEA_PAGE_PICK").is_ok_and(|v| v == "0");
     mcp::serve(mcp::port(), mcp::Server { name: "raea-page-host".into(), instructions: "A raea page. Drive it with input, read it with ui; brp reaches the whole ECS (Bevy Remote Protocol).".into(), prefix: "page".into() });
 
@@ -91,10 +74,10 @@ fn main() {
     app.add_plugins(
         DefaultPlugins
             .set(WindowPlugin {
-                primary_window: Some(a.chrome.window(&a.title, a.size)),
-                // on screen, closing the window ends the app; headless, nothing closes it but the process
-                exit_condition: if a.window { ExitCondition::OnPrimaryClosed } else { ExitCondition::DontExit },
-                close_when_requested: a.window,
+                primary_window: Some(Window { title: "raea".into(), resolution: bevy::window::WindowResolution::new(a.size.x, a.size.y), ..default() }),
+                // nothing closes it but the process
+                exit_condition: ExitCondition::DontExit,
+                close_when_requested: false,
                 ..default()
             })
             .set(LogPlugin { level: Level::WARN, ..default() })
@@ -116,58 +99,38 @@ fn main() {
         app.add_systems(First, single_threaded).add_systems(Last, single_threaded);
         app.sub_app_mut(bevy::render::RenderApp).add_systems(bevy::render::ExtractSchedule, single_threaded).add_systems(bevy::render::Render, single_threaded);
     }
-    // on screen, a window with nothing changing waits for input (raea_page_host::idle): on by default since 0.1.6 (the
-    // developer, 11-16), RAEA_IDLE_GATE=0 (the environment or ~/.raea/env, as RAEA_ST) for every frame drawn
-    #[cfg(feature = "window")]
-    if a.window && raea_io_home::setting("RAEA_IDLE_GATE").as_deref() != Some("0") {
-        app.add_plugins(raea_page_host::idle::IdlePlugin);
-    }
-    // on screen, the page's accessibility tree is the OS's (VoiceOver, macOS accessibility clients: ax/)
-    #[cfg(feature = "window")]
-    if a.window {
-        app.add_plugins(raea_page_host::ax::AxPlugin(raea_page_host::ax::Host { page: page::shown, frame: raea_page_host::inject::frame, queue: raea_page_host::inject::queue }));
-    }
-    // on screen, bevy_winit's event loop is the runner (a ScheduleRunner here replaced it: no window, 11-04)
-    if !a.window && !app.is_plugin_added::<ScheduleRunnerPlugin>() {
+    if !app.is_plugin_added::<ScheduleRunnerPlugin>() {
         // 60 frames a second, as most screens; RAEA_PAGE_FPS stands in for another screen's rate (a 120 Hz one, to
         // measure how a 60 fps video plays where the window draws twice a frame)
         let fps = std::env::var("RAEA_PAGE_FPS").ok().and_then(|v| v.parse::<f64>().ok()).filter(|f| (1.0..=480.0).contains(f)).unwrap_or(60.0);
         app.add_plugins(ScheduleRunnerPlugin::run_loop(Duration::from_secs_f64(1.0 / fps)));
     }
-    app.add_plugins(HostPlugin { size: a.size, double_click: Duration::from_millis(500), picking })
+    app.add_plugins(HostPlugin { size: a.size, picking })
         .add_plugins(brp::plugins(brp::port(), |r| r))
         .add_plugins(stage::StagePlugin)
         // a page's interaction sounds, fired on a mixer of its own (docs/hardware.feature HW0)
-        .add_plugins(raea_page_host::sound::PageSoundPlugin)
-        // the clipboard, links, notifications, the dock badge, raea:// links and the chrome (window/)
-        .add_plugins(raea_page_host::window::DesktopPlugin { chrome: a.chrome, live: a.window });
+        .add_plugins(raea_page_host::sound::PageSoundPlugin);
     raea_page_host::page_plugins(&mut app, picking);
     let (css, size) = (a.css, a.size);
-    let preamble = vec![a.chrome.preamble()];
+    // the system the page runs on, as the raea app's window says it (sdk/ui's navigator reads it)
+    let preamble = vec![format!("globalThis.__raea_window = {{\"chrome\": \"native\", \"os\": \"{}\"}};", std::env::consts::OS)];
     // the page's code handed over once, not kept (the window's memory, 11-18: the feed's bundle is 21 to 26 MB, held
     // all the app's life beside the JS engine's own copy)
     let mut code = Some(code);
     let mount = move |world: &mut World| {
-        chrome::install(world);
-        raea_page_host::scheme::install(world);
         let m = page::Mount { code: code.take().unwrap_or_default(), preamble: preamble.clone(), css: css.clone(), styles: None, picking, size };
         if let Err(e) = page::mount(world, m) {
             eprintln!("raea-page-host: {e}");
             std::process::exit(1);
         }
     };
-    if a.window {
-        app.add_systems(Startup, (raea_page_host::camera_window, mount).chain());
-    } else {
-        app.add_systems(Startup, (camera, mount).chain());
-    }
+    app.add_systems(Startup, (camera, mount).chain());
     if picking {
         app.add_systems(PreUpdate, (page::read_input, page::frame_input, page::size).chain().before(bevy::picking::PickingSystems::ProcessInput))
             .add_systems(Update, (page::step_dropping_asks, page::show).chain());
     } else {
         app.add_systems(Update, (page::read_input, page::input, page::size, page::step_dropping_asks, page::show).chain());
     }
-    app.add_systems(PreUpdate, raea_page_host::scheme::follow.run_if(resource_exists::<raea_page_host::scheme::Scheme>));
     app.add_systems(Last, page::tree.before(tree::answer));
     app.run();
 }

@@ -1,6 +1,6 @@
 // Which computer the page runs on, for the words and keys it names: "this Mac" and ⇧⌘Z on a Mac, "this PC" and
 // Ctrl+Shift+Z on Windows, "this computer" and Ctrl+Shift+Z on Linux. raea's window says which system it runs on
-// (globalThis.__raea_window.os, std's "macos", "windows" or "linux": raea engine/page/window chrome.rs); a browser says
+// (globalThis.__raea_window.os, std's "macos", "windows" or "linux": the Tauri shell's src-tauri/src/main.rs); a browser says
 // by its own navigator (app.raea.io). When neither says, it's a Mac, the words the page is written in: every string
 // keeps the Mac's wording in the source and goes through osWords where it's shown.
 

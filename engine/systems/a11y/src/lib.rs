@@ -254,8 +254,7 @@ fn node_of<K: Copy + Eq + std::hash::Hash>(cx: &Ctx<K>, e: K, el: &El<K>, focus:
 
 /// A page's elements as one AccessKit tree under `window` (its root, a Role::Window node): each element a node with its
 /// children, its box where `bounds` gives one ([x0, y0, x1, y1] in the root's space), and the elements with a test id
-/// beside it. raea's window publishes it to the OS (VoiceOver, macOS accessibility: raea-page-host's ax.rs); `records`
-/// reads it back for the parity harness. `id_of` must never give `window`.
+/// beside it. `records` reads it back. `id_of` must never give `window`.
 #[allow(clippy::too_many_arguments)] // each is its own input: the page, its facts, focus, ids, the window and boxes
 pub fn tree<K: Copy + Eq + std::hash::Hash>(els: HashMap<K, El<K>>, roots: HashMap<K, K>, facts: &dyn Facts<K>, focus: Option<K>, id_of: impl Fn(K) -> u64, window: NodeId, label: Option<&str>, bounds: impl Fn(K) -> Option<[f64; 4]>) -> (TreeUpdate, Vec<(String, NodeId)>) {
     let mut ids = HashMap::new();
@@ -303,36 +302,7 @@ pub fn tree<K: Copy + Eq + std::hash::Hash>(els: HashMap<K, El<K>>, roots: HashM
     (TreeUpdate { nodes, tree: Some(Tree::new(window)), tree_id: TreeId::ROOT, focus: focus_id }, tested)
 }
 
-/// The update without its hidden nodes (each with what's in it), as a platform's tree from Chrome has none: AccessKit's
-/// filtered walk (accesskit_consumer 0.38's next_filtered_sibling) stops for good at a hidden node that follows an
-/// empty container (a layer with nothing in it, then raea cloud's closed side panel), and everything after them in
-/// their parent was gone from what macOS lists: raea.app's welcome and every sheet (11-23). Focus on what's gone is
-/// the window's.
-pub fn unhide(update: &mut TreeUpdate, window: NodeId) {
-    let kids: HashMap<NodeId, Vec<NodeId>> = update.nodes.iter().map(|(id, n)| (*id, n.children().to_vec())).collect();
-    let mut gone = std::collections::HashSet::new();
-    let mut stack: Vec<NodeId> = update.nodes.iter().filter(|(_, n)| n.is_hidden()).map(|(id, _)| *id).collect();
-    while let Some(id) = stack.pop() {
-        if gone.insert(id) {
-            stack.extend(kids.get(&id).into_iter().flatten().copied());
-        }
-    }
-    if gone.is_empty() {
-        return;
-    }
-    update.nodes.retain(|(id, _)| !gone.contains(id));
-    for (_, n) in &mut update.nodes {
-        if n.children().iter().any(|c| gone.contains(c)) {
-            let left: Vec<NodeId> = n.children().iter().copied().filter(|c| !gone.contains(c)).collect();
-            n.set_children(left);
-        }
-    }
-    if gone.contains(&update.focus) {
-        update.focus = window;
-    }
-}
-
-/// A page's elements (the Blitz page's, raea-page's host) as the parity harness's records, by test id, read through
+/// A page's elements (the Blitz page's, raea-page's host) as records (raea-page-host's `a11y` method), by test id, read through
 /// accesskit_consumer. `roots` is each element's root (whose `id`s it looks up), `id_of` its AccessKit id (not
 /// u64::MAX, the window's).
 pub fn records<K: Copy + Eq + std::hash::Hash>(els: HashMap<K, El<K>>, roots: HashMap<K, K>, facts: &dyn Facts<K>, focus: Option<K>, id_of: impl Fn(K) -> u64) -> Value {

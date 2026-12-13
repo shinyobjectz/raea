@@ -29,7 +29,7 @@ fn el(tag: &str, parent: Option<u64>, kids: Vec<u64>, text: Option<&str>, props:
     El { tag: tag.into(), props: props.as_object().cloned().unwrap_or_default(), parent, kids, text: text.map(str::to_string), title: None }
 }
 
-/// raea's window publishes this tree (raea-page-host ax.rs): its root is the window, named; each element hangs under
+/// The tree: its root is the window, named; each element hangs under
 /// it with its box, a button named by its text, and the focus where the page has it.
 #[test]
 fn the_window_tree_has_the_page_under_its_root_with_boxes() {
@@ -68,44 +68,6 @@ fn a_field_takes_a_value_unless_it_is_read_only() {
     let field = |id| u.nodes.iter().find(|(i, _)| *i == NodeId(id)).unwrap().1.clone();
     assert!(field(101).supports_action(Action::SetValue));
     assert!(!field(102).supports_action(Action::SetValue));
-}
-
-/// AccessKit's filtered walk (what macOS lists) stops at a hidden node after an empty container, and what follows
-/// is gone: unhide takes hidden nodes out so it isn't. When the first assert fails AccessKit has fixed it.
-#[test]
-fn what_follows_an_empty_container_and_a_hidden_one_is_listed_once_hidden_nodes_are_out() {
-    use accesskit::Tree;
-    let (win, body, layer, panel, inside, welcome, nav) = (NodeId(1), NodeId(2), NodeId(3), NodeId(4), NodeId(5), NodeId(6), NodeId(8));
-    let named = |r, l: &str| {
-        let mut n = AkNode::new(r);
-        n.set_label(l);
-        n
-    };
-    let update = || {
-        let mut root = AkNode::new(Role::Window);
-        root.set_children(vec![body]);
-        let mut b = AkNode::new(Role::GenericContainer);
-        // the rail, an empty layer, the closed side panel (hidden), raea.app's welcome
-        b.set_children(vec![nav, layer, panel, welcome]);
-        let mut p = AkNode::new(Role::Complementary);
-        p.set_hidden();
-        p.set_children(vec![inside]);
-        TreeUpdate {
-            nodes: vec![(win, root), (body, b), (layer, AkNode::new(Role::GenericContainer)), (panel, p), (inside, AkNode::new(Role::Button)), (welcome, named(Role::Button, "Welcome")), (nav, named(Role::Navigation, "Rail"))],
-            tree: Some(Tree::new(win)),
-            tree_id: TreeId::ROOT,
-            focus: win,
-        }
-    };
-    let listed = |u: TreeUpdate| {
-        let t = accesskit_consumer::Tree::new(u, true);
-        let root = t.state().root();
-        root.filtered_children(accesskit_consumer::common_filter).filter_map(|n| n.label()).collect::<Vec<_>>()
-    };
-    assert_eq!(listed(update()), vec!["Rail".to_string()], "AccessKit lists what follows now: unhide may go");
-    let mut u = update();
-    unhide(&mut u, win);
-    assert_eq!(listed(u), vec!["Rail".to_string(), "Welcome".to_string()], "the welcome is listed");
 }
 
 /// A name's parts are spaced by how they're laid out, where the host says: spans styled as blocks don't run together.

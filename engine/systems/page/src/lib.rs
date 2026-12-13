@@ -92,8 +92,8 @@ impl Page {
 #[derive(Resource, Default)]
 pub struct PageClock(pub Option<f64>);
 
-/// The colour scheme pages are drawn in, `@media (prefers-color-scheme)` and matchMedia's: light (a render's, always),
-/// or what the window says (raea-page-host scheme.rs).
+/// The colour scheme pages are drawn in, `@media (prefers-color-scheme)` and matchMedia's: light unless a host says
+/// otherwise.
 #[derive(Resource, Default, Clone, Copy, PartialEq, Debug)]
 pub struct PageScheme(pub blitz_traits::shell::ColorScheme);
 

@@ -231,10 +231,10 @@ Flags: `--fix`.
 Access: HEADLESS. Arguments besides flags: 2.
 
 ```
-raea app run|check|bundle APP.tsx [--size WxH] [--script steps.json] [--png DIR] [--settle N] [-o App.app] [--identity NAME] [--notarize PROFILE]   (a TSX app on @raea/ui, on Blitz on Bevy: its window, the headless check, a Mac app; the app's `export const app` sets its title and size)
+raea app check APP.tsx [--size WxH] [--script steps.json] [--png DIR] [--settle N]   (a TSX app on @raea/ui, on Blitz on Bevy, checked headless: a PNG after the mount and each step; the app's `export const app` sets its size)
 ```
 
-Flags: `--identity` (1), `--notarize` (1), `--png` (1), `--script` (1), `--settle` (1), `--size` (1), `-o` (1).
+Flags: `--png` (1), `--script` (1), `--settle` (1), `--size` (1).
 
 ## raea skill
 

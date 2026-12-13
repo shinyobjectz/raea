@@ -12,6 +12,7 @@
 (NAMING|SIZES|SOUND)_METHOD	RAEA_METHOD (one paragraph on the loop)
 (RAEA_FEED_(PROVIDER|MODEL)|RAEA_KIMI_MODEL|kimiEndpoints|askText|parseWritten|controlsOf)\b	the raea app's own model calls are zoo prompt functions (zoo/fns.tsv: note.classify, note.answer, taste.propose, piece.revise, game.revise) on a Claude model and the person's OpenRouter key (host/model.ts ask), off without one; no Kimi or GLM path
 (RAEA_RUNE_LAYERS|RuneLayer|RuneSlotsPlugin)\b	nothing: Blitz draws the whole page
+(RAEA_SIGN_IDENTITY|RAEA_IDLE_GATE|RAEA_WINDOW_SCALE|DesktopPlugin|window_pointer|apps/targets/src/(macapp|sign)\.rs|host/src/window/|raea-page-host --(window|chrome))\b	nothing: raea-page-host's desktop window (its chrome, Dock and taskbar badge, colour scheme, idle gate and the OS's accessibility tree) and raea app bundle's signing are gone (cut 12-13); the page host is headless, and raea.app's window is its Tauri shell
 (["'`]@?raea/ask["'`]|sdk/raea/src/ask)\b	nothing: raea/ask is gone (a model's opinion is no check; raea check)
 (["'`]raea/(ui|feathers)["'`]|@raea/render/feathers|sdk/raea/src/(ui|feathers)\.ts|bevy3d/(ui(-[a-z-]+)?\.tsx?|feathers/))	nothing: Bevy UI and Feathers authoring is gone (cut 12-13: nothing imported it); a page is HTML and CSS drawn by the page runtime, and Bevy's own Text2d (with its TextSpan) is raea/sprite's
 ([Jj]itless|[Jj][Ii][Tt]-less)	V8 with its JIT (docs/decisions/one-js-engine.md says what would bring an interpreter-only iOS base back)
@@ -77,6 +78,7 @@ plan\.org	brief.ts's `plan` (raea goal tasks; docs/plan.feature, MK40, MK44)
 plan\.ts beside (its|the) brief	brief.ts's `plan` (raea goal tasks; MK44)
 raea (clothes|motion|solid|wear|splat|physics|bake|sao|tokensynth|sounds|component)( |`|$)	raea make clothes, motion, solid... (MK45: the asset tools are under make)
 raea (media )?shots\b	nothing: raea shots drew WPT reftest pages for the UI parity suite, gone with it (12-13); raea render PAGE.html -o OUT.png draws a page
+raea app (run|bundle)\b	raea app check APP.tsx (headless): a window of its own and a Mac app are gone (cut 12-13); raea.app's window is its Tauri shell (apps/app/src-tauri)
 raea ask\b	raea check (docs/check.feature: a model's opinion is no check)
 raea bench\b	raea light check (each light path against the path tracer); the denoise bench went with Solari
 raea controller\b	taste.ts for a standing rule, a feed post with an ask for a decision, the composition for a piece's settings
@@ -93,7 +95,7 @@ raea make shots\b	raea make framing, raea make lenschart
 raea make status	raea check (--at done is what the Stop hook and raea cloud run)
 raea next\b	raea goal next
 raea notes check\b	raea check [EDIT.tsx] --only notes (raea check's notes source; --only notes.ID for one ask)
-raea rune\b	raea app run|check|bundle APP.tsx (the web target, Blitz on Bevy)
+raea rune\b	raea app check APP.tsx (the web target, Blitz on Bevy)
 raea scene (lint|explain|faults|light|stage|lod)\b	raea check EDIT.tsx (raea check's scene source: scene.contact, scene.stage, scene.lod, scene.light, scene.clearance, scene.faults, scene.motion; --world for its facts; --real KEY / --fine KEY for a verdict; tools/bench/notice for training)
 raea sound check	raea check: its sound pack
 raea transcribe\b	raea words

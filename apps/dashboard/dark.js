@@ -2,7 +2,7 @@
 // web too). One copy: raea.app's v3/dark.ts re-exports this file. Its stylesheets are
 // written for a light page, partly in variables and partly in literal colours. darken() adds, straight after each rule
 // with a literal colour, the same rule with its colours turned for a dark page, in @media (prefers-color-scheme: dark):
-// the window's scheme, the system's or the one picked in Settings (raea-page-host scheme.rs). Straight after, so what
+// the window's scheme, the system's or the one picked in Settings (raea.app's v3/scheme.ts). Straight after, so what
 // the cascade decides stays decided the same way. Used at build (build.ts here, raea.app's build.mjs) on the page's
 // stylesheets and at runtime on the <style>s the dashboard's modules add (scheme.js here, raea.app's has.ts). A colour's role says how it turns: ink inverts, a surface goes to
 // the dark surface at its step, a shadow deepens, a tint keeps its hue, and what was dark already stays. A rule whose

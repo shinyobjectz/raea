@@ -1,11 +1,5 @@
-//! A Blitz page's accessibility:
-//! the document's elements as raea-sys-a11y computes their roles, names and states from, read two ways. `records` is the
-//! parity harness's, by the wire's element ids (what React made); publish.rs is the OS's, the whole document by its own
-//! nodes (raea's window, the `window` feature).
-#[cfg(feature = "window")]
-mod publish;
-#[cfg(feature = "window")]
-pub use publish::{AxPlugin, Host};
+//! A Blitz page's accessibility: the document's elements as raea-sys-a11y computes their roles, names and states from,
+//! by the wire's element ids (what React made): `records`, the `a11y` method's answer.
 
 use std::collections::HashMap;
 

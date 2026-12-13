@@ -8,14 +8,9 @@
 //!
 //! Ordering: events go in at the start of the frame, before picking. After a button goes down or up the rest of the
 //! batch waits for the next frame, so a press is picked (and focus moves) before the keys typed after it are dispatched.
-//!
-//! With the window on screen (bevy_winit) the same tool still works: its events are written as winit writes them
-//! (a trackpad's deltas in physical pixels, the cursor at the window's scale) and reach picking the way the window's
-//! own do, through `window_pointer`.
 
 use std::collections::VecDeque;
 use std::sync::mpsc::Sender;
-use std::time::{Duration, Instant};
 
 use bevy::camera::NormalizedRenderTarget;
 use bevy::input::ButtonState;
@@ -34,14 +29,12 @@ use crate::mcp::Answer;
 #[derive(Resource, Default)]
 pub struct Frame(pub u64);
 
-/// The window's pixels: the image the UI camera draws into, at `scale` pixels a point; or, `windowed`, the window on
-/// screen (its own scale, its surface: `image` unused).
+/// The window's pixels: the image the UI camera draws into, at `scale` pixels a point.
 #[derive(Resource, Clone)]
 pub struct Target {
     pub image: Handle<Image>,
     pub norm: NormalizedRenderTarget,
     pub scale: f32,
-    pub windowed: bool,
 }
 
 #[derive(Resource, Default)]
@@ -52,35 +45,8 @@ pub struct Pending {
     pub png: Vec<Sender<Answer>>,
     /// modifiers held by a `key` with mods (released after it)
     held: Vec<(KeyCode, Key)>,
-    /// the latest press's click count as AppKit counts it (2: a double click's second press)
+    /// the latest press's click count, as the input says it (2: a double click's second press)
     pub clicks: u32,
-    /// presses written here that `window_pointer` hasn't seen yet (their count is the tool's, not the clock's)
-    injected: u32,
-}
-
-/// Presses on the window on screen counted into clicks as AppKit counts them (winit doesn't pass its clickCount): the
-/// next press within `gap` and 4 pt of the last is one more.
-#[derive(Resource)]
-pub struct Clicks {
-    gap: Duration,
-    last: Option<(Instant, Vec2)>,
-    n: u32,
-}
-
-impl Clicks {
-    pub fn new(gap: Duration) -> Clicks {
-        Clicks { gap, last: None, n: 0 }
-    }
-
-    fn press(&mut self, at: Vec2) -> u32 {
-        let now = Instant::now();
-        self.n = match self.last {
-            Some((t, a)) if now - t <= self.gap && a.distance(at) <= 4.0 => self.n + 1,
-            _ => 1,
-        };
-        self.last = Some((now, at));
-        self.n
-    }
 }
 
 impl Pending {
@@ -145,27 +111,21 @@ fn window(world: &mut World) -> Result<Entity, String> {
 }
 
 fn pointer(world: &mut World, action: PointerAction, at: Vec2) {
-    let t = world.resource::<Target>();
-    // on screen, `window_pointer` makes it from the window event written beside it, as it does the window's own
-    if t.windowed {
-        return;
-    }
-    let target = t.norm.clone();
+    let target = world.resource::<Target>().norm.clone();
     // a point on an edge between two boxes is in the one below or right of it, as a browser hit-tests ([min, max)):
     // Bevy's UI picking leaves edges out of both, so an injected whole-pixel point is nudged just inside
     let at = at + Vec2::splat(1.0 / 256.0);
     world.write_message(PointerInput::new(PointerId::Mouse, Location { target, position: at }, action));
 }
 
-/// Pixels a point: the image's, or the window's on screen.
-fn scale_of(world: &World, win: Entity) -> f32 {
-    let t = world.resource::<Target>();
-    if t.windowed { world.get::<Window>(win).map(|w| w.scale_factor()).unwrap_or(1.0) } else { t.scale }
+/// Pixels a point: the image's.
+fn scale_of(world: &World) -> f32 {
+    world.resource::<Target>().scale
 }
 
 fn move_to(world: &mut World, win: Entity, at: Vec2) {
     let last = world.resource::<Pending>().cursor;
-    let scale = scale_of(world, win);
+    let scale = scale_of(world);
     let moved = CursorMoved { window: win, position: at, delta: last.map(|l| at - l) };
     world.write_message(moved.clone());
     world.write_message(WindowEvent::CursorMoved(moved));
@@ -264,12 +224,7 @@ fn apply(world: &mut World, v: &Value) -> Result<bool, String> {
             let (mb, pb) = button(v);
             let state = if kind.ends_with("down") { ButtonState::Pressed } else { ButtonState::Released };
             if state == ButtonState::Pressed {
-                let windowed = world.resource::<Target>().windowed;
-                let mut p = world.resource_mut::<Pending>();
-                p.clicks = v.get("clicks").and_then(Value::as_u64).unwrap_or(1) as u32;
-                if windowed {
-                    p.injected += 1;
-                }
+                world.resource_mut::<Pending>().clicks = v.get("clicks").and_then(Value::as_u64).unwrap_or(1) as u32;
             }
             let ev = MouseButtonInput { button: mb, state, window: win };
             world.write_message(ev);
@@ -303,9 +258,7 @@ fn apply(world: &mut World, v: &Value) -> Result<bool, String> {
             // dy as AppKit's scrollingDeltaY hands it (natural scrolling already applied by the OS): positive moves the
             // content down, toward its top, which is what winit passes and Bevy's scroll area takes
             let (x, y) = (f(v, "dx").unwrap_or(0.0), f(v, "dy").unwrap_or(0.0));
-            // on screen, a trackpad's pixels as winit writes them: physical (window_pointer makes them points again)
-            let k = if world.resource::<Target>().windowed && unit == MouseScrollUnit::Pixel { scale_of(world, win) } else { 1.0 };
-            let ev = MouseWheel { unit, x: x * k, y: y * k, window: win, phase };
+            let ev = MouseWheel { unit, x, y, window: win, phase };
             world.write_message(ev);
             world.write_message(WindowEvent::MouseWheel(ev));
             pointer(world, PointerAction::Scroll { x, y, unit, phase }, at);
@@ -386,10 +339,6 @@ pub fn resize(world: &mut World, win: Entity, w: f32, h: f32) {
     if let Some(mut wn) = world.get_mut::<Window>(win) {
         wn.resolution.set(w, h);
     }
-    // on screen, the window is asked for the size and winit reports it (WindowResized) once it has it
-    if t.windowed {
-        return;
-    }
     let size = Extent3d { width: (w * t.scale).round() as u32, height: (h * t.scale).round() as u32, depth_or_array_layers: 1 };
     if let Some(mut img) = world.resource_mut::<Assets<Image>>().get_mut(&t.image) {
         img.resize(size);
@@ -397,76 +346,4 @@ pub fn resize(world: &mut World, win: Entity, w: f32, h: f32) {
     let ev = WindowResized { window: win, width: w, height: h };
     world.write_message(ev.clone());
     world.write_message(WindowEvent::WindowResized(ev));
-}
-
-/// The window on screen: its pointer events (and those `input` writes beside them) into picking, as bevy_picking's
-/// `mouse_pick_events` writes them (turned off: PointerInputSettings), with two differences. A trackpad's deltas are
-/// points, as AppKit's scrollingDeltaY hands them, natural scrolling already in them: winit makes them physical pixels,
-/// which ScrollArea and onWheel would move twice as far on a 2x screen. And a press's click count is kept (Clicks), for
-/// onPointerDown's `detail`: the header's double click zooms the window.
-///
-/// A pointer with a button down leaves the window on its release, as Chrome's does: AppKit reports the mouse itself
-/// outside the window between an assistive client's press and its release, and the release was dropped with the
-/// pointer's place (a press on a card opened nothing, 11-24).
-pub fn window_pointer(mut evs: MessageReader<WindowEvent>, target: Res<Target>, windows: Query<&Window>, mut out: MessageWriter<PointerInput>, mut pending: ResMut<Pending>, mut clicks: ResMut<Clicks>, mut at: Local<Option<Vec2>>, mut down: Local<Vec<MouseButton>>, mut gone: Local<bool>) {
-    // off every camera's viewport, so hover ends (picking keeps a pointer's last place when it leaves)
-    const OFF: Vec2 = Vec2::splat(-1.0e6);
-    let mut put = |position: Vec2, action: PointerAction| {
-        out.write(PointerInput::new(PointerId::Mouse, Location { target: target.norm.clone(), position }, action));
-    };
-    for ev in evs.read() {
-        match ev {
-            WindowEvent::CursorMoved(e) => {
-                let delta = at.map(|a| e.position - a).unwrap_or(Vec2::ZERO);
-                *at = Some(e.position);
-                *gone = false;
-                // where an injected press is (`at_of`): it moves there first unless it's the pointer's place now
-                pending.cursor = *at;
-                put(e.position, PointerAction::Move { delta });
-            }
-            WindowEvent::MouseButtonInput(e) => {
-                let Some(p) = *at else { continue };
-                let b = match e.button {
-                    MouseButton::Left => PointerButton::Primary,
-                    MouseButton::Right => PointerButton::Secondary,
-                    MouseButton::Middle => PointerButton::Middle,
-                    _ => continue,
-                };
-                match e.state {
-                    ButtonState::Pressed => {
-                        if pending.injected > 0 {
-                            pending.injected -= 1;
-                        } else if b == PointerButton::Primary {
-                            pending.clicks = clicks.press(p);
-                        }
-                        if !down.contains(&e.button) {
-                            down.push(e.button);
-                        }
-                        put(p, PointerAction::Press(b));
-                    }
-                    ButtonState::Released => {
-                        down.retain(|d| *d != e.button);
-                        put(p, PointerAction::Release(b));
-                        if down.is_empty() && std::mem::take(&mut *gone) {
-                            *at = None;
-                            pending.cursor = None;
-                            put(OFF, PointerAction::Move { delta: Vec2::ZERO });
-                        }
-                    }
-                }
-            }
-            WindowEvent::MouseWheel(e) => {
-                let Some(p) = *at else { continue };
-                let k = if e.unit == MouseScrollUnit::Pixel { windows.get(e.window).map(|w| w.scale_factor()).unwrap_or(1.0) } else { 1.0 };
-                put(p, PointerAction::Scroll { x: e.x / k, y: e.y / k, unit: e.unit, phase: e.phase });
-            }
-            WindowEvent::CursorLeft(_) if !down.is_empty() => *gone = true,
-            WindowEvent::CursorLeft(_) => {
-                *at = None;
-                pending.cursor = None;
-                put(OFF, PointerAction::Move { delta: Vec2::ZERO });
-            }
-            _ => {}
-        }
-    }
 }

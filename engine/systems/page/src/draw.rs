@@ -15,7 +15,7 @@ pub struct Scenes {
 
 /// How many pages have been drawn since the process started (each one Vello drew, not one skipped as painted the same):
 /// unchanged from one frame to the next, nothing on any page changed (a playing video, a stage or a view draws its page
-/// every frame). What the window reads to rest (raea-page-host's idle.rs).
+/// every frame).
 pub static DRAWS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// The one Vello renderer on Bevy's device (not `Sync`: its shader cache holds cells, so it's held in a SyncCell and the

@@ -14273,25 +14273,19 @@ dependencies = [
 name = "raea-page-host"
 version = "0.2.0"
 dependencies = [
- "accesskit",
  "base64 0.22.1",
  "bevy",
  "blitz-dom",
  "blitz-html",
  "blitz-traits",
- "block2 0.6.2",
  "image",
  "keyboard-types",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
  "raea-io-home",
  "raea-io-host",
  "raea-io-media",
  "raea-io-trace",
  "raea-page",
  "raea-runtime-live",
- "raea-runtime-plugins",
  "raea-runtime-react",
  "raea-runtime-sound",
  "raea-runtime-view",
@@ -14299,12 +14293,10 @@ dependencies = [
  "raea-sys-mix",
  "raea-sys-page",
  "raea-sys-tweak",
- "raw-window-handle",
  "serde_json",
  "stylo",
  "tiny_http",
  "wgpu",
- "windows 0.62.2",
 ]
 
 [[package]]

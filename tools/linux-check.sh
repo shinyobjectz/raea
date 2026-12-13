@@ -1,8 +1,6 @@
 #!/bin/bash
 # PT8, the Linux check after landing (docs/ports.feature): `cargo check` of raea-cli, of raea-render without its
-# default features, and of the app's window as the Linux app builds it (raea-page-host --features window, whose bevy
-# brings winit's X11 and Wayland: its window module alone has none, so winit refuses Linux. The window's links and
-# clipboard were Mac-only stubs off the Mac until 11-23, so signing in opened nothing on Linux), for x86_64 Linux on
+# default features, and of raea-page-host (the headless page host app check and the raea app's live stage run), for x86_64 Linux on
 # the probe box (Fly Sprite raea-linux in raea's own org, set up by tools/linux-box.sh), so an Apple-only call outside
 # a cfg is caught the day it lands.
 #
@@ -12,8 +10,8 @@
 # --release builds raea as the macOS release does, `raea-cli --bin raea --no-default-features` with the plugin catalog's
 # features (tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins), with the dist profile (--dry: LTO off, debug 0)
 # in the probe box's ubuntu:24.04 root, /srv/noble (debootstrapped with the build's -dev packages and rustup; target
-# /srv/noble-target), so the tarball needs glibc 2.39, not the probe box's own 2.43; the app target's host too,
-# raea-page-host's window build, in a cargo call of its own (docs/targets.feature T1f). Then tools/release.sh VERSION,
+# /srv/noble-target), so the tarball needs glibc 2.39, not the probe box's own 2.43; the page host too, in a cargo
+# call of its own. Then tools/release.sh VERSION,
 # and RL3's three steps on the unpacked tarball (raea init, a render of the template as a frame and as MP4, raea play
 # of the bench's pong offscreen) in a private network and mount namespace: no network but loopback, ~/raea, the
 # worktree and ~/.raea under empty tmpfs, env -i with an empty HOME and raea's API at a closed port. The tarball stays
@@ -133,9 +131,9 @@ if [ "$2" = release ]; then
     git config --global --add safe.directory /rel; git config --global --add safe.directory $HOME/raea
     cd /rel && cargo build --profile dist --locked -j $jobs -p raea-cli --bin raea --no-default-features --features '$feat' 2>&1 | tee /target/dist-build.log | grep --line-buffered -E '^ *Compiling|^error|Finished'"
   grep -q '^ *Finished' "$T/dist-build.log" || { grep -E '^error' -A8 "$T/dist-build.log" | head -40; tail -3 "$T/dist-build.log"; echo "linux done 1"; exit 1; }
-  # the app target's host (docs/targets.feature T1f), in a cargo call of its own (its window feature apart from raea-cli's)
+  # the page host, in a cargo call of its own (its features apart from raea-cli's)
   guarded sudo chroot "$N" bash -c "export PATH=$tc:/root/.cargo/bin:/.sprite/bin:\$PATH CARGO_TARGET_DIR=/target $slim
-    cd /rel && cargo build --profile dist --locked -j $jobs -p raea-page-host --features window 2>&1 | tee /target/host-build.log | grep --line-buffered -E '^error|Finished'"
+    cd /rel && cargo build --profile dist --locked -j $jobs -p raea-page-host 2>&1 | tee /target/host-build.log | grep --line-buffered -E '^error|Finished'"
   grep -q '^ *Finished' "$T/host-build.log" || { grep -E '^error' -A8 "$T/host-build.log" | head -40; tail -3 "$T/host-build.log"; echo "linux done 1"; exit 1; }
   for b in raea raea-page-host; do
     glibc=$(objdump -T "$T/dist/$b" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
@@ -185,7 +183,7 @@ if [ "$2" = release ]; then
   echo "linux done $ok"; exit $ok
 fi
 cd $W && export CARGO_TARGET_DIR=~/linux-check-target
-for args in '-p raea-cli' '-p raea-render --no-default-features' '-p raea-page-host --features window'; do
+for args in '-p raea-cli' '-p raea-render --no-default-features' '-p raea-page-host'; do
   t0=$(date +%s)
   guarded bash -c "cargo check $args -j 7 --message-format short > ~/linux-check.out 2>&1"
   code=$?

@@ -11,8 +11,8 @@ import type { Step } from "./state"
 // content, and the step's own action with "Skip for now" beside it, directly under what it acts on. Return presses
 // the action (outside a text area), Esc goes back.
 
-/** Room the strip leaves for macOS's traffic lights when raea's window draws its own title area (raea-page-host
- *  --chrome inset says where they sit in globalThis.__raea_window); none in Chrome, on the web, or a native title bar. */
+/** Room the strip leaves for macOS's traffic lights when raea's window draws its own title area (the shell's inset
+ *  chrome says where they sit in globalThis.__raea_window); none in Chrome, on the web, or a native title bar. */
 const win = (globalThis as { __raea_window?: { chrome?: string; lights?: { x: number; w: number } } }).__raea_window
 const LIGHTS_ROOM = win?.chrome === "inset" && win.lights ? win.lights.x + win.lights.w + 16 : 0
 

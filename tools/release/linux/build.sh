@@ -16,7 +16,7 @@ feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins) && [ -n 
 b() { cargo build --release --locked -j "$jobs" "$@" 2>&1 | tee -a /target/c3-build.log | grep --line-buffered -E '^ *Compiling|^error|Finished'; grep -q '^ *Finished' <(tail -3 /target/c3-build.log) || { grep -E '^error' -A8 /target/c3-build.log | head -40; echo "linux: build FAILED: $*"; exit 1; }; }
 : > /target/c3-build.log
 b -p raea-cli --bin raea --no-default-features --features "$feat"
-b -p raea-page-host --features window
+b -p raea-page-host
 r=/target/release; echo "linux build: $(objdump -T $r/raea | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
 ship=/target/ship; rm -rf "${ship:?}"; mkdir -p "$ship"
 cp $r/raea $r/libraea_bundle.so $r/raea-page-host "$ship/" && strip "$ship/raea" "$ship/raea-page-host" \

@@ -41,10 +41,6 @@ pub fn panels(nodes: &[Value], scale: f32) -> Vec<Value> {
         .collect()
 }
 
-/// What the host knows of the window on screen (an app's view of it), for `state`.
-#[derive(Resource, Default)]
-pub struct WindowFacts(pub Value);
-
 /// This frame's tree, put here by whoever read it (src/page.rs, or an app's own reader), taken by `answer`.
 #[derive(Resource, Default)]
 pub struct Tree(pub Option<Value>);
@@ -116,11 +112,6 @@ fn found(kept: &std::collections::VecDeque<Kept>, after: u64) -> Option<Value> {
 /// The latest frame's state (the `state` method).
 pub static STATE: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
 
-/// The window's scale: its own on screen, the image's headless.
-pub fn scale(target: &Target, win: Option<&Window>) -> f32 {
-    if target.windowed { win.map(|w| w.scale_factor()).unwrap_or(1.0) } else { target.scale }
-}
-
 /// The frame's tree and state, kept for the `ui` and `state` methods (src/brp.rs), and the `frame_png` readbacks
 /// asked for, at its end.
 #[allow(clippy::too_many_arguments)]
@@ -129,14 +120,13 @@ pub fn answer(
     frame: Res<Frame>,
     target: Res<Target>,
     win: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    facts: Res<WindowFacts>,
     extra: Res<Extra>,
     mut tree: ResMut<Tree>,
     mut commands: Commands,
     mut waiting: ResMut<PngWaiting>,
 ) {
     let w = win.single().ok();
-    let scale = scale(&target, w);
+    let scale = target.scale;
     if let Some(t) = tree.0.take() {
         if KEEP.load(std::sync::atomic::Ordering::Relaxed) {
             let mut kept = TREES.0.lock().unwrap();
@@ -148,9 +138,7 @@ pub fn answer(
     let mut state = json!({
         "frame": frame.0,
         "window": {"w": w.map_or(0.0, |w| w.width()), "h": w.map_or(0.0, |w| w.height())},
-        "on_screen": target.windowed,
         "scale": scale,
-        "native_window": facts.0,
     });
     if let Some(o) = extra.0.as_object() {
         for (k, v) in o {
@@ -162,8 +150,7 @@ pub fn answer(
         let first = waiting.0.is_empty();
         waiting.0.extend(pending.png.drain(..).map(|tx| (tx, frame.0)));
         if first {
-            let shot = if target.windowed { Screenshot::primary_window() } else { Screenshot::image(target.image.clone()) };
-            commands.spawn(shot).observe(captured);
+            commands.spawn(Screenshot::image(target.image.clone())).observe(captured);
         }
     }
 }

@@ -134,7 +134,7 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
       And a compile error shows in the extension's place with its file and line, as the brief's compiler does
       And `raea app check DIR` mounts each contribution headless with recorded app state and steps, writes a PNG per
         step and a tree.json, as `raea app check` does for an app now
-      And the shipped app loads only built bundles (`raea app bundle DIR`): no dev server, no network fetch of code
+      And the shipped app loads only built bundles: no dev server, no network fetch of code
 
     Scenario: EC9. Agents make extensions the person approves
       Given a person asking their agent for a tool the app doesn't have

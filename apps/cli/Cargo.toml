@@ -76,7 +76,7 @@ raea-app-make = { path = "../make" }
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 raea-sys-mix = { path = "../../engine/systems/mix" }
 raea-app-media = { path = "../media" }
-# `raea app run|check|bundle` on the web target (docs/targets.feature T0b)
+# `raea app check` on the web target (headless)
 raea-app-targets = { path = "../targets" }
 # `raea playable`: a game as a playable ad for each network (integrations/playable/specs/playables.feature PA13)
 raea-app-playable = { path = "../../integrations/playable/crates/playable" }

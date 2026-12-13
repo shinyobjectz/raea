@@ -155,7 +155,7 @@ jobs:
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
           t() { s=$SECONDS; "$@"; echo "::notice::${{ runner.os }} $(( (SECONDS - s) / 60 )) min: ${*:7}"; }
           t cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
-          t cargo build --profile dist --locked -p raea-page-host --features window
+          t cargo build --profile dist --locked -p raea-page-host
           if [ -n "${{ matrix.extra }}" ]; then t cargo build --profile dist --locked -p ${{ matrix.extra }}; fi
           if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi
           mkdir ship
@@ -314,7 +314,7 @@ jobs:
             curl -fsSL "$url" -o "$HOME/.local/share/raea-models/$path"
             echo "$sha  $HOME/.local/share/raea-models/$path" | sha256sum -c -
           done < <(tr -d '\r' < tools/release/models.tsv)
-      # the app target's host a cargo call of its own (its window feature apart from raea-cli's); raea-perceive
+      # the page host a cargo call of its own (its features apart from raea-cli's); raea-perceive
       # (`raea song`'s map, #43) a call of its own too
       - name: The build folder, kept on the runner's cache volume (as build's)
         if: env.RAEA_PROMOTED_FROM == '' && startsWith(runner.name, 'nsc-')
@@ -353,7 +353,7 @@ jobs:
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
           t() { s=$SECONDS; "$@"; echo "::notice::Windows $(( (SECONDS - s) / 60 )) min: ${*:7}"; }
           t cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
-          t cargo build --profile dist --locked -p raea-page-host --features window
+          t cargo build --profile dist --locked -p raea-page-host
           t cargo build --profile dist --locked -p raea-perceive
           if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi
       - name: The candidate's binaries (tools/release/promoted-bins.sh)

@@ -47,8 +47,8 @@ tasks:
     outputs: ["target/check/check-tests.json"]
     deps: ["sdk-packages"]
   sdk-tests:
-    description: "the SDK packages' own tests (bun test), and the character, Blender and Godot integrations' (a test that needs Blender or Godot skips where there is none)"
-    command: "tools/check --gate sdk-tests --tests -- sh -c 's=0; for d in sdk/timeline sdk/ui sdk/video sdk/r3f sdk/web sdk/task integrations/character/sdk integrations/blender/sdk integrations/godot/sdk; do echo \"== $d\"; (cd $d && bun test test) || s=1; done; exit $s'"
+    description: "the SDK packages' own tests (bun test, each file in a fresh global: sdk/ui's DOM mode stays on once a file turns it on), and the character, Blender and Godot integrations' (a test that needs Blender or Godot skips where there is none)"
+    command: "tools/check --gate sdk-tests --tests -- sh -c 's=0; for d in sdk/timeline sdk/ui sdk/video sdk/r3f sdk/web sdk/task integrations/character/sdk integrations/blender/sdk integrations/godot/sdk; do echo \"== $d\"; (cd $d && bun test --isolate test) || s=1; done; exit $s'"
     inputs: ["sdk/**/*", "integrations/**/*", "zoo/**/*"]
     outputs: ["target/check/sdk-tests.json"]
     deps: ["sdk-test-packages"]
@@ -117,7 +117,7 @@ tasks:
     command: "tools/check --gate tsc -- bash tools/tsc.sh"
     inputs: ["sdk/**/*", "content/**/*", "examples/**/*", "integrations/**/*", "tools/tsc.sh", "tools/tsc.known"]
     outputs: ["target/check/tsc.json"]
-    deps: ["sdk-packages"]
+    deps: ["sdk-test-packages"]
   skill-refs:
     description: "the skill's sdk.md and app.md are what tools/skills.sh makes of this tree, and each section's sources exist"
     command: "tools/check --gate skill-refs -- bash tools/skills.sh check-gen"
@@ -182,7 +182,7 @@ tasks:
       cache: false
       internal: true
   sdk-test-packages:
-    description: "the packages sdk-tests reads: sdk/raea's, the runtime's React (sdk/react/js, which sdk/ui links), and the timeline's, r3f's and web's own"
+    description: "the packages sdk-tests and tsc read: sdk/raea's, the runtime's React (sdk/react/js, which sdk/ui links), and the timeline's, r3f's and web's own"
     command: "sh -c 'for d in sdk/react/js sdk/timeline sdk/r3f sdk/web; do (cd $d && bun install --frozen-lockfile --silent) || exit 1; done'"
     inputs: ["sdk/react/js/package.json", "sdk/react/js/bun.lock", "sdk/timeline/package.json", "sdk/timeline/bun.lock", "sdk/r3f/package.json", "sdk/r3f/bun.lock", "sdk/web/package.json", "sdk/web/bun.lock"]
     deps: ["sdk-packages"]

@@ -19,9 +19,10 @@ KNOWN=tools/tsc.known
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 "$TSC" -p "$CHECK" > "$out/raw" 2>&1
-# "path(line,col): error TSn: message" -> "path: TSn: message", paths from the repo root; a message's own lines kept as one
+# "path(line,col): error TSn: message" -> "path: TSn: message", paths from the repo root (in a message too); a message's
+# own lines kept as one
 sed -nE 's|^(\.\./)*([^(]+)\([0-9]+,[0-9]+\): error (TS[0-9]+): (.*)$|\2: \3: \4|p' "$out/raw" \
-  | sed -E 's|^content/|content/|; s|^([a-z]+/src/)|sdk/\1|' | sort > "$out/now"
+  | sed -E 's|^content/|content/|; s|^([a-z]+/src/)|sdk/\1|' | sed "s|$PWD/||g" | sort > "$out/now"
 if [ "${1:-}" = "--accept" ]; then
   [ "$(wc -l < "$out/now")" -le "$(wc -l < "$KNOWN")" ] || { echo "FAIL tsc: refused, more errors than $KNOWN lists"; exit 1; }
   cp "$out/now" "$KNOWN"

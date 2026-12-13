@@ -2,8 +2,9 @@
 # The raea app (apps/app), counted on its own: its hand-written lines entered the census when the app moved in from its
 # own repository (a snapshot of its main at 2067735, less every image and film). A move, not new code: these only go down.
 # Lowered by 2 lines (app-gate): the app's tests that start raea ask one guard (host/has-raea.ts) in place of two of their own.
+# Lowered by 2 env-reads (app-edges): the tests' raea is one rule in host/has-raea.ts (RAEA_BIN, else this checkout's build), the plan test's copy gone.
 hand-written-lines@apps/app	122001
-env-read@apps/app	633
+env-read@apps/app	631
 swallowed-error@apps/app	43
 sleep@apps/app	141
 disabled-test@apps/app	0

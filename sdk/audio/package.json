@@ -13,7 +13,8 @@
     "./mix": "./src/mix.tsx",
     "./seedling": "./src/seedling.tsx",
     "./song": "./src/song.tsx",
-    "./speech": "./src/speech.tsx"
+    "./speech": "./src/speech.tsx",
+    "./midi": "./src/midi.ts"
   },
   "peerDependencies": {
     "react": "19.2.0"

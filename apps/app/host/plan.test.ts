@@ -8,16 +8,14 @@ import path from "node:path"
 import { afterEach, beforeEach, expect, test } from "vitest"
 import { find, readPlan, type PlanFile } from "../../../sdk/task/src/index.ts"
 import { memoryFeed } from "./acp/memory.ts"
+import { hasRaea } from "./has-raea.ts"
 import { applyPlanFile, putPlanFile, readPlanFile, readPlanNamed } from "./plan.ts"
 
-const built = path.join(import.meta.dirname, "../../../target/release/raea")
-const bin = process.env.RAEA_BIN ?? (existsSync(built) ? built : "")
-const it = bin ? test : test.skip
+const it = test.skipIf(!hasRaea)
 
 let dir = ""
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "raea-plan-"))
-  process.env.RAEA_BIN = bin
 })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 

@@ -2,3 +2,6 @@ id: "app"
 language: "typescript"
 layer: "application"
 tags: [ts, project, public]
+# the SDK folders its page and host import (tsconfig paths, vite.config.ts, relative imports in host/); sdk/cloud's box
+# server is bundled too, an edge a project may not have to a project until that server is a base (B081)
+dependsOn: ["sdk-task", "sdk-video", "sdk-audio", "sdk-timeline", "sdk-ui", "sdk-app", "sdk-math"]

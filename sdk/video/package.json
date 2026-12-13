@@ -31,7 +31,8 @@
     "./arena": "./src/arena.tsx",
     "./input-region": "./src/input-region.tsx",
     "./css": "./src/css.ts",
-    "./fonts": "./src/fonts.ts"
+    "./fonts": "./src/fonts.ts",
+    "./phrase": "./src/phrase.ts"
   },
   "peerDependencies": { "react": "19.2.0" }
 }

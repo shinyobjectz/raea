@@ -9,7 +9,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./from-org": "./src/from-org.ts",
-    "./react": "./src/react.tsx"
+    "./react": "./src/react.tsx",
+    "./doc": "./src/doc.ts",
+    "./edit": "./src/edit.ts",
+    "./model": "./src/model.ts",
+    "./source": "./src/source.ts",
+    "./tools": "./src/tools.ts"
   },
   "scripts": {
     "test": "bun test test/doc test/from-org test/edit test/extend test/tools test/trackers test/source"

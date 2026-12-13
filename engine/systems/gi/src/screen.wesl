@@ -43,9 +43,16 @@ fn glossy(at: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
         return vec3(0.0);
     }
     let rough = records[own.rec].albedo.w;
-    let d = ggx_ray(n, -into, max(rough * rough, 0.002), seed);
-    if (dot(d, n) <= 0.0) {
-        return vec3(0.0);
+    // a direction above the surface: the lobe's own loss to shadowing is in the main pass's F_ab already, so a draw
+    // below the surface is drawn again (counted as none, the glossy light at grazing views fell by half: the sunroom's
+    // walls and floor, seen at a slant), and after four, the mirror's direction
+    var d = reflect(into, n);
+    for (var k = 0; k < 4; k++) {
+        let t = ggx_ray(n, -into, max(rough * rough, 0.002), seed);
+        if (dot(t, n) > 0.0) {
+            d = t;
+            break;
+        }
     }
     let o = at + n * 0.02;
     let h = first_hit(o, d);

@@ -246,6 +246,12 @@ export interface Camera3dProps {
    *  ("ssao", "contact", "ssr", "bloom", "taa", "smaa"), so a pass of the preset can be dropped or one added:
    *  `realistic={["bloom", "smaa"]}` is the preset without its ambient occlusion */
   realistic?: boolean | RealisticPart[];
+  /** the traced preset on this camera: raea's own real-time GI, light bounced off every surface from the sun, the sky,
+   *  emissive surfaces and point and spot lights, kept in a world-space radiance cache on hardware rays (raea's own
+   *  software rays where the GPU has none). `raea light check --paths gi` measures it. Costs more than raster a frame
+   *  (the cache's update and the screen's probes; `raea light check` reports its GPU ms); combine with `realistic`
+   *  for its ambient occlusion and bloom on top */
+  traced?: boolean;
   /** components on the camera: post effects, tone mapping, a skybox */
   children?: ReactNode;
 }
@@ -269,7 +275,8 @@ export type ClearColorConfig = "Default" | "None" | { Custom: Srgba | LinearRgba
  * @bevy bevy_camera::components::Camera3d
  * @bevy bevy_camera::camera::Camera
  * @bevy bevy_camera::projection::Projection */
-export function Camera3d({ transform, projection = { Perspective: {} }, layers, order, clear_color, viewport, is_active, realistic, children: kids }: Camera3dProps) {
+export function Camera3d({ transform, projection = { Perspective: {} }, layers, order, clear_color, viewport, is_active, realistic, traced, children: kids }: Camera3dProps) {
+  if (traced !== undefined && typeof traced !== "boolean") throw new TypeError(`Camera3d: traced is true or false, got ${JSON.stringify(traced)}`);
   if (realistic !== undefined && typeof realistic !== "boolean" && !(Array.isArray(realistic) && realistic.length > 0 && realistic.every((p) => REALISTIC_PARTS.includes(p))))
     throw new TypeError(`Camera3d: realistic is true, false or a list of its parts (${REALISTIC_PARTS.join(", ")}), got ${JSON.stringify(realistic)}`);
   if (order !== undefined && !Number.isInteger(order)) throw new TypeError(`Camera3d: order is a whole number, got ${order}`);
@@ -307,7 +314,7 @@ export function Camera3d({ transform, projection = { Perspective: {} }, layers, 
   const lookAt: Vec3 = [eye[0] + f[0], eye[1] + f[1], eye[2] + f[2]];
   // its rotation as its Transform holds it, which the engine places it by (rolled or not), exactly; the look-at point
   // is for what reads a camera by where it looks (its lens's focus, picking, sound)
-  const look = { position: eye, lookAt, rotation: q, ...(layers ? { layers } : {}), ...(order ? { order } : {}), ...clear, ...(viewport ? { viewport } : {}), ...(realistic ? { realistic: realistic === true ? true : realistic.join("+") } : {}) };
+  const look = { position: eye, lookAt, rotation: q, ...(layers ? { layers } : {}), ...(order ? { order } : {}), ...clear, ...(viewport ? { viewport } : {}), ...(realistic ? { realistic: realistic === true ? true : realistic.join("+") } : {}), ...(traced ? { traced: true } : {}) };
   // not drawing this frame: the camera alone, marked, so the scene knows which of its cameras is (a cut, RR2)
   const off = is_active === false;
   if ("Orthographic" in projection) {

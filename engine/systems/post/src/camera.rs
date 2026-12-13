@@ -15,7 +15,7 @@ use raea_sys_frame::camera::{Group, remove};
 type Vals = BTreeMap<String, V>;
 
 /// The camera row's post-processing by group (raea_sys_frame::camera::Group), in the order `apply` puts them on.
-const GROUPS: [Group; 12] = [
+const GROUPS: [Group; 13] = [
     Group { keys: |k| k.starts_with("shadow_"), on: on::shadows, off: |_, _| {} },
     Group { keys: |k| k == "atmosphere" || k.starts_with("atmo_"), on: on::atmosphere, off: on::atmosphere_off },
     Group { keys: |k| k.starts_with("bloom"), on: on::bloom, off: remove::<bevy::post_process::bloom::Bloom> },
@@ -35,6 +35,8 @@ const GROUPS: [Group; 12] = [
     // <Camera3d realistic>: the realistic raster preset (realistic.rs), after the groups whose components it adds to,
     // each of its own put on only where the camera hasn't one
     Group { keys: |k| k == "realistic", on: crate::realistic::camera_on, off: crate::realistic::camera_off },
+    // <Camera3d traced>: raea GI's light on this camera (raea-sys-gi, which raea_sys_rt::gi::ask turned on for the run)
+    Group { keys: |k| k == "traced", on: |w, e, v| { if v.contains_key("traced") { w.entity_mut(e).insert(raea_sys_rt::gi::Traced); } }, off: remove::<raea_sys_rt::gi::Traced> },
 ];
 
 /// What each group last put on a camera (its columns as they were), the multisampling the camera was made with, which a

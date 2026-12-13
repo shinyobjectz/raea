@@ -12,7 +12,7 @@
 //! that cell is new the main pass draws Bevy's own light. Not yet (LT8): the screen trace before the TLAS, a quarter
 //! of the probes refreshed a frame.
 //!
-//! On with RAEA_GI=1, on every 3D camera, which gets its depth and normal prepasses, with MSAA off. The screen passes'
+//! On with RAEA_GI=1, on every 3D camera, or on a `<Camera3d traced>` (the traced preset: raea_sys_rt::gi::Traced), which gets its depth and normal prepasses, with MSAA off. The screen passes'
 //! GPU milliseconds go into RAEA_GI_STATS beside the cache's (raea-sys-rt gi.rs SCREEN_MS), a frame timed at a time.
 
 use bevy::render::diagnostic::RecordDiagnostics;
@@ -56,7 +56,7 @@ pub struct GiScreen;
 const FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
 pub fn install(app: &mut App) {
-    if std::env::var("RAEA_GI").as_deref() != Ok("1") {
+    if !raea_sys_rt::gi::on() {
         return;
     }
     bevy::shader::load_shader_library!(app, "frame.wesl");
@@ -73,8 +73,18 @@ pub fn install(app: &mut App) {
 
 /// Every 3D camera takes the screen's light, single-sampled: PrepassRead keeps MSAA off and the prepasses on whatever
 /// the camera's row says (raea-sys-post's msaa_for_3d and sync).
-fn cameras(mut commands: Commands, q: Query<Entity, (With<Camera3d>, Without<GiScreen>)>) {
-    for e in &q {
+fn cameras(mut commands: Commands, q: Query<(Entity, Has<raea_sys_rt::gi::Traced>), (With<Camera3d>, Without<GiScreen>)>, gone: Query<Entity, (With<GiScreen>, Without<raea_sys_rt::gi::Traced>)>) {
+    let every = raea_sys_rt::gi::every();
+    // a camera whose shot no longer asks for it (RAEA_GI=1 aside) goes back to raster
+    if !every {
+        for e in &gone {
+            commands.entity(e).remove::<GiScreen>();
+        }
+    }
+    for (e, asked) in &q {
+        if !(every || asked) {
+            continue;
+        }
         commands.entity(e).insert((GiScreen, raea_sys_compose::passes::PrepassRead, Msaa::Off));
     }
 }

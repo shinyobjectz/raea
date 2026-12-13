@@ -27,6 +27,14 @@ pub mod outline;
 pub mod steady;
 // the realistic raster preset (renderer plan R1: RAEA_LIGHT=raster-real)
 pub mod realistic;
+
+/// The traced preset asked for by the program (a camera row with `traced`, `<Camera3d traced>`): raea GI turned on for
+/// the run before raea's plugins install (raea_sys_rt::gi::ask), and put on the cameras that asked (camera.rs's group)
+pub fn ask_traced(prog: &raea_core_program::ir::Program) {
+    if prog.spawns.iter().any(|(kind, rows)| kind == "camera" && rows.iter().any(|r| r.contains_key("traced"))) {
+        raea_sys_rt::gi::ask();
+    }
+}
 pub mod look;
 
 /// A live scene's camera made before its first 3D part (MSAA off, as a 2D scene's is) multisamples once a frame brings

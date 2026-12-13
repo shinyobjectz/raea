@@ -50,3 +50,9 @@ test("realistic as a list of parts: the row names them; an unknown or empty list
   expect(() => row({ transform: at, realistic: ["glow"] as never })).toThrow(/ssao, contact, ssr, bloom, taa, smaa/);
   expect(() => row({ transform: at, realistic: [] })).toThrow(/realistic/);
 });
+
+test("traced (renderer plan step 3): the camera row carries the traced preset only when asked; refuses a non-boolean", () => {
+  expect(row({ transform: at, traced: true }).traced).toBe(true);
+  expect(row({ transform: at })).not.toHaveProperty("traced");
+  expect(() => row({ transform: at, traced: 1 as never })).toThrow(/traced/);
+});

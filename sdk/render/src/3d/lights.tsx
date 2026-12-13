@@ -205,6 +205,8 @@ export interface PerspectiveCameraProps {
   layers?: number[];
   /** the realistic raster preset on it, or those of its parts ("ssao+bloom") (<Camera3d realistic>) */
   realistic?: boolean | string;
+  /** the traced preset on it (<Camera3d traced>) */
+  traced?: boolean;
 }
 
 /** The viewpoint the scene is drawn from.

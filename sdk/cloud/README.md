@@ -144,7 +144,9 @@ RAEA_CLOUD_GPU_TOKEN=<the worker's token>
 From then on, `raea render` on the box (from the agent, its shell or `/v1/run`) sends the render's project (its
 folder, or the nearest one above with `package.json`, `raea.lock` or `brief.ts`; without `.git` or `out/`) to the
 worker as a job, prints its output as it comes and lands the files it made back in the project. Every other raea
-command runs on the box. An input outside the project renders on the box, with a line saying why;
+command runs on the box. The worker's token stays with the box's server: what it starts (the agent, its shell, raea)
+is given the server's own address for the worker and a pass good only there (`/host/farm`, `server/farm-door.ts`),
+which opens a job, its files and the farm's readings, never a worker's shell or files. An input outside the project renders on the box, with a line saying why;
 `RAEA_CLOUD_GPU_ROOT` sends a wider folder. A worker that doesn't answer fails the render, unless
 `RAEA_CLOUD_GPU_FALLBACK=cpu`; so does one on another raea version than the box, naming both, unless
 `RAEA_CLOUD_GPU_ANY_VERSION=1`. The project's `out/` goes to the worker empty, and raea renders only into a folder

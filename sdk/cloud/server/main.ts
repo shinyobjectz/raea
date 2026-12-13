@@ -35,12 +35,13 @@
 //   DELETE /v1/jobs/ID                  to a GPU worker (offload.ts)
 //
 // Every route but /healthz needs RAEA_CLOUD_TOKEN: `Authorization: Bearer TOKEN`, or ?token= (a browser's WebSocket
-// can't set headers). The agent and raea get the container's environment without the token or the state keys.
+// can't set headers). The agent and raea get the container's environment without the token or the state keys, and
+// without the farm's token: they reach the farm through this server (ANY /host/farm/v1/..., farm-door.ts).
 
 import { claudeStopHook, jobsOf, markedEnd, sessionIn, watchEnd, watchTurnEnd } from "./turn-end.ts"
 import { execFile, spawn } from "node:child_process"
 import { timingSafeEqual } from "node:crypto"
-import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import path from "node:path"
 import { homedir } from "node:os"
@@ -53,11 +54,13 @@ import { guard, keepRoom } from "./memguard.ts"
 import { device } from "./gpu.ts"
 import * as jobs from "./jobs.ts"
 import { checkClaude, finishClaudeSignIn, startClaudeSignIn } from "./claude-token.ts"
-import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn, unpackCredential } from "./google-token.ts"
+import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn } from "./google-token.ts"
 import { connect as tcp } from "node:net"
 import { login, loginState } from "./login.ts"
 import { Outside, resolve, WORK } from "./workspace.ts"
 import { ask as askCritic, criticFor, register as registerCritic } from "./critic.ts"
+import { DOOR, farmDoor } from "./farm-door.ts"
+import { RUN_DEFAULTS, socketEnv, withoutKeys } from "./agent-env.ts"
 
 const TOKEN = process.env.RAEA_CLOUD_TOKEN ?? ""
 if (TOKEN.length < 16) {
@@ -67,20 +70,18 @@ if (TOKEN.length < 16) {
 const PORT = Number(process.env.PORT ?? 8080)
 const RAEA = process.env.RAEA_BIN ?? "raea"
 
-/** The environment raea and the agents run with: the container's, less this server's own secrets. */
+/** the farm as what this server starts reaches it (farm-door.ts): the farm's token stays here */
+const door = farmDoor({ url: process.env.RAEA_CLOUD_GPU_URL, token: process.env.RAEA_CLOUD_GPU_TOKEN }, PORT)
+
+/** The environment raea and the agents run with: the container's, less this server's own secrets, and the farm named
+ *  by this server's door to it. */
 const childEnv = (): NodeJS.ProcessEnv => {
   const env = { ...process.env }
-  for (const k of Object.keys(env)) if (k === "RAEA_CLOUD_TOKEN" || k.startsWith("RAEA_CLOUD_STATE")) delete env[k]
-  return env
+  for (const k of Object.keys(env)) if (k === "RAEA_CLOUD_TOKEN" || k === "RAEA_CLOUD_GPU_TOKEN" || k.startsWith("RAEA_CLOUD_STATE")) delete env[k]
+  return { ...env, ...door.env }
 }
 
 let version: string | undefined
-
-/** the model keys a caller may hand one agent process, and the config folder each agent keeps its state in */
-const AGENT_KEYS = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY", "GEMINI_API_KEY"] as const
-const AGENT_HOMES: Record<string, string> = { CLAUDE_CONFIG_DIR: "claude", CODEX_HOME: "codex", GEMINI_CLI_HOME: "gemini", GEMINI_HOME: "gemini/.gemini" }
-/** a Google sign-in's token file (google-token.ts), written into the socket's GEMINI_HOME rather than handed on */
-const GOOGLE_CREDENTIAL = "RAEA_GOOGLE_CREDENTIAL"
 
 /** the agent processes running for open sockets now (GET /v1/health running) */
 const running = new Set<unknown>()
@@ -94,67 +95,6 @@ function buildOf(): Record<string, unknown> | null {
   }
 }
 
-/** raea's skills, installed once in the box's own home (setup.sh), linked into a socket's own config folders: each
- *  client's agent gets its own home (AGENT_HOMES), which had left them without raea's skills (11-25) */
-const SKILL_DIRS: Record<string, string> = { CLAUDE_CONFIG_DIR: ".claude/skills", GEMINI_HOME: ".gemini/skills" }
-function linkSkills(env: Record<string, string>, home: string) {
-  for (const [k, rel] of Object.entries(SKILL_DIRS)) {
-    const from = path.join(home, rel)
-    const to = path.join(env[k], "skills")
-    try {
-      if (existsSync(from) && !existsSync(to)) symlinkSync(from, to)
-    } catch {
-      // a folder of its own already there: left alone
-    }
-  }
-}
-
-/** a socket's own sign-in (its headers), or null to run on the container's environment */
-function socketEnv(headers: Record<string, string | string[] | undefined>, home = process.env.HOME ?? "/root"): Record<string, string> | null {
-  const raw = headers["x-raea-agent-env"]
-  if (typeof raw !== "string" || !raw) return null
-  let given: Record<string, unknown>
-  try {
-    given = JSON.parse(raw)
-  } catch {
-    throw new Error("x-raea-agent-env isn't JSON")
-  }
-  const env: Record<string, string> = {}
-  for (const k of AGENT_KEYS) {
-    const v = given[k]
-    if (typeof v === "string" && v) env[k] = v
-  }
-  const google = typeof given[GOOGLE_CREDENTIAL] === "string" ? (given[GOOGLE_CREDENTIAL] as string) : ""
-  if (!Object.keys(env).length && !google) throw new Error(`x-raea-agent-env names none of ${[...AGENT_KEYS, GOOGLE_CREDENTIAL].join(", ")}`)
-  const name = String(headers["x-raea-agent-home"] ?? "")
-  if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(name)) throw new Error("x-raea-agent-home must be a short lowercase name")
-  for (const [k, dir] of Object.entries(AGENT_HOMES)) {
-    env[k] = path.join(home, ".agent-homes", name, dir)
-    mkdirSync(env[k], { recursive: true, mode: 0o700 })
-  }
-  linkSkills(env, home)
-  if (google) {
-    unpackCredential(google, env.GEMINI_HOME)
-    env.AGY_ACP_FORCE_FILE_STORAGE = "1"
-  }
-  return env
-}
-
-/** what a socket signed in as one of raea cloud's clients runs with: its agent works one turn at a time for a caller
- *  that ends the run when the turn ends, so Claude Code mustn't background a command and end its turn to wait for it
- *  (11-21: a render backgrounded, the turn ended, the project stopped with nothing to show), and a render through
- *  raea's MCP tools or in the shell gets half an hour. Every MCP tool's schema is in the prompt from the start
- *  (ENABLE_TOOL_SEARCH=false): deferred, they cost a ToolSearch step each, and a call made before it guessed its input
- *  (12-07, round 43's playable: generate without its model, "This tool's input schema was not in your prompt"), and a silent MCP call isn't cut at
- *  300 s (CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT; 12-07, round 43's renders aborted at 300-329 s while the farm drew) */
-const RUN_DEFAULTS: Record<string, string> = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", BASH_DEFAULT_TIMEOUT_MS: "1800000", BASH_MAX_TIMEOUT_MS: "3600000", MCP_TOOL_TIMEOUT: "1800000", ENABLE_TOOL_SEARCH: "false", CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT: "1800000" }
-
-/** the container's environment less every model key: a socket with its own sign-in never falls back to the box's */
-const withoutKeys = (env: NodeJS.ProcessEnv) => {
-  const out = { ...env }
-  for (const k of [...AGENT_KEYS, "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"]) delete out[k]
-  return out
-}
 /** raea's version, asked once as the server starts and never on a request: asked synchronously, on a Sprite whose
  *  disk was cold it held every request (health included) for 6 s, and up to its 20 s timeout after the restarts on
  *  12-02, which also left it "unknown" for good. "reading" until it answers */
@@ -260,6 +200,8 @@ const server = createServer(async (req, res) => {
       return json(res, { error: (e as Error).message }, 502)
     }
   }
+  // the farm for this box's own runs (farm-door.ts): the door's pass, not the box's token
+  if (url.pathname.startsWith(`${DOOR}/`)) return door.handle(req, res, url)
   if (!authorized(req, url)) return json(res, { error: "unauthorized" }, 401)
   try {
     if (url.pathname === "/v1/health" && req.method === "GET") {
@@ -272,7 +214,7 @@ const server = createServer(async (req, res) => {
           return null
         }
       })()
-      const gpu = process.env.RAEA_CLOUD_GPU_URL
+      const gpu = door.farm
       return json(res, {
         raea: raeaVersion(),
         // what the box image was built from (deploy/fly/Dockerfile's BUILD.json): the build's id, the commit, whether the tree was dirty
@@ -492,7 +434,7 @@ server.headersTimeout = 60_000
 server.listen(PORT, async () => {
   await versionKnown
   const d = device(childEnv())
-  const gpu = process.env.RAEA_CLOUD_GPU_URL
+  const gpu = door.farm
   console.log(
     `raea-cloud: :${PORT}, workspace ${WORK}, agents ${installed().map((a) => a.id).join(", ") || "none"}, raea ${raeaVersion()}, renders on ${d.renders === "gpu" ? `the GPU (${d.name})` : `the CPU (${d.name})`}${gpu ? `, renders handed to ${gpu}` : ""}`,
   )

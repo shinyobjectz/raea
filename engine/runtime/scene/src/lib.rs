@@ -180,6 +180,15 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
 /// own reflected components, or a compiled-in plugin's, applied by raea-render through the TypeRegistry (plugins.rs).
 fn bevy_parts(n: &Node3, it: &mut Item) {
     let mut comps: Vec<Value> = n.kids.iter().filter(|k| &*k.kind == "BevyComponent").map(|k| Value::Object((*k.props).clone())).collect();
+    // <SolariLighting> is the traced preset now (renderer plan step 4: games off Bevy's Solari): the camera asks for
+    // raea GI as `<Camera3d traced>` does, and Solari's own components (its settings, scale, shader constants) go
+    let solari = |c: &Value| c.get("type").and_then(Value::as_str).is_some_and(|t| t.starts_with("bevy_solari::") || t == "raea_render_raytrace::SolariSettings" || t == "raea_render_raytrace::RenderScale");
+    if comps.iter().any(|c| c.get("type").and_then(Value::as_str) == Some("bevy_solari::realtime::SolariLighting")) {
+        comps.retain(|c| !solari(c));
+        std::sync::Arc::make_mut(&mut it.props).insert("traced".into(), Value::Bool(true));
+        static SAID: std::sync::Once = std::sync::Once::new();
+        SAID.call_once(|| eprintln!("raea: <SolariLighting> draws the traced preset (raea GI, as <Camera3d traced>); its own props are ignored"));
+    }
     // its source stamp as its layer key (docs/review.feature R2a), a component on the part, not a column its kind reads
     if let Some(key) = raea_sys_frame::layer::key_from_props(&n.props) {
         // RAEA_HIDE_LAYERS names it: drawn hidden, for the layer pass's oracle (tools/bench/layers; a page element's: page_css)
@@ -302,4 +311,26 @@ fn rows_into_of(all: &[Vec<Item>], tr: &Tracks, p: &mut Program) {
     // baked simulations (<MeshSequence>, <Goo>): meshseq.rs
     meshseq::rows(&tr.meshseqs, p);
     render_cameras(all, &tracks_of(all, &["rendercam"]), p); // cameras into images (R3F23a): raea_runtime_scene::look rendercam.rs
+}
+
+#[cfg(test)]
+mod solari_tests {
+    use super::*;
+
+    fn node(kind: &str, props: Value, kids: Vec<Node3>) -> Node3 {
+        Node3 { kind: kind.into(), props: std::sync::Arc::new(props.as_object().unwrap().clone()), shape: None, at: None, kids: kids.into() }
+    }
+
+    #[test]
+    fn solari_lighting_asks_for_the_traced_preset() {
+        let solari = node("BevyComponent", serde_json::json!({ "type": "bevy_solari::realtime::SolariLighting", "value": {} }), vec![]);
+        let settings = node("BevyComponent", serde_json::json!({ "type": "raea_render_raytrace::SolariSettings", "value": {} }), vec![]);
+        let other = node("BevyComponent", serde_json::json!({ "type": "bevy_core_pipeline::Skybox", "value": {} }), vec![]);
+        let camera = node("PerspectiveCamera", serde_json::json!({}), vec![solari, settings, other]);
+        let mut it = Item { kind: "camera", props: Default::default(), shape: None, material: None, at: None, world: Mat4::IDENTITY };
+        bevy_parts(&camera, &mut it);
+        assert_eq!(it.props.get("traced"), Some(&Value::Bool(true)));
+        let types: Vec<&str> = it.props["components"].as_array().unwrap().iter().filter_map(|c| c["type"].as_str()).collect();
+        assert_eq!(types, ["bevy_core_pipeline::Skybox"]);
+    }
 }

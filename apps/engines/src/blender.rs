@@ -15,19 +15,10 @@ pub const USAGE: &str = "raea setup blender [--check] [--download]   (find Blend
 /// ships a new LTS (blender.org/download/lts).
 const LTS: &str = "5.2";
 
-/// Where raea keeps a tool it downloads, ~/.raea/tools/NAME: Blender here, Godot in apps/engines.
-pub fn own_dir(name: &str) -> R<PathBuf> {
-    Ok(raea_io_home::user_home().ok_or("no home folder (HOME)")?.join(".raea/tools").join(name))
-}
-
 /// The Blender binary inside raea's own download, per platform.
 fn own_binary() -> R<PathBuf> {
-    let d = own_dir("blender")?;
+    let d = raea_io_home::tools_dir("blender")?;
     Ok(if cfg!(target_os = "macos") { d.join("Blender.app/Contents/MacOS/Blender") } else if cfg!(windows) { d.join("blender.exe") } else { d.join("blender") })
-}
-
-fn on_path(name: &str) -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| p.is_file())
 }
 
 /// The Blender to use and where it came from: `git config --global raea.blender`, raea's own download, the usual app
@@ -47,7 +38,7 @@ pub fn find() -> Option<(PathBuf, &'static str)> {
     if let Some(p) = apps.into_iter().find(|p| cfg!(target_os = "macos") && p.is_file()) {
         return Some((p, "Applications"));
     }
-    on_path(if cfg!(windows) { "blender.exe" } else { "blender" }).map(|p| (p, "PATH"))
+    raea_io_home::on_path("blender").map(|p| (p, "PATH"))
 }
 
 /// `blender --version`'s first line ("Blender 5.2.1 LTS").
@@ -97,35 +88,20 @@ fn newest(listing: &str) -> Option<String> {
     best.map(|(_, v)| v)
 }
 
-pub fn sha256(file: &Path) -> R<String> {
-    let out = if cfg!(windows) {
-        run(Command::new("certutil").arg("-hashfile").arg(file).arg("SHA256"), "certutil")?.lines().nth(1).unwrap_or_default().replace(' ', "")
-    } else if on_path("shasum").is_some() {
-        run(Command::new("shasum").args(["-a", "256"]).arg(file), "shasum")?.split_whitespace().next().unwrap_or_default().to_string()
-    } else {
-        // a slim Linux (debian:trixie-slim) has coreutils' sha256sum, not perl's shasum
-        run(Command::new("sha256sum").arg(file), "sha256sum")?.split_whitespace().next().unwrap_or_default().to_string()
-    };
-    Ok(out.to_lowercase())
-}
-
 /// Downloads the LTS into ~/.raea/tools/blender, checked against blender.org's sha256 list, and returns its binary.
 fn download() -> R<(PathBuf, String)> {
     let base = format!("https://download.blender.org/release/Blender{LTS}/");
     let listing = raea_io_net::http::get(&base, None, 0)?.text(usize::MAX);
     let v = newest(&listing).ok_or_else(|| format!("no Blender {LTS} release listed at {base}"))?;
     let name = asset(&v)?;
-    let dir = own_dir("blender")?;
+    let dir = raea_io_home::tools_dir("blender")?;
     let tmp = dir.with_file_name("blender.download");
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
     let file = tmp.join(&name);
-    raea_io_net::http::get(&format!("{base}{name}"), Some(&file), 3).map_err(|e| format!("downloading Blender failed: {e}"))?;
     let sums = raea_io_net::http::get(&format!("{base}blender-{v}.sha256"), None, 0)?.text(usize::MAX);
-    let want = sums.lines().find(|l| l.ends_with(&name)).and_then(|l| l.split_whitespace().next()).ok_or_else(|| format!("blender-{v}.sha256 doesn't list {name}"))?.to_lowercase();
-    if sha256(&file)? != want {
-        return Err(format!("{name} doesn't match blender.org's sha256; nothing installed (it's in {})", tmp.display()));
-    }
+    let want = sums.lines().find(|l| l.ends_with(&name)).and_then(|l| l.split_whitespace().next()).ok_or_else(|| format!("blender-{v}.sha256 doesn't list {name}"))?;
+    raea_io_net::http::pinned(&format!("{base}{name}"), &file, 3, want).map_err(|e| format!("downloading Blender failed: {e}"))?;
     let unpacked = tmp.join("unpacked");
     std::fs::create_dir_all(&unpacked).map_err(|e| e.to_string())?;
     if name.ends_with(".dmg") {
@@ -184,7 +160,7 @@ fn addon(bin: &Path, check: bool) -> R<String> {
         return Ok("MCP add-on not installed: raea setup blender installs it".into());
     }
     // the MCP add-on is for agents; scripts don't need it, so a machine without uv still finishes its setup
-    let Some(uvx) = on_path(if cfg!(windows) { "uvx.exe" } else { "uvx" }) else {
+    let Some(uvx) = raea_io_home::on_path("uvx") else {
         return Ok("MCP add-on not installed: it comes from uv's uvx (install uv: https://docs.astral.sh/uv/getting-started/installation/, then raea setup blender again)".into());
     };
     let dir = py(bin, ADDONS_DIR, "RAEA_ADDONS=")?;
@@ -234,7 +210,7 @@ pub fn setup(args: &[String]) -> R<String> {
     let fresh = args.iter().any(|a| a == "--download");
     let (bin, from) = match find().filter(|_| !fresh) {
         Some((b, f)) => (b, f.to_string()),
-        None if check => return Ok(format!("CHECKED  no Blender found (raea.blender, {}, PATH): raea setup blender downloads Blender {LTS} LTS", own_dir("blender")?.display())),
+        None if check => return Ok(format!("CHECKED  no Blender found (raea.blender, {}, PATH): raea setup blender downloads Blender {LTS} LTS", raea_io_home::tools_dir("blender")?.display())),
         None => {
             let (b, f) = download()?;
             // remembered for tools that read raea.blender; find() takes raea's download anyway, so a machine without
@@ -307,15 +283,6 @@ mod tests {
         let listing = format!("<a href=\"blender-{LTS}.0-linux-x64.tar.xz\"> <a href=\"blender-{LTS}.12-macos-arm64.dmg\"> <a href=\"blender-{LTS}.3-windows-x64.zip\"> blender-{LTS}.9.sha256 blender-{LTS}.99beta");
         assert_eq!(newest(&listing), Some(format!("{LTS}.12")));
         assert_eq!(newest("nothing here"), None);
-    }
-
-    #[test]
-    fn sha256_of_a_known_file() {
-        let f = std::env::temp_dir().join(format!("raea-sha256-{}", std::process::id()));
-        std::fs::write(&f, b"abc").unwrap();
-        let got = sha256(&f);
-        let _ = std::fs::remove_file(&f);
-        assert_eq!(got.unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
 
     #[test]

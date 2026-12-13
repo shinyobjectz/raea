@@ -9,6 +9,8 @@ description = "Where raea's own files are ($RAEA_HOME, an install's share/raea, 
 [dependencies]
 dunce = "1"
 serde_json = "1"
+# sha_file
+sha2 = "0.10"
 
 [dev-dependencies]
 # a page's file:/// base joined as Blitz joins it (the url_path test)

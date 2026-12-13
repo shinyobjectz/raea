@@ -270,22 +270,6 @@ pub fn perceive_bin() -> PathBuf {
     std::env::var_os("RAEA_PERCEIVE").filter(|v| !v.is_empty()).map(PathBuf::from).or(found).unwrap_or_else(|| NAME.into())
 }
 
-/// A file's SHA-256, streamed.
-fn file_hash(p: &Path) -> Result<String, String> {
-    use std::io::Read;
-    let mut f = std::fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
-    let mut h = Sha256::new();
-    let mut buf = vec![0u8; 1 << 20];
-    loop {
-        let n = f.read(&mut buf).map_err(|e| format!("{}: {e}", p.display()))?;
-        if n == 0 {
-            break;
-        }
-        h.update(&buf[..n]);
-    }
-    Ok(format!("{:x}", h.finalize()))
-}
-
 impl Store {
     /// A clip's camera solve (tools/matchmove/run.py: COLMAP, with a rotation-only fallback), made once per (the clip's
     /// content, params) and kept as JSON (`matchmove_params` says what the params are; run.py what the JSON holds). A
@@ -293,7 +277,7 @@ impl Store {
     /// store. `fresh`: whether it was solved now (false: from the index).
     pub fn matchmove(&self, clip: &Path, params: &J) -> Result<(Asset, bool), String> {
         let params = matchmove_params(params)?;
-        let prompt = format!("sha256:{}", file_hash(clip)?);
+        let prompt = format!("sha256:{}", raea_io_home::sha_file(clip, 256)?);
         if let Some(a) = self.made("matchmove", &prompt, 1, &params)?.filter(|a| self.path(a).exists()) {
             return Ok((a, false));
         }

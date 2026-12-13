@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::blender::own_dir;
+use raea_io_home::tools_dir as own_dir;
 
 type R<T> = Result<T, String>;
 
@@ -27,13 +27,12 @@ fn raea_base() -> String {
     std::env::var("RAEA_GODOT_FROM").unwrap_or_else(|_| format!("https://github.com/shinyobjectz/raea/releases/download/{RAEA_RELEASE}"))
 }
 
-/// One platform's download: who built it, the asset, its sha256 and size, and the program inside its one top folder.
+/// One platform's download: who built it, the asset, its sha256, and the program inside its one top folder.
 #[derive(Clone, Copy)]
 struct Pin {
     by: &'static str,
     asset: &'static str,
     sha256: &'static str,
-    size: u64,
     program: &'static str,
 }
 
@@ -47,12 +46,12 @@ impl Pin {
 }
 
 // raea's Mac build is arm64 and notarized; GodotJS's a universal app, ad-hoc signed
-const MAC_RAEA: Pin = Pin { by: "raea", asset: "godot-4.6.1-raea-macos-arm64.zip", sha256: "17e66b8f99134a67db29ce82b88ace7f4c2e4ae651c80a3876ac6bd5e68a8a75", size: 69_132_728, program: "Godot.app/Contents/MacOS/Godot" };
-const MAC_GODOTJS: Pin = Pin { by: "GodotJS", asset: "macos-editor-app-4.6.1-v8.zip", sha256: "ca6de799e704a4b7398cac2f1e0e9d660b2784f86c9ccdfe45a6cfa41eb8ae39", size: 156_111_348, program: "Godot.app/Contents/MacOS/Godot" };
-const LINUX_RAEA: Pin = Pin { by: "raea", asset: "godot-4.6.1-raea-linux-x86_64.zip", sha256: "9c86b3e6af0f8cc8a7158685103ccbe15d10aaf246067ec47509909647726b54", size: 78_737_822, program: "godot.linuxbsd.editor.x86_64" };
-const LINUX_GODOTJS: Pin = Pin { by: "GodotJS", asset: "linux-editor-4.6.1-v8.zip", sha256: "6dd3aa8f27210111052038b35c092f804f8218405ca50edf70a0a83864e38375", size: 85_923_795, program: "godot.linuxbsd.editor.x86_64" };
-const WINDOWS_RAEA: Pin = Pin { by: "raea", asset: "godot-4.6.1-raea-windows-x86_64.zip", sha256: "cf360e7a350f04a1cdb8d1ac475ebfc81518b5b49831ab2ed693f5d8127265e5", size: 73_171_472, program: "godot.windows.editor.x86_64.exe" };
-const WINDOWS_GODOTJS: Pin = Pin { by: "GodotJS", asset: "windows-editor-4.6.1-v8.zip", sha256: "39cc7af5f1fa28afbcca066aa4f216335faf7fe565aa1ece94270c0f92c1f935", size: 91_461_381, program: "godot.windows.editor.x86_64.exe" };
+const MAC_RAEA: Pin = Pin { by: "raea", asset: "godot-4.6.1-raea-macos-arm64.zip", sha256: "17e66b8f99134a67db29ce82b88ace7f4c2e4ae651c80a3876ac6bd5e68a8a75", program: "Godot.app/Contents/MacOS/Godot" };
+const MAC_GODOTJS: Pin = Pin { by: "GodotJS", asset: "macos-editor-app-4.6.1-v8.zip", sha256: "ca6de799e704a4b7398cac2f1e0e9d660b2784f86c9ccdfe45a6cfa41eb8ae39", program: "Godot.app/Contents/MacOS/Godot" };
+const LINUX_RAEA: Pin = Pin { by: "raea", asset: "godot-4.6.1-raea-linux-x86_64.zip", sha256: "9c86b3e6af0f8cc8a7158685103ccbe15d10aaf246067ec47509909647726b54", program: "godot.linuxbsd.editor.x86_64" };
+const LINUX_GODOTJS: Pin = Pin { by: "GodotJS", asset: "linux-editor-4.6.1-v8.zip", sha256: "6dd3aa8f27210111052038b35c092f804f8218405ca50edf70a0a83864e38375", program: "godot.linuxbsd.editor.x86_64" };
+const WINDOWS_RAEA: Pin = Pin { by: "raea", asset: "godot-4.6.1-raea-windows-x86_64.zip", sha256: "cf360e7a350f04a1cdb8d1ac475ebfc81518b5b49831ab2ed693f5d8127265e5", program: "godot.windows.editor.x86_64.exe" };
+const WINDOWS_GODOTJS: Pin = Pin { by: "GodotJS", asset: "windows-editor-4.6.1-v8.zip", sha256: "39cc7af5f1fa28afbcca066aa4f216335faf7fe565aa1ece94270c0f92c1f935", program: "godot.windows.editor.x86_64.exe" };
 
 fn pins() -> R<Vec<Pin>> {
     pins_for(std::env::consts::OS, std::env::consts::ARCH)
@@ -129,14 +128,7 @@ fn download_one(p: &Pin) -> R<PathBuf> {
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
     let file = tmp.join(p.asset);
-    let url = p.url();
-    if raea_io_net::http::get(&url, Some(&file), 3).is_err() {
-        return Err(format!("{url} didn't download"));
-    }
-    let size = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
-    if size != p.size || crate::blender::sha256(&file)? != p.sha256 {
-        return Err(format!("{} doesn't match the sha256 raea pins ({size} bytes); nothing installed (it's in {})", p.asset, tmp.display()));
-    }
+    raea_io_net::http::pinned(&p.url(), &file, 3, p.sha256)?;
     let unpacked = tmp.join("unpacked");
     unzip(&file, &unpacked)?;
     let program = unpacked.join(p.program);
@@ -250,7 +242,7 @@ mod tests {
             for p in pins_for(os, arch).unwrap() {
                 assert_eq!(p.sha256.len(), 64);
                 assert!(p.sha256.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
-                assert!(p.asset.ends_with(".zip") && p.size > 50_000_000);
+                assert!(p.asset.ends_with(".zip"));
             }
         }
     }

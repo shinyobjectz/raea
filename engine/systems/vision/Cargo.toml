@@ -23,7 +23,6 @@ raea-core-ease = { path = "../../core/ease" }
 dunce = "1"
 raea-io-home = { path = "../../io/home" }
 raea-io-trace = { path = "../../io/trace" }
-sha2 = "0.10"
 # song's models: TransNetV2 (MIT) through its ONNX export, Beat This!, HTDemucs and Silero VAD, the same ort pin and
 # prebuilt runtime as ugc-embed
 ort = "=2.0.0-rc.13"

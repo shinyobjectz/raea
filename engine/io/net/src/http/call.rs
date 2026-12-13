@@ -1,5 +1,5 @@
 //! A request to a service or a download host: `call` (any method and body, the answer whatever its status, in memory
-//! or into a file) and `fetch` (a GET that fails on an HTTP error, tried again, its file whole or not there; `get` is
+//! or into a file) and `download` (a GET that fails on an HTTP error, tried again, its file whole or not there; `get` is
 //! one with no headers or progress). An error never shows a key: it names the URL without its query (`redact`) and no
 //! header. TLS trusts the roots built in (webpki), not the system's store.
 
@@ -129,7 +129,7 @@ fn send(method: &str, url: &str, headers: &[String], body: &Body, out: Option<&P
         from.read_to_end(&mut body).map_err(|e| err(e.to_string()))?;
         return Ok(Reply { code, mime, body });
     };
-    // a 206 answers a `fetch` that asked for the rest of its file: it goes on the end
+    // a 206 answers a `download` that asked for the rest of its file: it goes on the end
     let file = |e: std::io::Error| format!("{}: {e}", p.display());
     let mut f = std::fs::OpenOptions::new().create(true).write(true).append(code == 206).truncate(code != 206).open(p).map_err(file)?;
     let (mut buf, mut total) = (vec![0u8; 1 << 16], f.metadata().map_err(file)?.len());
@@ -154,7 +154,7 @@ pub fn nap(secs: &mut u64, most: u64) {
 /// the failure may pass: no answer, or 408, 429 and 5xx. `out` is the whole file or isn't made: the bytes arrive in
 /// `<out>.part`, a later try asking only for those the tries before didn't bring, and a failure leaves neither.
 /// `headers` go with it (after raea's User-Agent); `progress` hears the bytes written so far.
-pub fn fetch(url: &str, headers: &[String], out: Option<&Path>, retries: u32, progress: &mut dyn FnMut(u64)) -> Result<Reply, String> {
+pub fn download(url: &str, headers: &[String], out: Option<&Path>, retries: u32, progress: &mut dyn FnMut(u64)) -> Result<Reply, String> {
     let part = out.map(|p| p.with_file_name(format!("{}.part", p.file_name().unwrap_or_default().to_string_lossy())));
     let (mut left, mut wait, mut have) = (retries, 1, 0);
     loop {
@@ -185,9 +185,17 @@ pub fn fetch(url: &str, headers: &[String], out: Option<&Path>, retries: u32, pr
     }
 }
 
-/// `fetch` with no headers of its own and nobody watching.
+/// `download` with no headers of its own and nobody watching.
 pub fn get(url: &str, out: Option<&Path>, retries: u32) -> Result<Reply, String> {
-    fetch(url, &[], out, retries, &mut |_| {})
+    download(url, &[], out, retries, &mut |_| {})
+}
+
+/// `get` into `out`, which must then have the SHA-256 (64 hex digits) or SHA-512 (128) `sum`; one that hasn't stays
+/// there to be looked at.
+pub fn pinned(url: &str, out: &Path, retries: u32, sum: &str) -> Result<(), String> {
+    get(url, Some(out), retries)?;
+    let bits = sum.len() as u32 * 4;
+    if raea_io_home::sha_file(out, bits)?.eq_ignore_ascii_case(sum) { Ok(()) } else { Err(format!("{} doesn't match its SHA-{bits}; nothing installed (it's in {})", redact(url), out.display())) }
 }
 
 /// Text for an error: data URIs cut to their head, the whole kept under 600 characters.
@@ -237,10 +245,11 @@ mod tests {
         // a download cut short (9 bytes promised, 5 sent) is carried on from where it stopped, after a wait
         let (url, sent) = serve(&["503 Busy", "200 OK\r\nContent-Length: 9", "206 Partial Content", "500 Oops", "404 Not Found", "404 Not Found", "404 Not Found", "307 Temporary Redirect\r\nLocation: /there", "200 OK"]);
         let t = std::time::Instant::now();
-        assert_eq!(get(&format!("{url}/f?sig=SECRET"), Some(&file), 2).unwrap().body, b"");
+        let (sum, f) = ("d7a3f6c0f0a8ef6ad2ecdcabb7a8c7a1e2e9d0b5f1c3a4b5c6d7e8f901234567", format!("{url}/f?sig=SECRET"));
+        assert_eq!(pinned(&f, &file, 2, sum).err().unwrap(), format!("{url}/f doesn't match its SHA-256; nothing installed (it's in {})", file.display()));
         assert!(t.elapsed() >= Duration::from_secs(3), "a wait before each retry: {:?}", t.elapsed());
         assert_eq!((std::fs::read(&file).unwrap(), part.exists()), (b"hellohello".to_vec(), false));
-        let fields = [("image".to_string(), format!("@{}", file.display())), ("overwrite".to_string(), "true".to_string())];
+                let fields = [("image".to_string(), format!("@{}", file.display())), ("overwrite".to_string(), "true".to_string())];
         let r = call("POST", &format!("{url}/upload"), &["Authorization: Key K".to_string()], Body::Form(&fields), None, 30).unwrap();
         assert_eq!((r.code, r.mime.as_str(), r.text(9).as_str()), (500, "text/plain", "hello"));
         assert_eq!(get(&format!("{url}/gone?sig=SECRET"), None, 0).err().unwrap(), format!("{url}/gone: HTTP 404"));

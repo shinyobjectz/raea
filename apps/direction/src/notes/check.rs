@@ -111,15 +111,6 @@ pub fn settle(project: &Path, notes: &[Kept], rules: &[Rule], ran: &[Ran], stamp
     (out, refused)
 }
 
-/// A file's SHA-256.
-fn sha256(p: &Path) -> R<String> {
-    use sha2::{Digest, Sha256};
-    let mut f = std::fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
-    let mut d = Sha256::new();
-    std::io::copy(&mut f, &mut d).map_err(|e| format!("{}: {e}", p.display()))?;
-    Ok(format!("{:x}", d.finalize()))
-}
-
 /// Frames `a` to `b` (the frame after its last) of `out` at `fps`, cut to `to` with ffmpeg.
 fn cut(out: &Path, [a, b]: [i64; 2], fps: f64, to: &Path) -> R<()> {
     if let Some(d) = to.parent() {
@@ -180,7 +171,7 @@ pub fn clips(project: &Path, notes: &[Kept], ran: &[Ran], s: &mut State) -> Vec<
                 },
                 (None, None) => [0, render.frames],
             };
-            let hash = match sha256(&render.out) {
+            let hash = match raea_io_home::sha_file(&render.out, 256) {
                 Ok(h) => h,
                 Err(e) => {
                     out.push(format!("{head}: {e}"));

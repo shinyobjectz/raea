@@ -53,5 +53,5 @@ fn fetch(url: &str, dest: &Path, progress: &mut dyn FnMut(u64)) -> anyhow::Resul
     // a Hugging Face token goes to Hugging Face alone
     let token = std::env::var("HF_TOKEN").ok().filter(|_| url.starts_with("https://huggingface.co/"));
     let auth: Vec<String> = token.iter().map(|t| format!("Authorization: Bearer {t}")).collect();
-    raea_io_net::http::fetch(url, &auth, Some(dest), 2, progress).map(drop).map_err(|e| anyhow::anyhow!(e))
+    raea_io_net::http::download(url, &auth, Some(dest), 2, progress).map(drop).map_err(|e| anyhow::anyhow!(e))
 }

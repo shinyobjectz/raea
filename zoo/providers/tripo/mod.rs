@@ -54,12 +54,8 @@ pub fn cents_per_credit() -> f64 {
 
 /// Whether this host can run Tripo itself: the CLI answers, and a key is set or `tripo login` saved one.
 pub fn available() -> bool {
-    let has_key = setting(crate::env::TRIPO).is_some() || home_dir().join(".tripo/config.json").exists();
+    let has_key = setting(crate::env::TRIPO).is_some() || raea_io_home::user_home().unwrap_or_default().join(".tripo/config.json").exists();
     has_key && Command::new(bin()).arg("--version").output().is_ok_and(|o| o.status.success())
-}
-
-fn home_dir() -> PathBuf {
-    raea_io_home::user_home().unwrap_or_default()
 }
 
 fn command() -> Command {

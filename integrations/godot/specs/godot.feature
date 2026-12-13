@@ -78,7 +78,7 @@ Feature: Godot from TypeScript: raea/godot (integrations/godot/sdk) on GodotJS
         its Mac engine then, a 144 MB download, 280 MB installed
       And 11-11, Linux (debian:trixie-slim, x86_64, on Modal): GodotJS's editor then (a 79 MB download, 155 MB
         installed) needs no library a slim Debian lacks and starts headless; without libfontconfig1 it says system fonts
-        are off. Setup checks the download with coreutils' sha256sum there (a slim Debian has no shasum)
+        are off. Setup checks the download's sha256 itself (no shasum, sha256sum or certutil is run)
       And 11-11, Windows 11 (x86_64): GodotJS's editor zip then (83 915 786 bytes, raea's pinned sha256,
         178 MB installed) reports 4.6.1.stable and starts and quits headless with exit 0
       And 11-11, raea's own v0.1.1-rc4 builds: on Linux (debian:trixie-slim on Modal) setup installed GodotJS's

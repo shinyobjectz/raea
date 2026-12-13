@@ -71,25 +71,10 @@ pub fn splat_params(p: &J) -> Result<J, String> {
               "matte": s("matte", "none", &["none", "black"])?, "match": s("match", "", &["", "sequential", "exhaustive"])?}))
 }
 
-/// A file's SHA-256, streamed (its own copy: this module stands apart from the matchmove code beside it).
-fn sha_file(p: &Path) -> Result<String, String> {
-    use std::io::Read;
-    let mut f = std::fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
-    let mut h = Sha256::new();
-    let mut buf = vec![0u8; 1 << 20];
-    loop {
-        let n = f.read(&mut buf).map_err(|e| format!("{}: {e}", p.display()))?;
-        if n == 0 {
-            return Ok(format!("{:x}", h.finalize()));
-        }
-        h.update(&buf[..n]);
-    }
-}
-
 /// What an input is, by content: a file's SHA-256, or a folder's pictures' (their names and hashes, in name order).
 fn input_hash(p: &Path) -> Result<String, String> {
     if !p.is_dir() {
-        return sha_file(p);
+        return raea_io_home::sha_file(p, 256);
     }
     let mut names: Vec<PathBuf> = std::fs::read_dir(p).map_err(|e| format!("{}: {e}", p.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -99,7 +84,7 @@ fn input_hash(p: &Path) -> Result<String, String> {
     let mut h = Sha256::new();
     for f in &names {
         h.update(f.file_name().unwrap_or_default().as_encoded_bytes());
-        h.update(sha_file(f)?.as_bytes());
+        h.update(raea_io_home::sha_file(f, 256)?.as_bytes());
     }
     Ok(format!("{:x}", h.finalize()))
 }

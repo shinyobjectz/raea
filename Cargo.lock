@@ -13513,7 +13513,6 @@ dependencies = [
  "raea-runtime-world",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "tempfile",
 ]
 
@@ -14100,6 +14099,7 @@ version = "0.2.0"
 dependencies = [
  "dunce",
  "serde_json",
+ "sha2 0.10.9",
  "url",
 ]
 
@@ -15035,7 +15035,6 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "tokenizers",
  "walkdir",
 ]
@@ -15358,7 +15357,6 @@ dependencies = [
  "rten-tensor",
  "serde",
  "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]

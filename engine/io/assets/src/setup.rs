@@ -7,6 +7,7 @@
 //! time a video needs it.
 
 use super::*;
+use raea_io_home::on_path;
 
 /// The uv raea fetches when there's none on the PATH: the release every local model's setup was measured with
 const UV: &str = "0.12.24";
@@ -23,11 +24,6 @@ const UV_ARCHIVES: [(&str, &str); 6] = [
 
 fn exe(name: &str) -> String {
     if cfg!(windows) { format!("{name}.exe") } else { name.to_string() }
-}
-
-fn on_path(name: &str) -> Option<PathBuf> {
-    let exe = exe(name);
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(&exe)).find(|p| p.is_file())
 }
 
 /// The tool shipped beside raea's own executable: on Windows the release puts FFmpeg and uv in raea.exe's bin/// (tools/release/win-bundle.sh), so raea finds them however it was started and fetches nothing
@@ -208,11 +204,7 @@ fn settle(part: &Path, dir: &Path, bin: &Path, fetched: Result<(), String>, what
 fn fetch_archive(part: &Path, url: &str, name: &str, sum: &str, strip: bool, members: &[&str]) -> Result<(), String> {
     std::fs::create_dir_all(part).map_err(|e| format!("{}: {e}", part.display()))?;
     let archive = part.join(name);
-    raea_io_net::http::get(url, Some(&archive), 5).map_err(|e| format!("couldn't download {e}"))?;
-    let bytes = std::fs::read(&archive).map_err(|e| format!("{}: {e}", archive.display()))?;
-    if format!("{:x}", Sha256::digest(&bytes)) != sum {
-        return Err(format!("{name} doesn't match its SHA-256"));
-    }
+    raea_io_net::http::pinned(url, &archive, 5, sum).map_err(|e| format!("couldn't download {e}"))?;
     let mut tar = std::process::Command::new(exe("tar"));
     tar.arg("-xf").arg(&archive).arg("-C").arg(part);
     if strip {

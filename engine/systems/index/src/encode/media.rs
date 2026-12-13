@@ -3,8 +3,6 @@
 //! the media plane's preferred backends (VideoToolbox on Apple, then the portable decoders, then the ffmpeg CLI).
 
 use anyhow::{Result, anyhow};
-use sha2::{Digest, Sha256};
-use std::io::Read;
 use std::path::Path;
 
 pub const SIDE: usize = 224;
@@ -13,17 +11,7 @@ pub type Rgb = Vec<u8>;
 
 /// A file's sha256, hex
 pub fn sha256(file: &Path) -> Result<String> {
-    let mut f = std::fs::File::open(file).map_err(|e| anyhow!("{}: {e}", file.display()))?;
-    let mut h = Sha256::new();
-    let mut buf = vec![0u8; 1 << 20];
-    loop {
-        let n = f.read(&mut buf)?;
-        if n == 0 {
-            break;
-        }
-        h.update(&buf[..n]);
-    }
-    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    raea_io_home::sha_file(file, 256).map_err(|e| anyhow!(e))
 }
 
 /// The file's picture, opened by the first backend that can (also how a mark is grown into its thing, FP11b)

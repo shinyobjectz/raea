@@ -204,8 +204,8 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
         --download` then `raea blender run smoke.ts alpha --beta` (integrations/blender/sdk/test/smoke.ts) printed its PASS line in
         Blender 5.2.4 LTS: a 346 MB download, 907 MB installed. Setup finishes without uv (the MCP add-on is a note)
         and without git
-      And 11-11, Linux (debian:trixie-slim, x86_64, on Modal): setup needs curl, ca-certificates and xz-utils, and
-        checks downloads with coreutils' sha256sum where perl's shasum is missing (a slim Debian has none). Blender
+      And 11-11, Linux (debian:trixie-slim, x86_64, on Modal): setup needed curl, ca-certificates and xz-utils then;
+        it now downloads and checks the sha256 itself (raea-io-net, raea-io-home), so only xz-utils is left. Blender
         5.2.4's Linux build (385 MB download, 1.2 GB installed) needs libx11-6 libxi6 libxext6 libxfixes3 libxrender1
         libxkbcommon0 libsm6 libice6 libgl1 libopengl0, which setup names when Blender can't start; with them,
         smoke.ts run under Bun through raea/blender printed its PASS line

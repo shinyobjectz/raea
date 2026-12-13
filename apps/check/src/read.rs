@@ -14,12 +14,7 @@ pub type R<T> = Result<T, String>;
 
 /// Whether to read natively: FFmpeg's ffmpeg or ffprobe isn't on the PATH, or RAEA_CHECK_NATIVE is on
 pub fn native() -> bool {
-    raea_io_home::env_on("RAEA_CHECK_NATIVE") || !(on_path("ffmpeg") && on_path("ffprobe"))
-}
-
-fn on_path(tool: &str) -> bool {
-    let exe = if cfg!(windows) { format!("{tool}.exe") } else { tool.to_string() };
-    std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(&exe).is_file()))
+    raea_io_home::env_on("RAEA_CHECK_NATIVE") || !["ffmpeg", "ffprobe"].iter().all(|t| raea_io_home::on_path(t).is_some())
 }
 
 fn open(video: &str) -> R<(Box<dyn VideoDecoder>, raea_io_media::Info)> {

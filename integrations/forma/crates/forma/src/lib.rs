@@ -5,7 +5,7 @@
 //! `raea setup blender` does Blender, and `raea forma` runs it as a program of its own. Since 0.4.5 forma's .glb is
 //! right as written (colours linear, curves smoothed under 35 degrees), so raea changes nothing in it. What forma makes
 //! belongs to whoever made it; the GPL covers forma alone.
-use raea_io_home::run;
+use raea_io_home::{on_path, run};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -51,16 +51,6 @@ impl Forma {
     }
 }
 
-/// Where raea keeps its download of forma.
-pub fn own_dir() -> R<PathBuf> {
-    Ok(raea_io_home::user_home().ok_or("no home folder (HOME)")?.join(".raea/tools/forma"))
-}
-
-fn on_path(name: &str) -> Option<PathBuf> {
-    let exe = if cfg!(windows) { format!("{name}.exe") } else { name.to_string() };
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(&exe)).find(|p| p.is_file())
-}
-
 /// Node, else Bun: what runs forma's npm package.
 fn js_runtime() -> R<PathBuf> {
     on_path("node").or_else(|| on_path("bun")).ok_or_else(|| "forma runs here on Node.js 18 or later, or Bun, and neither is on PATH: install one (https://nodejs.org), then raea setup forma again".into())
@@ -78,7 +68,7 @@ pub fn find() -> R<Option<(Forma, &'static str)>> {
     if let Some(p) = configured.filter(|p| p.is_file()) {
         return Ok(Some((at(p)?, "raea.forma in git config")));
     }
-    let dir = own_dir()?;
+    let dir = raea_io_home::tools_dir("forma")?;
     for p in [dir.join(if cfg!(windows) { "forma.exe" } else { "forma" }), dir.join("package/bin/forma.mjs")] {
         if p.is_file() {
             return Ok(Some((at(p)?, "raea's download")));
@@ -99,38 +89,23 @@ pub fn unpinned(version: &str) -> Option<String> {
     (!version.split_whitespace().any(|w| w == VERSION)).then(|| format!("NOTE     {version} isn't the forma {VERSION} raea is tested with (before 0.4.5 a .glb's colours come out pale and its curves faceted): raea setup forma --download fetches it"))
 }
 
-/// A file's sha256 or sha512 in hex, by the platform's own tool (as blender.rs and godot.rs check their downloads).
-pub fn digest(file: &Path, bits: u32) -> R<String> {
-    let out = if cfg!(windows) {
-        run(Command::new("certutil").arg("-hashfile").arg(file).arg(format!("SHA{bits}")), "certutil")?.lines().nth(1).unwrap_or_default().replace(' ', "")
-    } else if on_path("shasum").is_some() {
-        run(Command::new("shasum").args(["-a", &bits.to_string()]).arg(file), "shasum")?.split_whitespace().next().unwrap_or_default().to_string()
-    } else {
-        run(Command::new(format!("sha{bits}sum")).arg(file), "sha sum")?.split_whitespace().next().unwrap_or_default().to_string()
-    };
-    Ok(out.to_lowercase())
-}
-
 /// Downloads forma into ~/.raea/tools/forma, checked against its pinned hash: Linux's binary, else the npm package.
 fn download() -> R<(Forma, String)> {
     let linux = LINUX.iter().find(|(arch, _)| cfg!(target_os = "linux") && *arch == std::env::consts::ARCH);
-    let (url, bits, want, file) = match linux {
-        Some((arch, sum)) => (format!("https://github.com/wrong-nebula/forma/releases/download/v{VERSION}/forma-linux-{arch}-musl.tar.gz"), 256, *sum, "forma.tar.gz"),
+    let (url, want, file) = match linux {
+        Some((arch, sum)) => (format!("https://github.com/wrong-nebula/forma/releases/download/v{VERSION}/forma-linux-{arch}-musl.tar.gz"), *sum, "forma.tar.gz"),
         None => {
             js_runtime()?; // before downloading what nothing here could run
-            (format!("https://registry.npmjs.org/forma-3d/-/forma-3d-{VERSION}.tgz"), 512, NPM_SHA512, "forma-3d.tgz")
+            (format!("https://registry.npmjs.org/forma-3d/-/forma-3d-{VERSION}.tgz"), NPM_SHA512, "forma-3d.tgz")
         }
     };
-    let dir = own_dir()?;
+    let dir = raea_io_home::tools_dir("forma")?;
     let tmp = dir.with_file_name("forma.download");
     let _ = std::fs::remove_dir_all(&tmp);
     let unpacked = tmp.join("unpacked");
     std::fs::create_dir_all(&unpacked).map_err(|e| format!("{}: {e}", unpacked.display()))?;
     let got = tmp.join(file);
-    raea_io_net::http::get(&url, Some(&got), 3).map_err(|e| format!("downloading forma failed: {e}"))?;
-    if digest(&got, bits)? != want {
-        return Err(format!("{url} doesn't match its pinned sha{bits}; nothing installed (it's in {})", tmp.display()));
-    }
+    raea_io_net::http::pinned(&url, &got, 3, want).map_err(|e| format!("downloading forma failed: {e}"))?;
     run(Command::new("tar").arg("-xzf").arg(&got).arg("-C").arg(&unpacked), "unpacking forma")?;
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::rename(&unpacked, &dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -146,7 +121,7 @@ pub fn setup(args: &[String]) -> R<String> {
     let fresh = args.iter().any(|a| a == "--download");
     let (f, from) = match find()?.filter(|_| !fresh) {
         Some((f, from)) => (f, from.to_string()),
-        None if check => return Ok(format!("CHECKED  no forma found (raea.forma, {}, PATH): raea setup forma downloads forma {VERSION}", own_dir()?.display())),
+        None if check => return Ok(format!("CHECKED  no forma found (raea.forma, {}, PATH): raea setup forma downloads forma {VERSION}", raea_io_home::tools_dir("forma")?.display())),
         None => download()?,
     };
     let v = version(&f)?;
@@ -265,16 +240,6 @@ mod tests {
         for f in ["--check", "--download", "--unit", "--render", "--draw", "--size", "--no-strict", "--topic", "--gbnf"] {
             assert!(USAGE.contains(&format!("[{f}")), "{f}");
         }
-    }
-
-    #[test]
-    fn digests_of_a_known_file() {
-        let f = std::env::temp_dir().join(format!("raea-forma-digest-{}", std::process::id()));
-        std::fs::write(&f, b"abc").unwrap();
-        let (a, b) = (digest(&f, 256), digest(&f, 512));
-        let _ = std::fs::remove_file(&f);
-        assert_eq!(a.unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-        assert!(b.unwrap().starts_with("ddaf35a193617aba"));
     }
 
     #[test]

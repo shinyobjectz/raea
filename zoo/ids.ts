@@ -97,6 +97,7 @@ export const raea = {
   any_comfyui_workflow: { key: "raea/any-comfyui-workflow", replicate: "fofr/any-comfyui-workflow" },
   comfy_api_nodes: { key: "raea/comfy-api-nodes" },
   clef: { key: "raea/clef", cloudflare_omni: "clef-omni", cloudflare_flash: "clef-flash" },
+  bge_small_en: { key: "raea/bge-small-en" },
   faster_whisper_small: { key: "raea/faster-whisper-small", hf: "Systran/faster-whisper-small" },
   story_bench: { key: "raea/story-bench", openrouter_writer: "anthropic/claude-sonnet-5.5", openrouter_extractor: "google/gemini-3.7-flash", openrouter_judge: "openai/gpt-5.4", openrouter_judge2: "google/gemini-3.1-pro-preview", openrouter_corpus: "anthropic/claude-haiku-5.5" },
 } as const;

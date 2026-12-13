@@ -93,6 +93,7 @@ IDS = {
     "raea/any-comfyui-workflow": {"replicate": "fofr/any-comfyui-workflow"},
     "raea/comfy-api-nodes": {},
     "raea/clef": {"cloudflare_omni": "clef-omni", "cloudflare_flash": "clef-flash"},
+    "raea/bge-small-en": {},
     "raea/faster-whisper-small": {"hf": "Systran/faster-whisper-small"},
     "raea/story-bench": {"openrouter_writer": "anthropic/claude-sonnet-5.5", "openrouter_extractor": "google/gemini-3.7-flash", "openrouter_judge": "openai/gpt-5.4", "openrouter_judge2": "google/gemini-3.1-pro-preview", "openrouter_corpus": "anthropic/claude-haiku-5.5"},
 }

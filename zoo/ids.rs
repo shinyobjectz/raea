@@ -295,6 +295,9 @@ pub mod raea {
         pub const CLOUDFLARE_OMNI: &str = "clef-omni";
         pub const CLOUDFLARE_FLASH: &str = "clef-flash";
     }
+    pub mod bge_small_en {
+        pub const KEY: &str = "raea/bge-small-en";
+    }
     pub mod faster_whisper_small {
         pub const KEY: &str = "raea/faster-whisper-small";
         pub const HF: &str = "Systran/faster-whisper-small";

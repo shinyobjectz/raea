@@ -1,0 +1,12 @@
+{
+  "name": "raea-dashboard",
+  "private": true,
+  "description": "raea cloud's dashboard (app.raea.cloud): static pages built by build.ts. What the cloud's Worker reads of it is exported here, by name.",
+  "type": "module",
+  "exports": {
+    "./bands": "./bands.ts",
+    "./shapes": "./shapes.ts",
+    "./finding": "./finding.js",
+    "./deck/design": "./deck/design.ts"
+  }
+}

@@ -1,0 +1,77 @@
+/* The AI component library's stylesheet, compiled by build.ts into vendor/ai/ai.css. It adds Tailwind's theme and
+   utilities to the dashboard without Tailwind's reset (the dashboard has its own element styles): the reset is applied
+   only inside .ai-root and the floating layers the components open (Base UI portals them to <body>).
+   Every shadcn colour is one of the dashboard's own (index.html :root), so the library follows the workspace's brand
+   and the dark scheme with nothing of its own to keep in step. */
+@layer theme, base;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tw-animate-css";
+@source "./";
+
+/* The utilities, only inside what the library draws (.ai-root, and the floating layers Base UI portals to <body>),
+   and outside any layer. The dashboard's own CSS is unlayered and names a few classes Tailwind also has (.grid with
+   its columns, .grow, .ring): layered utilities lost to every one of its rules, and unscoped ones would style its
+   elements. Scoped, a utility is two classes strong, so it wins where both speak; the lines before them take back
+   what only the dashboard's rule sets. */
+:is(.ai-root, [data-base-ui-portal]) {
+  .grid { grid-template-columns: none; gap: normal; } /* normal, not 0: a subgrid row takes its gap from the grid it sits in */
+  .grow { flex: 0 1 auto; }
+  .ring { position: static; inset: auto; animation: none; }
+  @tailwind utilities;
+}
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+  --background: var(--page); --foreground: var(--ink);
+  --card-foreground: var(--ink); --popover: var(--card); --popover-foreground: var(--ink);
+  --primary: var(--brand-fill); --primary-foreground: var(--on-brand);
+  --secondary: var(--col); --secondary-foreground: var(--ink);
+  --muted: var(--col); --muted-foreground: var(--ink-3);
+  --ai-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --destructive: var(--bad); --border: var(--line); --input: var(--line-2); --ring: var(--ink-4);
+  --radius: 10px;
+  /* ReUI's own status colours (its badge's cssVars, 12-04 Shane: "fully embody the reui component library"): done is
+     emerald, running violet, waiting yellow, failed red */
+  --destructive-foreground: var(--color-red-800); --success: var(--color-emerald-500); --success-foreground: var(--color-emerald-900);
+  --info: var(--color-violet-500); --info-foreground: var(--color-violet-900); --warning: var(--color-yellow-500); --warning-foreground: var(--color-yellow-900);
+  --invert: var(--color-zinc-900); --invert-foreground: var(--color-zinc-50);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* shadcn's primary turns light in the dark, as ReUI's does: the brand's fill is dark in both schemes */
+    --primary: var(--ink); --primary-foreground: var(--page);
+    --destructive-foreground: var(--color-red-600); --success-foreground: var(--color-emerald-600);
+    --info-foreground: var(--color-violet-600); --warning-foreground: var(--color-yellow-600);
+    --invert: var(--color-zinc-700);
+  }
+}
+
+@theme inline {
+  --font-sans: var(--sans); --font-mono: var(--mono);
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  /* shadcn's accent is the quiet fill under a hovered or picked row; the dashboard's --accent is its orange */
+  --color-accent: var(--ai-hover); --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px); --color-invert-foreground: var(--invert-foreground); --color-invert: var(--invert); --color-warning-foreground: var(--warning-foreground); --color-warning: var(--warning); --color-info-foreground: var(--info-foreground); --color-info: var(--info); --color-success-foreground: var(--success-foreground); --color-success: var(--success); --color-destructive-foreground: var(--destructive-foreground);
+}
+
+@layer base {
+  :where(.ai-root, [data-base-ui-portal], [data-sonner-toaster]) { font-family: var(--sans); color: var(--foreground); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  :where(.ai-root, [data-base-ui-portal], [data-sonner-toaster]) :where(*, ::before, ::after) { box-sizing: border-box; border: 0 solid var(--border); margin: 0; padding: 0; }
+  :where(.ai-root, [data-base-ui-portal]) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.ai-root, [data-base-ui-portal]) :where(ol, ul, menu) { list-style: none; }
+  :where(.ai-root, [data-base-ui-portal]) :where(button, input, select, textarea) { font: inherit; letter-spacing: inherit; color: inherit; background: transparent; border-radius: 0; }
+  :where(.ai-root, [data-base-ui-portal]) :where(img, svg, video, canvas) { display: block; vertical-align: middle; }
+  :where(.ai-root, [data-base-ui-portal]) :where(img, video) { max-width: 100%; height: auto; }
+  :where(.ai-root, [data-base-ui-portal]) :where(table) { border-collapse: collapse; border-color: inherit; text-indent: 0; }
+  :where(.ai-root, [data-base-ui-portal]) :where(textarea) { resize: vertical; }
+  :where(.ai-root, [data-base-ui-portal]) :where(::placeholder) { color: var(--ink-4); opacity: 1; }
+  :where(.ai-root, [data-base-ui-portal]) :where([hidden]:not([hidden="until-found"])) { display: none !important; }
+}
+

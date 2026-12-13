@@ -1,0 +1,5 @@
+id: "dashboard-ai"
+language: "typescript"
+layer: "library"
+tags: [ts, brick, public]
+# the dashboard's AI kit and the pages drawn with it (React), bundled by build.ts into the dashboard's vendor/

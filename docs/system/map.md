@@ -67,7 +67,7 @@ raea-platform builds against one raea commit, the one its `raea.pin` names, and 
 | farm `raea-farm` (Modal) and boxes `raea-box-N` (Fly) | raea `sdk/cloud/deploy/roll.sh` (`modal/farm.py`, `fly/box.sh image`) | CI `roll.yml` after each main build and hourly | done: both from one main build, together, a box only while it is idle (`deploy/fly/busy.sh`), nothing while one is working at the start, a box that does not answer left behind as a failed run's finding; no overlays; health says the commit |
 | ingest, proxy (Modal) | raea `sdk/cloud/deploy/modal/{ingest,proxy}.py` | by hand | CI from main; ingest becomes the one indexer |
 | raea-indexer (Cloudflare Container) | `tools/library-index`, bundles `apps/app`'s `host/library` | by hand | deleted: the indexer is one service |
-| raea-cloud (API), its dashboard and site | raea-platform `apps/site/cloud/deploy.sh` | by hand, only main's head, from a clean tree, with raea at `raea.pin`; each says `commit` and `pin` (`/v1/health`, `/version.json`) | CI from main on a `raea.pin` bump, after the platform gate |
+| raea-cloud (API), its dashboard and site | raea-platform `apps/site/cloud/deploy.sh`; the dashboard's source is raea `apps/dashboard` (`build.ts`), built at `raea.pin` | by hand, only main's head, from a clean tree, with raea at `raea.pin`; each says `commit` and `pin` (`/v1/health`, `/version.json`) | CI from main on a `raea.pin` bump, after the platform gate |
 | raea-api, admin, hits Workers | raea-platform `apps/site/*` | `wrangler deploy` by hand | CI from main, after the platform gate |
 | raea.io (Pages) | raea-platform `apps/site` | by hand | CI from main |
 | releases | raea `tools/release.sh` (CI release workflow) | CI | unchanged: published only when Shane says "publish" |

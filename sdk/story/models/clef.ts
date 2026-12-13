@@ -7,7 +7,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { raea } from "../../../zoo/ids.ts";
-import { clef, clefUsd } from "../../../zoo/providers/cloudflare/clef.ts";
+import { clef, clefUsd } from "../../../zoo/providers/cloudflare/workers-ai.ts";
 
 type J = Record<string, any>;
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };

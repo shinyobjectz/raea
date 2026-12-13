@@ -15,6 +15,17 @@ HyperFrames: https://github.com/heygen-com/hyperframes
 
 muxide: vendor/muxide, MIT OR Apache-2.0 (its LICENSE-MIT and LICENSE-APACHE).
 
+raea cloud's dashboard (apps/dashboard) includes, each under the MIT License unless said:
+  in its AI kit (apps/dashboard/ai/src/components, whose NOTICE.md carries the licence and says whose each folder is):
+  shadcn/ui's components (ui/, Copyright (c) 2023 shadcn), ReUI's free components (reui/, Copyright (c) 2025
+  Keenthemes Inc) and aisdkagents.com's Free components (ai/, Copyright (c) aisdkagents.com), some with raea's edits;
+  in apps/dashboard/shared/vendor, each with its licence beside it: three.js (Copyright 2010-2026 three.js authors),
+  Tiptap's editor as bundled for the studio (Copyright (c) 2025 Tiptap GmbH) and Tone.js (Copyright (c) 2014-2020
+  Yotam Mann); in apps/dashboard/shared/fonts, Geist and Geist Mono (Copyright 2024 The Geist Project Authors) and
+  Jersey 15 (Copyright 2023 The Soft Type Project Authors), under the SIL Open Font License 1.1 (OFL.txt there);
+  and its emoji table (apps/dashboard/emojidata.js), generated from unicode-emoji-json 0.9.0 and emojilib 4.0.3
+  (Copyright Mu-An Chiou).
+
 animato (MIT OR Apache-2.0), usvg and resvg (Apache-2.0 OR MIT), mediabunny (MPL-2.0, used unmodified), manifold-rust
 (Apache-2.0), Bevy (MIT OR Apache-2.0) and the other crates and packages in each Cargo.lock and package.json, each under its own licence.
 

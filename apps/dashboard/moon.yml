@@ -1,0 +1,8 @@
+id: "dashboard"
+language: "typescript"
+layer: "application"
+tags: [ts, project, public]
+# raea cloud's dashboard (app.raea.cloud): its page and modules, the AI kit (ai/) and the deck designer (deck/) it
+# bundles, and the 3D scene (raea3d/) on raea's SDK, whose names it resolves by sdk/tsconfig.base.json; the effects
+# catalogue it shows is sdk/raea's (sdk/raea/library/components/catalog.json); its dev server embeds with the zoo's client
+dependsOn: ["dashboard-ai", "dashboard-deck", "raea-zoo", "sdk-raea", "sdk-render", "sdk-web"]

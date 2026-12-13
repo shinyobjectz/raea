@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { raea } from "../../../../zoo/ids.ts";
-import { clef, clefUsd } from "../../../../zoo/providers/cloudflare/clef.ts";
+import { clef, clefUsd } from "../../../../zoo/providers/cloudflare/workers-ai.ts";
 import { loadModule } from "./load";
 import { read, type Check, type ClefQuestion, type PlaytestSpec } from "raea/playtest";
 

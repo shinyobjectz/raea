@@ -1,0 +1,1 @@
+{ "//": "type-checked against this checkout's SDK; build.ts resolves the same names", "extends": "../../../sdk/tsconfig.base.json", "compilerOptions": { "types": [], "skipLibCheck": true, "noEmit": true, "jsx": "react-jsx" }, "include": ["scene.tsx"] }

@@ -3,6 +3,8 @@
 # own repository (a snapshot of its main at 2067735, less every image and film). A move, not new code: these only go down.
 # Lowered by 2 lines (app-gate): the app's tests that start raea ask one guard (host/has-raea.ts) in place of two of their own.
 # Lowered by 2 env-reads (app-edges): the tests' raea is one rule in host/has-raea.ts (RAEA_BIN, else this checkout's build), the plan test's copy gone.
+# The dashboard (apps/dashboard), counted on its own the same way: its hand-written lines entered when it moved in from
+# the platform's apps/site/cloud/board-simple (a snapshot of its main at b99ccf95, with no history). A move, not new code: these only go down.
 hand-written-lines@apps/app	122001
 env-read@apps/app	631
 swallowed-error@apps/app	43
@@ -10,6 +12,13 @@ sleep@apps/app	141
 disabled-test@apps/app	0
 type-escape@apps/app	26
 dated-comment@apps/app	403
+hand-written-lines@apps/dashboard	40775
+env-read@apps/dashboard	30
+swallowed-error@apps/dashboard	96
+sleep@apps/dashboard	122
+disabled-test@apps/dashboard	0
+type-escape@apps/dashboard	15
+dated-comment@apps/dashboard	278
 # 12-10: raised once, by exactly what raea-skills brought when it moved into skills/ (a move, not new code)
 # Re-measured once when the census learned which code is generated (.gitattributes): env-read and swallowed-error rose
 # by what 16 hand-written files had been hiding (build.rs, build.sh, build.ts, build.py and target.rs matched the old

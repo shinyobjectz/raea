@@ -34,3 +34,8 @@ skills/blender/pack/** linguist-vendored=true
 skills/bevy/pack/** linguist-vendored=true
 # The raea app's installed components (shadcn/ui and AI Elements, copied in by their CLIs): someone else's code
 apps/app/src/components/** linguist-vendored=true
+# The dashboard's AI kit components from shadcn/ui, ReUI and aisdkagents.com's free registry (their NOTICE.md says
+# whose each is): someone else's code
+apps/dashboard/ai/src/components/** linguist-vendored=true
+# The dashboard's emoji table, generated from Unicode's data (its header says from what)
+apps/dashboard/emojidata.js linguist-generated=true

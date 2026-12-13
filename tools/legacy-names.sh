@@ -135,7 +135,9 @@ SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-j
   # the brief from before 11-29 that `raea doctor --fix` is tested on (its `make:` is what the fix renames)
   ':!apps/workspace/src/fixtures/brief-make.ts'
   # the same brief with its goal as an older raea wrote it (the old goal call and its field, which the fix renames too)
-  ':!apps/workspace/src/fixtures/brief-make-goal.ts')
+  ':!apps/workspace/src/fixtures/brief-make-goal.ts'
+  # the steps an older agent ran, as the dashboard's working view reads them back (its verdict was a raea goal seen call)
+  ':!apps/dashboard/test/workread.test.ts')
 # what an older raea prints, matched to say it's older
 OLDER='make status \\?\[DIR'
 # the old file the move keeps (host/plan.ts renames a plan.org to .raea/plan.org.was), as skills' generated files.md

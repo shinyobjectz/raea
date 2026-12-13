@@ -1,0 +1,7 @@
+{
+  "name": "raea-cloud-deck",
+  "private": true,
+  "description": "The deck designer: React slides on a 1920x1080 canvas, with export. Bundled into vendor/deck.js by ../build.ts.",
+  "dependencies": { "react": "19.2.0", "react-dom": "19.2.0", "pptxgenjs": "4.0.1" },
+  "devDependencies": { "@types/react": "19.2.2", "@types/react-dom": "19.2.2" }
+}

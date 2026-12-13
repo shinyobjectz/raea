@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "raea's stories as data (docs/story.md, docs/story.feature): a world of facts and caused events, tellings of it as beats, an ECS whose systems derive value curves, knowledge, suspense, the cause graph and tension, lenses for the storytelling frameworks, seeded sampling, exact checks, mutation for training data, and compilers to raea/brief's Script, storylets and dialogue. No runtime dependencies.",
+  "description": "raea's stories as data (docs/story.md, docs/story.feature): a world of facts and caused events, tellings of it as beats, an ECS whose systems derive value curves, knowledge, suspense, the cause graph and tension, exact checks, lenses for the storytelling frameworks, and compilers to raea/brief's Script. Its systems only: every model call about a story is a zoo prompt function (zoo/fns/story.*). No runtime dependencies.",
   "type": "module",
   "main": "src/index.ts",
   "exports": {

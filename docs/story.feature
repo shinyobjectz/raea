@@ -1,5 +1,5 @@
 @spec
-Feature: Story: a story as ECS data, read through many frameworks, generated without a fixed answer, checked from tsc to the outcome
+Feature: Story: a story as ECS data, read through many frameworks, checked from tsc to the frames
   Shane, 2026-11-22: "a story skill tree that takes the hero's journey of a thousand faces, pixar story principles eg.
   creativity inc, robert mckee's storynomics, propaganda by edward bernays, etc. ... an open non-deterministic story
   framework for videos/games/dialogue ... a new type of story typescript sdk that also integrates with the
@@ -15,13 +15,17 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
     2. Its parts are entities with components in a small ECS; systems derive what is never written (value curves,
        knowledge, suspense and mystery, the cause graph, beliefs, tension). Checks read only what's derived.
     3. Frameworks are lenses: stages, a map onto beats, checks and proposals. A story is read through all of them.
-    4. Nothing reads a story unless something imports it: the brief's `story:`, a composition, a check, a drama manager.
+    4. Nothing reads a story unless something imports it: the brief's `story:`, a composition, a check.
     5. The SDK is TypeScript with no runtime dependencies. Rust only lets a story through and points back at it.
+    6. A prompt is not a system (Shane, 12-13): every model call and every piece of model context about a story is a
+       zoo prompt function (zoo/fns/story.*) with an eval set, tuned in the prompt-engineering flow (plan: "Prompt
+       functions and evals"); the systems stay TypeScript, and sdk/story holds no prompt text.
 
   Background:
     Given the package sdk/story (@raea/story, "raea/story" in sdk/tsconfig.base.json, which raea's bundler follows)
     And its tests: sdk/story/test/*.test.ts (bun test)
     And the launch corpus ~/.vd/launch (whatships' launch videos, X engagement, same-account pairs): the first data
+    And the labelled extraction rows ~/.vd/story/rows/extract (synthetic stories, split by story)
 
   Rule: ST0. The model: world, tellings and render as typed data
 
@@ -46,7 +50,6 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
         | crate | file             | lines | job                                                  |
         | sdk   | sdk/story/src/ecs.ts       | 160   | entities, components, resources, queries, systems     |
         | sdk   | sdk/story/src/load.ts      | 160   | a story and a telling into a world                    |
-        | sdk   | sdk/story/src/resolve.ts   | 120   | choice points resolved with a seed (mulberry32)       |
 
     Scenario: ST0c. The brief imports stories, and a script's scene names its beat
       Given brief({ ..., story: launch }) or story: { launch, quest1 }
@@ -86,7 +89,7 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
       And the plan:
         | crate | file             | lines | job                          |
         | sdk   | sdk/story/src/checks.ts    | 260   | the exact checks and findings |
-        | sdk   | sdk/story/test/checks.test.ts | 200 | the launch story passes; derived curves and questions; seeds |
+        | sdk   | sdk/story/test/checks.test.ts | 200 | the launch story passes; derived curves; the script; judge |
 
   Rule: ST3. Lenses
 
@@ -121,19 +124,7 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
         | sdk   | sdk/story/src/lenses/bernays.ts        | 60    | proof seen, a witness, the customer's want; never invented |
         | sdk   | sdk/story/src/lens.ts                  | 110   | levels and between in the structure                  |
 
-  Rule: ST4. Generation without a fixed answer
-
-    Scenario: ST4a. Choice points, seeds, pruning
-      Given a story with choose([...]) in place of fixed parts
-      When it's sampled with a seed
-      Then the same seed gives the same story, a new seed may give another, and no sampled story fails an exact check
-      And a theme matrix runs one story pattern across many premises and says where it breaks
-      And the plan:
-        | crate | file                          | lines | job                                          |
-        | sdk   | sdk/story/src/sample.ts       | 160   | sample, samples, matrix, judge               |
-        | sdk   | sdk/story/test/sample.test.ts | 150   | sampled stories pass; the matrix; compilers  |
-
-  Rule: ST5. Into raea check, scripts and games
+  Rule: ST5. Into raea check and scripts
 
     Scenario: ST5a. The SDK's checks run in raea check
       Given a project whose brief imports a story and whose composition names its Sequences by beat id
@@ -148,33 +139,32 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
         | raea-app-direction | apps/direction/src/check.rs       | 420   | raea check NAME.story.ts                         |
         | raea-app-direction | apps/direction/src/ts.rs          | 120   | a check's `over`                                 |
 
-    Scenario: ST5b. A telling compiles to a script, to storylets and to dialogue
+    Scenario: ST5b. A telling compiles to a script
       Then compileScript gives raea/brief's Script, each scene carrying its beat
-      And compileStorylets gives preconditions and effects over facts, with a drama manager that picks the next storylet
-        to keep a target tension curve
-      And dialogue lines carry what's said, what's meant, and the value they turn
+      And scriptOf gives the beats as a script a person writes, what story.extract reads back
       And the plan:
         | crate | file                    | lines | job                                                         |
-        | sdk   | sdk/story/src/compile.ts | 200  | Script, storylets and a drama manager, Ink and Yarn          |
+        | sdk   | sdk/story/src/compile.ts | 60   | compileScript, onScreenOf, scriptOf                          |
 
-  Rule: ST6. Story models: small, on-device, schema-native
+  Rule: ST6. Prompt functions, each with its eval
 
-    Scenario: ST6a. Exact labels by mutation
-      Given valid stories
-      When mutate() breaks one (drops a setup, breaks a cause, gives an agent a fact early, flattens a value, reorders
-        a reveal)
-      Then the broken story and its label (what was broken, where) are a training row, and checkStory finds it
+    Scenario: ST6a. A script read back into story data is a zoo prompt function
+      Given zoo/fns/story.extract: a script or a transcript's lines in, the story as data out, its schema storySchema()
+        less the words a viewer gets (sdk/story/test/fns.test.ts holds the two together)
+      When its eval runs over the labelled rows (bun sdk/story/eval/extract.ts ask, then score)
+      Then each answer is scored by raea/story itself: valid, holds, beats, events F1, arc, scripts and transcripts apart
+      And a new prompt version is compared on the same held-out rows before it replaces the old one, never in a gate
       And the plan:
-        | crate | file                          | lines | job                                                |
-        | sdk   | sdk/story/src/mutate.ts       | 300   | every way a story told one way can be broken, labelled |
-        | sdk   | sdk/story/test/mutate.test.ts | 120   | every mutant with an expected check is found by it  |
+        | crate | file                          | lines | job                                                  |
+        | zoo   | zoo/fns/story.extract/prompt.md | 30  | the prompt, versioned by its hash                    |
+        | sdk   | sdk/story/eval/extract.ts     | 140   | rows, ask (capped), score                            |
+        | sdk   | sdk/story/test/fns.test.ts    | 30    | the function's schema is the story's; the scorer's ends |
 
-    # Paused 11-22 (Shane: "screw the model, just finish and wrap the sdk"); models/ keeps the code and ~/.vd/story the data.
-    Scenario: ST6b. The extractor, the generator and the critic
-      Given small bases (about 2B parameters or less), trained with MLX on this Mac and exported to ONNX for ort
-      Then the extractor turns a transcript into story data, the generator proposes what a brief wants as data that
-        passes the schema, and the critic says whether a story is right and where
-      And each is measured held out against a zero-shot baseline and a frontier LLM judge, with the numbers written here
+    Scenario: ST6b. The rewrite by findings is a zoo prompt function
+      Given a draft script, its story as story.extract reads it, and the findings judge() gives by beat
+      When the rewrite function runs once
+      Then the script comes back fixed beat by beat, and its eval is the 11-22 A/B's: the same prompts, plain against
+        draft, read back, checked and rewritten, judged blind
 
   Rule: ST7. The launch corpus
 
@@ -188,8 +178,8 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
 
     @done
     Scenario: ST8a. craft/story in the raea skill
-      Then craft/story/ holds a router and a page per framework in our own words with sources, and how to write, check,
-        sample and score a story with raea/story
+      Then craft/story/ holds a router and a page per framework in our own words with sources, and how to write, check
+        and score a story with raea/story
       And raea guide story/router prints it, and the skill carries each page as a copy
       And the plan:
         | crate    | file                                  | lines | job                                        |
@@ -197,34 +187,6 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
         | guides   | skills/raea/craft/story/write.md       | 90    | the three layers, into the project          |
         | guides   | skills/raea/craft/story/check.md       | 60    | each finding and its fix                    |
         | guides   | skills/raea/craft/story/score.md       | 50    | lenses, the critic, a real shape            |
-
-  Rule: ST9. Any length
-
-    @done
-    Scenario: ST9a. Story lines
-      Then a story reads and writes as one keyword-led line per value, fact, agent, event and beat (toLines, fromLines)
-      And every valid corpus story reads back from its lines exactly, and a broken line names where
-      And the plan:
-        | crate | file                       | lines | job                                     |
-        | sdk   | sdk/story/src/lines.ts     | 160   | to and from story lines                 |
-        | sdk   | sdk/story/test/lines.test.ts | 80  | the round trip, broken lines, the corpus |
-
-    Scenario: ST9b. Windows, not whole stories
-      Given the state at a beat (what the audience knows, open questions, suspense, levels, tension, unpaid setups,
-        unsettled wants, events ahead) stays about the same size at any length
-      Then the generator writes a beat from its state and the beats around it, and the extractor reads a script a
-        chunk at a time with what earlier chunks found, merged
-      And on Birds the chained extractor beats the whole-story extractor, and the windowed generator beats its zero-shot
-      And the plan:
-        | crate | file                         | lines | job                                     |
-        | sdk   | sdk/story/src/state.ts       | 120   | stateAt, windowAt                       |
-        | sdk   | sdk/story/models/lib.ts      | 180   | chunkSteps, mergeSteps, stepSchema      |
-        | sdk   | sdk/story/models/known.ts    | 30    | prompts for the chain, from raea/story  |
-
-    Scenario: ST9c. A feature-length story
-      Given a public-domain feature film told shot by shot, its scenes grouped
-      Then the extractor chains through it and the checks and lenses run on what it reads
-      And the generator writes scenes top-down from premise to world to scenes to shots, each level checked
 
   Rule: ST10. Proven against plain prompts
 
@@ -246,8 +208,28 @@ Feature: Story: a story as ECS data, read through many frameworks, generated wit
         editor; written as story data; story data then a screenwriter), judged blind by two models of other families
       Then raea/story as the editor of a draft ties a strong editing prompt and beats plain (26 of 32, p = 0.001)
       And written straight into story data a script reads worst (7 of 32 over plain), so the guides say: write the
-        script, read it back as data, check it, fix by beat
-      And the plan:
-        | crate | file                         | lines | job                                     |
-        | sdk   | sdk/story/bench/ab.ts        | 291   | the five arms, extraction, the judges   |
-        | sdk   | sdk/story/bench/ab-report.ts | 140   | ranks, pairs, extraction, cost          |
+        script, read it back as data, check it, fix by beat; drafting in story data (choice points, sampling, story
+        lines, the writer function) was cut for it, and the harness comes back as ST6b's eval with its prompts in zoo/fns
+
+  Rule: ST11. How viewers follow a story (research, 12-13: built one system at a time, each with exact checks)
+
+    Scenario: ST11a. Shot roles and nested phases (Cohn's visual narrative grammar)
+      Given each beat or shot labelled Establisher, Initial, Prolongation, Peak or Release, and phases nesting (a run of
+        shots plays one role one level up, headed by its Peak)
+      Then a parse of the telling says where a phase has no Peak, a Release comes before its Peak, or roles are out of
+        the grammar's order, and a cutdown that keeps each phase's head is proposed for a shorter length
+      And the grammar is checked on its published worked examples first (it was validated on comics, less on film)
+
+    Scenario: ST11b. What the viewer still holds at each beat (Indexter's event indices)
+      Given each event's place, time, protagonist, causes and the goal it serves
+      Then each earlier event's salience at each beat is how many indices it shares with the beat's events, a payoff
+        whose setup is no longer salient is a finding, and a beat where indices change is a boundary a cut lands on
+
+    Scenario: ST11c. Idioms keyed by what the viewer comes to believe (Darshak's representation)
+      Given a library of film and edit idioms as data, each with the belief it produces and the shots it takes
+      Then a beat's reveals and asks name the idioms that can deliver them, for a composition or an edit to use
+
+    Scenario: ST11d. Whether each beat lands on the frames (SPECT)
+      Given the rendered frames and the facts raea check already reads
+      Then a beat's key information sits where attention lands and stays long enough to read, uncovered, and after an
+        event boundary the next shots establish who, where and when; a gap a viewer must bridge is a finding

@@ -1,4 +1,4 @@
-# Story: the plan
+# Story: the design
 
 Shane, 2026-11-22: "a story skill tree that takes the hero's journey of a thousand faces, pixar story principles eg.
 creativity inc, robert mckee's storynomics, propaganda by edward bernays, etc. the goal here is to create an open
@@ -6,18 +6,30 @@ non-deterministic story framework for videos/games/dialogue, themes and things i
 that also integrates with the screenplay/avscript stuff but at a higher level so you could test and validate story
 beats in the code or across themes, ideas, etc. ill look to you to see how SOTA we can actually make that system".
 
-This is the one plan for `raea/story`: what it is, how it sits on `script.ts`, the frameworks it reads stories
-through, how a story is generated without being fixed, how it's tested, what's state of the art and what's new
-here, and the build order, with a confidence for each step.
+This is the design of `raea/story`: what it is, how it sits on `script.ts`, the frameworks it reads stories through,
+how it reaches the cloud workflow, and what comes next.
 
-**Where it stands (11-22):** `sdk/story` is built: the ECS, the systems, 12 lenses (the launch lens's priors measured),
-seeded sampling, the mutations, story as data and as story lines, the state at a beat and windows (any length),
-typed questions about a beat (story as decisions), and checks in `raea check`. The skill carries it as
-`craft/story/`. Shane paused the small story models the same day ("screw the model, just finish and wrap the sdk"):
-the code that built their data and trained them stays in `sdk/story/models/` with its corpus in `~/.vd/story`, not
-part of the package, for whenever they're picked up again. Measured the same day against plain prompts (see "Measured: the same
-prompts with and without it"), it makes a script better as the editor of a draft (read back, checked, fixed by beat:
-tied with a strong editing prompt, both well over plain) and worse as the language a script is drafted in.
+**Where it stands (12-13).** `sdk/story` holds the systems only: the model, a small ECS, the systems that derive
+curves, knowledge, causes and tension, the exact checks, 12 lenses, compiling to a Script, and `storyCheck` for
+`raea check`. Measured 11-22 against plain prompts (below), it makes a script better as the **editor** of a draft (read
+back, checked, fixed by beat) and worse as the language a script is drafted in, so on 12-13 everything built for
+drafting in story data was cut: choice points and seeded sampling, mutation, story lines, windows and the state at a
+beat, typed questions for a decision model, storylets with Ink and Yarn, the paused small-model training, and the
+writer function. Git holds them (before this change) if a real use comes.
+
+**A prompt is not a system (Shane, 12-13).** "It's really about what is a prompt and what is a system": every model call
+and every piece of model context about a story is a zoo prompt function (`zoo/fns/story.*`), typed by the story's own
+schema, versioned by its hash, with an eval set, tuned offline in the prompt-engineering flow (the plan's "Prompt
+functions and evals": zoo-native functions by default, BAML or a DSPy-style optimizer where the measured comparison says
+so). The systems stay TypeScript, and `sdk/story` holds no prompt text. Today one function exists, `story.extract` (a
+script or a transcript read back into story data), with its eval in `sdk/story/eval/extract.ts` against the labelled
+rows in `~/.vd/story/rows/extract` (baseline story.extract@31b09d340029 on Gemini 3.7 Flash: events F1 about 0.33 on
+val, 0.29 held out). The rewrite by findings is the next (docs/story.feature ST6b).
+
+**The workflow it serves.** In the cloud, an agent drafts its script; `story.extract` reads it back; `judge()` (the
+exact checks and the workspace's lenses) gives findings by beat, as `raea check` findings before anything renders; the
+agent rewrites once; after render, `storyCheck` holds each beat to its shot and its lines. A client's format is a lens
+chosen by the workspace, so changing a format needs no engine change.
 
 ## In one paragraph
 
@@ -25,12 +37,9 @@ A story is a typed program, not a document. Its parts are a premise, the values 
 needs, a knowledge model (who knows what, and when), and beats. Each beat turns a value, opens or closes a gap in
 what the audience knows, and is caused by an earlier beat. The frameworks (Campbell, Pixar, McKee, Storynomics,
 Bernays, Kishōtenketsu and others) are **lenses**: each one reads the same story, maps its beats onto its own stages
-and checks it, and each can also *propose* beats. Generation is a seeded walk over choice points. Lenses and the
-priors learned from real outcomes weight the choices, and the checks prune them, so every run is a different story
-that still passes. A story compiles down to `script.ts` (the screenplay and A/V table the feed already shows), to a
-storylet graph for games, and to dialogue. It's tested at four levels: the type checker (a payoff without a setup
-doesn't compile), exact checks, learned judges (fingerprint text axes trained on real pairs), and measures of the
-finished piece.
+and checks it, and each can also *propose* beats. A story compiles down to `script.ts` (the screenplay and A/V table a
+composition times its scenes from). It's tested at the type checker (a payoff without a setup doesn't compile), by
+exact checks, and on the finished frames.
 
 ## Where it sits
 
@@ -49,8 +58,6 @@ brief.ts        what to make, for whom, the one thing to believe; `story:` impor
   │  compile
   ├─► NAME.script.ts   scenes of beats: on screen, lines, camera, cut, payoff  (exists: engine/core/facts/src/brief Script; the feed
   │                     shows it as a screenplay and as an A/V table)
-  ├─► storylets        preconditions and effects over qualities, for a game's drama manager
-  └─► dialogue         lines with intent and subtext, barks, branches (Ink and Yarn export)
 render ─► film/game ─► measured (vd measure_film, fingerprint) ─► back onto the story's beats
 ```
 
@@ -71,7 +78,7 @@ flashbacks, irony and branching computable instead of described.
 | **telling** (syuzhet) | beats: which events the audience sees, in what order, what each one reveals and to whom, the feeling it aims for | one per cut: the 30 s, the 90 s, the game | the 30 s cut opens on the proof and flashes back to the backlog |
 | **render** | `script.ts`: shots, lines, camera and cut, timed | compiled, then edited | scene 1: "the 50 finished ads, wide" |
 
-A film is a single linear telling. A game is many possible tellings: storylets chosen at runtime from the same world.
+A film is a single linear telling. A game's critical path is another telling of the same world.
 A trailer is a telling that hides the ending.
 
 ### The primitives (written)
@@ -110,7 +117,7 @@ Every check reads these derived curves. No lens or check parses prose to find st
 
 ```ts
 // launch.story.ts
-import { story, value, choose } from "raea/story";
+import { story, value } from "raea/story";
 
 export default story({
   idea: { side: "your recipe, run for you, frees you", counter: "only hands-on work is good work" },
@@ -122,7 +129,7 @@ export default story({
   facts: { backlog: "the backlog is out of hand", recipeRuns: "the recipe can run without them" },
   world: {                                            // events in story order, each with its cause
     week:    { who: "team", does: "edits the same ad again", turns: { freedom: -1 } },
-    doubles: { who: "team", does: choose(["the backlog doubles", "a client wants 50 versions"]), because: "week", sets: ["backlog"], turns: { freedom: -2 } },
+    doubles: { who: "team", does: "the backlog doubles", because: "week", sets: ["backlog"], turns: { freedom: -2 } },
     tries:   { who: "team", does: "hands raea the recipe once", because: "doubles", needs: ["backlog"], turns: { trust: -1 } },
     runs:    { who: "raea", does: "runs it on 50 courses; checks every cut", because: "tries", sets: ["recipeRuns"], turns: { trust: +2, freedom: +2 } },
   },
@@ -201,87 +208,6 @@ The SDK stays TypeScript. Rust only has to let a story through and point back at
 A fourth was planned (naming the SDK's checks by package path in taste.ts) and dropped: a project's own three-line
 `checks/story.ts` that imports its story and calls `storyCheck` is more explicit, which is what Shane asked for.
 
-## The model, as a module
-
-Every field is data, written in TypeScript, so `tsc` catches what can be caught without running anything (the way
-`NAME.parts.ts` makes a skipped part a type error). The example below is the short form of the worked example above.
-
-```ts
-import { story, value, beat } from "raea/story";
-
-export default story({
-  premise: "A video team drowning in footage gets its week back",
-  // McKee's controlling idea: a value plus its cause. The story argues it; the counter-idea gets a fair voice.
-  idea: { value: "freedom", because: "the recipe they already know is run for them", counter: "only hands-on work is good work" },
-  values: {
-    freedom: value("buried", "free"),           // each scene turns one of these, + or -
-    trust:   value("doubt", "trust"),
-  },
-  cast: {
-    team:  { want: "ship every client's ads this week", need: "stop being the bottleneck", lie: "if I don't touch it, it's worse" },
-    raea:  { role: "mentor" },                  // Storynomics: the customer is the hero, the brand is the mentor
-  },
-  setups: { recipe: "the hook, best moment, captions, logo they repeat by hand" },
-  beats: [
-    beat("ordinary", { who: "team", turns: { freedom: -1 }, shows: "the same edit, again" }),
-    beat("inciting", { who: "team", turns: { freedom: -2 }, because: "ordinary", reveals: { audience: "the backlog doubles" } }),
-    beat("refusal",  { who: "team", turns: { trust: -1 }, because: "inciting", says: "a tool can't know our clients" }),
-    beat("proof",    { who: "raea", turns: { trust: +2 }, because: "refusal", pays: "recipe" }),
-    // ...
-  ],
-  lenses: ["mckee", "storynomics", "pixar-spine"],   // read and checked through these; others may still read it
-});
-```
-
-- **Values** (McKee): the qualities at stake, each with two poles. A beat that turns no value is a non-event, and
-  the checks say so.
-- **Cause** (`because`): every beat after the first names the beat that caused it. A story of "and then" links fails
-  the "therefore / but" rule (Parker and Stone's rule, the same idea as McKee's causality).
-- **Setups and payoffs** are typed keys. `pays: "recpie"` doesn't compile, and an unpaid setup is a check failure
-  (Chekhov).
-- **Knowledge**: each beat can reveal a fact to the audience, to a character, or to both. From that the SDK computes
-  **suspense** (the audience knows more than a character), **mystery** (less) and **surprise** (a reveal nobody was
-  set up for, which is a defect unless the story marks it as meant). It also catches the plot holes FlawedFictions
-  measures: a character acting on something they can't yet know.
-- **Cast**: a want (conscious), a need (unconscious), the lie they believe, and an arc (positive, negative, flat).
-  Campbell's and Vogler's archetypes are **masks a character wears in a beat** (mentor, threshold guardian,
-  shapeshifter), not fixed types.
-- **The audience's feeling** per beat (curiosity, concern, relief, delight) is a target, so a story can be checked
-  against the curve it means to draw.
-
-## Any length
-
-A story has no length cap. The checks and lenses are ordinary code over the whole telling, so they run on 55 beats
-or 2,000 alike in milliseconds. Only the models have a context window, so no model call ever holds the whole story.
-Each one reads the story's state at a beat plus a window around it. Length becomes a number of steps, like a game
-tick, never a bigger prompt.
-
-- **State** (`src/state.ts`, `stateAt`): what the systems hold just before beat k. That is what the audience knows,
-  the open questions, suspense, each value's level, tension, setups planted but not paid, each agent's unsettled
-  want, need or lie, and the events not yet shown. It is about the same size at minute 3 or minute 100. It carries
-  what the earlier text would have carried.
-- **Story lines** (`src/lines.ts`, `toLines` / `fromLines`): one keyword-led line per value, fact, agent, event and
-  beat, the way Fountain writes a screenplay. They read back exactly: every valid corpus story round-trips. The
-  TypeScript data stays the story; lines are what people skim and models read and write a line at a time. They save
-  only about 22% against JSON (Birds: 2,924 tokens to 2,294), so the format is not what solves length; windows are.
-- **The generator** reads `windowAt`: the world's values, facts and agents, the events it can still use (unshown,
-  or shown by a neighbour), the state, three beats before and two after, and writes the beat between, as JSON
-  under that story's beat schema. On Birds the window shrinks from 7,300 characters at beat 3 to 2,900 at beat 55
-  as events get shown.
-- **The extractor** reads a script six beats at a time (`models/lib.ts` `chunkSteps`). Each step gets KNOWN (the
-  keys earlier steps found, as story lines) and its chunk of script, and answers only what's new plus the chunk's
-  beats. `story_models.py chain` runs the steps in order and merges them. On gold answers the merge is exact for all
-  1,571 corpus stories. The whole-story extractor stays as the baseline the chained one has to beat on Birds.
-- **The critic**: for structure, the exact checks are the critic at any length, on the extractor's reading. The
-  learned critic earns its place on what code can't see: prose read a window at a time, and taste learned from the
-  launch pairs.
-- **Hierarchy, next**: a feature is about 200 world events (that fits in a window) but 1,500 or more shots (that
-  doesn't and needn't). A beat's `scene` groups its shots. Work goes top-down: premise, then world, then scenes,
-  then shots a scene at a time, each level checked before the next. KNOWN and the generator's event list grow with
-  the world, not the telling; past a few hundred events they'll be cut to the current act's.
-- **Proof at length**: Birds (55 shots, by another author) now. Next is a public-domain feature (Keaton's
-  *Sherlock Jr.*, 1924) to prove the loop at real length.
-
 ## Lenses: the frameworks
 
 A lens is a module with the same shape for every framework:
@@ -308,28 +234,6 @@ reads as a Kishōtenketsu with no second turn". The lenses' words go in the skil
 | **Launch** (learned) | the launch fingerprint's findings (docs: launch corpus below) | priors over hook, reveal time, length, voice, measured from real outcomes |
 
 New lenses are plain modules, so a person or an agent can add one ("my agency's format") with the same four parts.
-
-## Generation without a fixed answer
-
-A story module can hold **choice points** instead of fixed beats:
-
-```ts
-beat("inciting", { choose: ["the backlog doubles", "the client asks for 50 versions", "the editor quits"] })
-```
-
-- **Seeded.** `raea story sample story.ts --seed 7 --n 12` walks the choice points. The same seed gives the same
-  story, and a new seed gives a new one.
-- **Weighted by lenses and by data.** A lens's `propose` adds candidates for stages that are missing. Priors learned
-  from real outcomes (first, the launch corpus's pairs) weight them. The result is varied, but biased toward what has
-  worked.
-- **Pruned by the checks.** A candidate that breaks a type or an exact check is never shown. This is generate-and-test,
-  as `vd evolve` does for worlds.
-- **Leaves written by a model, structure kept by the SDK.** An agent writes a beat's words, but the SDK owns which
-  beats exist, why, and what they change. This split (plan, then write) is what the best LLM story systems do
-  (Dramatron, Re3/DOC, Agents' Room). Our difference is that the plan is typed and checked, not prose.
-- **Across themes.** A story *pattern* is a function from a theme to a story. `raea story matrix pattern.ts --themes
-  themes.ts` runs one pattern across many premises (a coffee brand, a game studio, a skincare line) and reports where
-  it breaks. This is how a beat is tested "across themes and ideas".
 
 ## Testing: four levels
 
@@ -358,24 +262,6 @@ beat("inciting", { choose: ["the backlog doubles", "the client asks for 50 versi
      al.;
    - for a launch, the outcome itself (engagement against the account's own baseline) is the last word.
 
-Tests are code:
-
-```ts
-test("the turn lands by the midpoint in every theme", () =>
-  forEachTheme(themes, t => expect(sample(pattern(t), { seed })).toTurn("trust", { from: "-", to: "+", by: 0.5 })));
-```
-
-## Games and dialogue
-
-- **Storylets** (quality-based narrative, as Failbetter's and Emily Short's): each beat can compile to a storylet with
-  preconditions on state and effects on it. A **drama manager** picks the next storylet to keep the live game near the
-  story's target tension curve (Façade's beat selection, made a library).
-- **Planning, where characters must act on their own goals and beliefs:** the knowledge model is the same structure a
-  belief-aware narrative planner searches (Ware's Sabre: intention, theory of mind, conflict). A small planner can fill
-  a gap between two beats with actions each character would plausibly take.
-- **Dialogue**: a line carries what's said, what's meant (subtext), and the value it turns. It compiles to `script.ts`
-  lines for a film, and to Ink or Yarn Spinner for a game, so authors can use either engine.
-
 ## How state of the art this is
 
 | part | the state of the art | this plan |
@@ -385,10 +271,9 @@ test("the turn lands by the midpoint in every theme", () =>
 | consistency | FlawedFictions (2025): plot holes beat nearly every model on longer stories; ConStory-Bench (2026): consistency bugs in long generation | the knowledge model catches the commonest kind by construction, before any words exist |
 | judging quality | LitBench (2025, EACL 2026): reward models trained on pairs reach 78% agreement and beat zero-shot judges | fingerprint text heads trained on our own pairs (launch outcomes, Shane's notes) |
 | measuring arcs | Boyd et al. (2020) narrative arc; Reagan et al. (2016) emotional arcs | computed on the finished piece and laid against the planned beats |
-| interactive story | storylets, drama managers (Façade, Versu), Ink, Yarn | one story model compiles to film and to game |
 
-What's new is the combination: one typed story model, read through many frameworks at once, generated without a
-fixed answer, and tested from the type checker through to the outcome of the finished piece. Nobody ships that, as far
+What's new is the combination: one typed story model, read through many frameworks at once, used as the editor of a
+draft, and tested from the type checker through to the finished frames. Nobody ships that, as far
 as I found. Each part is proven somewhere; the risk is in their joins, not in any one part.
 
 What it won't do: no lens and no judge makes a story good. They catch what's broken and rank options. The person still
@@ -457,14 +342,12 @@ The fuzzer found 21 places where `fromData` accepted something a reader then cra
 - **`unsets`** takes a fact back from the event's agents and from the audience, and a claim can't rest on a fact that
   has since been undone.
 - **Two beats with one id** are an error, both in `fromData` and in the checks: a composition finds its Sequence by id.
-- **`seconds`** can't be negative, a telling that shows no event is a finding, and `asker` says when it's asked about a
-  beat that isn't there.
+- **`seconds`** can't be negative, and a telling that shows no event is a finding.
 
 What held without a change: cause cycles and self-causes are refused; a mystery's detective acting on an unseen clue is
 a belief error that a fair-play clue removes; a flashback hook passes when its fact is hidden then paid; a negative arc
-needs no settled need; Japanese keys and text round-trip through story lines; 20 seeds of a story with choice points
-give 20 distinct stories; every mutant raises a finding. Scale: checks, the McKee lens and a window over 2,000 events
-and 2,000 beats take about 0.4 s each, and one beat's 20 typed questions take 8 ms after a 1.2 s setup.
+needs no settled need; Japanese keys and text compile to a script. Scale: checks and the McKee lens over 2,000 events
+and 2,000 beats take about 0.25 s each.
 
 ### The A/B: five ways to write the same prompt
 
@@ -518,36 +401,41 @@ the level of every arm), so it's a guide to the rewrite, not a score. D's own ex
 beat) partly because it was fixed against the same kind of reading. The edits that won are the ones a human editor
 would also make; the checks don't know whether a line lands.
 
+## What comes next: how viewers follow a story (12-13)
+
+Four lines of research name what the systems don't model yet. Each becomes one small system on the same ECS with exact
+checks (docs/story.feature ST11), taking each theory's representation, not its machinery:
+
+- **Shot roles and nested phases** (Neil Cohn's visual narrative grammar; Cohn 2013, Cognitive Science): a sequence's
+  units play Establisher, Initial, Prolongation, Peak or Release, and phases nest (a run of shots plays one role one
+  level up, headed by its Peak); only the Peak is required. A parse says where a phase has no Peak or roles are out of
+  order, and a **cutdown that keeps each phase's head** is the shorter cut. Validated on comics, less on film.
+- **What the viewer still holds** (Indexter; Cardona-Rivera et al. 2012, Kives, Ware and Baker 2015): each event is
+  indexed by place, time, protagonist, cause and the goal it serves; a past event is more salient when it shares
+  indices with the current one. A payoff whose setup is no longer salient is a finding; a beat where indices change is
+  a boundary a cut lands on. Validated on recall in text and interactive stories.
+- **Idioms keyed by belief** (Darshak; Jhala and Young 2010): shots and editing patterns as operators whose effect is
+  what the viewer comes to believe. Kept as a library of data, not its planner.
+- **Whether a beat lands on the frames** (SPECT; Loschky et al. 2020): what the eye takes in per fixation, and the event
+  model built across shots (laying a foundation, mapping, shifting at a boundary). On the frames raea check reads: the
+  beat's key information where attention lands, long enough to read, uncovered; after a boundary, who, where and when
+  established; a gap the viewer must bridge.
+
 ## Build order
 
-| step | what | confidence |
+| step | what | state |
 |---|---|---|
-| ST0 | the model's types (world, telling, render) and `story()`, compiled to `script.ts`; the three Rust changes (`Brief.story`, `Scene.beat`, story-only checks) | high |
-| ST1 | exact checks: turns, causes, setups and payoffs, rhythm, arc | high |
-| ST2 | the knowledge model: suspense, mystery, surprise curves and the plot-hole check | medium-high |
-| ST3 | lenses: McKee, Pixar spine, Storynomics, PAS first (the ones ads need), then Campbell/Vogler, Harmon, Save the Cat, Kishōtenketsu, Propp, Bernays | high for the exact parts; their maps are inferred, so medium |
-| ST4 | sampling: choice points, seeds, lens proposals, pruning; `raea story sample`, `matrix` | medium-high |
-| ST5 | the skill tree: craft/story/ in the raea skill, one page a framework in our own words with sources, and a router | high |
-| ST6 | learned judges: text axes on the fingerprint, trained from launch pairs and Shane's notes | medium: depends on whether text predicts outcomes in our data |
-| ST7 | measures of the made piece laid back onto the beats (transcript arcs, beat timing) | medium |
-| ST8 | games: storylets, the drama manager, Ink and Yarn export | medium |
-| ST9 | a gap-filling planner for character actions | low-medium: research-grade, after ST2 shows the knowledge model holds |
+| ST0-ST3 | the model, the systems, exact checks, 12 lenses | done |
+| ST5 | `storyCheck` in `raea check`; `compileScript`, `<Beat>` | done |
+| ST6a | `story.extract` as a zoo function with its eval | done |
+| ST6b | the rewrite by findings as a zoo function, with the A/B as its eval | next |
+| ST11a-d | shot roles and cutdowns, salience, idioms, perception on frames | after ST6b, one PR each |
+| the workflow step | the editor step in the cloud workflow, a workspace's lenses as its data | after ST6b |
 
 Decided 11-22 (Shane):
 - A story is its own module, imported into the brief explicitly (`story:`); nothing reads it unless something
   imports it.
-- The SDK stays TypeScript. Rust gets only the four small changes above.
+- The SDK stays TypeScript. Rust gets only the small changes above.
 
-Sources:
-- [Sabre](https://www.cs.uky.edu/~sgware/projects/sabre) (Ware and Siler, AIIDE 2021)
-- [FlawedFictions](https://arxiv.org/abs/2504.11900) (2025)
-- [ConStory-Bench](https://arxiv.org/abs/2603.05890) (2026)
-- [LitBench](https://arxiv.org/abs/2507.00769) (2025, EACL 2026)
-- Campbell, *The Hero with a Thousand Faces* (1949)
-- Vogler, *The Writer's Journey*
-- Catmull, *Creativity, Inc.* (2014)
-- McKee, *Story* (1997)
-- McKee and Gerace, *Storynomics* (2018)
-- Bernays, *Propaganda* (1928)
-- Boyd, Blackburn and Pennebaker, "The narrative arc" (Science Advances, 2020)
-- Reagan et al., "The emotional arcs of stories" (EPJ Data Science, 2016)
+Decided 12-13 (Shane): prompts follow the prompt-engineering flow as zoo functions; the systems stay TypeScript;
+simplify to what has a use.

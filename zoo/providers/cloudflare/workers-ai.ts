@@ -1,7 +1,7 @@
 // Cloudflare Workers AI from TypeScript. Clef's decision models (zoo.tsv's raea/clef) answer typed questions about a
-// state, and media when given, as probabilities: for the playtest bench (sdk/react/bench/playtest/judge.ts) and the
-// story decision model's baseline (sdk/story/models/clef.ts). BGE small (raea/bge-small-en) gives sentence vectors: the
-// dashboard's dev server (apps/dashboard/server.ts) ranks a workspace's projects with them, as the cloud's Worker does.
+// state, and media when given, as probabilities: for the playtest bench (sdk/react/bench/playtest/judge.ts). BGE small
+// (raea/bge-small-en) gives sentence vectors: the dashboard's dev server (apps/dashboard/server.ts) ranks a workspace's
+// projects with them, as the cloud's Worker does.
 // The account and token are CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (the environment, then ~/.raea/env), unless
 // a caller passes its own (the dev server passes wrangler's).
 //

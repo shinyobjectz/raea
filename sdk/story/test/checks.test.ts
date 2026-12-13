@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { analyze, asker, checkStory, stateAt, type Curve, type Audience, beatsOf } from "../src/index.ts";
+import { analyze, checkStory, compileScript, judge, LENSES, scriptOf, type Curve, type Audience, beatsOf } from "../src/index.ts";
 import { launch } from "./fixture.ts";
 
 test("the launch story passes every exact check", () => {
@@ -18,9 +18,23 @@ test("derived: freedom falls then rises; the opening asks a question the last be
   expect(aud[3].open).toEqual([]);
 });
 
-test("the same seed gives the same story", () => {
-  const a = analyze(launch, "30s", 7).toJSON(), b = analyze(launch, "30s", 7).toJSON();
-  expect(a).toEqual(b);
+test("a story loads to the same world every time", () => {
+  expect(analyze(launch, "30s").toJSON()).toEqual(analyze(launch, "30s").toJSON());
+});
+
+test("a telling compiles to a Script, a scene a beat, named by the beat", () => {
+  const sc = compileScript(launch, "30s");
+  expect(sc.beats).toEqual(["b0", "b1", "b2", "b3"]);
+  expect(sc.scenes[1].beats[0].onScreen).toBe("edits the same ad again. the backlog doubles");
+  expect(sc.scenes[3].payoff).toBe("pays off how; answers recipeRuns");
+  expect(scriptOf([{ onScreen: "A tent glows.", says: [{ who: "narrator", says: "Okay." }] }])).toBe("1. A tent glows.\n   NARRATOR: Okay.");
+});
+
+test("judge holds the exact checks and the lenses' findings together", () => {
+  const lenses = launch.lenses!.map((n) => LENSES[n]);
+  expect(judge(launch, "30s", lenses).filter((f) => f.level === "error")).toEqual([]);
+  const flat = { ...launch, tellings: { "30s": [{ shows: ["week"] }] } };
+  expect(judge(flat, "30s", lenses).some((f) => f.check.startsWith("pas:"))).toBe(true);
 });
 
 const tiny = (world: Record<string, any>, beats: any[], extra: Record<string, any> = {}) =>
@@ -33,7 +47,8 @@ test("an event that unsets a fact takes it back from the audience and from a cla
     [{ shows: ["says"] }, { shows: ["cam"] }, { shows: ["claim"] }],
     { facts: { alibi: "he was home all night" } },
   );
-  expect(stateAt(s, "t", 2).knows).not.toContain("alibi");
+  const w = analyze(s, "t");
+  expect(w.must<Audience>(beatsOf(w)[1].e, "Audience").knows).not.toContain("alibi");
   expect(checkStory(s, "t").some((f) => f.check === "claim" && f.about === "claim")).toBe(true);
 });
 
@@ -41,8 +56,4 @@ test("two beats sharing an id, and a telling that shows nothing, are findings", 
   const e = { x: { who: "a", does: "x", turns: { v: 1 } }, y: { who: "a", does: "y", because: "x", turns: { v: 1 } } };
   expect(checkStory(tiny(e, [{ id: "k", shows: ["x"] }, { id: "k", shows: ["y"] }]), "t").some((f) => f.check === "id" && f.level === "error")).toBe(true);
   expect(checkStory(tiny(e, [{ shows: [] }, { shows: [] }]), "t").some((f) => f.check === "turns" && f.about === "story")).toBe(true);
-});
-
-test("asking about a beat the telling doesn't have says so", () => {
-  expect(() => asker(tiny({ x: { who: "a", does: "x" } }, []), "t")(0)).toThrow(/no beat 1/);
 });

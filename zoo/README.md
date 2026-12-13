@@ -67,7 +67,7 @@ const { out, version } = await storyExtract({ script });   // version: "story.ex
 
 5. **Nothing outside zoo/ names a vendor or a model id.** Code calls the vendor's client here (`raea_zoo::fal`,
    `zoo/providers/openrouter/openrouter.ts`, ...) and names a model by its zoo key: `raea_zoo::raea::nano_banana_2::MADE`
-   in Rust, `raea.story_bench.openrouter_writer` in TypeScript, `zoo_ids.IDS["raea/glm-5.3-flash"]["openrouter"]` in
+   in Rust, `raea.story_bench.openrouter_extractor` in TypeScript, `zoo_ids.IDS["raea/glm-5.3-flash"]["openrouter"]` in
    Python, so a typo fails to compile (or, in Python, to start). `check.sh --code` fails a vendor's host, the variable
    its key is read from (providers.tsv) or a model id (ids.tsv's, and Hugging Face ids of the known orgs) written in
    raea's files outside zoo/. Prose isn't read: Markdown and the broken register say these to people. A file that

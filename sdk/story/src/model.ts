@@ -9,14 +9,6 @@
 export type Value = { neg: string; pos: string };
 export const value = (neg: string, pos: string): Value => ({ neg, pos });
 
-/** A choice point: the story holds options, and sampling picks one with a seed (sample.ts). */
-export type Choice<T> = { readonly choice: readonly T[]; readonly weights?: readonly number[] };
-export const choose = <const T>(options: readonly T[], weights?: readonly number[]): Choice<T> => ({ choice: options, weights });
-export const isChoice = (x: unknown): x is Choice<unknown> =>
-  typeof x === "object" && x !== null && Array.isArray((x as { choice?: unknown }).choice);
-/** A field that may be fixed or a choice point. */
-export type Maybe<T> = T | Choice<T>;
-
 /** The masks a character wears in a beat (Campbell and Vogler's archetypes as functions, not types). */
 export type Mask = "hero" | "mentor" | "ally" | "herald" | "threshold" | "shapeshifter" | "shadow" | "trickster" | "gift";
 
@@ -44,7 +36,7 @@ export type Event<V extends string, F extends string, A extends string, E extend
   who: NoInfer<A>;
   /** others who act with them (the brand helping the customer act, Storynomics) */
   with?: NoInfer<A>[];
-  does: Maybe<string>;
+  does: string;
   /** the earlier event or events that caused this one; every event after the first has one */
   because?: NoInfer<E> | NoInfer<E>[];
   /** facts `who` acts on: they must hold them when this happens */
@@ -70,7 +62,7 @@ export type Event<V extends string, F extends string, A extends string, E extend
 
 export type Line<A extends string> = {
   who: NoInfer<A> | "narrator";
-  says: Maybe<string>;
+  says: string;
   /** the subtext: what's meant */
   means?: string;
   /** how it's said (a screenplay's parenthetical) */
@@ -88,7 +80,7 @@ export type Beat<F extends string, A extends string, E extends string, S extends
   hides?: NoInfer<F>[];
   /** questions the beat raises: facts the audience now wants to know */
   asks?: NoInfer<F>[];
-  feel?: Maybe<Feeling>;
+  feel?: Feeling;
   /** a setup this beat plants, by a name of the story's choosing */
   setup?: S | S[];
   /** a setup this beat pays off */
@@ -102,21 +94,20 @@ export type Beat<F extends string, A extends string, E extends string, S extends
   meant?: string | string[];
   says?: Line<A>[];
   /** what's on screen, when it says more than the events' `does` */
-  onScreen?: Maybe<string>;
+  onScreen?: string;
   seconds?: number;
   /** the scene it belongs to: consecutive beats with one scene are its shots (a feature's telling is scenes of shots) */
   scene?: string;
 };
 
-/** A telling's beats. A beat may be a choice point over beats, `null` among the options meaning "leave it out", so a
- *  telling can sample optional and alternative beats; a whole telling may be a choice too (alternative orders). */
-export type Telling<F extends string, A extends string, E extends string, S extends string> = (Beat<F, A, E, S> | Choice<Beat<F, A, E, S> | null>)[];
+/** A telling's beats, in the order the audience sees them. */
+export type Telling<F extends string, A extends string, E extends string, S extends string> = Beat<F, A, E, S>[];
 
 export type StorySpec<
   V extends string, F extends string, A extends string, E extends string, S extends string, T extends string,
 > = {
   title?: string;
-  premise?: Maybe<string>;
+  premise?: string;
   /** the controlling idea and its counter (McKee): the value it's about and what the story argues */
   idea?: { value?: NoInfer<V>; side: string; counter?: string };
   values: Record<V, Value>;
@@ -125,7 +116,7 @@ export type StorySpec<
   /** events in story order (the order things happen in the world) */
   world: Record<E, Event<V, F, A, E>>;
   /** each telling: one cut of the film, a trailer, a game's critical path */
-  tellings: Record<T, Telling<F, A, E, S> | Choice<Telling<F, A, E, S>>>;
+  tellings: Record<T, Telling<F, A, E, S>>;
   /** the lenses it's read and checked through by default (lens.ts) */
   lenses?: string[];
 };

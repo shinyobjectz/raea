@@ -1,15 +1,12 @@
-// The zoo functions sdk/story calls (zoo/fns/story.write, story.extract) hold the story's own shape and example, so a
-// change to storySchema() or the launch fixture that the prompts don't follow fails here.
+// The zoo function sdk/story calls (zoo/fns/story.extract) holds the story's own shape, so a change to storySchema()
+// the prompt doesn't follow fails here; and its eval scores a perfect answer as perfect.
 import { expect, test } from "bun:test";
-import { storyExtractFn, storyWriteFn } from "../../../zoo/fns.ts";
-import { storySchema, toData, type AnyStory } from "../src/index.ts";
+import { storyExtractFn } from "../../../zoo/fns.ts";
+import { scoreOne } from "../eval/extract.ts";
+import { storySchema, toData } from "../src/index.ts";
 import { launch } from "./fixture.ts";
 
 type J = Record<string, any>;
-
-test("story.write answers a whole story: its schema is storySchema()", () => {
-  expect(storyWriteFn.outSchema).toEqual(storySchema());
-});
 
 test("story.extract answers the story without the words a viewer gets: storySchema() with those left out", () => {
   const s: J = storySchema();
@@ -20,6 +17,9 @@ test("story.extract answers the story without the words a viewer gets: storySche
   expect(storyExtractFn.outSchema).toEqual(s);
 });
 
-test("story.write's one valid story is the launch fixture", () => {
-  expect(storyWriteFn.system).toContain(JSON.stringify(toData(launch as AnyStory)));
+test("the eval scores the gold story as perfect, and nothing as zero", () => {
+  const d = toData(launch) as J;
+  const gold = JSON.stringify({ ...d, tellings: { main: d.tellings["30s"] } });
+  expect(scoreOne(gold, JSON.parse(gold))).toEqual({ valid: 1, holds: 1, beats: 1, eventsF1: 1, arc: 1 });
+  expect(scoreOne(gold, null).eventsF1).toBe(0);
 });

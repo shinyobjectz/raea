@@ -128,6 +128,10 @@ NAMES=(
   'sdk/raea/(docs/bevy-coverage\.md|bench/feature-layout|bench/bevy-plugins/generated) => docs/sdk-coverage.md (tools/sdk-coverage makes it) for what of Bevy the SDK reaches; raea init --layout feature for that layout; sdk/render/src/bevy-own.gen.tsx and sdk/plugins/src for generated wrappers'
   '(BLITZ_E2E|VITE_RAEA_WEB)\b => nothing: the raea app'"'"'s e2e window bundle (its specs went 11-23) and its web build (app.raea.io, 11-08) are gone; the iPad'"'"'s page is VITE_RAEA_DEVICE'
   '(host/(director|directions)\.ts|src/director/|evals/run-brief\.ts|views/Board\.tsx|src/brief/board\.ts|useDirector|BoardItem|DirectionDeal|RAEA_PERCEIVE_BIN) => nothing: the raea app'"'"'s feed Director is gone (cut 12-13: its shaping rounds, storyboards, directions and first version); the feed host'"'"'s model (notes, taste, polish) is apps/app/host/model.ts, and a session'"'"'s own agent makes the work'
+  '\b(questionsAt|sampleMutants|compileStorylets|dramaManager|toYarn|fromLines)\b => raea/story holds the systems only; a model call about a story is a zoo prompt function (docs/story.feature ST6)'
+  'story\.write\b|storyWrite\b => story.extract reads a draft back (docs/story.md: a script is drafted, not written in story data)'
+  'sdk/story/models/ => sdk/story/eval/extract.ts (the story.extract eval)'
+  'craft/story/sample\.md => craft/story/write.md'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/system/baseline.md' ':!docs/system/census.max' ':!tools/dupes.max' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the raea app's window shell: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's

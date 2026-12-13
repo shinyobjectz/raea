@@ -63,6 +63,7 @@ swallowed-error	928
 sleep	153
 disabled-test	21
 type-escape	269
+type-escape	266
 dated-comment	576
 # Raised by 625 (pass-camera): a frame pass knows the camera (view_position, world_position, scenePosition), and the realistic preset's ambient occlusion is raea's own GTAO passes (builtin.rs, ssao.wgsl, ssao_denoise.wgsl) with their test and guide.
 # hand-written-lines -200 (traced-ao-out): traced AO (rt traced_ao.rs, .wesl) and the light check's traced-ao path are gone.
@@ -89,4 +90,5 @@ dated-comment	576
 # hand-written-lines -44 (sweep-sdk-raea): sdk/raea's leftovers beside their newer copies are gone (the hand-written coverage matrix, A-S11-5; the copy of --layout feature's output; the generator's first runs in bench/bevy-plugins/generated), with one legacy-name row in.
 # Lowered by 125 lines (rust-sweep-1): what nothing reached in the engine's Rust once the legacy app was gone: Live's changed and clips (void's shell and dock asked them), HostCalls' otherwise fallback (nothing set one), raea-sys-k's dispatch (its callers call dispatch_ts) and `raea ci rgba-diff` (no harness ran it).
 # Lowered by 583 lines and 2 type escapes (sweep-tools-bench): the 10-27 solids prototype nothing ran (tools/bench/solids) is gone, and the lightspeed scoreboard reads no CI history the deleted tools/bench/ci.sh wrote (A-KEY-25).
-hand-written-lines	419776
+# Lowered by 2119 lines and 5 type escapes (story-systems): raea/story keeps its systems (model, ECS, derive systems, exact checks, lenses, compileScript, storyCheck) and loses what was built for drafting in story data, which the 11-22 A/B found reads worst (choice points and sampling, mutation, story lines, windows and state, typed questions, storylets with Ink and Yarn, the paused model training, the A/B harness with its inline prompts, zoo/fns/story.write); story.extract's eval is one file, sdk/story/eval/extract.ts.
+hand-written-lines	417291

@@ -2,16 +2,15 @@
 // `seconds`, else `each`), and <Beat>, a Sequence named by the beat's id so raea check's story check finds it.
 import { Sequence } from "raea";
 import type { ReactNode } from "react";
-import { resolved } from "../load.ts";
 import type { AnyStory } from "../model.ts";
 
 export type BeatTime = { key: string; from: number; durationInFrames: number };
 
 /** Every beat of a telling with its first frame and length, laid end to end. */
-export function beatTimes(s: AnyStory, telling: string | undefined, fps: number, each = 3, seed = 0): BeatTime[] {
+export function beatTimes(s: AnyStory, telling: string | undefined, fps: number, each = 3): BeatTime[] {
   const name = telling ?? Object.keys(s.tellings)[0];
   let from = 0;
-  return (resolved(s, seed).tellings[name] ?? []).map((b, i) => {
+  return (s.tellings[name] ?? []).map((b, i) => {
     const durationInFrames = Math.round((b.seconds ?? each) * fps);
     const t = { key: b.id ?? `b${i}`, from, durationInFrames };
     from += durationInFrames;

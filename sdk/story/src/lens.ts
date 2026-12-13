@@ -4,7 +4,7 @@
 // The inference here is shared: the protagonist, the brand, the idea's value, the inciting event, the crisis, the
 // climax. It reads only derived data and the story's own fields, never prose.
 import type { World } from "./ecs.ts";
-import { analyze, unmeant, type Finding, type Level } from "./checks.ts";
+import { analyze, checkWorld, unmeant, type Finding, type Level } from "./checks.ts";
 import { beatsOf, eventsOf, infoOf, keysOf, type RAgent, type RBeat, type REvent } from "./load.ts";
 import type { AnyStory } from "./model.ts";
 
@@ -106,8 +106,8 @@ export function ordered(stages: string[], inferred: StageMap, own: StageMap, s: 
 }
 
 /** Read a story told one way through lenses (the story's own `lenses`, else all given). */
-export function readThrough(s: AnyStory, lenses: Lens[], telling?: string, seed = 0): LensResult[] {
-  const w = analyze(s, telling, seed);
+export function readThrough(s: AnyStory, lenses: Lens[], telling?: string): LensResult[] {
+  const w = analyze(s, telling);
   const st = structure(w);
   return lenses.map((l) => {
     const r0 = l.read(w, st);
@@ -116,4 +116,11 @@ export function readThrough(s: AnyStory, lenses: Lens[], telling?: string, seed 
     const map = ordered(l.stages, r.map, own, st);
     return { lens: l.name, ...r, map, passes: !r.findings.some((f) => f.level === "error") };
   });
+}
+
+/** Every finding for a story told one way: the exact checks and each lens's, less what its beats mean. */
+export function judge(s: AnyStory, telling?: string, lenses: Lens[] = []): Finding[] {
+  const w = analyze(s, telling);
+  const st = structure(w);
+  return [...checkWorld(w), ...unmeant(w, lenses.flatMap((l) => l.read(w, st).findings))];
 }

@@ -15,7 +15,7 @@ export type Finding = { check: string; level: Level; about: string; says: string
 export const derive = (w: World): World => w.run(values, knowledge, causes, tension);
 
 /** A story told one way, loaded and derived: what lenses, checks, compilers and models read. */
-export const analyze = (s: AnyStory, telling?: string, seed = 0): World => derive(load(s, telling, seed));
+export const analyze = (s: AnyStory, telling?: string): World => derive(load(s, telling));
 
 const RUN = 4; // beats in a row all turning one way before it's worth a note
 
@@ -104,7 +104,7 @@ export function checkWorld(w: World): Finding[] {
 }
 
 /** Check a story told one way: its findings, errors first. */
-export function checkStory(s: AnyStory, telling?: string, seed = 0): Finding[] {
+export function checkStory(s: AnyStory, telling?: string): Finding[] {
   const rank = { error: 0, warn: 1, note: 2 };
-  return checkWorld(analyze(s, telling, seed)).sort((a, b) => rank[a.level] - rank[b.level]);
+  return checkWorld(analyze(s, telling)).sort((a, b) => rank[a.level] - rank[b.level]);
 }

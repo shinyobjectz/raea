@@ -3,8 +3,7 @@
 //   bun tools/bench/edges.ts [--json out.json]
 import { writeFileSync } from "node:fs";
 import {
-  asker, checkStory, choose, compileScript, compileStorylets, dramaManager, fromData, fromLines, LENSES, mutants, readThrough,
-  samples, stateAt, story, toInk, toLines, value, windowAt, type AnyStory,
+  analyze, beatsOf, checkStory, compileScript, fromData, LENSES, readThrough, story, value, type Audience, type AnyStory,
 } from "../src/index.ts";
 
 type J = Record<string, any>;
@@ -65,10 +64,11 @@ run("an agent named 'narrator'", "no confusion with the narrator", () => {
   const r = fromData({ values: base.values, agents: { narrator: {} }, world: { e: { who: "narrator", does: "x", turns: { v: 1 } } }, tellings: { t: [{ shows: ["e"], says: [{ who: "narrator", says: "hi" }] }] } });
   return { got: (r.errors.map((e) => e.says).join("; ") || "accepted") + " | " + (r.story ? brief(checkStory(r.story, "t")) : ""), ok: null };
 });
-run("unicode keys and Japanese text", "works; lines round-trip", () => {
+run("unicode keys and Japanese text", "works; compiles to a script", () => {
   const j = { values: { 勇気: { neg: "怖い", pos: "勇敢" } }, agents: { 花子: {} }, world: { 登る: { who: "花子", does: "山に登る 🏔️ | 一人で", turns: { 勇気: 2 } } }, tellings: { t: [{ shows: ["登る"], onScreen: "雪の中\nもう一歩" }] } };
-  const r = fromData(j), back = fromLines(toLines(r.story!));
-  return { got: `${brief(checkStory(r.story!, "t"))} | roundtrip errors ${back.errors.length}, does="${(back.story as any)?.world?.["登る"]?.does}"`, ok: back.errors.length === 0 && (back.story as any).world["登る"].does === j.world["登る"].does };
+  const r = fromData(j);
+  const sc = compileScript(r.story!, "t");
+  return { got: `${brief(checkStory(r.story!, "t"))} | script beat "${sc.scenes[0].beats[0].onScreen}"`, ok: r.errors.length === 0 && sc.scenes.length === 1 };
 });
 run("negative seconds on a beat", "flagged", () => {
   const r = fromData({ ...base, world: { e: { who: "a", does: "x", turns: { v: 1 } } }, tellings: { t: [{ shows: ["e"], seconds: -3 }] } });
@@ -135,8 +135,9 @@ run("unreliable narrator: the audience is told something false, then it's undone
   const s = S({ values: { trust: value("doubt", "trust") }, facts: { alibi: "he was home all night" }, agents: { him: {} },
     world: { claims: { who: "him", does: "says he was home", sets: ["alibi"], turns: { trust: 1 } }, cam: { who: "him", does: "a camera shows him leaving at midnight", because: "claims", unsets: ["alibi"], turns: { trust: -3 } } },
     tellings: { t: [{ shows: ["claims"] }, { shows: ["cam"] }] } });
-  const st = stateAt(s, "t", 2);
-  return { got: `${brief(checkStory(s, "t"))} | audience knows at the end: [${st.knows}]`, ok: !st.knows.includes("alibi") };
+  const w = analyze(s, "t");
+  const knows = w.must<Audience>(beatsOf(w)[1].e, "Audience").knows;
+  return { got: `${brief(checkStory(s, "t"))} | audience knows at the end: [${knows}]`, ok: !knows.includes("alibi") };
 });
 run("surprise not meant vs meant", "warn, then nothing", () => {
   const mk = (meant: boolean) => S({ ...base, world: { a1: { who: "a", does: "x", turns: { v: 1 } }, hidden: { who: "a", does: "unseen" }, z: { who: "a", does: "a meteor", because: "hidden", turns: { v: -3 } } },
@@ -144,30 +145,9 @@ run("surprise not meant vs meant", "warn, then nothing", () => {
   return { got: `${brief(checkStory(mk(false), "t"))} || ${brief(checkStory(mk(true), "t"))}`, ok: null };
 });
 
-// ---- generation edges ----
-run("choice points: 20 seeds", "several distinct stories, the failing ones refused", () => {
-  const s = story({
-    values: { v: value("low", "high") },
-    agents: { a: { want: choose(["the job", "the girl", "the boat"]), need: "y" } },
-    world: { e: { who: "a", does: choose(["runs", "hides", "lies"]), turns: { v: choose([-2, 1, 2]) } }, f: { who: "a", does: "comes back", because: "e", turns: { v: 2 } } },
-    tellings: { t: [{ shows: ["e"] }, choose([{ shows: ["f"] }, null])] },
-  } as any);
-  const xs = samples(s, 20, { telling: "t" });
-  const distinct = new Set(xs.map((x) => JSON.stringify(x.story))).size;
-  return { got: `${xs.length} sampled, ${distinct} distinct, ${xs.filter((x) => x.passes).length} pass`, ok: distinct > 1 };
-});
-run("mutants of the mystery", "every mutant is a story the checks can read", () => {
-  const ms = mutants(mystery(true), "t");
-  let found = 0, crash = 0;
-  for (const m of ms) { try { if (checkStory(m.story, m.telling).length) found++; } catch { crash++; } }
-  return { got: `${ms.length} mutants (${[...new Set(ms.map((m) => m.label.kind))].join(",")}), ${found} raise a finding, ${crash} crash`, ok: crash === 0 };
-});
-run("compile a branching story to a game", "storylets, a drama-manager path, ink", () => {
-  const sl = compileStorylets(twoCuts);
-  const path = dramaManager(sl, [0.2, 0.5, 0.9], 1);
-  const ink = toInk(twoCuts, "long");
+run("compile a branching story", "each telling compiles to its own script", () => {
   const sc = compileScript(twoCuts, "long");
-  return { got: `${sl.length} storylets, path ${path.join(">")}, ink ${ink.split("\n").length} lines, script ${sc.beats.length} beats`, ok: sl.length === 3 && ink.length > 0 };
+  return { got: `script ${sc.beats.length} beats`, ok: sc.beats.length > 0 };
 });
 
 // ---- scale ----
@@ -178,21 +158,13 @@ function big(n: number, beatsPer: number): AnyStory {
   return S({ values: base.values, agents: { a: {}, b: {} }, world, tellings: { t: tell } });
 }
 for (const [n, per] of [[200, 1], [500, 4], [2000, 1]] as const) {
-  run(`scale: ${n} events, ${n * per} beats`, "checks, lenses, a window and lines in seconds", () => {
+  run(`scale: ${n} events, ${n * per} beats`, "checks and lenses in seconds", () => {
     const s = big(n, per);
     const t0 = performance.now(); const f = checkStory(s, "t"); const t1 = performance.now();
     readThrough(s, [LENSES.mckee], "t"); const t2 = performance.now();
-    const w = windowAt(s, "t", Math.floor((n * per) / 2)); const t3 = performance.now();
-    const l = toLines(s); const t4 = performance.now();
-    return { got: `checks ${(t1 - t0).toFixed(0)} ms (${f.length} findings), mckee ${(t2 - t1).toFixed(0)} ms, window ${(t3 - t2).toFixed(0)} ms (${w.length} chars), lines ${(t4 - t3).toFixed(0)} ms`, ok: t4 - t0 < 30000 };
+    return { got: `checks ${(t1 - t0).toFixed(0)} ms (${f.length} findings), mckee ${(t2 - t1).toFixed(0)} ms`, ok: t2 - t0 < 30000 };
   });
 }
-run("questions on a 2,000-beat telling", "a beat's questions without reading the whole telling each time", () => {
-  const s = big(2000, 1);
-  const t0 = performance.now(); const ask = asker(s, "t"); const t1 = performance.now(); const q = ask(1000, "lines"); const t2 = performance.now();
-  return { got: `setup ${(t1 - t0).toFixed(0)} ms, one beat ${(t2 - t1).toFixed(0)} ms, ${Object.keys(q.questions).length} questions, state ${q.state.length} chars`, ok: t2 - t1 < 2000 };
-});
-
 const pad = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s.padEnd(n));
 for (const r of out) console.log(`${r.ok === true ? "ok  " : r.ok === false ? "FAIL" : " ?  "} ${pad(r.name, 52)} ${String(r.ms).padStart(6)} ms  ${r.got.slice(0, 260)}`);
 console.log(`\n${out.filter((r) => r.ok === true).length} ok, ${out.filter((r) => r.ok === false).length} fail, ${out.filter((r) => r.ok === null).length} to read`);

@@ -12,13 +12,11 @@
 // out of the telling's order, and a beat line that's never spoken inside its shot. It's `over: "both"`: `raea check
 // launch.story.ts` runs it with no frames, before anything is drawn, and then only the story's own findings speak.
 import { check, found, type Line, type Shot } from "raea/check";
-import { judge } from "../sample.ts";
 import { LENSES } from "../lenses/index.ts";
-import { resolved } from "../load.ts";
-import type { Lens } from "../lens.ts";
+import { judge, type Lens } from "../lens.ts";
 import type { AnyStory } from "../model.ts";
 
-export type StoryCheckOptions = { telling?: string; seed?: number; lenses?: (string | Lens)[]; onScreen?: boolean; id?: string };
+export type StoryCheckOptions = { telling?: string; lenses?: (string | Lens)[]; onScreen?: boolean; id?: string };
 
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
 
@@ -42,10 +40,10 @@ export function storyCheck(s: AnyStory, o: StoryCheckOptions = {}) {
       }
     },
     (_values, memo) => {
-      for (const f of judge(s, o.seed ?? 0, tellingName, lenses)) found({ about: [f.about], says: f.says, level: f.level, ...(f.fix ? { fix: f.fix } : {}) });
+      for (const f of judge(s, tellingName, lenses)) found({ about: [f.about], says: f.says, level: f.level, ...(f.fix ? { fix: f.fix } : {}) });
       // with no frames (raea check NAME.story.ts), the story alone: nothing was drawn to look for
       if (o.onScreen === false || memo.shots === undefined) return;
-      const beats = resolved(s, o.seed ?? 0).tellings[tellingName] ?? [];
+      const beats = s.tellings[tellingName] ?? [];
       let last = -1;
       beats.forEach((b, i) => {
         const key = b.id ?? `b${i}`;

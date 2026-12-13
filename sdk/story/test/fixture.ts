@@ -1,5 +1,5 @@
 // The launch story of docs/story.md, used by every test.
-import { choose, story, value } from "../src/model.ts";
+import { story, value } from "../src/model.ts";
 
 export const launch = story({
   title: "raea cloud",
@@ -12,7 +12,7 @@ export const launch = story({
   },
   world: {
     week: { who: "team", does: "edits the same ad again", turns: { freedom: -1 }, routine: true },
-    doubles: { who: "team", does: choose(["the backlog doubles", "a client wants 50 versions"]), because: "week", sets: ["backlog"], turns: { freedom: -2 } },
+    doubles: { who: "team", does: "the backlog doubles", because: "week", sets: ["backlog"], turns: { freedom: -2 } },
     tries: { who: "team", does: "hands raea the recipe once", because: "doubles", needs: ["backlog"], turns: { trust: -1 }, dilemma: ["keep cutting by hand", "trust the recipe to run"] },
     ships: { who: "team", with: ["raea"], does: "ships fifty checked cuts by Friday", because: "tries", sets: ["recipeRuns"], turns: { trust: 2, freedom: 3 }, ends: { team: "need" }, claim: "fifty checked cuts", proof: ["recipeRuns"] },
   },

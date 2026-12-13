@@ -1,14 +1,15 @@
 // Fuzz the contract "anything fromData accepts, every reader can read": take valid stories, put a wrong-typed value in
 // one field at a time, and run every reader on what fromData lets through. A crash is a hole in fromData or a reader.
 //   bun tools/bench/fuzz.ts [N]
-import { asker, checkStory, compileScript, fromData, LENSES, readThrough, rng, toData, toLines, windowAt, type AnyStory } from "../src/index.ts";
+import { mulberry32 } from "@raea/math/rng";
+import { checkStory, compileScript, fromData, LENSES, readThrough, toData, type AnyStory } from "../src/index.ts";
 import { launch } from "../test/fixture.ts";
 
 type J = Record<string, any>;
 const N = Number(process.argv[2] ?? 3000);
 const seeds: J[] = [toData(launch as AnyStory) as J];
 const WEIRD: unknown[] = [{}, [], "", 0, 5, null, true, "x", [{}], [null], { a: 1 }, -1, 1.5, ["nope"]];
-const r = rng(7);
+const r = mulberry32(7);
 const paths = (o: unknown, at: (string | number)[] = []): (string | number)[][] =>
   o && typeof o === "object" ? [at, ...Object.entries(o).flatMap(([k, v]) => paths(v, [...at, Array.isArray(o) ? Number(k) : k]))] : [at];
 const crashes = new Map<string, { path: string; value: string; reader: string; n: number }>();
@@ -44,14 +45,10 @@ for (let i = 0; i < N; i++) {
   const readers: [string, () => unknown][] = [
     ["checkStory", () => checkStory(story, t)],
     ["lenses", () => readThrough(story, Object.values(LENSES), t)],
-    ["toLines", () => toLines(story)],
-    ["windowAt", () => windowAt(story, t, 1)],
-    ["asker", () => asker(story, t)(0)],
     ["compileScript", () => compileScript(story, t)],
   ];
   for (const [name, fn] of readers) {
     try { fn(); } catch (e) {
-      if (e instanceof RangeError) continue; // a clear refusal (asking about a beat that isn't there), not a crash
       const where = p.map((k) => (typeof k === "number" ? "[]" : k)).join(".").replace(/world\.\w+/, "world.E").replace(/agents\.\w+/, "agents.A").replace(/tellings\.\w+/, "tellings.T");
       const key = `${where} = ${JSON.stringify(v)} | ${name} | ${String((e as Error).message).slice(0, 60)}`;
       const c = crashes.get(key);

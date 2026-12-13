@@ -1,19 +1,18 @@
 // A story as plain JSON, for anything outside TypeScript: a model that writes or reads stories, a file, the wire
-// (docs/story.feature ST6a). fromData() reads JSON into a story and says what's wrong with it: a reference to a key that
+// (docs/story.feature ST10a). fromData() reads JSON into a story and says what's wrong with it: a reference to a key that
 // isn't declared, a field of the wrong shape. tsc checks a story written in code; this checks one that wasn't.
 //
 // The schemas are where the story models are schema-native: storySchema() is the shape of a whole story, and
 // beatSchema(story) is the shape of one more beat *for that story*, its references enums of the story's own keys, so a
 // generator decoding under it can't name an event, a fact or a setup the story doesn't have.
 import type { AnyStory } from "./model.ts";
-import { resolved, type RStory } from "./load.ts";
 
 type Json = Record<string, unknown>;
 export type DataError = { at: string; says: string };
 
-/** A story as plain JSON: every choice point picked (with the seed), `kind` dropped. */
-export function toData(s: AnyStory, seed = 0): Json {
-  const { kind: _kind, ...rest } = resolved(s, seed) as RStory & { kind?: string };
+/** A story as plain JSON, `kind` dropped. */
+export function toData(s: AnyStory): Json {
+  const { kind: _kind, ...rest } = s;
   return JSON.parse(JSON.stringify(rest));
 }
 
@@ -61,8 +60,8 @@ export function keysIn(s: Json): { values: string[]; facts: string[]; agents: st
 }
 
 /** The shape of one more beat for this story: what a generator decodes under. */
-export const beatSchema = (s: AnyStory | Json, seed = 0): Json => {
-  const k = keysIn((s as AnyStory).kind === "story" ? toData(s as AnyStory, seed) : (s as Json));
+export const beatSchema = (s: AnyStory | Json): Json => {
+  const k = keysIn((s as AnyStory).kind === "story" ? toData(s as AnyStory) : (s as Json));
   return beatShape(k);
 };
 

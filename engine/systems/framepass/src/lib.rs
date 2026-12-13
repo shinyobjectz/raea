@@ -340,7 +340,6 @@ fn deep(part: Option<UVec2>, port: Option<UVec2>, k: f32) -> Vec3 {
     (share / (1.0 + 2.0 * k)).extend(k)
 }
 
-<<<<<<< HEAD
 /// `draw`'s slots, as `At`'s
 const AFTER_MAIN: u8 = 0;
 const BEFORE_TONEMAP: u8 = 1;
@@ -354,16 +353,6 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
     (|| {
         let Some(p) = p else { return };
         let at = [At::AfterMain, At::BeforeTonemap, At::AfterTonemap][AT as usize];
-=======
-/// The passes placed before tone mapping (BEFORE) or after it.
-fn draw<const BEFORE: bool>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, mut ctx: RenderContext) {
-    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
-    let rec = ctx.diagnostic_recorder();
-    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), if BEFORE { "raea/framepass_before_tonemap" } else { "raea/framepass_after_tonemap" }));
-    (|| {
-        let Some(p) = p else { return };
-        let at = if BEFORE { At::BeforeTonemap } else { At::AfterTonemap };
->>>>>>> origin/main
         let (target, passes, extracted, prepass, camera, part, over) = view.into_inner();
         // a perspective camera's near plane, from its infinite reverse-Z projection
         let near = extracted.clip_from_view.w_axis.z;

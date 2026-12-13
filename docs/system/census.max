@@ -38,10 +38,11 @@ swallowed-error	932
 sleep	153
 disabled-test	21
 type-escape	272
-dated-comment	578
+dated-comment	577
 # Raised by 625 (pass-camera): a frame pass knows the camera (view_position, world_position, scenePosition), and the realistic preset's ambient occlusion is raea's own GTAO passes (builtin.rs, ssao.wgsl, ssao_denoise.wgsl) with their test and guide.
 # hand-written-lines -200 (traced-ao-out): traced AO (rt traced_ao.rs, .wesl) and the light check's traced-ao path are gone.
 # Raised by bloom-pass: the realistic preset's bloom as raea's own frame passes (builtin.rs, bloom_down_first/bloom_down/bloom_up.wgsl), pass targets sized in pixels and in rg11b10ufloat, with their test and guide.
 # hand-written-lines -232 (grid-out): rt's world probe grid (RAEA_GI_SHOW=volume: gi.wesl main and resolve, the volume, its buffers and stats) is gone.
 # Raised by gi-pass (+98): the main pass's indirect light as a pass target (indirect_light) a project's pass writes in place of the traced preset's probes and any later pass reads, with its test and guide.
+# crates-9a: raea-sys-filters is raea-sys-page's filters module (118 -> 117 crates); hand-written lines unchanged, dated-comment set to the 577 measured.
 hand-written-lines	428170

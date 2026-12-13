@@ -14,10 +14,18 @@ bevy = { version = "=0.20.0", default-features = false, features = ["std", "defa
 # the document: stylo's styles, Taffy's and Blitz's layout (floats on, as Chrome lays them out)
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false, features = ["svg", "woff", "system-fonts", "floats", "text-transform-icu", "complex-scripts", "custom-widget"] }
 blitz-traits = "=0.3.0-beta.4"
-# the paint: blitz-paint through raea-sys-filters' painter, Vello on Bevy's wgpu device (no vello_cpu, B1c)
+# the paint: blitz-paint through the filters' painter (filters.rs), Vello on Bevy's wgpu device (no vello_cpu, B1c)
 blitz-paint = { version = "=0.3.0-beta.4", default-features = false, features = ["svg", "apple-font-embolden", "custom-widget"] }
 vello = { version = "=0.11.0", default-features = false, features = ["wgpu"] }
 wgpu = "=30.0.1"
+# a filtered layer's scene (filters.rs), and a custom widget's
+anyrender = "=0.14.0"
+anyrender_vello = { version = "=0.15.0", default-features = false }
+# every paint call's arguments hashed, so the same print draws the same picture
+rustc-hash = "2"
+# a bitmap emoji's strike and its PNG, for the grey ones Vello's glyph run skips (filters/emoji.rs, #262): Vello's own versions
+skrifa = "0.44.0"
+png = "0.18.1"
 # the op wire, applied (ops)
 raea-core-wire = { path = "../../core/wire" }
 # an element's damage when its picture changes, blitz-dom's own type (ops)
@@ -30,8 +38,6 @@ url = "2"
 percent-encoding = "2"
 # the GPU canary, bump and memory checks, and refusals
 raea-gpu-device = { path = "../../gpu/device" }
-# CSS filters on the GPU
-raea-sys-filters = { path = "../filters" }
 serde_json = "1"
 # what a render says once its frames are out, as findings (render_said: #174's missing fonts)
 raea-core-facts = { path = "../../core/facts" }
@@ -55,8 +61,6 @@ ttf-parser = { version = "0.25", default-features = false, features = ["std", "v
 
 [dev-dependencies]
 raea-sys-frame = { path = "../frame", features = ["test-app"] }
-# a custom widget's scene, in widgets.rs's test
-anyrender = "=0.14.0"
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_core_pipeline", "bevy_log", "png", "bevy_window"] }
 
 # CoreText's fallback pick for a character no family in the list has (fonts.rs `coretext_fallback`), as Chrome takes

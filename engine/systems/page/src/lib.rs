@@ -20,6 +20,7 @@
 //! PageSystems (PostUpdate: Commands, Restyle, Layout, Twins, Paint, in that order). No messages.
 
 mod draw;
+pub mod filters;
 mod skipped;
 pub use skipped::wait_drawn;
 /// a page's loads (FileNet, FrameNet, the page's fetch, the image decoder)
@@ -181,9 +182,9 @@ impl Times {
 pub struct Painted(pub Arc<Mutex<Vec<Drawn>>>);
 
 /// A page's paint: its image, its size in device px, its scene, its filtered layers (inner ones first), its print
-/// (`raea_sys_filters::Painter::print`: the same as last frame's, the same picture), whether its image is straight alpha,
+/// (`crate::filters::Painter::print`: the same as last frame's, the same picture), whether its image is straight alpha,
 /// and whether it blends in linear light (a bevy_ui page, `data-raea-blend="linear"`: Vello's set_blend_linear).
-pub type Drawn = (Handle<Image>, UVec2, vello::Scene, Vec<raea_sys_filters::Filtered>, u64, bool, bool);
+pub type Drawn = (Handle<Image>, UVec2, vello::Scene, Vec<crate::filters::Filtered>, u64, bool, bool);
 
 /// Each page restyled and laid out (what changed).
 pub fn resolve(mut docs: NonSendMut<Docs>, pages: Query<(Entity, &Page)>, time: Res<Time>, clock: Res<PageClock>, scheme: Option<Res<PageScheme>>, mut scanned: Local<HashMap<Entity, usize>>) {
@@ -232,7 +233,7 @@ pub fn paint(mut docs: NonSendMut<Docs>, pages: Query<(Entity, &Page, &PageImage
         // a scene the render world drew last frame, reset: its encoding keeps its capacity (ZeroHeap)
         let mut scene = SPARE.lock().unwrap().pop().unwrap_or_default();
         scene.reset();
-        let mut painter = raea_sys_filters::Painter::new(&mut scene, px.x, px.y);
+        let mut painter = crate::filters::Painter::new(&mut scene, px.x, px.y);
         let t1 = std::time::Instant::now();
         blitz_paint::paint_scene(&mut painter, doc, page.scale as f64, px.x, px.y, 0, 0);
         let (layers, print) = (std::mem::take(&mut painter.layers), painter.print());

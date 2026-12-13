@@ -23,7 +23,6 @@ use anyrender::filters::Filter;
 use vello::kurbo::Affine;
 use vello::peniko::{BlendMode, ImageData};
 
-
 /// A filtered layer, painted apart: `scene` is its content in the box's own pixels (`origin` at 0,0), `image` the
 /// placeholder its parent draws at `origin`, filled from the filtered result.
 pub struct Filtered {

@@ -14917,20 +14917,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-filters"
-version = "0.2.0"
-dependencies = [
- "anyrender",
- "anyrender_vello",
- "blitz-paint",
- "png",
- "rustc-hash 2.1.3",
- "skrifa 0.44.0",
- "vello",
- "wgpu",
-]
-
-[[package]]
 name = "raea-sys-fingerprint"
 version = "0.2.0"
 dependencies = [
@@ -15155,6 +15141,7 @@ name = "raea-sys-page"
 version = "0.2.0"
 dependencies = [
  "anyrender",
+ "anyrender_vello",
  "base64 0.22.1",
  "bevy",
  "blitz-dom",
@@ -15168,16 +15155,18 @@ dependencies = [
  "objc2-core-text",
  "parley",
  "percent-encoding",
+ "png",
  "raea-core-facts",
  "raea-core-wire",
  "raea-gpu-device",
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
- "raea-sys-filters",
  "raea-sys-frame",
  "resvg",
+ "rustc-hash 2.1.3",
  "serde_json",
+ "skrifa 0.44.0",
  "stylo",
  "swash",
  "tiny-skia 0.12.0",

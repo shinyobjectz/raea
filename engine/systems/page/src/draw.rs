@@ -1,11 +1,11 @@
 //! The render world's side: each page's Vello scene drawn into its storage texture with `render_to_texture` on Bevy's
-//! device, filtered layers run through raea-sys-filters' passes, views of other textures (H7) copied in, and the result
+//! device, filtered layers run through the filters' passes, views of other textures (H7) copied in, and the result
 //! premultiplied into the page's image.
 
 use std::collections::HashMap;
 
 use super::*;
-use raea_sys_filters::{Premul, straight_target};
+use crate::filters::{Premul, straight_target};
 
 /// The render world's copy of this frame's scenes.
 #[derive(Resource, Default)]
@@ -27,7 +27,7 @@ pub struct Vello {
     pub scratch: HashMap<AssetId<Image>, (wgpu::Texture, UVec2)>,
     pub premul: Option<Premul>,
     /// the filter passes (filters.rs) and the textures they work in
-    pub passes: Option<raea_sys_filters::Passes>,
+    pub passes: Option<crate::filters::Passes>,
     /// each page's print as last drawn: a page painted the same isn't drawn again
     pub prints: HashMap<AssetId<Image>, u64>,
     /// image overrides not yet given to the renderer (`view`)
@@ -174,7 +174,7 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
         let at = placed.map(|p| wgpu::TexelCopyTextureInfoBase { texture: p.texture, mip_level: 0, origin: wgpu::Origin3d { x: p.origin.0, y: p.origin.1, z: 0 }, aspect: wgpu::TextureAspect::All });
         renderer.override_image(&image, at);
     }
-    let passes = passes.get_or_insert_with(|| raea_sys_filters::Passes::new(device));
+    let passes = passes.get_or_insert_with(|| crate::filters::Passes::new(device));
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-page premul") });
     for &(ref handle, px, ref scene, ref layers, print, straight, linear) in &todo {
         let Some(gpu) = images.get(handle) else { continue };
@@ -304,6 +304,6 @@ mod tests {
     /// render's page.
     #[test]
     fn premul_wgsl_parses() {
-        wgpu::naga::front::wgsl::parse_str(raea_sys_filters::PREMUL_WGSL).unwrap();
+        wgpu::naga::front::wgsl::parse_str(crate::filters::PREMUL_WGSL).unwrap();
     }
 }

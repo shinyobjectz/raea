@@ -50,7 +50,6 @@ members = [
     "engine/systems/light-meter",
     "engine/systems/measure",
     "engine/systems/tweak",
-    "engine/systems/filters",
     "engine/systems/procmat",
     "engine/systems/page",
     "engine/systems/frame",

@@ -388,7 +388,7 @@ impl PaintScene for Painter<'_> {
         }
         let (scene, at) = self.top();
         // the bitmap emoji Vello skips (grey PNGs: 💬, #262) drawn here, the rest of the run by Vello
-        if let Some((rest, ours)) = crate::emoji::skipped(font, font_size, glyph_transform, glyphs.clone()) {
+        if let Some((rest, ours)) = super::emoji::skipped(font, font_size, glyph_transform, glyphs.clone()) {
             VelloScenePainter::new(scene).draw_glyphs(font, font_size, hint, normalized_coords, embolden, style, brush, brush_alpha, at * transform, glyph_transform, rest.into_iter());
             for (pic, place) in &ours {
                 scene.draw_image(pic, at * transform * *place);

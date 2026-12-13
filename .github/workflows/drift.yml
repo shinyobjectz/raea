@@ -44,15 +44,16 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Drift (tools/system.sh drift)
         run: |
-          rc=0; tools/system.sh drift > "$RUNNER_TEMP/drift.txt" 2>&1 || rc=$?
+          rc=0; python3 tools/system.py drift > "$RUNNER_TEMP/drift.txt" 2>&1 || rc=$?
           cat "$RUNNER_TEMP/drift.txt"
           title="drift: a service is behind main"
           open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number')
           { echo "\`tools/system.sh drift\`, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID:"; echo; echo '```'; cat "$RUNNER_TEMP/drift.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
-          if [ "$rc" != 0 ]; then
+          # 1 is drift; any other failure is the command's own, and the run fails without an issue
+          if [ "$rc" = 1 ]; then
             if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
             else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/body.md"; fi
-          elif [ -n "$open" ]; then
+          elif [ "$rc" = 0 ] && [ -n "$open" ]; then
             gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "Every service read is on main again."
           fi
           exit "$rc"

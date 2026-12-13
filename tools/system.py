@@ -197,6 +197,9 @@ def out(*cmd):
 # the platform's services (docs/system/map.md): each says its repo's commit and raea's commit it was built with
 PLATFORM = {"api": "https://api.raea.cloud/v1/health", "dashboard": "https://app.raea.cloud/version.json",
             "site": "https://raea.cloud/version.json"}
+# raea.io's Workers, from the platform's repo with no raea in them: each says only its own commit
+PLATFORM_OWN = {"raea-api": "https://api.raea.io/v1/health", "raea-admin": "https://admin.raea.io/health",
+                "raea-hits": "https://raea.io/v1/hits/health"}
 # raea's Modal apps deployed by hand (sdk/cloud/deploy/modal/stamp.py): /healthz says the commit each was deployed from
 MODAL = {"ingest": "https://raea--raea-ingest-api.us-east.modal.run/healthz",
          "proxy": "https://raea--raea-proxy-api.us-east.modal.run/healthz"}
@@ -259,6 +262,12 @@ def drift():
             say("error", f"{name}: {url} " + ("did not answer" if not h else "names no commit: it wasn't deployed by the platform's deploy.sh"))
             continue
         pins.setdefault(h["pin"], []).append(name)
+        commits.setdefault(h["commit"], []).append(name)
+    for name, url in PLATFORM_OWN.items():
+        h = ask(url)
+        if not h or not h.get("commit"):
+            say("error", f"{name}: {url} " + ("did not answer" if not h else "names no commit: deploy it with the platform's deploy.sh"))
+            continue
         commits.setdefault(h["commit"], []).append(name)
     for pin, names in pins.items():
         raea(f"{', '.join(names)} (the platform's raea.pin)", pin)

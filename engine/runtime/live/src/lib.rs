@@ -15,6 +15,8 @@ use raea_runtime_react::{ReactOutbox, ReactPlugin};
 mod open;
 mod sound;
 mod pointer;
+mod input;
+pub use input::Input;
 mod pick3d;
 pub use pick3d::want_wire;
 pub use sound::warm_audio;
@@ -405,7 +407,7 @@ impl Live {
 
 /// `keys` with the wheel turned since the last frame as `Wheel:Y DY` (CSS px, down positive, as the DOM's deltaY
 /// is): what reaches an app screen under the pointer (engine/runtime/page/src/screen.rs route). The keys as they are when it didn't turn.
-pub fn keys_with_wheel<'a>(keys: &'a [String], dy: &mut f64) -> std::borrow::Cow<'a, [String]> {
+fn keys_with_wheel<'a>(keys: &'a [String], dy: &mut f64) -> std::borrow::Cow<'a, [String]> {
     if *dy == 0.0 {
         return std::borrow::Cow::Borrowed(keys);
     }
@@ -420,7 +422,7 @@ pub fn wheel_key(dy: f64) -> String {
 }
 
 /// A wheel event's turn in CSS px, down positive (the DOM's deltaY): lines at 40 px each, pixels as they come.
-pub fn wheel_px(d: &winit::event::MouseScrollDelta, scale: f64) -> f64 {
+fn wheel_px(d: &winit::event::MouseScrollDelta, scale: f64) -> f64 {
     match d {
         winit::event::MouseScrollDelta::LineDelta(_, y) => -*y as f64 * 40.0,
         winit::event::MouseScrollDelta::PixelDelta(p) => -p.y / scale.max(0.1),

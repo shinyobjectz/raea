@@ -91,7 +91,7 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
         // the stage shows its first frame when a piece opens (as the legacy app's does): that one, which opens the decoders and
         // the hardware behind them, is reported apart from the seeks
         let t0 = Instant::now();
-        live.step(0, &run.keys, run.pointer)?;
+        live.step(0, &run.input.keys, run.input.pointer)?;
         live.present(&mut stage, true)?;
         let first_ms = t0.elapsed().as_secs_f64() * 1e3;
         let mut ms = Vec::new();
@@ -100,7 +100,7 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
         let (mut steps, mut presents) = (Vec::new(), Vec::new());
         for f in order {
             let t0 = Instant::now();
-            live.step(f, &run.keys, run.pointer)?;
+            live.step(f, &run.input.keys, run.input.pointer)?;
             let t1 = Instant::now();
             live.present(&mut stage, true)?;
             steps.push((t1 - t0).as_secs_f64() * 1e3);
@@ -197,25 +197,25 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
         let t0 = Instant::now();
         let elapsed = start.elapsed().as_secs_f64();
         if run.autoplay {
-            run.keys = vec![if (elapsed * 1.5) as i64 % 2 == 0 { "ArrowLeft".into() } else { "ArrowRight".into() }];
+            run.input.keys = vec![if (elapsed * 1.5) as i64 % 2 == 0 { "ArrowLeft".into() } else { "ArrowRight".into() }];
         }
         if let Some(k) = script.as_ref().and_then(|s| s.range(..=f + 1).next_back()) {
             // "Pointer:X:Y" (":down" while pressed) puts the pointer at X, Y in frame px; it stays there until another
-            run.keys = Vec::new();
+            run.input.keys = Vec::new();
             for key in k.1 {
                 match key.strip_prefix("Pointer:").map(|p| p.split(':').collect::<Vec<_>>()) {
                     Some(p) if p.len() >= 2 => {
                         let n = |s: &str| s.parse::<f64>().map_err(|e| format!("--input-script: {key}: {e}"));
-                        run.pointer = Some((n(p[0])?, n(p[1])?, p.get(2) == Some(&"down")));
+                        run.input.pointer = Some((n(p[0])?, n(p[1])?, p.get(2) == Some(&"down")));
                     }
-                    _ => run.keys.push(key.clone()),
+                    _ => run.input.keys.push(key.clone()),
                 }
             }
         }
         // --input: the keys as the input thread last set them; a change not yet shown is timed to its present
         if let Some(sh) = &input {
             let (keys, at, seq) = sh.lock().unwrap().clone();
-            run.keys = keys;
+            run.input.keys = keys;
             if seq != seen {
                 seen = seq;
                 waiting = Some(at);
@@ -230,11 +230,11 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
         let (n0, nb0, fl0) = (ld(&raea_runtime_react::APPLY_ALLOCS), ld(&raea_runtime_react::APPLY_ALLOC_BYTES), ld(&raea_runtime_react::FLUSH_ALLOCS));
         let all0 = raea_core_alloc::all();
         let lag = start.elapsed().as_secs_f64() - f as f64 / fps;
-        live.step_at(f, &run.keys, run.pointer, lag)?;
+        live.step_at(f, &run.input.keys, run.input.pointer, lag)?;
         if input_log.is_some() {
             // marked live as the game saw it (isLive), so a render of the log plays the same match, not its script
-            let mut e = serde_json::json!({"keys": live.played_keys(&run.keys), "live": true});
-            if let Some((x, y, down)) = run.pointer {
+            let mut e = serde_json::json!({"keys": live.played_keys(&run.input.keys), "live": true});
+            if let Some((x, y, down)) = run.input.pointer {
                 e["pointer"] = serde_json::json!({"x": x, "y": y, "down": down});
             }
             // what reached its app screens (the keys they took aren't the page's above), given them again in a render

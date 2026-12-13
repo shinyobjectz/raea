@@ -51,21 +51,11 @@ impl Run {
             return Ok(());
         }
         if self.autoplay {
-            self.keys = vec![if (elapsed * 1.5) as i64 % 2 == 0 { "ArrowLeft".into() } else { "ArrowRight".into() }];
+            self.input.keys = vec![if (elapsed * 1.5) as i64 % 2 == 0 { "ArrowLeft".into() } else { "ArrowRight".into() }];
         }
-        // the composition's clock: every frame due by now, each with this moment's input (a few at most when behind)
-        let due = (elapsed * live.fps).floor() as i64;
-        let mut n = 0;
-        while self.frame < due && n < 4 {
-            self.frame += 1;
-            let keys = raea_runtime_live::keys_with_wheel(&self.keys, &mut self.wheel);
-            live.step(self.frame, &keys, self.pointer)?;
-            self.stepped += 1;
-            n += 1;
-        }
-        if self.frame < due {
-            self.frame = due;
-        }
+        // the composition's clock: every frame due by now
+        let n = live.catch_up(&mut self.frame, elapsed, &mut self.input, false)?;
+        self.stepped += n;
         live.present(stage, true)?;
         let now = Instant::now();
         let work = (now - t0).as_secs_f64() * 1e3;
@@ -189,70 +179,6 @@ impl ApplicationHandler for Run {
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, ev: WindowEvent) {
         match ev {
             WindowEvent::CloseRequested => el.exit(),
-            WindowEvent::Resized(px) => {
-                if let Some(s) = self.stage.as_mut() {
-                    let _ = s.resize(px.width, px.height);
-                }
-                if let Some(l) = self.live.as_mut() {
-                    l.resize(px.width, px.height);
-                }
-            }
-            WindowEvent::KeyboardInput { event, .. } => {
-                if let Some(k) = key_name(&event.logical_key) {
-                    match event.state {
-                        ElementState::Pressed if !self.keys.contains(&k) => self.keys.push(k),
-                        ElementState::Released => self.keys.retain(|x| *x != k),
-                        _ => {}
-                    }
-                }
-            }
-            WindowEvent::CursorMoved { position, .. } => {
-                if let (Some(w), Some(l)) = (self.window.as_ref(), self.live.as_ref()) {
-                    let s = w.inner_size();
-                    let k = (s.width as f64 / l.w as f64).min(s.height as f64 / l.h as f64);
-                    let (ox, oy) = ((s.width as f64 - l.w as f64 * k) / 2.0, (s.height as f64 - l.h as f64 * k) / 2.0);
-                    let down = self.pointer.is_some_and(|p| p.2);
-                    self.pointer = Some(((position.x - ox) / k, (position.y - oy) / k, down));
-                }
-            }
-            WindowEvent::MouseWheel { delta, .. } => {
-                let scale = self.window.as_ref().map(|w| w.scale_factor()).unwrap_or(1.0);
-                self.wheel += raea_runtime_live::wheel_px(&delta, scale);
-            }
-            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {
-                if let Some(p) = self.pointer.as_mut() {
-                    p.2 = state == ElementState::Pressed;
-                }
-            }
-            // the other buttons held, as marked keys a game's useInput() reads as `buttons` (games.ts wireKeys)
-            WindowEvent::MouseInput { state, button, .. } => {
-                let k = format!("Mouse:{}", match button {
-                    MouseButton::Right => "Right".to_string(),
-                    MouseButton::Middle => "Middle".into(),
-                    MouseButton::Back => "Back".into(),
-                    MouseButton::Forward => "Forward".into(),
-                    MouseButton::Other(n) => format!("Other{n}"),
-                    MouseButton::Left => "Left".into(),
-                });
-                match state {
-                    ElementState::Pressed if !self.keys.contains(&k) => self.keys.push(k),
-                    ElementState::Released => self.keys.retain(|x| *x != k),
-                    _ => {}
-                }
-            }
-            // fingers, as marked keys "Touch:ID:X:Y" in composition px (useInput().touches)
-            WindowEvent::Touch(t) => {
-                let prefix = format!("Touch:{}:", t.id);
-                self.keys.retain(|x| !x.starts_with(&prefix));
-                if matches!(t.phase, winit::event::TouchPhase::Started | winit::event::TouchPhase::Moved)
-                    && let (Some(w), Some(l)) = (self.window.as_ref(), self.live.as_ref())
-                {
-                    let s = w.inner_size();
-                    let k = (s.width as f64 / l.w as f64).min(s.height as f64 / l.h as f64);
-                    let (ox, oy) = ((s.width as f64 - l.w as f64 * k) / 2.0, (s.height as f64 - l.h as f64 * k) / 2.0);
-                    self.keys.push(format!("{prefix}{}:{}", (t.location.x - ox) / k, (t.location.y - oy) / k));
-                }
-            }
             WindowEvent::RedrawRequested => {
                 if let Err(e) = self.frame(el) {
                     self.error = Some(e);
@@ -262,7 +188,11 @@ impl ApplicationHandler for Run {
                     w.request_redraw();
                 }
             }
-            _ => {}
+            ev => {
+                if let Some(w) = self.window.as_ref() {
+                    self.input.event(&ev, w, self.stage.as_mut(), self.live.as_mut());
+                }
+            }
         }
     }
 }

@@ -27,10 +27,12 @@
 # hand-written-lines -4 (sdk-prune-3): raea/dev_tools and 21 old topic aliases that nothing imported are gone (dev_tools.ts out; one legacy-name row in).
 # Raised by 266 (pass-targets): a frame pass writes its own texture and a later one reads it (out, {pass}, TSL passTexture), renderer step 2 G-b, with tests.
 # Raised by 107 (ao-own): a project's own ambient occlusion before the main pass in SSAO's place (at "before-main", the target ambient_occlusion), renderer step 2 G-c, with tests.
+# Lowered by 39 (reduce-batch10): `raea play` and raea-game read a window's keys, pointer, wheel, buttons and touches through one
+# raea_runtime_live::Input and step the frames due through Live::catch_up (two key_name copies and two event matches out; swallowed-error -2).
 env-read	667
-swallowed-error	940
+swallowed-error	938
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	428155
+hand-written-lines	428116

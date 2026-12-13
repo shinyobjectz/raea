@@ -372,7 +372,7 @@ pub enum Goals {
 }
 
 /// Read by hand: derived, an untagged enum answers any fault inside a goal with "data did not match any variant of
-/// untagged enum Goals", which names nothing (12-12: a brief from before 11-29, its `make:` renamed, was still refused
+/// untagged enum Goals", which names nothing (a brief from before the goal rename, its `make:` renamed, was still refused
 /// so). Each goal is read as a Goal, so its own error comes through (the field, and the fields there are), under which
 /// goal it was; and a name from an older raea is told what it is called now.
 impl<'de> Deserialize<'de> for Goals {
@@ -391,7 +391,7 @@ impl<'de> Deserialize<'de> for Goals {
     }
 }
 
-/// What a goal still says under a name from before 11-29, when a brief's goal was `make: goal({ goal, rules })` (kind
+/// What a goal still says under a name from an older raea, when a brief's goal was `goal({ goal, rules })` under `make` (kind
 /// `goal`, its words under `goal`): the old name and what it is called now. `raea doctor --fix` renames the first shape.
 pub fn retired(v: &serde_json::Value) -> Option<String> {
     let o = v.as_object()?;

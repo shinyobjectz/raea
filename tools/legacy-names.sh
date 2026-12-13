@@ -111,7 +111,9 @@ SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/syst
   ':!*from-org.ts' ':!*from-org.test.ts' ':!docs/plan.feature' ':!*host/plan.ts' ':!*host/plan.test.ts'
   ':!*harness/plan.ts' ':!*harness/plans.ts' ':!*cloud/test/plan.test.ts' ':!*scripts/migrate.ts' ':!*test/fixtures/runs-audit/*'
   # the brief from before 11-29 that `raea doctor --fix` is tested on (its `make:` is what the fix renames)
-  ':!apps/workspace/src/fixtures/brief-make.ts')
+  ':!apps/workspace/src/fixtures/brief-make.ts'
+  # the same brief with its goal as an older raea wrote it (the old goal call and its field, which the fix renames too)
+  ':!apps/workspace/src/fixtures/brief-make-goal.ts')
 # what an older raea prints, matched to say it's older
 OLDER='make status \\?\[DIR'
 # the old file the move keeps (host/plan.ts renames a plan.org to .raea/plan.org.was), as skills' generated files.md

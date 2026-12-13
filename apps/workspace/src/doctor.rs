@@ -100,7 +100,7 @@ fn word(s: &str, w: &str) -> Option<usize> {
     s.match_indices(w).map(|(i, _)| i).find(|&i| !s[..i].chars().next_back().is_some_and(ident) && !s[i + w.len()..].chars().next().is_some_and(ident))
 }
 
-/// A brief.ts whose goal is written as before 11-29, `goal({ goal: "the words", rules: [...] })` (under `goal:`, or
+/// A brief.ts whose goal is written as an older raea wrote it, `goal({ goal: "the words", rules: [...] })` (under `goal:`, or
 /// under `make:`, which `rename_make` renames first): the line that opens it (from 0), and the text as this raea reads
 /// it, `rules({ aim: "the words", rules: [...] })`, every other byte as it was; or why it's the person's to rewrite.
 /// Three names change, and only where each is certain: the one call of `goal(` in the file, its own `goal:` field on a
@@ -109,7 +109,7 @@ fn aimed(text: &str) -> Option<(usize, Result<String, &'static str>)> {
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let depth = |l: &str| l.len() - l.trim_start().len();
     let indent = lines.iter().find_map(|l| field(l, "title"))?;
-    let opens = |l: &str| ["goal", "make"].iter().any(|k| field(l, k) == Some(indent)) && l.split_once(':').is_some_and(|(_, v)| v.trim_start().starts_with("goal("));
+    let opens = |l: &str| ["goal", "make"].iter().any(|k| field(l, k) == Some(indent)) && l.split_once(':').unwrap_or((l, "")).1.trim_start().starts_with("goal(");
     let at = lines.iter().position(|l| opens(l))?;
     // the call ends at the first line no deeper than the one that opens it
     let end = lines[at + 1..].iter().position(|l| !l.trim().is_empty() && depth(l) <= indent).map_or(lines.len(), |n| at + 1 + n);

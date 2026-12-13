@@ -233,7 +233,7 @@ export const BLACK_MIN = 0.5
 const decoded = new Map<string, { at: number; dir: string | null; blacks: [number, number][] }>()
 /** a frame is black when nothing in it is lit: under a thousandth of its pixels are over 10% light (ffmpeg's blackdetect,
  *  pic_th the share that must be dark). A frame whose drawing was dropped lights none; a dark design lights its text, and
- *  one small line of it is several thousandths. The share was 98% dark until 12-12, which is how much of a dark card with
+ *  one small line of it is several thousandths. The share was 98% dark once, which is how much of a dark card with
  *  a title and two lines is dark: `raea init`'s own starter (#14120f, about 1.5% of it text) failed its first render as
  *  "black from 0.00 s to 2.97 s ... the renderer dropped their drawing" */
 export const BLACK = `blackdetect=d=${BLACK_MIN}:pix_th=0.10:pic_th=0.999`

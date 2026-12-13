@@ -202,7 +202,7 @@ fn a_playable_goal_delivers_each_networks_page_the_preview_and_the_manifest() {
     );
 }
 
-// a goal from before 11-29 (`make: goal({ goal, rules })`), its field renamed `goal:`, is refused by name: which field
+// a goal from an older raea (the old goal call, once under `make`), its field renamed `goal:`, is refused by name: which field
 // is old and what it is called now, never "did not match any variant of untagged enum Goals"
 #[test]
 fn an_old_goal_is_told_its_new_names() {

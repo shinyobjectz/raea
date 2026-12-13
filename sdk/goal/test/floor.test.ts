@@ -93,7 +93,7 @@ test("black picture where the edit shows clips and text is dropped drawing, an e
   }
 })
 
-test("a dark design is not black picture: a dark card with a little text is drawn, a frame with nothing lit is dropped (12-12)", () => {
+test("a dark design is not black picture: a dark card with a little text is drawn, a frame with nothing lit is dropped", () => {
   const d = mkdtempSync(path.join(tmpdir(), "raea-floor-dark-"))
   try {
     // 1.5 s of `raea init`'s starter as a picture (its ground #14120f, and its text as a block of #f2ede4 over 1.2% of

@@ -42,7 +42,7 @@ def drop_flag(args, flag):
 def frames_unapplied(args, length):
     """What to say when a render's --frames N isn't the length its piece turned out to have, else None. --frames (as
     --w, --h and --fps) sizes a file that has no <Composition> or config; a <Composition> keeps its own length, and raea
-    says so in a NOT APPLIED line that no run's log brought back here (12-12, a box's smoke test: `--frames 12` echoed,
+    says so in a NOT APPLIED line that no run's log brought back here (a box's smoke test: `--frames 12` echoed,
     then "90 frames" with no word why)."""
     said = drop_flag(args, "--frames")[1]
     try:

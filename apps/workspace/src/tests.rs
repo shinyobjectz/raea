@@ -119,7 +119,7 @@ fn doctor_fix_renames_a_briefs_make_to_goal() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-// the same brief's goal as it was written then: `make: goal({ goal, rules })`. One --fix renames the field, the function
+// the same brief's goal as it was written then: the old goal call under the old field name. One --fix renames the field, the function
 // (and its import) and the goal's words, so what's left is a brief this raea reads
 #[test]
 fn doctor_fix_renames_an_old_goal_to_rules_and_aim() {
@@ -133,7 +133,7 @@ fn doctor_fix_renames_an_old_goal_to_rules_and_aim() {
     assert!(says[1].contains("brief.ts:7: writes its goal as `goal({ goal, rules })`") && says[1].contains("the field `goal` is `aim`, the function `rules`"), "{says:?}");
     let out = doctor::doctor(&["--fix".into(), d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap();
     assert!(out.starts_with("APPLIED  2 of 2 fixed"), "{out}");
-    let new = old.replacen("import { brief, goal }", "import { brief, rules }", 1).replacen("  make: goal({", "  goal: rules({", 1).replacen("    goal: \"the booking", "    aim: \"the booking", 1);
+    let new = old.replacen("import { brief, goal }", "import { brief, rules }", 1).replacen("  make:", "  goal:", 1).replacen(" goal({", " rules({", 1).replacen("    goal: \"the booking", "    aim: \"the booking", 1);
     assert_eq!(std::fs::read_to_string(d.join("brief.ts")).unwrap(), new, "three names, and no other byte: the comments and the rule's words stay");
     assert!(doctor::findings(&d, &[], "0.0.1").is_empty(), "a migrated brief has nothing left to fix");
     // a goal laid out another way (here on one line) is said, with its new names, and left to the person

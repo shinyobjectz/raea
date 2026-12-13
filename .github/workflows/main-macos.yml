@@ -1,0 +1,117 @@
+# raea's macOS build of each main commit (Apple Silicon), by release.yml's own Mac steps and checks (tools/release.sh with
+# RAEA_MAIN_BUILD=1), kept 90 days as the run's raea-macos artifact: unsigned, never published, no tag, no release.
+# For trying main on a Mac without building it there: gh run download RUN -R shinyobjectz/raea -n raea-macos.
+# A workflow of its own, not a job in main.yml: roll.sh, box.sh and farm.py take main.yml's newest successful run, so a
+# Mac job there would hold the farm and the boxes back while it builds, and stop them when it fails.
+name: main-macos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # a Mac build runs to its end and the newest commit waits behind it (GitHub keeps one waiting run): stopped by each
+  # merge, a build longer than the gap between merges would never finish
+  group: main-macos
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ${{ vars.RELEASE_MAC_RUNNER && fromJSON(vars.RELEASE_MAC_RUNNER) || 'macos-15' }}
+    timeout-minutes: 340
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: "0"
+      RELEASE_CACHE_ENDPOINT: ${{ secrets.RELEASE_CACHE_ENDPOINT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.RELEASE_CACHE_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.RELEASE_CACHE_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          lfs: false
+      - name: macOS tools
+        run: brew install cmake ninja
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: The runtime's packages
+        run: for d in sdk/react/js sdk/react/tw; do (cd "$d" && bun install --frozen-lockfile); done
+      - name: Models (pinned by URL and sha256 in tools/release/models.tsv)
+        run: |
+          while IFS=$'\t' read -r path url sha; do
+            case $path in ''|'#'*) continue ;; esac
+            mkdir -p "$HOME/.local/share/raea-models/$(dirname "$path")"
+            curl -fsSL "$url" -o "$HOME/.local/share/raea-models/$path"
+            echo "$sha  $HOME/.local/share/raea-models/$path" | shasum -a 256 -c -
+          done < tools/release/models.tsv
+      # GitHub's own macos-15 has too little disk for the build and its dSYMs (release.yml's "Room for the build")
+      - name: Room for the build
+        if: ${{ !startsWith(runner.name, 'nsc-') }}
+        run: |
+          df -h . | tail -1
+          keep=$(cd "$(xcode-select -p)/../.." && pwd -P)
+          for x in /Applications/Xcode*.app; do [ -L "$x" ] || [ "$(cd "$x" && pwd -P)" = "$keep" ] || sudo rm -rf "$x" & done
+          sudo rm -rf "$HOME/Library/Android" "$HOME/.dotnet" /usr/local/share/dotnet &
+          wait
+          df -h . | tail -1
+      # the release's Mac cache volume, so main's builds and a tag's start from each other's
+      - name: The build folder, kept on the runner's cache volume
+        if: startsWith(runner.name, 'nsc-')
+        uses: namespacelabs/nscloud-cache-action@v1
+        with:
+          path: |
+            ${{ github.workspace }}/target
+            ~/.cargo/registry
+            ~/.cargo/git
+      - name: Compile cache (sccache)
+        if: env.AWS_ACCESS_KEY_ID != ''
+        uses: mozilla-actions/sccache-action@v0.0.9
+      - name: Use the compile cache
+        if: env.AWS_ACCESS_KEY_ID != ''
+        run: bash tools/release/compile-cache.sh
+      - name: Build (as release.yml builds a tag)
+        run: |
+          feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
+          cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
+          cargo build --profile dist --locked -p raea-page-host --features window
+          cargo build --profile dist --locked -p raea-perceive
+          if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi
+          mkdir ship
+          cp target/dist/raea target/dist/libraea_bundle.dylib target/dist/raea-page-host target/dist/raea-perceive ship/
+          # the dSYMs tools/link-jit.sh made as it stripped each binary (#88); release.sh keeps them beside the archive
+          if [ -d target/dist/symbols ]; then cp -R target/dist/symbols ship/; fi
+      # packing needs only ship/, and macos-15's disk ran out packing with target/ kept; never the cache volume's
+      - name: Free the build's disk
+        if: ${{ !startsWith(runner.name, 'nsc-') }}
+        run: rm -rf target
+      - name: Pack and check (tools/release.sh, a main build)
+        id: pack
+        env:
+          RAEA_MAIN_BUILD: "1"
+          RAEA_CHECK_DIR: ${{ runner.temp }}/release-check
+        run: |
+          base=$(cargo metadata --no-deps --format-version 1 --offline 2>/dev/null | jq -r '.packages[] | select(.name == "raea-cli") | .version')
+          [ -n "$base" ] || { echo "main-macos: couldn't read raea-cli's version"; exit 1; }
+          v=$base-main.${GITHUB_SHA::10}
+          bash tools/release.sh "$v" ship HEAD
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: main-macos-check
+          path: ${{ runner.temp }}/release-check/**/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raea-macos
+          path: |
+            dist/raea-${{ steps.pack.outputs.version }}-macos-arm64.tar.gz
+            dist/raea-${{ steps.pack.outputs.version }}-macos-arm64.tar.gz.sha256
+          retention-days: 90
+          if-no-files-found: error

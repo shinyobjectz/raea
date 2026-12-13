@@ -57,7 +57,9 @@ systems, one of them raea's, touch the same data in no fixed order.
 ## Services and what builds them
 
 The target: every service is built by CI from a merged main commit, and answers `/v1/health` with that `commit`.
-`tools/system.sh drift` compares what runs with main.
+`tools/system.sh drift` asks each service that says its commit (the farm, the boxes, raea cloud's API, dashboard and
+site) and compares it with main; `.github/workflows/drift.yml` runs it daily and opens an issue when one has drifted.
+raea-platform builds against one raea commit, the one its `raea.pin` names, and its services say that pin too.
 
 | Service | Source | Built today | Target |
 |---|---|---|---|
@@ -65,6 +67,7 @@ The target: every service is built by CI from a merged main commit, and answers 
 | farm `raea-farm` (Modal) and boxes `raea-box-N` (Fly) | raea `sdk/cloud/deploy/roll.sh` (`modal/farm.py`, `fly/box.sh image`) | CI `roll.yml` after each main build and hourly | done: both from one main build, together, only while every box is idle (`/v1/health` `busy` null); no overlays; health says the commit |
 | ingest, proxy (Modal) | raea `sdk/cloud/deploy/modal/{ingest,proxy}.py` | by hand | CI from main; ingest becomes the one indexer |
 | raea-indexer (Cloudflare Container) | `tools/library-index`, bundles a local raea-feed checkout | by hand | deleted: the indexer is one service |
-| raea-cloud, raea-api, admin, hits Workers | raea-platform `apps/site/*` | `wrangler deploy` by hand | CI from main, after the platform gate |
+| raea-cloud (API), its dashboard and site | raea-platform `apps/site/cloud/deploy.sh` | by hand, only main's head, from a clean tree, with raea at `raea.pin`; each says `commit` and `pin` (`/v1/health`, `/version.json`) | CI from main on a `raea.pin` bump, after the platform gate |
+| raea-api, admin, hits Workers | raea-platform `apps/site/*` | `wrangler deploy` by hand | CI from main, after the platform gate |
 | raea.io (Pages) | raea-platform `apps/site` | by hand | CI from main |
 | releases | raea `tools/release.sh` (CI release workflow) | CI | unchanged: published only when Shane says "publish" |

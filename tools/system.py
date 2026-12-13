@@ -7,10 +7,14 @@
   tools/system.sh census           the special-case counts, by kind (agent-ergonomics' census), and the hand-written lines
   tools/system.sh census --update  docs/system/census.max rewritten to today's counts (refused if any count rose,
                                    the hand-written lines included)
-  tools/system.sh drift            what runs (each box's image) against main: commits behind, per box
+  tools/system.sh drift            what runs against main, as each service says its commit: the farm and the boxes
+                                   (raea's main), the platform's API, dashboard and site (their raea.pin against
+                                   raea's main, their own commit against the platform's main), the raea app installed
+                                   here (against the latest release). Findings print as tools/check prints them;
+                                   exit 1 when a service lacks a commit merged over a day ago or names none
   tools/system.sh list [open|fixed|unprobed]   the register's rows, briefly
 """
-import json, os, re, subprocess, sys, pathlib
+import calendar, json, os, pathlib, plistlib, re, shutil, subprocess, sys, time, urllib.request
 
 ROOT = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                                    check=True).stdout.strip())
@@ -132,27 +136,113 @@ def census_cmd(update):
     return 0
 
 
+def ask(url, token=None):
+    """what a service says of itself (its JSON), or None when it doesn't answer"""
+    head = {"user-agent": "raea-drift", **({"authorization": f"Bearer {token}"} if token else {})}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=90) as r:
+            return json.load(r)
+    except (OSError, ValueError):
+        return None
+
+
+def out(*cmd):
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+# the platform's services (docs/system/map.md): each says its repo's commit and raea's commit it was built with
+PLATFORM = {"api": "https://api.raea.cloud/v1/health", "dashboard": "https://app.raea.cloud/version.json",
+            "site": "https://raea.cloud/version.json"}
+LATE = 24  # hours a merged commit may wait for its deploy; older than that and a service behind it has drifted
+
+
 def drift():
-    main = subprocess.run(["git", "ls-remote", "origin", "main"], cwd=ROOT, capture_output=True,
-                          text=True).stdout.split()[0]
-    subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=ROOT)
-    apps = json.loads(subprocess.run(["fly", "apps", "list", "--org", "raea", "--json"], capture_output=True,
-                                     text=True, check=True).stdout)
+    """Every service's commit against main. A finding per service that is behind: an error when the oldest commit it
+    lacks merged more than LATE hours ago (or it says no commit), a note while a deploy is only due. Exit 1 on errors."""
+    from check import finding  # tools/check's finding, so one prints here as it does there
+    main = (out("git", "ls-remote", "origin", "main") or "").split()[:1]
+    if not main or out("git", "fetch", "-q", "origin", "main") is None:
+        sys.exit("system: raea's main can't be read from origin")
+    main, found = main[0], []
+
+    def say(sev, what):
+        found.append(finding("drift", sev, what))
+
+    def raea(name, sha):
+        """a service on raea's commit SHA: how far main is ahead of it"""
+        n = out("git", "rev-list", "--count", f"{sha}..{main}") if sha else None
+        if n is None:
+            return say("error", f"{name} runs {sha}, which isn't a commit of raea's main" if sha else f"{name} names no commit")
+        if n == "0":
+            return print(f"ok    {name} {sha[:10]}")
+        first = out("git", "log", "--reverse", "--format=%ct %h", f"{sha}..{main}").splitlines()[0].split()
+        hours = int((time.time() - int(first[0])) / 3600)
+        say("error" if hours >= LATE else "note", f"{name} runs {sha[:10]}, {n} commits behind raea main ({main[:10]}): "
+            f"the oldest it lacks ({first[1]}) merged {hours} h ago")
+
+    env = dict(os.environ)
+    farm_env = pathlib.Path.home() / ".config/raea-cloud/farm.env"
+    if farm_env.exists():
+        env.update(l.split("=", 1) for l in farm_env.read_text().split() if "=" in l)
+    if env.get("RAEA_CLOUD_GPU_URL") and env.get("RAEA_CLOUD_GPU_TOKEN"):
+        h = ask(env["RAEA_CLOUD_GPU_URL"].rstrip("/") + "/v1/health", env["RAEA_CLOUD_GPU_TOKEN"])
+        raea("farm", h.get("commit")) if h else say("error", "farm: /v1/health did not answer")
+    else:
+        say("note", "farm not read: RAEA_CLOUD_GPU_URL and RAEA_CLOUD_GPU_TOKEN aren't set (~/.config/raea-cloud/farm.env)")
+
+    apps = json.loads(out("fly", "apps", "list", "--org", "raea", "--json") or "null") if shutil.which("fly") else None
+    if apps is None:
+        say("note", "boxes not read: no `fly` signed in to raea's org")
     by = {}
-    for app in sorted(a["Name"] for a in apps if a["Name"].startswith("raea-box-") and a["Name"] != "raea-box-image"):
-        ms = json.loads(subprocess.run(["fly", "machines", "list", "-a", app, "--json"], capture_output=True,
-                                       text=True).stdout or "[]")
-        for m in ms:
+    for app in sorted(a["Name"] for a in apps or [] if a["Name"].startswith("raea-box-") and a["Name"] != "raea-box-image"):
+        for m in json.loads(out("fly", "machines", "list", "-a", app, "--json") or "[]"):
             tag = (m.get("image_ref") or {}).get("tag", "?")
             by.setdefault(tag, []).append(f"{app.removeprefix('raea-box-')}({m.get('state', '?')})")
-    behind_any = 0
     for tag, boxes in sorted(by.items()):
-        sha = tag.rsplit("-", 1)[-1]
-        n = subprocess.run(["git", "rev-list", "--count", f"{sha}..{main}"], cwd=ROOT, capture_output=True,
-                           text=True).stdout.strip() or "?"
-        behind_any |= n != "0"
-        print(f"boxes {tag}: {n} commits behind main ({main[:10]}): {' '.join(boxes)}")
-    return 1 if behind_any else 0
+        raea(f"boxes {' '.join(boxes)}", tag.rsplit("-", 1)[-1])
+
+    pins, commits = {}, {}
+    for name, url in PLATFORM.items():
+        h = ask(url)
+        if not h or not h.get("commit") or not h.get("pin"):
+            say("error", f"{name}: {url} " + ("did not answer" if not h else "names no commit: it wasn't deployed by the platform's deploy.sh"))
+            continue
+        pins.setdefault(h["pin"], []).append(name)
+        commits.setdefault(h["commit"], []).append(name)
+    for pin, names in pins.items():
+        raea(f"{', '.join(names)} (the platform's raea.pin)", pin)
+    for sha, names in commits.items():
+        who = ", ".join(names)
+        got = out("gh", "api", f"repos/shinyobjectz/raea-platform/compare/{sha}...main", "--jq",
+                  '"\(.ahead_by) \(.commits[0].commit.committer.date // "")"') if shutil.which("gh") else None
+        if got is None:
+            say("note", f"{who} run the platform's {sha[:10]}, not compared with its main: no `gh` that can read raea-platform")
+        elif got.split()[0] == "0":
+            print(f"ok    {who} (the platform's main) {sha[:10]}")
+        else:
+            n, since = got.split()
+            hours = int((time.time() - calendar.timegm(time.strptime(since, "%Y-%m-%dT%H:%M:%SZ"))) / 3600)
+            say("error" if hours >= LATE else "note", f"{who} run the platform's {sha[:10]}, {n} commits behind its main: "
+                f"the oldest they lack merged {hours} h ago")
+
+    plist = pathlib.Path("/Applications/raea.app/Contents/Info.plist")
+    if plist.exists():
+        have = plistlib.loads(plist.read_bytes()).get("CFBundleShortVersionString", "?")
+        try:
+            latest = urllib.request.urlopen("https://github.com/shinyobjectz/raea/releases/latest", timeout=30).geturl().rsplit("/v", 1)[-1]
+        except OSError:
+            latest = have
+        if have != latest:
+            say("warn", f"the raea app installed here is {have}; the latest release is {latest}")
+        else:
+            print(f"ok    raea app {have}")
+
+    for f in found:
+        print(f"{f['severity'].upper():<5} {f['id']} -  {f['what']}")
+    n = {s: sum(f["severity"] == s for f in found) for s in ("error", "warn", "note")}
+    print(f"{'FAILED' if n['error'] else 'PASSED'}  tools/system.sh drift: {n['error']} errors, {n['warn']} warnings, {n['note']} notes")
+    return 1 if n["error"] else 0
 
 
 def list_cmd(which):

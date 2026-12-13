@@ -1,0 +1,58 @@
+# What runs against main, once a day (tools/system.sh drift; docs/system/map.md, "Services and what builds them"): each
+# service's own answer about its commit. When a service lacks a commit merged over a day ago, or names none, the run
+# fails and an issue holds the findings (one issue, commented while it lasts, closed by the first clean run). The
+# register's rows are added by commits, so whoever takes the issue adds the row (docs/system/broken.tsv) when the cause
+# is a defect and not a late deploy.
+#
+# Reads the boxes with FLY_API_TOKEN (roll.yml's) and the platform's services without a token. Not read here, each a
+# note in the output: the farm (its /v1/health wants the farm's token) and the platform's own main (a private repo).
+name: drift
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          lfs: false
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
+      # the action installs `flyctl`; the drift command calls it `fly`, as roll.sh does
+      - name: fly
+        if: env.FLY_API_TOKEN != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && ln -sf "$(command -v flyctl)" "$RUNNER_TEMP/bin/fly"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Drift (tools/system.sh drift)
+        run: |
+          rc=0; tools/system.sh drift > "$RUNNER_TEMP/drift.txt" 2>&1 || rc=$?
+          cat "$RUNNER_TEMP/drift.txt"
+          title="drift: a service is behind main"
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number')
+          { echo "\`tools/system.sh drift\`, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID:"; echo; echo '```'; cat "$RUNNER_TEMP/drift.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
+          if [ "$rc" != 0 ]; then
+            if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+            else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/body.md"; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "Every service read is on main again."
+          fi
+          exit "$rc"

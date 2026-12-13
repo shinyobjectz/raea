@@ -722,5 +722,8 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         or "after-tonemap"
       And what needs a mesh (a position, a normal, an attribute, a varying other than uv), a matrix uniform or a texture
         node is refused with the reason, before anything is drawn
-      Status (12-12): sdk/r3f src/input/tsl-pass.ts; test/tsl-pass.test.ts 4/4, the assembled module (FramePass's
+      And in an R3F scene or a <Three program>, a three PostProcessing whose chain holds an Fn of the app's own runs
+        as written: the whole chain is one such pass (chainPass), its scene pass's colour and depth read as raea's,
+        its output's tone mapping raea's own (before this, raea dropped the Fn and said so)
+      Status (12-12): sdk/r3f src/input/tsl-pass.ts; test/tsl-pass.test.ts 4/4, tsl-post.test.ts's own-Fn case, the assembled module (FramePass's
         prelude, accessors, entry) valid under naga. Owed: the proof scene drawn (the sunroom with a TSL sky fill).

@@ -47,6 +47,10 @@ call. A graph that needs a mesh (a position, a normal attribute, a varying other
 texture node is refused with the reason before anything is drawn. Hand a picture to `<FramePass textures>` and write
 that pass in WGSL.
 
+In an R3F scene or a `<Three program>`, write post the three way: a `PostProcessing` whose `outputNode` is your own
+`Fn` over `pass(scene, camera)`'s colour (`getTextureNode("output")`) and depth (`getTextureNode("depth")`) runs as
+written, as one such pass before raea's tone mapping.
+
 ## Where a pass runs: `at`
 
 | `at` | the frame it reads and writes | for |

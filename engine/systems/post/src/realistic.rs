@@ -106,6 +106,10 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
     if added[2] {
         c.insert(ScreenSpaceReflections::default());
     }
+    // bloom draws in HDR before the tone curve (Bevy's Bloom requires Hdr, and the preset's had it on)
+    if added[3] {
+        c.insert(bevy::camera::Hdr);
+    }
     if added[4] {
         c.insert(TemporalAntiAliasing::default());
     }

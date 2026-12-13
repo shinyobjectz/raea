@@ -132,6 +132,15 @@ const openness = Fn(() => vec4(float(1).sub(creaseTerm.x.mul(0.75)), 0, 0, 1))()
 On the A10 a crease term written this way costs 0.036 ms a frame. A crease term isn't ambient occlusion: it darkens
 edges and creases only. Measure your own against the path-traced reference with `raea light check`.
 
+## The preset's bloom
+
+The realistic preset's bloom is Bevy's natural bloom written as frame passes before the tone curve: `bloom_down_0`
+to `bloom_down_7` halve the frame into levels from 512 px tall down to 4 (`out: { height }`), `bloom_up_6` to
+`bloom_up_0` blur each level into the one above it, and `bloom` mixes the result into the frame. Its shaders are
+`engine-shaders/raea_sys_framepass/builtin/bloom_down_first.wgsl`, `bloom_down.wgsl` and `bloom_up.wgsl`: make them
+empty and render once to start from them, as with the ambient occlusion. A bloom of your own is the same chain in your
+own `<FramePass>` rows with `bloom` left out of `<Camera3d passes>`.
+
 ## A pass in WGSL
 
 The same pass in WGSL (WESL) defines `shade` and reads `frame(uv)`, `depth(uv)`, `normal(uv)`, `view_position(uv)`

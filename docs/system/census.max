@@ -43,4 +43,5 @@ dated-comment	578
 # hand-written-lines -200 (traced-ao-out): traced AO (rt traced_ao.rs, .wesl) and the light check's traced-ao path are gone.
 # Raised by bloom-pass: the realistic preset's bloom as raea's own frame passes (builtin.rs, bloom_down_first/bloom_down/bloom_up.wgsl), pass targets sized in pixels and in rg11b10ufloat, with their test and guide.
 # hand-written-lines -232 (grid-out): rt's world probe grid (RAEA_GI_SHOW=volume: gi.wesl main and resolve, the volume, its buffers and stats) is gone.
-hand-written-lines	428072
+# Raised by gi-pass (+98): the main pass's indirect light as a pass target (indirect_light) a project's pass writes in place of the traced preset's probes and any later pass reads, with its test and guide.
+hand-written-lines	428170

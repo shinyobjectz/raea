@@ -42,10 +42,11 @@ draws, copy its shader into the project's `engine-shaders/` (an empty file there
 
 | preset | its passes, in order | written out | shader to start from |
 |---|---|---|---|
-| realistic raster | depth and normal prepass > ssao > main > bloom > tonemap > smaa | `<Camera3d realistic passes={["ssao", "bloom", "smaa", "tonemap"]}>` | `raea_sys_framepass/builtin/ssao.wgsl` (3d/passes.md) |
+| realistic raster | depth and normal prepass > ssao > main > bloom > tonemap > smaa | `<Camera3d realistic passes={["ssao", "bloom", "smaa", "tonemap"]}>` | `raea_sys_framepass/builtin/ssao.wgsl`, `bloom_down.wgsl`, `bloom_up.wgsl` (3d/passes.md) |
 | traced | depth and normal prepass > gi (the cache's update, then the probes on screen) > main > tonemap | `<Camera3d traced passes={["gi", "tonemap"]}>` | `raea_sys_gi/screen.wesl`, `raea_sys_rt/cache.wesl` |
 | baked | as traced, the cache loaded from a file and held | as traced, with `RAEA_GI_RADIANCE=shot.radiance` | as traced |
 | your own | any of the above, a built-in left out, your pass in its place | `<Camera3d realistic passes={["bloom", "smaa", "tonemap"]}>` with your `<FramePass at="after-main">` | 3d/passes.md |
+| your own light | a pass of yours writing `indirect_light` before main, in place of the traced preset's probes | `<FramePass at="before-main" out={{ name: "indirect_light" }}>` on any camera | 3d/passes.md, "Your own indirect light" |
 
 Measured on the renderer's proof scene (a room of boxes, Mac M5, raster path against raea's path tracer): the realistic
 preset with raea's SSAO scored 4.31 mean, 7.25 worst; with SSAO left out and a project's own TSL occlusion pass in its

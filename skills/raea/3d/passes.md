@@ -132,6 +132,39 @@ const openness = Fn(() => vec4(float(1).sub(creaseTerm.x.mul(0.75)), 0, 0, 1))()
 On the A10 a crease term written this way costs 0.036 ms a frame. A crease term isn't ambient occlusion: it darkens
 edges and creases only. Measure your own against the path-traced reference with `raea light check`.
 
+## Your own indirect light
+
+A pass at `"before-main"` that writes the target `"indirect_light"` is the main pass's indirect diffuse light: the
+light that reaches each pixel from everywhere but the lights themselves. Its `.rgb` is the light arriving (the main
+pass multiplies it by the surface's colour and its ambient occlusion, as it does the traced preset's). Its `.a` is 0
+where your pass has none, and the main pass then lights the pixel as it would without it. Otherwise `.a` is 1 plus how
+open the surface is to the sky (0 to 1), which scales the sky's reflection. It is drawn at the camera's size in
+`"rgba16float"`, from depth and normals. It replaces the traced preset's screen probes: a `<Camera3d traced>` with
+your pass draws your light and skips its own probes.
+
+Any pass after the main pass reads the indirect light as it was drawn, whether your pass wrote it or the traced preset
+did: `passTexture("indirect_light", uv)` in TSL, `{ pass: "indirect_light" }` in WGSL. It reads zeros where neither
+did. Use it to show the light alone while you tune it, or to build on the traced preset's.
+
+```tsx
+// a sky-and-ground fill by the surface's normal, in place of any other indirect light
+const sky = uniform(vec3(500, 620, 800));
+const ground = uniform(vec3(260, 220, 180));
+const fill = Fn(() => {
+  const up = sceneNormal(uv()).y.mul(0.5).add(0.5);
+  return vec4(mix(ground, sky, up), float(1).add(up));
+})();
+<FramePass {...tslPass(fill, { at: "before-main", name: "sky_fill", out: { name: "indirect_light" } })} />
+
+// the light alone, over the frame (times the camera's exposure, about 1/1000 by default)
+const show = Fn(() => vec4(passTexture("indirect_light", uv()).rgb.mul(0.001), 1))();
+<FramePass {...tslPass(show, { at: "after-main", name: "show_light" })} />
+```
+
+The light is in the units Bevy's lights use. The default exposure takes a sunlit white surface, 10,000 lux, to
+about 3, so a fill of a few hundred is a soft sky. On the A10 this fill costs 0.013 ms a frame; the traced preset's
+probes, which it replaces, cost 0.29 ms in the same room.
+
 ## The preset's bloom
 
 The realistic preset's bloom is Bevy's natural bloom written as frame passes before the tone curve: `bloom_down_0`

@@ -1,4 +1,16 @@
 {
+  "agent": {
+    "keys": [
+      "raea/minimax-m3",
+      "raea/minimax-m3.1-flash"
+    ],
+    "calls": [
+      "/v1/responses"
+    ],
+    "targets": [
+      "cloud"
+    ]
+  },
   "check": {
     "keys": [
       "raea/clef"

@@ -1,5 +1,9 @@
 @spec
 Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
+  Status (12-12, renderer plan R9): retired. Every scenario here denoised Bevy's Solari, which raea deleted with its
+  MetalFX denoiser and scaler and `raea bench denoise`. raea's traced preset (raea GI's radiance cache read by probes)
+  is smooth by construction and needs no denoiser, and the path tracer converges by its samples. Kept as the record of
+  what was measured; tools/legacy-names.sh keeps the retired names out of everything else.
   Shane, 2026-11-24: "go with whatever we can standardize even if theres an open source version we build ourselves".
   The research is docs/denoise-upscale-research.md. No vendor denoiser runs everywhere: MetalFX is Apple's, DLSS-RR is
   NVIDIA's (not allowed in a cloud service off NVIDIA vGPU), FSR Ray Regeneration is DX12 on RDNA 4 only, and NRD's

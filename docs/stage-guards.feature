@@ -439,7 +439,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # kept-light.tsx solari-gone (a box unmounted at 15) left its shade on the floor 44 frames on (0.987). Every single
       # change of a light or the look follows the frame (SSIM 1.0, and 0.9975 under Solari, its noise). Fix: `hidden`
       # runs on every traced render, on the parts whose visibility changed or that were just traced; kept-scenes
-      # 0.996-0.997, solari-gone 0.997-0.998 (measured on 0.1.9 with RAEA_SOLARI_DYNAMIC=1, which ran the same system).
+      # 0.996-0.997, solari-gone 0.997-0.998 (measured on 0.1.9 with the dynamic trial on, which ran the same system).
       # And a reset (a cut) now empties Solari's world cache whole, as a render's first frame finds it: it reset only
       # the cells it picked to update that frame, the rest keeping the last place's light at that place's exposure
       # (an exposure cut 0.992 to its still 25 frames on, 0.996 with it). tools/frame-pure-3d.sh holds both repros,

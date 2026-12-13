@@ -34,11 +34,11 @@ pub struct GpuEnvironmentMapLight {
 pub const MAX_SKY_IDS: usize = 16;
 
 /// raea (11-25): the part of light selection's samples the sky's sources share (sampling.wesl pick_light), 0 unless
-/// RAEA_SOLARI_SKY_SHARE says (0: every source alike, by count, as upstream)
+/// RAEA_RT_SKY_SHARE says (0: every source alike, by count, as upstream)
 fn sky_share() -> f32 {
     static SHARE: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
     *SHARE.get_or_init(|| {
-        std::env::var("RAEA_SOLARI_SKY_SHARE").ok().and_then(|v| v.parse::<f32>().ok()).filter(|v| (0.0..1.0).contains(v)).unwrap_or(0.0)
+        std::env::var("RAEA_RT_SKY_SHARE").ok().and_then(|v| v.parse::<f32>().ok()).filter(|v| (0.0..1.0).contains(v)).unwrap_or(0.0)
     })
 }
 
@@ -91,11 +91,11 @@ pub fn pack_sky_portals(portals: &[[Vec3; 3]]) -> (u32, [Vec4; 3 * crate::scene:
     (count as u32, out)
 }
 
-/// raea: RAEA_SOLARI_ALPHA_PASS=always runs trace_ray's see-through query even in a scene with no see-through material,
+/// raea: RAEA_RT_ALPHA_PASS=always runs trace_ray's see-through query even in a scene with no see-through material,
 /// as before, to time what skipping it saves
 pub(super) fn alpha_pass_always() -> bool {
     static ALWAYS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ALWAYS.get_or_init(|| std::env::var("RAEA_SOLARI_ALPHA_PASS").as_deref() == Ok("always"))
+    *ALWAYS.get_or_init(|| std::env::var("RAEA_RT_ALPHA_PASS").as_deref() == Ok("always"))
 }
 
 pub(super) fn prepare_environment_map_light<'a>(

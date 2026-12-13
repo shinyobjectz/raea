@@ -246,22 +246,16 @@ fn meshes(
     }
 }
 
-/// The lights a traced camera doesn't see, said once each: the path tracer sample a sun, the environment's
-/// sun and portals and emissive surfaces, never a point or spot light. With nothing else lighting the scene nothing is
-/// traced at all and the frame is raster with its shadow maps off (RT10): the light check's lightbench room (
-/// seventeen point lights) had such a frame for its path-traced reference, which `raea light check` now refuses by
-/// this line ("nothing is traced").
-fn untraced(cams: Query<(&Camera, Has<Pathtracer>), With<Camera3d>>, point: Query<(), Or<(With<PointLight>, With<SpotLight>)>>, mut said: Local<(bool, bool)>) {
-    if !cams.iter().any(|(c, path)| c.is_active && path) {
+/// A traced camera with nothing to trace, said once: no sun, sky, emissive surface, point or spot light (PT4 samples
+/// lamps too), so the frame is raster with its shadow maps off (RT10), and `raea light check` refuses such a reference
+/// by this line ("nothing is traced").
+fn untraced(cams: Query<(&Camera, Has<Pathtracer>), With<Camera3d>>, mut said: Local<bool>) {
+    if *said || !cams.iter().any(|(c, path)| c.is_active && path) {
         return;
     }
-    let n = point.iter().count();
-    if raea_sys_rt::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) && !said.0 {
-        said.0 = true;
-        eprintln!("raea: {UNTRACED}: the scene's only lights are point or spot lights ({n}), which the path tracer don't sample (a sun, a sky or an emissive surface they do), so the frame is raster with its shadow maps off");
-    } else if n > 0 && !said.1 {
-        said.1 = true;
-        eprintln!("raea: the path tracer don't sample point or spot lights: {n} light nothing traced here (give a lamp an emissive surface)");
+    if raea_sys_rt::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) {
+        *said = true;
+        eprintln!("raea: {UNTRACED}: the scene has no light the path tracer samples (a sun, a sky, an emissive surface, a point or spot light), so the frame is raster with its shadow maps off");
     }
 }
 
@@ -272,7 +266,7 @@ pub const UNTRACED: &str = "nothing is traced";
 #[derive(Component)]
 struct MapsOff;
 
-/// RT10: the path tracer traces its shadows and never read a light's shadow maps, yet Bevy still draws
+/// RT10: the path tracer traces its shadows and never reads a light's shadow maps, yet Bevy still draws
 /// them each frame (photo 2's sun's cascades: 1.5 ms of a 22 ms live frame). So while every active 3D camera traces its
 /// light and nothing is drawn raster-lit by them (a skinned or morphed mesh, a <Character>: RT5), the lights draw none;
 /// each one this turned off gets its maps back when that stops. A light marked `volumetric` keeps its maps: the fog's

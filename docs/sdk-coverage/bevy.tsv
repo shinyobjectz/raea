@@ -1105,7 +1105,6 @@ raea_bevy_plugins::lightyear::Teleport	event
 raea_bevy_plugins::tnua::TnuaInput	component
 raea_core_animate::spec::Animation	component
 raea_render_raytrace::RenderScale	component
-raea_render_raytrace::SolariSettings	component
 raea_runtime_plugins::character::CharacterGoal	component
 raea_runtime_plugins::character::CharacterPose	component
 raea_sys_engine_shaders::consts::ShaderConstants	component

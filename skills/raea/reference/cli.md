@@ -595,16 +595,6 @@ raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,t
 
 Flags: `--composition` (1), `--frame` (1), `--frames` (1), `--fresh`, `--max` (1), `--paths` (1), `--run` (1), `--scene` (1), `--spp` (1), `-o` (1).
 
-## raea bench
-
-Access: HEADLESS. Arguments besides flags: any number.
-
-```
-raea bench denoise [--backend raea,metalfx,dlss,off] [CASE...] [--cases FILE] [-o DIR] [--spp N] [--fresh]   (each case on each denoiser against its converged truth: FLIP, RMSE, bias, flicker, blotches, lag after a disocclusion or a light going out, a frame's cost, and how many of MetalFX's numbers each meets; DIR/report.json)
-```
-
-Flags: `--backend` (1), `--cases` (1), `--fresh`, `--spp` (1), `-o` (1).
-
 ## raea mezz
 
 Access: HEADLESS. Arguments besides flags: any number.

@@ -322,7 +322,6 @@
             "bevy_ui_widgets::",
             "bevy_input_focus::",
             "bevy_light::",
-            "bevy_solari::",
             "bevy_pbr::",
             "bevy_a11y::",
             "bevy_animation::",

@@ -185,11 +185,11 @@ Sets constants in one of the engine's own shaders (raea's, Bevy's, Solari's) for
 named is rewritten when the scene loads, before anything compiles, so a value is tried in a composition instead of a
 build; the shader's own value is the default. Compiled in once: a value that changes later in the composition isn't
 drawn, and raea says so. A name the shader doesn't declare is reported and left. One per shader. The common ones have
-typed props (<SolariLighting constants>); this reaches the rest.
+typed props; this reaches the rest.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
-| `shader` (required) | `string` | the shader as the engine embeds it, `<crate>/<path under its src>`: "bevy_solari/realtime/restir.wesl", "raea_render_raytrace/emit_taa.wgsl". To read its constants, put an empty file of that name in the project's engine-shaders/ folder and render once: raea fills it with the shader |
+| `shader` (required) | `string` | the shader as the engine embeds it, `<crate>/<path under its src>`: "raea_sys_rt/gi.wesl", "raea_sys_fog/froxel_grid.wesl". To read its constants, put an empty file of that name in the project's engine-shaders/ folder and render once: raea fills it with the shader |
 | `values` (required) | `Record<string, ShaderConstantValue>` | each `const NAME` to set, and its value; the const keeps its type (an array's or a vector's values as a list) |
 
 ### `ShaderExtension`
@@ -820,7 +820,7 @@ where density and heat come in: a burner, or an engine moving `at` -> `to` (a co
 | `heroExact` | `boolean` | the hero lights integrated at every pixel instead of at epipolar samples (false by default): several times slower, the reference the samples are measured against |
 | `epipolar` | `{ lineGap?: number; spacing?: number; every?: number; relTolerance?: number; absToleran…` | the hero lights' epipolar samples: lines `lineGap` pixels apart round each light's rectangle on screen (8), samples `spacing` pixels apart along each (6), every `every`th traced (16) and those between traced too where they differ by more than `relTolerance` (0.2), `absTolerance` (2/255) or `depthTolerance` (0.02, relative) |
 | `tricubic` | `boolean` | the hero passes read the grid's transmittance tricubic, as the apply pass reads its light (false by default: trilinear) |
-| `solari` | `boolean \| { candidates?: number; frames?: number; skyRays?: number; lamps?: boolean; sk…` | under <SolariLighting>, the fog's light from Solari's scene: false lights it as without Solari; or its settings: light candidates a cell (8), frames its history averages (16), sky rays a cell (1), what lights it (`lamps`, the emissive meshes, and `sky`, both on), the history's filter (on), and what the sky's guide is made of (`guide` 3: 1 the cell's own last, 2 half a neighbour's, 3 both, 0 none) |
+| `solari` | `boolean \| { candidates?: number; frames?: number; skyRays?: number; lamps?: boolean; sk…` | on a traced camera (`<Camera3d traced>`), the fog's light from the traced scene: false lights it as raster; or its settings: light candidates a cell (8), frames its history averages (16), sky rays a cell (1), what lights it (`lamps`, the emissive meshes, and `sky`, both on), the history's filter (on), and what the sky's guide is made of (`guide` 3: 1 the cell's own last, 2 half a neighbour's, 3 both, 0 none) |
 
 ### `WearExtensionProps`
 

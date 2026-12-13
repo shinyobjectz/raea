@@ -25,7 +25,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     2. The plan is the contract: `goal` on the project's brief.ts (engine/core/facts/src/brief goal.rs), typed from Rust, written by the
        agent before it builds, and read by Rust. Every object carries its real size and whether it came from the
        reference or was invented; every dial its value, where the value came from, and what it meant here.
-    3. Done is decided in code (`raea goal check`), never by the agent saying so, and enforced where the agent stops:
+    3. Done is decided in code (`raea check`), never by the agent saying so, and enforced where the agent stops:
        the Stop hook of every agent raea installs hooks for, locally and on raea cloud.
     4. Three tiers of gate, each gating once it has earned it: measured checks always; `raea ask` questions one by one,
        once each is calibrated on the person's labels; a fresh critic's fixes always (fixed or answered), its score
@@ -64,9 +64,9 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         kind's set, a generated object with no prompt
 
     @needs:MK0 @done
-    Scenario: MK1. `raea goal check`: what's missing, decided in code
+    Scenario: MK1. `raea check`: what's missing, decided in code
       Given a project whose brief has `make`
-      When `raea goal check [--at done] [--json]` runs
+      When `raea check [--at done] [--json]` runs
       Then it lists what's missing for the kind:
         | kind  | deliverables (under out/, overridable with `deliverables`)                                              |
         | scene | stills/ with 3 or more pictures                                                                          |
@@ -83,7 +83,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK1 @done
     Scenario: MK2. The Stop hook: the agent can't end a job that isn't done
       Given an agent session (Claude Code, codex, gemini, kimi) with raea's hooks, in a project whose brief has `make`
-      When its turn is about to end and `raea goal check` isn't done
+      When its turn is about to end and `raea check` isn't done
       Then the hook blocks the stop with "Not done:" and what's missing, and the agent keeps going
       And a session blocked three times with the same list goes through (the agent is going in circles; the status
         says so), as PL7's keeper stops after asks that change nothing
@@ -92,7 +92,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK2 @done
     Scenario: MK3. Gates in plan.org (superseded by MK40: `--plan` is gone)
       Given the project's plan.org (docs/plan.feature)
-      Then `raea goal check`'s report (review/goal.json) writes each gate as a check line under the job's task (sdk/task `setCheck`), so
+      Then `raea check`'s report (review/goal.json) writes each gate as a check line under the job's task (sdk/task `setCheck`), so
         the person, the app and the cloud see the same list the hook holds the agent to
 
   Rule: the three tiers of gate (MK4-MK6)
@@ -166,7 +166,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK13. A kit is a component set
       Then `raea make kit` lands it in shared/components/<kit>/ (one component per object importing its model and LOD
         from beside it: compositions import .glb files as their path), with lineup.tsx (a 1 m bar, labels), cover.png,
-        thumbnails and kit.json, and the job's own out/kit/ record that `raea goal check` counts
+        thumbnails and kit.json, and the job's own out/kit/ record that `raea check` counts
 
   Rule: shots (MK14-MK17)
 
@@ -247,7 +247,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK22 @done
     Scenario: MK24. A job is held at a part seen closer than planned
       Given a job whose composition's last render or check found `lod-closer`
-      Then `raea goal check` has a `lod` gate for that composition, open with the parts' names, until each is built
+      Then `raea check` has a `lod` gate for that composition, open with the parts' names, until each is built
         for the level it is seen at and replanned, kept out of the camera's way, or answered in NOTES.md on a line
         with `lod` and its name; the Stop hook holds the agent there as at any open gate
       And a job that plans a level and whose render found none shows the gate clear
@@ -278,7 +278,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK25
     Scenario: MK26. Held to the brief's own words, its count and its open items
       Given a cut contract
-      Then `raea goal check` finds every `from` in the brief's text, compared by letters and digits: a rule the brief
+      Then `raea check` finds every `from` in the brief's text, compared by letters and digits: a rule the brief
         doesn't say, or says in other words, holds the job ("quotes")
       And fewer cuts than `count` hold it, unless an `open` item about "count" has the person's answer ("count")
       And every `open` item without an answer holds it, so the agent stops at a review to ask ("open")
@@ -301,7 +301,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     dictates what we need. And then we essentially just need to make sure that it can't stop unless all the goals pass,
     or all the rules in the brief". /goal in raea.app's chat let the agent end the loop by writing "GOAL MET"; a goal it
     can declare met is advice. So /goal and raea make are one loop: a goal is a fifth kind of job, its words become
-    rules in brief.ts before the work starts, and only `raea goal check` says it's met.
+    rules in brief.ts before the work starts, and only `raea check` says it's met.
 
     @needs:MK2
     Scenario: MK28. A goal as rules: `goal: rules({...})`
@@ -317,7 +317,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK28
     Scenario: MK29. Held by a command's exit and a fresh critic, never the agent's word
       Given a goal job
-      Then `raea goal check` runs every `run` rule at every status, the Stop hook's included, and holds the job on one
+      Then `raea check` runs every `run` rule at every status, the Stop hook's included, and holds the job on one
         that fails or outlives its timeout, with its exit code and last line ("run")
       And a `says` rule is clear only when review/judge/NAME.json, written by `raea goal judge [DIR] [--by claude|kimi|clef]`
         (a fresh session that may only read: Read, Grep and Glob), found it true at a time no earlier than the work's
@@ -332,8 +332,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK19. Three skills on raea cloud
       Then raea cloud has "Scene from references" (plan, spend, first cut, deliver), "Kit from style" (reference
         sheet, spend, deliver) and "Shots of a scene" (framing, deliver) as skill templates (GET|POST
-        /v1/skills/templates), each with a workflow whose agent steps are checked by a `raea goal check` line: run as
-        `raea goal check --at done --json` on the box in the project's folder, "says done" holding on its done and "raea make
+        /v1/skills/templates), each with a workflow whose agent steps are checked by a `raea check` line: run as
+        `raea check --at done --json` on the box in the project's folder, "says done" holding on its done and "raea make
         status: critic, review/refs.png" on each named gate and file
 
     @needs:MK19 @done
@@ -366,7 +366,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
          are the same thing, with the same Finding (its `fix` the number or place that fixes it).
       2. One contract: `make` on brief.ts. cut, goal, scene, kit and shot are presets of it: each turns its default
          packs on, and the brief switches any pack and adds its own checks.
-      3. One runner, `raea goal check`, at four moments: edit (the hook after a save), render (every render's end,
+      3. One runner, `raea check`, at four moments: edit (the hook after a save), render (every render's end,
          on a Mac and on a box), publish (raea cloud's publish tool) and done (the Stop hook, raea cloud's stops and
          delivery). Nothing else decides.
       4. The guidance is in the rules: a pack's finding says what to change. The prose that said it before is gone.
@@ -409,9 +409,9 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And sdk/goal/test/contract.test.ts holds the defaults and the switches
 
     @needs:MK31
-    Scenario: MK32. One runner: `raea goal check`
+    Scenario: MK32. One runner: `raea check`
       Given a project folder, with or without brief.ts
-      When `raea goal check [FILE...] [--at edit|render|publish|done] [--json] [--only ID,...]` runs
+      When `raea check [FILE...] [--at edit|render|publish|done] [--json] [--only ID,...]` runs
       Then raea runs sdk/goal/src/run.ts on its own engine with Node's core (raea_native::js::run_node, which resolves
         raea/* and @raea/* from sdk/tsconfig.base.json), the same file a box can run with node: it imports brief.ts,
         picks the rules whose `at` has the moment, runs them over the files the moment names (the files given; at
@@ -430,7 +430,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK33. Edit: the hook after a save
       Given an agent with raea's hooks (`raea hook AGENT`)
       When it saves a composition, brief.ts or a check
-      Then the hook runs `raea goal check FILE --at edit` on a saved composition, or on any file under a brief with a
+      Then the hook runs `raea check FILE --at edit` on a saved composition, or on any file under a brief with a
         `make` job, and hands back what it found when it fails
       # Removed with the stills pack (docs/check.feature CK1): nothing is checked after a save; a render checks its
       # own output at its end
@@ -440,7 +440,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given `raea render EDIT.tsx -o OUT.mp4` on a Mac, on Linux or on a raea cloud box (where the render ran on the
         farm and the manifest came back whole)
       When the export is written
-      Then `raea goal check OUT.mp4 --at render` runs on it with its manifest, and its findings end the render's
+      Then `raea check OUT.mp4 --at render` runs on it with its manifest, and its findings end the render's
         output with the line "fix every ERROR above, then render again" when there's one
       And on a client D hook cut (the box's copy, not in git) it says: an edit point inside a
         word with the pause to move it to, a guest's line 15 dB under with the gainDb that evens it, each effect 18 dB
@@ -452,7 +452,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given raea cloud's publish tool (apps/site/cloud harness/tools/video.ts) and a video the agent made (anything
         outside media/, which is what it was handed)
       When the agent publishes it
-      Then the tool runs `raea goal check FILE --at publish` on the box and refuses on an error, quoting each finding
+      Then the tool runs `raea check FILE --at publish` on the box and refuses on an error, quoting each finding
         with its fix, so a cut that fails can't reach a review
       And the seen pack holds it until its contact sheet has been shown since its last render (FILE.seen.json: the
         render's time and size, what the agent said it sees and would change, at least 80 characters), and the
@@ -469,7 +469,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK32
     Scenario: MK36. Done: the Stop hook and raea cloud's stops
       Given the end of an agent's turn, or a raea cloud stop or delivery
-      Then the Stop hook and raea cloud (bot.ts makeIn, make-checks.ts) run `raea goal check --at done --json` and hold
+      Then the Stop hook and raea cloud (bot.ts makeIn, make-checks.ts) run `raea check --at done --json` and hold
         on what it says, as they held on `raea make status` before (three blocks with the same list go through, MK2)
       And at a stop, before the work is finished, the contract must exist and quote the brief; at delivery every rule
         must pass (make-checks.ts keeps only the mapping of review/goal.json onto raea cloud's checks)
@@ -528,10 +528,10 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And `raea check` stays a top-level instrument (MK45): its VIDEO measures are what the floor pack reads (--quick and
         --taste are gone, MK47); it never decides done
       And every project's first message carries one paragraph on the loop: write the contract, work, run
-        `raea goal check`, fix what it names, until it says done
+        `raea check`, fix what it names, until it says done
       And `rg` over raea, raea-platform, raea-skills and raea-feed finds none of the gone names outside this file and
         the changelog: the skills (skills/raea), the guides (sdk/guides), the manual (docs/manual), the help text,
-        soul.ts, AGENTS.md templates and the box's instructions name only `raea goal check` and its moments
+        soul.ts, AGENTS.md templates and the box's instructions name only `raea check` and its moments
       And tools/legacy-names.sh is that search, run by CI's gates
 
     @needs:MK41
@@ -539,7 +539,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given the release that carries MK30-MK41 (published when Shane says "publish", docs/release.feature RL5) on the
         boxes and the farm
       When client D (the agency, project t-ev5errj2) is reopened with a note
-      Then its agent re-cuts all 7, and each passes `raea goal check --at publish` before it reaches the review
+      Then its agent re-cuts all 7, and each passes `raea check --at publish` before it reaches the review
 
     # The composable brief, the goal/make split and workflows (Shane 11-29)
 
@@ -574,7 +574,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And sdk/task/test/source.test.ts and sdk/goal/test/tasks.test.ts hold it
 
     Scenario: MK45. `raea goal` is the loop, `raea make` the asset tools, the instruments top-level
-      Then `raea goal check|tasks|seen|judge|gates|next` is the loop: plan, run, check, done (sdk/goal, `raea/goal`;
+      Then `raea check` and `raea goal tasks|next` are the loop: plan, run, check, done (sdk/goal, `raea/goal`;
         brief.ts's `goal`)
       And `raea make` is making a finished asset: `make clothes`, `make motion`, `make solid`, `make wear`, `make splat`,
         `make physics`, `make bake`, `make sao`, `make tokensynth`, `make sounds`, `make component`, and a scene, kit
@@ -589,7 +589,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK46. Goals and workflows: one goal is one step
       Given brief.ts's `goal`: one goal, or a list
       Then each goal has a `name` (its kind's when left out), the workflow `step` it serves, the goals it comes `after`,
-        an `aim` in the person's words and its own `rules`, and is checked alone: `raea goal check` reports each goal's
+        an `aim` in the person's words and its own `rules`, and is checked alone: `raea check` reports each goal's
         verdict and the whole's, `--goal NAME` checks one, and the Stop hook names the goals still open
       And a list is a workflow inline; a shared one is a `workflow({ name, steps })` module the brief imports (so it's
         registered and run), and a brief can be one step of a bigger workflow by naming its step

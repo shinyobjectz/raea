@@ -1,7 +1,7 @@
 id	fix	status	what	evidence	probe
 B001	11	fixed	the box image and farm lay copies of main's SDK and engine files over a released raea (18 overlay files), so a box and the farm can run different code	sdk/cloud/image/sdk-overlay; sdk/cloud/deploy/fly/Dockerfile:111	test ! -d sdk/cloud/image/sdk-overlay && test ! -d sdk/cloud/image/engine-overlay
 B002	11	open	the cloud indexer is bundled from whatever ~/raea/apps/app has checked out (a salvage branch on 12-09), so cloud words can silently become whisper-base	tools/library-index/cloud-build.sh:7	! grep -q 'apps/app' tools/library-index/cloud-build.sh
-B003	14	open	the check is still called by its old name `raea goal check` in code and docs, while check.feature CK6 names `raea check`	sdk/cloud/server/offload.ts:326	! git grep -qI 'raea goal check' -- sdk engine tools docs ':!docs/manual/whats-new/*' ':!docs/system/*'
+B003	14	fixed	the check is still called by its old name `raea goal check` in code and docs, while check.feature CK6 names `raea check`	sdk/cloud/server/offload.ts:326	! git grep -qI 'raea goal check' -- sdk engine tools docs ':!docs/manual/whats-new/*' ':!docs/system/*'
 B004	14	open	sdk/video/src/zones.ts is a hand copy of the check's zones() and has drifted (the check has TikTok, Reels and Shorts rows)	sdk/video/src/zones.ts:2	! test -f sdk/video/src/zones.ts || grep -q 'generated' sdk/video/src/zones.ts
 B005	10	fixed	zoo/check.sh (every model has a zoo row) runs in no CI job and no gate	zoo/check.sh; .github/workflows/ci.yml	grep -q 'zoo/check.sh' .moon/tasks/check.yml
 B006	10	fixed	tools/names.sh cites docs/names.md for the new words, a file that does not exist	tools/names.sh:2	! grep -q 'docs/names.md' tools/names.sh || test -f docs/names.md

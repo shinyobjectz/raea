@@ -161,7 +161,7 @@ image = (
         "face_detection_yunet/face_detection_yunet_2023mar.onnx "
         "&& echo '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  /opt/yunet.onnx' | sha256sum -c"
     )
-    # /v1/scene (11-29): what's in a frame, for raea goal check's frames and place packs (farm_scene.py): people as a
+    # /v1/scene (11-29): what's in a frame, for raea check's frames and place packs (farm_scene.py): people as a
     # mask, COCO's things, words in the shot, beside YuNet's faces. Three more of OpenCV's zoo, Apache-2.0, on the CPU
     .run_commands(
         "set -e; z=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models; "
@@ -172,11 +172,11 @@ image = (
         "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063 /opt/yolox_s.onnx "
         "03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587 /opt/ppocr_det.onnx | sha256sum -c"
     )
-    # /v1/scene's texts (11-30): RapidOCR's PP-OCRv4 reads each line of text in a frame, for raea goal check's captions
+    # /v1/scene's texts (11-30): RapidOCR's PP-OCRv4 reads each line of text in a frame, for raea check's captions
     # pack (what an export shows, held to what it says). Apache-2.0; its ONNX models ship in the wheel
     .pip_install("rapidocr_onnxruntime==1.4.4")
     .add_local_file(os.path.join(CLOUD, "image", "nvidia_icd.json"), "/usr/share/vulkan/icd.d/nvidia_icd.json", copy=True)
-    # RAEA_GOAL_RENDER 0: a render here ends without raea goal check's render moment, which the box that sent it runs
+    # RAEA_GOAL_RENDER 0: a render here ends without raea check's render moment, which the box that sent it runs
     # on the export it gets back (server/offload.ts), beside the project's brief.ts
     .env({"WGPU_BACKEND": "vulkan", "NVIDIA_DRIVER_CAPABILITIES": "all", "RAEA_CLIP_CHECK": "0", "RAEA_AUDIO_MUTE": "1", "RAEA_GOAL_RENDER": "0",
           # every font family a cut names, fetched from Google Fonts by name the first time and cached (raea_sys_page::fonts
@@ -1307,7 +1307,7 @@ def api():
 
     @web.post("/v1/scene")
     async def scene(req: Request):
-        """what's in a video's frames, for raea goal check's frames and place packs and `raea make place` (farm_scene.py): the body is
+        """what's in a video's frames, for raea check's frames and place packs and `raea make place` (farm_scene.py): the body is
         {"frames": [base64 JPEG, ...]} (at most 400), the answer each frame's size, its faces and split-screen seams
         (each face [x, y, w, h, "face", score]), a grid of where people are, and its things
         (COCO's, and words in the shot as "text") as [x, y, w, h, label, score], and each line of text read as texts

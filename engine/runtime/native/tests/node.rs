@@ -147,7 +147,7 @@ process.stdout.write(JSON.stringify({
 }
 
 /// spawnSync's `timeout`, as Node's: a program still running past it is killed, the answer's error is ETIMEDOUT and its
-/// status null, with what it printed before; one that ends first is answered as without it (`raea goal check` runs a
+/// status null, with what it printed before; one that ends first is answered as without it (`raea check` runs a
 /// goal's command rules this way, MK38)
 #[test]
 fn spawn_sync_stops_a_program_at_its_timeout() {

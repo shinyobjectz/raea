@@ -1,5 +1,5 @@
 // `raea words` on a raea cloud box: what a take or an export says, word by word. raea's own transcriber is parakeet-mlx
-// (Mac only), so a box had none: agents guessed `raea transcribe` and cut on guessed frames (11-25). raea goal check's
+// (Mac only), so a box had none: agents guessed `raea transcribe` and cut on guessed frames (11-25). raea check's
 // words, say, never and CTA packs hear through this on a box (sdk/goal media.ts).
 //
 //   raea words FILE [-o OUT.words.json] [--language en]
@@ -97,7 +97,7 @@ function flag(args: string[], name: string): string | undefined {
 }
 
 const USAGE =
-  "usage: raea words FILE [-o OUT.words.json] [--language en] | raea words FILE --at A-B   (--at: the words between A and B s, each with its times, from FILE's words.json; a cut held to its lines: raea goal check CUT.mp4, with CUT.lines.txt beside it)"
+  "usage: raea words FILE [-o OUT.words.json] [--language en] | raea words FILE --at A-B   (--at: the words between A and B s, each with its times, from FILE's words.json; a cut held to its lines: raea check CUT.mp4, with CUT.lines.txt beside it)"
 
 /** a words.json as raea writes it ([{text, start_ms, end_ms}]), or {words: [...]}, or in seconds ({start, end}) */
 export function readWords(file: string): Word[] {

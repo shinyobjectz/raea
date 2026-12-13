@@ -1,5 +1,5 @@
 //! A file importing a package raea ships (raea's own, or a project's with no node_modules) finds it in the React runtime's node_modules (#278): a release has
-//! no node_modules above sdk/app, so `raea goal check` ended every render "Cannot find package 'react'". Its own test
+//! no node_modules above sdk/app, so `raea check` ended every render "Cannot find package 'react'". Its own test
 //! binary: raea's home is read once a process.
 #![cfg(feature = "modules")]
 use std::fs;

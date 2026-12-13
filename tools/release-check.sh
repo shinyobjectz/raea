@@ -193,8 +193,8 @@ fi
 # an empty project isn't the point here: that brief.ts ran is
 mkdir -p "$check/brief" && cp "$check/p/hello.tsx" "$check/brief/hello.tsx"
 printf '%s\n' 'import { useMemo } from "react"' 'import { goal } from "raea/goal"' 'export const hook = useMemo' 'export default goal({ title: "Check", make: "one short video" })' > "$check/brief/brief.ts"
-(cd "$check/brief" && RAEA_NO_TREE=1 "$raea" goal check > check.log 2>&1) || true
-[ -s "$check/brief/check.log" ] || fail "raea goal check said nothing beside a brief.ts that imports react"
+(cd "$check/brief" && RAEA_NO_TREE=1 "$raea" check > check.log 2>&1) || true
+[ -s "$check/brief/check.log" ] || fail "raea check said nothing beside a brief.ts that imports react"
 ! grep -q "Cannot find package\|doesn't run" "$check/brief/check.log" || { tail -20 "$check/brief/check.log" >&2; fail "a brief.ts that imports react doesn't run: a package raea ships wasn't found"; }
 # RAEA_CHECK_HARD=1 (tools/release-machines.sh, on real machines: a PC's own GPU, the Linux box): what reports from
 # other systems needed and a runner's one pass doesn't show.

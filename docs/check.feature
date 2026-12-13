@@ -1,7 +1,7 @@
 Feature: one check (12-04, Shane: "fix how every agent checks its work ... removing ask and judge completely and all
   that exists is check as the overarching method")
 
-  Round 26's agents met about nine ways to check their work (raea goal check, goal seen, goal judge, raea ask, raea
+  Round 26's agents met about nine ways to check their work (the check, seen and judge verbs under raea goal, raea ask, raea
   check's taste, the old frames command, a lines.txt words check, raea cloud's stop critic and run eval, and the render and
   publish tools' own copies), two of them broken on the boxes, and 183 findings on 10 cuts of which about 10 were real
   faults. Every agent, on raea cloud, in the desktop app or with the raea skill, now has one: `raea check`.
@@ -21,7 +21,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     Given any project
     When an agent or a person runs `raea check [FILE...] [--at edit|render|publish|done]`
     Then it runs every rule the project's goal holds at that moment, and nothing else checks the work
-    And `raea goal check` still runs as `raea check`, for boxes and tools on an older raea
+    And the check under `raea goal`, its old name, still runs as `raea check`, for boxes and tools on an older raea
     And `raea ask`, `raea goal judge`, `raea judge` and `raea goal seen` are gone: raea says so, and names `raea check`
     And so are `raea fingerprint score --ask` (each flag put to a model again) and `raea fingerprint things` (3D read back
       off the frames, which the scene sources measure from the scene itself)

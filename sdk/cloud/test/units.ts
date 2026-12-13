@@ -274,20 +274,20 @@ console.log("units: ok")
 
 {
   // a cloud render's check (offload.ts): an ERROR in the cut fails the render, and a check that can't run fails it too.
-  // The stand-in raea answers as the CLI does: `goal check FILE --at render` exits 1 on a cut with an error, and any
+  // The stand-in raea answers as the CLI does: `check FILE --at render` exits 1 on a cut with an error, and any
   // other verb (`make check`, the old call) is refused with exit 2, which once let every cloud render pass unchecked
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-check-"))
   const raea = path.join(dir, "raea")
   writeFileSync(raea, `#!/bin/sh
-[ "$1 $2 $4 $5" = "goal check --at render" ] || { echo "raea: raea $1 $2 is refused" >&2; exit 2; }
-grep -q ERROR "$3" && { echo "ERROR floor: clipped text"; exit 1; }
+[ "$1 $3 $4" = "check --at render" ] || { echo "raea: raea $1 is refused" >&2; exit 2; }
+grep -q ERROR "$2" && { echo "ERROR floor: clipped text"; exit 1; }
 exit 0
 `)
   chmodSync(raea, 0o755)
   const [bad, good] = [path.join(dir, "bad.mp4"), path.join(dir, "good.mp4")]
   writeFileSync(bad, "ERROR")
   writeFileSync(good, "fine")
-  assert.deepEqual(CHECK_ARGS(bad).slice(0, 2), ["goal", "check"])
+  assert.deepEqual(CHECK_ARGS(bad), ["check", bad, "--at", "render"])
   assert.equal(checkRender(raea, bad, "pipe"), 1)
   assert.equal(checkRender(raea, good, "pipe"), 0)
   // a raea that refuses the call (as `make check` was refused) fails the render, never passes it

@@ -129,7 +129,7 @@ export function joinAt(args: string[]): string[] {
 
 async function main() {
   const args = joinAt(process.argv.slice(2))
-  // a video's render manifest (every text's size and place, every sound clip) beside it, for raea goal check's frames,
+  // a video's render manifest (every text's size and place, every sound clip) beside it, for raea check's frames,
   // place and sound packs, unless the render already asks for one
   {
     const oi = args.indexOf("-o")
@@ -282,7 +282,7 @@ async function main() {
     const missed = exit ? /(?:^|[\s/])(out\/[^\s:]+): No such file/m.exec(said) : null
     if (missed && excludes.includes("./out/*")) say(`${missed[1]} wasn't sent: out/ stays here, as it holds renders. Keep what a composition reads (words, data, stills it uses) in media/ or beside the composition`)
     process.exitCode = exit
-    // the render moment of the one loop (docs/goal.feature MK34): `raea goal check OUT --at render`, every rule the
+    // the render moment of the one loop (docs/goal.feature MK34): `raea check OUT --at render`, every rule the
     // project holds a render to (its words heard whole, its edit points and levels, its faces and text, the floor),
     // before anyone reviews it. Its findings print here and an error fails the render
     const oi = args.indexOf("-o")
@@ -323,19 +323,19 @@ export function otherRaea(box: string, worker: string, any = process.env.RAEA_CL
 }
 
 /** raea's one check on a finished render, as the box runs it */
-export const CHECK_ARGS = (made: string) => ["goal", "check", made, "--at", "render"]
+export const CHECK_ARGS = (made: string) => ["check", made, "--at", "render"]
 
 /** The render's check run by `raea` at `real`: 0 when it passes, 1 when it found an ERROR, and the check's own exit
  *  (never 0) when it couldn't run, so a refused or crashed check fails the render instead of passing it unchecked */
 export function checkRender(real: string, made: string, stdio: "inherit" | "pipe" = "inherit"): number {
-  say(`raea goal check ${path.basename(made)} --at render`)
+  say(`raea check ${path.basename(made)} --at render`)
   const r = spawnSync(real, CHECK_ARGS(made), { stdio, env: { ...process.env, RAEA_REAL: real } })
   if (r.status === 0) return 0
   if (r.status === 1) {
     say(`${path.basename(made)} fails its checks: fix every ERROR above (each says what to change), then render again before any review`)
     return 1
   }
-  say(`raea goal check couldn't check ${path.basename(made)} (exit ${r.status ?? r.signal}): the render isn't done until it can`)
+  say(`raea check couldn't check ${path.basename(made)} (exit ${r.status ?? r.signal}): the render isn't done until it can`)
   return r.status || 1
 }
 

@@ -6,7 +6,6 @@ use serde_json::json;
 
 mod client;
 pub mod doctor;
-mod repair;
 pub mod next;
 pub mod registry;
 mod storage;

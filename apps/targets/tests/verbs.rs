@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use raea_app_targets::config::NATIVE_GONE;
 use raea_app_targets::steps::{self, Step};
-use raea_app_targets::verbs::{command, parse};
+use raea_app_targets::verbs::parse;
 
 fn app(src: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("raea-targets-verbs-{}-{}", std::process::id(), src.len()));
@@ -35,7 +35,6 @@ fn the_native_target_is_refused_naming_the_web_target() {
     let f = app("export default function A() { return null }\n");
     let p = f.display().to_string();
     assert_eq!(parse(&s(&["check", &p, "--target", "native"])).unwrap_err(), NATIVE_GONE);
-    assert_eq!(command(&s(&["rune", "run", &p])).unwrap_err(), NATIVE_GONE);
     let n = app("export const app = { target: \"native\" };\n");
     assert!(parse(&s(&["check", &n.display().to_string()])).unwrap_err().contains(NATIVE_GONE));
     assert!(NATIVE_GONE.contains("web target (Blitz on Bevy)"));

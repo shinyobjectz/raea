@@ -19,9 +19,8 @@ pub fn cli(args: &[String]) -> i32 {
     if html || matches!(args.first().map(String::as_str), Some("media" | "ffmpeg" | "ffprobe")) {
         return raea_app_media::command(args);
     }
-    // `app check APP.tsx`: an app on the web target, headless (apps/targets); `rune`, the removed
-    // native target's verb, is refused there naming the web target
-    if matches!(args.first().map(String::as_str), Some("app" | "rune")) {
+    // `app check APP.tsx`: an app on the web target, headless (apps/targets)
+    if args.first().map(String::as_str) == Some("app") {
         return match raea_app_targets::command(args) {
             Ok(m) => {
                 if !m.is_empty() {

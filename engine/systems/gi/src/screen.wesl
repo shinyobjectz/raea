@@ -8,8 +8,6 @@
 // is new, so the main pass draws Bevy's own light there.
 import raea_sys_rt::cache::{find, hash, rand, radiance, cells, sunlit, lamplit, open, LIFE, NONE};
 import raea_sys_rt::gi::{first_hit, normal_of, irradiance_at, records};
-import raea_sys_rt::scene::sampling::sample_ggx_vndf;
-import bevy_render::maths::orthonormalize;
 import raea_sys_gi::frame::{surface, view, soft, out_tex, spec_tex, spec_then, p, TILE};
 
 @if(!SOFT_RT) enable wgpu_ray_query;
@@ -18,10 +16,20 @@ const PI: f32 = 3.14159265;
 /// the share of a pixel's glossy light this frame's ray gives where its history holds (a running mean of about 10)
 const GLOSS_NEW: f32 = 0.1;
 
-// A direction from a surface's GGX lobe as the eye at `v` sees it, about the normal `n`: the path tracer's sampler
+// A direction from a surface's GGX lobe as the eye at `v` sees it, about the normal `n` (sampling.wesl's
+// sample_ggx_vndf, in world space: that module brings the path tracer's group 0, which is this pass's)
 fn ggx_ray(n: vec3<f32>, v: vec3<f32>, alpha: f32, seed: ptr<function, u32>) -> vec3<f32> {
-    let tbn = orthonormalize(n);
-    return tbn * sample_ggx_vndf(v * tbn, alpha, seed);
+    let t = normalize(cross(n, select(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), abs(n.x) > 0.9)));
+    let b = cross(n, t);
+    let vl = vec3(dot(v, t), dot(v, b), dot(v, n));
+    let vh = normalize(vec3(alpha * vl.x, alpha * vl.y, vl.z));
+    let phi = 2.0 * PI * rand(seed);
+    let z = (1.0 - rand(seed)) * (1.0 + vh.z) - vh.z;
+    let r = sqrt(clamp(1.0 - z * z, 0.0, 1.0));
+    let h = vec3(r * cos(phi), r * sin(phi), z) + vh;
+    let ml = normalize(vec3(alpha * h.x, alpha * h.y, max(h.z, 0.0)));
+    let m = t * ml.x + b * ml.y + n * ml.z;
+    return 2.0 * dot(v, m) * m - v;
 }
 
 // The scene's own glossy light at a pixel's surface, one ray from its lobe this frame: what the ray meets, lit as the

@@ -3,10 +3,7 @@
 # tools/release.sh, checked by tools/release-check.sh, attested (anyone can check a download with
 # `gh attestation verify raea-VERSION-macos-arm64.tar.gz -R shinyobjectz/raea`) and attached to the tag's release.
 # Linux also packages and checks an AppImage from the same verified archive (tools/release-appimage.sh).
-# The skills gate reads the feed app, which is private, so it runs in a maintainer's checkout first
-# (tools/skills.sh check), and the tag names the commit it passed on; tools/release.sh checks the gate's inputs haven't
-# changed since (tools/release/skills-passed.sh):
-#   git tag -a v0.1.0 -m "raea 0.1.0" -m "skills-passed: <full sha>"
+# The skills gate (tools/skills.sh check) runs inside tools/release.sh, on the raea app the tag's tree holds.
 # A tag with a suffix (v0.1.0-rc1, v0.1.0-canary.3) is made a pre-release; a plain version (v0.1.0) is a full release,
 # GitHub's latest. The release's notes are set by hand.
 # A release whose code is a candidate's is promoted, not compiled again (tools/release/promoted-from.sh: the tag's
@@ -24,10 +21,6 @@ on:
       tag:
         description: the tag to build (v0.1.0)
         required: true
-        type: string
-      skills_passed:
-        description: the full SHA where tools/skills.sh check passed with the feed app (else the tag's skills-passed line)
-        default: ""
         type: string
       promote_from:
         description: a candidate tag (v0.1.0-rc5) whose binaries this release is, else the tag's promoted-from line; none builds from source
@@ -183,8 +176,6 @@ jobs:
           df -h . | tail -1
           rm -rf target
           df -h . | tail -1
-      - name: Where the skills gate passed
-        run: bash tools/release/skills-passed.sh "$TAG" "${{ inputs.skills_passed }}"
       - name: Pack and check (tools/release.sh)
         env:
           RAEA_CHECK_DIR: ${{ runner.temp }}/release-check
@@ -390,8 +381,6 @@ jobs:
       # (d3d10warp ComputeShaderTransformer::ConstructLoadStoreSets, an access violation; 11-04)
       - name: Software Vulkan
         run: bash tools/release/lavapipe.sh
-      - name: Where the skills gate passed
-        run: bash tools/release/skills-passed.sh "$TAG" "${{ inputs.skills_passed }}"
       # raea's own Windows programs signed (#221), once the repository has the signing identity: the variables
       # AZURE_SIGN_CLIENT_ID, AZURE_SIGN_TENANT_ID and AZURE_SIGN_SUBSCRIPTION_ID name an Azure app whose federated
       # credential trusts this workflow and which holds the Artifact Signing Certificate Profile Signer role on the

@@ -102,8 +102,8 @@ jobs:
             echo "$sha  $HOME/.local/share/raea-models/$path" | sha256sum -c -
           done < <(tr -d '\r' < tools/release/models.tsv)
       # bin\ as release.yml's windows job fills it, with the ARM64 runtime, uv and DXC (RAEA_WIN_ARCH=arm64), then the
-      # zip packed and checked by tools/release.sh as raea-VERSION-windows-arm64.zip. The skills gate is this commit's
-      # (public raea has no feed app; cli.md is still checked against this build's help); nothing is drawn
+      # zip packed and checked by tools/release.sh as raea-VERSION-windows-arm64.zip. The skills gate runs on this
+      # commit's raea app, cli.md against this build's help; nothing is drawn
       - name: Pack and check (tools/release.sh)
         env:
           RAEA_WIN_ARCH: arm64
@@ -113,14 +113,7 @@ jobs:
           bash tools/release/onnxruntime.sh target/dist
           bash tools/release/win-bundle.sh target/dist
           v="${{ inputs.version }}"
-          case $GITHUB_REF in
-            refs/tags/v*)
-              v=${v:-${GITHUB_REF_NAME#v}}
-              # where the skills gate passed, as release.yml reads it (the tag's skills-passed line)
-              eval "$(GITHUB_ENV= bash tools/release/skills-passed.sh "$GITHUB_REF_NAME" | grep '^RAEA_SKILLS_PASSED=')" ;;
-            *) RAEA_SKILLS_PASSED=$(git rev-parse HEAD) ;;
-          esac
-          export RAEA_SKILLS_PASSED
+          case $GITHUB_REF in refs/tags/v*) v=${v:-${GITHUB_REF_NAME#v}} ;; esac
           bash tools/release.sh "${v:-0.0.0-arm64}" target/dist HEAD
       # on a v* tag, beside release.yml's archives (the release made here if release.yml hasn't yet)
       - name: Attach to the release

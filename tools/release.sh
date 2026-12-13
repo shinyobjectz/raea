@@ -60,25 +60,11 @@ untar() {
   return $rc
 }
 raea_bin=$bin/raea; [ -f "$raea_bin.exe" ] && raea_bin=$raea_bin.exe
-# The gate reads the feed app (apps/app), in raea's own tree since 11-16, so every checkout of a later REF has it and
-# skills.sh reads the app REF holds. Before, the app was private and a public checkout (release.yml's runners) had
-# none. There, RAEA_SKILLS_PASSED=SHA stands for it: the gate passed at SHA where the feed app is (a maintainer's
-# checkout), and it counts for REF only when what the gate reads (the skills and guides, the glossary, the CLI's usage,
-# skills.sh) is the same at both. With neither, the release refuses (T1f, 11-07)
-# the skills and their guides live in skills/ (one copy each)
-gate_inputs=(skills docs/skills.glossary.md apps/cli/src tools/skills.sh tools/skills-app.sh)
+# The gate reads the raea app (apps/app), in raea's own tree since 11-16, so skills.sh reads the app REF holds
 if [ "${RAEA_MAIN_BUILD:-}" = 1 ]; then
   # a main build (.github/workflows/main.yml): raea's own boxes and farm run it, nobody downloads it, it is never
   # published; the skills gate is a release's, run when one is tagged
   echo "release.sh: a main build of $(git rev-parse --short "$ref"); the skills gate runs when a release is tagged"
-elif [ ! -f "$root/apps/app/src/acp/protocol.ts" ]; then
-  [ -n "${RAEA_SKILLS_PASSED:-}" ] || { echo "release.sh: no feed app here (apps/app), so the skills gate can't run; run tools/skills.sh check in a checkout with the feed app, then name the commit it passed on as RAEA_SKILLS_PASSED (release.yml: a \"skills-passed: <sha>\" line in the annotated tag's message, or the skills_passed input when run by hand)" >&2; exit 1; }
-  git rev-parse -q --verify "$RAEA_SKILLS_PASSED^{commit}" >/dev/null || { echo "release.sh: RAEA_SKILLS_PASSED=$RAEA_SKILLS_PASSED isn't a commit here (a full SHA, fetched)" >&2; exit 1; }
-  git diff --quiet "$RAEA_SKILLS_PASSED" "$ref" -- "${gate_inputs[@]}" \
-    || { echo "release.sh: the skills changed between $RAEA_SKILLS_PASSED (where the gate passed) and $ref" >&2; exit 1; }
-  echo "release.sh: note: the skills gate passed at $(git rev-parse --short "$RAEA_SKILLS_PASSED") elsewhere and its inputs are unchanged; not run here (no feed app)"
-  # but cli.md is checked here, against this release's own build, which no other checkout has
-  RAEA_BIN="$(cd "$(dirname "$raea_bin")" && pwd)/$(basename "$raea_bin")" bash tools/skills.sh check-cli || { echo "release.sh: cli.md doesn't match $raea_bin's help" >&2; exit 1; }
 else
   git archive "$ref" | untar "$gate" || { echo "release.sh: the skills gate couldn't unpack $ref" >&2; exit 1; }
   git -C "$gate" init -q && git -C "$gate" add -A && git -C "$gate" -c gc.auto=0 -c maintenance.auto=false -c user.name=release -c user.email=release@raea.io commit -qm "$ref" --no-verify

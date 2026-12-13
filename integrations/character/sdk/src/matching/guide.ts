@@ -24,7 +24,7 @@ export type Step =
   /** sit on a seat for `for` seconds, then stand up: walk to seatApproach(lib, seat) first */
   | { sit: Seat; for: number };
 
-/** Per-limb control (docs/clips.feature), on a database library: the upper body (the spine up, the arms and the
+/** Per-limb control (integrations/character/specs/clips.feature), on a database library: the upper body (the spine up, the arms and the
  * head) plays its own match while the legs, hips and way play the step's. It is searched with the legs' own query (so
  * its stride is theirs) among frames with the upper's tags as well as the step's (a carry's arms and trunk from carry
  * captures while the legs walk from walks), kept unless something is clearly better, and blended through its own

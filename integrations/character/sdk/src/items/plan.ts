@@ -23,7 +23,7 @@ export function planItems(lib: MotionLibrary, start: { at: Vec3; facing: number 
   let x = start.at[0], z = start.at[2], yaw = start.facing;
   const holding = new Map<string, Beat>();
   const carried = () => [...holding.values()].reduce((a, b) => a + b.how.load, 0);
-  // (on a database library, docs/clips.feature: while a thing is held the upper body plays carry captures, the legs
+  // (on a database library, integrations/character/specs/clips.feature: while a thing is held the upper body plays carry captures, the legs
   // walk from walks, and a heavy thing takes the whole body from carries; a library without tags plays the step whole)
   // (a thing in one hand: that hand low at its side, as interact's hold has it, so a suitcase's carry is played rather
   // than a box's, the hands before the chest)

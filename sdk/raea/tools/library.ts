@@ -1,5 +1,5 @@
 // A motion library for a body: clip files on its skeleton (SOMA's), an index of what each clip is, and what is built
-// from them for the matcher (integrations/character/specs/character.feature CH10, CH12; docs/clips.feature).
+// from them for the matcher (integrations/character/specs/character.feature CH10, CH12; integrations/character/specs/clips.feature).
 //
 //   bun sdk/raea/tools/library.ts kimodo SKELETON.json OUT CLIP.json...
 //                                                                Kimodo's clips (raea make motion's) as one clip file
@@ -10,7 +10,7 @@
 //                                                                (OUT/styles.json), and each clip's mean (OUT/means.json)
 //   bun sdk/raea/tools/library.ts db SKELETON.json OUT [--max N] [--to FILE]
 //                                                                every clip in the index as one motion database
-//                                                                (OUT/motion.db: docs/clips.feature, src/clips.ts)
+//                                                                (OUT/motion.db: integrations/character/specs/clips.feature, src/clips.ts)
 //
 // A source is a folder of OUT holding clip files (OUT/<source>/*.json); each clip's label is its file's `label` for
 // it, if it has one (a Kimodo clip's is its prompt). The SOMA body is the one `raea make clothes` makes (SOMA's

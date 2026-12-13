@@ -17,8 +17,7 @@ for both source builds and promoted candidates. It attaches
 `raea-VERSION-linux-x86_64.AppImage` and `.AppImage.sha256` beside the existing
 archives and attests the AppImage. Tag pushes (`v*`) and manual runs use the same
 steps; a manual `dry_run` keeps the files as workflow artifacts without publishing.
-The existing skills gate still applies (`skills_passed` or the tag's
-`skills-passed:` line when the feed app is absent).
+The skills gate still applies (tools/release.sh runs it).
 
 To package an existing, checked Linux release locally on Ubuntu 24.04 x86_64:
 

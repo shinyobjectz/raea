@@ -56,7 +56,7 @@ export interface Thing {
   upright?: boolean;
   /** handles (by default it is held by its sides, round its middle or from under it) */
   grips?: Grip[];
-  /** how hands take it (grasp.ts, docs/grasp-guides.feature): cylinders, pinches, spheres and slabs in its frame,
+  /** how hands take it (grasp.ts, integrations/character/specs/grasp-guides.feature): cylinders, pinches, spheres and slabs in its frame,
    * tagged; in place of the ones its shape, size and grips give it (autoGuides) */
   guides?: Guide[];
 }

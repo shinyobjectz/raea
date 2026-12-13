@@ -12,6 +12,7 @@ import { composerEffects, postParts } from "../src/input/post";
 import { drawnOf, programCanvas, startRun, stepRun } from "../src/input/program";
 import { PostProcessing, WebGPURenderer } from "../src/input/vanilla-webgpu";
 import type { Part } from "../src/parts";
+import { valid } from "./wgsl-pass";
 
 const FPS = 24;
 // untyped: @types/three's chained TSL types make tsc take minutes and gigabytes
@@ -101,4 +102,25 @@ test("every post node three ships is named, with what raea draws for it", async 
   const nodes = [...new Bun.Glob("*Node.js").scanSync(dir)].map((f) => f.replace(/\.js$/, ""));
   expect(nodes.length).toBeGreaterThan(20);
   expect(nodes.filter((k) => !TSL_POST[k])).toEqual([]);
+});
+
+test("an Fn of the app's own: the whole chain runs as one TSL frame pass, its colour and depth raea's", async () => {
+  const { Fn, vec4, mix, vec3 } = TSLTyped as unknown as Record<string, Fn>;
+  const k = uniform(0.5);
+  const { scene } = await piped((sp, pp) => {
+    const color = sp.getTextureNode("output");
+    const fog = Fn(([c, d]: any[]) => vec4(mix(c.rgb, vec3(0.7, 0.8, 0.9), d.mul(k)), c.a));
+    pp.outputNode = fog(color, sp.getTextureNode("depth"));
+  });
+  const { parts, tone } = postParts(composerEffects(scene).effects);
+  const fp = of(parts, "FramePass");
+  expect(fp.length).toBe(1);
+  const props = fp[0].props as { wgsl: string; at: string; prepass?: Record<string, boolean>; uniforms?: Record<string, unknown> };
+  expect(props.at).toBe("before-tonemap");
+  expect(props.prepass).toEqual({ depth: true });
+  expect(props.wgsl).toContain("raea_tsl_frame(");
+  expect(Object.values(props.uniforms ?? {})).toContainEqual(0.5);
+  valid(props as never);
+  // the output's tone mapping stays raea's own
+  expect(tone!.props).toEqual({ mode: "aces" });
 });

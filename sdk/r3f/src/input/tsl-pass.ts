@@ -14,7 +14,7 @@
 // than uv, a second render of the scene) is refused with the reason, as a material's graph is.
 import * as THREE from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import { vec4, wgslFn } from "three/tsl";
+import { uv, vec4, wgslFn } from "three/tsl";
 import { nodeStages } from "./tsl";
 import { Unsupported } from "./tsl-wgsl";
 
@@ -82,4 +82,73 @@ export function tslPass(node: Node, opts: { at?: FramePassAt } = {}): TslPass {
     ...(depth || normal ? { prepass: { ...(depth ? { depth: true } : {}), ...(normal ? { normal: true } : {}) } } : {}),
     ...(opts.at ? { at: opts.at } : {}),
   };
+}
+
+/** three's display-chain nodes chainPass reads (tsl-post.ts hands it a PostProcessing's output) */
+interface ChainNode {
+  isNode?: boolean;
+  isPassTextureNode?: boolean;
+  isRenderOutputNode?: boolean;
+  isPassNode?: boolean;
+  textureName?: string;
+  uvNode?: unknown;
+  colorNode?: unknown;
+  passNode?: { _cameraNear?: unknown; _cameraFar?: unknown };
+  getChildren?: () => Iterable<ChainNode>;
+  setup?: unknown;
+  getUpdateBeforeType?: unknown;
+  [k: string]: unknown;
+}
+
+/** A three PostProcessing chain (its output node) as one raea frame pass, the app's own TSL `Fn`s included: its scene
+ *  pass's colour read as raea's frame, its depth as raea's (as three's depth texture value, from the pass camera's near
+ *  and far), and its output transform left to raea's tone mapping (the pass runs before it). Refused, with the reason,
+ *  where the chain needs what raea doesn't draw into it: another of the pass's targets (an MRT normal, velocity), or a
+ *  node that renders something first (bloom's mips, a second scene). */
+export function chainPass(out: unknown): TslPass {
+  const patched: ChainNode[] = [];
+  const seen = new Set<ChainNode>();
+  const patch = (n: ChainNode, k: "setup" | "getUpdateBeforeType", f: unknown) => {
+    n[k] = f;
+    patched.push(n);
+  };
+  // a texture node writes its own sample whatever its setup returns: built as the stand-in in its place instead
+  const instead = (n: ChainNode, make: () => unknown) => {
+    let made: { build(b: unknown, o?: unknown): unknown; getNodeType(b: unknown): string } | undefined;
+    const it = () => (made ??= make() as never)!;
+    patch(n, "setup", () => it());
+    n.generate = (b: unknown, o?: unknown) => it().build(b, o);
+    n.getNodeType = (b: unknown) => it().getNodeType(b);
+  };
+  const visit = (n: ChainNode) => {
+    if (!n?.isNode || seen.has(n)) return;
+    seen.add(n);
+    for (const c of n.getChildren?.() ?? []) visit(c);
+    if (n.isPassTextureNode) {
+      const name = n.textureName ?? "output";
+      const at = (n.uvNode as never) ?? uv();
+      if (name === "output") instead(n, () => frame(at));
+      else if (name === "depth") {
+        const near = n.passNode?._cameraNear as never;
+        const far = n.passNode?._cameraFar as never;
+        // three's depth texture value for raea's metres: far (z - near) / (z (far - near))
+        instead(n, () => {
+          const z = sceneDepth(at) as unknown as { sub(x: never): { mul(x: never): { div(x: unknown): Node } }; mul(x: unknown): unknown };
+          return (z.sub(near).mul(far) as unknown as { div(x: unknown): Node }).div((z.mul((far as unknown as { sub(x: never): unknown }).sub(near)) as unknown));
+        });
+      } else throw new Unsupported(`chainPass: the pass's "${name}" target isn't drawn by raea (its frame and depth are)`);
+    } else if (n.isRenderOutputNode) patch(n, "setup", () => n.colorNode);
+    if (n.isPassNode) patch(n, "getUpdateBeforeType", () => "none");
+  };
+  try {
+    visit(out as ChainNode);
+    return tslPass(out as Node, { at: "before-tonemap" });
+  } finally {
+    for (const n of patched) {
+      delete n.setup;
+      delete n.getUpdateBeforeType;
+      delete n.generate;
+      delete n.getNodeType;
+    }
+  }
 }

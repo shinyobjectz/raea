@@ -8,6 +8,7 @@
 // has nothing for is named once and left out.
 import * as THREE from "three";
 import { TSL_POST } from "./kinds";
+import { chainPass } from "./tsl-pass";
 
 interface N {
   isNode?: boolean;
@@ -71,6 +72,8 @@ export function recordPipeline(quad: unknown, gl: THREE.WebGLRenderer, time?: nu
   const seen = new Set<N>();
   let pass: { scene: THREE.Object3D; camera: THREE.Camera } | null = null;
   let pipeline: { _toneMapping?: number } | null = null;
+  // an Fn of the app's own in the chain: the whole chain is then compiled as one TSL frame pass (tsl-pass.ts chainPass)
+  let own = false;
   const read = (n: N) => {
     const type = typeOf(n);
     if (n.isPassNode === true) {
@@ -132,7 +135,7 @@ export function recordPipeline(quad: unknown, gl: THREE.WebGLRenderer, time?: nu
         const args = (n.rawInputs as unknown[] | undefined) ?? [];
         if (/\.393\b/.test(src) && /\.769\b/.test(src)) effects.push(effect("sepia", {}));
         else if (/\.45\b/.test(src) && /luminance/.test(src)) effects.push(effect("bleach", { amount: num(args[1], 1) }));
-        else warnOnce("an Fn of the app's own", "in a PostProcessing isn't run: raea draws the chain's known nodes and the frame without it");
+        else own = true;
         return;
       }
       default:
@@ -150,6 +153,16 @@ export function recordPipeline(quad: unknown, gl: THREE.WebGLRenderer, time?: nu
   };
   visit(out);
   if (!pass) return null;
+  if (own) {
+    try {
+      // the chain as written, in one pass before raea's tone mapping (which stays the pipeline's own)
+      const p = chainPass(out);
+      effects.splice(0, effects.length, ...[part("FramePass", { ...p }), ...effects.filter((e) => (e as { name?: string }).name === "ToneMappingEffect")]);
+    } catch (e) {
+      if (!(e instanceof Error)) throw e;
+      warnOnce("an Fn of the app's own", `in a PostProcessing isn't run (${e.message}): raea draws the chain's known nodes and the frame without it`);
+    }
+  }
   const { scene, camera } = pass as { scene: THREE.Object3D; camera: THREE.Camera };
   const size = gl.getSize?.(new THREE.Vector2()) ?? new THREE.Vector2(1, 1);
   pipelines.set(scene, { effects, time, size: [size.x, size.y], camera });

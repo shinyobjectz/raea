@@ -4,6 +4,19 @@
 # dashboard shows a capability only where it has a route. zoo/check.sh --code fails a call to one with no route.
 # Columns, tab-separated: capability  keys  calls  note
 #   keys   zoo.tsv keys joined with +
-#   calls  the API paths that ask for it, joined with + (a call is the path at the start of a quoted string)
-search	raea/embeddinggemma-2+raea/siglip2-224+raea/clap	/v1/search+/search	by meaning, over projects, library items and references (text, pictures, sound)
+#   calls  the API paths that ask for it, joined with + (a call is the path at the start of a quoted string; :name is
+#          one segment, an id); - when no API path asks for it by itself (an agent's tool, a step inside another call).
+#          raea-platform's test/zoo-routes.test.ts fails a Worker route that reaches a model and is no capability's call
+search	raea/embeddinggemma-2+raea/siglip2-224+raea/clap+raea/bge-small-en	/v1/search+/search	by meaning, over projects, library items and references (text, pictures, sound)
 transcribe	raea/whisper-hosted+raea/parakeet	/v1/words	a clip's words: Groq Whisper in the cloud (only), Parakeet on the desktop beside it
+voice	raea/glm-5.3-flash+raea/cartesia	/v1/voicebox	Ideate: its brain on OpenRouter (the person's own AI on the desktop), Cartesia's ears and voice; what it makes is image, video, speech and sound
+image	raea/nano-banana-2+raea/gemini-3.1-flash-image+raea/topaz-upscale-image+raea/bria-background-removal+raea/flux-2-pro-outpaint	-	pictures made, edited, expanded or upscaled on made.app: an agent's generate tool, Ideate's make_media (asked through /v1/voicebox)
+video	raea/kling-3-pro+raea/seedance-2.5-reference+raea/kling-o3-edit-pro+raea/seedvr-video-upscale	-	clips made, edited or upscaled on made.app, asked as image is
+speech	raea/elevenlabs-turbo-v2.5	-	a voice reading words, on made.app, asked as image is
+sound	raea/elevenlabs-sfx-v2+raea/elevenlabs-music-v2.5+raea/mirelo-sfx-1.5	-	sound effects and music on made.app, asked as image is (music never a default: the sound policy)
+footage	raea/cloud-small	/v1/libraries/footage	where a brief's footage is in the workspace's libraries (zoo fn footage.suggest)
+narrate	raea/cloud-small	/v1/projects/:id/narrate	a run's steps in a client's words (zoo fn narrate.steps)
+revise	raea/glm-5.3-flash+raea/cloud-small	/v1/triggers/:id/revise	a workflow changed by asking: Ideate's brains on OpenRouter in the cloud, the person's own AI on the desktop
+index	raea/cloud-small+raea/embeddinggemma-2	/v1/libraries/index	a library's files read for search: each one tagged, its segments embedded (in the cloud, or by a desktop that claims them)
+check	raea/clef	/v1/steps/try	a step's checks on what it made: yes-or-no questions on its pictures and clips
+swipe	raea/bge-small-en	/v1/swipe+/v1/internal/swipe	a swipe graph: an account's posts grouped by meaning

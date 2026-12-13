@@ -92,6 +92,7 @@ export const raea = {
   app: { key: "raea/app", openrouter: "anthropic/claude-haiku-5.5" },
   cloud_small: { key: "raea/cloud-small", openrouter: "google/gemini-3.5-flash-lite" },
   glm_5_3_flash: { key: "raea/glm-5.3-flash", openrouter: "z-ai/glm-5.3-flash" },
+  cartesia: { key: "raea/cartesia" },
   minimax_m3: { key: "raea/minimax-m3" },
   minimax_m3_1_flash: { key: "raea/minimax-m3.1-flash" },
   fish_tts: { key: "raea/fish-tts", fish: "s2.1-pro", fish_drama: "drama-3" },

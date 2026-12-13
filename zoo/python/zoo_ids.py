@@ -88,6 +88,7 @@ IDS = {
     "raea/app": {"openrouter": "anthropic/claude-haiku-5.5"},
     "raea/cloud-small": {"openrouter": "google/gemini-3.5-flash-lite"},
     "raea/glm-5.3-flash": {"openrouter": "z-ai/glm-5.3-flash"},
+    "raea/cartesia": {},
     "raea/minimax-m3": {},
     "raea/minimax-m3.1-flash": {},
     "raea/fish-tts": {"fish": "s2.1-pro", "fish_drama": "drama-3"},

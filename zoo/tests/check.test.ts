@@ -55,7 +55,10 @@ test("a file that names models by zoo key passes", () => {
 
 test("a dashboard call to a capability no target answers fails, by file", () => {
   // raea/nomic-embed ships nowhere (found), so a capability of it alone has no route
-  const { code, out } = repo({ ...CLEAN, "apps/dashboard/x.js": 'await api(`/v1/planted?q=${q}`);\n' }, "planted\traea/nomic-embed\t/v1/planted\tno target ships it\n");
+  // and a call's :name is one segment of the path, an id
+  const files = { ...CLEAN, "apps/dashboard/x.js": 'await api(`/v1/planted?q=${q}`);\n', "apps/dashboard/y.js": 'await api(`/v1/things/${id}/planted`, { method: "POST" });\n' }
+  const { code, out } = repo(files, "planted\traea/nomic-embed\t/v1/planted+/v1/things/:id/planted\tno target ships it\n");
   expect(code).toBe(1);
   expect(out).toContain("apps/dashboard/x.js:1:");
+  expect(out).toContain("apps/dashboard/y.js:1:");
 }, 120_000);

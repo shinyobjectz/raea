@@ -102,7 +102,7 @@ echo "zoo: nothing outside zoo/ names a vendor's host, key variable or model id"
 # app that bundles it) and the Workers' code in raea (sdk/cloud) may only ask for what some target answers
 unrouted=$(python3 -c 'import json,sys; [print(c) for r in json.load(open(sys.argv[1])).values() if not r["targets"] for c in r["calls"]]' "$here/routes.json")
 if [ -n "$unrouted" ]; then
-  pat=$(sed 's/[.+]/\\&/g' <<<"$unrouted" | paste -sd'|' -)
+  pat=$(sed -e 's/[.+]/\\&/g' -e 's/:[a-z]*/[^\/]+/g' <<<"$unrouted" | paste -sd'|' -) # :name is one segment
   calls=$(git -C "$raea" grep -n -I -E "[\"'\`]($pat)([?/\"'\`]|$)" -- apps/dashboard apps/app sdk/cloud) || [ $? = 1 ] || { echo "zoo: git grep failed"; exit 1; }
   if [ -n "$calls" ]; then
     echo "zoo: a call to a capability no target answers (zoo/capabilities.tsv: give it a key that ships, or drop the call):"

@@ -1,9 +1,89 @@
 {
+  "check": {
+    "keys": [
+      "raea/clef"
+    ],
+    "calls": [
+      "/v1/steps/try"
+    ],
+    "targets": [
+      "cloud"
+    ]
+  },
+  "footage": {
+    "keys": [
+      "raea/cloud-small"
+    ],
+    "calls": [
+      "/v1/libraries/footage"
+    ],
+    "targets": [
+      "cloud"
+    ]
+  },
+  "image": {
+    "keys": [
+      "raea/nano-banana-2",
+      "raea/gemini-3.1-flash-image",
+      "raea/topaz-upscale-image",
+      "raea/bria-background-removal",
+      "raea/flux-2-pro-outpaint"
+    ],
+    "calls": [],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
+  "index": {
+    "keys": [
+      "raea/cloud-small",
+      "raea/embeddinggemma-2"
+    ],
+    "calls": [
+      "/v1/libraries/index"
+    ],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
+  "narrate": {
+    "keys": [
+      "raea/cloud-small"
+    ],
+    "calls": [
+      "/v1/projects/:id/narrate"
+    ],
+    "targets": [
+      "cloud"
+    ]
+  },
+  "revise": {
+    "keys": [
+      "raea/glm-5.3-flash",
+      "raea/cloud-small"
+    ],
+    "calls": [
+      "/v1/triggers/:id/revise"
+    ],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
   "search": {
     "keys": [
       "raea/embeddinggemma-2",
       "raea/siglip2-224",
-      "raea/clap"
+      "raea/clap",
+      "raea/bge-small-en"
     ],
     "calls": [
       "/v1/search",
@@ -16,6 +96,44 @@
       "windows"
     ]
   },
+  "sound": {
+    "keys": [
+      "raea/elevenlabs-sfx-v2",
+      "raea/elevenlabs-music-v2.5",
+      "raea/mirelo-sfx-1.5"
+    ],
+    "calls": [],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
+  "speech": {
+    "keys": [
+      "raea/elevenlabs-turbo-v2.5"
+    ],
+    "calls": [],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
+  "swipe": {
+    "keys": [
+      "raea/bge-small-en"
+    ],
+    "calls": [
+      "/v1/swipe",
+      "/v1/internal/swipe"
+    ],
+    "targets": [
+      "cloud"
+    ]
+  },
   "transcribe": {
     "keys": [
       "raea/whisper-hosted",
@@ -23,6 +141,36 @@
     ],
     "calls": [
       "/v1/words"
+    ],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
+  "video": {
+    "keys": [
+      "raea/kling-3-pro",
+      "raea/seedance-2.5-reference",
+      "raea/kling-o3-edit-pro",
+      "raea/seedvr-video-upscale"
+    ],
+    "calls": [],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
+  "voice": {
+    "keys": [
+      "raea/glm-5.3-flash",
+      "raea/cartesia"
+    ],
+    "calls": [
+      "/v1/voicebox"
     ],
     "targets": [
       "cloud",

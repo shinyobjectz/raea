@@ -277,6 +277,9 @@ pub mod raea {
         pub const KEY: &str = "raea/glm-5.3-flash";
         pub const OPENROUTER: &str = "z-ai/glm-5.3-flash";
     }
+    pub mod cartesia {
+        pub const KEY: &str = "raea/cartesia";
+    }
     pub mod minimax_m3 {
         pub const KEY: &str = "raea/minimax-m3";
     }

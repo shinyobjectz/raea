@@ -88,7 +88,7 @@ def routes():
         if cap in out:
             bad.append(f"capabilities.tsv line {n}: {cap} twice")
         targets = sorted(set().union(*(ships.get(k, set()) for k in keys)))
-        out[cap] = {"keys": keys, "calls": calls.split("+"), "targets": targets}
+        out[cap] = {"keys": keys, "calls": [] if calls == "-" else calls.split("+"), "targets": targets}
     if bad:
         sys.exit("zoo/gen.py:\n  " + "\n  ".join(bad))
     return json.dumps(dict(sorted(out.items())), indent=2) + "\n"

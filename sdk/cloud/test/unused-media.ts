@@ -52,6 +52,9 @@ same(unusedMedia(project({ ...takes, "data.ts": 'const T = (n: string) => `foota
 const data = '{"clips": [{"take": "Take2", "words": [{"t": "well?", "a": -0.01, "b": 0.65}]}, {"take": "Take1", "from_": 9.8}]}'
 same(unusedMedia(project({ ...takes, "cutdata.ts": `export const data = ${data}`, "edit.tsx": "<Video src={`footage/Angle1-${c.take}.mp4`} />" })),
   ["footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "takes named after a one-letter string")
+// a take named by a helper and a one-character string (a proof run: `H("5")` for "..._Hostline" + "5"): it goes
+same(unusedMedia(project({ ...takes, "edit.tsx": 'const T = (n: string) => "Angle1-Take" + n; take(T("2"), 1, 2); <Video src="footage/x" />' })),
+  ["footage/Angle1-Take1.mp4", "footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a name ending in a one-character string")
 console.log("ok")
 
 // a render's default excludes: the stills a look draws stay on the box (12-08, round 90: client D's 237 MB of them timed

@@ -351,9 +351,12 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
   // strings (12-08, round 92: client B's cutdata.ts named its takes after a word list, the farm was sent one of
   // eleven, and its render failed on footage/ClientB_Angle1_Interview4_Hostline3.mp4)
   const pieces = new Set<string>()
-  for (const m of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) for (const p of m[2].split(/\$\{[^}]*\}/)) if (p.length >= 2) pieces.add(p)
+  // one-character strings end a name only, never start one (a proof run: `H("5")` made "..._Hostline" + "5", the
+  // piece "5" was dropped as too short, and the farm refused the take twice as not in the project)
+  const ends = new Set<string>()
+  for (const m of text.matchAll(/(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) for (const p of m[2].split(/\$\{[^}]*\}/)) if (p.length >= 2) pieces.add(p); else if (/^[A-Za-z0-9]$/.test(p)) ends.add(p)
   const built = (stem: string, depth = 0): boolean =>
-    pieces.has(stem) || (depth < 2 && [...pieces].some((p) => p.length < stem.length && stem.startsWith(p) && built(stem.slice(p.length), depth + 1)))
+    pieces.has(stem) || (depth > 0 && ends.has(stem)) || (depth < 2 && [...pieces].some((p) => p.length < stem.length && stem.startsWith(p) && built(stem.slice(p.length), depth + 1)))
   const named = (rel: string) => {
     const name = rel.split("/").pop()!
     const stem = name.replace(/\.[^.]+$/, "")

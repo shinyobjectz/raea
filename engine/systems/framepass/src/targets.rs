@@ -111,3 +111,19 @@ pub(crate) fn prepare_targets(mut commands: Commands, views: Query<(Entity, &Fra
         commands.entity(e).insert(PassTargets(map));
     }
 }
+
+/// A preset's passes less those a project's own replace: one writing a target the project writes too (the project's
+/// own ambient occlusion in place of raea's), then any whose target nothing reads any more
+pub(crate) fn yield_to(mut preset: Vec<Pass>, project: &[Pass]) -> Vec<Pass> {
+    let theirs: Vec<&str> = project.iter().filter_map(|p| p.out.as_ref().map(|o| o.name.as_str())).collect();
+    preset.retain(|p| p.out.as_ref().is_none_or(|o| !theirs.contains(&o.name.as_str())));
+    loop {
+        let read: Vec<String> = preset.iter().chain(project).flat_map(|p| p.reads.clone()).collect();
+        let n = preset.len();
+        preset.retain(|p| p.out.as_ref().is_none_or(|o| o.name == AMBIENT_OCCLUSION || read.contains(&o.name)));
+        if preset.len() == n {
+            return preset;
+        }
+    }
+}
+

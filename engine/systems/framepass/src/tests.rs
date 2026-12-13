@@ -128,3 +128,37 @@ fn the_main_passs_ambient_occlusion_is_a_before_main_pass_into_ssaos_texture() {
     assert_eq!(At::ALL.map(At::key), ["before_main", "after_main", "before_tonemap", "after_tonemap"]);
 }
 
+#[test]
+fn the_presets_ambient_occlusion_is_raeas_passes_and_a_projects_own_replaces_it() {
+    // renderer step 2, G-d: the realistic preset's "ssao" is two frame passes, drawn before the project's
+    let mut world = World::new();
+    world.init_resource::<Assets<bevy::shader::Shader>>();
+    let ao = builtin::ambient_occlusion(&mut world);
+    assert_eq!(ao.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["ssao", "ssao_denoise"]);
+    assert!(ao.iter().all(|p| p.at == At::BeforeMain && p.prepass));
+    assert_eq!(ao[0].out, Some(Out { name: "ao_raw".into(), scale: 0.5, format: TextureFormat::R16Float }));
+    assert_eq!(ao[1].reads, ["ao_raw"]);
+    let cam = world.spawn_empty().id();
+    preset(&mut world, cam, ao.clone()).unwrap();
+    assert!(world.get::<bevy::pbr::RaeaOwnAmbientOcclusion>(cam).is_some() && world.get::<bevy::pbr::ScreenSpaceAmbientOcclusion>(cam).is_some());
+    // the project's passes after the preset's
+    let mut grade = ao[0].clone();
+    grade.name = String::new();
+    grade.at = At::AfterTonemap;
+    grade.out = None;
+    grade.prepass = false;
+    put(&mut world, cam, vec![grade]).unwrap();
+    let names = |w: &World| w.get::<FramePasses>(cam).unwrap().0.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&world), ["ssao", "ssao_denoise", "after_tonemap_1"]);
+    // a project's own ambient occlusion in the preset's place: both of the preset's passes go (ao_raw then unread)
+    let mut own = ao[1].clone();
+    own.name = "mine".into();
+    own.reads = vec![];
+    put(&mut world, cam, vec![own]).unwrap();
+    assert_eq!(names(&world), ["mine"]);
+    // the preset and the project's passes off: SSAO, put on only to carry the texture, goes with the marker
+    put(&mut world, cam, vec![]).unwrap();
+    preset(&mut world, cam, vec![]).unwrap();
+    assert!(world.get::<bevy::pbr::RaeaOwnAmbientOcclusion>(cam).is_none() && world.get::<bevy::pbr::ScreenSpaceAmbientOcclusion>(cam).is_none());
+}
+

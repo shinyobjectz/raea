@@ -22,7 +22,8 @@ pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     }
     let off = |n: &str| !kept.contains(&n);
     let mut c = world.entity_mut(e);
-    // (SSAO's texture stays under a project's own ambient occlusion pass, which draws into it)
+    // ssao: a scene's own <AmbientOcclusion> (Bevy's) and the preset's (raea's passes); a project's own ambient
+    // occlusion pass keeps SSAO's texture, which it draws into
     if off("ssao") && !c.contains::<bevy::pbr::RaeaOwnAmbientOcclusion>() {
         c.remove::<bevy::pbr::ScreenSpaceAmbientOcclusion>();
     }
@@ -55,6 +56,10 @@ pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     }
     if off("tonemap") {
         c.insert(bevy::core_pipeline::tonemapping::Tonemapping::None);
+    }
+    // the realistic preset's ambient occlusion, raea's passes
+    if off("ssao") && world.get::<raea_sys_framepass::PresetPasses>(e).is_some_and(|p| !p.0.is_empty()) {
+        raea_sys_framepass::preset(world, e, Vec::new()).unwrap_or_else(|e| panic!("<Camera3d passes> without ssao: {e}"));
     }
 }
 

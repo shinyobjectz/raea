@@ -17,7 +17,7 @@
 
 use bevy::anti_alias::smaa::{Smaa, SmaaPreset};
 use bevy::anti_alias::taa::TemporalAntiAliasing;
-use bevy::pbr::{ContactShadows, DefaultOpaqueRendererMethod, ScreenSpaceAmbientOcclusion, ScreenSpaceAmbientOcclusionQualityLevel, ScreenSpaceReflections};
+use bevy::pbr::{ContactShadows, DefaultOpaqueRendererMethod, ScreenSpaceAmbientOcclusion, ScreenSpaceReflections};
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 
@@ -100,9 +100,6 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
     let had = world.get::<Realistic>(e).map_or([false; 6], |r| r.added);
     let mut c = world.entity_mut(e);
     c.insert((Realistic { added: std::array::from_fn(|i| added[i] || had[i]) }, Msaa::Off));
-    if added[0] {
-        c.insert(ScreenSpaceAmbientOcclusion { quality_level: ScreenSpaceAmbientOcclusionQualityLevel::High, ..default() });
-    }
     if added[1] {
         c.insert(ContactShadows::default());
     }
@@ -122,6 +119,11 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
     // RAEA_LIGHT's ssr part has them)
     if added[2] {
         world.insert_resource(DefaultOpaqueRendererMethod::deferred());
+    }
+    // ambient occlusion: raea's own passes in SSAO's place (renderer step 2, G-d; raea-sys-framepass builtin.rs)
+    if added[0] {
+        let ao = raea_sys_framepass::builtin::ambient_occlusion(world);
+        raea_sys_framepass::preset(world, e, ao).unwrap_or_else(|e| panic!("the realistic preset's ambient occlusion: {e}"));
     }
 }
 
@@ -175,9 +177,6 @@ pub fn camera_off(world: &mut World, e: Entity) {
     let added = r.added;
     let mut c = world.entity_mut(e);
     c.remove::<(Realistic, Parts)>();
-    if added[0] {
-        c.remove::<ScreenSpaceAmbientOcclusion>();
-    }
     if added[1] {
         c.remove::<ContactShadows>();
     }
@@ -192,6 +191,9 @@ pub fn camera_off(world: &mut World, e: Entity) {
     }
     if added[5] {
         c.remove::<Smaa>();
+    }
+    if added[0] {
+        raea_sys_framepass::preset(world, e, Vec::new()).unwrap_or_else(|e| panic!("the realistic preset taken off: {e}"));
     }
 }
 

@@ -48,6 +48,7 @@ use raea_sys_material::shader_material::{uniform, SLOTS, TEXTURES};
 use raea_sys_shader::{accessors, defines, register, Inputs};
 use serde_json::Value;
 
+pub mod builtin;
 mod render;
 pub mod targets;
 pub mod written;
@@ -249,9 +250,38 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
     Ok(Pass { name, shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline, out, reads })
 }
 
-/// The passes onto a camera: with a prepass, its depth and normal prepasses on and its multisampling off (a
-/// multisampled prepass texture is another binding type).
-pub fn put(world: &mut World, cam: Entity, mut passes: Vec<Pass>) -> Result<(), String> {
+/// A camera's own passes, its <FramePass> rows' (`put`)
+#[derive(Component, Clone, Default)]
+pub struct ProjectPasses(pub Vec<Pass>);
+
+/// The passes a preset puts on a camera, drawn before the project's in each slot: the realistic preset's ambient
+/// occlusion (builtin.rs). A project leaves one out with <Camera3d passes>, by its name
+#[derive(Component, Clone, Default)]
+pub struct PresetPasses(pub Vec<Pass>);
+
+/// SSAO put on a camera only to carry the ambient occlusion texture a pass draws (taken off with it)
+#[derive(Component)]
+struct SsaoCarrier;
+
+/// The project's passes onto a camera (`join`)
+pub fn put(world: &mut World, cam: Entity, passes: Vec<Pass>) -> Result<(), String> {
+    world.entity_mut(cam).insert(ProjectPasses(passes));
+    join(world, cam)
+}
+
+/// A preset's passes onto a camera, none to take them off (`join`)
+pub fn preset(world: &mut World, cam: Entity, passes: Vec<Pass>) -> Result<(), String> {
+    world.entity_mut(cam).insert(PresetPasses(passes));
+    join(world, cam)
+}
+
+/// The camera's passes to draw: its preset's, then its project's, checked and named. With a prepass, its depth and
+/// normal prepasses on and its multisampling off (a multisampled prepass texture is another binding type).
+fn join(world: &mut World, cam: Entity) -> Result<(), String> {
+    let e = world.entity(cam);
+    let project = e.get::<ProjectPasses>().map(|p| p.0.clone()).unwrap_or_default();
+    let mut passes = targets::yield_to(e.get::<PresetPasses>().map(|p| p.0.clone()).unwrap_or_default(), &project);
+    passes.extend(project);
     check_targets(&passes)?;
     // each timed as its own pass (renderer step 2): one with no name is its slot's and its place among that slot's
     let mut seen: std::collections::HashMap<At, usize> = std::collections::HashMap::new();
@@ -270,11 +300,14 @@ pub fn put(world: &mut World, cam: Entity, mut passes: Vec<Pass>) -> Result<(), 
     // a pass drawing the main pass's ambient occlusion: SSAO's texture and shader path, its compute skipped
     if passes.iter().any(|p| p.out.as_ref().is_some_and(|o| o.name == targets::AMBIENT_OCCLUSION)) {
         if !e.contains::<bevy::pbr::ScreenSpaceAmbientOcclusion>() {
-            e.insert(bevy::pbr::ScreenSpaceAmbientOcclusion::default());
+            e.insert((bevy::pbr::ScreenSpaceAmbientOcclusion::default(), SsaoCarrier));
         }
         e.insert((bevy::pbr::RaeaOwnAmbientOcclusion, Msaa::Off));
     } else {
         e.remove::<bevy::pbr::RaeaOwnAmbientOcclusion>();
+        if e.take::<SsaoCarrier>().is_some() {
+            e.remove::<bevy::pbr::ScreenSpaceAmbientOcclusion>();
+        }
     }
     e.insert(FramePasses(passes));
     Ok(())

@@ -9,6 +9,7 @@ description = "The camera's post passes (lens distortion, motion blur, depth of 
 [dependencies]
 raea-sys-frame = { path = "../frame" }
 raea-sys-compose = { path = "../compose" }
+raea-sys-framepass = { path = "../framepass" }
 raea-core-program = { path = "../../core/program" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render"] }
 # look: a see-through mesh drawn with its froxel fog copy keeps its standard material under the flat look

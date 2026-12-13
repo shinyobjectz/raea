@@ -9,6 +9,22 @@ order they run:
 raea: camera 12v1 passes: depth prepass > normal prepass > main > [frame pass 1] > bloom > tonemap > smaa
 ```
 
+## Keep, drop or replace a built-in
+
+`<Camera3d passes={[...]}>` names the built-ins the camera keeps: `ssao`, `contact`, `ssr`, `bloom`, `taa`, `smaa`,
+`fxaa`, `dof`, `fog`, `gi`, `tonemap`. One left out is off whatever the preset (`realistic`, `traced`) or the camera's
+own components put on. Your own passes always run. So to replace raea's SSAO with yours, leave `ssao` out and add your
+pass where it belongs:
+
+```tsx
+<Camera3d realistic passes={["bloom", "smaa", "tonemap"]}>
+  <MyOcclusion />  {/* a <FramePass at="after-main"> of your own */}
+</Camera3d>
+```
+
+The pass list printed at the start of the render shows what ran. To start from a built-in's own shader rather than
+from nothing, see "Change a built-in" below.
+
 ## A pass in TSL
 
 `tslPass` (from `raea/r3f`) compiles a TSL node graph for the pixel's colour with three's own builder and hands it to
@@ -84,6 +100,22 @@ The same pass in WGSL (WESL) defines `shade` and reads `frame(uv)`, `depth(uv)`,
 A shader file compiled as written takes `file={staticFile("shaders/x.wesl")}` with its own `@group(0)` bindings (see
 the FramePass props). A compute pass (`<Compute>`: TSL `Fn().compute()`, WESL or a file) runs once a frame before the
 cameras draw and writes buffers and `render:NAME` images that any pass or material reads.
+
+## Change a built-in
+
+Every built-in's shader can be copied into the project and changed. A project's `engine-shaders/` folder mirrors the
+engine's embedded paths, `<crate>/<path under its src>`, and a file there replaces raea's when the scene opens: no
+build. Make the file empty and the next render fills it with the shader this raea draws with, the copy to start from:
+
+```
+mkdir -p engine-shaders/raea_sys_gi && : > engine-shaders/raea_sys_gi/screen.wesl   # traced preset's screen pass
+raea render scene.tsx --frame 0 -o out/a.png   # fills it; edit it, render again
+```
+
+Useful ones: `raea_sys_gi/screen.wesl` (how the traced preset lights each pixel), `raea_sys_rt/cache.wesl` (its
+radiance cache), `raea_sys_fog/froxel_grid.wesl` (fog), `bevy_pbr/ssao/ssao.wgsl` (SSAO). raea says which files it
+read, once; such a copy is tied to this raea's version of the shader. To change only a constant, use
+`<ShaderConstants>` (3d/limits.md) instead.
 
 ## Measuring a pass
 

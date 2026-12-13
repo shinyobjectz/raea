@@ -63,8 +63,11 @@ await build(mergeConfig(base, {
     {
       name: "v3",
       enforce: "pre",
-      resolveId(id) {
+      resolveId(id, importer) {
         if (id === "virtual:v3-body") return "\0v3-body"
+        // V3_STAND_INS=1, a gate's build from public raea, which keeps no picture (apps/app/.gitignore): a picture the
+        // tree doesn't have is a grey square, generated here; a real build, with the pictures laid in, fails on one instead
+        if (process.env.V3_STAND_INS && importer && /\.(png|jpe?g|webp|gif)$/.test(id) && !existsSync(path.resolve(path.dirname(importer), id))) return `\0v3-stand-in:${id}`
         // noVNC (a cloud computer's browser shown for a Google sign-in) awaits at its top level, which one iife file
         // can't hold: the window gets a stand-in that says so, and the rest of the dashboard builds
         if (id === "/novnc.js") return "\0v3-novnc"
@@ -73,6 +76,7 @@ await build(mergeConfig(base, {
         if (/^\/[a-z][\w./-]*\.(js|css)$/.test(id)) return [path.join(cloud, id), path.join(cloud, "dist", id)].find((f) => existsSync(f))
       },
       load(id) {
+        if (id.startsWith("\0v3-stand-in:")) return `export default "data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#888"/></svg>')}"`
         if (id === "\0v3-novnc") return `export class RFB { constructor() { throw new Error("raea.app can't show a remote browser yet: open raea cloud in a browser for this sign-in") } }`
         if (id === "\0v3-body") return `export default ${JSON.stringify(body)}`
       },

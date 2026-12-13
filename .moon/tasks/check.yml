@@ -156,6 +156,12 @@ tasks:
     inputs: *app
     outputs: ["target/check/app-tests.json"]
     deps: ["app-packages"]
+  desktop-build:
+    description: "the raea app's page builds from public raea (node apps/app/v3/build.mjs, a grey stand-in for each picture it keeps out of git), and every apps/dashboard module it bundles is the web's dist file, byte for byte (apps/app/v3/same.sh): the desktop and the web differ only by raeaDesktop and noVNC's stand-in"
+    command: "tools/check --gate desktop-build -- sh -c 'bun apps/dashboard/build.ts && cd apps/app && V3_STAND_INS=1 V3_MODULES=v3/out/modules.txt node v3/build.mjs > /dev/null && sh v3/same.sh v3/out/modules.txt'"
+    inputs: ["apps/app/**/*", "apps/dashboard/**/*", "sdk/**/*", "zoo/routes.json", "integrations/playable/sdk/**/*", "zoo/providers/**/*"]
+    outputs: ["target/check/desktop-build.json"]
+    deps: ["app-packages", "dashboard-packages", "sdk-packages"]
   app-packages:
     description: "the raea app's packages, which its type check and tests read"
     command: "sh -c 'cd apps/app && bun install --frozen-lockfile --silent'"

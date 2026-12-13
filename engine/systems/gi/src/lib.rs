@@ -294,7 +294,8 @@ fn draw(
         let steps = [("raea/pass/gi_probes", probes, [f.probes.div_ceil(4), 1]), ("raea/pass/gi_filter", filter, [f.probes.div_ceil(64), 1]), ("raea/pass/gi_screen", screen, [size.width.div_ceil(8), size.height.div_ceil(8)])];
         for (i, (name, pipeline, [x, y])) in steps.into_iter().enumerate() {
             let step = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), name));
-            let writes = timed.as_ref().map(|c| wgpu::ComputePassTimestampWrites { query_set: &c.set, beginning_of_pass_write_index: (i == 0).then_some(0), end_of_pass_write_index: (i == 2).then_some(1) });
+            // (a pass with neither timestamp takes none: wgpu refuses writes with both indices empty)
+            let writes = timed.as_ref().filter(|_| i != 1).map(|c| wgpu::ComputePassTimestampWrites { query_set: &c.set, beginning_of_pass_write_index: (i == 0).then_some(0), end_of_pass_write_index: (i == 2).then_some(1) });
             let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some(name), timestamp_writes: writes });
             pass.set_bind_group(0, &world.rays, &[]);
             pass.set_bind_group(1, &world.group, &[]);

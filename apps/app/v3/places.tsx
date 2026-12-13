@@ -10,8 +10,7 @@ import { mount } from "@raea/ui/react"
 import { Hardware } from "../src/hardware/Hardware"
 import { PluginsView } from "../src/plugins/PluginsView"
 import { InDesk } from "../src/plugins/data"
-import { SettingsView } from "../src/settings/SettingsView"
-import { AllSections, DETAILS, SECTIONS, SettingsPart, type PartId } from "../src/settings/parts"
+import { DETAILS, SECTIONS, SettingsPart, type PartId } from "../src/settings/parts"
 import { SettingsProvider } from "../src/settings/store"
 import { StoreProvider } from "../src/store"
 import { CompositionEditor } from "@/compositions/CompositionEditor"
@@ -39,8 +38,6 @@ function Providers({ children }: { children: ReactNode }) {
 // (Publishing isn't a page of its own any more, 11-25: a post is its project's delivery, made at the project's Publish
 // stop and shown on its card in Done, by raea cloud's dashboard itself: board-simple/publishcard.js. Connections,
 // where its accounts are connected, stays.)
-/** the app's own settings in v2's layout (a list of sections beside one), for an old #/app link */
-const APP_SECTIONS = ["account", "plan", "sharing", "general", "storage", "debugging"] as const satisfies readonly import("../src/settings/SettingsView").SectionId[]
 /** the app's parts of the one Settings (11-26): raea cloud's Settings page (settings.js) mounts each into its own
  *  section or detail page as "settings:<id>" */
 const SETTINGS_PARTS = Object.fromEntries(
@@ -57,11 +54,6 @@ const PAGES: Record<string, () => ReactNode> = {
       </InDesk.Provider>
     </div>
   ),
-  // the app's settings; the workspace's are raea cloud's own #/settings. Agents, Feeds and Projects are raea cloud's pages
-  // in v3, and Connections has its own
-  settings: () => <SettingsView inPage base="#/app" only={[...APP_SECTIONS]} />,
-  // every part one after another, for a dashboard from before the parts (one release)
-  "settings-flat": () => <AllSections />,
   ...SETTINGS_PARTS,
 }
 

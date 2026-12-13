@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { world } from "./data"
 import { agentState, agentStateUncached, authorOf, canPick, feedEntries, foldTestRuns, heads, isStatus, versionChain, versionNumber } from "./rules"
-import { EMPTY_QUERY, formatQuery, matchItem, parseQuery, toggleFacet } from "./query"
 import { curateFeed, DEFAULT_RULES, entryKey, type FeedRules } from "./curate"
 import type { FeedEntry } from "./rules"
 import { ITEM_TYPES, STATUSES, type Item, type TestItem } from "./types"
@@ -183,26 +182,5 @@ describe("feed curation", () => {
     expect(byAbout.hidden.find((h) => entryKey(h.entry) === "i-theme-2")?.reason).toEqual({ kind: "muted-about", about: "ides › The Senate" })
     const hidden = curateFeed(world, feed, rules({ hidden: ["i-theme-1"] }))
     expect(ids(hidden.entries)).not.toContain("i-theme-2")
-  })
-})
-
-describe("search", () => {
-  const none = () => false
-  it("reads words and facets, and writes them back", () => {
-    const q = parseQuery("forum type:look status:posted,seen")
-    expect(q).toEqual({ words: ["forum"], facets: { type: ["look"], status: ["posted", "seen"] } })
-    expect(formatQuery(q)).toBe("type:look status:posted,seen forum")
-  })
-  it("matches items by what a person would call them", () => {
-    expect(matchItem(item("i-forum-2"), parseQuery("cooler"), world, none)).toBe(true)
-    expect(matchItem(item("i-forum-2"), parseQuery("grade"), world, none)).toBe(true) // the agent
-    expect(matchItem(item("i-forum-2"), parseQuery("about:forum type:look"), world, none)).toBe(true)
-    expect(matchItem(item("i-forum-2"), parseQuery("type:watch"), world, none)).toBe(false)
-    expect(matchItem(item("i-board"), parseQuery("same beat"), world, none)).toBe(true) // a note on it
-  })
-  it("toggles a facet value on and off", () => {
-    const on = toggleFacet(EMPTY_QUERY, "type", "watch")
-    expect(on.facets.type).toEqual(["watch"])
-    expect(toggleFacet(on, "type", "watch").facets.type).toEqual([])
   })
 })

@@ -74,7 +74,7 @@ export const SURFACES: Surface[] = [
     what: "a chat: a row in the chat header's list of sessions, or the open one's pill in the header",
     where: "shell/Channels.tsx SessionLine, shell2/Shell.tsx ChatBar",
     when: "a chat that can be archived (not the project's feed)",
-    status: "built",
+    status: "retired",
     actions: [
       a("open", "Open chat", "open", "the conversation"),
       a("rename", "Rename", "edit", "its name in the sidebar"),

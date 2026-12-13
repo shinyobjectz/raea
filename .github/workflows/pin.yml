@@ -1,0 +1,66 @@
+# raea-platform onto main's newest green build (docs/system/map.md, "Services and what builds them"): after each main
+# build that passed, one pull request on raea-platform moves its raea.pin (the raea commit its Worker, dashboard and
+# desktop apps are built from) to that commit, with the files the pin's dashboard generates there rebuilt
+# (review-app.gen.ts). The same branch, raea-pin, is pushed again each time, so one pull request stays open with the
+# newest pin; the platform's gate runs on it, and merging it is the platform's own step.
+#
+# Needs PLATFORM_PIN_TOKEN: a token that may push a branch to shinyobjectz/raea-platform and open a pull request there
+# (a fine-grained token on that repository with Contents and Pull requests read and write). Without it the run says so
+# and changes nothing.
+name: pin
+
+on:
+  workflow_run:
+    workflows: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pin
+  cancel-in-progress: true
+
+jobs:
+  pin:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.PLATFORM_PIN_TOKEN }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: The token
+        id: token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::notice::PLATFORM_PIN_TOKEN isn't set: raea-platform's pin is not moved"; echo "ok=" >> "$GITHUB_OUTPUT"
+          else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: oven-sh/setup-bun@v2
+        if: steps.token.outputs.ok
+        with:
+          bun-version: 1.4.2
+      - name: The pin moved, in one pull request
+        if: steps.token.outputs.ok
+        run: |
+          git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/shinyobjectz/raea-platform.git" platform
+          cd platform
+          old=$(tr -d '[:space:]' < raea.pin)
+          [ "$old" != "$SHA" ] || { echo "raea.pin is $SHA already"; exit 0; }
+          git switch -q -c raea-pin
+          echo "$SHA" > raea.pin
+          (cd apps/site/cloud && bun install --no-save > /dev/null)
+          sh apps/site/cloud/sdk-links.sh check
+          (cd apps/site/cloud && bun board-simple/guest-build.ts src/harness/review-app.gen.ts)
+          git add raea.pin apps/site/cloud/src/harness/review-app.gen.ts
+          git -c user.name=shinyobjectz -c user.email=shinyobjectz@users.noreply.github.com commit -q \
+            -m "raea.pin moves to ${SHA::10}, raea's main after its build passed" \
+            -m "From ${old::10} (https://github.com/shinyobjectz/raea/compare/$old...$SHA). Opened by raea's pin workflow."
+          git push -q -f origin raea-pin
+          title="raea.pin moves to ${SHA::10}"
+          body="raea's main at $SHA passed its build. Changes since the pin: https://github.com/shinyobjectz/raea/compare/$old...$SHA"
+          if gh pr view raea-pin -R shinyobjectz/raea-platform --json state -q .state 2> /dev/null | grep -q OPEN; then
+            gh pr edit raea-pin -R shinyobjectz/raea-platform --title "$title" --body "$body"
+          else
+            gh pr create -R shinyobjectz/raea-platform --head raea-pin --base main --title "$title" --body "$body"
+          fi

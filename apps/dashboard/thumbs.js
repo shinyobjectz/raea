@@ -11,7 +11,6 @@
 //   thumbImg(url, kind, attrs)    markup for a grid or a card: <img> of the thumbnail, the file shown in its place (and
 //                                 its thumbnail made) when there's none yet
 // Every picture or video in a card or a grid shows a skeleton (a soft shimmer) until it has something to show.
-import { fetchUrl } from "/base.js"
 
 const CLOUD = /^https:\/\/api(?:-staging)?\.raea\.cloud\/f\/[A-Za-z0-9_-]+\/file-[0-9a-f]{24}\?(?=.*\bsig=)/
 /** the longest side of a thumbnail made here, in pixels */
@@ -64,7 +63,9 @@ export async function keepThumb(el, url) {
     let b = await new Promise((r) => c.toBlob(r, "image/webp", 0.74))
     if (!b || b.type !== "image/webp") b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.8))
     if (!b) return null
-    fetchUrl(putOf(url), { method: "PUT", headers: { "content-type": b.type }, body: b }).catch(() => {})
+    // through the transport, imported when first used: this module imports nothing at its top, so a test (raea cloud's
+    // thumbs.test.ts) reads it without the page's "/x.js" roots
+    import("/base.js").then(({ fetchUrl }) => fetchUrl(putOf(url), { method: "PUT", headers: { "content-type": b.type }, body: b })).catch(() => {})
     return b
   } catch {
     // a tainted canvas (the file came without CORS), an old API: the page shows the file, as before

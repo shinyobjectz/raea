@@ -146,6 +146,12 @@ def raw(s):
 RUST_TYPES = {"string": ("&'a str", True), "integer": ("i64", False), "number": ("f64", False), "boolean": ("bool", False)}
 
 
+def lit(s):
+    """A Rust string literal of s on one line."""
+    esc = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+    return '"' + "".join(esc.get(c) or (f"\\u{{{ord(c):x}}}" if ord(c) < 0x20 else c) for c in s) + '"'
+
+
 def rs(fns):
     o = [f"// {HEAD}", "//! The typed prompt functions (zoo/README.md, \"Prompt functions\"): each one's module, with its Fn (version,",
          "//! model, texts) and a typed input; providers/fns.rs runs them: `fns::call(&client, &fns::story_extract::In { script })`.", "",
@@ -158,9 +164,10 @@ def rs(fns):
         for k in ("id", "version", "key", "model"):
             o.append(f"        {k}: {json.dumps(f[k])},")
         o.append(f"        output: Output::{f['output'].capitalize()},")
-        for k, v in (("params", canon(f["params"])), ("system", f["system"]), ("user", f["user"]), ("reask", f["reask"]),
-                     ("in_schema", canon(f["inSchema"])), ("out_schema", canon(f["outSchema"])), ("example", canon(f["example"]))):
-            o.append(f"        {k}: {raw(v)},")
+        # the texts on one line each, escaped: a raw string a line a prompt line put the file past the size limit (12-13)
+        for k, v in (("params", raw(canon(f["params"]))), ("system", lit(f["system"])), ("user", lit(f["user"])), ("reask", lit(f["reask"])),
+                     ("in_schema", raw(canon(f["inSchema"]))), ("out_schema", raw(canon(f["outSchema"]))), ("example", raw(canon(f["example"])))):
+            o.append(f"        {k}: {v},")
         o += ["    };", "", f"    /// {f['id']}'s input (in.schema.json)", f"    pub struct In{life} {{"]
         o += [f"        pub {k}: {t}," for k, t, _ in fields]
         o += ["    }", "", f"    impl Input for In{'<' + chr(39) + '_>' if life else ''} {{", "        const FN: &'static Fn = &FN;", "",

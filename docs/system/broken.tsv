@@ -11,7 +11,7 @@ B009	5	fixed	the SDK's comments say it runs on "raea's V8" though raea's JS engi
 B011	5	open	code and docs cite standing-goal.feature, which exists in no repo	docs/direction.feature:83	! git grep -qI 'standing-goal.feature' -- . ':!docs/system/*'
 B012	5	open	GPU telemetry labels errors with a 'quads' compositor that no longer exists	engine/gpu/device/src/telemetry.rs:36	! grep -q '"quads"' engine/gpu/device/src/telemetry.rs
 B013	16	open	the zoo lists MiniMax as raea cloud's agent; it left the cloud on 11-21	zoo/zoo.tsv	! awk -F'\t' '$1=="raea/minimax-m3" && $2=="cloud" && $3=="ships"' zoo/zoo.tsv | grep -q .
-B014	16	open	hosted models the cloud calls have no zoo row (the Gemini tagger)	raea-platform apps/site/cloud/src/harness/tagger.ts:10	grep -q 'gemini-3.5-flash-lite' zoo/zoo.tsv
+B014	16	fixed	hosted models the cloud calls have no zoo row (the Gemini tagger)	raea-platform apps/site/cloud/src/harness/tagger.ts:10	grep -q 'gemini-3.5-flash-lite' zoo/zoo.tsv
 B016	2	open	the component library's WebGL2 gsh grounds never draw in raea (its canvas gives only 2d), so 77 pieces silently paint a flat colour	sdk/raea/library/components/_lib/gsh	test ! -d sdk/raea/library/components/_lib/gsh
 B017	7	open	the old-rig integrations/character/sdk remains beside SOMA's sdk/body	integrations/character/sdk	test ! -d integrations/character/sdk
 B018	4	open	the box image installs YuNet and faces.py so prep finds every take's faces again per project (the index should hold them)	sdk/cloud/deploy/fly/Dockerfile	test ! -f sdk/cloud/image/faces.py

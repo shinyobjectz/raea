@@ -1,0 +1,101 @@
+//! A pass's own texture (renderer step 2, G-b): `out: {name, scale, format}` writes it in place of the frame, a later
+//! pass reads it among its textures as `{pass: NAME}`. Parsed and checked here, allocated each frame per view.
+
+use std::collections::HashMap;
+
+use bevy::prelude::*;
+use bevy::render::{
+    camera::ExtractedCamera,
+    render_resource::*,
+    renderer::RenderDevice,
+    texture::{CachedTexture, TextureCache},
+    view::ViewTarget,
+};
+use serde_json::Value;
+
+use crate::{FramePasses, Pass};
+
+/// A pass's own texture (renderer step 2, G-b): drawn at the camera's Viewport size times `scale`, in `format`, each
+/// frame anew.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Out {
+    pub name: String,
+    pub scale: f32,
+    pub format: TextureFormat,
+}
+
+impl Out {
+    pub(crate) fn read(v: &Value) -> Result<Out, String> {
+        let o = v.as_object().ok_or_else(|| format!("a frame pass's out is {{name, scale, format}}, got {v}"))?;
+        let name = o.get("name").and_then(Value::as_str).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).ok_or_else(|| format!("a frame pass's out names its texture in letters, digits and _, got {v}"))?;
+        let scale = match o.get("scale") {
+            None => 1.0,
+            Some(x) => x.as_f64().filter(|s| *s > 0.0 && *s <= 4.0).ok_or_else(|| format!("a frame pass's out scale is a number over 0 and at most 4, got {x}"))? as f32,
+        };
+        let format = match o.get("format").and_then(Value::as_str).unwrap_or("rgba16float") {
+            "rgba16float" => TextureFormat::Rgba16Float,
+            "rg16float" => TextureFormat::Rg16Float,
+            "r16float" => TextureFormat::R16Float,
+            "rgba8unorm" => TextureFormat::Rgba8Unorm,
+            f => return Err(format!("a frame pass's out format is \"rgba16float\", \"rg16float\", \"r16float\" or \"rgba8unorm\", got {f:?}")),
+        };
+        Ok(Out { name: name.to_string(), scale, format })
+    }
+}
+
+/// Each view's pass targets this frame, by name (`prepare_targets`)
+#[derive(Component)]
+pub struct PassTargets(pub(crate) HashMap<String, CachedTexture>);
+
+/// Every target a pass reads is written by a pass that runs before it (slot by slot, then in the order written), and
+/// no two write one name.
+pub(crate) fn check_targets(passes: &[Pass]) -> Result<(), String> {
+    let mut order: Vec<&Pass> = passes.iter().collect();
+    order.sort_by_key(|p| p.at as u8);
+    let mut written: Vec<&str> = Vec::new();
+    for p in order {
+        for r in &p.reads {
+            if !written.contains(&r.as_str()) {
+                return Err(format!("FramePass {}: reads the pass target {r:?}, which no pass before it writes (out: {{name: {r:?}}})", p.name));
+            }
+        }
+        if let Some(o) = &p.out {
+            if written.contains(&o.name.as_str()) {
+                return Err(format!("FramePass {}: two passes write the target {:?}", p.name, o.name));
+            }
+            written.push(&o.name);
+        }
+    }
+    Ok(())
+}
+
+/// Each view's pass targets for this frame, at its Viewport's size times their scale.
+pub(crate) fn prepare_targets(mut commands: Commands, views: Query<(Entity, &FramePasses, &ViewTarget, Option<&ExtractedCamera>)>, mut cache: ResMut<TextureCache>, device: Res<RenderDevice>) {
+    for (e, passes, target, camera) in &views {
+        let outs: Vec<&Out> = passes.0.iter().filter_map(|p| p.out.as_ref()).collect();
+        if outs.is_empty() {
+            continue;
+        }
+        let t = target.main_texture();
+        let full = camera.and_then(|c| c.physical_viewport_size).unwrap_or(UVec2::new(t.width(), t.height()));
+        let mut map = HashMap::new();
+        for o in outs {
+            let size = (full.as_vec2() * o.scale).round().max(Vec2::ONE).as_uvec2();
+            let tex = cache.get(
+                &device,
+                TextureDescriptor {
+                    label: Some("raea_pass_target"),
+                    size: Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: TextureDimension::D2,
+                    format: o.format,
+                    usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                },
+            );
+            map.insert(o.name.clone(), tex);
+        }
+        commands.entity(e).insert(PassTargets(map));
+    }
+}

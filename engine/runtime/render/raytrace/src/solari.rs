@@ -254,22 +254,22 @@ fn meshes(
     }
 }
 
-/// The lights a traced camera doesn't see, said once each: Solari and the path tracer sample a sun, the environment's
-/// sun and portals and emissive surfaces, never a point or spot light. With nothing else lighting the scene nothing is
-/// traced at all and the frame is raster with its shadow maps off (RT10): the light check's lightbench room (
-/// seventeen point lights) had such a frame for its path-traced reference, which `raea light check` now refuses by
-/// this line ("nothing is traced").
-fn untraced(cams: Query<(&Camera, Has<SolariLighting>, Has<Pathtracer>), With<Camera3d>>, point: Query<(), Or<(With<PointLight>, With<SpotLight>)>>, mut said: Local<(bool, bool)>) {
-    if !cams.iter().any(|(c, solari, path)| c.is_active && (solari || path)) {
+/// The lights a traced camera doesn't see, said once each. The path tracer samples point and spot lights (PT4,
+/// raea-sys-rt pathtracer.wesl `sample_lamp`); SolariLighting samples a sun, the environment's sun and portals and
+/// emissive surfaces, never a point or spot light, and with nothing else lighting the scene it traces nothing (the
+/// frame is raster with its shadow maps off, RT10), which `raea light check` refuses by this line ("nothing is
+/// traced").
+fn untraced(cams: Query<(&Camera, Has<SolariLighting>), With<Camera3d>>, point: Query<(), Or<(With<PointLight>, With<SpotLight>)>>, mut said: Local<(bool, bool)>) {
+    if !cams.iter().any(|(c, solari)| c.is_active && solari) {
         return;
     }
     let n = point.iter().count();
     if raea_sys_rt::scene::UNLIT.load(std::sync::atomic::Ordering::Relaxed) && !said.0 {
         said.0 = true;
-        eprintln!("raea: {UNTRACED}: the scene's only lights are point or spot lights ({n}), which Solari and the path tracer don't sample (a sun, a sky or an emissive surface they do), so the frame is raster with its shadow maps off");
+        eprintln!("raea: {UNTRACED}: the scene's only lights are point or spot lights ({n}), which SolariLighting doesn't sample (a sun, a sky or an emissive surface it does), so the frame is raster");
     } else if n > 0 && !said.1 {
         said.1 = true;
-        eprintln!("raea: Solari and the path tracer don't sample point or spot lights: {n} light nothing traced here (give a lamp an emissive surface)");
+        eprintln!("raea: SolariLighting doesn't sample point or spot lights: {n} light nothing traced here (the path tracer and raea GI do)");
     }
 }
 

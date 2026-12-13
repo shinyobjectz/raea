@@ -35,6 +35,10 @@ pub enum LightSourceId {
     Directional(Entity),
     // raea: the environment's sky portals, by their index in the environment uniform
     SkyPortal(u32),
+    // raea (PT4): a sun of no light, so a scene lit only by point and spot lights (the path tracer samples them on
+    // their own, pathtracer.wesl `sample_lamp`) still binds: the light list is never empty (shaders count it by
+    // arrayLength)
+    Dark,
 }
 
 #[derive(Default)]
@@ -205,6 +209,7 @@ impl LightState {
         &mut self,
         directional_lights: &Query<(Entity, &ExtractedDirectionalLight)>,
         environment: &ExtractedEnvironmentMapLight,
+        lamps: bool,
     ) {
         // There are few enough directional lights to just walk them every frame
         let _span = info_span!("update_lights").entered();
@@ -232,6 +237,18 @@ impl LightState {
                 LightSourceId::Directional(Entity::PLACEHOLDER),
                 GpuLightSource::of_kind(1, slot),
             );
+        }
+
+        // raea (PT4): lamps and no sun, environment sun or portal: the dark sun in the environment sun's slot
+        let lit_sky = environment.cubemap.is_some() && environment.intensity > 0.0 && !environment.portals.is_empty();
+        let dark = lamps && live_directional_lights.is_empty() && !lit_sky;
+        if dark {
+            live_directional_lights.insert(Entity::PLACEHOLDER);
+            let slot = self.directional_slots.get_or_allocate(Entity::PLACEHOLDER);
+            self.directional_lights.grow_and_set(slot, GpuDirectionalLight::default());
+            self.add_light(LightSourceId::Dark, GpuLightSource::of_kind(1, slot));
+        } else {
+            self.remove_light(LightSourceId::Dark);
         }
 
         let stale: Vec<Entity> = self

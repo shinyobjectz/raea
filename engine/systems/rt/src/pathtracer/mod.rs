@@ -52,6 +52,7 @@ impl Plugin for PathtracingPlugin {
 
         render_app
             .init_resource::<PathtracerMedia>()
+            .init_resource::<PathtracerLamps>()
             .add_systems(
                 RenderStartup,
                 init_pathtracer_pipelines.after(init_gpu_resource::<RaytracingSceneBindings>),
@@ -59,7 +60,7 @@ impl Plugin for PathtracingPlugin {
             .add_systems(ExtractSchedule, extract_pathtracer)
             .add_systems(
                 Render,
-                prepare_pathtracer_accumulation_texture.in_set(RenderSystems::PrepareResources),
+                (prepare_pathtracer_accumulation_texture, prepare_lamps).in_set(RenderSystems::PrepareResources),
             )
             .add_systems(
                 Core3d,
@@ -74,6 +75,27 @@ impl Plugin for PathtracingPlugin {
 /// buffer here each frame (froxel_volume.wesl's `Volume`). None: the tracer walks a single empty volume.
 #[derive(bevy::ecs::resource::Resource, Default)]
 pub struct PathtracerMedia(pub Option<bevy::render::render_resource::Buffer>);
+
+/// raea (PT4): the point and spot lights the path tracer samples (pathtracer.wesl `sample_lamp`, lamps.wesl), this
+/// frame's, from what Bevy extracted. None: the scene has none, and the tracer reads one lamp of no light.
+#[derive(bevy::ecs::resource::Resource, Default)]
+pub struct PathtracerLamps(pub Option<bevy::render::render_resource::Buffer>);
+
+fn prepare_lamps(
+    lights: bevy::ecs::system::Query<&bevy::pbr::ExtractedPointLight>,
+    device: bevy::ecs::system::Res<bevy::render::renderer::RenderDevice>,
+    queue: bevy::ecs::system::Res<bevy::render::renderer::RenderQueue>,
+    mut lamps: bevy::ecs::system::ResMut<PathtracerLamps>,
+) {
+    let all: Vec<crate::lamps::Lamp> = lights.iter().filter_map(crate::lamps::of_extracted).collect();
+    if all.is_empty() {
+        lamps.0 = None;
+        return;
+    }
+    let mut buffer = bevy::render::render_resource::StorageBuffer::from(all);
+    buffer.write_buffer(&device, &queue);
+    lamps.0 = buffer.buffer().cloned();
+}
 
 #[derive(Component, Reflect, Default, Clone)]
 #[reflect(Component, Default, Clone)]

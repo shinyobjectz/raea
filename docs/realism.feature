@@ -351,7 +351,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         mean 1.474 to 1.319, bias 1.241 to 1.074 (against LT3's unreliable reference). Taking emission over the
         exposure where Bevy draws it unexposed (emissive_exposure_weight 0, its default) made FLOOR3 3.2 stops bright
 
-    Scenario: LT22. A realistic raster camera
+    Scenario: LT27. A realistic raster camera
       Given `<Camera3d realistic>`
       Then that camera draws the realistic raster preset: ambient occlusion at high quality, natural bloom and SMAA, and
         every light casts shadows (raea-sys-post realistic.rs, the bundle RAEA_LIGHT=raster-real puts on every camera)
@@ -362,7 +362,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
       And `raea light check --paths raster-real` measures the same preset, so the prop draws what the check measured
         (the trailer room 7.68 -> 6.67 RMSE against the path tracer, renderer plan R1)
 
-    Scenario: LT23. A traced camera
+    Scenario: LT28. A traced camera
       Given `<Camera3d traced>`
       Then raea GI (the world radiance cache on hardware rays, raea's soft rays where there are none, the screen's
         probes reading it) lights that camera's frame, as RAEA_GI=1 does every camera's: the run turns it on before

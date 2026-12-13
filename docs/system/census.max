@@ -35,5 +35,5 @@ sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-# Raised by pass-camera: a frame pass knows the camera (view_position, world_position, scenePosition), and the realistic preset's ambient occlusion is raea's own GTAO passes (builtin.rs, ssao.wgsl, ssao_denoise.wgsl) with their test and guide.
+# Raised by 625 (pass-camera): a frame pass knows the camera (view_position, world_position, scenePosition), and the realistic preset's ambient occlusion is raea's own GTAO passes (builtin.rs, ssao.wgsl, ssao_denoise.wgsl) with their test and guide.
 hand-written-lines	428345

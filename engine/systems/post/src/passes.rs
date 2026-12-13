@@ -10,7 +10,7 @@ use bevy::prelude::*;
 use raea_core_program::ir::V;
 
 /// The built-ins a camera can keep or leave out, by the names its pass list prints.
-pub const BUILTINS: [&str; 11] = ["ssao", "contact", "ssr", "bloom", "taa", "smaa", "fxaa", "dof", "fog", "gi", "tonemap"];
+pub const BUILTINS: [&str; 16] = ["ssao", "contact", "ssr", "bloom", "taa", "smaa", "fxaa", "dof", "fog", "gi", "tonemap", "motion", "lens", "outline", "shutter", "steady"];
 
 /// The built-ins `vals` (the camera's row) leaves out of its `builtins` (the `passes` prop joined by `+`) taken off the camera `e`.
 pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
@@ -27,33 +27,23 @@ pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     if off("ssao") && !c.contains::<bevy::pbr::RaeaOwnAmbientOcclusion>() {
         c.remove::<bevy::pbr::ScreenSpaceAmbientOcclusion>();
     }
-    if off("contact") {
-        c.remove::<bevy::pbr::ContactShadows>();
-    }
-    if off("ssr") {
-        c.remove::<bevy::pbr::ScreenSpaceReflections>();
-    }
-    if off("bloom") {
-        c.remove::<bevy::post_process::bloom::Bloom>();
-    }
-    if off("taa") {
-        c.remove::<(bevy::anti_alias::taa::TemporalAntiAliasing, bevy::render::camera::TemporalJitter)>();
-    }
-    if off("smaa") {
-        c.remove::<bevy::anti_alias::smaa::Smaa>();
-    }
-    if off("fxaa") {
-        c.remove::<bevy::anti_alias::fxaa::Fxaa>();
-    }
-    if off("dof") {
-        c.remove::<bevy::post_process::dof::DepthOfField>();
-    }
-    if off("fog") {
-        c.remove::<DistanceFog>();
-    }
-    if off("gi") {
-        c.remove::<raea_sys_rt::gi::Traced>();
-    }
+    drop::<bevy::pbr::ContactShadows>(&mut c, off("contact"));
+    drop::<bevy::pbr::ScreenSpaceReflections>(&mut c, off("ssr"));
+    drop::<bevy::post_process::bloom::Bloom>(&mut c, off("bloom"));
+    drop::<bevy::anti_alias::taa::TemporalAntiAliasing>(&mut c, off("taa"));
+    drop::<bevy::anti_alias::smaa::Smaa>(&mut c, off("smaa"));
+    drop::<bevy::anti_alias::fxaa::Fxaa>(&mut c, off("fxaa"));
+    drop::<bevy::post_process::dof::DepthOfField>(&mut c, off("dof"));
+    drop::<DistanceFog>(&mut c, off("fog"));
+    drop::<raea_sys_rt::gi::Traced>(&mut c, off("gi"));
+    // raea's own post passes (raea-sys-post), and Bevy's motion blur
+    drop::<bevy::post_process::motion_blur::MotionBlur>(&mut c, off("motion"));
+    drop::<crate::lens::Lens>(&mut c, off("lens"));
+    drop::<crate::outline::InkOutline>(&mut c, off("outline"));
+    drop::<crate::shutter::Shutter>(&mut c, off("shutter"));
+    drop::<crate::steady::Steady>(&mut c, off("steady"));
+    // the camera's jitter goes with the last pass that moves it
+    drop::<bevy::render::camera::TemporalJitter>(&mut c, off("taa") && off("steady"));
     if off("tonemap") {
         c.insert(bevy::core_pipeline::tonemapping::Tonemapping::None);
     }
@@ -65,6 +55,13 @@ pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     }
 }
 
+/// `T` taken off the camera when its pass is left out
+fn drop<T: Bundle>(c: &mut EntityWorldMut, off: bool) {
+    if off {
+        c.remove::<T>();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -72,11 +69,12 @@ mod tests {
     #[test]
     fn a_built_in_left_out_is_taken_off_and_one_named_stays() {
         let mut w = World::new();
-        let e = w.spawn((bevy::pbr::ScreenSpaceAmbientOcclusion::default(), bevy::post_process::bloom::Bloom::default())).id();
+        let e = w.spawn((bevy::pbr::ScreenSpaceAmbientOcclusion::default(), bevy::post_process::bloom::Bloom::default(), crate::lens::Lens::default())).id();
         let vals = BTreeMap::from([("builtins".to_string(), V::S("bloom+tonemap".into()))]);
         keep(&mut w, e, &vals);
         assert!(w.get::<bevy::pbr::ScreenSpaceAmbientOcclusion>(e).is_none());
         assert!(w.get::<bevy::post_process::bloom::Bloom>(e).is_some());
+        assert!(w.get::<crate::lens::Lens>(e).is_none());
         assert!(w.get::<bevy::core_pipeline::tonemapping::Tonemapping>(e).is_none());
     }
 

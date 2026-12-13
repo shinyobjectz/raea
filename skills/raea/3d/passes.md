@@ -13,7 +13,7 @@ raea: camera 12v1 passes: depth prepass > normal prepass > main > [frame pass 1]
 ## Keep, drop or replace a built-in
 
 `<Camera3d passes={[...]}>` names the built-ins the camera keeps: `ssao`, `contact`, `ssr`, `bloom`, `taa`, `smaa`,
-`fxaa`, `dof`, `fog`, `gi`, `tonemap`. One left out is off whatever the preset (`realistic`, `traced`) or the camera's
+`fxaa`, `dof`, `fog`, `gi`, `tonemap`, and the post passes `motion`, `lens`, `outline`, `shutter`, `steady`. One left out is off whatever the preset (`realistic`, `traced`) or the camera's
 own components put on. Your own passes always run. So to replace raea's ambient occlusion with yours, leave `ssao` out
 and add your pass where it belongs (a pass of yours writing `ambient_occlusion` replaces the preset's even with `ssao`
 kept):

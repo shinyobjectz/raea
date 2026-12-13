@@ -263,8 +263,8 @@ export interface Camera3dProps {
 }
 
 /** A built-in pass a camera can keep (raea-sys-post passes.rs BUILTINS) */
-export type BuiltinPass = "ssao" | "contact" | "ssr" | "bloom" | "taa" | "smaa" | "fxaa" | "dof" | "fog" | "gi" | "tonemap";
-const BUILTIN_PASSES: BuiltinPass[] = ["ssao", "contact", "ssr", "bloom", "taa", "smaa", "fxaa", "dof", "fog", "gi", "tonemap"];
+const BUILTIN_PASSES = ["ssao", "contact", "ssr", "bloom", "taa", "smaa", "fxaa", "dof", "fog", "gi", "tonemap", "motion", "lens", "outline", "shutter", "steady"] as const;
+export type BuiltinPass = (typeof BUILTIN_PASSES)[number];
 
 /** A part of the realistic raster preset (raea-sys-post realistic.rs PARTS) */
 export type RealisticPart = "ssao" | "contact" | "ssr" | "bloom" | "taa" | "smaa";

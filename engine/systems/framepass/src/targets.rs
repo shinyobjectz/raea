@@ -74,7 +74,7 @@ impl Out {
 
 /// A view whose RaeaGiScreen is a pass's indirect light (`prepare_targets`)
 #[derive(Component)]
-pub(crate) struct OwnIndirectLight;
+pub struct OwnIndirectLight;
 
 /// Each view's pass targets this frame, by name (`prepare_targets`)
 #[derive(Component)]
